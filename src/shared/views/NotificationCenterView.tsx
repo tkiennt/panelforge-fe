@@ -568,7 +568,7 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({ 
                   {t('notifications.title')}
                 </h1>
                 {unreadCount > 0 && (
-                  <CountChip className='font-mono'>
+                  <CountChip className='tabular-nums'>
                     {t('notifications.unread', { count: unreadCount })}
                   </CountChip>
                 )}
@@ -640,7 +640,7 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({ 
           }`}
         >
           <span>{t('notifications.unreadTab')}</span>
-          {unreadCount > 0 && <CountChip className='font-mono'>{unreadCount}</CountChip>}
+          {unreadCount > 0 && <CountChip className='tabular-nums'>{unreadCount}</CountChip>}
         </button>
         <button
           type='button'
@@ -658,7 +658,7 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({ 
           <Trash2 className='size-3.5' aria-hidden='true' />
           <span>{t('notifications.center.trash')}</span>
           {trashCount !== null && trashCount > 0 && (
-            <span className='font-mono text-studio-ink-subtle'>{trashCount}</span>
+            <span className='tabular-nums text-studio-ink-subtle'>{trashCount}</span>
           )}
         </button>
       </div>
@@ -715,7 +715,7 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({ 
                 <span className='text-studio-ink'>
                   {t(`notifications.center.priorityGroup.${priority}`)}
                 </span>
-                <span className={`font-mono tabular-nums ${PRIORITY_TILE[priority].tone}`}>
+                <span className={`tabular-nums ${PRIORITY_TILE[priority].tone}`}>
                   {priorityCounts[priority].total}
                 </span>
                 {priorityCounts[priority].unread > 0 && (
@@ -741,7 +741,7 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({ 
           >
             <CheckCircle2 className='size-3.5 text-emerald-700' />
             <span className='text-studio-ink'>{t('notifications.center.completedGroup')}</span>
-            <span className='font-mono tabular-nums text-emerald-700'>{completedCount}</span>
+            <span className='tabular-nums text-emerald-700'>{completedCount}</span>
           </button>
         </div>
       )}
@@ -785,7 +785,7 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({ 
                   )}
                   {group.key === 'trash' && <Trash2 className='size-3.5' aria-hidden='true' />}
                   {group.label}
-                  <span className='font-mono font-normal text-studio-ink-subtle'>
+                  <span className='font-normal tabular-nums text-studio-ink-subtle'>
                     {group.items.length}
                   </span>
                 </h2>
