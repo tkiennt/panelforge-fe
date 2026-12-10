@@ -18,7 +18,7 @@ import {
   AdminPageHeader,
   AdminToast,
 } from './components/AdminUi';
-import { PlanShareChart, SalesInflowChart } from './components/SalesCharts';
+import { SalesCharts } from './components/SalesCharts';
 import { adminFieldClass, adminTable, useAdminToast } from './components/adminUiStyles';
 
 const DAY = 86_400_000;
@@ -321,14 +321,7 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
                 />
               )}
 
-              <div className='grid gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]'>
-                <SalesInflowChart
-                  series={summary?.dailySeries ?? []}
-                  from={rangeParams().from}
-                  to={rangeParams().to}
-                />
-                <PlanShareChart sales={summary?.packageSales ?? []} />
-              </div>
+              <SalesCharts />
 
               <AdminCard bodyClassName='p-0'>
                 <div className='flex flex-wrap items-center gap-3 px-5 py-3.5 border-b border-admin-line'>
