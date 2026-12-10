@@ -38,4 +38,22 @@ describe('SummaryBand', () => {
     fireEvent.click(cell);
     expect(onActivate).toHaveBeenCalledOnce();
   });
+
+  it('tinted variant gives each cell its tone colour instead of the ink block', () => {
+    render(
+      <SummaryBand
+        aria-label='Màu'
+        variant='tinted'
+        items={[
+          { id: 'r', label: 'Quá hạn', value: 1, tone: 'danger', testId: 'cell-r' },
+          { id: 'g', label: 'Doanh thu', value: 2, tone: 'success', testId: 'cell-g' },
+        ]}
+      />,
+    );
+    const region = screen.getByRole('region', { name: 'Màu' });
+    expect(region).toHaveAttribute('data-variant', 'tinted');
+    expect(region.className).not.toContain('surface-ink');
+    expect(screen.getByTestId('cell-r')).toHaveClass('bg-rose-50');
+    expect(screen.getByTestId('cell-g')).toHaveClass('bg-emerald-50');
+  });
 });

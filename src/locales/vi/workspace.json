@@ -1789,6 +1789,12 @@
     "resources": {
       "title": "Kho Studio",
       "settingsLink": "Cài đặt"
+    },
+    "chaptersChart": {
+      "title": "Chương theo bộ truyện",
+      "inProduction": "Đang sản xuất",
+      "published": "Đã xuất bản",
+      "empty": "Chưa có chương nào."
     }
   },
   "producer": {

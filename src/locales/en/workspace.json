@@ -1789,6 +1789,12 @@
     "resources": {
       "title": "Studio resources",
       "settingsLink": "Settings"
+    },
+    "chaptersChart": {
+      "title": "Chapters by series",
+      "inProduction": "In production",
+      "published": "Published",
+      "empty": "No chapters yet."
     }
   },
   "producer": {
