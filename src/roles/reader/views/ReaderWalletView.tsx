@@ -121,6 +121,8 @@ export const ReaderWalletView: React.FC = () => {
   const [pollError, setPollError] = useState<string | null>(null);
 
   const walletRequest = useRef(0);
+  const orderCardRef = useRef<HTMLDivElement>(null);
+  const [revealOrder, setRevealOrder] = useState(0);
   const loadWallet = useCallback(async () => {
     const request = ++walletRequest.current;
     setLoadError(null);
@@ -208,6 +210,7 @@ export const ReaderWalletView: React.FC = () => {
       setPollError(null);
       setOrderState(created.isCompleted ? 'approved' : 'pending');
       writeStoredOrder(created.isCompleted ? null : { order: created, startedAt: now });
+      setRevealOrder((n) => n + 1);
       if (created.isCompleted) void loadWallet();
     } catch (err) {
       setTopupError((err as Error).message);
@@ -215,6 +218,12 @@ export const ReaderWalletView: React.FC = () => {
       setCreating(false);
     }
   };
+
+  // Trên điện thoại khung QR nằm dưới form: không cuộn thì bấm Tạo mã QR trông như không có gì xảy ra.
+  useEffect(() => {
+    if (revealOrder)
+      orderCardRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
+  }, [revealOrder]);
 
   const [copied, setCopied] = useState<string | null>(null);
   useEffect(() => {
@@ -258,7 +267,7 @@ export const ReaderWalletView: React.FC = () => {
       <div className='flex items-center justify-between gap-3 px-3 py-2'>
         <dt className='text-xs text-studio-ink-subtle'>{label}</dt>
         <dd className='flex min-w-0 items-center gap-1.5 text-sm font-semibold text-studio-ink'>
-          <span className='truncate'>{value}</span>
+          <span className={copyable ? 'break-all text-end font-mono' : 'truncate'}>{value}</span>
           {copyable && (
             <button
               type='button'
@@ -445,7 +454,7 @@ export const ReaderWalletView: React.FC = () => {
           </CardBody>
         </Card>
 
-        <Card>
+        <Card ref={orderCardRef} className='scroll-mt-20'>
           <CardHeader
             icon={<QrCode className='w-4 h-4' aria-hidden='true' />}
             title={t('workspace.reader.wallet.orderTitle')}
@@ -574,6 +583,7 @@ export const ReaderWalletView: React.FC = () => {
 
       <Card as='section'>
         <CardHeader
+          className='flex-wrap'
           title={t('workspace.reader.wallet.historyTitle')}
           actions={
             wallet && wallet.transactions.length > 0 ? (

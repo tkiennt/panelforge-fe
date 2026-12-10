@@ -214,6 +214,19 @@ describe('ReaderWalletView', () => {
     expect(screen.queryByTestId('wallet-topup-steps')).not.toBeInTheDocument();
   });
 
+  it('shows the whole transfer note and brings the QR card into view once created', async () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    renderView();
+    await flush();
+    await createOrder();
+
+    const note = screen.getByText('PF ord-1');
+    expect(note).not.toHaveClass('truncate');
+    expect(note).toHaveClass('break-all');
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'nearest' });
+  });
+
   it('confirms a copied transfer note', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
