@@ -138,7 +138,8 @@
       "PlotFact": "Plot Facts"
     },
     "ageAll": "All ages",
-    "defaultGenre": "Manga"
+    "defaultGenre": "Manga",
+    "producerLine": "Producer: {name}"
   },
   "currency": {
     "vnd": "{amount} VND"
