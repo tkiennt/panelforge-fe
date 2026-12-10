@@ -161,7 +161,7 @@
     "openWriter": "Write script",
     "myTasks": "Your assignments",
     "noTasks": "You have no assignments in this chapter.",
-    "waitingPrevStage": "Waiting on previous stage",
+    "waitingPrevStage": "Waiting",
     "waitingStage": "Waiting on {stage}",
     "scriptTitle": "Chapter script",
     "scriptDraft": "Drafting",
@@ -3640,7 +3640,7 @@
     "dueOn": "Due {date}",
     "legendMine": "My cells",
     "lockedScriptNotFrozen": "Script not locked",
-    "lockedPrevStage": "Waiting on previous stage"
+    "lockedPrevStage": "Waiting"
   },
   "readTab": {
     "viewMode": {

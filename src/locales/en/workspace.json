@@ -1460,7 +1460,7 @@
       "rework": "Needs changes",
       "toReview": "To review",
       "waitingReview": "Awaiting review",
-      "waitingPrevStage": "Waiting on previous stage",
+      "waitingPrevStage": "Waiting",
       "waitingStage": "Waiting on {stage}",
       "toLock": "To lock",
       "inProgress": "In progress",

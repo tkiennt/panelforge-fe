@@ -565,7 +565,7 @@ describe('MyWorkHubView', () => {
     renderHub();
     expect(await screen.findByTestId('my-todo-state-waiting')).toHaveTextContent('1');
     const blockedRow = screen.getByTestId('my-todo-lot-blocked-1');
-    expect(blockedRow).toHaveTextContent('Chờ công đoạn trước');
+    expect(blockedRow).toHaveTextContent('Đang chờ');
     expect(within(blockedRow).getByTestId('my-todo-open-lot-blocked-1')).toHaveTextContent('Xem');
   });
 });

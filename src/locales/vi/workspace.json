@@ -1460,7 +1460,7 @@
       "rework": "Cần sửa",
       "toReview": "Cần duyệt",
       "waitingReview": "Chờ duyệt",
-      "waitingPrevStage": "Chờ công đoạn trước",
+      "waitingPrevStage": "Đang chờ",
       "waitingStage": "Chờ {stage}",
       "toLock": "Chờ khoá",
       "inProgress": "Đang làm",

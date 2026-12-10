@@ -161,7 +161,7 @@
     "openWriter": "Viết kịch bản",
     "myTasks": "Việc được giao",
     "noTasks": "Bạn chưa được giao việc ở chương này.",
-    "waitingPrevStage": "Chờ công đoạn trước",
+    "waitingPrevStage": "Đang chờ",
     "waitingStage": "Chờ {stage}",
     "scriptTitle": "Kịch bản chương",
     "scriptDraft": "Đang viết",
@@ -3640,7 +3640,7 @@
     "dueOn": "Hạn {date}",
     "legendMine": "Ô của tôi",
     "lockedScriptNotFrozen": "Kịch bản chưa khoá",
-    "lockedPrevStage": "Chờ công đoạn trước"
+    "lockedPrevStage": "Đang chờ"
   },
   "readTab": {
     "viewMode": {
