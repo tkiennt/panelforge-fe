@@ -59,8 +59,8 @@ export const StackedBarChart = forwardRef<HTMLDivElement, StackedBarChartProps>(
     const yMax = maxVal * 1.15;
 
     const width = 520;
-    const paddingLeft = 16;
-    const paddingRight = 16;
+    const paddingLeft = 24;
+    const paddingRight = 32;
     const paddingTop = 22;
     const paddingBottom = 25;
 

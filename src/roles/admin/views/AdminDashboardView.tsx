@@ -123,13 +123,15 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
     : 'Chưa đo';
 
   const stackedData = monthly.map((m) => ({
-    label: m.isCurrentMonth ? `${m.month.slice(5)} (đến hôm nay)` : m.month.slice(5),
+    label: m.month.slice(5),
     values: {
       topups: m.topupsVnd,
       packages: m.packagesVnd,
     },
     total: m.topupsVnd + m.packagesVnd,
   }));
+
+  const currentMonthLabel = currentMonth ? `tháng ${currentMonth.month.slice(5)} đến hôm nay` : '';
 
   const incidentCells = [
     { label: 'Lỗi gọi AI', value: sig('aiCallsFailed24h'), bad: sig('aiCallsFailed24h') > 0 },
@@ -223,7 +225,13 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
       </Card>
 
       <Card>
-        <CardHeader title='Doanh thu theo tháng' subtitle='VNĐ, 12 tháng gần nhất' titleAs='h2' />
+        <CardHeader
+          title='Doanh thu theo tháng'
+          subtitle={
+            currentMonthLabel ? `VNĐ, 12 tháng (${currentMonthLabel})` : 'VNĐ, 12 tháng gần nhất'
+          }
+          titleAs='h2'
+        />
         <CardBody>
           {monthly.length === 0 ? (
             <div className='text-sm text-admin-muted py-4'>Chưa có dữ liệu</div>
