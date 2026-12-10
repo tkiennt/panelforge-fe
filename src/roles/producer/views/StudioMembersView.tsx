@@ -2,15 +2,13 @@ import React, { useState, useMemo } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueries, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
-import { cn } from '@/lib/utils';
-import { UserPlus, Trash2 } from 'lucide-react';
+import { UserPlus, Trash2, Users, ListTodo, AlertTriangle, Gauge } from 'lucide-react';
 import { buildStudioBoardUrl } from '@/app/routePaths';
 import { NeedsYouPanel, type NeedsYouItem } from '@/shared/features/needs-you/NeedsYouPanel';
 import { PageHeader } from '@/shared/ui/Surface';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { DashboardErrorState } from '@/shared/ui/dashboard/DashboardErrorState';
-import { KpiRow } from '@/shared/ui/dashboard/KpiRow';
-import { KpiCard } from '@/shared/ui/dashboard/KpiCard';
+import { SummaryBand } from '@/shared/ui/dashboard/SummaryBand';
 import { FilterChips } from '@/shared/ui/dashboard/FilterChips';
 import { AvatarInitials } from '@/shared/ui/dashboard/AvatarInitials';
 import { BulletBar } from '@/shared/ui/dashboard/BulletBar';
@@ -320,10 +318,6 @@ export const StudioMembersView: React.FC = () => {
       {/* Header với nút + Mời thành viên */}
       <PageHeader
         title={t('producer.members.title', 'Nhân sự')}
-        description={t(
-          'producer.members.subtitle',
-          'Thành viên studio, vai trò và khối lượng việc',
-        )}
         actions={
           <button
             type='button'
@@ -337,81 +331,60 @@ export const StudioMembersView: React.FC = () => {
         accentRule
       />
 
-      {/* KPI 4 thẻ */}
-      <KpiRow className='mb-3.5'>
-        {/* Thẻ 1: Thành viên */}
-        <KpiCard
-          label={t('producer.members.kpiMembers', 'Thành viên')}
-          value={kpiData.totalMembers}
-          subLine={
-            kpiData.pendingInvites > 0
-              ? t(
-                  'producer.members.pendingInvitesSub',
-                  { count: kpiData.pendingInvites },
-                  `${kpiData.pendingInvites} lời mời chưa nhận`,
-                )
-              : undefined
-          }
-        />
-
-        {/* Thẻ 2: Việc đang mở */}
-        <KpiCard
-          label={t('producer.members.kpiOpen', 'Việc đang mở')}
-          value={kpiData.totalOpen !== null ? kpiData.totalOpen : '—'}
-          subLine={
-            hasProgressError
-              ? t('producer.members.progressDataError', 'Thiếu dữ liệu series')
-              : undefined
-          }
-          subLineTone={hasProgressError ? 'warn' : undefined}
-        />
-
-        {/* Thẻ 3: Việc trễ */}
-        <KpiCard
-          label={t('producer.members.kpiOverdue', 'Việc trễ')}
-          value={
-            kpiData.totalOverdue !== null ? (
-              <span className={cn(kpiData.totalOverdue > 0 && 'text-rose-600 dark:text-rose-400')}>
-                {kpiData.totalOverdue}
-              </span>
-            ) : (
-              '—'
-            )
-          }
-          subLine={
-            hasProgressError
-              ? t('producer.members.progressDataError', 'Thiếu dữ liệu series')
-              : kpiData.overdueCount !== null
-                ? t(
-                    'producer.members.overduePeople',
-                    { count: kpiData.overdueCount },
-                    `${kpiData.overdueCount} người`,
-                  )
-                : undefined
-          }
-          subLineTone={
-            hasProgressError ? 'warn' : (kpiData.overdueCount ?? 0) > 0 ? 'bad' : undefined
-          }
-        />
-
-        {/* Thẻ 4: Quá tải */}
-        <KpiCard
-          label={t('producer.members.kpiOverloaded', 'Quá tải')}
-          value={
-            kpiData.overloadedCount !== null ? (
-              <span className='text-amber-600 dark:text-amber-400'>{kpiData.overloadedCount}</span>
-            ) : (
-              '—'
-            )
-          }
-          subLine={
-            hasProgressError
-              ? t('producer.members.progressDataError', 'Thiếu dữ liệu series')
-              : t('producer.members.overloadedSub', '> 8 việc mở')
-          }
-          subLineTone='warn'
-        />
-      </KpiRow>
+      <SummaryBand
+        variant='tinted'
+        aria-label={t('producer.members.bandLabel')}
+        data-testid='members-summary'
+        items={[
+          {
+            id: 'members',
+            icon: <Users aria-hidden='true' />,
+            label: t('producer.members.kpiMembers', 'Thành viên'),
+            value: kpiData.totalMembers,
+            hint:
+              kpiData.pendingInvites > 0
+                ? t('producer.members.pendingInvitesSub', { count: kpiData.pendingInvites })
+                : undefined,
+            tone: 'brand',
+            onActivate:
+              kpiData.pendingInvites > 0 ? () => handleFilterChange('invited') : undefined,
+          },
+          {
+            id: 'open',
+            icon: <ListTodo aria-hidden='true' />,
+            label: t('producer.members.kpiOpen', 'Việc đang mở'),
+            value: kpiData.totalOpen ?? '—',
+            hint: hasProgressError ? t('producer.members.progressDataError') : undefined,
+            tone: 'info',
+            muted: kpiData.totalOpen === 0,
+          },
+          {
+            id: 'overdue',
+            icon: <AlertTriangle aria-hidden='true' />,
+            label: t('producer.members.kpiOverdue', 'Việc trễ'),
+            value: kpiData.totalOverdue ?? '—',
+            hint: hasProgressError
+              ? t('producer.members.progressDataError')
+              : kpiData.overdueCount
+                ? t('producer.members.overduePeople', { count: kpiData.overdueCount })
+                : undefined,
+            tone: 'danger',
+            muted: kpiData.totalOverdue === 0,
+            onActivate: kpiData.totalOverdue ? () => handleFilterChange('late') : undefined,
+          },
+          {
+            id: 'overloaded',
+            icon: <Gauge aria-hidden='true' />,
+            label: t('producer.members.kpiOverloaded', 'Quá tải'),
+            value: kpiData.overloadedCount ?? '—',
+            hint: hasProgressError
+              ? t('producer.members.progressDataError')
+              : t('producer.members.overloadedSub', '> 8 việc mở'),
+            tone: 'warning',
+            muted: kpiData.overloadedCount === 0,
+          },
+        ]}
+      />
 
       {decideShown && (
         <NeedsYouPanel
@@ -461,7 +434,7 @@ export const StudioMembersView: React.FC = () => {
               </th>
               <th scope='col' className='py-2.5 px-3 w-[24%]'>
                 {t('producer.members.colWorkload', 'Khối lượng')}
-                <span className='ml-1.5 font-normal text-studio-ink-faint dark:text-stone-500'>
+                <span className='ml-1.5 font-normal text-studio-ink-subtle dark:text-stone-500'>
                   {t('producer.members.workloadTargetNote', { limit: OVERLOAD_THRESHOLD })}
                 </span>
               </th>
@@ -479,7 +452,7 @@ export const StudioMembersView: React.FC = () => {
           >
             {isMembersLoading && !membersFailed ? (
               <tr>
-                <td colSpan={6} className='py-12 text-center text-studio-ink-faint'>
+                <td colSpan={6} className='py-12 text-center text-studio-ink-subtle'>
                   {t('common.loading', 'Đang tải dữ liệu...')}
                 </td>
               </tr>
@@ -494,7 +467,7 @@ export const StudioMembersView: React.FC = () => {
               </tr>
             ) : filteredMembers.length === 0 ? (
               <tr>
-                <td colSpan={6} className='py-12 text-center text-studio-ink-faint'>
+                <td colSpan={6} className='py-12 text-center text-studio-ink-subtle'>
                   {t('producer.members.empty', 'Không có ai')}
                 </td>
               </tr>
@@ -592,14 +565,14 @@ export const StudioMembersView: React.FC = () => {
                           ))}
                         </div>
                       ) : (
-                        <span className='text-studio-ink-faint'>—</span>
+                        <span className='text-studio-ink-subtle'>—</span>
                       )}
                     </td>
 
                     {/* Cột 4: Khối lượng */}
                     <td className='py-3 px-3'>
                       {isInvited ? (
-                        <span className='text-studio-ink-faint'>—</span>
+                        <span className='text-studio-ink-subtle'>—</span>
                       ) : (
                         <div className='flex items-center gap-2'>
                           <BulletBar
@@ -679,7 +652,7 @@ export const StudioMembersView: React.FC = () => {
                             type='button'
                             onClick={() => handleDelete(member)}
                             title={t('producer.members.deleteMember', 'Xóa thành viên')}
-                            className='inline-flex items-center justify-center shrink-0 p-1 text-studio-ink-faint hover:text-rose-600 rounded-md transition-colors cursor-pointer'
+                            className='inline-flex items-center justify-center shrink-0 p-1 text-studio-ink-subtle hover:text-rose-600 rounded-md transition-colors cursor-pointer'
                           >
                             <Trash2 className='w-3.5 h-3.5' />
                           </button>

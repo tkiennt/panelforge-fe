@@ -1921,7 +1921,8 @@
         "overloadTitle": "{name} is overloaded",
         "overloadDesc": "{open} open · limit {limit}",
         "overloadAction": "Review to reassign"
-      }
+      },
+      "bandLabel": "Team summary"
     },
     "revenue": {
       "title": "Studio revenue",

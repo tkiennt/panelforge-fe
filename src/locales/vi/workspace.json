@@ -1921,7 +1921,8 @@
         "overloadTitle": "{name} đang quá tải",
         "overloadDesc": "{open} việc mở · ngưỡng {limit}",
         "overloadAction": "Xem để chia lại"
-      }
+      },
+      "bandLabel": "Tóm tắt nhân sự"
     },
     "revenue": {
       "title": "Doanh thu studio",
