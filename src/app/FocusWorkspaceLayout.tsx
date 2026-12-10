@@ -125,8 +125,6 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
   chapterId,
   pathname,
   userRole,
-  userName,
-  userInitials = 'PF',
   workspaceName,
   activeSeriesTitle,
   headerConfig,
@@ -134,7 +132,6 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
   showFocusControls = true,
 }) => {
   const { t } = useTranslation();
-  const resolvedUserName = userName || t('navigation.focus.defaultUser');
 
   const isWriterScriptEditor =
     pathname.includes('/script/editor') ||
@@ -305,7 +302,15 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
               )}
             </div>
             {headerConfig?.chapterMeta && (
-              <span className='text-xs text-studio-ink-muted' data-testid='focus-chapter-meta'>
+              <span
+                className={
+                  headerConfig.isChapterMetaOverdue
+                    ? 'text-xs font-semibold text-rose-700'
+                    : 'text-xs text-studio-ink-muted'
+                }
+                data-testid='focus-chapter-meta'
+                data-overdue={headerConfig.isChapterMetaOverdue ? 'true' : undefined}
+              >
                 {headerConfig.chapterMeta}
               </span>
             )}
@@ -613,17 +618,6 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
             <span className='sr-only 2xl:hidden'>{t('navigation.focus.zenModeBtn')}</span>
           </button>
         )}
-
-        {!isWriterScriptEditor && (
-          <div className='flex items-center gap-1.5 pl-0.5'>
-            <div
-              className='w-8 h-8 rounded-full bg-studio-accent-hover text-studio-accent-ink flex items-center justify-center text-xs font-semibold shrink-0'
-              title={resolvedUserName}
-            >
-              {userInitials || 'PF'}
-            </div>
-          </div>
-        )}
       </div>
     </header>
   );
@@ -658,13 +652,16 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
     }
   });
 
-  // Bàn vẽ Artist cần chỗ cho tranh: sidebar app tự thu gọn ở đó (mở tạm bằng nút, không lưu lại).
-  const isArtistDesk = /\/artist\/desk\/?$/.test(location.pathname);
+  // Bàn viết, bàn vẽ, bàn chữ cần chỗ cho trang: sidebar app tự thu gọn ở cả 3 bàn
+  // (mở tạm bằng nút, không lưu lại) để ba vai có cùng một khung.
+  const isAuthoringDeskRoute = /\/(artist\/desk|letterer\/desk|script\/editor)\/?$/.test(
+    location.pathname,
+  );
   const [deskSidebarOpen, setDeskSidebarOpen] = useState(false);
-  const sidebarCollapsed = isArtistDesk ? !deskSidebarOpen : isSidebarCollapsed;
+  const sidebarCollapsed = isAuthoringDeskRoute ? !deskSidebarOpen : isSidebarCollapsed;
 
   const handleToggleSidebar = () => {
-    if (isArtistDesk) {
+    if (isAuthoringDeskRoute) {
       setDeskSidebarOpen((v) => !v);
       return;
     }
@@ -889,8 +886,7 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
 
   const effectiveActiveSeries = activeSeries || {
     id: seriesId,
-    title: fetchedSeriesTitle || 'Shibuya Overdrive',
-    subtitle: chapterId ? `Chapter ${chapterId}` : 'Series Workspace',
+    title: fetchedSeriesTitle ?? '',
   };
 
   const activeChapterObj = headerConfig?.chapters?.find(
@@ -964,6 +960,14 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
             />
           )}
 
+          {isAuthoringDeskRoute && (
+            <p
+              data-testid='focus-desk-narrow-notice'
+              className='md:hidden shrink-0 border-b border-amber-200 bg-amber-50 px-3 py-1.5 text-xs text-amber-900'
+            >
+              {t('navigation.focus.narrowScreenNotice')}
+            </p>
+          )}
           <main
             className='flex-1 min-h-0 min-w-0 w-full flex flex-col overflow-hidden relative'
             data-testid='focus-workspace-body'

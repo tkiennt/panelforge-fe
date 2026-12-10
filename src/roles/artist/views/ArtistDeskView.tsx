@@ -33,7 +33,7 @@ import { Drawer } from '@/shared/ui/Drawer';
 import { Alert } from '@/shared/ui/Alert';
 import { Badge } from '@/shared/ui/Badge';
 import { EmptyState } from '@/shared/ui/EmptyState';
-import { formatWorkDeadline, workStageLabel } from '@/shared/lib/workDisplay';
+import { formatWorkDeadline, workDeadlineBucket, workStageLabel } from '@/shared/lib/workDisplay';
 import { useConfirm } from '@/shared/context/ConfirmContext';
 import {
   detectPanelsFromSketchImage,
@@ -1588,6 +1588,11 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   const chapterMeta = viewedTaskDueDate
     ? t('production.dueDate', { date: viewedTaskDueDate })
     : undefined;
+  // Chỉ báo quá hạn khi ô còn trong tay Artist (chưa nộp, chưa duyệt).
+  const isChapterMetaOverdue =
+    Boolean(viewedTask) &&
+    ['Assigned', 'InProgress', 'ReworkRequired'].includes(viewedTask!.status) &&
+    workDeadlineBucket(viewedTaskDeadline ?? null) === 'overdue';
 
   const submitDisabledReason = useMemo(() => {
     if (isStageFlowCompleted || artistStages.length === 0) return null;
@@ -1660,6 +1665,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       chapters,
       currentChapterId,
       chapterMeta,
+      isChapterMetaOverdue,
       chapterPath,
       onSelectChapter: handleSelectChapter,
       stages: headerStages,
@@ -1694,6 +1700,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     currentChapterId,
     chapterBlockKey,
     chapterMeta,
+    isChapterMetaOverdue,
     chapterPath,
     handleSelectChapter,
     headerStages,

@@ -220,6 +220,7 @@
     "breadcrumbAria": "Điều hướng bộ truyện và chương",
     "backToChapter": "‹ Ch.{number}",
     "backToChapterTooltip": "Về khung chương {number} · {title}",
+    "narrowScreenNotice": "Bàn làm việc cần màn hình rộng từ 768 px. Trên điện thoại chỉ nên xem, hãy mở trên máy tính để làm.",
     "openSeriesTooltip": "Mở trang bộ truyện: {title}",
     "selectChapterAria": "Chọn chương",
     "stageProgressAria": "Tiến độ công đoạn",

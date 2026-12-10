@@ -1185,6 +1185,7 @@ export default function LettererTranslationMode({
         onExit={exit}
         hidePageHeading
         seriesTitle={frame.seriesTitle}
+        dueDate={frame.chapterDueDate}
         chapters={frame.myChapters}
         chapterId={chapterId}
         onSelectChapter={selectChapter}

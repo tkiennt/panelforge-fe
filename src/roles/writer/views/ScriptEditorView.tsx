@@ -100,7 +100,7 @@ import {
   type PanelStageCast,
 } from '../components/script/chapterCastStage';
 import { ScriptVersionsDrawer } from '../components/script/versions/ScriptVersionsDrawer';
-import { formatWorkDeadline } from '@/shared/lib/workDisplay';
+import { formatWorkDeadline, workDeadlineBucket } from '@/shared/lib/workDisplay';
 import { useScriptDrawers, type RightDrawer } from '../components/script/useScriptDrawers';
 import { useFocusHeaderContext } from '@/app/focusHeaderContext';
 import { offlineQueueService } from '@/services/offlineQueue.service';
@@ -2520,6 +2520,11 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
     lang,
   );
   const releaseDueDate = formatWorkDeadline(currentChapter?.targetReleaseDate, lang);
+  // Sau khi gửi duyệt hoặc khoá thì hạn viết không còn là việc của Writer.
+  const isChapterMetaOverdue =
+    !isScriptFrozen &&
+    !isScriptInReview &&
+    workDeadlineBucket(writerScriptDueDates[currentChapter?.id ?? ''] ?? null) === 'overdue';
   const chapterMeta = [
     t(`writer.scriptEditor.status.${scriptStatus}`),
     scriptDueDate ? t('dueDate', { date: scriptDueDate }) : t('writer.scriptEditor.noDueDate'),
@@ -2546,6 +2551,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
       chapters: headerChapters,
       currentChapterId: currentChapter.id,
       chapterMeta,
+      isChapterMetaOverdue,
       showScriptSuffix: false,
       onSelectChapter: (id: string) => selectChapterRef.current(id),
       stages: [],
@@ -2582,6 +2588,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
     seriesId,
     headerChapters,
     chapterMeta,
+    isChapterMetaOverdue,
     isScriptFrozen,
     submittingToEditor,
     canSubmitScript,

@@ -256,6 +256,7 @@ export function useLettererDeskData(
     seriesTitle: frame.seriesTitle,
     chapter: frame.chapter,
     myChapters: frame.myChapters,
+    chapterDueDate: frame.chapterDueDate,
     chapterEditions: frame.chapterEditions,
     pages,
     panelsByPageId,

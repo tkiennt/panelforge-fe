@@ -1,11 +1,13 @@
 import React from 'react';
-import { ArrowLeft, ChevronLeft, ChevronRight, History } from 'lucide-react';
-import { useTranslation } from '@/lib/i18n';
+import { ChevronLeft, ChevronRight, History } from 'lucide-react';
+import { LanguageSwitcher, useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { Button } from '@/shared/ui/Button';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { SegTabs, type SegTabItem } from '@/shared/ui/dashboard/SegTabs';
 import { toneTokens, type DashboardTone } from '@/shared/ui/dashboard/statusTokens';
+import { formatChapterLabel } from '@/shared/features/pipeline-board/productionBoard.utils';
+import { formatWorkDeadline, workDeadlineBucket } from '@/shared/lib/workDisplay';
 
 export interface LettererDeskPageItem {
   id: string;
@@ -26,6 +28,8 @@ export interface LettererDeskChapterOption {
 export interface LettererDeskShellProps {
   onExit: () => void;
   seriesTitle: string;
+  /** Hạn gần nhất của việc chữ trong chương đang mở; quá hạn thì tô rose như bàn vẽ. */
+  dueDate?: string | null;
   chapters: LettererDeskChapterOption[];
   chapterId: string | null;
   onSelectChapter: (chapterId: string) => void;
@@ -55,6 +59,7 @@ export interface LettererDeskShellProps {
 export const LettererDeskShell: React.FC<LettererDeskShellProps> = ({
   onExit,
   seriesTitle,
+  dueDate = null,
   chapters,
   chapterId,
   onSelectChapter,
@@ -73,7 +78,10 @@ export const LettererDeskShell: React.FC<LettererDeskShellProps> = ({
   aside,
   isLoading = false,
 }) => {
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
+  const activeChapter = chapters.find((ch) => ch.id === chapterId) ?? null;
+  const dueLabel = formatWorkDeadline(dueDate, lang);
+  const isOverdue = workDeadlineBucket(dueDate) === 'overdue';
   const selectedIndex = pages.findIndex((p) => p.id === selectedPageId);
   const selected = selectedIndex >= 0 ? pages[selectedIndex] : null;
   const prev = selectedIndex > 0 ? pages[selectedIndex - 1] : null;
@@ -85,18 +93,29 @@ export const LettererDeskShell: React.FC<LettererDeskShellProps> = ({
       className='flex h-full min-h-0 w-full flex-col overflow-hidden bg-studio-paper-warm text-studio-ink'
     >
       <header className='flex min-h-16 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-studio-line-soft bg-studio-paper-pure px-3 py-2'>
-        <Button
-          size='sm'
-          variant='ghost'
-          leadingIcon={<ArrowLeft className='h-4 w-4' aria-hidden='true' />}
-          onClick={onExit}
+        {/* Cùng khung với header bàn viết / bàn vẽ: "‹ Ch.N" về Khung chương, rồi bộ chọn chương. */}
+        <nav
+          aria-label={t('navigation.focus.breadcrumbAria')}
+          className='flex min-w-0 items-center gap-1 text-xs text-studio-ink-muted'
         >
-          {t('production.lettererDesk.exit', 'Thoát bàn chữ')}
-        </Button>
-        <div className='flex min-w-0 items-center gap-1.5 text-xs'>
-          <span className='max-w-[140px] truncate font-semibold text-studio-ink sm:max-w-[165px]'>
-            {seriesTitle}
-          </span>
+          <button
+            type='button'
+            onClick={onExit}
+            data-testid='letterer-desk-exit'
+            title={
+              activeChapter
+                ? t('navigation.focus.backToChapterTooltip', {
+                    number: activeChapter.chapterNumber,
+                    title: seriesTitle,
+                  })
+                : t('production.lettererDesk.exit')
+            }
+            className='focus-ring cursor-pointer truncate rounded font-semibold text-studio-ink transition-colors hover:text-studio-accent-hover'
+          >
+            {activeChapter
+              ? t('navigation.focus.backToChapter', { number: activeChapter.chapterNumber })
+              : t('production.lettererDesk.exit')}
+          </button>
           <ChevronRight className='h-3.5 w-3.5 shrink-0 text-studio-ink-faint' aria-hidden='true' />
           <select
             aria-label={t('production.lettererDesk.selectChapter', 'Chọn chương')}
@@ -108,21 +127,20 @@ export const LettererDeskShell: React.FC<LettererDeskShellProps> = ({
           >
             {chapters.map((ch) => (
               <option key={ch.id} value={ch.id}>
-                {ch.title
-                  ? t(
-                      'production.lettererDesk.chapterOption',
-                      { n: ch.chapterNumber, title: ch.title },
-                      `Ch.${ch.chapterNumber} · ${ch.title}`,
-                    )
-                  : t(
-                      'production.lettererDesk.chapterOptionNoTitle',
-                      { n: ch.chapterNumber },
-                      `Ch.${ch.chapterNumber}`,
-                    )}
+                {formatChapterLabel(ch.chapterNumber, ch.title)}
               </option>
             ))}
           </select>
-        </div>
+          {dueLabel && (
+            <span
+              data-testid='letterer-desk-due'
+              data-overdue={isOverdue ? 'true' : undefined}
+              className={isOverdue ? 'font-semibold text-rose-700' : 'text-studio-ink-muted'}
+            >
+              {t('production.dueDate', { date: dueLabel })}
+            </span>
+          )}
+        </nav>
         {modes.length > 1 && (
           <SegTabs
             items={modes}
@@ -132,6 +150,7 @@ export const LettererDeskShell: React.FC<LettererDeskShellProps> = ({
           />
         )}
         <div className='ml-auto flex flex-wrap items-center gap-2'>
+          <LanguageSwitcher className='shrink-0' />
           {selected && !hidePageHeading && (
             <span className='text-xs font-semibold text-studio-ink-muted'>
               {t(
