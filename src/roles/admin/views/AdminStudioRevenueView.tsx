@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { BookOpen, Coins, Download, Layers } from 'lucide-react';
 import { adminService, type AdminStudioRevenueResponseDto } from '@/services/admin.service';
 import { EmptyState } from '@/shared/ui';
-import { DashboardErrorState } from '@/shared/ui/dashboard';
+import { DashboardErrorState, HBarList } from '@/shared/ui/dashboard';
 import {
   AdminAnchorStrip,
   AdminButton,
@@ -61,6 +61,39 @@ export const AdminStudioRevenueView: React.FC = () => {
     () => Math.max(...(data?.studios.map((s) => s.revenueVnd) ?? [0]), 1),
     [data],
   );
+
+  const studioBarItems = useMemo(
+    () =>
+      (data?.studios ?? []).slice(0, 6).map((s) => ({
+        id: s.workspaceId,
+        label: s.workspaceName,
+        value: s.revenueVnd,
+        max: maxRev,
+        countText: formatVnd(s.revenueVnd),
+        barClassName: 'bg-[var(--color-admin-accent,#F97316)]',
+      })),
+    [data, maxRev],
+  );
+
+  const languageBarItems = useMemo(() => {
+    const totals = new Map<string, number>();
+    for (const s of data?.studios ?? []) {
+      for (const l of s.byLanguage) {
+        const key = l.language.toUpperCase();
+        totals.set(key, (totals.get(key) ?? 0) + l.revenueVnd);
+      }
+    }
+    const entries = Array.from(totals.entries()).sort((a, b) => b[1] - a[1]);
+    const maxLang = Math.max(1, ...entries.map(([, v]) => v));
+    return entries.map(([lang, rev]) => ({
+      id: lang,
+      label: lang,
+      value: rev,
+      max: maxLang,
+      countText: formatVnd(rev),
+      barClassName: 'bg-orange-400',
+    }));
+  }, [data]);
 
   const handleExport = async () => {
     setExporting(true);
@@ -150,6 +183,25 @@ export const AdminStudioRevenueView: React.FC = () => {
                 },
               ]}
             />
+          )}
+
+          {data && data.studios.length > 0 && (
+            <div className='grid gap-6 grid-cols-1 lg:grid-cols-12'>
+              <div className='lg:col-span-7'>
+                <AdminCard title='Top Studio theo doanh thu' description='VNĐ trong tháng'>
+                  <HBarList items={studioBarItems} />
+                </AdminCard>
+              </div>
+              <div className='lg:col-span-5'>
+                <AdminCard title='Doanh thu theo ngôn ngữ' description='Tổng hợp các bản dịch'>
+                  {languageBarItems.length === 0 ? (
+                    <div className='text-sm text-admin-muted py-2'>Chưa có dữ liệu</div>
+                  ) : (
+                    <HBarList items={languageBarItems} />
+                  )}
+                </AdminCard>
+              </div>
+            </div>
           )}
 
           {!loading && data?.studios.length === 0 ? (
