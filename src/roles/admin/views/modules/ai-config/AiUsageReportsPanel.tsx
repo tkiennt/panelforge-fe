@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Download, RefreshCw } from 'lucide-react';
+import { Activity, AlertTriangle, Coins, DollarSign, Download, RefreshCw } from 'lucide-react';
+import { Odometer } from '@/shared/ui/dashboard/Odometer';
 import {
   adminService,
   type AiUsageReportItemDto,
@@ -13,12 +14,12 @@ import { Card, CardBody, CardHeader } from '@/shared/ui';
 import { StatBarChart, type StatBarDatum } from '@/shared/ui/charts/StatBarChart';
 import { hasAnyValue } from '@/shared/ui/charts/chartData';
 import {
+  AdminAnchorStrip,
   AdminBadge,
   AdminButton,
   AdminCard,
   AdminField,
   AdminPagination,
-  AdminStat,
   AdminTableState,
   type AdminTone,
 } from '../../components/AdminUi';
@@ -165,25 +166,64 @@ export const AiUsageReportsPanel: React.FC<{ showToast: ShowToast }> = ({ showTo
       .slice(0, TOP_STUDIOS);
   }, [reports]);
 
+  const callsChartData: StatBarDatum[] = useMemo(
+    () =>
+      reports
+        .map((r) => ({
+          key: r.workspaceId,
+          label: r.workspaceName || r.workspaceId,
+          value: r.callCount,
+        }))
+        .filter((d) => d.value > 0)
+        .sort((a, b) => b.value - a.value || a.label.localeCompare(b.label))
+        .slice(0, TOP_STUDIOS),
+    [reports],
+  );
+
   return (
     <>
-      <div className='grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4'>
-        <AdminStat
-          label={t('admin.aiConfig.reports.statCalls')}
-          value={fmt(sum('callCount'))}
-          hint={t('admin.aiConfig.reports.statCallsHint', { count: fmt(sum('succeededCount')) })}
-        />
-        <AdminStat label={t('admin.aiConfig.reports.statTokens')} value={fmt(sum('totalTokens'))} />
-        <AdminStat
-          label={t('admin.aiConfig.reports.statCost')}
-          value={`$${sum('totalCostUsd').toFixed(4)}`}
-          hint={t('admin.aiConfig.reports.statCostHint')}
-        />
-        <AdminStat
-          label={t('admin.aiConfig.reports.statBlockedFailed')}
-          value={`${fmt(sum('blockedCount'))} / ${fmt(sum('failedCount'))}`}
-        />
-      </div>
+      <AdminAnchorStrip
+        items={[
+          {
+            label: t('admin.aiConfig.reports.statCalls'),
+            value: <Odometer value={fmt(sum('callCount'))} />,
+            hint: t('admin.aiConfig.reports.statCallsHint', { count: fmt(sum('succeededCount')) }),
+            icon: <Activity className='size-5' />,
+          },
+          {
+            label: t('admin.aiConfig.reports.statTokens'),
+            value: <Odometer value={fmt(sum('totalTokens'))} />,
+            icon: <Coins className='size-5' />,
+          },
+          {
+            label: t('admin.aiConfig.reports.statCost'),
+            value: `$${sum('totalCostUsd').toFixed(4)}`,
+            hint: t('admin.aiConfig.reports.statCostHint'),
+            icon: <DollarSign className='size-5' />,
+          },
+          {
+            label: t('admin.aiConfig.reports.statBlockedFailed'),
+            value: `${fmt(sum('blockedCount'))} / ${fmt(sum('failedCount'))}`,
+            icon: <AlertTriangle className='size-5' />,
+            tone: sum('blockedCount') + sum('failedCount') > 0 ? 'warning' : 'default',
+          },
+        ]}
+      />
+
+      {hasAnyValue(callsChartData) && (
+        <Card>
+          <CardHeader title={t('admin.aiConfig.reports.callsChartTitle')} />
+          <CardBody>
+            <StatBarChart
+              data={callsChartData}
+              variant='ranked'
+              valueLabel={t('admin.aiConfig.reports.statCalls')}
+              formatValue={(n) => fmt(n)}
+              ariaLabel={t('admin.aiConfig.reports.callsChartTitle')}
+            />
+          </CardBody>
+        </Card>
+      )}
 
       {hasAnyValue(quotaChartData) && (
         <Card>

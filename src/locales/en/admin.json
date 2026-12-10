@@ -541,7 +541,9 @@
       "imagesToday": "Images today (UTC)",
       "imageQuotaWarning": "Warning: This Studio has reached 80% of its monthly or daily AI image quota.",
       "unlimited": "unlimited",
-      "lastReset": "Last reset"
+      "lastReset": "Last reset",
+      "enabled": "Enabled APIs",
+      "routed": "Jobs with a route"
     },
     "reports": {
       "dateRangeError": "\"To date\" must be on or after \"From date\".",
@@ -580,7 +582,8 @@
       "quotaChartTitle": "AI quota by Studio",
       "quotaChartSubtitle": "Top 10 studios with highest usage in period",
       "quotaChartValueLabel": "Usage rate",
-      "quotaChartAriaLabel": "Chart of AI quota usage by top 10 studios"
+      "quotaChartAriaLabel": "Chart of AI quota usage by top 10 studios",
+      "callsChartTitle": "AI calls by studio"
     },
     "routes": {
       "cardTitle": "API routes by task type",
@@ -622,7 +625,8 @@
         "Text": "No enabled API has a text model.",
         "Image": "No enabled API has an image model.",
         "Translation": "No enabled Gemini or OpenAI API."
-      }
+      },
+      "missingRoutes": "No route yet: {names}."
     }
   },
   "resources": {

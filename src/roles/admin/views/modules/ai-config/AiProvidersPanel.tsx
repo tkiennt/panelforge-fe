@@ -230,7 +230,6 @@ export const AiProvidersPanel: React.FC<{
     <>
       <AdminCard
         title={t('admin.aiConfig.providers.cardTitle')}
-        description={t('admin.aiConfig.providers.cardDesc')}
         bodyClassName='p-0'
         actions={
           <AdminButton

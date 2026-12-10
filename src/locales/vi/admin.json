@@ -541,7 +541,9 @@
       "imagesToday": "Ảnh hôm nay (UTC)",
       "imageQuotaWarning": "Cảnh báo: Studio đã dùng từ 80% hạn mức ảnh AI tháng hoặc ngày.",
       "unlimited": "không giới hạn",
-      "lastReset": "Đặt lại gần nhất"
+      "lastReset": "Đặt lại gần nhất",
+      "enabled": "API đang bật",
+      "routed": "Việc có tuyến"
     },
     "reports": {
       "dateRangeError": "“Đến ngày” phải sau hoặc bằng “Từ ngày”.",
@@ -580,7 +582,8 @@
       "quotaChartTitle": "Mức dùng AI theo Studio",
       "quotaChartSubtitle": "10 Studio dùng nhiều nhất trong kỳ",
       "quotaChartValueLabel": "Tỷ lệ sử dụng",
-      "quotaChartAriaLabel": "Biểu đồ tỷ lệ sử dụng quota AI của 10 Studio dùng nhiều nhất"
+      "quotaChartAriaLabel": "Biểu đồ tỷ lệ sử dụng quota AI của 10 Studio dùng nhiều nhất",
+      "callsChartTitle": "Lượt gọi AI theo Studio"
     },
     "routes": {
       "cardTitle": "Tuyến API theo loại việc",
@@ -622,7 +625,8 @@
         "Text": "Chưa có API nào có model chữ đang bật.",
         "Image": "Chưa có API nào có model ảnh đang bật.",
         "Translation": "Chưa có API Gemini hoặc OpenAI nào đang bật."
-      }
+      },
+      "missingRoutes": "Chưa có tuyến: {names}."
     }
   },
   "resources": {

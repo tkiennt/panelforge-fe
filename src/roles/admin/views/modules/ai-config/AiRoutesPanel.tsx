@@ -1,3 +1,4 @@
+import { AlertTriangle } from 'lucide-react';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   adminService,
@@ -276,10 +277,7 @@ export const AiRoutesPanel: React.FC<{ showToast: ShowToast }> = ({ showToast })
     };
 
   return (
-    <AdminCard
-      title={t('admin.aiConfig.routes.cardTitle')}
-      description={t('admin.aiConfig.routes.cardDesc')}
-    >
+    <AdminCard title={t('admin.aiConfig.routes.cardTitle')}>
       {loading ? (
         <p className='py-6 text-center text-sm text-admin-muted'>
           {t('admin.aiConfig.routes.loading')}
@@ -293,6 +291,19 @@ export const AiRoutesPanel: React.FC<{ showToast: ShowToast }> = ({ showToast })
         </div>
       ) : (
         <>
+          {!loading && CAPABILITIES.some((c) => !routeFor(c).primary) && (
+            <p
+              role='status'
+              className='mb-4 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-800'
+            >
+              <AlertTriangle className='size-4 shrink-0' aria-hidden />
+              {t('admin.aiConfig.routes.missingRoutes', {
+                names: CAPABILITIES.filter((c) => !routeFor(c).primary)
+                  .map((c) => t(`admin.aiConfig.routes.capability.${c}`))
+                  .join(', '),
+              })}
+            </p>
+          )}
           <ul className='divide-y divide-admin-line'>
             {CAPABILITIES.map((c) => (
               <RouteRow
@@ -307,9 +318,6 @@ export const AiRoutesPanel: React.FC<{ showToast: ShowToast }> = ({ showToast })
               />
             ))}
           </ul>
-          <p className='mt-5 pt-4 border-t border-admin-line text-xs text-admin-muted'>
-            {t('admin.aiConfig.routes.rulesNote')}
-          </p>
         </>
       )}
     </AdminCard>
