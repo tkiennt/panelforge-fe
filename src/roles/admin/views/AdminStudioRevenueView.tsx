@@ -7,7 +7,7 @@ import {
   type AdminStudioRevenueResponseDto,
   type AdminStudioRevenueRowDto,
 } from '@/services/admin.service';
-import { EmptyState } from '@/shared/ui';
+import { EmptyState, Pagination, useClientPagination } from '@/shared/ui';
 import { StatBarChart } from '@/shared/ui/charts/StatBarChart';
 import { DashboardErrorState } from '@/shared/ui/dashboard';
 import {
@@ -169,6 +169,13 @@ export const AdminStudioRevenueView: React.FC = () => {
   }, [data]);
 
   const selected = data?.studios.find((s) => s.workspaceId === selectedId) ?? null;
+  const {
+    page,
+    totalPages,
+    pageItems: studioPageItems,
+    total,
+    setPage,
+  } = useClientPagination(data?.studios ?? [], 20);
 
   const handleExport = async () => {
     setExporting(true);
@@ -296,7 +303,7 @@ export const AdminStudioRevenueView: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody className={adminTable.tbody}>
-                    {(data?.studios ?? []).map((r) => {
+                    {studioPageItems.map((r) => {
                       const pct = Math.min(100, Math.round((r.revenueVnd / maxRev) * 100));
                       return (
                         <tr
@@ -351,6 +358,16 @@ export const AdminStudioRevenueView: React.FC = () => {
                   </tbody>
                 </table>
               </div>
+              {totalPages > 1 && (
+                <Pagination
+                  page={page}
+                  totalPages={totalPages}
+                  shown={studioPageItems.length}
+                  total={total}
+                  unit='Studio'
+                  onPageChange={setPage}
+                />
+              )}
             </AdminCard>
           )}
         </>

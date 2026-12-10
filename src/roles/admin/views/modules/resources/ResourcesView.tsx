@@ -11,7 +11,7 @@ import {
 } from '@/services/quota.service';
 import { StorageReconcileCard } from '../StorageReconcileCard';
 import { HBarList, Panel } from '@/shared/ui/dashboard';
-import { SegTabs } from '@/shared/ui';
+import { Pagination, SegTabs, useClientPagination } from '@/shared/ui';
 import {
   AdminAnchorStrip,
   AdminBadge,
@@ -88,6 +88,13 @@ export const ResourcesView: React.FC<{ onOpenStudio?: (id: string) => void }> = 
           s.ownerEmail.toLowerCase().includes(q)),
     );
   }, [overview, search, healthFilter]);
+  const {
+    page,
+    totalPages,
+    pageItems: studioPageItems,
+    total,
+    setPage,
+  } = useClientPagination(studios, 20, `${search}\u0000${healthFilter}`);
 
   const meters = (
     [
@@ -218,7 +225,9 @@ export const ResourcesView: React.FC<{ onOpenStudio?: (id: string) => void }> = 
                     {
                       label: studio.name,
                       onClick: () =>
-                        onOpenStudio ? onOpenStudio(studio.workspaceId) : setParam('studio', studio.workspaceId),
+                        onOpenStudio
+                          ? onOpenStudio(studio.workspaceId)
+                          : setParam('studio', studio.workspaceId),
                       value,
                       max: Math.max(100, value),
                       countText: value.toFixed(1) + '%',
@@ -298,7 +307,7 @@ export const ResourcesView: React.FC<{ onOpenStudio?: (id: string) => void }> = 
                     }
                   />
                 ) : (
-                  studios.map((s) => (
+                  studioPageItems.map((s) => (
                     <tr key={s.workspaceId} className={adminTable.tr}>
                       <td className={cn(adminTable.td, 'max-w-[260px]')}>
                         <button
@@ -394,7 +403,9 @@ export const ResourcesView: React.FC<{ onOpenStudio?: (id: string) => void }> = 
                         <AdminButton
                           size='sm'
                           onClick={() =>
-                            onOpenStudio ? onOpenStudio(s.workspaceId) : setParam('studio', s.workspaceId)
+                            onOpenStudio
+                              ? onOpenStudio(s.workspaceId)
+                              : setParam('studio', s.workspaceId)
                           }
                         >
                           Chi tiết
@@ -406,6 +417,16 @@ export const ResourcesView: React.FC<{ onOpenStudio?: (id: string) => void }> = 
               </tbody>
             </table>
           </div>
+          {totalPages > 1 && (
+            <Pagination
+              page={page}
+              totalPages={totalPages}
+              shown={studioPageItems.length}
+              total={total}
+              unit='Studio'
+              onPageChange={setPage}
+            />
+          )}
         </div>
       )}
     </>

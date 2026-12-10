@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { AlertCircle, Files, HardDrive, HelpCircle, RefreshCw, Trash2 } from 'lucide-react';
 import { adminService, type StorageUsageDto } from '@/services/admin.service';
 import { quotaService } from '@/services/quota.service';
-import { ConfirmDialog, EmptyState } from '@/shared/ui';
+import { ConfirmDialog, EmptyState, Pagination, useClientPagination } from '@/shared/ui';
 import { DashboardErrorState } from '@/shared/ui/dashboard';
 import {
   AdminAnchorStrip,
@@ -77,6 +77,13 @@ export const AdminStorageUsageView: React.FC = () => {
   const measuredLabel = data?.measuredAtUtc
     ? `đo lúc ${new Date(data.measuredAtUtc).toLocaleString('vi-VN')}`
     : 'chưa đo';
+  const {
+    page,
+    totalPages,
+    pageItems: workspacePageItems,
+    total,
+    setPage,
+  } = useClientPagination(data?.workspaces ?? [], 20);
 
   return (
     <div className='space-y-6'>
@@ -165,7 +172,7 @@ export const AdminStorageUsageView: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody className={adminTable.tbody}>
-                    {(data?.workspaces ?? []).map((r) => (
+                    {workspacePageItems.map((r) => (
                       <tr key={r.workspaceId} className={adminTable.tr}>
                         <td className={`${adminTable.td} font-medium text-admin-ink-strong`}>
                           {r.workspaceName}
@@ -187,6 +194,16 @@ export const AdminStorageUsageView: React.FC = () => {
                   </tbody>
                 </table>
               </div>
+              {totalPages > 1 && (
+                <Pagination
+                  page={page}
+                  totalPages={totalPages}
+                  shown={workspacePageItems.length}
+                  total={total}
+                  unit='Studio'
+                  onPageChange={setPage}
+                />
+              )}
             </AdminCard>
           )}
         </>

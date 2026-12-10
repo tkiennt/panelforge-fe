@@ -9,6 +9,8 @@ import type {
   AdminWorkspaceDetailDto,
   SystemHealthDto,
 } from '@/services/adminDetail.service';
+import { adminDetailService } from '@/services/adminDetail.service';
+import type { AuditLogDto } from '@/services/admin.service';
 
 const meter = (used: number, quota: number) => ({
   used,
@@ -188,6 +190,23 @@ describe('Trang chi tiết Admin (OPS-30..32)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Mở Studio' }));
     expect(screen.getByTestId('location')).toHaveTextContent('/admin/studios/ws-1');
     expect(await screen.findByText('Kiếm Sĩ Cuối Cùng')).toBeInTheDocument();
+  });
+
+  it('hiển thị trang hoạt động tiếp theo khi có hơn 10 mục', async () => {
+    const recentActivity: AuditLogDto[] = Array.from({ length: 11 }, (_, index) => ({
+      id: `activity-${index + 1}`,
+      action: `ACTION_${index + 1}`,
+      entityName: `Activity ${index + 1}`,
+      entityId: `entity-${index + 1}`,
+      timestampUtc: `2026-11-${String(index + 1).padStart(2, '0')}T00:00:00Z`,
+    }));
+    vi.mocked(adminDetailService.getUser).mockResolvedValueOnce({ ...user, recentActivity });
+    renderAt('/admin?tab=users&user=u-1');
+
+    expect(await screen.findByText('Activity 1')).toBeInTheDocument();
+    expect(screen.queryByText('Activity 11')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Trang sau' }));
+    expect(screen.getByText('Activity 11')).toBeInTheDocument();
   });
 
   it('chi tiết Studio: quay lại về bảng Tài nguyên, mở tài khoản thành viên', async () => {
