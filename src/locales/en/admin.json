@@ -393,7 +393,7 @@
     "loadError": "Could not load payment settings.",
     "currentTitle": "Account receiving payments",
     "source": "Source",
-    "sourceDefault": "Server default (SePay:DefaultBank)",
+    "sourceDefault": "Server default configuration",
     "sourceConfigured": "Updated by admin {name} at {time}",
     "formTitle": "Change receiving account",
     "formNote": "The account must match the account linked to SePay, otherwise payments are not reconciled automatically. Pending orders keep the old account. Your admin account needs 2FA enabled.",

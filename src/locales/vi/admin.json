@@ -393,7 +393,7 @@
     "loadError": "Không tải được cấu hình thanh toán.",
     "currentTitle": "Tài khoản đang nhận tiền",
     "source": "Nguồn cấu hình",
-    "sourceDefault": "Mặc định từ cấu hình máy chủ (SePay:DefaultBank)",
+    "sourceDefault": "Cấu hình mặc định từ máy chủ",
     "sourceConfigured": "Admin {name} cập nhật lúc {time}",
     "formTitle": "Đổi tài khoản nhận tiền",
     "formNote": "Tài khoản phải trùng tài khoản đã liên kết SePay, nếu không giao dịch sẽ không được đối soát tự động. Đơn đang chờ giữ nguyên tài khoản cũ. Cần bật 2FA cho tài khoản Admin.",
