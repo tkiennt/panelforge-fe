@@ -18,6 +18,8 @@ import {
 import { catalogService, PublicChapterDto, PublicSeriesDto } from '@/services/catalog.service';
 import { AppDownloadStrip } from '../components/AppDownloadStrip';
 import { CatalogHero, GenreRibbon } from '../components/CatalogHero';
+import { CatalogUpdates } from '../components/CatalogUpdates';
+import { RankingBoard } from '../components/RankingBoard';
 import { Reveal, RevealGrid } from '../components/Reveal';
 import { ContinueReadingRow } from '../components/ContinueReadingRow';
 import { CreatorPlansBanner } from '../components/CreatorPlansBanner';
@@ -31,7 +33,7 @@ import { catalogReadPath, catalogSeriesPath } from '../readerPaths';
 import {
   distinctGenres,
   groupByStudio,
-  groupByUpdateDay,
+  isRecentlyUpdated,
   latestChapters,
   rankByViews,
   RankingPeriod,
@@ -63,10 +65,6 @@ export const PublicCatalogView: React.FC = () => {
   const numberFormat = useMemo(() => new Intl.NumberFormat(lang), [lang]);
   const relativeFormat = useMemo(
     () => new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }),
-    [lang],
-  );
-  const dayFormat = useMemo(
-    () => new Intl.DateTimeFormat(lang, { weekday: 'long', day: 'numeric', month: 'long' }),
     [lang],
   );
 
@@ -138,9 +136,10 @@ export const PublicCatalogView: React.FC = () => {
     }
   }, []);
 
+  const needsHomeList = tab === 'home' || tab === 'browse';
   useEffect(() => {
-    loadHome();
-  }, [loadHome]);
+    if (needsHomeList) loadHome();
+  }, [loadHome, needsHomeList]);
 
   const latestUpdates = useMemo(() => sortByLatestUpdate(homeList), [homeList]);
   const heroItems = useMemo(() => {
@@ -287,16 +286,9 @@ export const PublicCatalogView: React.FC = () => {
     return relativeFormat.format(Math.round(hours / 24), 'day');
   };
 
-  const dayLabel = (daysAgo: number, date: Date): string => {
-    if (daysAgo === 0) return t('workspace.reader.catalog.today');
-    if (daysAgo === 1) return t('workspace.reader.catalog.yesterday');
-    return dayFormat.format(date);
-  };
-
   const seriesById = useMemo(() => new Map(homeList.map((s) => [s.id, s])), [homeList]);
   // TODO(backend): khi chưa có số liệu theo kỳ thì viewsInPeriod = 0 và xếp theo chương mới nhất.
   const ranking = useMemo(() => rankByViews(homeList, rankingPeriod), [homeList, rankingPeriod]);
-  const dayGroups = useMemo(() => groupByUpdateDay(homeList, now), [homeList, now]);
   const studios = useMemo(() => groupByStudio(homeList), [homeList]);
   const genres = useMemo(() => distinctGenres(homeList), [homeList]);
 
@@ -660,94 +652,6 @@ export const PublicCatalogView: React.FC = () => {
     );
   };
 
-  const updatesTab = () => {
-    if (homeLoading) return gridSkeleton(12);
-    if (dayGroups.length === 0) return catalogEmpty;
-    return withRanking(
-      <div className='space-y-10'>
-        {dayGroups.map((group) => (
-          <Reveal key={group.daysAgo}>
-            <section>
-              {sectionHeader(
-                dayLabel(group.daysAgo, group.date),
-                undefined,
-                t('workspace.reader.catalog.seriesCount', { count: group.items.length }),
-              )}
-              <ul className='grid gap-3 xl:grid-cols-2'>
-                {group.items.map((item) => (
-                  <li key={item.id}>
-                    <button
-                      type='button'
-                      onClick={() => openDetail(item.id)}
-                      className='group flex w-full gap-4 rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-3 text-left shadow-xs hover:border-studio-accent-border'
-                    >
-                      <SeriesCover
-                        title={item.title}
-                        coverUrl={item.coverUrl}
-                        className='w-20 shrink-0'
-                      />
-                      <div className='min-w-0 flex-1 py-0.5'>
-                        <div className='flex items-start justify-between gap-2'>
-                          <h3 className='line-clamp-2 text-sm font-bold text-studio-ink group-hover:text-studio-accent-hover'>
-                            {item.title}
-                          </h3>
-                        </div>
-                        <p className='mt-1 truncate text-xs text-studio-ink-subtle'>
-                          {item.studioName} · {item.genre}
-                        </p>
-                        {item.synopsis && (
-                          <p className='mt-2 line-clamp-2 text-xs leading-relaxed text-studio-ink-muted'>
-                            {item.synopsis}
-                          </p>
-                        )}
-                        <p className='mt-2 text-xs font-medium text-studio-ink-muted'>
-                          {t('workspace.reader.catalog.chapterUpTo', {
-                            count: item.publishedChapterCount,
-                          })}
-                          <span className='font-normal text-studio-ink-subtle'>
-                            {' · '}
-                            {updatedAgo(item.latestPublishedAt)}
-                          </span>
-                        </p>
-                      </div>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          </Reveal>
-        ))}
-      </div>,
-    );
-  };
-
-  const rankingTab = () => {
-    return (
-      <div className='space-y-4'>
-        <div className='flex flex-wrap items-center justify-between gap-3'>
-          <p className='text-xs text-studio-ink-subtle'>
-            {t('workspace.reader.catalog.rankingDesc')}
-          </p>
-          <div className='rounded-full border border-studio-line-soft bg-studio-paper-pure px-1'>
-            {periodSwitch}
-          </div>
-        </div>
-        {homeLoading ? (
-          <Skeleton className='h-96 w-full rounded-2xl' />
-        ) : ranking.length === 0 ? (
-          catalogEmpty
-        ) : (
-          <ol
-            key={rankingPeriod}
-            className='pf-reader-rank-list grid gap-x-6 rounded-2xl border border-studio-line-soft/80 bg-studio-paper-pure p-3 shadow-xs md:grid-cols-2'
-          >
-            {ranking.map((item, i) => rankRow(item, i + 1, rankingPeriod))}
-          </ol>
-        )}
-      </div>
-    );
-  };
-
   // Ít kết quả thì gợi ý thêm truyện khác để trang không trống.
   const suggestions = useMemo(() => {
     if (!browseResult || browseResult.items.length >= SUGGEST_THRESHOLD) return [];
@@ -891,7 +795,9 @@ export const PublicCatalogView: React.FC = () => {
   );
 
   return (
-    <div className={`pf-reader-catalog ${heroShown ? 'pf-reader-home' : ''}`}>
+    <div
+      className={`pf-reader-catalog ${heroShown ? 'pf-reader-home' : ''} ${tab === 'ranking' ? 'pf-reader-catalog-ranking' : ''} ${tab === 'updates' ? 'pf-reader-catalog-updates' : ''}`}
+    >
       {catalogHeader ? createPortal(catalogControls, catalogHeader) : catalogControls}
       {heroShown && (
         <CatalogHero
@@ -929,8 +835,15 @@ export const PublicCatalogView: React.FC = () => {
       <main className='pf-reader-frame pf-reader-main'>
         <div key={tab} className='pf-reader-tab-panel' data-tab={tab}>
           {isHome && !showBrowseResults && homeTab()}
-          {tab === 'updates' && updatesTab()}
-          {tab === 'ranking' && rankingTab()}
+          {tab === 'updates' && (
+            <CatalogUpdates
+              onSave={!isSignedIn || library ? (id) => void toggleReadLater(id) : undefined}
+              savedIds={library?.readLater}
+              savingId={savingId}
+              saveError={saveError}
+            />
+          )}
+          {tab === 'ranking' && <RankingBoard />}
           {showBrowseResults && browseTab()}
         </div>
         {tab !== 'browse' && (
