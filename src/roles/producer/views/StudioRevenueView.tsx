@@ -335,7 +335,6 @@ export const StudioRevenueView: React.FC = () => {
             >
               {lang === 'en' ? 'Reader insights' : 'Thống kê độc giả'}
             </Button>
-            {/* Q52: tài khoản Studio nhận tiền mở khoá và đối soát giao dịch */}
             <Button
               size='sm'
               leadingIcon={<Wallet />}

@@ -570,7 +570,7 @@ describe('View output riêng từng agent', () => {
     render(<ProductionReportView report={production} />);
 
     expect(screen.getByText('Có rủi ro tiến độ cần xử lý')).toBeInTheDocument();
-    expect(screen.getByText(/Thiếu dữ liệu — chưa đánh giá được/)).toBeInTheDocument();
+    expect(screen.getByText(/Thiếu dữ liệu:/)).toBeInTheDocument();
     expect(screen.getByText('Chapter chưa đặt ngày phát hành mục tiêu.')).toBeInTheDocument();
     const sources = screen.getAllByText('F3', { selector: 'span.font-mono' });
     expect(sources[0]).toHaveAttribute(

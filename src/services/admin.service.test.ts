@@ -87,7 +87,7 @@ describe('adminService', () => {
     const result = await adminService.getSystemStats();
 
     expect(get).toHaveBeenCalledTimes(1);
-    expect(get).toHaveBeenCalledWith('/Admin/system-stats');
+    expect(get).toHaveBeenCalledWith('/Admin/system-stats', { params: undefined });
     expect(result).toEqual(mockStats);
   });
 

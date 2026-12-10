@@ -170,7 +170,7 @@ describe('LettererScriptTab (L07)', () => {
     expect(screen.getByText('RÀO RÀO')).toBeInTheDocument();
   });
 
-  it('hiển thị nhãn "✓ đã đặt trên trang" khi SFX khớp scriptLineId với phần tử trên trang', async () => {
+  it('hiển thị nhãn "đã đặt trên trang" khi SFX khớp scriptLineId với phần tử trên trang', async () => {
     vi.mocked(chapterService.getScriptWorkingCopy).mockResolvedValue({
       id: 'sc-1',
       chapterId: 'chap-1',
@@ -212,7 +212,7 @@ describe('LettererScriptTab (L07)', () => {
     renderScriptTab();
 
     await waitFor(() => {
-      expect(screen.getByText('✓ đã đặt trên trang')).toBeInTheDocument();
+      expect(screen.getByText('đã đặt trên trang')).toBeInTheDocument();
       expect(screen.getByText('chưa đặt')).toBeInTheDocument();
     });
   });

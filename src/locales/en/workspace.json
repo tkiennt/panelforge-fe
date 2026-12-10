@@ -454,6 +454,7 @@
       "createOrder": "Create QR code",
       "orderTitle": "Pending top-up",
       "orderEmpty": "Pick an amount and create a QR code to transfer.",
+      "orderApprovedTitle": "Payment successful",
       "orderApproved": "{amount} was added to your wallet.",
       "backToChapter": "Back to chapter",
       "usage": "Use your wallet to unlock paid chapters and buy Studio plans.",

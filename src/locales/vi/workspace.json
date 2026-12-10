@@ -454,6 +454,7 @@
       "createOrder": "Tạo mã QR",
       "orderTitle": "Đơn nạp đang chờ",
       "orderEmpty": "Chọn số tiền rồi tạo mã QR để chuyển khoản.",
+      "orderApprovedTitle": "Thanh toán thành công",
       "orderApproved": "Đã cộng {amount} vào Ví.",
       "backToChapter": "Quay lại chương",
       "usage": "Dùng Ví để mở khoá chương trả phí và mua gói Studio.",

@@ -90,6 +90,24 @@ describe('ReaderWalletView', () => {
     expect(walletService.getTransactionStatus).toHaveBeenCalledTimes(1);
   });
 
+  it('announces a successful payment and the amount added once the transfer arrives', async () => {
+    vi.mocked(walletService.getTransactionStatus).mockResolvedValue({
+      ...pending,
+      status: 'Approved',
+      isCompleted: true,
+    });
+    renderView();
+    await flush();
+    await createOrder();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3000);
+    });
+
+    const success = screen.getByTestId('wallet-topup-success');
+    expect(success).toHaveTextContent('Thanh toán thành công');
+    expect(success).toHaveTextContent(/Đã cộng 50[.,]000/);
+  });
+
   it('keeps the pending order when coming back to the wallet page', async () => {
     const first = renderView();
     await flush();

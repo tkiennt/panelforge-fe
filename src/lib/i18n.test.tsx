@@ -21,7 +21,7 @@ describe('i18n core engine', () => {
     expect(translate('common.actions.save', undefined, 'en')).toBe('Save');
     expect(translate('common.actions.cancel', undefined, 'en')).toBe('Cancel');
     expect(translate('bible.canonLock.badge', undefined, 'en')).toBe('Canon locked');
-    expect(translate('production.canvas.title', undefined, 'en')).toBe('Panel Layout');
+    expect(translate('production.canvas.title', undefined, 'en')).toBe('Panel layout');
   });
 
   it('thay thế tham số nội suy (interpolation) chính xác', () => {
@@ -38,7 +38,7 @@ describe('i18n core engine', () => {
 
   it('tra cứu namespace errors chính xác cho cả VI và EN', () => {
     expect(translate('errors.ERR_NOT_FOUND', undefined, 'vi')).toBe(
-      'Không tìm thấy dữ liệu. Bản ghi không tồn tại hoặc đã bị xóa.',
+      'Không tìm thấy dữ liệu. Bản ghi không tồn tại hoặc đã bị xoá.',
     );
     expect(translate('errors.ERR_NOT_FOUND', undefined, 'en')).toBe(
       'Resource not found. Record does not exist or has been deleted.',
@@ -99,7 +99,7 @@ describe('i18n core engine', () => {
     });
 
     // publisher.shared.clearFilter tồn tại -> không bị đẩy sang namespace "shared"
-    expect(result.current.t('shared.clearFilter')).toBe('Xóa lọc');
+    expect(result.current.t('shared.clearFilter')).toBe('Xoá lọc');
     // Key tuyệt đối sang namespace khác vẫn hoạt động khi namespace mặc định không có key đó
     expect(result.current.t('common.actions.save')).toBe('Lưu');
     expect(result.current.t('shared.api.sessionEnded')).toBe(

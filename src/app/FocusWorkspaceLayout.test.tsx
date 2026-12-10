@@ -125,9 +125,9 @@ describe('FocusWorkspaceLayout Component', () => {
 
     expect(screen.queryByTestId('focus-studio-header')).not.toBeInTheDocument();
     const exitPill = screen.getByTestId('focus-zen-pill');
-    expect(exitPill).toHaveTextContent('Thoát toàn màn hình (F)');
+    expect(exitPill).toHaveTextContent('Thoát (F)');
 
-    fireEvent.click(screen.getByText(/Thoát toàn màn hình/i));
+    fireEvent.click(screen.getByText(/Thoát \(F\)/i));
     expect(screen.getByTestId('focus-studio-header')).toBeInTheDocument();
     expect(screen.queryByTestId('focus-zen-pill')).not.toBeInTheDocument();
   });

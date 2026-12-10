@@ -479,7 +479,10 @@ describe('Workspaces, Pages, and Elements Services', () => {
           newHeight: 50,
           expectedElementVersion: 1,
         }),
-      ).rejects.toThrow('ELEMENT_VERSION_CONFLICT');
+      ).rejects.toMatchObject({
+        conflict: 'ELEMENT_VERSION_CONFLICT',
+        message: expect.stringMatching(/tải lại/i),
+      });
     });
   });
 });

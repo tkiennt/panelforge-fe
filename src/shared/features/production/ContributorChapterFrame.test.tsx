@@ -198,7 +198,7 @@ describe('ContributorChapterFrame (CTR-05)', () => {
     vi.mocked(assignmentService.getMyTaskLots).mockResolvedValue([]);
 
     renderFrame('WRITER', '/workspaces/ws-1/series/ser-1/production?chapter=chap-1&tab=work');
-    expect(await screen.findByText(/Bạn có thể soạn kịch bản/)).toBeInTheDocument();
+    expect(await screen.findByText(/Soạn kịch bản cho chương này ngay/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Viết kịch bản/i })).toBeEnabled();
     expect(screen.getByText(/Công đoạn hiện tại/)).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Công đoạn của chương' })).not.toBeInTheDocument();
@@ -227,7 +227,10 @@ describe('ContributorChapterFrame (CTR-05)', () => {
   it('updates the Artist grid after reconnect without navigating away', async () => {
     const hub = fakeSignalRHub();
     const build = vi.spyOn(HubConnectionBuilder.prototype, 'build').mockReturnValue(hub as never);
-    const frame = renderFrame('ARTIST', '/workspaces/ws-1/series/ser-1/production?chapter=chap-1&tab=grid');
+    const frame = renderFrame(
+      'ARTIST',
+      '/workspaces/ws-1/series/ser-1/production?chapter=chap-1&tab=grid',
+    );
     try {
       const cell = { name: /Trang 2.*Pencil|Trang 2.*Phác thảo/i };
       expect(await screen.findByRole('link', cell)).toBeInTheDocument();
@@ -244,7 +247,10 @@ describe('ContributorChapterFrame (CTR-05)', () => {
 
       await waitFor(() => expect(screen.queryByRole('link', cell)).not.toBeInTheDocument());
       expect(screen.getByTestId('location')).toHaveTextContent('chapter=chap-1&tab=grid');
-      expect(hub.invoke.mock.calls).toEqual([['JoinChapter', 'chap-1'], ['JoinChapter', 'chap-1']]);
+      expect(hub.invoke.mock.calls).toEqual([
+        ['JoinChapter', 'chap-1'],
+        ['JoinChapter', 'chap-1'],
+      ]);
     } finally {
       frame.unmount();
       build.mockRestore();

@@ -316,7 +316,7 @@ describe('ChapterProductionView (§3.11.1 & prod-02)', () => {
     renderComponent();
 
     expect(await screen.findByText('Series chưa có chương nào.')).toBeInTheDocument();
-    expect(screen.getAllByText('+ Chương mới').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Chương mới').length).toBeGreaterThanOrEqual(1);
   });
 
   it('render hàng thẻ chương, cả 5 tab luôn hiện và bước công đoạn của khung chương', async () => {

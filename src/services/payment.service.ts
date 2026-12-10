@@ -21,9 +21,6 @@ export interface WorkspacePaymentSummaryDto {
   pendingCount: number;
   totalUnlockedChapters: number;
   paidTransactionsCount: number;
-  /** Q52: phần tiền mở khoá chuyển thẳng vào tài khoản Studio (Producer đối soát). Phần còn lại vào tài khoản nền tảng. */
-  studioAccountRevenueVnd?: number;
-  pendingStudioCount?: number;
   /** Doanh thu mở khoá đã duyệt theo ngôn ngữ ấn bản; đơn cũ không ghi ngôn ngữ tính là bản gốc. */
   byLanguage?: PaymentLanguageRevenueDto[] | null;
 }
@@ -61,8 +58,6 @@ export interface PaymentTransactionDto {
   confirmedAt?: string | null;
   confirmedByName?: string | null;
   rejectionReason?: string | null;
-  /** Q52: true = tiền vào tài khoản Studio, Producer/Owner Studio đối soát; false = tài khoản nền tảng, Admin đối soát. */
-  paidToStudio?: boolean;
 }
 
 /** WorkspacePaymentsResponseDto (raw shape returned by the API) */
@@ -76,7 +71,7 @@ export interface WorkspacePaymentsPagedResult extends PagedResult<PaymentTransac
   summary: WorkspacePaymentSummaryDto;
 }
 
-/** Tài khoản ngân hàng nhận VietQR: của nền tảng (Q13) hoặc của một Studio (Q52), cùng dạng. */
+/** Tài khoản ngân hàng nền tảng nhận mọi tiền VietQR (Q13); chỉ Admin cấu hình. */
 export interface PlatformBankAccountDto {
   bankBin: string;
   bankName: string;
@@ -92,14 +87,6 @@ export interface PlatformBankAccountDto {
 export interface PlatformBankAccountResponseDto {
   current: PlatformBankAccountDto;
   history: PlatformBankAccountDto[];
-}
-
-/** StudioBankAccountResponseDto (Q52). `current = null`: Studio chưa khai, độc giả chuyển vào tài khoản nền tảng. */
-export interface StudioBankAccountResponseDto {
-  current: PlatformBankAccountDto | null;
-  history: PlatformBankAccountDto[];
-  /** Người xem là Producer/Owner; Publisher chỉ xem. */
-  canEdit: boolean;
 }
 
 /** UpdatePlatformBankAccountRequest — bắt buộc mã 2FA (TOTP 6 số hoặc mã khôi phục). */
@@ -159,54 +146,20 @@ export const paymentService = {
     };
   },
 
-  /**
-   * Duyệt tay giao dịch VietQR. Có workspaceId: Producer/Owner duyệt tiền vào tài khoản Studio (Q52);
-   * không có: Admin duyệt tiền vào tài khoản nền tảng. Máy chủ kiểm quyền theo nơi tiền về.
-   */
-  async approvePayment(
-    transactionId: string,
-    workspaceId?: string | null,
-  ): Promise<{ message: string }> {
+  /** Admin đối soát tay gói Studio / gói tài nguyên. Đơn nạp Ví và mở khoá chương tự xác nhận qua SePay. */
+  async approvePayment(transactionId: string): Promise<{ message: string }> {
     const res = await axiosClient.post<{ message: string }>(
-      `${paymentsBase(workspaceId)}/${transactionId}/approve`,
+      `${paymentsBase(null)}/${transactionId}/approve`,
       {},
     );
     return res.data;
   },
 
-  /** POST .../payments/{transactionId}/reject — body: RejectPaymentRequest; cùng quyền với duyệt. */
-  async rejectPayment(
-    transactionId: string,
-    reason?: string,
-    workspaceId?: string | null,
-  ): Promise<{ message: string }> {
+  /** POST /platform/payments/{transactionId}/reject — body: RejectPaymentRequest; chỉ Admin. */
+  async rejectPayment(transactionId: string, reason?: string): Promise<{ message: string }> {
     const res = await axiosClient.post<{ message: string }>(
-      `${paymentsBase(workspaceId)}/${transactionId}/reject`,
+      `${paymentsBase(null)}/${transactionId}/reject`,
       { reason: reason?.trim() || null },
-    );
-    return res.data;
-  },
-
-  /** GET /workspaces/{id}/payments/bank-account — tài khoản Studio nhận tiền mở khoá (Q52). */
-  async getStudioBankAccount(workspaceId: string): Promise<StudioBankAccountResponseDto> {
-    const res = await axiosClient.get<StudioBankAccountResponseDto>(
-      `/workspaces/${workspaceId}/payments/bank-account`,
-    );
-    return {
-      current: res.data?.current ?? null,
-      history: res.data?.history ?? [],
-      canEdit: !!res.data?.canEdit,
-    };
-  },
-
-  /** PUT /workspaces/{id}/payments/bank-account — chỉ Producer/Owner, bắt buộc mã 2FA. */
-  async updateStudioBankAccount(
-    workspaceId: string,
-    request: UpdatePlatformBankAccountRequest,
-  ): Promise<PlatformBankAccountDto> {
-    const res = await axiosClient.put<PlatformBankAccountDto>(
-      `/workspaces/${workspaceId}/payments/bank-account`,
-      request,
     );
     return res.data;
   },

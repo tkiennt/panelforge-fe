@@ -47,6 +47,16 @@ const mockStudioUserSession = (user: { id: string; fullName: string; email: stri
   } as never);
 };
 
+// Phiên Admin còn hạn: vai trò lấy từ /Auth/me (server), không tin localStorage/JWT ở FE.
+const mockAdminSession = () => {
+  vi.spyOn(authService, 'getMe').mockResolvedValue({
+    id: '11111111-1111-1111-1111-111111111111',
+    fullName: 'System Administrator',
+    email: 'admin@panelforge.com',
+    role: 'Admin',
+  } as never);
+};
+
 // Giống main.tsx: App cần QueryClientProvider (màn Admin, Producer dùng useQuery). Mỗi test một client mới.
 const renderApp = (client = new QueryClient({ defaultOptions: { queries: { retry: false } } })) =>
   render(
@@ -197,7 +207,7 @@ describe('App Integration Smoke Test', () => {
     expect(screen.queryByTestId('btn-create-series')).not.toBeInTheDocument();
 
     // 10. Vào series: Artist mở Tổng quan series
-    fireEvent.click(screen.getByRole('button', { name: 'Vào series' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Vào series' }));
     await waitFor(() => {
       expect(window.location.pathname).toBe('/workspaces/ws-b/series/s-1/overview');
     });
@@ -220,6 +230,7 @@ describe('App Integration Smoke Test', () => {
       }),
     );
 
+    mockAdminSession();
     renderApp();
 
     // Phải render Admin Console và System Admin Zone
@@ -336,6 +347,13 @@ describe('App Integration Smoke Test', () => {
       suggestedLanding: 'YourWorkspaces',
     } as never);
 
+    // Server là nguồn sự thật: /Auth/me trả vai User dù localStorage bị sửa thành ADMINISTRATOR
+    vi.spyOn(authService, 'getMe').mockResolvedValue({
+      id: 'u-attacker',
+      fullName: 'Malicious User',
+      email: 'attacker@panelforge.com',
+      role: 'User',
+    } as never);
     renderApp();
 
     // Sau khi đã vá: Hệ thống giải mã token JWT thật ra claim USER,
@@ -413,6 +431,7 @@ describe('App Integration Smoke Test', () => {
     });
     axiosClient.defaults.adapter = adapterMock;
 
+    mockAdminSession();
     renderApp();
 
     // Kiểm tra: ở lại /admin, render Admin Dashboard, KHÔNG bị bật ngược về /workspaces
@@ -442,6 +461,7 @@ describe('App Integration Smoke Test', () => {
     localStorage.setItem('pf_remember_device', 'remember-token-xyz');
     localStorage.setItem('refreshToken', 'refresh-token-xyz');
 
+    mockAdminSession();
     renderApp();
 
     // Tìm và nhấn nút Đăng xuất trong App shell
@@ -503,7 +523,7 @@ describe('App Integration Smoke Test', () => {
       () => {
         const toasts = screen.getAllByText('Phiên đăng nhập đã hết hạn');
         expect(toasts).toHaveLength(1);
-        expect(screen.getByText('Vui lòng đăng nhập lại để tiếp tục.')).toBeInTheDocument();
+        expect(screen.getByText('Đăng nhập lại để tiếp tục.')).toBeInTheDocument();
         expect(screen.getByTestId('toast-icon-warning')).toBeInTheDocument();
       },
       { timeout: 10000 },
