@@ -298,7 +298,7 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
     [filteredQueue, mountedAt],
   );
 
-  const renderCard = (item: EditorQueueItem, idx: number) => {
+  const renderCard = (item: EditorQueueItem, idx: number, inLane = false) => {
     const kindToken = editorQueueKindTokens[item.kind] ?? editorQueueKindTokens.Page;
     const desc = describeQueueItem(item, t, lang);
     const displayTitle = item.title || desc.title;
@@ -310,7 +310,9 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
       item.heldByUserId && item.heldByUserId !== resolvedUserId
         ? item.heldByName || t('editorReviewQueue.otherEditor', 'Editor khác')
         : null;
-    const showFooter = !isSeriesScoped || Boolean(item.fromUserName);
+    // Trong làn theo series, tiêu đề làn đã ghi tên series nên chân thẻ không nhắc lại.
+    const showSeries = !isSeriesScoped && !inLane;
+    const showFooter = showSeries || Boolean(item.fromUserName);
 
     return (
       <Link
@@ -372,7 +374,7 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
         {/* Chân thẻ: ẩn tên series khi đang ở trong chính series đó để tránh lặp thông tin */}
         {showFooter && (
           <div className='flex items-center justify-between text-xs text-studio-ink-muted dark:text-stone-400 mt-3 pt-2 border-t border-studio-line-soft dark:border-stone-800/60'>
-            {!isSeriesScoped ? (
+            {showSeries ? (
               <span className='font-medium truncate max-w-[140px] text-studio-ink-muted dark:text-stone-400'>
                 {item.seriesTitle || '—'}
               </span>
@@ -414,7 +416,8 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
       const key = item.seriesId ?? '';
       groups.set(key, [...(groups.get(key) ?? []), item]);
     }
-    if (selectedSeriesId !== 'all' || groups.size < 2) return cards.map(renderCard);
+    if (selectedSeriesId !== 'all' || groups.size < 2)
+      return cards.map((item, i) => renderCard(item, i));
     let idx = 0;
     return [...groups.entries()].map(([seriesId, items]) => (
       <details
@@ -436,7 +439,7 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
             aria-hidden='true'
           />
         </summary>
-        <div className='space-y-2.5'>{items.map((item) => renderCard(item, idx++))}</div>
+        <div className='space-y-2.5'>{items.map((item) => renderCard(item, idx++, true))}</div>
       </details>
     ));
   };
