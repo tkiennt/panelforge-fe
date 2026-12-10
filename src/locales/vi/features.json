@@ -256,6 +256,8 @@
       "shortenedLabel": "Bản rút gọn: ",
       "decisionLabel": "Quyết định:",
       "blockingFindingsWarning": "Còn lỗi nhất quán chặn sau {count} lượt sửa. Hãy Reject hoặc Yêu cầu sửa rồi chạy lại.",
+      "blockingFindingsWarning_one": "Còn lỗi nhất quán chặn sau {count} lượt sửa. Hãy Reject hoặc Yêu cầu sửa rồi chạy lại.",
+      "blockingFindingsWarning_other": "Còn lỗi nhất quán chặn sau {count} lượt sửa. Hãy Reject hoặc Yêu cầu sửa rồi chạy lại.",
       "blockingFindingsWarningNoRevision": "AI đã dừng để người duyệt vì còn lỗi nhất quán chặn. Hãy Reject hoặc Yêu cầu sửa rồi chạy lại.",
       "blockingFindingsWarningGeneric": "Còn lỗi nhất quán chặn. Hãy Reject hoặc Yêu cầu sửa rồi chạy lại.",
       "decidedAt": "lúc {time}",

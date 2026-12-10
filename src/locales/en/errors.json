@@ -416,6 +416,7 @@
     },
     "catalog": {
       "getPublicSeriesFailed": "Failed to load public catalog.",
+      "getRankingFailed": "Failed to load the ranking.",
       "getPublicSeriesDetailFailed": "Series not found or has no published chapters.",
       "getPublicChapterFailed": "Failed to load chapter content. The chapter may not be published yet."
     },

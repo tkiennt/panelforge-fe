@@ -334,9 +334,7 @@ export const BibleEntryReviewPanel: React.FC<BibleEntryReviewPanelProps> = ({
               )}
               {artistNotes && (
                 <div>
-                  <dt className={dtClass}>
-                    {t('production.scriptBible.artistNotes', 'Ghi chú tạo hình')}
-                  </dt>
+                  <dt className={dtClass}>{t('production.scriptBible.artistNotes', 'Mô tả')}</dt>
                   <dd className={cn('whitespace-pre-line', ddClass)}>
                     {overview && longNotes ? (
                       <details className='group rounded-lg bg-studio-paper-warm p-3'>

@@ -23,6 +23,7 @@ import { RankingBoard } from '../components/RankingBoard';
 import { Reveal, RevealGrid } from '../components/Reveal';
 import { ContinueReadingRow } from '../components/ContinueReadingRow';
 import { CreatorPlansBanner } from '../components/CreatorPlansBanner';
+import { catalogRankingService, type RankingEntryDto } from '@/services/catalogRanking.service';
 import { useReaderSelectionIndicator } from '../components/useReaderSelectionIndicator';
 import { EmptyState, Skeleton, Tabs } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
@@ -38,7 +39,6 @@ import {
   rankByViews,
   RankingPeriod,
   sortByLatestUpdate,
-  viewsInPeriod,
 } from '../components/catalogSections';
 
 type CatalogTab = 'home' | 'updates' | 'ranking' | 'browse';
@@ -288,8 +288,20 @@ export const PublicCatalogView: React.FC = () => {
   };
 
   const seriesById = useMemo(() => new Map(homeList.map((s) => [s.id, s])), [homeList]);
-  // TODO(backend): khi chưa có số liệu theo kỳ thì viewsInPeriod = 0 và xếp theo chương mới nhất.
-  const ranking = useMemo(() => rankByViews(homeList, rankingPeriod), [homeList, rankingPeriod]);
+  // Cột xếp hạng lấy từ API xếp hạng của BE: lượt đọc thật trong kỳ lịch, mỗi truyện một dòng,
+  // truyện chưa có lượt đọc không được xếp hạng. null = đang tải.
+  const [ranking, setRanking] = useState<RankingEntryDto[] | null>(null);
+  useEffect(() => {
+    if (tab === 'ranking') return; // tab Xếp hạng tự tải qua RankingBoard
+    let alive = true;
+    catalogRankingService
+      .getRankings({ rankingType: 'series', period: rankingPeriod, pageSize: RANKING_SIDEBAR_SIZE })
+      .then((page) => alive && setRanking(page.items))
+      .catch(() => alive && setRanking([]));
+    return () => {
+      alive = false;
+    };
+  }, [rankingPeriod, tab]);
   const studios = useMemo(() => groupByStudio(homeList), [homeList]);
   const genres = useMemo(() => distinctGenres(homeList), [homeList]);
 
@@ -456,49 +468,42 @@ export const PublicCatalogView: React.FC = () => {
     />
   );
 
-  const rankRow = (item: PublicSeriesDto, rank: number, period: RankingPeriod, compact = false) => {
-    const views = viewsInPeriod(item, period);
-    const chapter = chapterInfo[item.id]?.recent[0];
-    return (
-      <li key={item.id}>
-        <button
-          type='button'
-          onClick={() => openDetail(item.id)}
-          className='group flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition-colors hover:bg-studio-paper-warm active:translate-y-px focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-2'
+  const rankRow = (item: RankingEntryDto) => (
+    <li key={item.seriesId}>
+      <button
+        type='button'
+        onClick={() => openDetail(item.seriesId)}
+        className='group flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition-colors hover:bg-studio-paper-warm active:translate-y-px focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-2'
+      >
+        <span
+          className={`w-8 shrink-0 text-center font-serif text-2xl font-bold tabular-nums ${rankNumberClass(item.rank)}`}
         >
-          <span
-            className={`w-8 shrink-0 text-center font-serif text-2xl font-bold tabular-nums ${rankNumberClass(rank)}`}
-          >
-            {rank}
-          </span>
-          <SeriesCover
-            title={item.title}
-            coverUrl={item.coverUrl}
-            className={compact ? 'pf-ranking-cover w-11 shrink-0' : 'w-14 shrink-0'}
-          />
-          <div className='min-w-0 flex-1'>
-            <p className='line-clamp-2 text-sm font-semibold text-studio-ink group-hover:text-studio-accent-hover'>
-              {item.title}
-            </p>
+          {item.rank}
+        </span>
+        <SeriesCover
+          title={item.seriesTitle}
+          coverUrl={item.seriesCoverUrl}
+          className='pf-ranking-cover w-11 shrink-0'
+        />
+        <div className='min-w-0 flex-1'>
+          <p className='line-clamp-2 text-sm font-semibold text-studio-ink group-hover:text-studio-accent-hover'>
+            {item.seriesTitle}
+          </p>
+          {item.latestChapter && (
             <p className='truncate text-xs text-studio-ink-muted'>
-              {chapter
-                ? t('workspace.reader.catalog.chapterBadge', { number: chapter.chapterNumber })
-                : t('workspace.reader.catalog.publishedChaptersCount', {
-                    count: item.publishedChapterCount,
-                  })}
-              {!compact && ` · ${item.genre}`}
+              {t('workspace.reader.catalog.chapterBadge', {
+                number: item.latestChapter.chapterNumber,
+              })}
             </p>
-          </div>
-          {views > 0 && (
-            <span className='inline-flex shrink-0 items-center gap-1 text-xs text-studio-ink-muted'>
-              <Eye className='w-3.5 h-3.5' aria-hidden='true' />
-              {numberFormat.format(views)}
-            </span>
           )}
-        </button>
-      </li>
-    );
-  };
+        </div>
+        <span className='inline-flex shrink-0 items-center gap-1 text-xs text-studio-ink-muted'>
+          <Eye className='w-3.5 h-3.5' aria-hidden='true' />
+          {numberFormat.format(item.readCount)}
+        </span>
+      </button>
+    </li>
+  );
 
   const catalogEmpty = (
     <EmptyState
@@ -542,18 +547,24 @@ export const PublicCatalogView: React.FC = () => {
         </button>
       </div>
       <div className='mb-1 border-b border-studio-line-soft/80'>{periodSwitch}</div>
-      <ol key={rankingPeriod} className='pf-reader-rank-list'>
-        {ranking
-          .slice(0, tab === 'home' ? HOME_ROW_SIZE : RANKING_SIDEBAR_SIZE)
-          .map((item, i) => rankRow(item, i + 1, rankingPeriod, true))}
-      </ol>
+      {ranking && ranking.length === 0 ? (
+        <p className='px-2 py-3 text-xs text-studio-ink-muted'>
+          {t('workspace.reader.catalog.rankingBoard.emptyTitle')}
+        </p>
+      ) : (
+        <ol key={rankingPeriod} className='pf-reader-rank-list'>
+          {(ranking ?? [])
+            .slice(0, tab === 'home' ? HOME_ROW_SIZE : RANKING_SIDEBAR_SIZE)
+            .map(rankRow)}
+        </ol>
+      )}
     </aside>
   );
 
   const withRanking = (content: React.ReactNode) => (
     <div className='grid gap-6 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start'>
       <div className='min-w-0'>{content}</div>
-      {ranking.length > 0 && rankingAside}
+      {ranking !== null && rankingAside}
     </div>
   );
 
