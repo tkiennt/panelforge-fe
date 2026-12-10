@@ -473,7 +473,7 @@
       "amountLabel": "Số tiền (VNĐ)",
       "createOrder": "Tạo mã QR",
       "orderTitle": "Đơn nạp đang chờ",
-      "orderEmpty": "Chọn số tiền rồi tạo mã QR để chuyển khoản.",
+      "howToTitle": "Cách nạp tiền",
       "orderApprovedTitle": "Thanh toán thành công",
       "orderApproved": "Đã cộng {amount} vào Ví.",
       "backToChapter": "Quay lại chương",

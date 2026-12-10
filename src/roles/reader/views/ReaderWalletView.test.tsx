@@ -206,12 +206,23 @@ describe('ReaderWalletView', () => {
   it('walks through the three top-up steps before an order exists', async () => {
     renderView();
     await flush();
+    expect(screen.getByText('Cách nạp tiền')).toBeInTheDocument();
+    expect(screen.queryByText('Đơn nạp đang chờ')).not.toBeInTheDocument();
     const steps = screen.getByTestId('wallet-topup-steps');
     expect(steps.querySelectorAll('li')).toHaveLength(3);
     expect(steps).toHaveTextContent('Quét mã bằng app ngân hàng');
 
     await createOrder();
     expect(screen.queryByTestId('wallet-topup-steps')).not.toBeInTheDocument();
+  });
+
+  it('shows the pending top-up title after creating an order', async () => {
+    renderView();
+    await flush();
+    await createOrder();
+
+    expect(screen.getByText('Đơn nạp đang chờ')).toBeInTheDocument();
+    expect(screen.queryByText('Cách nạp tiền')).not.toBeInTheDocument();
   });
 
   it('shows the whole transfer note and brings the QR card into view once created', async () => {

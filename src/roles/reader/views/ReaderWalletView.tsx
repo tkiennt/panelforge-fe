@@ -466,35 +466,29 @@ export const ReaderWalletView: React.FC = () => {
         <Card ref={orderCardRef} className='scroll-mt-20'>
           <CardHeader
             icon={<QrCode className='w-4 h-4' aria-hidden='true' />}
-            title={t('workspace.reader.wallet.orderTitle')}
+            title={t(
+              order ? 'workspace.reader.wallet.orderTitle' : 'workspace.reader.wallet.howToTitle',
+            )}
           />
           <CardBody>
             {!order ? (
-              <div className='space-y-3'>
-                <p className='text-xs text-studio-ink-subtle'>
-                  {t('workspace.reader.wallet.orderEmpty')}
-                </p>
-                <ol className='space-y-2' data-testid='wallet-topup-steps'>
-                  {TOPUP_STEPS.map((key, i) => (
-                    <li
-                      key={key}
-                      className='flex gap-3 rounded-xl border border-studio-line-soft/80 bg-paper-warm p-3'
-                    >
-                      <span className='grid size-7 shrink-0 place-items-center rounded-full bg-accent-soft font-mono text-xs font-bold text-accent-dark'>
-                        {i + 1}
-                      </span>
-                      <div>
-                        <p className='text-sm font-semibold text-studio-ink'>
-                          {t(`workspace.reader.wallet.${key}`)}
-                        </p>
-                        <p className='mt-0.5 text-xs leading-relaxed text-studio-ink-muted'>
-                          {t(`workspace.reader.wallet.${key}Desc`)}
-                        </p>
-                      </div>
-                    </li>
-                  ))}
-                </ol>
-              </div>
+              <ol className='space-y-2' data-testid='wallet-topup-steps'>
+                {TOPUP_STEPS.map((key, i) => (
+                  <li key={key} className='flex gap-3 py-1'>
+                    <span className='grid size-7 shrink-0 place-items-center rounded-full bg-accent-soft font-mono text-xs font-bold text-accent-dark'>
+                      {i + 1}
+                    </span>
+                    <div>
+                      <p className='text-sm font-semibold text-studio-ink'>
+                        {t(`workspace.reader.wallet.${key}`)}
+                      </p>
+                      <p className='mt-0.5 text-xs leading-relaxed text-studio-ink-muted'>
+                        {t(`workspace.reader.wallet.${key}Desc`)}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
             ) : orderState === 'approved' ? (
               <div
                 role='status'
