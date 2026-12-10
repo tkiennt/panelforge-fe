@@ -78,7 +78,9 @@
       "rejectConfirmTitle": "Decline invitation?",
       "rejectConfirm": "You will not be able to join \"{name}\" until you are invited again.",
       "accepted": "Joined {name}",
-      "error": "Could not handle the invitation, please try again."
+      "error": "Could not handle the invitation, please try again.",
+      "empty": "No invitations yet. When a studio invites you, it shows up here.",
+      "pending": "Awaiting reply"
     },
     "today": {
       "title": "Your work",
@@ -160,6 +162,13 @@
       "count": "{count} tasks for you",
       "overdue": "{count} overdue",
       "nextDue": "Next due {date}"
+    },
+    "band": {
+      "label": "Work and invitations summary",
+      "work": "Your tasks",
+      "overdue": "Overdue",
+      "reviews": "Awaiting review",
+      "invitations": "Invitations"
     }
   },
   "hub": "Studio Hub",
