@@ -26,6 +26,8 @@ import { Button } from '@/shared/ui/Button';
 import { Skeleton } from '@/shared/ui';
 import { DashboardErrorState } from '@/shared/ui/dashboard/DashboardErrorState';
 import { SummaryBand, type SummaryBandItem } from '@/shared/ui/dashboard/SummaryBand';
+import { PhaseBar } from '@/shared/ui/dashboard/PhaseBar';
+import { MiniBars } from '@/shared/ui/dashboard/MiniBars';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { BarChart, type BarChartDatum } from '@/shared/ui/dashboard/BarChart';
 import { HBarList } from '@/shared/ui/dashboard/HBarList';
@@ -67,6 +69,7 @@ import {
   formatReadingDirection,
   normalizeOverviewChapters,
   buildSeriesTodos,
+  getRecentPublishedChaptersForChart,
 } from '../lib/seriesOverview';
 import { computeAttentionKpis } from '../lib/studioOverview';
 import { CreateChapterModal } from '../modals/CreateChapterModal';
@@ -617,6 +620,23 @@ export const SeriesOverviewView: React.FC = () => {
     );
   }
 
+  const recentPublishedChartData = getRecentPublishedChaptersForChart(
+    publishedChapters,
+    statsByChapterMap,
+    10,
+  );
+  const openMeter = (value: number) =>
+    !isPendingProgress && !isErrorProgress && attention.openTasks > 0
+      ? {
+          value,
+          max: attention.openTasks,
+          label: tStudio('producerStudioOverview.band.ofOpen', {
+            value: numberFmt.format(value),
+            max: numberFmt.format(attention.openTasks),
+          }),
+        }
+      : undefined;
+
   const summaryItems: SummaryBandItem[] = [
     {
       id: 'overdue',
@@ -634,6 +654,7 @@ export const SeriesOverviewView: React.FC = () => {
           ? tStudio('producerStudioOverview.kpi.overdueCr', { count: attention.overdueCr })
           : tStudio('producerStudioOverview.kpi.overdueSub'),
       tone: 'danger',
+      meter: openMeter(attention.overdueTasks),
       muted: !isPendingProgress && !isErrorProgress && attention.overdueTasks === 0,
       // Ô có nút thử lại không được là nút (không lồng nút).
       onActivate: isErrorProgress
@@ -648,6 +669,7 @@ export const SeriesOverviewView: React.FC = () => {
       value: isErrorProgress ? '—' : isPendingProgress ? '…' : attention.waitingReview,
       hint: tStudio('producerStudioOverview.kpi.waitingReviewSub'),
       tone: 'warning',
+      meter: openMeter(attention.waitingReview),
       muted: !isPendingProgress && !isErrorProgress && attention.waitingReview === 0,
       onActivate: () =>
         navigate(buildSeriesWorkBoardUrl(workspaceId, seriesId, { statuses: 'review' })),
@@ -663,6 +685,17 @@ export const SeriesOverviewView: React.FC = () => {
           ? tStudio('producerStudioOverview.kpi.noDue', { count: attention.noDue })
           : tStudio('producerStudioOverview.kpi.dueSoonSub'),
       tone: 'brand',
+      meter:
+        !isPendingChapters && !isErrorChapters && attention.activeChapters > 0
+          ? {
+              value: attention.dueSoon,
+              max: attention.activeChapters,
+              label: tStudio('producerStudioOverview.band.ofActiveChapters', {
+                value: numberFmt.format(attention.dueSoon),
+                max: numberFmt.format(attention.activeChapters),
+              }),
+            }
+          : undefined,
       muted: !isPendingChapters && !isErrorChapters && attention.dueSoon === 0,
       onActivate: () => navigate(buildStudioScheduleUrl(workspaceId, { seriesId })),
       testId: 'kpi-due-soon',
@@ -699,6 +732,21 @@ export const SeriesOverviewView: React.FC = () => {
                 })
               : undefined,
           tone: 'info',
+          visual:
+            !isPendingChapters &&
+            !isErrorChapters &&
+            !isPendingReviewStats &&
+            !isErrorReviewStats &&
+            inProgressKpi.inProgressCount > 0 ? (
+              <PhaseBar
+                mode='counts'
+                phases={{
+                  pre: inProgressKpi.preProductionCount,
+                  in: inProgressKpi.productionCount,
+                  post: inProgressKpi.postProductionCount,
+                }}
+              />
+            ) : undefined,
           testId: 'kpi-in-progress',
         },
     ...(showReadsPanel
@@ -733,6 +781,24 @@ export const SeriesOverviewView: React.FC = () => {
                   })
                 : undefined,
             tone: isQuietSeries ? ('info' as const) : ('success' as const),
+            visual:
+              !isErrorReaderStats &&
+              recentPublishedChartData.length > 1 &&
+              recentPublishedChartData.some((c) => c.views > 0) ? (
+                <MiniBars
+                  tone={isQuietSeries ? 'doing' : 'ok'}
+                  height={28}
+                  label={t('producerOverview.panels.chapterReadsNote', {
+                    count: recentPublishedChartData.length,
+                  })}
+                  data={recentPublishedChartData.map((c) => ({
+                    value: c.views,
+                    title: `${c.label}: ${t('producerOverview.tooltips.chapterReads', {
+                      count: numberFmt.format(c.views),
+                    })}`,
+                  }))}
+                />
+              ) : undefined,
             testId: 'kpi-reads',
           },
         ]

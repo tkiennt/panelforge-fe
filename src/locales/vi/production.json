@@ -2594,7 +2594,9 @@
       "colPhone": "SĐT",
       "colRole": "Vai trò",
       "removeConfirmTitle": "Xoá thành viên khỏi series?",
-      "removeError": "Không xoá được thành viên"
+      "removeError": "Không xoá được thành viên",
+      "bandLabel": "Đội theo vai",
+      "roleShare": "{value} trên {max} thành viên"
     },
     "seriesRevenue": {
       "subtitle": "Thống kê doanh thu và lượt đọc theo ngôn ngữ & chương",
@@ -2633,7 +2635,13 @@
       "loadError": "Không thể tải dữ liệu doanh thu",
       "chaptersLoadError": "Không thể tải danh sách chương",
       "editionsError": "Không thể tải thông tin ấn bản",
-      "noEdition": "Chưa có bản"
+      "noEdition": "Chưa có bản",
+      "bandLabel": "Tóm tắt doanh thu bộ truyện",
+      "revenueByChapterAria": "Doanh thu theo từng chương",
+      "readsByChapterAria": "Lượt đọc theo từng chương",
+      "trendTitle": "Doanh thu theo chương",
+      "trendTotal": "Mọi ngôn ngữ",
+      "languageShareAria": "Tỉ trọng doanh thu theo ngôn ngữ"
     },
     "seriesSettings": {
       "title": "Lưu trữ & AI",

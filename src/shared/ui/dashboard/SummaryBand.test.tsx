@@ -56,4 +56,27 @@ describe('SummaryBand', () => {
     expect(screen.getByTestId('cell-r')).toHaveClass('bg-rose-50');
     expect(screen.getByTestId('cell-g')).toHaveClass('bg-emerald-50');
   });
+
+  it('renders a meter with its ratio and a free visual slot', () => {
+    render(
+      <SummaryBand
+        aria-label='Hình'
+        variant='tinted'
+        items={[
+          {
+            id: 'm',
+            label: 'Trễ',
+            value: 2,
+            tone: 'danger',
+            meter: { value: 2, max: 8, label: '2 trên 8 việc' },
+            visual: <span data-testid='viz'>v</span>,
+          },
+        ]}
+      />,
+    );
+    const meter = screen.getByRole('meter', { name: '2 trên 8 việc' });
+    expect(meter).toHaveAttribute('aria-valuenow', '2');
+    expect((meter.firstChild as HTMLElement).style.width).toBe('25%');
+    expect(screen.getByTestId('viz')).toBeInTheDocument();
+  });
 });

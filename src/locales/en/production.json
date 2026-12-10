@@ -2594,7 +2594,9 @@
       "colPhone": "Phone",
       "colRole": "Role",
       "removeConfirmTitle": "Remove member from series?",
-      "removeError": "Could not remove the member"
+      "removeError": "Could not remove the member",
+      "bandLabel": "Crew by role",
+      "roleShare": "{value} of {max} members"
     },
     "seriesRevenue": {
       "subtitle": "Revenue and reader statistics by language and chapter",
@@ -2633,7 +2635,13 @@
       "loadError": "Could not load revenue data",
       "chaptersLoadError": "Could not load chapters list",
       "editionsError": "Could not load editions info",
-      "noEdition": "No edition yet"
+      "noEdition": "No edition yet",
+      "bandLabel": "Series revenue summary",
+      "revenueByChapterAria": "Revenue per chapter",
+      "readsByChapterAria": "Reads per chapter",
+      "trendTitle": "Revenue by chapter",
+      "trendTotal": "All languages",
+      "languageShareAria": "Revenue share by language"
     },
     "seriesSettings": {
       "title": "Storage & AI",

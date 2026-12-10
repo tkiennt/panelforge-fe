@@ -1799,13 +1799,18 @@
     "progress": {
       "title": "Tiến độ sản xuất",
       "headline": "{count} chương",
-      "boardLink": "Bảng việc"
+      "boardLink": "Bảng việc",
+      "tabsAria": "Xem tiến độ theo",
+      "tabStages": "Theo công đoạn"
     },
     "band": {
       "label": "Việc trong Studio",
       "revenue": "Doanh thu chương tháng này",
       "toDate": "đến hôm nay",
-      "detailZone": "Rủi ro và tài nguyên"
+      "detailZone": "Rủi ro và tài nguyên",
+      "ofOpen": "{value} trên {max} việc đang mở",
+      "ofActiveChapters": "{value} trên {max} chương chưa xuất bản",
+      "revenueTrend": "Doanh thu chương 6 tháng gần nhất"
     },
     "resources": {
       "title": "Kho Studio",
@@ -1813,8 +1818,6 @@
     },
     "chaptersChart": {
       "title": "Chương theo bộ truyện",
-      "inProduction": "Đang sản xuất",
-      "published": "Đã xuất bản",
       "empty": "Chưa có chương nào."
     }
   },
@@ -1858,7 +1861,13 @@
       "myDeadlinesTitle": "Hạn của tôi",
       "myDeadlinesNote": "hạn kịch bản và hạn ô lưới theo vai của bạn ở từng series",
       "myDeadlinesEmpty": "Bạn chưa có việc nào có hạn trong studio này.",
-      "myDeadlinesLoadError": "Không tải được hạn của bạn."
+      "myDeadlinesLoadError": "Không tải được hạn của bạn.",
+      "bandLabel": "Tóm tắt hạn chương",
+      "bandOverdue": "Chương trễ hạn",
+      "bandDueSoon": "Đến hạn trong 7 ngày",
+      "bandNoDue": "Chưa đặt hạn",
+      "bandOnTrack": "Còn trong hạn",
+      "bandOfActive": "{value} trên {max} chương chưa xuất bản"
     },
     "members": {
       "title": "Nhân sự",
@@ -1918,7 +1927,7 @@
       "filterLate": "Có việc trễ",
       "filterInvited": "Chờ nhận lời mời",
       "workloadTargetNote": "vạch = {limit} việc",
-      "workloadAria": "{open} việc mở, {overdue} trễ, ngưỡng quá tải {limit}",
+      "workloadAria": "Việc đang mở theo từng thành viên",
       "decide": {
         "title": "Xử lý nhân sự",
         "note": "trễ hạn trước, rồi quá tải",
@@ -1932,7 +1941,10 @@
         "overloadDesc": "{open} việc mở · ngưỡng {limit}",
         "overloadAction": "Xem để chia lại"
       },
-      "bandLabel": "Tóm tắt nhân sự"
+      "bandLabel": "Tóm tắt nhân sự",
+      "meterActive": "{value} trên {max} thành viên đã nhận lời mời",
+      "meterOverdue": "{value} trên {max} việc đang mở",
+      "meterOverloaded": "{value} trên {max} thành viên"
     },
     "revenue": {
       "title": "Doanh thu studio",
@@ -1981,7 +1993,13 @@
       "kpiNoPublishedSub": "Chưa có chương phát hành",
       "kpiNoRevenueSub": "Chưa có lượt mở khoá có phí",
       "paymentsLink": "Tiền mở khoá & đối soát",
-      "bandLabel": "Tóm tắt doanh thu"
+      "bandLabel": "Tóm tắt doanh thu",
+      "trendTotal": "Cả Studio",
+      "trendAria": "Doanh thu theo tháng, {period}",
+      "seriesShareAria": "Tỉ trọng doanh thu theo bộ truyện, tháng {month}",
+      "languageShareAria": "Tỉ trọng doanh thu theo ngôn ngữ, tháng {month}",
+      "periodShareAria": "Tỉ trọng doanh thu từng bộ truyện, {period}",
+      "readsBySeriesAria": "Lượt đọc theo bộ truyện"
     },
     "settings": {
       "title": "Cài đặt studio",
