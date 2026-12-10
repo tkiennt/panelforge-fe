@@ -1,3 +1,5 @@
+import { quotaService } from '@/services/quota.service';
+import { adminService } from '@/services/admin.service';
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
@@ -5,11 +7,23 @@ import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AdminDashboard } from './AdminDashboard';
 
+vi.mock('@/services/adminDetail.service', () => ({
+  adminDetailService: {
+    getSystemHealth: vi.fn().mockResolvedValue({ dependencies: [], signals: [] }),
+  },
+}));
 vi.mock('@/services/admin.service', () => ({
   adminService: {
+    getWorkspaceSessionPolicy: vi
+      .fn()
+      .mockResolvedValue({
+        sessionLifetimeMinutes: 60,
+        idleTimeoutMinutes: 20,
+        maxConcurrentSessions: 2,
+      }),
     getAuditLogs: vi.fn().mockResolvedValue({ items: [], totalCount: 0 }),
     getEmailHealth: vi.fn().mockResolvedValue({ status: 'OK' }),
-    getSystemStats: vi.fn().mockResolvedValue({
+    fetchSystemStats: vi.fn().mockResolvedValue({
       totalUsers: 10,
       activeUsers: 8,
       totalWorkspaces: 2,
@@ -39,6 +53,11 @@ vi.mock('@/services/quota.service', async (importOriginal) => ({
 
 vi.mock('@/services/payment.service', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/payment.service')>()),
+  paymentService: {
+    getPayments: vi
+      .fn()
+      .mockResolvedValue({ summary: { totalRevenueVnd: 0, paidTransactionsCount: 0 } }),
+  },
   monetizationService: {
     getReaderStats: vi.fn().mockResolvedValue({
       workspaceId: 'ws-1',
@@ -87,9 +106,10 @@ describe('AdminDashboard (nội dung Admin Portal trong AppShell)', () => {
     expect(screen.getByRole('heading', { name: 'Tổng quan hệ thống' })).toBeInTheDocument();
   });
 
-  it('hiển thị Thống kê độc giả khi URL có ?tab=analytics (Row #13)', async () => {
+  it('không mở báo cáo Studio từ URL Admin cũ', () => {
     renderAt('/admin?tab=analytics');
-    expect(await screen.findByText('Độc giả & doanh thu (360°)')).toBeInTheDocument();
+    expect(screen.queryByText('Độc giả & doanh thu (360°)')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Tổng quan hệ thống' })).toBeInTheDocument();
   });
 
   it('Cần xử lý: yêu cầu chờ duyệt dẫn tới Tài nguyên › Yêu cầu', async () => {
@@ -103,6 +123,23 @@ describe('AdminDashboard (nội dung Admin Portal trong AppShell)', () => {
     expect(await screen.findByRole('heading', { name: 'Tài nguyên' })).toBeInTheDocument();
   });
 
+  it('opens the selected studio policy even without AI usage', async () => {
+    const result = await quotaService.getResources();
+    vi.mocked(quotaService.getResources).mockResolvedValueOnce({
+      ...result,
+      studios: ['w1', 'w2'].map((workspaceId) => ({
+        workspaceId,
+        name: workspaceId,
+      })) as typeof result.studios,
+    });
+    renderAt('/admin?tab=session-policy&studio=w2');
+    expect(await screen.findByDisplayValue('w2')).toBeInTheDocument();
+    expect(adminService.getWorkspaceSessionPolicy).toHaveBeenCalledWith('w2');
+  });
+  it('master-data cũ trở về tổng quan', () => {
+    renderAt('/admin?tab=master-data');
+    expect(screen.getByRole('heading', { name: 'Tổng quan hệ thống' })).toBeInTheDocument();
+  });
   it('tab không hợp lệ quay về Tổng quan', () => {
     renderAt('/admin?tab=khong-ton-tai');
     expect(screen.getByRole('heading', { name: 'Tổng quan hệ thống' })).toBeInTheDocument();

@@ -82,6 +82,7 @@ export const PublicPreviewView: React.FC = () => {
     try {
       const data = await previewLinkService.openPreview(token);
       setChapterData(data);
+      setViewMode(data.readerLayout === 'VerticalScroll' ? 'scroll' : 'single');
     } catch (err: any) {
       const msg =
         err?.response?.data?.error ||

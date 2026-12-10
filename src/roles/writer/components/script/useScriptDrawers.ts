@@ -3,7 +3,7 @@ import { useState } from 'react';
 
 export type LeftDrawer = 'scenes' | null;
 export type RightDrawer =
-  'bible' | 'comments' | 'versions' | 'consistency' | 'ai-draft' | 'ai-storyboard' | null;
+  'bible' | 'comments' | 'versions' | 'changes' | 'consistency' | 'ai-draft' | 'ai-storyboard' | null;
 
 export const isTestEnvironment =
   typeof process !== 'undefined' &&

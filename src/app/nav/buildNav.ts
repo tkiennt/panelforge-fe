@@ -602,12 +602,15 @@ export const markActiveNavItem = <S extends { items: SidebarNavItem[] }>(
       if (typeof item.isActive === 'boolean') continue;
       const [itemPath, itemQuery] = String(item.href).split('?');
       const itemTab = new URLSearchParams(itemQuery || '').get('tab');
+      const adminView = itemPath === '/admin' && new URLSearchParams(itemQuery || '').get('view');
+      if (adminView && adminView !== new URLSearchParams(search).get('view')) continue;
       const pathMatch =
         pathname === itemPath || (itemPath !== '/' && pathname.startsWith(`${itemPath}/`));
       if (!pathMatch) continue;
       if (itemTab && itemTab !== currentTab) continue;
       if (!itemTab && currentTab === 'crew') continue;
-      const score = itemPath.length + (itemTab && itemTab === currentTab ? 1000 : 0);
+      const score =
+        itemPath.length + (adminView ? 1 : 0) + (itemTab && itemTab === currentTab ? 1000 : 0);
       if (score > bestScore) {
         best = item;
         bestScore = score;

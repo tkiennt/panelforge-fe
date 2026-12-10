@@ -813,7 +813,7 @@ describe('NotificationBell — BibleChangeAffectsChapters routing (TASK-417)', (
     await user.click(row);
     await waitFor(() => {
       expect(screen.getByTestId('location')).toHaveTextContent(
-        '/workspaces/ws-1/series/se-1/chapters/chap-1/script/review?tab=checks',
+        '/workspaces/ws-1/series/se-1/script/editor?chapterId=chap-1&tab=checks',
       );
     });
   });

@@ -24,7 +24,6 @@ import { PanelDto, ChangeRequestDto, AssetReferenceDto } from '@/types/pipeline'
 import { parseBoundingBox } from '../utils/panelBoundingBox';
 import { useToast } from '@/shared/context/ToastContext';
 import { Button } from '@/shared/ui/Button';
-import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import {
   isWaitingForPreviousStage,
   needsStartBeforeSubmit,
@@ -117,7 +116,6 @@ import {
   getArtistChapterBlockKey,
   getBibleCategoryTag,
   getDeterministicColor,
-  getPageMissingPanelInfo,
   localizeArtistStageLabel,
   mapBibleCategory,
   resolveStageKey,
@@ -898,9 +896,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             if (ser.originalLanguage) {
               setOriginalLang(ser.originalLanguage);
             }
-            setArtistReadingDirection(
-              resolveArtistReadingDirection(ser.readingDirection, ser.format),
-            );
+            setArtistReadingDirection(resolveArtistReadingDirection(ser.readingDirection));
           }
         })
         .catch(() => {});
@@ -1099,27 +1095,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     return formatChapterLabel(activeChapter.chapterNumber, activeChapter.title);
   }, [activeChapter]);
 
-  // ART-03: cùng phạm vi với BE — dòng thoại của các phân cảnh có khung trên trang đang mở
-  // (dòng đã gắn khung ở trang khác vẫn tính là đã phủ). Trang chưa gắn phân cảnh nào thì xét cả chương.
-  const scriptCoverage = useMemo(() => {
-    const pagePanels = selectedPage ? panelsByPageId[selectedPage.id] || [] : [];
-    const pageSceneIds = new Set(
-      pagePanels.map((p) => p.sceneId).filter((id): id is string => Boolean(id)),
-    );
-    const dialogueLines = (rawScriptLines || initialScriptLines || []).filter(
-      (line) =>
-        Boolean(line.dialogueText?.trim()) &&
-        (pageSceneIds.size === 0 || (line.sceneId ? pageSceneIds.has(line.sceneId) : false)),
-    );
-    const covered = dialogueLines.filter((line) => Boolean(line.panelId)).length;
-    const total = dialogueLines.length;
-    return {
-      covered,
-      total,
-      percent: total === 0 ? 100 : Math.round((covered / total) * 100),
-    };
-  }, [rawScriptLines, initialScriptLines, selectedPage, panelsByPageId]);
-
   const handleSelectChapter = useCallback(
     (chapId: string) => {
       setCurrentChapterId(chapId);
@@ -1150,36 +1125,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
 
     const currentStage = artistStages[currentStageIndex];
     if (!currentStage || currentStage.key === 'lettering') return;
-
-    if (currentStage.key === 'pencil' && scriptCoverage.percent < 100) {
-      toast.warning(
-        t('artist.deskView.submitPencilBlockedTitle'),
-        t('artist.deskView.submitPencilBlockedDesc', {
-          covered: scriptCoverage.covered,
-          total: scriptCoverage.total,
-        }),
-      );
-      return;
-    }
-
-    if (currentStage.key === 'pencil' || currentStage.label?.toLowerCase() === 'pencil') {
-      const targetPage = pages.find((p) => p.id === selectedPageId) || selectedPage;
-      if (targetPage) {
-        const expected = expectedPanelCounts[targetPage.pageNumber];
-        const actual = panelsByPageId[targetPage.id]?.length ?? 0;
-        if (expected !== undefined && actual !== expected) {
-          toast.warning(
-            t('artist.deskView.submitPencilPanelMismatchTitle'),
-            t('artist.deskView.submitPencilPanelMismatchDesc', {
-              page: targetPage.pageNumber,
-              actual,
-              expected,
-            }),
-          );
-          return;
-        }
-      }
-    }
 
     if (!currentChapterId) {
       toast.warning(
@@ -1258,29 +1203,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             return;
           }
           submittedPageViaGrid = Boolean(targetCell.pageId);
-
-          if (targetCell.pageId && selectedPageId) {
-            const missingInfo = getPageMissingPanelInfo(
-              selectedPageId,
-              currentStage.key,
-              panelsByPageId,
-              panelArtworksByPageId,
-            );
-            if (missingInfo.isMissing) {
-              toast.warning(
-                t('artist.deskView.submitPageMissingPanelsTitle'),
-                missingInfo.noPanels
-                  ? t('artist.deskView.submitPageNoPanelsDesc', {
-                      page: selectedPage?.pageNumber ?? 1,
-                    })
-                  : t('artist.deskView.submitPageMissingPanelsDesc', {
-                      page: selectedPage?.pageNumber ?? 1,
-                      count: missingInfo.missingCount,
-                    }),
-              );
-              return;
-            }
-          }
 
           try {
             if (
@@ -1429,12 +1351,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     currentChapterId,
     selectedPageId,
     assignmentIdFromUrl,
-    scriptCoverage,
-    panelsByPageId,
-    panelArtworksByPageId,
     selectedPage,
-    pages,
-    expectedPanelCounts,
     toast,
     t,
   ]);
@@ -1443,28 +1360,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     if (!currentChapterId || selectedBatchTaskIds.length === 0 || isSubmittingStage) return;
 
     const tasksToSubmit = batchCandidateTasks.filter((t) => selectedBatchTaskIds.includes(t.id));
-    for (const task of tasksToSubmit) {
-      const missingInfo = getPageMissingPanelInfo(
-        task.pageId,
-        currentStage?.key,
-        panelsByPageId,
-        panelArtworksByPageId,
-      );
-      if (missingInfo.isMissing) {
-        const matchedPage = pages.find((p) => p.id === task.pageId);
-        const pageNum = matchedPage?.pageNumber ?? 1;
-        toast.warning(
-          t('artist.deskView.submitPageMissingPanelsTitle'),
-          missingInfo.noPanels
-            ? t('artist.deskView.submitPageNoPanelsDesc', { page: pageNum })
-            : t('artist.deskView.submitPageMissingPanelsDesc', {
-                page: pageNum,
-                count: missingInfo.missingCount,
-              }),
-        );
-        return;
-      }
-    }
 
     setIsSubmittingStage(true);
     try {
@@ -1522,10 +1417,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     selectedBatchTaskIds,
     isSubmittingStage,
     batchCandidateTasks,
-    currentStage?.key,
-    panelsByPageId,
-    panelArtworksByPageId,
-    pages,
     artistStages,
     toast,
     t,
@@ -1603,59 +1494,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
         : undefined) || mySubmittedOnPage[mySubmittedOnPage.length - 1]
     );
   }, [currentChapterId, gridTasks, selectedPage, currentStage]);
-
-  // BR-27.1: ô Pencil (công đoạn vẽ đầu tiên) của mình ở trang này đã xong → cho tự quay lại sửa khi chưa có gì để rút
-  const rollbackablePencilCell = useMemo(() => {
-    if (!currentChapterId || !selectedPage || isLettererRole || withdrawableCell) return null;
-    // lưới trả công đoạn theo StageOrder
-    const firstArtStage = gridStages.find(
-      (s) => s.isEnabled !== false && String(s.allowedRole ?? '').toUpperCase() === 'ARTIST',
-    );
-    if (!firstArtStage) return null;
-    const me = getStoredCurrentUserId();
-    return (
-      gridTasks.find(
-        (t) =>
-          t.pipelineStageId === firstArtStage.id &&
-          t.pageId === selectedPage.id &&
-          t.status === 'Approved' &&
-          (me ? t.assigneeUserId === me : Boolean(t.assigneeUserId)),
-      ) ?? null
-    );
-  }, [currentChapterId, selectedPage, isLettererRole, withdrawableCell, gridStages, gridTasks]);
-  const [isRollbackDialogOpen, setIsRollbackDialogOpen] = useState(false);
-  const [rollbackReason, setRollbackReason] = useState('');
-  const [isRollingBack, setIsRollingBack] = useState(false);
-  const handleRollbackPencil = useCallback(async () => {
-    const reason = rollbackReason.trim();
-    if (!currentChapterId || !rollbackablePencilCell || !reason || isRollingBack) return;
-    setIsRollingBack(true);
-    try {
-      await assignmentService.rollbackToPencil(currentChapterId, rollbackablePencilCell.id, reason);
-      const refreshed = await assignmentService.getTaskGrid(currentChapterId).catch(() => null);
-      if (refreshed?.tasks) setGridTasks(refreshed.tasks.filter((t) => t.status !== 'Cancelled'));
-      const pencilIdx = artistStages.findIndex(
-        (s) => s.id === rollbackablePencilCell.pipelineStageId,
-      );
-      if (pencilIdx >= 0) setCurrentStageIndex(pencilIdx);
-      setIsStageFlowCompleted(false);
-      setRollbackReason('');
-      toast.success(t('artist.deskView.rollbackPencilSuccess'));
-    } catch (err: any) {
-      toast.error(err?.message || t('artist.deskView.rollbackPencilError'));
-    } finally {
-      setIsRollingBack(false);
-      setIsRollbackDialogOpen(false);
-    }
-  }, [
-    rollbackReason,
-    currentChapterId,
-    rollbackablePencilCell,
-    isRollingBack,
-    artistStages,
-    toast,
-    t,
-  ]);
 
   const handleWithdrawStage = useCallback(async () => {
     if (
@@ -1780,18 +1618,11 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       submitButtonLabel: t('artist.deskView.submitButtonLabel'),
       showWithdrawButton: true,
       withdrawInMenu: true,
-      onWithdrawStage: withdrawableCell
-        ? handleWithdrawStage
-        : rollbackablePencilCell
-          ? () => setIsRollbackDialogOpen(true)
-          : undefined,
-      isWithdrawDisabled: !withdrawableCell && !rollbackablePencilCell,
+      onWithdrawStage: withdrawableCell ? handleWithdrawStage : undefined,
+      isWithdrawDisabled: !withdrawableCell,
       withdrawDisabledReason: t('artist.deskView.withdrawDisabledTooltip'),
-      isWithdrawingStage: isWithdrawingStage || isRollingBack,
-      withdrawButtonLabel:
-        !withdrawableCell && rollbackablePencilCell
-          ? t('artist.deskView.rollbackPencilButton')
-          : t('artist.deskView.withdrawButtonLabel'),
+      isWithdrawingStage,
+      withdrawButtonLabel: t('artist.deskView.withdrawButtonLabel'),
       onResubmitStage: withdrawableCell ? handleResubmitStage : undefined,
       isResubmittingStage,
       resubmitLockedReason,
@@ -1819,8 +1650,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     withdrawableCell,
     handleWithdrawStage,
     isWithdrawingStage,
-    rollbackablePencilCell,
-    isRollingBack,
     handleResubmitStage,
     isResubmittingStage,
     resubmitLockedReason,
@@ -1999,112 +1828,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   const handleSelectPage = (page: PageDto) => {
     setSelectedPageId(page.id);
     handleSelectPanelById(null);
-  };
-
-  // Thao tác trang: Thêm trang mới
-  const handleAddPage = async () => {
-    const nextNumber = pages.length > 0 ? Math.max(...pages.map((p) => p.pageNumber)) + 1 : 1;
-    const tempId = `page-new-${Date.now()}`;
-    const newPage: PageDto = {
-      id: tempId,
-      chapterId: currentChapterId || 'default-chapter',
-      pageNumber: nextNumber,
-      layoutFormat: 'B5',
-      widthPx: 1200,
-      heightPx: 1800,
-      dpi: 600,
-      elementsCount: 0,
-    };
-
-    if (currentChapterId && isGuid(currentChapterId) && pageService?.createPage) {
-      try {
-        const created = await pageService.createPage(currentChapterId, {
-          pageNumber: nextNumber,
-          layoutFormat: newPage.layoutFormat,
-          widthPx: 1200,
-          heightPx: 1800,
-          dpi: 600,
-        });
-        const resolvedPage = created?.id ? created : newPage;
-        setPages((prev) => [...prev, resolvedPage]);
-        setSelectedPageId(resolvedPage.id);
-      } catch (err: any) {
-        toast.error(err?.message || t('artist.deskView.addPageError'));
-      }
-      return;
-    }
-
-    setPages((prev) => [...prev, newPage]);
-    setSelectedPageId(newPage.id);
-
-    if (currentChapterId && pageService?.createPage) {
-      try {
-        const created = await pageService.createPage(currentChapterId, {
-          pageNumber: nextNumber,
-          layoutFormat: newPage.layoutFormat,
-          widthPx: 1200,
-          heightPx: 1800,
-          dpi: 600,
-        });
-        if (created?.id) {
-          setPages((prev) => prev.map((p) => (p.id === tempId ? created : p)));
-          setSelectedPageId(created.id);
-        }
-      } catch {
-        // Giữ lại trang mới ở chế độ thử nghiệm ngoại tuyến
-      }
-    }
-  };
-
-  // Thao tác trang: Xóa trang
-  const handleDeletePage = async (pageId: string) => {
-    if (pages.length <= 1) return;
-    // Xoá trên server trước: BE trả 409 khi trang còn việc / ô lưới, khi đó giữ nguyên trang trên giao diện.
-    try {
-      await pageService.deletePage?.(pageId);
-    } catch (err: any) {
-      toast.error(
-        t('artist.deskView.deletePageErrorTitle'),
-        err?.message || t('artist.deskView.retryLater'),
-      );
-      return;
-    }
-    const remaining = pages
-      .filter((p) => p.id !== pageId)
-      .sort((a, b) => a.pageNumber - b.pageNumber)
-      .map((page, index) => ({ ...page, pageNumber: index + 1 }));
-    setPages(remaining);
-    const pageNumberById = new Map(remaining.map((page) => [page.id, page.pageNumber]));
-    setPanelPageMap((prev) =>
-      Object.fromEntries(
-        Object.entries(prev)
-          .filter(([, location]) => location.pageId !== pageId)
-          .map(([panelId, location]) => [
-            panelId,
-            {
-              ...location,
-              pageNumber: location.pageId
-                ? (pageNumberById.get(location.pageId) ?? location.pageNumber)
-                : location.pageNumber,
-            },
-          ]),
-      ),
-    );
-    if (selectedPageId === pageId) {
-      setSelectedPageId(remaining[0]?.id || null);
-    }
-  };
-
-  // Thao tác trang: Nhân bản trang
-  const handleDuplicatePage = (page: PageDto) => {
-    const nextNumber = Math.max(...pages.map((p) => p.pageNumber)) + 1;
-    const duplicated: PageDto = {
-      ...page,
-      id: `page-dup-${Date.now()}`,
-      pageNumber: nextNumber,
-    };
-    setPages((prev) => [...prev, duplicated]);
-    setSelectedPageId(duplicated.id);
   };
 
   // Các panel của trang hiện tại & template đang chọn cho trang hiện tại
@@ -2658,7 +2381,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
 
         const requestPanels = currentPagePanels.map((panel) => ({
           panelNumber: panel.panelNumber,
-          readingOrder: panel.readingOrder,
           boundingBox: panel.boundingBox,
           direction: panel.direction,
         }));
@@ -3528,12 +3250,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       if (shouldFallbackToBackendSplit(detection.panels.length, isGuid(targetPage.id))) {
         try {
           const sketchFile = await fetchSketchFile(currentSketch.imageUrl, currentSketch.fileName);
-          const beResult = await panelService.splitArtwork(
-            targetPage.id,
-            sketchFile,
-            isRTL,
-            artistReadingDirection,
-          );
+          const beResult = await panelService.splitArtwork(targetPage.id, sketchFile);
           const converted = splitResultToDetectedPanels(beResult);
           if (shouldUseBackendSplitResult(detection.panels.length, converted.panels.length)) {
             finalPanels = converted.panels;
@@ -3622,12 +3339,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     setTemplateError(null);
     try {
       const sketchFile = await fetchSketchFile(currentSketch.imageUrl, currentSketch.fileName);
-      const beResult = await panelService.splitArtwork(
-        targetPage.id,
-        sketchFile,
-        isRTL,
-        artistReadingDirection,
-      );
+      const beResult = await panelService.splitArtwork(targetPage.id, sketchFile);
       const converted = splitResultToDetectedPanels(beResult);
       if (!canApplyDetectedPanels(converted.panels)) {
         toast.warning(
@@ -3772,18 +3484,11 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             submitButtonLabel: t('artist.deskView.submitButtonLabel'),
             showWithdrawButton: true,
             withdrawInMenu: true,
-            onWithdrawStage: withdrawableCell
-              ? handleWithdrawStage
-              : rollbackablePencilCell
-                ? () => setIsRollbackDialogOpen(true)
-                : undefined,
-            isWithdrawDisabled: !withdrawableCell && !rollbackablePencilCell,
+            onWithdrawStage: withdrawableCell ? handleWithdrawStage : undefined,
+            isWithdrawDisabled: !withdrawableCell,
             withdrawDisabledReason: t('artist.deskView.withdrawDisabledTooltip'),
-            isWithdrawingStage: isWithdrawingStage || isRollingBack,
-            withdrawButtonLabel:
-              !withdrawableCell && rollbackablePencilCell
-                ? t('artist.deskView.rollbackPencilButton')
-                : t('artist.deskView.withdrawButtonLabel'),
+            isWithdrawingStage,
+            withdrawButtonLabel: t('artist.deskView.withdrawButtonLabel'),
             onResubmitStage: withdrawableCell ? handleResubmitStage : undefined,
             isResubmittingStage,
             resubmitLockedReason,
@@ -3933,11 +3638,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             setSelectedPageId(id);
             handleSelectPanelById(null);
           }}
-          onAddPage={handleAddPage}
-          onDuplicatePage={() => {
-            if (selectedPage) handleDuplicatePage(selectedPage);
-          }}
-          onDeletePage={(id) => handleDeletePage(id)}
           onMovePage={() => {}}
           onToggleVisibility={() => {}}
           hidePagesTab={false}
@@ -3963,7 +3663,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           isApplyingTemplate={isApplyingTemplate}
           templateError={templateError}
           layoutLocked={isInkOrColorStage || isLetterStage}
-          canEditPages={!isLetterStage}
           activeTab={activeSidebarTab}
           onTabChange={setActiveSidebarTab}
           showLetteringTab={false}
@@ -4171,9 +3870,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             pages={pages}
             selectedPageId={selectedPageId}
             onSelectPage={handleSelectPage}
-            onAddPage={handleAddPage}
-            onDeletePage={handleDeletePage}
-            onDuplicatePage={handleDuplicatePage}
             // Danh sách trang bên trái đang mở thì không lặp lại dải trang ở dưới.
             isFilmstripOpen={
               isFilmstripOpen && !(activeSidebarTab === 'pages' && isSidebarDrawerOpen)
@@ -4226,40 +3922,11 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           <p className='text-xs text-studio-ink-muted'>
             {t('artist.deskView.batchSubmitModalDesc', { stage: currentStage?.label ?? '' })}
           </p>
-          {batchCandidateTasks.some(
-            (task) =>
-              selectedBatchTaskIds.includes(task.id) &&
-              getPageMissingPanelInfo(
-                task.pageId,
-                currentStage?.key,
-                panelsByPageId,
-                panelArtworksByPageId,
-              ).isMissing,
-          ) && (
-            <Alert
-              tone='warning'
-              title={t(
-                'artist.deskView.batchSubmitIncompleteWarningTitle',
-                'Có trang đã chọn chưa đủ khung',
-              )}
-            >
-              {t(
-                'artist.deskView.batchSubmitIncompleteWarningDesc',
-                'Hoàn tất và lưu đủ ảnh cho các khung còn thiếu hoặc bỏ chọn trang chưa xong trước khi nộp.',
-              )}
-            </Alert>
-          )}
           <div className='divide-y divide-studio-line-soft rounded-lg border border-studio-line-soft'>
             {batchCandidateTasks.map((task) => {
               const matchedPage = pages.find((p) => p.id === task.pageId);
               const pageNum = matchedPage?.pageNumber ?? 1;
               const isChecked = selectedBatchTaskIds.includes(task.id);
-              const missingInfo = getPageMissingPanelInfo(
-                task.pageId,
-                currentStage?.key,
-                panelsByPageId,
-                panelArtworksByPageId,
-              );
               return (
                 <label
                   key={task.id}
@@ -4281,15 +3948,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                     <span className='font-medium text-studio-ink'>
                       {t('artist.deskView.pageItemLabel', { page: pageNum })}
                     </span>
-                    {missingInfo.isMissing && (
-                      <Badge tone='warning' size='sm'>
-                        {missingInfo.noPanels
-                          ? t('artist.deskView.batchSubmitNoPanelsBadge', 'Chưa tách khung')
-                          : t('artist.deskView.batchSubmitMissingPanelsBadge', {
-                              count: missingInfo.missingCount,
-                            })}
-                      </Badge>
-                    )}
                   </div>
                   <Badge
                     tone={
@@ -4308,31 +3966,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           </div>
         </div>
       </Drawer>
-
-      <ConfirmDialog
-        isOpen={isRollbackDialogOpen}
-        title={t('artist.deskView.rollbackPencilTitle')}
-        confirmLabel={t('artist.deskView.rollbackPencilButton')}
-        cancelLabel={t('common.actions.cancel', 'Hủy')}
-        closeLabel={t('common.actions.close', 'Close')}
-        confirmDisabled={!rollbackReason.trim() || isRollingBack}
-        onConfirm={() => void handleRollbackPencil()}
-        onCancel={() => {
-          setIsRollbackDialogOpen(false);
-          setRollbackReason('');
-        }}
-      >
-        <label className='block text-xs font-medium text-studio-ink-muted'>
-          {t('artist.deskView.rollbackPencilReasonLabel')}
-          <textarea
-            data-testid='rollback-pencil-reason'
-            value={rollbackReason}
-            onChange={(e) => setRollbackReason(e.target.value)}
-            rows={3}
-            className='mt-1 w-full rounded-lg border border-studio-line-soft px-3 py-2 text-sm focus:border-studio-accent focus:outline-none'
-          />
-        </label>
-      </ConfirmDialog>
 
       {previewArtwork && (
         <ArtworkPreviewDialog

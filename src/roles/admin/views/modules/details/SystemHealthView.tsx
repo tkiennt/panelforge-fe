@@ -46,11 +46,12 @@ const DEP_ICON: Record<DependencyKey, React.FC<{ className?: string }>> = {
 };
 
 /** Một việc nền kẹt hay lỗi thì Admin mở màn nào để xử lý. */
-const SIGNAL_TARGET: Partial<Record<SignalKey, Record<string, string>>> = {
-  aiCallsFailed24h: { tab: 'ai-config' },
-  aiRunsFailed24h: { tab: 'ai-config' },
-  aiRunsStuck: { tab: 'ai-config' },
-  emailsFailed24h: { tab: 'email-settings' },
+export const SIGNAL_TARGET: Partial<Record<SignalKey, Record<string, string>>> = {
+  aiCallsFailed24h: { tab: 'ai-config', view: 'reports' },
+  aiRunsFailed24h: { tab: 'ai-config', view: 'reports' },
+  aiRunsStuck: { tab: 'ai-config', view: 'reports' },
+  emailsFailed24h: { tab: 'email-logs', result: 'failed' },
+  pendingPackages: { tab: 'payments', status: 'Pending' },
   pendingQuotaRequests: { tab: 'resources', view: 'requests' },
 };
 

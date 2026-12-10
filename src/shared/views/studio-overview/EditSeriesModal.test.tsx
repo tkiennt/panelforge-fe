@@ -94,6 +94,37 @@ describe('EditSeriesModal colour mode', () => {
   });
 });
 
+describe('EditSeriesModal reading direction', () => {
+  beforeEach(() => {
+    localStorage.setItem('panelforge_lang', 'vi');
+    vi.spyOn(languageService, 'getContentLanguages').mockResolvedValue(CATALOG);
+  });
+
+  it('maps options to the backend ReadingDirection enum', async () => {
+    const user = userEvent.setup();
+    const onDirectionChange = vi.fn();
+    render(modal(editProps({ direction: 0, onDirectionChange })));
+
+    const select = screen.getByLabelText('Hướng Đọc');
+    expect(select).toHaveDisplayValue('Phải sang Trái (Manga RTL)');
+
+    await user.selectOptions(select, 'Trái sang Phải (Comic LTR)');
+    expect(onDirectionChange).toHaveBeenLastCalledWith(1);
+    expect(select.querySelectorAll('option')).toHaveLength(2);
+  });
+
+  it('edits the reader layout apart from the direction', async () => {
+    const user = userEvent.setup();
+    const onReaderLayoutChange = vi.fn();
+    render(modal(editProps({ readerLayout: 'VerticalScroll', onReaderLayoutChange })));
+
+    const select = screen.getByLabelText('Kiểu hiển thị');
+    expect(select).toHaveDisplayValue('Cuộn dọc');
+    await user.selectOptions(select, 'Lật trang');
+    expect(onReaderLayoutChange).toHaveBeenLastCalledWith('Paged');
+  });
+});
+
 describe('EditSeriesModal languages (TASK-56.3)', () => {
   beforeEach(() => {
     localStorage.setItem('panelforge_lang', 'vi');

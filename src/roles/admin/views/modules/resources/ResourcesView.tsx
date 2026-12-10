@@ -10,6 +10,7 @@ import {
   quotaService,
 } from '@/services/quota.service';
 import { StorageReconcileCard } from '../StorageReconcileCard';
+import { HBarList, Panel } from '@/shared/ui/dashboard';
 import { SegTabs } from '@/shared/ui';
 import {
   AdminBadge,
@@ -93,6 +94,12 @@ export const ResourcesView: React.FC = () => {
     );
   }, [overview, search, healthFilter]);
 
+  const meters = [
+    ['storage', 'colStorage'],
+    ['aiTokens', 'colTokens'],
+    ['aiImages', 'colImages'],
+    ['aiRequests', 'colRequests'],
+  ] as const;
   const warn = overview?.warningThresholdPercent ?? 80;
   const statValue = (v: string | number | undefined) => (overview ? v : loading ? '…' : '—');
 
@@ -214,6 +221,43 @@ export const ResourcesView: React.FC = () => {
                 total: overview?.studios.length ?? 0,
               })}
             </span>
+          </div>
+          <div className='grid gap-3 lg:grid-cols-2'>
+            {meters.map(([key, label]) => {
+              const items = studios
+                .flatMap((studio) => {
+                  const meter = studio[key];
+                  if (
+                    (key !== 'storage' && !studio.aiEnabled) ||
+                    !meter ||
+                    meter.isUnlimited ||
+                    meter.percentUsed == null ||
+                    meter.percentUsed < warn
+                  )
+                    return [];
+                  const value = meter.percentUsed;
+                  return [
+                    {
+                      label: studio.name,
+                      onClick: () => setParam('studio', studio.workspaceId),
+                      value,
+                      max: Math.max(100, value),
+                      countText: value.toFixed(1) + '%',
+                    },
+                  ];
+                })
+                .sort((a, b) => b.value - a.value)
+                .slice(0, 5);
+              return items.length ? (
+                <Panel
+                  key={key}
+                  title={t('admin.resources.allocation.' + label)}
+                  note={'≥ ' + warn + '% · Top 5'}
+                >
+                  <HBarList items={items} />
+                </Panel>
+              ) : null;
+            })}
           </div>
           <div className={adminTable.wrap}>
             <table className={adminTable.table}>

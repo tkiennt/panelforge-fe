@@ -1,5 +1,48 @@
 {
   "title": "Series Bible",
+  "productionBoard": {
+    "view": "Chế độ xem Series Bible",
+    "resources": "Thẻ tài nguyên",
+    "title": "Quản lý sản xuất",
+    "item": "Nhân vật / Thời kỳ",
+    "artist": "Artist",
+    "deadline": "Hạn",
+    "progressColumn": "Tiến độ",
+    "canon": "Canon",
+    "assignment": "Phân công",
+    "toggleEras": "Mở hoặc thu gọn thời kỳ của {name}",
+    "defaultEra": "Thời kỳ mặc định",
+    "inherited": "Kế thừa từ nhân vật",
+    "progress": "{submitted}/{total} đã nộp",
+    "locked": "Đã khóa Canon",
+    "assign": "Giao việc",
+    "edit": "Sửa phân công",
+    "cancel": "Hủy",
+    "bibleTab": "Series Bible",
+    "noAssignments": "Bạn chưa được giao việc Series Bible",
+    "workTypes": "Loại công việc",
+    "allWork": "Tất cả",
+    "chapterWork": "Sản xuất chương",
+    "workSummary": "Cần thực hiện {todo} · Chờ duyệt {submitted} · Cần sửa {rework}",
+    "dueOn": "Hạn {date}",
+    "assignedBy": "Người giao {name}",
+    "start": "Bắt đầu thực hiện",
+    "continue": "Tiếp tục thực hiện",
+    "viewSubmission": "Xem bản đã nộp",
+    "actionStarted": "Bắt đầu vẽ thiết kế",
+    "total": "Thời kỳ",
+    "status": {
+      "undefined": "Chưa định nghĩa",
+      "unassigned": "Chưa giao",
+      "ready": "Chưa bắt đầu",
+      "inProgress": "Đang vẽ",
+      "submitted": "Chờ duyệt",
+      "rework": "Cần vẽ lại",
+      "completed": "Hoàn thành"
+    },
+    "assignedToYou": "Việc được giao cho bạn ({count})",
+    "noDue": "Chưa có hạn"
+  },
   "subtitle": "Hồ sơ chuẩn tắc thế giới và nhân vật của tác phẩm",
   "categories": {
     "all": "Tất cả",
@@ -31,10 +74,6 @@
     "bannerBadge": "Đã khoá Canon",
     "lockAction": "Khoá Canon",
     "lockedTooltip": "Mục này đã khoá Canon. Không thể sửa trực tiếp.",
-    "supersedeAction": "Tạo bản thay thế",
-    "supersedeTitle": "Tạo bản thay thế",
-    "supersedeDesc": "Bản sửa đổi mới sẽ được gửi đến Biên tập duyệt trước khi thay thế bản khoá hiện tại.",
-    "supersedeConfirm": "Tạo bản thay thế",
     "lockedWarning": "Mục này đã được duyệt và khoá Canon. Cần quyền Biên tập để tạo bản thay thế."
   },
   "drawer": {
@@ -79,7 +118,7 @@
     "nameLabel": "Tên tài liệu tham chiếu (Bất biến)",
     "subtitleLabel": "Vai trò",
     "subtitlePlaceholder": "Ví dụ: Kiếm sĩ lang thang",
-    "descriptionLabel": "Mô tả & Đặc điểm nhận diện *",
+    "descriptionLabel": "Mô tả *",
     "descriptionPlaceholder": "Ngoại hình, trang phục, vũ khí hoặc đặc điểm nhận diện chính...",
     "cancel": "Huỷ",
     "save": "Lưu định nghĩa",
@@ -104,7 +143,7 @@
       "prop": "Đạo cụ",
       "terminology": "Thuật ngữ",
       "style": "Quy tắc mỹ thuật",
-      "notes": "Ghi chú cho hoạ sĩ"
+      "notes": "Mô tả"
     },
     "fields": {
       "age": {
@@ -112,7 +151,7 @@
         "placeholder": "vd. 17 tuổi, 25–28"
       },
       "artistNotes": {
-        "label": "Ghi chú nhân vật & Yêu cầu thiết kế",
+        "label": "Mô tả",
         "placeholder": "Viết tự do mọi thông tin Writer muốn chuyển cho Artist: ngoại hình, tính cách, trang phục, biểu cảm, chi tiết nhận diện và điều cần tránh…"
       },
       "build": {
@@ -313,7 +352,6 @@
     }
   },
   "addRevisionModal": {
-    "headerSupersede": "Thay thế bản khoá v{version}: {name}",
     "headerNewVariant": "Tạo biến thể mới: {name}",
     "headerResubmit": "Nộp lại Concept Art: {name}",
     "headerArtistSubmit": "Nộp Concept Art: {name}",
@@ -321,7 +359,6 @@
     "headerDraftNewVer": "Tạo bản nháp mới: {name}",
     "titleSubmit": "Nộp Concept Art",
     "titleResubmit": "Nộp lại Concept Art",
-    "titleSupersede": "Tạo bản sửa đổi thay thế (Supersede)",
     "titleDefault": "Tạo bản sửa đổi mới",
     "targetInfo": "Phiên bản mới cho mục \"{name}\"",
     "artistBanner": "Hoạ sĩ đang nộp Concept Art cho biến thể \"{variantLabel}\"",
@@ -338,7 +375,6 @@
     "saving": "Đang lưu...",
     "saveRevision": "Lưu bản sửa đổi",
     "submitConcept": "Nộp Concept Art",
-    "supersedeAlert": "Mục này đã khoá Canon. Bản sửa đổi mới sẽ được gửi duyệt trước khi thay thế bản khoá hiện tại.",
     "descArtistSubmit": "Tải lên thiết kế nhân vật (Model Sheet / Turnaround) để thẩm định",
     "descVariant": "Biến thể: {variant}",
     "unlabeledVariant": "Chưa đặt nhãn",
@@ -370,7 +406,6 @@
     "newVariantPlaceholder": "Ví dụ: Mặc định, Lúc nhỏ, Trưởng thành...",
     "newVariantHelp": "Nhãn bắt buộc và không được trùng với biến thể đang hoạt động khác của mục.",
     "legacyAge": "Tuổi đã ghi trước đây: {age} — hãy chuyển vào ghi chú",
-    "summaryLabelSupersede": "Lý do thay thế bản đã khoá *",
     "summaryLabelArtist": "Ghi chú nộp bài *",
     "summaryLabelDefault": "Tóm tắt thay đổi *",
     "summaryPlaceholderArtist": "Ví dụ: Hoàn thiện turnaround 3 góc, cập nhật trang phục và chuôi kiếm theo kịch bản...",
@@ -390,7 +425,6 @@
     "uploadModelSheetBtn": "+ Tải Model Sheet",
     "artworkAttached": "Đã đính kèm ảnh bản vẽ",
     "noArtworkSelected": "Chưa chọn ảnh bản vẽ",
-    "btnSupersede": "Khoá & Thay thế",
     "btnResubmit": "Nộp lại Concept",
     "btnSubmitConcept": "Nộp Concept Art",
     "btnCreateVariantSave": "Tạo biến thể & Lưu",
@@ -518,12 +552,10 @@
     "noRevisions": "Chưa có phiên bản",
     "immutable": "Bất biến",
     "editable": "Có thể chỉnh sửa",
-    "supersedeLockedBtn": "Tạo bản thay thế",
-    "supersedeLockedTitle": "Tạo bản kế thừa không ghi đè bản Canon",
     "changeHistoryTitle": "Lịch sử thay đổi",
     "eventCount": "{count} sự kiện",
     "deleteRevisionModalTitle": "Xoá phiên bản",
-    "deleteRevisionConfirmDesc": "Bạn có chắc chắn muốn xoá phiên bản v{version} này không? Thao tác này không thể hoàn tác.",
+    "deleteRevisionConfirmDesc": "Chỉ xoá được khi chưa chương hay Panel nào dùng bản này, kể cả chương đã chốt. Lịch sử duyệt vẫn được giữ.",
     "deleting": "Đang xoá...",
     "deleteRevisionBtn": "Xoá phiên bản",
     "deleteRevisionErrorDesc": "Không thể xoá phiên bản.",
@@ -640,7 +672,6 @@
     "reworkBtn": "Yêu cầu vẽ lại",
     "lockBtn": "Khoá Canon",
     "unlockBtn": "Mở khoá bản chuẩn",
-    "supersedeBtn": "Tạo bản thay thế",
     "removeCrowdBtn": "Gỡ cờ Quần chúng",
     "setCrowdBtn": "Đặt làm Quần chúng",
     "deleteBtn": "Xoá mục này",
@@ -689,18 +720,19 @@
     "aliasesSavedTitle": "Đã cập nhật tên phụ",
     "aliasesSaveErrorTitle": "Lỗi cập nhật tên phụ",
     "aliasesSaveErrorDesc": "Không thể lưu danh sách tên phụ.",
-    "supersedeDraftNotice": "Đang soạn bản thay thế nháp v{version}.",
-    "cancelReplacementBtn": "Huỷ bản thay thế",
-    "cancelingReplacementBtn": "Đang huỷ...",
-    "cancelReplacementSuccessTitle": "Đã huỷ bản thay thế",
-    "cancelReplacementErrorTitle": "Không thể huỷ bản thay thế",
     "imageTooLargeDesc": "Ảnh phải nhỏ hơn hoặc bằng {max} MB.",
     "artworkLoadFailed": "Không tải được bản vẽ",
     "artworkRetry": "Thử lại",
     "invalidImageDesc": "Chỉ nhận PNG, JPG hoặc WebP.",
     "invalidImageTitle": "Tệp không hợp lệ",
     "submitArtworkInline": "Nộp bản vẽ",
-    "supersededBadge": "Đã thay thế"
+    "deleteRevisionConfirmTitle": "Xoá {era} v{version}?",
+    "deleteRevisionTitle": "Xoá bản này (chỉ khi chưa chương/Panel nào dùng)",
+    "deleteRevisionVersionBtn": "Xoá v{version}",
+    "defaultEraBadge": "Mặc định",
+    "setDefaultEraBtn": "Đặt làm Mặc định",
+    "newEraFromLockedBtn": "Tạo thời kỳ mới",
+    "newEraFromLockedTitle": "Bản đã khoá không sửa được. Muốn đổi thiết kế, tạo thời kỳ mới rồi chọn cho chương."
   },
   "view": {
     "canonHub": "Kho Canon",
@@ -889,13 +921,10 @@
     "eventReworkRequested": "Yêu cầu sửa",
     "eventEndorsed": "Đã xác nhận",
     "eventLocked": "Khoá Canon",
-    "eventSuperseded": "Bị thay thế",
     "eventDraftOverwritten": "Định nghĩa lại",
     "eventVerified": "Đã chứng thực",
     "verifiedTooltip": "Phiên bản đã được lưu vết an toàn",
     "clickToEnlarge": "Nhấp để mở ảnh cỡ lớn",
-    "supersedeLockedHistoryBtn": "Tạo bản thay thế",
-    "supersedeLockedHistoryTitle": "Tạo bản mới thay cho bản khoá này",
     "closeBtn": "Đóng",
     "confirmLockCanonTitle": "Xác nhận & Khoá Canon phiên bản v{version}?",
     "confirmLockCanonDesc": "Editor xác nhận bản vẽ và cố định phiên bản này của \"{name}\" làm tham chiếu chuẩn (Canon).",
@@ -911,12 +940,10 @@
     "reworkSuccessTitle": "Đã gửi yêu cầu vẽ lại",
     "reworkSuccessDesc": "Đã tạo nhận xét yêu cầu vẽ lại cho phiên bản v{version} của \"{name}\".",
     "reworkErrorTitle": "Lỗi gửi yêu cầu vẽ lại",
-    "saveRevisionSuccessSupersede": "Đã tạo bản sửa đổi thay thế",
     "saveRevisionSuccessResubmit": "Đã nộp lại Concept Art",
     "saveRevisionSuccessConcept": "Đã nộp bản vẽ Concept Art",
     "saveRevisionSuccessProducer": "Đã tạo phiên bản mới",
     "saveRevisionSuccessDraft": "Đã tạo bản nháp mới",
-    "saveRevisionDescSupersede": "Đã tạo bản sửa đổi thay thế cho {name}.",
     "saveRevisionDescConcept": "Đã gửi bản vẽ Concept Art cho {name} – chờ Writer/Editor duyệt.",
     "saveRevisionDescProducer": "Đã ghi nhận phiên bản mới cho {name}.",
     "saveRevisionDescDraft": "Đã gửi bản nháp mới cho {name} – chờ Writer/Editor xác nhận.",
@@ -1089,7 +1116,10 @@
       "submitConcept": "Nộp concept",
       "addRevision": "Thêm phiên bản",
       "openFull": "Mở hồ sơ đầy đủ"
-    }
+    },
+    "setDefaultStageSuccess": "Đã đổi thời kỳ Mặc định",
+    "setDefaultStageSuccessDesc": "{name}: thời kỳ Mặc định là {era}. Chương chưa chốt và chưa có chương trước sẽ dùng thời kỳ này.",
+    "setDefaultStageError": "Không đổi được thời kỳ Mặc định"
   },
   "isCrowdHelp": "Tài liệu tham chiếu quần chúng không bắt buộc Model Sheet",
   "crowd": {
@@ -1186,5 +1216,8 @@
     "chapterRef": "Chương đang chờ: {chapters} · hạn chương sớm nhất {due}",
     "chapterRefNoDue": "Chương đang chờ: {chapters} · chương chưa đặt hạn",
     "noWaitingChapter": "Chưa có chương nào cần mục này."
+  },
+  "overview": {
+    "searchPlaceholder": "Tìm nhân vật…"
   }
 }

@@ -43,7 +43,8 @@ const mockSeriesList = [
     title: 'Thành Phố Hoàng Hôn',
     synopsis: 'Trinh thám đô thị với các vụ án ly kỳ.',
     storyArc: 'Arc 2: Bóng đêm',
-    readingDirection: 2, // Vertical
+    readingDirection: 1,
+    readerLayout: 'VerticalScroll',
     genre: 'Mystery',
     format: 'Webtoon',
     chaptersCount: 5,

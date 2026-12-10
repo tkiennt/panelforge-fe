@@ -1,4 +1,4 @@
-import React, { lazy, Suspense } from 'react';
+import React, { createContext, lazy, Suspense, useContext } from 'react';
 import {
   Routes,
   Route,
@@ -10,6 +10,7 @@ import {
   useSearchParams,
 } from 'react-router-dom';
 import { User } from 'firebase/auth';
+import { safeRedirectTarget } from '@/roles/guest/redirectTarget';
 import { AppShell } from './AppShell';
 import { FocusWorkspaceLayout } from './FocusWorkspaceLayout';
 import { RequireWorkspaceRole } from './RequireWorkspaceRole';
@@ -21,6 +22,7 @@ import {
   fromEditorDesk,
   fromExport,
   fromProductionWorkspace,
+  fromScriptReview,
   fromScrollReview,
   fromSeriesReview,
   isSystemAdmin,
@@ -241,9 +243,6 @@ const EditorChapterProductionView = lazy(() =>
   })),
 );
 const TaskBoard = lazy(() => import('@/shared/features/task-board/TaskBoard'));
-const ScriptReviewView = lazy(() =>
-  import('@/roles/editor/views/ScriptReviewView').then((m) => ({ default: m.ScriptReviewView })),
-);
 const WriterChapterReaderView = lazy(() =>
   import('@/roles/writer/views/WriterChapterReaderView').then((m) => ({
     default: m.WriterChapterReaderView,
@@ -295,7 +294,6 @@ const ReaderNotificationsView = lazy(() =>
 const PublicPreviewView = lazy(() =>
   import('@/roles/reader/views/PublicPreviewView').then((m) => ({ default: m.PublicPreviewView })),
 );
-import { LandingPageView } from '@/roles/guest/views/LandingPageView';
 import { TermsPage } from '@/roles/guest/landing/studio/TermsPage';
 const MyWorkHubView = lazy(() =>
   import('@/shared/views/MyWorkHubView').then((m) => ({ default: m.MyWorkHubView })),
@@ -443,9 +441,9 @@ const PublisherLegacyRedirect = lazy(() =>
     default: m.PublisherLegacyRedirect,
   })),
 );
-const PublisherBankSettingsView = lazy(() =>
-  import('@/roles/publisher/views/PublisherBankSettingsView').then((m) => ({
-    default: m.PublisherBankSettingsView,
+const StudioPaymentsView = lazy(() =>
+  import('@/shared/features/payments/StudioPaymentsView').then((m) => ({
+    default: m.StudioPaymentsView,
   })),
 );
 const ScriptEditorView = lazy(() =>
@@ -476,6 +474,12 @@ import {
 import { RouteFallback } from '@/shared/components/RouteFallback';
 export { RouteFallback };
 
+/**
+ * Người dùng vừa bấm Đăng xuất. Router v7 đổi URL trong transition nên lần render đầu sau đăng xuất
+ * vẫn ở trang riêng tư cũ; khi đó về trang chủ thay vì mở hộp đăng nhập `?redirect=<trang cũ>`.
+ */
+export const SignedOutByUserContext = createContext(false);
+
 export const PrivateRoute = ({
   isAuthenticated,
   children,
@@ -484,7 +488,9 @@ export const PrivateRoute = ({
   children: React.ReactNode;
 }) => {
   const location = useLocation();
+  const signedOutByUser = useContext(SignedOutByUserContext);
   if (!isAuthenticated) {
+    if (signedOutByUser) return <Navigate to='/' replace />;
     const redirectParam = encodeURIComponent(location.pathname + location.search);
     return <Navigate to={`/login?redirect=${redirectParam}`} replace />;
   }
@@ -691,22 +697,38 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
     canCreateStudio: currentUserInfo?.canCreateStudio,
   };
 
+  // Đã đăng nhập mà vẫn mở /login?redirect=… (vd phiên vừa khôi phục): đi tiếp tới trang đó.
+  const redirectAfterAuth =
+    safeRedirectTarget(new URLSearchParams(location.search).get('redirect')) ?? defaultRedirectPath;
+
+  const readerLoginHandler = () => {
+    const target = location.pathname + location.search;
+    navigate(
+      target && target !== '/' ? `/login?redirect=${encodeURIComponent(target)}` : '/login',
+    );
+  };
+
+  const readerLayoutElement = (
+    <ReaderLayout
+      userName={
+        isAuthenticated
+          ? currentUserInfo?.name || firebaseUser?.displayName || undefined
+          : undefined
+      }
+      onLogin={readerLoginHandler}
+      onLogout={handleLogout}
+      onBackToStudio={
+        isAuthenticated && isReader === false ? () => navigate(defaultRedirectPath) : undefined
+      }
+    />
+  );
+
   return (
     <Suspense fallback={<RouteFallback />}>
       <Routes>
-        <Route
-          path='/'
-          element={
-            !isAuthenticated ? (
-              <LandingPageView
-                onLoginSuccess={onApiLoginSuccess}
-                onRegisterSuccess={onRegisterSuccess}
-              />
-            ) : (
-              <Navigate to={defaultRedirectPath} replace />
-            )
-          }
-        />
+        <Route path='/' element={readerLayoutElement}>
+          <Route index element={<PublicCatalogView />} />
+        </Route>
 
         <Route path='/terms' element={<TermsPage />} />
 
@@ -716,11 +738,11 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
             !isAuthenticated ? (
               <AuthLayout
                 mode='login'
-                onLoginSuccess={(res) => onApiLoginSuccess?.(res)}
-                onRegisterSuccess={(res) => onRegisterSuccess?.(res)}
+                onLoginSuccess={(res, to) => onApiLoginSuccess?.(res, to)}
+                onRegisterSuccess={(res, to) => onRegisterSuccess?.(res, to)}
               />
             ) : (
-              <Navigate to={defaultRedirectPath} replace />
+              <Navigate to={redirectAfterAuth} replace />
             )
           }
         />
@@ -731,11 +753,11 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
             !isAuthenticated ? (
               <AuthLayout
                 mode='register'
-                onLoginSuccess={(res) => onApiLoginSuccess?.(res)}
-                onRegisterSuccess={(res) => onRegisterSuccess?.(res)}
+                onLoginSuccess={(res, to) => onApiLoginSuccess?.(res, to)}
+                onRegisterSuccess={(res, to) => onRegisterSuccess?.(res, to)}
               />
             ) : (
-              <Navigate to={defaultRedirectPath} replace />
+              <Navigate to={redirectAfterAuth} replace />
             )
           }
         />
@@ -759,30 +781,8 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
           }
         />
 
-        {/* Khu độc giả (marketplace). Catalog công khai cho khách (BR-24); hồ sơ & thông báo cần đăng nhập. */}
-        <Route
-          path='/catalog'
-          element={
-            <ReaderLayout
-              userName={
-                isAuthenticated
-                  ? currentUserInfo?.name || firebaseUser?.displayName || undefined
-                  : undefined
-              }
-              onLogin={() =>
-                navigate(
-                  `/login?redirect=${encodeURIComponent(location.pathname + location.search)}`,
-                )
-              }
-              onLogout={handleLogout}
-              onBackToStudio={
-                isAuthenticated && isReader === false
-                  ? () => navigate(defaultRedirectPath)
-                  : undefined
-              }
-            />
-          }
-        >
+        {/* Khu độc giả (marketplace). Công khai cho khách (BR-24); Producer và các vai Studio cũng vào đọc truyện bình thường. */}
+        <Route path='/catalog' element={readerLayoutElement}>
           <Route index element={<PublicCatalogView />} />
           <Route path='series/:seriesId' element={<SeriesDetailView />} />
           <Route
@@ -1042,11 +1042,14 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                 <Route
                   path='revenue/payments'
                   element={guard(
-                    ['PUBLISHER'],
-                    <PublisherBankSettingsView onShowToast={showToast} />,
+                    ['PRODUCER', 'PUBLISHER'],
+                    <StudioPaymentsView onShowToast={showToast} />,
                   )}
                 />
-                <Route path='revenue/readers' element={guard(['PUBLISHER'], <ReaderStatsView />)} />
+                <Route
+                  path='revenue/readers'
+                  element={guard(['PRODUCER', 'PUBLISHER'], <ReaderStatsView />)}
+                />
                 <Route path='reader-stats' element={<Navigate to='../revenue' replace />} />
                 <Route path='payments' element={<Navigate to='../revenue' replace />} />
 
@@ -1365,11 +1368,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                     path='chapters/:chapterId/script/review'
                     element={guard(
                       ['EDITOR', 'PRODUCER', 'ARTIST', 'LETTERER', 'WRITER'],
-                      <ScriptReviewView
-                        currentUserId={currentUserInfo?.id}
-                        workspaceRole={currentWorkspaceRole}
-                        onShowToast={showToast}
-                      />,
+                      <LegacyRedirect {...rp} resolve={fromScriptReview} />,
                     )}
                   />
                   <Route
@@ -1609,11 +1608,11 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                 />
               </Route>
 
-              {/* Script Editor routes: WRITER, EDITOR, ARTIST, LETTERER */}
+              {/* Script Editor routes: WRITER, EDITOR, ARTIST, LETTERER, PRODUCER */}
               <Route
                 element={
                   <RequireWorkspaceRole
-                    allowedRoles={['WRITER', 'EDITOR', 'ARTIST', 'LETTERER']}
+                    allowedRoles={['WRITER', 'EDITOR', 'ARTIST', 'LETTERER', 'PRODUCER']}
                     currentWorkspaceRole={currentWorkspaceRole}
                     currentRole={currentRole}
                     activeRoles={activeProjectRoles}

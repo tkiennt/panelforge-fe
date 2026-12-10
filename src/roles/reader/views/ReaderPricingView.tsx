@@ -449,9 +449,7 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
                     )}
                   </div>
                   <p className='mt-2 font-serif text-3xl font-bold tabular-nums text-accent-dark'>
-                    {plan.priceVnd === 0
-                      ? t('workspace.reader.pricing.free')
-                      : money.format(plan.priceVnd)}
+                    {money.format(plan.priceVnd)}
                   </p>
                   <p className='text-xs text-studio-ink-subtle'>
                     {t(
@@ -515,7 +513,8 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
                     )}
                   </ul>
                   <div className='mt-auto space-y-2 pt-6'>
-                    {isSignedIn && balance !== null && (
+                    {/* Gói 0đ không trừ Ví nên không nói chuyện số dư. */}
+                    {isSignedIn && balance !== null && plan.priceVnd > 0 && (
                       <p
                         className={cn(
                           'flex items-center justify-center gap-1.5 text-xs font-semibold tabular-nums',
@@ -848,10 +847,8 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
                 <dt className='text-studio-ink-subtle'>
                   {t('workspace.reader.pricing.confirmPrice')}
                 </dt>
-                <dd className={cn('font-semibold tabular-nums', !selectedIsFree && 'font-mono')}>
-                  {selectedIsFree
-                    ? t('workspace.reader.pricing.free')
-                    : money.format(selected.priceVnd)}
+                <dd className='font-mono font-semibold tabular-nums'>
+                  {money.format(selected.priceVnd)}
                 </dd>
               </div>
               {balance !== null && !selectedIsFree && (

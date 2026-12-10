@@ -20,7 +20,7 @@ import { formatDate } from '@/shared/ui/dashboard/format';
 import { useEditorQueue, filterEditorSeries } from '@/roles/editor/hooks';
 import { queueToNeedsYouItems } from '@/roles/editor/utils/queueNeedsYou';
 import { buildChapterProductionUrl, buildEditorReviewQueueUrl } from '@/app/routePaths';
-import { getChangeRequestReasons } from '@/services/pending/editorDashboard.adapter';
+import { reviewReasons } from '@/shared/lib/reviewReasons';
 import {
   KpiCard,
   KpiRow,
@@ -134,16 +134,12 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
   const progressForbidden = assignedSeries.length > 0 && progressRows.length === 0;
 
   // Nguồn lý do yêu cầu sửa (C2a)
-  const {
-    data: changeRequestReasons = [],
-    isError: isReasonsError,
-    refetch: refetchReasons,
-  } = useQuery({
-    queryKey: ['editor-overview-cr-reasons', workspaceId, resolvedUserId],
-    queryFn: () => getChangeRequestReasons(workspaceId, resolvedUserId),
-    enabled: Boolean(workspaceId),
-    staleTime: 60 * 1000,
-  });
+  const changeRequestReasons = useMemo(
+    () => reviewReasons(editorQueue.reasons, lang),
+    [editorQueue.reasons, lang],
+  );
+  const isReasonsError = Boolean(editorQueue.reviewStatsError);
+  const refetchReasons = () => editorQueue.refetchReviewStats?.();
 
   const showSeriesFilter = assignedSeries.length > SERIES_FILTER_THRESHOLD;
   const visibleSeries = useMemo(() => {
@@ -295,7 +291,9 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
       isDueOverdue: nearestDue !== null && nearestDue < today,
       openCr: null,
       attention:
-        waiting > 0 ? (
+        editorQueue.isError || editorQueue.isLoading ? (
+          <span className='text-studio-ink-muted'>—</span>
+        ) : waiting > 0 ? (
           <Badge tone='warning' size='sm' data-testid={`series-waiting-${idx}`}>
             {t('editorOverview.waitingYou', { count: waiting }, 'Chờ bạn {count}')}
           </Badge>
@@ -309,6 +307,7 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
   const showReasons = isReasonsError || totalReasonCount > 0;
 
   const reviewQueueHref = buildEditorReviewQueueUrl(workspaceId);
+  const queueIncomplete = t('editorOverview.queueIncomplete');
 
   return (
     <div
@@ -323,13 +322,15 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
             : t('editorOverview.greetingNoName', 'Chào bạn')
         }
         description={
-          <span>
-            {t(
-              'editorOverview.pendingSubtitle',
-              { count: editorQueue.queue.length },
-              'Hôm nay có {count} mục cần bạn xem',
-            )}
-          </span>
+          editorQueue.isError
+            ? queueIncomplete
+            : editorQueue.isLoading
+              ? undefined
+              : t(
+                  'editorOverview.pendingSubtitle',
+                  { count: editorQueue.queue.length },
+                  'Hôm nay có {count} mục cần bạn xem',
+                )
         }
         actions={
           <Link
@@ -353,6 +354,7 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
           showAll: t('editorOverview.viewAll', { count: editorQueue.queue.length }),
           showLess: t('editorOverview.showLess', 'Thu gọn'),
           loadError: t('editorOverview.loadQueueErrorTitle', 'Lỗi tải hàng đợi'),
+          partialError: queueIncomplete,
           retry: t('common.retry', 'Thử lại'),
         }}
         emphasis
@@ -376,9 +378,9 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
             <KpiCard
               className={KPI_CARD_LINK_CLASS}
               label={t('editorOverview.kpi.waitingReview', 'Chờ bạn duyệt')}
-              value={editorQueue.queue.length}
-              subLine={kindSummary}
-              visual={<QueueKindRing counts={editorQueue.countsByKind} />}
+              value={editorQueue.isError ? '—' : editorQueue.queue.length}
+              subLine={editorQueue.isError ? queueIncomplete : kindSummary}
+              visual={!editorQueue.isError && <QueueKindRing counts={editorQueue.countsByKind} />}
               data-testid='kpi-waiting-review'
             />
           </Link>

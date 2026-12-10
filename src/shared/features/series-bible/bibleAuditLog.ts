@@ -46,6 +46,10 @@ export function buildBibleAuditLogs({
           actorDesc = t('bible.detailModal.actorArtist');
           actionDesc = `${t('bible.detailModal.actionConceptSubmitted')}${evt.comment ? `: "${evt.comment}"` : ''}`;
           break;
+        case 'DesignStarted':
+          actorDesc = t('bible.detailModal.actorArtist');
+          actionDesc = t('bible.productionBoard.actionStarted');
+          break;
         case 'ReworkRequested':
           actorDesc = t('bible.detailModal.actorWriterEditor');
           actionDesc = `${t('bible.detailModal.actionReworkRequested')}${evt.comment ? `: "${evt.comment}"` : ''}`;

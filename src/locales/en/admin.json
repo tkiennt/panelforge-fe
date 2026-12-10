@@ -49,16 +49,12 @@
         "desc": "Session lifetime, idle time, device limit"
       },
       "payments": {
-        "label": "Payments & bank",
-        "desc": "SePay account receiving reader VietQR payments"
+        "label": "Revenue & orders",
+        "desc": "Review Studio and resource package purchases"
       },
       "audit": {
         "label": "Audit Logs",
         "desc": "Search and export activity history"
-      },
-      "analytics": {
-        "label": "Reader Analytics",
-        "desc": "Reads and readers across series"
       }
     },
     "resources": {
@@ -104,7 +100,9 @@
     "groups": {
       "overview": "Overview",
       "config": "Configuration",
-      "monitoring": "Monitoring"
+      "monitoring": "Monitoring",
+      "platform": "Platform",
+      "business": "Business"
     },
     "items": {
       "dashboard": "Overview",
@@ -113,11 +111,13 @@
       "sessionPolicy": "Session Policy",
       "emailSettings": "Email settings",
       "emailLogs": "Email log",
-      "payments": "Payments & bank",
+      "payments": "Revenue & orders",
       "audit": "Audit Logs",
-      "analytics": "Reader Analytics",
-      "resources": "Resources & quotas",
-      "systemHealth": "System health"
+      "resources": "Studios & resources",
+      "systemHealth": "System health",
+      "plans": "Plans & pricing",
+      "bank": "Bank account",
+      "requests": "Resource requests"
     }
   },
   "users": {
@@ -343,8 +343,8 @@
     }
   },
   "payments": {
-    "title": "Payments & bank",
-    "description": "The platform bank account (linked to SePay) receives every reader VietQR payment. Studio bank accounts are for display only.",
+    "title": "Package payments & banking",
+    "description": "Review Studio and resource package orders. Wallet top-ups are confirmed automatically.",
     "refresh": "Refresh",
     "retry": "Retry",
     "loading": "Loading payment settings...",
@@ -374,7 +374,8 @@
     "toast": {
       "saved": "Receiving account updated.",
       "saveFailed": "Could not save the receiving account."
-    }
+    },
+    "ledgerTitle": "Package orders"
   },
   "aiConfig": {
     "title": "AI configuration",
@@ -939,13 +940,13 @@
         "label": "Exports failed in 24h",
         "hint": "CBZ / PDF / image render failed."
       },
-      "pendingTopUps": {
-        "label": "Wallet top-ups awaiting approval",
-        "hint": "Approved by hand by the Publisher. Warns when one waits over 24 hours."
-      },
       "pendingQuotaRequests": {
         "label": "Quota requests awaiting review",
         "hint": "Warns when one waits over 3 days."
+      },
+      "pendingPackages": {
+        "label": "Pending package orders",
+        "hint": "Warn after 24 hours."
       }
     },
     "openEmailSettings": "Open email settings"

@@ -982,7 +982,9 @@
     "directionLabel": "Hướng Đọc",
     "dirRtl": "Phải sang Trái (Manga RTL)",
     "dirLtr": "Trái sang Phải (Comic LTR)",
-    "dirVertical": "Cuộn Dọc (Webtoon)",
+    "readerLayoutLabel": "Kiểu hiển thị",
+    "layoutPaged": "Lật trang",
+    "layoutVerticalScroll": "Cuộn dọc",
     "scheduleLabel": "Lịch xuất bản",
     "schedulePlaceholder": "Ví dụ: Thứ 6 hàng tuần",
     "completedLabel": "Bộ truyện đã hoàn thành",
@@ -1409,6 +1411,7 @@
     "myTodos": {
       "title": "Việc trong series",
       "empty": "Bạn chưa có việc nào ở series này.",
+      "noChapterWork": "Chưa có việc theo chương.",
       "error": "Không tải được việc của bạn"
     },
     "chapters": {
@@ -1583,6 +1586,7 @@
     "openQueue": "Hàng chờ duyệt",
     "allHandled": "Đã xử lý hết",
     "loadQueueErrorTitle": "Không tải được hàng đợi",
+    "queueIncomplete": "Chưa tải đủ dữ liệu",
     "loadQueueErrorDesc": "Không nạp được dữ liệu duyệt bài. Thử lại sau.",
     "kpi": {
       "waitingReview": "Chờ bạn duyệt",
@@ -2009,7 +2013,8 @@
       "readerPanelTitle": "Lượt đọc",
       "readerPanelSubtitle": "Độc giả riêng biệt, biểu đồ thời gian và lượt đọc từng chương",
       "kpiNoPublishedSub": "Chưa có chương phát hành",
-      "kpiNoRevenueSub": "Chưa có lượt mở khoá có phí"
+      "kpiNoRevenueSub": "Chưa có lượt mở khoá có phí",
+      "paymentsLink": "Tiền mở khoá & đối soát"
     },
     "settings": {
       "title": "Cài đặt studio",
@@ -2504,7 +2509,8 @@
     "noSeries": "Bạn chưa tham gia series nào ở studio này",
     "noSeriesHint": "Producer sẽ thêm bạn vào series khi giao việc.",
     "chaptersInProduction": "{count} chương đang sản xuất",
-    "myPart": "Phần của tôi",
+    "chapterWork": "Việc theo chương",
+    "bibleWorkCount": "{count} việc Bible",
     "openSeries": "Vào series",
     "noDue": "Chưa có hạn"
   }

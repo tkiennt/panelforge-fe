@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Search, Download, RefreshCw, AlertCircle } from 'lucide-react';
 import {
   adminService,
@@ -84,6 +84,7 @@ export const AdminAuditLogView: React.FC<{ initialUserEmail?: string }> = ({
   const [inspectLog, setInspectLog] = useState<AuditLogDto | null>(null);
   const { toast, show: showToast, clear: clearToast } = useAdminToast();
 
+  const requestId = useRef(0);
   const buildFilterParams = useCallback((): AuditLogFilterParams | null => {
     setDateError(null);
     let fromIso: string | undefined;
@@ -98,6 +99,7 @@ export const AdminAuditLogView: React.FC<{ initialUserEmail?: string }> = ({
     }
 
     const params: AuditLogFilterParams = { page, pageSize };
+    if (hideSystemLogs) params.hideSystemLogs = true;
     if (userEmail.trim()) params.userEmail = userEmail.trim();
     if (entityName) params.entityName = entityName;
     if (entityId.trim()) params.entityId = entityId.trim();
@@ -105,23 +107,40 @@ export const AdminAuditLogView: React.FC<{ initialUserEmail?: string }> = ({
     if (fromIso) params.from = fromIso;
     if (toIso) params.to = toIso;
     return params;
-  }, [page, pageSize, userEmail, entityName, entityId, action, fromDate, toDate, t]);
+  }, [
+    hideSystemLogs,
+    page,
+    pageSize,
+    userEmail,
+    entityName,
+    entityId,
+    action,
+    fromDate,
+    toDate,
+    t,
+  ]);
 
   const fetchLogs = useCallback(async () => {
+    const current = ++requestId.current;
     const params = buildFilterParams();
-    if (!params) return;
+    if (!params) {
+      setLoading(false);
+      return;
+    }
 
     setLoading(true);
     setLoadError(false);
     try {
       const res = await adminService.getAuditLogs(params);
+      if (current !== requestId.current) return;
       setLogs(res.items || []);
       setTotalCount(res.totalCount || 0);
     } catch (err: any) {
+      if (current !== requestId.current) return;
       setLoadError(true);
       showToast(err.message || t('admin.auditLog.errors.loadFailed'), 'error');
     } finally {
-      setLoading(false);
+      if (current === requestId.current) setLoading(false);
     }
   }, [buildFilterParams, showToast, t]);
 
@@ -157,10 +176,7 @@ export const AdminAuditLogView: React.FC<{ initialUserEmail?: string }> = ({
     hideSystemLogs
   );
 
-  const displayedLogs = useMemo(() => {
-    if (!hideSystemLogs) return logs;
-    return logs.filter((item) => Boolean(item.userEmail || item.userId));
-  }, [logs, hideSystemLogs]);
+  const displayedLogs = logs;
 
   const handleExportCsv = async () => {
     const params = buildFilterParams();
@@ -331,7 +347,10 @@ export const AdminAuditLogView: React.FC<{ initialUserEmail?: string }> = ({
               id='audit-hide-system'
               type='checkbox'
               checked={hideSystemLogs}
-              onChange={(e) => setHideSystemLogs(e.target.checked)}
+              onChange={(e) => {
+                setPage(1);
+                setHideSystemLogs(e.target.checked);
+              }}
               className='w-4 h-4 rounded border-admin-line text-amber-600 focus:ring-amber-500'
             />
             <span>{t('admin.auditLog.fields.hideSystem')}</span>

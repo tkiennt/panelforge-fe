@@ -3,11 +3,13 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import type { AuthResponse } from '@/types/auth';
 import { AuthGateModal } from '../landing/AuthGateModal';
 import { LandingPageView } from './LandingPageView';
+import { safeRedirectTarget } from '../redirectTarget';
 
 export interface AuthLayoutProps {
   mode: 'login' | 'register';
-  onLoginSuccess?: (response: AuthResponse) => void;
-  onRegisterSuccess?: (response: AuthResponse) => void;
+  /** `redirect`: trang khách đang xem trước khi bị đưa tới đăng nhập (đã kiểm là đường dẫn nội bộ). */
+  onLoginSuccess?: (response: AuthResponse, redirect?: string) => void;
+  onRegisterSuccess?: (response: AuthResponse, redirect?: string) => void;
 }
 
 const LOGIN_ACTION = { type: 'LOGIN' } as const;
@@ -22,8 +24,9 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({
 
   // Đóng dialog. Có ?redirect nghĩa là bị đẩy tới đây từ trang cần đăng nhập (hết phiên / đăng xuất):
   // quay lại (-1) sẽ gặp đúng trang đó và bị đẩy về /login lần nữa → vòng lặp. Khi đó về trang công khai.
+  const redirect = safeRedirectTarget(new URLSearchParams(location.search).get('redirect'));
+
   const handleClose = useCallback(() => {
-    const redirect = new URLSearchParams(location.search).get('redirect');
     if (redirect) {
       const isPublic = /^\/(catalog|preview)(\/|$|\?)/.test(redirect);
       navigate(isPublic ? redirect : '/', { replace: true });
@@ -32,7 +35,7 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({
     } else {
       navigate('/', { replace: true });
     }
-  }, [navigate, location.search]);
+  }, [navigate, redirect]);
 
   return (
     <div className='relative min-h-screen w-full overflow-hidden'>
@@ -48,8 +51,8 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({
         action={LOGIN_ACTION}
         initialMode={mode}
         onClose={handleClose}
-        onLoginSuccess={onLoginSuccess}
-        onRegisterSuccess={onRegisterSuccess}
+        onLoginSuccess={onLoginSuccess && ((res) => onLoginSuccess(res, redirect))}
+        onRegisterSuccess={onRegisterSuccess && ((res) => onRegisterSuccess(res, redirect))}
       />
     </div>
   );

@@ -37,6 +37,11 @@ import {
 import { toCategoryKey } from '@/shared/features/production/bibleCategory';
 import { BibleEntryReviewPanel } from './BibleEntryReviewPanel';
 import { BibleEntryDossierSummary } from '@/shared/features/series-bible/BibleEntryDossierSummary';
+import { BibleProductionTable } from './BibleProductionTable';
+import {
+  ArtistAssignedBibleWork,
+  artistAssignedBibleWork,
+} from '@/shared/features/series-bible/ArtistAssignedBibleWork';
 import {
   BibleOverviewQuickFilters,
   indexBibleDesignQueue,
@@ -106,6 +111,7 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
   const [searchParams, setSearchParams] = useSearchParams();
   const role = normalizeWorkspaceRole(workspaceRole);
   const isEditor = !readOnly && role === 'EDITOR';
+  const productionView = isEditor && searchParams.get('view') === 'production';
   const filters: readonly BibleOverviewFilter[] =
     role === 'ARTIST' || role === 'WRITER' || role === 'LETTERER' || isEditor
       ? OVERVIEW_FILTERS[role]
@@ -127,6 +133,7 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
     queryFn: () => bibleService.getSeriesBible(seriesId),
     enabled: Boolean(seriesId),
     staleTime: 30 * 1000,
+    refetchInterval: productionView ? 30_000 : false,
   });
   const queueQuery = useQuery({
     queryKey: ['bible-design-queue', seriesId],
@@ -167,6 +174,8 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
   const matchingQueueItem = (entry: BibleEntryDto, filter: BibleOverviewFilter) =>
     queueByEntry.get(entry.id)?.find((item) => {
       if (filter === 'draw' || filter === 'redraw') {
+        // Artist chỉ vẽ thời kỳ Editor giao cho mình (BE chặn người khác bắt đầu vẽ).
+        if (role === 'ARTIST' && item.assignedArtistUserId !== meQuery.data?.id) return false;
         return (
           !entry.isStub &&
           !item.isStub &&
@@ -342,6 +351,18 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
         actions={headerActions}
       />
 
+      {isEditor && (
+        <SegTabs
+          aria-label={t('bible.productionBoard.view')}
+          value={productionView ? 'production' : 'resources'}
+          onChange={(view) => setParams({ view: view === 'production' ? view : null })}
+          items={[
+            { id: 'resources', label: t('bible.productionBoard.resources') },
+            { id: 'production', label: t('bible.productionBoard.title') },
+          ]}
+        />
+      )}
+
       {isLoading ? (
         <div className='grid grid-cols-1 gap-4 md:grid-cols-[280px_1fr]'>
           <Skeleton className='h-64 w-full rounded-xl' />
@@ -364,8 +385,34 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
             </Button>
           }
         />
+      ) : productionView ? (
+        <BibleProductionTable
+          seriesId={seriesId}
+          entries={byCategory.get('char') ?? []}
+          onOpen={(entryId, revisionId) =>
+            setParams({
+              workbench: entryId,
+              revisionId: revisionId ?? null,
+            })
+          }
+        />
       ) : (
         <>
+          {role === 'ARTIST' && (
+            <ArtistAssignedBibleWork
+              items={artistAssignedBibleWork(queueQuery.data ?? [], meQuery.data?.id)}
+              onOpen={(item) => {
+                const entry = entries.find((candidate) => candidate.id === item.entryId);
+                setParams({
+                  cat: entry ? toCategoryKey(entry.category) : null,
+                  queue: null,
+                  entry: item.entryId,
+                  era: null,
+                  rev: item.revisionId,
+                });
+              }}
+            />
+          )}
           <BibleOverviewStatusSummary entries={entryStatuses} />
           <SegTabs
             aria-label={t('production.scriptBible.categories', 'Loại mục Bible')}

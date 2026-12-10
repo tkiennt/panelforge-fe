@@ -30,14 +30,14 @@ const endOfDay = (d: string) => new Date(`${d}T23:59:59.999`).toISOString();
  * Nhật ký gửi email (GET /api/admin/email-logs): mỗi lần hệ thống gửi OTP, đặt lại mật khẩu, lời mời Studio
  * hay email thử đều có một dòng, kèm lý do và phản hồi của SMTP khi lỗi. Nội dung thư không được lưu.
  */
-export const EmailDeliveryLogCard: React.FC = () => {
+export const EmailDeliveryLogCard: React.FC<{ failed?: boolean }> = ({ failed }) => {
   const { t, lang } = useTranslation();
   const dateTime = useMemo(
     () => new Intl.DateTimeFormat(lang, { dateStyle: 'short', timeStyle: 'medium' }),
     [lang],
   );
 
-  const [result, setResult] = useState<ResultFilter>('all');
+  const [result, setResult] = useState<ResultFilter>(failed ? 'failed' : 'all');
   const [mailType, setMailType] = useState<EmailMailType | ''>('');
   const [searchDraft, setSearchDraft] = useState('');
   const [search, setSearch] = useState('');

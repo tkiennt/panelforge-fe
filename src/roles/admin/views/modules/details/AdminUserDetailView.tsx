@@ -1,6 +1,6 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Cpu, KeyRound, MonitorSmartphone, RefreshCw, Wallet } from 'lucide-react';
+import { Cpu, KeyRound, MonitorSmartphone, RefreshCw } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { adminDetailService } from '@/services/adminDetail.service';
 import {
@@ -60,8 +60,6 @@ export const AdminUserDetailView: React.FC<{
 
   const u = data;
   const n = (v: number) => v.toLocaleString(locale);
-  const vnd = (v: number) =>
-    new Intl.NumberFormat(locale, { style: 'currency', currency: 'VND' }).format(v);
 
   return (
     <div className='space-y-6'>
@@ -103,7 +101,7 @@ export const AdminUserDetailView: React.FC<{
 
       {!u.isEmailConfirmed && <EmailVerificationCard user={u} />}
 
-      <div className='grid gap-4 grid-cols-1 sm:grid-cols-2 xl:grid-cols-4'>
+      <div className='grid gap-4 grid-cols-1 sm:grid-cols-3'>
         <AdminStat
           label={t('admin.details.user.sessions')}
           value={n(u.activeSessions.length)}
@@ -117,19 +115,7 @@ export const AdminUserDetailView: React.FC<{
           value={n(u.memberships.length)}
           icon={<KeyRound className='w-4 h-4' />}
         />
-        <AdminStat
-          label={t('admin.details.user.walletBalance')}
-          value={u.wallet ? vnd(u.wallet.balanceVnd) : '—'}
-          hint={
-            u.wallet
-              ? t('admin.details.user.walletHint', {
-                  topUp: vnd(u.wallet.topUpTotalVnd),
-                  unlocked: n(u.wallet.unlockedEditions),
-                })
-              : t('admin.details.user.noWallet')
-          }
-          icon={<Wallet className='w-4 h-4' />}
-        />
+
         <AdminStat
           label={t('admin.details.user.aiThisMonth')}
           value={n(u.aiUsageThisMonth.tokens)}
@@ -160,9 +146,7 @@ export const AdminUserDetailView: React.FC<{
             <InfoRow label={t('admin.users.detailsModal.createdAt')}>
               <span className='tabular-nums'>{formatDateTime(u.createdAt, locale)}</span>
             </InfoRow>
-            <InfoRow label={t('admin.details.user.pendingTopUps')}>
-              <span className='tabular-nums'>{n(u.wallet?.pendingTopUps ?? 0)}</span>
-            </InfoRow>
+
             <InfoRow label={t('admin.users.detailsModal.accountId')}>
               <span className='font-mono text-xs break-all select-all'>{u.id}</span>
             </InfoRow>

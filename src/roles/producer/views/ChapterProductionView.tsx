@@ -26,7 +26,7 @@ import { ChapterRail } from '@/shared/features/production/ChapterRail';
 import { ChapterFrame } from '@/shared/features/production/ChapterFrame';
 import { TaskBoard } from '@/shared/features/task-board/TaskBoard';
 import { ChapterBibleWorkCards } from '@/shared/features/task-board/ChapterBibleWorkCards';
-import { TaskGridBoard } from '@/shared/features/pipeline-board/TaskGridBoard';
+import { GridTab } from './chapter-production/GridTab';
 import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
 import { ChapterFrameStepper } from '@/shared/features/production/ChapterFrameStepper';
 import { PreProductionTab } from './chapter-production/PreProductionTab';
@@ -569,15 +569,12 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
           )}
           {activeTab === 'grid' &&
             (selectedChapter.phase === 'preProduction' ? (
-              <TaskGridBoard
-                chapterId={selectedChapter.chapter.id}
-                seriesId={seriesId || selectedChapter.chapter.seriesId}
+              <GridTab
+                chapterInfo={selectedChapter}
                 workspaceId={workspaceId}
-                currentUserId={currentUserId}
-                currentUserRole={currentUserRole ?? null}
-                isProducer={currentUserRole === 'PRODUCER'}
-                isEditor={currentUserRole === 'EDITOR'}
-                onShowToast={onShowToast}
+                seriesId={seriesId || selectedChapter.chapter.seriesId}
+                taskGridQueryKey={['task-grid', selectedChapter.chapter.id]}
+                onNavigateTab={handleTabChange}
               />
             ) : (
               <TaskBoard

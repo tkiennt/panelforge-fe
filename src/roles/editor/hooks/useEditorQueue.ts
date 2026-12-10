@@ -749,6 +749,7 @@ export interface UseEditorQueueResult {
   avgReviewHoursPrevWeek: number | null;
   processedByDay: EditorProcessedByDay[] | null;
   /** Lỗi nguồn review-stats (KPI yêu cầu sửa, thời gian duyệt, biểu đồ 7 ngày). */
+  reasons?: SeriesReviewStatsDto['reasons'];
   reviewStatsError?: unknown;
   isReviewStatsLoading?: boolean;
   refetchReviewStats?: () => Promise<unknown>;
@@ -920,6 +921,7 @@ export function useEditorQueue(
     avgReviewHours: data?.avgReviewHours ?? statsSummary?.avgReviewHours ?? null,
     avgReviewHoursPrevWeek: data?.avgReviewHoursPrevWeek ?? null,
     processedByDay: data?.processedByDay ?? statsSummary?.processedByDay ?? null,
+    reasons: statsReady ? reviewStats.data.flatMap((row) => row?.reasons ?? []) : undefined,
     reviewStatsError: reviewStats.error,
     isReviewStatsLoading: query.isLoading || reviewStats.isPending,
     refetchReviewStats: reviewStats.refetchErrored,

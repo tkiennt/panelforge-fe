@@ -26,9 +26,10 @@ import { formatDateTime } from './detailFormat';
  */
 export const AdminStudioDetailView: React.FC<{
   workspaceId: string;
+  onPolicy?: () => void;
   onBack: () => void;
   onOpenUser: (userId: string) => void;
-}> = ({ workspaceId, onBack, onOpenUser }) => {
+}> = ({ workspaceId, onBack, onOpenUser, onPolicy }) => {
   const { t } = useTranslation();
   const locale = useLocale();
   const [configuring, setConfiguring] = useState(false);
@@ -82,6 +83,9 @@ export const AdminStudioDetailView: React.FC<{
         description={t('admin.details.studio.owner', { name: r.ownerName || r.ownerEmail })}
         actions={
           <>
+            {onPolicy && (
+              <AdminButton onClick={onPolicy}>{t('admin.nav.items.sessionPolicy')}</AdminButton>
+            )}
             <AdminButton
               variant='primary'
               onClick={() => setConfiguring(true)}

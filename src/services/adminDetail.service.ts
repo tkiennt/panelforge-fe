@@ -103,7 +103,7 @@ export type SignalKey =
   | 'emailsFailed24h'
   | 'exportsStuck'
   | 'exportsFailed24h'
-  | 'pendingTopUps'
+  | 'pendingPackages'
   | 'pendingQuotaRequests';
 
 export interface DependencyHealthDto {

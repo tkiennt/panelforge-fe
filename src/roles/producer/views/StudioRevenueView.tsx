@@ -1,8 +1,17 @@
 import React, { useMemo, useState } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { ChevronRight, ChevronDown, Eye, Users, BookOpen, CalendarDays } from 'lucide-react';
+import {
+  ChevronRight,
+  ChevronDown,
+  Eye,
+  Users,
+  BookOpen,
+  CalendarDays,
+  Wallet,
+} from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
+import { buildWorkspacePath } from '@/app/routePaths';
 import { PageHeader } from '@/shared/ui/Surface';
 import {
   KpiRow,
@@ -13,7 +22,7 @@ import {
 } from '@/shared/ui/dashboard';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { fmt, money, mil, formatMonth } from '@/shared/ui/dashboard/format';
-import { EmptyState, Card, CardHeader, CardBody, Skeleton } from '@/shared/ui';
+import { Button, EmptyState, Card, CardHeader, CardBody, Skeleton } from '@/shared/ui';
 import { StatBarChart, type StatBarDatum } from '@/shared/ui/charts/StatBarChart';
 import { hasAnyValue, rankWithOther } from '@/shared/ui/charts/chartData';
 import { TimeseriesPresetTabs, TrendCard } from '@/shared/ui/charts/TrendCard';
@@ -21,7 +30,7 @@ import { rangeForPreset, type TimeseriesPreset } from '@/shared/ui/charts/timese
 import { seriesService } from '@/services/series.service';
 import { monetizationService } from '@/services/payment.service';
 import { workspaceService, type ReaderTimeseriesDto } from '@/services/workspace.service';
-import { revenuePendingAdapter } from '@/services/pending/revenuePending.adapter';
+import { studioRevenueService } from '@/services/studioRevenue.service';
 import { StackedBarChart } from '../components/StackedBarChart';
 import { getSeriesToken } from '../lib/seriesTokens';
 import { getLanguageToken } from '../lib/langTokens';
@@ -42,8 +51,8 @@ export const StudioRevenueView: React.FC = () => {
   const locale = lang === 'en' ? 'en' : 'vi';
 
   const now = new Date();
-  const currentYear = now.getFullYear();
-  const monthsSinceYearStart = now.getMonth() + 1;
+  const currentYear = now.getUTCFullYear();
+  const monthsSinceYearStart = now.getUTCMonth() + 1;
   const monthsParam = searchParams.get('months') || '6';
   const isYearPeriod = monthsParam === '12' || monthsParam === 'year';
   const monthsCount = isYearPeriod ? monthsSinceYearStart : 6;
@@ -67,7 +76,7 @@ export const StudioRevenueView: React.FC = () => {
     enabled: Boolean(workspaceId),
   });
 
-  // 2. Tải số liệu doanh thu theo tháng từ pending adapter
+  // 2. Tải số liệu doanh thu theo tháng
   const {
     data: monthlyData,
     isLoading: isMonthlyLoading,
@@ -76,13 +85,13 @@ export const StudioRevenueView: React.FC = () => {
     refetch: refetchMonthly,
   } = useQuery({
     queryKey: ['workspace', workspaceId, 'revenue', 'monthly', monthsCount],
-    queryFn: () => revenuePendingAdapter.getStudioRevenueMonthly(workspaceId, monthsCount),
+    queryFn: () => studioRevenueService.getStudioRevenueMonthly(workspaceId, monthsCount),
     enabled: Boolean(workspaceId),
     // Keep the old months on screen while the new period loads, so bars and KPI digits morph.
     placeholderData: keepPreviousData,
   });
 
-  // 3. Tải số liệu doanh thu theo ngôn ngữ từ pending adapter
+  // 3. Tải số liệu doanh thu theo ngôn ngữ
   const {
     data: languageData,
     isLoading: isLangLoading,
@@ -91,7 +100,7 @@ export const StudioRevenueView: React.FC = () => {
     refetch: refetchLang,
   } = useQuery({
     queryKey: ['workspace', workspaceId, 'revenue', 'languages'],
-    queryFn: () => revenuePendingAdapter.getStudioRevenueLanguages(workspaceId),
+    queryFn: () => studioRevenueService.getStudioRevenueLanguages(workspaceId),
     enabled: Boolean(workspaceId),
   });
 
@@ -137,15 +146,15 @@ export const StudioRevenueView: React.FC = () => {
   const rawPrevMonth = currentMonthIdx > 0 ? monthlyData?.months[currentMonthIdx - 1] : undefined;
 
   const currentMonthNumber = rawCurrentMonth
-    ? parseInt(String(rawCurrentMonth).replace(/\D/g, ''), 10) || now.getMonth() + 1
-    : now.getMonth() + 1;
+    ? parseInt(String(rawCurrentMonth).replace(/\D/g, ''), 10) || now.getUTCMonth() + 1
+    : now.getUTCMonth() + 1;
 
   const prevMonthNumber = rawPrevMonth
     ? parseInt(String(rawPrevMonth).replace(/\D/g, ''), 10) ||
-      (now.getMonth() === 0 ? 12 : now.getMonth())
-    : now.getMonth() === 0
+      (now.getUTCMonth() === 0 ? 12 : now.getUTCMonth())
+    : now.getUTCMonth() === 0
       ? 12
-      : now.getMonth();
+      : now.getUTCMonth();
 
   const prevMonthLabel = formatMonth(prevMonthNumber, locale);
 
@@ -320,6 +329,20 @@ export const StudioRevenueView: React.FC = () => {
         description={t('producer.revenue.subtitle', 'Tổng hợp từ các chương đã phát hành')}
         actions={
           <div className='flex items-center gap-2'>
+            <Button
+              size='sm'
+              onClick={() => navigate(buildWorkspacePath(workspaceId, 'revenue/readers'))}
+            >
+              {lang === 'en' ? 'Reader insights' : 'Thống kê độc giả'}
+            </Button>
+            {/* Q52: tài khoản Studio nhận tiền mở khoá và đối soát giao dịch */}
+            <Button
+              size='sm'
+              leadingIcon={<Wallet />}
+              onClick={() => navigate(buildWorkspacePath(workspaceId, 'revenue/payments'))}
+            >
+              {t('producer.revenue.paymentsLink')}
+            </Button>
             <SegTabs
               sliding
               aria-label={t('producer.revenue.selectPeriodAria', 'Chọn kỳ doanh thu')}

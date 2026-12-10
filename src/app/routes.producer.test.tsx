@@ -109,14 +109,6 @@ vi.mock('@/roles/producer/views/SeriesSettingsView', () => ({
   default: () => <div data-testid='series-settings-view'>Series Settings</div>,
 }));
 
-vi.mock('@/shared/features/production-workspace/WorkspaceView', () => {
-  const MockWorkspace = () => {
-    const location = useLocation();
-    return <div data-testid='artist-task-grid-view'>Task grid {location.search}</div>;
-  };
-  return { WorkspaceView: MockWorkspace, default: MockWorkspace };
-});
-
 vi.mock('@/roles/producer/views/ChapterProductionView', () => {
   const MockChapterProduction = () => {
     const location = useLocation();
@@ -390,7 +382,6 @@ describe('Producer Routes & Redirects (prod-01)', () => {
       roleResolved: false,
     } as any);
     expect(screen.queryByTestId('chapter-production-view')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('artist-task-grid-view')).not.toBeInTheDocument();
     view.unmount();
   });
 

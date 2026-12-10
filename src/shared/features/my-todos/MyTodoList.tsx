@@ -17,6 +17,7 @@ export interface MyTodoListProps {
   /** Hiện chip vai; cấp 3–4 chỉ có một vai nên có thể tắt. */
   showRole?: boolean;
   emptyTitle?: string;
+  compactEmpty?: boolean;
   /** Mặc định điều hướng tới `todo.href`. */
   onOpen?: (todo: MyTodo) => void;
   /** Chip bổ sung của từng dòng (vd số Panel bị gắn cờ ở Bàn việc). */
@@ -56,6 +57,7 @@ export const MyTodoList: React.FC<MyTodoListProps> = ({
   showStudio = false,
   showRole = true,
   emptyTitle,
+  compactEmpty = false,
   onOpen,
   renderExtra,
   className,
@@ -66,7 +68,13 @@ export const MyTodoList: React.FC<MyTodoListProps> = ({
   const groups = groupTodosByDue(todos);
 
   if (groups.length === 0)
-    return <EmptyState title={emptyTitle ?? t('workspace.myTodos.empty')} className={className} />;
+    return (
+      <EmptyState
+        size={compactEmpty ? 'sm' : 'md'}
+        title={emptyTitle ?? t('workspace.myTodos.empty')}
+        className={className}
+      />
+    );
 
   return (
     <div className={cn('space-y-4', className)} data-testid='my-todo-list'>

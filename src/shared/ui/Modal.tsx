@@ -115,6 +115,8 @@ export const Modal = forwardRef<HTMLDialogElement, ModalProps>(function Modal(
     }
   };
 
+  const hasBody = React.Children.toArray(children).length > 0;
+
   if (!isOpen && typeof document !== 'undefined') return null;
 
   return createPortal(
@@ -168,9 +170,14 @@ export const Modal = forwardRef<HTMLDialogElement, ModalProps>(function Modal(
           </button>
         )}
       </header>
-      <div className='min-h-0 flex-1 overflow-y-auto px-6 py-5'>{children}</div>
+      {hasBody && <div className='min-h-0 flex-1 overflow-y-auto px-6 py-5'>{children}</div>}
       {footer && (
-        <footer className='flex justify-end gap-2 border-t border-[var(--studio-line)] px-6 py-4'>
+        <footer
+          className={cn(
+            'flex justify-end gap-2 px-6 py-4',
+            hasBody && 'border-t border-[var(--studio-line)]',
+          )}
+        >
           {footer}
         </footer>
       )}

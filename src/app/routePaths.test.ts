@@ -50,7 +50,7 @@ describe('canonical series routes', () => {
       '/workspaces/ws-1/series/ser-1/work?chapter=ch-1',
     );
     expect(buildScriptReviewUrl('workspace 1', 'series/1', 'chapter?1')).toBe(
-      '/workspaces/workspace%201/series/series%2F1/chapters/chapter%3F1/script/review',
+      '/workspaces/workspace%201/series/series%2F1/script/editor?chapterId=chapter%3F1',
     );
     expect(buildRoleChapterReaderUrl('writer', 'workspace 1', 'series/1', 'chapter?1')).toBe(
       '/workspaces/workspace%201/series/series%2F1/writer/chapters/chapter%3F1/reader',

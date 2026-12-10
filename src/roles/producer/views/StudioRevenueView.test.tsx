@@ -7,10 +7,10 @@ import { StudioRevenueView } from './StudioRevenueView';
 import { seriesService, SeriesDto } from '@/services/series.service';
 import { monetizationService, WorkspaceReaderStatsDto } from '@/services/payment.service';
 import {
-  revenuePendingAdapter,
+  studioRevenueService,
   type StudioLanguageRevenueDto,
   type StudioMonthlyRevenueDto,
-} from '@/services/pending/revenuePending.adapter';
+} from '@/services/studioRevenue.service';
 import { workspaceService } from '@/services/workspace.service';
 
 vi.mock('@/services/series.service', () => ({
@@ -31,8 +31,8 @@ vi.mock('@/services/workspace.service', () => ({
   },
 }));
 
-vi.mock('@/services/pending/revenuePending.adapter', () => ({
-  revenuePendingAdapter: {
+vi.mock('@/services/studioRevenue.service', () => ({
+  studioRevenueService: {
     getStudioRevenueMonthly: vi.fn(),
     getStudioRevenueLanguages: vi.fn(),
   },
@@ -147,8 +147,8 @@ describe('StudioRevenueView (P04)', () => {
     });
 
     vi.mocked(seriesService.getSeriesList).mockResolvedValue(mockSeries);
-    vi.mocked(revenuePendingAdapter.getStudioRevenueMonthly).mockResolvedValue(mockMonthlyData);
-    vi.mocked(revenuePendingAdapter.getStudioRevenueLanguages).mockResolvedValue(mockLanguageData);
+    vi.mocked(studioRevenueService.getStudioRevenueMonthly).mockResolvedValue(mockMonthlyData);
+    vi.mocked(studioRevenueService.getStudioRevenueLanguages).mockResolvedValue(mockLanguageData);
     vi.mocked(monetizationService.getReaderStats).mockResolvedValue(mockReaderStats);
     vi.mocked(workspaceService.getReaderTimeseries).mockResolvedValue({
       from: '2026-10-31',
@@ -191,7 +191,7 @@ describe('StudioRevenueView (P04)', () => {
     fireEvent.click(await screen.findByTestId('revenue-period-12'));
 
     await waitFor(() => {
-      expect(revenuePendingAdapter.getStudioRevenueMonthly).toHaveBeenCalledWith(
+      expect(studioRevenueService.getStudioRevenueMonthly).toHaveBeenCalledWith(
         'ws-1',
         new Date().getMonth() + 1,
       );
@@ -199,7 +199,7 @@ describe('StudioRevenueView (P04)', () => {
   });
 
   it('displays error state and retries fetching on retry button click', async () => {
-    vi.mocked(revenuePendingAdapter.getStudioRevenueMonthly).mockRejectedValueOnce(
+    vi.mocked(studioRevenueService.getStudioRevenueMonthly).mockRejectedValueOnce(
       new Error('Network error'),
     );
 
@@ -212,17 +212,17 @@ describe('StudioRevenueView (P04)', () => {
     const retryBtn = screen.getAllByRole('button', { name: /Thử lại/i })[0];
 
     // Now mock resolves next call
-    vi.mocked(revenuePendingAdapter.getStudioRevenueMonthly).mockResolvedValue(mockMonthlyData);
+    vi.mocked(studioRevenueService.getStudioRevenueMonthly).mockResolvedValue(mockMonthlyData);
 
     fireEvent.click(retryBtn);
 
     await waitFor(() => {
-      expect(revenuePendingAdapter.getStudioRevenueMonthly).toHaveBeenCalledTimes(2);
+      expect(studioRevenueService.getStudioRevenueMonthly).toHaveBeenCalledTimes(2);
     });
   });
 
   it('lỗi riêng API ngôn ngữ chỉ làm hỏng panel "Theo ngôn ngữ", panel tháng vẫn hiện', async () => {
-    vi.mocked(revenuePendingAdapter.getStudioRevenueLanguages).mockRejectedValue(
+    vi.mocked(studioRevenueService.getStudioRevenueLanguages).mockRejectedValue(
       new Error('Network error'),
     );
 
@@ -234,13 +234,13 @@ describe('StudioRevenueView (P04)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Thử lại/i }));
     await waitFor(() => {
-      expect(revenuePendingAdapter.getStudioRevenueLanguages).toHaveBeenCalledTimes(2);
+      expect(studioRevenueService.getStudioRevenueLanguages).toHaveBeenCalledTimes(2);
     });
-    expect(revenuePendingAdapter.getStudioRevenueMonthly).toHaveBeenCalledTimes(1);
+    expect(studioRevenueService.getStudioRevenueMonthly).toHaveBeenCalledTimes(1);
   });
 
   it('giữ nguyên widget lỗi qua lần thử lại thất bại để đếm lùi gấp đôi', async () => {
-    vi.mocked(revenuePendingAdapter.getStudioRevenueLanguages).mockRejectedValue(
+    vi.mocked(studioRevenueService.getStudioRevenueLanguages).mockRejectedValue(
       new Error('Network error'),
     );
 

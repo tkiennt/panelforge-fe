@@ -406,7 +406,7 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
           ))}
         </div>
       )}
-      {compact ? (
+      {compact && !error ? (
         isLoading ? (
           <div className='space-y-2' aria-busy='true'>
             <Skeleton className='h-9 w-full' />

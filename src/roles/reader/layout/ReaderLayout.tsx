@@ -44,7 +44,8 @@ export const ReaderLayout: React.FC<ReaderLayoutProps> = ({
   const { t } = useTranslation();
   const reducedMotion = useReducedMotion();
   const { pathname } = useLocation();
-  const catalogIndex = pathname === '/catalog' || pathname === '/catalog/';
+  // `/` cũng hiển thị trang chủ catalog (gộp tuyến), nên dùng chung header catalog.
+  const catalogIndex = pathname === '/' || pathname === '/catalog' || pathname === '/catalog/';
   const [catalogHeader, setCatalogHeader] = useState<HTMLDivElement | null>(null);
   // Lời mời vào Studio đang chờ: đếm lại mỗi lần đổi trang để huy hiệu khớp sau khi nhận / từ chối.
   const [inviteCount, setInviteCount] = useState(0);

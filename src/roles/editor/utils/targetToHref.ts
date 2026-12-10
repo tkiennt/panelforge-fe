@@ -1,5 +1,5 @@
 import type { EditorQueueTarget } from '@/types/editorDashboard';
-import { buildChapterProductionUrl } from '@/app/routePaths';
+import { buildChapterProductionUrl, buildScriptEditorUrl } from '@/app/routePaths';
 
 /**
  * Chuyển đổi EditorQueueTarget thành URL điều hướng theo spec §1.2:
@@ -34,7 +34,7 @@ export function targetToHref(
 
     case 'E08': {
       if (target.chapterId) {
-        return `${baseSeries}/chapters/${encodeURIComponent(target.chapterId)}/script/review`;
+        return buildScriptEditorUrl(wid, sid, { chapterId: target.chapterId });
       }
       return `${baseSeries}/bible`;
     }

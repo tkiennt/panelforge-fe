@@ -121,7 +121,9 @@ describe('ResourcesView (Admin → Tài nguyên)', () => {
 
   it('hiển thị số liệu thật và trạng thái không chỉ bằng màu', async () => {
     renderAt();
-    expect(await screen.findByText('Studio Alpha')).toBeInTheDocument();
+    expect(await screen.findByRole('row', { name: /Studio Alpha/ })).toBeInTheDocument();
+    expect(screen.getByText('90.0%')).toBeInTheDocument();
+    expect(screen.getByText('100.0%')).toBeInTheDocument();
     expect(screen.getByText('Gần hết')).toBeInTheDocument();
     expect(screen.getByText('Đã hết quota')).toBeInTheDocument();
     expect(screen.getByText('1 yêu cầu chờ')).toBeInTheDocument();
@@ -129,7 +131,7 @@ describe('ResourcesView (Admin → Tài nguyên)', () => {
 
   it('lọc theo tìm kiếm và báo không có kết quả', async () => {
     renderAt();
-    await screen.findByText('Studio Alpha');
+    await screen.findByRole('row', { name: /Studio Alpha/ });
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'beta' } });
     expect(screen.queryByText('Studio Alpha')).not.toBeInTheDocument();
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'zzz' } });
@@ -141,13 +143,13 @@ describe('ResourcesView (Admin → Tài nguyên)', () => {
     renderAt();
     expect(await screen.findByText('Mất kết nối')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Thử lại' }));
-    expect(await screen.findByText('Studio Alpha')).toBeInTheDocument();
+    expect(await screen.findByRole('row', { name: /Studio Alpha/ })).toBeInTheDocument();
   });
 
   it('cấu hình quota: bắt buộc lý do, cảnh báo dưới mức dùng, rồi gửi đúng byte', async () => {
     vi.mocked(quotaService.updateResources).mockResolvedValue(overview.studios[0]);
     renderAt();
-    await screen.findByText('Studio Alpha');
+    await screen.findByRole('row', { name: /Studio Alpha/ });
     fireEvent.click(screen.getAllByRole('button', { name: 'Cấu hình' })[0]);
 
     const dialog = await screen.findByRole('dialog');
@@ -180,7 +182,7 @@ describe('ResourcesView (Admin → Tài nguyên)', () => {
   it('cấp hạn mức ký tự và token dịch qua form tài nguyên Studio', async () => {
     vi.mocked(quotaService.updateResources).mockResolvedValue(overview.studios[0]);
     renderAt();
-    await screen.findByText('Studio Alpha');
+    await screen.findByRole('row', { name: /Studio Alpha/ });
     fireEvent.click(screen.getAllByRole('button', { name: 'Cấu hình' })[0]);
     const dialog = await screen.findByRole('dialog');
     fireEvent.change(within(dialog).getByLabelText('Hạn mức ký tự dịch'), {
@@ -210,7 +212,7 @@ describe('ResourcesView (Admin → Tài nguyên)', () => {
       new Error('Studio vừa được cập nhật'),
     );
     renderAt();
-    await screen.findByText('Studio Alpha');
+    await screen.findByRole('row', { name: /Studio Alpha/ });
     fireEvent.click(screen.getAllByRole('button', { name: 'Cấu hình' })[0]);
     const dialog = await screen.findByRole('dialog');
     fireEvent.change(within(dialog).getByLabelText(/Lý do điều chỉnh/), { target: { value: 'x' } });

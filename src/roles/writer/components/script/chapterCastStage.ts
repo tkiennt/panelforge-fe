@@ -16,6 +16,7 @@ export interface PanelStageTarget {
   key: string;
   pageNumber: number;
   panelNumber: number;
+  direction?: string;
 }
 
 export const panelStageKey = (pageNumber: number, panelNumber: number) =>
@@ -69,6 +70,9 @@ export function listPanelTargets(pages: PageDto[], panels: PanelDto[]): PanelSta
         key: panelStageKey(pageNumber, p.panelNumber),
         pageNumber,
         panelNumber: p.panelNumber,
+        ...((p as { description?: string }).description
+          ? { direction: (p as { description?: string }).description }
+          : {}),
       };
     })
     .filter((p) => p.pageNumber > 0)
