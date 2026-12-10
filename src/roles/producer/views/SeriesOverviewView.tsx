@@ -6,9 +6,12 @@ import {
   TRANSLATION_QUOTA_ANCHOR,
 } from '../components/ProducerTranslationQuota';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { useQuery, useQueries, type UseQueryResult } from '@tanstack/react-query';
+import { useQuery, useQueries, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
-import { AlertCircle, Check, Plus } from 'lucide-react';
+import { AlertCircle, Check, ImagePlus, Plus } from 'lucide-react';
+import { useToast } from '@/shared/context/ToastContext';
+import { systemImageToFile } from '@/shared/utils/systemImages';
+import { CoverPickerModal, UPLOAD_COVER_ID } from '@/shared/views/studio-overview/SeriesModals';
 import { Card, PageHeader } from '@/shared/ui/Surface';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { ScreentoneCover } from '@/shared/views/studio-overview/ScreentoneCover';
@@ -207,6 +210,30 @@ export const SeriesOverviewView: React.FC = () => {
     queryFn: () => seriesService.getSeriesById(seriesId),
     enabled: Boolean(seriesId),
   });
+
+  // Đổi ảnh bìa ngay tại trang series (cùng popup với menu thẻ truyện ở tổng quan Studio).
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const [coverPickerOpen, setCoverPickerOpen] = useState(false);
+  const [savingCoverId, setSavingCoverId] = useState<string | null>(null);
+  const saveCover = async (savingId: string, label: string, getFile: () => Promise<File>) => {
+    if (!series || savingCoverId) return;
+    setSavingCoverId(savingId);
+    try {
+      const coverUrl = await seriesService.setCover(series.id, await getFile());
+      queryClient.setQueryData(SERIES_QUERY_KEYS.detail(seriesId), { ...series, coverUrl });
+      void queryClient.invalidateQueries({ queryKey: SERIES_QUERY_KEYS.all(workspaceId) });
+      toast.success(t('workspace.overviewView.coverUpdatedTitle'), `${series.title}: ${label}`);
+      setCoverPickerOpen(false);
+    } catch (err) {
+      toast.error(
+        t('workspace.overviewView.coverErrorTitle'),
+        err instanceof Error ? err.message : undefined,
+      );
+    } finally {
+      setSavingCoverId(null);
+    }
+  };
 
   // 2. Chapters list
   const {
@@ -657,6 +684,20 @@ export const SeriesOverviewView: React.FC = () => {
         }
         actions={
           <div className='flex items-center gap-2'>
+            <Button
+              variant='secondary'
+              size='sm'
+              disabled={!series}
+              onClick={() => setCoverPickerOpen(true)}
+              data-testid='btn-change-cover'
+            >
+              <ImagePlus className='size-3.5 mr-1' aria-hidden='true' />
+              {t(
+                seriesCover
+                  ? 'workspace.studioHub.series.menuChangeCover'
+                  : 'workspace.studioHub.series.menuAddCover',
+              )}
+            </Button>
             <Link
               to={buildSeriesWorkBoardUrl(workspaceId, seriesId)}
               className='focus-ring text-xs text-studio-ink-muted hover:text-studio-ink px-2.5 py-1.5 rounded-lg border border-studio-line-soft dark:border-stone-800 bg-studio-paper-pure dark:bg-stone-900 hover:bg-studio-paper-warm dark:hover:bg-stone-850 transition-colors font-medium'
@@ -675,6 +716,16 @@ export const SeriesOverviewView: React.FC = () => {
               {t('producerOverview.createChapterBtn', '+ Chương')}
             </Button>
           </div>
+        }
+      />
+
+      <CoverPickerModal
+        series={coverPickerOpen && series ? { id: series.id, title: series.title } : null}
+        savingCoverId={savingCoverId}
+        onClose={() => !savingCoverId && setCoverPickerOpen(false)}
+        onPickSystemCover={(img) => void saveCover(img.id, img.name, () => systemImageToFile(img))}
+        onUploadCover={(file) =>
+          void saveCover(UPLOAD_COVER_ID, file.name, () => Promise.resolve(file))
         }
       />
 

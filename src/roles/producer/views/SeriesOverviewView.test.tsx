@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -16,6 +17,7 @@ vi.mock('@/services/series.service', () => ({
   seriesService: {
     getSeriesById: vi.fn(),
     getSeriesProgress: vi.fn(),
+    setCover: vi.fn(),
   },
 }));
 
@@ -277,6 +279,19 @@ describe('SeriesOverviewView.test.tsx', () => {
     expect(screen.getByText('Phát hành trễ')).toBeInTheDocument();
     expect(screen.getByText('3 / 4')).toBeInTheDocument();
     expect(screen.getByText('3/7')).toBeInTheDocument();
+  });
+
+  it('Producer tải ảnh bìa từ máy ngay trên header series', async () => {
+    vi.mocked(seriesService.setCover).mockResolvedValue('/api/series/ser-1/cover?v=new');
+    renderView();
+    fireEvent.click(await screen.findByTestId('btn-change-cover'));
+    const file = new File(['img'], 'bia.png', { type: 'image/png' });
+    await userEvent.upload(await screen.findByTestId('series-cover-upload-input'), file);
+
+    await waitFor(() => expect(seriesService.setCover).toHaveBeenCalledWith('ser-1', file));
+    await waitFor(() =>
+      expect(screen.queryByTestId('series-cover-upload-input')).not.toBeInTheDocument(),
+    );
   });
 
   it('có link "Bảng việc" ở header', async () => {

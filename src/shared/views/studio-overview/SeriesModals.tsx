@@ -1,9 +1,9 @@
-import React from 'react';
-import { X, Sparkles, Edit2, Globe, BookOpen, Check } from 'lucide-react';
+import React, { useRef } from 'react';
+import { X, Sparkles, Edit2, Globe, BookOpen, Check, Upload } from 'lucide-react';
 import { PipelineTemplateDto } from '@/services/pipeline.service';
 import { SeriesDto, type ReaderLayout, type SeriesColorMode } from '@/services/series.service';
 import { SYSTEM_COVERS, type SystemImage } from '@/shared/utils/systemImages';
-import { Modal, Spinner } from '@/shared/ui';
+import { Button, Modal, Spinner } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 import { AiImageSeriesSwitch } from '@/shared/features/ai-agents/AiImageSeriesSwitch';
 import { contentLanguageLabel, useContentLanguages } from '@/services/language.service';
@@ -13,15 +13,21 @@ export interface CoverPickerModalProps {
   savingCoverId: string | null;
   onClose: () => void;
   onPickSystemCover: (img: SystemImage) => void;
+  /** Ảnh từ máy người dùng; khi đang lưu, savingCoverId = UPLOAD_COVER_ID. */
+  onUploadCover: (file: File) => void;
 }
+
+export const UPLOAD_COVER_ID = 'upload';
 
 export const CoverPickerModal: React.FC<CoverPickerModalProps> = ({
   series,
   savingCoverId,
   onClose,
   onPickSystemCover,
+  onUploadCover,
 }) => {
   const { t } = useTranslation();
+  const fileRef = useRef<HTMLInputElement>(null);
   if (!series) return null;
 
   return (
@@ -36,6 +42,34 @@ export const CoverPickerModal: React.FC<CoverPickerModalProps> = ({
       dismissible={!savingCoverId}
     >
       <div className='space-y-4'>
+        <div className='flex flex-wrap items-center gap-3'>
+          {/* Khớp định dạng SetSeriesCoverCommand nhận (PNG/JPEG/WebP); dung lượng do BE kiểm theo upload-limits. */}
+          <input
+            ref={fileRef}
+            type='file'
+            accept='image/png,image/jpeg,image/webp'
+            aria-label={t('workspace.seriesModals.uploadCover')}
+            className='hidden'
+            data-testid='series-cover-upload-input'
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = '';
+              if (file) onUploadCover(file);
+            }}
+          />
+          <Button
+            variant='primary'
+            disabled={Boolean(savingCoverId)}
+            loading={savingCoverId === UPLOAD_COVER_ID}
+            leadingIcon={<Upload aria-hidden='true' />}
+            onClick={() => fileRef.current?.click()}
+          >
+            {t('workspace.seriesModals.uploadCover')}
+          </Button>
+          <span className='text-xs text-studio-ink-muted'>
+            {t('workspace.seriesModals.uploadCoverHint')}
+          </span>
+        </div>
         <div className='grid grid-cols-2 sm:grid-cols-4 gap-3'>
           {SYSTEM_COVERS.map((img) => (
             <button
@@ -543,7 +577,9 @@ const SeriesLanguagesSection: React.FC<
             {t('workspace.seriesModals.originalLangLabel')}
           </label>
           <p className='px-3 py-2 bg-studio-paper-pure border border-studio-line-soft rounded-lg text-studio-ink'>
-            {original ? contentLanguageLabel(original, lang) : (originalLanguage || 'vi').toUpperCase()}
+            {original
+              ? contentLanguageLabel(original, lang)
+              : (originalLanguage || 'vi').toUpperCase()}
           </p>
         </div>
 
@@ -711,12 +747,8 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
                 onChange={(e) => onGenreChange(e.target.value)}
                 className='w-full px-3 py-2 bg-studio-paper-warm border border-studio-line-soft rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent'
               >
-                <option value='Action / Sci-Fi'>
-                  {t('workspace.seriesModals.genreAction')}
-                </option>
-                <option value='Fantasy / Isekai'>
-                  {t('workspace.seriesModals.genreFantasy')}
-                </option>
+                <option value='Action / Sci-Fi'>{t('workspace.seriesModals.genreAction')}</option>
+                <option value='Fantasy / Isekai'>{t('workspace.seriesModals.genreFantasy')}</option>
                 <option value='Mystery / Detective'>
                   {t('workspace.seriesModals.genreMystery')}
                 </option>
