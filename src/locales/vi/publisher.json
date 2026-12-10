@@ -1,9 +1,9 @@
 {
   "overviewScope": {
     "desk": "Số chương nguồn trong kết quả đã tải, tối đa {count} kết quả, theo bộ lọc đang chọn.",
-    "studio": "Chương nguồn chờ phát hành trong Studio này. Danh sách hiển thị tối đa {count} chương.",
-    "series": "Chương nguồn thuộc bộ truyện này đã bàn giao và chờ phát hành. Hiển thị tối đa {count} chương.",
-    "seriesTotals": "Bộ truyện này · {chapters} chương đã bàn giao · {languages} ngôn ngữ phát hành hiển thị"
+    "studio": "Đang hiện {count} chương đầu.",
+    "series": "Đang hiện {count} chương đầu.",
+    "seriesTotals": "{chapters} chương đã bàn giao · {languages} ngôn ngữ phát hành"
   },
   "gate": {
     "title": "Cổng kiểm định xuất bản (Publishing Gate)",
@@ -74,6 +74,13 @@
     "publishSchedule": "Xuất bản / lên lịch"
   },
   "detail": {
+    "tabChapters": "Danh sách chương ({count})",
+    "tabPricing": "Ma trận giá bán",
+    "tabEditions": "Ấn bản ngôn ngữ",
+    "tabMatrix": "Ma trận xuất bản",
+    "workspaceTabs": "Khu xuất bản",
+    "performance": "Hiệu quả phát hành",
+    "sourceLanguage": "Ngôn ngữ gốc",
     "releaseQueueTitle": "Chương chờ phát hành",
     "releaseQueueChapter": "Chương {number} · {title}",
     "backToSeries": "Danh sách bộ truyện",
@@ -195,6 +202,7 @@
     "publishedLabel": "Đã phát hành"
   },
   "catalog": {
+    "openSeries": "Mở bộ truyện",
     "openReleaseQueue": "Hàng chờ phát hành",
     "openEditionPricing": "Mở ấn bản và giá",
     "loadErrorTitle": "Không thể tải danh mục bộ truyện",

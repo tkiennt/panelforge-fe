@@ -231,8 +231,8 @@
     "readerDashboard": "Bảng độc giả 360°"
   },
   "manage": {
-    "sidebarGeneral": "General",
-    "sidebarManage": "Manage",
+    "sidebarGeneral": "Số liệu",
+    "sidebarManage": "Quản lý",
     "general": "Tổng quan",
     "backToSeries": "Dashboard bộ truyện",
     "pagesCount": "{count} trang",
@@ -244,7 +244,7 @@
     "available": "Đã phát hành",
     "page": "Trang {number}",
     "noImage": "Chưa có ảnh",
-    "upload": "Upload ảnh {lang}",
+    "upload": "Tải ảnh {lang} lên",
     "replace": "Thay ảnh",
     "removeTranslation": "Xoá ảnh dịch",
     "uploadError": "Không upload được ảnh",

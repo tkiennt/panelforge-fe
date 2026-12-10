@@ -885,9 +885,16 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
               {t('production.translationsTab.waitingPages', { count: waitingForReview.length })}
             </p>
           )}
-          {pageReview && (
+          {pageReview && page && (
             <div className='space-y-1 text-xs'>
-              <p>{t(`production.producerTranslation.pageStates.${pageReview.status}`)}</p>
+              <p className='flex items-center justify-between gap-2'>
+                <span className='text-studio-ink-subtle dark:text-stone-400'>
+                  {t('production.translationsTab.pageStateLabel', { number: page.pageNumber })}
+                </span>
+                <span className='font-medium text-studio-ink dark:text-stone-200'>
+                  {t(`production.producerTranslation.pageStates.${pageReview.status}`)}
+                </span>
+              </p>
               {pageReview.submittedByName && (
                 <p>
                   {t('production.translationsTab.pageSubmittedBy', {
@@ -935,9 +942,17 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
               </details>
             </div>
           ) : (
-            <div className='pt-2 border-t border-studio-line-soft dark:border-stone-800 text-xs text-studio-ink-subtle dark:text-stone-400'>
-              {statusToken(selected).label}
-            </div>
+            !selfReview &&
+            isEditor &&
+            pageReview &&
+            pageReview.status !== 'Submitted' && (
+              <p
+                className='pt-2 border-t border-studio-line-soft dark:border-stone-800 text-xs text-studio-ink-subtle dark:text-stone-400'
+                data-testid='translation-decide-blocked'
+              >
+                {t(`production.translationsTab.decideBlocked.${pageReview.status}`)}
+              </p>
+            )
           )}
         </aside>
       </div>

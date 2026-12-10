@@ -64,6 +64,14 @@
   "translationsTabTitle": "Bản dịch chương",
   "translationsTabDesc": "Duyệt bản dịch đa ngôn ngữ cho các bóng thoại trong chương.",
   "translationsTab": {
+    "pageStateLabel": "Trang {number}",
+    "decideBlocked": {
+      "NotStarted": "Letterer chưa nộp trang này nên chưa duyệt được.",
+      "InProgress": "Letterer đang sửa chữ trang này, nộp xong mới duyệt được.",
+      "Submitted": "Trang đang chờ duyệt.",
+      "Approved": "Trang này đã duyệt.",
+      "ReworkRequired": "Đang chờ Letterer sửa theo yêu cầu."
+    },
     "approvePage": "Duyệt trang",
     "pageApproved": "Đã duyệt trang dịch",
     "pageStatusesFailed": "Không tải được trạng thái trang dịch",
@@ -99,7 +107,7 @@
     "lockedNote": "Tranh và bố cục đã khoá từ bản gốc — chỉ duyệt chữ trong bóng thoại.",
     "lettererLabel": "Sửa chữ",
     "letterer": "Sửa chữ: {name}",
-    "bubblesLabel": "Bóng thoại",
+    "bubblesLabel": "Bóng đã dịch",
     "bubbles": "Bóng thoại {done}/{total}",
     "previousComment": "Ghi chú sửa lần trước:",
     "approve": "Duyệt bản dịch",

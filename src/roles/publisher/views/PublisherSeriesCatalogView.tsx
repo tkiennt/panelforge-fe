@@ -20,7 +20,6 @@ import { publisherService } from '@/services/publisher.service';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { useTranslation } from '@/lib/i18n';
 import {
-  Badge,
   Button,
   ButtonLink,
   EmptyState,
@@ -132,9 +131,12 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
           }
           data-testid='publisher-studio-release-queue'
         >
-          <p className='pb-2 text-sm text-studio-ink-muted'>
-            {t('overviewScope.studio', { count: RELEASE_PREVIEW_SIZE })}
-          </p>
+          {releaseQueue.isSuccess &&
+            releaseQueue.data.totalCount > releaseQueue.data.items.length && (
+              <p className='pb-2 text-xs text-studio-ink-muted'>
+                {t('overviewScope.studio', { count: releaseQueue.data.items.length })}
+              </p>
+            )}
           {releaseQueue.isError ? (
             <InlineRetry
               block
@@ -331,10 +333,6 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
                         <Briefcase className='w-3.5 h-3.5 text-studio-accent-text' />
                         <span>{s.workspaceName}</span>
                       </span>
-
-                      <Badge tone='success' size='sm' dot>
-                        {s.status === 'Ongoing' ? t('detail.ongoing') : s.status}
-                      </Badge>
                     </div>
 
                     {/* Title */}
@@ -454,7 +452,9 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
                         }
                         trailingIcon={<ChevronRight />}
                       >
-                        {t('catalog.manageAndReview')}
+                        {s.approvedChaptersCount > 0
+                          ? t('catalog.manageAndReview')
+                          : t('catalog.openSeries')}
                       </Button>
                     </div>
                   </div>

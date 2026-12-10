@@ -64,6 +64,14 @@
   "translationsTabTitle": "Chapter translations",
   "translationsTabDesc": "Review multilingual translations for dialog balloons.",
   "translationsTab": {
+    "pageStateLabel": "Page {number}",
+    "decideBlocked": {
+      "NotStarted": "The letterer has not submitted this page yet, so it cannot be reviewed.",
+      "InProgress": "The letterer is still working on this page; review opens once it is submitted.",
+      "Submitted": "This page is waiting for review.",
+      "Approved": "This page is approved.",
+      "ReworkRequired": "Waiting for the letterer to apply the requested changes."
+    },
     "approvePage": "Approve page",
     "pageApproved": "Translated page approved",
     "pageStatusesFailed": "Could not load translation page statuses",
@@ -99,7 +107,7 @@
     "lockedNote": "Artwork and layout are locked from original — only review text in bubbles.",
     "lettererLabel": "Letterer",
     "letterer": "Letterer: {name}",
-    "bubblesLabel": "Bubbles",
+    "bubblesLabel": "Translated bubbles",
     "bubbles": "Bubbles {done}/{total}",
     "previousComment": "Previous revision comment:",
     "approve": "Approve translation",
