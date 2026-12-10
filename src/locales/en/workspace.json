@@ -2389,7 +2389,7 @@
       "all": "Everyone"
     },
     "lanes": {
-      "doing": "In progress",
+      "doing": "Assigned & in progress",
       "review": "Awaiting review",
       "fix": "Needs changes",
       "done": "Done",

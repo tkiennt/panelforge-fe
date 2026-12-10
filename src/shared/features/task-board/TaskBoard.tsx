@@ -2,6 +2,8 @@ import React, { useCallback, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { Columns3, Inbox, List, SearchX } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useTranslation } from '@/lib/i18n';
+import { workStageLabel } from '@/shared/lib/workDisplay';
 import { Alert, Button, EmptyState, PageHeader } from '@/shared/ui';
 import { AssignBar } from './AssignBar';
 import { formatPageRanges } from '@/shared/lib/taskGridSelection';
@@ -109,6 +111,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { t } = useBoardFormat();
+  const { lang } = useTranslation();
   const [now] = useState(() => Date.now());
   const role = String(viewerRole ?? '').toUpperCase();
   const creatorWho = lockedChapter ? undefined : CREATOR_DEFAULT_WHO[role];
@@ -250,10 +253,10 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
       uniqueOptions(
         seriesScoped,
         (task) => task.stageName,
-        (task) => task.stageName,
+        (task) => workStageLabel(task.stageName, lang),
         (a, b) => a.stageOrder - b.stageOrder,
       ),
-    [seriesScoped],
+    [seriesScoped, lang],
   );
   const assigneeOptions = useMemo(
     () =>
@@ -384,7 +387,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
           t('taskBoard.lane.unassigned')
         );
       case 'stage':
-        return task.stageName;
+        return workStageLabel(task.stageName, lang);
       case 'status': {
         const lane = statusLaneOf(task);
         return (
@@ -653,7 +656,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
               ...new Set(
                 [...selectedTasks]
                   .sort((a, b) => a.stageOrder - b.stageOrder)
-                  .map((task) => task.stageName),
+                  .map((task) => workStageLabel(task.stageName, lang)),
               ),
             ].join(', '),
             formatPageRanges(selectedTasks.map((task) => task.pageNumber ?? Number.NaN)),

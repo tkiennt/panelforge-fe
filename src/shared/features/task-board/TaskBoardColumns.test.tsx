@@ -64,7 +64,7 @@ describe('TaskBoardColumns', () => {
 
     const letter = screen.getByTestId('task-card-t-2');
     expect(within(letter).getByTestId('task-card-status-t-2')).toHaveTextContent('Đã nộp');
-    expect(within(letter).getByText('Letter').closest('[data-stage-kind]')).toHaveAttribute(
+    expect(within(letter).getByText('Đặt chữ').closest('[data-stage-kind]')).toHaveAttribute(
       'data-stage-kind',
       'letter',
     );

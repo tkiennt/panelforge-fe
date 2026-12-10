@@ -200,7 +200,7 @@
     "stageStack": {
       "noTasks": "No tasks yet",
       "donePercent": "% done",
-      "legendSuffix": "% = done"
+      "legendSuffix": "x/y = cells done"
     },
     "target": "Target {n}",
     "error": {

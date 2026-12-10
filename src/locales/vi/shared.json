@@ -200,7 +200,7 @@
     "stageStack": {
       "noTasks": "Chưa có việc",
       "donePercent": "% đã xong",
-      "legendSuffix": "% = đã xong"
+      "legendSuffix": "x/y = ô đã xong"
     },
     "target": "Mục tiêu {n}",
     "error": {
