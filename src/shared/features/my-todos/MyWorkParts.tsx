@@ -149,61 +149,65 @@ export const FocusTaskCard: React.FC<{ todo: MyTodo | null; loading?: boolean }>
         : t('workspace.myTodos.countdown.m', { m: countdown.m })
     : null;
   return (
-    <Panel
-      icon={Flame}
-      emphasis='attention'
-      title={t('workspace.myTodos.focus.title')}
+    <section
+      aria-label={t('workspace.myTodos.focus.title')}
       data-testid='my-work-focus'
+      className='flex flex-wrap items-center justify-between gap-3 rounded-xl border border-studio-accent-border bg-studio-accent-soft/35 px-4 py-2.5 shadow-[0_2px_8px_rgba(0,0,0,0.04)]'
     >
       {!todo ? (
-        <p className='text-sm text-studio-ink-subtle'>{t('workspace.myTodos.focus.empty')}</p>
+        <div className='flex items-center gap-2 text-xs text-studio-ink-subtle'>
+          <Flame className='size-4 shrink-0 text-accent-dark' aria-hidden='true' />
+          <span className='font-semibold text-studio-ink'>{t('workspace.myTodos.focus.title')}:</span>
+          <span>{t('workspace.myTodos.focus.empty')}</span>
+        </div>
       ) : (
-        <div className='space-y-3'>
-          <div className='space-y-1.5'>
+        <>
+          <div className='flex min-w-0 flex-1 flex-wrap items-center gap-x-2.5 gap-y-1'>
+            <span className='inline-flex items-center gap-1.5 text-xs font-bold text-accent-dark'>
+              <Flame className='size-4 shrink-0' aria-hidden='true' />
+              {t('workspace.myTodos.focus.title')}
+            </span>
             <StageBadge todo={todo} />
-            <p className='text-sm font-bold leading-snug text-studio-ink'>
+            <span className='min-w-0 truncate text-sm font-bold text-studio-ink'>
               {todoTitle(todo, (n) => t('workspace.myWorkHub.chapter', { n }))}
-            </p>
+            </span>
             {todo.pages.length > 0 && (
-              <p className='text-xs text-studio-ink-subtle'>
-                {t('workspace.myWorkHub.pages', { pages: formatPageRanges(todo.pages, '') })}
-              </p>
+              <span className='text-xs text-studio-ink-subtle'>
+                · {t('workspace.myWorkHub.pages', { pages: formatPageRanges(todo.pages, '') })}
+              </span>
             )}
           </div>
-          <div
-            className={cn(
-              'flex items-center gap-3 rounded-lg border px-3 py-2',
-              countdown?.late
-                ? 'border-rose-200 bg-rose-50 text-rose-800'
-                : 'border-studio-line-soft bg-studio-paper text-studio-ink',
-            )}
-            data-testid='my-work-focus-countdown'
-          >
-            <Timer className='size-5 shrink-0' aria-hidden='true' />
-            <div className='min-w-0'>
-              <p className='text-xs uppercase tracking-wide text-studio-ink-subtle'>
+          <div className='flex shrink-0 items-center gap-2.5'>
+            <div
+              className={cn(
+                'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium',
+                countdown?.late
+                  ? 'border-rose-200 bg-rose-50 text-rose-800'
+                  : 'border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted',
+              )}
+              data-testid='my-work-focus-countdown'
+            >
+              <Timer className='size-3.5 shrink-0' aria-hidden='true' />
+              <span>
                 {countdown
                   ? countdown.late
-                    ? t('workspace.myTodos.focus.overdueBy')
-                    : t('workspace.myTodos.focus.timeLeft')
+                    ? `${t('workspace.myTodos.focus.overdueBy')} ${countdownText}`
+                    : `${t('workspace.myTodos.focus.timeLeft')} ${countdownText}`
                   : t('workspace.myTodos.focus.noDeadline')}
-              </p>
-              {countdownText && (
-                <p className='font-mono text-lg font-bold tabular-nums'>{countdownText}</p>
-              )}
+              </span>
             </div>
+            <Button
+              size='sm'
+              variant='primary'
+              onClick={() => navigate(todo.href)}
+              data-testid='my-work-focus-open'
+            >
+              {t(`workspace.myTodos.action.${todoActionKey(todo)}`)}
+            </Button>
           </div>
-          <Button
-            variant='primary'
-            className='w-full'
-            onClick={() => navigate(todo.href)}
-            data-testid='my-work-focus-open'
-          >
-            {t(`workspace.myTodos.action.${todoActionKey(todo)}`)}
-          </Button>
-        </div>
+        </>
       )}
-    </Panel>
+    </section>
   );
 };
 

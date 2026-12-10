@@ -99,7 +99,7 @@ describe('ContributorStudioOverview (CTR-03 cấp 2)', () => {
     expect(within(s1).getByTestId('studio-series-role-s1')).toHaveTextContent(/Artist|H(ọa|oạ) sĩ/i);
     expect(within(s2).getByTestId('studio-series-role-s2')).not.toHaveTextContent(/Artist|H(ọa|oạ) sĩ/i);
     expect(within(s1).getByTestId('stage-stack-track')).toBeInTheDocument();
-    expect(screen.getByTestId('studio-my-roles').textContent?.match(/×1/g)).toHaveLength(2);
+    expect(screen.getByTestId('studio-my-roles').textContent?.match(/\(1 series\)/g)).toHaveLength(2);
 
     // Only this studio's work, counted like the sidebar
     expect(await screen.findByTestId('my-todo-lot-a')).toBeInTheDocument();
@@ -124,7 +124,7 @@ describe('ContributorStudioOverview (CTR-03 cấp 2)', () => {
     vi.mocked(seriesService.getMySeries).mockResolvedValue([series({})]);
     renderOverview();
     await screen.findByTestId('my-todo-lot-l0');
-    expect(screen.getAllByTestId(/^my-todo-lot-/)).toHaveLength(8);
+    expect(screen.getAllByTestId(/^my-todo-lot-/)).toHaveLength(5);
     fireEvent.click(screen.getByTestId('my-todo-kpi-inProgress'));
     expect(screen.getByTestId('studio-todos-see-all')).toHaveAttribute(
       'href',

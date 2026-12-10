@@ -32,6 +32,8 @@ import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { useMyTodos } from '@/shared/features/my-todos/useMyTodos';
 import { MyTodoList } from '@/shared/features/my-todos/MyTodoList';
 import { MyTodoKpiRow } from '@/shared/features/my-todos/MyTodoKpiRow';
+import { FocusTaskCard } from '@/shared/features/my-todos/MyWorkParts';
+import { pickFocusTodo } from '@/shared/features/my-todos/myWorkBoard';
 import { UpcomingDeadlines } from '@/shared/features/my-todos/UpcomingDeadlines';
 import { RoleCountChips } from '@/shared/features/my-todos/RoleCountChips';
 import { BlockError } from '@/shared/features/my-todos/BlockError';
@@ -130,53 +132,54 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
         />
       }
       main={
-        <Panel
-          title={t('workspace.myWorkHub.todoTitle')}
-          icon={ListTodo}
-          count={isLoading || isError ? undefined : matching.length}
-          emphasis={matching.length > 0 ? 'attention' : 'default'}
-          loading={isLoading}
-          actions={
-            <ButtonLink
-              to={myWorkHref(kpi)}
-              size='sm'
-              variant='ghost'
-              data-testid='studio-todos-see-all'
-            >
-              {t('workspace.myWorkHub.seeAll')}
-            </ButtonLink>
-          }
-          data-testid='studio-todos'
-        >
-          {isError ? (
-            <BlockError
-              message={
-                (workQuery.error ?? editionQuery.error)?.message ||
-                t('workspace.myWorkHub.loadError')
-              }
-              onRetry={() => {
-                void workQuery.refetch();
-                void editionQuery.refetch();
-              }}
-              testId='studio-todos-error'
-            />
-          ) : (
-            <MyTodoList
-              todos={shown.slice(0, 5)}
-              compactEmpty
-              showRole={roles.length > 1}
-              groupByChapter
-              emptyTitle={
-                kpi ? t('workspace.myWorkHub.emptyFiltered') : t('workspace.myWorkHub.empty')
-              }
-            />
-          )}
+        <div className='space-y-4'>
+          {!isError && <FocusTaskCard todo={pickFocusTodo(shown)} loading={isLoading} />}
           {!isError && (
-            <div className='mt-4'>
-              <MyTodoKpiRow todos={todos} active={kpi} onChange={setKpi} loading={isLoading} />
-            </div>
+            <MyTodoKpiRow todos={todos} active={kpi} onChange={setKpi} loading={isLoading} />
           )}
-        </Panel>
+          <Panel
+            title={t('workspace.myWorkHub.todoTitle')}
+            icon={ListTodo}
+            count={isLoading || isError ? undefined : matching.length}
+            emphasis={matching.length > 0 ? 'attention' : 'default'}
+            loading={isLoading}
+            actions={
+              <ButtonLink
+                to={myWorkHref(kpi)}
+                size='sm'
+                variant='ghost'
+                data-testid='studio-todos-see-all'
+              >
+                {t('workspace.myWorkHub.seeAll')}
+              </ButtonLink>
+            }
+            data-testid='studio-todos'
+          >
+            {isError ? (
+              <BlockError
+                message={
+                  (workQuery.error ?? editionQuery.error)?.message ||
+                  t('workspace.myWorkHub.loadError')
+                }
+                onRetry={() => {
+                  void workQuery.refetch();
+                  void editionQuery.refetch();
+                }}
+                testId='studio-todos-error'
+              />
+            ) : (
+              <MyTodoList
+                todos={shown.slice(0, 5)}
+                compactEmpty
+                showRole={roles.length > 1}
+                groupByChapter
+                emptyTitle={
+                  kpi ? t('workspace.myWorkHub.emptyFiltered') : t('workspace.myWorkHub.empty')
+                }
+              />
+            )}
+          </Panel>
+        </div>
       }
       aside={
         hasAside ? (
