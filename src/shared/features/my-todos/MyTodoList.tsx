@@ -227,7 +227,7 @@ const TodoRow: React.FC<TodoRowProps> = ({
                     {t('production.translationEdition.pageCount', { n: edition.pageCount })}
                   </span>
                 )}
-                {!(state?.key === 'waitingReview' && edition.status === 'Submitted') && (
+                {!(state?.key === 'waitingReview' && edition.status === 'InReview') && (
                   <Badge tone={EDITION_STEP_TONE[edition.status]} size='sm'>
                     {t(`production.translationEdition.step.${edition.status}`)}
                   </Badge>
