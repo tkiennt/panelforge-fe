@@ -656,7 +656,7 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
               required
               value={refundAmount}
               onChange={(e) => setRefundAmount(e.target.value)}
-              className='w-full h-9 rounded-md border border-admin-line bg-admin-surface px-3 text-sm tabular-nums'
+              className={`${adminFieldClass} tabular-nums`}
             />
           </div>
           <div>
@@ -667,16 +667,16 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
               minLength={5}
               value={refundReason}
               onChange={(e) => setRefundReason(e.target.value)}
-              className='w-full h-9 rounded-md border border-admin-line bg-admin-surface px-3 text-sm'
+              className={adminFieldClass}
             />
           </div>
           <div className='flex justify-end gap-2'>
-            <Button type='button' variant='secondary' size='sm' onClick={() => setRefundTarget(null)}>
+            <AdminButton type='button' variant='secondary' size='sm' onClick={() => setRefundTarget(null)}>
               Huỷ
-            </Button>
-            <Button type='submit' variant='primary' size='sm' disabled={busy}>
+            </AdminButton>
+            <AdminButton type='submit' variant='primary' size='sm' disabled={busy}>
               Xác nhận hoàn Ví
-            </Button>
+            </AdminButton>
           </div>
         </form>
       </Modal>
