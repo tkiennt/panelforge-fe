@@ -220,9 +220,9 @@ export const StudioPlansCard: React.FC<{
                         {t('admin.studioPlans.highlighted')}
                       </AdminBadge>
                     )}
-                    <AdminBadge tone={plan.isActive ? 'success' : 'neutral'}>
-                      {t(plan.isActive ? 'admin.studioPlans.active' : 'admin.studioPlans.hidden')}
-                    </AdminBadge>
+                    {!plan.isActive && (
+                      <AdminBadge tone='neutral'>{t('admin.studioPlans.hidden')}</AdminBadge>
+                    )}
                   </div>
                 </div>
 

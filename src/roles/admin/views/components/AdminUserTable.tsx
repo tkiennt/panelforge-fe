@@ -109,19 +109,19 @@ export const AdminUserTable: React.FC<AdminUserTableProps> = ({
             </div>
           </td>
           <td className={adminTable.td}>
-            {admin ? (
-              <AdminBadge tone='info'>{t('admin.users.roles.admin')}</AdminBadge>
-            ) : user.canCreateStudio ? (
-              <AdminBadge tone='accent'>{t('admin.users.roles.producer')}</AdminBadge>
-            ) : (
-              <span className='text-admin-ink'>{t('admin.users.roles.user')}</span>
-            )}
+            <span className={admin ? 'font-medium text-admin-ink-strong' : 'text-admin-ink'}>
+              {admin
+                ? t('admin.users.roles.admin')
+                : user.canCreateStudio
+                  ? t('admin.users.roles.producer')
+                  : t('admin.users.roles.user')}
+            </span>
           </td>
           <td className={adminTable.td}>
             {!user.isActive ? (
               <AdminBadge tone='danger'>{t('admin.users.table.statusLocked')}</AdminBadge>
             ) : user.isEmailConfirmed ? (
-              <AdminBadge tone='success'>{t('admin.users.table.statusActive')}</AdminBadge>
+              <span className='text-admin-muted'>{t('admin.users.table.statusActive')}</span>
             ) : (
               <AdminBadge tone='warning'>{t('admin.users.table.statusUnverified')}</AdminBadge>
             )}

@@ -185,19 +185,13 @@ export const AdminUserDetailView: React.FC<{
       />
 
       <div className='flex flex-wrap gap-2'>
-        <AdminBadge tone={u.isActive ? 'success' : 'danger'}>
-          {u.isActive ? t('admin.details.user.active') : t('admin.details.user.locked')}
-        </AdminBadge>
+        {!u.isActive && <AdminBadge tone='danger'>{t('admin.details.user.locked')}</AdminBadge>}
         {u.isPendingInvitation && (
           <AdminBadge tone='warning'>{t('admin.details.user.pendingInvitation')}</AdminBadge>
         )}
         {!u.isEmailConfirmed && !u.isPendingInvitation && (
           <AdminBadge tone='warning'>{t('admin.users.table.emailUnverified')}</AdminBadge>
         )}
-        {u.canCreateStudio && (
-          <AdminBadge tone='accent'>{t('admin.users.roles.producer')}</AdminBadge>
-        )}
-        <AdminBadge>{u.role}</AdminBadge>
       </div>
 
       {!u.isEmailConfirmed && <EmailVerificationCard user={u} />}
@@ -273,8 +267,10 @@ export const AdminUserDetailView: React.FC<{
                       {t('admin.details.joinedAt', { time: formatDateTime(m.joinedAt, locale) })}
                     </div>
                   </div>
-                  <AdminBadge>{t(`workspace.roles.${m.role.toLowerCase()}`)}</AdminBadge>
-                  {m.isOwner && <AdminBadge tone='accent'>{t('workspace.owner')}</AdminBadge>}
+                  <span className='text-sm text-admin-ink'>
+                    {t(`workspace.roles.${m.role.toLowerCase()}`)}
+                    {m.isOwner && ` · ${t('workspace.owner')}`}
+                  </span>
                   {m.status !== 'Active' && (
                     <AdminBadge tone='warning'>
                       {t(`admin.details.memberStatus.${m.status}`)}

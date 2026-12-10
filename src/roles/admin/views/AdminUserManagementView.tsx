@@ -141,7 +141,7 @@ export const AdminUserManagementView: React.FC<{
 
   const renderProjectRoles = (user: AdminUserItem) => {
     if (user.currentPlanName) {
-      return <AdminBadge tone='accent'>{user.currentPlanName}</AdminBadge>;
+      return <span className='text-admin-ink'>{user.currentPlanName}</span>;
     }
     return <span className='text-admin-muted'>{t('admin.users.table.noPlan')}</span>;
   };
@@ -250,9 +250,7 @@ export const AdminUserManagementView: React.FC<{
         setPage={setPage}
         setAssigningUser={setAssigningUser}
         setSelectedNewRoles={setSelectedNewRoles}
-        setInspectUser={(user) =>
-          onOpenUser?.(user.id, { page, searchQuery, selectedRoleFilter })
-        }
+        setInspectUser={(user) => onOpenUser?.(user.id, { page, searchQuery, selectedRoleFilter })}
         renderProjectRoles={renderProjectRoles}
       />
 

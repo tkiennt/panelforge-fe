@@ -95,7 +95,7 @@ export const AdminStudioDetailView: React.FC<{
 
       <AdminCard
         title={t('admin.details.studio.resources')}
-        actions={<HealthBadge health={r.health} />}
+        actions={r.health !== 'Ok' && <HealthBadge health={r.health} />}
       >
         <div className='grid gap-6 grid-cols-1 md:grid-cols-2 xl:grid-cols-4'>
           <div>
@@ -221,10 +221,10 @@ export const AdminStudioDetailView: React.FC<{
                     </div>
                     <div className='text-xs text-admin-muted break-all'>{m.email}</div>
                   </div>
-                  <AdminBadge>{t(`workspace.roles.${m.role.toLowerCase()}`)}</AdminBadge>
-                  {m.userId === data.ownerId && (
-                    <AdminBadge tone='accent'>{t('workspace.owner')}</AdminBadge>
-                  )}
+                  <span className='text-sm text-admin-ink'>
+                    {t(`workspace.roles.${m.role.toLowerCase()}`)}
+                    {m.userId === data.ownerId && ` · ${t('workspace.owner')}`}
+                  </span>
                   {m.status !== 'Active' && (
                     <AdminBadge tone='warning'>
                       {t(`admin.details.memberStatus.${m.status}`)}
@@ -274,12 +274,10 @@ export const AdminStudioDetailView: React.FC<{
                       {n(s.publishedChapterCount)}
                     </td>
                     <td className={adminTable.td}>
-                      {s.isCompleted ? (
-                        <AdminBadge tone='success'>
-                          {t('admin.details.studio.completed')}
-                        </AdminBadge>
-                      ) : (
-                        <AdminBadge tone='info'>{t('admin.details.studio.ongoing')}</AdminBadge>
+                      {t(
+                        s.isCompleted
+                          ? 'admin.details.studio.completed'
+                          : 'admin.details.studio.ongoing',
                       )}
                     </td>
                     <td className={`${adminTable.td} tabular-nums whitespace-nowrap`}>

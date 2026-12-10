@@ -88,7 +88,7 @@ const STATUS_STYLE: Record<
 };
 
 // Ngưỡng màu cho thời gian phản hồi: dưới 300 ms nhanh, dưới 1 giây chấp nhận được, còn lại chậm.
-const latencyTone = (ms: number) => (ms < 300 ? 'success' : ms < 1000 ? 'info' : 'warning');
+const latencyText = (ms: number) => (ms < 1000 ? 'text-admin-muted' : 'text-amber-700');
 
 export const HealthStatusBadge: React.FC<{ status: HealthStatus }> = ({ status }) => {
   const { t } = useTranslation();
@@ -228,15 +228,20 @@ export const SystemHealthView: React.FC<{
                   </div>
                   <div className='mt-4 flex flex-wrap items-center gap-2 text-xs'>
                     {d.latencyMs != null && (
-                      <AdminBadge tone={latencyTone(d.latencyMs)}>
+                      <span
+                        className={cn(
+                          'inline-flex items-center gap-1 tabular-nums',
+                          latencyText(d.latencyMs),
+                        )}
+                      >
                         <Clock3 className='w-3.5 h-3.5' aria-hidden />
                         {t('admin.health.latency')}: {d.latencyMs.toLocaleString(locale)} ms
-                      </AdminBadge>
+                      </span>
                     )}
                     {d.queueDepth != null && (
-                      <AdminBadge tone={d.queueDepth > 0 ? 'info' : 'neutral'}>
+                      <span className='tabular-nums text-admin-muted'>
                         {t('admin.health.queueDepth')}: {d.queueDepth.toLocaleString(locale)}
-                      </AdminBadge>
+                      </span>
                     )}
                   </div>
                   {d.reason && (

@@ -290,9 +290,11 @@ export const AiProvidersPanel: React.FC<{
                       </div>
                     </td>
                     <td className={adminTable.td}>
-                      <AdminBadge tone={isLegacyProvider(p) ? 'warning' : 'accent'}>
-                        {p.providerType}
-                      </AdminBadge>
+                      {isLegacyProvider(p) ? (
+                        <AdminBadge tone='warning'>{p.providerType}</AdminBadge>
+                      ) : (
+                        <span className='text-admin-ink'>{p.providerType}</span>
+                      )}
                       {isLegacyProvider(p) && (
                         <div className='mt-1 text-xs text-admin-muted'>
                           {t('admin.aiConfig.providers.legacyProvider')}
@@ -314,9 +316,9 @@ export const AiProvidersPanel: React.FC<{
                           {t('admin.aiConfig.providers.routesNone')}
                         </span>
                       ) : (
-                        <div className='flex flex-wrap gap-1'>
+                        <div className='flex flex-col gap-0.5 text-admin-ink'>
                           {p.routeUses.map((u) => (
-                            <AdminBadge key={`${u.capability}-${u.isFallback}`} tone='neutral'>
+                            <span key={`${u.capability}-${u.isFallback}`}>
                               {t(
                                 u.isFallback
                                   ? 'admin.aiConfig.providers.routeUseFallback'
@@ -325,7 +327,7 @@ export const AiProvidersPanel: React.FC<{
                                   capability: t(`admin.aiConfig.routes.capability.${u.capability}`),
                                 },
                               )}
-                            </AdminBadge>
+                            </span>
                           ))}
                         </div>
                       )}
@@ -336,11 +338,11 @@ export const AiProvidersPanel: React.FC<{
                           {t('admin.aiConfig.providers.statusKeyBroken')}
                         </AdminBadge>
                       ) : (
-                        <AdminBadge tone={p.isEnabled ? 'success' : 'neutral'}>
+                        <span className={p.isEnabled ? 'text-admin-ink' : 'text-admin-muted'}>
                           {p.isEnabled
                             ? t('admin.aiConfig.providers.statusEnabled')
                             : t('admin.aiConfig.providers.statusDisabled')}
-                        </AdminBadge>
+                        </span>
                       )}
                     </td>
                     <td className={`${adminTable.td} text-right whitespace-nowrap`}>
