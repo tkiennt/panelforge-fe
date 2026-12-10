@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ContributorStudioOverview } from './ContributorStudioOverview';
@@ -101,18 +101,16 @@ describe('ContributorStudioOverview (CTR-03 cấp 2)', () => {
     expect(within(s1).getByTestId('stage-stack-track')).toBeInTheDocument();
     expect(screen.getByTestId('studio-my-roles').textContent?.match(/\(1 series\)/g)).toHaveLength(2);
 
-    // Only this studio's work, counted like the sidebar
-    expect(await screen.findByTestId('my-todo-lot-a')).toBeInTheDocument();
-    expect(screen.getByTestId('my-todo-lot-b')).toBeInTheDocument();
-    expect(screen.queryByTestId('my-todo-lot-z')).toBeNull();
-    expect(screen.getByText('2 việc cần bạn')).toBeInTheDocument();
-    expect(screen.getByTestId('my-todo-state-rework')).toHaveTextContent('1');
-    expect(screen.getByTestId('my-todo-state-ready')).toHaveTextContent('1');
+    // Only this studio's work is counted; the list itself lives on /my-work, not here
+    expect(await screen.findByText('2 việc cần bạn')).toBeInTheDocument();
+    expect(screen.getByTestId('studio-open-my-work')).toHaveTextContent('(2)');
+    expect(screen.queryByTestId('my-todo-lot-a')).toBeNull();
+    expect(screen.queryByTestId('my-todo-states')).toBeNull();
     // Not an Editor anywhere here: no review block
     expect(screen.queryByTestId('studio-awaiting-review')).toBeNull();
   });
 
-  it('caps the todo list and links to the full studio work list with the status filter', async () => {
+  it('does not repeat /my-work: no todo list, status band or deadlines, one link instead', async () => {
     vi.mocked(assignmentService.getMyWork).mockResolvedValue([
       {
         workspaceId: 'w1',
@@ -123,14 +121,13 @@ describe('ContributorStudioOverview (CTR-03 cấp 2)', () => {
     ] as any);
     vi.mocked(seriesService.getMySeries).mockResolvedValue([series({})]);
     renderOverview();
-    await screen.findByTestId('my-todo-lot-l0');
-    expect(screen.getAllByTestId(/^my-todo-lot-/)).toHaveLength(5);
-    fireEvent.click(screen.getByTestId('my-todo-state-inProgress'));
-    expect(screen.getByTestId('my-todo-state-inProgress')).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByTestId('studio-todos-see-all')).toHaveAttribute(
-      'href',
-      '/workspaces/w1/my-work?state=inProgress',
-    );
+    const link = await screen.findByTestId('studio-open-my-work');
+    await waitFor(() => expect(link).toHaveTextContent('(10)'));
+    expect(link).toHaveAttribute('href', '/workspaces/w1/my-work');
+    expect(screen.queryByTestId(/^my-todo-lot-/)).toBeNull();
+    expect(screen.queryByTestId('my-todo-states')).toBeNull();
+    expect(screen.queryByTestId('studio-upcoming')).toBeNull();
+    expect(screen.getByTestId('studio-my-series')).toBeInTheDocument();
   });
 
   it('Q3: an Editor in one series gets a "waiting for your review" block to the review queue', async () => {
@@ -171,8 +168,6 @@ describe('ContributorStudioOverview (CTR-03 cấp 2)', () => {
     expect(
       await screen.findByText('Bạn chưa tham gia series nào ở studio này'),
     ).toBeInTheDocument();
-    // No deadlines at all: the block is hidden
-    expect(screen.queryByTestId('studio-upcoming')).toBeNull();
   });
 
   it('TASK-77.3: counts Writer script todos in Series của tôi when myCells.total is 0', async () => {

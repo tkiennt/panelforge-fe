@@ -394,9 +394,18 @@ describe('ContributorSeriesOverview (CTR-04)', () => {
     expect(screen.queryByTestId('chapter-row-c1')).not.toBeInTheDocument();
   });
 
-  it('shows turn status summary badges for actionable and rework todos', async () => {
+  it('shows the ink status band; its cells add up and filter the list', async () => {
     renderOverview('WRITER');
-    const summary = await screen.findByTestId('my-todos-summary');
-    expect(summary).toHaveTextContent('2 làm ngay');
+    await screen.findByTestId('my-todo-states');
+    const counts = (['rework', 'inProgress', 'ready', 'waiting'] as const).map((state) =>
+      Number(screen.getByTestId(`my-todo-state-${state}`).textContent?.match(/\d+/)?.[0]),
+    );
+    const total = Number(screen.getByTestId('panel-my-todos').textContent?.match(/\d+/)?.[0]);
+    expect(counts.reduce((a, b) => a + b, 0)).toBe(total);
+    const ready = screen.getByTestId('my-todo-state-ready');
+    fireEvent.click(ready);
+    expect(ready).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(ready);
+    expect(ready).toHaveAttribute('aria-pressed', 'false');
   });
 });

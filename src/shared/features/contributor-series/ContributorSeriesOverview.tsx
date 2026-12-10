@@ -17,7 +17,14 @@ import { MyTodoList } from '@/shared/features/my-todos/MyTodoList';
 import { TaskBoardList } from '@/shared/features/task-board/TaskBoardList';
 import { sortByDue } from '@/shared/features/task-board/taskBoardModel';
 import { useTaskBoardData } from '@/shared/features/task-board/useTaskBoardData';
-import { filterTodos } from '@/shared/lib/myTodos';
+import {
+  countTodoStates,
+  filterTodos,
+  todoState,
+  type MyTodoState,
+} from '@/shared/lib/myTodos';
+import { MyTodoStateBand } from '@/shared/features/my-todos/MyTodoStateBand';
+import { pickFocusTodo } from '@/shared/features/my-todos/myWorkBoard';
 import { formatWorkDeadline, workRoleLabel, workStageLabel } from '@/shared/lib/workDisplay';
 import {
   Alert,
@@ -162,18 +169,15 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
   );
   const effectiveScope: 'relevant' | 'all' = todosError || boardError ? 'all' : chapterScope;
   const visibleChapterRows = effectiveScope === 'all' ? chapterRows : relevantChapterRows;
-  const turnSummary = useMemo(() => {
-    const rework = seriesTodos.filter((todo) => todo.bucket === 'rework').length;
-    const ready = seriesTodos.filter(
-      (todo) => todo.bucket !== 'rework' && !todo.waitingReview && !todo.waitingPrevStage,
-    ).length;
-    const blocked = seriesTodos.filter((todo) => todo.waitingPrevStage).length;
-    const review = seriesTodos.filter((todo) => todo.waitingReview).length;
-    const upcomingChapters = relevantChapterRows.filter(
-      (row) => row.waiting.kind === 'stage',
-    ).length;
-    return { rework, ready, blocked, review, upcomingChapters };
-  }, [seriesTodos, relevantChapterRows]);
+  const [stateFilter, setStateFilter] = useState<MyTodoState | null>(null);
+  const stateCounts = useMemo(() => countTodoStates(seriesTodos), [seriesTodos]);
+  const shownTodos = useMemo(
+    () =>
+      stateFilter ? seriesTodos.filter((todo) => todoState(todo) === stateFilter) : seriesTodos,
+    [seriesTodos, stateFilter],
+  );
+  const focusKey = stateFilter ? null : pickFocusTodo(shownTodos)?.key ?? null;
+  const upcomingChapters = relevantChapterRows.filter((row) => row.waiting.kind === 'stage').length;
   const others = useMemo(
     () => sortByDue(othersOpenTasks(board.tasks, currentUserId)),
     [board.tasks, currentUserId],
@@ -273,48 +277,24 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
           ) : (
             <div data-testid='my-todos-list' className='space-y-3'>
               {seriesTodos.length > 0 && (
-                <div className='flex flex-wrap items-center gap-1.5' data-testid='my-todos-summary'>
-                  {turnSummary.rework > 0 && (
-                    <Badge tone='danger' size='sm'>
-                      {t('contributorSeries.turn.summaryRework', {
-                        count: turnSummary.rework,
-                      })}
-                    </Badge>
-                  )}
-                  {turnSummary.ready > 0 && (
-                    <Badge tone='brand' size='sm'>
-                      {t('contributorSeries.turn.summaryReady', {
-                        count: turnSummary.ready,
-                      })}
-                    </Badge>
-                  )}
-                  {turnSummary.blocked > 0 && (
-                    <Badge tone='neutral' size='sm'>
-                      {t('contributorSeries.turn.summaryBlocked', {
-                        count: turnSummary.blocked,
-                      })}
-                    </Badge>
-                  )}
-                  {turnSummary.review > 0 && (
-                    <Badge tone='info' size='sm'>
-                      {t('contributorSeries.turn.summaryReview', {
-                        count: turnSummary.review,
-                      })}
-                    </Badge>
-                  )}
-                </div>
+                <MyTodoStateBand
+                  counts={stateCounts}
+                  selected={stateFilter}
+                  onChange={setStateFilter}
+                />
               )}
               <MyTodoList
-                todos={seriesTodos}
+                todos={shownTodos}
                 showRole={false}
                 showSeries={false}
                 compactEmpty
+                focusKey={focusKey}
                 emptyTitle={
-                  turnSummary.upcomingChapters > 0
-                    ? t('contributorSeries.turn.waitingUpcoming', {
-                        count: turnSummary.upcomingChapters,
-                      })
-                    : t('contributorSeries.myTodos.empty')
+                  stateFilter
+                    ? t('workspace.myWorkHub.emptyFiltered')
+                    : upcomingChapters > 0
+                      ? t('contributorSeries.turn.waitingUpcoming', { count: upcomingChapters })
+                      : t('contributorSeries.myTodos.empty')
                 }
               />
             </div>
