@@ -146,7 +146,6 @@ export interface AiUsageReportItemDto {
   monthlyTokenQuota: number;
   usedTokensCurrentMonth: number;
   usagePercent: number;
-  isEnabled: boolean;
   periodFrom: string;
   periodTo: string;
   callCount: number;
