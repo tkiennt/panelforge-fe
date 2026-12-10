@@ -1960,11 +1960,8 @@
       "kpiPeriod": "{period}",
       "kpiTotalReads": "Lượt đọc (toàn bộ)",
       "kpiLeadingSeries": "Series dẫn đầu",
-      "shareOfMonth": "doanh thu {month}",
       "monthlyTitle": "Theo tháng",
-      "monthlyNote": "triệu đồng",
       "seriesShareTitle": "Tỷ trọng theo series",
-      "seriesShareNote": "tháng {month}",
       "languageTitle": "Theo ngôn ngữ",
       "languageNote": "bản gốc và bản dịch đã phát hành",
       "colLanguage": "Ngôn ngữ",
@@ -1999,7 +1996,9 @@
       "seriesShareAria": "Tỉ trọng doanh thu theo bộ truyện, tháng {month}",
       "languageShareAria": "Tỉ trọng doanh thu theo ngôn ngữ, tháng {month}",
       "periodShareAria": "Tỉ trọng doanh thu từng bộ truyện, {period}",
-      "readsBySeriesAria": "Lượt đọc theo bộ truyện"
+      "readsBySeriesAria": "Lượt đọc theo bộ truyện",
+      "otherSeries": "Khác",
+      "shareOfPeriod": "{percent}% doanh thu {period}"
     },
     "settings": {
       "title": "Cài đặt studio",
