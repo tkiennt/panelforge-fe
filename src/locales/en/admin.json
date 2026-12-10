@@ -824,6 +824,7 @@
     "openAudit": "View system log",
     "recentActivity": "Recent activity",
     "noActivity": "No activity recorded yet.",
+    "activityUnit": "activities",
     "joinedAt": "Joined {time}",
     "aiCallsHint": "{calls} calls · {failed} failed",
     "memberStatus": {
