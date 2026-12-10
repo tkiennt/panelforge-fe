@@ -24,7 +24,7 @@ import { assignmentService } from '@/services/assignment.service';
 import { formatBytes } from './studio-overview/formatters';
 import { PendingInvitations, type PendingInvitation } from './WorkspaceShelfSections';
 import { flattenMyWork } from './myWorkItems';
-import { workStageLabel } from '@/shared/lib/workDisplay';
+import { formatWorkDeadline, workDeadlineBucket, workStageLabel } from '@/shared/lib/workDisplay';
 import { Alert, Badge, Card, CardBody, PageHeader } from '@/shared/ui';
 import { sortByDue, type TodayTask } from './workspaceShelfTasks';
 import { studioToneMap, toneTitleLength } from './studio-overview/studioTones';
@@ -416,6 +416,21 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
   const [sort, setSort] = useState<'created' | 'recent' | 'name'>('created');
   const [workFilter, setWorkFilter] = useState<'all' | 'hasWork' | 'urgent'>('all');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  // Tóm tắt việc của tôi theo studio để thẻ trả lời ngay: bao nhiêu việc, mấy việc trễ, hạn gần nhất.
+  const myWorkByStudio = useMemo(() => {
+    const map = new Map<string, { count: number; overdue: number; nextDue: string | null }>();
+    for (const task of todayTasks) {
+      const entry = map.get(task.workspace.id) ?? { count: 0, overdue: 0, nextDue: null };
+      entry.count++;
+      const due = task.assignment.dueDate;
+      if (due) {
+        if (workDeadlineBucket(due) === 'overdue') entry.overdue++;
+        if (!entry.nextDue || due < entry.nextDue) entry.nextDue = due;
+      }
+      map.set(task.workspace.id, entry);
+    }
+    return map;
+  }, [todayTasks]);
   const urgentWorkspaceIds = useMemo(
     () => new Set(todayTasks.filter((t) => t.assignment.isUrgent).map((t) => t.workspace.id)),
     [todayTasks],
@@ -767,6 +782,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
               </Badge>
             </div>
           )}
+          {!isProducer && !isEditor && myWorkLine(ws)}
           {isProducer && <StudioChapterProgress workspaceId={ws.id} />}
           {pending > 0 && !isEditor && (
             <span className='sr-only'>
@@ -955,6 +971,41 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
     </div>
   );
 
+  const myWorkLine = (ws: WorkspaceDto) => {
+    const work = myWorkByStudio.get(ws.id);
+    if (!work) {
+      return (
+        <p className='text-xs text-studio-ink-subtle' data-testid='ws-card-mywork'>
+          {t('workspace.shelf.myWork.none')}
+        </p>
+      );
+    }
+    return (
+      <button
+        type='button'
+        onClick={() => navigate(`/my-work?studio=${ws.id}`)}
+        className='focus-ring flex w-full flex-wrap items-center gap-x-2 gap-y-0.5 rounded-lg border border-studio-line-soft bg-studio-paper-warm px-2.5 py-1.5 text-left text-xs hover:border-studio-accent-border hover:bg-studio-accent-soft cursor-pointer'
+        data-testid='ws-card-mywork'
+      >
+        <ListTodo className='h-3.5 w-3.5 text-accent-dark' aria-hidden='true' />
+        <span className='font-semibold text-studio-ink tabular-nums'>
+          {t('workspace.shelf.myWork.count', { count: work.count })}
+        </span>
+        {work.overdue > 0 && (
+          <span className='font-semibold text-rose-700 tabular-nums'>
+            {t('workspace.shelf.myWork.overdue', { count: work.overdue })}
+          </span>
+        )}
+        {work.nextDue && (
+          <span className='text-studio-ink-subtle'>
+            {t('workspace.shelf.myWork.nextDue', { date: formatWorkDeadline(work.nextDue, lang) })}
+          </span>
+        )}
+        <ArrowRight className='ml-auto h-3.5 w-3.5 text-studio-ink-subtle' aria-hidden='true' />
+      </button>
+    );
+  };
+
   const renderStudioRow = (ws: WorkspaceDto) => {
     const isCurrent = ws.id === recentWorkspaceId;
     const isProducer = String(ws.currentUserRole || '').toUpperCase() === 'PRODUCER' || ws.isOwner;
@@ -1063,12 +1114,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
   const trailingCard = canCreate ? createCard : !isAdmin ? openOwnCard : null;
 
   // Tiêu đề khu theo kiểu Reader: serif lớn, gạch chân mảnh, đếm số bên dưới
-  const groupHeader = (
-    id: string,
-    title: string,
-    count: number,
-    action?: React.ReactNode,
-  ) => (
+  const groupHeader = (id: string, title: string, count: number, action?: React.ReactNode) => (
     <div className='mb-4 flex flex-wrap items-end justify-between gap-2 border-b border-studio-line-soft/80 pb-2'>
       <div className='min-w-0'>
         <h2 id={`dir-group-${id}`} className='font-serif text-xl font-bold text-studio-ink'>
@@ -1091,6 +1137,8 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
         </div>
       );
     }
+    // Studio tự mở chưa có series thì nhóm "tôi tham gia" (nơi có việc) lên trước.
+    const ownedIdle = ownedVisible.every((w) => !(w.seriesCount ?? 0));
     const groups = [
       {
         id: 'owned',
@@ -1105,6 +1153,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
         extra: null,
       },
     ];
+    if (ownedIdle) groups.reverse();
     return (
       <div id='dir-studio-grid' className='flex flex-col gap-10'>
         {groups.map((g) => (
@@ -1337,171 +1386,174 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
                     {t('workspace.overviewScope.studioMembership', { count: workspaces.length })}
                   </span>
 
-                  {/* TOOLBAR (kiểu thanh tab của Reader): lọc vai trò hoặc tiêu đề + ô tìm kiếm dạng pill */}
-                  <div className='sticky top-16 z-20 -mx-1 -mt-2 flex flex-col gap-2.5 border-b border-studio-line-soft/70 bg-studio-paper-warm px-1 py-2.5 xl:flex-row xl:items-center xl:justify-between'>
-                    {showFilter ? (
-                      <div
-                        className='flex min-w-0 flex-wrap items-center gap-1.5'
-                        role='group'
-                        aria-label={t('workspace.studioHub.directory.filterRoleLabel')}
-                      >
-                        <span className='mr-1 shrink-0 text-xs font-semibold text-studio-ink-subtle'>
-                          {t('workspace.studioHub.directory.filterRoleLabel')}
-                        </span>
-                        {roleFilters.map((pill) => {
-                          const isActive = selectedRoleFilter === pill.id;
-                          return (
-                            <button
-                              key={pill.id}
-                              type='button'
-                              onClick={() => setSelectedRoleFilter(pill.id)}
-                              aria-pressed={isActive}
-                              className={`focus-ring dir-role-pill shrink-0 cursor-pointer rounded-full border px-3 py-1.5 text-xs transition-colors tabular-nums ${
-                                isActive
-                                  ? pill.id === 'all'
-                                    ? 'border-stone-900 bg-stone-900 font-semibold text-white'
-                                    : `ws-role-badge ws-role-${pill.id.toLowerCase()} border-transparent font-semibold`
-                                  : 'border-studio-line-soft bg-studio-paper-warm font-medium text-studio-ink-muted hover:border-studio-accent-border hover:text-studio-ink'
-                              }`}
-                            >
-                              {pill.label}
-                            </button>
-                          );
-                        })}
-                      </div>
-                    ) : null}
+                  {/* TOOLBAR (kiểu thanh tab của Reader): lọc vai trò hoặc tiêu đề + ô tìm kiếm dạng pill.
+                      Ít studio thì nhìn là thấy hết, không cần bộ lọc. */}
+                  {(showFilter || workspaces.length >= 6) && (
+                    <div className='sticky top-16 z-20 -mx-1 -mt-2 flex flex-col gap-2.5 border-b border-studio-line-soft/70 bg-studio-paper-warm px-1 py-2.5 xl:flex-row xl:items-center xl:justify-between'>
+                      {showFilter ? (
+                        <div
+                          className='flex min-w-0 flex-wrap items-center gap-1.5'
+                          role='group'
+                          aria-label={t('workspace.studioHub.directory.filterRoleLabel')}
+                        >
+                          <span className='mr-1 shrink-0 text-xs font-semibold text-studio-ink-subtle'>
+                            {t('workspace.studioHub.directory.filterRoleLabel')}
+                          </span>
+                          {roleFilters.map((pill) => {
+                            const isActive = selectedRoleFilter === pill.id;
+                            return (
+                              <button
+                                key={pill.id}
+                                type='button'
+                                onClick={() => setSelectedRoleFilter(pill.id)}
+                                aria-pressed={isActive}
+                                className={`focus-ring dir-role-pill shrink-0 cursor-pointer rounded-full border px-3 py-1.5 text-xs transition-colors tabular-nums ${
+                                  isActive
+                                    ? pill.id === 'all'
+                                      ? 'border-stone-900 bg-stone-900 font-semibold text-white'
+                                      : `ws-role-badge ws-role-${pill.id.toLowerCase()} border-transparent font-semibold`
+                                    : 'border-studio-line-soft bg-studio-paper-warm font-medium text-studio-ink-muted hover:border-studio-accent-border hover:text-studio-ink'
+                                }`}
+                              >
+                                {pill.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ) : null}
 
-                    <div
-                      className={`flex w-full items-center gap-2 ${showFilter ? 'xl:ml-auto xl:w-auto' : ''}`}
-                    >
-                      <div className={`relative flex-1 ${showFilter ? 'xl:w-80' : 'max-w-md'}`}>
-                        <Search
-                          className='pointer-events-none absolute left-3 top-1/2 w-4 h-4 -translate-y-1/2 text-studio-ink-faint'
-                          aria-hidden='true'
-                        />
-                        <input
-                          id='dir-search-input'
-                          type='search'
-                          role='searchbox'
-                          value={query}
-                          onChange={(e) => setQuery(e.target.value)}
-                          placeholder={t('workspace.studioHub.directory.searchPlaceholder')}
-                          aria-label={t('workspace.studioHub.directory.searchPlaceholder')}
-                          className='w-full rounded-full border border-studio-line-soft bg-studio-paper-warm py-2 pl-9 pr-8 text-xs placeholder:text-studio-ink-faint focus:border-studio-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-2'
-                        />
-                        {query && (
-                          <button
-                            type='button'
-                            onClick={() => setQuery('')}
-                            aria-label={t('workspace.portal.clearSearch')}
-                            className='focus-ring absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer rounded-full p-1 text-studio-ink-faint hover:text-studio-ink-muted'
-                          >
-                            <X className='w-3.5 h-3.5' aria-hidden='true' />
-                          </button>
-                        )}
-                      </div>
-                      {workspaces.length >= 6 && (
-                        <div className='relative shrink-0'>
-                          <select
-                            value={sort}
-                            onChange={(e) => setSort(e.target.value as typeof sort)}
-                            aria-label={t('workspace.shelf.search.sort')}
-                            className='cursor-pointer appearance-none rounded-full border border-studio-line-soft bg-studio-paper-warm py-2 pl-3 pr-7 text-xs font-medium text-studio-ink-muted focus:border-studio-accent focus:outline-none'
-                          >
-                            <option value='created'>{t('workspace.shelf.search.created')}</option>
-                            <option value='name'>{t('workspace.shelf.search.name')}</option>
-                            <option value='recent'>{t('workspace.shelf.search.recent')}</option>
-                          </select>
-                          <ArrowUpDown
-                            className='pointer-events-none absolute right-2.5 top-1/2 w-3 h-3 -translate-y-1/2 text-studio-ink-faint'
+                      <div
+                        className={`flex w-full items-center gap-2 ${showFilter ? 'xl:ml-auto xl:w-auto' : ''}`}
+                      >
+                        <div className={`relative flex-1 ${showFilter ? 'xl:w-80' : 'max-w-md'}`}>
+                          <Search
+                            className='pointer-events-none absolute left-3 top-1/2 w-4 h-4 -translate-y-1/2 text-studio-ink-faint'
                             aria-hidden='true'
                           />
-                        </div>
-                      )}
-                      {(pendingTotal > 0 || reviewTotal > 0) && (
-                        <div
-                          className='hidden sm:inline-flex shrink-0 items-center rounded-full border border-studio-line-soft bg-studio-paper-warm p-0.5 text-xs'
-                          role='group'
-                          aria-label={t('workspace.shelf.filterWork', 'Lọc theo việc')}
-                        >
-                          <button
-                            type='button'
-                            onClick={() => setWorkFilter('all')}
-                            aria-pressed={workFilter === 'all'}
-                            className={`focus-ring rounded-full px-2.5 py-1 font-medium cursor-pointer transition-colors ${
-                              workFilter === 'all'
-                                ? 'bg-stone-900 text-white'
-                                : 'text-studio-ink-muted hover:text-studio-ink'
-                            }`}
-                          >
-                            {t('common.all', 'Tất cả')}
-                          </button>
-                          <button
-                            type='button'
-                            onClick={() => setWorkFilter('hasWork')}
-                            aria-pressed={workFilter === 'hasWork'}
-                            className={`focus-ring rounded-full px-2.5 py-1 font-medium cursor-pointer transition-colors ${
-                              workFilter === 'hasWork'
-                                ? 'bg-orange-600 text-white'
-                                : 'text-studio-ink-muted hover:text-studio-ink'
-                            }`}
-                          >
-                            {t('workspace.shelf.filterHasWork', 'Có việc')}
-                          </button>
-                          {urgentWorkspaceIds.size > 0 && (
+                          <input
+                            id='dir-search-input'
+                            type='search'
+                            role='searchbox'
+                            value={query}
+                            onChange={(e) => setQuery(e.target.value)}
+                            placeholder={t('workspace.studioHub.directory.searchPlaceholder')}
+                            aria-label={t('workspace.studioHub.directory.searchPlaceholder')}
+                            className='w-full rounded-full border border-studio-line-soft bg-studio-paper-warm py-2 pl-9 pr-8 text-xs placeholder:text-studio-ink-faint focus:border-studio-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-2'
+                          />
+                          {query && (
                             <button
                               type='button'
-                              onClick={() => setWorkFilter('urgent')}
-                              aria-pressed={workFilter === 'urgent'}
-                              className={`focus-ring rounded-full px-2.5 py-1 font-medium cursor-pointer transition-colors ${
-                                workFilter === 'urgent'
-                                  ? 'bg-rose-600 text-white'
-                                  : 'text-rose-700 hover:text-rose-900'
-                              }`}
+                              onClick={() => setQuery('')}
+                              aria-label={t('workspace.portal.clearSearch')}
+                              className='focus-ring absolute right-2 top-1/2 -translate-y-1/2 cursor-pointer rounded-full p-1 text-studio-ink-faint hover:text-studio-ink-muted'
                             >
-                              {t('workspace.shelf.filterUrgent', 'Cần gấp')}
+                              <X className='w-3.5 h-3.5' aria-hidden='true' />
                             </button>
                           )}
                         </div>
-                      )}
-                      {workspaces.length > 1 && (
-                        <div
-                          className='inline-flex shrink-0 items-center rounded-full border border-studio-line-soft bg-studio-paper-warm p-0.5'
-                          role='group'
-                          aria-label={t('workspace.shelf.viewMode', 'Chế độ hiển thị')}
-                        >
-                          <button
-                            type='button'
-                            onClick={() => setViewMode('grid')}
-                            aria-pressed={viewMode === 'grid'}
-                            title={t('workspace.shelf.viewGrid', 'Dạng lưới')}
-                            aria-label={t('workspace.shelf.viewGrid', 'Dạng lưới')}
-                            className={`focus-ring rounded-full p-1.5 cursor-pointer transition-colors ${
-                              viewMode === 'grid'
-                                ? 'bg-studio-paper-pure text-studio-ink shadow-2xs'
-                                : 'text-studio-ink-subtle hover:text-studio-ink'
-                            }`}
+                        {workspaces.length >= 6 && (
+                          <div className='relative shrink-0'>
+                            <select
+                              value={sort}
+                              onChange={(e) => setSort(e.target.value as typeof sort)}
+                              aria-label={t('workspace.shelf.search.sort')}
+                              className='cursor-pointer appearance-none rounded-full border border-studio-line-soft bg-studio-paper-warm py-2 pl-3 pr-7 text-xs font-medium text-studio-ink-muted focus:border-studio-accent focus:outline-none'
+                            >
+                              <option value='created'>{t('workspace.shelf.search.created')}</option>
+                              <option value='name'>{t('workspace.shelf.search.name')}</option>
+                              <option value='recent'>{t('workspace.shelf.search.recent')}</option>
+                            </select>
+                            <ArrowUpDown
+                              className='pointer-events-none absolute right-2.5 top-1/2 w-3 h-3 -translate-y-1/2 text-studio-ink-faint'
+                              aria-hidden='true'
+                            />
+                          </div>
+                        )}
+                        {(pendingTotal > 0 || reviewTotal > 0) && (
+                          <div
+                            className='hidden sm:inline-flex shrink-0 items-center rounded-full border border-studio-line-soft bg-studio-paper-warm p-0.5 text-xs'
+                            role='group'
+                            aria-label={t('workspace.shelf.filterWork', 'Lọc theo việc')}
                           >
-                            <LayoutGrid className='w-3.5 h-3.5' aria-hidden='true' />
-                          </button>
-                          <button
-                            type='button'
-                            onClick={() => setViewMode('list')}
-                            aria-pressed={viewMode === 'list'}
-                            title={t('workspace.shelf.viewList', 'Dạng danh sách')}
-                            aria-label={t('workspace.shelf.viewList', 'Dạng danh sách')}
-                            className={`focus-ring rounded-full p-1.5 cursor-pointer transition-colors ${
-                              viewMode === 'list'
-                                ? 'bg-studio-paper-pure text-studio-ink shadow-2xs'
-                                : 'text-studio-ink-subtle hover:text-studio-ink'
-                            }`}
+                            <button
+                              type='button'
+                              onClick={() => setWorkFilter('all')}
+                              aria-pressed={workFilter === 'all'}
+                              className={`focus-ring rounded-full px-2.5 py-1 font-medium cursor-pointer transition-colors ${
+                                workFilter === 'all'
+                                  ? 'bg-stone-900 text-white'
+                                  : 'text-studio-ink-muted hover:text-studio-ink'
+                              }`}
+                            >
+                              {t('common.all', 'Tất cả')}
+                            </button>
+                            <button
+                              type='button'
+                              onClick={() => setWorkFilter('hasWork')}
+                              aria-pressed={workFilter === 'hasWork'}
+                              className={`focus-ring rounded-full px-2.5 py-1 font-medium cursor-pointer transition-colors ${
+                                workFilter === 'hasWork'
+                                  ? 'bg-orange-600 text-white'
+                                  : 'text-studio-ink-muted hover:text-studio-ink'
+                              }`}
+                            >
+                              {t('workspace.shelf.filterHasWork', 'Có việc')}
+                            </button>
+                            {urgentWorkspaceIds.size > 0 && (
+                              <button
+                                type='button'
+                                onClick={() => setWorkFilter('urgent')}
+                                aria-pressed={workFilter === 'urgent'}
+                                className={`focus-ring rounded-full px-2.5 py-1 font-medium cursor-pointer transition-colors ${
+                                  workFilter === 'urgent'
+                                    ? 'bg-rose-600 text-white'
+                                    : 'text-rose-700 hover:text-rose-900'
+                                }`}
+                              >
+                                {t('workspace.shelf.filterUrgent', 'Cần gấp')}
+                              </button>
+                            )}
+                          </div>
+                        )}
+                        {workspaces.length > 1 && (
+                          <div
+                            className='inline-flex shrink-0 items-center rounded-full border border-studio-line-soft bg-studio-paper-warm p-0.5'
+                            role='group'
+                            aria-label={t('workspace.shelf.viewMode', 'Chế độ hiển thị')}
                           >
-                            <List className='w-3.5 h-3.5' aria-hidden='true' />
-                          </button>
-                        </div>
-                      )}
+                            <button
+                              type='button'
+                              onClick={() => setViewMode('grid')}
+                              aria-pressed={viewMode === 'grid'}
+                              title={t('workspace.shelf.viewGrid', 'Dạng lưới')}
+                              aria-label={t('workspace.shelf.viewGrid', 'Dạng lưới')}
+                              className={`focus-ring rounded-full p-1.5 cursor-pointer transition-colors ${
+                                viewMode === 'grid'
+                                  ? 'bg-studio-paper-pure text-studio-ink shadow-2xs'
+                                  : 'text-studio-ink-subtle hover:text-studio-ink'
+                              }`}
+                            >
+                              <LayoutGrid className='w-3.5 h-3.5' aria-hidden='true' />
+                            </button>
+                            <button
+                              type='button'
+                              onClick={() => setViewMode('list')}
+                              aria-pressed={viewMode === 'list'}
+                              title={t('workspace.shelf.viewList', 'Dạng danh sách')}
+                              aria-label={t('workspace.shelf.viewList', 'Dạng danh sách')}
+                              className={`focus-ring rounded-full p-1.5 cursor-pointer transition-colors ${
+                                viewMode === 'list'
+                                  ? 'bg-studio-paper-pure text-studio-ink shadow-2xs'
+                                  : 'text-studio-ink-subtle hover:text-studio-ink'
+                              }`}
+                            >
+                              <List className='w-3.5 h-3.5' aria-hidden='true' />
+                            </button>
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  </div>
+                  )}
 
                   {q && visibleWorkspaces.length === 0 && (
                     <div className='border-2 border-dashed border-head-line bg-head-wash/60 rounded-xl p-8 flex flex-col items-center justify-center gap-2 text-center'>
@@ -1515,7 +1567,6 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
                   {/* STUDIO DIRECTORY GRID: Studio của tôi / Studio tôi tham gia (D12) */}
                   {renderGroups()}
                 </div>
-
               </div>
             </>
           )}

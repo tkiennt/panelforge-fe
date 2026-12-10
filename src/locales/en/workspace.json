@@ -156,7 +156,13 @@
     "filterWork": "Filter by tasks",
     "viewGrid": "Grid",
     "viewList": "List",
-    "viewMode": "View"
+    "viewMode": "View",
+    "myWork": {
+      "none": "No work for you yet",
+      "count": "{count} tasks for you",
+      "overdue": "{count} overdue",
+      "nextDue": "Next due {date}"
+    }
   },
   "hub": "Studio Hub",
   "loading": "Loading Workspaces...",
