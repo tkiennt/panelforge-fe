@@ -238,9 +238,21 @@ describe('ProducerStudioOverview.test.tsx', () => {
     );
     renderView();
     const chart = await screen.findByTestId('studio-chapters-chart');
-    await waitFor(() => expect(within(chart).getByText('Kiếm Sĩ Gió')).toBeInTheDocument());
+    await waitFor(() => expect(within(chart).getByText(/^Kiếm Sĩ/)).toBeInTheDocument());
     expect(within(chart).getByText('Đang sản xuất')).toBeInTheDocument();
     expect(within(chart).getByText('Đã xuất bản')).toBeInTheDocument();
+  });
+
+  it('biểu đồ chương theo bộ truyện theo bộ lọc bộ truyện của trang', async () => {
+    vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue(mockChaptersSer1 as any);
+    renderView();
+    const chart = await screen.findByTestId('studio-chapters-chart');
+    await waitFor(() => expect(within(chart).getByText(/^Robot/)).toBeInTheDocument());
+    fireEvent.change(document.getElementById('series-search') as HTMLInputElement, {
+      target: { value: 'Kiếm' },
+    });
+    await waitFor(() => expect(within(chart).queryByText(/^Robot/)).not.toBeInTheDocument());
+    expect(within(chart).getByText(/^Kiếm Sĩ/)).toBeInTheDocument();
   });
 
   it('dải tóm tắt hiện doanh thu chương tháng này và mở màn doanh thu', async () => {
