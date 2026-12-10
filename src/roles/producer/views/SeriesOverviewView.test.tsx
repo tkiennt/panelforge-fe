@@ -357,7 +357,7 @@ describe('SeriesOverviewView.test.tsx', () => {
     // KPI Chương đang làm hiển thị lỗi kèm nút thử lại, không hiện 0
     const inProgressKpi = screen.getByTestId('kpi-in-progress');
     expect(inProgressKpi).toHaveTextContent('Thử lại');
-    expect(inProgressKpi.querySelector('.tabular-nums')).toBeNull();
+    expect(inProgressKpi.textContent).not.toMatch(/\d/);
 
     // Producer v2: không có dữ liệu chương thì ẩn hẳn biểu đồ lượt đọc, không hiện "Chưa phát hành chương nào"
     expect(screen.queryByTestId('panel-chapter-reads')).not.toBeInTheDocument();
