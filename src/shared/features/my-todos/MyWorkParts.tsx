@@ -1,16 +1,13 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Flame } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { formatPageRanges } from '@/shared/lib/taskGridSelection';
 import { formatWorkDeadline, formatWorkDeadlineTime, workStageLabel } from '@/shared/lib/workDisplay';
 import type { MyTodo } from '@/shared/lib/myTodos';
-import { Badge, Button, Panel, ProgressBar } from '@/shared/ui';
+import { Badge, Panel, ProgressBar } from '@/shared/ui';
 import {
   describeTodoDeadline,
   overdueHoursUnderDay,
-  todoActionKey,
   todoTitle,
   MY_WORK_COLUMNS,
   todoColumn,
@@ -112,62 +109,6 @@ export const MyWorkProgress: React.FC<{
         {t('workspace.myTodos.progress.summary', { done, total })}
       </span>
     </div>
-  );
-};
-
-/** Focus mode: một việc quan trọng nhất cần làm ngay, dùng cùng định dạng hạn với danh sách. */
-export const FocusTaskCard: React.FC<{ todo: MyTodo | null; loading?: boolean }> = ({
-  todo,
-  loading,
-}) => {
-  const { t } = useTranslation();
-  const navigate = useNavigate();
-  if (loading) return null;
-  return (
-    <section
-      aria-label={t('workspace.myTodos.focus.title')}
-      data-testid='my-work-focus'
-      className='flex flex-wrap items-center justify-between gap-3 rounded-xl border border-studio-accent-border bg-studio-accent-soft/35 px-4 py-2.5 shadow-[0_2px_8px_rgba(0,0,0,0.04)]'
-    >
-      {!todo ? (
-        <div className='flex items-center gap-2 text-xs text-studio-ink-subtle'>
-          <Flame className='size-4 shrink-0 text-accent-dark' aria-hidden='true' />
-          <span className='font-semibold text-studio-ink'>{t('workspace.myTodos.focus.title')}:</span>
-          <span>{t('workspace.myTodos.focus.empty')}</span>
-        </div>
-      ) : (
-        <>
-          <div className='flex min-w-0 flex-1 flex-wrap items-center gap-x-2.5 gap-y-1'>
-            <span className='inline-flex items-center gap-1.5 text-xs font-bold text-accent-dark'>
-              <Flame className='size-4 shrink-0' aria-hidden='true' />
-              {t('workspace.myTodos.focus.title')}
-            </span>
-            <StageBadge todo={todo} />
-            <span className='min-w-0 truncate text-sm font-bold text-studio-ink'>
-              {todoTitle(todo, (n) => t('workspace.myWorkHub.chapter', { n }))}
-            </span>
-            {todo.pages.length > 0 && (
-              <span className='text-xs text-studio-ink-subtle'>
-                · {t('workspace.myWorkHub.pages', { pages: formatPageRanges(todo.pages, '') })}
-              </span>
-            )}
-          </div>
-          <div className='flex shrink-0 items-center gap-2.5'>
-            <div data-testid='my-work-focus-countdown'>
-              <TodoDeadlineText todo={todo} />
-            </div>
-            <Button
-              size='sm'
-              variant='primary'
-              onClick={() => navigate(todo.href)}
-              data-testid='my-work-focus-open'
-            >
-              {t(`workspace.myTodos.action.${todoActionKey(todo)}`)}
-            </Button>
-          </div>
-        </>
-      )}
-    </section>
   );
 };
 

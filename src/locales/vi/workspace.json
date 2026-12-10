@@ -1456,12 +1456,6 @@
       "openTranslation": "Mở bàn dịch",
       "openBible": "Mở Bible"
     },
-    "kpi": {
-      "rework": "Cần sửa",
-      "inProgress": "Đang làm",
-      "startable": "Có thể bắt đầu",
-      "overdue": "Quá hạn"
-    },
     "bible": {
       "chip": "Bible",
       "kind": {
@@ -1497,8 +1491,6 @@
       "summary": "{done}/{total} ô đã duyệt"
     },
     "focus": {
-      "title": "Ưu tiên làm ngay",
-      "empty": "Không có việc nào cần bạn làm ngay.",
       "timeLeft": "Còn lại",
       "overdueBy": "Trễ",
       "noDeadline": "Chưa có hạn",

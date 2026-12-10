@@ -106,13 +106,13 @@ describe('ContributorStudioOverview (CTR-03 cấp 2)', () => {
     expect(screen.getByTestId('my-todo-lot-b')).toBeInTheDocument();
     expect(screen.queryByTestId('my-todo-lot-z')).toBeNull();
     expect(screen.getByText('2 việc cần bạn')).toBeInTheDocument();
-    expect(screen.getByTestId('my-todo-kpi-rework')).toHaveTextContent('1');
-    expect(screen.getByTestId('my-todo-kpi-startable')).toHaveTextContent('1');
+    expect(screen.getByTestId('my-todo-state-rework')).toHaveTextContent('1');
+    expect(screen.getByTestId('my-todo-state-ready')).toHaveTextContent('1');
     // Not an Editor anywhere here: no review block
     expect(screen.queryByTestId('studio-awaiting-review')).toBeNull();
   });
 
-  it('caps the todo list at 8 rows and links to the full studio work list with the KPI filter', async () => {
+  it('caps the todo list and links to the full studio work list with the status filter', async () => {
     vi.mocked(assignmentService.getMyWork).mockResolvedValue([
       {
         workspaceId: 'w1',
@@ -125,10 +125,11 @@ describe('ContributorStudioOverview (CTR-03 cấp 2)', () => {
     renderOverview();
     await screen.findByTestId('my-todo-lot-l0');
     expect(screen.getAllByTestId(/^my-todo-lot-/)).toHaveLength(5);
-    fireEvent.click(screen.getByTestId('my-todo-kpi-inProgress'));
+    fireEvent.click(screen.getByTestId('my-todo-state-inProgress'));
+    expect(screen.getByTestId('my-todo-state-inProgress')).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByTestId('studio-todos-see-all')).toHaveAttribute(
       'href',
-      '/workspaces/w1/my-work?bucket=inProgress',
+      '/workspaces/w1/my-work?state=inProgress',
     );
   });
 
@@ -166,7 +167,7 @@ describe('ContributorStudioOverview (CTR-03 cấp 2)', () => {
     vi.mocked(seriesService.getMySeries).mockResolvedValue([]);
     renderOverview();
     expect(await screen.findByTestId('studio-todos-error')).toHaveTextContent('Network error');
-    expect(screen.queryByTestId('my-todo-kpis')).toBeNull();
+    expect(screen.queryByTestId('my-todo-states')).toBeNull();
     expect(
       await screen.findByText('Bạn chưa tham gia series nào ở studio này'),
     ).toBeInTheDocument();

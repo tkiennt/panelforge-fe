@@ -170,7 +170,7 @@ describe('MyWorkHubView', () => {
     expect(counts.reduce((a, b) => a + b, 0)).toBe(4);
     const rework = screen.getByTestId('my-todo-state-rework');
     fireEvent.click(rework);
-    expect(rework).toHaveAttribute('aria-selected', 'true');
+    expect(rework).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByTestId('my-todo-lot-b')).toBeInTheDocument();
     expect(screen.queryByTestId('my-todo-lot-a')).toBeNull();
     expect(screen.queryByTestId('my-todo-review-rv1')).toBeNull();

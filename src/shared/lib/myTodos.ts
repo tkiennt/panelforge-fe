@@ -413,7 +413,6 @@ export const groupTodosByDue = (
 
 /** KPI chung của Bàn việc và Tổng quan studio (plan 17 §3.2 ②). Một việc có thể thuộc nhiều ô. */
 export type MyTodoKpi = 'rework' | 'inProgress' | 'startable' | 'overdue';
-export const MY_TODO_KPIS: readonly MyTodoKpi[] = ['rework', 'inProgress', 'startable', 'overdue'];
 
 export const matchesTodoKpi = (todo: MyTodo, kpi: MyTodoKpi): boolean => {
   switch (kpi) {
@@ -428,12 +427,6 @@ export const matchesTodoKpi = (todo: MyTodo, kpi: MyTodoKpi): boolean => {
   }
 };
 
-export const countTodoKpis = (todos: readonly MyTodo[]): Record<MyTodoKpi, number> => ({
-  rework: todos.filter((t) => matchesTodoKpi(t, 'rework')).length,
-  inProgress: todos.filter((t) => matchesTodoKpi(t, 'inProgress')).length,
-  startable: todos.filter((t) => matchesTodoKpi(t, 'startable')).length,
-  overdue: todos.filter((t) => matchesTodoKpi(t, 'overdue')).length,
-});
 
 /**
  * Trạng thái của một việc ở Bàn việc. Mỗi việc thuộc đúng một trạng thái nên tổng các tab

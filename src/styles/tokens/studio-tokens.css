@@ -20,6 +20,13 @@
   --studio-paper-deckle: #eae5dc;
   --studio-paper-pure: #ffffff;
 
+  /* --- SURFACE INK (dải tóm tắt nền mực ấm, plan 27 §4): giữ nguyên ở dark mode --- */
+  --studio-surface-ink: #3b2d22;
+  --studio-surface-ink-text: #fcfbf8; /* 13:1 trên nền mực */
+  --studio-surface-ink-muted: #d6c5b3; /* 8.4:1 */
+  --studio-surface-ink-line: rgba(255, 255, 255, 0.1);
+  --studio-surface-ink-selected: #5a3f2b;
+
   /* --- LINE (Đường khung viền & đường biên panel) --- */
   --studio-line: #d8d2c5;
   --studio-line-soft: #e8e4da;

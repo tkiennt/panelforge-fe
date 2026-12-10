@@ -10,11 +10,12 @@ import {
   buildWorkspacePath,
 } from '@/app/routePaths';
 import {
+  countTodoStates,
   filterTodos,
-  matchesTodoKpi,
   sortTodosForList,
+  todoState,
   upcomingTodos,
-  type MyTodoKpi,
+  type MyTodoState,
 } from '@/shared/lib/myTodos';
 import { formatWorkDeadline, workRoleLabel } from '@/shared/lib/workDisplay';
 import {
@@ -31,8 +32,7 @@ import {
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { useMyTodos } from '@/shared/features/my-todos/useMyTodos';
 import { MyTodoList } from '@/shared/features/my-todos/MyTodoList';
-import { MyTodoKpiRow } from '@/shared/features/my-todos/MyTodoKpiRow';
-import { FocusTaskCard } from '@/shared/features/my-todos/MyWorkParts';
+import { MyTodoStateBand } from '@/shared/features/my-todos/MyTodoStateBand';
 import { pickFocusTodo } from '@/shared/features/my-todos/myWorkBoard';
 import { UpcomingDeadlines } from '@/shared/features/my-todos/UpcomingDeadlines';
 import { RoleCountChips } from '@/shared/features/my-todos/RoleCountChips';
@@ -74,7 +74,7 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
 }) => {
   const { t, lang } = useTranslation();
   const navigate = useNavigate();
-  const [kpi, setKpi] = useState<MyTodoKpi | null>(null);
+  const [stateFilter, setStateFilter] = useState<MyTodoState | null>(null);
 
   const { todos: allTodos, workQuery, editionQuery, isLoading, isError } = useMyTodos();
   const seriesQuery = useQuery({
@@ -86,8 +86,8 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
 
   const todos = useMemo(() => filterTodos(allTodos, { workspaceId }), [allTodos, workspaceId]);
   const matching = useMemo(
-    () => (kpi ? todos.filter((todo) => matchesTodoKpi(todo, kpi)) : todos),
-    [todos, kpi],
+    () => (stateFilter ? todos.filter((todo) => todoState(todo) === stateFilter) : todos),
+    [todos, stateFilter],
   );
   const shown = useMemo(() => sortTodosForList(matching).slice(0, TODO_LIMIT), [matching]);
   const previewKeys = new Set(shown.map((todo) => todo.key));
@@ -111,8 +111,9 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
     workQuery.data?.find((s) => s.workspaceId === workspaceId)?.workspaceName ||
     '';
   const hasAside = isEditorSomewhere || hasUpcoming;
-  const myWorkHref = (bucket?: MyTodoKpi | null) =>
-    buildWorkspacePath(workspaceId, bucket ? `my-work?bucket=${bucket}` : 'my-work');
+  const myWorkHref = (state: MyTodoState | null) =>
+    buildWorkspacePath(workspaceId, state ? `my-work?state=${state}` : 'my-work');
+  const focusKey = stateFilter ? null : pickFocusTodo(shown)?.key ?? null;
 
   return (
     <OverviewLayout
@@ -133,9 +134,12 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
       }
       main={
         <div className='space-y-4'>
-          {!isError && <FocusTaskCard todo={pickFocusTodo(shown)} loading={isLoading} />}
-          {!isError && (
-            <MyTodoKpiRow todos={todos} active={kpi} onChange={setKpi} loading={isLoading} />
+          {!isError && !isLoading && todos.length > 0 && (
+            <MyTodoStateBand
+              counts={countTodoStates(todos)}
+              selected={stateFilter}
+              onChange={setStateFilter}
+            />
           )}
           <Panel
             title={t('workspace.myWorkHub.todoTitle')}
@@ -145,7 +149,7 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
             loading={isLoading}
             actions={
               <ButtonLink
-                to={myWorkHref(kpi)}
+                to={myWorkHref(stateFilter)}
                 size='sm'
                 variant='ghost'
                 data-testid='studio-todos-see-all'
@@ -173,8 +177,9 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
                 compactEmpty
                 showRole={roles.length > 1}
                 groupByChapter
+                focusKey={focusKey}
                 emptyTitle={
-                  kpi ? t('workspace.myWorkHub.emptyFiltered') : t('workspace.myWorkHub.empty')
+                  stateFilter ? t('workspace.myWorkHub.emptyFiltered') : t('workspace.myWorkHub.empty')
                 }
               />
             )}

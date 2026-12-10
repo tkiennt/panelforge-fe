@@ -20,6 +20,7 @@ import { Badge, OverviewLayout, PageHeader, Panel } from '@/shared/ui';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
 import { useMyTodos } from '@/shared/features/my-todos/useMyTodos';
 import { MyTodoList } from '@/shared/features/my-todos/MyTodoList';
+import { MyTodoStateBand } from '@/shared/features/my-todos/MyTodoStateBand';
 import { UpcomingDeadlines } from '@/shared/features/my-todos/UpcomingDeadlines';
 import { MyWorkBoard } from '@/shared/features/my-todos/MyWorkParts';
 import { pickFocusTodo } from '@/shared/features/my-todos/myWorkBoard';
@@ -268,6 +269,24 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
             )}
           </Panel>
         ) : <>
+          {viewMode === 'list' && !loading && !isError && scoped.length > 0 && (
+            <MyTodoStateBand
+              counts={stateCounts}
+              selected={stateFilter}
+              onChange={(state) =>
+                setSearchParams(
+                  (prev) => {
+                    const next = new URLSearchParams(prev);
+                    next.delete('bucket');
+                    if (state) next.set('state', state);
+                    else next.delete('state');
+                    return next;
+                  },
+                  { replace: true },
+                )
+              }
+            />
+          )}
           <Panel
             icon={ClipboardList}
             title={t('workspace.myWorkHub.todoTitle')}
@@ -288,35 +307,6 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
             data-testid='my-work-list'
             aria-busy={loading || undefined}
           >
-            {viewMode === 'list' && !loading && !isError && (
-              <SegTabs
-                aria-label={t('workspace.myTodos.filter.label')}
-                value={stateFilter ?? ''}
-                onChange={(id) => {
-                  setSearchParams(
-                    (prev) => {
-                      const next = new URLSearchParams(prev);
-                      next.delete('bucket');
-                      if (id) next.set('state', id);
-                      else next.delete('state');
-                      return next;
-                    },
-                    { replace: true },
-                  );
-                }}
-                items={[
-                  { id: '', label: t('workspace.myTodos.filter.all'), count: scoped.length },
-                  ...MY_TODO_STATES.map((state) => ({
-                    id: state,
-                    label: t(`workspace.myTodos.state.${state}`),
-                    count: stateCounts[state],
-                    testId: `my-todo-state-${state}`,
-                  })),
-                ]}
-                className='mb-3 max-w-full overflow-x-auto'
-                data-testid='my-todo-states'
-              />
-            )}
             {editionQuery.isError && (!roleFilter || roleFilter === 'LETTERER') && (
               <BlockError
                 testId='edition-tasks-error'

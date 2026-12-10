@@ -1456,12 +1456,6 @@
       "openTranslation": "Open translate",
       "openBible": "Open Bible"
     },
-    "kpi": {
-      "rework": "Needs fixes",
-      "inProgress": "In progress",
-      "startable": "Ready to start",
-      "overdue": "Overdue"
-    },
     "bible": {
       "chip": "Bible",
       "kind": {
@@ -1497,8 +1491,6 @@
       "summary": "{done}/{total} cells approved"
     },
     "focus": {
-      "title": "Do this first",
-      "empty": "Nothing needs you right now.",
       "timeLeft": "Time left",
       "overdueBy": "Late by",
       "noDeadline": "No deadline",
