@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { SegTabs } from '@/shared/ui/dashboard';
 import { AdminDashboardView } from './AdminDashboardView';
 import { AdminUserManagementView, type UserFilters } from './AdminUserManagementView';
 import { AdminPlansView } from './AdminPlansView';
@@ -141,17 +142,33 @@ export const AdminDashboard: React.FC = () => {
       return <ResourcesView onOpenStudio={(id) => navigate(`/admin/studios/${encodeURIComponent(id)}`)} />;
     }
 
-    if (segments[0] === 'plans') return <AdminPlansView />;
-    if (segments[0] === 'transactions') {
+    if (['plans', 'transactions', 'studio-revenue', 'bank-account'].includes(segments[0])) {
+      const financeTab = segments[0];
       return (
-        <AdminSalesView
-          key={searchParams.toString()}
-          pending={searchParams.get('status') === 'Pending'}
-        />
+        <div className='space-y-6'>
+          <SegTabs
+            aria-label='Tài chính & Gói'
+            value={financeTab}
+            onChange={(next) => navigate(`/admin/${next}`)}
+            items={[
+              { id: 'transactions', label: 'Giao dịch & Đối soát' },
+              { id: 'studio-revenue', label: 'Doanh thu Studio' },
+              { id: 'plans', label: 'Gói Studio' },
+              { id: 'bank-account', label: 'Ngân hàng' },
+            ]}
+          />
+          {financeTab === 'plans' && <AdminPlansView />}
+          {financeTab === 'transactions' && (
+            <AdminSalesView
+              key={searchParams.toString()}
+              pending={searchParams.get('status') === 'Pending'}
+            />
+          )}
+          {financeTab === 'studio-revenue' && <AdminStudioRevenueView />}
+          {financeTab === 'bank-account' && <PaymentSettings />}
+        </div>
       );
     }
-    if (segments[0] === 'studio-revenue') return <AdminStudioRevenueView />;
-    if (segments[0] === 'bank-account') return <PaymentSettings />;
 
     if (segments[0] === 'ai') {
       const view =
@@ -168,29 +185,57 @@ export const AdminDashboard: React.FC = () => {
       );
     }
 
-    if (segments[0] === 'email') {
-      return <EmailSettingsView onLogs={() => navigate('/admin/email-logs')} />;
-    }
-    if (segments[0] === 'policies') {
+    if (['storage', 'email', 'policies'].includes(segments[0])) {
+      const sysTab = segments[0];
       return (
-        <SessionPolicySettings
-          initialStudio={searchParams.get('studio')}
-          onSelect={(studio) => navigate(`/admin/policies?studio=${encodeURIComponent(studio)}`)}
-        />
+        <div className='space-y-6'>
+          <SegTabs
+            aria-label='Hệ thống & Lưu trữ'
+            value={sysTab}
+            onChange={(next) => navigate(`/admin/${next}`)}
+            items={[
+              { id: 'storage', label: 'Lưu trữ R2' },
+              { id: 'email', label: 'Email' },
+              { id: 'policies', label: 'Chính sách phiên' },
+            ]}
+          />
+          {sysTab === 'storage' && <AdminStorageUsageView />}
+          {sysTab === 'email' && <EmailSettingsView onLogs={() => navigate('/admin/email-logs')} />}
+          {sysTab === 'policies' && (
+            <SessionPolicySettings
+              initialStudio={searchParams.get('studio')}
+              onSelect={(studio) => navigate(`/admin/policies?studio=${encodeURIComponent(studio)}`)}
+            />
+          )}
+        </div>
       );
     }
-    if (segments[0] === 'storage') return <AdminStorageUsageView />;
-    if (segments[0] === 'health') return <SystemHealthView onNavigate={handleLegacyNavigate} />;
-    if (segments[0] === 'email-logs') {
+    if (['health', 'email-logs', 'audit'].includes(segments[0])) {
+      const monTab = segments[0];
       return (
-        <EmailLogsView
-          key={searchParams.toString()}
-          failed={searchParams.get('result') === 'failed'}
-        />
+        <div className='space-y-6'>
+          <SegTabs
+            aria-label='Giám sát & Nhật ký'
+            value={monTab}
+            onChange={(next) => navigate(`/admin/${next}`)}
+            items={[
+              { id: 'health', label: 'Sức khoẻ hệ thống' },
+              { id: 'email-logs', label: 'Nhật ký email' },
+              { id: 'audit', label: 'Nhật ký hệ thống' },
+            ]}
+          />
+          {monTab === 'health' && <SystemHealthView onNavigate={handleLegacyNavigate} />}
+          {monTab === 'email-logs' && (
+            <EmailLogsView
+              key={searchParams.toString()}
+              failed={searchParams.get('result') === 'failed'}
+            />
+          )}
+          {monTab === 'audit' && (
+            <AdminAuditLogView key={auditUserEmail} initialUserEmail={auditUserEmail} />
+          )}
+        </div>
       );
-    }
-    if (segments[0] === 'audit') {
-      return <AdminAuditLogView key={auditUserEmail} initialUserEmail={auditUserEmail} />;
     }
 
     return <Navigate to='/admin' replace />;

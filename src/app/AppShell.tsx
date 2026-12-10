@@ -136,53 +136,83 @@ interface GlobalAppShellProps {
   onSelectSeries?: (seriesId: string) => void;
 }
 
+const matchesAdminPath = (pathname: string, prefixes: string[]) =>
+  prefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+
 const getRoleNavConfig = (
   t: (k: string, fallback?: string) => string,
+  pathname = '',
 ): Record<string, { section: string; items: any[] }[]> => ({
-  // Khung Admin dùng chung AppShell; nhãn lấy từ admin.nav.* để khớp nội dung tab.
+  // Khung Admin dùng chung AppShell; gom thành 7 mục gọn trên sidebar, chi tiết chuyển qua SegTabs trong trang.
   ADMINISTRATOR: [
     {
       section: t('admin.nav.groups.overview'),
-      items: [{ icon: LayoutDashboard, label: t('admin.nav.items.dashboard'), href: '/admin' }],
-    },
-    {
-      section: t('admin.nav.groups.usersAndStudios'),
       items: [
-        { icon: Users, label: t('admin.nav.items.users'), href: '/admin/users' },
-        { icon: Building2, label: t('admin.nav.items.studios'), href: '/admin/studios' },
+        {
+          icon: LayoutDashboard,
+          label: t('admin.nav.items.dashboard'),
+          href: '/admin',
+          isActive: pathname === '/admin' || pathname === '/admin/',
+        },
       ],
     },
     {
-      section: t('admin.nav.groups.business'),
+      section: t('admin.nav.groups.platform'),
       items: [
-        { icon: Package, label: t('admin.nav.items.plans'), href: '/admin/plans' },
-        { icon: CreditCard, label: t('admin.nav.items.payments'), href: '/admin/transactions' },
-        { icon: BarChart3, label: t('admin.nav.items.studioRevenue'), href: '/admin/studio-revenue' },
-        { icon: Landmark, label: t('admin.nav.items.bank'), href: '/admin/bank-account' },
+        {
+          icon: Users,
+          label: t('admin.nav.items.users'),
+          href: '/admin/users',
+          isActive: matchesAdminPath(pathname, ['/admin/users']),
+        },
+        {
+          icon: Building2,
+          label: t('admin.nav.items.studios'),
+          href: '/admin/studios',
+          isActive: matchesAdminPath(pathname, ['/admin/studios']),
+        },
+        {
+          icon: CreditCard,
+          label: t('admin.nav.items.financeAndPlans'),
+          href: '/admin/transactions',
+          isActive: matchesAdminPath(pathname, [
+            '/admin/transactions',
+            '/admin/studio-revenue',
+            '/admin/plans',
+            '/admin/bank-account',
+          ]),
+        },
       ],
     },
     {
-      section: t('admin.nav.groups.ai'),
+      section: t('admin.nav.groups.config'),
       items: [
-        { icon: KeyRound, label: t('admin.nav.items.aiProviders'), href: '/admin/ai/providers' },
-        { icon: GitBranch, label: t('admin.nav.items.aiRoutes'), href: '/admin/ai/routes' },
-        { icon: Cpu, label: t('admin.nav.items.aiUsage'), href: '/admin/ai/usage' },
-      ],
-    },
-    {
-      section: t('admin.nav.groups.system'),
-      items: [
-        { icon: Mail, label: t('admin.nav.items.emailSettings'), href: '/admin/email' },
-        { icon: Shield, label: t('admin.nav.items.sessionPolicy'), href: '/admin/policies' },
-        { icon: HardDrive, label: t('admin.nav.items.storage'), href: '/admin/storage' },
-      ],
-    },
-    {
-      section: t('admin.nav.groups.monitoring'),
-      items: [
-        { icon: Activity, label: t('admin.nav.items.systemHealth'), href: '/admin/health' },
-        { icon: MailSearch, label: t('admin.nav.items.emailLogs'), href: '/admin/email-logs' },
-        { icon: List, label: t('admin.nav.items.audit'), href: '/admin/audit' },
+        {
+          icon: Cpu,
+          label: t('admin.nav.items.aiConfig'),
+          href: '/admin/ai/providers',
+          isActive: matchesAdminPath(pathname, ['/admin/ai']),
+        },
+        {
+          icon: HardDrive,
+          label: t('admin.nav.items.systemAndStorage'),
+          href: '/admin/storage',
+          isActive: matchesAdminPath(pathname, [
+            '/admin/storage',
+            '/admin/email',
+            '/admin/policies',
+          ]),
+        },
+        {
+          icon: Activity,
+          label: t('admin.nav.items.monitoringAndLogs'),
+          href: '/admin/health',
+          isActive: matchesAdminPath(pathname, [
+            '/admin/health',
+            '/admin/email-logs',
+            '/admin/audit',
+          ]),
+        },
       ],
     },
   ],
@@ -448,7 +478,7 @@ export function AppShell({
 
   // Dynamic configuration based on context
   const getNavSections = () => {
-    const roleNavConfig = getRoleNavConfig(t);
+    const roleNavConfig = getRoleNavConfig(t, location.pathname);
     if (isAdminPortal || hasAdminNavigation) {
       return roleNavConfig['ADMINISTRATOR'] || [];
     }

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { BookOpen, CheckCircle2, Download, Package, RefreshCw, Wallet } from 'lucide-react';
+import { BookOpen, CheckCircle2, Download, Package, RefreshCw, Search, Wallet } from 'lucide-react';
 import {
   adminService,
   type PaymentExceptionDto,
@@ -8,26 +8,47 @@ import {
 } from '@/services/admin.service';
 import { paymentService, type WorkspacePaymentsPagedResult } from '@/services/payment.service';
 import {
-  Badge,
-  Button,
-  DataTable,
   EmptyState,
   Modal,
-  Select,
 } from '@/shared/ui';
 import { StatLineChart } from '@/shared/ui/charts/StatLineChart';
 import { DashboardErrorState, SegTabs } from '@/shared/ui/dashboard';
 import {
   AdminAnchorStrip,
+  AdminBadge,
   AdminButton,
   AdminCard,
   AdminPageHeader,
   AdminToast,
 } from './components/AdminUi';
-import { useAdminToast } from './components/adminUiStyles';
+import { adminFieldClass, adminTable, useAdminToast } from './components/adminUiStyles';
 
 const DAY = 86_400_000;
 const isoDate = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+
+const TX_TYPE_LABELS: Record<string, string> = {
+  Topup: 'Nạp Ví',
+  StudioPackage: 'Mua gói Studio',
+  StudioResources: 'Gói mua thêm',
+  ChapterUnlock: 'Mở khoá chương',
+  Refund: 'Hoàn tiền',
+};
+
+const TX_STATUS_META: Record<
+  string,
+  { label: string; tone: 'success' | 'warning' | 'danger' | 'neutral' }
+> = {
+  Approved: { label: 'Đã duyệt', tone: 'success' },
+  Pending: { label: 'Chờ thanh toán', tone: 'warning' },
+  Expired: { label: 'Hết hạn', tone: 'neutral' },
+  Rejected: { label: 'Từ chối', tone: 'danger' },
+  Cancelled: { label: 'Đã huỷ', tone: 'neutral' },
+};
+
+const RECON_STATUS_LABELS: Record<string, string> = {
+  Matched: 'Khớp',
+  Mismatch: 'Lệch',
+};
 
 function formatVnd(n: number): string {
   return `${n.toLocaleString('vi-VN')} ₫`;
@@ -317,262 +338,300 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
                 </AdminCard>
               )}
 
-              <div className='flex flex-wrap items-center gap-3'>
-                <div className='w-44'>
-                  <Select
+              <AdminCard bodyClassName='p-0'>
+                <div className='flex flex-wrap items-center gap-3 px-5 py-3.5 border-b border-admin-line'>
+                  <div className='relative flex-1 min-w-[200px] max-w-xs'>
+                    <Search
+                      className='size-4 text-admin-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none'
+                      aria-hidden
+                    />
+                    <input
+                      type='search'
+                      value={search}
+                      onChange={(e) => {
+                        setSearch(e.target.value);
+                        setPageIndex(1);
+                      }}
+                      placeholder='Mã đơn hoặc email'
+                      className={`${adminFieldClass} pl-9`}
+                    />
+                  </div>
+                  <select
                     aria-label='Kỳ'
                     value={daysPreset}
                     onChange={(e) => {
                       setDaysPreset(e.target.value);
                       setPageIndex(1);
                     }}
+                    className={`${adminFieldClass} w-auto min-w-[120px]`}
                   >
                     <option value='7'>7 ngày</option>
                     <option value='30'>30 ngày</option>
                     <option value='90'>90 ngày</option>
                     <option value='all'>Tất cả</option>
-                  </Select>
-                </div>
-                <div className='w-44'>
-                  <Select
+                  </select>
+                  <select
                     aria-label='Loại giao dịch'
                     value={txType}
                     onChange={(e) => {
                       setTxType(e.target.value);
                       setPageIndex(1);
                     }}
+                    className={`${adminFieldClass} w-auto min-w-[160px]`}
                   >
                     <option value=''>Tất cả loại</option>
                     <option value='Topup'>Nạp Ví</option>
-                    <option value='StudioPackage'>Gói mở Studio</option>
+                    <option value='StudioPackage'>Mua gói Studio</option>
                     <option value='StudioResources'>Gói mua thêm</option>
                     <option value='ChapterUnlock'>Mở khoá chương</option>
                     <option value='Refund'>Hoàn tiền</option>
-                  </Select>
-                </div>
-                <div className='w-40'>
-                  <Select
+                  </select>
+                  <select
                     aria-label='Trạng thái'
                     value={txStatus}
                     onChange={(e) => {
                       setTxStatus(e.target.value);
                       setPageIndex(1);
                     }}
+                    className={`${adminFieldClass} w-auto min-w-[155px]`}
                   >
                     <option value=''>Tất cả trạng thái</option>
-                    <option value='Approved'>Approved</option>
-                    <option value='Pending'>Pending</option>
-                    <option value='Rejected'>Rejected</option>
-                    <option value='Expired'>Expired</option>
-                  </Select>
+                    <option value='Approved'>Đã duyệt</option>
+                    <option value='Pending'>Chờ thanh toán</option>
+                    <option value='Rejected'>Từ chối</option>
+                    <option value='Expired'>Hết hạn</option>
+                  </select>
                 </div>
-                <input
-                  type='search'
-                  value={search}
-                  onChange={(e) => {
-                    setSearch(e.target.value);
-                    setPageIndex(1);
-                  }}
-                  placeholder='Mã đơn hoặc email'
-                  className='h-9 w-56 rounded-md border border-admin-line bg-admin-surface px-3 text-sm text-admin-ink'
-                />
-              </div>
 
-              {!ledgerLoading && ledger?.items.length === 0 ? (
-                <EmptyState title='Chưa có dữ liệu' />
-              ) : (
-                <DataTable>
-                  <thead>
-                    <tr>
-                      <th>Mã đơn</th>
-                      <th>Người dùng</th>
-                      <th>Loại</th>
-                      <th>Số tiền</th>
-                      <th>Trạng thái</th>
-                      <th>Thời điểm</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {(ledger?.items ?? []).map((r) => (
-                      <tr key={r.id}>
-                        <td className='font-mono text-xs'>{r.orderCode}</td>
-                        <td>
-                          <div className='text-xs'>
-                            <div className='text-admin-ink'>{r.readerName}</div>
-                            <div className='text-admin-muted'>{r.readerEmail}</div>
-                          </div>
-                        </td>
-                        <td>{r.type}</td>
-                        <td className='tabular-nums font-medium'>{formatVnd(r.amountVnd)}</td>
-                        <td>
-                          <Badge
-                            tone={
-                              r.status === 'Approved'
-                                ? 'success'
-                                : r.status === 'Pending'
-                                  ? 'warning'
-                                  : 'neutral'
-                            }
-                          >
-                            {r.status}
-                          </Badge>
-                        </td>
-                        <td className='text-xs tabular-nums text-admin-muted'>
-                          {new Date(r.confirmedAt ?? r.createdAt).toLocaleString('vi-VN')}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </DataTable>
-              )}
+                {!ledgerLoading && ledger?.items.length === 0 ? (
+                  <div className='p-6'>
+                    <EmptyState title='Chưa có dữ liệu' />
+                  </div>
+                ) : (
+                  <div className={adminTable.wrap}>
+                    <table className={adminTable.table}>
+                      <thead className={adminTable.thead}>
+                        <tr>
+                          <th className={adminTable.th}>Mã đơn</th>
+                          <th className={adminTable.th}>Người dùng</th>
+                          <th className={adminTable.th}>Loại</th>
+                          <th className={`${adminTable.th} text-right`}>Số tiền</th>
+                          <th className={adminTable.th}>Trạng thái</th>
+                          <th className={`${adminTable.th} text-right`}>Thời điểm</th>
+                        </tr>
+                      </thead>
+                      <tbody className={adminTable.tbody}>
+                        {(ledger?.items ?? []).map((r) => {
+                          const statusMeta = TX_STATUS_META[r.status] ?? {
+                            label: r.status,
+                            tone: 'neutral' as const,
+                          };
+                          return (
+                            <tr key={r.id} className={adminTable.tr}>
+                              <td className={`${adminTable.td} font-mono text-xs font-semibold text-admin-ink-strong whitespace-nowrap`}>
+                                {r.orderCode}
+                              </td>
+                              <td className={adminTable.td}>
+                                <div className='font-medium text-admin-ink-strong'>
+                                  {r.readerName}
+                                </div>
+                                <div className='text-xs text-admin-muted'>{r.readerEmail}</div>
+                              </td>
+                              <td className={adminTable.td}>
+                                <AdminBadge tone='neutral'>
+                                  {TX_TYPE_LABELS[r.type] ?? r.type}
+                                </AdminBadge>
+                              </td>
+                              <td className={`${adminTable.td} text-right tabular-nums font-semibold text-admin-ink-strong whitespace-nowrap`}>
+                                {formatVnd(r.amountVnd)}
+                              </td>
+                              <td className={adminTable.td}>
+                                <AdminBadge tone={statusMeta.tone}>{statusMeta.label}</AdminBadge>
+                              </td>
+                              <td className={`${adminTable.td} text-right text-xs tabular-nums text-admin-muted whitespace-nowrap`}>
+                                {new Date(r.confirmedAt ?? r.createdAt).toLocaleString('vi-VN')}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </AdminCard>
             </>
           )}
         </>
       )}
 
       {activeTab === 'exceptions' && (
-        <>
-          <div className='w-44'>
-            <Select
+        <AdminCard bodyClassName='p-0'>
+          <div className='flex items-center gap-3 px-5 py-3.5 border-b border-admin-line'>
+            <select
               aria-label='Trạng thái ngoại lệ'
               value={exStatus}
               onChange={(e) => setExStatus(e.target.value)}
+              className={`${adminFieldClass} w-auto min-w-[160px]`}
             >
               <option value='Open'>Chờ xử lý</option>
               <option value='Resolved'>Đã xử lý</option>
               <option value='All'>Tất cả</option>
-            </Select>
+            </select>
           </div>
           {exError ? (
-            <DashboardErrorState description={exError} onRetry={() => loadExceptions()} />
+            <div className='p-5'>
+              <DashboardErrorState description={exError} onRetry={() => loadExceptions()} />
+            </div>
           ) : !exLoading && exceptions.length === 0 ? (
-            <EmptyState title='Không có việc chờ' />
+            <div className='p-6'>
+              <EmptyState title='Không có việc chờ' />
+            </div>
           ) : (
-            <DataTable>
-              <thead>
-                <tr>
-                  <th>Mã đơn</th>
-                  <th>Người dùng</th>
-                  <th>Lý do</th>
-                  <th>Số tiền</th>
-                  <th>Chi tiết</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {exceptions.map((r) => (
-                  <tr key={r.id}>
-                    <td className='font-mono text-xs'>{r.orderCode}</td>
-                    <td>
-                      <div className='text-xs'>
-                        <div className='text-admin-ink'>{r.userName ?? '-'}</div>
-                        <div className='text-admin-muted'>{r.userEmail ?? '-'}</div>
-                      </div>
-                    </td>
-                    <td>{r.reason}</td>
-                    <td className='tabular-nums font-medium'>{formatVnd(r.amountVnd)}</td>
-                    <td className='text-xs text-admin-muted'>{r.details ?? '-'}</td>
-                    <td className='text-right'>
-                      {r.status === 'Open' ? (
-                        <div className='flex items-center justify-end gap-2'>
-                          {r.userId && (
-                            <Button
-                              size='sm'
-                              variant='primary'
-                              disabled={busy}
-                              onClick={() => {
-                                setRefundTarget(r);
-                                setRefundAmount(String(r.amountVnd));
-                                setRefundReason(`Hoàn tiền ngoại lệ ${r.orderCode}`);
-                              }}
-                            >
-                              Hoàn vào Ví
-                            </Button>
-                          )}
-                          <Button
-                            size='sm'
-                            variant='secondary'
-                            disabled={busy}
-                            onClick={() => void handleResolveException(r)}
-                          >
-                            Đã xử lý
-                          </Button>
-                        </div>
-                      ) : (
-                        <span className='text-xs text-admin-muted'>
-                          {r.refundOrderCode ?? 'Đã xử lý'}
-                        </span>
-                      )}
-                    </td>
+            <div className={adminTable.wrap}>
+              <table className={adminTable.table}>
+                <thead className={adminTable.thead}>
+                  <tr>
+                    <th className={adminTable.th}>Mã đơn</th>
+                    <th className={adminTable.th}>Người dùng</th>
+                    <th className={adminTable.th}>Lý do</th>
+                    <th className={`${adminTable.th} text-right`}>Số tiền</th>
+                    <th className={adminTable.th}>Chi tiết</th>
+                    <th className={`${adminTable.th} text-right`}>Thao tác</th>
                   </tr>
-                ))}
-              </tbody>
-            </DataTable>
+                </thead>
+                <tbody className={adminTable.tbody}>
+                  {exceptions.map((r) => (
+                    <tr key={r.id} className={adminTable.tr}>
+                      <td className={`${adminTable.td} font-mono text-xs font-semibold text-admin-ink-strong whitespace-nowrap`}>
+                        {r.orderCode}
+                      </td>
+                      <td className={adminTable.td}>
+                        <div className='font-medium text-admin-ink-strong'>{r.userName ?? '—'}</div>
+                        <div className='text-xs text-admin-muted'>{r.userEmail ?? '—'}</div>
+                      </td>
+                      <td className={adminTable.td}>{r.reason}</td>
+                      <td className={`${adminTable.td} text-right tabular-nums font-semibold text-admin-ink-strong whitespace-nowrap`}>
+                        {formatVnd(r.amountVnd)}
+                      </td>
+                      <td className={`${adminTable.td} text-xs text-admin-muted`}>
+                        {r.details ?? '—'}
+                      </td>
+                      <td className={`${adminTable.td} text-right`}>
+                        {r.status === 'Open' ? (
+                          <div className='flex items-center justify-end gap-2'>
+                            {r.userId && (
+                              <AdminButton
+                                size='sm'
+                                variant='primary'
+                                disabled={busy}
+                                onClick={() => {
+                                  setRefundTarget(r);
+                                  setRefundAmount(String(r.amountVnd));
+                                  setRefundReason(`Hoàn tiền ngoại lệ ${r.orderCode}`);
+                                }}
+                              >
+                                Hoàn vào Ví
+                              </AdminButton>
+                            )}
+                            <AdminButton
+                              size='sm'
+                              variant='secondary'
+                              disabled={busy}
+                              onClick={() => void handleResolveException(r)}
+                            >
+                              Đã xử lý
+                            </AdminButton>
+                          </div>
+                        ) : (
+                          <span className='text-xs text-admin-muted'>
+                            {r.refundOrderCode ?? 'Đã xử lý'}
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
-        </>
+        </AdminCard>
       )}
 
       {activeTab === 'reconciliation' && (
-        <>
-          <div className='flex items-center gap-3'>
+        <AdminCard bodyClassName='p-0'>
+          <div className='flex items-center gap-3 px-5 py-3.5 border-b border-admin-line'>
             <label className='flex items-center gap-2 text-xs text-admin-muted'>
               <span>Ngày đối soát</span>
               <input
                 type='date'
                 value={reconDate}
                 onChange={(e) => setReconDate(e.target.value)}
-                className='h-9 rounded-md border border-admin-line bg-admin-surface px-2.5 text-sm text-admin-ink tabular-nums'
+                className={`${adminFieldClass} w-auto tabular-nums`}
               />
             </label>
           </div>
           {reconError ? (
-            <DashboardErrorState description={reconError} onRetry={() => loadReconciliation()} />
+            <div className='p-5'>
+              <DashboardErrorState description={reconError} onRetry={() => loadReconciliation()} />
+            </div>
           ) : !reconLoading && reconDays.length === 0 ? (
-            <EmptyState title='Chưa có dữ liệu' />
+            <div className='p-6'>
+              <EmptyState title='Chưa có dữ liệu' />
+            </div>
           ) : (
-            <DataTable>
-              <thead>
-                <tr>
-                  <th>Ngày</th>
-                  <th>Hệ thống</th>
-                  <th>SePay</th>
-                  <th>Chênh lệch</th>
-                  <th>Trạng thái</th>
-                  <th>Ghi chú</th>
-                </tr>
-              </thead>
-              <tbody>
-                {reconDays.map((r) => (
-                  <tr key={r.id}>
-                    <td className='tabular-nums font-medium'>{r.date}</td>
-                    <td className='tabular-nums'>{formatVnd(r.systemTotalVnd)}</td>
-                    <td className='tabular-nums'>{formatVnd(r.sepayTotalVnd)}</td>
-                    <td className='tabular-nums font-medium'>{formatVnd(r.differenceVnd)}</td>
-                    <td>
-                      <Badge
-                        tone={
-                          r.status === 'Matched'
-                            ? 'success'
-                            : r.status === 'Mismatch'
-                              ? 'warning'
-                              : 'danger'
-                        }
-                      >
-                        {r.status}
-                      </Badge>
-                    </td>
-                    <td className='text-xs text-admin-muted'>
-                      {r.errorMessage ??
-                        (r.discrepancies.length > 0
-                          ? `${r.discrepancies.length} giao dịch lệch`
-                          : 'Khớp')}
-                    </td>
+            <div className={adminTable.wrap}>
+              <table className={adminTable.table}>
+                <thead className={adminTable.thead}>
+                  <tr>
+                    <th className={adminTable.th}>Ngày</th>
+                    <th className={`${adminTable.th} text-right`}>Hệ thống</th>
+                    <th className={`${adminTable.th} text-right`}>SePay</th>
+                    <th className={`${adminTable.th} text-right`}>Chênh lệch</th>
+                    <th className={adminTable.th}>Trạng thái</th>
+                    <th className={adminTable.th}>Ghi chú</th>
                   </tr>
-                ))}
-              </tbody>
-            </DataTable>
+                </thead>
+                <tbody className={adminTable.tbody}>
+                  {reconDays.map((r) => (
+                    <tr key={r.id} className={adminTable.tr}>
+                      <td className={`${adminTable.td} tabular-nums font-semibold text-admin-ink-strong whitespace-nowrap`}>
+                        {r.date}
+                      </td>
+                      <td className={`${adminTable.td} text-right tabular-nums whitespace-nowrap`}>
+                        {formatVnd(r.systemTotalVnd)}
+                      </td>
+                      <td className={`${adminTable.td} text-right tabular-nums whitespace-nowrap`}>
+                        {formatVnd(r.sepayTotalVnd)}
+                      </td>
+                      <td className={`${adminTable.td} text-right tabular-nums font-semibold whitespace-nowrap`}>
+                        {formatVnd(r.differenceVnd)}
+                      </td>
+                      <td className={adminTable.td}>
+                        <AdminBadge
+                          tone={
+                            r.status === 'Matched'
+                              ? 'success'
+                              : r.status === 'Mismatch'
+                                ? 'warning'
+                                : 'danger'
+                          }
+                        >
+                          {RECON_STATUS_LABELS[r.status] ?? r.status}
+                        </AdminBadge>
+                      </td>
+                      <td className={`${adminTable.td} text-xs text-admin-muted`}>
+                        {r.errorMessage ??
+                          (r.discrepancies.length > 0
+                            ? `${r.discrepancies.length} giao dịch lệch`
+                            : 'Khớp')}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
-        </>
+        </AdminCard>
       )}
 
       <Modal
