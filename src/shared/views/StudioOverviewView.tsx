@@ -9,7 +9,6 @@ import {
   WorkspaceUsageDto,
   WorkspaceReaderStatsDto,
 } from '@/services/workspace.service';
-import { pipelineService, PipelineTemplateDto } from '@/services/pipeline.service';
 import {
   seriesService,
   SeriesDto,
@@ -121,10 +120,6 @@ export const StudioOverviewView: React.FC = () => {
   const [newSeriesGenre, setNewSeriesGenre] = useState('Shonen / Action');
   const [newSeriesSynopsis, setNewSeriesSynopsis] = useState('');
   const [creatingSeries, setCreatingSeries] = useState(false);
-
-  // Pipeline Templates (B1 / UC-03)
-  const [pipelineTemplates, setPipelineTemplates] = useState<PipelineTemplateDto[]>([]);
-  const [newSeriesTemplateId, setNewSeriesTemplateId] = useState('');
 
   // Edit Series Modal State (F5)
   const [editingSeries, setEditingSeries] = useState<SeriesDto | null>(null);
@@ -267,7 +262,6 @@ export const StudioOverviewView: React.FC = () => {
 
   const activeWorkspaceIdRef = React.useRef<string | undefined>(activeWorkspace?.id);
   const inFlightLoadRef = React.useRef<Promise<void> | null>(null);
-  const templatesLoadedRef = React.useRef(false);
 
   const loadData = React.useCallback(async () => {
     if (inFlightLoadRef.current) return inFlightLoadRef.current;
@@ -404,21 +398,6 @@ export const StudioOverviewView: React.FC = () => {
     void loadData();
   }, [loadData]);
 
-  // Load Active Pipeline Templates from API (GET /api/pipeline-templates) (B1 / UC-03)
-  useEffect(() => {
-    if (templatesLoadedRef.current) return;
-    templatesLoadedRef.current = true;
-    const fetchTemplates = async () => {
-      try {
-        const templates = await pipelineService.getActivePipelineTemplates();
-        setPipelineTemplates(templates);
-      } catch (err: any) {
-        console.warn('Lỗi tải danh sách template pipeline:', err);
-      }
-    };
-    void fetchTemplates();
-  }, []);
-
   const handleCreateSeries = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!activeWorkspace) {
@@ -441,7 +420,6 @@ export const StudioOverviewView: React.FC = () => {
         colorMode: newSeriesColorMode,
         colorFirstPageCount:
           newSeriesColorMode === 'ColorFirstPages' ? newSeriesColorFirstPageCount : undefined,
-        pipelineTemplateId: newSeriesTemplateId || undefined,
       });
 
       setSeriesList((prev) => [created, ...prev]);
@@ -457,7 +435,6 @@ export const StudioOverviewView: React.FC = () => {
       setNewSeriesReaderLayout('VerticalScroll');
       setNewSeriesColorMode('FullColor');
       setNewSeriesColorFirstPageCount(4);
-      setNewSeriesTemplateId('');
       showToast(
         t('workspace.overviewView.createSeriesSuccessTitle'),
         t('workspace.overviewView.createSeriesSuccessDesc', { title: created.title }),
@@ -959,9 +936,6 @@ export const StudioOverviewView: React.FC = () => {
           onGenreChange={setNewSeriesGenre}
           synopsis={newSeriesSynopsis}
           onSynopsisChange={setNewSeriesSynopsis}
-          pipelineTemplates={pipelineTemplates}
-          templateId={newSeriesTemplateId}
-          onTemplateIdChange={setNewSeriesTemplateId}
           creating={creatingSeries}
         />
 

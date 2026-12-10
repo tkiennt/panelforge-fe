@@ -338,8 +338,7 @@
       "checkVisualContinuityFailed": "Kiểm tra nhất quán hình ảnh trang thất bại."
     },
     "pipeline": {
-      "getFailed": "Không thể tải cấu hình Pipeline của Series.",
-      "getTemplatesFailed": "Không thể tải danh sách mẫu quy trình Pipeline."
+      "getFailed": "Không thể tải cấu hình Pipeline của Series."
     },
     "chapterEdition": {
       "getEditionsFailed": "Không thể lấy danh sách ấn bản chương.",

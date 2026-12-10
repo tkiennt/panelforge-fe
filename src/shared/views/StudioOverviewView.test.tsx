@@ -6,7 +6,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StudioOverviewView } from './StudioOverviewView';
 import { workspaceService } from '@/services/workspace.service';
 import { seriesService } from '@/services/series.service';
-import { pipelineService } from '@/services/pipeline.service';
 import { assignmentService } from '@/services/assignment.service';
 import axiosClient from '@/api/axiosClient';
 
@@ -144,7 +143,6 @@ describe('StudioOverviewView Library UX/UI', () => {
     });
     vi.spyOn(seriesService, 'getSeriesList').mockResolvedValue(mockSeriesList as any);
     vi.spyOn(seriesService, 'fetchSeriesList').mockResolvedValue(mockSeriesList as any);
-    vi.spyOn(pipelineService, 'getActivePipelineTemplates').mockResolvedValue([]);
     vi.spyOn(assignmentService, 'getMyWork').mockResolvedValue([]);
     vi.spyOn(seriesService, 'getMySeries').mockResolvedValue([
       {
@@ -491,10 +489,10 @@ describe('StudioOverviewView Library UX/UI', () => {
 
       expect(screen.getByText('Dung lượng lưu trữ')).toBeInTheDocument();
       expect(screen.getByText('Hạn Mức AI Tokens')).toBeInTheDocument();
-      expect(screen.getByText('Hạn mức sinh ảnh AI')).toBeInTheDocument();
+      expect(screen.queryByText('Hạn mức sinh ảnh AI')).not.toBeInTheDocument();
       expect(screen.getByText('Đã dùng 25%')).toBeInTheDocument();
       expect(screen.getByText('Token AI không giới hạn')).toBeInTheDocument();
-      expect(screen.getByText('Đã dùng 15%')).toBeInTheDocument();
+      expect(screen.queryByText('Đã dùng 15%')).not.toBeInTheDocument();
 
       // OPS-24: lượt gọi AI theo tháng và giới hạn mỗi phút
       const requestMeter = screen.getByTestId('ai-request-meter');
@@ -544,7 +542,7 @@ describe('StudioOverviewView Library UX/UI', () => {
       fireEvent.click(screen.getByRole('button', { name: /Chi tiết tài nguyên/i }));
       expect(screen.getByText('Lưu trữ không giới hạn')).toBeInTheDocument();
       expect(screen.getByText('Token AI không giới hạn')).toBeInTheDocument();
-      expect(screen.getByText('Sinh ảnh không giới hạn')).toBeInTheDocument();
+      expect(screen.queryByText('Sinh ảnh không giới hạn')).not.toBeInTheDocument();
       expect(screen.queryByText('Đã dùng 0%')).not.toBeInTheDocument();
       expect(bar.textContent).not.toContain('NaN');
     });

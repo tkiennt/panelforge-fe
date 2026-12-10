@@ -119,7 +119,6 @@ export interface CreateSeriesRequest {
   storyArc?: string;
   colorMode?: SeriesColorMode;
   colorFirstPageCount?: number;
-  pipelineTemplateId?: string;
   /** Q45: bật AI sinh ảnh ngay khi tạo (BE từ chối AI_DISABLED nếu Studio chưa bật AI). */
   aiImageLevel?: AiImageLevel;
 }
@@ -131,8 +130,6 @@ export interface UpdateSeriesRequest {
   readingDirection: number | string;
   /** undefined = giữ nguyên kiểu hiển thị. */
   readerLayout?: ReaderLayout;
-  pipelineDefinitionId?: string;
-  pipelineTemplateId?: string;
   genre?: string;
   format?: string;
   releaseScheduleJson?: string;

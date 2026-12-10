@@ -48,29 +48,6 @@ export interface SeriesPipelineDto {
   availableAiImageTools?: AiImageTool[] | null;
 }
 
-export interface PipelineTemplateStageDto {
-  id: string;
-  code: string;
-  name: string;
-  order: number;
-  requiredRole?: string | null;
-  gateType?: string | null;
-  isRequired: boolean;
-  configurationJson?: string | null;
-}
-
-export interface PipelineTemplateDto {
-  id: string;
-  code: string;
-  name: string;
-  description?: string | null;
-  isDefault: boolean;
-  isActive: boolean;
-  stages?: PipelineTemplateStageDto[];
-  createdAt?: string;
-  updatedAt?: string | null;
-}
-
 function handlePipelineError(error: any, defaultError: string): never {
   const message = error.response?.data?.error || error.response?.data?.message || defaultError;
   const err: any = new Error(message);
@@ -112,17 +89,5 @@ export const pipelineService = {
   fetchPipelineStages: async (seriesId: string): Promise<PipelineStageDto[]> => {
     const response = await axiosClient.get(`/series/${seriesId}/pipeline`);
     return response.data?.stages || [];
-  },
-
-  /**
-   * Lấy danh sách PipelineTemplate đang hoạt động cho Producer (GET /api/pipeline-templates) (B1 / UC-03)
-   */
-  getActivePipelineTemplates: async (): Promise<PipelineTemplateDto[]> => {
-    try {
-      const response = await axiosClient.get(`/pipeline-templates`);
-      return response.data;
-    } catch (error) {
-      handlePipelineError(error, translate('errors.services.pipeline.getTemplatesFailed'));
-    }
   },
 };

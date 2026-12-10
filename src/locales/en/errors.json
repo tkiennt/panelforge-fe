@@ -338,8 +338,7 @@
       "checkVisualContinuityFailed": "Failed to check page visual continuity."
     },
     "pipeline": {
-      "getFailed": "Failed to load Series Pipeline configuration.",
-      "getTemplatesFailed": "Failed to load Pipeline templates."
+      "getFailed": "Failed to load Series Pipeline configuration."
     },
     "chapterEdition": {
       "getEditionsFailed": "Failed to load chapter editions.",

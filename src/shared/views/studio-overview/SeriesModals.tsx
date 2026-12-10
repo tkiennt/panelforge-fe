@@ -1,6 +1,5 @@
 import React from 'react';
 import { X, Sparkles, Edit2, Globe, BookOpen, Check } from 'lucide-react';
-import { PipelineTemplateDto } from '@/services/pipeline.service';
 import { SeriesDto, type ReaderLayout, type SeriesColorMode } from '@/services/series.service';
 import { SYSTEM_COVERS, type SystemImage } from '@/shared/utils/systemImages';
 import { Badge, Modal, Spinner } from '@/shared/ui';
@@ -241,9 +240,6 @@ export interface CreateSeriesModalProps {
   onGenreChange: (v: string) => void;
   synopsis: string;
   onSynopsisChange: (v: string) => void;
-  pipelineTemplates: PipelineTemplateDto[];
-  templateId: string;
-  onTemplateIdChange: (v: string) => void;
   creating: boolean;
   /** Q45: công tắc AI sinh ảnh ở cấp Series. */
   aiImageEnabled?: boolean;
@@ -272,9 +268,6 @@ export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
   onGenreChange,
   synopsis,
   onSynopsisChange,
-  pipelineTemplates,
-  templateId,
-  onTemplateIdChange,
   creating,
   aiImageEnabled = false,
   onAiImageEnabledChange,
@@ -416,32 +409,6 @@ export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
               colorFirstPageCount={colorFirstPageCount}
               onColorFirstPageCountChange={onColorFirstPageCountChange}
             />
-
-            {/* Pipeline Template */}
-            {!aiImageEnabled && (
-              <div className='flex flex-col gap-1'>
-                <label
-                  htmlFor='create-series-pipeline-template'
-                  className='font-semibold text-studio-ink-muted'
-                >
-                  {t('workspace.seriesModals.pipelineLabel')}
-                </label>
-                <select
-                  id='create-series-pipeline-template'
-                  value={templateId}
-                  onChange={(e) => onTemplateIdChange(e.target.value)}
-                  className='w-full bg-studio-paper-pure border border-studio-line-soft rounded-lg px-3 py-2 text-studio-ink text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:ring-1 focus:ring-orange-600 shadow-2xs'
-                >
-                  <option value=''>{t('workspace.seriesModals.pipelineDefault')}</option>
-                  {pipelineTemplates.map((tpl) => (
-                    <option key={tpl.id} value={tpl.id}>
-                      {tpl.name}{' '}
-                      {tpl.isDefault ? t('workspace.seriesModals.systemTemplateTag') : ''}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
 
             {/* Synopsis */}
             <div className='flex flex-col gap-1'>
