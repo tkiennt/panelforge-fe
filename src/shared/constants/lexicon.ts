@@ -27,12 +27,6 @@ export const DOMAIN_LEXICON = {
     get canonLocked() {
       return translate('shared.lexicon.creative.canonLocked');
     },
-    get supersedeRevision() {
-      return translate('shared.lexicon.creative.supersedeRevision');
-    },
-    get supersedeExplanation() {
-      return translate('shared.lexicon.creative.supersedeExplanation');
-    },
 
     // Versioning & Sync
     get versionVector() {
@@ -81,12 +75,6 @@ export const DOMAIN_LEXICON = {
     // Canon & Locking (BR-01, BR-07)
     get canonLocked() {
       return translate('shared.lexicon.governance.canonLocked');
-    },
-    get supersedeRevision() {
-      return translate('shared.lexicon.governance.supersedeRevision');
-    },
-    get supersedeExplanation() {
-      return translate('shared.lexicon.governance.supersedeExplanation');
     },
 
     // Versioning & Sync

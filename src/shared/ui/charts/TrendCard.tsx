@@ -38,7 +38,7 @@ export const TrendCard: React.FC<{
       <CardHeader title={title} />
       <CardBody>
         {loading ? (
-          <div className='h-60 rounded-lg bg-stone-100 animate-pulse' />
+          <div className='h-60 rounded-lg bg-studio-track animate-pulse' />
         ) : error ? (
           <Alert tone='danger'>{error}</Alert>
         ) : hasData ? (
@@ -51,7 +51,9 @@ export const TrendCard: React.FC<{
             ariaLabel={t('charts.lineAriaLabel', { title })}
           />
         ) : (
-          <p className='py-10 text-center text-sm text-stone-500'>{t('charts.trendEmpty')}</p>
+          <p className='py-10 text-center text-sm text-studio-ink-subtle'>
+            {t('charts.trendEmpty')}
+          </p>
         )}
       </CardBody>
     </Card>

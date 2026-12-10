@@ -1,0 +1,92 @@
+{
+  "format": {
+    "manga": "Manga RTL",
+    "webtoon": "Vertical webtoon",
+    "comic": "Comic"
+  },
+  "genres": {
+    "all": "All",
+    "action": "Action",
+    "fantasy": "Fantasy",
+    "scifi": "Sci-fi",
+    "slice": "Slice of life",
+    "mystery": "Mystery"
+  },
+  "views": "{count} reads",
+  "chapters": "{count} chapters",
+  "hero": {
+    "freePreview": "Free preview",
+    "readFirst": "Read chapter 1",
+    "unlockAll": "Unlock full series",
+    "viewChapters": "See chapters",
+    "switcherLabel": "Studio and featured series",
+    "show": "Show {title}",
+    "loading": "Loading featured series",
+    "by": "By",
+    "prev": "Previous series",
+    "next": "Next series",
+    "eyebrow": "Featured",
+    "slideOf": "Slide {index} of {count}",
+    "slotTitle": "Featured series will appear here",
+    "slotDesc": "The most-read series of the week shows up here once chapters are published."
+  },
+  "catalog": {
+    "title": "Explore series with free previews",
+    "genreLabel": "Filter by genre",
+    "formatLabel": "Format",
+    "formatAll": "All formats",
+    "formatManga": "Manga",
+    "formatWebtoon": "Webtoon",
+    "previewOnly": "Has preview chapters",
+    "searchResult": "Results for “{query}”",
+    "clearSearch": "Clear search",
+    "empty": "No series match these filters.",
+    "resetFilters": "Clear filters",
+    "badgeFree": "Free",
+    "badgePreview": "Preview Ch.1–{count}",
+    "badgePreviewOne": "Preview Ch.1",
+    "badgePaid": "Paid",
+    "openSeries": "See chapters of {title}",
+    "viewAll": "View all",
+    "latestOf": "Ch.{number} (latest)",
+    "latest": "Ch.{number}",
+    "loadFailed": "Could not load the series list",
+    "loadFailedHint": "Check your connection and try again.",
+    "noneYet": "No series published yet",
+    "noneYetHint": "When studios publish their first chapters, series will appear here for you to preview.",
+    "retry": "Try again"
+  },
+  "drawer": {
+    "close": "Close chapter list",
+    "chapterList": "Chapters",
+    "loading": "Loading chapters",
+    "error": "Could not load the chapter list.",
+    "retry": "Try again",
+    "empty": "This series has no released chapters yet.",
+    "chapter": "Ch.{number}",
+    "readNow": "Read now",
+    "unlock": "Unlock",
+    "locked": "Paid chapter",
+    "freeTag": "Free",
+    "previewPages": "Preview the first pages",
+    "info": "Details",
+    "loginLink": "Sign in",
+    "loginNote": "to unlock chapters, save reading progress and manage your library."
+  },
+  "reader": {
+    "close": "Close reader",
+    "prev": "Previous page",
+    "next": "Next page",
+    "page": "Page {current}/{total}",
+    "nextChapter": "Next chapter",
+    "pageAlt": "Page {page} of {title}"
+  },
+  "trending": {
+    "topTitle": "Top this week",
+    "topHint": "Ranked by reads in the last 7 days.",
+    "weekViews": "{count} reads/week",
+    "latestTitle": "Recently updated",
+    "rankEmpty": "The ranking appears once series have reads this week.",
+    "latestEmpty": "Newly published chapters will appear here."
+  }
+}

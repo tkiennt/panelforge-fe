@@ -40,7 +40,7 @@ const ScriptView: React.FC<Props> = ({ step, allSteps, nameById }) => {
   return (
     <div className='space-y-2'>
       {draft.revisionNotes && (
-        <div className='rounded-lg border border-[#FDBA74] bg-[#FFF7ED] p-2 text-xs text-[#9A3412]'>
+        <div className='rounded-lg border border-studio-accent-border bg-studio-accent-soft p-2 text-xs text-[#9A3412]'>
           <b>{t('aiAgents.stepOutput.revisionNotes')}</b> {draft.revisionNotes}
         </div>
       )}
@@ -52,7 +52,9 @@ const ScriptView: React.FC<Props> = ({ step, allSteps, nameById }) => {
             <li
               key={l.lineId}
               className={`rounded-lg border p-2 text-xs ${
-                changed ? 'border-[#F59E0B] bg-[#FFFBEB]' : 'border-[#E7E7E7] bg-white'
+                changed
+                  ? 'border-[#F59E0B] bg-[#FFFBEB]'
+                  : 'border-studio-line-soft bg-studio-paper-pure'
               }`}
             >
               <div className='flex items-start gap-2'>
@@ -67,7 +69,7 @@ const ScriptView: React.FC<Props> = ({ step, allSteps, nameById }) => {
                   )}
                   {l.dialogue && <span className='font-medium'>“{l.dialogue}”</span>}
                   {l.stageDirection && (
-                    <div className='mt-0.5 italic text-[#525252]'>({l.stageDirection})</div>
+                    <div className='mt-0.5 italic text-studio-ink-muted'>({l.stageDirection})</div>
                   )}
                   {changed && (
                     <div className='mt-1 rounded bg-white/70 p-1 text-xs text-[#92400E]'>
@@ -111,7 +113,7 @@ const ContinuityView: React.FC<Props> = ({ step, nameById, lines }) => {
       {report.findings.map((f) => (
         <div
           key={f.findingId}
-          className='rounded-lg border-[1.5px] border-[#171717] bg-white p-3 text-xs'
+          className='rounded-lg border-[1.5px] border-[#171717] bg-studio-paper-pure p-3 text-xs'
         >
           <div className='flex flex-wrap items-center gap-2'>
             <span
@@ -122,21 +124,24 @@ const ContinuityView: React.FC<Props> = ({ step, nameById, lines }) => {
             <span className='rounded bg-[#EAE6DF] px-1.5 py-0.5 text-xs font-semibold'>
               {f.category}
             </span>
-            <span className='font-mono text-xs text-[#737373]'>{f.findingId}</span>
+            <span className='font-mono text-xs text-studio-ink-subtle'>{f.findingId}</span>
           </div>
           <p className='mt-1 font-semibold'>{f.description}</p>
 
-          <div className='mt-2 text-xs font-bold uppercase tracking-wide text-[#737373]'>
+          <div className='mt-2 text-xs font-bold uppercase tracking-wide text-studio-ink-subtle'>
             {t('aiAgents.stepOutput.relatedScriptLines')}
           </div>
           {f.scriptLineIds.map((id) => (
-            <div key={id} className='mt-1 rounded border border-[#FDBA74] bg-[#FFF7ED] p-1.5'>
+            <div
+              key={id}
+              className='mt-1 rounded border border-studio-accent-border bg-studio-accent-soft p-1.5'
+            >
               <b>{t('aiAgents.stepOutput.lineOrder', { order: lines[id]?.order ?? '?' })}</b>
               {lines[id]?.speaker ? ` · ${lines[id]?.speaker}` : ''}: {lines[id]?.text}
             </div>
           ))}
 
-          <div className='mt-2 text-xs font-bold uppercase tracking-wide text-[#737373]'>
+          <div className='mt-2 text-xs font-bold uppercase tracking-wide text-studio-ink-subtle'>
             {t('aiAgents.stepOutput.bibleEvidence')}
           </div>
           {f.evidence.map((e) => (
@@ -173,7 +178,7 @@ const SupervisorView: React.FC<Props> = ({ step }) => {
       <div className='flex flex-wrap items-center gap-2 rounded-lg bg-[#171717] p-2 text-white'>
         <Brain size={14} />
         <span>{t('aiAgents.stepOutput.supervisorChose')}</span>
-        <span className='rounded bg-[#F97316] px-2 py-0.5 text-xs font-bold'>→ {d.action}</span>
+        <span className='rounded bg-studio-accent px-2 py-0.5 text-xs font-bold'>→ {d.action}</span>
         {d.guardrailOverridden && (
           <span className='rounded bg-amber-400 px-1.5 py-0.5 text-xs font-bold text-[#171717]'>
             {t('aiAgents.stepOutput.guardrailOverridden')}
@@ -184,12 +189,12 @@ const SupervisorView: React.FC<Props> = ({ step }) => {
         <b>{t('aiAgents.stepOutput.reasonLabel')}</b> {d.reason}
       </p>
       {d.instruction && (
-        <div className='rounded border border-[#FDBA74] bg-[#FFF7ED] p-2 text-[#9A3412]'>
+        <div className='rounded border border-studio-accent-border bg-studio-accent-soft p-2 text-[#9A3412]'>
           <b>{t('aiAgents.stepOutput.nextAgentInstruction')}</b> {d.instruction}
         </div>
       )}
       <div className='flex flex-wrap items-center gap-1'>
-        <span className='text-xs font-bold uppercase tracking-wide text-[#737373]'>
+        <span className='text-xs font-bold uppercase tracking-wide text-studio-ink-subtle'>
           {t('aiAgents.stepOutput.allowedActionsLabel')}
         </span>
         {d.allowedActions.map((a) => (
@@ -198,7 +203,7 @@ const SupervisorView: React.FC<Props> = ({ step }) => {
             className={`rounded border px-1.5 py-0.5 text-xs font-semibold ${
               a === d.action
                 ? 'border-[#171717] bg-[#171717] text-white'
-                : 'border-[#E7E7E7] bg-white text-[#525252]'
+                : 'border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted'
             }`}
           >
             {a}
@@ -251,7 +256,7 @@ export const StepOutputView: React.FC<Props> = (props) => {
       <button
         type='button'
         onClick={() => setRaw((v) => !v)}
-        className='mt-2 flex items-center gap-1 text-xs font-semibold text-[#525252] hover:text-[#171717]'
+        className='mt-2 flex items-center gap-1 text-xs font-semibold text-studio-ink-muted hover:text-studio-ink'
       >
         <Code2 size={12} />{' '}
         {raw ? t('aiAgents.stepOutput.hideRawJson') : t('aiAgents.stepOutput.showRawJson')}

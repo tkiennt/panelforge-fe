@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -7,8 +7,11 @@ import {
   ImageIcon,
   MapPin,
   Palette,
+  PenTool,
+  Plus,
   ShieldCheck,
   User,
+  UserPlus,
   Wrench,
 } from 'lucide-react';
 import type { BibleEntity } from '@/types';
@@ -19,7 +22,8 @@ import type {
 } from '@/services/bible.service';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { useTranslation } from '@/lib/i18n';
-import { StatusBadge } from '@/shared/ui';
+import { Badge, Button } from '@/shared/ui';
+import { BibleAssignDesignModal, formatDueDate } from './BibleDesignAssignment';
 
 interface ArtistBibleOverviewProps {
   role?: 'artist' | 'writer' | 'editor';
@@ -35,7 +39,24 @@ interface ArtistBibleOverviewProps {
     total: number;
   };
   onOpenEntity: (entity: BibleEntity, revisionId?: string) => void;
+  /** TASK-44.7: Editor giao người vẽ ngay từ hàng đợi (cần seriesId). */
+  seriesId?: string | null;
+  onDesignAssigned?: () => void;
 }
+
+const cardClass =
+  'flex min-w-0 flex-col rounded-xl border border-studio-line/80 bg-studio-paper-pure shadow-sm';
+
+const headClass =
+  'relative flex items-center gap-1.5 rounded-t-xl border-b border-studio-line-soft px-4 py-3 text-base font-bold text-studio-ink before:absolute before:inset-y-2.5 before:left-0 before:w-1 before:rounded-r before:bg-orange-500';
+
+/** Nhãn trạng thái nền đặc, đặt trên ảnh tối cho rõ. */
+const STATUS_SOLID: Record<BibleReviewStatus, string> = {
+  CanonLocked: 'bg-emerald-600 text-white',
+  ConceptSubmitted: 'bg-amber-400 text-stone-950',
+  ReworkRequired: 'bg-rose-600 text-white',
+  Draft: 'bg-studio-hover text-studio-ink',
+};
 
 const categoryIcon = (category: BibleEntity['category']) => {
   if (category === 'characters') return User;
@@ -52,8 +73,12 @@ export const ArtistBibleOverview: React.FC<ArtistBibleOverviewProps> = ({
   designQueue,
   stats,
   onOpenEntity,
+  seriesId,
+  onDesignAssigned,
 }) => {
   const { t } = useTranslation();
+  const [assignOpen, setAssignOpen] = useState(false);
+  const canAssign = role === 'editor' && Boolean(seriesId);
   const copyKey =
     role === 'writer' ? 'writerOverview' : role === 'editor' ? 'editorOverview' : 'artistOverview';
   const copy = (key: string, values?: Record<string, string | number>) =>
@@ -85,175 +110,210 @@ export const ArtistBibleOverview: React.FC<ArtistBibleOverviewProps> = ({
     return t('bible.view.cardDraft');
   };
 
+  const summary =
+    role === 'artist'
+      ? { todo: groupedQueue.length, review: stats.pending }
+      : { todo: stats.pending, review: designQueue.length };
+  const hasRework = designQueue.some(
+    (item) => item.isPriorityRework || item.reviewStatus === 'ReworkRequired',
+  );
+  const tiles = [
+    {
+      key: 'todo',
+      text: copy('todoCompact', { count: summary.todo }),
+      count: summary.todo,
+      tone: hasRework
+        ? 'border-rose-300 bg-rose-100 text-rose-900'
+        : 'border-studio-accent-border bg-orange-100 text-orange-900',
+    },
+    {
+      key: 'review',
+      text: copy('reviewCompact', { count: summary.review }),
+      count: summary.review,
+      tone: 'border-amber-300 bg-amber-100 text-amber-900',
+    },
+    {
+      key: 'canon',
+      text: copy('canonCompact', { count: stats.locked }),
+      count: stats.locked,
+      tone: 'border-emerald-300 bg-emerald-100 text-emerald-900',
+    },
+  ];
+  const variantCount = (entryId: string) =>
+    new Set(
+      designQueue
+        .filter((item) => item.entryId === entryId)
+        .map((item) => item.variantLabel || item.stageName || ''),
+    ).size;
+  const LIBRARY_MIN = 5;
+
   return (
-    <div className='space-y-6' data-testid={`${role}-bible-overview`}>
-      {role === 'artist' ? (
-        <section className='grid grid-cols-1 gap-3 sm:grid-cols-3' aria-label={copy('summaryAria')}>
-          <div className='rounded-lg border border-stone-200 bg-white px-4 py-3'>
-            <div className='text-xl font-bold tabular-nums text-stone-900'>
-              {groupedQueue.length}
-            </div>
-            <div className='mt-1 text-xs font-medium text-stone-600'>{copy('todoMetric')}</div>
-          </div>
-          <div className='rounded-lg border border-stone-200 bg-white px-4 py-3'>
-            <div className='text-xl font-bold tabular-nums text-stone-900'>{stats.pending}</div>
-            <div className='mt-1 text-xs font-medium text-stone-600'>{copy('reviewMetric')}</div>
-          </div>
-          <div className='rounded-lg border border-stone-200 bg-white px-4 py-3'>
-            <div className='text-xl font-bold tabular-nums text-stone-900'>{stats.locked}</div>
-            <div className='mt-1 text-xs font-medium text-stone-600'>{copy('canonMetric')}</div>
-          </div>
-        </section>
-      ) : (
-        <section
-          className='flex flex-col gap-3 rounded-xl border border-stone-200 bg-white px-4 py-3 shadow-xs sm:flex-row sm:items-center sm:justify-between'
-          aria-label={copy('summaryAria')}
-        >
-          <h2 className='text-base font-bold text-stone-900'>{copy('overviewTitle')}</h2>
-          <div className='flex flex-wrap items-center gap-2 text-xs font-semibold'>
-            <span className='rounded-full bg-orange-50 px-2.5 py-1 text-orange-800'>
-              {copy('todoCompact', { count: stats.pending })}
-            </span>
-            <span className='rounded-full bg-amber-50 px-2.5 py-1 text-amber-800'>
-              {copy('reviewCompact', { count: designQueue.length })}
-            </span>
-            <span className='rounded-full bg-emerald-50 px-2.5 py-1 text-emerald-800'>
-              {copy('canonCompact', { count: stats.locked })}
-            </span>
-          </div>
-        </section>
-      )}
-
-      <section className='rounded-xl border border-stone-200 bg-white shadow-xs'>
-        <div className='flex items-center justify-between gap-3 border-b border-stone-100 px-4 py-3'>
-          <h2 className='flex items-center gap-2 text-sm font-bold text-stone-900'>
-            <Palette className='h-4 w-4 text-orange-600' />
-            {copy('queueTitle')}
-          </h2>
-          <span className='text-xs font-semibold text-stone-500'>
-            {copy('queueCount', { count: designQueue.length })}
-          </span>
-        </div>
-
-        <div className='space-y-2 p-3'>
-          {groupedQueue.length === 0 ? (
-            <div className='flex flex-col items-center justify-center rounded-xl border border-dashed border-stone-300 bg-stone-50 px-6 py-10 text-center'>
-              <CheckCircle2 className='h-8 w-8 text-emerald-600' />
-              <h3 className='mt-3 text-base font-bold text-stone-900'>{copy('queueEmptyTitle')}</h3>
-              <p className='mt-1 max-w-md text-sm text-stone-500'>{copy('queueEmptyBody')}</p>
-            </div>
-          ) : (
-            groupedQueue.map(({ entryId, items }) => {
-              const primaryItem = items[0];
-              const entity = entities.find((candidate) => candidate.id === entryId);
-              const needsRework = items.some(
-                (item) => item.isPriorityRework || item.reviewStatus === 'ReworkRequired',
-              );
-              return (
-                <article
-                  key={entryId}
-                  className={`rounded-lg border px-3 py-2.5 ${needsRework ? 'border-rose-200 bg-rose-50/40' : 'border-stone-200 bg-white'}`}
-                >
-                  <div className='flex flex-col gap-3 lg:flex-row lg:items-center'>
-                    <div className='flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-stone-200 bg-stone-100'>
+    <div className='space-y-5' data-testid={`${role}-bible-overview`}>
+      <section className={cardClass}>
+        <h2 className={headClass}>
+          <Palette className='size-4 text-orange-600' aria-hidden='true' />
+          {copy('queueTitle')}
+          {canAssign && designQueue.length > 0 && (
+            <Button
+              size='sm'
+              variant='secondary'
+              className='ml-auto'
+              leadingIcon={<UserPlus className='size-4' />}
+              onClick={() => setAssignOpen(true)}
+              data-testid='bible-assign-design-open'
+            >
+              {t('bible.assignDesign.openBtn')}
+            </Button>
+          )}
+        </h2>
+        <div className='grid gap-3 p-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start'>
+          <div className='min-w-0 space-y-2'>
+            {groupedQueue.length === 0 ? (
+              <div className='flex items-center gap-3 rounded-lg border border-dashed border-studio-line bg-studio-paper-warm px-4 py-3'>
+                <CheckCircle2 className='size-5 shrink-0 text-emerald-600' aria-hidden='true' />
+                <div>
+                  <h3 className='text-sm font-bold text-studio-ink'>{copy('queueEmptyTitle')}</h3>
+                  <p className='text-sm text-studio-ink-muted'>{copy('queueEmptyBody')}</p>
+                </div>
+              </div>
+            ) : (
+              groupedQueue.map(({ entryId, items }) => {
+                const primaryItem = items[0];
+                const entity = entities.find((candidate) => candidate.id === entryId);
+                const needsRework = items.some(
+                  (item) => item.isPriorityRework || item.reviewStatus === 'ReworkRequired',
+                );
+                return (
+                  <article
+                    key={entryId}
+                    className={`flex items-center gap-3 rounded-lg border p-2 ${needsRework ? 'border-rose-300 bg-rose-50' : 'border-studio-line bg-studio-paper-warm'}`}
+                  >
+                    <div className='flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-md border border-stone-700 bg-stone-800'>
                       {entity?.imageUrl ? (
                         <AuthenticatedImage
                           src={entity.imageUrl}
                           alt={primaryItem.name}
-                          className='h-full w-full object-cover'
+                          className='h-full w-full object-contain'
                         />
                       ) : (
-                        <ImageIcon className='h-6 w-6 text-stone-400' />
+                        <ImageIcon className='size-6 text-studio-ink-faint' aria-hidden='true' />
                       )}
                     </div>
                     <div className='min-w-0 flex-1'>
-                      <div className='flex flex-wrap items-center gap-2'>
-                        <h3 className='text-base font-bold text-stone-900'>{primaryItem.name}</h3>
-                        {entity && (
-                          <span className='rounded-full bg-stone-100 px-2 py-0.5 text-xs font-semibold text-stone-600'>
-                            {t(`bible.categories.${entity.category}`, String(entity.category))}
-                          </span>
-                        )}
+                      <div className='flex flex-wrap items-center gap-x-2 gap-y-1'>
+                        <h3 className='text-base font-bold text-studio-ink'>{primaryItem.name}</h3>
                         {needsRework && (
-                          <span
-                            className='inline-flex items-center gap-1 rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-xs font-semibold text-rose-700'
+                          <Badge
+                            tone='danger'
+                            appearance='solid'
+                            size='sm'
+                            icon={<AlertTriangle aria-hidden='true' />}
                             data-testid={`queue-priority-rework-${primaryItem.revisionId || entryId}`}
                           >
-                            <AlertTriangle className='h-3.5 w-3.5' />
                             {t('bible.view.queuePriorityRework')}
-                          </span>
+                          </Badge>
                         )}
-                      </div>
-                      <div
-                        className='mt-2 flex flex-wrap items-center gap-1.5 text-xs text-stone-600'
-                        aria-label={t('bible.detailModal.characterErasTitle')}
-                      >
                         {items.map((item) => (
-                          <span
+                          <Badge
                             key={item.revisionId}
-                            className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-semibold ${
+                            size='sm'
+                            tone={
                               item.isPriorityRework || item.reviewStatus === 'ReworkRequired'
-                                ? 'border-rose-200 bg-rose-50 text-rose-700'
-                                : 'border-stone-200 bg-stone-50 text-stone-700'
-                            }`}
+                                ? 'danger'
+                                : 'neutral'
+                            }
                           >
                             {item.variantLabel || item.stageName || copy('defaultVariant')}
                             {item.versionNumber ? ` · v${item.versionNumber}` : ''}
-                          </span>
+                            {item.assignedArtistName && (
+                              <span
+                                className='ml-1 font-normal text-studio-ink-muted'
+                                data-testid={`queue-assignee-${item.revisionId || entryId}`}
+                              >
+                                ·{' '}
+                                {t('bible.assignDesign.assigneeChip', {
+                                  name: item.assignedArtistName,
+                                })}
+                                {item.assignmentDueDate
+                                  ? ` · ${t('bible.assignDesign.dueChip', { due: formatDueDate(item.assignmentDueDate) })}`
+                                  : ''}
+                              </span>
+                            )}
+                          </Badge>
                         ))}
                         {primaryItem.waitingChapterNumbers?.length ? (
-                          <span className='rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 font-semibold text-amber-800'>
+                          <Badge tone='warning' size='sm'>
                             {t('bible.view.queueWaitingChapters', {
                               chapters: primaryItem.waitingChapterNumbers.join(', '),
                             })}
-                          </span>
+                          </Badge>
                         ) : null}
                       </div>
                       {primaryItem.reworkFeedback && (
-                        <p className='mt-2 line-clamp-2 text-sm leading-relaxed text-rose-800'>
+                        <p className='mt-1 line-clamp-1 text-sm text-rose-800'>
                           {copy('feedbackPrefix')} “{primaryItem.reworkFeedback}”
                         </p>
                       )}
                     </div>
-                    <div className='flex shrink-0'>
-                      {entity && (
-                        <button
-                          type='button'
-                          onClick={() => onOpenEntity(entity, primaryItem.revisionId)}
-                          className='inline-flex items-center justify-center gap-1.5 rounded-full bg-orange-600 px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-orange-700'
-                          data-testid={`open-concept-${entryId}`}
-                        >
-                          <BookOpen className='h-4 w-4' />
-                          {copy('openBrief')}
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </article>
-              );
-            })
-          )}
+                    {entity && (
+                      <button
+                        type='button'
+                        onClick={() => onOpenEntity(entity, primaryItem.revisionId)}
+                        className='inline-flex shrink-0 items-center gap-1.5 rounded-full bg-orange-600 px-3.5 py-1.5 text-xs font-bold text-white transition-colors hover:bg-orange-700'
+                        data-testid={`open-concept-${entryId}`}
+                      >
+                        {role === 'artist' ? (
+                          <PenTool className='size-3.5' aria-hidden='true' />
+                        ) : (
+                          <BookOpen className='size-3.5' aria-hidden='true' />
+                        )}
+                        {role === 'artist' ? copy('designNow') : copy('openBrief')}
+                      </button>
+                    )}
+                  </article>
+                );
+              })
+            )}
+          </div>
+          <ul
+            className='grid grid-cols-3 gap-2 lg:w-[26rem]'
+            aria-label={copy('summaryAria')}
+            data-testid='bible-work-strip'
+          >
+            {tiles.map((tile) => (
+              <li
+                key={tile.key}
+                className={`flex h-16 flex-col justify-center rounded-lg border px-3 ${tile.tone}`}
+              >
+                <span className='text-2xl font-bold leading-none tabular-nums'>{tile.count}</span>
+                <span className='mt-1 truncate text-xs font-semibold'>
+                  {tile.text.replace(String(tile.count), '').trim()}
+                </span>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
-      <section className='space-y-3'>
-        <div className='flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between'>
-          <h2 className='text-lg font-bold text-stone-900'>{copy('libraryTitle')}</h2>
-          <span className='text-xs font-semibold text-stone-500'>
+      <section className={cardClass}>
+        <div className={`${headClass} justify-between`}>
+          <h2 className='text-base font-bold text-studio-ink'>{copy('libraryTitle')}</h2>
+          <span className='text-xs font-semibold text-studio-ink-muted'>
             {copy('libraryCount', { count: referenceEntities.length })}
           </span>
         </div>
 
         {referenceEntities.length === 0 ? (
-          <div className='rounded-xl border border-dashed border-stone-300 bg-white px-6 py-10 text-center text-sm text-stone-500'>
+          <div className='m-3 rounded-lg border border-dashed border-studio-line bg-studio-paper-warm px-6 py-10 text-center text-sm text-studio-ink-muted'>
             {copy('libraryEmpty')}
           </div>
         ) : (
-          <div className='grid grid-cols-1 gap-3 md:grid-cols-2'>
+          <div className='grid grid-cols-[repeat(auto-fill,minmax(min(100%,12rem),1fr))] gap-3 p-3'>
             {referenceEntities.map((entity) => {
               const CategoryIcon = categoryIcon(entity.category);
               const revision = rawEntries[entity.id]?.effectiveRevision;
               const status = revision?.reviewStatus;
+              const variants = variantCount(entity.id);
               return (
                 <button
                   type='button'
@@ -264,75 +324,92 @@ export const ArtistBibleOverview: React.FC<ArtistBibleOverviewProps> = ({
                       ? `bible-card-${entity.id}`
                       : `artist-bible-entry-${entity.id}`
                   }
-                  className='group flex min-h-32 flex-col overflow-hidden rounded-xl border border-stone-200 bg-white text-left shadow-xs transition hover:-translate-y-0.5 hover:border-orange-300 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500'
+                  className='group flex flex-col overflow-hidden rounded-xl border border-studio-line bg-studio-paper-pure text-left shadow-sm transition hover:-translate-y-0.5 hover:border-orange-400 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500'
                 >
-                  <div className='flex flex-1 gap-3 p-4'>
-                    <div className='flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-stone-200 bg-stone-100'>
-                      {entity.imageUrl ? (
-                        <AuthenticatedImage
-                          src={entity.imageUrl}
-                          alt={entity.name}
-                          className='h-full w-full object-cover'
-                        />
-                      ) : (
-                        <ImageIcon className='h-6 w-6 text-stone-400' />
-                      )}
-                    </div>
-                    <div className='min-w-0 flex-1'>
-                      <div className='flex items-start justify-between gap-2'>
-                        <div>
-                          <h3 className='truncate text-base font-bold text-stone-900'>
-                            {entity.name}
-                          </h3>
-                          {/* UIQ-11h: biến thể tạo hình + tuổi thay cho "Era" cũ (BR-15) */}
-                          {entity.category === 'characters' || revision?.stageName ? (
-                            <span
-                              className='mt-1 inline-flex max-w-full items-center rounded-full border border-violet-200 bg-violet-50 px-2 py-0.5 text-xs font-semibold text-violet-800'
-                              data-testid={`bible-card-variant-${entity.id}`}
-                            >
-                              <span className='truncate'>
-                                {revision?.stageName || t('bible.view.defaultVariant', 'Mặc định')}
-                                {entity.category === 'characters' && entity.age
-                                  ? ` · ${entity.age}`
-                                  : ''}
-                              </span>
-                            </span>
-                          ) : null}
-                          {entity.latestDraftVersionNumber ? (
-                            <span
-                              className='mt-1 inline-flex rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800'
-                              data-testid={`pending-draft-badge-${entity.id}`}
-                            >
-                              {t('bible.view.pendingDraftBadge', {
-                                n: entity.latestDraftVersionNumber,
-                              })}
-                            </span>
-                          ) : null}
-                        </div>
-                        <StatusBadge
-                          kind='bibleReview'
-                          status={status ?? 'Draft'}
-                          label={statusLabel(status)}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                  <div className='flex items-center justify-between border-t border-stone-100 px-4 py-2.5'>
-                    <span className='inline-flex items-center gap-1.5 text-xs font-semibold text-stone-600'>
-                      <CategoryIcon className='h-3.5 w-3.5 text-orange-600' />
-                      {t(`bible.categories.${entity.category}`, String(entity.category))}
+                  <span className='relative flex h-44 items-center justify-center border-b border-stone-700 bg-stone-800 p-2'>
+                    {entity.imageUrl ? (
+                      <AuthenticatedImage
+                        src={entity.imageUrl}
+                        alt={entity.name}
+                        className='h-full w-full rounded object-contain'
+                      />
+                    ) : (
+                      <CategoryIcon className='size-10 text-studio-ink-subtle' aria-hidden='true' />
+                    )}
+                    <span
+                      className={`absolute right-2 top-2 rounded-full px-2 py-0.5 text-xs font-bold shadow-sm ${STATUS_SOLID[status ?? 'Draft']}`}
+                      data-testid={`bible-card-status-${entity.id}`}
+                    >
+                      {statusLabel(status)}
                     </span>
-                    <span className='inline-flex items-center gap-1 text-xs font-bold text-orange-700'>
-                      {copy('openEntity')}
-                      <ArrowRight className='h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5' />
+                  </span>
+                  <span className='flex flex-1 flex-col gap-1.5 px-3 py-2.5'>
+                    <span className='flex items-center justify-between gap-2'>
+                      <span className='truncate text-base font-bold text-studio-ink'>
+                        {entity.name}
+                      </span>
+                      <ArrowRight
+                        className='size-4 shrink-0 text-studio-ink-subtle transition-transform group-hover:translate-x-0.5 group-hover:text-orange-600'
+                        aria-hidden='true'
+                      />
                     </span>
-                  </div>
+                    {revision?.stageName || variants > 1 || entity.latestDraftVersionNumber ? (
+                      <span className='flex flex-wrap items-center gap-1.5 text-xs text-studio-ink-muted'>
+                        {revision?.stageName ? (
+                          <span
+                            className='truncate max-w-full font-medium'
+                            data-testid={`bible-card-variant-${entity.id}`}
+                          >
+                            {revision.stageName}
+                          </span>
+                        ) : null}
+                        {variants > 1 ? (
+                          <span className='text-studio-ink-subtle'>
+                            {revision?.stageName ? '· ' : ''}
+                            {copy('variantCount', { count: variants })}
+                          </span>
+                        ) : null}
+                        {entity.latestDraftVersionNumber ? (
+                          <Badge
+                            tone='warning'
+                            size='sm'
+                            data-testid={`pending-draft-badge-${entity.id}`}
+                          >
+                            {t('bible.view.pendingDraftBadge', {
+                              n: entity.latestDraftVersionNumber,
+                            })}
+                          </Badge>
+                        ) : null}
+                      </span>
+                    ) : null}
+                  </span>
                 </button>
               );
             })}
+            {referenceEntities.length < LIBRARY_MIN && (
+              <div
+                className='flex min-h-56 flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-studio-line bg-studio-paper-warm p-4 text-center text-sm text-studio-ink-muted'
+                data-testid='bible-library-hint'
+              >
+                <Plus className='size-6 text-studio-ink-subtle' aria-hidden='true' />
+                {copy('libraryHint')}
+              </div>
+            )}
           </div>
         )}
       </section>
+      {canAssign && seriesId && (
+        <BibleAssignDesignModal
+          isOpen={assignOpen}
+          seriesId={seriesId}
+          items={designQueue}
+          onClose={() => setAssignOpen(false)}
+          onAssigned={() => {
+            setAssignOpen(false);
+            onDesignAssigned?.();
+          }}
+        />
+      )}
     </div>
   );
 };

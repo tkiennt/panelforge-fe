@@ -75,7 +75,7 @@ describe('PageHistoryPanel (CF4 4.3)', () => {
     await userEvent.click(screen.getAllByRole('button', { name: /So với hiện tại/ })[1]);
 
     expect(pageService.comparePageVersions).toHaveBeenCalledWith('p1', 1, 3);
-    expect(await screen.findByTestId('page-compare')).toHaveTextContent('+1 / −0 / ~0');
+    expect(await screen.findByTestId('page-compare')).toHaveTextContent('So sánh v1 → v3');
     expect(screen.getByText('SPEECH_BALLOON')).toBeInTheDocument();
     // Writer chỉ xem, không khôi phục
     expect(screen.queryByRole('button', { name: /Khôi phục/ })).not.toBeInTheDocument();
@@ -97,6 +97,32 @@ describe('PageHistoryPanel (CF4 4.3)', () => {
     expect(pageService.restorePageVersion).toHaveBeenCalledWith('p1', 2, 3);
     expect(await screen.findByText(/Đã khôi phục về v2/)).toBeInTheDocument();
     expect(pageService.getPageHistory).toHaveBeenCalledTimes(2);
+  });
+
+  it('chọn đúng trang initialPageId khi được truyền vào', async () => {
+    vi.mocked(pageService.getPagesByChapter).mockResolvedValue([
+      { id: 'p1', chapterId: 'c1', pageNumber: 1 } as any,
+      { id: 'p2', chapterId: 'c1', pageNumber: 2 } as any,
+    ]);
+
+    render(<PageHistoryPanel chapterId='c1' viewerRole='Editor' initialPageId='p2' />);
+
+    await waitFor(() => {
+      expect(pageService.getPageHistory).toHaveBeenCalledWith('p2', 1, 100);
+    });
+  });
+
+  it('mặc định chọn trang đầu nếu không truyền initialPageId', async () => {
+    vi.mocked(pageService.getPagesByChapter).mockResolvedValue([
+      { id: 'p1', chapterId: 'c1', pageNumber: 1 } as any,
+      { id: 'p2', chapterId: 'c1', pageNumber: 2 } as any,
+    ]);
+
+    render(<PageHistoryPanel chapterId='c1' viewerRole='Editor' />);
+
+    await waitFor(() => {
+      expect(pageService.getPageHistory).toHaveBeenCalledWith('p1', 1, 100);
+    });
   });
 
   it('on 409 CONFLICT shows a reload message instead of re-sending', async () => {

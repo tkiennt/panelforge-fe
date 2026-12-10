@@ -6,10 +6,8 @@ import {
   Trash2,
   Shield,
   Mail,
-  Loader2,
   Search,
   CheckCircle2,
-  Sparkles,
   Plus,
   Crown,
   Lock,
@@ -23,7 +21,7 @@ import { useConfirm } from '@/shared/context/ConfirmContext';
 import { useToast } from '@/shared/context/ToastContext';
 import { useTranslation } from '@/lib/i18n';
 import '@/styles/modules/lucian/lucian-285.css';
-import { Modal } from '@/shared/ui';
+import { Badge, Modal, Spinner } from '@/shared/ui';
 
 export interface SeriesMembersModalProps {
   isOpen: boolean;
@@ -44,6 +42,15 @@ const SERIES_ROLES = [
   { value: 'Editor', label: 'Editor', slug: 'editor' },
   { value: 'Publisher', label: 'Publisher', slug: 'publisher' },
 ];
+
+const ASSIGNABLE_ROLES = ['Writer', 'Artist', 'Letterer', 'Editor'] as const;
+const KNOWN_ROLES = ['Writer', 'Artist', 'Letterer', 'Editor', 'Publisher', 'Producer'] as const;
+
+const getDefaultCandidateRole = (studioRole?: string | null): string => {
+  const normalized = studioRole?.trim().toLowerCase();
+  const matched = ASSIGNABLE_ROLES.find((r) => r.toLowerCase() === normalized);
+  return matched ?? 'Artist';
+};
 
 const isProducerMember = (
   m?: { seriesRole?: string; studioRole?: string; role?: string; userId?: string } | null,
@@ -128,6 +135,12 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
   const [candidates, setCandidates] = useState<SeriesCandidateDto[]>([]);
   const [workspaceMembers, setWorkspaceMembers] = useState<WorkspaceMemberDto[]>([]);
 
+  const formatRoleLabel = (role?: string | null): string => {
+    if (!role) return '';
+    const matched = KNOWN_ROLES.find((r) => r.toLowerCase() === role.trim().toLowerCase());
+    return matched ? tProd(`producer.seriesMembersModal.roles.${matched}`) : role;
+  };
+
   // Vai trò chuẩn bị trước cho từng ứng viên trong Talent Pool
 
   // Tìm kiếm ứng viên Workspace
@@ -138,6 +151,51 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
   const [filterRole, setFilterRole] = useState<string>('ALL');
 
   // Đổi vai trò inline cho thành viên Series
+  const handleUpdateMemberRole = async (member: SeriesMemberDto, nextRole: string) => {
+    if (isProducerMember(member, workspaceMembers)) return;
+    const currentRole = member.seriesRole || member.studioRole || 'Artist';
+    if (currentRole.toLowerCase() === nextRole.toLowerCase()) return;
+
+    const memberName =
+      member.fullName?.trim() ||
+      member.email?.split('@')[0] ||
+      tProd('producer.seriesMembersModal.defaultMember');
+
+    setActionLoadingId(member.userId);
+    try {
+      await seriesService.updateSeriesMember(workspaceId, seriesId, member.userId, {
+        seriesRole: nextRole,
+      });
+      const roleLabel = formatRoleLabel(nextRole);
+      setStatusAlert({
+        type: 'success',
+        title: tProd('producer.seriesMembersModal.updateRoleSuccessTitle'),
+        message: tProd('producer.seriesMembersModal.updateRoleSuccessMsg', {
+          name: memberName,
+          role: roleLabel,
+        }),
+      });
+      toast.success(
+        tProd('producer.seriesMembersModal.updateRoleSuccessTitle'),
+        tProd('producer.seriesMembersModal.updateRoleSuccessMsg', {
+          name: memberName,
+          role: roleLabel,
+        }),
+      );
+      await loadData();
+      onMembersChanged?.();
+    } catch (err: any) {
+      const errorMsg = err.message || tProd('producer.seriesMembersModal.updateRoleErrorTitle');
+      setStatusAlert({
+        type: 'danger',
+        title: tProd('producer.seriesMembersModal.updateRoleErrorTitle'),
+        message: errorMsg,
+      });
+      toast.error(tProd('producer.seriesMembersModal.updateRoleErrorTitle'), errorMsg);
+    } finally {
+      setActionLoadingId(null);
+    }
+  };
 
   // Thông báo Alert trực tiếp bên trong Modal (thành công / lỗi / cảnh báo)
   const [statusAlert, setStatusAlert] = useState<{
@@ -196,7 +254,8 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
           (c) =>
             !c.isAlreadyMember &&
             c.workspaceRole?.toLowerCase() !== 'producer' &&
-            c.workspaceRole?.toLowerCase() !== 'owner',
+            c.workspaceRole?.toLowerCase() !== 'owner' &&
+            c.workspaceRole?.toLowerCase() !== 'publisher',
         )
         .map((c) => ({
           userId: c.userId,
@@ -210,11 +269,13 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
     return workspaceMembers
       .filter((m) => {
         const statusKey = String(m.status ?? '').toLowerCase();
+        const roleKey = m.role?.toString().toLowerCase();
         return (
           !existingIds.has(m.userId) &&
           !m.isOwner &&
-          m.role?.toString().toLowerCase() !== 'producer' &&
-          m.role?.toString().toLowerCase() !== 'owner' &&
+          roleKey !== 'producer' &&
+          roleKey !== 'owner' &&
+          roleKey !== 'publisher' &&
           statusKey !== '0' &&
           statusKey !== 'pending' &&
           statusKey !== '2' &&
@@ -229,6 +290,20 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
         avatarUrl: m.avatarUrl || null,
       }));
   }, [candidates, workspaceMembers, seriesMembers]);
+
+  // Publisher ở cấp Studio được xem mọi Series (chỉ đọc)
+  const studioPublishers = useMemo(() => {
+    return workspaceMembers.filter((m) => {
+      const statusKey = String(m.status ?? '').toLowerCase();
+      return (
+        m.role?.toString().toLowerCase() === 'publisher' &&
+        statusKey !== '0' &&
+        statusKey !== 'pending' &&
+        statusKey !== '2' &&
+        statusKey !== 'rejected'
+      );
+    });
+  }, [workspaceMembers]);
 
   // Lọc danh sách ứng viên theo tìm kiếm
   const filteredCandidates = useMemo(() => {
@@ -270,7 +345,8 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
   // Spec D10: vai trò chuyên môn chọn khi thêm vào Series (mặc định Artist).
   const [candidateRoles, setCandidateRoles] = useState<Record<string, string>>({});
   const handleAddCandidateToSeries = async (candidateUserId: string) => {
-    const roleToAdd = candidateRoles[candidateUserId] || 'Artist';
+    const candidate = availableWorkspaceMembers.find((m) => m.userId === candidateUserId);
+    const roleToAdd = candidateRoles[candidateUserId] || getDefaultCandidateRole(candidate?.role);
     setActionLoadingId(candidateUserId);
     try {
       await seriesService.addSeriesMember(workspaceId, seriesId, {
@@ -278,9 +354,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
         seriesRole: roleToAdd,
       });
 
-      const memberName =
-        availableWorkspaceMembers.find((m) => m.userId === candidateUserId)?.fullName ||
-        candidateUserId;
+      const memberName = candidate?.fullName || candidateUserId;
 
       setStatusAlert({
         type: 'success',
@@ -392,7 +466,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
       closeLabel={tProd('producer.seriesMembersModal.closeLabel')}
       footer={
         <>
-          <div className='mr-auto flex items-center gap-2 text-xs text-[#737373]'>
+          <div className='mr-auto flex items-center gap-2 text-xs text-studio-ink-subtle'>
             <span className='w-2 h-2 rounded-full bg-emerald-500 shrink-0 inline-block' />
             <span className='font-mono'>
               {tProd('producer.seriesMembersModal.footerStatus', {
@@ -403,7 +477,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
           <button
             type='button'
             onClick={onClose}
-            className='px-4 py-2 rounded-xl bg-[#FFFFFF] hover:bg-[#F3F1EB] active:scale-[0.98] border border-[#E7E7E7] text-[#171717] text-xs font-bold transition-all cursor-pointer shadow-2xs'
+            className='px-4 py-2 rounded-xl bg-studio-paper-pure hover:bg-studio-paper active:scale-[0.98] border border-studio-line-soft text-studio-ink text-xs font-bold transition-all cursor-pointer shadow-2xs'
           >
             {tProd('producer.seriesMembersModal.footerClose')}
           </button>
@@ -411,10 +485,10 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
       }
     >
       {/* Modal dùng chung đã có tiêu đề, nút đóng, footer: không lồng thêm khung/header riêng. */}
-      <div className='flex flex-col'>
+      <div className='flex flex-col gap-4'>
         {/* In-Modal Alert Báo trạng thái tinh tế, hài hòa với giao diện Studio */}
         {statusAlert && (
-          <div className='px-4 sm:px-6 pt-3.5 pb-0 shrink-0'>
+          <div className='shrink-0'>
             <div
               className={`p-2.5 sm:p-3 rounded-xl border flex items-center justify-between gap-3 text-xs shadow-2xs transition-all ${
                 statusAlert.type === 'success'
@@ -423,7 +497,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                     ? 'bg-rose-50/70 border-rose-200/90 text-rose-950'
                     : statusAlert.type === 'warning'
                       ? 'bg-amber-50/70 border-amber-200/90 text-amber-950'
-                      : 'bg-[#F9F7F3] border-[#E5E0D8] text-stone-900'
+                      : 'bg-studio-paper-warm border-studio-line-soft text-studio-ink'
               }`}
               role='status'
             >
@@ -436,7 +510,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                         ? 'bg-rose-100 text-rose-700'
                         : statusAlert.type === 'warning'
                           ? 'bg-amber-100 text-amber-700'
-                          : 'bg-stone-200/80 text-stone-700'
+                          : 'bg-studio-track/80 text-studio-ink-muted'
                   }`}
                 >
                   {statusAlert.type === 'success' && <CheckCircle2 className='w-3.5 h-3.5' />}
@@ -454,7 +528,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                 type='button'
                 onClick={() => setStatusAlert(null)}
                 aria-label={tProd('producer.seriesMembersModal.closeAlertLabel')}
-                className='w-6 h-6 rounded-md hover:bg-black/5 flex items-center justify-center text-stone-400 hover:text-stone-700 transition-colors shrink-0'
+                className='w-6 h-6 rounded-md hover:bg-black/5 flex items-center justify-center text-studio-ink-faint hover:text-studio-ink-muted transition-colors shrink-0'
               >
                 <X className='w-3.5 h-3.5' />
               </button>
@@ -463,27 +537,27 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
         )}
 
         {/* Body Layout: 2 Cột Trực Quan Thoáng Đãng */}
-        <div className='flex-1 overflow-y-auto custom-scrollbar p-4 sm:p-6'>
+        <div className='flex-1 overflow-y-auto custom-scrollbar'>
           <div className='grid grid-cols-1 lg:grid-cols-2 gap-5 items-start'>
             {/* ==================== CỘT 1: TALENT POOL SẴN SÀNG ==================== */}
-            <div className='bg-[#FFFFFF] rounded-2xl border border-[#E7E7E7] shadow-xs flex flex-col min-h-[260px] max-h-[520px] overflow-hidden'>
+            <div className='bg-studio-paper-pure rounded-2xl border border-studio-line-soft shadow-xs flex flex-col min-h-[260px] max-h-[520px] overflow-hidden'>
               {/* Header Cột 1 */}
-              <div className='p-3.5 sm:p-4 bg-[#FAF8F4] border-b border-[#E7E7E7] space-y-2.5 shrink-0'>
+              <div className='p-3.5 sm:p-4 bg-studio-paper-warm border-b border-studio-line-soft space-y-2.5 shrink-0'>
                 <div className='flex items-center justify-between'>
                   <div className='flex items-center gap-2'>
                     <div className='w-6 h-6 rounded-lg bg-orange-100/70 border border-orange-200 text-orange-600 flex items-center justify-center shrink-0'>
                       <UserPlus className='w-3.5 h-3.5' />
                     </div>
                     <div>
-                      <h4 className='text-xs font-bold text-[#171717] tracking-tight'>
+                      <h4 className='text-xs font-bold text-studio-ink tracking-tight'>
                         {tProd('producer.seriesMembersModal.candidatePoolTitle')}
                       </h4>
-                      <p className='text-xs text-[#737373]'>
+                      <p className='text-xs text-studio-ink-subtle'>
                         {tProd('producer.seriesMembersModal.candidatePoolSubtitle')}
                       </p>
                     </div>
                   </div>
-                  <span className='text-[10.5px] font-mono px-2 py-0.5 rounded-md bg-white text-[#737373] font-semibold border border-[#E7E7E7] shrink-0'>
+                  <span className='text-xs font-mono text-studio-ink-subtle font-semibold shrink-0'>
                     {tProd('producer.seriesMembersModal.personCount', {
                       count: availableWorkspaceMembers.length,
                     })}
@@ -492,19 +566,19 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
 
                 {/* Search input ứng viên */}
                 <div className='relative'>
-                  <Search className='w-3.5 h-3.5 text-[#737373] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none' />
+                  <Search className='w-3.5 h-3.5 text-studio-ink-subtle absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none' />
                   <input
                     type='text'
                     placeholder={tProd('producer.seriesMembersModal.candidatePoolSearch')}
                     value={candidateSearchQuery}
                     onChange={(e) => setCandidateSearchQuery(e.target.value)}
-                    className='w-full h-8 pl-8 pr-7 text-xs rounded-lg border border-[#E7E7E7] bg-white text-[#171717] placeholder-[#737373] focus:outline-none focus:border-orange-500'
+                    className='w-full h-8 pl-8 pr-7 text-xs rounded-lg border border-studio-line-soft bg-studio-paper-pure text-studio-ink placeholder-[#737373] focus:outline-none focus:border-orange-500'
                   />
                   {candidateSearchQuery && (
                     <button
                       type='button'
                       onClick={() => setCandidateSearchQuery('')}
-                      className='absolute right-2.5 top-1/2 -translate-y-1/2 text-[#737373] hover:text-[#171717]'
+                      className='absolute right-2.5 top-1/2 -translate-y-1/2 text-studio-ink-subtle hover:text-studio-ink'
                     >
                       <X className='w-3 h-3' />
                     </button>
@@ -515,23 +589,23 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
               {/* Danh sách hiển thị ra hết */}
               <div className='flex-1 overflow-y-auto custom-scrollbar p-3 space-y-2.5'>
                 {loading ? (
-                  <div className='py-20 text-center text-[#737373] text-xs flex flex-col items-center justify-center gap-2'>
-                    <Loader2 className='w-6 h-6 animate-spin text-orange-500' />
+                  <div className='py-20 text-center text-studio-ink-subtle text-xs flex flex-col items-center justify-center gap-2'>
+                    <Spinner size='lg' tone='brand' />
                     <span className='font-mono text-xs'>
                       {tProd('producer.seriesMembersModal.loadingCandidates')}
                     </span>
                   </div>
                 ) : filteredCandidates.length === 0 ? (
-                  <div className='py-10 px-4 text-center space-y-2 text-[#737373]'>
+                  <div className='py-10 px-4 text-center space-y-2 text-studio-ink-subtle'>
                     <CheckCircle2 className='w-9 h-9 text-emerald-600 mx-auto' />
-                    <p className='text-xs font-semibold text-[#171717]'>
+                    <p className='text-xs font-semibold text-studio-ink'>
                       {candidateSearchQuery
                         ? tProd('producer.seriesMembersModal.candidatePoolEmptySearch')
                         : tProd('producer.seriesMembersModal.candidatePoolEmptyAll', {
                             workspaceName: displayWsName,
                           })}
                     </p>
-                    <p className='text-xs text-[#737373] max-w-xs mx-auto leading-relaxed'>
+                    <p className='text-xs text-studio-ink-subtle max-w-xs mx-auto leading-relaxed'>
                       {candidateSearchQuery
                         ? tProd('producer.seriesMembersModal.candidatePoolEmptySearchDesc')
                         : tProd('producer.seriesMembersModal.candidatePoolEmptyAllDesc', {
@@ -543,7 +617,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                         <a
                           href={`/workspaces/${workspaceId}/members`}
                           onClick={onClose}
-                          className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-stone-50 hover:bg-orange-50 border border-stone-200 hover:border-orange-200 text-stone-700 hover:text-orange-600 text-xs font-medium transition-colors cursor-pointer shadow-2xs'
+                          className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-studio-paper-warm hover:bg-studio-accent-soft border border-studio-line-soft hover:border-orange-200 text-studio-ink-muted hover:text-orange-600 text-xs font-medium transition-colors cursor-pointer shadow-2xs'
                         >
                           <UserPlus className='w-3.5 h-3.5' />
                           <span>{tProd('producer.seriesMembersModal.manageWorkspaceMembers')}</span>
@@ -564,10 +638,10 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                     return (
                       <div
                         key={candidate.userId}
-                        className='p-3 bg-[#FAF8F4]/70 hover:bg-[#FAF8F4] border border-[#E7E7E7] rounded-xl transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs group'
+                        className='p-3 bg-studio-paper-warm/70 hover:bg-studio-paper-warm border border-studio-line-soft rounded-xl transition-all flex flex-wrap items-center justify-between gap-3 shadow-2xs group'
                       >
-                        {/* Thông tin nhân sự: Tên chữ to, dưới đó có email nhỏ */}
-                        <div className='flex items-center gap-3 min-w-0 flex-1'>
+                        {/* Tên giữ tối thiểu 10rem; cột hẹp thì cụm vai trò + nút xuống dòng thay vì đè lên tên */}
+                        <div className='flex items-center gap-3 min-w-[10rem] flex-1'>
                           <div
                             className='u285-av shrink-0 w-9 h-9'
                             style={{ '--c': avatarColor } as React.CSSProperties}
@@ -584,26 +658,32 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                           </div>
                           <div className='min-w-0 flex-1'>
                             <div className='flex items-center gap-2 flex-wrap'>
-                              <span className='text-sm font-bold text-[#171717] tracking-tight truncate'>
+                              <span className='text-sm font-bold text-studio-ink tracking-tight truncate'>
                                 {displayName}
                               </span>
                               {candidate.role && (
-                                <span className='text-xs font-mono px-1.5 py-0.5 rounded-md bg-white border border-[#E7E7E7] text-[#555555] font-semibold shrink-0'>
-                                  {candidate.role}
-                                </span>
+                                <Badge tone='neutral' size='sm' className='font-mono shrink-0'>
+                                  {formatRoleLabel(candidate.role)}
+                                </Badge>
                               )}
                             </div>
-                            <span className='text-xs font-mono text-[#737373] truncate block mt-0.5'>
+                            <span
+                              title={candidate.email}
+                              className='text-xs font-mono text-studio-ink-subtle truncate block mt-0.5'
+                            >
                               {candidate.email}
                             </span>
                           </div>
                         </div>
 
                         {/* Thao tác chọn vai trò và nút Thêm trực tiếp */}
-                        <div className='flex items-center gap-2 shrink-0 self-end sm:self-center'>
+                        <div className='flex items-center gap-2 shrink-0 ml-auto'>
                           <select
                             aria-label={tProd('producer.seriesMembersModal.candidateRoleLabel')}
-                            value={candidateRoles[candidate.userId] || 'Artist'}
+                            value={
+                              candidateRoles[candidate.userId] ||
+                              getDefaultCandidateRole(candidate.role)
+                            }
                             onChange={(e) =>
                               setCandidateRoles((prev) => ({
                                 ...prev,
@@ -612,7 +692,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                             }
                             disabled={isAdding}
                             data-testid={`candidate-role-${candidate.userId}`}
-                            className='h-8 rounded-lg border border-stone-200 bg-white px-2 text-xs font-semibold text-stone-800'
+                            className='h-8 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 text-xs font-semibold text-studio-ink'
                           >
                             <option value='Writer'>{tProd('members.roles.writer')}</option>
                             <option value='Artist'>{tProd('members.roles.artist')}</option>
@@ -627,7 +707,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                             title={tProd('producer.seriesMembersModal.candidatePoolAddBtn')}
                           >
                             {isAdding ? (
-                              <Loader2 className='w-3.5 h-3.5 animate-spin' />
+                              <Spinner size='sm' tone='current' />
                             ) : (
                               <>
                                 <Plus className='w-3.5 h-3.5 text-orange-400' />
@@ -646,24 +726,24 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
             </div>
 
             {/* ==================== CỘT 2: THÀNH VIÊN TRONG BỘ TRUYỆN ==================== */}
-            <div className='bg-[#FFFFFF] rounded-2xl border border-[#E7E7E7] shadow-xs flex flex-col min-h-[360px] max-h-[520px] overflow-hidden'>
+            <div className='bg-studio-paper-pure rounded-2xl border border-studio-line-soft shadow-xs flex flex-col min-h-[360px] max-h-[520px] overflow-hidden'>
               {/* Header Cột 2 */}
-              <div className='p-3.5 sm:p-4 bg-[#FAF8F4] border-b border-[#E7E7E7] space-y-2.5 shrink-0'>
+              <div className='p-3.5 sm:p-4 bg-studio-paper-warm border-b border-studio-line-soft space-y-2.5 shrink-0'>
                 <div className='flex items-center justify-between'>
                   <div className='flex items-center gap-2'>
-                    <div className='w-6 h-6 rounded-lg bg-stone-100 border border-stone-200 text-stone-700 flex items-center justify-center shrink-0'>
+                    <div className='w-6 h-6 rounded-lg bg-studio-hover border border-studio-line-soft text-studio-ink-muted flex items-center justify-center shrink-0'>
                       <Shield className='w-3.5 h-3.5' />
                     </div>
                     <div>
-                      <h4 className='text-xs font-bold text-[#171717] tracking-tight'>
+                      <h4 className='text-xs font-bold text-studio-ink tracking-tight'>
                         {tProd('producer.seriesMembersModal.rosterTitle')}
                       </h4>
-                      <p className='text-xs text-[#737373]'>
+                      <p className='text-xs text-studio-ink-subtle'>
                         {tProd('producer.seriesMembersModal.rosterSubtitle')}
                       </p>
                     </div>
                   </div>
-                  <span className='text-[10.5px] font-mono px-2 py-0.5 rounded-md bg-white text-stone-800 font-bold border border-[#E7E7E7] shrink-0'>
+                  <span className='text-xs font-mono text-studio-ink font-semibold shrink-0'>
                     {tProd('producer.seriesMembersModal.memberCount', {
                       count: seriesMembers.length,
                     })}
@@ -673,19 +753,19 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                 {/* Toolbar tìm kiếm & lọc vai trò */}
                 <div className='flex items-center gap-2'>
                   <div className='relative flex-1 min-w-0'>
-                    <Search className='w-3.5 h-3.5 text-[#737373] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none' />
+                    <Search className='w-3.5 h-3.5 text-studio-ink-subtle absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none' />
                     <input
                       type='text'
                       placeholder={tProd('producer.seriesMembersModal.rosterSearch')}
                       value={seriesSearchQuery}
                       onChange={(e) => setSeriesSearchQuery(e.target.value)}
-                      className='w-full h-8 pl-8 pr-7 text-xs rounded-lg border border-[#E7E7E7] bg-white text-[#171717] placeholder-[#737373] focus:outline-none focus:border-orange-500'
+                      className='w-full h-8 pl-8 pr-7 text-xs rounded-lg border border-studio-line-soft bg-studio-paper-pure text-studio-ink placeholder-[#737373] focus:outline-none focus:border-orange-500'
                     />
                     {seriesSearchQuery && (
                       <button
                         type='button'
                         onClick={() => setSeriesSearchQuery('')}
-                        className='absolute right-2.5 top-1/2 -translate-y-1/2 text-[#737373] hover:text-[#171717]'
+                        className='absolute right-2.5 top-1/2 -translate-y-1/2 text-studio-ink-subtle hover:text-studio-ink'
                       >
                         <X className='w-3 h-3' />
                       </button>
@@ -695,15 +775,17 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                   <select
                     value={filterRole}
                     onChange={(e) => setFilterRole(e.target.value)}
-                    className='h-8 px-2.5 text-xs font-semibold rounded-lg border border-[#E7E7E7] bg-white text-[#171717] focus:outline-none focus:border-orange-500 shrink-0 w-32 cursor-pointer'
+                    className='h-8 px-2.5 text-xs font-semibold rounded-lg border border-studio-line-soft bg-studio-paper-pure text-studio-ink focus:outline-none focus:border-orange-500 shrink-0 w-32 cursor-pointer'
                   >
                     <option value='ALL'>
                       {tProd('producer.seriesMembersModal.rosterAllRoles')}
                     </option>
-                    <option value='Producer'>Producer</option>
-                    {SERIES_ROLES.map((r) => (
+                    <option value='Producer'>
+                      {tProd('producer.seriesMembersModal.roles.Producer')}
+                    </option>
+                    {SERIES_ROLES.filter((r) => r.value !== 'Publisher').map((r) => (
                       <option key={r.value} value={r.value}>
-                        {r.value}
+                        {tProd(`producer.seriesMembersModal.roles.${r.value}`)}
                       </option>
                     ))}
                   </select>
@@ -713,21 +795,21 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
               {/* Danh sách thành viên Series */}
               <div className='flex-1 overflow-y-auto custom-scrollbar p-3 space-y-2.5'>
                 {loading ? (
-                  <div className='py-20 text-center text-[#737373] text-xs flex flex-col items-center justify-center gap-2'>
-                    <Loader2 className='w-6 h-6 animate-spin text-orange-500' />
+                  <div className='py-20 text-center text-studio-ink-subtle text-xs flex flex-col items-center justify-center gap-2'>
+                    <Spinner size='lg' tone='brand' />
                     <span className='font-mono text-xs'>
                       {tProd('producer.seriesMembersModal.loadingSeriesMembers')}
                     </span>
                   </div>
                 ) : filteredSeriesMembers.length === 0 ? (
-                  <div className='py-20 px-4 text-center space-y-2 text-[#737373]'>
-                    <Users className='w-9 h-9 text-stone-300 mx-auto' />
-                    <p className='text-xs font-semibold text-[#171717]'>
+                  <div className='py-20 px-4 text-center space-y-2 text-studio-ink-subtle'>
+                    <Users className='w-9 h-9 text-studio-ink-faint mx-auto' />
+                    <p className='text-xs font-semibold text-studio-ink'>
                       {seriesSearchQuery || filterRole !== 'ALL'
                         ? tProd('producer.seriesMembersModal.rosterEmptySearch')
                         : tProd('producer.seriesMembersModal.rosterEmpty')}
                     </p>
-                    <p className='text-xs text-[#737373] max-w-xs mx-auto leading-relaxed'>
+                    <p className='text-xs text-studio-ink-subtle max-w-xs mx-auto leading-relaxed'>
                       {seriesSearchQuery || filterRole !== 'ALL'
                         ? tProd('producer.seriesMembersModal.rosterEmptySearchDesc')
                         : tProd('producer.seriesMembersModal.rosterEmptyDesc')}
@@ -795,7 +877,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                         className={`p-3 rounded-xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs ${
                           isProducer
                             ? 'bg-amber-50/40 border-amber-200/90 hover:bg-amber-50/60'
-                            : 'bg-white hover:bg-[#FAF8F4] border-[#E7E7E7]'
+                            : 'bg-studio-paper-pure hover:bg-studio-paper-warm border-studio-line-soft'
                         }`}
                       >
                         {/* Thông tin thành viên: Tên chữ to, dưới đó có email nhỏ */}
@@ -817,7 +899,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
 
                           <div className='min-w-0 flex-1'>
                             <div className='flex items-center gap-2 flex-wrap'>
-                              <span className='text-sm font-bold text-[#171717] tracking-tight truncate'>
+                              <span className='text-sm font-bold text-studio-ink tracking-tight truncate'>
                                 {displayName}
                               </span>
                               {isProducer && (
@@ -829,7 +911,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                                 </span>
                               )}
                               {m.joinedAt && (
-                                <span className='text-[10.5px] font-mono text-[#737373] hidden sm:inline'>
+                                <span className='text-xs font-mono text-studio-ink-subtle hidden sm:inline'>
                                   •{' '}
                                   {new Date(m.joinedAt).toLocaleDateString(
                                     lang === 'en' ? 'en-US' : 'vi-VN',
@@ -837,7 +919,10 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                                 </span>
                               )}
                             </div>
-                            <span className='text-xs font-mono text-[#737373] truncate block mt-0.5'>
+                            <span
+                              title={m.email}
+                              className='text-xs font-mono text-studio-ink-subtle truncate block mt-0.5'
+                            >
                               {m.email}
                             </span>
                           </div>
@@ -845,17 +930,34 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
 
                         {/* Vai trò & Hành động */}
                         <div className='flex items-center gap-2 justify-end shrink-0 self-end sm:self-center'>
-                          <span
-                            className={`u285-role-badge ${roleConfig.slug}`}
-                            title={roleConfig.label}
-                          >
-                            {isProducer ? (
+                          {isProducer ? (
+                            <span
+                              className={`u285-role-badge ${roleConfig.slug}`}
+                              title={roleConfig.label}
+                            >
                               <Crown className='w-3 h-3 text-amber-600' />
-                            ) : (
-                              <Sparkles className='w-2.5 h-2.5 opacity-70' />
-                            )}
-                            <span>{roleConfig.label}</span>
-                          </span>
+                              <span>{roleConfig.label}</span>
+                            </span>
+                          ) : (
+                            <select
+                              aria-label={tProd('producer.seriesMembersModal.memberRoleLabel')}
+                              title={tProd('producer.seriesMembersModal.memberRoleLabel')}
+                              data-testid={`member-role-select-${m.userId}`}
+                              value={
+                                ASSIGNABLE_ROLES.find((r) => r.toLowerCase() === normalizedRole) ??
+                                'Artist'
+                              }
+                              disabled={isRowActionLoading}
+                              onChange={(e) => void handleUpdateMemberRole(m, e.target.value)}
+                              className='h-8 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 text-xs font-semibold text-studio-ink focus:outline-none focus:border-orange-500 cursor-pointer disabled:opacity-60'
+                            >
+                              {ASSIGNABLE_ROLES.map((role) => (
+                                <option key={role} value={role}>
+                                  {tProd(`producer.seriesMembersModal.roles.${role}`)}
+                                </option>
+                              ))}
+                            </select>
+                          )}
 
                           <div className='flex items-center gap-1'>
                             {isProducer ? (
@@ -871,7 +973,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                                   type='button'
                                   disabled={isRowActionLoading}
                                   onClick={() => handleRemoveMember(m)}
-                                  className='w-7 h-7 rounded-lg text-[#737373] hover:text-[#DC2626] hover:bg-[#FEE2E2]/60 border border-transparent hover:border-[#FECACA] flex items-center justify-center transition-all cursor-pointer'
+                                  className='w-7 h-7 rounded-lg text-studio-ink-subtle hover:text-[#DC2626] hover:bg-[#FEE2E2]/60 border border-transparent hover:border-[#FECACA] flex items-center justify-center transition-all cursor-pointer'
                                   title={tProd('producer.seriesMembersModal.removeMemberTooltip')}
                                 >
                                   <Trash2 className='w-3.5 h-3.5' />
@@ -884,6 +986,26 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                     );
                   })
                 )}
+                {!loading &&
+                  studioPublishers.map((p) => (
+                    <div
+                      key={`publisher-${p.userId}`}
+                      data-testid={`series-publisher-${p.userId}`}
+                      className='p-3 rounded-xl border border-dashed border-studio-line-soft bg-studio-paper-warm/40 flex items-center justify-between gap-3'
+                    >
+                      <div className='min-w-0'>
+                        <div className='text-sm font-bold text-studio-ink truncate'>
+                          {p.fullName || p.email}
+                        </div>
+                        <div className='text-xs text-studio-ink-subtle'>
+                          {tProd('producer.seriesMembersModal.publisherNote')}
+                        </div>
+                      </div>
+                      <Badge tone='neutral' size='sm' className='shrink-0'>
+                        {tProd('producer.seriesMembersModal.roles.Publisher')}
+                      </Badge>
+                    </div>
+                  ))}
               </div>
             </div>
           </div>

@@ -652,6 +652,43 @@ describe('AiAssistPanel (Writer · Script)', () => {
     ).toBeInTheDocument();
     expect(onReload).toHaveBeenCalledTimes(1);
     expect(review).toHaveBeenCalledTimes(2);
+    expect(screen.queryByTestId('ai-rerun-after-conflict-btn')).not.toBeInTheDocument();
+  });
+
+  it('Accept trả 409 do Series Bible đổi (TASK-397): hiện đúng thông điệp và nút Chạy lại AI', async () => {
+    vi.spyOn(aiAgentsService, 'getSuggestions').mockResolvedValue([suggestion()]);
+    vi.spyOn(aiAgentsService, 'getRun')
+      .mockResolvedValueOnce(run({ brief: 'Cảnh gặp lại ở sân ga' }))
+      .mockResolvedValueOnce(run({ id: 'r2', brief: 'Cảnh gặp lại ở sân ga' }));
+    const bibleChangedMsg =
+      'Series Bible đã đổi sau khi AI chạy (An). Chạy lại AI để đề xuất dựa trên Bible hiện tại.';
+    vi.spyOn(aiAgentsService, 'review').mockRejectedValueOnce(
+      new AiApiError(bibleChangedMsg, 'CONFLICT', 409),
+    );
+    const runWorkflow = vi
+      .spyOn(aiAgentsService, 'runWorkflow')
+      .mockResolvedValueOnce({ runId: 'r2', status: 'Queued', provider: 'Mock', model: 'm' });
+
+    renderPanel();
+    fireEvent.click(await screen.findByRole('button', { name: /Accept/ }));
+
+    expect(await screen.findByTestId('ai-error')).toHaveTextContent(bibleChangedMsg);
+    expect(onReload).toHaveBeenCalledTimes(1);
+
+    const rerunBtn = await screen.findByTestId('ai-rerun-after-conflict-btn');
+    expect(rerunBtn).toHaveTextContent('Chạy lại AI');
+    fireEvent.click(rerunBtn);
+
+    await waitFor(() => expect(runWorkflow).toHaveBeenCalledTimes(1));
+    expect(runWorkflow).toHaveBeenCalledWith(
+      's1',
+      expect.objectContaining({
+        workflowType: 'Script',
+        chapterId: 'c1',
+        sceneId: 'sc1',
+        brief: 'Cảnh gặp lại ở sân ga',
+      }),
+    );
   });
 
   it('Reject bị chặn 403 khi ngoài phạm vi được giao (canDecide = true, canAccept = false): hiện đúng message Backend, giữ đề xuất Pending và không tự gửi lại', async () => {
@@ -1138,16 +1175,14 @@ describe('AiAssistPanel (Storyboard & Layout)', () => {
     expect(screen.getByTestId('ai-storyboard')).toBeInTheDocument();
   });
 
-  it('chuẩn hoá đúng readingDirection theo enum Backend (RightToLeft=0, LeftToRight=1, Vertical=2) và gửi đúng khi chạy workflow', async () => {
+  it('chuẩn hoá đúng readingDirection theo enum Backend (RightToLeft=0, LeftToRight=1) và gửi đúng khi chạy workflow', async () => {
     expect(toAiReadingDirection(0)).toBe('RightToLeft');
     expect(toAiReadingDirection('0')).toBe('RightToLeft');
     expect(toAiReadingDirection('RightToLeft')).toBe('RightToLeft');
     expect(toAiReadingDirection(1)).toBe('LeftToRight');
     expect(toAiReadingDirection('1')).toBe('LeftToRight');
     expect(toAiReadingDirection('LeftToRight')).toBe('LeftToRight');
-    expect(toAiReadingDirection(2)).toBe('Vertical');
-    expect(toAiReadingDirection('2')).toBe('Vertical');
-    expect(toAiReadingDirection('Vertical')).toBe('Vertical');
+    expect(toAiReadingDirection('Vertical')).toBe('LeftToRight');
     expect(toAiReadingDirection(null)).toBe('LeftToRight');
     expect(toAiReadingDirection(undefined)).toBe('LeftToRight');
     expect(toAiReadingDirection('Unknown')).toBe('LeftToRight');
@@ -1172,7 +1207,7 @@ describe('AiAssistPanel (Storyboard & Layout)', () => {
         briefLabel='Brief'
         briefPlaceholder='Nhập brief'
         runLabel='Phân khung'
-        readingDirection='Vertical'
+        readingDirection='RightToLeft'
         chapterVersion={3}
         nameById={{ an: 'An' }}
         onClose={onClose}
@@ -1181,7 +1216,7 @@ describe('AiAssistPanel (Storyboard & Layout)', () => {
     );
 
     await screen.findByLabelText('Brief');
-    typeBrief('Phân khung cuộn dọc Webtoon');
+    typeBrief('Phân khung manga');
     await waitFor(() => expect(screen.getByTestId('ai-run-btn')).toBeEnabled());
     fireEvent.click(screen.getByTestId('ai-run-btn'));
 
@@ -1191,7 +1226,7 @@ describe('AiAssistPanel (Storyboard & Layout)', () => {
       's1',
       expect.objectContaining({
         workflowType: 'Storyboard',
-        readingDirection: 'Vertical',
+        readingDirection: 'RightToLeft',
       }),
     );
 
@@ -1208,7 +1243,7 @@ describe('AiAssistPanel (Storyboard & Layout)', () => {
         briefLabel='Brief'
         briefPlaceholder='Nhập brief'
         runLabel='Phân khung'
-        readingDirection={2}
+        readingDirection={1}
         chapterVersion={3}
         nameById={{ an: 'An' }}
         onClose={onClose}
@@ -1217,7 +1252,7 @@ describe('AiAssistPanel (Storyboard & Layout)', () => {
     );
 
     await screen.findByLabelText('Brief');
-    typeBrief('Phân khung từ enum số 2');
+    typeBrief('Phân khung từ enum số 1');
     await waitFor(() => expect(screen.getByTestId('ai-run-btn')).toBeEnabled());
     fireEvent.click(screen.getByTestId('ai-run-btn'));
 
@@ -1227,7 +1262,7 @@ describe('AiAssistPanel (Storyboard & Layout)', () => {
       's1',
       expect.objectContaining({
         workflowType: 'Storyboard',
-        readingDirection: 'Vertical',
+        readingDirection: 'LeftToRight',
       }),
     );
   });
@@ -1729,5 +1764,93 @@ describe('AiAssistPanel · nâng cấp Script Writer (nhóm 1 & 2)', () => {
     });
     expect(screen.getByText('Kịch bản của chương đã đóng băng.')).toBeInTheDocument();
     expect(screen.getByTestId('ai-run-btn')).toBeDisabled();
+  });
+});
+
+describe('AiAssistPanel (Editor · báo cáo review, FE #31)', () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    sessionStorage.clear();
+    vi.spyOn(aiAgentsService, 'getSuggestions').mockResolvedValue([suggestion()]);
+    vi.spyOn(aiAgentsService, 'getSceneRevisions').mockResolvedValue([]);
+    vi.spyOn(aiAgentsService, 'getWorkflowAvailability').mockResolvedValue({
+      chapterId: 'c1',
+      sceneId: 'sc1',
+      workflows: [avail({ workflowType: 'Editor', resultKinds: [] })],
+    });
+  });
+
+  it('không có suggestionKind: chạy workflow Editor, hiện báo cáo và không hiện đề xuất Script của Writer', async () => {
+    const runWorkflow = vi
+      .spyOn(aiAgentsService, 'runWorkflow')
+      .mockResolvedValue({ runId: 'r1', status: 'Queued', provider: 'Mock', model: 'm' });
+    vi.spyOn(aiAgentsService, 'getRun').mockResolvedValue(
+      run({
+        workflowType: 'Editor',
+        steps: [
+          step({
+            agent: 'Editor',
+            output: {
+              schemaVersion: 1,
+              runId: 'r1',
+              verdict: 'RequestChanges',
+              summary: 'Thoại cảnh 2 quá dài',
+              checklist: [],
+              items: [],
+            },
+          }),
+        ],
+        suggestions: [suggestion()],
+      }),
+    );
+    renderPanel({ workflowType: 'Editor', suggestionKind: undefined });
+
+    await screen.findByLabelText('Brief');
+    typeBrief('Kiểm nhịp thoại');
+    await waitFor(() => expect(screen.getByTestId('ai-run-btn')).toBeEnabled());
+    fireEvent.click(screen.getByTestId('ai-run-btn'));
+
+    expect(await screen.findByTestId('ai-editor-report')).toHaveTextContent('Thoại cảnh 2 quá dài');
+    expect(runWorkflow).toHaveBeenCalledWith(
+      's1',
+      expect.objectContaining({ workflowType: 'Editor', sceneId: 'sc1' }),
+    );
+    expect(screen.queryByTestId('ai-suggestions')).not.toBeInTheDocument();
+  });
+
+  it('tách sessionStorage key theo panelIds và cho phép thử lại polling khi pollFailed', async () => {
+    sessionStorage.setItem('ai-run:sc1:Artist:p1', 'r-p1');
+    const getRun = vi
+      .spyOn(aiAgentsService, 'getRun')
+      .mockResolvedValueOnce(
+        run({ id: 'r-p1', workflowType: 'Artist', status: 'Running', steps: [], suggestions: [] }),
+      )
+      .mockRejectedValueOnce(new Error('network blip'))
+      .mockResolvedValueOnce(
+        run({
+          id: 'r-p1',
+          workflowType: 'Artist',
+          status: 'Completed',
+          steps: [],
+          suggestions: [],
+        }),
+      );
+
+    vi.spyOn(aiAgentsService, 'getWorkflowAvailability').mockResolvedValue({
+      chapterId: 'c1',
+      sceneId: 'sc1',
+      workflows: [avail({ workflowType: 'Artist', resultKinds: ['ImagePrompt'] })],
+    });
+    vi.spyOn(aiAgentsService, 'getSuggestions').mockResolvedValue([]);
+
+    renderPanel({ workflowType: 'Artist', suggestionKind: 'ImagePrompt', panelIds: ['p1'] });
+    expect(await screen.findByTestId('ai-status')).toHaveTextContent('Trợ lý AI đang viết');
+
+    // Đợi poll thất bại -> hiện nút thử lại polling
+    const retryBtn = await screen.findByTestId('ai-poll-retry-btn', {}, { timeout: 4000 });
+    fireEvent.click(retryBtn);
+
+    await waitFor(() => expect(getRun).toHaveBeenCalledTimes(3), { timeout: 4000 });
+    expect(sessionStorage.getItem('ai-run:sc1:Artist')).toBeNull();
   });
 });

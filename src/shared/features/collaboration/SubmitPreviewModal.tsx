@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, ArrowLeft, CheckCircle2, Loader2, Send } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, CheckCircle2, Send } from 'lucide-react';
 import type { AssetReferenceDto, PanelDto } from '@/types';
 import { artworkService, resolveArtworkUrl } from '@/services/artwork.service';
 import { elementService, type ElementSnapshotDto } from '@/services/element.service';
 import { buildPageComposite } from '@/shared/utils/compositePageRenderer';
 import { panelArtworkCoverage } from './collaborationRules';
-import { Modal } from '@/shared/ui';
+import { Modal, Spinner } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 
 interface SubmitPreviewModalProps {
@@ -104,7 +104,7 @@ export const SubmitPreviewModal: React.FC<SubmitPreviewModalProps> = ({
           <button
             type='button'
             onClick={onClose}
-            className='inline-flex items-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50 cursor-pointer'
+            className='inline-flex items-center gap-1.5 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-3 py-1.5 text-xs font-semibold text-studio-ink-muted hover:bg-studio-paper-warm cursor-pointer'
           >
             <ArrowLeft className='size-3.5' /> {t('submitPreview.backToEdit')}
           </button>
@@ -115,34 +115,34 @@ export const SubmitPreviewModal: React.FC<SubmitPreviewModalProps> = ({
             onClick={onConfirm}
             className='inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer'
           >
-            {busy ? <Loader2 className='size-3.5 animate-spin' /> : <Send className='size-3.5' />}
+            {busy ? <Spinner size='sm' tone='current' /> : <Send className='size-3.5' />}
             {t('submitPreview.confirmSubmit')}
           </button>
         </>
       }
     >
       <div className='space-y-3'>
-        <div className='flex min-h-72 justify-center overflow-hidden rounded-xl border border-stone-200 bg-stone-100 p-4'>
+        <div className='flex min-h-72 justify-center overflow-hidden rounded-xl border border-studio-line-soft bg-studio-hover p-4'>
           {loading ? (
-            <div className='flex items-center gap-2 text-xs text-stone-500 py-20'>
-              <Loader2 className='w-4 h-4 animate-spin' /> {t('submitPreview.building')}
+            <div className='flex items-center gap-2 text-xs text-studio-ink-subtle py-20'>
+              <Spinner size='sm' tone='current' /> {t('submitPreview.building')}
             </div>
           ) : dataUrl ? (
             <img
               src={dataUrl}
               alt={t('submitPreview.compositeAlt')}
               data-testid='submit-preview-image'
-              className='bg-white shadow-md block w-auto h-auto max-w-full object-contain'
+              className='bg-studio-paper-pure shadow-md block w-auto h-auto max-w-full object-contain'
               style={{ maxHeight: 'calc(92vh - 230px)' }}
             />
           ) : (
-            <p className='text-xs text-stone-500 py-20' data-testid='submit-preview-empty'>
+            <p className='text-xs text-studio-ink-subtle py-20' data-testid='submit-preview-empty'>
               {t('submitPreview.empty')}
             </p>
           )}
         </div>
 
-        <div className='space-y-2 rounded-xl border border-stone-200/90 bg-[#FAF8F5] p-3'>
+        <div className='space-y-2 rounded-xl border border-studio-line-soft/90 bg-studio-paper-warm p-3'>
           <div
             data-testid='submit-preview-checklist'
             className={`text-xs flex items-center gap-1.5 font-semibold ${
@@ -162,7 +162,7 @@ export const SubmitPreviewModal: React.FC<SubmitPreviewModalProps> = ({
                 })}
           </div>
           {mode === 'page' && (
-            <p className='text-xs text-stone-500'>
+            <p className='text-xs text-studio-ink-subtle'>
               {t('collaboration.submitPreview.fullPageModeHint')}
             </p>
           )}

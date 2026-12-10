@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { PipelineStageDto } from '@/services/pipeline.service';
-import { buildArtistFocusStages } from './artistDeskHelpers';
+import { buildArtistFocusStages, resolveStageKey } from './artistDeskHelpers';
 
 const stage = (over: Partial<PipelineStageDto>): PipelineStageDto => ({
   id: 'stage',
@@ -23,14 +23,37 @@ describe('buildArtistFocusStages', () => {
       stage({ id: 'letter', name: 'Letter', slug: 'lettering', stageOrder: 4 }),
     ]);
 
-    expect(result.map((item) => item.key)).toEqual(['pencil', 'ink', 'lettering']);
+    expect(result.map((item) => item.key)).toEqual(['pencil', 'ink']);
   });
 
-  it('chèn Color trước Letter khi pipeline bật Color', () => {
+  it('vẫn hiển thị Color khi pipeline bật Color', () => {
     const result = buildArtistFocusStages([
       stage({ id: 'color', name: 'Color', slug: 'color', stageOrder: 3 }),
     ]);
 
-    expect(result.map((item) => item.key)).toEqual(['pencil', 'ink', 'color', 'lettering']);
+    expect(result.map((item) => item.key)).toEqual(['pencil', 'ink', 'color']);
+  });
+  it('giữ công đoạn Letter khi bàn làm việc yêu cầu', () => {
+    const lettering = stage({ id: 'letter', name: 'Letter', slug: 'lettering' });
+    expect(buildArtistFocusStages([lettering], true).at(-1)).toMatchObject({
+      id: 'letter',
+      key: 'lettering',
+    });
+  });
+});
+
+describe('resolveStageKey', () => {
+  it('coi Color như công đoạn vẽ Ink khi có slug color', () => {
+    expect(resolveStageKey({ slug: 'color', name: 'Color' })).toBe('ink');
+  });
+
+  it('coi Color như công đoạn vẽ Ink khi tên tiếng Việt "Tô màu"', () => {
+    expect(resolveStageKey({ slug: '', name: 'Tô màu' })).toBe('ink');
+  });
+
+  it('giữ nguyên kết quả cho Pencil, Ink và Letter', () => {
+    expect(resolveStageKey({ slug: 'pencil', name: 'Pencil' })).toBe('pencil');
+    expect(resolveStageKey({ slug: 'ink', name: 'Ink' })).toBe('ink');
+    expect(resolveStageKey({ slug: 'lettering', name: 'Letter' })).toBe('lettering');
   });
 });

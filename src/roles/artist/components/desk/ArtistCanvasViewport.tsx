@@ -1,7 +1,8 @@
-import React from 'react';
-import { ImageUp, Loader2 } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { ImageUp, LayoutTemplate } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { ArtistLayoutToolbar } from './ArtistLayoutToolbar';
+import { Spinner } from '@/shared/ui';
 
 export interface PageSketch {
   imageUrl: string;
@@ -14,16 +15,26 @@ interface ArtistCanvasViewportProps {
   zoomScale: number;
   sketch: PageSketch | null;
   hasPanels: boolean;
+  /** TASK-430: true khi ít nhất một khung đã có ảnh. */
+  hasPanelArtworks?: boolean;
   isLayoutSaved: boolean;
+  hasPendingArtwork?: boolean;
   isDetectingPanels: boolean;
   isSavingLayout: boolean;
   readOnly?: boolean;
-  layoutLockedReason?: string;
+  isInkOrColorStage?: boolean;
+  hideArtTools?: boolean;
+  uploadMode?: 'page' | 'panel';
+  onUploadModeChange?: (mode: 'page' | 'panel') => void;
   onCanvasClick: () => void;
   onUploadSketch: (file: File) => void;
   onSplitPanels: () => void;
+  onRecutPanels?: () => void;
   onOpenTemplates: () => void;
   onSaveLayout: () => void;
+  /** TASK-429: mở Inspector Drawer ở màn hình <1280px. */
+  onOpenInspector?: () => void;
+  inspectorLabel?: string;
   children?: React.ReactNode;
 }
 
@@ -39,109 +50,188 @@ export const ArtistCanvasViewport: React.FC<ArtistCanvasViewportProps> = ({
   zoomScale,
   sketch,
   hasPanels,
+  hasPanelArtworks = false,
   isLayoutSaved,
+  hasPendingArtwork = false,
   isDetectingPanels,
   isSavingLayout,
   readOnly = false,
-  layoutLockedReason,
+  isInkOrColorStage = false,
+  hideArtTools = false,
+  uploadMode = 'page',
+  onUploadModeChange,
   onCanvasClick,
   onUploadSketch,
   onSplitPanels,
+  onRecutPanels,
   onOpenTemplates,
   onSaveLayout,
+  onOpenInspector,
+  inspectorLabel,
   children,
 }) => {
   const { t } = useTranslation('artist');
-  const currentStep: 1 | 2 | 3 | 4 =
-    !sketch && !hasPanels ? 1 : !hasPanels ? 2 : !isLayoutSaved ? 3 : 4;
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const [isDragging, setIsDragging] = useState(false);
+  const acceptDrop = !hideArtTools && uploadMode === 'page' && !readOnly && !hasPanels;
 
   return (
     <main
-      className='relative flex-1 min-h-0 min-w-0 w-full h-full flex flex-col overflow-hidden'
+      className='relative flex h-full min-h-0 min-w-0 flex-1 flex-col overflow-hidden'
       data-testid='artist-canvas-shell'
     >
-      <ArtistLayoutToolbar
-        currentStep={currentStep}
-        hasSketch={Boolean(sketch)}
-        hasPanels={hasPanels}
-        isLayoutDirty={hasPanels && !isLayoutSaved}
-        isDetectingPanels={isDetectingPanels}
-        isSavingLayout={isSavingLayout}
-        readOnly={readOnly}
-        layoutLockedReason={layoutLockedReason}
-        onUploadSketch={onUploadSketch}
-        onOpenTemplates={onOpenTemplates}
-        onSplitPanels={onSplitPanels}
-        onSaveLayout={onSaveLayout}
-      />
-      <div className='flex h-8 shrink-0 items-center justify-between border-b border-stone-800 bg-stone-900 px-3 text-xs text-stone-200'>
-        <span className='font-semibold'>{t('canvasViewport.originalPage')}</span>
-        <span className='truncate text-stone-400'>
-          {sketch ? sketch.fileName : t('canvasViewport.noPageImage')}
-        </span>
-      </div>
-      <div className='flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-stone-200/80 p-2 sm:p-3 md:p-4'>
+      {!hideArtTools && (
+        <ArtistLayoutToolbar
+          hasSketch={Boolean(sketch)}
+          hasPanels={hasPanels}
+          hasPanelArtworks={hasPanelArtworks}
+          isLayoutSaved={isLayoutSaved}
+          hasPendingArtwork={hasPendingArtwork}
+          isDetectingPanels={isDetectingPanels}
+          isSavingLayout={isSavingLayout}
+          readOnly={readOnly}
+          isInkOrColorStage={isInkOrColorStage}
+          uploadMode={uploadMode}
+          onUploadModeChange={onUploadModeChange}
+          onUploadSketch={onUploadSketch}
+          onOpenTemplates={onOpenTemplates}
+          onSplitPanels={onSplitPanels}
+          onRecutPanels={onRecutPanels}
+          onSaveLayout={onSaveLayout}
+          onOpenInspector={onOpenInspector}
+          inspectorLabel={inspectorLabel}
+        />
+      )}
+      {!hideArtTools && uploadMode === 'page' && sketch && (
+        <div className='flex h-8 shrink-0 items-center justify-between border-b border-stone-800 bg-stone-900 px-3 text-xs text-stone-200'>
+          <span className='font-semibold'>{t('canvasViewport.originalPage')}</span>
+          <span className='truncate text-studio-ink-faint'>{sketch.fileName}</span>
+        </div>
+      )}
+      <div
+        className={`flex min-h-0 flex-1 items-center justify-center bg-studio-track/80 p-2 sm:p-3 md:p-4 ${
+          zoomScale > 1 ? 'overflow-auto' : 'overflow-hidden'
+        }`}
+        style={{ containerType: 'size' }}
+        data-testid='artist-canvas-fit-area'
+      >
         <div
-          className='w-full h-full flex items-center justify-center m-auto transition-transform duration-200 ease-out origin-center'
-          style={{ transform: `scale(${zoomScale})` }}
+          className='m-auto flex shrink-0 items-center justify-center transition-transform duration-200 ease-out'
+          style={{
+            transform: `scale(${zoomScale})`,
+            transformOrigin: 'center center',
+          }}
         >
-          <div className='relative max-h-full max-w-full h-full w-auto aspect-[1/1.414] shrink-0 flex items-center justify-center'>
+          <div
+            className='relative flex aspect-[1/1.414] max-h-[1132px] w-auto shrink-0 items-center justify-center'
+            style={{ height: 'min(calc(100cqh - 1rem), calc((100cqw - 1rem) * 1.414))' }}
+          >
             <div
               key={pageKey}
               data-testid='artist-blank-sheet'
-              className='w-full h-full bg-white rounded-[2px] shadow-md border border-stone-300/80 relative overflow-hidden'
+              className='pf-paper-light relative h-full w-full overflow-hidden rounded-[2px] border border-studio-line/80 bg-studio-paper-pure shadow-md'
             >
               <div
-                className='w-full h-full relative overflow-hidden bg-white'
+                className={`relative h-full w-full overflow-hidden bg-studio-paper-pure ${isDragging ? 'ring-2 ring-inset ring-orange-500' : ''}`}
                 data-testid='artist-canvas-surface'
                 onClick={onCanvasClick}
+                onDragEnter={(event) => {
+                  if (!acceptDrop || !event.dataTransfer.types.includes('Files')) return;
+                  event.preventDefault();
+                  setIsDragging(true);
+                }}
+                onDragOver={(event) => {
+                  if (acceptDrop) event.preventDefault();
+                }}
+                onDragLeave={(event) => {
+                  if (event.currentTarget === event.target) setIsDragging(false);
+                }}
+                onDrop={(event) => {
+                  setIsDragging(false);
+                  if (!acceptDrop) return;
+                  event.preventDefault();
+                  const file = event.dataTransfer.files?.[0];
+                  if (file) onUploadSketch(file);
+                }}
               >
                 <div
-                  className='absolute inset-[1.8%] border border-dashed border-stone-300/50 pointer-events-none z-10'
+                  className='pointer-events-none absolute inset-[1.8%] z-10 border border-dashed border-studio-line/50'
                   title={t('canvasViewport.trimLineTitle')}
                 />
                 <div
-                  className='absolute inset-[2.8%] border border-dotted border-stone-200/60 pointer-events-none z-10'
+                  className='pointer-events-none absolute inset-[2.8%] z-10 border border-dotted border-studio-line-soft/60'
                   title={t('canvasViewport.safeAreaTitle')}
                 />
                 {CROP_MARKS.map((position) => (
                   <div
                     key={position}
-                    className={`absolute w-3 h-3 border-stone-400/80 pointer-events-none z-10 ${position}`}
+                    className={`pointer-events-none absolute z-10 h-3 w-3 border-stone-400/80 ${position}`}
                   />
                 ))}
-                {sketch && (
+                {uploadMode === 'page' && sketch && (
                   <img
                     src={sketch.imageUrl}
                     alt={sketch.fileName}
                     width={1200}
                     height={1697}
-                    className='absolute inset-0 w-full h-full object-contain pointer-events-none z-5 select-none transition-opacity duration-300'
+                    className='pointer-events-none absolute inset-0 z-5 h-full w-full select-none object-contain transition-opacity duration-300'
                     style={{ opacity: sketch.isVisible ? 1 : 0 }}
                   />
                 )}
+                {uploadMode === 'page' && sketch && isInkOrColorStage && !hasPanels && (
+                  <span className='absolute left-1/2 top-4 z-20 -translate-x-1/2 rounded-md bg-stone-900/85 px-3 py-1.5 text-xs font-semibold text-white'>
+                    {t('canvasViewport.noPanelsTitle')}
+                  </span>
+                )}
                 {isDetectingPanels && (
-                  <div className='absolute inset-0 z-35 pointer-events-none bg-stone-900/10 flex items-center justify-center'>
+                  <div className='pointer-events-none absolute inset-0 z-35 flex items-center justify-center bg-stone-900/10'>
                     <div
                       role='status'
-                      className='px-4 py-2 rounded-xl bg-stone-900/90 text-white text-xs font-semibold shadow-lg flex items-center gap-2'
+                      className='flex items-center gap-2 rounded-xl bg-stone-900/90 px-4 py-2 text-xs font-semibold text-white shadow-lg'
                     >
-                      <Loader2 className='w-4 h-4 text-amber-400 animate-spin' aria-hidden='true' />
+                      <Spinner size='sm' tone='current' className='text-amber-400' />
                       <span>{t('canvasViewport.detectingPanels')}</span>
                     </div>
                   </div>
                 )}
-                {!hasPanels && !sketch && (
-                  <div className='absolute inset-[8%] z-20 flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-stone-300 bg-stone-50 p-6 text-center'>
-                    <span className='mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-orange-50 text-orange-700'>
+                {!hideArtTools && uploadMode === 'page' && !sketch && !hasPanels && !readOnly && (
+                  <button
+                    type='button'
+                    data-testid='canvas-drop-page-upload-btn'
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      inputRef.current?.click();
+                    }}
+                    className='focus-ring absolute inset-[8%] z-20 flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-studio-line bg-studio-paper-warm p-6 text-center transition-colors hover:border-orange-500 hover:bg-studio-accent-soft/30'
+                  >
+                    <span className='mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-studio-accent-soft text-orange-700'>
                       <ImageUp className='h-6 w-6' aria-hidden='true' />
                     </span>
-                    <p className='text-sm font-bold text-stone-900'>
-                      {t('canvasViewport.emptyTitle')}
+                    <span className='text-sm font-bold text-studio-ink'>
+                      {t('canvasViewport.dropPageTitle')}
+                    </span>
+                    <span className='mt-1 text-xs text-studio-ink-subtle'>
+                      {t('canvasViewport.dropHint')}
+                    </span>
+                  </button>
+                )}
+                {uploadMode === 'panel' && !hasPanels && (
+                  <div className='absolute inset-[8%] z-20 flex flex-col items-center justify-center rounded-xl border border-studio-line-soft bg-studio-paper-warm p-6 text-center'>
+                    <span className='mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-studio-hover text-studio-ink-muted'>
+                      <LayoutTemplate className='h-6 w-6' aria-hidden='true' />
+                    </span>
+                    <p className='text-sm font-bold text-studio-ink'>
+                      {t('canvasViewport.noPanelsTitle')}
                     </p>
-                    <p className='mt-1 max-w-xs text-xs leading-relaxed text-stone-500'>
-                      {t('canvasViewport.emptyPrompt')}
-                    </p>
+                    {!hideArtTools && !readOnly && !isInkOrColorStage && (
+                      <button
+                        type='button'
+                        onClick={onOpenTemplates}
+                        className='focus-ring mt-3 inline-flex h-8 items-center rounded-md border border-studio-accent-border bg-studio-paper-pure px-3 text-xs font-semibold text-orange-700 hover:bg-studio-accent-soft'
+                      >
+                        {t('layoutToolbar.chooseTemplate')}
+                      </button>
+                    )}
                   </div>
                 )}
                 {children}
@@ -150,6 +240,17 @@ export const ArtistCanvasViewport: React.FC<ArtistCanvasViewportProps> = ({
           </div>
         </div>
       </div>
+      <input
+        ref={inputRef}
+        type='file'
+        accept='image/png,image/jpeg,image/webp'
+        className='hidden'
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          if (file) onUploadSketch(file);
+          event.target.value = '';
+        }}
+      />
     </main>
   );
 };

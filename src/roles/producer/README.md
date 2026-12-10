@@ -21,6 +21,8 @@ Giám đốc Sản xuất (Producer) chịu trách nhiệm vận hành Studio Wo
   - `ProducerReaderStatsView.tsx` (`/workspaces/:workspaceId/reader-stats`): Thống kê lượt đọc độc giả trực tuyến theo bộ truyện và chương (tái sử dụng `ReaderStatsView` với `PageHeader` và `Card`).
   - `ScriptReviewView.tsx` (`/series/:seriesId/chapters/:chapterId/script/review`): Cổng duyệt kịch bản, kiểm tra tính nhất quán lời thoại và đối chiếu Series Bible.
   - `ReviewView.tsx` (`/series/:seriesId/chapters/:chapterId/review/:taskId`): Cổng đọc duyệt bản thảo và soát khung tranh.
+  - `ProducerStudioOverview.tsx` (`/workspaces/:workspaceId`): khi không có việc chờ và không series nào có chương đang sản xuất, hai panel Cần bạn làm / Tình trạng việc gộp thành một dòng tóm tắt (`studio-quiet-strip`) để lưới series lên gần đầu trang; thanh lọc series dính có đường kẻ đáy.
+  - `SeriesOverviewView.tsx` (`/series/:seriesId/overview`): Tổng quan series của Producer. Khung có lề riêng như Tổng quan studio (shell không thêm padding); header có bìa series 3:4 (`AuthenticatedImage`, thiếu ảnh → `ScreentoneCover`) qua prop `media` của `PageHeader`, thông tin (định dạng, chiều đọc, số chương) dạng chip. Series không còn chương đang làm (đã có chương phát hành): ô số liệu đổi thành Chương đã phát hành (ngày mới nhất) và Tổng lượt đọc (khi không có yêu cầu sửa mở), danh sách chương đã phát hành mở sẵn, chỗ trống có nút tạo chương.
   - `SeriesBibleView.tsx` (`/series/:seriesId/bible`): Thư viện thiết kế, hồ sơ nhân vật và quy tắc lore của Series.
 
 ## 3. Modals nghiệp vụ
@@ -31,5 +33,5 @@ Giám đốc Sản xuất (Producer) chịu trách nhiệm vận hành Studio Wo
 - `SeriesPipelineModal.tsx`: Cấu hình các giai đoạn sản xuất (stages), cổng kiểm duyệt (approval gates) và luồng chuyển tiếp.
 - `SeriesPresetsModal.tsx`: Thiết lập quy chuẩn font chữ (Typography Presets) và thông số kỹ thuật.
 - `ChapterAssignmentsModal.tsx`: Quản lý và phân bổ nhiệm vụ thực hiện theo từng chương.
-- `ChapterEditionsModal.tsx`: Quản lý danh sách ấn bản phát hành của chương.
+- Ấn bản ngôn ngữ: dải tab trên trang chương (`shared/features/language-edition/ChapterLanguageEditions.tsx`), màn dịch `TranslationDeskView` (BR-34).
 - `PreviewLinksModal.tsx`: Tạo và quản lý liên kết xem trước bảo mật cho bản thảo chương.

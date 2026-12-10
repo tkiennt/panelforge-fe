@@ -7,28 +7,37 @@ export const ReasonForm: React.FC<{
   confirmLabel: string;
   busy?: boolean;
   tone?: 'danger' | 'neutral';
+  initialValue?: string;
   onConfirm: (text: string) => void;
   onCancel: () => void;
-}> = ({ label, confirmLabel, busy = false, tone = 'danger', onConfirm, onCancel }) => {
+}> = ({
+  label,
+  confirmLabel,
+  busy = false,
+  tone = 'danger',
+  initialValue = '',
+  onConfirm,
+  onCancel,
+}) => {
   const { t } = useTranslation('review');
-  const [text, setText] = useState('');
+  const [text, setText] = useState(initialValue);
   return (
     <div className='mt-2 space-y-2'>
-      <label className='block text-xs font-semibold text-stone-700'>
+      <label className='block text-xs font-semibold text-studio-ink-muted'>
         {label}
         <textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
           rows={2}
           autoFocus
-          className='mt-1 w-full resize-y rounded-md border border-stone-200 bg-white px-2 py-1.5 text-sm font-normal text-stone-800 focus:border-orange-500 focus:outline-none'
+          className='mt-1 w-full resize-y rounded-md border border-studio-line-soft bg-studio-paper-pure px-2 py-1.5 text-sm font-normal text-studio-ink focus:border-orange-500 focus:outline-none'
         />
       </label>
       <div className='flex justify-end gap-2'>
         <button
           type='button'
           onClick={onCancel}
-          className='rounded-full border border-stone-200 bg-white px-3 py-1 text-xs font-semibold text-stone-700 hover:bg-stone-100'
+          className='rounded-full border border-studio-line-soft bg-studio-paper-pure px-3 py-1 text-xs font-semibold text-studio-ink-muted hover:bg-studio-hover'
         >
           {t('scriptReview.common.cancel')}
         </button>
@@ -38,7 +47,7 @@ export const ReasonForm: React.FC<{
           onClick={() => onConfirm(text.trim())}
           className={`rounded-full px-3 py-1 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${
             tone === 'danger'
-              ? 'border border-rose-300 bg-white text-rose-700 hover:bg-rose-50'
+              ? 'border border-rose-300 bg-studio-paper-pure text-rose-700 hover:bg-rose-50'
               : 'bg-stone-900 text-white hover:bg-stone-800'
           }`}
         >

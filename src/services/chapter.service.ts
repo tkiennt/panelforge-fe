@@ -2,9 +2,8 @@
 import axiosClient from '../api/axiosClient';
 import { translate } from '@/lib/i18n';
 import type { ScriptLineKind, ScriptLineRefInput } from './scriptLine.service';
-import type { AssignmentDto } from './assignment.service';
 import type { ChapterCastBlockerDto } from './chapterCast.service';
-import type { StageTaskLotDto } from '@/types/pipeline';
+import type { SfxSizeLevel } from './font.service';
 
 export interface ScriptTreeCast {
   entryId: string;
@@ -17,6 +16,14 @@ export interface ScriptTreeLine {
   speakerLabel?: string | null;
   text?: string | null;
   refs?: ScriptLineRefInput[] | null;
+  /** Gợi ý SFX của Writer, chỉ dòng Sfx (TASK-14.11). */
+  sfx?: ScriptLineSfxHint | null;
+}
+
+/** Font và bậc cỡ Writer chọn cho dòng SFX; Letterer dùng làm mặc định khi đặt chữ. */
+export interface ScriptLineSfxHint {
+  fontFamily?: string | null;
+  sizeLevel?: SfxSizeLevel | null;
 }
 
 export interface ScriptTreePanel {
@@ -38,6 +45,30 @@ export interface ChapterScriptBody {
   pages?: ScriptTreePage[] | null;
 }
 
+/** D9c (SCR-42): payload tự động lưu bản nháp kịch bản (PUT /api/chapters/{chapterId}/script/working-copy). */
+export interface ScriptWorkingCopyBody {
+  baseVersionId?: string | null;
+  pages?: ScriptTreePage[] | null;
+}
+
+/** D9c: kết quả tự động lưu bản nháp (không tạo ScriptVersion). */
+export interface ScriptWorkingCopySummaryDto {
+  baseVersionId: string | null;
+  lineCount: number;
+  contentHash: string;
+  updatedAt: string;
+}
+
+/** D9c: bản nháp tự lưu của chương (GET /api/chapters/{chapterId}/script/working-copy, 204 = không có). */
+export interface ScriptWorkingCopyDraftDto {
+  baseVersionId: string | null;
+  isBaseOutdated: boolean;
+  writerUserId: string;
+  lineCount: number;
+  updatedAt: string;
+  pages: ScriptTreePage[];
+}
+
 export interface SaveChapterScriptResult {
   revisionId: string;
   versionNumber: number;
@@ -54,18 +85,10 @@ export interface SubmitChapterScriptResult {
 }
 
 export type ChapterStatus =
-  'PreProduction' | 'InProduction' | 'ChapterApproved' | 'HandedOffAndPublished';
+  'PreProduction' | 'InProduction' | 'ChapterApproved' | 'HandedOffAndPublished' | 'Archived';
 
-export interface ProductionPageAssignmentRequest {
-  artistId: string;
-  pageFrom: number;
-  pageTo: number;
-}
-
+/** Gate 1 không giao việc (2026-12-09): Producer giao người và hạn trên lưới sau khi bắt đầu. */
 export interface StartChapterProductionRequest {
-  pageAssignments: ProductionPageAssignmentRequest[];
-  lettererAssignments?: ProductionPageAssignmentRequest[] | null;
-  firstStageOnly?: boolean;
   /** Q26: id bản kịch bản Producer đang xem. Backend trả 409 SCRIPT_VERSION_OUTDATED nếu Writer đã nộp bản mới. */
   expectedSubmittedVersionId?: string | null;
 }
@@ -77,12 +100,23 @@ export interface ScriptVersionOutdatedDetails {
   currentVersionNumber: number | null;
 }
 
+/** Mục Series Bible đổi phiên bản giữa lúc Writer gửi duyệt và Gate 1 (D2). */
+export interface ManifestBibleChangeDto {
+  bibleEntryId: string;
+  entryName: string;
+  panelId: string | null;
+  submittedRevisionId: string | null;
+  currentRevisionId: string | null;
+}
+
+/** Chi tiết đi kèm 409 SCRIPT_MANIFEST_OUTDATED (D2). */
+export interface ScriptManifestOutdatedDetails {
+  scriptVersionId?: string | null;
+  changes?: ManifestBibleChangeDto[] | null;
+}
+
 export interface StartChapterProductionResultDto {
   chapter: ChapterDto;
-  /** Luôn rỗng: Gate 1 giao trên Lưới V3 (xem `lots`). */
-  assignments: AssignmentDto[];
-  /** Các lô lưới Gate 1 vừa giao (Pencil + Letterer theo dải trang). */
-  lots: StageTaskLotDto[];
 }
 
 /** D12: vòng đời kịch bản Draft ↔ InReview → Frozen. */
@@ -169,6 +203,7 @@ export interface ChapterScriptSummaryDto {
   panelCount: number;
   lineCount: number;
   unresolvedCommentsCount: number;
+  openScriptCommentCount?: number;
   openFindingsCount: number;
   lastUpdatedAt?: string | null;
 }
@@ -247,110 +282,6 @@ export interface ChapterReadinessDto {
   evaluatedAt: string;
 }
 
-export interface RefreezeHashParityDto {
-  isMatched: boolean;
-  currentDraftHash: string;
-  submittedHash?: string | null;
-  submittedVersionNumber?: number | null;
-  latestVersionNumber?: number | null;
-}
-
-export interface RefreezeBibleGateDto {
-  isCanonLocked: boolean;
-  blockers: Array<{
-    bibleEntryId: string;
-    entryName: string;
-    revisionId?: string | null;
-    reason: string;
-    sourceExplanation?: string | null;
-  }>;
-}
-
-export interface RefreezeAddedPageDto {
-  pageId: string;
-  pageNumber: number;
-  panelCount: number;
-  suggestedArtistId?: string | null;
-  suggestedArtistName?: string | null;
-  suggestedLettererId?: string | null;
-  suggestedLettererName?: string | null;
-}
-
-export interface RefreezeRemovedPageDto {
-  pageId: string;
-  pageNumber: number;
-  canSafelyDelete: boolean;
-  activeTaskCount: number;
-  hasArtwork: boolean;
-  hasBalloons: boolean;
-}
-
-export interface RefreezeImpactSummaryDto {
-  visualImpactCount: number;
-  textImpactCount: number;
-}
-
-export interface RefreezeVisualImpactDto {
-  pageNumber: number;
-  panelNumber: number;
-  panelId?: string | null;
-  changeType: string;
-  reason: string;
-  affectedStages: string[];
-  affectedAssigneeNames: string[];
-}
-
-export interface RefreezeTextImpactDto {
-  pageNumber: number;
-  panelNumber: number;
-  lineId?: string | null;
-  elementId?: string | null;
-  kind: string;
-  speakerLabel?: string | null;
-  oldText?: string | null;
-  newText?: string | null;
-  isStale: boolean;
-}
-
-export interface RefreezeScriptPreviewDto {
-  chapterId: string;
-  chapterNumber: number;
-  chapterTitle?: string | null;
-  previousFrozenVersionId?: string | null;
-  previousFrozenVersionNumber?: number | null;
-  submittedVersionId?: string | null;
-  submittedVersionNumber?: number | null;
-  hashParity: RefreezeHashParityDto;
-  bibleGate: RefreezeBibleGateDto;
-  addedPages: RefreezeAddedPageDto[];
-  removedPages: RefreezeRemovedPageDto[];
-  impactSummary: RefreezeImpactSummaryDto;
-  visualImpacts: RefreezeVisualImpactDto[];
-  textImpacts: RefreezeTextImpactDto[];
-}
-
-export interface NewPageAssignmentRequest {
-  pageNumber: number;
-  artistId: string;
-  lettererId?: string | null;
-}
-
-export interface RefreezeScriptRequest {
-  expectedScriptHash: string;
-  newPageAssignments: NewPageAssignmentRequest[];
-}
-
-export interface RefreezeScriptResultDto {
-  chapterId: string;
-  frozenScriptVersionId: string;
-  previousFrozenScriptVersionId?: string | null;
-  addedPagesCount: number;
-  cancelledTasksCount: number;
-  visualImpactCount: number;
-  textImpactCount: number;
-  message: string;
-}
-
 export interface ScriptVersionRowRef {
   entryId: string;
   surfaceText: string;
@@ -372,6 +303,9 @@ export interface ScriptVersionRow {
   text: string;
   refs?: ScriptVersionRowRef[] | null;
   castRevisions?: ScriptVersionRowCast[] | null;
+  entityId?: string | null;
+  boundingBox?: string | null;
+  sfx?: ScriptLineSfxHint | null;
 }
 
 /** Lưu = commit, gửi duyệt = push (`submittedAt`). */
@@ -398,6 +332,8 @@ export interface ScriptWorkingCopyDto {
   rows: ScriptVersionRow[];
 }
 
+export type ScriptCommentResolution = 'Fixed' | 'Kept';
+
 /** D12: góp ý theo dòng trên kịch bản (Editor / Producer), không đổi trạng thái kịch bản. */
 export interface ScriptCommentDto {
   id: string;
@@ -409,8 +345,19 @@ export interface ScriptCommentDto {
   authorUserId: string;
   authorName?: string | null;
   createdAt: string;
+  updatedAt?: string | null;
   resolvedAt?: string | null;
   resolvedById?: string | null;
+  isResolved?: boolean;
+  resolution?: ScriptCommentResolution | null;
+  resolutionReply?: string | null;
+  withdrawnAt?: string | null;
+  isLineDeleted?: boolean;
+}
+
+export interface CloseScriptCommentRequest {
+  resolution: ScriptCommentResolution;
+  reply?: string | null;
 }
 
 export interface AddScriptCommentRequest {
@@ -442,6 +389,8 @@ export interface UpdateChapterRequest {
   outline?: string | null;
   /** `versionVector` của chương lúc mở form (BR-11): lệch thì BE trả 409 thay vì đè. */
   expectedChapterVersion?: number;
+  /** SCR-43: số chương (tối đa 1 chữ số thập phân), chỉ đổi được khi PreProduction. */
+  chapterNumber?: number;
 }
 
 export type ChapterReviewAction =
@@ -545,10 +494,11 @@ export const chapterService = {
     seriesId: string,
     pageIndex = 1,
     pageSize = 20,
+    archived = false,
   ): Promise<PagedResult<ChapterDto>> => {
     try {
       const response = await axiosClient.get(`/series/${seriesId}/chapters`, {
-        params: { pageIndex, pageSize },
+        params: archived ? { pageIndex, pageSize, archived } : { pageIndex, pageSize },
       });
       return response.data;
     } catch (error) {
@@ -587,14 +537,38 @@ export const chapterService = {
     try {
       const response = await axiosClient.put(`/chapters/${chapterId}`, data);
       return response.data;
-    } catch (error) {
-      throw new Error(extractError(error, translate('errors.services.chapter.updateFailed')));
+    } catch (error: any) {
+      const err: any = new Error(
+        extractError(error, translate('errors.services.chapter.updateFailed')),
+      );
+      err.status = error.response?.status;
+      err.code =
+        error.response?.data?.code || (error.response?.status === 409 ? 'CONFLICT' : undefined);
+      throw err;
     }
   },
 
   /**
    * Xóa mềm chương (DELETE /api/chapters/{chapterId})
    */
+  /** REL-11: lưu trữ chương đã có dữ liệu (POST /api/chapters/{id}/archive). */
+  archiveChapter: async (chapterId: string): Promise<void> => {
+    try {
+      await axiosClient.post(`/chapters/${chapterId}/archive`);
+    } catch (error) {
+      throw new Error(extractError(error, translate('errors.services.chapter.archiveFailed')));
+    }
+  },
+
+  /** REL-11: khôi phục chương đã lưu trữ (POST /api/chapters/{id}/restore). */
+  restoreChapter: async (chapterId: string): Promise<void> => {
+    try {
+      await axiosClient.post(`/chapters/${chapterId}/restore`);
+    } catch (error) {
+      throw new Error(extractError(error, translate('errors.services.chapter.restoreFailed')));
+    }
+  },
+
   deleteChapter: async (chapterId: string): Promise<void> => {
     try {
       await axiosClient.delete(`/chapters/${chapterId}`);
@@ -619,24 +593,6 @@ export const chapterService = {
    * Producer duyệt chương hoàn tất sản xuất (POST /api/chapters/{chapterId}/approve)
    * Chuyển trạng thái từ InProduction -> Approved
    */
-  /**
-   * Nộp toàn bộ bản thảo chương sang hàng đợi thẩm định của Editor/Producer (POST /api/chapters/{chapterId}/submit-manuscript)
-   * Độc lập, không bắt buộc phải có phân công việc (Assign) trước đó.
-   */
-  submitManuscript: async (chapterId: string, stageId?: string): Promise<any> => {
-    try {
-      const url = stageId
-        ? `/chapters/${chapterId}/submit-manuscript?stageId=${encodeURIComponent(stageId)}`
-        : `/chapters/${chapterId}/submit-manuscript`;
-      const response = await axiosClient.post(url);
-      return response.data;
-    } catch (error) {
-      throw new Error(
-        extractError(error, translate('errors.services.chapter.submitManuscriptFailed')),
-      );
-    }
-  },
-
   approveChapter: async (chapterId: string): Promise<ChapterReviewDto> => {
     try {
       const response = await axiosClient.post(`/chapters/${chapterId}/approve`);
@@ -812,17 +768,58 @@ export const chapterService = {
     }
   },
 
-  resolveScriptComment: async (chapterId: string, commentId: string): Promise<ScriptCommentDto> => {
+  /** B3 / BR-37: Writer đóng góp ý kịch bản (Fixed | Kept). */
+  closeScriptComment: async (
+    chapterId: string,
+    commentId: string,
+    data: CloseScriptCommentRequest,
+  ): Promise<ScriptCommentDto> => {
     try {
-      const response = await axiosClient.post(
-        `/chapters/${chapterId}/script-comments/${commentId}/resolve`,
+      const response = await axiosClient.post<ScriptCommentDto>(
+        `/chapters/${chapterId}/script-comments/${commentId}/close`,
+        data,
       );
       return response.data;
     } catch (error) {
       throw new Error(
-        extractError(error, translate('errors.services.chapter.resolveScriptCommentFailed')),
+        extractError(
+          error,
+          translate(
+            'errors.services.chapter.closeScriptCommentFailed',
+            'Không thể đóng góp ý kịch bản.',
+          ),
+        ),
       );
     }
+  },
+
+  /** B3 / BR-38: Tác giả rút góp ý kịch bản. */
+  withdrawScriptComment: async (
+    chapterId: string,
+    commentId: string,
+  ): Promise<ScriptCommentDto> => {
+    try {
+      const response = await axiosClient.post<ScriptCommentDto>(
+        `/chapters/${chapterId}/script-comments/${commentId}/withdraw`,
+        {},
+      );
+      return response.data;
+    } catch (error) {
+      throw new Error(
+        extractError(
+          error,
+          translate(
+            'errors.services.chapter.withdrawScriptCommentFailed',
+            'Không thể rút góp ý kịch bản.',
+          ),
+        ),
+      );
+    }
+  },
+
+  /** Tương thích ngược: resolve gọi close với resolution = 'Fixed' */
+  resolveScriptComment: async (chapterId: string, commentId: string): Promise<ScriptCommentDto> => {
+    return chapterService.closeScriptComment(chapterId, commentId, { resolution: 'Fixed' });
   },
 
   /** Phiên bản kịch bản, mới nhất trước. */
@@ -860,6 +857,106 @@ export const chapterService = {
       throw new Error(
         extractError(error, translate('errors.services.chapter.getScriptWorkingCopyFailed')),
       );
+    }
+  },
+
+  /**
+   * D9c (SCR-42): GET /api/chapters/{chapterId}/script/working-copy — lấy bản nháp tự lưu của chương (204 = null).
+   */
+  getScriptWorkingCopyDraft: async (
+    chapterId: string,
+  ): Promise<ScriptWorkingCopyDraftDto | null> => {
+    try {
+      const response = await axiosClient.get<ScriptWorkingCopyDraftDto>(
+        `/chapters/${chapterId}/script/working-copy`,
+      );
+      if (response.status === 204 || !response.data) return null;
+      return response.data;
+    } catch (error: any) {
+      const err: any = new Error(
+        extractError(error, translate('errors.services.chapter.getScriptWorkingCopyDraftFailed')),
+      );
+      err.status = error.response?.status;
+      err.code = error.response?.data?.code;
+      err.details = error.response?.data?.details;
+      err.response = error.response;
+      throw err;
+    }
+  },
+
+  /**
+   * D9c (SCR-42): PUT /api/chapters/{chapterId}/script/working-copy — tự động lưu nháp (không tạo ScriptVersion).
+   * 409 = baseVersionId cũ hơn phiên bản mới nhất hoặc Writer khác đang giữ nháp còn hiệu lực.
+   */
+  saveScriptWorkingCopy: async (
+    chapterId: string,
+    body: ScriptWorkingCopyBody,
+  ): Promise<ScriptWorkingCopySummaryDto> => {
+    try {
+      const response = await axiosClient.put<ScriptWorkingCopySummaryDto>(
+        `/chapters/${chapterId}/script/working-copy`,
+        body,
+      );
+      return response.data;
+    } catch (error: any) {
+      const err: any = new Error(
+        extractError(error, translate('errors.services.chapter.saveScriptWorkingCopyFailed')),
+      );
+      err.status = error.response?.status;
+      err.code =
+        error.response?.data?.code || (error.response?.status === 409 ? 'CONFLICT' : undefined);
+      err.details = error.response?.data?.details;
+      err.response = error.response;
+      throw err;
+    }
+  },
+
+  /**
+   * D9c (SCR-42): DELETE /api/chapters/{chapterId}/script/working-copy — Writer bỏ bản nháp tự lưu.
+   */
+  discardScriptWorkingCopy: async (chapterId: string): Promise<boolean> => {
+    try {
+      const response = await axiosClient.delete<boolean>(
+        `/chapters/${chapterId}/script/working-copy`,
+      );
+      return Boolean(response.data);
+    } catch (error: any) {
+      const err: any = new Error(
+        extractError(error, translate('errors.services.chapter.discardScriptWorkingCopyFailed')),
+      );
+      err.status = error.response?.status;
+      err.code = error.response?.data?.code;
+      err.details = error.response?.data?.details;
+      err.response = error.response;
+      throw err;
+    }
+  },
+
+  /**
+   * SCR-23: POST /api/chapters/{chapterId}/script-versions/{versionId}/restore — Writer khôi phục cả kịch bản theo ScriptVersion.
+   * Tạo phiên bản mới ở đầu lịch sử (BR-08); 409 = lệch expectedRevisionId (BR-11) hoặc kịch bản Frozen.
+   */
+  restoreScriptVersion: async (
+    chapterId: string,
+    versionId: string,
+    expectedRevisionId: string | null = null,
+  ): Promise<SaveChapterScriptResult> => {
+    try {
+      const response = await axiosClient.post<SaveChapterScriptResult>(
+        `/chapters/${chapterId}/script-versions/${versionId}/restore`,
+        { expectedRevisionId },
+      );
+      return response.data;
+    } catch (error: any) {
+      const err: any = new Error(
+        extractError(error, translate('errors.services.chapter.restoreScriptVersionFailed')),
+      );
+      err.status = error.response?.status;
+      err.code =
+        error.response?.data?.code || (error.response?.status === 409 ? 'CONFLICT' : undefined);
+      err.details = error.response?.data?.details;
+      err.response = error.response;
+      throw err;
     }
   },
 
@@ -952,40 +1049,6 @@ export const chapterService = {
   },
 
   /**
-   * Producer mở lại kịch bản (Unfreeze Script)
-   */
-  unfreezeScript: async (chapterId: string, reason: string): Promise<ChapterDto> => {
-    try {
-      const response = await axiosClient.post(`/chapters/${chapterId}/unfreeze-script`, { reason });
-      return response.data;
-    } catch (error) {
-      throw new Error(
-        extractError(error, translate('errors.services.chapter.unfreezeScriptFailed')),
-      );
-    }
-  },
-
-  /**
-   * V2.6: GET /api/chapters/{chapterId}/refreeze-preview — Xem trước thay đổi trước khi chốt lại kịch bản
-   */
-  getRefreezePreview: async (chapterId: string): Promise<RefreezeScriptPreviewDto> => {
-    try {
-      const response = await axiosClient.get<RefreezeScriptPreviewDto>(
-        `/chapters/${chapterId}/refreeze-preview`,
-      );
-      return response.data;
-    } catch (error: any) {
-      const msg = extractError(error, translate('errors.services.chapter.refreezePreviewFailed'));
-      const err: any = new Error(msg);
-      err.status = error.response?.status;
-      err.code = error.response?.data?.code;
-      err.details = error.response?.data?.details;
-      err.response = error.response;
-      throw err;
-    }
-  },
-
-  /**
    * GET /api/chapters/{chapterId}/readiness — Đánh giá tập trung Pre-production Readiness,
    * phiên bản kịch bản (Latest/Approved/Production), Series Bible phạm vi chương và tiến độ sản xuất.
    */
@@ -997,30 +1060,6 @@ export const chapterService = {
       return response.data;
     } catch (error) {
       throw new Error(extractError(error, 'Không thể tải trạng thái sẵn sàng của chương.'));
-    }
-  },
-
-  /**
-   * V2.6: POST /api/chapters/{chapterId}/refreeze-script — Chốt lại kịch bản trong giai đoạn InProduction
-   */
-  refreezeScript: async (
-    chapterId: string,
-    body: RefreezeScriptRequest,
-  ): Promise<RefreezeScriptResultDto> => {
-    try {
-      const response = await axiosClient.post<RefreezeScriptResultDto>(
-        `/chapters/${chapterId}/refreeze-script`,
-        body,
-      );
-      return response.data;
-    } catch (error: any) {
-      const msg = extractError(error, translate('errors.services.chapter.refreezeScriptFailed'));
-      const err: any = new Error(msg);
-      err.status = error.response?.status;
-      err.code = error.response?.data?.code;
-      err.details = error.response?.data?.details;
-      err.response = error.response;
-      throw err;
     }
   },
 };

@@ -10,17 +10,21 @@
   --sb-active-bg: rgba(255, 255, 255, 0.12);
   --sb-accent: #f97316;
   --sb-popover: #24201e;
-  --sb-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  /* Lucian #417/#040: the frame settles over ~0.3s, labels follow it out. Ease-out without overshoot
+     because the width pushes the page beside it. */
+  --sb-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --sb-resize: 320ms;
+  --sb-fade: 220ms;
 
   color-scheme: dark;
   background-color: var(--sb-bg);
   color: var(--sb-text);
   border-color: var(--sb-border);
   transition:
-    width 200ms var(--sb-ease),
-    background-color 150ms ease,
-    color 150ms ease,
-    border-color 150ms ease;
+    width var(--sb-resize) var(--sb-ease),
+    background-color var(--sb-fade) var(--studio-ease-standard),
+    color var(--sb-fade) var(--studio-ease-standard),
+    border-color var(--sb-fade) var(--studio-ease-standard);
 }
 .pf-sidebar[data-sb-theme='paper'] {
   --sb-bg: #f7f3ea;
@@ -52,6 +56,22 @@
   --sb-popover: #2e2440;
 }
 
+.pf-sidebar[data-sb-artwork] {
+  position: relative;
+  isolation: isolate;
+}
+.pf-sidebar[data-sb-artwork]::before {
+  position: absolute;
+  z-index: -1;
+  inset: auto 0 2.5rem;
+  height: min(44%, 25rem);
+  content: '';
+  background: var(--studio-sidebar-artwork) center bottom / cover no-repeat;
+  mask-image: linear-gradient(transparent, black 35%, black 82%, transparent);
+  opacity: 0.28;
+  pointer-events: none;
+}
+
 /* Popovers/tooltips rendered position:fixed reuse the same scoped variables. */
 .pf-sb-popover {
   background: var(--sb-popover);
@@ -78,8 +98,8 @@
 .pf-sb-item {
   color: var(--sb-muted);
   transition:
-    background-color 150ms ease,
-    color 150ms ease;
+    background-color var(--sb-fade) var(--studio-ease-standard),
+    color var(--sb-fade) var(--studio-ease-standard);
 }
 .pf-sb-item:hover {
   background-color: var(--sb-hover);
@@ -107,8 +127,8 @@
   background-color: var(--sb-surface);
   border: 1px solid var(--sb-border);
   transition:
-    background-color 150ms ease,
-    border-color 150ms ease;
+    background-color var(--sb-fade) var(--studio-ease-standard),
+    border-color var(--sb-fade) var(--studio-ease-standard);
 }
 .pf-sb-surface:hover {
   background-color: var(--sb-surface-hover);
@@ -119,19 +139,24 @@
   outline-offset: 1px;
 }
 
-/* Labels: single line, fade in after width has room; removed instantly on collapse. */
+/* Labels: single line. On expand they slide in once the frame has room (Lucian #417: delay ~.12s,
+   short slide from the left); only opacity and transform move. Collapse removes them at once. */
 .pf-sb-label {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  animation: pf-sb-label-in 120ms ease 80ms both;
+  animation: pf-sb-label-in var(--sb-fade) var(--sb-ease) both;
+  /* #040: items follow one after another (--i is set on nav items), capped so long lists stay quick. */
+  animation-delay: calc(140ms + min(var(--i, 0) * 24ms, 192ms));
 }
 @keyframes pf-sb-label-in {
   from {
     opacity: 0;
+    transform: translateX(-6px);
   }
   to {
     opacity: 1;
+    transform: none;
   }
 }
 

@@ -33,6 +33,7 @@ describe('notificationService', () => {
         unreadOnly: true,
         pageIndex: 1,
         pageSize: 20,
+        trashed: false,
       },
     });
     expect(result).toEqual(mockList);

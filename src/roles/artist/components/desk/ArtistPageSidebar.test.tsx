@@ -62,7 +62,7 @@ describe('ArtistPageSidebar - Photoshop-style Pages Panel', () => {
     expect(screen.getByTestId('artist-page-sidebar')).toBeInTheDocument();
 
     // Tab Header
-    expect(screen.getByText('QUẢN LÝ TRANG')).toBeInTheDocument();
+    expect(screen.getByText('TRANG')).toBeInTheDocument();
     expect(screen.getByTestId('btn-collapse-sidebar')).toBeInTheDocument();
 
     // Search and filters exist

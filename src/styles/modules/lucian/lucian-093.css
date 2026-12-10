@@ -1,0 +1,87 @@
+/* Lucian UX/UI Prompt #093 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#093 */
+/* Ported: when the last open item is cleared, the check pops, draws itself and one ring spreads out
+   while the "all done" line slides in. Only plays after the list actually emptied, never on a list
+   that loaded empty. The original's confetti dots are left out per DESIGN_RULES (no decorative burst). */
+
+.u093 {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.u093[data-play='true'] .u093-ck {
+  animation: u093-pop 420ms var(--ux-spring) both;
+}
+
+.u093[data-play='true'] .u093-ck path {
+  stroke-dasharray: 10;
+  stroke-dashoffset: 10;
+  animation: u093-draw 360ms var(--ux-ease) 220ms forwards;
+}
+
+.u093[data-play='true']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  border: 2px solid var(--ux-mint);
+  opacity: 0;
+  animation: u093-ring 700ms var(--ux-ease) 160ms;
+  pointer-events: none;
+}
+
+.u093-text[data-play='true'] {
+  animation: u093-in 360ms var(--ux-ease) 120ms both;
+}
+
+@keyframes u093-pop {
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  70% {
+    transform: scale(1.15);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes u093-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes u093-ring {
+  0% {
+    transform: scale(1);
+    opacity: 0.6;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+@keyframes u093-in {
+  from {
+    transform: translateX(-6px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .u093[data-play='true'] .u093-ck,
+  .u093[data-play='true'] .u093-ck path,
+  .u093[data-play='true']::after,
+  .u093-text[data-play='true'] {
+    animation: none !important;
+    stroke-dashoffset: 0;
+  }
+}

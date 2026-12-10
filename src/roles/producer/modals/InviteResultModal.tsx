@@ -57,10 +57,36 @@ export const InviteResultModal: React.FC<InviteResultModalProps> = ({
       title={t('members.inviteResult.title')}
       description={workspaceName}
       closeLabel={t('members.inviteResult.close')}
+      footer={
+        <div className='flex w-full items-center justify-between'>
+          <button
+            type='button'
+            onClick={handleCopyList}
+            className='px-3 py-1.5 bg-studio-paper-pure hover:bg-studio-paper-warm border border-studio-line-soft text-studio-ink-muted text-xs font-medium rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer'
+          >
+            {copied ? (
+              <Check className='w-3.5 h-3.5 text-emerald-600' />
+            ) : (
+              <Copy className='w-3.5 h-3.5 text-studio-ink-subtle' />
+            )}
+            <span>
+              {copied ? t('members.inviteResult.copied') : t('members.inviteResult.copy')}
+            </span>
+          </button>
+
+          <button
+            type='button'
+            onClick={onClose}
+            className='px-4 py-1.5 bg-[#171717] hover:bg-black text-white text-xs font-bold rounded-lg shadow-xs transition-colors cursor-pointer'
+          >
+            {t('members.inviteResult.close')}
+          </button>
+        </div>
+      }
     >
-      <div className='bg-white border border-[#E7E7E7] rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden flex flex-col max-h-[85vh]'>
+      <div className='space-y-4'>
         {/* Summary Badges */}
-        <div className='p-4 border-b border-[#E7E7E7] bg-white grid grid-cols-2 gap-3'>
+        <div className='grid grid-cols-2 gap-3'>
           <div className='p-3 bg-emerald-50 rounded-xl border border-emerald-200 flex items-center gap-3'>
             <div className='w-8 h-8 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-sm shrink-0'>
               {successCount}
@@ -79,12 +105,14 @@ export const InviteResultModal: React.FC<InviteResultModalProps> = ({
             className={`p-3 rounded-xl border flex items-center gap-3 ${
               failureCount > 0
                 ? 'bg-red-50 border-red-200 text-red-800'
-                : 'bg-stone-50 border-stone-200 text-stone-500'
+                : 'bg-studio-paper-warm border-studio-line-soft text-studio-ink-subtle'
             }`}
           >
             <div
               className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm shrink-0 ${
-                failureCount > 0 ? 'bg-red-100 text-red-700' : 'bg-stone-200 text-stone-500'
+                failureCount > 0
+                  ? 'bg-red-100 text-red-700'
+                  : 'bg-studio-track text-studio-ink-subtle'
               }`}
             >
               {failureCount}
@@ -102,7 +130,7 @@ export const InviteResultModal: React.FC<InviteResultModalProps> = ({
 
         {/* Detailed Results List */}
         <div className='p-4 overflow-y-auto space-y-2 flex-1 custom-scrollbar text-xs'>
-          <div className='text-xs text-stone-500 font-semibold mb-1'>
+          <div className='text-xs text-studio-ink-subtle font-semibold mb-1'>
             {t('members.inviteResult.details', { count: results.length })}
           </div>
 
@@ -110,7 +138,9 @@ export const InviteResultModal: React.FC<InviteResultModalProps> = ({
             <div
               key={idx}
               className={`p-3 rounded-xl border flex items-start justify-between gap-3 ${
-                item.success ? 'bg-[#FAF8F5] border-[#E7E5E4]' : 'bg-red-50/70 border-red-200'
+                item.success
+                  ? 'bg-studio-paper-warm border-studio-line-soft'
+                  : 'bg-red-50/70 border-red-200'
               }`}
             >
               <div className='flex items-start gap-2.5 min-w-0'>
@@ -121,16 +151,16 @@ export const InviteResultModal: React.FC<InviteResultModalProps> = ({
                 )}
                 <div className='min-w-0'>
                   <div className='flex items-center gap-2 flex-wrap'>
-                    <span className='font-mono font-medium text-stone-900 truncate'>
+                    <span className='font-mono font-medium text-studio-ink truncate'>
                       {item.email}
                     </span>
-                    <span className='px-1.5 py-0.5 rounded text-xs font-mono bg-white border border-stone-200 text-stone-700 font-semibold'>
+                    <span className='px-1.5 py-0.5 rounded text-xs font-mono bg-studio-paper-pure border border-studio-line-soft text-studio-ink-muted font-semibold'>
                       {item.role}
                     </span>
                   </div>
                   <p
                     className={`text-xs mt-0.5 ${
-                      item.success ? 'text-stone-500' : 'text-red-700 font-medium'
+                      item.success ? 'text-studio-ink-subtle' : 'text-red-700 font-medium'
                     }`}
                   >
                     {item.success
@@ -151,32 +181,6 @@ export const InviteResultModal: React.FC<InviteResultModalProps> = ({
               </span>
             </div>
           ))}
-        </div>
-
-        {/* Footer */}
-        <div className='p-3.5 bg-[#FAF8F4] border-t border-[#E7E7E7] flex items-center justify-between'>
-          <button
-            type='button'
-            onClick={handleCopyList}
-            className='px-3 py-1.5 bg-white hover:bg-stone-50 border border-stone-200 text-stone-700 text-xs font-medium rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer'
-          >
-            {copied ? (
-              <Check className='w-3.5 h-3.5 text-emerald-600' />
-            ) : (
-              <Copy className='w-3.5 h-3.5 text-stone-500' />
-            )}
-            <span>
-              {copied ? t('members.inviteResult.copied') : t('members.inviteResult.copy')}
-            </span>
-          </button>
-
-          <button
-            type='button'
-            onClick={onClose}
-            className='px-4 py-1.5 bg-[#171717] hover:bg-black text-white text-xs font-bold rounded-lg shadow-xs transition-colors cursor-pointer'
-          >
-            {t('members.inviteResult.close')}
-          </button>
         </div>
       </div>
     </Modal>

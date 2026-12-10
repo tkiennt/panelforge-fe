@@ -47,6 +47,8 @@ export const API_ENDPOINTS = {
     TEMPLATES: '/pipeline-templates',
     ACTIVE_TEMPLATES: '/pipeline-templates/active',
   },
+  LANGUAGES: '/languages',
+  FONTS: '/fonts',
   ADMIN: {
     USERS: '/Admin/users',
     SYSTEM_CONFIG: '/Admin/config',

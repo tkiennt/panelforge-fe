@@ -20,7 +20,7 @@ const metricIconTone: Record<SurfaceTone, string> = {
   warning: 'bg-amber-100 text-amber-700',
   danger: 'bg-rose-100 text-rose-700',
   info: 'bg-blue-100 text-blue-700',
-  neutral: 'bg-stone-100 text-stone-600',
+  neutral: 'bg-studio-hover text-studio-ink-muted',
 };
 
 const metricAlertBar: Record<SurfaceTone, string> = {
@@ -75,25 +75,27 @@ export function OverviewMetrics({
               </span>
               {(item.to || item.onClick) && (
                 <ChevronRight
-                  className='size-4 text-stone-400 transition-transform group-hover:translate-x-0.5 group-hover:text-stone-600'
+                  className='size-4 text-studio-ink-faint transition-transform group-hover:translate-x-0.5 group-hover:text-studio-ink-muted'
                   aria-hidden='true'
                 />
               )}
             </span>
-            <span className='mt-3 block font-mono text-2xl font-bold tabular-nums text-stone-900'>
+            <span className='mt-3 block font-mono text-2xl font-bold tabular-nums text-studio-ink'>
               {item.value}
             </span>
-            <span className='mt-0.5 block text-xs font-medium text-stone-600'>{item.label}</span>
+            <span className='mt-0.5 block text-xs font-medium text-studio-ink-muted'>
+              {item.label}
+            </span>
           </>
         );
         const className = cn(
-          'group relative block overflow-hidden rounded-xl border border-stone-200/80 bg-white p-4 text-left shadow-xs transition-colors',
+          'group relative block overflow-hidden rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-4 text-left shadow-xs transition-colors',
           highlighted &&
             cn(
               "before:absolute before:inset-y-0 before:left-0 before:w-1 before:content-['']",
               metricAlertBar[tone],
             ),
-          (item.to || item.onClick) && cn('hover:border-stone-300 hover:bg-head-wash', focusRing),
+          (item.to || item.onClick) && cn('hover:border-studio-line hover:bg-head-wash', focusRing),
         );
         if (item.to) {
           return (
@@ -146,13 +148,15 @@ export function ContinueCard({
       <header className='flex flex-wrap items-center justify-between gap-3 border-b border-head-line bg-head-wash px-5 py-3.5'>
         <div className='min-w-0'>
           <p className='text-xs font-semibold uppercase tracking-wider text-sienna'>{eyebrow}</p>
-          <h2 className='mt-1 truncate font-serif text-lg font-bold text-stone-900'>{title}</h2>
+          <h2 className='mt-1 truncate font-serif text-lg font-bold text-studio-ink'>{title}</h2>
         </div>
         {badge}
       </header>
       <div className='space-y-4 px-5 py-4'>
         {children}
-        <footer className='flex justify-end border-t border-stone-200/80 pt-3'>{action}</footer>
+        <footer className='flex justify-end border-t border-studio-line-soft/80 pt-3'>
+          {action}
+        </footer>
       </div>
     </Card>
   );
@@ -229,16 +233,16 @@ export function OverviewRow({
           focusRing,
         )}
       >
-        <span className='grid size-9 shrink-0 place-items-center overflow-hidden rounded-lg bg-stone-100 font-mono text-xs font-bold text-stone-700 [&_svg]:size-4'>
+        <span className='grid size-9 shrink-0 place-items-center overflow-hidden rounded-lg bg-studio-hover font-mono text-xs font-bold text-studio-ink-muted [&_svg]:size-4'>
           {leading}
         </span>
         <span className='min-w-0 flex-1'>
-          <span className='block truncate text-sm font-semibold text-stone-900'>{title}</span>
+          <span className='block truncate text-sm font-semibold text-studio-ink'>{title}</span>
           {meta && (
             <span
               className={cn(
                 'mt-0.5 block truncate text-xs',
-                tone === 'danger' ? 'text-rose-700' : 'text-stone-600',
+                tone === 'danger' ? 'text-rose-700' : 'text-studio-ink-muted',
               )}
             >
               {meta}
@@ -247,7 +251,7 @@ export function OverviewRow({
         </span>
         {status && <span className='shrink-0 text-xs font-semibold'>{status}</span>}
         <ChevronRight
-          className='size-4 shrink-0 text-stone-400 transition-transform group-hover:translate-x-0.5 group-hover:text-stone-600'
+          className='size-4 shrink-0 text-studio-ink-faint transition-transform group-hover:translate-x-0.5 group-hover:text-studio-ink-muted'
           aria-hidden='true'
         />
       </Link>
@@ -256,7 +260,7 @@ export function OverviewRow({
 }
 
 export function OverviewList({ children }: { children: React.ReactNode }) {
-  return <ul className='divide-y divide-stone-200/80'>{children}</ul>;
+  return <ul className='divide-y divide-studio-line-soft/80'>{children}</ul>;
 }
 
 export function OverviewEmpty({
@@ -269,7 +273,7 @@ export function OverviewEmpty({
   return (
     <div className='flex flex-col items-center justify-center gap-2 px-5 py-8 text-center'>
       {icon}
-      <p className='text-sm text-stone-600'>{children}</p>
+      <p className='text-sm text-studio-ink-muted'>{children}</p>
     </div>
   );
 }
@@ -295,7 +299,7 @@ export function OverviewLinkButton({
         'inline-flex min-h-9 items-center justify-center gap-2 rounded-lg px-4 py-2 text-xs font-bold transition-colors active:scale-[0.98] [&_svg]:size-4',
         variant === 'primary'
           ? 'bg-orange-600 text-white hover:bg-orange-700'
-          : 'border border-stone-300 bg-white text-stone-800 hover:bg-stone-100',
+          : 'border border-studio-line bg-studio-paper-pure text-studio-ink hover:bg-studio-hover',
         focusRing,
       )}
     >
@@ -317,7 +321,7 @@ const designStatusClass: Record<BibleReviewStatus, string> = {
 export function DesignStatus({ status }: { status: BibleReviewStatus }) {
   const { t } = useTranslation('collaboration');
   return (
-    <span className={designStatusClass[status] ?? 'text-stone-600'}>
+    <span className={designStatusClass[status] ?? 'text-studio-ink-muted'}>
       {t(`writerStudio.designStatus.${status}`)}
     </span>
   );

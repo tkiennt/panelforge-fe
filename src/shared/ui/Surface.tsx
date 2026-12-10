@@ -18,14 +18,14 @@ const featuredBorderClasses: Record<SurfaceTone, string> = {
   neutral: 'border-t-[3px] border-t-stone-400',
 };
 
-const toneTileClasses: Record<SurfaceTone, string> = {
+export const toneTileClasses: Record<SurfaceTone, string> = {
   brand: 'bg-accent-soft text-accent-dark',
   ai: 'bg-violet-100 text-violet-700',
   success: 'bg-emerald-100 text-emerald-700',
   warning: 'bg-amber-100 text-amber-700',
   danger: 'bg-rose-100 text-rose-700',
   info: 'bg-blue-100 text-blue-700',
-  neutral: 'bg-stone-100 text-stone-600',
+  neutral: 'bg-studio-hover text-studio-ink-muted',
 };
 
 /* -------------------------------------------------------------------------- */
@@ -34,6 +34,8 @@ const toneTileClasses: Record<SurfaceTone, string> = {
 
 export interface PageHeaderProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title'> {
   icon?: React.ReactNode;
+  /** Hình nhận diện đặt thay ô icon (vd bìa series), không bọc khung icon. Chỉ dùng ở variant page/card. */
+  media?: React.ReactNode;
   eyebrow?: React.ReactNode;
   title?: React.ReactNode;
   titleAriaLabel?: string;
@@ -49,6 +51,7 @@ export interface PageHeaderProps extends Omit<React.HTMLAttributes<HTMLDivElemen
 export const PageHeader = forwardRef<HTMLDivElement, PageHeaderProps>(function PageHeader(
   {
     icon,
+    media,
     eyebrow,
     title,
     titleAriaLabel,
@@ -72,7 +75,7 @@ export const PageHeader = forwardRef<HTMLDivElement, PageHeaderProps>(function P
       <div
         ref={ref}
         className={cn(
-          'relative flex items-center justify-between border-b border-stone-200 bg-white/95 px-4 py-2.5 shadow-[inset_0_2px_0_var(--studio-accent)]',
+          'relative flex items-center justify-between border-b border-studio-line-soft bg-studio-paper-pure/95 px-4 py-2.5 shadow-[inset_0_2px_0_var(--studio-accent)]',
           className,
         )}
         {...props}
@@ -94,13 +97,13 @@ export const PageHeader = forwardRef<HTMLDivElement, PageHeaderProps>(function P
                 {title && (
                   <HeadingTag
                     aria-label={titleAriaLabel}
-                    className='truncate text-base font-bold text-stone-900'
+                    className='truncate text-base font-bold text-studio-ink'
                   >
                     {title}
                   </HeadingTag>
                 )}
                 {description && (
-                  <div className='truncate text-xs text-stone-600'>{description}</div>
+                  <div className='truncate text-xs text-studio-ink-muted'>{description}</div>
                 )}
               </div>
             </div>
@@ -125,8 +128,9 @@ export const PageHeader = forwardRef<HTMLDivElement, PageHeaderProps>(function P
     >
       {children ?? (
         <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
-          <div className={cn('flex gap-3.5', isCard ? 'items-center' : 'items-start')}>
-            {icon && (
+          <div className={cn('flex gap-3.5', isCard || media ? 'items-center' : 'items-start')}>
+            {media}
+            {!media && icon && (
               <div className='grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent-dark [&_svg]:size-5'>
                 {icon}
               </div>
@@ -141,7 +145,7 @@ export const PageHeader = forwardRef<HTMLDivElement, PageHeaderProps>(function P
                 <HeadingTag
                   aria-label={titleAriaLabel}
                   className={cn(
-                    'font-serif font-bold text-stone-900',
+                    'font-serif font-bold text-studio-ink',
                     isCard ? 'text-xl sm:text-2xl leading-tight' : 'text-2xl',
                   )}
                 >
@@ -151,7 +155,9 @@ export const PageHeader = forwardRef<HTMLDivElement, PageHeaderProps>(function P
               {description && (
                 <div
                   className={cn(
-                    isCard ? 'mt-0.5 text-xs text-stone-600' : 'mt-1 text-sm text-stone-600',
+                    isCard
+                      ? 'mt-0.5 text-xs text-studio-ink-muted'
+                      : 'mt-1 text-sm text-studio-ink-muted',
                   )}
                 >
                   {description}
@@ -177,13 +183,14 @@ export interface SectionHeaderProps extends Omit<React.HTMLAttributes<HTMLDivEle
   eyebrow?: React.ReactNode;
   title: React.ReactNode;
   count?: React.ReactNode;
+  note?: React.ReactNode;
   actions?: React.ReactNode;
   level?: HeadingLevel;
   as?: HeadingLevel;
 }
 
 export const SectionHeader = forwardRef<HTMLDivElement, SectionHeaderProps>(function SectionHeader(
-  { eyebrow, title, count, actions, level, as, className, ...props },
+  { eyebrow, title, count, note, actions, level, as, className, ...props },
   ref,
 ) {
   const HeadingTag = as ?? level ?? 'h2';
@@ -203,9 +210,10 @@ export const SectionHeader = forwardRef<HTMLDivElement, SectionHeaderProps>(func
             {eyebrow}
           </span>
         )}
-        <div className='flex items-center gap-2'>
-          <HeadingTag className='text-lg font-bold text-stone-900'>{title}</HeadingTag>
+        <div className='flex flex-wrap items-center gap-x-2 gap-y-0.5'>
+          <HeadingTag className='text-lg font-bold text-studio-ink'>{title}</HeadingTag>
           {count !== undefined && count !== null && <CountChip>{count}</CountChip>}
+          {note && <span className='text-xs font-normal text-studio-ink-subtle'>{note}</span>}
         </div>
       </div>
       {actions && <div className='flex shrink-0 items-center gap-2'>{actions}</div>}
@@ -217,11 +225,31 @@ export const SectionHeader = forwardRef<HTMLDivElement, SectionHeaderProps>(func
 /* Card                                                                       */
 /* -------------------------------------------------------------------------- */
 
+export type CardPadding = 'none' | 'sm' | 'md' | 'lg';
+export type CardRadius = 'lg' | 'xl' | '2xl';
+
+const cardPaddingClasses: Record<CardPadding, string> = {
+  none: 'p-0',
+  sm: 'p-3',
+  md: 'p-4',
+  lg: 'p-6',
+};
+
+const cardRadiusClasses: Record<CardRadius, string> = {
+  lg: 'rounded-lg',
+  xl: 'rounded-xl',
+  '2xl': 'rounded-2xl',
+};
+
 export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   tone?: SurfaceTone;
   featured?: boolean;
   interactive?: boolean;
   as?: 'section' | 'article' | 'div';
+  /** Đệm trong thẻ. Bỏ trống = không đệm (dùng CardHeader/CardBody hoặc tự đệm). */
+  padding?: CardPadding;
+  /** Bo góc, mặc định `xl`. */
+  radius?: CardRadius;
 }
 
 export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
@@ -230,6 +258,8 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
     featured = false,
     interactive = false,
     as = 'div',
+    padding,
+    radius = 'xl',
     className,
     children,
     ...props
@@ -243,9 +273,11 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
       <Component
         ref={ref}
         className={cn(
-          'overflow-hidden rounded-xl border border-stone-200/90 bg-white text-[#171717] shadow-[0_2px_10px_-3px_rgba(23,23,23,0.06)]',
+          'overflow-hidden border border-studio-line-card bg-studio-raised text-studio-ink shadow-studio-1',
+          cardRadiusClasses[radius],
+          padding && cardPaddingClasses[padding],
           interactive &&
-            'cursor-pointer transition-studio hover:border-[#171717] hover:shadow-[0_10px_24px_-6px_rgba(23,23,23,0.08)]',
+            'cursor-pointer transition-studio hover:border-studio-ink hover:shadow-[0_10px_24px_-6px_rgba(23,23,23,0.08)]',
           featured && featuredBorderClasses[tone],
           className,
         )}
@@ -300,8 +332,8 @@ export const CardHeader = forwardRef<HTMLDivElement, CardHeaderProps>(function C
           </div>
         )}
         <div className='min-w-0'>
-          <TitleTag className='truncate text-sm font-bold text-stone-900'>{title}</TitleTag>
-          {subtitle && <p className='truncate text-xs text-stone-600'>{subtitle}</p>}
+          <TitleTag className='truncate text-sm font-bold text-studio-ink'>{title}</TitleTag>
+          {subtitle && <p className='truncate text-xs text-studio-ink-muted'>{subtitle}</p>}
         </div>
       </div>
       {actions && <div className='flex shrink-0 items-center gap-2'>{actions}</div>}

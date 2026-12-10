@@ -5,8 +5,6 @@ import { LineInfo } from './aiViewUtils';
 
 const PAGE_W = 600;
 const PAGE_H = 900; // tỉ lệ Page 1200×1800
-const WEBTOON_W = 540;
-const WEBTOON_H = 960; // tỉ lệ WebtoonLongstrip 1080×1920
 
 /** Vẽ bố cục Storyboard: bbox page-normalized (0..1) → hình chữ nhật, số lớn = thứ tự đọc. */
 export const LayoutPreview: React.FC<{
@@ -19,15 +17,12 @@ export const LayoutPreview: React.FC<{
   const [hover, setHover] = useState<number | null>(null);
   const page = layout.pages[pageIdx] ?? layout.pages[0];
   if (!page) return null;
-  const vertical = layout.readingDirection === 'Vertical';
   const rtl = layout.readingDirection === 'RightToLeft';
-  const viewW = vertical ? WEBTOON_W : PAGE_W;
-  const viewH = vertical ? WEBTOON_H : PAGE_H;
-  const directionLabel = vertical
-    ? t('aiAgents.layoutPreview.directionVertical')
-    : rtl
-      ? t('aiAgents.layoutPreview.directionRtl')
-      : t('aiAgents.layoutPreview.directionLtr');
+  const viewW = PAGE_W;
+  const viewH = PAGE_H;
+  const directionLabel = rtl
+    ? t('aiAgents.layoutPreview.directionRtl')
+    : t('aiAgents.layoutPreview.directionLtr');
 
   return (
     <div className='flex flex-col gap-3 md:flex-row'>
@@ -40,7 +35,7 @@ export const LayoutPreview: React.FC<{
                 type='button'
                 onClick={() => setPageIdx(i)}
                 className={`rounded border-[1.5px] border-[#171717] px-2 py-0.5 text-xs font-semibold ${
-                  i === pageIdx ? 'bg-[#171717] text-white' : 'bg-white'
+                  i === pageIdx ? 'bg-[#171717] text-white' : 'bg-studio-paper-pure'
                 }`}
               >
                 {t('aiAgents.layoutPreview.pageLabel', { page: p.pageNumber })}
@@ -98,7 +93,7 @@ export const LayoutPreview: React.FC<{
             );
           })}
         </svg>
-        <div className='mt-1 text-center text-xs font-semibold text-[#525252]'>
+        <div className='mt-1 text-center text-xs font-semibold text-studio-ink-muted'>
           {t('aiAgents.layoutPreview.readingDirectionLabel', { direction: directionLabel })}
         </div>
       </div>
@@ -113,8 +108,8 @@ export const LayoutPreview: React.FC<{
               onMouseLeave={() => setHover(null)}
               className={`rounded-lg border-[1.5px] p-2 text-xs ${
                 hover === p.readingOrder
-                  ? 'border-[#F97316] bg-[#FFF7ED]'
-                  : 'border-[#E7E7E7] bg-white'
+                  ? 'border-studio-accent bg-studio-accent-soft'
+                  : 'border-studio-line-soft bg-studio-paper-pure'
               }`}
             >
               <div className='flex flex-wrap items-center gap-2'>
@@ -125,7 +120,7 @@ export const LayoutPreview: React.FC<{
                 <span className='rounded bg-[#EAE6DF] px-1.5 py-0.5 text-xs font-semibold'>
                   {p.camera}
                 </span>
-                <span className='font-mono text-xs text-[#737373]'>
+                <span className='font-mono text-xs text-studio-ink-subtle'>
                   bbox {p.bbox.x.toFixed(2)}, {p.bbox.y.toFixed(2)}, {p.bbox.w.toFixed(2)}×
                   {p.bbox.h.toFixed(2)}
                 </span>
@@ -136,7 +131,7 @@ export const LayoutPreview: React.FC<{
                   <span
                     key={id}
                     title={lines[id]?.text}
-                    className='rounded border border-[#FDBA74] bg-[#FFF7ED] px-1 text-xs text-[#C2410C]'
+                    className='rounded border border-studio-accent-border bg-studio-accent-soft px-1 text-xs text-studio-accent-text'
                   >
                     {t('aiAgents.layoutPreview.lineOrder', { order: lines[id]?.order ?? '?' })}
                   </span>

@@ -1,3 +1,4 @@
+import { formatWorkDeadline } from '@/shared/lib/workDisplay';
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import {
   Layers,
@@ -26,7 +27,6 @@ import {
   Clock,
   Check,
   ArrowUpRight,
-  Loader2,
   Type,
   MessageSquare,
   Volume2,
@@ -34,52 +34,31 @@ import {
 import { ArtistPageItem, PageStage } from './ArtistPageSidebar';
 import { SidebarTheme } from '@/app/sidebarTheme';
 import { translate, useTranslation } from '@/lib/i18n';
-import { PanelModelSheetBlock } from './PanelModelSheetBlock';
+import { PanelModelSheetBlock } from '@/shared/features/series-bible/PanelModelSheetBlock';
+import { SearchInput, Spinner } from '@/shared/ui';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { FrameTemplateDto } from '@/services/frameTemplate.service';
 import { ChangeRequestDto } from '@/types/pipeline';
 import { hasChangeRequestLocation } from '../../utils/changeRequestLocation';
-import { LetteringScriptPanel } from './LetteringScriptPanel';
-import type { BalloonType } from '../../hooks/useLetteringBalloons';
+import { LetteringScriptPanel } from '@/shared/features/lettering/LetteringScriptPanel';
+import type { BalloonType } from '@/shared/features/lettering/useLetteringBalloons';
 import { PageHistoryDto } from '@/services/page.service';
 import { ElementSnapshotDto, type TextStyleDto } from '@/services/element.service';
-import { CollapsibleSidebar, SidebarSection } from '@/shared/ui';
+import { Badge, CollapsibleSidebar, SidebarSection } from '@/shared/ui';
 import { ArtistScriptReader, ChapterPanelRef } from './ArtistScriptReader';
 import {
   DEFAULT_BIBLE_ENTITIES,
   DEFAULT_FRAME_TEMPLATES,
   DEFAULT_SCRIPT_LINES,
 } from './artistSidebarDefaults';
+import type { ScriptLineItem } from '@/shared/features/lettering/types';
+
+export type { ScriptLineItem };
 
 export type CanvaSidebarTab =
   'pages' | 'script' | 'bible' | 'templates' | 'changes' | 'history' | 'lettering';
 
 const ARTIST_TOOL_DRAWER_ID = 'artist-tool-drawer';
-
-export interface ScriptLineItem {
-  id: string;
-  pageId?: string;
-  panelNumber?: number;
-  pageNumber?: number;
-  sceneId?: string;
-  sceneNumber?: number;
-  sceneTitle?: string;
-  sceneSlugline?: string;
-  speakerCharacterId?: string | null;
-  speakerLabel?: string | null;
-  characterName?: string;
-  characterColor?: string;
-  characterAvatarUrl?: string;
-  /** Biến thể tạo hình đang dùng ở chương/panel (BR-15), vd "Lúc nhỏ". */
-  characterVariant?: string;
-  dialogueText?: string;
-  stageDirection?: string;
-  narrationMode?: string;
-  kind?: string | number | null;
-  text?: string | null;
-  panelId?: string;
-  lineOrder?: number;
-}
 
 export interface BibleEntityItem {
   id: string;
@@ -98,19 +77,15 @@ export interface BibleEntityItem {
   status?: string;
 }
 
-export interface SidebarChapterOption {
-  id: string;
-  chapterNumber: number;
-  title?: string | null;
-}
-
 export interface ArtistCanvaSidebarProps {
+  suggestedPanelCount?: number;
   pages: ArtistPageItem[];
   selectedPageId: string;
+  visionDeviationPageIds?: ReadonlySet<string>;
   onSelectPage: (pageId: string) => void;
-  onAddPage: () => void;
-  onDuplicatePage: (pageId: string) => void;
-  onDeletePage: (pageId: string) => void;
+  onAddPage?: () => void;
+  onDuplicatePage?: (pageId: string) => void;
+  onDeletePage?: (pageId: string) => void;
   onMovePage: (pageId: string, direction: 'up' | 'down') => void;
   onToggleVisibility: (pageId: string) => void;
   // Script props
@@ -119,9 +94,6 @@ export interface ArtistCanvaSidebarProps {
   sceneTitle?: string;
   sceneSlugline?: string;
   chapterTitle?: string;
-  chapters?: SidebarChapterOption[];
-  selectedChapterId?: string | null;
-  onSelectChapter?: (chapterId: string) => void;
   isLoadingScript?: boolean;
   selectedPanelId?: string | null;
   selectedPanelNumber?: number | null;
@@ -130,8 +102,6 @@ export interface ArtistCanvaSidebarProps {
   bibleEntities?: BibleEntityItem[];
   seriesTitle?: string;
   isLoadingBible?: boolean;
-  artworkPanelKeys?: Set<string | number>;
-  onSelectPanel?: (pageNumber: number, panelNumber: number) => void;
   // Panel Template props (Áp dụng tức thì vào trang hiện tại)
   templates?: FrameTemplateDto[];
   activeTemplateId?: string | null;
@@ -142,6 +112,7 @@ export interface ArtistCanvaSidebarProps {
   isApplyingTemplate?: boolean;
   templateError?: string | null;
   layoutLocked?: boolean;
+  canEditPages?: boolean;
   // Controlled tab & drawer props
   activeTab?: CanvaSidebarTab;
   onTabChange?: (tab: CanvaSidebarTab) => void;
@@ -151,12 +122,15 @@ export interface ArtistCanvaSidebarProps {
   theme?: SidebarTheme;
   // Tùy chọn ẩn tab Trang khi quản lý trang đã chuyển xuống đáy
   hidePagesTab?: boolean;
+  // Letterer không cần xem kịch bản đầy đủ — ẩn tab Kịch bản
+  hideScriptTab?: boolean;
   // Change Requests (Yêu cầu chỉnh sửa công đoạn)
   changeRequests?: ChangeRequestDto[];
   isLoadingChangeRequests?: boolean;
   onResolveChangeRequest?: (id: string, note?: string) => Promise<void> | void;
   isResolvingChangeRequest?: boolean;
   onNavigateToChangeRequestTarget?: (cr: ChangeRequestDto) => void;
+  markNumberById?: Record<string, number>;
   // Page History & Restore
   pageHistory?: PageHistoryDto | null;
   isLoadingPageHistory?: boolean;
@@ -174,6 +148,8 @@ export interface ArtistCanvaSidebarProps {
   activeLang?: string;
   originalLang?: string;
   translationReadOnly?: boolean;
+  letteringReadOnly?: boolean;
+  showLetteringTab?: boolean;
   onUpdateElementText?: (id: string, text: string) => Promise<void> | void;
   onUpdateElementTranslation?: (id: string, text: string) => Promise<void> | void;
   /** Dòng script đã có bóng trên toàn chương (không chỉ trang hiện tại). */
@@ -194,6 +170,7 @@ export interface ArtistCanvaSidebarProps {
 export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
   pages,
   selectedPageId,
+  visionDeviationPageIds,
   onSelectPage,
   onAddPage,
   onDuplicatePage,
@@ -203,9 +180,6 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
   scriptLines = DEFAULT_SCRIPT_LINES,
   chapterPanels,
   chapterTitle,
-  chapters,
-  selectedChapterId,
-  onSelectChapter,
   isLoadingScript = false,
   selectedPanelId = null,
   selectedPanelNumber = null,
@@ -213,9 +187,8 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
   bibleEntities = DEFAULT_BIBLE_ENTITIES,
   seriesTitle = 'Huyết Thống Viễn Cổ',
   isLoadingBible = false,
-  artworkPanelKeys = new Set<string | number>(),
-  onSelectPanel,
   templates = DEFAULT_FRAME_TEMPLATES,
+  suggestedPanelCount,
   activeTemplateId = null,
   onSelectTemplate,
   onClearTemplate,
@@ -224,17 +197,20 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
   isApplyingTemplate = false,
   templateError = null,
   layoutLocked = false,
+  canEditPages = true,
   activeTab: activeTabProp,
   onTabChange,
   isDrawerOpen: isDrawerOpenProp,
   onToggleDrawer,
   theme,
   hidePagesTab = false,
+  hideScriptTab = false,
   changeRequests = [],
   isLoadingChangeRequests = false,
   onResolveChangeRequest,
   isResolvingChangeRequest = false,
   onNavigateToChangeRequestTarget,
+  markNumberById = {},
   pageHistory = null,
   isLoadingPageHistory = false,
   onRestoreVersion,
@@ -249,6 +225,8 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
   activeLang,
   originalLang = 'vi',
   translationReadOnly = false,
+  letteringReadOnly = false,
+  showLetteringTab = true,
   onUpdateElementText,
   onUpdateElementTranslation,
   linkedScriptLineIds,
@@ -483,7 +461,7 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
     <details
       key={item.id}
       data-testid={`bible-entity-${item.id}`}
-      className='group rounded-lg border border-[var(--sb-border)] bg-[var(--sb-surface)] open:border-[var(--sb-accent)]/40 open:bg-white'
+      className='group rounded-lg border border-[var(--sb-border)] bg-[var(--sb-surface)] open:border-[var(--sb-accent)]/40 open:bg-studio-paper-pure'
     >
       <summary className='focus-ring flex min-h-16 cursor-pointer list-none items-center gap-2.5 rounded-lg p-2.5 [&::-webkit-details-marker]:hidden'>
         <div className='flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-md border border-[var(--sb-border)] bg-[var(--sb-surface-hover)]'>
@@ -512,9 +490,9 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
               </span>
             )}
             {item.status === 'CanonLocked' && (
-              <span className='shrink-0 rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-xs font-semibold text-emerald-700'>
+              <Badge tone='success' size='sm'>
                 {t('canvaSidebar.canonLocked')}
-              </span>
+              </Badge>
             )}
           </span>
           <span className='mt-0.5 block truncate text-xs text-[var(--sb-muted)]'>
@@ -558,7 +536,7 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
 
   // Lọc danh sách Mẫu Khung (Panel Templates)
   const filteredTemplates = useMemo(() => {
-    return templates.filter((tpl) => {
+    const filtered = templates.filter((tpl) => {
       const q = templateSearchQuery.trim().toLowerCase();
       const matchSearch =
         q === '' ||
@@ -582,11 +560,23 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
 
       return matchSearch && matchCount && matchCategory;
     });
-  }, [templates, templateSearchQuery, templateCountFilter, templateCategoryFilter]);
+    if (!suggestedPanelCount) return filtered;
+    const countOf = (tpl: FrameTemplateDto) => tpl.panelCount || tpl.slots?.length || 0;
+    return [
+      ...filtered.filter((tpl) => countOf(tpl) === suggestedPanelCount),
+      ...filtered.filter((tpl) => countOf(tpl) !== suggestedPanelCount),
+    ];
+  }, [
+    templates,
+    templateSearchQuery,
+    templateCountFilter,
+    templateCategoryFilter,
+    suggestedPanelCount,
+  ]);
 
   return (
     <div
-      className='pf-sidebar !bg-white flex h-full select-none z-20 shrink-0 font-sans relative'
+      className='pf-sidebar !bg-studio-paper-pure flex h-full select-none z-20 shrink-0 font-sans relative'
       data-sb-theme={currentTheme}
       data-testid='artist-desk-sidebar'
     >
@@ -597,7 +587,7 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
         collapsed
         label={t('canvaSidebar.dockLabel')}
         data-testid='canva-primary-dock'
-        className='!w-16 bg-white text-stone-500 flex flex-col items-center py-3 border-r border-[#E7E5E4] justify-between transition-colors motion-reduce:transition-none shrink-0'
+        className='!w-16 bg-studio-paper-pure text-studio-ink-subtle flex flex-col items-center py-3 border-r border-studio-line-soft justify-between transition-colors motion-reduce:transition-none shrink-0'
       >
         <SidebarSection
           collapsed
@@ -616,8 +606,8 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
               data-testid='canva-tab-pages'
               className={`w-12 h-12 rounded-lg flex flex-col items-center justify-center transition-colors motion-reduce:transition-none cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 ${
                 activeTab === 'pages' && isDrawerOpen
-                  ? 'bg-orange-50 text-[#EA580C] border border-orange-200 font-semibold'
-                  : 'text-stone-500 hover:bg-stone-100 hover:text-stone-900'
+                  ? 'bg-studio-accent-soft text-studio-accent-hover border border-orange-200 font-semibold'
+                  : 'text-studio-ink-subtle hover:bg-studio-hover hover:text-studio-ink'
               }`}
             >
               <Layers className='w-4 h-4 mb-0.5' aria-hidden='true' />
@@ -628,22 +618,24 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
           )}
 
           {/* Nút Tab 2: Script (Kịch bản) */}
-          <button
-            type='button'
-            {...toolButtonProps('script')}
-            onClick={() => handleTabClick('script')}
-            data-testid='canva-tab-script'
-            className={`w-12 h-12 rounded-lg flex flex-col items-center justify-center transition-colors motion-reduce:transition-none cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 ${
-              activeTab === 'script' && isDrawerOpen
-                ? 'bg-orange-50 text-[#EA580C] border border-orange-200 font-semibold'
-                : 'text-stone-500 hover:bg-stone-100 hover:text-stone-900'
-            }`}
-          >
-            <FileText className='w-4 h-4 mb-0.5' aria-hidden='true' />
-            <span className='text-xs leading-tight tracking-tight'>
-              {t('canvaSidebar.tabScript')}
-            </span>
-          </button>
+          {!hideScriptTab && (
+            <button
+              type='button'
+              {...toolButtonProps('script')}
+              onClick={() => handleTabClick('script')}
+              data-testid='canva-tab-script'
+              className={`w-12 h-12 rounded-lg flex flex-col items-center justify-center transition-colors motion-reduce:transition-none cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 ${
+                activeTab === 'script' && isDrawerOpen
+                  ? 'bg-studio-accent-soft text-studio-accent-hover border border-orange-200 font-semibold'
+                  : 'text-studio-ink-subtle hover:bg-studio-hover hover:text-studio-ink'
+              }`}
+            >
+              <FileText className='w-4 h-4 mb-0.5' aria-hidden='true' />
+              <span className='text-xs leading-tight tracking-tight'>
+                {t('canvaSidebar.tabScript')}
+              </span>
+            </button>
+          )}
 
           {/* Nút Tab 3: Series Bible (Hồ sơ) */}
           <button
@@ -653,8 +645,8 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
             data-testid='canva-tab-bible'
             className={`w-12 h-12 rounded-lg flex flex-col items-center justify-center transition-colors motion-reduce:transition-none cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 ${
               activeTab === 'bible' && isDrawerOpen
-                ? 'bg-orange-50 text-[#EA580C] border border-orange-200 font-semibold'
-                : 'text-stone-500 hover:bg-stone-100 hover:text-stone-900'
+                ? 'bg-studio-accent-soft text-studio-accent-hover border border-orange-200 font-semibold'
+                : 'text-studio-ink-subtle hover:bg-studio-hover hover:text-studio-ink'
             }`}
           >
             <User className='w-4 h-4 mb-0.5' aria-hidden='true' />
@@ -679,8 +671,8 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
               layoutLocked ? 'cursor-not-allowed' : 'cursor-pointer'
             } ${
               activeTab === 'templates' && isDrawerOpen
-                ? 'bg-orange-50 text-[#EA580C] border border-orange-200 font-semibold'
-                : 'text-stone-500 hover:bg-stone-100 hover:text-stone-900'
+                ? 'bg-studio-accent-soft text-studio-accent-hover border border-orange-200 font-semibold'
+                : 'text-studio-ink-subtle hover:bg-studio-hover hover:text-studio-ink'
             }`}
           >
             <LayoutGrid className='w-4 h-4 mb-0.5' aria-hidden='true' />
@@ -689,23 +681,24 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
             </span>
           </button>
 
-          {/* Nút Tab: Chèn thoại & Bóng thoại (Thoại) */}
-          <button
-            type='button'
-            {...toolButtonProps('lettering')}
-            onClick={() => handleTabClick('lettering')}
-            data-testid='canva-tab-lettering'
-            className={`w-12 h-12 rounded-lg flex flex-col items-center justify-center transition-colors motion-reduce:transition-none cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 ${
-              activeTab === 'lettering' && isDrawerOpen
-                ? 'bg-orange-50 text-[#EA580C] border border-orange-200 font-semibold'
-                : 'text-stone-500 hover:bg-stone-100 hover:text-stone-900'
-            }`}
-          >
-            <MessageSquare className='w-4 h-4 mb-0.5' aria-hidden='true' />
-            <span className='text-xs leading-tight tracking-tight'>
-              {t('canvaSidebar.tabLettering')}
-            </span>
-          </button>
+          {showLetteringTab && (
+            <button
+              type='button'
+              {...toolButtonProps('lettering')}
+              onClick={() => handleTabClick('lettering')}
+              data-testid='canva-tab-lettering'
+              className={`w-12 h-12 rounded-lg flex flex-col items-center justify-center transition-colors motion-reduce:transition-none cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 ${
+                activeTab === 'lettering' && isDrawerOpen
+                  ? 'bg-studio-accent-soft text-studio-accent-hover border border-orange-200 font-semibold'
+                  : 'text-studio-ink-subtle hover:bg-studio-hover hover:text-studio-ink'
+              }`}
+            >
+              <MessageSquare className='w-4 h-4 mb-0.5' aria-hidden='true' />
+              <span className='text-xs leading-tight tracking-tight'>
+                {t('canvaSidebar.tabLettering')}
+              </span>
+            </button>
+          )}
 
           {/* Nút Tab 5: Yêu cầu chỉnh sửa (Sửa đổi) */}
           <button
@@ -715,15 +708,15 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
             data-testid='canva-tab-changes'
             className={`w-12 h-12 rounded-lg flex flex-col items-center justify-center transition-colors motion-reduce:transition-none cursor-pointer relative focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 ${
               activeTab === 'changes' && isDrawerOpen
-                ? 'bg-orange-50 text-[#EA580C] border border-orange-200 font-semibold'
-                : 'text-stone-500 hover:bg-stone-100 hover:text-stone-900'
+                ? 'bg-studio-accent-soft text-studio-accent-hover border border-orange-200 font-semibold'
+                : 'text-studio-ink-subtle hover:bg-studio-hover hover:text-studio-ink'
             }`}
           >
             <AlertCircle
               aria-hidden='true'
               className={`w-4 h-4 mb-0.5 ${
                 activeTab === 'changes' && isDrawerOpen
-                  ? 'text-[#EA580C]'
+                  ? 'text-studio-accent-hover'
                   : openChangeRequestsCount > 0
                     ? 'text-rose-500'
                     : 'text-current'
@@ -750,8 +743,8 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
             data-testid='canva-tab-history'
             className={`w-12 h-12 rounded-lg flex flex-col items-center justify-center transition-colors motion-reduce:transition-none cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 ${
               activeTab === 'history' && isDrawerOpen
-                ? 'bg-orange-50 text-[#EA580C] border border-orange-200 font-semibold'
-                : 'text-stone-500 hover:bg-stone-100 hover:text-stone-900'
+                ? 'bg-studio-accent-soft text-studio-accent-hover border border-orange-200 font-semibold'
+                : 'text-studio-ink-subtle hover:bg-studio-hover hover:text-studio-ink'
             }`}
           >
             <HistoryIcon className='w-4 h-4 mb-0.5' aria-hidden='true' />
@@ -773,7 +766,7 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
               : t('canvaSidebar.expandDrawerTitle')
           }
           data-testid='canva-drawer-toggle'
-          className='w-12 min-h-11 rounded-lg hover:bg-stone-100 text-stone-500 hover:text-stone-800 flex flex-col items-center justify-center gap-0.5 transition-colors motion-reduce:transition-none cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500'
+          className='w-12 min-h-11 rounded-lg hover:bg-studio-hover text-studio-ink-subtle hover:text-studio-ink flex flex-col items-center justify-center gap-0.5 transition-colors motion-reduce:transition-none cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500'
         >
           {isDrawerOpen ? (
             <ChevronLeft className='w-4 h-4' aria-hidden='true' />
@@ -794,7 +787,7 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
         data-testid='canva-secondary-drawer'
         aria-hidden={!isDrawerOpen}
         aria-label={t('canvaSidebar.drawerAria', { tool: toolLabels[activeTab] })}
-        className={`bg-white text-stone-900 border-r border-[#E7E5E4] flex flex-col h-full overflow-hidden transition-all duration-200 ease-out motion-reduce:transition-none shrink-0 ${
+        className={`bg-studio-paper-pure text-studio-ink border-r border-studio-line-soft flex flex-col h-full overflow-hidden transition-all duration-200 ease-out motion-reduce:transition-none shrink-0 ${
           isDrawerOpen
             ? `${activeTab === 'script' ? '' : 'w-[340px]'} opacity-100`
             : 'w-0 opacity-0 pointer-events-none border-r-0'
@@ -819,30 +812,32 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
               </div>
 
               {/* Nút thêm trang đồng bộ màu accent hệ thống */}
-              <button
-                type='button'
-                onClick={onAddPage}
-                data-testid='canva-btn-add-page-header'
-                className='h-8 px-2.5 rounded-lg bg-[var(--sb-accent)] hover:opacity-90 text-white text-xs font-semibold flex items-center gap-1 transition-all shadow-xs cursor-pointer'
-              >
-                <Plus className='w-3.5 h-3.5' /> {t('canvaSidebar.addPageBtn')}
-              </button>
+              {canEditPages && onAddPage && (
+                <button
+                  type='button'
+                  onClick={onAddPage}
+                  data-testid='canva-btn-add-page-header'
+                  className='h-8 px-2.5 rounded-lg bg-[var(--sb-accent)] hover:opacity-90 text-white text-xs font-semibold flex items-center gap-1 transition-all shadow-xs cursor-pointer'
+                >
+                  <Plus className='w-3.5 h-3.5' /> {t('canvaSidebar.addPageBtn')}
+                </button>
+              )}
             </div>
 
             {/* Thanh lọc & tìm kiếm trang */}
             <div className='p-3 border-b border-[var(--sb-border)] flex flex-col gap-2 shrink-0'>
               <div className='flex items-center gap-2'>
-                <div className='flex-1 relative'>
-                  <Search className='w-3.5 h-3.5 text-[var(--sb-muted)] absolute left-2.5 top-2.5' />
-                  <input
-                    type='text'
-                    value={pageSearchQuery}
-                    onChange={(e) => setPageSearchQuery(e.target.value)}
-                    placeholder={t('canvaSidebar.searchPagesPlaceholder')}
-                    data-testid='canva-input-search-pages'
-                    className='w-full h-8 bg-[var(--sb-surface)] border border-[var(--sb-border)] rounded-lg pl-8 pr-3 text-xs text-[var(--sb-text)] placeholder-[var(--sb-muted)] focus:outline-none focus:border-[var(--sb-accent)]'
-                  />
-                </div>
+                <SearchInput
+                  size='sm'
+                  tone='sidebar'
+                  clearLabel={t('common.actions.clear', 'Xóa')}
+                  value={pageSearchQuery}
+                  onChange={(e) => setPageSearchQuery(e.target.value)}
+                  onClear={() => setPageSearchQuery('')}
+                  placeholder={t('canvaSidebar.searchPagesPlaceholder')}
+                  data-testid='canva-input-search-pages'
+                  className='flex-1'
+                />
 
                 <div className='flex items-center bg-[var(--sb-surface)] border border-[var(--sb-border)] rounded-lg p-0.5'>
                   <button
@@ -874,7 +869,7 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
 
               {/* Filter Chips */}
               <div className='flex items-center gap-1 overflow-x-auto text-xs scrollbar-none'>
-                {(['all', 'pencil', 'ink', 'lettering', 'completed'] as const).map((stage) => {
+                {(['all', 'pencil', 'ink', 'completed'] as const).map((stage) => {
                   const labels: Record<string, string> = {
                     all: t('canvaSidebar.stageAll'),
                     pencil: t('canvaSidebar.stagePencil'),
@@ -920,22 +915,22 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
                   >
                     {/* Mini B5 Manga Thumbnail */}
                     <div
-                      className={`w-14 h-20 bg-white rounded-md border shrink-0 flex flex-col items-center justify-between p-1 shadow-2xs transition-opacity ${
+                      className={`w-14 h-20 bg-studio-paper-pure rounded-md border shrink-0 flex flex-col items-center justify-between p-1 shadow-2xs transition-opacity ${
                         page.isVisible ? 'opacity-100' : 'opacity-30'
-                      } ${isSelected ? 'border-[var(--sb-accent)]' : 'border-neutral-300'}`}
+                      } ${isSelected ? 'border-[var(--sb-accent)]' : 'border-stone-300'}`}
                     >
                       <div className='flex justify-between w-full opacity-40'>
-                        <div className='w-1 h-1 border-t border-l border-neutral-600' />
-                        <div className='w-1 h-1 border-t border-r border-neutral-600' />
+                        <div className='w-1 h-1 border-t border-l border-stone-600' />
+                        <div className='w-1 h-1 border-t border-r border-stone-600' />
                       </div>
-                      <div className='w-full flex-1 my-0.5 border border-dashed border-neutral-400/70 rounded-xs flex items-center justify-center'>
-                        <span className='text-xs font-mono font-bold text-neutral-600'>
+                      <div className='w-full flex-1 my-0.5 border border-dashed border-stone-400/70 rounded-xs flex items-center justify-center'>
+                        <span className='text-xs font-mono font-bold text-stone-600'>
                           P{page.pageNumber}
                         </span>
                       </div>
                       <div className='flex justify-between w-full opacity-40'>
-                        <div className='w-1 h-1 border-b border-l border-neutral-600' />
-                        <div className='w-1 h-1 border-b border-r border-neutral-600' />
+                        <div className='w-1 h-1 border-b border-l border-stone-600' />
+                        <div className='w-1 h-1 border-b border-r border-stone-600' />
                       </div>
                     </div>
 
@@ -946,18 +941,28 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
                           <span className='text-xs font-bold text-[var(--sb-text)] truncate'>
                             {t('canvaSidebar.pageLabel', { page: page.pageNumber })}
                           </span>
-                          <span className='text-xs px-1.5 py-0.5 rounded-full bg-[var(--sb-surface-hover)] text-[var(--sb-accent)] border border-[var(--sb-border)] font-medium'>
+                          <Badge tone='brand' size='sm'>
                             {page.stage}
-                          </span>
+                          </Badge>
                         </div>
                         <p className='text-xs text-[var(--sb-muted)] truncate mt-0.5'>
                           {page.title}
                         </p>
                       </div>
 
-                      <div className='flex items-center justify-between text-xs text-[var(--sb-muted)]'>
+                      <div className='flex items-center justify-between gap-1 text-xs text-[var(--sb-muted)]'>
                         <span>{t('canvaSidebar.panelsCount', { count: page.panelsCount })}</span>
-                        <span>{page.format || t('canvaSidebar.standardFormatFallback')}</span>
+                        {visionDeviationPageIds?.has(page.id) ? (
+                          <Badge
+                            tone='warning'
+                            size='sm'
+                            data-testid={`sidebar-vision-badge-${page.pageNumber}`}
+                          >
+                            {t('visualConsistency.badgeLabel')}
+                          </Badge>
+                        ) : (
+                          <span>{page.format || t('canvaSidebar.standardFormatFallback')}</span>
+                        )}
                       </div>
                     </div>
 
@@ -981,28 +986,32 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
                           <EyeOff className='w-3.5 h-3.5 opacity-50' />
                         )}
                       </button>
-                      <button
-                        type='button'
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onDuplicatePage(page.id);
-                        }}
-                        className='p-1 text-[var(--sb-muted)] hover:text-[var(--sb-text)] rounded hover:bg-[var(--sb-hover)] cursor-pointer'
-                        title={t('canvaSidebar.duplicatePage')}
-                      >
-                        <Copy className='w-3.5 h-3.5' />
-                      </button>
-                      <button
-                        type='button'
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onDeletePage(page.id);
-                        }}
-                        className='p-1 text-rose-400 hover:text-rose-200 rounded hover:bg-rose-950/50 cursor-pointer'
-                        title={t('canvaSidebar.deletePage')}
-                      >
-                        <Trash2 className='w-3.5 h-3.5' />
-                      </button>
+                      {canEditPages && onDuplicatePage && onDeletePage && (
+                        <>
+                          <button
+                            type='button'
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onDuplicatePage(page.id);
+                            }}
+                            className='p-1 text-[var(--sb-muted)] hover:text-[var(--sb-text)] rounded hover:bg-[var(--sb-hover)] cursor-pointer'
+                            title={t('canvaSidebar.duplicatePage')}
+                          >
+                            <Copy className='w-3.5 h-3.5' />
+                          </button>
+                          <button
+                            type='button'
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onDeletePage(page.id);
+                            }}
+                            className='p-1 text-rose-400 hover:text-rose-200 rounded hover:bg-rose-950/50 cursor-pointer'
+                            title={t('canvaSidebar.deletePage')}
+                          >
+                            <Trash2 className='w-3.5 h-3.5' />
+                          </button>
+                        </>
+                      )}
                     </div>
                   </div>
                 );
@@ -1046,16 +1055,10 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
             scriptLines={scriptLines}
             chapterPanels={chapterPanels}
             activePageNumber={activePageNumber}
-            chapterTitle={chapterTitle}
-            chapters={chapters}
-            selectedChapterId={selectedChapterId}
-            onSelectChapter={onSelectChapter}
             isLoading={isLoadingScript}
             bibleEntities={bibleEntities}
             selectedPanelId={selectedPanelId}
             selectedPanelNumber={selectedPanelNumber}
-            artworkPanelKeys={artworkPanelKeys}
-            onSelectPanel={onSelectPanel}
             width={scriptDrawerWidth}
             onWidthChange={updateScriptDrawerWidth}
           />
@@ -1067,7 +1070,7 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
             <div className='p-3.5 border-b border-[var(--sb-border)] bg-[var(--sb-surface)] shrink-0'>
               <div className='flex items-center justify-between mb-1'>
                 <div className='flex items-center gap-1.5'>
-                  <span className='text-xs uppercase px-2 py-0.5 rounded-full bg-[var(--sb-surface-hover)] text-[var(--sb-accent)] border border-[var(--sb-border)] font-bold'>
+                  <span className='text-xs font-semibold text-[var(--sb-accent)]'>
                     {t('canvaSidebar.bibleBadge')}
                   </span>
                   {isLoadingBible && (
@@ -1111,17 +1114,16 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
 
             {/* Thanh lọc phân loại Bible */}
             <div className='p-3 border-b border-[var(--sb-border)] flex flex-col gap-2 shrink-0'>
-              <div className='relative'>
-                <Search className='w-3.5 h-3.5 text-[var(--sb-muted)] absolute left-2.5 top-2.5' />
-                <input
-                  type='text'
-                  value={bibleSearchQuery}
-                  onChange={(e) => setBibleSearchQuery(e.target.value)}
-                  placeholder={t('canvaSidebar.searchBiblePlaceholder')}
-                  data-testid='canva-input-search-bible'
-                  className='w-full h-8 bg-[var(--sb-surface)] border border-[var(--sb-border)] rounded-lg pl-8 pr-3 text-xs text-[var(--sb-text)] placeholder-[var(--sb-muted)] focus:outline-none focus:border-[var(--sb-accent)]'
-                />
-              </div>
+              <SearchInput
+                size='sm'
+                tone='sidebar'
+                clearLabel={t('common.actions.clear', 'Xóa')}
+                value={bibleSearchQuery}
+                onChange={(e) => setBibleSearchQuery(e.target.value)}
+                onClear={() => setBibleSearchQuery('')}
+                placeholder={t('canvaSidebar.searchBiblePlaceholder')}
+                data-testid='canva-input-search-bible'
+              />
 
               <div className='flex items-center gap-1 text-xs'>
                 {[
@@ -1207,37 +1209,37 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
         {activeTab === 'templates' && (
           <div
             data-testid='canva-drawer-templates'
-            className='flex flex-col h-full overflow-hidden bg-white'
+            className='flex flex-col h-full overflow-hidden bg-studio-paper-pure'
           >
             {/* Header Drawer Templates */}
-            <div className='p-3.5 border-b border-[#E7E5E4] bg-white shrink-0 flex flex-col gap-2.5'>
+            <div className='p-3.5 border-b border-studio-line-soft bg-studio-paper-pure shrink-0 flex flex-col gap-2.5'>
               <div className='flex items-center justify-between gap-2'>
                 <div className='flex items-center gap-1.5'>
-                  <span className='font-mono text-xs font-semibold uppercase px-2 py-0.5 rounded bg-stone-100 text-stone-700 border border-[#E7E5E4] tracking-wider'>
+                  <span className='font-mono text-xs font-semibold uppercase px-2 py-0.5 rounded bg-studio-hover text-studio-ink-muted border border-studio-line-soft tracking-wider'>
                     {t('canvaSidebar.templatesBadge')}
                   </span>
                   {isLoadingTemplates && (
-                    <span className='text-xs text-stone-500 animate-pulse'>
+                    <span className='text-xs text-studio-ink-subtle animate-pulse'>
                       {t('canvaSidebar.templatesLoading')}
                     </span>
                   )}
                   {isApplyingTemplate && (
-                    <span className='text-xs text-[#EA580C] animate-pulse font-medium'>
+                    <span className='text-xs text-studio-accent-hover animate-pulse font-medium'>
                       {t('canvaSidebar.templatesApplying')}
                     </span>
                   )}
                 </div>
-                <span className='text-xs font-semibold text-[#EA580C]'>
+                <span className='text-xs font-semibold text-studio-accent-hover'>
                   {t('canvaSidebar.pageLabel', { page: activePageNumber })}
                 </span>
               </div>
 
               <div className='flex items-start justify-between gap-2'>
                 <div className='min-w-0'>
-                  <h2 className='text-[14px] font-semibold text-stone-900 leading-tight'>
+                  <h2 className='text-[14px] font-semibold text-studio-ink leading-tight'>
                     {t('canvaSidebar.templatesTitle')}
                   </h2>
-                  <p className='text-xs text-stone-500 mt-0.5'>
+                  <p className='text-xs text-studio-ink-subtle mt-0.5'>
                     {t('canvaSidebar.templatesSubtitle', { page: activePageNumber })}
                   </p>
                 </div>
@@ -1248,7 +1250,7 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
                     onClick={onClearTemplate}
                     data-testid='canva-btn-clear-template'
                     title={t('canvaSidebar.clearTemplateTitle')}
-                    className='shrink-0 inline-flex items-center gap-1 border border-[#E7E5E4] bg-white hover:bg-stone-50 text-stone-700 text-xs font-medium px-2 py-1 rounded transition-colors cursor-pointer'
+                    className='shrink-0 inline-flex items-center gap-1 border border-studio-line-soft bg-studio-paper-pure hover:bg-studio-paper-warm text-studio-ink-muted text-xs font-medium px-2 py-1 rounded transition-colors cursor-pointer'
                   >
                     <RotateCcw className='w-3.5 h-3.5' />
                     <span>{t('canvaSidebar.resetBtn')}</span>
@@ -1257,17 +1259,15 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
               </div>
 
               {/* Search Input */}
-              <div className='relative'>
-                <Search className='w-3.5 h-3.5 text-stone-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none' />
-                <input
-                  type='text'
-                  value={templateSearchQuery}
-                  onChange={(e) => setTemplateSearchQuery(e.target.value)}
-                  placeholder={t('canvaSidebar.searchTemplatesPlaceholder')}
-                  data-testid='canva-input-search-templates'
-                  className='w-full text-xs pl-8 pr-2.5 py-1.5 bg-[#FAF9F5] border border-[#E7E5E4] rounded text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-1 focus:ring-[#EA580C] focus:border-[#EA580C]'
-                />
-              </div>
+              <SearchInput
+                size='sm'
+                clearLabel={t('common.actions.clear', 'Xóa')}
+                value={templateSearchQuery}
+                onChange={(e) => setTemplateSearchQuery(e.target.value)}
+                onClear={() => setTemplateSearchQuery('')}
+                placeholder={t('canvaSidebar.searchTemplatesPlaceholder')}
+                data-testid='canva-input-search-templates'
+              />
 
               {/* 1. Bộ lọc Nhóm Mục đích Kể chuyện */}
               <div className='flex items-center gap-1 overflow-x-auto pb-0.5'>
@@ -1284,8 +1284,8 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
                     onClick={() => setTemplateCategoryFilter(cat.id as any)}
                     className={`px-2.5 py-1 rounded text-xs whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
                       templateCategoryFilter === cat.id
-                        ? 'bg-[#EA580C] text-white font-semibold'
-                        : 'bg-[#FAF9F5] text-stone-600 hover:text-stone-900 border border-[#E7E5E4] font-medium'
+                        ? 'bg-studio-accent-hover text-studio-accent-ink font-semibold'
+                        : 'bg-studio-paper-warm text-studio-ink-muted hover:text-studio-ink border border-studio-line-soft font-medium'
                     }`}
                   >
                     {cat.label}
@@ -1308,7 +1308,7 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
                     className={`px-2.5 py-0.5 rounded-full text-xs font-medium transition-colors cursor-pointer ${
                       templateCountFilter === f.id
                         ? 'bg-stone-800 text-white'
-                        : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
+                        : 'bg-studio-hover text-studio-ink-muted hover:bg-studio-track'
                     }`}
                   >
                     {f.label}
@@ -1326,8 +1326,16 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
 
             {/* Lưới thẻ mẫu khung */}
             <div className='flex-1 overflow-y-auto p-3 custom-scrollbar'>
+              {suggestedPanelCount ? (
+                <p
+                  className='text-xs text-studio-ink-muted mb-2'
+                  data-testid='canva-templates-suggested-hint'
+                >
+                  {t('canvaSidebar.suggestedHint', { count: suggestedPanelCount })}
+                </p>
+              ) : null}
               {filteredTemplates.length === 0 ? (
-                <div className='py-12 px-3 text-center text-stone-500 text-xs italic'>
+                <div className='py-12 px-3 text-center text-studio-ink-subtle text-xs italic'>
                   {t('canvaSidebar.templatesEmpty')}
                 </div>
               ) : (
@@ -1343,7 +1351,7 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
                         : tpl.category === 'cinematic'
                           ? {
                               label: t('canvaSidebar.tplCatCinematic'),
-                              cls: 'bg-stone-100 text-stone-700',
+                              cls: 'bg-studio-hover text-studio-ink-muted',
                             }
                           : tpl.category === 'webtoon'
                             ? {
@@ -1367,19 +1375,19 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
                         title={tpl.description || tpl.name}
                         className={`group text-left rounded-lg p-2 flex flex-col gap-1.5 relative transition-colors ${
                           isSelected
-                            ? 'bg-orange-50/60 border-2 border-[#EA580C] cursor-pointer'
-                            : 'bg-white border border-[#E7E5E4] hover:border-stone-400 cursor-pointer'
+                            ? 'bg-studio-accent-soft/60 border-2 border-studio-accent-hover cursor-pointer'
+                            : 'bg-studio-paper-pure border border-studio-line-soft hover:border-stone-400 cursor-pointer'
                         }`}
                       >
                         {/* Wireframe Preview tỷ lệ B5 / Spread */}
-                        <div className='w-full h-28 bg-stone-100 rounded flex items-center justify-center p-2 relative overflow-hidden'>
+                        <div className='w-full h-28 bg-studio-hover rounded flex items-center justify-center p-2 relative overflow-hidden'>
                           <div
                             className={`${
                               tpl.layoutFormat === 'SpreadDouble'
                                 ? 'aspect-[3/2] w-full max-h-full'
                                 : 'aspect-[2/3] h-full'
-                            } bg-white border ${
-                              isSelected ? 'border-[#EA580C]/40' : 'border-stone-300'
+                            } bg-studio-paper-pure border ${
+                              isSelected ? 'border-studio-accent-hover/40' : 'border-studio-line'
                             } relative overflow-hidden`}
                           >
                             {(tpl.slots || []).map((s, idx) => {
@@ -1392,16 +1400,16 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
                                     hasCorners
                                       ? ''
                                       : s.borderless
-                                        ? 'border border-dashed border-[#EA580C]'
+                                        ? 'border border-dashed border-studio-accent-hover'
                                         : isSelected
-                                          ? 'border border-[#EA580C]'
+                                          ? 'border border-studio-accent-hover'
                                           : 'border border-stone-800'
                                   } ${
                                     isInsetChild
-                                      ? 'bg-white z-10 text-stone-700 border border-stone-800'
+                                      ? 'bg-studio-paper-pure z-10 text-studio-ink-muted border border-stone-800'
                                       : isSelected
-                                        ? 'bg-white text-[#EA580C]'
-                                        : 'bg-white text-stone-700'
+                                        ? 'bg-studio-paper-pure text-studio-accent-hover'
+                                        : 'bg-studio-paper-pure text-studio-ink-muted'
                                   }`}
                                   style={{
                                     left: `${s.x * 100}%`,
@@ -1437,7 +1445,7 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
                           </div>
 
                           {isSelected && (
-                            <div className='absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-[#EA580C] text-white flex items-center justify-center'>
+                            <div className='absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-studio-accent-hover text-studio-accent-ink flex items-center justify-center'>
                               <Check className='w-3 h-3' />
                             </div>
                           )}
@@ -1445,11 +1453,17 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
 
                         {/* Tên & Phân loại + số lượng khung */}
                         <div
-                          className='text-xs font-semibold text-stone-900 truncate w-full'
+                          className='text-xs font-semibold text-studio-ink truncate w-full'
                           title={tpl.name}
                         >
                           {tpl.name}
                         </div>
+                        {suggestedPanelCount &&
+                        (tpl.panelCount || tpl.slots?.length || 0) === suggestedPanelCount ? (
+                          <Badge tone='success' size='sm' data-testid='canva-template-match-badge'>
+                            {t('canvaSidebar.matchesScript', { count: suggestedPanelCount })}
+                          </Badge>
+                        ) : null}
                         <div className='flex items-center justify-between w-full'>
                           <span
                             className={`text-xs font-medium px-1.5 py-0.5 rounded ${catBadge.cls}`}
@@ -1459,8 +1473,8 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
                           <span
                             className={`font-mono text-xs px-1.5 py-0.5 rounded shrink-0 ${
                               isSelected
-                                ? 'bg-[#EA580C] text-white font-semibold'
-                                : 'bg-stone-100 text-stone-700'
+                                ? 'bg-studio-accent-hover text-studio-accent-ink font-semibold'
+                                : 'bg-studio-hover text-studio-ink-muted'
                             }`}
                           >
                             {t('canvaSidebar.templatePanelCount', {
@@ -1482,13 +1496,13 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
         {isDrawerOpen && activeTab === 'changes' && (
           <div
             data-testid='canva-drawer-changes'
-            className='flex flex-col h-full overflow-hidden bg-white'
+            className='flex flex-col h-full overflow-hidden bg-studio-paper-pure'
           >
             {/* Header Drawer */}
-            <div className='p-4 pb-3 border-b border-[#E7E5E4] shrink-0 space-y-2'>
+            <div className='p-4 pb-3 border-b border-studio-line-soft shrink-0 space-y-2'>
               <div className='flex items-center justify-between gap-2'>
-                <div className='flex items-center gap-1.5 text-stone-900 font-semibold text-sm'>
-                  <AlertCircle className='w-4 h-4 text-[#EA580C] shrink-0' />
+                <div className='flex items-center gap-1.5 text-studio-ink font-semibold text-sm'>
+                  <AlertCircle className='w-4 h-4 text-studio-accent-hover shrink-0' />
                   <h3>{t('canvaSidebar.changesTitle')}</h3>
                 </div>
                 {openChangeRequestsCount > 0 && (
@@ -1503,7 +1517,7 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
                 )}
               </div>
 
-              <p className='text-xs text-stone-500 leading-relaxed'>
+              <p className='text-xs text-studio-ink-subtle leading-relaxed'>
                 {t('canvaSidebar.changesSubtitle')}
               </p>
             </div>
@@ -1511,8 +1525,8 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
             {/* Danh sách Yêu cầu chỉnh sửa */}
             <div className='flex-1 overflow-y-auto p-4 space-y-3 custom-scrollbar'>
               {isLoadingChangeRequests ? (
-                <div className='flex flex-col items-center justify-center py-12 gap-2 text-stone-500'>
-                  <Loader2 className='w-5 h-5 animate-spin text-[#EA580C]' />
+                <div className='flex flex-col items-center justify-center py-12 gap-2 text-studio-ink-subtle'>
+                  <Spinner size='md' tone='brand' />
                   <span className='text-xs'>{t('canvaSidebar.changesLoading')}</span>
                 </div>
               ) : changeRequests.length === 0 ? (
@@ -1520,10 +1534,10 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
                   <div className='w-10 h-10 rounded-full bg-emerald-50 text-emerald-600 flex items-center justify-center'>
                     <CheckCircle2 className='w-5 h-5' />
                   </div>
-                  <div className='text-xs font-semibold text-stone-900'>
+                  <div className='text-xs font-semibold text-studio-ink'>
                     {t('canvaSidebar.changesEmptyTitle')}
                   </div>
-                  <div className='text-xs text-stone-500 max-w-[220px]'>
+                  <div className='text-xs text-studio-ink-subtle max-w-[220px]'>
                     {t('canvaSidebar.changesEmptyAll')}
                   </div>
                 </div>
@@ -1553,46 +1567,58 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
                     Boolean(cr.reviewerComment) &&
                     cr.description.trim() !== cr.reviewerComment?.trim();
 
+                  const markNumber = markNumberById[cr.id];
+
                   return (
                     <div
                       key={cr.id}
                       data-testid={`change-request-card-${cr.id}`}
-                      className='bg-white border border-[#E7E5E4] rounded-lg p-3 flex flex-col gap-2.5 shadow-2xs'
+                      className='bg-studio-paper-pure border border-studio-line-soft rounded-lg p-3 flex flex-col gap-2.5 shadow-2xs'
                     >
                       <div className='flex items-center justify-between gap-2'>
-                        {locationText ? (
-                          <span
-                            className={`font-mono text-xs font-semibold px-2 py-0.5 rounded border ${
-                              isUrgent
-                                ? 'bg-rose-50 border-rose-200 text-rose-700'
-                                : isOpen
-                                  ? 'bg-amber-50 border-amber-200 text-amber-800'
-                                  : 'bg-stone-100 border-[#E7E5E4] text-stone-700'
-                            }`}
-                          >
-                            {locationText}
-                          </span>
-                        ) : (
-                          <span
-                            className={`px-2 py-0.5 rounded text-xs font-semibold border ${
-                              isOpen
-                                ? 'bg-rose-50 border-rose-200 text-rose-700'
+                        <div className='flex items-center gap-1.5 min-w-0'>
+                          {markNumber !== undefined && (
+                            <span
+                              data-testid={`cr-mark-number-${cr.id}`}
+                              className='w-5 h-5 min-w-5 rounded-full bg-rose-600 text-white text-xs font-bold flex items-center justify-center shrink-0'
+                            >
+                              {markNumber}
+                            </span>
+                          )}
+                          {locationText ? (
+                            <span
+                              className={`font-mono text-xs font-semibold px-2 py-0.5 rounded border ${
+                                isUrgent
+                                  ? 'bg-rose-50 border-rose-200 text-rose-700'
+                                  : isOpen
+                                    ? 'bg-amber-50 border-amber-200 text-amber-800'
+                                    : 'bg-studio-hover border-studio-line-soft text-studio-ink-muted'
+                              }`}
+                            >
+                              {locationText}
+                            </span>
+                          ) : (
+                            <span
+                              className={`px-2 py-0.5 rounded text-xs font-semibold border ${
+                                isOpen
+                                  ? 'bg-rose-50 border-rose-200 text-rose-700'
+                                  : isResolved
+                                    ? 'bg-amber-50 border-amber-200 text-amber-800'
+                                    : isVerified
+                                      ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
+                                      : 'bg-studio-hover border-studio-line-soft text-studio-ink-muted'
+                              }`}
+                            >
+                              {isOpen
+                                ? t('canvaSidebar.crStatusOpen')
                                 : isResolved
-                                  ? 'bg-amber-50 border-amber-200 text-amber-800'
+                                  ? t('canvaSidebar.crStatusResolved')
                                   : isVerified
-                                    ? 'bg-emerald-50 border-emerald-200 text-emerald-700'
-                                    : 'bg-stone-100 border-[#E7E5E4] text-stone-700'
-                            }`}
-                          >
-                            {isOpen
-                              ? t('canvaSidebar.crStatusOpen')
-                              : isResolved
-                                ? t('canvaSidebar.crStatusResolved')
-                                : isVerified
-                                  ? t('canvaSidebar.crStatusVerified')
-                                  : t('canvaSidebar.crStatusClosed')}
-                          </span>
-                        )}
+                                    ? t('canvaSidebar.crStatusVerified')
+                                    : t('canvaSidebar.crStatusClosed')}
+                            </span>
+                          )}
+                        </div>
 
                         <span
                           className={`text-xs font-medium flex items-center gap-1 shrink-0 ${
@@ -1602,7 +1628,7 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
                                 ? 'text-amber-600'
                                 : isVerified
                                   ? 'text-emerald-600'
-                                  : 'text-stone-500'
+                                  : 'text-studio-ink-subtle'
                           }`}
                         >
                           <span
@@ -1629,17 +1655,17 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
                       </div>
 
                       {showSeparateDescription && (
-                        <p className='text-xs text-stone-900 font-medium leading-relaxed whitespace-pre-wrap'>
+                        <p className='text-xs text-studio-ink font-medium leading-relaxed whitespace-pre-wrap'>
                           {cr.description}
                         </p>
                       )}
 
                       {feedbackText && (
                         <div>
-                          <span className='text-xs uppercase text-stone-500 block font-semibold'>
+                          <span className='text-xs uppercase text-studio-ink-subtle block font-semibold'>
                             {t('canvaSidebar.crReviewerCommentLabel')}
                           </span>
-                          <p className='text-xs text-stone-800 mt-1 bg-[#FAF9F5] border border-[#E7E5E4] p-2 rounded leading-relaxed whitespace-pre-wrap'>
+                          <p className='text-xs text-studio-ink mt-1 bg-studio-paper-warm border border-studio-line-soft p-2 rounded leading-relaxed whitespace-pre-wrap'>
                             &ldquo;{feedbackText}&rdquo;
                           </p>
                         </div>
@@ -1647,7 +1673,7 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
 
                       {cr.resolutionNote && !isOpen && (
                         <div>
-                          <span className='text-xs uppercase text-stone-500 block font-semibold'>
+                          <span className='text-xs uppercase text-studio-ink-subtle block font-semibold'>
                             {t('canvaSidebar.crResolutionNoteLabel')}
                           </span>
                           <p className='text-xs text-emerald-800 mt-1 bg-emerald-50/70 border border-emerald-200 p-2 rounded leading-relaxed'>
@@ -1660,7 +1686,7 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
                         <div>
                           <label
                             htmlFor={`cr-note-${cr.id}`}
-                            className='text-xs uppercase text-stone-500 block mb-1 font-semibold'
+                            className='text-xs uppercase text-studio-ink-subtle block mb-1 font-semibold'
                           >
                             {t('canvaSidebar.crResolutionNoteLabel')}
                           </label>
@@ -1672,19 +1698,17 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
                               setResolveNoteByCrId((prev) => ({ ...prev, [cr.id]: e.target.value }))
                             }
                             placeholder={t('canvaSidebar.crResolutionPlaceholder')}
-                            className='w-full text-xs p-2 bg-[#FAF9F5] border border-[#E7E5E4] rounded text-stone-900 focus:outline-none focus:ring-1 focus:ring-[#EA580C] focus:border-[#EA580C] resize-none placeholder:text-stone-400'
+                            className='w-full text-xs p-2 bg-studio-paper-warm border border-studio-line-soft rounded text-studio-ink focus:outline-none focus:ring-1 focus:ring-studio-accent-hover focus:border-studio-accent-hover resize-none placeholder:text-studio-ink-faint'
                           />
                         </div>
                       )}
 
                       {cr.dueDate && (
-                        <div className='text-xs text-stone-500 flex items-center gap-1'>
+                        <div className='text-xs text-studio-ink-subtle flex items-center gap-1'>
                           <Clock className='w-3 h-3' />
                           <span>
                             {t('canvaSidebar.crDueDate', {
-                              date: new Date(cr.dueDate).toLocaleDateString(
-                                lang === 'en' ? 'en-US' : 'vi-VN',
-                              ),
+                              date: formatWorkDeadline(cr.dueDate, lang),
                             })}
                           </span>
                         </div>
@@ -1696,7 +1720,7 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
                             type='button'
                             onClick={() => onNavigateToChangeRequestTarget(cr)}
                             data-testid={`btn-navigate-cr-${cr.id}`}
-                            className='border border-[#E7E5E4] bg-white hover:bg-stone-50 text-stone-700 text-xs px-2.5 py-1 rounded transition-colors cursor-pointer'
+                            className='border border-studio-line-soft bg-studio-paper-pure hover:bg-studio-paper-warm text-studio-ink-muted text-xs px-2.5 py-1 rounded transition-colors cursor-pointer'
                           >
                             {t('canvaSidebar.crViewLocationBtn')}
                           </button>
@@ -1710,7 +1734,7 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
                               onResolveChangeRequest?.(cr.id, resolveNoteByCrId[cr.id]);
                             }}
                             data-testid={`btn-resolve-cr-${cr.id}`}
-                            className='border border-[#EA580C] text-[#EA580C] bg-white hover:bg-orange-50 text-xs px-2.5 py-1 rounded transition-colors font-medium cursor-pointer disabled:opacity-50'
+                            className='border border-studio-accent-hover text-studio-accent-hover bg-studio-paper-pure hover:bg-studio-accent-soft text-xs px-2.5 py-1 rounded transition-colors font-medium cursor-pointer disabled:opacity-50'
                           >
                             {t('canvaSidebar.crReportResolvedBtn')}
                           </button>
@@ -1767,12 +1791,12 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
             <div className='flex-1 overflow-y-auto p-3 space-y-2'>
               {isLoadingPageHistory ? (
                 <div className='flex flex-col items-center justify-center py-10 gap-2 text-[var(--sb-muted)]'>
-                  <Loader2 className='w-4 h-4 animate-spin text-[var(--sb-accent)]' />
+                  <Spinner className='text-[var(--sb-accent)]' />
                   <span className='text-xs'>{t('canvaSidebar.historyLoading')}</span>
                 </div>
               ) : !pageHistory || !pageHistory.items || pageHistory.items.length === 0 ? (
                 <div className='flex flex-col items-center justify-center py-10 text-center space-y-2 text-[var(--sb-muted)]'>
-                  <Clock className='w-6 h-6 text-stone-400' />
+                  <Clock className='w-6 h-6 text-studio-ink-faint' />
                   <div className='text-xs font-semibold text-[var(--sb-text)]'>
                     {t('canvaSidebar.historyInitialTitle')}
                   </div>
@@ -1889,7 +1913,7 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
           </div>
         )}
         {/* 7. NGĂN NỘI DUNG TAB 7: CHÈN THOẠI & BÓNG THOẠI (LETTERING SIDETAB P0) */}
-        {activeTab === 'lettering' && (
+        {showLetteringTab && activeTab === 'lettering' && (
           <LetteringScriptPanel
             chapterTitle={chapterTitle}
             scriptLines={scriptLines}
@@ -1913,6 +1937,7 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
             activeLang={activeLang}
             originalLang={originalLang}
             translationReadOnly={translationReadOnly}
+            readOnly={letteringReadOnly}
           />
         )}
       </aside>

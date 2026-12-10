@@ -1,5 +1,5 @@
 // src/shared/utils/stageArtworks.ts
-// Tiện ích tìm artwork của công đoạn trước đó có ảnh cho trang (dùng chung cho ReviewView và ChapterReviewArtworkOverview).
+// Tiện ích tìm artwork của công đoạn trước đó có ảnh cho trang (dùng cho ReviewView).
 
 import { pipelineService, type PipelineStageDto } from '@/services/pipeline.service';
 import { artworkService } from '@/services/artwork.service';

@@ -5,6 +5,8 @@ export interface FocusStageItem {
   id: string;
   label: string;
   key?: string;
+  /** false khi công đoạn trước công đoạn hiện tại chưa được Editor duyệt; bỏ trống thì suy theo vị trí. */
+  completed?: boolean;
 }
 
 export interface FocusChapterOption {
@@ -18,10 +20,14 @@ export interface FocusHeaderConfig {
   seriesPath?: string;
   chapters?: FocusChapterOption[];
   currentChapterId?: string | null;
+  chapterMeta?: string;
+  showScriptSuffix?: boolean;
   chapterPath?: string;
   onSelectChapter?: (chapterId: string) => void;
   stages?: FocusStageItem[];
   currentStageIndex?: number;
+  viewStageIndex?: number | null;
+  onSelectStage?: (index: number) => void;
   isStageFlowCompleted?: boolean;
   isSubmittingStage?: boolean;
   onSubmitStage?: () => void;
@@ -32,6 +38,13 @@ export interface FocusHeaderConfig {
   withdrawDisabledReason?: string;
   isWithdrawingStage?: boolean;
   withdrawButtonLabel?: string;
+  /** BR-27: ô còn chờ duyệt (Submitted) → nút "Nộp bản mới". */
+  onResubmitStage?: () => void;
+  isResubmittingStage?: boolean;
+  /** BR-27: Editor đã mở duyệt (UnderReview) → không nộp bản mới, hiện lý do. */
+  resubmitLockedReason?: string;
+  /** Đưa Rút bài / Quay lại công đoạn trước vào menu ⋯ để không nằm sát nút Nộp (bàn vẽ Artist). */
+  withdrawInMenu?: boolean;
   readerUrl?: string;
 }
 

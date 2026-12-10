@@ -49,4 +49,59 @@ describe('PublisherRevenueView trend charts (BR-32)', () => {
       ),
     );
   });
+
+  it('excludes package sales and calculates RPM from editions only', async () => {
+    vi.mocked(monetizationService.getPublisherRevenue).mockResolvedValue({
+      summary: {
+        totalRevenueVnd: 170000,
+        chapterRevenueVnd: 0,
+        pendingCount: 0,
+        totalViews: 0,
+        studioPackageRevenueVnd: 100000,
+        studioResourcesRevenueVnd: 70000,
+      },
+      series: [
+        {
+          seriesId: 's',
+          seriesTitle: 'Moon',
+          workspaceId: 'w',
+          workspaceName: 'Studio',
+          totalRevenueVnd: 170000,
+          chapterRevenueVnd: 12000,
+          pendingCount: 0,
+          chapterUnlocks: 1,
+          totalViews: 200,
+          uniqueReaders: 90,
+        },
+      ],
+    });
+    render(
+      <MemoryRouter>
+        <PublisherRevenueView />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText(/60[.,]000/)).toBeInTheDocument();
+    expect(screen.queryByText(/170[.,]000|100[.,]000|70[.,]000/)).not.toBeInTheDocument();
+  });
+
+  it('GAP-06: tách doanh thu theo ấn bản ngôn ngữ, gồm ấn bản dịch', async () => {
+    vi.mocked(monetizationService.getPublisherRevenue).mockResolvedValue({
+      summary: { totalRevenueVnd: 30000, chapterRevenueVnd: 30000, pendingCount: 0, totalViews: 0 },
+      series: [],
+      byLanguage: [
+        { language: 'vi', currency: 'VND', revenueAmount: 10000, chapterUnlocks: 1, views: 5 },
+        { language: 'ja', currency: 'VND', revenueAmount: 20000, chapterUnlocks: 2, views: 3 },
+      ],
+    });
+    render(
+      <MemoryRouter>
+        <PublisherRevenueView />
+      </MemoryRouter>,
+    );
+
+    const list = await screen.findByTestId('publisher-revenue-by-language');
+    expect(list).toHaveTextContent('Tiếng Nhật');
+    expect(list).toHaveTextContent(/20[.,]000/);
+  });
 });

@@ -41,7 +41,7 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
-  const title = options?.title ?? t('common.confirm.title', 'Confirm request');
+  const title = options?.title ?? t('common.confirm.title', 'Proceed with this action?');
   const confirmLabel =
     options?.confirmLabel ?? options?.confirmText ?? t('common.actions.confirm', 'Continue');
   const cancelLabel =

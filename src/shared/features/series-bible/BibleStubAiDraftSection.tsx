@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Loader2, Sparkles } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
 import {
   aiAgentsService,
   type AiSuggestionDto,
@@ -7,6 +7,7 @@ import {
 } from '@/services/aiAgents.service';
 import { SuggestionCard } from '@/shared/features/ai-agents/SuggestionCard';
 import { useTranslation } from '@/lib/i18n';
+import { Spinner } from '@/shared/ui';
 
 interface BibleStubAiDraftSectionProps {
   seriesId?: string;
@@ -91,10 +92,10 @@ export const BibleStubAiDraftSection: React.FC<BibleStubAiDraftSectionProps> = (
   return (
     <div
       data-testid={`bible-stub-ai-draft-${entryId}`}
-      className='rounded-xl border border-orange-200/80 bg-[#FAF8F5] p-2.5 space-y-2'
+      className='rounded-xl border border-orange-200/80 bg-studio-paper-warm p-2.5 space-y-2'
     >
       <div className='flex items-center justify-between gap-2 flex-wrap'>
-        <span className='text-xs text-stone-600'>
+        <span className='text-xs text-studio-ink-muted'>
           {t('bible.defineStub.aiHint', 'Tổng hợp đặc tả kèm trích dẫn nguyên văn từ kịch bản')}
         </span>
         <button
@@ -102,13 +103,9 @@ export const BibleStubAiDraftSection: React.FC<BibleStubAiDraftSectionProps> = (
           data-testid='bible-stub-ai-draft-btn'
           onClick={() => void handleRequestDraft()}
           disabled={loading || deciding}
-          className='inline-flex items-center gap-1.5 rounded-lg border border-orange-300 bg-orange-50 hover:bg-orange-100 px-2.5 py-1 text-xs font-semibold text-[#C2410C] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
+          className='inline-flex items-center gap-1.5 rounded-lg border border-studio-accent-border bg-studio-accent-soft hover:bg-orange-100 px-2.5 py-1 text-xs font-semibold text-studio-accent-text cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
         >
-          {loading ? (
-            <Loader2 className='w-3.5 h-3.5 animate-spin' />
-          ) : (
-            <Sparkles className='w-3.5 h-3.5' />
-          )}
+          {loading ? <Spinner size='sm' tone='current' /> : <Sparkles className='w-3.5 h-3.5' />}
           <span>{t('bible.defineStub.aiDraftBtn', 'Soạn nháp từ kịch bản')}</span>
         </button>
       </div>

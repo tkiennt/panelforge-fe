@@ -1,13 +1,20 @@
 // src/roles/writer/components/script/flow/scriptFlowAdapter.test.ts
 import { describe, it, expect } from 'vitest';
 import { Editor } from '@tiptap/core';
+import { EditorState } from '@tiptap/pm/state';
 import type { JSONContent } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import { ScriptLineKind, SceneDetailDto } from '@/services/scriptLine.service';
 import type { PageDto } from '@/services/page.service';
 import type { PanelDto } from '@/types/pipeline';
 import { ScriptDocument, ScriptLineBlockNode, BibleRefMark } from './nodes/ScriptLineBlockNode';
-import { docToScript, scriptToDoc, splitSpeakerLabel, docToScriptTree } from './scriptFlowAdapter';
+import {
+  docToScript,
+  scriptToDoc,
+  splitSpeakerLabel,
+  docToScriptTree,
+  panelCastUpdate,
+} from './scriptFlowAdapter';
 
 const PAGE_ID = '11111111-1111-4111-8111-111111111111';
 const PANEL_1 = '22222222-2222-4222-8222-222222222222';
@@ -99,7 +106,7 @@ describe('scriptFlowAdapter', () => {
       ['character', 'MIA:'],
       ['parens', 'nghĩ'],
       ['dialogue', 'Hắn nói dối'],
-      ['caption', 'Nửa đêm'],
+      ['action', 'Nửa đêm'],
       ['sfx', 'BÙM'],
     ]);
   });
@@ -131,7 +138,7 @@ describe('scriptFlowAdapter', () => {
 
     const saved = docToScript(toNode(doc), 'scene-1').lines;
     expect(saved.map((l) => [l.kind, l.text])).toEqual([
-      [ScriptLineKind.Action, 'Akira nhìn xuống đoàn xe'],
+      [ScriptLineKind.Narration, 'Akira nhìn xuống đoàn xe'],
       [ScriptLineKind.Dialogue, 'Chuẩn bị đi!'],
     ]);
     // Dòng thoại giữ id cũ; dòng chỉ dẫn tách ra nhận id mới
@@ -180,7 +187,7 @@ describe('scriptFlowAdapter', () => {
     expect(
       snapshot.lines.map((l) => [l.kind, l.speakerLabel, l.text, l.pageNumber, l.panelNumber]),
     ).toEqual([
-      [ScriptLineKind.Action, null, 'Panel 3 cho thấy cả thành phố', 1, 1],
+      [ScriptLineKind.Narration, null, 'Panel 3 cho thấy cả thành phố', 1, 1],
       [ScriptLineKind.Dialogue, 'KAI (OFF)', 'Đi thôi', 1, 1],
       [ScriptLineKind.Thought, 'MIA', 'Hắn nói dối', 1, 1],
       [ScriptLineKind.Narration, null, 'Nửa đêm', 2, 1],
@@ -188,6 +195,24 @@ describe('scriptFlowAdapter', () => {
     ]);
     expect(snapshot.lines[1].dialogueText).toBe('Đi thôi');
     expect(snapshot.lines[0].stageDirection).toBe('Panel 3 cho thấy cả thành phố');
+  });
+
+  it('docToScript giữ castRevisions rỗng để lưu việc gỡ giai đoạn cuối của Panel', () => {
+    const snapshot = docToScript(
+      toNode({
+        type: 'doc',
+        content: [
+          { type: 'scriptLine', attrs: { el: 'page', refId: PAGE_ID } },
+          {
+            type: 'scriptLine',
+            attrs: { el: 'panel', refId: PANEL_1, castRevisions: [] },
+          },
+        ],
+      }),
+      'scene-1',
+    );
+
+    expect(snapshot.pages[0].panels[0].castRevisions).toEqual([]);
   });
 
   it('lưu rồi nạp lại giữ nguyên tài liệu', () => {
@@ -208,7 +233,7 @@ describe('scriptFlowAdapter', () => {
     );
     const snapshot = docToScript(toNode(original), 'scene-1');
     expect(snapshot.lines.map((l) => [l.scriptLineId, l.kind, l.text])).toEqual([
-      ['l0', ScriptLineKind.Action, 'Mưa'],
+      ['l0', ScriptLineKind.Narration, 'Mưa'],
       ['l1', ScriptLineKind.Dialogue, 'Lạnh quá'],
     ]);
     expect(snapshot.pages[0].panels[0]).toEqual({
@@ -300,7 +325,7 @@ describe('scriptFlowAdapter', () => {
 
     expect(pan1.lines![0]).toEqual({
       id: lineId,
-      kind: ScriptLineKind.Action,
+      kind: ScriptLineKind.Narration,
       speakerLabel: null,
       text: 'Akira nhìn xuống',
       refs: [{ bibleEntryId: entryId, surfaceText: 'Akira', newDraft: null }],
@@ -487,5 +512,50 @@ describe('scriptFlowAdapter', () => {
     expect(outPanels[2].id).toBe(PANEL_3);
     expect(outPanels[2].lines?.[0].text).toBe('Khung 3 cũ nay mang số thứ tự 3');
     expect(outPanels[2].castRevisions).toEqual([{ entryId: entryB, revisionId: revB2 }]);
+  });
+});
+
+describe('panelCastUpdate', () => {
+  const ENTRY = '44444444-4444-4444-8444-444444444444';
+  const REV = '55555555-5555-4555-8555-555555555555';
+  const withStage: JSONContent = {
+    type: 'doc',
+    content: [
+      { type: 'scriptLine', attrs: { el: 'page', refId: PAGE_ID } },
+      {
+        type: 'scriptLine',
+        attrs: {
+          el: 'panel',
+          refId: PANEL_1,
+          castRevisions: [{ bibleEntryId: ENTRY, revisionId: REV }],
+        },
+      },
+    ],
+  };
+  const setCast = (cast: Parameters<typeof panelCastUpdate>[3], panelNumber = 1) => {
+    const doc = toNode(withStage);
+    const update = panelCastUpdate(doc, 1, panelNumber, cast);
+    if (!update) return null;
+    return EditorState.create({ doc }).tr.setNodeMarkup(update.pos, undefined, update.attrs).doc;
+  };
+  const panelOf = (doc: ReturnType<typeof toNode>) => docToScriptTree(doc).pages?.[0].panels?.[0];
+
+  it('gỡ stage cuối cùng: lưu castRevisions [] để BE xoá stage của Panel', () => {
+    const doc = setCast([])!;
+    expect(panelOf(doc)?.castRevisions).toEqual([]);
+  });
+
+  it('null nghĩa là chưa đụng tới: không gửi castRevisions', () => {
+    const doc = setCast(null)!;
+    expect(panelOf(doc) && 'castRevisions' in panelOf(doc)!).toBe(false);
+  });
+
+  it('gán stage mới cho đúng Panel', () => {
+    const doc = setCast([{ bibleEntryId: ENTRY, revisionId: REV }])!;
+    expect(panelOf(doc)?.castRevisions).toEqual([{ entryId: ENTRY, revisionId: REV }]);
+  });
+
+  it('Panel không tồn tại: trả null', () => {
+    expect(setCast([], 2)).toBeNull();
   });
 });

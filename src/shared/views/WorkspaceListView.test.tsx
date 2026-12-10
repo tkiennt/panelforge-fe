@@ -5,6 +5,8 @@ import { MemoryRouter } from 'react-router-dom';
 import { WorkspaceListView } from './WorkspaceListView';
 import { workspaceService } from '@/services/workspace.service';
 import { assignmentService } from '@/services/assignment.service';
+import { seriesService } from '@/services/series.service';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { WorkspaceDto } from '@/types';
 
 const ws = (over: Partial<WorkspaceDto> = {}): WorkspaceDto => ({
@@ -25,9 +27,13 @@ const ws = (over: Partial<WorkspaceDto> = {}): WorkspaceDto => ({
 
 const renderView = (props: Partial<React.ComponentProps<typeof WorkspaceListView>> = {}) =>
   render(
-    <MemoryRouter>
-      <WorkspaceListView onSelectWorkspace={vi.fn()} {...props} />
-    </MemoryRouter>,
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <MemoryRouter>
+        <WorkspaceListView onSelectWorkspace={vi.fn()} {...props} />
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 
 describe('WorkspaceListView Component', () => {
@@ -35,10 +41,61 @@ describe('WorkspaceListView Component', () => {
     vi.restoreAllMocks();
     vi.spyOn(workspaceService, 'getPendingInvitations').mockResolvedValue([]);
     vi.spyOn(assignmentService, 'getMyWork').mockResolvedValue([]);
+    vi.spyOn(seriesService, 'fetchSeriesList').mockResolvedValue([]);
+  });
+
+  it('shows chapter progress of in-progress chapters on a producer studio card', async () => {
+    vi.spyOn(workspaceService, 'getMyWorkspaces').mockResolvedValue([ws()] as any);
+    vi.spyOn(seriesService, 'fetchSeriesList').mockResolvedValue([
+      { id: 's-1', title: 'Moon' },
+    ] as any);
+    vi.spyOn(seriesService, 'getSeriesProgress').mockResolvedValue({
+      seriesId: 's-1',
+      generatedAt: '',
+      workload: [],
+      overdue: [],
+      burndown: [],
+      chapters: [
+        {
+          chapterId: 'c-1',
+          chapterNumber: 3,
+          title: null,
+          status: 'InProduction',
+          targetReleaseDate: null,
+          pageCount: 10,
+          panelCount: 0,
+          percentComplete: 42,
+          stages: [],
+          assignmentsByStatus: {},
+          overdueAssignments: 0,
+        },
+        {
+          chapterId: 'c-2',
+          chapterNumber: 1,
+          title: null,
+          status: 'HandedOffAndPublished',
+          targetReleaseDate: null,
+          pageCount: 10,
+          panelCount: 0,
+          percentComplete: 100,
+          stages: [],
+          assignmentsByStatus: {},
+          overdueAssignments: 0,
+        },
+      ],
+    } as any);
+    renderView();
+
+    const strip = await screen.findByTestId('ws-card-chapter-progress-ws-1');
+    await waitFor(() => expect(within(strip).getByText('Moon · Ch.3')).toBeInTheDocument());
+    expect(within(strip).getByText('42%')).toBeInTheDocument();
+    expect(within(strip).queryByText('Moon · Ch.1')).not.toBeInTheDocument();
   });
 
   it('renders loading state initially and then displays real workspace cards', async () => {
     vi.spyOn(workspaceService, 'getMyWorkspaces').mockResolvedValue([ws()] as any);
+    // Khi getMyWork trả về, số việc cá nhân thay pendingTasks của DTO; giữ nó chờ để kiểm số từ DTO.
+    vi.spyOn(assignmentService, 'getMyWork').mockReturnValue(new Promise(() => {}));
     const onSelectMock = vi.fn();
     renderView({ onSelectWorkspace: onSelectMock });
 
@@ -49,12 +106,12 @@ describe('WorkspaceListView Component', () => {
     await waitFor(() => {
       expect(screen.getByText('Alpha Studio')).toBeInTheDocument();
     });
-    expect(screen.getByText(/^(Producer|Nhà sản xuất)$/i)).toBeInTheDocument();
+    expect(screen.getByText(/^(Owner|Chủ Studio)$/i)).toBeInTheDocument();
     expect(
-      within(screen.getByRole('article', { name: 'Alpha Studio' })).getByText(
-        /2 (tasks waiting|việc đang chờ)/i,
+      within(screen.getByRole('article', { name: 'Alpha Studio' })).getByTestId(
+        'ws-card-waiting',
       ),
-    ).toBeInTheDocument();
+    ).toHaveTextContent(/2 (pending|việc chờ)/i);
     expect(screen.getByText(/5\s+(Members|Thành viên)/i)).toBeInTheDocument();
     // Không còn nhãn "Hoàn tất" gây hiểu nhầm
     expect(screen.queryByText(/Hoàn tất|Completed/i)).not.toBeInTheDocument();
@@ -66,6 +123,22 @@ describe('WorkspaceListView Component', () => {
     );
   });
 
+  it('enters the studio when clicking the card name or the "enter studio" label', async () => {
+    vi.spyOn(workspaceService, 'getMyWorkspaces').mockResolvedValue([ws()] as any);
+    const onSelectMock = vi.fn();
+    renderView({ onSelectWorkspace: onSelectMock });
+
+    fireEvent.click(await screen.findByTestId('ws-card-enter-ws-1'));
+    expect(onSelectMock).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'ws-1' }));
+
+    fireEvent.click(screen.getByRole('heading', { name: 'Alpha Studio' }));
+    expect(onSelectMock).toHaveBeenCalledTimes(2);
+    // Nhãn luôn hiện ở chân card (không chờ rê chuột)
+    expect(screen.getByTestId('ws-card-enter-ws-1').className).not.toContain('opacity-0');
+    // Bàn phím vẫn chỉ có một điểm dừng: nút bìa
+    expect(screen.getAllByRole('button', { name: /Alpha Studio/ })).toHaveLength(1);
+  });
+
   it('shows the real total in the heading and a recent-studio row only for an accessible id', async () => {
     vi.spyOn(workspaceService, 'getMyWorkspaces').mockResolvedValue([
       ws(),
@@ -74,7 +147,7 @@ describe('WorkspaceListView Component', () => {
     const onSelectMock = vi.fn();
     const { unmount } = renderView({ onSelectWorkspace: onSelectMock, recentWorkspaceId: 'ws-2' });
 
-    await waitFor(() => expect(screen.getByTestId('ws-summary')).toHaveTextContent('2'));
+    await waitFor(() => expect(document.getElementById('dir-total-badge')).toHaveTextContent('2'));
     fireEvent.click(screen.getByRole('button', { name: /Tiếp tục|Continue/i }));
     expect(onSelectMock).toHaveBeenCalledWith(expect.objectContaining({ id: 'ws-2' }));
     unmount();
@@ -139,7 +212,7 @@ describe('WorkspaceListView Component', () => {
 
     renderView();
     await waitFor(() => {
-      expect(screen.getByText('Owner Studio')).toBeInTheDocument();
+      expect(screen.getAllByText('Owner Studio')[0]).toBeInTheDocument();
       expect(screen.getByText('Artist Studio')).toBeInTheDocument();
     });
 
@@ -243,50 +316,6 @@ describe('WorkspaceListView Component', () => {
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
-  it('renders avatar image in header when currentUser has avatarUrl', async () => {
-    vi.spyOn(workspaceService, 'getMyWorkspaces').mockResolvedValue([]);
-    renderView({
-      currentUser: {
-        name: 'Alex Producer',
-        email: 'producer@panelforge.com',
-        role: 'USER',
-        avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100',
-        canCreateStudio: true,
-      },
-    });
-
-    await waitFor(() => {
-      const avatarImg = document.querySelector('header img');
-      expect(avatarImg).toBeInTheDocument();
-      expect(avatarImg).toHaveAttribute(
-        'src',
-        'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100',
-      );
-    });
-  });
-
-  it('falls back to initials when avatarUrl fails to load in header', async () => {
-    vi.spyOn(workspaceService, 'getMyWorkspaces').mockResolvedValue([]);
-    renderView({
-      currentUser: {
-        name: 'Alex Producer',
-        email: 'producer@panelforge.com',
-        role: 'USER',
-        avatarUrl: 'https://invalid-avatar-url.jpg',
-        canCreateStudio: true,
-      },
-    });
-
-    await waitFor(() => {
-      const avatarImg = document.querySelector('header img');
-      expect(avatarImg).toBeInTheDocument();
-      fireEvent.error(avatarImg!);
-    });
-
-    expect(screen.getByText('A')).toBeInTheDocument();
-    expect(document.querySelector('header img')).not.toBeInTheDocument();
-  });
-
   it('renders Editor role styling, review queue badge and enter button for Editor', async () => {
     vi.spyOn(workspaceService, 'getMyWorkspaces').mockResolvedValue([
       ws({
@@ -296,26 +325,42 @@ describe('WorkspaceListView Component', () => {
         pendingEditorReviews: 4,
       }),
     ] as any);
+    // Số bài chờ duyệt trên card lấy từ /me/work (cùng nguồn với dải "Việc của bạn")
+    vi.mocked(assignmentService.getMyWork).mockResolvedValue([
+      {
+        workspaceId: 'ws-editor',
+        workspaceName: 'Mappa Japan Studio',
+        lots: [],
+        reviewQueue: [1, 2, 3, 4].map((n) => ({
+          taskId: `review-${n}`,
+          seriesId: 'series-1',
+          seriesTitle: 'Series',
+          chapterId: 'chap-1',
+          chapterNumber: 1,
+          pipelineStageId: 'stage-ink',
+          stageName: 'Ink',
+          pageNumber: n,
+          status: 'Submitted',
+        })),
+      },
+    ] as never);
     const onSelectMock = vi.fn();
     renderView({ onSelectWorkspace: onSelectMock });
 
     await waitFor(() => {
       expect(screen.getByText('Mappa Japan Studio')).toBeInTheDocument();
     });
-    expect(
-      within(screen.getByRole('article', { name: 'Mappa Japan Studio' })).getByText(
-        '4 bài chờ duyệt',
-      ),
-    ).toBeInTheDocument();
-    expect(screen.getByText('Chọn bộ truyện để duyệt')).toBeInTheDocument();
+    const card = within(screen.getByRole('article', { name: 'Mappa Japan Studio' }));
+    expect(await card.findByText('4 chờ duyệt')).toBeInTheDocument();
+    expect(card.getByText('Vào duyệt')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Mappa Japan Studio/ }));
+    fireEvent.click(card.getByRole('button', { name: /Mappa Japan Studio/ }));
     expect(onSelectMock).toHaveBeenCalledWith(
       expect.objectContaining({ id: 'ws-editor', currentUserRole: 'EDITOR' }),
     );
   });
 
-  it('hero header shows real KPI totals and filters owned vs invited studios', async () => {
+  it('hero header counts studios and filters roles without a review queue for non-reviewers', async () => {
     vi.spyOn(workspaceService, 'getMyWorkspaces').mockResolvedValue([
       ws({
         id: 'ws-own',
@@ -334,16 +379,15 @@ describe('WorkspaceListView Component', () => {
     ] as any);
     renderView();
 
-    await waitFor(() => expect(screen.getByText('Invited Studio')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getAllByText('Invited Studio')[0]).toBeInTheDocument());
     expect(screen.getByTestId('ws-summary').textContent).toMatch(
       /2 studio.*1 studio|2 studios and own 1/,
     );
-    expect(screen.getByTestId('ws-chip-pending').textContent).toMatch(/5/);
-    expect(screen.getByTestId('ws-chip-reviews').textContent).toMatch(/1/);
+    expect(screen.queryByTestId('ws-chip-reviews')).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Tôi là Họa sĩ|I am Artist/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Tôi là H[oọ][aạ] sĩ|I am Artist/i }));
     expect(screen.queryByText('Own Studio')).not.toBeInTheDocument();
-    expect(screen.getByText('Invited Studio')).toBeInTheDocument();
+    expect(screen.getAllByText('Invited Studio')[0]).toBeInTheDocument();
   });
 
   it('hides redundant role filter when all studios share one role, and shows only active role pills when spanning multiple roles', async () => {
@@ -355,7 +399,7 @@ describe('WorkspaceListView Component', () => {
       currentUser: { name: 'Brian Writer', email: 'w@x.com', role: 'USER', canCreateStudio: false },
     });
 
-    await waitFor(() => expect(screen.getByText('Writer One')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getAllByText('Writer One')[0]).toBeInTheDocument());
     expect(
       screen.queryByRole('group', { name: /Lọc theo vai trò|Filter by role/i }),
     ).not.toBeInTheDocument();
@@ -405,7 +449,7 @@ describe('WorkspaceListView Component', () => {
     renderView();
 
     expect(
-      await screen.findByText(/Minh mời bạn làm Họa sĩ|Minh invited you as Artist/),
+      await screen.findByText(/Minh mời bạn làm H[oọ][aạ] sĩ|Minh invited you as Artist/),
     ).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /^(Chấp nhận|Accept): Nova Studio/ }));
 
@@ -452,6 +496,7 @@ describe('WorkspaceListView Component', () => {
       chapterNumber: 3,
       stageName,
       assignedRole: 'ARTIST',
+      status: 'Active',
       isOverdue: false,
       dueDate,
       tasks: [{ id: `${id}-t`, pageNumber: 1, status: 'InProgress' }],
@@ -485,9 +530,11 @@ describe('WorkspaceListView Component', () => {
     expect(mine).toHaveBeenCalledTimes(1);
     const rows = today.querySelectorAll('li');
     expect(rows).toHaveLength(3);
-    expect(rows[0].textContent).toContain('Pencil');
+    expect(rows[0].textContent).toContain('Phác thảo');
     expect(rows[0].textContent).toMatch(/Quá hạn|Overdue/);
-    expect(today.textContent).toContain('Color');
+    expect(today.textContent).toContain('Lên màu');
+    expect(screen.getByTestId('ws-chip-pending')).toHaveTextContent('2');
+    expect(screen.getByTestId('ws-chip-reviews')).toHaveTextContent('1');
   });
 
   it('shows series, storage (owner only) and latest activity on the card', async () => {
@@ -514,7 +561,7 @@ describe('WorkspaceListView Component', () => {
     renderView();
 
     await waitFor(() => expect(screen.getByText('Art Studio')).toBeInTheDocument());
-    expect(screen.getByText('4 series')).toBeInTheDocument();
+    expect(screen.getAllByText('4 series')[0]).toBeInTheDocument();
     expect(screen.getByTitle('Mưa')).toBeInTheDocument();
     expect(screen.getByText(/Chưa có series|No series yet/)).toBeInTheDocument();
     expect(screen.getAllByTestId('ws-card-storage')).toHaveLength(1);
@@ -532,7 +579,7 @@ describe('WorkspaceListView Component', () => {
 
     const search = await screen.findByRole('searchbox');
     fireEvent.change(search, { target: { value: 'khoa' } });
-    expect(screen.getByText('Zeta Studio')).toBeInTheDocument();
+    expect(screen.getAllByText('Zeta Studio')[0]).toBeInTheDocument();
     expect(screen.queryByText('Alpha Studio')).not.toBeInTheDocument();
 
     fireEvent.change(search, { target: { value: 'không có' } });
@@ -558,8 +605,53 @@ describe('WorkspaceListView Component', () => {
     const shelf = await screen.findByTestId('ws-series-shelf');
     expect(shelf.textContent).toContain('Mưa');
     expect(shelf.textContent).toContain('+3');
-    expect(screen.getByTestId('ws-summary').textContent).toMatch(/cả 1 studio|all 1 studios/);
+    // Sở hữu mọi studio: câu tóm tắt lặp lại con số ở tiêu đề nên không hiện
+    expect(screen.queryByTestId('ws-summary')).not.toBeInTheDocument();
     expect(screen.queryByTestId('ws-chip-pending')).not.toBeInTheDocument();
     expect(screen.queryByTestId('ws-chip-reviews')).not.toBeInTheDocument();
+  });
+
+  // D12: phân biệt Studio mình sở hữu với Studio được mời vào
+  it('splits owned studios from studios the user joined, with owner vs invited-by labels', async () => {
+    vi.spyOn(workspaceService, 'getMyWorkspaces').mockResolvedValue([
+      ws({ id: 'own', name: 'My Own Studio' }),
+      ws({
+        id: 'joined',
+        name: 'Friend Studio',
+        isOwner: false,
+        ownerName: 'Bao',
+        currentUserRole: 'ARTIST',
+      }),
+      // Hai người mời khác nhau thì thẻ mới ghi "Được mời bởi …"
+      ws({
+        id: 'joined-2',
+        name: 'Other Studio',
+        isOwner: false,
+        ownerName: 'Chi',
+        currentUserRole: 'WRITER',
+      }),
+    ] as any);
+    renderView({ currentUser: { name: 'P', email: 'p@x', role: 'USER', canCreateStudio: true } });
+
+    const owned = await screen.findByRole('region', { name: /Studio của tôi|My studios/ });
+    const joined = screen.getByRole('region', { name: /Studio tôi tham gia|Studios I joined/ });
+    expect(within(owned).getByText('My Own Studio')).toBeInTheDocument();
+    expect(within(owned).getByText(/^(Owner|Chủ Studio)$/)).toBeInTheDocument();
+    expect(within(joined).getByText('Friend Studio')).toBeInTheDocument();
+    expect(within(joined).getByText(/(Được mời bởi|Invited by) Bao/)).toBeInTheDocument();
+    expect(within(joined).queryByText(/^(Owner|Chủ Studio)$/)).not.toBeInTheDocument();
+  });
+
+  it('offers the Open Studio package to an invited member who cannot create studios', async () => {
+    vi.spyOn(workspaceService, 'getMyWorkspaces').mockResolvedValue([
+      ws({ isOwner: false, currentUserRole: 'WRITER', ownerName: 'Bao' }),
+    ] as any);
+    renderView({ currentUser: { name: 'W', email: 'w@x', role: 'USER', canCreateStudio: false } });
+
+    const card = await screen.findByTestId('open-own-studio-card');
+    expect(
+      within(card).getByRole('button', { name: /Xem gói (Mở )?Studio|See the Open Studio package/ }),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId('open-studio-resources')).not.toBeInTheDocument();
   });
 });

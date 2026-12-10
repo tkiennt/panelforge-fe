@@ -68,7 +68,7 @@ describe('AdminAuditLogView Component', () => {
       expect(adminService.getAuditLogs).toHaveBeenCalled();
       // Nhãn tiếng Việt
       expect(screen.getByText('Đăng nhập')).toBeInTheDocument();
-      expect(screen.getByText('Thu hồi phiên hàng loạt')).toBeInTheDocument();
+      expect(screen.getAllByText('Thu hồi phiên').length).toBeGreaterThan(0);
       expect(screen.getByText('Cấp mã phiên (cũ)')).toBeInTheDocument();
 
       // Entity nhãn tiếng Việt
@@ -105,13 +105,35 @@ describe('AdminAuditLogView Component', () => {
     });
 
     const hideSystemCheckbox = screen.getByLabelText(/Ẩn hoạt động hệ thống/i);
+    vi.mocked(adminService.getAuditLogs).mockResolvedValueOnce({
+      page: 1,
+      pageSize: 25,
+      items: mockLogs.slice(0, 2),
+      totalCount: 2,
+    });
     fireEvent.click(hideSystemCheckbox);
+    await waitFor(() =>
+      expect(adminService.getAuditLogs).toHaveBeenLastCalledWith(
+        expect.objectContaining({ hideSystemLogs: true, page: 1 }),
+      ),
+    );
+    await waitFor(() => expect(screen.queryByText('Cấp mã phiên (cũ)')).not.toBeInTheDocument());
 
     // Bản ghi hệ thống (CREATE_REFRESHTOKEN không có userId/userEmail) bị ẩn
     expect(screen.queryByText('Cấp mã phiên (cũ)')).not.toBeInTheDocument();
+    vi.mocked(adminService.exportAuditLogs).mockResolvedValueOnce({
+      blob: new Blob(),
+      fileName: 'audit.csv',
+      rowCount: 2,
+      isTruncated: false,
+    });
+    fireEvent.click(screen.getByRole('button', { name: /CSV/i }));
+    expect(adminService.exportAuditLogs).toHaveBeenCalledWith(
+      expect.objectContaining({ hideSystemLogs: true }),
+    );
     // Bản ghi có user vẫn hiển thị
     expect(screen.getByText('Đăng nhập')).toBeInTheDocument();
-    expect(screen.getByText('Thu hồi phiên hàng loạt')).toBeInTheDocument();
+    expect(screen.getAllByText('Thu hồi phiên').length).toBeGreaterThan(0);
   });
 
   it('mở modal chi tiết khi bấm Xem', async () => {

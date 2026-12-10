@@ -3,12 +3,10 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate, useSearchParams, Navigate } from 'react-router-dom';
 import { chapterService, ChapterDto, CreateChapterRequest } from '@/services/chapter.service';
 import { seriesService, SeriesDetailDto } from '@/services/series.service';
-import { ChapterSelectionView } from '../components/script/chapter-selection';
-// eslint-disable-next-line no-restricted-imports
-import { ScriptReviewView } from '@/roles/editor/views/ScriptReviewView';
+import { ScriptChapterList } from '@/shared/features/script-list';
 import { normalizeWorkspaceRole } from '@/types/auth';
 import { useTranslation } from '@/lib/i18n';
-import { buildRoleChapterReaderUrl } from '@/app/routePaths';
+import { buildRoleChapterReaderUrl, buildScriptEditorUrl } from '@/app/routePaths';
 
 interface ScriptChapterSelectionViewProps {
   onShowToast?: (title: string, desc: string) => void;
@@ -77,19 +75,8 @@ export const ScriptChapterSelectionView: React.FC<ScriptChapterSelectionViewProp
 
   const handleSelectChapter = (chapter: ChapterDto) => {
     if (!workspaceId || !seriesId) return;
-    if (effectiveRole === 'EDITOR') {
-      const next = new URLSearchParams(searchParams);
-      next.set('chapterId', chapter.id);
-      next.set('view', 'review');
-      setSearchParams(next);
-      return;
-    }
-    if (effectiveRole === 'PRODUCER') {
-      navigate(`/workspaces/${workspaceId}/series/${seriesId}/chapters?chapterId=${chapter.id}`);
-      return;
-    }
     // Chuyển sang Focus Workspace (ẩn Sidebar chính của app, mở bàn làm việc toàn màn hình)
-    navigate(`/workspaces/${workspaceId}/series/${seriesId}/script/editor?chapterId=${chapter.id}`);
+    navigate(buildScriptEditorUrl(workspaceId, seriesId, { chapterId: chapter.id }));
   };
 
   const handleReadChapter = (chapter: ChapterDto) => {
@@ -104,57 +91,31 @@ export const ScriptChapterSelectionView: React.FC<ScriptChapterSelectionViewProp
   };
 
   if (chapterIdParam) {
-    if (effectiveRole === 'EDITOR') {
-      return (
-        <ScriptReviewView
-          chapterIdProp={chapterIdParam}
-          workspaceRole={effectiveRole || undefined}
-          onShowToast={notify}
-          onBackToChapters={() => {
-            const next = new URLSearchParams(searchParams);
-            next.delete('chapterId');
-            next.delete('view');
-            setSearchParams(next);
-          }}
-          chaptersList={chapters}
-          onSelectChapter={(id) => {
-            const next = new URLSearchParams(searchParams);
-            next.set('chapterId', id);
-            next.set('view', 'review');
-            setSearchParams(next);
-          }}
-        />
-      );
-    }
-
-    if (effectiveRole === 'PRODUCER') {
-      return (
-        <Navigate
-          to={`/workspaces/${workspaceId}/series/${seriesId}/chapters?chapterId=${chapterIdParam}`}
-          replace
-        />
-      );
-    }
-
-    // Default / Writer: land in the editor
+    // Mọi vai trò đều mở về 1 màn kịch bản duy nhất (ScriptEditorView)
     return (
       <Navigate
-        to={`/workspaces/${workspaceId}/series/${seriesId}/script/editor?chapterId=${chapterIdParam}`}
+        to={buildScriptEditorUrl(workspaceId ?? '', seriesId ?? '', {
+          chapterId: chapterIdParam,
+        })}
         replace
       />
     );
   }
 
   return (
-    <ChapterSelectionView
+    <ScriptChapterList
       chapters={chapters}
+      currentChapterId={searchParams.get('chapter')}
       seriesDetail={seriesDetail}
       canCreateChapter={isProducer}
       loadingChapters={loading}
       onSelectChapter={handleSelectChapter}
       onCreateChapter={isProducer ? handleCreateChapter : undefined}
       onShowToast={notify}
-      presentationMode={effectiveRole === 'ARTIST' ? 'reference' : 'editor'}
+      presentationMode={
+        effectiveRole === 'ARTIST' || effectiveRole === 'LETTERER' ? 'reference' : 'editor'
+      }
+      canEditScript={effectiveRole === 'WRITER'}
       onReadChapter={handleReadChapter}
     />
   );

@@ -1,0 +1,238 @@
+import React, { useState } from 'react';
+import { StickyNote } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { useTranslation } from '@/lib/i18n';
+import { groupTodosByDue, type MyTodo, type MyTodoDueGroup } from '@/shared/lib/myTodos';
+import { formatPageRanges } from '@/shared/lib/taskGridSelection';
+import { formatWorkDeadline, workRoleLabel } from '@/shared/lib/workDisplay';
+import { StageBadge, TodoDeadlineText } from './MyWorkParts';
+import { todoActionKey, todoTitle } from './myWorkBoard';
+import { Badge, Button, Card, EmptyState, type SurfaceTone } from '@/shared/ui';
+import { cn } from '@/lib/utils';
+
+export interface MyTodoListProps {
+  todos: readonly MyTodo[];
+  /** Hiện tên studio trên từng dòng (cấp 1, khi người dùng ở nhiều studio). */
+  showStudio?: boolean;
+  /** Hiện chip vai; cấp 3–4 chỉ có một vai nên có thể tắt. */
+  showRole?: boolean;
+  emptyTitle?: string;
+  compactEmpty?: boolean;
+  /** Mặc định điều hướng tới `todo.href`. */
+  onOpen?: (todo: MyTodo) => void;
+  /** Chip bổ sung của từng dòng (vd số Panel bị gắn cờ ở Bàn việc). */
+  renderExtra?: (todo: MyTodo) => React.ReactNode;
+  className?: string;
+}
+
+const groupTone: Record<MyTodoDueGroup, string> = {
+  overdue: 'text-rose-700',
+  today: 'text-amber-800',
+  week: 'text-studio-ink',
+  later: 'text-studio-ink-muted',
+  none: 'text-studio-ink-muted',
+};
+
+const stateOf = (todo: MyTodo): { key: string; tone: SurfaceTone } | null => {
+  if (todo.bucket === 'rework') return { key: 'rework', tone: 'danger' };
+  if (todo.bibleCell?.kind === 'EditorLock') return { key: 'toLock', tone: 'warning' };
+  if (todo.bucket === 'toReview' && todo.kind === 'review')
+    return { key: 'toReview', tone: 'warning' };
+  if (todo.waitingReview) return { key: 'waitingReview', tone: 'info' };
+  return null;
+};
+
+const actionOf = (todo: MyTodo): string => {
+  if (todo.kind === 'bible') return 'openBible';
+  if (todo.kind === 'edition') return 'openTranslation';
+  if (todo.kind === 'review') return 'review';
+  if (todo.bucket === 'rework') return 'fix';
+  if (todo.waitingReview) return 'view';
+  return todo.isInProgress ? 'continue' : 'start';
+};
+
+/** CTR-02: danh sách "việc của tôi" nhóm theo hạn, dùng chung cho cả 4 cấp. */
+export const MyTodoList: React.FC<MyTodoListProps> = ({
+  todos,
+  showStudio = false,
+  showRole = true,
+  emptyTitle,
+  compactEmpty = false,
+  onOpen,
+  renderExtra,
+  className,
+}) => {
+  const { t, lang } = useTranslation();
+  const navigate = useNavigate();
+  const open = onOpen ?? ((todo: MyTodo) => navigate(todo.href));
+  const groups = groupTodosByDue(todos);
+
+  if (groups.length === 0)
+    return (
+      <EmptyState
+        size={compactEmpty ? 'sm' : 'md'}
+        title={emptyTitle ?? t('workspace.myTodos.empty')}
+        className={className}
+      />
+    );
+
+  return (
+    <div className={cn('space-y-4', className)} data-testid='my-todo-list'>
+      {groups.map(({ group, items }) => (
+        <section
+          key={group}
+          aria-labelledby={`my-todo-group-${group}`}
+          data-testid={`my-todo-group-${group}`}
+        >
+          <h3
+            id={`my-todo-group-${group}`}
+            className={cn(
+              'mb-2 flex items-center gap-2 text-xs font-bold uppercase',
+              groupTone[group],
+            )}
+          >
+            {t(`workspace.myTodos.group.${group}`)}
+            <Badge tone='neutral' size='sm'>
+              {items.length}
+            </Badge>
+          </h3>
+          <ul className='space-y-2'>
+            {items.map((todo) => (
+              <li key={todo.key}>
+                <TodoRow
+                  todo={todo}
+                  showStudio={showStudio}
+                  showRole={showRole}
+                  onOpen={open}
+                  extra={renderExtra?.(todo)}
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+};
+
+interface TodoRowProps {
+  todo: MyTodo;
+  showStudio: boolean;
+  showRole: boolean;
+  onOpen: (todo: MyTodo) => void;
+  extra?: React.ReactNode;
+}
+
+/** Một việc dạng gọn: công đoạn · tiêu đề · badge mỏng · hạn tương đối · nút chính; ghi chú mở khi cần. */
+const TodoRow: React.FC<TodoRowProps> = ({ todo, showStudio, showRole, onOpen, extra }) => {
+  const { t, lang } = useTranslation();
+  const [notesOpen, setNotesOpen] = useState(false);
+  const state = stateOf(todo);
+  const cell = todo.bibleCell;
+  const pagesText =
+    !cell && todo.pages.length > 0
+      ? t('workspace.myWorkHub.pages', { pages: formatPageRanges(todo.pages, '') })
+      : cell && cell.waitingChapterNumbers.length > 0
+        ? t('workspace.myTodos.bible.waitingChapters', {
+            chapters: cell.waitingChapterNumbers.join(', '),
+          })
+        : '';
+  // Bible: lý do vẽ lại luôn hiện; việc lưới: brief + nhận xét gần nhất mở bằng "Xem ghi chú".
+  const feedback = cell ? null : todo.note;
+  const hasNotes = Boolean(todo.brief || feedback);
+  return (
+    <Card
+      as='article'
+      className='group flex flex-col gap-2 px-4 py-3 shadow-[0_2px_8px_rgba(0,0,0,0.04)]'
+      data-testid={`my-todo-${todo.key}`}
+    >
+      <div className='flex flex-wrap items-center gap-x-3 gap-y-1.5'>
+        <div className='min-w-0 flex-1 space-y-1'>
+          <div className='flex min-w-0 items-center gap-2'>
+            <StageBadge todo={todo} />
+            <p className='truncate text-sm font-bold text-studio-ink'>
+              {todoTitle(todo, (n) => t('workspace.myWorkHub.chapter', { n }))}
+            </p>
+          </div>
+          <div className='flex flex-wrap items-center gap-1.5 text-xs text-studio-ink-subtle'>
+            {cell && (
+              <Badge tone='ai' size='sm' data-testid={`my-todo-bible-chip-${todo.key}`}>
+                {t('workspace.myTodos.bible.chip')}
+              </Badge>
+            )}
+            {showStudio && todo.workspaceName && (
+              <Badge tone='brand' size='sm' data-testid={`my-todo-studio-${todo.key}`}>
+                {todo.workspaceName}
+              </Badge>
+            )}
+            {showRole && (
+              <Badge tone='neutral' size='sm'>
+                {workRoleLabel(todo.role, lang)}
+              </Badge>
+            )}
+            {state && (
+              <Badge tone={state.tone} size='sm'>
+                {t(`workspace.myTodos.state.${state.key}`)}
+              </Badge>
+            )}
+            {extra}
+            {pagesText && <span>{pagesText}</span>}
+          </div>
+          {cell && todo.note && (
+            <p className='text-xs text-rose-700' data-testid={`my-todo-note-${todo.key}`}>
+              {t('workspace.myTodos.bible.reworkReason', { reason: todo.note })}
+            </p>
+          )}
+        </div>
+        <div className='flex shrink-0 flex-col items-end gap-0.5'>
+          <TodoDeadlineText todo={todo} />
+          {todo.dueDate && (
+            <span className='text-xs text-studio-ink-faint'>
+              {formatWorkDeadline(todo.dueDate, lang)}
+            </span>
+          )}
+        </div>
+        <div className='flex shrink-0 items-center gap-1.5'>
+          {hasNotes && (
+            // Thao tác phụ chỉ hiện khi rê chuột/focus (luôn hiện trên màn cảm ứng).
+            <Button
+              size='sm'
+              variant='ghost'
+              aria-expanded={notesOpen}
+              onClick={() => setNotesOpen((v) => !v)}
+              className='opacity-100 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100'
+              data-testid={`my-todo-notes-${todo.key}`}
+            >
+              <StickyNote className='size-3.5' aria-hidden='true' />
+              {t(notesOpen ? 'workspace.myTodos.notes.hide' : 'workspace.myTodos.notes.show')}
+            </Button>
+          )}
+          <Button
+            size='sm'
+            variant='primary'
+            onClick={() => onOpen(todo)}
+            data-testid={`my-todo-open-${todo.key}`}
+          >
+            {t(`workspace.myTodos.action.${todoActionKey(todo)}`)}
+          </Button>
+        </div>
+      </div>
+      {notesOpen && hasNotes && (
+        <div className='space-y-1.5 border-t border-studio-line-soft pt-2 text-xs'>
+          {todo.brief && (
+            <p className='text-studio-ink'>
+              <span className='font-semibold'>{t('workspace.myTodos.notes.brief')}:</span>{' '}
+              {todo.brief}
+            </p>
+          )}
+          {feedback && (
+            <p className='text-rose-800'>
+              <span className='font-semibold'>{t('workspace.myTodos.notes.feedback')}:</span>{' '}
+              {feedback}
+            </p>
+          )}
+        </div>
+      )}
+    </Card>
+  );
+};

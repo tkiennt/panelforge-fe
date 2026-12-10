@@ -127,6 +127,19 @@ export const ScriptLineBlockNode = Node.create({
         renderHTML: (a) =>
           a.castRevisions ? { 'data-cast-revisions': JSON.stringify(a.castRevisions) } : {},
       },
+      /** Gợi ý SFX của Writer trên dòng sfx: { entryId, fontFamily, sizeLevel } (TASK-14.11) */
+      sfx: {
+        default: null,
+        parseHTML: (e) => {
+          const raw = e.getAttribute('data-sfx');
+          try {
+            return raw ? JSON.parse(raw) : null;
+          } catch {
+            return null;
+          }
+        },
+        renderHTML: (a) => (a.sfx ? { 'data-sfx': JSON.stringify(a.sfx) } : {}),
+      },
     };
   },
 
@@ -364,6 +377,28 @@ export function actionToCharacterAndDialogue(editor: Editor, name: string): bool
   editor.view.dispatch(tr);
 
   return applyMove(editor, onEnter('character'));
+}
+
+/** Từ khoá trước ":" là nhãn loại dòng, không phải tên nhân vật. */
+const LABEL_KEYWORDS: Record<string, 'sfx' | 'action'> = { SFX: 'sfx', CAPTION: 'action' };
+
+export function labelKeywordElement(text: string): 'sfx' | 'action' | null {
+  return LABEL_KEYWORDS[text.replace(/:+$/, '').trim().toUpperCase()] ?? null;
+}
+
+/**
+ * Khi gõ "SFX:" / "CAPTION:" trên dòng Hành động: đổi dòng sang loại đó và xoá từ khoá
+ * (nhãn đã vẽ bằng decoration), thay vì hiểu nhầm là tên nhân vật rồi sang dòng Thoại.
+ */
+export function actionToLabeledLine(editor: Editor, el: 'sfx' | 'action'): boolean {
+  const line = currentLine(editor.state);
+  if (!line || line.el !== 'action') return false;
+  const start = line.pos + 1;
+  let tr = editor.state.tr.setNodeMarkup(line.pos, undefined, { ...line.node.attrs, el });
+  tr = tr.delete(start, start + line.node.content.size);
+  tr = tr.setSelection(TextSelection.create(tr.doc, start));
+  editor.view.dispatch(tr);
+  return true;
 }
 
 // ───────────────────────── tự dựng lại khung Trang / Panel ─────────────────────────
@@ -629,6 +664,8 @@ export const ScriptTypingBehavior = Extension.create<ScriptTypingOptions>({
             // Đang ở dòng Hành động (action) mà gõ tên nhân vật rồi gõ ":"
             if (line.el === 'action') {
               const typed = line.node.textContent.trim();
+              const labelEl = labelKeywordElement(typed);
+              if (labelEl) return actionToLabeledLine(editor, labelEl);
               if (isValidCharacterNameInput(typed)) {
                 return actionToCharacterAndDialogue(editor, typed);
               }
@@ -672,6 +709,15 @@ export const ScriptTypingBehavior = Extension.create<ScriptTypingOptions>({
             const pages: { pos: number; size: number; n: number; panels: number }[] = [];
             let pageNo = 0;
             let panelNo = 0;
+            type PanelCastRev = {
+              entryId?: string;
+              bibleEntryId?: string;
+              revisionId?: string;
+              variantLabel?: string;
+              entryName?: string;
+              versionNumber?: number;
+            };
+            let currentPanelCast: PanelCastRev[] | null = null;
             state.doc.forEach((node, offset) => {
               const el = node.attrs.el as GnElement;
               const range = (label: string) =>
@@ -679,23 +725,13 @@ export const ScriptTypingBehavior = Extension.create<ScriptTypingOptions>({
               if (el === 'page') {
                 pageNo += 1;
                 panelNo = 0;
+                currentPanelCast = null;
                 pages.push({ pos: offset, size: node.nodeSize, n: pageNo, panels: 0 });
               } else if (el === 'panel') {
                 panelNo += 1;
                 if (pages.length) pages[pages.length - 1].panels += 1;
-                let panelLabel = labels.panel(panelNo);
-                const castRevs = node.attrs.castRevisions as
-                  { variantLabel?: string; entryName?: string; versionNumber?: number }[] | null;
-                if (castRevs && castRevs.length > 0) {
-                  const names = castRevs
-                    .map(
-                      (r) =>
-                        `${r.entryName || translate('writer.flowEditor.defaultEntity')} · ${r.variantLabel || `v${r.versionNumber || 1}`}`,
-                    )
-                    .join(', ');
-                  panelLabel = `${panelLabel} [${names}]`;
-                }
-                decos.push(range(panelLabel));
+                currentPanelCast = (node.attrs.castRevisions as PanelCastRev[] | null) ?? null;
+                decos.push(range(labels.panel(panelNo)));
               } else if (el === 'caption') {
                 decos.push(range(labels.caption));
               } else if (el === 'sfx') {
@@ -711,19 +747,53 @@ export const ScriptTypingBehavior = Extension.create<ScriptTypingOptions>({
                   }),
                 );
               } else if (el === 'character') {
-                const name = node.textContent.replace(/:+$/, '').trim();
+                const rawText = node.textContent;
+                const name = rawText.replace(/:+$/, '').replace(/\s*\([^)]*\)\s*$/, '').trim();
                 if (name) {
                   const tone = getCharacterStatusTone(
                     name,
                     options.bibleEntries,
                     options.chapterCast,
                   );
+                  const normalizedName = name.toLowerCase();
+                  const matchedCast = currentPanelCast?.find((r) => {
+                    if (r.entryName && r.entryName.trim().toLowerCase() === normalizedName) {
+                      return true;
+                    }
+                    const id = r.bibleEntryId || r.entryId;
+                    if (!id) return false;
+                    const fromCast = options.chapterCast?.entities?.find(
+                      (e) => e.bibleEntryId === id,
+                    );
+                    if (fromCast?.name?.trim().toLowerCase() === normalizedName) return true;
+                    const fromBible = options.bibleEntries?.find((e) => e.id === id);
+                    return fromBible?.name?.trim().toLowerCase() === normalizedName;
+                  });
+                  const eraText = matchedCast
+                    ? matchedCast.variantLabel ||
+                      (matchedCast.versionNumber ? `v${matchedCast.versionNumber}` : '')
+                    : '';
+
                   decos.push(
                     Decoration.node(offset, offset + node.nodeSize, {
                       class: `gn-char-tone-${tone}`,
                       'data-bible-tone': tone,
+                      ...(eraText ? { 'data-era': eraText } : {}),
                     }),
                   );
+
+                  if (eraText) {
+                    const colonIndex = rawText.lastIndexOf(':');
+                    const widgetPos =
+                      colonIndex >= 0
+                        ? offset + 1 + colonIndex
+                        : offset + 1 + node.content.size;
+                    const eraEl = document.createElement('span');
+                    eraEl.className = 'gn-char-era';
+                    eraEl.setAttribute('contenteditable', 'false');
+                    eraEl.textContent = ` (${eraText})`;
+                    decos.push(Decoration.widget(widgetPos, eraEl, { side: -1 }));
+                  }
                 }
               }
             });

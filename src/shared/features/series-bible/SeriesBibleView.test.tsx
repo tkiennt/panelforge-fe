@@ -1,15 +1,25 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render as rtlRender, screen, fireEvent, waitFor } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { render as rtlRender, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { MemoryRouter, useSearchParams } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SeriesBibleView } from './SeriesBibleView';
 import { bibleService } from '@/services/bible.service';
 import { seriesService } from '@/services/series.service';
 import { aiAgentsService, AiApiError } from '@/services/aiAgents.service';
 import { ConfirmProvider } from '@/shared/context/ConfirmContext';
 
+const renderWithQuery = (children: React.ReactNode) => (
+  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    {children}
+  </QueryClientProvider>
+);
+
+const QueryRouterWrapper = ({ children }: { children: React.ReactNode }) =>
+  renderWithQuery(<MemoryRouter>{children}</MemoryRouter>);
+
 const render = (ui: React.ReactElement, options?: any) =>
-  rtlRender(ui, { wrapper: MemoryRouter, ...options });
+  rtlRender(ui, { wrapper: QueryRouterWrapper, ...options });
 
 vi.mock('@/services/bible.service', () => ({
   bibleService: {
@@ -19,7 +29,6 @@ vi.mock('@/services/bible.service', () => ({
     createRevision: vi.fn(),
     getRevisions: vi.fn(),
     confirmRevision: vi.fn().mockResolvedValue({}),
-    supersedeRevision: vi.fn(),
     uploadReferenceImage: vi.fn(),
     getBibleDesignQueue: vi.fn().mockResolvedValue([]),
     submitConceptArt: vi.fn().mockResolvedValue({}),
@@ -27,11 +36,13 @@ vi.mock('@/services/bible.service', () => ({
     addRevision: vi.fn().mockResolvedValue({}),
     createVariant: vi.fn().mockResolvedValue({}),
     endorseRevision: vi.fn().mockResolvedValue({}),
-    cancelReplacement: vi.fn().mockResolvedValue(undefined),
     updateEntryAliases: vi.fn().mockResolvedValue({}),
     getEntryHistory: vi.fn().mockResolvedValue([]),
     getEntryUsages: vi.fn().mockResolvedValue([]),
     setBibleEntryCrowd: vi.fn().mockResolvedValue({}),
+    getGlossary: vi.fn().mockResolvedValue([]),
+    upsertGlossaryTerm: vi.fn().mockResolvedValue({}),
+    deleteGlossaryTerm: vi.fn().mockResolvedValue(undefined),
   },
 }));
 
@@ -136,7 +147,7 @@ describe('SeriesBibleView UX/UI improvements', () => {
   it('renders hero header with series name, KPI tiles, category sidebar and count badge', async () => {
     render(<SeriesBibleView activeProject={mockSeries as any} onShowToast={vi.fn()} />);
 
-    expect(screen.getByText('Canon Hub')).toBeDefined();
+    expect(screen.getByText('Kho Canon')).toBeDefined();
     expect(screen.getByTestId('bible-sidebar')).toBeDefined();
     expect(screen.getByRole('heading', { level: 1, name: 'Series Bible' })).toBeDefined();
 
@@ -200,13 +211,11 @@ describe('SeriesBibleView UX/UI improvements', () => {
       expect(screen.getByTestId('bible-card-entry-loc-1')).toBeDefined();
     });
 
-    // Tàn Lão Thôn has no image, so the detail shows the compact placeholder, not an image frame
-    await waitFor(() => {
-      fireEvent.click(screen.getByTestId('bible-card-entry-loc-1'));
-      expect(screen.getAllByText('LOC-01').length).toBeGreaterThan(0);
-    });
-    expect(screen.getByText('Chưa có bản vẽ')).toBeDefined();
-    expect(screen.getAllByText('Bối cảnh & Địa điểm').length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByTestId('bible-card-entry-loc-1'));
+    const deck = await screen.findByTestId('bible-control-deck');
+    expect(within(deck).getByRole('heading', { name: 'Tàn Lão Thôn' })).toBeInTheDocument();
+    expect(within(deck).getByText('Bối cảnh & Địa điểm')).toBeInTheDocument();
+    expect(screen.getByText('Chưa có bản vẽ')).toBeInTheDocument();
   });
 
   it('filters by status and clears filter with reset button', async () => {
@@ -225,7 +234,7 @@ describe('SeriesBibleView UX/UI improvements', () => {
     expect(screen.queryByTestId('bible-card-entry-loc-1')).toBeNull();
 
     // Reset filter button appears
-    const clearBtn = screen.getByText('Xóa bộ lọc');
+    const clearBtn = screen.getByText('Xoá bộ lọc');
     fireEvent.click(clearBtn);
 
     // Both entries restored
@@ -282,8 +291,9 @@ describe('SeriesBibleView UX/UI improvements', () => {
 
     render(<SeriesBibleView activeProject={mockSeries as any} onShowToast={vi.fn()} />);
 
-    await waitFor(() => expect(screen.getByText('Tần Mục')).toBeDefined());
-    expect(screen.getByTestId('bible-readonly-badge')).toBeDefined();
+    await waitFor(() => expect(screen.getAllByText('Tần Mục').length).toBeGreaterThan(0));
+    // Producer dùng ProducerBibleLayout riêng, không còn badge chỉ-đọc của màn chung
+    expect(screen.getByTestId('producer-bible-view')).toBeDefined();
     expect(screen.queryByTestId('add-bible-entry-btn')).toBeNull();
     expect(screen.queryByTestId(/add-revision-btn-/i)).toBeNull();
   });
@@ -315,6 +325,7 @@ describe('SeriesBibleView UX/UI improvements', () => {
         effectiveRevision: {
           ...mockEntries[0].effectiveRevision!,
           stageName: 'Lúc nhỏ',
+          age: '12',
         },
       },
     ];
@@ -335,7 +346,9 @@ describe('SeriesBibleView UX/UI improvements', () => {
     });
 
     // Thẻ hiện nhãn biến thể tạo hình (UIQ-11h)
-    expect(screen.getByTestId('bible-card-variant-entry-chr-1').textContent).toContain('Lúc nhỏ');
+    const variantLabel = screen.getByTestId('bible-card-variant-entry-chr-1');
+    expect(variantLabel).toHaveTextContent('Lúc nhỏ');
+    expect(variantLabel).not.toHaveTextContent('12');
     expect(screen.queryByText(/Ch\.1–19/i)).toBeNull();
   });
 
@@ -449,7 +462,7 @@ describe('SeriesBibleView UX/UI improvements', () => {
       workspaceId: 'ws-1',
       name: 'Series Bible',
       version: 1,
-      entries: mockEntries,
+      entries: [{ ...mockEntries[0], age: '20' }],
     });
 
     (bibleService.getEntryHistory as any).mockResolvedValue([
@@ -495,9 +508,7 @@ describe('SeriesBibleView UX/UI improvements', () => {
     fireEvent.change(screen.getByTestId('revision-variant-label-input'), {
       target: { value: 'Thiếu niên' },
     });
-    fireEvent.change(screen.getByTestId('revision-summary-input'), {
-      target: { value: 'Tạo biến thể thiếu niên cho nhân vật' },
-    });
+    expect(screen.queryByTestId('revision-summary-input')).not.toBeInTheDocument();
 
     // CI chậm: chỉ bấm khi nút đã bật, nếu không cú bấm rơi vào nút đang khoá và không gọi API.
     await waitFor(() => {
@@ -512,7 +523,8 @@ describe('SeriesBibleView UX/UI improvements', () => {
           mockEntries[0].id,
           expect.objectContaining({
             variantLabel: 'Thiếu niên',
-            summary: 'Tạo biến thể thiếu niên cho nhân vật',
+            summary: '',
+            age: '20',
           }),
         );
       },
@@ -547,9 +559,6 @@ describe('SeriesBibleView UX/UI improvements', () => {
     fireEvent.click(screen.getByTestId('add-new-variant-btn'));
     fireEvent.change(await screen.findByTestId('revision-variant-label-input'), {
       target: { value: 'Thiếu niên' },
-    });
-    fireEvent.change(screen.getByTestId('revision-summary-input'), {
-      target: { value: 'Tạo biến thể thiếu niên cho nhân vật' },
     });
     fireEvent.click(screen.getByTestId('save-revision-submit-btn'));
 
@@ -589,6 +598,9 @@ describe('SeriesBibleView UX/UI improvements', () => {
       if (role === 'WRITER' || role === 'EDITOR') {
         fireEvent.click(await screen.findByTestId('bible-card-entry-chr-1'));
         await screen.findByTestId('detail-rework-btn');
+      } else if (role === 'PRODUCER') {
+        // Producer dùng ProducerBibleLayout riêng; nút "Yêu cầu vẽ lại" nằm trong Workbench (ProducerBibleLayout.test)
+        await screen.findByTestId('producer-bible-view');
       } else {
         await screen.findAllByTitle('Yêu cầu Artist vẽ lại concept');
       }
@@ -799,15 +811,16 @@ describe('SeriesBibleView UX/UI improvements', () => {
       );
 
       rtlRender(<SeriesBibleView activeProject={mockSeries as any} onShowToast={onShowToast} />, {
-        wrapper: ({ children }) => (
-          <MemoryRouter
-            initialEntries={[
-              '/workspaces/ws-1/series/series-123/bible?search=H%E1%BA%AFc%20Y%20Nh%C3%A2n',
-            ]}
-          >
-            {children}
-          </MemoryRouter>
-        ),
+        wrapper: ({ children }) =>
+          renderWithQuery(
+            <MemoryRouter
+              initialEntries={[
+                '/workspaces/ws-1/series/series-123/bible?search=H%E1%BA%AFc%20Y%20Nh%C3%A2n',
+              ]}
+            >
+              {children}
+            </MemoryRouter>,
+          ),
       });
 
       // URL search param filters directly to Hắc Y Nhân (hides Tần Mục)
@@ -828,7 +841,7 @@ describe('SeriesBibleView UX/UI improvements', () => {
       expect(readonlyName.tagName.toLowerCase()).not.toBe('input');
 
       // Request AI draft from script
-      fireEvent.click(screen.getByRole('button', { name: /Soạn nháp từ kịch bản/i }));
+      fireEvent.click(screen.getByRole('button', { name: /Soạn nháp/i }));
       await waitFor(() => {
         expect(runStubSpy).toHaveBeenCalledWith('series-123', 'stub-1', undefined);
       });
@@ -848,16 +861,16 @@ describe('SeriesBibleView UX/UI improvements', () => {
         expect(reviewSpy).toHaveBeenCalledWith('series-123', 'sug-stub-1', 'accept', {});
       });
 
-      const subtitleInput = screen.getByTestId('define-entity-subtitle-input') as HTMLInputElement;
+      const stageInput = screen.getByTestId('define-entity-stage-input') as HTMLInputElement;
       const descInput = screen.getByTestId(
         'define-entity-description-input',
       ) as HTMLTextAreaElement;
-      expect(subtitleInput.value).toBe('Sát thủ bí ẩn');
-      expect(descInput.value).toBe('Sát thủ mặc áo choàng đen xuất hiện trên mái ngói.');
+      expect(stageInput.value).toBe('Mặc định');
+      expect(descInput.value).toBe('Sát thủ bí ẩn — Sát thủ mặc áo choàng đen xuất hiện trên mái ngói.');
       expect(bibleService.defineBibleEntry).not.toHaveBeenCalled();
 
-      // IME composition Enter on subtitle input must be ignored
-      fireEvent.keyDown(subtitleInput, { key: 'Enter', isComposing: true });
+      // IME composition Enter on stage input must be ignored
+      fireEvent.keyDown(stageInput, { key: 'Enter', isComposing: true });
       expect(bibleService.defineBibleEntry).not.toHaveBeenCalled();
 
       // Writer edits description manually and saves; double-click must not double-submit
@@ -872,7 +885,10 @@ describe('SeriesBibleView UX/UI improvements', () => {
       expect(bibleService.defineBibleEntry).toHaveBeenCalledWith('series-123', 'stub-1', {
         name: 'Hắc Y Nhân',
         description: 'Sát thủ mặc áo choàng đen, mang mặt nạ bạc.',
-        subtitle: 'Sát thủ bí ẩn',
+        artistNotes: 'Sát thủ mặc áo choàng đen, mang mặt nạ bạc.',
+        detailsJson: JSON.stringify({ artistNotes: 'Sát thủ mặc áo choàng đen, mang mặt nạ bạc.' }),
+        stageName: 'Mặc định',
+        variantLabel: 'Mặc định',
       });
 
       const callsBeforeResolve = (bibleService.getSeriesBible as any).mock.calls.length;
@@ -888,7 +904,7 @@ describe('SeriesBibleView UX/UI improvements', () => {
           callsBeforeResolve,
         );
         expect(onShowToast).toHaveBeenCalledWith(
-          'Đã định nghĩa thực thể',
+          'Đã định nghĩa',
           expect.stringContaining('Hắc Y Nhân'),
         );
       });
@@ -918,7 +934,7 @@ describe('SeriesBibleView UX/UI improvements', () => {
       fireEvent.click(await screen.findByTestId('bible-card-stub-1'));
       fireEvent.click(await screen.findByTestId('detail-define-stub-btn'));
 
-      const draftBtn = screen.getByRole('button', { name: /Soạn nháp từ kịch bản/i });
+      const draftBtn = screen.getByRole('button', { name: /Soạn nháp/i });
       fireEvent.click(draftBtn);
       expect(
         await screen.findByText('Chỉ Writer của Workspace mới được xin hồ sơ nháp.'),
@@ -961,7 +977,7 @@ describe('SeriesBibleView UX/UI improvements', () => {
       fireEvent.click(screen.getByTestId('bible-card-entry-chr-1'));
       expect(screen.queryByTestId('detail-define-stub-btn')).toBeNull();
       expect(
-        screen.queryByRole('button', { name: /Soạn nháp từ kịch bản/i }),
+        screen.queryByRole('button', { name: /Soạn nháp/i }),
       ).not.toBeInTheDocument();
       writerRender.unmount();
 
@@ -978,7 +994,7 @@ describe('SeriesBibleView UX/UI improvements', () => {
         expect(screen.queryByTestId('define-stub-btn-stub-1')).toBeNull();
         expect(screen.queryByTestId('add-revision-btn-stub-1')).toBeNull();
         expect(
-          screen.queryByRole('button', { name: /Soạn nháp từ kịch bản/i }),
+          screen.queryByRole('button', { name: /Soạn nháp/i }),
         ).not.toBeInTheDocument();
         unmount();
       }
@@ -1063,15 +1079,15 @@ describe('SeriesBibleView UX/UI improvements', () => {
       fireEvent.click(await screen.findByTestId('bible-card-stub-1'));
       fireEvent.click(await screen.findByTestId('detail-define-stub-btn'));
 
-      const subtitleInput = screen.getByTestId('define-entity-subtitle-input') as HTMLInputElement;
+      const stageInput = screen.getByTestId('define-entity-stage-input') as HTMLInputElement;
       const descInput = screen.getByTestId(
         'define-entity-description-input',
       ) as HTMLTextAreaElement;
-      fireEvent.change(subtitleInput, { target: { value: 'Thủ lĩnh ám sát' } });
+      fireEvent.change(stageInput, { target: { value: 'Lúc nhỏ' } });
       fireEvent.change(descInput, { target: { value: 'Mô tả tự viết ban đầu.' } });
 
       // 1. Request AI draft then Reject -> form remains untouched and defineBibleEntry is NOT called
-      fireEvent.click(screen.getByRole('button', { name: /Soạn nháp từ kịch bản/i }));
+      fireEvent.click(screen.getByRole('button', { name: /Soạn nháp/i }));
       await screen.findByText('Đề xuất không phù hợp.');
 
       fireEvent.click(screen.getByRole('button', { name: /^Reject$/i }));
@@ -1080,12 +1096,12 @@ describe('SeriesBibleView UX/UI improvements', () => {
       await waitFor(() => {
         expect(reviewSpy).toHaveBeenCalledWith('series-123', 'sug-reject-1', 'reject', {});
       });
-      expect(subtitleInput.value).toBe('Thủ lĩnh ám sát');
+      expect(stageInput.value).toBe('Lúc nhỏ');
       expect(descInput.value).toBe('Mô tả tự viết ban đầu.');
       expect(bibleService.defineBibleEntry).not.toHaveBeenCalled();
 
       // 2. Request another AI draft with subtitle: null -> accepting updates description but preserves Writer's subtitle
-      fireEvent.click(screen.getByRole('button', { name: /Soạn nháp từ kịch bản/i }));
+      fireEvent.click(screen.getByRole('button', { name: /Soạn nháp/i }));
       await screen.findByText('Nhân vật áo đen xuất hiện dưới mưa.');
       expect(runStubSpy).toHaveBeenCalledTimes(2);
 
@@ -1094,7 +1110,7 @@ describe('SeriesBibleView UX/UI improvements', () => {
         expect(reviewSpy).toHaveBeenCalledWith('series-123', 'sug-accept-2', 'accept', {});
       });
       expect(descInput.value).toBe('Nhân vật áo đen xuất hiện dưới mưa.');
-      expect(subtitleInput.value).toBe('Thủ lĩnh ám sát');
+      expect(stageInput.value).toBe('Lúc nhỏ');
       expect(bibleService.defineBibleEntry).not.toHaveBeenCalled();
     });
   });
@@ -1164,6 +1180,194 @@ describe('SeriesBibleView UX/UI improvements', () => {
         'src',
         'https://cdn.example.com/canon-v1.png',
       );
+    });
+  });
+  describe('Contributor overview (Letterer-style) for Writer & Artist', () => {
+    const stub = {
+      ...mockEntries[0],
+      id: 'stub-9',
+      code: 'STUB_9',
+      name: 'Hắc Y Nhân',
+      isStub: true,
+      effectiveRevision: null,
+    };
+    function TestOverview({ entries, overview: p }: { entries: any[]; overview: any }) {
+      const [, setParams] = useSearchParams();
+      return (
+        <div data-testid='contributor-overview'>
+          {p.headerActions}
+          {entries.map((e) => (
+            <div key={e.id} data-testid={`row-${e.id}`}>
+              <span data-testid={`actionable-${e.id}`}>{String(p.isEntryActionable(e))}</span>
+              {p.renderEntryActions(e)}
+              <button
+                type='button'
+                data-testid={`open-dossier-${e.id}`}
+                onClick={() => {
+                  const revisionId = p.preferredRevisionId?.(e) ?? e.effectiveRevision?.id;
+                  setParams({ workbench: e.id, ...(revisionId ? { revisionId } : {}) });
+                }}
+              >
+                Mở hồ sơ
+              </button>
+            </div>
+          ))}
+        </div>
+      );
+    }
+    const renderOverview = (entries: any[]) => (overview: any) => (
+      <TestOverview entries={entries} overview={overview} />
+    );
+
+    it('keeps Writer create, define-stub, add-revision and workbench actions', async () => {
+      (bibleService.getSeriesBible as any).mockResolvedValue({
+        id: 'bible-1',
+        seriesId: 'series-123',
+        workspaceId: 'ws-1',
+        name: 'B',
+        version: 1,
+        entries: [stub, mockEntries[0]],
+      });
+      render(
+        <SeriesBibleView
+          activeProject={mockSeries as any}
+          onShowToast={vi.fn()}
+          renderContributorOverview={renderOverview([stub, mockEntries[0]])}
+        />,
+      );
+      expect(await screen.findByTestId('contributor-overview')).toBeDefined();
+      expect(screen.queryByTestId('writer-bible-overview')).toBeNull();
+      expect(screen.getByTestId('add-bible-entry-btn')).toBeDefined();
+      expect(screen.getByTestId('actionable-stub-9').textContent).toBe('true');
+      expect(screen.getByTestId('actionable-entry-chr-1').textContent).toBe('false');
+      expect(await screen.findByTestId('define-stub-btn-stub-9')).toBeDefined();
+      expect(screen.getByTestId('add-revision-btn-entry-chr-1')).toBeDefined();
+
+      fireEvent.click(await screen.findByTestId('open-dossier-entry-chr-1'));
+      expect(await screen.findByTestId('bible-entity-workbench')).toBeDefined();
+    });
+
+    it('opens and submits artwork for the exact Artist design queue revision', async () => {
+      localStorage.setItem(
+        'activeWorkspace',
+        JSON.stringify({ id: 'ws-1', currentUserRole: 'ARTIST', isOwner: false }),
+      );
+      (bibleService as any).getBibleDesignQueue = vi.fn().mockResolvedValue([
+        {
+          entryId: 'entry-chr-1',
+          revisionId: 'different-submission',
+          reviewStatus: 'ConceptSubmitted',
+        },
+        {
+          entryId: 'entry-chr-1',
+          code: 'CHR-01',
+          name: 'Tần Mục',
+          category: 'Character',
+          revisionId: 'rev-rw-1',
+          reviewStatus: 'ReworkRequired',
+          variantLabel: 'Mặc định',
+          versionNumber: 2,
+          reworkFeedback: 'Vẽ lại giáp vai',
+          isPriorityRework: true,
+          updatedAt: '2026-11-26T00:00:00Z',
+        },
+      ]);
+      const reworkRevision = {
+        ...mockEntries[0].effectiveRevision,
+        id: 'rev-rw-1',
+        versionNumber: 2,
+        reviewStatus: 'ReworkRequired' as const,
+        snapshotJson: JSON.stringify({
+          DetailsJson: JSON.stringify({ ArtistNotes: 'Ghi chú đúng bản cần vẽ lại' }),
+        }),
+      };
+      vi.mocked(bibleService.getEntryHistory).mockResolvedValue([reworkRevision]);
+      vi.mocked(bibleService.uploadReferenceImage).mockResolvedValue({
+        url: 'https://cdn.example.com/redraw.png',
+        sha256: 'sha',
+        contentType: 'image/png',
+        sizeBytes: 6,
+      });
+      vi.mocked(bibleService.submitConceptArt).mockImplementationOnce(async () => {
+        const submitted = {
+          ...reworkRevision,
+          reviewStatus: 'ConceptSubmitted' as const,
+          conceptImageUrl: 'https://cdn.example.com/redraw.png',
+        };
+        vi.mocked(bibleService.getEntryHistory).mockResolvedValue([submitted]);
+        return submitted;
+      });
+      render(
+        <SeriesBibleView
+          activeProject={mockSeries as any}
+          onShowToast={vi.fn()}
+          renderContributorOverview={renderOverview(mockEntries)}
+        />,
+      );
+      await waitFor(() =>
+        expect(screen.getByTestId('actionable-entry-chr-1')).toHaveTextContent('true'),
+      );
+      expect(screen.queryByTestId('add-bible-entry-btn')).toBeNull();
+      expect(screen.getByTestId('actionable-entry-chr-1').textContent).toBe('true');
+      expect(screen.getByTestId('actionable-entry-loc-1').textContent).toBe('false');
+      expect(screen.queryByTestId(/define-stub-btn-|add-revision-btn-/)).toBeNull();
+
+      fireEvent.click(await screen.findByTestId('open-dossier-entry-chr-1'));
+      await waitFor(() =>
+        expect(screen.getByTestId('bible-artwork-status')).toHaveTextContent('Cần vẽ lại'),
+      );
+      expect(screen.getByText('Ghi chú đúng bản cần vẽ lại')).toBeInTheDocument();
+      fireEvent.change(document.querySelector<HTMLInputElement>('input[type="file"]')!, {
+        target: { files: [new File(['redraw'], 'redraw.png', { type: 'image/png' })] },
+      });
+      expect(await screen.findByAltText('redraw.png')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: /^Nộp bản vẽ$/ }));
+      await waitFor(() =>
+        expect(bibleService.submitConceptArt).toHaveBeenCalledWith(
+          'series-123',
+          'entry-chr-1',
+          expect.objectContaining({ revisionId: 'rev-rw-1', expectedVersionNumber: 2 }),
+        ),
+      );
+      await waitFor(() =>
+        expect(screen.getByTestId('bible-artwork-status')).toHaveTextContent('Đã nộp · Chờ duyệt'),
+      );
+    });
+  });
+
+  describe('Translation Glossary tab (TASK-407)', () => {
+    it('switches to Glossary tab for Writer (editable) and Artist (read-only)', async () => {
+      (bibleService.getGlossary as any).mockResolvedValue([
+        {
+          entryId: 'entry-loc-1',
+          entryName: 'Tàn Lão Thôn',
+          category: 'Location',
+          languageCode: 'en',
+          term: null,
+          updatedAt: null,
+        },
+      ]);
+
+      const { unmount } = render(
+        <SeriesBibleView activeProject={mockSeries as any} onShowToast={vi.fn()} />,
+      );
+
+      fireEvent.click(await screen.findByTestId('tab-category-glossary'));
+      expect(await screen.findByTestId('bible-glossary-panel')).toBeInTheDocument();
+      expect(bibleService.getGlossary).toHaveBeenCalledWith('series-123', 'en');
+      expect(await screen.findByTestId('glossary-save-entry-loc-1')).toBeInTheDocument();
+
+      unmount();
+
+      localStorage.setItem(
+        'activeWorkspace',
+        JSON.stringify({ id: 'ws-1', currentUserRole: 'ARTIST', isOwner: false }),
+      );
+      render(<SeriesBibleView activeProject={mockSeries as any} onShowToast={vi.fn()} />);
+
+      fireEvent.click(await screen.findByTestId('tab-category-glossary'));
+      expect(await screen.findByTestId('glossary-row-entry-loc-1')).toBeInTheDocument();
+      expect(screen.queryByTestId('glossary-save-entry-loc-1')).not.toBeInTheDocument();
     });
   });
 });

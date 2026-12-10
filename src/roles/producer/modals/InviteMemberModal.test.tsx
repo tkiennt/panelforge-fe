@@ -22,7 +22,6 @@ describe('InviteMemberModal Component', () => {
       <InviteMemberModal
         isOpen={true}
         workspaceId='ws-123'
-        workspaceName='Manga Studio'
         onClose={vi.fn()}
         onInvited={vi.fn()}
         onShowToast={vi.fn()}
@@ -35,8 +34,8 @@ describe('InviteMemberModal Component', () => {
     expect(screen.getByDisplayValue('Member')).toBeChecked();
     expect(screen.getByDisplayValue('Producer')).toBeInTheDocument();
     expect(screen.queryByDisplayValue('Writer')).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Gửi lời mời & Cấp quyền/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Hủy bỏ/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Gửi lời mời/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Huỷ/i })).toBeInTheDocument();
   });
 
   it('sends direct invitation with selected role', async () => {
@@ -60,7 +59,6 @@ describe('InviteMemberModal Component', () => {
       <InviteMemberModal
         isOpen={true}
         workspaceId='ws-123'
-        workspaceName='Manga Studio'
         onClose={onClose}
         onInvited={onInvited}
         onShowToast={onShowToast}
@@ -73,7 +71,7 @@ describe('InviteMemberModal Component', () => {
     // Spec D10: mời làm Producer của Studio
     await user.click(screen.getByDisplayValue('Producer'));
 
-    const submitBtn = screen.getByRole('button', { name: /Gửi lời mời & Cấp quyền/i });
+    const submitBtn = screen.getByRole('button', { name: /Gửi lời mời/i });
     await user.click(submitBtn);
 
     expect(workspaceService.addMember).toHaveBeenCalledWith('ws-123', {
@@ -85,13 +83,48 @@ describe('InviteMemberModal Component', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it('warns the producer when the member was added but the invitation email failed', async () => {
+    const user = userEvent.setup();
+    vi.mocked(workspaceService.addMember).mockResolvedValue({
+      userId: 'u-2',
+      fullName: 'new',
+      email: 'new@studio.vn',
+      role: 'Member',
+      isOwner: false,
+      joinedAt: new Date().toISOString(),
+      isEmailConfirmed: false,
+      invitationEmailSent: false,
+    });
+    const onInvited = vi.fn();
+    const onShowToast = vi.fn();
+
+    render(
+      <InviteMemberModal
+        isOpen={true}
+        workspaceId='ws-123'
+        onClose={vi.fn()}
+        onInvited={onInvited}
+        onShowToast={onShowToast}
+      />,
+    );
+
+    await user.type(screen.getByPlaceholderText(/vd: artist.kenji@mappa.jp/i), 'new@studio.vn');
+    await user.click(screen.getByRole('button', { name: /Gửi lời mời/i }));
+
+    expect(onInvited).toHaveBeenCalledWith(expect.objectContaining({ invitationEmailSent: false }));
+    expect(onShowToast).toHaveBeenCalledWith(
+      'Chưa gửi được email mời',
+      expect.stringContaining('new@studio.vn'),
+      { tone: 'warning' },
+    );
+  });
+
   it('validates email format before submission', async () => {
     const user = userEvent.setup();
     render(
       <InviteMemberModal
         isOpen={true}
         workspaceId='ws-123'
-        workspaceName='Manga Studio'
         onClose={vi.fn()}
         onInvited={vi.fn()}
         onShowToast={vi.fn()}
@@ -101,10 +134,10 @@ describe('InviteMemberModal Component', () => {
     const input = screen.getByPlaceholderText(/vd: artist.kenji@mappa.jp/i);
     await user.type(input, 'invalid-email');
 
-    const submitBtn = screen.getByRole('button', { name: /Gửi lời mời & Cấp quyền/i });
+    const submitBtn = screen.getByRole('button', { name: /Gửi lời mời/i });
     await user.click(submitBtn);
 
     expect(workspaceService.addMember).not.toHaveBeenCalled();
-    expect(screen.getByText(/Vui lòng nhập định dạng email hợp lệ/i)).toBeInTheDocument();
+    expect(screen.getByText(/Email không đúng định dạng/i)).toBeInTheDocument();
   });
 });

@@ -71,13 +71,4 @@ describe('chapterCastService', () => {
     );
     expect(result).toEqual(mockEntry);
   });
-
-  it('gọi cancelReplacementRevision đúng endpoint', async () => {
-    vi.mocked(axiosClient.post).mockResolvedValue({ data: undefined });
-
-    await chapterCastService.cancelReplacementRevision('ser-1', 'ent-1', 'rev-rep-1');
-    expect(axiosClient.post).toHaveBeenCalledWith(
-      '/series/ser-1/bible/entries/ent-1/revisions/rev-rep-1/cancel-replacement',
-    );
-  });
 });

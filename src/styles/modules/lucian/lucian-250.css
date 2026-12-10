@@ -67,8 +67,8 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--ux-brand-primary, #f97316);
-  box-shadow: 0 0 8px var(--ux-brand-primary, #f97316);
+  background: var(--ux-brand-primary, var(--studio-accent));
+  box-shadow: 0 0 8px var(--ux-brand-primary, var(--studio-accent));
   animation: pf-unsaved-pulse 2s infinite ease-in-out;
 }
 
@@ -124,7 +124,7 @@
   padding: 0 16px;
   border: none;
   border-radius: 8px;
-  background: var(--ux-brand-primary, #f97316);
+  background: var(--ux-brand-primary, var(--studio-accent));
   color: #ffffff;
   font-family: inherit;
   font-size: 12px;
@@ -135,7 +135,7 @@
 }
 
 .pf-unsaved-btn-save:hover:not(:disabled) {
-  background: var(--ux-brand-hover, #ea580c);
+  background: var(--ux-brand-hover, var(--studio-accent-hover));
   transform: translateY(-1px);
 }
 

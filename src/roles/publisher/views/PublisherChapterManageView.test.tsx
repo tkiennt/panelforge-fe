@@ -4,6 +4,11 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { PublisherChapterManageView } from './PublisherChapterManageView';
 import { monetizationService, type ChapterManageDto } from '@/services/payment.service';
+import { chapterEditionService } from '@/services/chapter-edition.service';
+
+vi.mock('@/services/chapter-edition.service', () => ({
+  chapterEditionService: { sendBackEdition: vi.fn() },
+}));
 
 vi.mock('@/services/payment.service', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/services/payment.service')>();
@@ -103,13 +108,13 @@ describe('PublisherChapterManageView — ấn bản & giá (BR-33 / D4)', () => 
     renderView();
     await openEditions(user);
 
-    expect(screen.getByText('1 trang đầu xem trước · 2 trang khóa')).toBeInTheDocument();
+    expect(screen.getByText('1 trang đầu xem trước · 2 trang khoá')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Trang 2' }));
-    expect(screen.getByText('2 trang đầu xem trước · 1 trang khóa')).toBeInTheDocument();
+    expect(screen.getByText('2 trang đầu xem trước · 1 trang khoá')).toBeInTheDocument();
 
     // Bấm trang cuối (3) vẫn chừa ít nhất một trang khóa.
     await user.click(screen.getByRole('button', { name: 'Trang 3' }));
-    expect(screen.getByText('2 trang đầu xem trước · 1 trang khóa')).toBeInTheDocument();
+    expect(screen.getByText('2 trang đầu xem trước · 1 trang khoá')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Lưu cấu hình' }));
     await waitFor(() =>
@@ -143,6 +148,20 @@ describe('PublisherChapterManageView — ấn bản & giá (BR-33 / D4)', () => 
         reason: 'Tăng giá theo thị trường',
       }),
     );
+  });
+
+  it('ấn bản đang hẹn giờ (Published, chưa mở cho Reader): đổi giá cũng bắt buộc lý do như máy chủ', async () => {
+    const user = userEvent.setup();
+    vi.mocked(monetizationService.getChapterManage).mockResolvedValue({
+      ...manage,
+      languages: [{ ...manage.languages[0], isAvailable: false }, manage.languages[1]],
+    });
+    renderView();
+    await openEditions(user);
+
+    await user.click(screen.getByRole('button', { name: '15.000đ' }));
+    expect(screen.getByRole('button', { name: 'Lưu cấu hình' })).toBeDisabled();
+    expect(screen.getByLabelText(/Lý do thay đổi/i)).toBeInTheDocument();
   });
 
   it('D4: ấn bản chưa đặt giá không chọn sẵn Free, chặn phát hành tới khi Publisher chọn loại', async () => {
@@ -187,12 +206,57 @@ describe('PublisherChapterManageView — ấn bản & giá (BR-33 / D4)', () => 
     expect(screen.queryByLabelText(/Số trang đầu xem trước/i)).not.toBeInTheDocument();
   });
 
+  it('IMP-6.2: trả lại ấn bản đã bàn giao bắt buộc lý do rồi tải lại', async () => {
+    vi.mocked(monetizationService.getChapterManage).mockResolvedValue({
+      ...manage,
+      languages: manage.languages.map((l) =>
+        l.language === 'en' ? { ...l, isHandedOver: true } : l,
+      ),
+    });
+    vi.mocked(chapterEditionService.sendBackEdition).mockResolvedValue({} as any);
+    const user = userEvent.setup();
+    renderView();
+    await openEditions(user);
+    await user.click(screen.getByRole('tab', { name: /\(EN\)/ }));
+
+    await user.click(screen.getByTestId('edition-send-back-btn'));
+    const confirm = screen.getByRole('button', { name: 'Trả lại ấn bản' });
+    expect(confirm).toBeDisabled();
+    await user.type(screen.getByLabelText(/Lý do trả lại/i), 'Sai tên nhân vật');
+    await user.click(confirm);
+
+    await waitFor(() =>
+      expect(chapterEditionService.sendBackEdition).toHaveBeenCalledWith(
+        'chap-1',
+        'en',
+        'Sai tên nhân vật',
+      ),
+    );
+    await waitFor(() => expect(monetizationService.getChapterManage).toHaveBeenCalledTimes(2));
+  });
+
+  it('IMP-6.2: ấn bản chưa bàn giao thì không có nút Trả lại, hiện lý do lần trả trước', async () => {
+    vi.mocked(monetizationService.getChapterManage).mockResolvedValue({
+      ...manage,
+      languages: manage.languages.map((l) =>
+        l.language === 'en' ? { ...l, isHandedOver: false, sendBackReason: 'Thiếu trang 2' } : l,
+      ),
+    });
+    const user = userEvent.setup();
+    renderView();
+    await openEditions(user);
+    await user.click(screen.getByRole('tab', { name: /\(EN\)/ }));
+
+    expect(screen.queryByTestId('edition-send-back-btn')).not.toBeInTheDocument();
+    expect(screen.getByTestId('edition-sent-back-note')).toHaveTextContent('Thiếu trang 2');
+  });
+
   it('giá ngoài khoảng cho phép thì không lưu được', async () => {
     const user = userEvent.setup();
     renderView();
     await openEditions(user);
 
-    const price = screen.getByLabelText(/Giá mở khóa/i);
+    const price = screen.getByLabelText(/Giá mở khoá/i);
     await user.clear(price);
     await user.type(price, '500');
 

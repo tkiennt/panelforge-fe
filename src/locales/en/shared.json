@@ -4,15 +4,13 @@
       "contentHash": "Integrity Code",
       "originalImage": "Original Art",
       "storageCode": "Storage Code",
-      "canonLocked": "🔒 Canon Locked",
-      "supersedeRevision": "Create New Standard",
-      "supersedeExplanation": "Create the next inherited revision without overwriting the locked canon version.",
+      "canonLocked": "Canon locked",
       "versionVector": "Sync Milestone",
       "carveOutAssignment": "Split Assignment",
       "changeRequest": "Change Request",
       "consistencyFinding": "Review Finding",
       "staleDialogue": "Dialogue Changed",
-      "staleAction": "Sync with Script",
+      "staleAction": "Sync script",
       "frameTemplate": "Frame Template",
       "compositePage": "Composite Page"
     },
@@ -20,37 +18,35 @@
       "contentHash": "SHA-256 Hash (CAS)",
       "originalImage": "Official Artwork",
       "storageCode": "Object ID",
-      "canonLocked": "🔒 Canon Locked (Immutable)",
-      "supersedeRevision": "Supersede Locked Revision",
-      "supersedeExplanation": "Activate revision v(N+1) while preserving the provenance chain.",
+      "canonLocked": "Canon Locked (Immutable)",
       "versionVector": "Concurrency Version (Version Vector)",
       "carveOutAssignment": "Independent Panel Carve-out",
       "changeRequest": "Change Request",
       "consistencyFinding": "Consistency Finding",
       "staleDialogue": "Stale Dialogue",
-      "staleAction": "Sync script dialogue",
+      "staleAction": "Sync dialogue",
       "frameTemplate": "Coordinate Grid (Frame Layout)",
       "compositePage": "Composite 1200×1800"
     },
     "systemErrors": {
       "ELEMENT_VERSION_CONFLICT": {
-        "title": "Concurrent Version Conflict",
+        "title": "Concurrent version conflict",
         "description": "Server data is newer. Reload the page to continue."
       },
       "BLOCKING_FINDINGS_EXIST": {
-        "title": "Cannot Approve Chapter Yet",
+        "title": "Cannot approve chapter yet",
         "description": "Blocking consistency findings remain. Review the script or artwork."
       },
       "CHARACTER_NOT_LOCKED": {
-        "title": "Design Not Canon Locked",
+        "title": "Design not Canon locked",
         "description": "Character does not have a locked Canon design yet. Finalize it before production."
       },
       "SCRIPT_FROZEN": {
-        "title": "Script Frozen",
+        "title": "Script frozen",
         "description": "This chapter has moved to drawing; the script is sealed to prevent drift."
       },
       "CANON_LOCKED_CANNOT_MODIFY": {
-        "title": "Design is Canon Locked",
+        "title": "Design is Canon locked",
         "description": "Cannot edit a Canon-locked design. Use \"Supersede\" instead."
       }
     }
@@ -67,7 +63,8 @@
       "mali": "Mali (dialogue)",
       "patrickHand": "Patrick Hand (handwritten)",
       "beVietnamPro": "Be Vietnam Pro (narration)",
-      "bangers": "Bangers (shout / SFX)"
+      "bangers": "Bangers (shout / SFX)",
+      "mPlusRounded": "M PLUS Rounded 1c (Japanese dialogue)"
     },
     "presets": {
       "normalSpeech": "Normal Speech",
@@ -87,14 +84,14 @@
   },
   "auditLog": {
     "actions": {
-      "login": "Sign In",
-      "logout": "Sign Out",
-      "sessionsRevoked": "Bulk Revoke Sessions",
-      "revokeSession": "Revoke Session",
-      "createRefreshToken": "Issue Session Token (legacy)",
-      "updateRefreshToken": "Renew Session (legacy)",
-      "assignProducer": "Grant Studio Creation",
-      "assignRole": "Assign Role",
+      "login": "Sign in",
+      "logout": "Sign out",
+      "sessionsRevoked": "Revoke sessions",
+      "revokeSession": "Revoke session",
+      "createRefreshToken": "Issue session token (legacy)",
+      "updateRefreshToken": "Renew session (legacy)",
+      "assignProducer": "Grant Studio",
+      "assignRole": "Assign role",
       "create": "Create",
       "update": "Update",
       "delete": "Delete",
@@ -103,7 +100,7 @@
       "reject": "Reject",
       "resolve": "Resolve",
       "publish": "Publish",
-      "export": "Export Data",
+      "export": "Export data",
       "createEntity": "Create {entity}",
       "updateEntity": "Update {entity}",
       "deleteEntity": "Delete {entity}"
@@ -152,7 +149,7 @@
     "cozyOrange": "Warm Orange Studio"
   },
   "seriesImagePresets": {
-    "rulesLabel": "PNG, JPEG or WebP · max 5 MB"
+    "rulesLabel": "PNG, JPEG or WebP · max {max} MB"
   },
   "systemImages": {
     "coverName": "Cover {index}",
@@ -164,5 +161,72 @@
   "serverConnectionError": "Unable to connect to the server.",
   "refresh": "Refresh",
   "clearFilter": "Clear filter",
-  "errorTitle": "Error"
+  "errorTitle": "Error",
+  "dashboard": {
+    "status": {
+      "todo": "To Do",
+      "doing": "In Progress",
+      "review": "In Review",
+      "fix": "Rework",
+      "done": "Done"
+    },
+    "phase": {
+      "preProduction": "Pre-Production",
+      "production": "Production",
+      "postProduction": "Post-Production",
+      "published": "Published"
+    },
+    "phaseShort": {
+      "preProduction": "Pre-Prod",
+      "production": "Production",
+      "postProduction": "Post-Prod",
+      "published": "Published"
+    },
+    "phaseLower": {
+      "preProduction": "pre-prod",
+      "production": "production",
+      "postProduction": "post-prod",
+      "published": "published"
+    },
+    "editorQueueKind": {
+      "Bible": "Bible",
+      "Script": "Script",
+      "Pencil": "Pencil",
+      "Page": "Page",
+      "Resubmitted": "Resubmitted",
+      "Dispute": "Dispute",
+      "Translation": "Translation"
+    },
+    "stageStack": {
+      "noTasks": "No tasks yet",
+      "donePercent": "% done",
+      "legendSuffix": "% = done"
+    },
+    "target": "Target {n}",
+    "error": {
+      "title": "Couldn't load this data",
+      "description": "This is usually temporary",
+      "retryIn": "Retrying automatically in {seconds}s",
+      "retryManual": "Retry when you're ready",
+      "connecting": "Reconnecting…",
+      "connectingShort": "Connecting",
+      "connected": "Reconnected",
+      "retryNow": "Retry now",
+      "details": "Details"
+    },
+    "wait": {
+      "ago": "waiting {time} ›",
+      "waitingPrefix": "waiting",
+      "minute": "{count} min",
+      "hour": "{count} hr",
+      "day": "{count} days"
+    }
+  },
+  "needsYou": {
+    "severity": {
+      "bad": "Urgent",
+      "warn": "Needs action",
+      "info": "Note"
+    }
+  }
 }

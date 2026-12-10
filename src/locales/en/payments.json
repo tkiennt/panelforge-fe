@@ -1,5 +1,5 @@
 {
-  "title": "Payments & Revenue (VietQR)",
+  "title": "Payments & revenue",
   "subtitle": "Track revenue from Mobile readers, reconcile VietQR bank transfers, and configure the Studio's payout bank account.",
   "refresh": "Refresh",
   "refreshing": "Loading...",
@@ -30,12 +30,18 @@
   "type": {
     "chapterUnlock": "Chapter unlock",
     "topup": "Wallet top-up",
-    "vipSubscription": "VIP pass"
+    "vipSubscription": "VIP pass (discontinued)",
+    "refund": "Refund",
+    "studioPackage": "Studio package",
+    "studioResources": "Studio resource pack"
   },
   "detail": {
     "topup": "Wallet balance top-up",
-    "vipSubscription": "VIP subscription",
-    "chapterUnknown": "Chapter unlock (unknown chapter)"
+    "vipSubscription": "VIP subscription (discontinued)",
+    "chapterUnknown": "Chapter unlock (unknown chapter)",
+    "refund": "Refund to wallet",
+    "studioPackage": "Studio package paid from wallet",
+    "studioResources": "Extra storage / AI tokens paid from wallet"
   },
   "actions": {
     "approve": "Confirm received",
@@ -93,8 +99,8 @@
   },
   "bank": {
     "notConfigured": "Payout account not configured",
-    "modalTitle": "VietQR Payout Bank Account",
-    "modalSubtitle": "Studio payout account (for reference). Reader VietQR payments go to the platform SePay account and are reconciled automatically.",
+    "modalTitle": "VietQR bank account",
+    "modalSubtitle": "Receiving bank account for platform payments.",
     "bankLabel": "Bank",
     "accountNoLabel": "Account number",
     "accountNoInvalid": "Account number must be 6–19 digits.",
@@ -103,7 +109,16 @@
     "previewTitle": "VietQR preview",
     "previewEmpty": "Enter an account number to generate",
     "previewSample": "Sample: {amount} · note {code}",
-    "save": "Save VietQR settings"
+    "save": "Save VietQR settings",
+    "usingDefault": "No platform account saved yet: VietQR codes use the server default account (SePay:DefaultBank). Save the real account linked to SePay.",
+    "twoFactorLabel": "2FA code",
+    "twoFactorHint": "Enter the 6-digit code from your Authenticator app or a recovery code. The Publisher account must have 2FA turned on to change the payout account.",
+    "historyTitle": "Payout account history",
+    "historyCurrent": "In use",
+    "historyChangedBy": "{name} · {date}",
+    "scopePlatform": "Studio and resource package orders only.",
+    "scopeWorkspace": "Edition purchases in this Studio.",
+    "platformPayments": "Payout account & transactions"
   },
   "toast": {
     "loadErrorTitle": "Failed to load data",
@@ -131,8 +146,8 @@
     "notConfigured": "Not priced"
   },
   "readerStats": {
-    "title": "Series readership",
-    "subtitle": "Reads and distinct readers per series and chapter of this Studio. Revenue is managed by the Publisher.",
+    "title": "Readers & revenue (360°)",
+    "subtitle": "Views, unique readers, completion rate, reading time, platform, ratings and unlock revenue (VND) by series, chapter and language edition.",
     "totalViews": "Total reads",
     "uniqueReaders": "Readers",
     "series": "Series",
@@ -142,7 +157,28 @@
     "empty": "This Studio has no series yet.",
     "loadError": "Could not load reader stats.",
     "chapterLabel": "Chapter {number}",
-    "noWorkspace": "No Studio Workspace selected."
+    "noWorkspace": "No Studio Workspace selected.",
+    "languageFilter": "Edition",
+    "allLanguages": "All languages",
+    "completion": "Completion rate",
+    "completionHint": "{completed}/{sessions} sessions reached the last page",
+    "avgTime": "Avg. reading time",
+    "durationMinSec": "{m} min {s} s",
+    "durationSec": "{s} s",
+    "platform": "Web · Mobile",
+    "platformHint": "{web} web sessions, {mobile} mobile sessions",
+    "mobileShare": "Mobile",
+    "rating": "Rating",
+    "ratingHint": "{count} series ratings",
+    "revenue": "Revenue",
+    "unlocksHint": "{count} unlocks",
+    "rpm": "RPM",
+    "rpmHint": "Revenue per 1,000 views",
+    "noSessions": "No reading sessions reported behaviour data in this period, so completion, reading time and platform are empty.",
+    "byLanguage": "By language edition",
+    "language": "Language",
+    "viewShare": "Share of views",
+    "ratingNote": "Series rows show series ratings; chapter rows show that chapter's own rating. Ratings are not filtered by period."
   },
   "revenue": {
     "title": "Revenue by series",
@@ -166,7 +202,8 @@
   "lang": {
     "all": "All languages",
     "vi": "Vietnamese",
-    "en": "English"
+    "en": "English",
+    "ja": "Japanese"
   },
   "insights": {
     "back": "Series list",
@@ -192,7 +229,8 @@
     "empty": "This series has no chapters yet.",
     "loadError": "Could not load the series dashboard.",
     "transactions": "Transactions & VietQR",
-    "previewPages": "Preview pages"
+    "previewPages": "Preview pages",
+    "readerDashboard": "Reader dashboard 360°"
   },
   "manage": {
     "sidebarGeneral": "General",
@@ -201,7 +239,7 @@
     "backToSeries": "Series dashboard",
     "pagesCount": "{count} pages",
     "generalHint": "Figures for this chapter only; pick a language to filter.",
-    "ratingSeriesOnly": "Ratings are per series: {avg}★ ({count} ratings).",
+    "ratingSeriesOnly": "Ratings are per series: {avg} ({count} ratings).",
     "saved": "Saved",
     "saveError": "Could not save",
     "edition": "Edition",
@@ -216,6 +254,14 @@
     "lockedBadge": "Locked"
   },
   "edition": {
+    "publishBlockers": {
+      "title": "Outstanding publication requirements",
+      "RequiresHandoff": "The Producer has not handed off this chapter.",
+      "RequiresApproval": "This edition has not been approved.",
+      "MissingPricing": "Choose free or paid access.",
+      "InvalidPrice": "Enter a valid VND price.",
+      "InvalidPreview": "Enter a valid number of preview pages."
+    },
     "navLabel": "Editions & pricing",
     "hint": "Each language edition has its own type (Free or Paid), price and number of preview pages. Readers unlock only the language they buy; price changes never affect past buyers.",
     "languageTabs": "Language editions",
@@ -236,7 +282,15 @@
     "save": "Save settings",
     "publish": "Publish {lang} edition",
     "publishBlocked": "Set pricing before publishing.",
-    "publishWithChapterHint": "The original edition is released with the chapter: use \"Publish chapter\" on the Publisher desk so it appears in the Catalog."
+    "publishWithChapterHint": "The original edition is released with the chapter: use \"Publish chapter\" on the Publisher desk so it appears in the Catalog.",
+    "sendBack": {
+      "button": "Send back",
+      "hint": "The Producer handed this edition over. Send it back if the Producer must fix it before release.",
+      "reasonLabel": "Reason for sending back (required)",
+      "confirm": "Send edition back",
+      "toast": "Edition sent back",
+      "sentNote": "Sent back to the Producer: {reason}"
+    }
   },
   "charts": {
     "viewsBySeries": "Reads by series",
@@ -262,5 +316,49 @@
     "trendEmpty": "No data in this time range yet.",
     "trendLoadError": "Could not load the trend data.",
     "lineAriaLabel": "Line chart: {title}"
+  },
+  "studioBank": {
+    "title": "Studio payout account",
+    "subtitle": "Studio transfers are confirmed automatically or reviewed by the Producer. Platform transfers await automatic confirmation.",
+    "setup": "Add account",
+    "change": "Change account",
+    "save": "Save account",
+    "holder": "Account holder",
+    "notConfigured": "This Studio has no payout account yet: readers are paying into the platform account.",
+    "readOnly": "Only the Studio's Producer can change the account and reconcile transactions.",
+    "twoFactorHint": "Enter the 6-digit code from your authenticator app or a recovery code. The Producer account must have 2FA on. Pending orders keep the old account printed on their QR.",
+    "savedTitle": "Payout account saved",
+    "savedDesc": "New unlock orders now pay into {bankName} {accountNo}."
+  },
+  "ledger": {
+    "buyer": "Buyer",
+    "wallet": "Wallet",
+    "studioTitle": "Unlock revenue & reconciliation",
+    "studioDescProducer": "Set the Studio's payout account, follow unlock revenue by edition language and reconcile payments into the Studio account.",
+    "studioDescPublisher": "The Studio's unlock revenue and transactions. The Producer sets the account and reconciles.",
+    "backToRevenue": "Revenue",
+    "kpiUnlock": "Unlock revenue",
+    "kpiUnlockSub": "{count} approved transactions",
+    "kpiStudioAccount": "Into Studio account",
+    "kpiViaPlatform": "Wallet or platform account {amount}",
+    "kpiPlatformUnlock": "Into platform account",
+    "kpiStudioDirect": "Paid straight to Studios: {amount}",
+    "kpiPendingMine": "Pending review",
+    "kpiPendingOthersAdmin": "{count} awaiting automatic confirmation",
+    "kpiPendingOthersStudio": "{count} into Studio accounts waiting for Producers",
+    "byLanguageTitle": "Revenue by edition language",
+    "byLanguageSub": "Approved unlock money, original and translated editions (paid by wallet or VietQR).",
+    "unlockCount": "{count} unlocks",
+    "scopeStudio": "Edition purchases in this Studio.",
+    "scopePlatform": "Studio and resource package orders only.",
+    "colAccount": "Paid to",
+    "accountStudio": "Studio account",
+    "accountPlatform": "Platform account",
+    "reviewedByStudio": "Producer reconciles",
+    "reviewedByAdmin": "Admin reconciles",
+    "clearSeries": "Filtered to 1 series · Show all",
+    "packageRevenue": "Package revenue",
+    "packageCount": "{count} paid orders",
+    "automatic": "Awaiting automatic confirmation"
   }
 }

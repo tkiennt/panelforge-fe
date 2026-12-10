@@ -617,14 +617,14 @@ describe('View output riêng từng agent', () => {
     expect(screen.getByText(/85%/)).toBeInTheDocument();
   });
 
-  it('LayoutPreview hiển thị đúng hướng đọc trên → dưới (Vertical) và khung tỉ lệ 9:16 cho Series Vertical', () => {
+  it('LayoutPreview hiển thị hướng đọc phải → trái và luôn dùng khổ trang 2:3', () => {
     render(
       <LayoutPreview
         layout={{
           schemaVersion: 1,
           runId: 'r1',
           sceneId: 'sc1',
-          readingDirection: 'Vertical',
+          readingDirection: 'RightToLeft',
           pages: [
             {
               pageNumber: 1,
@@ -635,7 +635,7 @@ describe('View output riêng từng agent', () => {
                   bbox: { x: 0.05, y: 0.05, w: 0.9, h: 0.4 },
                   coordinateSpace: 'PageNormalized',
                   camera: 'Wide',
-                  description: 'Khung dọc Webtoon',
+                  description: 'Khung toàn cảnh',
                   characterIds: [],
                   sourceScriptLineIds: [],
                 },
@@ -648,10 +648,10 @@ describe('View output riêng từng agent', () => {
       />,
     );
 
-    expect(screen.getByText(/trên → dưới \(Vertical\)/)).toBeInTheDocument();
+    expect(screen.getByText(/phải → trái \(RTL\)/)).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Bố cục trang 1' })).toHaveAttribute(
       'viewBox',
-      '0 0 540 960',
+      '0 0 600 900',
     );
   });
 });

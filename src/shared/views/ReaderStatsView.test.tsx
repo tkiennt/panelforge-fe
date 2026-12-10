@@ -3,16 +3,44 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ReaderStatsView } from './ReaderStatsView';
-import { monetizationService } from '@/services/payment.service';
-import { workspaceService } from '@/services/workspace.service';
-
-vi.mock('@/services/payment.service', () => ({
-  monetizationService: { getReaderStats: vi.fn() },
-}));
+import { workspaceService, type ReadershipStatsDto } from '@/services/workspace.service';
 
 vi.mock('@/services/workspace.service', () => ({
-  workspaceService: { getReaderTimeseries: vi.fn() },
+  workspaceService: { getReaderTimeseries: vi.fn(), getReadershipDashboard: vi.fn() },
 }));
+
+const stats = (views: number, extra: Partial<ReadershipStatsDto> = {}): ReadershipStatsDto => ({
+  views,
+  uniqueReaders: views,
+  trackedSessions: 0,
+  completedReads: 0,
+  completionRate: 0,
+  avgReadingTimeSeconds: 0,
+  webSessions: 0,
+  mobileSessions: 0,
+  webShare: 0,
+  mobileShare: 0,
+  ratingAverage: 0,
+  ratingCount: 0,
+  unlocks: 0,
+  revenueVnd: 0,
+  rpm: 0,
+  ...extra,
+});
+
+const dashboard = (
+  series: {
+    seriesId: string;
+    title: string;
+    stats: ReadershipStatsDto;
+    chapters: ReturnType<typeof chapter>[];
+  }[],
+  totals = stats(30),
+) => ({
+  totals,
+  byLanguage: [],
+  series,
+});
 
 const emptyTrend = {
   granularity: 'Day' as const,
@@ -26,8 +54,7 @@ const chapter = (n: number, views: number) => ({
   chapterNumber: n,
   title: null,
   isPublished: true,
-  views,
-  uniqueReaders: views,
+  stats: stats(views),
 });
 
 const renderAt = (route: string) =>
@@ -44,20 +71,20 @@ describe('ReaderStatsView charts (BR-32)', () => {
   beforeEach(() => {
     vi.mocked(workspaceService.getReaderTimeseries).mockReset();
     vi.mocked(workspaceService.getReaderTimeseries).mockResolvedValue(emptyTrend);
-    vi.mocked(monetizationService.getReaderStats).mockResolvedValue({
-      totalViews: 30,
-      totalUniqueReaders: 12,
-      series: [
-        {
-          seriesId: 's1',
-          title: 'Alpha',
-          views: 20,
-          uniqueReaders: 8,
-          chapters: [chapter(2, 5), chapter(1, 15)],
-        },
-        { seriesId: 's2', title: 'Beta', views: 10, uniqueReaders: 4, chapters: [] },
-      ],
-    });
+    vi.mocked(workspaceService.getReadershipDashboard).mockReset();
+    vi.mocked(workspaceService.getReadershipDashboard).mockImplementation(async (_ws, params) =>
+      dashboard(
+        [
+          {
+            seriesId: 's1',
+            title: 'Alpha',
+            stats: stats(20),
+            chapters: [chapter(1, 15), chapter(2, 5)],
+          },
+          { seriesId: 's2', title: 'Beta', stats: stats(10), chapters: [] },
+        ].filter((x) => !params?.seriesId || x.seriesId === params.seriesId),
+      ),
+    );
   });
 
   it('ranks series by views when the Studio has several series', async () => {
@@ -73,11 +100,9 @@ describe('ReaderStatsView charts (BR-32)', () => {
   });
 
   it('hides the chart when every value is zero', async () => {
-    vi.mocked(monetizationService.getReaderStats).mockResolvedValue({
-      totalViews: 0,
-      totalUniqueReaders: 0,
-      series: [{ seriesId: 's1', title: 'Alpha', views: 0, uniqueReaders: 0, chapters: [] }],
-    });
+    vi.mocked(workspaceService.getReadershipDashboard).mockResolvedValue(
+      dashboard([{ seriesId: 's1', title: 'Alpha', stats: stats(0), chapters: [] }], stats(0)),
+    );
     renderAt('/w/ws1');
     expect(await screen.findByText('Alpha')).toBeInTheDocument();
     expect(screen.queryByRole('img')).not.toBeInTheDocument();
@@ -109,5 +134,71 @@ describe('ReaderStatsView charts (BR-32)', () => {
         expect.objectContaining({ granularity: 'Month' }),
       ),
     );
+  });
+
+  it('shows 360° metrics from real data and refetches by language (RDR-06)', async () => {
+    vi.mocked(workspaceService.getReadershipDashboard).mockResolvedValue(
+      dashboard(
+        [
+          {
+            seriesId: 's1',
+            title: 'Alpha',
+            stats: stats(4),
+            chapters: [
+              {
+                ...chapter(1, 4),
+                stats: stats(4, {
+                  trackedSessions: 3,
+                  completionRate: 66.67,
+                  avgReadingTimeSeconds: 95,
+                  ratingAverage: 4.5,
+                  ratingCount: 7,
+                }),
+              },
+            ],
+          },
+        ],
+        stats(4, {
+          trackedSessions: 3,
+          completedReads: 2,
+          completionRate: 66.67,
+          avgReadingTimeSeconds: 90,
+          webSessions: 1,
+          mobileSessions: 2,
+          webShare: 33.33,
+          mobileShare: 66.67,
+          unlocks: 1,
+          revenueVnd: 10000,
+          rpm: 2500000,
+        }),
+      ),
+    );
+    renderAt('/w/ws1');
+    expect(await screen.findByText(/2\/3/)).toBeInTheDocument();
+    expect(screen.getByText(/1 ph 30|1 min 30/)).toBeInTheDocument();
+
+    expect(screen.getAllByText('Mobile').length).toBeGreaterThan(1);
+    fireEvent.click(screen.getByRole('tab', { name: /Đánh giá|Rating/ }));
+    expect(screen.getByText(/4[.,]5\/5 \(7\)/)).toBeInTheDocument();
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'en' } });
+    await waitFor(() =>
+      expect(workspaceService.getReaderTimeseries).toHaveBeenLastCalledWith(
+        'ws1',
+        expect.objectContaining({ language: 'en' }),
+      ),
+    );
+    await waitFor(() =>
+      expect(workspaceService.getReadershipDashboard).toHaveBeenLastCalledWith(
+        'ws1',
+        expect.objectContaining({ language: 'en' }),
+      ),
+    );
+  });
+
+  it('leaves behaviour metrics empty when no session reported a heartbeat', async () => {
+    renderAt('/w/ws1');
+    expect(
+      await screen.findByText(/Chưa có phiên đọc nào|No reading sessions/),
+    ).toBeInTheDocument();
   });
 });

@@ -7,16 +7,15 @@ import {
   Lock,
   Upload,
   Trash2,
-  Loader2,
   Palette,
   Layers,
 } from 'lucide-react';
 import type { BibleEntity } from '@/types';
-import type { BibleEntryRevisionDto } from '@/services/bible.service';
 import type { CharacterVariant } from './BibleEntityDetailModal';
 import { useTranslation } from '@/lib/i18n';
+import { useUploadLimit } from '@/hooks/useUploadLimit';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
-import { Alert, Modal } from '@/shared/ui';
+import { Alert, Modal, Spinner, Badge } from '@/shared/ui';
 import { SpecFieldsEditor } from './SpecFieldsEditor';
 import {
   SPEC_SCHEMA,
@@ -33,7 +32,6 @@ import {
 export interface AddRevisionModalProps {
   isOpen: boolean;
   revisionTarget: BibleEntity | null;
-  supersedeTarget: BibleEntryRevisionDto | null;
   isNewVariantInitial?: boolean;
   existingVariants?: CharacterVariant[];
   isArtistConceptSubmit: boolean;
@@ -62,6 +60,7 @@ export interface AddRevisionModalProps {
     stageName?: string;
     summary: string;
     detailsJson?: string;
+    age?: string;
     attributes?: Record<string, any>;
     isNewVariant?: boolean;
   }) => Promise<void>;
@@ -75,6 +74,7 @@ export interface AddRevisionModalProps {
     stageName?: string;
     summary: string;
     detailsJson?: string;
+    age?: string;
     attributes?: Record<string, any>;
     isNewVariant?: boolean;
   }) => void;
@@ -84,7 +84,6 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
   ({
     isOpen,
     revisionTarget,
-    supersedeTarget,
     isNewVariantInitial = false,
     existingVariants = [],
     isArtistConceptSubmit,
@@ -107,6 +106,7 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
     onConfirmArtistSubmit,
   }) => {
     const { t } = useTranslation();
+    const referenceLimit = useUploadLimit('referenceImage');
     const [variantMode, setVariantMode] = useState<'existing' | 'new'>(() => {
       if (isNewVariantInitial) return 'new';
       if (existingVariants.length > 0) return 'existing';
@@ -116,13 +116,12 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
     const [variantLabel, setVariantLabel] = useState(initialVariantLabel);
     const [entryName, setEntryName] = useState(revisionTarget?.name || initialName);
     const name = entryName || revisionTarget?.name || initialName;
-    const [subtitle, setSubtitle] = useState(initialSubtitle);
     const [summary, setSummary] = useState(initialSummary);
-    const [description, setDescription] = useState(initialDescription);
+    const description = initialDescription;
     const [referenceImageUrl, setReferenceImageUrl] = useState(initialReferenceImageUrl);
     const [specValues, setSpecValues] = useState<Record<string, string>>({});
-    // Spec BibleDetails: Age chỉ cho Nhân vật; mỗi biến thể (vd. Timeskip) có thể khác tuổi.
-    const [ageValue, setAgeValue] = useState<string>(revisionTarget?.age ?? '');
+    // Preserve legacy age data until it is manually moved into Artist Notes.
+    const [legacyAge, setLegacyAge] = useState<string>(revisionTarget?.age ?? '');
     const specCategory: SpecCategory = revisionTarget
       ? specCategoryOf(revisionTarget)
       : 'character';
@@ -159,41 +158,23 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
         const mode = isNewVariantInitial || existingVariants.length === 0 ? 'new' : 'existing';
         setVariantMode(mode);
         setEntryName(revisionTarget?.name || initialName);
-        setAgeValue(
+        setLegacyAge(
           parseBibleDetails(
-            supersedeTarget?.snapshotJson || (revisionTarget as any)?.detailsJson || '{}',
+            (revisionTarget as any)?.detailsJson || '{}',
             revisionTarget?.attributes,
           ).age ||
             revisionTarget?.age ||
             '',
         );
-        setSubtitle(initialSubtitle);
         setSummary(initialSummary);
-        setDescription(initialDescription);
         setReferenceImageUrl(initialReferenceImageUrl);
         setVariantLabel(initialVariantLabel);
 
-        let initialAttrs: Record<string, any> = revisionTarget?.attributes || {};
-        if (supersedeTarget?.snapshotJson) {
-          try {
-            const snap = JSON.parse(supersedeTarget.snapshotJson);
-            const snapAttrs = snap.Attributes || snap.attributes;
-            if (snapAttrs && typeof snapAttrs === 'object') {
-              initialAttrs = { ...initialAttrs, ...snapAttrs };
-            } else if (snap.DetailsJson || snap.detailsJson) {
-              const inner = JSON.parse(snap.DetailsJson || snap.detailsJson);
-              if (inner.attributes) initialAttrs = { ...initialAttrs, ...inner.attributes };
-            }
-          } catch {
-            // ignore
-          }
-        }
+        const initialAttrs: Record<string, any> = revisionTarget?.attributes || {};
         if (revisionTarget) {
           const cat = specCategoryOf(revisionTarget);
           const rawDetails =
-            supersedeTarget?.snapshotJson ||
-            (revisionTarget as any).detailsJson ||
-            JSON.stringify(revisionTarget.attributes || {});
+            (revisionTarget as any).detailsJson || JSON.stringify(revisionTarget.attributes || {});
           const parsed = parseBibleDetails(rawDetails, revisionTarget.attributes);
           const combinedAttrs: Record<string, any> = {
             ...initialAttrs,
@@ -235,18 +216,13 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
       initialDescription,
       initialReferenceImageUrl,
       revisionTarget,
-      supersedeTarget,
       isArtistConceptSubmit,
     ]);
 
     if (!isOpen || !revisionTarget) return null;
 
-    const modalTitle = supersedeTarget
-      ? t('bible.addRevisionModal.headerSupersede', {
-          version: supersedeTarget.versionNumber,
-          name: revisionTarget.name,
-        })
-      : variantMode === 'new'
+    const modalTitle =
+      variantMode === 'new'
         ? t('bible.addRevisionModal.headerNewVariant', { name: revisionTarget.name })
         : isArtistResubmit
           ? t('bible.addRevisionModal.headerResubmit', { name: revisionTarget.name })
@@ -263,6 +239,7 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
             variant: variantLabel || t('bible.addRevisionModal.unlabeledVariant'),
           });
     const isWideVariantForm = variantMode === 'new' && !isArtistConceptSubmit;
+    const requiresSummary = isArtistConceptSubmit || variantMode !== 'new';
 
     const handleSubmit = () => {
       const updatedAttrs = mergeSpecAttributes(
@@ -272,9 +249,7 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
       ) as Record<string, any>;
 
       const rawDetails =
-        supersedeTarget?.snapshotJson ||
-        (revisionTarget as any).detailsJson ||
-        JSON.stringify(revisionTarget.attributes || {});
+        (revisionTarget as any).detailsJson || JSON.stringify(revisionTarget.attributes || {});
       const parsedDetails = parseBibleDetails(rawDetails, revisionTarget.attributes);
       const effectiveNotes =
         specValues.artistNotes?.trim() ||
@@ -283,7 +258,7 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
         '';
 
       const detailsPayload = JSON.stringify({
-        age: ageValue.trim() || undefined,
+        age: legacyAge || undefined,
         artistNotes: effectiveNotes || undefined,
         attributes: updatedAttrs,
       });
@@ -291,7 +266,7 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
       // Biến thể có sẵn: gửi stageName gốc, không gửi nhãn hiển thị. Biến thể mặc định có stageName null,
       // nhãn hiển thị là chữ đã dịch ("Mặc định") nên gửi lên sẽ bị BE coi là đổi biến thể và trả 409.
       const selectedExistingVariant =
-        variantMode === 'existing' && !supersedeTarget
+        variantMode === 'existing'
           ? existingVariants.find((variant) => variant.variantKey === selectedExistingVariantKey)
           : undefined;
       const payloadVariantLabel = selectedExistingVariant
@@ -301,8 +276,8 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
       const canEditName = Boolean(
         revisionTarget &&
         !revisionTarget.isLocked &&
+        !isArtist &&
         !isArtistConceptSubmit &&
-        !supersedeTarget &&
         variantMode !== 'new',
       );
       const submissionPayload = {
@@ -313,10 +288,12 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
         referenceImageUrl: referenceImageUrl || undefined,
         variantLabel: payloadVariantLabel,
         stageName: payloadVariantLabel,
-        summary: summary.trim(),
+        summary: requiresSummary ? summary.trim() : '',
         detailsJson: detailsPayload,
+        artistNotes: effectiveNotes || undefined,
+        age: legacyAge || undefined,
         attributes: updatedAttrs,
-        isNewVariant: variantMode === 'new' && !supersedeTarget,
+        isNewVariant: variantMode === 'new',
       };
 
       if (isArtistConceptSubmit && isArtist && onConfirmArtistSubmit) {
@@ -355,22 +332,22 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
               <button
                 type='button'
                 onClick={onClose}
-                className='rounded-full border border-stone-300 px-4 py-2 text-xs font-semibold text-stone-700 transition hover:bg-stone-100'
+                className='rounded-full border border-studio-line px-4 py-2 text-xs font-semibold text-studio-ink-muted transition hover:bg-studio-hover'
               >
                 {t('bible.addRevisionModal.cancel')}
               </button>
               <button
                 type='button'
                 disabled={
-                  !summary.trim() ||
+                  (requiresSummary && !summary.trim()) ||
                   savingRevision ||
                   !variantLabel.trim() ||
                   (isArtistConceptSubmit && !referenceImageUrl)
                 }
                 onClick={handleSubmit}
-                className={`flex items-center gap-2 rounded-full px-5 py-2 text-xs font-bold text-white shadow-sm transition-all disabled:cursor-not-allowed disabled:opacity-50 ${
+                className={`flex items-center gap-2 rounded-full px-5 py-2 text-xs font-bold text-studio-accent-ink shadow-sm transition-all disabled:cursor-not-allowed disabled:opacity-50 ${
                   isArtistConceptSubmit
-                    ? 'bg-[#EA580C] hover:bg-[#C2410C] active:scale-[0.98]'
+                    ? 'bg-studio-accent-hover hover:bg-studio-accent-dark active:scale-[0.98]'
                     : 'bg-[#059669] hover:bg-[#047857] active:scale-[0.98]'
                 }`}
                 data-testid='save-revision-submit-btn'
@@ -383,19 +360,17 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
                 <span>
                   {savingRevision
                     ? t('bible.addRevisionModal.saving')
-                    : supersedeTarget
-                      ? t('bible.addRevisionModal.btnSupersede')
-                      : isArtistConceptSubmit && isArtist
-                        ? isArtistResubmit
-                          ? t('bible.addRevisionModal.btnResubmit')
-                          : t('bible.addRevisionModal.btnSubmitConcept')
-                        : variantMode === 'new'
-                          ? isProducer
-                            ? t('bible.addRevisionModal.btnCreateVariantSave')
-                            : t('bible.addRevisionModal.btnCreateVariantSend')
-                          : isProducer
-                            ? t('bible.addRevisionModal.btnSaveVersion')
-                            : t('bible.addRevisionModal.btnSendDraft')}
+                    : isArtistConceptSubmit && isArtist
+                      ? isArtistResubmit
+                        ? t('bible.addRevisionModal.btnResubmit')
+                        : t('bible.addRevisionModal.btnSubmitConcept')
+                      : variantMode === 'new'
+                        ? isProducer
+                          ? t('bible.addRevisionModal.btnCreateVariantSave')
+                          : t('bible.addRevisionModal.btnCreateVariantSend')
+                        : isProducer
+                          ? t('bible.addRevisionModal.btnSaveVersion')
+                          : t('bible.addRevisionModal.btnSendDraft')}
                 </span>
               </button>
             </div>
@@ -405,21 +380,21 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
         {(isArtistConceptSubmit || variantMode === 'new') && (
           <div className='flex flex-wrap items-center gap-2'>
             {isArtistConceptSubmit && isArtist && (
-              <span className='px-2 py-0.5 rounded-full text-xs font-bold bg-orange-100 text-orange-800 border border-orange-300'>
+              <Badge tone='brand' size='sm'>
                 {t('bible.addRevisionModal.badgeArtist')}
-              </span>
+              </Badge>
             )}
             {variantMode === 'new' && (
-              <span className='px-2 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300'>
+              <Badge tone='warning' size='sm'>
                 {t('bible.addRevisionModal.badgeNewVariant')}
-              </span>
+              </Badge>
             )}
           </div>
         )}
 
         {isArtistConceptSubmit && (
           <ol
-            className='mt-4 grid grid-cols-3 gap-2 rounded-xl border border-stone-200 bg-stone-50 p-2'
+            className='mt-4 grid grid-cols-3 gap-2 rounded-xl border border-studio-line-soft bg-studio-paper-warm p-2'
             aria-label={t('bible.addRevisionModal.submissionStepsAria')}
           >
             {[
@@ -429,7 +404,7 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
             ].map((label, index) => (
               <li
                 key={label}
-                className='flex items-center gap-2 rounded-lg bg-white px-2.5 py-2 text-xs font-semibold text-stone-700'
+                className='flex items-center gap-2 rounded-lg bg-studio-paper-pure px-2.5 py-2 text-xs font-semibold text-studio-ink-muted'
               >
                 <span className='flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-orange-100 font-mono text-xs font-bold text-orange-700'>
                   {index + 1}
@@ -455,18 +430,20 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
 
           {/* ================= HERO CONCEPT ART UPLOAD (FOR ARTISTS) ================= */}
           {isArtistConceptSubmit && (
-            <div className='bg-orange-50/40 border border-orange-200/80 rounded-2xl p-4 sm:p-5 space-y-3 shadow-2xs'>
+            <div className='bg-studio-accent-soft/40 border border-orange-200/80 rounded-2xl p-4 sm:p-5 space-y-3 shadow-2xs'>
               <div className='flex items-center justify-between'>
                 <div className='flex items-center gap-2'>
-                  <Palette className='w-4 h-4 text-[#EA580C]' />
-                  <label className='text-xs sm:text-sm font-bold text-stone-900'>
+                  <Palette className='w-4 h-4 text-studio-accent-hover' />
+                  <label className='text-xs sm:text-sm font-bold text-studio-ink'>
                     {t('bible.addRevisionModal.heroArtworkLabel')}
                   </label>
-                  <span className='px-2 py-0.5 rounded text-xs font-bold bg-[#EA580C] text-white shadow-2xs'>
+                  <span className='px-2 py-0.5 rounded text-xs font-bold bg-studio-accent-hover text-studio-accent-ink shadow-2xs'>
                     {t('bible.addRevisionModal.heroFocusBadge')}
                   </span>
                 </div>
-                <span className='text-xs text-stone-500 font-medium'>PNG, JPG, WebP ≤ 10MB</span>
+                <span className='text-xs text-studio-ink-subtle font-medium'>
+                  {t('bible.addRevisionModal.formatsShort', { max: referenceLimit.maxMb })}
+                </span>
               </div>
 
               <input
@@ -483,8 +460,8 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
               />
 
               {referenceImageUrl ? (
-                <div className='bg-white border border-stone-200 rounded-2xl p-3 flex items-center gap-4 shadow-2xs'>
-                  <div className='w-20 h-20 sm:w-24 sm:h-24 rounded-xl overflow-hidden border border-stone-200 bg-stone-950 shrink-0 relative group'>
+                <div className='bg-studio-paper-pure border border-studio-line-soft rounded-2xl p-3 flex items-center gap-4 shadow-2xs'>
+                  <div className='w-20 h-20 sm:w-24 sm:h-24 rounded-xl overflow-hidden border border-studio-line-soft bg-stone-950 shrink-0 relative group'>
                     <AuthenticatedImage
                       src={referenceImageUrl}
                       alt={name || 'Concept Art'}
@@ -496,7 +473,7 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
                       <CheckCircle2 className='w-4 h-4 shrink-0' />
                       <span>{t('bible.addRevisionModal.uploadSuccessText')}</span>
                     </div>
-                    <p className='text-xs text-stone-500'>
+                    <p className='text-xs text-studio-ink-subtle'>
                       {t('bible.addRevisionModal.artworkReadyLabel', 'Tệp hình ảnh đã sẵn sàng')}
                     </p>
                     <div className='flex items-center gap-2 pt-1'>
@@ -504,7 +481,7 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
                         type='button'
                         onClick={() => revFileInputRef.current?.click()}
                         disabled={uploadingRevImage}
-                        className='px-2.5 py-1 text-xs font-semibold rounded-lg bg-stone-100 hover:bg-stone-200/80 text-stone-700 transition cursor-pointer'
+                        className='px-2.5 py-1 text-xs font-semibold rounded-lg bg-studio-hover hover:bg-studio-track/80 text-studio-ink-muted transition cursor-pointer'
                       >
                         {t('bible.addRevisionModal.changeAnotherImage')}
                       </button>
@@ -537,14 +514,14 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
                   onClick={() => revFileInputRef.current?.click()}
                   className={`border-2 border-dashed rounded-2xl p-6 sm:p-7 text-center transition-all cursor-pointer flex flex-col items-center justify-center gap-2 ${
                     isDragging
-                      ? 'border-[#EA580C] bg-orange-100/60 scale-[1.01]'
-                      : 'border-orange-300/80 bg-white hover:border-[#EA580C] hover:bg-orange-50/40'
+                      ? 'border-studio-accent-hover bg-orange-100/60 scale-[1.01]'
+                      : 'border-studio-accent-border/80 bg-studio-paper-pure hover:border-studio-accent-hover hover:bg-studio-accent-soft/40'
                   }`}
                 >
                   {uploadingRevImage ? (
                     <>
-                      <Loader2 className='w-8 h-8 animate-spin text-[#EA580C]' />
-                      <span className='text-xs font-semibold text-stone-700'>
+                      <Spinner size='xl' tone='current' className='text-studio-accent-hover' />
+                      <span className='text-xs font-semibold text-studio-ink-muted'>
                         {t('bible.addRevisionModal.uploadingToServer')}
                       </span>
                     </>
@@ -553,14 +530,16 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
                       <div className='w-12 h-12 rounded-2xl bg-orange-100 text-[#EA580C] flex items-center justify-center mb-0.5 shadow-2xs'>
                         <Upload className='w-6 h-6' />
                       </div>
-                      <p className='text-xs sm:text-sm font-semibold text-stone-800'>
+                      <p className='text-xs sm:text-sm font-semibold text-studio-ink'>
                         {t('bible.addRevisionModal.heroDropzonePrefix')}{' '}
-                        <span className='text-[#EA580C] underline font-bold'>
+                        <span className='text-studio-accent-hover underline font-bold'>
                           {t('bible.addRevisionModal.heroDropzoneBrowse')}
                         </span>
                       </p>
-                      <p className='text-xs text-stone-400'>
-                        {t('bible.addRevisionModal.heroDropzoneHint')}
+                      <p className='text-xs text-studio-ink-faint'>
+                        {t('bible.addRevisionModal.heroDropzoneHint', {
+                          max: referenceLimit.maxMb,
+                        })}
                       </p>
                     </>
                   )}
@@ -577,20 +556,20 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
           >
             {/* ================= DESIGN VARIANT ================= */}
             <div
-              className={`bg-[#FAF8F5] border border-[#E7E5E4] rounded-2xl p-4 space-y-3 ${
+              className={`bg-studio-paper-warm border border-studio-line-soft rounded-2xl p-4 space-y-3 ${
                 isWideVariantForm ? 'lg:col-span-5 lg:row-start-1' : ''
               }`}
               data-testid='variant-config-block'
             >
               <div className='flex items-center justify-between gap-2 flex-wrap'>
                 <div className='flex items-center gap-2'>
-                  <Layers className='w-4 h-4 text-[#EA580C]' />
-                  <span className='text-xs font-bold text-stone-900'>
+                  <Layers className='w-4 h-4 text-studio-accent-hover' />
+                  <span className='text-xs font-bold text-studio-ink'>
                     {t('bible.addRevisionModal.designVariantTitle')}
                   </span>
                 </div>
-                {!supersedeTarget && !isNewVariantInitial && existingVariants.length > 0 && (
-                  <div className='inline-flex rounded-xl bg-stone-200/70 p-0.5 text-xs font-medium'>
+                {!isNewVariantInitial && !isArtist && existingVariants.length > 0 && (
+                  <div className='inline-flex rounded-xl bg-studio-track/70 p-0.5 text-xs font-medium'>
                     <button
                       type='button'
                       onClick={() => {
@@ -604,8 +583,8 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
                       }}
                       className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                         variantMode === 'existing'
-                          ? 'bg-white text-stone-900 shadow-2xs'
-                          : 'text-stone-600 hover:text-stone-900'
+                          ? 'bg-studio-paper-pure text-studio-ink shadow-2xs'
+                          : 'text-studio-ink-muted hover:text-studio-ink'
                       }`}
                       data-testid='switch-to-existing-variant'
                     >
@@ -619,8 +598,8 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
                       }}
                       className={`px-3 py-1 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
                         variantMode === 'new'
-                          ? 'bg-[#EA580C] text-white shadow-2xs'
-                          : 'text-stone-600 hover:text-stone-900'
+                          ? 'bg-studio-accent-hover text-studio-accent-ink shadow-2xs'
+                          : 'text-studio-ink-muted hover:text-studio-ink'
                       }`}
                       data-testid='switch-to-new-variant'
                     >
@@ -630,11 +609,11 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
                 )}
               </div>
 
-              {variantMode === 'existing' && existingVariants.length > 0 && !supersedeTarget ? (
+              {variantMode === 'existing' && existingVariants.length > 0 ? (
                 <div className='space-y-2 pt-1'>
                   <label
                     htmlFor='existing-variant-select'
-                    className='block text-xs font-semibold text-stone-700'
+                    className='block text-xs font-semibold text-studio-ink-muted'
                   >
                     {t('bible.addRevisionModal.selectVariantLabel')}
                   </label>
@@ -648,7 +627,7 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
                       );
                       if (variant) setVariantLabel(variant.variantLabel);
                     }}
-                    className='w-full px-3 py-2 bg-white border border-[#D8D2C5] rounded-xl text-xs font-medium text-stone-900 focus:outline-none focus:border-[#F97316] cursor-pointer'
+                    className='w-full px-3 py-2 bg-studio-paper-pure border border-studio-line rounded-xl text-xs font-medium text-studio-ink focus:outline-none focus:border-studio-accent cursor-pointer'
                     data-testid='existing-variant-select'
                   >
                     {existingVariants.map((variant) => (
@@ -662,7 +641,7 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
                 <div className='space-y-1 pt-1'>
                   <label
                     htmlFor='revision-variant-label'
-                    className='text-xs font-semibold text-stone-800'
+                    className='text-xs font-semibold text-studio-ink'
                   >
                     {t('bible.addRevisionModal.newVariantLabel')}{' '}
                     <span className='text-red-500' aria-hidden='true'>
@@ -676,12 +655,12 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
                     placeholder={t('bible.addRevisionModal.newVariantPlaceholder')}
                     value={variantLabel}
                     onChange={(e) => setVariantLabel(e.target.value)}
-                    className='w-full px-3 py-2 bg-white border border-[#D8D2C5] rounded-xl text-xs text-stone-900 focus:outline-none focus:border-[#F97316]'
+                    className='w-full px-3 py-2 bg-studio-paper-pure border border-studio-line rounded-xl text-xs text-studio-ink focus:outline-none focus:border-studio-accent'
                     data-testid='revision-variant-label-input'
                     required
                     aria-required='true'
                   />
-                  <p className='text-xs text-stone-500'>
+                  <p className='text-xs text-studio-ink-subtle'>
                     {t('bible.addRevisionModal.newVariantHelp')}
                   </p>
                 </div>
@@ -689,47 +668,182 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
             </div>
 
             {/* ================= SUMMARY / REVISION NOTE ================= */}
-            <div className={isWideVariantForm ? 'lg:col-span-5 lg:row-start-2' : ''}>
-              <label
-                htmlFor='revision-summary-input'
-                className='block text-xs font-semibold text-stone-800 mb-1'
-              >
-                {supersedeTarget
-                  ? t('bible.addRevisionModal.summaryLabelSupersede')
-                  : isArtistConceptSubmit
+            {requiresSummary && (
+              <div>
+                <label
+                  htmlFor='revision-summary-input'
+                  className='block text-xs font-semibold text-studio-ink mb-1'
+                >
+                  {isArtistConceptSubmit
                     ? t('bible.addRevisionModal.summaryLabelArtist')
                     : t('bible.addRevisionModal.summaryLabelDefault')}
-              </label>
-              <input
-                id='revision-summary-input'
-                type='text'
-                maxLength={supersedeTarget ? 400 : undefined}
-                placeholder={
-                  isArtistConceptSubmit
-                    ? t('bible.addRevisionModal.summaryPlaceholderArtist')
-                    : t('bible.addRevisionModal.summaryPlaceholderDefault')
-                }
-                value={summary}
-                onChange={(e) => setSummary(e.target.value)}
-                data-testid='revision-summary-input'
-                className='w-full px-3 py-2 bg-[#FAF8F5] border border-[#E7E7E7] rounded-xl text-xs text-stone-900 focus:outline-none focus:border-[#F97316]'
-                required
-                aria-required='true'
-              />
-            </div>
+                </label>
+                <input
+                  id='revision-summary-input'
+                  type='text'
+                  placeholder={
+                    isArtistConceptSubmit
+                      ? t('bible.addRevisionModal.summaryPlaceholderArtist')
+                      : t('bible.addRevisionModal.summaryPlaceholderDefault')
+                  }
+                  value={summary}
+                  onChange={(e) => setSummary(e.target.value)}
+                  data-testid='revision-summary-input'
+                  className='w-full px-3 py-2 bg-studio-paper-warm border border-studio-line-soft rounded-xl text-xs text-studio-ink focus:outline-none focus:border-studio-accent'
+                  required
+                  aria-required='true'
+                />
+              </div>
+            )}
 
-            {/* Artist đọc đúng cùng một bản Character Notes & Design Brief của Writer. */}
-            {isArtistConceptSubmit ? (
-              <div className='rounded-2xl border border-stone-200 bg-white p-4'>
-                <div className='mb-2 flex items-center gap-2'>
-                  <FileText className='h-4 w-4 text-stone-500' aria-hidden='true' />
-                  <h3 className='text-xs font-bold text-stone-800'>
-                    {t('bible.spec.fields.artistNotes.label')}
-                  </h3>
+            {/* Artist chỉ đọc nội dung do Writer định nghĩa; chỉ thao tác ảnh concept và phần ghi chú nộp bài. */}
+            {isArtist ? (
+              <div className='space-y-4'>
+                <div
+                  className='rounded-2xl border border-studio-line-soft bg-studio-paper-pure p-4 space-y-3'
+                  data-testid='artist-writer-content-readonly'
+                >
+                  <div className='flex items-center justify-between gap-2 pb-2 border-b border-studio-line-soft'>
+                    <div className='flex items-center gap-2'>
+                      <FileText className='h-4 w-4 text-studio-ink-subtle' aria-hidden='true' />
+                      <h3 className='text-xs font-bold text-studio-ink'>
+                        {t('bible.spec.fields.artistNotes.label')}
+                      </h3>
+                    </div>
+                    <span className='inline-flex items-center gap-1 text-xs text-studio-ink-muted'>
+                      <Lock className='h-3 w-3' aria-hidden='true' />
+                      {t(
+                        'bible.addRevisionModal.writerContentReadOnly',
+                        'Nội dung do Writer định nghĩa (chỉ đọc)',
+                      )}
+                    </span>
+                  </div>
+
+                  <div className='space-y-1'>
+                    <span className='block text-xs font-semibold text-studio-ink-muted'>
+                      {t('bible.addRevisionModal.entryNameLabel')}
+                    </span>
+                    <div
+                      className='w-full px-3 py-2 bg-studio-hover border border-studio-line-soft rounded-xl text-xs font-medium text-studio-ink-muted'
+                      data-testid='revision-name-readonly'
+                    >
+                      {revisionTarget.name}
+                    </div>
+                  </div>
+
+                  {specCategory === 'character' && legacyAge && (
+                    <p
+                      className='rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900'
+                      data-testid='legacy-variant-age'
+                    >
+                      {t('bible.addRevisionModal.legacyAge', { age: legacyAge })}
+                    </p>
+                  )}
+
+                  <p
+                    className='whitespace-pre-line text-sm leading-relaxed text-studio-ink-muted'
+                    data-testid='artist-writer-notes-readonly'
+                  >
+                    {specValues.artistNotes || description || t('bible.detailModal.noSpecValue')}
+                  </p>
+
+                  {specFields(specCategory)
+                    .filter((fd) => fd.key !== 'artistNotes' && specValues[fd.key]?.trim())
+                    .map((fd) => (
+                      <div key={fd.key} className='space-y-0.5 text-xs'>
+                        <span className='font-semibold text-studio-ink-muted'>
+                          {getFieldLabel(fd, t)}:
+                        </span>{' '}
+                        <span className='text-studio-ink-muted'>{specValues[fd.key]}</span>
+                      </div>
+                    ))}
                 </div>
-                <p className='whitespace-pre-line text-sm leading-relaxed text-stone-700'>
-                  {specValues.artistNotes || description || t('bible.detailModal.noSpecValue')}
-                </p>
+
+                {!isArtistConceptSubmit && (
+                  <div>
+                    <div className='flex items-center justify-between mb-1'>
+                      <label className='text-xs font-semibold text-studio-ink'>
+                        {t('bible.addRevisionModal.moodboardLabel')}
+                      </label>
+                      <span className='text-xs text-studio-ink-faint font-normal'>
+                        {t('bible.addRevisionModal.forArtistHint')}
+                      </span>
+                    </div>
+                    <input
+                      type='file'
+                      ref={revFileInputRef}
+                      accept='image/png,image/jpeg,image/webp'
+                      className='hidden'
+                      onChange={async (e) => {
+                        if (e.target.files && e.target.files[0]) {
+                          const uploadedUrl = await onUploadImage(e.target.files[0]);
+                          if (uploadedUrl) setReferenceImageUrl(uploadedUrl);
+                        }
+                      }}
+                    />
+                    {referenceImageUrl ? (
+                      <div className='p-2.5 bg-studio-paper-warm border border-studio-line-soft rounded-xl flex items-center justify-between gap-3'>
+                        <div className='flex items-center gap-2.5 min-w-0'>
+                          <div className='w-12 h-12 rounded-lg overflow-hidden border border-studio-line-soft bg-stone-900 shrink-0 relative'>
+                            <AuthenticatedImage
+                              src={referenceImageUrl}
+                              alt={name || 'Reference Sheet'}
+                              className='w-full h-full object-cover'
+                            />
+                          </div>
+                          <div className='min-w-0'>
+                            <span className='text-xs text-studio-ink-subtle block'>
+                              {t(
+                                'bible.addRevisionModal.artworkReadyLabel',
+                                'Tệp hình ảnh đã sẵn sàng',
+                              )}
+                            </span>
+                          </div>
+                        </div>
+                        <div className='flex items-center gap-1 shrink-0'>
+                          <button
+                            type='button'
+                            onClick={() => revFileInputRef.current?.click()}
+                            className='px-2 py-1 text-xs font-semibold rounded bg-studio-paper-pure border border-studio-line-soft hover:bg-studio-paper-warm text-studio-ink-muted'
+                          >
+                            {t('bible.addEntityModal.changeImage')}
+                          </button>
+                          <button
+                            type='button'
+                            onClick={() => setReferenceImageUrl('')}
+                            className='p-1 text-red-600 hover:bg-red-50 rounded'
+                            title={t('bible.addRevisionModal.removeImageBtn')}
+                          >
+                            <Trash2 className='w-3.5 h-3.5' />
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <button
+                        type='button'
+                        onClick={() => revFileInputRef.current?.click()}
+                        disabled={uploadingRevImage}
+                        className='w-full p-3 rounded-xl border border-dashed border-studio-line hover:border-studio-accent bg-studio-paper-warm text-center text-xs text-studio-ink-muted hover:text-studio-ink flex items-center justify-center gap-2 cursor-pointer transition-colors'
+                      >
+                        {uploadingRevImage ? (
+                          <>
+                            <Spinner size='sm' tone='brand' />
+                            <span>{t('bible.addRevisionModal.uploadingImage')}</span>
+                          </>
+                        ) : (
+                          <>
+                            <Upload className='w-3.5 h-3.5 text-studio-accent' />
+                            <span>
+                              {t('bible.addRevisionModal.uploadModelSheetBtn', {
+                                max: referenceLimit.maxMb,
+                              })}
+                            </span>
+                          </>
+                        )}
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             ) : (
               <div
@@ -747,26 +861,23 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
                   <div>
                     <label
                       htmlFor='revision-name-input'
-                      className='block text-xs font-semibold text-stone-800 mb-1'
+                      className='block text-xs font-semibold text-studio-ink mb-1'
                     >
                       {t('bible.addRevisionModal.entryNameLabel')}
                     </label>
-                    {!revisionTarget.isLocked &&
-                    !isArtistConceptSubmit &&
-                    !supersedeTarget &&
-                    variantMode !== 'new' ? (
+                    {!revisionTarget.isLocked && !isArtistConceptSubmit && variantMode !== 'new' ? (
                       <input
                         id='revision-name-input'
                         type='text'
                         value={entryName}
                         onChange={(e) => setEntryName(e.target.value)}
                         data-testid='revision-name-input'
-                        className='w-full px-3 py-2 bg-[#FAF8F5] border border-[#E7E7E7] rounded-xl text-xs font-medium text-stone-900 focus:outline-none focus:border-[#F97316]'
+                        className='w-full px-3 py-2 bg-studio-paper-warm border border-studio-line-soft rounded-xl text-xs font-medium text-studio-ink focus:outline-none focus:border-studio-accent'
                       />
                     ) : (
                       <div
                         id='revision-name-input'
-                        className='w-full px-3 py-2 bg-stone-100 border border-[#E7E7E7] rounded-xl text-xs font-medium text-stone-700'
+                        className='w-full px-3 py-2 bg-studio-hover border border-studio-line-soft rounded-xl text-xs font-medium text-studio-ink-muted'
                         data-testid='revision-name-readonly'
                       >
                         {revisionTarget.name}
@@ -774,24 +885,13 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
                     )}
                   </div>
 
-                  {specCategory === 'character' && (
-                    <div>
-                      <label
-                        htmlFor='revision-age-input'
-                        className='block text-xs font-semibold text-stone-800 mb-1'
-                      >
-                        {t('bible.spec.fields.age.label')}
-                      </label>
-                      <input
-                        id='revision-age-input'
-                        type='text'
-                        value={ageValue}
-                        onChange={(e) => setAgeValue(e.target.value)}
-                        placeholder={t('bible.spec.fields.age.placeholder')}
-                        data-testid='revision-age-input'
-                        className='w-full px-3 py-2 bg-[#FAF8F5] border border-[#E7E7E7] rounded-xl text-xs font-medium text-stone-900 focus:outline-none focus:border-[#F97316]'
-                      />
-                    </div>
+                  {specCategory === 'character' && legacyAge && (
+                    <p
+                      className='rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900'
+                      data-testid='legacy-variant-age'
+                    >
+                      {t('bible.addRevisionModal.legacyAge', { age: legacyAge })}
+                    </p>
                   )}
                 </div>
 
@@ -802,13 +902,14 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
                   onChange={(key, value) => setSpecValues((prev) => ({ ...prev, [key]: value }))}
                 />
 
-                {/* Upload reference sheet image for Producer/Writer */}
+                {/* Upload reference sheet image for Artist (or preview existing image) */}
+                {(isArtist || referenceImageUrl) && (
                 <div>
                   <div className='flex items-center justify-between mb-1'>
-                    <label className='text-xs font-semibold text-stone-800'>
+                    <label className='text-xs font-semibold text-studio-ink'>
                       {t('bible.addRevisionModal.moodboardLabel')}
                     </label>
-                    <span className='text-xs text-stone-400 font-normal'>
+                    <span className='text-xs text-studio-ink-faint font-normal'>
                       {isArtist
                         ? t('bible.addRevisionModal.forArtistHint')
                         : t('bible.addRevisionModal.artistUploadOnlyHint')}
@@ -827,9 +928,9 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
                     }}
                   />
                   {referenceImageUrl ? (
-                    <div className='p-2.5 bg-[#FAF8F4] border border-[#E7E7E7] rounded-xl flex items-center justify-between gap-3'>
+                    <div className='p-2.5 bg-studio-paper-warm border border-studio-line-soft rounded-xl flex items-center justify-between gap-3'>
                       <div className='flex items-center gap-2.5 min-w-0'>
-                        <div className='w-12 h-12 rounded-lg overflow-hidden border border-stone-200 bg-stone-900 shrink-0 relative'>
+                        <div className='w-12 h-12 rounded-lg overflow-hidden border border-studio-line-soft bg-stone-900 shrink-0 relative'>
                           <AuthenticatedImage
                             src={referenceImageUrl}
                             alt={name || 'Reference Sheet'}
@@ -837,7 +938,7 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
                           />
                         </div>
                         <div className='min-w-0'>
-                          <span className='text-xs text-stone-500 block'>
+                          <span className='text-xs text-studio-ink-subtle block'>
                             {t(
                               'bible.addRevisionModal.artworkReadyLabel',
                               'Tệp hình ảnh đã sẵn sàng',
@@ -849,7 +950,7 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
                         <button
                           type='button'
                           onClick={() => revFileInputRef.current?.click()}
-                          className='px-2 py-1 text-xs font-semibold rounded bg-white border border-[#E7E7E7] hover:bg-stone-50 text-stone-700'
+                          className='px-2 py-1 text-xs font-semibold rounded bg-studio-paper-pure border border-studio-line-soft hover:bg-studio-paper-warm text-studio-ink-muted'
                         >
                           {t('bible.addEntityModal.changeImage')}
                         </button>
@@ -864,8 +965,8 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
                       </div>
                     </div>
                   ) : !isArtist ? (
-                    <div className='p-3 rounded-xl border border-dashed border-stone-200 bg-stone-50 text-center text-xs text-stone-500 flex items-center justify-center gap-2'>
-                      <Lock className='w-3.5 h-3.5 text-stone-400' />
+                    <div className='p-3 rounded-xl border border-dashed border-studio-line-soft bg-studio-paper-warm text-center text-xs text-studio-ink-subtle flex items-center justify-center gap-2'>
+                      <Lock className='w-3.5 h-3.5 text-studio-ink-faint' />
                       <span>{t('bible.addRevisionModal.artistUploadOnlyNotice')}</span>
                     </div>
                   ) : (
@@ -873,22 +974,27 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
                       type='button'
                       onClick={() => revFileInputRef.current?.click()}
                       disabled={uploadingRevImage}
-                      className='w-full p-3 rounded-xl border border-dashed border-stone-300 hover:border-[#F97316] bg-[#FAF8F5] text-center text-xs text-stone-600 hover:text-stone-900 flex items-center justify-center gap-2 cursor-pointer transition-colors'
+                      className='w-full p-3 rounded-xl border border-dashed border-studio-line hover:border-studio-accent bg-studio-paper-warm text-center text-xs text-studio-ink-muted hover:text-studio-ink flex items-center justify-center gap-2 cursor-pointer transition-colors'
                     >
                       {uploadingRevImage ? (
                         <>
-                          <Loader2 className='w-3.5 h-3.5 animate-spin text-[#F97316]' />
+                          <Spinner size='sm' tone='brand' />
                           <span>{t('bible.addRevisionModal.uploadingImage')}</span>
                         </>
                       ) : (
                         <>
-                          <Upload className='w-3.5 h-3.5 text-[#F97316]' />
-                          <span>{t('bible.addRevisionModal.uploadModelSheetBtn')}</span>
+                          <Upload className='w-3.5 h-3.5 text-studio-accent' />
+                          <span>
+                            {t('bible.addRevisionModal.uploadModelSheetBtn', {
+                              max: referenceLimit.maxMb,
+                            })}
+                          </span>
                         </>
                       )}
                     </button>
                   )}
                 </div>
+                )}
               </div>
             )}
           </div>

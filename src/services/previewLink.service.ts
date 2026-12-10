@@ -50,6 +50,7 @@ export interface PreviewChapterDto {
   chapterNumber: number;
   chapterTitle?: string | null;
   readingDirection: ReadingDirection;
+  readerLayout?: 'Paged' | 'VerticalScroll';
   recipientEmail: string;
   watermarkText: string;
   expiresAt: string;

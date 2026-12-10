@@ -1,5 +1,5 @@
-// Admin-only UI primitives. Shared ui/Button uses near-black variants used by
-// production roles, so admin gets its own light variants here instead.
+// Admin-only UI primitives. AdminButton wraps shared ui/Button and only swaps in
+// the admin light variants and sizes (SUI-07), so no raw <button> lives here.
 import React, { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import {
@@ -8,18 +8,17 @@ import {
   ChevronLeft,
   ChevronRight,
   Inbox,
-  Loader2,
   SearchX,
   X,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 import { adminFocusRing, type AdminToastState } from './adminUiStyles';
-import { Modal, Toast } from '@/shared/ui';
+import { Button, Modal, PageHeader, Spinner, Toast } from '@/shared/ui';
 
 const BUTTON_VARIANTS = {
   primary:
-    'bg-admin-accent text-admin-ink-strong hover:bg-admin-accent-hover border border-transparent',
+    'bg-admin-accent text-admin-on-accent hover:bg-admin-accent-hover border border-transparent',
   secondary:
     'bg-admin-field text-admin-ink border border-admin-line hover:bg-admin-hover hover:border-[#c9c1b1]',
   ghost:
@@ -49,25 +48,26 @@ export const AdminButton = React.forwardRef<HTMLButtonElement, AdminButtonProps>
     },
     ref,
   ) => (
-    <button
+    <Button
       ref={ref}
       type={type}
-      disabled={disabled || isLoading}
-      aria-busy={isLoading || undefined}
+      variant='ghost'
+      disabled={disabled}
+      loading={isLoading}
+      leadingIcon={icon}
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-xl font-semibold whitespace-nowrap transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed',
+        'rounded-xl whitespace-nowrap cursor-pointer',
         adminFocusRing,
         BUTTON_VARIANTS[variant],
-        size === 'md' && 'min-h-11 px-4 text-sm',
-        size === 'sm' && 'min-h-9 px-3 text-xs',
+        size === 'md' && 'min-h-11 px-4 py-0 text-sm',
+        size === 'sm' && 'min-h-9 px-3 py-0 text-xs',
         size === 'icon' && 'h-11 w-11 p-0 shrink-0',
         className,
       )}
       {...props}
     >
-      {isLoading ? <Loader2 className='w-4 h-4 animate-spin' aria-hidden /> : icon}
       {children}
-    </button>
+    </Button>
   ),
 );
 AdminButton.displayName = 'AdminButton';
@@ -107,15 +107,7 @@ export const AdminPageHeader: React.FC<{
   description?: string;
   actions?: React.ReactNode;
 }> = ({ title, description, actions }) => (
-  <div className='flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between'>
-    <div className='min-w-0'>
-      <h1 className='font-serif text-2xl font-bold text-admin-ink-strong tracking-tight'>
-        {title}
-      </h1>
-      {description && <p className='mt-1 text-sm text-admin-muted max-w-2xl'>{description}</p>}
-    </div>
-    {actions && <div className='flex flex-wrap items-center gap-2 shrink-0'>{actions}</div>}
-  </div>
+  <PageHeader title={title} description={description} actions={actions} accentRule={false} />
 );
 
 export const AdminCard: React.FC<{
@@ -164,7 +156,7 @@ export const AdminStat: React.FC<{
 
 const TONES = {
   neutral: 'bg-admin-subtle text-admin-ink border-admin-line',
-  accent: 'bg-admin-accent-soft text-admin-accent-text border-[#fdba74]',
+  accent: 'bg-admin-accent-soft text-admin-accent-text border-studio-accent-border',
   success: 'bg-emerald-50 text-emerald-800 border-emerald-200',
   warning: 'bg-amber-50 text-amber-800 border-amber-200',
   danger: 'bg-red-50 text-red-700 border-red-200',
@@ -198,25 +190,21 @@ export const AdminTableState: React.FC<{
   hint?: string;
   action?: React.ReactNode;
 }> = ({ colSpan, kind, message, hint, action }) => {
-  const Icon =
-    kind === 'loading'
-      ? Loader2
-      : kind === 'error'
-        ? AlertCircle
-        : kind === 'no-results'
-          ? SearchX
-          : Inbox;
+  const Icon = kind === 'error' ? AlertCircle : kind === 'no-results' ? SearchX : Inbox;
   return (
     <tr>
       <td colSpan={colSpan} className='py-12 px-4 text-center'>
-        <Icon
-          className={cn(
-            'w-6 h-6 mx-auto mb-2',
-            kind === 'loading' && 'animate-spin text-admin-accent',
-            kind === 'error' ? 'text-red-600' : 'text-admin-muted',
-          )}
-          aria-hidden
-        />
+        {kind === 'loading' ? (
+          <Spinner size='lg' className='mx-auto mb-2 text-admin-accent' />
+        ) : (
+          <Icon
+            className={cn(
+              'w-6 h-6 mx-auto mb-2',
+              kind === 'error' ? 'text-red-600' : 'text-admin-muted',
+            )}
+            aria-hidden
+          />
+        )}
         <div
           className={cn(
             'text-sm font-semibold',

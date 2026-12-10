@@ -79,6 +79,8 @@ export interface ParsedScriptBlock {
   pageNumber?: string;
   panelNumber?: string;
   cameraAngle?: string;
+  /** Mô tả panel gõ tự do sau số panel (phần còn lại sau góc máy) */
+  description?: string;
   character?: string;
   parens?: string;
   content: string;
@@ -213,6 +215,58 @@ function normalizeCameraAngle(rawAngle?: string): string {
   return clean;
 }
 
+const LEADING_CAMERA_PHRASES: { phrase: string; angle: string }[] = [
+  { phrase: 'toàn cảnh', angle: 'Toàn cảnh' },
+  { phrase: 'wide shot', angle: 'Toàn cảnh' },
+  { phrase: 'wide', angle: 'Toàn cảnh' },
+  { phrase: 'trung cảnh', angle: 'Trung cảnh' },
+  { phrase: 'medium shot', angle: 'Trung cảnh' },
+  { phrase: 'medium', angle: 'Trung cảnh' },
+  { phrase: 'cận cảnh', angle: 'Cận cảnh' },
+  { phrase: 'close-up', angle: 'Cận cảnh' },
+  { phrase: 'close up', angle: 'Cận cảnh' },
+  { phrase: 'góc đặc tả', angle: 'Góc đặc tả' },
+  { phrase: 'đặc tả', angle: 'Góc đặc tả' },
+  { phrase: 'góc thấp', angle: 'Góc thấp' },
+  { phrase: 'low angle', angle: 'Góc thấp' },
+  { phrase: 'góc cao', angle: 'Góc cao' },
+  { phrase: 'high angle', angle: 'Góc cao' },
+  { phrase: 'góc nhìn pov', angle: 'Góc nhìn POV' },
+  { phrase: 'pov', angle: 'Góc nhìn POV' },
+];
+
+/**
+ * "Cận cảnh Minh" -> góc "Cận cảnh" + mô tả "Minh". Mô tả tự do không mở đầu bằng góc máy
+ * được giữ nguyên toàn bộ để không mất chữ khi import.
+ */
+function splitPanelDirection(text: string): { cameraAngle: string; description?: string } {
+  const clean = text.trim();
+  const tagged = clean.match(/^\[([^\]]*)\]\s*(.*)$/u);
+  if (tagged) {
+    return { cameraAngle: normalizeCameraAngle(tagged[1]), description: tagged[2] || undefined };
+  }
+  const lower = clean.toLowerCase();
+  for (const { phrase, angle } of LEADING_CAMERA_PHRASES) {
+    if (!lower.startsWith(phrase)) continue;
+    const next = clean.charAt(phrase.length);
+    if (next && /[\p{L}\p{N}]/u.test(next)) continue;
+    const rest = clean
+      .slice(phrase.length)
+      .replace(/^(?:\s*shot(?![\p{L}\p{N}]))?[\s,:;.\-–—]*/iu, '')
+      .trim();
+    return { cameraAngle: angle, description: rest || undefined };
+  }
+  const angle = normalizeCameraAngle(clean);
+  return angle === clean ? { cameraAngle: angle } : { cameraAngle: angle, description: clean };
+}
+
+function formatPanelDirection(
+  block: Pick<ParsedScriptBlock, 'cameraAngle' | 'description'>,
+): string {
+  const tag = block.cameraAngle ? `[${block.cameraAngle}]` : '';
+  return [tag, block.description].filter(Boolean).join(' ');
+}
+
 /**
  * Phân tích chuỗi kịch bản văn bản thuần thành danh sách các khối logic có cấu trúc chuẩn:
  * Page -> Panel -> Nhân vật -> Lời thoại
@@ -306,8 +360,13 @@ export function parseScriptTextToBlocks(
         if (!isNaN(parsedPIdx)) pIdx = parsedPIdx;
       }
 
-      const rawAngle = panelMatch[2] || panelMatch[3] || 'Toàn cảnh';
-      const angle = normalizeCameraAngle(rawAngle);
+      const freeText = panelMatch[3]?.trim();
+      const { cameraAngle: angle, description } = freeText
+        ? splitPanelDirection(freeText)
+        : {
+            cameraAngle: normalizeCameraAngle(panelMatch[2] || 'Toàn cảnh'),
+            description: undefined,
+          };
       const pNumber = `${pPage}.${pIdx}`;
 
       rawBlocks.push({
@@ -315,7 +374,8 @@ export function parseScriptTextToBlocks(
         pageNumber: String(pPage).padStart(2, '0'),
         panelNumber: pNumber,
         cameraAngle: angle,
-        content: `" Panel ${pNumber}: [${angle}]`,
+        description,
+        content: `" Panel ${pNumber}: ${formatPanelDirection({ cameraAngle: angle, description })}`,
       });
       continue;
     }
@@ -500,7 +560,7 @@ export function parseScriptTextToBlocks(
 
     let itemsInCurrentPanel = 0;
 
-    for (const item of rawBlocks) {
+    for (const [index, item] of rawBlocks.entries()) {
       // Đưa item vào panel hiện tại
       structuredBlocks.push({
         ...item,
@@ -513,7 +573,8 @@ export function parseScriptTextToBlocks(
       const shouldBreakPanel =
         itemsInCurrentPanel >= 2 || (item.type === 'dialogue' && itemsInCurrentPanel >= 1);
 
-      if (shouldBreakPanel) {
+      // Chỉ mở panel mới khi còn nội dung phía sau, tránh panel rỗng cuối kịch bản
+      if (shouldBreakPanel && index < rawBlocks.length - 1) {
         curPanel++;
         itemsInCurrentPanel = 0;
 
@@ -579,7 +640,10 @@ export function convertScriptTextToScreenplayBlocks(
 
       case 'panel':
         blockType = 'panel_heading';
-        textToDisplay = `" Panel ${block.panelNumber || '1.1'}: [${block.cameraAngle || 'Toàn cảnh'}]`;
+        textToDisplay = `" Panel ${block.panelNumber || '1.1'}: ${formatPanelDirection({
+          cameraAngle: block.cameraAngle || 'Toàn cảnh',
+          description: block.description,
+        })}`;
         break;
 
       case 'dialogue': {
@@ -734,7 +798,7 @@ export function convertBlocksToEditorNodes(
         break;
 
       case 'panel': {
-        const direction = block.cameraAngle ? `[${block.cameraAngle}]` : '';
+        const direction = formatPanelDirection(block);
         nodes.push({
           type: 'scriptLine',
           attrs: { el: 'panel' as GnElement },
@@ -783,7 +847,7 @@ export function convertBlocksToEditorNodes(
       case 'caption':
         nodes.push({
           type: 'scriptLine',
-          attrs: { el: 'caption' as GnElement },
+          attrs: { el: 'action' as GnElement },
           content: [{ type: 'text', text: block.content }],
         });
         break;

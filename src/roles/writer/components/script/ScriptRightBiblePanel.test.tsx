@@ -165,4 +165,43 @@ describe('ScriptRightBiblePanel', () => {
     fireEvent.click(screen.getByText('Akira Kuroda'));
     expect(handleSelect).toHaveBeenCalledWith(mockCharacters[0]);
   });
+
+  it('hiển thị list theo Panel đang chọn và mở modal chọn thời kỳ cho nhân vật theo Panel', () => {
+    const onChangePanelRevision = vi.fn();
+    const castWithRevs: ChapterCastDto = {
+      ...mockCast,
+      entities: [
+        {
+          ...mockCast.entities[0],
+          availableRevisions: [
+            {
+              revisionId: 'rev-kid',
+              versionNumber: 1,
+              variantLabel: 'Lúc nhỏ',
+              status: 'Draft',
+              isCanonLocked: false,
+            },
+          ],
+        },
+      ],
+    };
+
+    render(
+      <MemoryRouter>
+        <ScriptRightBiblePanel
+          characters={mockCharacters}
+          chapterCast={castWithRevs}
+          canEditCast
+          panelTargets={[{ key: '1.2', pageNumber: 1, panelNumber: 2 }]}
+          activePanel={{ pageNumber: 1, panelNumber: 2 }}
+          currentPanelStages={() => []}
+          onChangePanelRevision={onChangePanelRevision}
+        />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByTestId('chapter-cast-entity-char-1'));
+    fireEvent.click(screen.getByRole('button', { name: /Lúc nhỏ/ }));
+    expect(onChangePanelRevision).toHaveBeenCalledWith('1.2', 'char-1', 'rev-kid');
+  });
 });

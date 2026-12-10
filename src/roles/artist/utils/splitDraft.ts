@@ -161,6 +161,15 @@ export function panelAt(panels: DraftRegion[], r: DraftRegion): string | null {
   );
 }
 
+export interface NormalizedBox {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+
 /**
  * Ảnh trang hiển thị `object-fit: contain` trong khung trang (pageWidth x pageHeight).
  * Đổi rect pixel ảnh → pixel trang, có tính phần viền trống khi tỉ lệ ảnh khác tỉ lệ trang.
@@ -176,4 +185,118 @@ export function imageRectToPage(
   const offX = (pageWidth - imageWidth * s) / 2;
   const offY = (pageHeight - imageHeight * s) / 2;
   return { x: offX + r.x * s, y: offY + r.y * s, w: r.w * s, h: r.h * s };
+}
+
+/**
+ * Phép biến đổi nghịch đảo chính xác của `imageRectToPage` (theo chuẩn `object-fit: contain`):
+ * đổi rect pixel trang → pixel ảnh, kẹp an toàn trong `[0, imageWidth] × [0, imageHeight]`.
+ */
+export function pageRectToImage(
+  r: { x: number; y: number; w: number; h: number },
+  imageWidth: number,
+  imageHeight: number,
+  pageWidth: number,
+  pageHeight: number,
+) {
+  if (imageWidth <= 0 || imageHeight <= 0 || pageWidth <= 0 || pageHeight <= 0) {
+    return { x: 0, y: 0, w: 0, h: 0 };
+  }
+  const s = Math.min(pageWidth / imageWidth, pageHeight / imageHeight);
+  const offX = (pageWidth - imageWidth * s) / 2;
+  const offY = (pageHeight - imageHeight * s) / 2;
+  const x1 = clamp((r.x - offX) / s, 0, imageWidth);
+  const y1 = clamp((r.y - offY) / s, 0, imageHeight);
+  const x2 = clamp((r.x + r.w - offX) / s, 0, imageWidth);
+  const y2 = clamp((r.y + r.h - offY) / s, 0, imageHeight);
+  return {
+    x: x1,
+    y: y1,
+    w: Math.max(0, x2 - x1),
+    h: Math.max(0, y2 - y1),
+  };
+}
+
+/**
+ * Quy đổi hộp chuẩn hoá `0..1` trên ảnh (`imageWidth × imageHeight`) sang
+ * hộp chuẩn hoá `0..1` trên trang (`pageWidth × pageHeight`) theo `object-fit: contain`.
+ */
+export function imageNormalizedBoxToPage(
+  box: NormalizedBox,
+  imageWidth: number,
+  imageHeight: number,
+  pageWidth: number,
+  pageHeight: number,
+): NormalizedBox {
+  const bx1 = clamp(box.x, 0, 1);
+  const by1 = clamp(box.y, 0, 1);
+  const bx2 = clamp(box.x + Math.max(0, box.w), 0, 1);
+  const by2 = clamp(box.y + Math.max(0, box.h), 0, 1);
+  const bw = Math.max(0, bx2 - bx1);
+  const bh = Math.max(0, by2 - by1);
+
+  if (imageWidth <= 0 || imageHeight <= 0 || pageWidth <= 0 || pageHeight <= 0) {
+    return { x: bx1, y: by1, w: bw, h: bh };
+  }
+
+  const pageRect = imageRectToPage(
+    {
+      x: bx1 * imageWidth,
+      y: by1 * imageHeight,
+      w: bw * imageWidth,
+      h: bh * imageHeight,
+    },
+    imageWidth,
+    imageHeight,
+    pageWidth,
+    pageHeight,
+  );
+  const px1 = clamp(pageRect.x / pageWidth, 0, 1);
+  const py1 = clamp(pageRect.y / pageHeight, 0, 1);
+  const px2 = clamp((pageRect.x + pageRect.w) / pageWidth, 0, 1);
+  const py2 = clamp((pageRect.y + pageRect.h) / pageHeight, 0, 1);
+  return {
+    x: px1,
+    y: py1,
+    w: Math.max(0, px2 - px1),
+    h: Math.max(0, py2 - py1),
+  };
+}
+
+/**
+ * Quy đổi hộp chuẩn hoá `0..1` trên trang (`pageWidth × pageHeight`) ngược về
+ * hộp chuẩn hoá `0..1` trên ảnh (`imageWidth × imageHeight`) theo `object-fit: contain`.
+ */
+export function pageNormalizedBoxToImage(
+  box: NormalizedBox,
+  imageWidth: number,
+  imageHeight: number,
+  pageWidth: number,
+  pageHeight: number,
+): NormalizedBox {
+  if (imageWidth <= 0 || imageHeight <= 0 || pageWidth <= 0 || pageHeight <= 0) {
+    const x1 = clamp(box.x, 0, 1);
+    const y1 = clamp(box.y, 0, 1);
+    const x2 = clamp(box.x + Math.max(0, box.w), 0, 1);
+    const y2 = clamp(box.y + Math.max(0, box.h), 0, 1);
+    return { x: x1, y: y1, w: Math.max(0, x2 - x1), h: Math.max(0, y2 - y1) };
+  }
+
+  const imageRect = pageRectToImage(
+    {
+      x: box.x * pageWidth,
+      y: box.y * pageHeight,
+      w: Math.max(0, box.w) * pageWidth,
+      h: Math.max(0, box.h) * pageHeight,
+    },
+    imageWidth,
+    imageHeight,
+    pageWidth,
+    pageHeight,
+  );
+  return {
+    x: clamp(imageRect.x / imageWidth, 0, 1),
+    y: clamp(imageRect.y / imageHeight, 0, 1),
+    w: clamp(imageRect.w / imageWidth, 0, 1),
+    h: clamp(imageRect.h / imageHeight, 0, 1),
+  };
 }

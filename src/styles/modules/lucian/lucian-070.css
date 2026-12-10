@@ -43,13 +43,13 @@
   min-height: 64px;
   padding: 14px 14px 16px 14px;
   border-radius: 18px;
-  background: #ffffff;
+  background: var(--studio-paper-pure);
   box-shadow:
     0 4px 6px -1px rgba(0, 0, 0, 0.05),
     0 16px 36px -6px rgba(0, 0, 0, 0.1),
     0 0 0 1px rgba(0, 0, 0, 0.06);
   border: 1px solid rgba(0, 0, 0, 0.08);
-  color: #1c1917;
+  color: var(--studio-ink);
   transform-origin: 50% 0%;
   transform: translate(var(--dx, 0px), var(--y, 0px)) scale(var(--s, 1));
   opacity: var(--o, 1);
@@ -66,7 +66,7 @@
 
 /* Kiểu dáng thông báo thành công sáng màu phong cách Lucian UX */
 .u070-t.u070-type-success {
-  background: #ffffff;
+  background: var(--studio-paper-pure);
   border: 1px solid rgba(16, 185, 129, 0.32);
   box-shadow:
     0 4px 12px -2px rgba(16, 185, 129, 0.1),
@@ -175,7 +175,7 @@
 }
 
 .dark .u070-tx small {
-  color: #a8a29e;
+  color: var(--studio-ink-faint);
 }
 
 .u070-act {
@@ -228,7 +228,7 @@
 }
 
 .dark .u070-x {
-  color: #78716c;
+  color: var(--studio-ink-subtle);
 }
 
 .dark .u070-x:hover {

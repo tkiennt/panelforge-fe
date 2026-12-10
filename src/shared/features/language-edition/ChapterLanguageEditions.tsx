@@ -1,0 +1,575 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  AlertTriangle,
+  ArrowRight,
+  BookOpen,
+  CheckCircle2,
+  ChevronRight,
+  Globe,
+  PenLine,
+  RotateCcw,
+  Send,
+  UserRound,
+} from 'lucide-react';
+import { useTranslation } from '@/lib/i18n';
+import { Badge, Button, Card, CardBody, CardHeader, MemberSelect, Modal } from '@/shared/ui';
+import { PhasePill } from '@/shared/ui/dashboard/PhasePill';
+import { chapterEditionService, type ChapterEditionDto } from '@/services/chapter-edition.service';
+import { seriesService, type SeriesMemberDto } from '@/services/series.service';
+import type { ChapterDto } from '@/services/chapter.service';
+import { formatContentLanguageName } from '@/shared/lib/multilingual';
+import {
+  EDITION_STEPS,
+  EDITION_STEP_TONE,
+  buildTranslationDeskUrl,
+  canOpenEditionFor,
+  editionStep,
+  isTranslationAssigneeRole,
+} from './editionFlow';
+import { dueInputToIso, localDate } from '@/shared/lib/taskGridSelection';
+import { EditionPageAssignment } from './EditionPageAssignment';
+import { EditionHandoverStatus, editionHandoverState } from './EditionHandoverStatus';
+import { useHandOverEdition } from './useHandOverEdition';
+
+export interface ChapterLanguageEditionsProps {
+  workspaceId: string;
+  seriesId: string;
+  chapter: ChapterDto;
+  originalLanguage: string;
+  /** null = bản gốc */
+  selectedLang: string | null;
+  onSelectLang: (lang: string | null) => void;
+  isProducer: boolean;
+  hideHandover?: boolean;
+  /** Series bật ảnh AI: Editor cũng được giao dịch (Plan 19 §6.7). */
+  aiSeries?: boolean;
+  onNavigateTab?: (tab: string) => void;
+  onShowToast?: (title: string, desc: string) => void;
+}
+
+/**
+ * BR-34 (TASK-391/393): dải tab ngôn ngữ của chương. Tab gốc giữ nguyên trang sản xuất; tab ngôn ngữ dịch hiện luồng
+ * ấn bản rẽ nhánh (Chưa mở → Đang dịch → Chờ thẩm định → Editor đạt → Đã nghiệm thu → Đã phát hành) và thao tác theo vai trò.
+ */
+export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = ({
+  workspaceId,
+  seriesId,
+  chapter,
+  originalLanguage,
+  selectedLang,
+  onSelectLang,
+  isProducer,
+  hideHandover = false,
+  aiSeries = false,
+  onNavigateTab,
+  onShowToast,
+}) => {
+  const { t, lang: uiLang } = useTranslation('production');
+  const navigate = useNavigate();
+  const [editions, setEditions] = useState<ChapterEditionDto[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [assignOpen, setAssignOpen] = useState(false);
+  const [members, setMembers] = useState<SeriesMemberDto[]>([]);
+  const [assigneeId, setAssigneeId] = useState('');
+  const [due, setDue] = useState('');
+  const [reopenOpen, setReopenOpen] = useState(false);
+  const [reopenReason, setReopenReason] = useState('');
+
+  const load = useCallback(async () => {
+    try {
+      setEditions(await chapterEditionService.getChapterEditions(chapter.id));
+    } catch (err: any) {
+      onShowToast?.(t('translationEdition.loadError'), err.message);
+    }
+  }, [chapter.id, onShowToast, t]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const originalEdition = editions.find(
+    (e) => e.languageCode.toLowerCase() === originalLanguage.toLowerCase(),
+  );
+  const translated = editions.filter(
+    (e) => e.languageCode.toLowerCase() !== originalLanguage.toLowerCase(),
+  );
+  const edition = selectedLang
+    ? translated.find((e) => e.languageCode.toLowerCase() === selectedLang.toLowerCase())
+    : undefined;
+  const step = editionStep(edition);
+  const langName = (code: string) => formatContentLanguageName(code, uiLang);
+  const chapterApproved = canOpenEditionFor(chapter.status);
+
+  const openAssign = async () => {
+    setAssigneeId(edition?.assigneeUserId ?? '');
+    setDue(edition?.dueDate ? localDate(new Date(edition.dueDate)) : '');
+    setAssignOpen(true);
+    try {
+      const all = await seriesService.getSeriesMembers(workspaceId, seriesId);
+      setMembers(
+        all.filter(
+          (m) => isTranslationAssigneeRole(m.seriesRole, aiSeries) && m.status !== 'Pending',
+        ),
+      );
+    } catch (err: any) {
+      onShowToast?.(t('translationEdition.loadError'), err.message);
+    }
+  };
+
+  const run = async (action: () => Promise<unknown>, doneTitle: string) => {
+    setBusy(true);
+    try {
+      await action();
+      onShowToast?.(doneTitle, langName(selectedLang ?? ''));
+      await load();
+      return true;
+    } catch (err: any) {
+      onShowToast?.(t('translationEdition.actionError'), err.message);
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const submitAssign = async () => {
+    if (!selectedLang || !assigneeId) return;
+    const ok = await run(
+      () =>
+        step === 'notOpened'
+          ? chapterEditionService.openEdition(
+              chapter.id,
+              selectedLang,
+              assigneeId,
+              dueInputToIso(due),
+            )
+          : chapterEditionService.assignEdition(
+              chapter.id,
+              selectedLang,
+              assigneeId,
+              dueInputToIso(due),
+            ),
+      step === 'notOpened'
+        ? t('translationEdition.openedToast')
+        : t('translationEdition.assignedToast'),
+    );
+    if (ok) setAssignOpen(false);
+  };
+
+  const submitReopen = async () => {
+    if (!selectedLang || !reopenReason.trim()) return;
+    const ok = await run(
+      () => chapterEditionService.reopenEdition(chapter.id, selectedLang, reopenReason.trim()),
+      t('translationEdition.reopenedToast'),
+    );
+    if (ok) {
+      setReopenOpen(false);
+      setReopenReason('');
+    }
+  };
+
+  const handOver = useHandOverEdition(chapter.id, {
+    onSuccess: (handed) => {
+      onShowToast?.(
+        t('translationEdition.handover.handedOverToast'),
+        langName(handed.languageCode),
+      );
+      void load();
+    },
+    onError: (err) => onShowToast?.(t('translationEdition.actionError'), err.message),
+  });
+  const canHandOver =
+    isProducer && !!edition && edition.status === 'Approved' && !edition.isHandedOver;
+
+  const deskUrl = selectedLang
+    ? buildTranslationDeskUrl(workspaceId, seriesId, chapter.id, selectedLang)
+    : '';
+
+  const tabClass = (active: boolean) =>
+    `inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold cursor-pointer ${
+      active
+        ? 'border-orange-600 bg-orange-600 text-white'
+        : 'border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted hover:border-studio-accent-border'
+    }`;
+
+  return (
+    <>
+      <nav
+        aria-label={t('translationEdition.tabsAria')}
+        data-testid='chapter-language-tabs'
+        className='flex flex-wrap items-center gap-2'
+      >
+        <Globe className='w-4 h-4 text-studio-ink-subtle' aria-hidden='true' />
+        <button
+          type='button'
+          aria-pressed={selectedLang === null}
+          data-testid={`chapter-language-tab-${originalLanguage}`}
+          onClick={() => onSelectLang(null)}
+          className={tabClass(selectedLang === null)}
+        >
+          {originalLanguage.toUpperCase()} · {t('translationEdition.original')}
+        </button>
+        {translated.map((e) => {
+          const s = editionStep(e);
+          const active = selectedLang?.toLowerCase() === e.languageCode.toLowerCase();
+          return (
+            <button
+              key={e.languageCode}
+              type='button'
+              aria-pressed={active}
+              data-testid={`chapter-language-tab-${e.languageCode}`}
+              data-edition-step={s}
+              onClick={() => onSelectLang(e.languageCode)}
+              className={tabClass(active)}
+            >
+              {e.languageCode.toUpperCase()} · {t(`translationEdition.step.${s}`)}
+              {e.isSourceOutdated && <AlertTriangle className='w-3.5 h-3.5' aria-hidden='true' />}
+            </button>
+          );
+        })}
+      </nav>
+
+      {!selectedLang && (
+        <Card data-testid='original-edition-panel'>
+          <CardHeader
+            icon={<Globe className='w-4 h-4' aria-hidden='true' />}
+            title={`${langName(originalLanguage)} · ${t('translationEdition.original', 'Gốc')}`}
+            subtitle={t(
+              'translationEdition.originalSubtitle',
+              'Ngôn ngữ gốc của chương — sản xuất, đọc duyệt và bàn giao tại luồng chính.',
+            )}
+            actions={<PhasePill chapterStatus={chapter.status} />}
+          />
+          <CardBody className='flex flex-wrap items-center justify-between gap-3'>
+            <div className='flex flex-wrap items-center gap-2 text-xs text-studio-ink-muted dark:text-stone-300'>
+              {originalEdition && <EditionHandoverStatus edition={originalEdition} />}
+              {translated.length > 0 && (
+                <span>
+                  {t(
+                    'translationEdition.originalHint',
+                    'Chọn ngôn ngữ dịch ở trên để mở, giao việc hoặc nghiệm thu bản dịch.',
+                  )}
+                </span>
+              )}
+            </div>
+            {onNavigateTab && (
+              <div className='flex flex-wrap items-center gap-2'>
+                <Button
+                  size='sm'
+                  variant='secondary'
+                  leadingIcon={<BookOpen aria-hidden='true' />}
+                  onClick={() => onNavigateTab('read')}
+                >
+                  {t('production.productionTabs.read', 'Đọc chương')}
+                </Button>
+                <Button
+                  size='sm'
+                  variant='primary'
+                  trailingIcon={<ArrowRight aria-hidden='true' />}
+                  onClick={() => onNavigateTab('postproduction')}
+                >
+                  {t('production.productionTabs.postproduction', 'Bàn giao')}
+                </Button>
+              </div>
+            )}
+          </CardBody>
+        </Card>
+      )}
+
+      {selectedLang && (
+        <Card data-testid='edition-panel' data-edition-step={step}>
+          {/* Tầng 1: Header & Action chính */}
+          <CardHeader
+            icon={<Globe className='w-4 h-4' aria-hidden='true' />}
+            title={t('translationEdition.panelTitle', { lang: langName(selectedLang) })}
+            subtitle={
+              edition?.assigneeName
+                ? t('translationEdition.leadAssignee', { name: edition.assigneeName })
+                : t('translationEdition.noAssignee')
+            }
+            actions={
+              <div className='flex flex-wrap items-center gap-2'>
+                <Badge tone={EDITION_STEP_TONE[step]}>{t(`translationEdition.step.${step}`)}</Badge>
+
+                {step === 'notOpened' && isProducer && (
+                  <Button
+                    variant='primary'
+                    size='sm'
+                    disabled={!chapterApproved || busy}
+                    onClick={() => void openAssign()}
+                    data-testid='edition-open-btn'
+                    leadingIcon={<Globe aria-hidden='true' />}
+                  >
+                    {t('translationEdition.openBtn', { lang: selectedLang.toUpperCase() })}
+                  </Button>
+                )}
+
+                {step !== 'notOpened' && (
+                  <Button
+                    variant={step === 'Draft' || step === 'InReview' ? 'primary' : 'secondary'}
+                    size='sm'
+                    onClick={() => navigate(deskUrl)}
+                    data-testid='edition-desk-link'
+                    leadingIcon={<PenLine aria-hidden='true' />}
+                  >
+                    {step === 'Draft'
+                      ? t('translationEdition.openDesk')
+                      : step === 'InReview'
+                        ? t('translationEdition.reviewDesk')
+                        : t('translationEdition.viewDesk')}
+                  </Button>
+                )}
+
+                {isProducer && step === 'Draft' && (
+                  <Button
+                    variant='ghost'
+                    size='sm'
+                    disabled={busy}
+                    onClick={() => void openAssign()}
+                    data-testid='edition-reassign-btn'
+                    leadingIcon={<UserRound aria-hidden='true' />}
+                  >
+                    {t('translationEdition.reassignLeadBtn')}
+                  </Button>
+                )}
+
+                {isProducer && step === 'EditorApproved' && (
+                  <Button
+                    variant='success'
+                    size='sm'
+                    disabled={busy}
+                    data-testid='edition-approve-btn'
+                    onClick={() =>
+                      void run(
+                        () => chapterEditionService.approveEdition(chapter.id, selectedLang),
+                        t('translationEdition.approvedToast'),
+                      )
+                    }
+                    leadingIcon={<CheckCircle2 aria-hidden='true' />}
+                  >
+                    {t('translationEdition.approveBtn')}
+                  </Button>
+                )}
+
+                {!hideHandover && canHandOver && edition && (
+                  <Button
+                    variant='success'
+                    size='sm'
+                    disabled={busy}
+                    loading={handOver.isPending}
+                    data-testid='edition-handover-btn'
+                    onClick={() => handOver.mutate(edition.languageCode)}
+                    leadingIcon={<Send aria-hidden='true' />}
+                  >
+                    {editionHandoverState(edition) === 'sentBack'
+                      ? t('translationEdition.handover.handOverAgainBtn')
+                      : t('translationEdition.handover.handOverBtn')}
+                  </Button>
+                )}
+
+                {hideHandover && canHandOver && onNavigateTab && (
+                  <Button
+                    variant='primary'
+                    size='sm'
+                    onClick={() => onNavigateTab('postproduction')}
+                    trailingIcon={<ArrowRight aria-hidden='true' />}
+                  >
+                    {t('production.productionTabs.postproduction', 'Bàn giao')}
+                  </Button>
+                )}
+
+                {isProducer && (step === 'EditorApproved' || step === 'Approved') && (
+                  <Button
+                    variant='ghost'
+                    size='sm'
+                    disabled={busy}
+                    data-testid='edition-reopen-btn'
+                    onClick={() => setReopenOpen(true)}
+                    leadingIcon={<RotateCcw aria-hidden='true' />}
+                  >
+                    {t('translationEdition.reopenBtn')}
+                  </Button>
+                )}
+              </div>
+            }
+          />
+          <CardBody className='space-y-4'>
+            {/* Tầng 2: Stepper tiến độ ấn bản & cảnh báo */}
+            <ol className='flex flex-wrap items-center gap-1.5' data-testid='edition-steps'>
+              {EDITION_STEPS.map((s, idx) => {
+                const reached = EDITION_STEPS.indexOf(step) >= idx;
+                return (
+                  <React.Fragment key={s}>
+                    {idx > 0 && (
+                      <ChevronRight
+                        className='w-3.5 h-3.5 text-studio-ink-faint'
+                        aria-hidden='true'
+                      />
+                    )}
+                    <li
+                      aria-current={s === step ? 'step' : undefined}
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${
+                        s === step
+                          ? 'bg-orange-600 text-white'
+                          : reached
+                            ? 'border border-emerald-200 bg-emerald-50 text-emerald-700'
+                            : 'bg-studio-hover text-studio-ink-subtle'
+                      }`}
+                    >
+                      {reached && s !== step && (
+                        <CheckCircle2 className='w-3.5 h-3.5' aria-hidden='true' />
+                      )}
+                      {t(`translationEdition.step.${s}`)}
+                    </li>
+                  </React.Fragment>
+                );
+              })}
+            </ol>
+
+            {step === 'notOpened' && (
+              <p className='text-xs text-studio-ink-subtle'>
+                {isProducer
+                  ? !chapterApproved
+                    ? t('translationEdition.needsApproval')
+                    : null
+                  : t('translationEdition.notOpenedHint')}
+              </p>
+            )}
+
+            {edition?.isSourceOutdated && (
+              <p className='rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900'>
+                {t('translationEdition.sourceOutdated')}
+              </p>
+            )}
+            {edition && (step === 'Approved' || step === 'Published') && (
+              <div className='flex flex-wrap items-center gap-2' data-testid='edition-handover'>
+                <EditionHandoverStatus edition={edition} />
+              </div>
+            )}
+            {step === 'Draft' && edition?.lastReviewComment && (
+              <p className='rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-900'>
+                {t('translationEdition.lastReview', { comment: edition.lastReviewComment })}
+              </p>
+            )}
+
+            {/* Tầng 3: Chia trang cho người dịch */}
+            {step !== 'notOpened' && (
+              <div className='pt-3 border-t border-studio-line-soft'>
+                <EditionPageAssignment
+                  workspaceId={workspaceId}
+                  seriesId={seriesId}
+                  chapterId={chapter.id}
+                  lang={selectedLang}
+                  leadName={edition?.assigneeName}
+                  aiSeries={aiSeries}
+                  canAssign={isProducer && (step === 'Draft' || step === 'InReview')}
+                  onShowToast={onShowToast}
+                />
+              </div>
+            )}
+          </CardBody>
+        </Card>
+      )}
+
+      {assignOpen && selectedLang && (
+        <Modal
+          isOpen
+          onClose={() => setAssignOpen(false)}
+          title={
+            step === 'notOpened'
+              ? t('translationEdition.openTitle', {
+                  lang: langName(selectedLang),
+                  number: chapter.chapterNumber,
+                })
+              : t('translationEdition.reassignTitle')
+          }
+          closeLabel={t('translationEdition.cancel')}
+          footer={
+            <div className='flex justify-end gap-2'>
+              <Button variant='ghost' size='sm' onClick={() => setAssignOpen(false)}>
+                {t('translationEdition.cancel')}
+              </Button>
+              <Button
+                variant='primary'
+                size='sm'
+                disabled={!assigneeId || busy}
+                loading={busy}
+                onClick={() => void submitAssign()}
+                data-testid='edition-assign-confirm'
+              >
+                {step === 'notOpened'
+                  ? t('translationEdition.openConfirm')
+                  : t('translationEdition.reassignConfirm')}
+              </Button>
+            </div>
+          }
+        >
+          <div className='space-y-3 text-xs text-studio-ink-muted'>
+            {step === 'notOpened' && <p>{t('translationEdition.openHint')}</p>}
+            <label className='block font-semibold' htmlFor='edition-assignee'>
+              {t('translationEdition.assigneeLabel')}
+            </label>
+            <MemberSelect
+              id='edition-assignee'
+              data-testid='edition-assignee-select'
+              value={assigneeId}
+              onChange={setAssigneeId}
+              members={members.map((m) => ({
+                userId: m.userId,
+                fullName: m.fullName,
+                role: m.seriesRole,
+              }))}
+              placeholder={t('translationEdition.assigneePlaceholder')}
+            />
+            <label className='block font-semibold' htmlFor='edition-due'>
+              {t('translationEdition.dueLabel')}
+            </label>
+            <input
+              id='edition-due'
+              type='date'
+              data-testid='edition-due-input'
+              value={due}
+              min={localDate(new Date())}
+              onChange={(e) => setDue(e.target.value)}
+              className='h-9 w-full rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 text-sm'
+            />
+          </div>
+        </Modal>
+      )}
+
+      {reopenOpen && selectedLang && (
+        <Modal
+          isOpen
+          onClose={() => setReopenOpen(false)}
+          title={t('translationEdition.reopenTitle', { lang: langName(selectedLang) })}
+          closeLabel={t('translationEdition.cancel')}
+          footer={
+            <div className='flex justify-end gap-2'>
+              <Button variant='ghost' size='sm' onClick={() => setReopenOpen(false)}>
+                {t('translationEdition.cancel')}
+              </Button>
+              <Button
+                variant='danger'
+                size='sm'
+                disabled={!reopenReason.trim() || busy}
+                onClick={() => void submitReopen()}
+                data-testid='edition-reopen-confirm'
+              >
+                {t('translationEdition.reopenBtn')}
+              </Button>
+            </div>
+          }
+        >
+          <textarea
+            aria-label={t('translationEdition.reopenReason')}
+            placeholder={t('translationEdition.reopenReason')}
+            value={reopenReason}
+            onChange={(e) => setReopenReason(e.target.value)}
+            rows={3}
+            className='w-full rounded-lg border border-studio-line-soft p-2 text-sm'
+          />
+        </Modal>
+      )}
+    </>
+  );
+};

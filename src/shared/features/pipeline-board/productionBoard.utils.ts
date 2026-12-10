@@ -1,5 +1,4 @@
 import type {
-  AssignmentDto,
   AssignmentStatus,
   StageTaskDto,
   TaskGridDto,
@@ -470,89 +469,6 @@ export const formatChapterLabel = (chapterNumber: number, title?: string | null)
         title: clean,
       })
     : translate('pipeline.productionBoard.chapterLabel', { number: chapterNumber });
-};
-
-// ── Chuyển AssignmentDto → BoardCard (giữ nguyên mapping của Kanban cũ) ──
-
-export const mapAssignmentsToCards = (
-  assignments: AssignmentDto[],
-  stages: PipelineStageDto[],
-  pages: PageDto[],
-  members: WorkspaceMemberDto[],
-): BoardCard[] => {
-  const stagesMap = new Map(stages.map((s) => [s.id, s]));
-  const pagesMap = new Map(pages.map((p) => [p.id, p]));
-  const membersMap = new Map(members.map((m) => [m.userId, m]));
-
-  return assignments.map((a) => {
-    const stage = stagesMap.get(a.pipelineStageId);
-    const member = membersMap.get(a.assigneeUserId);
-
-    let targetLabel = translate('pipeline.productionBoard.scope.wholeChapter');
-    let pageId: string | null = a.pageId ?? null;
-    let pageNumber: number | null = null;
-    if (String(a.entityType) === 'Page') {
-      pageId = pageId || a.targetEntityId;
-      const page = pagesMap.get(pageId);
-      targetLabel = page
-        ? translate('pipeline.productionBoard.scope.pageNumber', { number: page.pageNumber })
-        : translate('pipeline.productionBoard.scope.draftPage');
-      pageNumber = page?.pageNumber ?? null;
-    } else if (String(a.entityType) === 'Panel') {
-      const page = pageId ? pagesMap.get(pageId) : undefined;
-      pageNumber = page?.pageNumber ?? null;
-      targetLabel = page ? `Trang ${page.pageNumber} · Khung tranh` : 'Khung tranh';
-    }
-
-    const memberName =
-      member?.fullName || member?.email || translate('pipeline.productionBoard.unassigned');
-    const initials =
-      memberName
-        .split(' ')
-        .filter(Boolean)
-        .map((w) => w[0])
-        .join('')
-        .toUpperCase()
-        .slice(0, 2) || 'U';
-
-    return {
-      id: a.id,
-      seriesId: a.seriesId,
-      chapterId: a.chapterId,
-      entityType: a.entityType,
-      targetEntityId: a.targetEntityId,
-      targetLabel,
-      pageId,
-      pageNumber,
-      pipelineStageId: a.pipelineStageId,
-      stageName: stage?.name || a.stageName || translate('pipeline.productionBoard.stageFallback'),
-      stageOrder: stage?.stageOrder ?? a.stageOrder ?? 99,
-      stageColor: stage?.colorCode || null,
-      isStageEnabled: stage ? stage.isEnabled !== false : true,
-      assigneeUserId: a.assigneeUserId,
-      assigneeName: memberName,
-      assigneeEmail: member?.email,
-      assigneeAvatarInitials: initials,
-      assignedRole: a.assignedRole,
-      brief: a.brief || translate('pipeline.productionBoard.untitledBrief'),
-      referenceNotes: a.referenceNotes,
-      dueDate: a.dueDate,
-      priority: a.priority,
-      status: a.status,
-      dependsOnAssignmentId: a.dependsOnAssignmentId,
-      dependsOnAssignmentIds:
-        a.dependsOnAssignmentIds && a.dependsOnAssignmentIds.length > 0
-          ? a.dependsOnAssignmentIds
-          : a.dependsOnAssignmentId
-            ? [a.dependsOnAssignmentId]
-            : [],
-      startedAt: a.startedAt,
-      completedAt: a.completedAt,
-      lastFeedbackComment: a.lastFeedbackComment,
-      impactReviewReason: a.impactReviewReason ?? null,
-      rawAssignment: a,
-    };
-  });
 };
 
 export const formatPageRangeLabel = (pageNumbers: number[]): string => {

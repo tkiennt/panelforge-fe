@@ -1,0 +1,135 @@
+/* Lucian UX/UI Prompt #040 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#040 */
+/* Lucian UX/UI Prompt #044 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#044 */
+/* Ported for the chapter rail of the production screen: the rail column widens and pushes the
+   workspace over while rows follow out one by one, the selection highlight slides between rows (#040),
+   and the published group unfolds smoothly (#044). Prefix u040c- keeps it apart from lucian-040.css,
+   which serves CollapsibleNavRail. Layout stays in Tailwind. */
+
+/* ── Rail column open/close (#040: width .6s spring, names fade in after .15s) ── */
+@media (min-width: 64rem) {
+  .u040c-layout {
+    grid-template-columns: 15rem minmax(0, 1fr);
+    transition:
+      grid-template-columns 0.6s var(--ux-spring),
+      column-gap 0.6s var(--ux-spring);
+  }
+
+  .u040c-layout[data-open='false'] {
+    grid-template-columns: 0rem minmax(0, 1fr);
+    column-gap: 0;
+  }
+
+  /* The rail keeps its full width and is clipped by the narrowing column instead of reflowing. */
+  .u040c-aside {
+    overflow-x: hidden;
+    transition: opacity 0.3s 0.15s;
+  }
+
+  .u040c-aside > * {
+    width: 15rem;
+  }
+
+  .u040c-layout[data-open='false'] .u040c-aside {
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+}
+
+@media (max-width: 63.999rem) {
+  .u040c-layout[data-open='false'] .u040c-aside {
+    display: none;
+  }
+}
+
+/* ── Rows follow out one by one (#040: translateX(-8px), delay .12s + i × 35ms) ── */
+.u040c-row {
+  position: relative;
+  transition:
+    opacity 0.3s var(--ux-ease),
+    transform 0.5s var(--ux-spring);
+  transition-delay: calc(0.12s + var(--i, 0) * 35ms);
+}
+
+.u040c-rail[data-open='false'] .u040c-row {
+  opacity: 0;
+  transform: translateX(-8px);
+  transition:
+    opacity 0.2s,
+    transform 0.35s var(--ux-ease);
+  transition-delay: 0s;
+}
+
+/* ── Sliding selection highlight (#040: translateY .5s spring; the row's number tile carries the accent) ── */
+.u040c-hl {
+  position: absolute;
+  left: 0.5rem;
+  right: 0.5rem;
+  top: 0;
+  height: var(--h, 0);
+  border-radius: 0.5rem;
+  background: var(--ux-accent-soft);
+  transform: translateY(var(--y, 0));
+  pointer-events: none;
+  opacity: 0;
+}
+
+.u040c-hl[data-shown='true'] {
+  opacity: 1;
+}
+
+.u040c-hl[data-ready='true'] {
+  transition:
+    transform 0.5s var(--ux-spring),
+    height 0.5s var(--ux-spring),
+    opacity 0.2s;
+}
+
+/* ── Published group unfolds (#044: grid rows .5s, content rises in after .12s) ── */
+.u044c-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.5s var(--ux-ease);
+}
+
+.u044c-body[data-open='true'] {
+  grid-template-rows: 1fr;
+}
+
+.u044c-body > div {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.u044c-body > div > ul {
+  opacity: 0;
+  transform: translateY(-8px);
+  transition:
+    opacity 0.25s var(--ux-ease),
+    transform 0.45s var(--ux-spring);
+}
+
+.u044c-body[data-open='true'] > div > ul {
+  opacity: 1;
+  transform: none;
+  transition-delay: 0.12s;
+}
+
+.u044c-chev {
+  transition: transform 0.5s var(--ux-spring);
+}
+
+[aria-expanded='true'] > .u044c-chev {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .u040c-layout,
+  .u040c-aside,
+  .u040c-row,
+  .u040c-hl[data-ready='true'],
+  .u044c-body,
+  .u044c-body > div > ul,
+  .u044c-chev {
+    transition: none !important;
+  }
+}

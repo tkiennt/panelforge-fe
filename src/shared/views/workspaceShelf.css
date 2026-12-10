@@ -1,7 +1,7 @@
 /* Studio shelf page (/workspaces). Scoped to .ws-shelf. Tokens follow DESIGN_RULES (Level 0 paper, Level 1 white cards). */
 .ws-shelf {
-  background: #faf9f5;
-  color: #1c1917;
+  background: var(--studio-paper-warm);
+  color: var(--studio-ink);
 }
 
 .ws-grid {
@@ -34,7 +34,7 @@
   flex-direction: column;
   width: 100%;
   text-align: left;
-  background: #fff;
+  background: var(--studio-paper-pure);
   border: 1px solid rgba(231, 229, 228, 0.8);
   border-radius: 12px;
   overflow: hidden;
@@ -48,12 +48,12 @@
 .ws-card:hover,
 .ws-card:focus-within {
   transform: translateY(-2px);
-  border-color: #fdba74;
+  border-color: var(--studio-accent-border);
   box-shadow: 0 8px 20px -8px rgba(28, 25, 23, 0.18);
 }
 
 .ws-card:focus-visible {
-  outline: 2px solid #f97316;
+  outline: 2px solid var(--studio-accent);
   outline-offset: 3px;
 }
 
@@ -63,8 +63,8 @@
   width: 100%;
   aspect-ratio: 2 / 1;
   overflow: hidden;
-  background: #f5f5f4;
-  border-bottom: 1px solid #e7e5e4;
+  background: var(--studio-hover);
+  border-bottom: 1px solid var(--studio-line-soft);
 }
 
 /* Notebook spine tab */
@@ -86,7 +86,7 @@
   top: 0;
   width: 18px;
   height: 18px;
-  background: linear-gradient(225deg, #f3f0e9 50%, #e7e1d5 50%);
+  background: linear-gradient(225deg, var(--studio-paper) 50%, #e7e1d5 50%);
   border-bottom-left-radius: 4px;
   z-index: 10;
   pointer-events: none;
@@ -117,7 +117,7 @@
 }
 
 .ws-recent {
-  background: #fff;
+  background: var(--studio-paper-pure);
   border: 1px solid rgba(231, 229, 228, 0.8);
   border-radius: 12px;
   box-shadow: 0 1px 2px rgba(28, 25, 23, 0.04);
@@ -125,7 +125,7 @@
 
 .ws-btn-primary {
   border-radius: 9999px;
-  background: #ea580c;
+  background: var(--studio-accent-hover);
   color: #fff;
   transition:
     background-color 150ms ease,
@@ -133,7 +133,7 @@
 }
 
 .ws-btn-primary:hover {
-  background: #c2410c;
+  background: var(--studio-accent-dark);
   box-shadow: 0 2px 8px -2px rgba(234, 88, 12, 0.4);
 }
 
@@ -143,9 +143,9 @@
 
 .ws-btn-secondary {
   border-radius: 9999px;
-  border: 1px solid #e7e5e4;
-  background: #fff;
-  color: #292524;
+  border: 1px solid var(--studio-line-soft);
+  background: var(--studio-paper-pure);
+  color: var(--studio-ink);
   transition:
     background-color 150ms ease,
     border-color 150ms ease;
@@ -176,7 +176,7 @@
 
 .ws-shelf
   :is(.ws-btn-primary, .ws-btn-secondary, .ws-btn-enter, .ws-cover-btn, .ws-focus):focus-visible {
-  outline: 2px solid #f97316;
+  outline: 2px solid var(--studio-accent);
   outline-offset: 2px;
 }
 
@@ -218,4 +218,400 @@
   .ws-cover-btn:hover {
     transform: none;
   }
+}
+
+/* ── Studio directory, reader-catalog look (cover tiles + dark featured banner) ── */
+
+/* Bottom fade so the overlay chips stay readable on any cover */
+.ws-tile-scrim {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(20, 18, 16, 0.18) 0%,
+    transparent 35%,
+    transparent 60%,
+    rgba(20, 18, 16, 0.45) 100%
+  );
+}
+
+.ws-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 1rem;
+  background-color: #141210;
+  background-image:
+    radial-gradient(ellipse 65% 80% at 22% 30%, rgba(234, 88, 12, 0.18), transparent 70%),
+    radial-gradient(rgba(250, 248, 245, 0.05) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    18px 18px;
+  color: #faf8f5;
+}
+
+.ws-hero-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  opacity: 0.5;
+  transform: scale(1.06);
+  filter: saturate(1.1);
+}
+
+.ws-hero-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(
+      90deg,
+      rgba(20, 18, 16, 0.92) 0%,
+      rgba(20, 18, 16, 0.75) 55%,
+      rgba(20, 18, 16, 0.5) 100%
+    ),
+    linear-gradient(180deg, rgba(20, 18, 16, 0.2) 0%, rgba(20, 18, 16, 0.7) 100%);
+}
+
+.ws-hero-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: center;
+  padding: 1.5rem;
+}
+
+@media (min-width: 640px) {
+  .ws-hero-inner {
+    grid-template-columns: 15rem minmax(0, 1fr);
+    gap: 1.75rem;
+    padding: 1.75rem 2rem;
+  }
+}
+
+.ws-hero-art {
+  aspect-ratio: 16 / 10;
+  width: 100%;
+  max-width: 15rem;
+  overflow: hidden;
+  border: 2px solid rgba(250, 248, 245, 0.14);
+  border-radius: 0.75rem;
+  box-shadow: 0 18px 36px -10px rgba(0, 0, 0, 0.65);
+}
+
+.ws-hero-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  width: fit-content;
+  border: 1px solid rgba(250, 248, 245, 0.14);
+  border-radius: 9999px;
+  background: rgba(250, 248, 245, 0.13);
+  padding: 0.2rem 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.ws-hero-title {
+  margin: 0;
+  font-family: var(--font-serif, 'Playfair Display', Georgia, serif);
+  font-size: clamp(1.5rem, 2.6vw, 2.2rem);
+  font-weight: 700;
+  line-height: 1.15;
+  overflow-wrap: break-word;
+}
+
+.ws-hero-tag {
+  border-radius: 0.375rem;
+  background: rgba(250, 248, 245, 0.13);
+  padding: 0.15rem 0.5rem;
+  font-weight: 600;
+  color: #faf8f5;
+}
+
+.ws-hero-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: 9999px;
+  background: var(--studio-accent-dark);
+  padding: 0.55rem 1.1rem;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: #fff;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.ws-hero-cta:hover {
+  background: #9a3412;
+}
+
+.ws-hero-cta:focus-visible {
+  outline: 2px solid #fb923c;
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ws-hero-cta {
+    transition: none;
+  }
+}
+
+/* Series covers side by side when a studio has no cover of its own */
+.ws-collage {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 2px;
+  width: 100%;
+  height: 100%;
+  background: #e7e1d6;
+}
+
+/* Eight fixed tones, picked from the studio / member id (8 lowers the odds two studios share one) */
+.ws-tone-0 {
+  --ws-bg: #fbd9bf;
+  --ws-glow: rgba(234, 88, 12, 0.26);
+  --ws-ink: #9a3412;
+}
+.ws-tone-1 {
+  --ws-bg: #d4e7c5;
+  --ws-glow: rgba(77, 124, 15, 0.24);
+  --ws-ink: #3f6212;
+}
+.ws-tone-2 {
+  --ws-bg: #cfe0f5;
+  --ws-glow: rgba(29, 78, 216, 0.22);
+  --ws-ink: #1e3a8a;
+}
+.ws-tone-3 {
+  --ws-bg: #e2d4f5;
+  --ws-glow: rgba(109, 40, 217, 0.22);
+  --ws-ink: #5b21b6;
+}
+.ws-tone-4 {
+  --ws-bg: #f7d0d6;
+  --ws-glow: rgba(190, 18, 60, 0.22);
+  --ws-ink: #9f1239;
+}
+.ws-tone-5 {
+  --ws-bg: #f8e3a8;
+  --ws-glow: rgba(180, 83, 9, 0.24);
+  --ws-ink: #854d0e;
+}
+.ws-tone-6 {
+  --ws-bg: #c8ebe4;
+  --ws-glow: rgba(15, 118, 110, 0.22);
+  --ws-ink: #115e59;
+}
+.ws-tone-7 {
+  --ws-bg: #e4ddd2;
+  --ws-glow: rgba(68, 64, 60, 0.2);
+  --ws-ink: #44403c;
+}
+
+.ws-avatar {
+  border: 2px solid #faf9f5;
+  background-color: var(--ws-bg, #efe9df);
+  color: var(--ws-ink, var(--studio-ink-muted));
+}
+
+/* Role badges share the role filter colours */
+.ws-role-badge {
+  background: rgba(28, 25, 23, 0.8);
+  color: #fff;
+}
+.ws-role-producer {
+  background: var(--studio-accent-dark);
+}
+.ws-role-editor {
+  background: #1d4ed8;
+}
+.ws-role-artist {
+  background: #6d28d9;
+}
+.ws-role-writer {
+  background: #0369a1;
+}
+.ws-role-letterer {
+  background: #0f766e;
+}
+/* Owner badge on a cover: light chip so it does not compete with the art */
+.ws-role-badge.ws-role-owner {
+  background: rgba(255, 255, 255, 0.92);
+  color: #c2410c;
+  box-shadow: 0 1px 2px rgba(28, 25, 23, 0.12);
+}
+
+/* ── Screentone art for studios with no image: manga texture fixed per studio + title set like a logo ── */
+.ws-tone-art {
+  --ws-line: color-mix(in srgb, var(--ws-ink, #9a3412) 34%, transparent);
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  padding: 2.25rem 1.25rem;
+  background-color: var(--ws-bg, #f6e3d3);
+  container-type: inline-size;
+}
+
+.ws-tone-art::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: transform 400ms ease;
+}
+
+.group:hover .ws-tone-art::before {
+  transform: scale(1.04);
+}
+
+/* 0 · halftone dots growing toward the right */
+.ws-pattern-0::before {
+  background: radial-gradient(circle, var(--ws-line) 1.7px, transparent 2px) 0 0 / 9px 9px;
+  mask-image: linear-gradient(110deg, transparent 25%, #000 90%);
+}
+
+/* 1 · speed lines */
+.ws-pattern-1::before {
+  background: repeating-linear-gradient(98deg, var(--ws-line) 0 1.5px, transparent 1.5px 10px);
+  mask-image: radial-gradient(ellipse 70% 90% at 100% 50%, #000 10%, transparent 75%);
+}
+
+/* 2 · tilted panel borders with tone in the last panel */
+.ws-pattern-2::before {
+  background:
+    linear-gradient(104deg, transparent 60%, var(--ws-line) 60% 61%, transparent 61%),
+    linear-gradient(76deg, transparent 78%, var(--ws-line) 78% 79%, transparent 79%),
+    radial-gradient(circle, var(--ws-line) 1.5px, transparent 1.8px) 0 0 / 8px 8px;
+  mask-image: linear-gradient(90deg, transparent 55%, #000 62%);
+  opacity: 0.85;
+}
+
+/* 3 · focus burst from the right edge */
+.ws-pattern-3::before {
+  background: repeating-conic-gradient(
+    from 0deg at 92% 50%,
+    var(--ws-line) 0deg 2.2deg,
+    transparent 2.2deg 9deg
+  );
+  mask-image: radial-gradient(circle at 92% 50%, transparent 12%, #000 30%, transparent 85%);
+}
+
+.ws-tone-title {
+  position: relative;
+  display: -webkit-box;
+  max-width: 78%;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-family: var(--font-sans, 'Be Vietnam Pro', system-ui, sans-serif);
+  /* Title scales with the tile width so long names still fit above the chips */
+  font-size: clamp(1.1rem, 9cqi, 2.1rem);
+  font-style: italic;
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+  color: var(--ws-ink, #9a3412);
+  /* White outline like a manga title logo */
+  text-shadow:
+    2px 0 0 #fffaf3,
+    -2px 0 0 #fffaf3,
+    0 2px 0 #fffaf3,
+    0 -2px 0 #fffaf3,
+    2px 2px 0 #fffaf3,
+    -2px -2px 0 #fffaf3,
+    2px -2px 0 #fffaf3,
+    -2px 2px 0 #fffaf3,
+    4px 4px 0 color-mix(in srgb, var(--ws-ink, #9a3412) 30%, transparent);
+  transform: skewX(-6deg);
+  transform-origin: left center;
+}
+
+/* Name drawn from data-title so the art stays decorative (the real name is the card heading) */
+.ws-tone-title::after {
+  content: attr(data-title);
+}
+
+.ws-tone-art-hero {
+  padding: 1rem;
+}
+
+.ws-tone-art-hero .ws-tone-title {
+  max-width: 100%;
+  font-size: clamp(1rem, 9cqi, 1.5rem);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ws-tone-art::before,
+  .group:hover .ws-tone-art::before {
+    transition: none;
+    transform: none;
+  }
+}
+
+/* Portrait (3:4) cover in the banner, used by the series picker */
+@media (min-width: 640px) {
+  .ws-hero-inner-portrait {
+    grid-template-columns: 9.5rem minmax(0, 1fr);
+  }
+}
+
+.ws-hero-art-portrait {
+  display: block;
+  aspect-ratio: 3 / 4;
+  max-width: 9.5rem;
+  padding: 0;
+  background: #201c18;
+}
+
+.ws-hero-art-portrait:focus-visible {
+  outline: 2px solid #fb923c;
+  outline-offset: 3px;
+}
+
+/* Portrait series cover: title sits lower, room for the status chip above */
+.ws-tone-art-portrait {
+  align-items: flex-end;
+  padding: 2.5rem 0.9rem 3rem;
+}
+
+.ws-tone-art-portrait .ws-tone-title {
+  max-width: 100%;
+  -webkit-line-clamp: 4;
+  font-size: clamp(1.05rem, 12cqi, 1.9rem);
+}
+
+/* Small square studio thumb (studio switcher menu) */
+.ws-tone-art-thumb {
+  justify-content: center;
+  padding: 0;
+}
+
+.ws-tone-art-thumb .ws-tone-title {
+  max-width: 100%;
+  -webkit-line-clamp: 1;
+  font-size: 0.95rem;
+  text-align: center;
+}
+
+/* Long names shrink instead of being clipped (data-len from toneTitleLength) */
+.ws-tone-title[data-len='long'] {
+  font-size: clamp(0.95rem, 7cqi, 1.7rem);
+}
+.ws-tone-title[data-len='xlong'] {
+  font-size: clamp(0.9rem, 5.5cqi, 1.35rem);
+}
+.ws-tone-art-portrait .ws-tone-title[data-len='long'] {
+  font-size: clamp(0.95rem, 9.5cqi, 1.55rem);
+}
+.ws-tone-art-portrait .ws-tone-title[data-len='xlong'] {
+  font-size: clamp(0.85rem, 8cqi, 1.25rem);
 }

@@ -1,10 +1,13 @@
 // src/roles/writer/components/script/ScriptRightBiblePanel.tsx
-import React, { useState, useMemo } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import {
   BookOpen,
+  Check,
+  ChevronDown,
+  ChevronRight,
   ExternalLink,
-  Search,
+  Plus,
   Users,
   User,
   X,
@@ -12,11 +15,20 @@ import {
   ShieldCheck,
   MapPin,
   Package,
+  Layers,
 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import type { BibleEntryDto, BibleCategory } from '@/services/bible.service';
-import type { ChapterCastDto } from '@/services/chapterCast.service';
+import type {
+  ChapterCastDto,
+  SetChapterCastRevisionResultDto,
+} from '@/services/chapterCast.service';
 import { buildBibleUrl } from '@/app/routePaths';
+import { Button, SearchInput } from '@/shared/ui';
+import { visibleRevisionOptions } from './ChapterCastEntityCard';
+import { LucianPanelSelect } from './LucianPanelSelect';
+import { NewEraForm, type NewEraFormValues } from './NewEraForm';
+import { panelStageKey, type PanelStageCast, type PanelStageTarget } from './chapterCastStage';
 
 export interface ScriptRightBiblePanelProps {
   characters: BibleEntryDto[];
@@ -26,6 +38,25 @@ export interface ScriptRightBiblePanelProps {
   workspaceId?: string;
   onClose?: () => void;
   onSelectEntity?: (entity: BibleEntryDto) => void;
+  /** Q18/Q23: chỉ Writer khi kịch bản chưa Frozen mới đổi được bản của chương. */
+  canEditCast?: boolean;
+  onChangeChapterRevision?: (
+    entryId: string,
+    revisionId: string | null,
+  ) => Promise<SetChapterCastRevisionResultDto | null>;
+  onPreviewChapterRevision?: (
+    entryId: string,
+    revisionId: string | null,
+  ) => Promise<SetChapterCastRevisionResultDto | null>;
+  onOpenPanelStage?: () => void;
+  onCreateChapterEra?: (entryId: string, values: NewEraFormValues) => Promise<void>;
+  panelTargets?: PanelStageTarget[];
+  activePanel?: { pageNumber: number; panelNumber: number } | null;
+  currentPanelStages?: (key: string) => PanelStageCast[];
+  onChangePanelRevision?: (panelKey: string, entryId: string, revisionId: string | null) => void;
+  onCreatePanelEra?: (panelKey: string, entryId: string, values: NewEraFormValues) => Promise<void>;
+  hasUnsavedChanges?: boolean;
+  onSaveChanges?: () => void;
 }
 
 export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
@@ -36,10 +67,46 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
   workspaceId,
   onClose,
   onSelectEntity,
+  canEditCast = false,
+  onChangeChapterRevision,
+  onPreviewChapterRevision,
+  onOpenPanelStage,
+  onCreateChapterEra,
+  panelTargets = [],
+  activePanel,
+  currentPanelStages,
+  onChangePanelRevision,
+  onCreatePanelEra,
+  hasUnsavedChanges = false,
+  onSaveChanges,
 }) => {
   const { t } = useTranslation('production');
   const [subTab, setSubTab] = useState<'chapter' | 'all'>('chapter');
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedPanelKey, setSelectedPanelKey] = useState<string>('');
+  const [expandedEntityId, setExpandedEntityId] = useState<string | null>(null);
+  const [showNewEraForId, setShowNewEraForId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (activePanel?.pageNumber && activePanel?.panelNumber) {
+      setSelectedPanelKey(panelStageKey(activePanel.pageNumber, activePanel.panelNumber));
+    }
+  }, [activePanel?.pageNumber, activePanel?.panelNumber]);
+
+  const effectivePanelTarget = useMemo(() => {
+    if (panelTargets.length === 0 || !selectedPanelKey) return null;
+    return panelTargets.find((p) => p.key === selectedPanelKey) ?? null;
+  }, [panelTargets, selectedPanelKey]);
+
+  const activePanelLabel = effectivePanelTarget
+    ? t(
+        'production.cast.pagePanelFormat',
+        { page: effectivePanelTarget.pageNumber, panel: effectivePanelTarget.panelNumber },
+        `Trang ${effectivePanelTarget.pageNumber} · Panel ${effectivePanelTarget.panelNumber}`,
+      )
+    : null;
+  const activePanelStages =
+    effectivePanelTarget && currentPanelStages ? currentPanelStages(effectivePanelTarget.key) : [];
 
   const castEntryIds = useMemo(() => {
     return new Set(chapterCast?.entities?.map((e) => e.bibleEntryId) ?? []);
@@ -67,6 +134,16 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
       return !entity?.isCrowd && !c.isCrowd;
     });
   }, [chapterCharacters, chapterCast]);
+
+  const regularCastEntities = useMemo(
+    () => chapterCast?.entities?.filter((e) => !e.isCrowd) ?? [],
+    [chapterCast],
+  );
+
+  const shownCount = chapterCast ? regularCastEntities.length : regularChapterCharacters.length;
+
+  const findBibleEntry = (entryId: string) =>
+    characters.find((c) => c.id === entryId) ?? allBibleEntries.find((e) => e.id === entryId);
 
   // Lọc toàn bộ thực thể theo từ khoá
   const filteredAllEntries = useMemo(() => {
@@ -110,19 +187,19 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
       className='flex-1 flex flex-col overflow-hidden bg-[#FBF9F4]'
     >
       {/* Header bar */}
-      <div className='p-3 border-b border-stone-200/80 bg-white flex items-center justify-between select-none'>
+      <div className='p-3 border-b border-studio-line-soft/80 bg-studio-paper-pure flex items-center justify-between select-none'>
         <div className='flex items-center gap-2'>
-          <div className='w-7 h-7 rounded-lg bg-[#EA580C]/10 text-[#EA580C] flex items-center justify-center font-bold'>
+          <div className='w-7 h-7 rounded-lg bg-studio-accent-hover/10 text-studio-accent-hover flex items-center justify-center font-bold'>
             <BookOpen className='w-4 h-4' />
           </div>
-          <h3 className='font-headline-sm text-xs font-bold text-stone-900'>
+          <h3 className='font-headline-sm text-xs font-bold text-studio-ink'>
             {t('collaboration.writerStudio.toolPanelTitle', 'Bảng công cụ Biên kịch')}
           </h3>
         </div>
         {onClose && (
           <button
             type='button'
-            className='p-1 text-stone-400 hover:text-stone-700 hover:bg-stone-100 rounded transition-colors cursor-pointer'
+            className='p-1 text-studio-ink-faint hover:text-studio-ink-muted hover:bg-studio-hover rounded transition-colors cursor-pointer'
             onClick={onClose}
             title={t('common.close', 'Đóng')}
             aria-label={t('common.close', 'Đóng')}
@@ -133,16 +210,16 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
       </div>
 
       {/* Subtabs bar: Trong chương | Toàn bộ | Vault đầy đủ */}
-      <div className='p-2.5 border-b border-stone-200/80 bg-[#FDFBF7] flex items-center justify-between gap-1 select-none'>
-        <div className='flex items-center gap-1 bg-[#FAF9F5] p-0.5 rounded-lg border border-stone-200/80'>
+      <div className='p-2.5 border-b border-studio-line-soft/80 bg-[#FDFBF7] flex items-center justify-between gap-1 select-none'>
+        <div className='flex items-center gap-1 bg-studio-paper-warm p-0.5 rounded-lg border border-studio-line-soft/80'>
           <button
             type='button'
             id='bible-subtab-chapter'
             onClick={() => setSubTab('chapter')}
             className={`px-2.5 py-1 rounded text-xs transition-colors cursor-pointer ${
               subTab === 'chapter'
-                ? 'font-semibold bg-[#EA580C] text-white shadow-xs'
-                : 'font-medium text-stone-600 hover:bg-stone-200/60'
+                ? 'font-semibold bg-studio-accent-hover text-studio-accent-ink shadow-xs'
+                : 'font-medium text-studio-ink-muted hover:bg-studio-track/60'
             }`}
           >
             {t('collaboration.writerStudio.inChapter', 'Trong chương')}
@@ -153,8 +230,8 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
             onClick={() => setSubTab('all')}
             className={`px-2.5 py-1 rounded text-xs transition-colors cursor-pointer ${
               subTab === 'all'
-                ? 'font-semibold bg-[#EA580C] text-white shadow-xs'
-                : 'font-medium text-stone-600 hover:bg-stone-200/60'
+                ? 'font-semibold bg-studio-accent-hover text-studio-accent-ink shadow-xs'
+                : 'font-medium text-studio-ink-muted hover:bg-studio-track/60'
             }`}
           >
             {t('collaboration.writerStudio.allVault', 'Toàn bộ')}
@@ -163,7 +240,7 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
 
         <Link
           to={vaultUrl}
-          className='px-2 py-1 rounded text-xs font-semibold text-[#EA580C] hover:underline flex items-center gap-1'
+          className='px-2 py-1 rounded text-xs font-semibold text-studio-accent-hover hover:underline flex items-center gap-1'
         >
           <span>{t('collaboration.writerStudio.fullVaultLink', 'Vault đầy đủ')}</span>
           <ExternalLink className='w-3 h-3' />
@@ -175,22 +252,267 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
         <div id='bible-subpanel-chapter' className='flex-1 overflow-y-auto p-3 space-y-4'>
           <div className='space-y-2.5'>
             <div className='flex items-center justify-between px-0.5 select-none'>
-              <span className='text-xs font-bold uppercase tracking-wider text-stone-500 flex items-center gap-1'>
-                <ShieldCheck className='w-3.5 h-3.5 text-[#EA580C]' />
+              <span className='text-xs font-bold uppercase tracking-wider text-studio-ink-subtle flex items-center gap-1'>
+                <ShieldCheck className='w-3.5 h-3.5 text-studio-accent-hover' />
                 <span>
                   {t('collaboration.writerStudio.charactersInChapter', {
-                    count: regularChapterCharacters.length,
-                    defaultValue: `NHÂN VẬT XUẤT HIỆN (${regularChapterCharacters.length})`,
+                    count: shownCount,
+                    defaultValue: `NHÂN VẬT XUẤT HIỆN (${shownCount})`,
                   })}
                 </span>
               </span>
-              <span className='text-xs font-mono text-stone-400'>
+              <span className='text-xs font-mono text-studio-ink-faint'>
                 {t('collaboration.writerStudio.canonGate1', 'Canon Gate 1')}
               </span>
             </div>
 
-            {regularChapterCharacters.length === 0 ? (
-              <p className='text-xs text-stone-400 py-3 text-center'>
+            {canEditCast && (panelTargets.length > 0 || onOpenPanelStage) && (
+              <div className='rounded-xl border border-studio-line-soft bg-studio-paper-warm p-2 space-y-1.5'>
+                <div className='flex items-center justify-between gap-2'>
+                  <span className='text-xs font-semibold text-studio-ink-muted flex items-center gap-1'>
+                    <Layers className='w-3.5 h-3.5 text-studio-accent' aria-hidden='true' />
+                    {t('production.cast.followingPanel', 'Kéo theo Panel')}
+                  </span>
+                  {onOpenPanelStage && (
+                    <button
+                      type='button'
+                      onClick={onOpenPanelStage}
+                      className='text-xs font-semibold text-studio-accent hover:underline cursor-pointer'
+                    >
+                      {t('production.cast.setPanelStageBtn', 'Đặt theo Panel')}
+                    </button>
+                  )}
+                </div>
+                {panelTargets.length > 0 && (
+                  <LucianPanelSelect
+                    ariaLabel={t(
+                      'production.cast.followingPanelSelect',
+                      'Chọn Panel đang theo dõi',
+                    )}
+                    value={effectivePanelTarget?.key ?? ''}
+                    onChange={setSelectedPanelKey}
+                    options={[
+                      {
+                        value: '',
+                        badge: 'CH',
+                        label: t(
+                          'production.cast.noPanelSelectedDefault',
+                          'Mặc định theo chương',
+                        ),
+                        sublabel: t('production.cast.noPanelSublabel', 'Không chọn Panel riêng'),
+                        accent: '#78716c',
+                      },
+                      ...panelTargets.map((target) => ({
+                        value: target.key,
+                        badge: `P${target.panelNumber}`,
+                        label: t(
+                          'production.cast.pagePanelFormat',
+                          { page: target.pageNumber, panel: target.panelNumber },
+                          `Trang ${target.pageNumber} · Panel ${target.panelNumber}`,
+                        ),
+                        ...(target.direction ? { sublabel: target.direction } : {}),
+                        accent: '#ea580c',
+                      })),
+                    ]}
+                  />
+                )}
+              </div>
+            )}
+
+            {chapterCast ? (
+              regularCastEntities.length === 0 ? (
+                <p className='text-xs text-studio-ink-faint py-3 text-center'>
+                  {t(
+                    'production.cast.noEntitiesInChapter',
+                    'Chưa có tài liệu tham chiếu nào trong chương.',
+                  )}
+                </p>
+              ) : (
+                <ul className='divide-y divide-studio-line-soft/70 rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure overflow-hidden'>
+                  {regularCastEntities.map((entity) => {
+                    const panelOverride = activePanelStages.find(
+                      (stage) => stage.bibleEntryId === entity.bibleEntryId,
+                    );
+                    const displayRev = panelOverride ?? entity.boundRevision;
+                    const eraName = displayRev
+                      ? displayRev.variantLabel || t('production.cast.defaultVariant', 'Mặc định')
+                      : t('production.cast.noBoundRevision', 'Chưa gắn bản tạo hình nào');
+                    const isExpanded = canEditCast && expandedEntityId === entity.bibleEntryId;
+                    const revisions = visibleRevisionOptions(
+                      entity.availableRevisions,
+                      entity.boundRevision?.revisionId,
+                    );
+                    const isPanelMode = Boolean(effectivePanelTarget && onChangePanelRevision);
+                    const activeRevId = isPanelMode
+                      ? (panelOverride?.revisionId ?? null)
+                      : (entity.boundRevision?.revisionId ?? null);
+
+                    return (
+                      <li key={entity.bibleEntryId}>
+                        <button
+                          type='button'
+                          aria-expanded={canEditCast ? isExpanded : undefined}
+                          data-testid={`chapter-cast-entity-${entity.bibleEntryId}`}
+                          onClick={() => {
+                            if (canEditCast) {
+                              setShowNewEraForId(null);
+                              setExpandedEntityId((prev) =>
+                                prev === entity.bibleEntryId ? null : entity.bibleEntryId,
+                              );
+                            } else {
+                              const entry = findBibleEntry(entity.bibleEntryId);
+                              if (entry) onSelectEntity?.(entry);
+                            }
+                          }}
+                          className='flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left transition-colors hover:bg-studio-paper-warm cursor-pointer'
+                        >
+                          <div className='min-w-0 flex-1 space-y-0.5'>
+                            <span className='block truncate text-xs font-bold text-studio-ink'>
+                              {entity.name}
+                            </span>
+                            <p
+                              className={`truncate text-xs ${
+                                panelOverride
+                                  ? 'font-semibold text-studio-accent-text'
+                                  : 'text-studio-ink-subtle'
+                              }`}
+                            >
+                              {panelOverride && effectivePanelTarget
+                                ? `Panel ${effectivePanelTarget.panelNumber}: ${eraName}`
+                                : eraName}
+                            </p>
+                          </div>
+                          {canEditCast &&
+                            (isExpanded ? (
+                              <ChevronDown
+                                className='h-4 w-4 shrink-0 text-studio-accent'
+                                aria-hidden='true'
+                              />
+                            ) : (
+                              <ChevronRight
+                                className='h-4 w-4 shrink-0 text-studio-ink-faint'
+                                aria-hidden='true'
+                              />
+                            ))}
+                        </button>
+
+                        {isExpanded && (
+                          <div className='border-t border-studio-line-soft/60 bg-studio-paper-warm px-2.5 py-2 space-y-1.5'>
+                            {showNewEraForId === entity.bibleEntryId ? (
+                              <NewEraForm
+                                onCancel={() => setShowNewEraForId(null)}
+                                onSubmit={async (values) => {
+                                  if (isPanelMode && effectivePanelTarget && onCreatePanelEra) {
+                                    await onCreatePanelEra(
+                                      effectivePanelTarget.key,
+                                      entity.bibleEntryId,
+                                      values,
+                                    );
+                                  } else if (onCreateChapterEra) {
+                                    await onCreateChapterEra(entity.bibleEntryId, values);
+                                  }
+                                  setShowNewEraForId(null);
+                                  setExpandedEntityId(null);
+                                }}
+                              />
+                            ) : (
+                              <>
+                                {isPanelMode && effectivePanelTarget && onChangePanelRevision && (
+                                  <button
+                                    type='button'
+                                    onClick={() => {
+                                      onChangePanelRevision(
+                                        effectivePanelTarget.key,
+                                        entity.bibleEntryId,
+                                        null,
+                                      );
+                                      setExpandedEntityId(null);
+                                    }}
+                                    className={`flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-xs transition-colors cursor-pointer ${
+                                      activeRevId === null
+                                        ? 'bg-studio-accent-soft/45 font-semibold text-studio-ink'
+                                        : 'text-studio-ink-muted hover:bg-studio-paper-pure'
+                                    }`}
+                                  >
+                                    <span className='truncate'>
+                                      {entity.boundRevision
+                                        ? `Mặc định theo chương (${entity.boundRevision.variantLabel || t('production.cast.defaultVariant', 'Mặc định')})`
+                                        : t('production.cast.followChapterNone', 'Mặc định theo chương')}
+                                    </span>
+                                    {activeRevId === null && (
+                                      <Check className='h-3.5 w-3.5 shrink-0 text-studio-accent' />
+                                    )}
+                                  </button>
+                                )}
+
+                                {revisions.map((rev) => {
+                                  const revName =
+                                    rev.variantLabel ||
+                                    t('production.cast.defaultVariant', 'Mặc định');
+                                  const selected = activeRevId === rev.revisionId;
+                                  return (
+                                    <button
+                                      key={rev.revisionId}
+                                      type='button'
+                                      onClick={() => {
+                                        if (
+                                          isPanelMode &&
+                                          effectivePanelTarget &&
+                                          onChangePanelRevision
+                                        ) {
+                                          onChangePanelRevision(
+                                            effectivePanelTarget.key,
+                                            entity.bibleEntryId,
+                                            rev.revisionId,
+                                          );
+                                        } else if (onChangeChapterRevision) {
+                                          void onChangeChapterRevision(
+                                            entity.bibleEntryId,
+                                            rev.revisionId,
+                                          );
+                                        }
+                                        setExpandedEntityId(null);
+                                      }}
+                                      className={`flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-xs transition-colors cursor-pointer ${
+                                        selected
+                                          ? 'bg-studio-accent-soft/45 font-semibold text-studio-ink'
+                                          : 'text-studio-ink hover:bg-studio-paper-pure'
+                                      }`}
+                                    >
+                                      <span className='truncate'>{revName}</span>
+                                      {selected && (
+                                        <Check className='h-3.5 w-3.5 shrink-0 text-studio-accent' />
+                                      )}
+                                    </button>
+                                  );
+                                })}
+
+                                {(isPanelMode ? onCreatePanelEra : onCreateChapterEra) && (
+                                  <button
+                                    type='button'
+                                    onClick={() => setShowNewEraForId(entity.bibleEntryId)}
+                                    className='flex w-full items-center gap-1.5 rounded-lg px-2 py-1.5 text-left text-xs font-semibold text-studio-accent hover:bg-studio-paper-pure cursor-pointer'
+                                  >
+                                    <Plus className='h-3.5 w-3.5 shrink-0' aria-hidden='true' />
+                                    <span>
+                                      {t('production.cast.newEraOption', '+ Thời kỳ mới…').replace(
+                                        /^\+\s*/,
+                                        '',
+                                      )}
+                                    </span>
+                                  </button>
+                                )}
+                              </>
+                            )}
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )
+            ) : regularChapterCharacters.length === 0 ? (
+              <p className='text-xs text-studio-ink-faint py-3 text-center'>
                 {t(
                   'production.cast.noCharactersInChapter',
                   'Chưa có nhân vật nào trong chương này.',
@@ -217,10 +539,11 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
                   );
 
                   return (
-                    <div
+                    <button
+                      type='button'
                       key={char.id}
                       onClick={() => onSelectEntity?.(char)}
-                      className='bg-white border border-stone-200/80 rounded-xl p-2.5 shadow-2xs hover:border-[#EA580C]/40 transition-all relative overflow-hidden group cursor-pointer'
+                      className='w-full text-left bg-studio-paper-pure border border-studio-line-soft/80 rounded-xl p-2.5 shadow-2xs hover:border-studio-accent-hover/40 transition-all relative overflow-hidden group cursor-pointer'
                     >
                       <div className='flex items-start justify-between gap-2'>
                         <div className='flex items-center gap-2 min-w-0'>
@@ -228,14 +551,14 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
                             {initials || 'CH'}
                           </div>
                           <div className='min-w-0'>
-                            <h4 className='font-headline-sm text-xs font-bold text-stone-900 leading-tight group-hover:text-[#EA580C] transition-colors truncate'>
+                            <h4 className='font-headline-sm text-xs font-bold text-studio-ink leading-tight group-hover:text-studio-accent-hover transition-colors truncate'>
                               <span>{char.name}</span>
-                              <span className='font-normal text-stone-500 font-sans'>
+                              <span className='font-normal text-studio-ink-subtle font-sans'>
                                 {' '}
                                 — {variantLabel} (v{versionNum})
                               </span>
                             </h4>
-                            <p className='text-xs text-stone-500 truncate'>
+                            <p className='text-xs text-studio-ink-subtle truncate'>
                               {char.subtitle || variantLabel}
                             </p>
                           </div>
@@ -255,17 +578,17 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
                       </div>
 
                       {char.description && (
-                        <div className='mt-2 pt-2 border-t border-stone-200/60 text-xs text-stone-600 space-y-1'>
+                        <div className='mt-2 pt-2 border-t border-studio-line-soft/60 text-xs text-studio-ink-muted space-y-1'>
                           <p className='line-clamp-2 leading-relaxed'>{char.description}</p>
                           <div className='flex items-center justify-between pt-0.5'>
-                            <span className='text-[#EA580C] font-semibold text-xs flex items-center gap-0.5'>
+                            <span className='text-studio-accent-hover font-semibold text-xs flex items-center gap-0.5'>
                               <span>{t('common.details', 'Chi tiết')}</span>
                               <ArrowRight className='w-3 h-3' />
                             </span>
                           </div>
                         </div>
                       )}
-                    </div>
+                    </button>
                   );
                 })}
               </div>
@@ -274,38 +597,41 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
 
           {/* QUẦN CHÚNG & EXTRAS */}
           {crowdCharacters.length > 0 && (
-            <div className='pt-3 border-t-2 border-dashed border-stone-200/80 space-y-2.5'>
+            <div className='pt-3 border-t-2 border-dashed border-studio-line-soft/80 space-y-2.5'>
               <div className='flex items-center justify-between px-0.5 select-none'>
                 <div className='flex items-center gap-1.5'>
-                  <Users className='w-3.5 h-3.5 text-stone-400' />
-                  <span className='text-xs font-bold uppercase tracking-wider text-stone-500'>
+                  <Users className='w-3.5 h-3.5 text-studio-ink-faint' />
+                  <span className='text-xs font-bold uppercase tracking-wider text-studio-ink-subtle'>
                     {t('collaboration.writerStudio.crowdAndExtras', 'QUẦN CHÚNG & EXTRAS')}
                   </span>
                 </div>
-                <span className='px-1.5 py-0.2 rounded bg-stone-100 text-stone-600 text-xs font-semibold border border-stone-200'>
+                <span className='px-1.5 py-0.2 rounded bg-studio-hover text-studio-ink-muted text-xs font-semibold border border-studio-line-soft'>
                   {t('collaboration.writerStudio.exemptGate1', 'Miễn trừ Gate 1')}
                 </span>
               </div>
 
               <div className='space-y-2'>
                 {crowdCharacters.map((crowd) => (
-                  <div
+                  <button
+                    type='button'
                     key={crowd.id}
                     onClick={() => onSelectEntity?.(crowd)}
-                    className='bg-white border border-stone-200/80 rounded-lg p-2.5 space-y-1 hover:border-[#EA580C]/30 transition-all cursor-pointer'
+                    className='w-full text-left bg-studio-paper-pure border border-studio-line-soft/80 rounded-lg p-2.5 space-y-1 hover:border-studio-accent-hover/30 transition-all cursor-pointer'
                   >
                     <div className='flex items-center justify-between'>
-                      <span className='font-headline-sm text-xs font-bold text-stone-900'>
+                      <span className='font-headline-sm text-xs font-bold text-studio-ink'>
                         {crowd.name}
                       </span>
-                      <span className='px-1.5 py-0.2 rounded text-xs font-medium bg-stone-100 text-stone-500'>
+                      <span className='px-1.5 py-0.2 rounded text-xs font-medium bg-studio-hover text-studio-ink-subtle'>
                         {t('collaboration.writerStudio.exemptLock', 'Miễn trừ khóa')}
                       </span>
                     </div>
                     {crowd.description && (
-                      <p className='text-xs text-stone-500 line-clamp-2'>{crowd.description}</p>
+                      <p className='text-xs text-studio-ink-subtle line-clamp-2'>
+                        {crowd.description}
+                      </p>
                     )}
-                  </div>
+                  </button>
                 ))}
               </div>
             </div>
@@ -316,47 +642,66 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
       {/* Subpanel 2: Toàn bộ */}
       {subTab === 'all' && (
         <div id='bible-subpanel-all' className='flex-1 overflow-y-auto p-3 space-y-3'>
-          <div className='relative flex items-center bg-[#FAF9F5] border border-stone-200/80 rounded-lg px-2.5 py-1.5 focus-within:border-[#EA580C] transition-colors'>
-            <Search className='w-3.5 h-3.5 text-stone-400 mr-1.5 shrink-0' />
-            <input
-              type='text'
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={t('production.cast.searchCharacter', 'Tìm nhân vật & thực thể...')}
-              className='w-full bg-transparent text-xs text-stone-900 border-none focus:outline-none'
-            />
-          </div>
+          <SearchInput
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={t('production.cast.searchCharacter', 'Tìm nhân vật & thực thể...')}
+            clearLabel={t('common.clear')}
+          />
 
           <div className='space-y-2 text-xs'>
             {filteredAllEntries.length === 0 ? (
-              <p className='text-xs text-stone-400 py-4 text-center'>
+              <p className='text-xs text-studio-ink-faint py-4 text-center'>
                 {t('common.noResults', 'Không tìm thấy kết quả')}
               </p>
             ) : (
               filteredAllEntries.map((entry) => (
-                <div
+                <button
+                  type='button'
                   key={entry.id}
                   onClick={() => onSelectEntity?.(entry)}
-                  className='p-2.5 bg-white border border-stone-200/80 rounded-lg hover:border-[#EA580C]/40 cursor-pointer transition-colors shadow-2xs'
+                  className='w-full text-left p-2.5 bg-studio-paper-pure border border-studio-line-soft/80 rounded-lg hover:border-studio-accent-hover/40 cursor-pointer transition-colors shadow-2xs'
                 >
                   <div className='flex justify-between items-center'>
-                    <strong className='text-stone-900 flex items-center gap-1.5'>
+                    <strong className='text-studio-ink flex items-center gap-1.5'>
                       {getEntityIcon(entry.category)}
                       <span>{entry.name}</span>
                     </strong>
-                    <span className='text-xs text-[#EA580C] font-bold capitalize'>
+                    <span className='text-xs text-studio-accent-hover font-bold capitalize'>
                       {entry.category || 'Character'}
                     </span>
                   </div>
                   {entry.subtitle && (
-                    <p className='text-xs text-stone-500 mt-0.5 truncate'>{entry.subtitle}</p>
+                    <p className='text-xs text-studio-ink-subtle mt-0.5 truncate'>
+                      {entry.subtitle}
+                    </p>
                   )}
-                </div>
+                </button>
               ))
             )}
           </div>
         </div>
       )}
+
+      {canEditCast && onSaveChanges && subTab === 'chapter' && (
+        <div className='border-t border-studio-line-soft/80 bg-studio-paper-pure px-3 py-2.5 pr-16 flex items-center justify-start gap-2.5 shrink-0'>
+          <Button
+            size='sm'
+            variant='primary'
+            disabled={!hasUnsavedChanges}
+            onClick={onSaveChanges}
+            data-testid='drawer-save-cast-btn'
+          >
+            {t('production.cast.saveDrawerBtn', 'Lưu')}
+          </Button>
+          <span className='text-xs text-studio-ink-subtle truncate'>
+            {hasUnsavedChanges
+              ? t('production.cast.unsavedDrawerChanges', 'Có thay đổi chưa lưu')
+              : t('production.cast.syncedDrawerChanges', 'Đã lưu')}
+          </span>
+        </div>
+      )}
+
     </div>
   );
 };

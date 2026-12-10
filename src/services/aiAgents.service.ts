@@ -44,7 +44,7 @@ export function createsScriptVersionOnAccept(kind?: AiSuggestionKind | null): bo
   return !!kind && SCRIPT_VERSION_AI_KINDS.includes(kind);
 }
 export type ContentRevisionKind = 'Script' | 'Layout' | 'ImagePrompt';
-export type ReadingDirection = 'LeftToRight' | 'RightToLeft' | 'Vertical';
+export type ReadingDirection = 'LeftToRight' | 'RightToLeft';
 /** Nhiệm vụ = loại workflow. Run tạo trước khi có loại workflow được BE trả là FullScene. */
 export type AiWorkflowType =
   | 'FullScene'
@@ -250,7 +250,7 @@ export interface ThumbnailSuggestion {
   sha256: string;
   imagePromptRevisionId: string;
   prompt: string;
-  provider: 'Gemini' | 'Cloudflare' | string;
+  provider: 'Gemini' | 'OpenAI' | string;
   model: string;
   referenceEntryIds: string[];
 }
@@ -404,6 +404,8 @@ export interface AiSuggestionDto {
   canDecide?: boolean;
   /** BE tính: vai trò của người đang xem được phép Accept loại đề xuất này (còn Pending). */
   canAccept?: boolean;
+  /** Plan 24: lượt AI này do API dự phòng trả lời (API chính lỗi hoặc hết hạn mức). */
+  isFallbackUsed?: boolean;
 }
 export interface AiRunDto {
   id: string;
@@ -545,35 +547,6 @@ export interface AiRunHistoryFilter {
   pageSize?: number;
 }
 
-export type DiffChangeType = 'Added' | 'Removed' | 'Modified' | 'Moved';
-
-export interface RevisionDiffEntry {
-  /** Script: `line:{lineId}`; loại khác: khoá JSON hoặc `[i]`; `$` = toàn bộ. */
-  path: string;
-  changeType: DiffChangeType;
-  oldValue?: string | null;
-  newValue?: string | null;
-}
-
-export interface RevisionSideDto {
-  id: string;
-  versionNumber: number;
-  kind: ContentRevisionKind;
-  summary: string;
-  contentHash: string;
-  sourceSuggestionId?: string | null;
-  createdBy?: string | null;
-  createdAt: string;
-}
-
-export interface RevisionDiffResponse {
-  left: RevisionSideDto;
-  right: RevisionSideDto;
-  differences: RevisionDiffEntry[];
-  leftPayload?: unknown;
-  rightPayload?: unknown;
-}
-
 export type ProvenanceNodeType =
   'Run' | 'Step' | 'Suggestion' | 'Decision' | 'Revision' | 'Snapshot';
 
@@ -650,6 +623,28 @@ export class AiApiError extends Error {
   }
 }
 
+/** 409 khi Accept đề xuất AI do Series Bible (hoặc nội dung nền) đã đổi sau khi AI chạy → gợi ý chạy lại AI (TASK-397). */
+export function isBibleStaleAiConflict(error: unknown): boolean {
+  const err = error as {
+    status?: number;
+    code?: string;
+    message?: string;
+    response?: { status?: number; data?: { code?: string; error?: string; message?: string } };
+  } | null;
+  const status = err?.status ?? err?.response?.status;
+  const code = err?.code ?? err?.response?.data?.code;
+  if (status !== 409 && code !== 'CONFLICT') return false;
+  const msg = String(
+    err?.response?.data?.error ?? err?.response?.data?.message ?? err?.message ?? '',
+  ).toLowerCase();
+  return (
+    msg.includes('series bible') ||
+    msg.includes('bible') ||
+    msg.includes('chạy lại ai') ||
+    msg.includes('sau khi ai chạy')
+  );
+}
+
 function toError(error: any, fallback: string): AiApiError {
   const data = error?.response?.data;
   const status = error?.response?.status;
@@ -662,7 +657,7 @@ function toError(error: any, fallback: string): AiApiError {
   const code =
     data?.code || (status === 403 ? 'FORBIDDEN' : status === 409 ? 'CONFLICT' : undefined);
   // Lỗi kỹ thuật của provider/model không có ích cho người dùng; riêng lỗi rút gọn đã có hướng dẫn cụ thể.
-  if (code === 'AI_UNAVAILABLE') {
+  if (code === 'AI_UNAVAILABLE' || code === 'AI_PROVIDERS_UNAVAILABLE') {
     return new AiApiError(translate('errors.services.aiAgents.busy'), code, status);
   }
   if (code === 'AI_INVALID_OUTPUT' && !serverMsg.startsWith('AI chưa rút gọn')) {
@@ -826,26 +821,6 @@ export const aiAgentsService = {
       return res.data;
     } catch (e) {
       throw toError(e, translate('errors.services.aiAgents.getRunHistoryFailed'));
-    }
-  },
-
-  /** CF4 / UC-18: so sánh hai revision cùng loại của một Scene (script so theo từng dòng). */
-  async compareRevisions(
-    seriesId: string,
-    sceneId: string,
-    left: string,
-    right: string,
-  ): Promise<RevisionDiffResponse> {
-    try {
-      const res = await axiosClient.get(
-        `/series/${seriesId}/ai/scenes/${sceneId}/revisions/compare`,
-        {
-          params: { left, right },
-        },
-      );
-      return res.data;
-    } catch (e) {
-      throw toError(e, translate('errors.services.aiAgents.compareRevisionsFailed'));
     }
   },
 

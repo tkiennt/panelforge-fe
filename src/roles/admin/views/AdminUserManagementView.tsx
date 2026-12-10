@@ -1,21 +1,32 @@
 import React, { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Search, Shield, RefreshCw } from 'lucide-react';
+import { Search, Shield, RefreshCw, UserPlus } from 'lucide-react';
 import { adminService, AdminUserItem } from '@/services/admin.service';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 import { AdminUserTable } from './components/AdminUserTable';
 import { AdminAssignRoleModal } from './components/AdminAssignRoleModal';
-import { AdminUserDetailsModal } from './components/AdminUserDetailsModal';
+import { AdminCreateUserModal } from './components/AdminCreateUserModal';
 import { AdminBadge, AdminButton, AdminPageHeader, AdminToast } from './components/AdminUi';
 import { adminFieldClass, adminFocusRing, useAdminToast } from './components/adminUiStyles';
+import { SegTabs } from '@/shared/ui';
 
 const isAdminRole = (role: string) =>
   ['admin', 'administrator'].includes((role || '').toLowerCase());
 const isProducer = (user: AdminUserItem) =>
   user.canCreateStudio === true && !isAdminRole(user.role);
 
-export const AdminUserManagementView: React.FC = () => {
+/** onOpenUser: mở trang chi tiết tài khoản (OPS-30) thay cho hộp thoại xem nhanh cũ. */
+export type UserFilters = {
+  page: number;
+  searchQuery: string;
+  selectedRoleFilter: string;
+  filter2faOnly: boolean;
+};
+export const AdminUserManagementView: React.FC<{
+  initial?: UserFilters;
+  onOpenUser?: (userId: string, filters: UserFilters) => void;
+}> = ({ initial, onOpenUser }) => {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
 
@@ -25,16 +36,18 @@ export const AdminUserManagementView: React.FC = () => {
     { value: 'Producer', label: t('admin.users.roles.producer') },
     { value: 'User', label: t('admin.users.roles.user') },
   ];
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(initial?.page ?? 1);
   const [pageSize] = useState(10);
 
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedRoleFilter, setSelectedRoleFilter] = useState('ALL');
-  const [filter2faOnly, setFilter2faOnly] = useState(false);
+  const [searchQuery, setSearchQuery] = useState(initial?.searchQuery ?? '');
+  const [selectedRoleFilter, setSelectedRoleFilter] = useState(
+    initial?.selectedRoleFilter ?? 'ALL',
+  );
+  const [filter2faOnly, setFilter2faOnly] = useState(initial?.filter2faOnly ?? false);
 
   const [assigningUser, setAssigningUser] = useState<AdminUserItem | null>(null);
+  const [creatingUser, setCreatingUser] = useState(false);
   const [selectedNewRoles, setSelectedNewRoles] = useState<string[]>(['Producer']);
-  const [inspectUser, setInspectUser] = useState<AdminUserItem | null>(null);
   const { toast, show: showToast, clear: clearToast } = useAdminToast(4000);
 
   const { data, isLoading, isError, refetch, isFetching } = useQuery({
@@ -128,13 +141,22 @@ export const AdminUserManagementView: React.FC = () => {
         title={t('admin.users.title')}
         description={t('admin.users.description')}
         actions={
-          <AdminButton
-            onClick={() => refetch()}
-            isLoading={isFetching}
-            icon={<RefreshCw className='w-4 h-4' />}
-          >
-            {t('admin.users.refresh')}
-          </AdminButton>
+          <>
+            <AdminButton
+              onClick={() => refetch()}
+              isLoading={isFetching}
+              icon={<RefreshCw className='w-4 h-4' />}
+            >
+              {t('admin.users.refresh')}
+            </AdminButton>
+            <AdminButton
+              variant='primary'
+              onClick={() => setCreatingUser(true)}
+              icon={<UserPlus className='w-4 h-4' />}
+            >
+              {t('admin.users.create')}
+            </AdminButton>
+          </>
         }
       />
 
@@ -153,32 +175,12 @@ export const AdminUserManagementView: React.FC = () => {
             className={cn(adminFieldClass, 'pl-9')}
           />
         </div>
-        <div
-          className='flex items-center gap-1 p-1 max-w-full overflow-x-auto rounded-xl border border-admin-line bg-admin-card'
-          role='group'
+        <SegTabs
           aria-label={t('admin.users.roleFilterAriaLabel')}
-        >
-          {roleFilters.map((r) => {
-            const active = selectedRoleFilter === r.value;
-            return (
-              <button
-                key={r.value}
-                type='button'
-                aria-pressed={active}
-                onClick={() => setSelectedRoleFilter(r.value)}
-                className={cn(
-                  'min-h-9 px-3 rounded-lg text-sm whitespace-nowrap transition-colors cursor-pointer',
-                  adminFocusRing,
-                  active
-                    ? 'bg-admin-accent-soft text-admin-ink-strong font-semibold'
-                    : 'text-admin-muted hover:text-admin-ink hover:bg-admin-hover',
-                )}
-              >
-                {r.label}
-              </button>
-            );
-          })}
-        </div>
+          value={selectedRoleFilter}
+          onChange={(id) => setSelectedRoleFilter(id as typeof selectedRoleFilter)}
+          items={roleFilters.map((r) => ({ id: r.value, label: r.label }))}
+        />
         <label className='inline-flex items-center gap-2 whitespace-nowrap min-h-11 px-3 rounded-xl border border-admin-line bg-admin-card text-sm text-admin-ink cursor-pointer select-none'>
           <input
             type='checkbox'
@@ -203,7 +205,9 @@ export const AdminUserManagementView: React.FC = () => {
         setPage={setPage}
         setAssigningUser={setAssigningUser}
         setSelectedNewRoles={setSelectedNewRoles}
-        setInspectUser={setInspectUser}
+        setInspectUser={(user) =>
+          onOpenUser?.(user.id, { page, searchQuery, selectedRoleFilter, filter2faOnly })
+        }
         renderProjectRoles={renderProjectRoles}
       />
 
@@ -217,12 +221,14 @@ export const AdminUserManagementView: React.FC = () => {
           isSubmitting={assignRoleMutation.isPending}
         />
       )}
-
-      {inspectUser && (
-        <AdminUserDetailsModal
-          user={inspectUser}
-          onClose={() => setInspectUser(null)}
-          renderProjectRoles={renderProjectRoles}
+      {creatingUser && (
+        <AdminCreateUserModal
+          onClose={() => setCreatingUser(false)}
+          onCreated={(user) => {
+            queryClient.invalidateQueries({ queryKey: ['adminUsers'] });
+            setCreatingUser(false);
+            showToast(t('admin.users.toast.userCreated', { email: user.email }));
+          }}
         />
       )}
     </>

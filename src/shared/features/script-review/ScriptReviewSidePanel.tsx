@@ -4,12 +4,14 @@ import { X } from 'lucide-react';
 import type {
   ChapterDto,
   ScriptCommentDto,
+  ScriptCommentResolution,
   ScriptVersionDetailDto,
   ScriptVersionRow,
 } from '@/services/chapter.service';
 import { ScriptCommentItemCard } from './ScriptCommentCard';
 import { ScriptVersionDiff } from '@/shared/features/script-versions/ScriptVersionDiff';
 import { EMPTY_BASE, rowLineId } from '@/shared/features/script-versions/versionDiff';
+import { Badge } from '@/shared/ui';
 
 export interface ScriptReviewSidePanelProps {
   chapter: ChapterDto | null;
@@ -17,8 +19,16 @@ export interface ScriptReviewSidePanelProps {
   pushedVersion?: ScriptVersionDetailDto | null;
   liveRows?: ScriptVersionRow[];
   activeLineId?: string | null;
+  currentUserId?: string;
+  isWriter?: boolean;
   canResolve?: boolean;
   onResolveComment?: (commentId: string) => Promise<void> | void;
+  onCloseComment?: (
+    commentId: string,
+    resolution: ScriptCommentResolution,
+    reply?: string,
+  ) => Promise<void> | void;
+  onWithdrawComment?: (commentId: string) => Promise<void> | void;
   onSelectComment?: (comment: ScriptCommentDto) => void;
   onClose?: () => void;
   className?: string;
@@ -31,8 +41,12 @@ export const ScriptReviewSidePanel: React.FC<ScriptReviewSidePanelProps> = ({
   pushedVersion,
   liveRows = [],
   activeLineId,
+  currentUserId,
+  isWriter = false,
   canResolve = false,
   onResolveComment,
+  onCloseComment,
+  onWithdrawComment,
   onSelectComment,
   onClose,
   className = '',
@@ -41,7 +55,10 @@ export const ScriptReviewSidePanel: React.FC<ScriptReviewSidePanelProps> = ({
   const { t } = useTranslation('features');
   const [tab, setTab] = useState<'comments' | 'changes'>(initialTab);
 
-  const openCommentsCount = useMemo(() => comments.filter((c) => !c.resolvedAt).length, [comments]);
+  const openCommentsCount = useMemo(
+    () => comments.filter((c) => !c.resolvedAt && !c.withdrawnAt).length,
+    [comments],
+  );
 
   // Tra cứu hàng theo scriptLineId
   const lineIndex = useMemo(() => {
@@ -74,10 +91,10 @@ export const ScriptReviewSidePanel: React.FC<ScriptReviewSidePanelProps> = ({
   return (
     <aside
       data-testid='script-review-side-panel'
-      className={`flex flex-col h-full bg-white border-l border-stone-200 shrink-0 w-full lg:w-[28rem] min-h-0 select-none ${className}`}
+      className={`flex flex-col h-full bg-studio-raised border-l border-studio-line-card shrink-0 w-full lg:w-[28rem] min-h-0 select-none ${className}`}
     >
       {/* Tab bar */}
-      <div className='flex items-center justify-between border-b border-stone-200 px-2 shrink-0 bg-white'>
+      <div className='flex items-center justify-between border-b border-studio-line-soft px-2 shrink-0 bg-studio-paper-pure'>
         <div role='tablist' className='flex gap-1'>
           <button
             type='button'
@@ -87,7 +104,7 @@ export const ScriptReviewSidePanel: React.FC<ScriptReviewSidePanelProps> = ({
             className={`-mb-px border-b-2 px-3 py-2.5 text-sm font-semibold transition-colors duration-150 cursor-pointer ${
               tab === 'comments'
                 ? 'border-orange-500 text-orange-800'
-                : 'border-transparent text-stone-600 hover:text-stone-900'
+                : 'border-transparent text-studio-ink-muted hover:text-studio-ink'
             }`}
           >
             {t('scriptReview.tabs.comments', { count: openCommentsCount })}
@@ -100,7 +117,7 @@ export const ScriptReviewSidePanel: React.FC<ScriptReviewSidePanelProps> = ({
             className={`-mb-px border-b-2 px-3 py-2.5 text-sm font-semibold transition-colors duration-150 cursor-pointer ${
               tab === 'changes'
                 ? 'border-orange-500 text-orange-800'
-                : 'border-transparent text-stone-600 hover:text-stone-900'
+                : 'border-transparent text-studio-ink-muted hover:text-studio-ink'
             }`}
           >
             {t('scriptReview.tabs.changes')}
@@ -112,7 +129,7 @@ export const ScriptReviewSidePanel: React.FC<ScriptReviewSidePanelProps> = ({
             type='button'
             onClick={onClose}
             title={t('scriptReview.closePanelTitle')}
-            className='p-1.5 text-stone-400 hover:text-stone-700 hover:bg-stone-100 rounded-lg cursor-pointer transition-colors mr-1'
+            className='p-1.5 text-studio-ink-faint hover:text-studio-ink-muted hover:bg-studio-hover rounded-lg cursor-pointer transition-colors mr-1'
           >
             <X className='w-4 h-4' />
           </button>
@@ -123,7 +140,7 @@ export const ScriptReviewSidePanel: React.FC<ScriptReviewSidePanelProps> = ({
       <div className='flex min-h-0 flex-1 flex-col overflow-y-auto'>
         {tab === 'comments' ? (
           comments.length === 0 ? (
-            <div className='p-8 text-center text-xs text-stone-500'>
+            <div className='p-8 text-center text-xs text-studio-ink-subtle'>
               {t('scriptReview.noComments')}
             </div>
           ) : (
@@ -134,20 +151,24 @@ export const ScriptReviewSidePanel: React.FC<ScriptReviewSidePanelProps> = ({
                 const isSelected = activeLineId === c.scriptLineId;
                 return (
                   <div key={c.id} className='space-y-1.5'>
-                    <div className='flex items-center justify-between px-1 text-xs text-stone-500'>
-                      <span className='font-semibold text-stone-700'>{location}</span>
+                    <div className='flex items-center justify-between px-1 text-xs text-studio-ink-subtle'>
+                      <span className='font-semibold text-studio-ink-muted'>{location}</span>
                       {stale && (
-                        <span className='rounded-full bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-800'>
+                        <Badge tone='info' size='sm'>
                           {stale === 'removed'
                             ? t('scriptReview.lineRemoved')
                             : t('scriptReview.contentChanged')}
-                        </span>
+                        </Badge>
                       )}
                     </div>
                     <ScriptCommentItemCard
                       comment={c}
+                      currentUserId={currentUserId}
+                      isWriter={isWriter}
                       canResolve={canResolve}
                       onResolve={onResolveComment}
+                      onCloseComment={onCloseComment}
+                      onWithdrawComment={onWithdrawComment}
                       isSelected={isSelected}
                       onSelect={() => onSelectComment?.(c)}
                     />
@@ -158,7 +179,7 @@ export const ScriptReviewSidePanel: React.FC<ScriptReviewSidePanelProps> = ({
           )
         ) : chapter?.id && pushedVersion ? (
           <>
-            <p className='border-b border-stone-200 px-3 py-2 text-xs text-stone-500'>
+            <p className='border-b border-studio-line-soft px-3 py-2 text-xs text-studio-ink-subtle'>
               {chapter.previousSubmittedVersionId
                 ? t('scriptReview.compareWithPrevious')
                 : t('scriptReview.firstSubmittedVersion')}
@@ -171,7 +192,7 @@ export const ScriptReviewSidePanel: React.FC<ScriptReviewSidePanelProps> = ({
             />
           </>
         ) : (
-          <div className='p-8 text-center text-xs text-stone-500'>
+          <div className='p-8 text-center text-xs text-studio-ink-subtle'>
             {t('features.scriptReview.noSubmittedVersion')}
           </div>
         )}

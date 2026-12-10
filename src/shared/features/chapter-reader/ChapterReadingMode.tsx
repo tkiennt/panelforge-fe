@@ -1,19 +1,16 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Loader2, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, X } from 'lucide-react';
+import { Spinner } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 import type { PageDto } from '@/services/page.service';
-import { panelService } from '@/services/panel.service';
-import { elementService } from '@/services/element.service';
-import { pipelineService } from '@/services/pipeline.service';
-import { artworkService, resolveArtworkUrl } from '@/services/artwork.service';
-import { buildPageComposite } from '@/shared/utils/compositePageRenderer';
-import { loadPreviousStageArtworks } from '@/shared/utils/stageArtworks';
-import { pageStepForKey, toReadingDirection } from './readingDirection';
+import { renderLetteredPage } from './letteredPage';
+import { isVerticalScroll, pageStepForKey, toReadingDirection } from './readingDirection';
 
 interface ChapterReadingModeProps {
   chapterId: string;
   seriesId: string;
   readingDirection: unknown;
+  readerLayout?: unknown;
   pages: PageDto[];
   initialPageId?: string;
   onClose: () => void;
@@ -26,6 +23,7 @@ export const ChapterReadingMode: React.FC<ChapterReadingModeProps> = ({
   chapterId,
   seriesId,
   readingDirection,
+  readerLayout,
   pages,
   initialPageId,
   onClose,
@@ -33,6 +31,7 @@ export const ChapterReadingMode: React.FC<ChapterReadingModeProps> = ({
 }) => {
   const { t } = useTranslation('review');
   const direction = toReadingDirection(readingDirection);
+  const vertical = isVerticalScroll(readerLayout);
   const ordered = useMemo(() => [...pages].sort((a, b) => a.pageNumber - b.pageNumber), [pages]);
   const [index, setIndex] = useState(() =>
     Math.max(
@@ -50,30 +49,7 @@ export const ChapterReadingMode: React.FC<ChapterReadingModeProps> = ({
       requested.current.add(page.id);
       let dataUrl = '';
       try {
-        const pipeline = await pipelineService.getSeriesPipeline(seriesId).catch(() => null);
-        const stages = pipeline?.stages ?? [];
-        const [panels, snapshot, artworks] = await Promise.all([
-          panelService.getPanelsByPage(page.id).catch(() => []),
-          elementService.getPageSnapshot(page.id).catch(() => ({ elements: [] })),
-          // Bản mới nhất ở mọi công đoạn (kể cả chưa duyệt): Editor đang đọc bản đang duyệt
-          loadPreviousStageArtworks(chapterId, seriesId, page.id, undefined, {
-            stages,
-            approvedStageIds: stages.map((s) => s.id),
-          }).catch(() => []),
-        ]);
-        if (artworks.length > 0 || (snapshot.elements ?? []).length > 0) {
-          const rendered = await buildPageComposite({
-            panels,
-            artworks,
-            elements: snapshot.elements ?? [],
-            drawText: true,
-            getAccessUrl: async (assetRefId) =>
-              resolveArtworkUrl(
-                (await artworkService.getArtworkAccessLink(chapterId, assetRefId)).url,
-              ),
-          });
-          dataUrl = rendered.dataUrl;
-        }
+        dataUrl = await renderLetteredPage(chapterId, seriesId, page.id);
       } finally {
         setImages((prev) => ({ ...prev, [page.id]: dataUrl }));
       }
@@ -83,24 +59,24 @@ export const ChapterReadingMode: React.FC<ChapterReadingModeProps> = ({
 
   // Dọc: tải lần lượt cả chương; lật trang: tải trang đang xem và trang kế.
   useEffect(() => {
-    if (direction === 'Vertical') {
+    if (vertical) {
       void (async () => {
         for (const page of ordered) await loadPage(page);
       })();
     } else {
       ordered.slice(index, index + 2).forEach((p) => void loadPage(p));
     }
-  }, [direction, index, ordered, loadPage]);
+  }, [vertical, index, ordered, loadPage]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') return onClose();
-      const step = pageStepForKey(e.key, direction);
+      const step = vertical ? 0 : pageStepForKey(e.key, direction);
       if (step !== 0) setIndex((i) => Math.min(ordered.length - 1, Math.max(0, i + step)));
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [direction, ordered.length, onClose]);
+  }, [direction, vertical, ordered.length, onClose]);
 
   const renderPage = (page: PageDto) => {
     const src = images[page.id];
@@ -111,14 +87,11 @@ export const ChapterReadingMode: React.FC<ChapterReadingModeProps> = ({
         onClick={() => onReviewPage(page.id)}
         title={t('readerView.readingModeOpenReview')}
         data-testid={`reading-page-${page.pageNumber}`}
-        className='block w-full max-w-3xl mx-auto bg-white shadow-xs cursor-pointer focus-visible:outline-2 focus-visible:outline-orange-500'
+        className='pf-paper-light block w-full max-w-3xl mx-auto bg-studio-paper-pure shadow-xs cursor-pointer focus-visible:outline-2 focus-visible:outline-orange-500'
       >
         {src === undefined ? (
-          <div className='flex aspect-[2/3] items-center justify-center text-stone-400'>
-            <Loader2
-              className='h-5 w-5 animate-spin'
-              aria-label={t('readerView.readingModeLoading')}
-            />
+          <div className='flex aspect-[2/3] items-center justify-center text-studio-ink-faint'>
+            <Spinner size='md' tone='current' label={t('readerView.readingModeLoading')} />
           </div>
         ) : src ? (
           <img
@@ -127,7 +100,7 @@ export const ChapterReadingMode: React.FC<ChapterReadingModeProps> = ({
             className='block w-full'
           />
         ) : (
-          <div className='flex aspect-[2/3] items-center justify-center border border-dashed border-stone-300 text-sm text-stone-500'>
+          <div className='flex aspect-[2/3] items-center justify-center border border-dashed border-studio-line text-sm text-studio-ink-subtle'>
             {t('readerView.readingModeEmptyPage', { page: page.pageNumber })}
           </div>
         )}
@@ -143,7 +116,7 @@ export const ChapterReadingMode: React.FC<ChapterReadingModeProps> = ({
 
   return (
     <div
-      className='fixed inset-0 z-50 flex flex-col bg-stone-950/95'
+      className='fixed inset-x-0 inset-y-0 z-50 flex flex-col bg-stone-950/95'
       role='dialog'
       aria-modal='true'
       aria-label={t('readerView.readingModeTitle')}
@@ -152,7 +125,7 @@ export const ChapterReadingMode: React.FC<ChapterReadingModeProps> = ({
       <div className='flex items-center justify-between gap-3 px-4 py-2 text-stone-100'>
         <span className='text-xs font-semibold'>
           {t('readerView.readingModeTitle')}
-          {direction !== 'Vertical' && current
+          {!vertical && current
             ? ` · ${t('readerView.pageIndicator', { current: index + 1, total: ordered.length })}`
             : ''}
         </span>
@@ -166,7 +139,7 @@ export const ChapterReadingMode: React.FC<ChapterReadingModeProps> = ({
         </button>
       </div>
 
-      {direction === 'Vertical' ? (
+      {vertical ? (
         <div className='flex-1 overflow-y-auto custom-scrollbar' data-testid='reading-vertical'>
           {ordered.map(renderPage)}
         </div>

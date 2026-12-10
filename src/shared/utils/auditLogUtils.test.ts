@@ -21,7 +21,7 @@ describe('auditLogUtils', () => {
     });
 
     it('chuyển đổi các hành động CRUD cơ bản và ghép tiền tố', () => {
-      expect(formatActionLabel('CREATE')).toBe('Tạo mới');
+      expect(formatActionLabel('CREATE')).toBe('Tạo');
       expect(formatActionLabel('UPDATE')).toBe('Chỉnh sửa');
       expect(formatActionLabel('DELETE')).toBe('Xóa');
       expect(formatActionLabel('ASSIGN_PRODUCER')).toBe('Cấp quyền tạo Studio');
@@ -76,9 +76,9 @@ describe('auditLogUtils', () => {
   describe('getAuditStatusBadgeClass', () => {
     it('gán đúng style class cho các action trong AuditLogModal', () => {
       expect(getAuditStatusBadgeClass('LOGIN')).toContain('bg-emerald-50');
-      expect(getAuditStatusBadgeClass('LOGOUT')).toContain('bg-stone-100');
+      expect(getAuditStatusBadgeClass('LOGOUT')).toContain('bg-studio-hover');
       expect(getAuditStatusBadgeClass('SESSIONS_REVOKED')).toContain('bg-rose-50');
-      expect(getAuditStatusBadgeClass('CREATE_REFRESHTOKEN')).toContain('bg-stone-100');
+      expect(getAuditStatusBadgeClass('CREATE_REFRESHTOKEN')).toContain('bg-studio-hover');
     });
   });
 });

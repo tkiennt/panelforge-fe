@@ -1,0 +1,144 @@
+/* Lucian UX/UI Prompt #440 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#440 */
+/* Ported: an empty folder bobs gently; pressing the call to action drops a page in and the folder bumps.
+   The original's sparkle twinkle and burst are left out per DESIGN_RULES (no decorative sparkles). */
+
+.u440-il {
+  overflow: visible;
+  animation: u440-float 3.2s ease-in-out infinite;
+}
+
+@keyframes u440-float {
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.u440-il .sh {
+  fill: var(--ux-ink);
+  opacity: 0.08;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: u440-sh 3.2s ease-in-out infinite;
+}
+
+@keyframes u440-sh {
+  50% {
+    transform: scaleX(0.86);
+    opacity: 0.05;
+  }
+}
+
+.u440-il .bk {
+  fill: color-mix(in srgb, var(--ux-accent) 38%, var(--ux-surface));
+}
+
+.u440-il .fr {
+  fill: var(--ux-accent);
+}
+
+.u440-il .fh {
+  fill: #fff;
+  opacity: 0.16;
+}
+
+.u440-il .doc rect.p {
+  fill: var(--ux-surface);
+  stroke: var(--ux-line-2);
+  stroke-width: 1.2;
+}
+
+.u440-il .doc .ln {
+  fill: var(--ux-line-2);
+}
+
+.u440-il .doc .hd {
+  fill: var(--ux-mint);
+}
+
+.u440-il .doc {
+  opacity: 0;
+  transform: translateY(-110px) rotate(-10deg);
+  transform-box: view-box;
+  transform-origin: 80px 50px;
+}
+
+.u440-il .fol {
+  transform-box: view-box;
+  transform-origin: 80px 112px;
+}
+
+.u440[data-done='true'] .u440-il .doc {
+  animation: u440-drop 0.8s cubic-bezier(0.4, 0, 0.6, 1) forwards;
+}
+
+@keyframes u440-drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-110px) rotate(-10deg);
+  }
+  20% {
+    opacity: 1;
+  }
+  62% {
+    transform: translateY(6px) rotate(2deg);
+  }
+  80% {
+    transform: translateY(-3px) rotate(-1deg);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.u440[data-done='true'] .u440-il .fol {
+  animation: u440-bump 0.9s cubic-bezier(0.3, 1.4, 0.5, 1) 0.38s;
+}
+
+@keyframes u440-bump {
+  0% {
+    transform: none;
+  }
+  25% {
+    transform: scale(1.06, 0.9);
+  }
+  55% {
+    transform: scale(0.97, 1.04);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+.u440-go {
+  transform: scale(var(--k, 1));
+  transition:
+    transform 0.45s cubic-bezier(0.34, 1.7, 0.5, 1),
+    box-shadow 0.2s,
+    background-color 0.2s;
+}
+
+.u440-go:hover {
+  --k: 1.03;
+}
+
+.u440-go:active {
+  --k: 0.94;
+  transition: transform 0.1s var(--ux-ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .u440-il,
+  .u440-il .sh,
+  .u440-il .fol {
+    animation: none !important;
+  }
+  .u440[data-done='true'] .u440-il .doc {
+    animation: none !important;
+    opacity: 1;
+    transform: none;
+  }
+  .u440-go {
+    transition: none !important;
+  }
+}

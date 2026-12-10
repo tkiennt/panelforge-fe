@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { ScriptImportModal } from './ScriptImportModal';
 
 describe('ScriptImportModal Component', () => {
@@ -20,7 +20,7 @@ describe('ScriptImportModal Component', () => {
     render(<ScriptImportModal {...defaultProps} />);
 
     expect(screen.getByText('Nhập văn bản vào kịch bản')).toBeDefined();
-    expect(screen.getByText('Dán văn bản')).toBeDefined();
+    expect(screen.getByText('Văn bản nguồn')).toBeDefined();
     expect(screen.getByText('Tải tệp')).toBeDefined();
     expect(screen.getByText('Mẫu văn xuôi')).toBeDefined();
     expect(screen.getByText('Mẫu kịch bản')).toBeDefined();
@@ -117,12 +117,19 @@ describe('ScriptImportModal Component', () => {
     const replaceBtn = screen.getByText('Ghi đè tất cả');
     fireEvent.click(replaceBtn);
 
-    // First click should request confirmation, not apply yet
+    // First click should request confirmation, escalate styling, and not apply yet
     expect(onApplyScript).not.toHaveBeenCalled();
-    expect(screen.getByText('Xác nhận ghi đè')).toBeDefined();
+    const confirmBtn = screen.getByRole('button', { name: 'Xác nhận ghi đè' });
+    expect(confirmBtn).toBeDefined();
+    expect(confirmBtn.className).toContain('bg-rose-600');
 
-    // Second click confirms
-    fireEvent.click(screen.getByText('Xác nhận ghi đè'));
+    // Blurring cancels pending confirmation
+    fireEvent.blur(confirmBtn);
+    expect(screen.getByRole('button', { name: 'Ghi đè tất cả' })).toBeDefined();
+
+    // Click twice to confirm
+    fireEvent.click(screen.getByRole('button', { name: 'Ghi đè tất cả' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Xác nhận ghi đè' }));
     expect(onApplyScript).toHaveBeenCalledTimes(1);
     const [nodes, mode] = onApplyScript.mock.calls[0];
     expect(mode).toBe('replace');
@@ -134,12 +141,50 @@ describe('ScriptImportModal Component', () => {
 
     fireEvent.click(screen.getByText('Mẫu kịch bản'));
 
-    const textTabBtn = screen.getByTitle('Xem dưới dạng mã kịch bản chuẩn');
+    const textTabBtn = within(
+      screen.getByRole('tablist', { name: 'Chọn kiểu xem trước' }),
+    ).getByRole('tab', { name: 'Kịch bản' });
     fireEvent.click(textTabBtn);
 
     const preElement = screen.getByText((content, element) => {
       return element?.tagName.toLowerCase() === 'pre' && content.includes('! Trang 01');
     });
     expect(preElement).toBeDefined();
+  });
+
+  it('displays panel description and dialogue parentheticals in visual preview', () => {
+    render(<ScriptImportModal {...defaultProps} />);
+
+    const textarea = screen.getByPlaceholderText(/Dán văn bản thô vào đây/i);
+    fireEvent.change(textarea, {
+      target: {
+        value:
+          '! Trang 01\n" Panel 1.1: Cận cảnh Minh bước vào phòng\n@Minh (thì thầm): "Chúng ta đi thôi."',
+      },
+    });
+
+    expect(screen.getByText('Cận cảnh')).toBeDefined();
+    expect(screen.getByText('Minh bước vào phòng')).toBeDefined();
+    expect(screen.getByText('(thì thầm)')).toBeDefined();
+  });
+
+  it('rejects unsupported file extensions and oversized files with toast notification', () => {
+    const onShowToast = vi.fn();
+    render(<ScriptImportModal {...defaultProps} onShowToast={onShowToast} />);
+
+    const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
+    expect(fileInput).not.toBeNull();
+
+    const invalidFile = new File(['hello'], 'script.pdf', { type: 'application/pdf' });
+    fireEvent.change(fileInput, { target: { files: [invalidFile] } });
+    expect(onShowToast).toHaveBeenCalledWith(
+      'Định dạng không hỗ trợ',
+      'Chỉ hỗ trợ tệp .txt, .md hoặc .fountain.',
+    );
+
+    const largeFile = new File(['x'], 'large.txt', { type: 'text/plain' });
+    Object.defineProperty(largeFile, 'size', { value: 3 * 1024 * 1024 });
+    fireEvent.change(fileInput, { target: { files: [largeFile] } });
+    expect(onShowToast).toHaveBeenCalledWith('Tệp quá lớn', 'Kích thước tệp tối đa là 2 MB.');
   });
 });

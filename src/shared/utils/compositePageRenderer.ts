@@ -1,6 +1,12 @@
 // src/shared/utils/compositePageRenderer.ts
 // Ghép ảnh các Panel (và element ảnh) thành một trang hoàn chỉnh khổ 1200×1800.
 // Dùng chung cho Artist (xem trước khi nộp) và Editor (ReviewView) để cả hai thấy cùng một kết quả.
+import {
+  glyphMeasure,
+  hasGlyphEffects,
+  placeGlyphLine,
+  sfxWarpRoom,
+} from '@/shared/lib/lettering/sfxWarp';
 import type { AssetReferenceDto, PanelDto } from '@/types';
 import type { ElementSnapshotDto } from '@/services/element.service';
 import { IMAGE_LAYER_TYPES } from '@/services/element.service';
@@ -222,16 +228,18 @@ export function drawTextElement(
     }
   }
 
+  const measure = (s: string, font: string) => {
+    ctx.font = font;
+    return ctx.measureText(s).width;
+  };
+  const glyphs = hasGlyphEffects(style);
   const layout = layoutBalloonText(
     letteringCase(text, lang),
     style,
     appearance.shape,
     rect.w,
     rect.h,
-    (s, font) => {
-      ctx.font = font;
-      return ctx.measureText(s).width;
-    },
+    glyphs ? glyphMeasure(style, measure) : measure,
   );
   const { area, lines, lineHeightPx } = layout;
   const align = style.align ?? 'center';
@@ -240,18 +248,95 @@ export function drawTextElement(
   ctx.textBaseline = 'middle';
   const x = align === 'left' ? area.x : align === 'right' ? area.x + area.w : area.x + area.w / 2;
   const top = area.y + area.h / 2 - layout.textHeight / 2 + lineHeightPx / 2;
-  lines.forEach((line, i) => {
-    const y = top + i * lineHeightPx;
-    if (style.strokeColor && style.strokeWidth) {
-      ctx.strokeStyle = style.strokeColor;
-      ctx.lineWidth = style.strokeWidth * 2; // stroke canvas nằm giữa nét chữ, nhân đôi cho giống -webkit-text-stroke
-      ctx.lineJoin = 'round';
-      ctx.strokeText(line, x, y);
+  const textOpacity = style.textOpacity ?? 1;
+  const skew = Math.tan(((style.skew ?? 0) * Math.PI) / 180);
+  // Viền ngoài (viền kép) → viền trong → ruột chữ, mỗi lượt cho cả khối để viền chữ sau không đè ruột chữ trước;
+  // stroke canvas nằm giữa nét chữ nên nhân đôi như -webkit-text-stroke
+  type Pass = (t: string, px: number, py: number) => void;
+  const passes: Pass[] = [];
+  ctx.lineJoin = 'round';
+  if (style.outerStrokeColor && style.outerStrokeWidth) {
+    const color = style.outerStrokeColor;
+    const width = ((style.strokeWidth ?? 0) + style.outerStrokeWidth) * 2;
+    passes.push((t, px, py) => {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.strokeText(t, px, py);
+    });
+  }
+  if (style.strokeColor && style.strokeWidth) {
+    const color = style.strokeColor;
+    const width = style.strokeWidth * 2;
+    passes.push((t, px, py) => {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = width;
+      ctx.strokeText(t, px, py);
+    });
+  }
+  if (textOpacity > 0)
+    passes.push((t, px, py) => {
+      ctx.globalAlpha = textOpacity;
+      ctx.fillStyle = style.color ?? '#171717';
+      ctx.fillText(t, px, py);
+      ctx.globalAlpha = 1;
+    });
+  const placed = glyphs
+    ? lines.flatMap((line, i) =>
+        placeGlyphLine(
+          line,
+          x,
+          align,
+          layout.font,
+          style,
+          sfxWarpRoom(rect.h, layout.textHeight),
+          measure,
+        ).map((g) => ({ ...g, y: top + i * lineHeightPx })),
+      )
+    : [];
+  for (const paint of passes) {
+    if (!glyphs) {
+      lines.forEach((line, i) => paint(line, x, top + i * lineHeightPx));
+      continue;
     }
-    ctx.fillStyle = style.color ?? '#171717';
-    ctx.fillText(line, x, y);
-  });
+    ctx.textAlign = 'center';
+    for (const g of placed) {
+      ctx.save();
+      ctx.translate(g.x, g.y + g.dy);
+      ctx.rotate((g.angleDeg * Math.PI) / 180);
+      if (skew) ctx.transform(1, 0, -skew, 1, 0, 0);
+      ctx.scale(g.scale, g.scale);
+      paint(g.text, 0, 0);
+      ctx.restore();
+    }
+  }
   ctx.restore();
+}
+
+/**
+ * Vẽ cả lớp chữ (bóng thoại, dẫn truyện, SFX) theo quy tắc bàn Letterer. Dùng cho ghép trang và cho màn duyệt
+ * bản dịch, nơi lớp chữ vẽ chồng lên ảnh tranh đã duyệt.
+ */
+export async function drawTextLayer(
+  ctx: Ctx2D,
+  elements: ElementSnapshotDto[],
+  pageW: number,
+  pageH: number,
+  lang?: string | null,
+) {
+  const texts = selectTextElements(elements);
+  // Canvas không tự chờ webfont: nạp trước các font Letterer đã chọn, lỗi thì vẽ bằng font dự phòng
+  // Nạp cả kiểu mặc định theo loại (không chỉ kiểu đã lưu) và đúng đậm/nghiêng, tránh đo bằng font dự phòng
+  const fonts = new Set(texts.map((el) => canvasFont(resolveTextStyle(el), 24)));
+  await Promise.all(
+    [...fonts].map((f) =>
+      (typeof document !== 'undefined' ? document.fonts?.load(f) : undefined)?.catch(
+        () => undefined,
+      ),
+    ),
+  );
+  for (const el of texts) {
+    drawTextElement(ctx, el, { x: el.x, y: el.y, w: el.width, h: el.height }, undefined, lang);
+  }
 }
 
 function drawPlaceholder(ctx: Ctx2D, rect: PixelRect) {
@@ -274,6 +359,8 @@ export interface RenderCompositeInput {
   elementSources?: ElementImageSources;
   /** Vẽ cả element chữ (bóng thoại, dẫn truyện) — dùng cho màn duyệt Letter. Mặc định chỉ vẽ ảnh. */
   drawText?: boolean;
+  /** Ngôn ngữ của lớp chữ (chọn font hợp chữ viết); null = ngôn ngữ gốc. */
+  textLang?: string | null;
   width?: number;
   height?: number;
   env?: Partial<CompositeEnv>;
@@ -363,22 +450,8 @@ export async function renderCompositePage(
       ctx.restore();
     }
 
-    if (input.drawText) {
-      const texts = selectTextElements(input.elements ?? []);
-      // Canvas không tự chờ webfont: nạp trước các font Letterer đã chọn, lỗi thì vẽ bằng font dự phòng
-      // Nạp cả kiểu mặc định theo loại (không chỉ kiểu đã lưu) và đúng đậm/nghiêng, tránh đo bằng font dự phòng
-      const fonts = new Set(texts.map((el) => canvasFont(resolveTextStyle(el), 24)));
-      await Promise.all(
-        [...fonts].map((f) =>
-          (typeof document !== 'undefined' ? document.fonts?.load(f) : undefined)?.catch(
-            () => undefined,
-          ),
-        ),
-      );
-      for (const el of texts) {
-        drawTextElement(ctx, el, resolveElementRect(el, width, height));
-      }
-    }
+    if (input.drawText)
+      await drawTextLayer(ctx, input.elements ?? [], width, height, input.textLang);
 
     dataUrl = canvas.toDataURL('image/png');
   } catch {
@@ -394,6 +467,7 @@ export interface BuildPageCompositeInput {
   elements?: ElementSnapshotDto[];
   /** Vẽ cả element chữ (màn duyệt Letter). */
   drawText?: boolean;
+  textLang?: string | null;
   bibleImageUrls?: Record<string, string>;
   /** Xin link tải của một AssetReference (vd artworkService.getArtworkAccessLink + resolveArtworkUrl). */
   getAccessUrl: (assetReferenceId: string) => Promise<string>;
@@ -447,6 +521,7 @@ export async function buildPageComposite(
       // Duyệt Letter: chữ vẫn phải chồng lên ảnh cả trang
       elements: input.drawText ? selectTextElements(input.elements ?? []) : undefined,
       drawText: input.drawText,
+      textLang: input.textLang,
     });
     return { ...result, failedImages: result.failedImages + (url ? 0 : 1), mode: 'page' };
   }
@@ -482,6 +557,7 @@ export async function buildPageComposite(
     elements: input.elements,
     elementSources: { assetUrls, bibleImageUrls: input.bibleImageUrls },
     drawText: input.drawText,
+    textLang: input.textLang,
     width,
     height,
     env: input.env,

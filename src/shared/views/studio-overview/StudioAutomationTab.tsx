@@ -13,7 +13,6 @@ import {
   Clock,
   GitBranch,
   Info,
-  Loader2,
   Lock,
   RefreshCw,
   RotateCcw,
@@ -37,11 +36,14 @@ import {
   CardBody,
   CardHeader,
   CountChip,
+  EmptyState,
   PageHeader,
+  Spinner,
 } from '@/shared/ui';
 import { formatPageRangeLabel } from '@/shared/features/pipeline-board/productionBoard.utils';
 import { formatRelativeTime } from '@/lib/format';
 import { useTranslation } from '@/lib/i18n';
+import { buildChapterProductionUrl } from '@/app/routePaths';
 
 export interface StudioAutomationTabProps {
   workspaceId?: string;
@@ -49,6 +51,8 @@ export interface StudioAutomationTabProps {
   canEdit: boolean;
   onShowToast?: (title: string, desc: string) => void;
   onBackToSeries?: () => void;
+  /** Bản gọn trong Cài đặt studio: bỏ thẻ tiêu đề và dải 3 bước, quy tắc chỉ còn dòng bật/tắt. */
+  compact?: boolean;
 }
 
 interface SavedRuleSnapshot {
@@ -91,7 +95,7 @@ const PillSwitch: React.FC<PillSwitchProps> = ({
     <span
       aria-hidden='true'
       className={`text-xs font-semibold tabular-nums ${
-        checked ? 'text-accent-dark' : 'text-stone-500'
+        checked ? 'text-accent-dark' : 'text-studio-ink-subtle'
       }`}
     >
       {checked ? onLabel : offLabel}
@@ -115,7 +119,7 @@ const PillSwitch: React.FC<PillSwitchProps> = ({
       />
       <span
         aria-hidden='true'
-        className={`pointer-events-none absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow-xs transition-transform duration-150 ${
+        className={`pointer-events-none absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-studio-paper-pure shadow-xs transition-transform duration-150 ${
           checked ? 'translate-x-5' : 'translate-x-0'
         }`}
       />
@@ -129,6 +133,7 @@ export const StudioAutomationTab: React.FC<StudioAutomationTabProps> = ({
   canEdit,
   onShowToast,
   onBackToSeries,
+  compact = false,
 }) => {
   const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
@@ -160,7 +165,9 @@ export const StudioAutomationTab: React.FC<StudioAutomationTabProps> = ({
   const applySettings = useCallback((dto: AutomationSettingsDto) => {
     const normalizedAutoNext = Boolean(dto.autoNextStage);
     const normalizedMode: AutoAssignMode =
-      dto.assignMode === 'BalanceOnly' ? 'BalanceOnly' : 'KeepPageOwner';
+      dto.assignMode === 'BalanceOnly' || dto.assignMode === 'KeepStageHolder'
+        ? dto.assignMode
+        : 'KeepPageOwner';
     const normalizedAutoReview = Boolean(dto.autoRouteReview);
     const normalizedLead = dto.leadHours ?? 24;
     const normalizedEscalation =
@@ -348,10 +355,7 @@ export const StudioAutomationTab: React.FC<StudioAutomationTabProps> = ({
     );
   };
 
-  const savedModeLabel =
-    savedSettings.assignMode === 'BalanceOnly'
-      ? t('workspace.automationTab.modeBalanceOnly')
-      : t('workspace.automationTab.modeKeepPageOwner');
+  const savedModeLabel = t(`workspace.automationTab.mode${savedSettings.assignMode}`);
 
   const ruleStatuses = [
     {
@@ -466,9 +470,9 @@ export const StudioAutomationTab: React.FC<StudioAutomationTabProps> = ({
 
   return (
     <div
-      role='tabpanel'
-      id='tabpanel-automation'
-      aria-labelledby='tab-automation'
+      {...(compact
+        ? {}
+        : { role: 'tabpanel', id: 'tabpanel-automation', 'aria-labelledby': 'tab-automation' })}
       data-testid='studio-automation-tab'
       className='flex w-full flex-col gap-5 animate-in fade-in duration-200'
     >
@@ -487,65 +491,50 @@ export const StudioAutomationTab: React.FC<StudioAutomationTabProps> = ({
 
       <form noValidate onSubmit={handleSubmit} className='flex flex-col gap-5'>
         {/* Unified Option-B 2-tier Header Card: PageHeader + Live 3-Step Pipeline Strip */}
-        <Card>
-          <PageHeader
-            variant='card'
-            as='h1'
-            icon={<Sliders aria-hidden='true' />}
-            eyebrow={workspaceName || t('workspace.automationTab.eyebrow')}
-            title={
-              <span className='inline-flex flex-wrap items-center gap-2.5'>
-                <span>{t('workspace.automationTab.title')}</span>
-                <CountChip className='font-sans tabular-nums'>
-                  {t('workspace.automationTab.activeRulesCount', {
-                    active: activeSavedCount,
-                    total: ruleStatuses.length,
-                  })}
-                </CountChip>
-                {!canEdit && (
-                  <Badge
-                    tone='neutral'
-                    icon={<Lock aria-hidden='true' />}
-                    data-testid='automation-readonly-badge'
-                    className='font-sans font-semibold'
-                  >
-                    {t('workspace.automationTab.readOnlyBadge')}
-                  </Badge>
-                )}
+        {compact ? (
+          <div
+            data-testid='automation-compact-toolbar'
+            className='flex flex-wrap items-center justify-between gap-2'
+          >
+            <div className='flex flex-wrap items-center gap-2'>
+              <CountChip className='tabular-nums'>
+                {t('workspace.automationTab.activeRulesCount', {
+                  active: activeSavedCount,
+                  total: ruleStatuses.length,
+                })}
+              </CountChip>
+              <span className='inline-flex items-center gap-1.5 text-xs text-studio-ink-subtle tabular-nums'>
+                <Clock className='size-3.5 text-studio-ink-faint shrink-0' aria-hidden='true' />
+                {t('workspace.automationTab.leadReminderSummary', {
+                  hours: savedSettings.leadHours,
+                })}
               </span>
-            }
-            description={t('workspace.automationTab.subtitle')}
-            actions={
+              {!canEdit && (
+                <Badge
+                  tone='neutral'
+                  icon={<Lock aria-hidden='true' />}
+                  data-testid='automation-readonly-badge'
+                  className='font-semibold'
+                >
+                  {t('workspace.automationTab.readOnlyBadge')}
+                </Badge>
+              )}
+            </div>
+            {canEdit && (
               <div className='flex flex-wrap items-center gap-2'>
-                {canEdit && (
-                  <Button
-                    variant='secondary'
-                    size='sm'
-                    type='button'
-                    data-testid='automation-recommended-preset-btn'
-                    disabled={controlsDisabled}
-                    onClick={handleApplyRecommendedPreset}
-                    title={t('workspace.automationTab.recommendedPresetDesc')}
-                    leadingIcon={<CheckCheck className='text-accent-dark' aria-hidden='true' />}
-                    className='cursor-pointer whitespace-nowrap'
-                  >
-                    {t('workspace.automationTab.recommendedPresetBtn')}
-                  </Button>
-                )}
-                {canEdit && isDirty && (
-                  <Button
-                    variant='secondary'
-                    size='sm'
-                    type='button'
-                    data-testid='automation-reset-btn'
-                    disabled={controlsDisabled}
-                    onClick={handleResetDraft}
-                    leadingIcon={<RotateCcw aria-hidden='true' />}
-                    className='cursor-pointer whitespace-nowrap'
-                  >
-                    {t('workspace.automationTab.resetBtn')}
-                  </Button>
-                )}
+                <Button
+                  variant='secondary'
+                  size='sm'
+                  type='button'
+                  data-testid='automation-recommended-preset-btn'
+                  disabled={controlsDisabled}
+                  onClick={handleApplyRecommendedPreset}
+                  title={t('workspace.automationTab.recommendedPresetDesc')}
+                  leadingIcon={<CheckCheck className='text-accent-dark' aria-hidden='true' />}
+                  className='cursor-pointer whitespace-nowrap'
+                >
+                  {t('workspace.automationTab.recommendedPresetBtn')}
+                </Button>
                 <Button
                   variant='primary'
                   size='sm'
@@ -561,102 +550,184 @@ export const StudioAutomationTab: React.FC<StudioAutomationTabProps> = ({
                     : t('workspace.automationTab.saveBtn')}
                 </Button>
               </div>
-            }
-          />
-
-          {/* Docked Tier 2: Live 3-step pipeline strip ("Cách hoạt động") */}
-          <section data-testid='automation-how-it-works' className='bg-white'>
-            <div className='flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 px-5 py-2 text-xs'>
-              <div className='flex min-w-0 items-center gap-2 text-stone-600'>
-                <Info className='size-3.5 shrink-0 text-sienna' aria-hidden='true' />
-                <span className='shrink-0 font-semibold text-stone-800'>
-                  {t('workspace.automationTab.howItWorksHeading')}:
+            )}
+          </div>
+        ) : (
+          <Card>
+            <PageHeader
+              variant='card'
+              as='h1'
+              icon={<Sliders aria-hidden='true' />}
+              eyebrow={workspaceName || t('workspace.automationTab.eyebrow')}
+              title={
+                <span className='inline-flex flex-wrap items-center gap-2.5'>
+                  <span>{t('workspace.automationTab.title')}</span>
+                  <CountChip className='font-sans tabular-nums'>
+                    {t('workspace.automationTab.activeRulesCount', {
+                      active: activeSavedCount,
+                      total: ruleStatuses.length,
+                    })}
+                  </CountChip>
+                  {!canEdit && (
+                    <Badge
+                      tone='neutral'
+                      icon={<Lock aria-hidden='true' />}
+                      data-testid='automation-readonly-badge'
+                      className='font-sans font-semibold'
+                    >
+                      {t('workspace.automationTab.readOnlyBadge')}
+                    </Badge>
+                  )}
                 </span>
-                <span className='truncate text-stone-600'>
-                  {t('workspace.automationTab.howItWorksFlow')}
+              }
+              description={t('workspace.automationTab.subtitle')}
+              actions={
+                <div className='flex flex-wrap items-center gap-2'>
+                  {canEdit && (
+                    <Button
+                      variant='secondary'
+                      size='sm'
+                      type='button'
+                      data-testid='automation-recommended-preset-btn'
+                      disabled={controlsDisabled}
+                      onClick={handleApplyRecommendedPreset}
+                      title={t('workspace.automationTab.recommendedPresetDesc')}
+                      leadingIcon={<CheckCheck className='text-accent-dark' aria-hidden='true' />}
+                      className='cursor-pointer whitespace-nowrap'
+                    >
+                      {t('workspace.automationTab.recommendedPresetBtn')}
+                    </Button>
+                  )}
+                  {canEdit && isDirty && (
+                    <Button
+                      variant='secondary'
+                      size='sm'
+                      type='button'
+                      data-testid='automation-reset-btn'
+                      disabled={controlsDisabled}
+                      onClick={handleResetDraft}
+                      leadingIcon={<RotateCcw aria-hidden='true' />}
+                      className='cursor-pointer whitespace-nowrap'
+                    >
+                      {t('workspace.automationTab.resetBtn')}
+                    </Button>
+                  )}
+                  <Button
+                    variant='primary'
+                    size='sm'
+                    type='submit'
+                    data-testid='automation-save-btn'
+                    disabled={controlsDisabled}
+                    loading={saving}
+                    leadingIcon={<Save aria-hidden='true' />}
+                    className='cursor-pointer whitespace-nowrap'
+                  >
+                    {saving
+                      ? t('workspace.automationTab.savingBtn')
+                      : t('workspace.automationTab.saveBtn')}
+                  </Button>
+                </div>
+              }
+            />
+
+            {/* Docked Tier 2: Live 3-step pipeline strip ("Cách hoạt động") */}
+            <section data-testid='automation-how-it-works' className='bg-studio-paper-pure'>
+              <div className='flex flex-wrap items-center justify-between gap-2 border-b border-studio-line-soft px-5 py-2 text-xs'>
+                <div className='flex min-w-0 items-center gap-2 text-studio-ink-muted'>
+                  <Info className='size-3.5 shrink-0 text-sienna' aria-hidden='true' />
+                  <span className='shrink-0 font-semibold text-studio-ink'>
+                    {t('workspace.automationTab.howItWorksHeading')}:
+                  </span>
+                  <span className='truncate text-studio-ink-muted'>
+                    {t('workspace.automationTab.howItWorksFlow')}
+                  </span>
+                </div>
+                <span className='inline-flex shrink-0 items-center gap-1.5 text-xs text-studio-ink-subtle tabular-nums'>
+                  <Clock className='size-3.5 text-studio-ink-faint shrink-0' aria-hidden='true' />
+                  <span>
+                    {t('workspace.automationTab.leadReminderSummary', {
+                      hours: savedSettings.leadHours,
+                    })}
+                  </span>
                 </span>
               </div>
-              <span className='inline-flex shrink-0 items-center gap-1.5 text-xs text-stone-500 tabular-nums'>
-                <Clock className='size-3.5 text-stone-400 shrink-0' aria-hidden='true' />
-                <span>
-                  {t('workspace.automationTab.leadReminderSummary', {
-                    hours: savedSettings.leadHours,
-                  })}
-                </span>
-              </span>
-            </div>
 
-            <div className='grid grid-cols-1 divide-y divide-stone-200/80 md:grid-cols-3 md:divide-x md:divide-y-0'>
-              {ruleStatuses.map((rule, idx) => {
-                const StepIcon = rule.icon;
-                return (
-                  <div
-                    key={rule.id}
-                    data-testid={`automation-rule-status-${rule.id}`}
-                    className={`relative flex items-center justify-between gap-3 px-4 py-3 transition-colors ${
-                      rule.dirty ? 'bg-amber-50/40' : 'bg-white'
-                    }`}
-                  >
-                    <div className='flex min-w-0 items-center gap-2.5'>
-                      <span
-                        aria-hidden='true'
-                        className={`grid size-8 shrink-0 place-items-center rounded-lg ${
-                          rule.enabled ? rule.activeTile : 'bg-stone-100 text-stone-500'
-                        }`}
-                      >
-                        <StepIcon className='size-4' />
-                      </span>
-                      <div className='min-w-0'>
-                        <div className='flex items-center gap-1.5 text-xs text-stone-500'>
-                          <span className='font-mono font-bold text-stone-700'>{rule.step}</span>
-                          <span aria-hidden='true'>·</span>
-                          <span className='truncate'>{rule.trigger}</span>
-                        </div>
-                        <div className='truncate text-xs font-bold text-stone-900'>
-                          {rule.label}
+              <div className='grid grid-cols-1 divide-y divide-studio-line-soft/80 md:grid-cols-3 md:divide-x md:divide-y-0'>
+                {ruleStatuses.map((rule, idx) => {
+                  const StepIcon = rule.icon;
+                  return (
+                    <div
+                      key={rule.id}
+                      data-testid={`automation-rule-status-${rule.id}`}
+                      className={`relative flex items-center justify-between gap-3 px-4 py-3 transition-colors ${
+                        rule.dirty ? 'bg-amber-50/40' : 'bg-studio-paper-pure'
+                      }`}
+                    >
+                      <div className='flex min-w-0 items-center gap-2.5'>
+                        <span
+                          aria-hidden='true'
+                          className={`grid size-8 shrink-0 place-items-center rounded-lg ${
+                            rule.enabled
+                              ? rule.activeTile
+                              : 'bg-studio-hover text-studio-ink-subtle'
+                          }`}
+                        >
+                          <StepIcon className='size-4' />
+                        </span>
+                        <div className='min-w-0'>
+                          <div className='flex items-center gap-1.5 text-xs text-studio-ink-subtle'>
+                            <span className='font-mono font-bold text-studio-ink-muted'>
+                              {rule.step}
+                            </span>
+                            <span aria-hidden='true'>·</span>
+                            <span className='truncate'>{rule.trigger}</span>
+                          </div>
+                          <div className='truncate text-xs font-bold text-studio-ink'>
+                            {rule.label}
+                          </div>
                         </div>
                       </div>
-                    </div>
 
-                    <div className='flex shrink-0 flex-col items-end gap-1'>
-                      <Badge
-                        tone={rule.enabled ? 'success' : 'neutral'}
-                        className='font-semibold tabular-nums'
-                      >
+                      <div className='flex shrink-0 flex-col items-end gap-1'>
+                        <Badge
+                          tone={rule.enabled ? 'success' : 'neutral'}
+                          className='font-semibold tabular-nums'
+                        >
+                          <span
+                            className={`size-1.5 rounded-full ${
+                              rule.enabled ? 'bg-emerald-600' : 'bg-stone-400'
+                            }`}
+                            aria-hidden='true'
+                          />
+                          <span>{rule.badge}</span>
+                        </Badge>
+                        {rule.dirty && (
+                          <span className='text-xs font-semibold text-amber-700'>
+                            {t('workspace.automationTab.draftUnsavedTag')}
+                          </span>
+                        )}
+                      </div>
+
+                      {idx < ruleStatuses.length - 1 && (
                         <span
-                          className={`size-1.5 rounded-full ${
-                            rule.enabled ? 'bg-emerald-600' : 'bg-stone-400'
-                          }`}
                           aria-hidden='true'
-                        />
-                        <span>{rule.badge}</span>
-                      </Badge>
-                      {rule.dirty && (
-                        <span className='text-xs font-semibold text-amber-700'>
-                          {t('workspace.automationTab.draftUnsavedTag')}
+                          className='hidden md:grid place-items-center absolute -right-2.5 top-1/2 -translate-y-1/2 z-10 size-5 rounded-full border border-studio-line-soft bg-studio-paper-pure text-studio-ink-faint'
+                        >
+                          <ArrowRight className='size-3' />
                         </span>
                       )}
                     </div>
+                  );
+                })}
+              </div>
+            </section>
+          </Card>
+        )}
 
-                    {idx < ruleStatuses.length - 1 && (
-                      <span
-                        aria-hidden='true'
-                        className='hidden md:grid place-items-center absolute -right-2.5 top-1/2 -translate-y-1/2 z-10 size-5 rounded-full border border-stone-200 bg-white text-stone-400'
-                      >
-                        <ArrowRight className='size-3' />
-                      </span>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-        </Card>
-
-        {!canEdit && (
+        {!canEdit && !compact && (
           <Alert tone='neutral' className='text-xs'>
             <div className='flex items-center gap-2'>
-              <Lock className='w-3.5 h-3.5 text-stone-500 shrink-0' aria-hidden='true' />
+              <Lock className='w-3.5 h-3.5 text-studio-ink-subtle shrink-0' aria-hidden='true' />
               <span>{t('workspace.automationTab.readOnlyHint')}</span>
             </div>
           </Alert>
@@ -674,7 +745,7 @@ export const StudioAutomationTab: React.FC<StudioAutomationTabProps> = ({
                 <button
                   type='button'
                   onClick={() => void loadSettings()}
-                  className='inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white hover:bg-rose-100 px-3 py-1.5 text-xs font-semibold text-rose-900 transition-colors cursor-pointer shrink-0'
+                  className='inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-studio-paper-pure hover:bg-rose-100 px-3 py-1.5 text-xs font-semibold text-rose-900 transition-colors cursor-pointer shrink-0'
                 >
                   <RefreshCw className='w-3.5 h-3.5' aria-hidden='true' />
                   <span>{t('workspace.automationTab.retryBtn')}</span>
@@ -694,7 +765,7 @@ export const StudioAutomationTab: React.FC<StudioAutomationTabProps> = ({
                     data-testid='automation-reload-btn'
                     disabled={loading}
                     onClick={() => void loadSettings()}
-                    className='inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white hover:bg-rose-100 px-3 py-1.5 text-xs font-semibold text-rose-900 disabled:opacity-50 transition-colors cursor-pointer shrink-0'
+                    className='inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-studio-paper-pure hover:bg-rose-100 px-3 py-1.5 text-xs font-semibold text-rose-900 disabled:opacity-50 transition-colors cursor-pointer shrink-0'
                   >
                     <RefreshCw
                       className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`}
@@ -708,8 +779,8 @@ export const StudioAutomationTab: React.FC<StudioAutomationTabProps> = ({
 
             {loading && !loadError ? (
               <Card>
-                <CardBody className='py-12 text-center text-xs text-stone-500'>
-                  <Loader2 className='w-5 h-5 animate-spin text-orange-600 mx-auto mb-2' />
+                <CardBody className='py-12 text-center text-xs text-studio-ink-subtle'>
+                  <Spinner size='md' tone='brand' className='mx-auto mb-2' />
                   <span>{t('workspace.automationTab.loading')}</span>
                 </CardBody>
               </Card>
@@ -742,89 +813,98 @@ export const StudioAutomationTab: React.FC<StudioAutomationTabProps> = ({
                       />
                     }
                   />
-                  <CardBody className='space-y-3.5'>
-                    <div className='space-y-2'>
-                      <p className='text-xs text-stone-600 leading-relaxed'>
-                        {t('workspace.automationTab.autoNextStageDesc')}
-                      </p>
-                      <p className='rounded-lg border border-head-line bg-[#FAF9F5] px-3 py-2 text-xs text-stone-600 leading-relaxed'>
-                        {t('workspace.automationTab.autoNextStageExample')}
-                      </p>
-                    </div>
+                  {(!compact || autoNextStage) && (
+                    <CardBody className='space-y-3.5'>
+                      {!compact && (
+                        <div className='space-y-2'>
+                          <p className='text-xs text-studio-ink-muted leading-relaxed'>
+                            {t('workspace.automationTab.autoNextStageDesc')}
+                          </p>
+                          <p className='rounded-lg border border-head-line bg-studio-paper-warm px-3 py-2 text-xs text-studio-ink-muted leading-relaxed'>
+                            {t('workspace.automationTab.autoNextStageExample')}
+                          </p>
+                        </div>
+                      )}
 
-                    <div
-                      className={`pt-3.5 border-t border-stone-100 space-y-2.5 transition-opacity duration-150 ${
-                        autoNextStage ? 'opacity-100' : 'opacity-65'
-                      }`}
-                    >
-                      <div className='flex flex-wrap items-center justify-between gap-2'>
-                        <span className='text-xs font-semibold text-stone-800'>
-                          {t('workspace.automationTab.assignModeLabel')}
-                        </span>
-                        {!autoNextStage && (
-                          <CountChip className='font-medium'>
-                            {t('workspace.automationTab.assignModeInactiveHint')}
-                          </CountChip>
-                        )}
-                      </div>
-                      <div className='grid grid-cols-1 sm:grid-cols-2 gap-3'>
-                        {(
-                          [
+                      <div
+                        className={`${compact ? '' : 'pt-3.5 border-t border-studio-line-soft'} space-y-2.5 transition-opacity duration-150 ${
+                          autoNextStage ? 'opacity-100' : 'opacity-65'
+                        }`}
+                      >
+                        <div className='flex flex-wrap items-center justify-between gap-2'>
+                          <span className='text-xs font-semibold text-studio-ink'>
+                            {t('workspace.automationTab.assignModeLabel')}
+                          </span>
+                          {!autoNextStage && (
+                            <span className='text-xs text-studio-ink-muted'>
+                              {t('workspace.automationTab.assignModeInactiveHint')}
+                            </span>
+                          )}
+                        </div>
+                        <div className='grid grid-cols-1 sm:grid-cols-3 gap-3'>
+                          {(
                             [
-                              'KeepPageOwner',
-                              t('workspace.automationTab.modeKeepPageOwner'),
-                              t('workspace.automationTab.modeKeepPageOwnerDesc'),
-                            ],
-                            [
-                              'BalanceOnly',
-                              t('workspace.automationTab.modeBalanceOnly'),
-                              t('workspace.automationTab.modeBalanceOnlyDesc'),
-                            ],
-                          ] as const
-                        ).map(([mode, title, desc]) => {
-                          const selected = assignMode === mode;
-                          const activeSelected = selected && autoNextStage;
-                          return (
-                            <label
-                              key={mode}
-                              data-testid={`assign-mode-card-${mode}`}
-                              className={`flex items-start gap-2.5 rounded-lg border p-3 text-xs transition-colors duration-150 ${
-                                activeSelected
-                                  ? 'border-orange-500 bg-orange-50/40 ring-1 ring-orange-500/15'
-                                  : selected
-                                    ? 'border-stone-300 bg-stone-50'
-                                    : 'border-stone-200 bg-white hover:bg-stone-50/70'
-                              } ${controlsDisabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer hover:border-stone-300'}`}
-                            >
-                              <input
-                                type='radio'
-                                name='assignMode'
-                                value={mode}
-                                aria-label={title}
-                                aria-describedby={`assign-mode-desc-${mode}`}
-                                checked={selected}
-                                disabled={controlsDisabled}
-                                onChange={() => {
-                                  clearFeedback();
-                                  setAssignMode(mode);
-                                }}
-                                className='mt-0.5 accent-orange-600 disabled:cursor-not-allowed'
-                              />
-                              <div className='space-y-0.5 min-w-0'>
-                                <div className='font-semibold text-stone-900'>{title}</div>
-                                <div
-                                  id={`assign-mode-desc-${mode}`}
-                                  className='text-stone-500 leading-relaxed'
-                                >
-                                  {desc}
+                              [
+                                'KeepPageOwner',
+                                t('workspace.automationTab.modeKeepPageOwner'),
+                                t('workspace.automationTab.modeKeepPageOwnerDesc'),
+                              ],
+                              [
+                                'KeepStageHolder',
+                                t('workspace.automationTab.modeKeepStageHolder'),
+                                t('workspace.automationTab.modeKeepStageHolderDesc'),
+                              ],
+                              [
+                                'BalanceOnly',
+                                t('workspace.automationTab.modeBalanceOnly'),
+                                t('workspace.automationTab.modeBalanceOnlyDesc'),
+                              ],
+                            ] as const
+                          ).map(([mode, title, desc]) => {
+                            const selected = assignMode === mode;
+                            const activeSelected = selected && autoNextStage;
+                            return (
+                              <label
+                                key={mode}
+                                data-testid={`assign-mode-card-${mode}`}
+                                className={`flex items-start gap-2.5 rounded-lg border p-3 text-xs transition-colors duration-150 ${
+                                  activeSelected
+                                    ? 'border-orange-500 bg-studio-accent-soft/40 ring-1 ring-orange-500/15'
+                                    : selected
+                                      ? 'border-studio-line bg-studio-paper-warm'
+                                      : 'border-studio-line-soft bg-studio-paper-pure hover:bg-studio-paper-warm/70'
+                                } ${controlsDisabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer hover:border-studio-line'}`}
+                              >
+                                <input
+                                  type='radio'
+                                  name='assignMode'
+                                  value={mode}
+                                  aria-label={title}
+                                  aria-describedby={`assign-mode-desc-${mode}`}
+                                  checked={selected}
+                                  disabled={controlsDisabled}
+                                  onChange={() => {
+                                    clearFeedback();
+                                    setAssignMode(mode);
+                                  }}
+                                  className='mt-0.5 accent-orange-600 disabled:cursor-not-allowed'
+                                />
+                                <div className='space-y-0.5 min-w-0'>
+                                  <div className='font-semibold text-studio-ink'>{title}</div>
+                                  <div
+                                    id={`assign-mode-desc-${mode}`}
+                                    className='text-studio-ink-subtle leading-relaxed'
+                                  >
+                                    {desc}
+                                  </div>
                                 </div>
-                              </div>
-                            </label>
-                          );
-                        })}
+                              </label>
+                            );
+                          })}
+                        </div>
                       </div>
-                    </div>
-                  </CardBody>
+                    </CardBody>
+                  )}
                 </Card>
 
                 {/* Rule 2: Gợi ý người duyệt */}
@@ -854,14 +934,16 @@ export const StudioAutomationTab: React.FC<StudioAutomationTabProps> = ({
                       />
                     }
                   />
-                  <CardBody className='space-y-2'>
-                    <p className='text-xs text-stone-600 leading-relaxed'>
-                      {t('workspace.automationTab.autoRouteReviewDesc')}
-                    </p>
-                    <p className='rounded-lg border border-head-line bg-[#FAF9F5] px-3 py-2 text-xs text-stone-600 leading-relaxed'>
-                      {t('workspace.automationTab.autoRouteReviewExample')}
-                    </p>
-                  </CardBody>
+                  {!compact && (
+                    <CardBody className='space-y-2'>
+                      <p className='text-xs text-studio-ink-muted leading-relaxed'>
+                        {t('workspace.automationTab.autoRouteReviewDesc')}
+                      </p>
+                      <p className='rounded-lg border border-head-line bg-studio-paper-warm px-3 py-2 text-xs text-studio-ink-muted leading-relaxed'>
+                        {t('workspace.automationTab.autoRouteReviewExample')}
+                      </p>
+                    </CardBody>
+                  )}
                 </Card>
 
                 {/* Rule 3: Nhắc hạn & báo trễ + Live Deadline Timeline */}
@@ -879,89 +961,101 @@ export const StudioAutomationTab: React.FC<StudioAutomationTabProps> = ({
                     titleAs='h2'
                   />
                   <CardBody className='space-y-4'>
-                    {/* Live visual deadline timeline */}
-                    <div
-                      data-testid='automation-deadline-timeline'
-                      className='rounded-lg border border-head-line bg-head-wash/70 px-4 py-3 space-y-2'
-                    >
-                      <div className='text-xs font-semibold text-stone-700'>
-                        {t('workspace.automationTab.timelineHeading')}
-                      </div>
-                      <div className='grid grid-cols-1 sm:grid-cols-3 items-center gap-2.5'>
-                        <div className='flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs'>
-                          <Bell className='size-3.5 shrink-0 text-amber-700' aria-hidden='true' />
-                          <div className='min-w-0'>
-                            <div className='font-mono font-bold text-amber-900 tabular-nums'>
-                              {validDraftLead !== null
-                                ? t('workspace.automationTab.timelineBefore', {
-                                    hours: validDraftLead,
-                                  })
-                                : '—'}
-                            </div>
-                            <div className='truncate text-xs text-amber-800'>
-                              {t('workspace.automationTab.timelineRemindMember')}
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className='flex items-center gap-1.5'>
-                          <div className='hidden sm:block h-0.5 flex-1 bg-amber-300' />
-                          <span className='mx-auto inline-flex items-center rounded-full bg-stone-900 px-2.5 py-0.5 text-xs font-semibold text-white whitespace-nowrap'>
-                            {t('workspace.automationTab.timelineDue')}
-                          </span>
-                          <div
-                            className={`hidden sm:block h-0.5 flex-1 ${
-                              validDraftEscalation !== null
-                                ? 'bg-rose-300'
-                                : 'border-t border-dashed border-stone-300'
-                            }`}
-                          />
-                        </div>
-
+                    {!compact && (
+                      <>
+                        {/* Live visual deadline timeline */}
                         <div
-                          className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs ${
-                            validDraftEscalation !== null
-                              ? 'border-rose-200 bg-rose-50'
-                              : 'border-dashed border-stone-300 bg-white/75'
-                          }`}
+                          data-testid='automation-deadline-timeline'
+                          className='rounded-lg border border-head-line bg-head-wash/70 px-4 py-3 space-y-2'
                         >
-                          <Clock
-                            className={`size-3.5 shrink-0 ${
-                              validDraftEscalation !== null ? 'text-rose-700' : 'text-stone-400'
-                            }`}
-                            aria-hidden='true'
-                          />
-                          <div className='min-w-0'>
-                            <div
-                              className={`font-mono font-bold tabular-nums ${
-                                validDraftEscalation !== null ? 'text-rose-900' : 'text-stone-500'
-                              }`}
-                            >
-                              {validDraftEscalation !== null
-                                ? t('workspace.automationTab.timelineAfter', {
-                                    hours: validDraftEscalation,
-                                  })
-                                : t('workspace.automationTab.switchOff')}
+                          <div className='text-xs font-semibold text-studio-ink-muted'>
+                            {t('workspace.automationTab.timelineHeading')}
+                          </div>
+                          <div className='grid grid-cols-1 sm:grid-cols-3 items-center gap-2.5'>
+                            <div className='flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs'>
+                              <Bell
+                                className='size-3.5 shrink-0 text-amber-700'
+                                aria-hidden='true'
+                              />
+                              <div className='min-w-0'>
+                                <div className='font-mono font-bold text-amber-900 tabular-nums'>
+                                  {validDraftLead !== null
+                                    ? t('workspace.automationTab.timelineBefore', {
+                                        hours: validDraftLead,
+                                      })
+                                    : '—'}
+                                </div>
+                                <div className='truncate text-xs text-amber-800'>
+                                  {t('workspace.automationTab.timelineRemindMember')}
+                                </div>
+                              </div>
                             </div>
+
+                            <div className='flex items-center gap-1.5'>
+                              <div className='hidden sm:block h-0.5 flex-1 bg-amber-300' />
+                              <Badge tone='neutral' appearance='solid' size='sm' className='mx-auto whitespace-nowrap'>
+                                {t('workspace.automationTab.timelineDue')}
+                              </Badge>
+                              <div
+                                className={`hidden sm:block h-0.5 flex-1 ${
+                                  validDraftEscalation !== null
+                                    ? 'bg-rose-300'
+                                    : 'border-t border-dashed border-studio-line'
+                                }`}
+                              />
+                            </div>
+
                             <div
-                              className={`truncate text-xs ${
-                                validDraftEscalation !== null ? 'text-rose-800' : 'text-stone-500'
+                              className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs ${
+                                validDraftEscalation !== null
+                                  ? 'border-rose-200 bg-rose-50'
+                                  : 'border-dashed border-studio-line bg-studio-paper-pure/75'
                               }`}
                             >
-                              {t('workspace.automationTab.timelineAlertProducer')}
+                              <Clock
+                                className={`size-3.5 shrink-0 ${
+                                  validDraftEscalation !== null
+                                    ? 'text-rose-700'
+                                    : 'text-studio-ink-faint'
+                                }`}
+                                aria-hidden='true'
+                              />
+                              <div className='min-w-0'>
+                                <div
+                                  className={`font-mono font-bold tabular-nums ${
+                                    validDraftEscalation !== null
+                                      ? 'text-rose-900'
+                                      : 'text-studio-ink-subtle'
+                                  }`}
+                                >
+                                  {validDraftEscalation !== null
+                                    ? t('workspace.automationTab.timelineAfter', {
+                                        hours: validDraftEscalation,
+                                      })
+                                    : t('workspace.automationTab.switchOff')}
+                                </div>
+                                <div
+                                  className={`truncate text-xs ${
+                                    validDraftEscalation !== null
+                                      ? 'text-rose-800'
+                                      : 'text-studio-ink-subtle'
+                                  }`}
+                                >
+                                  {t('workspace.automationTab.timelineAlertProducer')}
+                                </div>
+                              </div>
                             </div>
                           </div>
                         </div>
-                      </div>
-                    </div>
-
-                    <div className='divide-y divide-stone-100 rounded-lg border border-stone-200/80 bg-[#FAF9F5]/40'>
+                      </>
+                    )}
+                    <div className='divide-y divide-studio-line-soft rounded-lg border border-studio-line-soft/80 bg-studio-paper-warm/40'>
                       {/* Sub-section 1: Nhắc trước hạn */}
                       <div className='p-4 space-y-2.5'>
                         <div className='flex flex-wrap items-center justify-between gap-2'>
                           <label
                             htmlFor='automation-lead-hours'
-                            className='text-xs font-semibold text-stone-900'
+                            className='text-xs font-semibold text-studio-ink'
                           >
                             {t('workspace.automationTab.leadHoursLabel')}
                           </label>
@@ -985,11 +1079,11 @@ export const StudioAutomationTab: React.FC<StudioAutomationTabProps> = ({
                                 clearFeedback();
                                 setLeadHoursInput(e.target.value);
                               }}
-                              className='w-full min-h-9 rounded-lg border border-stone-300 bg-white pl-3 pr-10 py-1.5 text-sm font-medium text-stone-900 tabular-nums focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 disabled:bg-stone-100 disabled:text-stone-500 disabled:cursor-not-allowed'
+                              className='w-full min-h-9 rounded-lg border border-studio-line bg-studio-paper-pure pl-3 pr-10 py-1.5 text-sm font-medium text-studio-ink tabular-nums focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 disabled:bg-studio-hover disabled:text-studio-ink-subtle disabled:cursor-not-allowed'
                             />
                             <span
                               aria-hidden='true'
-                              className='pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-stone-500'
+                              className='pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-studio-ink-subtle'
                             >
                               {t('workspace.automationTab.hoursUnit')}
                             </span>
@@ -1008,8 +1102,8 @@ export const StudioAutomationTab: React.FC<StudioAutomationTabProps> = ({
                                   }}
                                   className={`min-h-8 rounded-lg border px-2.5 py-1 text-xs font-semibold font-mono tabular-nums transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                                     active
-                                      ? 'border-orange-400 bg-orange-50 text-orange-800'
-                                      : 'border-stone-200 bg-white hover:bg-stone-100 text-stone-600'
+                                      ? 'border-orange-400 bg-studio-accent-soft text-orange-800'
+                                      : 'border-studio-line-soft bg-studio-paper-pure hover:bg-studio-hover text-studio-ink-muted'
                                   }`}
                                 >
                                   {t('workspace.automationTab.quickChipHours', { hours: h })}
@@ -1018,7 +1112,7 @@ export const StudioAutomationTab: React.FC<StudioAutomationTabProps> = ({
                             })}
                           </div>
                         </div>
-                        <p className='text-xs text-stone-500'>
+                        <p className='text-xs text-studio-ink-subtle'>
                           {t('workspace.automationTab.leadHoursHint')}
                         </p>
                       </div>
@@ -1027,10 +1121,10 @@ export const StudioAutomationTab: React.FC<StudioAutomationTabProps> = ({
                       <div className='p-4 space-y-3'>
                         <div className='flex items-start justify-between gap-4'>
                           <div className='space-y-0.5'>
-                            <span className='text-xs font-semibold text-stone-900 block'>
+                            <span className='text-xs font-semibold text-studio-ink block'>
                               {t('workspace.automationTab.escalationToggleLabel')}
                             </span>
-                            <p className='text-xs text-stone-500 leading-relaxed'>
+                            <p className='text-xs text-studio-ink-subtle leading-relaxed'>
                               {t('workspace.automationTab.escalationToggleDesc')}
                             </p>
                           </div>
@@ -1049,14 +1143,14 @@ export const StudioAutomationTab: React.FC<StudioAutomationTabProps> = ({
                         </div>
 
                         <div
-                          className={`pt-2.5 border-t border-stone-100 space-y-2.5 transition-opacity duration-150 ${
+                          className={`pt-2.5 border-t border-studio-line-soft space-y-2.5 transition-opacity duration-150 ${
                             escalationEnabled ? 'opacity-100' : 'opacity-65'
                           }`}
                         >
                           <div className='flex flex-wrap items-center justify-between gap-2'>
                             <label
                               htmlFor='automation-escalation-hours'
-                              className='text-xs font-semibold text-stone-800'
+                              className='text-xs font-semibold text-studio-ink'
                             >
                               {t('workspace.automationTab.escalationHoursLabel')}
                             </label>
@@ -1090,14 +1184,14 @@ export const StudioAutomationTab: React.FC<StudioAutomationTabProps> = ({
                                   clearFeedback();
                                   setEscalationHoursInput(e.target.value);
                                 }}
-                                className={`w-full min-h-9 rounded-lg border border-stone-300 bg-white py-1.5 text-sm font-medium text-stone-900 tabular-nums placeholder:text-xs placeholder:font-normal placeholder:text-stone-400 focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 disabled:bg-stone-100 disabled:text-stone-500 disabled:cursor-not-allowed ${
+                                className={`w-full min-h-9 rounded-lg border border-studio-line bg-studio-paper-pure py-1.5 text-sm font-medium text-studio-ink tabular-nums placeholder:text-xs placeholder:font-normal placeholder:text-studio-ink-faint focus:border-orange-500 focus:outline-none focus:ring-2 focus:ring-orange-500/20 disabled:bg-studio-hover disabled:text-studio-ink-subtle disabled:cursor-not-allowed ${
                                   escalationEnabled ? 'pl-3 pr-10' : 'px-3'
                                 }`}
                               />
                               {escalationEnabled && (
                                 <span
                                   aria-hidden='true'
-                                  className='pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-stone-500'
+                                  className='pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-studio-ink-subtle'
                                 >
                                   {t('workspace.automationTab.hoursUnit')}
                                 </span>
@@ -1118,8 +1212,8 @@ export const StudioAutomationTab: React.FC<StudioAutomationTabProps> = ({
                                     }}
                                     className={`min-h-8 rounded-lg border px-2.5 py-1 text-xs font-semibold font-mono tabular-nums transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
                                       active
-                                        ? 'border-orange-400 bg-orange-50 text-orange-800'
-                                        : 'border-stone-200 bg-white hover:bg-stone-100 text-stone-600'
+                                        ? 'border-orange-400 bg-studio-accent-soft text-orange-800'
+                                        : 'border-studio-line-soft bg-studio-paper-pure hover:bg-studio-hover text-studio-ink-muted'
                                     }`}
                                   >
                                     {t('workspace.automationTab.quickChipHours', { hours: h })}
@@ -1128,7 +1222,7 @@ export const StudioAutomationTab: React.FC<StudioAutomationTabProps> = ({
                               })}
                             </div>
                           </div>
-                          <p className='text-xs text-stone-500'>
+                          <p className='text-xs text-studio-ink-subtle'>
                             {t('workspace.automationTab.escalationHoursHint')}
                           </p>
                         </div>
@@ -1139,24 +1233,24 @@ export const StudioAutomationTab: React.FC<StudioAutomationTabProps> = ({
 
                 {/* Status / Sticky Save Reminder Bar */}
                 <div
-                  className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-white/95 backdrop-blur-xs px-4 py-3 transition-colors ${
+                  className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-studio-paper-pure/95 backdrop-blur-xs px-4 py-3 transition-colors ${
                     canEdit && isDirty
                       ? 'sticky bottom-3 z-10 border-amber-300/90 shadow-md'
-                      : 'border-stone-200/90 shadow-xs'
+                      : 'border-studio-line-soft/90 shadow-xs'
                   }`}
                 >
                   <div className='text-xs'>
                     {canEdit && isDirty ? (
                       <Badge
                         tone='warning'
+                        dot
                         data-testid='automation-dirty-indicator'
                         className='font-semibold'
                       >
-                        <span className='size-1.5 rounded-full bg-amber-500' aria-hidden='true' />
-                        <span>{t('workspace.automationTab.dirtyIndicator')}</span>
+                        {t('workspace.automationTab.dirtyIndicator')}
                       </Badge>
                     ) : (
-                      <span className='inline-flex items-center gap-1.5 text-stone-500'>
+                      <span className='inline-flex items-center gap-1.5 text-studio-ink-subtle'>
                         <CheckCircle2
                           className='w-3.5 h-3.5 text-emerald-600 shrink-0'
                           aria-hidden='true'
@@ -1215,7 +1309,7 @@ export const StudioAutomationTab: React.FC<StudioAutomationTabProps> = ({
                         type='button'
                         data-testid='automation-activity-filter-clear'
                         onClick={() => setActivityFilter('ALL')}
-                        className='focus-ring rounded-lg border border-stone-200 bg-white px-2.5 py-1 text-xs font-semibold text-stone-700 hover:bg-stone-50 transition-colors cursor-pointer whitespace-nowrap'
+                        className='focus-ring rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2.5 py-1 text-xs font-semibold text-studio-ink-muted hover:bg-studio-paper-warm transition-colors cursor-pointer whitespace-nowrap'
                       >
                         {t('workspace.automationTab.activityShowAll', {
                           count: activityItems.length,
@@ -1228,7 +1322,7 @@ export const StudioAutomationTab: React.FC<StudioAutomationTabProps> = ({
                       disabled={activityLoading}
                       aria-label={t('workspace.automationTab.activityRefreshAria')}
                       title={t('workspace.automationTab.activityRefreshAria')}
-                      className='focus-ring inline-flex items-center justify-center w-8 h-8 rounded-lg border border-head-line bg-white hover:bg-stone-50 text-stone-600 disabled:opacity-50 transition-colors cursor-pointer'
+                      className='focus-ring inline-flex items-center justify-center w-8 h-8 rounded-lg border border-head-line bg-studio-paper-pure hover:bg-studio-paper-warm text-studio-ink-muted disabled:opacity-50 transition-colors cursor-pointer'
                     >
                       <RefreshCw
                         className={`w-3.5 h-3.5 ${activityLoading ? 'animate-spin' : ''}`}
@@ -1240,7 +1334,11 @@ export const StudioAutomationTab: React.FC<StudioAutomationTabProps> = ({
               />
               <CardBody className='space-y-4'>
                 {/* Clickable 7-day filter stat tiles */}
-                <div className='grid grid-cols-3 gap-2.5'>
+                <div
+                  className={
+                    compact ? 'flex flex-wrap gap-2 empty:hidden' : 'grid grid-cols-3 gap-2.5'
+                  }
+                >
                   {(
                     [
                       {
@@ -1271,34 +1369,36 @@ export const StudioAutomationTab: React.FC<StudioAutomationTabProps> = ({
                         activeClass: 'border-rose-400 bg-rose-50/70',
                       },
                     ] as const
-                  ).map(({ kind, testId, label, value, Icon, iconClass, activeClass }) => {
-                    const selected = activityFilter === kind;
-                    return (
-                      <button
-                        key={kind}
-                        type='button'
-                        aria-pressed={selected}
-                        data-testid={testId}
-                        onClick={() => toggleActivityFilter(kind)}
-                        className={`focus-ring text-left rounded-lg border px-3 py-2.5 space-y-1 transition-colors cursor-pointer ${
-                          selected
-                            ? activeClass
-                            : 'border-stone-200/80 bg-[#FAF9F5] hover:border-stone-300'
-                        }`}
-                      >
-                        <div className='flex items-center gap-1.5 text-xs font-medium text-stone-600'>
-                          <Icon
-                            className={`w-3.5 h-3.5 shrink-0 ${iconClass}`}
-                            aria-hidden='true'
-                          />
-                          <span className='truncate'>{label}</span>
-                        </div>
-                        <div className='font-mono text-lg font-bold text-stone-900 tabular-nums leading-none'>
-                          {value}
-                        </div>
-                      </button>
-                    );
-                  })}
+                  )
+                    .filter((tile) => !compact || tile.value > 0)
+                    .map(({ kind, testId, label, value, Icon, iconClass, activeClass }) => {
+                      const selected = activityFilter === kind;
+                      return (
+                        <button
+                          key={kind}
+                          type='button'
+                          aria-pressed={selected}
+                          data-testid={testId}
+                          onClick={() => toggleActivityFilter(kind)}
+                          className={`focus-ring text-left rounded-lg border px-3 py-2.5 space-y-1 transition-colors cursor-pointer ${
+                            selected
+                              ? activeClass
+                              : 'border-studio-line-soft/80 bg-studio-paper-warm hover:border-studio-line'
+                          }`}
+                        >
+                          <div className='flex items-center gap-1.5 text-xs font-medium text-studio-ink-muted'>
+                            <Icon
+                              className={`w-3.5 h-3.5 shrink-0 ${iconClass}`}
+                              aria-hidden='true'
+                            />
+                            <span className='truncate'>{label}</span>
+                          </div>
+                          <div className='font-mono text-lg font-bold text-studio-ink tabular-nums leading-none'>
+                            {value}
+                          </div>
+                        </button>
+                      );
+                    })}
                 </div>
 
                 {activityError ? (
@@ -1310,58 +1410,62 @@ export const StudioAutomationTab: React.FC<StudioAutomationTabProps> = ({
                     <button
                       type='button'
                       onClick={() => void loadActivity()}
-                      className='inline-flex items-center gap-1 rounded-md border border-rose-300 bg-white hover:bg-rose-100 px-2.5 py-1 text-xs font-semibold text-rose-900 transition-colors cursor-pointer shrink-0'
+                      className='inline-flex items-center gap-1 rounded-md border border-rose-300 bg-studio-paper-pure hover:bg-rose-100 px-2.5 py-1 text-xs font-semibold text-rose-900 transition-colors cursor-pointer shrink-0'
                     >
                       <RefreshCw className='w-3 h-3' aria-hidden='true' />
                       <span>{t('workspace.automationTab.retryBtn')}</span>
                     </button>
                   </Alert>
                 ) : activityLoading && !activity ? (
-                  <div className='py-8 text-center text-xs text-stone-500'>
-                    <Loader2 className='w-4 h-4 animate-spin text-orange-600 mx-auto mb-1.5' />
+                  <div className='py-8 text-center text-xs text-studio-ink-subtle'>
+                    <Spinner size='sm' tone='brand' className='mx-auto mb-1.5' />
                     <span>{t('workspace.automationTab.activityLoading')}</span>
                   </div>
+                ) : activityItems.length === 0 && compact ? (
+                  <p className='text-xs text-studio-ink-subtle'>
+                    {t('workspace.automationTab.activityEmpty')}
+                  </p>
                 ) : activityItems.length === 0 ? (
-                  <div className='rounded-lg border border-dashed border-head-line bg-[#FAF9F5]/70 px-4 py-7 text-center space-y-1.5'>
-                    <div className='mx-auto grid size-9 place-items-center rounded-xl bg-head-wash text-sienna'>
-                      <Activity className='w-4 h-4' aria-hidden='true' />
-                    </div>
-                    <p className='text-xs font-semibold text-stone-800'>
-                      {t('workspace.automationTab.activityEmpty')}
-                    </p>
-                    <p className='mx-auto max-w-xs text-xs text-stone-500 leading-relaxed'>
-                      {t('workspace.automationTab.activityEmptyHint')}
-                    </p>
-                  </div>
+                  <EmptyState
+                    size='sm'
+                    icon={<Activity className='w-4 h-4' aria-hidden='true' />}
+                    title={t('workspace.automationTab.activityEmpty')}
+                    description={t('workspace.automationTab.activityEmptyHint')}
+                  />
                 ) : filteredActivityItems.length === 0 ? (
-                  <div className='rounded-lg border border-dashed border-head-line bg-[#FAF9F5]/70 px-4 py-6 text-center space-y-2'>
-                    <p className='text-xs font-semibold text-stone-700'>
-                      {t('workspace.automationTab.activityFilterEmpty')}
-                    </p>
-                    <button
-                      type='button'
-                      onClick={() => setActivityFilter('ALL')}
-                      className='focus-ring inline-flex items-center rounded-lg border border-stone-200 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50 cursor-pointer'
-                    >
-                      {t('workspace.automationTab.activityShowAll', {
-                        count: activityItems.length,
-                      })}
-                    </button>
-                  </div>
+                  <EmptyState
+                    size='sm'
+                    title={t('workspace.automationTab.activityFilterEmpty')}
+                    action={
+                      <Button
+                        type='button'
+                        variant='secondary'
+                        size='sm'
+                        onClick={() => setActivityFilter('ALL')}
+                      >
+                        {t('workspace.automationTab.activityShowAll', {
+                          count: activityItems.length,
+                        })}
+                      </Button>
+                    }
+                  />
                 ) : (
-                  <div className='divide-y divide-stone-100 max-h-[520px] overflow-y-auto -mx-2'>
+                  <div className='divide-y divide-studio-line-soft max-h-[520px] overflow-y-auto -mx-2'>
                     {filteredActivityItems.map((item, idx) => {
                       const row = renderActivityRow(item);
                       const StatusIcon = row.Icon;
                       const targetUrl = workspaceId
-                        ? `/workspaces/${encodeURIComponent(workspaceId)}/series/${encodeURIComponent(item.seriesId)}/workspace?chapterId=${encodeURIComponent(item.chapterId)}&board=grid-v3`
+                        ? buildChapterProductionUrl(workspaceId, item.seriesId, {
+                            chapterId: item.chapterId,
+                            tab: 'grid',
+                          })
                         : '#';
                       return (
                         <Link
                           key={`${item.kind}-${item.chapterId}-${item.occurredAt}-${idx}`}
                           to={targetUrl}
                           data-testid='automation-activity-item'
-                          className={`flex items-start justify-between gap-2.5 rounded-lg px-2.5 py-2.5 text-xs hover:bg-stone-50 transition-colors group ${row.accentBorder}`}
+                          className={`flex items-start justify-between gap-2.5 rounded-lg px-2.5 py-2.5 text-xs hover:bg-studio-paper-warm transition-colors group ${row.accentBorder}`}
                         >
                           <div className='flex items-start gap-2.5 min-w-0 flex-1'>
                             <span
@@ -1373,52 +1477,52 @@ export const StudioAutomationTab: React.FC<StudioAutomationTabProps> = ({
                             <div className='min-w-0 flex-1 space-y-1'>
                               <div className='flex flex-wrap items-center justify-between gap-1.5'>
                                 <div className='flex flex-wrap items-center gap-1.5 min-w-0'>
-                                  <span className='font-semibold text-stone-900 group-hover:text-accent-dark'>
+                                  <span className='font-semibold text-studio-ink group-hover:text-accent-dark'>
                                     {row.chapterLabel}
                                   </span>
                                   {row.stageName && (
-                                    <span className='inline-flex items-center rounded-md bg-kraft px-1.5 py-0.5 text-xs font-semibold text-kraft-ink'>
+                                    <Badge tone='neutral' size='sm'>
                                       {row.stageName}
-                                    </span>
+                                    </Badge>
                                   )}
                                   {row.pageLabel && (
-                                    <span className='text-xs text-stone-600 tabular-nums'>
+                                    <span className='text-xs text-studio-ink-muted tabular-nums'>
                                       {row.pageLabel}
                                     </span>
                                   )}
                                 </div>
                                 {row.relTime && (
-                                  <span className='text-xs text-stone-500 shrink-0'>
+                                  <span className='text-xs text-studio-ink-subtle shrink-0'>
                                     {row.relTime}
                                   </span>
                                 )}
                               </div>
                               {(row.assigneeName || row.reason) && (
-                                <div className='text-xs leading-relaxed text-stone-700 break-words'>
+                                <div className='text-xs leading-relaxed text-studio-ink-muted break-words'>
                                   {row.assigneeName && (
-                                    <span className='font-semibold text-stone-900'>
+                                    <span className='font-semibold text-studio-ink'>
                                       {row.assigneeName}
                                     </span>
                                   )}
                                   {row.assigneeName && row.reason && (
-                                    <span className='mx-1 text-stone-400' aria-hidden='true'>
+                                    <span className='mx-1 text-studio-ink-faint' aria-hidden='true'>
                                       ·
                                     </span>
                                   )}
                                   {row.reason && (
-                                    <span className='text-stone-600'>{row.reason}</span>
+                                    <span className='text-studio-ink-muted'>{row.reason}</span>
                                   )}
                                 </div>
                               )}
                               {row.seriesTitle && (
-                                <div className='text-xs text-stone-500 truncate'>
+                                <div className='text-xs text-studio-ink-subtle truncate'>
                                   {row.seriesTitle}
                                 </div>
                               )}
                             </div>
                           </div>
                           <ChevronRight
-                            className='w-3.5 h-3.5 text-stone-400 group-hover:text-orange-600 shrink-0 mt-1'
+                            className='w-3.5 h-3.5 text-studio-ink-faint group-hover:text-orange-600 shrink-0 mt-1'
                             aria-hidden='true'
                           />
                         </Link>

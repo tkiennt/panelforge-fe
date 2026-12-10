@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useId } from 'react';
 import { KeyRound, CheckCircle2, ShieldAlert, Mail, Send, RefreshCw } from 'lucide-react';
 import { authService } from '@/services/auth.service';
-import { Alert, Modal } from '@/shared/ui';
+import { Alert, Modal, Spinner } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 
 interface ChangePasswordModalProps {
@@ -22,6 +22,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
   onSuccess,
 }) => {
   const { t } = useTranslation();
+  const fieldId = useId();
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -91,7 +92,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
       return;
     }
 
-    if (emailOtp.trim().length !== 6 && !emailOtp.trim()) {
+    if (emailOtp.length !== 6) {
       setError(t('profile.changePasswordModal.emailOtpRequired'));
       return;
     }
@@ -109,7 +110,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
           currentPassword,
           newPassword,
           confirmPassword,
-          emailOtp: emailOtp.trim() || '123456',
+          emailOtp,
           otpCode: is2FA ? otpCode.trim() : undefined,
         },
         activeToken || undefined,
@@ -123,7 +124,7 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
       }, 1500);
     } catch (err: any) {
       console.error('Password change error:', err);
-      setError(err.message || 'Failed to change password. Please check your credentials.');
+      setError(err.message || t('profile.changePasswordModal.changeFailed'));
     } finally {
       setIsLoading(false);
     }
@@ -143,30 +144,19 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
 
   return (
     <Modal
+      className='profile-account-dialog'
       isOpen={isOpen}
       onClose={handleResetForm}
-      closeLabel='Close'
+      closeLabel={t('profile.changePasswordModal.close')}
       size='md'
-      title='Change Password'
+      title={t('profile.changePasswordModal.title')}
+      description={t('profile.changePasswordModal.subtitle')}
     >
-      <div className='w-[480px] max-w-[95vw] max-h-[90vh] overflow-y-auto bg-white rounded-2xl shadow-2xl border border-[#E7E7E7] relative animate-in zoom-in-95 duration-200 custom-scrollbar'>
-        <div className='h-1.5 w-full bg-gradient-to-r from-[#F97316] via-[#EA580C] to-[#C2410C]'></div>
-
-        <div className='p-6 md:p-8'>
-          <div className='flex items-center gap-3 mb-5'>
-            <div className='w-10 h-10 rounded-xl bg-[#FFF7ED] border border-[#FDBA74] flex items-center justify-center text-[#F97316] shadow-2xs shrink-0'>
-              <KeyRound className='w-5 h-5' />
-            </div>
-            <div>
-              <p className='text-xs text-[#555555] mt-0.5'>
-                Protect your account credentials and studio assets.
-              </p>
-            </div>
-          </div>
-
+      <div>
+        <div>
           {isSuccess && (
             <Alert tone='success' className='mb-4 text-xs font-medium'>
-              Password changed successfully! Closing...
+              {t('profile.changePasswordModal.successMsg')}
             </Alert>
           )}
 
@@ -178,96 +168,117 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
 
           <form onSubmit={handleSubmit} className='space-y-4'>
             <div>
-              <label className='block text-xs font-medium text-[#171717] mb-1.5'>
-                Current Password
+              <label
+                htmlFor={`${fieldId}-current`}
+                className='block text-xs font-medium text-studio-ink mb-1.5'
+              >
+                {t('profile.changePasswordModal.currentPassword')}
               </label>
               <input
+                id={`${fieldId}-current`}
                 type='password'
+                autoComplete='current-password'
                 value={currentPassword}
                 onChange={(e) => setCurrentPassword(e.target.value)}
                 placeholder='••••••••'
-                className='w-full border border-[#E7E7E7] rounded-lg px-3.5 py-2 text-sm focus:border-[#F97316] focus:ring-1 focus:ring-[#F97316] outline-none transition-all'
+                className='w-full border border-studio-line rounded-lg px-3.5 py-2 text-sm focus:border-studio-accent focus:ring-1 focus:ring-[var(--studio-focus-ring)] outline-none transition-all'
                 required
                 disabled={isLoading}
               />
             </div>
 
             <div>
-              <label className='block text-xs font-medium text-[#171717] mb-1.5'>
-                New Password
+              <label
+                htmlFor={`${fieldId}-new`}
+                className='block text-xs font-medium text-studio-ink mb-1.5'
+              >
+                {t('profile.changePasswordModal.newPassword')}
               </label>
               <input
+                id={`${fieldId}-new`}
                 type='password'
+                autoComplete='new-password'
+                aria-describedby={`${fieldId}-hint`}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 placeholder='••••••••'
-                className='w-full border border-[#E7E7E7] rounded-lg px-3.5 py-2 text-sm focus:border-[#F97316] focus:ring-1 focus:ring-[#F97316] outline-none transition-all'
+                className='w-full border border-studio-line rounded-lg px-3.5 py-2 text-sm focus:border-studio-accent focus:ring-1 focus:ring-[var(--studio-focus-ring)] outline-none transition-all'
                 required
                 disabled={isLoading}
               />
-              <p className='text-xs text-[#777777] mt-1'>
-                Minimum 6 characters, at least 1 uppercase letter and 1 special character (!@#$...).
+              <p id={`${fieldId}-hint`} className='text-xs text-studio-ink-muted mt-1'>
+                {t('profile.changePasswordModal.passwordHint')}
               </p>
             </div>
 
             <div>
-              <label className='block text-xs font-medium text-[#171717] mb-1.5'>
-                Confirm New Password
+              <label
+                htmlFor={`${fieldId}-confirm`}
+                className='block text-xs font-medium text-studio-ink mb-1.5'
+              >
+                {t('profile.changePasswordModal.confirmPassword')}
               </label>
               <input
+                id={`${fieldId}-confirm`}
                 type='password'
+                autoComplete='new-password'
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 placeholder='••••••••'
-                className='w-full border border-[#E7E7E7] rounded-lg px-3.5 py-2 text-sm focus:border-[#F97316] focus:ring-1 focus:ring-[#F97316] outline-none transition-all'
+                className='w-full border border-studio-line rounded-lg px-3.5 py-2 text-sm focus:border-studio-accent focus:ring-1 focus:ring-[var(--studio-focus-ring)] outline-none transition-all'
                 required
                 disabled={isLoading}
               />
             </div>
 
             {/* SECTION: XÁC THỰC MÃ OTP EMAIL */}
-            <div className='pt-2 border-t border-[#E7E7E7] space-y-2'>
+            <div className='pt-2 border-t border-studio-line space-y-2'>
               <div className='flex items-center justify-between'>
-                <label className='text-xs font-semibold text-[#171717] flex items-center gap-1.5'>
-                  <Mail className='w-3.5 h-3.5 text-[#F97316]' />
-                  Email OTP Code
+                <label
+                  htmlFor={`${fieldId}-email-otp`}
+                  className='text-xs font-semibold text-studio-ink flex items-center gap-1.5'
+                >
+                  <Mail className='w-3.5 h-3.5 text-studio-accent-dark' aria-hidden='true' />
+                  {t('profile.changePasswordModal.emailOtpLabel')}
                 </label>
                 <button
                   type='button'
                   onClick={handleSendEmailOtp}
                   disabled={isSendingOtp || countdown > 0 || isLoading}
-                  className='text-xs font-semibold text-[#F97316] hover:text-[#EA580C] disabled:text-[#999999] disabled:cursor-not-allowed flex items-center gap-1 cursor-pointer transition-colors'
+                  className='text-xs font-semibold text-studio-accent-dark hover:text-studio-accent-dark disabled:text-studio-ink-muted disabled:cursor-not-allowed flex items-center gap-1 cursor-pointer transition-colors'
                 >
                   {isSendingOtp ? (
                     <>
                       <RefreshCw className='w-3 h-3 animate-spin' />
-                      Sending...
+                      {t('profile.changePasswordModal.sending')}
                     </>
                   ) : countdown > 0 ? (
-                    `Resend in (${countdown}s)`
+                    t('profile.changePasswordModal.resendIn', { seconds: countdown })
                   ) : (
                     <>
                       <Send className='w-3 h-3' />
-                      Send OTP to Email
+                      {t('profile.changePasswordModal.sendOtp')}
                     </>
                   )}
                 </button>
               </div>
 
               {otpSentMessage && (
-                <div className='p-2 bg-amber-50 border border-amber-200 text-amber-800 rounded-lg text-xs flex items-center gap-1.5'>
-                  <CheckCircle2 className='w-3.5 h-3.5 text-amber-600 shrink-0' />
+                <div className='p-2 bg-[var(--studio-status-warning-soft)] border border-[var(--studio-status-warning-line)] text-studio-ink rounded-lg text-xs flex items-center gap-1.5'>
+                  <CheckCircle2 className='w-3.5 h-3.5 text-[var(--studio-status-warning)] shrink-0' />
                   <span>{otpSentMessage}</span>
                 </div>
               )}
 
               <input
+                id={`${fieldId}-email-otp`}
                 type='text'
+                inputMode='numeric'
                 maxLength={6}
                 value={emailOtp}
                 onChange={(e) => setEmailOtp(e.target.value.replace(/\D/g, ''))}
-                placeholder='Enter 6-digit email OTP'
-                className='w-full text-center tracking-[0.4em] text-base font-mono font-bold py-2 bg-[#FAF8F5] border border-[#E7E7E7] focus:border-[#F97316] focus:bg-white rounded-lg outline-none transition-all text-[#171717]'
+                placeholder={t('profile.changePasswordModal.emailOtpPlaceholder')}
+                className='w-full text-center tracking-[0.4em] text-base font-mono font-bold py-2 bg-studio-surface-0 border border-studio-line focus:border-studio-accent focus:bg-studio-surface-2 rounded-lg outline-none transition-all text-studio-ink'
                 disabled={isLoading}
               />
             </div>
@@ -275,24 +286,27 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
             {/* SECTION: 2FA STEP-UP SECTION */}
             {is2FA && (
               <div className='space-y-3 pt-1'>
-                <div className='p-3 bg-red-50 border border-red-200 text-red-700 rounded-xl flex items-start gap-2.5 text-xs leading-relaxed'>
-                  <ShieldAlert className='w-4 h-4 text-red-500 shrink-0 mt-0.5' />
-                  <span>
-                    2FA is enabled. Please enter the 6-digit code from your Authenticator app.
-                  </span>
+                <div className='p-3 bg-[var(--studio-status-danger-soft)] border border-[var(--studio-status-danger-line)] text-[var(--studio-status-danger)] rounded-xl flex items-start gap-2.5 text-xs leading-relaxed'>
+                  <ShieldAlert className='w-4 h-4 text-[var(--studio-status-danger)] shrink-0 mt-0.5' />
+                  <span>{t('profile.changePasswordModal.twoFactorNotice')}</span>
                 </div>
 
                 <div>
-                  <label className='block text-xs font-medium text-[#171717] mb-1.5'>
-                    Authenticator Code (6 digits)
+                  <label
+                    htmlFor={`${fieldId}-authenticator`}
+                    className='block text-xs font-medium text-studio-ink mb-1.5'
+                  >
+                    {t('profile.changePasswordModal.authenticatorCodeLabel')}
                   </label>
                   <input
+                    id={`${fieldId}-authenticator`}
                     type='text'
+                    inputMode='numeric'
                     maxLength={6}
                     value={otpCode}
                     onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ''))}
                     placeholder='000000'
-                    className='w-full text-center tracking-[0.4em] text-lg font-mono font-bold py-2.5 bg-white border border-[#FDBA74] focus:border-[#F97316] focus:ring-1 focus:ring-[#F97316] rounded-lg outline-none transition-all text-[#171717]'
+                    className='w-full text-center tracking-[0.4em] text-lg font-mono font-bold py-2.5 bg-studio-surface-2 border border-studio-accent-border focus:border-studio-accent focus:ring-1 focus:ring-[var(--studio-focus-ring)] rounded-lg outline-none transition-all text-studio-ink'
                     required
                     disabled={isLoading}
                   />
@@ -305,22 +319,22 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
                 type='button'
                 onClick={handleResetForm}
                 disabled={isLoading}
-                className='px-4 py-2 text-xs font-semibold text-[#555555] hover:text-[#171717] hover:bg-[#FAF8F5] rounded-lg transition-colors cursor-pointer disabled:opacity-50'
+                className='px-4 py-2 text-xs font-semibold text-studio-ink-muted hover:text-studio-ink hover:bg-studio-surface-0 rounded-lg transition-colors cursor-pointer disabled:opacity-50'
               >
-                Cancel
+                {t('profile.changePasswordModal.cancel')}
               </button>
               <button
                 type='submit'
                 disabled={isLoading || isSuccess}
-                className='bg-[#F97316] hover:bg-[#EA580C] disabled:bg-neutral-400 disabled:cursor-not-allowed text-white text-xs font-semibold py-2 px-5 rounded-lg shadow-sm transition-all cursor-pointer flex items-center gap-2'
+                className='bg-studio-accent hover:bg-studio-accent-hover disabled:opacity-50 disabled:cursor-not-allowed text-black text-xs font-semibold py-2 px-5 rounded-lg shadow-sm transition-all cursor-pointer flex items-center gap-2'
               >
                 {isLoading ? (
                   <>
-                    <span className='w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin'></span>
-                    Saving...
+                    <Spinner size='xs' className='text-current' />
+                    {t('profile.changePasswordModal.saving')}
                   </>
                 ) : (
-                  'Save Changes'
+                  t('profile.changePasswordModal.saveChanges')
                 )}
               </button>
             </div>

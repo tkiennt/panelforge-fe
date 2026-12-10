@@ -43,7 +43,7 @@ export const ScriptDiffPreview: React.FC<{
 
   return (
     <div className='gn-diff' data-testid='script-diff-preview'>
-      <div className='mb-6 rounded-lg border border-orange-200 bg-orange-50 px-3 py-2 text-xs text-stone-700'>
+      <div className='mb-6 rounded-lg border border-orange-200 bg-studio-accent-soft px-3 py-2 text-xs text-studio-ink-muted'>
         <b>
           {t('diffPreview.header', {
             target: scene.heading || t('diffPreview.sceneFallback', { n: scene.sceneNumber }),

@@ -10,6 +10,7 @@ export const notificationService = {
     unreadOnly = false,
     pageIndex = 1,
     pageSize = 20,
+    trashed = false,
   ): Promise<NotificationListDto> => {
     try {
       const response = await axiosClient.get<NotificationListDto>('/notifications', {
@@ -17,6 +18,7 @@ export const notificationService = {
           unreadOnly,
           pageIndex,
           pageSize,
+          trashed,
         },
       });
       return (
@@ -53,6 +55,16 @@ export const notificationService = {
       console.error('Không thể đánh dấu đã đọc:', error);
       return 0;
     }
+  },
+
+  /** Bỏ thông báo vào thùng rác (DELETE /api/notifications/{id}). Ném lỗi để màn hình báo cho người dùng. */
+  moveToTrash: async (notificationId: string): Promise<void> => {
+    await axiosClient.delete(`/notifications/${notificationId}`);
+  },
+
+  /** Khôi phục thông báo từ thùng rác (POST /api/notifications/{id}/restore). */
+  restore: async (notificationId: string): Promise<void> => {
+    await axiosClient.post(`/notifications/${notificationId}/restore`);
   },
 
   /**

@@ -56,6 +56,87 @@ export function findStageByKind<T extends StageLike>(
   return stages.find((stage) => getArtistStageKind(stage) === kind);
 }
 
+export type GridTaskLike = {
+  id: string;
+  pipelineStageId: string;
+  assigneeUserId?: string | null;
+  status: string;
+  isStartable?: boolean;
+};
+
+export type StageIdentityLike = {
+  id: string;
+  label?: string;
+  slug?: string;
+  name?: string;
+};
+
+/**
+ * Tự động tính stage phù hợp trên bàn vẽ (ArtistDeskView) dựa theo task grid.
+ * Ưu tiên:
+ * 1. Ô đang làm (InProgress, ReworkRequired)
+ * 2. Ô đã đến lượt bắt đầu (Assigned + isStartable)
+ * 3. Ô đã giao (Assigned)
+ * Cùng hạng thì theo thứ tự công đoạn artistStages.
+ * Nếu mọi ô đã nộp/duyệt (Submitted, UnderReview, Approved) -> completed: true.
+ */
+export function resolveArtistStageFromGrid<
+  TStage extends StageIdentityLike,
+  TTask extends GridTaskLike,
+>(
+  tasks: TTask[],
+  artistStages: TStage[],
+  currentUserId?: string | null,
+): { index: number; completed: boolean } | null {
+  if (!tasks.length || !artistStages.length) return null;
+
+  const stageIds = new Set(artistStages.map((s) => s.id));
+  const assignedCells = tasks.filter(
+    (t) =>
+      stageIds.has(t.pipelineStageId) &&
+      t.status !== 'Unassigned' &&
+      t.status !== 'Cancelled' &&
+      (!currentUserId || !t.assigneeUserId || t.assigneeUserId === currentUserId),
+  );
+
+  if (assignedCells.length === 0) return null;
+
+  const cellRank = (t: TTask) =>
+    t.status === 'InProgress' || t.status === 'ReworkRequired'
+      ? 0
+      : t.status === 'Assigned' && t.isStartable
+        ? 1
+        : t.status === 'Assigned'
+          ? 2
+          : 9;
+
+  const stageOrder = (t: TTask) => artistStages.findIndex((s) => s.id === t.pipelineStageId);
+
+  const activeCell = [...assignedCells]
+    .filter((t) => cellRank(t) < 9)
+    .sort((a, b) => cellRank(a) - cellRank(b) || stageOrder(a) - stageOrder(b))[0];
+
+  if (activeCell) {
+    const idx = artistStages.findIndex((s) => s.id === activeCell.pipelineStageId);
+    if (idx >= 0) {
+      return { index: idx, completed: false };
+    }
+  }
+
+  const allFinished = assignedCells.every(
+    (t) => t.status === 'Submitted' || t.status === 'UnderReview' || t.status === 'Approved',
+  );
+
+  if (allFinished) {
+    return {
+      index: Math.max(0, artistStages.length - 1),
+      completed: true,
+    };
+  }
+
+  return null;
+}
+
 /** Giới hạn dung lượng tải ảnh trang và khung panel: 20 MB (thống nhất với giới hạn nhận diện vùng). */
 export const MAX_ARTWORK_IMAGE_BYTES = 20 * 1024 * 1024;
 export const ALLOWED_ARTWORK_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'] as const;

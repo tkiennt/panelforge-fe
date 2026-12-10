@@ -1,67 +1,16 @@
+import { getInitialLanguage, translate } from '@/lib/i18n';
 import { useCallback, useEffect, useState } from 'react';
 import {
   chapterService,
   type ChapterDto,
   type ChapterReadinessDto,
-  type ReadinessResolutionTargetDto,
 } from '@/services/chapter.service';
-import {
-  buildBibleUrl,
-  buildChapterManagementUrl,
-  buildRoleChapterReaderUrl,
-  buildProductionWorkspaceUrl,
-  buildScriptReviewUrl,
-  buildSeriesExportUrl,
-} from '@/app/routePaths';
 
 export const CHAPTER_HUB_CHANGED_EVENT = 'panelforge:chapter-hub-changed';
 
 export const notifyChapterHubChanged = (detail?: { seriesId?: string; chapterId?: string }) => {
   if (typeof window === 'undefined') return;
   window.dispatchEvent(new CustomEvent(CHAPTER_HUB_CHANGED_EVENT, { detail }));
-};
-
-/**
- * Resolve a backend ReadinessResolutionTargetDto into a canonical deep-link URL
- * so Producer lands directly on the exact Detail Workspace + tab + resource.
- */
-export const buildReadinessResolutionUrl = (
-  workspaceId: string,
-  seriesId: string,
-  chapterId: string,
-  target?: ReadinessResolutionTargetDto | null,
-): string => {
-  if (!target) {
-    return buildScriptReviewUrl(workspaceId, seriesId, chapterId);
-  }
-
-  switch (target.workspace) {
-    case 'pre-production': {
-      const base = buildScriptReviewUrl(workspaceId, seriesId, chapterId);
-      const params = new URLSearchParams();
-      if (target.section && target.section !== 'script') {
-        params.set('tab', target.section);
-      }
-      if (target.section === 'entities' && target.resourceId && target.resourceId !== chapterId) {
-        params.set('entityId', target.resourceId);
-      }
-      const q = params.toString();
-      return q ? `${base}?${q}` : base;
-    }
-    case 'production':
-      return buildProductionWorkspaceUrl(workspaceId, seriesId, {
-        chapterId,
-        tab: target.section === 'team' ? 'crew' : 'progress',
-      });
-    case 'review':
-      return buildRoleChapterReaderUrl('producer', workspaceId, seriesId, chapterId);
-    case 'delivery':
-      return buildSeriesExportUrl(workspaceId, seriesId, chapterId);
-    case 'bible':
-      return buildBibleUrl(workspaceId, seriesId, target.resourceId || undefined);
-    default:
-      return buildChapterManagementUrl(workspaceId, seriesId, chapterId);
-  }
 };
 
 export type ChapterLifecycleStepId =
@@ -117,13 +66,38 @@ export const computeChapterLifecycleSteps = (
   }
 
   const ordered: Array<{ id: ChapterLifecycleStepId; label: string }> = [
-    { id: 'draft', label: 'Bản thảo' },
-    { id: 'pre_production', label: 'Tiền sản xuất' },
-    { id: 'ready_for_production', label: 'Sẵn sàng SX' },
-    { id: 'in_production', label: 'Đang sản xuất' },
-    { id: 'review', label: 'Kiểm duyệt' },
-    { id: 'approved', label: 'Đã duyệt' },
-    { id: 'delivered', label: 'Bàn giao' },
+    {
+      id: 'draft',
+      label: translate('production.lifecycleSteps.draft', undefined, getInitialLanguage()),
+    },
+    {
+      id: 'pre_production',
+      label: translate('production.lifecycleSteps.pre_production', undefined, getInitialLanguage()),
+    },
+    {
+      id: 'ready_for_production',
+      label: translate(
+        'production.lifecycleSteps.ready_for_production',
+        undefined,
+        getInitialLanguage(),
+      ),
+    },
+    {
+      id: 'in_production',
+      label: translate('production.lifecycleSteps.in_production', undefined, getInitialLanguage()),
+    },
+    {
+      id: 'review',
+      label: translate('production.lifecycleSteps.review', undefined, getInitialLanguage()),
+    },
+    {
+      id: 'approved',
+      label: translate('production.lifecycleSteps.approved', undefined, getInitialLanguage()),
+    },
+    {
+      id: 'delivered',
+      label: translate('production.lifecycleSteps.delivered', undefined, getInitialLanguage()),
+    },
   ];
 
   const currentIdx = ordered.findIndex((s) => s.id === currentStepId);
@@ -153,7 +127,11 @@ export const useChapterReadiness = (chapterId?: string | null) => {
     if (typeof window === 'undefined') return;
     const onChanged = (ev: Event) => {
       const detail = (ev as CustomEvent<{ chapterId?: string }>).detail;
-      if (!detail?.chapterId || !chapterId || detail.chapterId === chapterId) {
+      if (
+        !detail?.chapterId ||
+        !chapterId ||
+        detail.chapterId.toLowerCase() === chapterId.toLowerCase()
+      ) {
         setReloadTick((t) => t + 1);
       }
     };
@@ -182,7 +160,14 @@ export const useChapterReadiness = (chapterId?: string | null) => {
       })
       .catch((err: any) => {
         if (!cancelled) {
-          setError(err?.message || 'Không thể tải trạng thái sẵn sàng của chương.');
+          setError(
+            err?.message ||
+              translate(
+                'production.lifecycleSteps.readinessLoadFailed',
+                undefined,
+                getInitialLanguage(),
+              ),
+          );
         }
       })
       .finally(() => {

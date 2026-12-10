@@ -28,12 +28,12 @@ describe('InkStageWorkspaceBar', () => {
     isSubmitting: false,
   };
 
-  it('hiển thị badge Upload Line-art và nút tải ảnh nét mực Ink', () => {
+  it('hiển thị badge Tải bản đi nét và nút tải ảnh nét mực Ink', () => {
     render(<InkStageWorkspaceBar {...defaultProps} />);
 
     expect(screen.getByTestId('ink-stage-workspace-bar')).toBeInTheDocument();
     expect(screen.getByTestId('badge-ink-upload-mode')).toBeInTheDocument();
-    expect(screen.getByTestId('badge-ink-upload-mode')).toHaveTextContent('Upload Line-art');
+    expect(screen.getByTestId('badge-ink-upload-mode')).toHaveTextContent('Tải bản đi nét');
 
     const uploadBtn = screen.getByTestId('btn-upload-ink-art');
     expect(uploadBtn).toBeInTheDocument();

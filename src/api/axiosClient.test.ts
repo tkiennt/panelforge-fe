@@ -210,19 +210,6 @@ describe('axiosClient', () => {
     expect(refreshSpy).not.toHaveBeenCalled();
     expect(unauthorizedEvents).toBe(0);
   });
-
-  it('token demo (mock-...) gặp 401 thì không refresh và không đăng xuất', async () => {
-    localStorage.setItem('token', 'mock-admin-token');
-    localStorage.setItem('refreshToken', 'refresh-1');
-    useAdapter();
-    const refreshSpy = vi.spyOn(axios, 'post');
-
-    await expect(axiosClient.get('/Admin/users')).rejects.toBeDefined();
-
-    expect(refreshSpy).not.toHaveBeenCalled();
-    expect(localStorage.getItem('token')).toBe('mock-admin-token');
-    expect(unauthorizedEvents).toBe(0);
-  });
 });
 
 describe('HttpOnly Cookie Authentication & Refresh Flow', () => {
@@ -392,6 +379,36 @@ describe('HttpOnly Cookie Authentication & Refresh Flow', () => {
     expect(localStorage.getItem('user')).not.toBeNull();
     expect(localStorage.getItem('userRole')).toBe('ARTIST');
     expect(unauthorizedEvents).toBe(0);
+  });
+
+  it.each(['change-password', 'disable-2fa', '2fa/recovery-codes'])(
+    '/Auth/%s: nhập sai thì báo lỗi ngay, không refresh, không gửi lại, không đăng xuất',
+    async (path) => {
+      localStorage.setItem('user', JSON.stringify({ id: 'u1' }));
+      const adapter = vi.fn(async (config: InternalAxiosRequestConfig) => {
+        const error = unauthorized(config);
+        error.response!.data = { message: 'Mật khẩu hiện tại không chính xác.' };
+        throw error;
+      });
+      axiosClient.defaults.adapter = adapter;
+      const refresh = vi.spyOn(axios, 'post');
+
+      await expect(axiosClient.post(`/Auth/${path}`, {})).rejects.toThrow();
+
+      expect(adapter).toHaveBeenCalledTimes(1);
+      expect(refresh).not.toHaveBeenCalled();
+      expect(localStorage.getItem('user')).not.toBeNull();
+      expect(unauthorizedEvents).toBe(0);
+    },
+  );
+
+  it('/Auth/change-password: access token hết hạn (401 rỗng) thì vẫn refresh rồi gửi lại', async () => {
+    const adapter = useAdapter();
+    vi.spyOn(axios, 'post').mockResolvedValue({ data: { token: 'new-access' } });
+
+    await axiosClient.post('/Auth/change-password', {});
+
+    expect(adapter).toHaveBeenCalledTimes(2);
   });
 
   it('cho phép gọi các endpoint công khai (catalog, preview) ngay cả khi phiên đã kết thúc (sessionEnded)', async () => {
