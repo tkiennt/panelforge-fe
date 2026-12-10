@@ -1,8 +1,8 @@
 import React from 'react';
 import { ArrowLeft } from 'lucide-react';
 import type { AuditLogDto } from '@/services/admin.service';
-import { formatActionLabel, formatEntityLabel, getActionTone } from '@/shared/utils/auditLogUtils';
-import { AdminBadge, AdminButton } from '../../components/AdminUi';
+import { formatActionLabel, formatEntityLabel } from '@/shared/utils/auditLogUtils';
+import { AdminButton } from '../../components/AdminUi';
 import { formatDateTime } from './detailFormat';
 
 export const BackButton: React.FC<{ label: string; onClick: () => void }> = ({
@@ -41,18 +41,27 @@ export const ActivityList: React.FC<{
   if (items.length === 0) return <p className='text-sm text-admin-muted'>{emptyLabel}</p>;
   return (
     <ol className='divide-y divide-admin-line/70'>
-      {items.map((log) => (
-        <li key={log.id} className='py-2.5 flex flex-wrap items-baseline gap-x-3 gap-y-1'>
-          <span className='text-xs text-admin-muted tabular-nums whitespace-nowrap'>
-            {formatDateTime(log.timestampUtc ?? log.createdAt, locale)}
-          </span>
-          <AdminBadge tone={getActionTone(log.action)}>{formatActionLabel(log.action)}</AdminBadge>
-          <span className='text-sm text-admin-ink'>{formatEntityLabel(log.entityName)}</span>
-          {showActor && log.userEmail && (
-            <span className='text-xs text-admin-muted break-all'>{log.userEmail}</span>
-          )}
-        </li>
-      ))}
+      {items.map((log) => {
+        const upperAction = log.action?.trim().toUpperCase() ?? '';
+        const actionIncludesEntity =
+          upperAction.startsWith('CREATE_') ||
+          upperAction.startsWith('UPDATE_') ||
+          upperAction.startsWith('DELETE_');
+        return (
+          <li key={log.id} className='py-2.5 flex flex-wrap items-baseline gap-x-3 gap-y-1'>
+            <span className='text-xs text-admin-muted tabular-nums whitespace-nowrap'>
+              {formatDateTime(log.timestampUtc ?? log.createdAt, locale)}
+            </span>
+            <span className='text-sm text-admin-ink'>{formatActionLabel(log.action)}</span>
+            {!actionIncludesEntity && (
+              <span className='text-sm text-admin-ink'>{formatEntityLabel(log.entityName)}</span>
+            )}
+            {showActor && log.userEmail && (
+              <span className='text-xs text-admin-muted break-all'>{log.userEmail}</span>
+            )}
+          </li>
+        );
+      })}
     </ol>
   );
 };
