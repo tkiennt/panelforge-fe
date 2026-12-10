@@ -1312,7 +1312,12 @@
   },
   "contributorSeries": {
     "turn": {
-      "title": "Tới lượt bạn"
+      "title": "Tới lượt bạn",
+      "summaryRework": "{count} cần sửa",
+      "summaryReady": "{count} làm ngay",
+      "summaryBlocked": "{count} chờ công đoạn trước",
+      "summaryReview": "{count} chờ duyệt",
+      "waitingUpcoming": "Chưa có việc làm ngay — có {count} chương sắp tới lượt."
     },
     "retry": "Thử lại",
     "chapterShort": "Ch.{n}",
@@ -1330,6 +1335,11 @@
         "page": "Trang {page} / {total}"
       },
       "title": "Các chương",
+      "scopeLabel": "Phạm vi chương",
+      "scopeRelevant": "Cần chú ý",
+      "scopeAll": "Tất cả chương",
+      "emptyRelevant": "Chưa có chương nào cần bạn xử lý.",
+      "showAllAction": "Xem tất cả chương ({count})",
       "error": "Không tải được danh sách chương",
       "empty": "Series chưa có chương đang làm.",
       "tasksError": "Không tải được việc trong các chương",

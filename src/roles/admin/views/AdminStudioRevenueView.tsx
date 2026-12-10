@@ -1,19 +1,16 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Download } from 'lucide-react';
+import { BookOpen, Coins, Download, Layers } from 'lucide-react';
+import { adminService, type AdminStudioRevenueResponseDto } from '@/services/admin.service';
+import { EmptyState } from '@/shared/ui';
+import { DashboardErrorState } from '@/shared/ui/dashboard';
 import {
-  adminService,
-  type AdminStudioRevenueResponseDto,
-} from '@/services/admin.service';
-import {
-  Button,
-  DataTable,
-  EmptyState,
-  PageHeader,
-  Select,
-} from '@/shared/ui';
-import { DashboardErrorState, KpiCard, KpiRow } from '@/shared/ui/dashboard';
-import { AdminToast } from './components/AdminUi';
-import { useAdminToast } from './components/adminUiStyles';
+  AdminButton,
+  AdminCard,
+  AdminPageHeader,
+  AdminStat,
+  AdminToast,
+} from './components/AdminUi';
+import { adminFieldClass, adminTable, useAdminToast } from './components/adminUiStyles';
 import { useTranslation } from '@/lib/i18n';
 
 function formatVnd(n: number): string {
@@ -86,18 +83,18 @@ export const AdminStudioRevenueView: React.FC = () => {
   return (
     <div className='space-y-6'>
       <AdminToast toast={toast} onClose={clearToast} />
-      <PageHeader
+      <AdminPageHeader
         title='Doanh thu Studio'
         actions={
-          <Button
+          <AdminButton
             variant='secondary'
             size='sm'
             onClick={handleExport}
             disabled={exporting || loading}
+            icon={<Download className='size-4' />}
           >
-            <Download className='size-4' aria-hidden='true' />
-            <span>Xuất CSV</span>
-          </Button>
+            Xuất CSV
+          </AdminButton>
         }
       />
 
@@ -108,14 +105,15 @@ export const AdminStudioRevenueView: React.FC = () => {
             type='month'
             value={month}
             onChange={(e) => setMonth(e.target.value)}
-            className='h-9 rounded-md border border-admin-line bg-admin-surface px-2.5 text-sm text-admin-ink tabular-nums'
+            className={`${adminFieldClass} w-auto tabular-nums`}
           />
         </label>
         <div className='w-64'>
-          <Select
+          <select
             aria-label='Lọc chủ Studio'
             value={ownerId}
             onChange={(e) => setOwnerId(e.target.value)}
+            className={adminFieldClass}
           >
             <option value=''>Tất cả chủ Studio</option>
             {owners.map(([id, label]) => (
@@ -123,7 +121,7 @@ export const AdminStudioRevenueView: React.FC = () => {
                 {label}
               </option>
             ))}
-          </Select>
+          </select>
         </div>
       </div>
 
@@ -132,66 +130,87 @@ export const AdminStudioRevenueView: React.FC = () => {
       ) : (
         <>
           {data && (
-            <KpiRow>
-              <KpiCard label='Tổng lượt mua' value={data.totalUnlocks.toLocaleString('vi-VN')} />
-              <KpiCard label='Tổng doanh thu chương' value={formatVnd(data.totalRevenueVnd)} />
-              <KpiCard label='Studio có doanh thu' value={data.studios.length} />
-            </KpiRow>
+            <div className='grid gap-4 grid-cols-1 sm:grid-cols-3'>
+              <AdminStat
+                label='Tổng doanh thu chương'
+                value={formatVnd(data.totalRevenueVnd)}
+                tone='accent'
+                icon={<Coins className='size-5' />}
+              />
+              <AdminStat
+                label='Tổng lượt mua'
+                value={data.totalUnlocks.toLocaleString('vi-VN')}
+                icon={<BookOpen className='size-5' />}
+              />
+              <AdminStat
+                label='Studio có doanh thu'
+                value={data.studios.length}
+                icon={<Layers className='size-5' />}
+              />
+            </div>
           )}
 
           {!loading && data?.studios.length === 0 ? (
             <EmptyState title='Chưa có dữ liệu' />
           ) : (
-            <DataTable>
-              <thead>
-                <tr>
-                  <th>Studio</th>
-                  <th>Chủ Studio</th>
-                  <th>Lượt mua</th>
-                  <th>Theo ngôn ngữ</th>
-                  <th>Doanh thu chương</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(data?.studios ?? []).map((r) => {
-                  const pct = Math.min(100, Math.round((r.revenueVnd / maxRev) * 100));
-                  return (
-                    <tr key={r.workspaceId}>
-                      <td className='font-medium text-admin-ink'>{r.workspaceName}</td>
-                      <td>
-                        <div className='text-xs'>
-                          <div className='text-admin-ink'>{r.ownerName}</div>
-                          <div className='text-admin-muted'>{r.ownerEmail}</div>
-                        </div>
-                      </td>
-                      <td className='tabular-nums'>{r.unlockCount.toLocaleString('vi-VN')}</td>
-                      <td>
-                        <div className='flex flex-wrap gap-2 text-xs tabular-nums text-admin-muted'>
-                          {r.byLanguage.map((l) => (
-                            <span key={l.language}>
-                              {l.language.toUpperCase()}: {formatVnd(l.revenueVnd)}
-                            </span>
-                          ))}
-                        </div>
-                      </td>
-                      <td>
-                        <div className='flex items-center gap-3 min-w-[180px]'>
-                          <div className='h-2 flex-1 rounded-xs bg-admin-line/60 overflow-hidden'>
-                            <div
-                              className='h-full bg-[var(--color-admin-accent,#F97316)]'
-                              style={{ width: `${pct}%` }}
-                            />
-                          </div>
-                          <span className='tabular-nums font-medium text-admin-ink'>
-                            {formatVnd(r.revenueVnd)}
-                          </span>
-                        </div>
-                      </td>
+            <AdminCard bodyClassName='p-0'>
+              <div className={adminTable.wrap}>
+                <table className={adminTable.table}>
+                  <thead className={adminTable.thead}>
+                    <tr>
+                      <th className={adminTable.th}>Studio</th>
+                      <th className={adminTable.th}>Chủ Studio</th>
+                      <th className={adminTable.th}>Lượt mua</th>
+                      <th className={adminTable.th}>Theo ngôn ngữ</th>
+                      <th className={adminTable.th}>Doanh thu chương</th>
                     </tr>
-                  );
-                })}
-              </tbody>
-            </DataTable>
+                  </thead>
+                  <tbody className={adminTable.tbody}>
+                    {(data?.studios ?? []).map((r) => {
+                      const pct = Math.min(100, Math.round((r.revenueVnd / maxRev) * 100));
+                      return (
+                        <tr key={r.workspaceId} className={adminTable.tr}>
+                          <td className={`${adminTable.td} font-medium text-admin-ink-strong`}>
+                            {r.workspaceName}
+                          </td>
+                          <td className={adminTable.td}>
+                            <div className='text-xs'>
+                              <div className='text-admin-ink'>{r.ownerName}</div>
+                              <div className='text-admin-muted'>{r.ownerEmail}</div>
+                            </div>
+                          </td>
+                          <td className={`${adminTable.td} tabular-nums`}>
+                            {r.unlockCount.toLocaleString('vi-VN')}
+                          </td>
+                          <td className={adminTable.td}>
+                            <div className='flex flex-wrap gap-2 text-xs tabular-nums text-admin-muted'>
+                              {r.byLanguage.map((l) => (
+                                <span key={l.language}>
+                                  {l.language.toUpperCase()}: {formatVnd(l.revenueVnd)}
+                                </span>
+                              ))}
+                            </div>
+                          </td>
+                          <td className={adminTable.td}>
+                            <div className='flex items-center gap-3 min-w-[180px]'>
+                              <div className='h-2 flex-1 rounded-xs bg-admin-line/60 overflow-hidden'>
+                                <div
+                                  className='h-full bg-[var(--color-admin-accent,#F97316)]'
+                                  style={{ width: `${pct}%` }}
+                                />
+                              </div>
+                              <span className='tabular-nums font-medium text-admin-ink-strong'>
+                                {formatVnd(r.revenueVnd)}
+                              </span>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </AdminCard>
           )}
         </>
       )}

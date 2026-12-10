@@ -1,11 +1,17 @@
 import React, { useEffect, useState } from 'react';
-import { RefreshCw, Trash2 } from 'lucide-react';
+import { AlertCircle, Files, HardDrive, HelpCircle, RefreshCw, Trash2 } from 'lucide-react';
 import { adminService, type StorageUsageDto } from '@/services/admin.service';
 import { quotaService } from '@/services/quota.service';
-import { Button, ConfirmDialog, DataTable, EmptyState, PageHeader } from '@/shared/ui';
-import { DashboardErrorState, KpiCard, KpiRow } from '@/shared/ui/dashboard';
-import { AdminToast } from './components/AdminUi';
-import { useAdminToast } from './components/adminUiStyles';
+import { ConfirmDialog, EmptyState } from '@/shared/ui';
+import { DashboardErrorState } from '@/shared/ui/dashboard';
+import {
+  AdminButton,
+  AdminCard,
+  AdminPageHeader,
+  AdminStat,
+  AdminToast,
+} from './components/AdminUi';
+import { adminTable, useAdminToast } from './components/adminUiStyles';
 
 function formatBytes(bytes: number): string {
   if (bytes === 0) return '0 B';
@@ -75,33 +81,31 @@ export const AdminStorageUsageView: React.FC = () => {
   return (
     <div className='space-y-6'>
       <AdminToast toast={toast} onClose={clearToast} />
-      <PageHeader
+      <AdminPageHeader
         title='Lưu trữ R2'
         actions={
           <div className='flex items-center gap-2'>
             {(data?.orphanBytes ?? 0) > 0 && (
-              <Button
+              <AdminButton
                 variant='danger'
                 size='sm'
                 onClick={() => setConfirmOrphanOpen(true)}
                 disabled={deletingOrphans}
+                icon={<Trash2 className='size-4' />}
               >
-                <Trash2 className='size-4' aria-hidden='true' />
-                <span>Xoá file mồ côi</span>
-              </Button>
+                Xoá file mồ côi
+              </AdminButton>
             )}
-            <Button
+            <AdminButton
               variant='primary'
               size='sm'
               onClick={handleRefresh}
               disabled={refreshing || data?.isRefreshing}
+              isLoading={refreshing}
+              icon={<RefreshCw className='size-4' />}
             >
-              <RefreshCw
-                className={`size-4 ${refreshing ? 'animate-spin motion-reduce:animate-none' : ''}`}
-                aria-hidden='true'
-              />
-              <span>Đo lại</span>
-            </Button>
+              Đo lại
+            </AdminButton>
           </div>
         }
       />
@@ -111,20 +115,35 @@ export const AdminStorageUsageView: React.FC = () => {
       ) : (
         <>
           {data && (
-            <KpiRow>
-              <KpiCard
+            <div className='grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4'>
+              <AdminStat
                 label='Tổng dung lượng'
                 value={formatBytes(data.totalBytes)}
-                subLine={measuredLabel}
+                hint={measuredLabel}
+                tone='accent'
+                icon={<HardDrive className='size-5' />}
               />
-              <KpiCard label='Số object' value={data.objectCount.toLocaleString('vi-VN')} />
-              <KpiCard label='File mồ côi' value={formatBytes(data.orphanBytes)} />
-              <KpiCard label='Chưa gán Studio' value={formatBytes(data.unattributedBytes)} />
-            </KpiRow>
+              <AdminStat
+                label='Số object'
+                value={data.objectCount.toLocaleString('vi-VN')}
+                icon={<Files className='size-5' />}
+              />
+              <AdminStat
+                label='File mồ côi'
+                value={formatBytes(data.orphanBytes)}
+                tone={data.orphanBytes > 0 ? 'warning' : 'neutral'}
+                icon={<AlertCircle className='size-5' />}
+              />
+              <AdminStat
+                label='Chưa gán Studio'
+                value={formatBytes(data.unattributedBytes)}
+                icon={<HelpCircle className='size-5' />}
+              />
+            </div>
           )}
 
           {data?.lastError && (
-            <div className='rounded-md border border-admin-line bg-admin-surface px-4 py-2 text-xs text-admin-ink'>
+            <div className='rounded-xl border border-red-200 bg-red-50/70 px-4 py-2.5 text-xs text-red-700'>
               Lỗi lần đo gần nhất: {data.lastError}
             </div>
           )}
@@ -132,30 +151,42 @@ export const AdminStorageUsageView: React.FC = () => {
           {!loading && (!data || data.workspaces.length === 0) ? (
             <EmptyState title='Chưa có dữ liệu' />
           ) : (
-            <DataTable>
-              <thead>
-                <tr>
-                  <th>Studio</th>
-                  <th>Trên R2</th>
-                  <th>Trong hệ thống</th>
-                  <th>Chênh lệch</th>
-                  <th>File mồ côi</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(data?.workspaces ?? []).map((r) => (
-                  <tr key={r.workspaceId}>
-                    <td className='font-medium text-admin-ink'>{r.workspaceName}</td>
-                    <td className='tabular-nums'>{formatBytes(r.r2Bytes)}</td>
-                    <td className='tabular-nums text-admin-muted'>{formatBytes(r.dbBytes)}</td>
-                    <td className='tabular-nums'>
-                      {r.diffBytes === 0 ? '0 B' : formatBytes(r.diffBytes)}
-                    </td>
-                    <td className='tabular-nums'>{formatBytes(r.orphanBytes)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </DataTable>
+            <AdminCard bodyClassName='p-0'>
+              <div className={adminTable.wrap}>
+                <table className={adminTable.table}>
+                  <thead className={adminTable.thead}>
+                    <tr>
+                      <th className={adminTable.th}>Studio</th>
+                      <th className={adminTable.th}>Trên R2</th>
+                      <th className={adminTable.th}>Trong hệ thống</th>
+                      <th className={adminTable.th}>Chênh lệch</th>
+                      <th className={adminTable.th}>File mồ côi</th>
+                    </tr>
+                  </thead>
+                  <tbody className={adminTable.tbody}>
+                    {(data?.workspaces ?? []).map((r) => (
+                      <tr key={r.workspaceId} className={adminTable.tr}>
+                        <td className={`${adminTable.td} font-medium text-admin-ink-strong`}>
+                          {r.workspaceName}
+                        </td>
+                        <td className={`${adminTable.td} tabular-nums`}>
+                          {formatBytes(r.r2Bytes)}
+                        </td>
+                        <td className={`${adminTable.td} tabular-nums text-admin-muted`}>
+                          {formatBytes(r.dbBytes)}
+                        </td>
+                        <td className={`${adminTable.td} tabular-nums`}>
+                          {r.diffBytes === 0 ? '0 B' : formatBytes(r.diffBytes)}
+                        </td>
+                        <td className={`${adminTable.td} tabular-nums`}>
+                          {formatBytes(r.orphanBytes)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </AdminCard>
           )}
         </>
       )}

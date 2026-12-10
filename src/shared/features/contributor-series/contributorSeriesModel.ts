@@ -35,6 +35,7 @@ export interface ContributorChapterRow {
   pageCount: number;
   mine: StageCounts;
   myTotal: number;
+  myOpenCount: number;
   waiting: ChapterWaiting;
   dueDate: string | null;
   /** Hạn lấy từ ô của tôi (không thì là ngày phát hành dự kiến của chương). */
@@ -150,7 +151,8 @@ export function buildChapterRows(
     .map((chapter) => {
       const chapterTasks = tasks.filter((t) => t.chapterId === chapter.id);
       const myTasks = chapterTasks.filter((t) => isMine(t, viewerId));
-      const myDue = earliestChapterDue(myTasks.filter(isOpen).map((t) => t.dueDate));
+      const myOpenTasks = myTasks.filter(isOpen);
+      const myDue = earliestChapterDue(myOpenTasks.map((t) => t.dueDate));
       const dueDate = myDue ?? earliestChapterDue([chapter.targetReleaseDate]);
       return {
         chapterId: chapter.id,
@@ -160,6 +162,7 @@ export function buildChapterRows(
         pageCount: chapter.pagesCount ?? 0,
         mine: countLanes(myTasks),
         myTotal: myTasks.length,
+        myOpenCount: myOpenTasks.length,
         waiting: waitingOf(chapter, chapterTasks, myTasks),
         dueDate,
         dueIsMine: Boolean(myDue),

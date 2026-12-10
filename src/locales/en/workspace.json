@@ -1312,7 +1312,12 @@
   },
   "contributorSeries": {
     "turn": {
-      "title": "Your turn"
+      "title": "Your turn",
+      "summaryRework": "{count} rework",
+      "summaryReady": "{count} ready",
+      "summaryBlocked": "{count} waiting upstream",
+      "summaryReview": "{count} in review",
+      "waitingUpcoming": "Nothing ready yet — {count} upcoming chapters."
     },
     "retry": "Retry",
     "chapterShort": "Ch.{n}",
@@ -1330,6 +1335,11 @@
         "page": "Page {page} of {total}"
       },
       "title": "Chapters",
+      "scopeLabel": "Chapter scope",
+      "scopeRelevant": "Needs attention",
+      "scopeAll": "All chapters",
+      "emptyRelevant": "No chapters need your action right now.",
+      "showAllAction": "View all chapters ({count})",
       "error": "Could not load chapters",
       "empty": "No chapters in progress.",
       "tasksError": "Could not load chapter tasks",

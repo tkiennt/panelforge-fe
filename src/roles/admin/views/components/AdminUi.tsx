@@ -118,7 +118,12 @@ export const AdminCard: React.FC<{
   bodyClassName?: string;
   children: React.ReactNode;
 }> = ({ title, description, actions, className, bodyClassName, children }) => (
-  <section className={cn('bg-admin-card border border-admin-line rounded-2xl min-w-0', className)}>
+  <section
+    className={cn(
+      'bg-admin-card border border-admin-line rounded-2xl shadow-soft-sm min-w-0',
+      className,
+    )}
+  >
     {(title || actions) && (
       <header className='flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-admin-line'>
         <div className='min-w-0'>
@@ -134,25 +139,53 @@ export const AdminCard: React.FC<{
   </section>
 );
 
+const STAT_TONES = {
+  neutral: {
+    card: 'border-admin-line bg-admin-card',
+    icon: 'bg-admin-subtle text-admin-muted',
+  },
+  accent: {
+    card: 'border-admin-accent/35 bg-admin-card',
+    icon: 'bg-admin-accent-soft text-admin-accent-text',
+  },
+  warning: {
+    card: 'border-amber-200 bg-admin-card',
+    icon: 'bg-amber-50 text-amber-700',
+  },
+  danger: {
+    card: 'border-red-200 bg-admin-card',
+    icon: 'bg-red-50 text-red-700',
+  },
+} as const;
+
 export const AdminStat: React.FC<{
   label: string;
   value: React.ReactNode;
   hint?: React.ReactNode;
   icon?: React.ReactNode;
-}> = ({ label, value, hint, icon }) => (
-  <div className='bg-admin-card border border-admin-line rounded-2xl p-5'>
-    <div className='flex items-center justify-between gap-2'>
-      <span className='text-sm font-medium text-admin-muted'>{label}</span>
-      {icon && (
-        <span className='text-admin-accent-text' aria-hidden>
-          {icon}
-        </span>
-      )}
+  tone?: keyof typeof STAT_TONES;
+}> = ({ label, value, hint, icon, tone = 'neutral' }) => {
+  const styles = STAT_TONES[tone];
+  return (
+    <div className={cn('border rounded-2xl p-5 shadow-soft-sm', styles.card)}>
+      <div className='flex items-center justify-between gap-2'>
+        <span className='text-sm font-medium text-admin-muted'>{label}</span>
+        {icon && (
+          <span
+            className={cn('inline-flex size-9 items-center justify-center rounded-xl', styles.icon)}
+            aria-hidden
+          >
+            {icon}
+          </span>
+        )}
+      </div>
+      <div className='mt-2.5 text-2xl font-semibold text-admin-ink-strong tabular-nums'>
+        {value}
+      </div>
+      {hint && <div className='mt-1 text-xs text-admin-muted'>{hint}</div>}
     </div>
-    <div className='mt-2 text-2xl font-semibold text-admin-ink-strong tabular-nums'>{value}</div>
-    {hint && <div className='mt-1 text-xs text-admin-muted'>{hint}</div>}
-  </div>
-);
+  );
+};
 
 const TONES = {
   neutral: 'bg-admin-subtle text-admin-ink border-admin-line',

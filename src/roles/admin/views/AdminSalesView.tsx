@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Download, RefreshCw } from 'lucide-react';
+import { BookOpen, CheckCircle2, Download, Package, RefreshCw, Wallet } from 'lucide-react';
 import {
   adminService,
   type PaymentExceptionDto,
@@ -10,18 +10,20 @@ import { paymentService, type WorkspacePaymentsPagedResult } from '@/services/pa
 import {
   Badge,
   Button,
-  Card,
-  CardBody,
-  CardHeader,
   DataTable,
   EmptyState,
   Modal,
-  PageHeader,
   Select,
 } from '@/shared/ui';
 import { StatLineChart } from '@/shared/ui/charts/StatLineChart';
-import { DashboardErrorState, KpiCard, KpiRow, SegTabs } from '@/shared/ui/dashboard';
-import { AdminToast } from './components/AdminUi';
+import { DashboardErrorState, SegTabs } from '@/shared/ui/dashboard';
+import {
+  AdminButton,
+  AdminCard,
+  AdminPageHeader,
+  AdminStat,
+  AdminToast,
+} from './components/AdminUi';
 import { useAdminToast } from './components/adminUiStyles';
 
 const DAY = 86_400_000;
@@ -230,19 +232,29 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
   return (
     <div className='space-y-6'>
       <AdminToast toast={toast} onClose={clearToast} />
-      <PageHeader
+      <AdminPageHeader
         title='Giao dịch'
         actions={
           activeTab === 'ledger' ? (
-            <Button variant='secondary' size='sm' onClick={handleExport} disabled={exporting}>
-              <Download className='size-4' aria-hidden='true' />
-              <span>Xuất CSV</span>
-            </Button>
+            <AdminButton
+              variant='secondary'
+              size='sm'
+              onClick={handleExport}
+              disabled={exporting}
+              icon={<Download className='size-4' />}
+            >
+              Xuất CSV
+            </AdminButton>
           ) : activeTab === 'reconciliation' ? (
-            <Button variant='primary' size='sm' onClick={handleRunReconciliation} disabled={busy}>
-              <RefreshCw className='size-4' aria-hidden='true' />
-              <span>Chạy đối soát</span>
-            </Button>
+            <AdminButton
+              variant='primary'
+              size='sm'
+              onClick={handleRunReconciliation}
+              disabled={busy}
+              icon={<RefreshCw className='size-4' />}
+            >
+              Chạy đối soát
+            </AdminButton>
           ) : null
         }
       />
@@ -265,32 +277,44 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
           ) : (
             <>
               {summary && (
-                <KpiRow>
-                  <KpiCard label='Nạp Ví' value={formatVnd(summary.totalTopupsVnd ?? 0)} />
-                  <KpiCard label='Bán gói' value={formatVnd(summary.totalPackagesVnd ?? 0)} />
-                  <KpiCard
+                <div className='grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4'>
+                  <AdminStat
+                    label='Nạp Ví'
+                    value={formatVnd(summary.totalTopupsVnd ?? 0)}
+                    tone='accent'
+                    icon={<Wallet className='size-5' />}
+                  />
+                  <AdminStat
+                    label='Bán gói'
+                    value={formatVnd(summary.totalPackagesVnd ?? 0)}
+                    tone='accent'
+                    icon={<Package className='size-5' />}
+                  />
+                  <AdminStat
                     label='Doanh thu chương'
                     value={formatVnd(summary.totalUnlockRevenueVnd ?? 0)}
+                    icon={<BookOpen className='size-5' />}
                   />
-                  <KpiCard label='Giao dịch duyệt' value={summary.paidTransactionsCount} />
-                </KpiRow>
+                  <AdminStat
+                    label='Giao dịch duyệt'
+                    value={summary.paidTransactionsCount}
+                    icon={<CheckCircle2 className='size-5' />}
+                  />
+                </div>
               )}
 
               {linePoints.length > 0 && (
-                <Card>
-                  <CardHeader title='Tiền vào nền tảng theo ngày' subtitle='VNĐ' titleAs='h2' />
-                  <CardBody>
-                    <StatLineChart
-                      data={linePoints}
-                      granularity='Day'
-                      locale='vi'
-                      valueLabel='Tiền vào'
-                      formatValue={formatVnd}
-                      ariaLabel='Tiền vào nền tảng theo ngày'
-                      height={200}
-                    />
-                  </CardBody>
-                </Card>
+                <AdminCard title='Tiền vào nền tảng theo ngày' description='VNĐ'>
+                  <StatLineChart
+                    data={linePoints}
+                    granularity='Day'
+                    locale='vi'
+                    valueLabel='Tiền vào'
+                    formatValue={formatVnd}
+                    ariaLabel='Tiền vào nền tảng theo ngày'
+                    height={200}
+                  />
+                </AdminCard>
               )}
 
               <div className='flex flex-wrap items-center gap-3'>

@@ -115,72 +115,102 @@ export function buildChapterQueue(
     if (todo.kind === 'edition' && role === 'LETTERER') editionChapters.add(todo.chapterId);
   }
 
-  return buildChapterRows(chapters, tasks, viewerId, now, editionChapters).map((row) => {
-    const chapter = chaptersById.get(row.chapterId)!;
-    const chapterTasks = tasks.filter((task) => task.chapterId === row.chapterId);
-    const chapterTodos = todosByChapter.get(row.chapterId) ?? [];
-    const openTab = (kind: ActionKind, tab?: string) => ({
-      kind,
-      href: buildChapterProductionUrl(workspaceId, seriesId, { chapterId: row.chapterId, tab }),
-    });
+  return buildChapterRows(chapters, tasks, viewerId, now, editionChapters)
+    .map((row) => {
+      const chapter = chaptersById.get(row.chapterId)!;
+      const chapterTasks = tasks.filter((task) => task.chapterId === row.chapterId);
+      const chapterTodos = todosByChapter.get(row.chapterId) ?? [];
+      const openTab = (kind: ActionKind, tab?: string) => ({
+        kind,
+        href: buildChapterProductionUrl(workspaceId, seriesId, { chapterId: row.chapterId, tab }),
+      });
 
-    const directAction = chapterTodos
-      .map((todo) => deskAction(todo, chapter, chapterTasks, viewerId))
-      .find((action) => action !== null);
-    const scriptInReview =
-      role === 'WRITER' &&
-      chapterStatusToPhase(chapter.status) === 'preProduction' &&
-      (chapter.scriptStatus === 'InReview' ||
-        chapterTodos.some((todo) => todo.kind === 'script' && todo.waitingReview));
-    const draft =
-      role === 'WRITER' &&
-      chapterStatusToPhase(chapter.status) === 'preProduction' &&
-      chapter.scriptStatus === 'Draft' &&
-      !chapter.isScriptFrozen &&
-      !scriptInReview;
-    let waiting = row.waiting;
-    if (directAction || draft) {
-      waiting = { kind: 'mine' };
-    } else if (
-      scriptInReview ||
-      (['none', 'script'].includes(row.waiting.kind) &&
-        chapterTodos.some((todo) => todo.waitingReview))
-    ) {
-      waiting = { kind: 'review', reviewers: [] };
-    }
+      const directAction = chapterTodos
+        .map((todo) => deskAction(todo, chapter, chapterTasks, viewerId))
+        .find((action) => action !== null);
+      const scriptInReview =
+        role === 'WRITER' &&
+        chapterStatusToPhase(chapter.status) === 'preProduction' &&
+        (chapter.scriptStatus === 'InReview' ||
+          chapterTodos.some((todo) => todo.kind === 'script' && todo.waitingReview));
+      const draft =
+        role === 'WRITER' &&
+        chapterStatusToPhase(chapter.status) === 'preProduction' &&
+        chapter.scriptStatus === 'Draft' &&
+        !chapter.isScriptFrozen &&
+        !scriptInReview;
+      let waiting = row.waiting;
+      if (directAction || draft) {
+        waiting = { kind: 'mine' };
+      } else if (
+        scriptInReview ||
+        (['none', 'script'].includes(row.waiting.kind) &&
+          chapterTodos.some((todo) => todo.waitingReview))
+      ) {
+        waiting = { kind: 'review', reviewers: [] };
+      }
 
-    let action = directAction;
-    if (!action && draft) {
-      action = {
-        kind: 'write',
-        href: buildScriptEditorUrl(workspaceId, seriesId, { chapterId: row.chapterId }),
+      let action = directAction;
+      if (!action && draft) {
+        action = {
+          kind: 'write',
+          href: buildScriptEditorUrl(workspaceId, seriesId, { chapterId: row.chapterId }),
+        };
+      }
+      if (!action) {
+        if (editionChapters.has(row.chapterId) && waiting.kind !== 'mine')
+          action = openTab('viewEditions', 'loc');
+        else if (waiting.kind === 'script' || scriptInReview)
+          action = openTab('viewScript', 'script');
+        else if (
+          waiting.kind === 'stage' ||
+          waiting.kind === 'start' ||
+          waiting.kind === 'review'
+        ) {
+          action = openTab('viewProgress', 'pipe');
+        } else if (waiting.kind === 'mine') {
+          action = openTab('viewWork', CONTRIBUTOR_ROLE_CONFIG[role].mineTab);
+        } else if (APPROVED_CHAPTER_STATUSES.has(row.status)) action = openTab('read', 'read');
+        else action = openTab('viewChapter');
+      }
+
+      const personalDate = earliestChapterDue([
+        ...chapterTodos.map((todo) => todo.dueDate),
+        row.dueIsMine ? row.dueDate : null,
+      ]);
+      const dueDate = personalDate ?? row.dueDate;
+      const hasMyScriptTodo =
+        role === 'WRITER' &&
+        (draft || scriptInReview || chapterTodos.some((todo) => todo.kind === 'script'));
+      const hasMyEdition = editionChapters.has(row.chapterId);
+      const isRelevant =
+        waiting.kind === 'mine' ||
+        row.myOpenCount > 0 ||
+        hasMyScriptTodo ||
+        hasMyEdition ||
+        (waiting.kind === 'review' && scriptInReview);
+
+      const priority =
+        waiting.kind === 'mine'
+          ? 0
+          : isRelevant && waiting.kind === 'stage'
+            ? 1
+            : isRelevant && waiting.kind === 'review'
+              ? 2
+              : isRelevant
+                ? 3
+                : 4;
+
+      return {
+        ...row,
+        waiting,
+        action,
+        isRelevant,
+        priority,
+        dueDate,
+        dueIsMine: Boolean(personalDate),
+        isOverdue: workDeadlineBucket(dueDate, new Date(now)) === 'overdue',
       };
-    }
-    if (!action) {
-      if (editionChapters.has(row.chapterId) && waiting.kind !== 'mine')
-        action = openTab('viewEditions', 'loc');
-      else if (waiting.kind === 'script' || scriptInReview)
-        action = openTab('viewScript', 'script');
-      else if (waiting.kind === 'stage' || waiting.kind === 'start' || waiting.kind === 'review') {
-        action = openTab('viewProgress', 'pipe');
-      } else if (waiting.kind === 'mine') {
-        action = openTab('viewWork', CONTRIBUTOR_ROLE_CONFIG[role].mineTab);
-      } else if (APPROVED_CHAPTER_STATUSES.has(row.status)) action = openTab('read', 'read');
-      else action = openTab('viewChapter');
-    }
-
-    const personalDate = earliestChapterDue([
-      ...chapterTodos.map((todo) => todo.dueDate),
-      row.dueIsMine ? row.dueDate : null,
-    ]);
-    const dueDate = personalDate ?? row.dueDate;
-    return {
-      ...row,
-      waiting,
-      action,
-      dueDate,
-      dueIsMine: Boolean(personalDate),
-      isOverdue: workDeadlineBucket(dueDate, new Date(now)) === 'overdue',
-    };
-  });
+    })
+    .sort((a, b) => a.priority - b.priority || a.chapterNumber - b.chapterNumber);
 }

@@ -242,7 +242,9 @@ describe('ContributorSeriesOverview (CTR-04)', () => {
     expect(rework).toHaveTextContent('Tóc chưa đúng');
     expect(within(list).getAllByTestId('my-todo-open-bible-ArtistDesign-b2-r2')).toHaveLength(1);
     expect(within(list).queryByText('Bulma')).not.toBeInTheDocument();
-    expect(within(list).queryByTestId('my-todo-bible-WriterComplete-w1-stub')).not.toBeInTheDocument();
+    expect(
+      within(list).queryByTestId('my-todo-bible-WriterComplete-w1-stub'),
+    ).not.toBeInTheDocument();
     fireEvent.click(within(list).getByTestId('my-todo-open-bible-ArtistDesign-b1-r1'));
     expect(screen.getByTestId('location')).toHaveTextContent(
       '/workspaces/ws1/series/s1/bible?workbench=b1&revisionId=r1',
@@ -291,20 +293,24 @@ describe('ContributorSeriesOverview (CTR-04)', () => {
   it.each<ContributorRole>(['WRITER', 'ARTIST', 'LETTERER'])(
     '%s can navigate to later chapter pages and back',
     async (role) => {
-      vi.mocked(chapterService.getChaptersBySeries).mockImplementation(async (seriesId, pageIndex = 1, pageSize = 20) => ({
-        items: [{
-          id: `page-${pageIndex}`,
-          seriesId,
-          chapterNumber: 1 + (pageIndex - 1) * pageSize,
-          title: `Page ${pageIndex}`,
-          status: 'PreProduction',
-          pagesCount: 0,
-        }] as never,
-        pageIndex,
-        pageSize,
-        totalCount: 101,
-        totalPages: 6,
-      }));
+      vi.mocked(chapterService.getChaptersBySeries).mockImplementation(
+        async (seriesId, pageIndex = 1, pageSize = 20) => ({
+          items: [
+            {
+              id: `page-${pageIndex}`,
+              seriesId,
+              chapterNumber: 1 + (pageIndex - 1) * pageSize,
+              title: `Page ${pageIndex}`,
+              status: 'PreProduction',
+              pagesCount: 0,
+            },
+          ] as never,
+          pageIndex,
+          pageSize,
+          totalCount: 101,
+          totalPages: 6,
+        }),
+      );
 
       renderOverview(role, '?chapterPage=5&tab=mine');
       expect(await screen.findByTestId('chapter-row-page-5')).toBeInTheDocument();
@@ -338,5 +344,59 @@ describe('ContributorSeriesOverview (CTR-04)', () => {
     renderOverview('LETTERER');
     const cover = await screen.findByTestId('series-header-cover');
     expect(within(cover).getByTestId('screentone-cover')).toBeInTheDocument();
+  });
+
+  it('hides unrelated chapters by default and lets the user switch to all chapters', async () => {
+    vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue({
+      items: [
+        {
+          id: 'c1',
+          chapterNumber: 1,
+          title: 'Khởi đầu',
+          status: 'PreProduction',
+          pagesCount: 0,
+        },
+        {
+          id: 'c3',
+          chapterNumber: 3,
+          title: 'Mưa',
+          status: 'InProduction',
+          pagesCount: 2,
+          targetReleaseDate: '2026-12-20',
+        },
+        {
+          id: 'c5',
+          chapterNumber: 5,
+          title: 'Không có việc',
+          status: 'InProduction',
+          pagesCount: 4,
+        },
+      ],
+      totalCount: 3,
+      totalPages: 1,
+    } as never);
+
+    renderOverview('ARTIST');
+
+    // c3 có việc của Artist (ink-1 / letter-1 -> ME), còn c1 (PreProduction) và c5 (không có việc) bị ẩn mặc định
+    expect(await screen.findByTestId('chapter-row-c3')).toBeInTheDocument();
+    expect(screen.queryByTestId('chapter-row-c1')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('chapter-row-c5')).not.toBeInTheDocument();
+    expect(screen.getByTestId('chapters-tab-relevant')).toHaveTextContent('Cần chú ý');
+    expect(screen.getByTestId('chapters-tab-all')).toHaveTextContent('Tất cả chương');
+
+    fireEvent.click(screen.getByTestId('chapters-tab-all'));
+    expect(await screen.findByTestId('chapter-row-c1')).toBeInTheDocument();
+    expect(screen.getByTestId('chapter-row-c5')).toBeInTheDocument();
+    expect(screen.getByTestId('location')).toHaveTextContent('?chapters=all');
+
+    fireEvent.click(screen.getByTestId('chapters-tab-relevant'));
+    expect(screen.queryByTestId('chapter-row-c1')).not.toBeInTheDocument();
+  });
+
+  it('shows turn status summary badges for actionable and rework todos', async () => {
+    renderOverview('WRITER');
+    const summary = await screen.findByTestId('my-todos-summary');
+    expect(summary).toHaveTextContent('2 làm ngay');
   });
 });
