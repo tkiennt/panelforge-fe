@@ -177,7 +177,7 @@ describe('ContributorStudioOverview (CTR-03 cấp 2)', () => {
   it('TASK-77.3: counts Writer script todos in Series của tôi when myCells.total is 0', async () => {
     vi.mocked(assignmentService.getMyWork).mockResolvedValue([
       {
-        workspaceId: 'ws-1',
+        workspaceId: 'w1',
         workspaceName: 'Studio A',
         lots: [],
         reviewQueue: [],
@@ -207,6 +207,6 @@ describe('ContributorStudioOverview (CTR-03 cấp 2)', () => {
     renderOverview();
     const row = await screen.findByTestId('studio-series-ser-w');
     expect(row).not.toHaveTextContent('Chưa có việc');
-    expect(row).toHaveTextContent('Hạn 20-12-2026');
+    expect(row).toHaveTextContent('Hạn 20/12/2026');
   });
 });
