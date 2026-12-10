@@ -6,6 +6,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ScriptEditorView } from './ScriptEditorView';
 import { ScreenplayFlowEditor } from '../components/script/flow/ScreenplayFlowEditor';
 import { FocusHeaderContext, type FocusHeaderConfig } from '@/app/focusHeaderContext';
+import { ConfirmProvider } from '@/shared/context/ConfirmContext';
 import { scriptLineService } from '@/services/scriptLine.service';
 import { chapterService } from '@/services/chapter.service';
 import { bibleService } from '@/services/bible.service';
@@ -887,7 +888,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
     renderView();
 
     expect(await screen.findByTestId('start-blocked-banner')).toBeInTheDocument();
-    expect(screen.getByText('Mở Series Bible để duyệt Canon')).toBeInTheDocument();
+    expect(screen.getByText('Mở Series Bible')).toBeInTheDocument();
   });
 
   describe('AI Copilot viết lại dòng thoại (writer.rewrite)', () => {
@@ -2006,4 +2007,54 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
       expect(chapterService.saveChapterScript).toHaveBeenCalledTimes(1);
     }, 15000);
   });
+
+  it('TASK-77.5: lists Gate 1 Bible blockers in submit confirmation while allowing submit', async () => {
+    vi.mocked(chapterCastService.getChapterCast).mockResolvedValue({
+      entries: [],
+      gate: {
+        canStart: false,
+        blockers: [{ entryId: 'e-1', entryName: 'Kaito', reason: 'Chưa khoá Canon' }],
+      },
+      submitGate: { canSubmit: true, blockers: [] },
+    } as any);
+    vi.mocked(chapterService.submitChapterScript).mockResolvedValue({
+      revisionId: 'rev-sub-1',
+    } as any);
+
+    const headerRef: { current: FocusHeaderConfig | null } = { current: null };
+    const HeaderHost: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+      const [config, setConfig] = useState<FocusHeaderConfig | null>(null);
+      headerRef.current = config;
+      const value = useMemo(() => ({ isInsideFocusLayout: true, setHeaderConfig: setConfig }), []);
+      return <FocusHeaderContext.Provider value={value}>{children}</FocusHeaderContext.Provider>;
+    };
+
+    render(
+      <MemoryRouter initialEntries={['/workspaces/ws-1/series/ser-1/script?chapterId=chap-1']}>
+        <ConfirmProvider>
+          <HeaderHost>
+            <Routes>
+              <Route
+                path='/workspaces/:workspaceId/series/:seriesId/script'
+                element={<ScriptEditorView workspaceRole='WRITER' />}
+              />
+            </Routes>
+          </HeaderHost>
+        </ConfirmProvider>
+      </MemoryRouter>,
+    );
+
+    await screen.findByText(/Họ đang di chuyển/);
+    expect(await screen.findByTestId('start-blocked-banner')).not.toHaveTextContent(/duyệt Canon/i);
+    await waitFor(() => expect(headerRef.current?.onSubmitStage).toBeDefined());
+
+    await act(async () => {
+      headerRef.current?.onSubmitStage?.();
+    });
+
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('Kaito: Chưa khoá Canon');
+    await userEvent.click(within(dialog).getByRole('button', { name: /Gửi duyệt/i }));
+    await waitFor(() => expect(chapterService.submitChapterScript).toHaveBeenCalled());
+  }, 15000);
 });

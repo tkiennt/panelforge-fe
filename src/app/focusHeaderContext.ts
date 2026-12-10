@@ -32,6 +32,8 @@ export interface FocusHeaderConfig {
   isSubmittingStage?: boolean;
   onSubmitStage?: () => void;
   submitButtonLabel?: string;
+  isSubmitDisabled?: boolean;
+  submitDisabledReason?: string;
   onWithdrawStage?: () => void;
   showWithdrawButton?: boolean;
   isWithdrawDisabled?: boolean;

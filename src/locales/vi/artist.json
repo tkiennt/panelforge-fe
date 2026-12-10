@@ -504,6 +504,7 @@
     "letteringCheckHint": "{issues}. Lọc \"Chưa gắn\" ở tab Letter để xem.",
     "readOnlyBanner": "Chế độ chỉ đọc — Bạn không có ô đang mở cho trang này",
     "waitingStageBanner": "Chưa mở được công đoạn này. Chờ {stage} được duyệt.",
+    "missingPanelArtworkReason": "Còn khung chưa có ảnh",
     "pageLabel": "Trang {page}",
     "readyToStartBanner": "Đến lượt bạn làm công đoạn {stage} trên trang này — bấm Bắt đầu để mở chỉnh sửa",
     "startCellBtn": "Bắt đầu làm",
@@ -526,6 +527,7 @@
     "visualImpactFallback": "Nội dung hình ảnh của trang này đã được cập nhật khi chốt lại kịch bản."
   },
   "canvaSidebar": {
+    "seriesLoadError": "Không tải được tên series",
     "narrationFlashback": "Hồi tưởng",
     "narrationInner": "Độc thoại nội tâm",
     "narrationVoice": "Lời dẫn",

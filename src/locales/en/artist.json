@@ -504,6 +504,7 @@
     "letteringCheckHint": "{issues}. Filter \"Unlinked\" in the Letter tab to inspect.",
     "readOnlyBanner": "Read-only mode — You have no open slot for this page",
     "waitingStageBanner": "Stage locked. Waiting for {stage} approval.",
+    "missingPanelArtworkReason": "Some panels have no artwork",
     "pageLabel": "Page {page}",
     "readyToStartBanner": "Your {stage} work on this page is ready — press Start to begin editing",
     "startCellBtn": "Start work",
@@ -526,6 +527,7 @@
     "visualImpactFallback": "Visual content on this page was updated when the script was finalized."
   },
   "canvaSidebar": {
+    "seriesLoadError": "Could not load series title",
     "narrationFlashback": "Flashback",
     "narrationInner": "Inner monologue",
     "narrationVoice": "Narration",

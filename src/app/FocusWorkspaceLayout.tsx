@@ -556,35 +556,48 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
               <span>{t('navigation.focus.submittedBadge')}</span>
             </div>
           ) : (
-            <button
-              type='button'
-              onClick={headerConfig.onSubmitStage}
-              disabled={isSubmittingStage}
-              data-testid='focus-submit-stage-btn'
-              title={
-                headerConfig.submitButtonLabel
-                  ? t('navigation.focus.submitCustomTooltip', {
-                      label: headerConfig.submitButtonLabel,
-                    })
-                  : isLastStage
-                    ? t('navigation.focus.submitFinalTooltip')
-                    : t('navigation.focus.submitStageTooltip')
-              }
-              className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-studio-accent-hover hover:bg-studio-accent-dark text-studio-accent-ink text-xs font-semibold shadow-2xs active:scale-95 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed shrink-0 whitespace-nowrap'
-            >
-              {isSubmittingStage ? (
-                <Spinner />
-              ) : isLastStage ? (
-                <Send className='w-3.5 h-3.5' />
-              ) : (
-                <UploadCloud className='w-3.5 h-3.5' />
+            <div className='inline-flex items-center gap-2 shrink-0'>
+              <button
+                type='button'
+                onClick={headerConfig.onSubmitStage}
+                disabled={isSubmittingStage || headerConfig.isSubmitDisabled}
+                data-testid='focus-submit-stage-btn'
+                title={
+                  headerConfig.isSubmitDisabled && headerConfig.submitDisabledReason
+                    ? headerConfig.submitDisabledReason
+                    : headerConfig.submitButtonLabel
+                      ? t('navigation.focus.submitCustomTooltip', {
+                          label: headerConfig.submitButtonLabel,
+                        })
+                      : isLastStage
+                        ? t('navigation.focus.submitFinalTooltip')
+                        : t('navigation.focus.submitStageTooltip')
+                }
+                className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-studio-accent-hover hover:bg-studio-accent-dark text-studio-accent-ink text-xs font-semibold shadow-2xs active:scale-95 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed shrink-0 whitespace-nowrap'
+              >
+                {isSubmittingStage ? (
+                  <Spinner />
+                ) : isLastStage ? (
+                  <Send className='w-3.5 h-3.5' />
+                ) : (
+                  <UploadCloud className='w-3.5 h-3.5' />
+                )}
+                <span>
+                  {isSubmittingStage
+                    ? t('navigation.focus.submitting')
+                    : headerConfig.submitButtonLabel || t('navigation.focus.submitBtn')}
+                </span>
+              </button>
+              {headerConfig.isSubmitDisabled && headerConfig.submitDisabledReason && (
+                <span
+                  data-testid='focus-submit-disabled-reason'
+                  title={headerConfig.submitDisabledReason}
+                  className='hidden xl:inline max-w-[220px] truncate text-xs text-studio-ink-muted'
+                >
+                  {headerConfig.submitDisabledReason}
+                </span>
               )}
-              <span>
-                {isSubmittingStage
-                  ? t('navigation.focus.submitting')
-                  : headerConfig.submitButtonLabel || t('navigation.focus.submitBtn')}
-              </span>
-            </button>
+            </div>
           ))}
 
         {!isWriterScriptEditor && showFocusControls && onEnterFocusMode && (

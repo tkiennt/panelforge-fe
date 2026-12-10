@@ -679,7 +679,8 @@
       "writer": "Submit for review",
       "recall": "Recall to Draft",
       "producer": "Start production",
-      "resubmit": "Submit again"
+      "resubmit": "Submit again",
+      "noChangesReason": "No new changes since last submission"
     },
     "recall": {
       "button": "Recall to draft",
@@ -898,6 +899,7 @@
       "inReviewBody": "Editor is reading the submitted version. Keep editing and saving; Editor sees updates after you press \"Submit again\".",
       "submitConfirmTitle": "Submit the script of chapter {n} for review?",
       "submitConfirmBody": "Editor and Producer are notified and read this version. Keep editing and submit again before Producer starts production.",
+      "submitGateWarningTitle": "These Bible entries will block starting production (Gate 1):",
       "submitted": "Script submitted for review",
       "submittedBody": "The script of chapter {n} is now in review.",
       "submitFailed": "Could not submit for review",
@@ -3636,7 +3638,9 @@
     "loading": "Loading task grid...",
     "unassigned": "Unassigned",
     "dueOn": "Due {date}",
-    "legendMine": "My cells"
+    "legendMine": "My cells",
+    "lockedScriptNotFrozen": "Script not locked",
+    "lockedPrevStage": "Waiting on previous stage"
   },
   "readTab": {
     "viewMode": {

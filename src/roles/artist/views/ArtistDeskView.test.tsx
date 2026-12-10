@@ -18,6 +18,7 @@ import { frameTemplateService } from '@/services/frameTemplate.service';
 import { artworkService } from '@/services/artwork.service';
 import { chapterCastService } from '@/services/chapterCast.service';
 import { FocusWorkspaceLayout } from '@/app/FocusWorkspaceLayout';
+import { FocusHeaderContext, type FocusHeaderConfig } from '@/app/focusHeaderContext';
 import { ToastProvider } from '@/shared/context/ToastContext';
 import { ConfirmProvider } from '@/shared/context/ConfirmContext';
 import { beforeEach } from 'vitest';
@@ -3131,5 +3132,107 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
         }
       },
     );
+  });
+
+  describe('TASK-77.6 (CUX-06): submit disabled reason and no demo series title', () => {
+    it('disables submit with waiting reason before click and omits demo series title', async () => {
+      localStorage.setItem('user', JSON.stringify({ id: 'artist-1', role: 'ARTIST' }));
+      try {
+        vi.spyOn(seriesService, 'getSeriesById').mockReturnValue(new Promise(() => {}));
+        vi.spyOn(chapterService, 'getChaptersBySeries').mockResolvedValue({
+          items: [
+            {
+              id: 'ch-1',
+              seriesId: 'ser-1',
+              chapterNumber: 1,
+              title: 'Chương 1',
+              status: 'InProduction',
+              isScriptFrozen: true,
+              createdAt: '2026-01-01T00:00:00Z',
+            } as any,
+          ],
+          totalCount: 1,
+          pageIndex: 1,
+          pageSize: 20,
+          totalPages: 1,
+        });
+        vi.spyOn(pipelineService, 'getSeriesPipeline').mockResolvedValue({
+          stages: [
+            { id: 'stg-pencil', name: 'Pencil', orderIndex: 1, isEnabled: true },
+            { id: 'stg-ink', name: 'Ink', orderIndex: 2, isEnabled: true },
+          ],
+        } as any);
+        vi.spyOn(pageService, 'getPagesByChapter').mockResolvedValue([
+          { id: 'pg-1', chapterId: 'ch-1', pageNumber: 1, panels: [] } as any,
+        ]);
+        vi.spyOn(assignmentService, 'getTaskGrid').mockResolvedValue({
+          stages: [
+            { id: 'stg-pencil', name: 'Pencil', orderIndex: 1, isEnabled: true },
+            { id: 'stg-ink', name: 'Ink', orderIndex: 2, isEnabled: true },
+          ],
+          lots: [],
+          tasks: [
+            {
+              id: 't-ink',
+              pipelineStageId: 'stg-ink',
+              pageId: 'pg-1',
+              status: 'Assigned',
+              isStartable: false,
+              assigneeUserId: 'artist-1',
+            },
+          ],
+        } as any);
+
+        const headerRef: { current: FocusHeaderConfig | null } = { current: null };
+        const HeaderHost: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+          const [, setConfig] = React.useState<FocusHeaderConfig | null>(null);
+          const value = React.useMemo(
+            () => ({
+              isInsideFocusLayout: true,
+              setHeaderConfig: (next: React.SetStateAction<FocusHeaderConfig | null>) => {
+                setConfig((prev) => {
+                  const resolved = typeof next === 'function' ? next(prev) : next;
+                  headerRef.current = resolved;
+                  return resolved;
+                });
+              },
+            }),
+            [],
+          );
+          return <FocusHeaderContext.Provider value={value}>{children}</FocusHeaderContext.Provider>;
+        };
+
+        render(
+          <MemoryRouter
+            initialEntries={[
+              buildArtistDeskUrl('ws-1', 'ser-1', { chapterId: 'ch-1', stageId: 'stg-ink' }),
+            ]}
+          >
+            <ToastProvider>
+              <ConfirmProvider>
+                <HeaderHost>
+                  <Routes>
+                    <Route
+                      path='/workspaces/:workspaceId/series/:seriesId/artist/desk'
+                      element={<ArtistDeskView workspaceRole='ARTIST' initialScriptLines={[]} />}
+                    />
+                  </Routes>
+                </HeaderHost>
+              </ConfirmProvider>
+            </ToastProvider>
+          </MemoryRouter>,
+        );
+
+        await waitFor(() => {
+          expect(headerRef.current?.isSubmitDisabled).toBe(true);
+          expect(headerRef.current?.submitDisabledReason).toBeTruthy();
+        });
+        expect(screen.queryByText(/Huyết Thống Viễn Cổ/)).not.toBeInTheDocument();
+        fireEvent.click(screen.getByTestId('canva-tab-bible'));
+        expect(screen.getByTestId('canva-series-skeleton')).toBeInTheDocument();
+      } finally {
+        localStorage.removeItem('user');
+      }
+    });
   });
 });

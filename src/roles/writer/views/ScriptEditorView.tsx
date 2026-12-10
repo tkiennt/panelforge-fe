@@ -1747,23 +1747,26 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
   const handleSubmitScript = async () => {
     if (!currentChapter?.id) return;
 
-    // Cho phép nộp kịch bản trước khi hoàn thành series bible (submitGate ghi nhận cảnh báo nếu có, không chặn)
-    if (chapterCast?.submitGate && !chapterCast.submitGate.canSubmit) {
-      console.warn(
-        'Series Bible chưa hoàn thành trước khi nộp kịch bản:',
-        chapterCast.submitGate.blockers.map((b) => `${b.entryName}: ${b.reason}`).join('; '),
-      );
-    }
+    const gateBlockers =
+      chapterCast?.gate?.blockers?.length
+        ? chapterCast.gate.blockers
+        : (chapterCast?.submitGate?.blockers ?? []);
+    const confirmDescription =
+      gateBlockers.length > 0
+        ? `${t('scriptStudio.lifecycle.submitConfirmBody')}\n\n${t('scriptStudio.lifecycle.submitGateWarningTitle')}\n${gateBlockers
+            .map((b) => `• ${b.entryName}: ${b.reason}`)
+            .join('\n')}`
+        : t('scriptStudio.lifecycle.submitConfirmBody');
 
     const n = currentChapter.chapterNumber;
     const confirmed = await confirm({
       title: isScriptInReview
         ? t('scriptStudio.lifecycle.resubmitConfirmTitle', { n })
         : t('scriptStudio.lifecycle.submitConfirmTitle', { n }),
-      description: t('scriptStudio.lifecycle.submitConfirmBody'),
+      description: confirmDescription,
       confirmText: t('scriptStudio.submit.writer'),
       cancelText: t('scriptStudio.lifecycle.cancel'),
-      variant: 'info',
+      variant: gateBlockers.length > 0 ? 'warning' : 'info',
     });
     if (!confirmed) return;
     if (!ensureRevisionKnown(currentChapter.id)) return;
@@ -2490,11 +2493,40 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
     [chapters],
   );
 
-  const scriptDueDate = formatWorkDeadline(currentChapter?.targetReleaseDate, lang);
+  const [writerScriptDueDates, setWriterScriptDueDates] = useState<Record<string, string | null>>({});
+  useEffect(() => {
+    let alive = true;
+    if (!workspaceId || !isWriterRole || typeof assignmentService?.getMyWork !== 'function') return;
+    assignmentService
+      .getMyWork()
+      .then((studios) => {
+        if (!alive || !Array.isArray(studios)) return;
+        const map: Record<string, string | null> = {};
+        for (const s of studios) {
+          for (const ch of s.scriptChapters ?? []) {
+            map[ch.chapterId] = ch.dueDate ?? null;
+          }
+        }
+        setWriterScriptDueDates(map);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [workspaceId, isWriterRole]);
+
+  const scriptDueDate = formatWorkDeadline(
+    writerScriptDueDates[currentChapter?.id ?? ''] ?? null,
+    lang,
+  );
+  const releaseDueDate = formatWorkDeadline(currentChapter?.targetReleaseDate, lang);
   const chapterMeta = [
     t(`writer.scriptEditor.status.${scriptStatus}`),
     scriptDueDate ? t('dueDate', { date: scriptDueDate }) : t('writer.scriptEditor.noDueDate'),
-  ].join(' · ');
+    releaseDueDate ? t('writer.scriptEditor.releaseDateMeta', { date: releaseDueDate }) : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
 
   useEffect(() => {
     if (!focusHeader?.isInsideFocusLayout || !currentChapter) return;
@@ -2519,7 +2551,12 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
       stages: [],
       isStageFlowCompleted: isScriptFrozen,
       isSubmittingStage: submittingToEditor,
-      onSubmitStage: canSubmitScript ? () => submitScriptRef.current() : undefined,
+      onSubmitStage: scriptAction !== null ? () => submitScriptRef.current() : undefined,
+      isSubmitDisabled: !canSubmitScript,
+      submitDisabledReason:
+        scriptAction === 'resubmit' && !hasUnpushedChanges
+          ? t('scriptStudio.submit.noChangesReason')
+          : undefined,
       submitButtonLabel:
         scriptAction === 'resubmit'
           ? t('scriptStudio.submit.resubmit', 'Gửi lại kịch bản')
@@ -2933,7 +2970,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
             ) : undefined
           }
         >
-          <strong>{t('scriptStudio.cast.startBlockedBanner', 'Chưa thể bắt đầu sản xuất')}:</strong>{' '}
+          <strong>{t('writer.statusDrawer.gate1WriterBannerTitle')}</strong>{' '}
           {t('writer.statusDrawer.startBlockedCount', {
             count: chapterCast?.gate?.blockers?.length ?? 0,
           })}

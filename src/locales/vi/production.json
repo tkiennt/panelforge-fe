@@ -679,7 +679,8 @@
       "writer": "Gửi duyệt",
       "recall": "Rút về bản thảo",
       "producer": "Bắt đầu sản xuất",
-      "resubmit": "Gửi duyệt lại"
+      "resubmit": "Gửi duyệt lại",
+      "noChangesReason": "Chưa có thay đổi mới sau lần gửi trước"
     },
     "recall": {
       "button": "Rút về bản thảo",
@@ -898,6 +899,7 @@
       "inReviewBody": "Editor đang đọc bản bạn đã gửi. Bạn vẫn sửa và lưu tiếp được; Editor chỉ thấy bản mới khi bạn bấm \"Gửi duyệt lại\".",
       "submitConfirmTitle": "Gửi duyệt kịch bản Chương {n}?",
       "submitConfirmBody": "Editor và Producer sẽ nhận thông báo và đọc đúng bản này. Bạn vẫn có thể sửa tiếp và gửi duyệt lại trước khi Producer bắt đầu sản xuất.",
+      "submitGateWarningTitle": "Các mục Bible sau sẽ chặn bắt đầu sản xuất (Gate 1):",
       "submitted": "Đã gửi duyệt kịch bản",
       "submittedBody": "Kịch bản Chương {n} đang chờ duyệt.",
       "submitFailed": "Không gửi duyệt được",
@@ -3636,7 +3638,9 @@
     "loading": "Đang tải lưới công đoạn...",
     "unassigned": "Chưa giao",
     "dueOn": "Hạn {date}",
-    "legendMine": "Ô của tôi"
+    "legendMine": "Ô của tôi",
+    "lockedScriptNotFrozen": "Kịch bản chưa khoá",
+    "lockedPrevStage": "Chờ công đoạn trước"
   },
   "readTab": {
     "viewMode": {

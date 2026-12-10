@@ -210,6 +210,8 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   const [currentChapterId, setCurrentChapterId] = useState<string | null>(chapterIdFromUrl);
   const [chapters, setChapters] = useState<ChapterDto[]>([]);
   const [seriesTitle, setSeriesTitle] = useState<string | undefined>(undefined);
+  const [isLoadingSeries, setIsLoadingSeries] = useState<boolean>(false);
+  const [seriesLoadError, setSeriesLoadError] = useState<boolean>(false);
   const [pipelineStagesMeta, setPipelineStagesMeta] = useState<PipelineStageDto[]>([]);
   const [pages, setPages] = useState<PageDto[]>(DEFAULT_INITIAL_PAGES);
   const [selectedPageId, setSelectedPageId] = useState<string | null>(DEFAULT_INITIAL_PAGES[0].id);
@@ -873,6 +875,8 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     if (!seriesId) return;
 
     if (seriesService?.getSeriesById) {
+      setIsLoadingSeries(true);
+      setSeriesLoadError(false);
       seriesService
         .getSeriesById(seriesId)
         .then((ser) => {
@@ -884,7 +888,12 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             setArtistReadingDirection(resolveArtistReadingDirection(ser.readingDirection));
           }
         })
-        .catch(() => {});
+        .catch(() => {
+          if (alive) setSeriesLoadError(true);
+        })
+        .finally(() => {
+          if (alive) setIsLoadingSeries(false);
+        });
     }
 
     if (chapterService?.getChaptersBySeries) {
@@ -1580,6 +1589,64 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     ? t('production.dueDate', { date: viewedTaskDueDate })
     : undefined;
 
+  const submitDisabledReason = useMemo(() => {
+    if (isStageFlowCompleted || artistStages.length === 0) return null;
+    const stage = artistStages[currentStageIndex];
+    if (!stage || stage.key === 'lettering') return null;
+    if (!currentChapterId) {
+      return t('artist.deskView.noAssignmentForStageDesc', {
+        stage: workStageLabel(stage.label),
+      });
+    }
+    if (gridTasks.length > 0) {
+      const me = getStoredCurrentUserId();
+      const myStageCell = gridTasks.find(
+        (cell) =>
+          cell.pipelineStageId === stage.id &&
+          (!me || !cell.assigneeUserId || cell.assigneeUserId === me) &&
+          ((selectedPageId && cell.pageId === selectedPageId) || !cell.pageId),
+      );
+      if (!myStageCell) {
+        return t('artist.deskView.noAssignmentForStageDesc', {
+          stage: workStageLabel(stage.label),
+        });
+      }
+      if (isWaitingForPreviousStage(myStageCell)) {
+        return t('artist.deskView.waitingPreviousStageDesc', {
+          stage: workStageLabel(stage.label),
+        });
+      }
+      if (
+        (myStageCell.status === 'Assigned' ||
+          myStageCell.status === 'InProgress' ||
+          myStageCell.status === 'ReworkRequired') &&
+        selectedPageId
+      ) {
+        const pagePanels = panelsByPageId[selectedPageId] || [];
+        const pageArtworks = panelArtworksByPageId[selectedPageId] || {};
+        if (
+          pagePanels.length > 0 &&
+          !fullPageSketchesByPageId[selectedPageId] &&
+          pagePanels.some((p) => !pageArtworks[p.id])
+        ) {
+          return t('artist.deskView.missingPanelArtworkReason');
+        }
+      }
+    }
+    return null;
+  }, [
+    isStageFlowCompleted,
+    artistStages,
+    currentStageIndex,
+    currentChapterId,
+    gridTasks,
+    selectedPageId,
+    panelsByPageId,
+    fullPageSketchesByPageId,
+    panelArtworksByPageId,
+    t,
+  ]);
+
   // Đồng bộ thông tin Header lên FocusWorkspaceLayout (đường dẫn Series/Chương + công đoạn + nút Nộp / Rút bài)
   useEffect(() => {
     if (!focusHeader?.isInsideFocusLayout) return;
@@ -1600,6 +1667,8 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       isStageFlowCompleted,
       isSubmittingStage,
       onSubmitStage: handleSubmitStage,
+      isSubmitDisabled: Boolean(submitDisabledReason),
+      submitDisabledReason: submitDisabledReason ?? undefined,
       submitButtonLabel: t('artist.deskView.submitButtonLabel'),
       showWithdrawButton: true,
       withdrawInMenu: true,
@@ -3626,6 +3695,8 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       <div className='flex-1 min-h-0 w-full flex flex-row overflow-hidden relative'>
         {/* 1. SIDEBAR CÔNG CỤ HỌA SĨ (Kịch bản tham chiếu + Hồ sơ truyện) */}
         <ArtistCanvaSidebar
+          isLoadingSeries={isLoadingSeries}
+          seriesLoadError={seriesLoadError}
           pages={pages.map((p) => ({
             id: p.id,
             pageNumber: p.pageNumber,
