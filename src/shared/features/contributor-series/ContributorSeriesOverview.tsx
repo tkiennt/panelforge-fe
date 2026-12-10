@@ -1,11 +1,13 @@
-import React, { useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { BookOpen, ListChecks } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { bibleService } from '@/services/bible.service';
 import { chapterService } from '@/services/chapter.service';
-import { seriesService } from '@/services/series.service';
+import { useSeriesDetail } from '@/hooks/queries/useSeries';
+import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
+import { ScreentoneCover } from '@/shared/views/studio-overview/ScreentoneCover';
 import {
   buildChapterProductionUrl,
   buildSeriesPath,
@@ -52,6 +54,8 @@ export interface ContributorSeriesOverviewProps {
 
 /** Việc người khác hiện tối đa bấy nhiêu dòng; còn lại mở Bảng việc. */
 const OTHERS_LIMIT = 8;
+const CHAPTER_PAGE_SIZE = 20;
+const CHAPTER_PAGE_PARAM = 'chapterPage';
 
 const LoadError: React.FC<{ title: string; onRetry: () => void; retryLabel: string }> = ({
   title,
@@ -77,13 +81,15 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
     seriesId: string;
   }>();
   const [now] = useState(() => Date.now());
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedPage = Number(searchParams.get(CHAPTER_PAGE_PARAM));
+  const chapterPage =
+    Number.isInteger(requestedPage) && requestedPage > 0 && requestedPage <= 2_147_483_647
+      ? requestedPage
+      : 1;
   const retry = t('contributorSeries.retry');
 
-  const seriesQuery = useQuery({
-    queryKey: ['series', seriesId],
-    queryFn: () => seriesService.getSeriesById(seriesId),
-    enabled: Boolean(seriesId),
-  });
+  const seriesQuery = useSeriesDetail(seriesId);
   const {
     todos: allTodos,
     workQuery: myWorkQuery,
@@ -92,10 +98,27 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
     isError: todosError,
   } = useMyTodos();
   const chaptersQuery = useQuery({
-    queryKey: ['series-chapters', seriesId, 100],
-    queryFn: () => chapterService.getChaptersBySeries(seriesId, 1, 100),
+    queryKey: ['series-chapters', seriesId, CHAPTER_PAGE_SIZE, chapterPage],
+    queryFn: () => chapterService.getChaptersBySeries(seriesId, chapterPage, CHAPTER_PAGE_SIZE),
     enabled: Boolean(seriesId),
   });
+  const totalChapterPages = Math.max(1, chaptersQuery.data?.totalPages ?? 1);
+  const goToChapterPage = useCallback(
+    (page: number, replace = false) => {
+      setSearchParams((current) => {
+        const next = new URLSearchParams(current);
+        if (page === 1) next.delete(CHAPTER_PAGE_PARAM);
+        else next.set(CHAPTER_PAGE_PARAM, String(page));
+        return next;
+      }, { replace });
+    },
+    [setSearchParams],
+  );
+  useEffect(() => {
+    if (chaptersQuery.isSuccess && chapterPage > totalChapterPages) {
+      goToChapterPage(totalChapterPages, true);
+    }
+  }, [chapterPage, chaptersQuery.isSuccess, goToChapterPage, totalChapterPages]);
   const designQueueQuery = useQuery({
     queryKey: ['bible-design-queue', seriesId],
     queryFn: () => bibleService.getBibleDesignQueue(seriesId),
@@ -163,6 +186,8 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
   };
 
   const series = seriesQuery.data;
+  const seriesCover = series?.coverUrl || series?.avatarUrl;
+  const fallbackCover = series && <ScreentoneCover id={series.id} title={series.title} compact />;
   const workBoardHref = buildSeriesWorkBoardUrl(workspaceId, seriesId);
 
   const feedbackCount =
@@ -176,6 +201,23 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
       header={
         <PageHeader
           title={series?.title ?? (seriesQuery.isPending ? '…' : '')}
+          media={series && (
+            <div
+              className='aspect-[3/4] w-14 shrink-0 overflow-hidden rounded-lg border border-studio-line-soft bg-studio-paper-warm shadow-xs'
+              data-testid='series-header-cover'
+            >
+              {seriesCover ? (
+                <AuthenticatedImage
+                  src={seriesCover}
+                  alt=''
+                  width={56}
+                  height={75}
+                  className='h-full w-full object-cover'
+                  fallback={fallbackCover}
+                />
+              ) : fallbackCover}
+            </div>
+          )}
           actions={
             <Badge tone='brand' data-testid='my-series-role'>
               {workRoleLabel(role, lang)}
@@ -382,6 +424,36 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
                 </DataTable>
               </div>
             </>
+          )}
+          {(chapterPage > 1 || totalChapterPages > 1) && (
+            <nav
+              aria-label={t('contributorSeries.chapters.pagination.label')}
+              className='mt-4 flex flex-wrap items-center justify-end gap-2'
+            >
+              <Button
+                size='sm'
+                variant='secondary'
+                disabled={chapterPage <= 1}
+                onClick={() => goToChapterPage(chapterPage - 1)}
+              >
+                {t('contributorSeries.chapters.pagination.previous')}
+              </Button>
+              <span aria-live='polite' className='text-xs tabular-nums text-studio-ink-muted'>
+                {chaptersQuery.isSuccess && chapterPage <= totalChapterPages &&
+                  t('contributorSeries.chapters.pagination.page', {
+                    page: chapterPage,
+                    total: totalChapterPages,
+                  })}
+              </span>
+              <Button
+                size='sm'
+                variant='secondary'
+                disabled={chapterPage >= totalChapterPages}
+                onClick={() => goToChapterPage(chapterPage + 1)}
+              >
+                {t('contributorSeries.chapters.pagination.next')}
+              </Button>
+            </nav>
           )}
         </Panel>
       }

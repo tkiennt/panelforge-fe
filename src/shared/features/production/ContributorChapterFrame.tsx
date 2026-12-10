@@ -52,6 +52,7 @@ import {
 import { creativeStageRole, resolveApprovalGateStages } from './pipelineStages';
 
 const errorText = (err: unknown) => (err instanceof Error ? err.message : undefined);
+const CHAPTER_PICKER_PAGE_SIZE = 100;
 
 export interface ContributorChapterFrameProps {
   role: ContributorRole;
@@ -70,6 +71,7 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
   }>();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const chapterParam = searchParams.get('chapter') ?? searchParams.get('chapterId');
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyPage, setHistoryPage] = useState<number | null>(null);
 
@@ -85,7 +87,7 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
   });
   const chaptersQuery = useQuery({
     queryKey: ['chapters', seriesId],
-    queryFn: () => chapterService.getChaptersBySeries(seriesId, 1, 100),
+    queryFn: () => chapterService.getChaptersBySeries(seriesId, 1, CHAPTER_PICKER_PAGE_SIZE),
     enabled: Boolean(seriesId),
   });
   const progressQuery = useQuery({
@@ -117,12 +119,34 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
     isError: todosError,
   } = useMyTodos(Boolean(workspaceId && seriesId));
 
-  const chapters: ChapterDto[] = useMemo(() => {
+  const firstChapters: ChapterDto[] = useMemo(() => {
     const data = chaptersQuery.data;
     if (!data) return [];
     if (Array.isArray(data)) return data;
     return (data as { items?: ChapterDto[] }).items ?? [];
   }, [chaptersQuery.data]);
+  const totalChapterPages = chaptersQuery.data?.totalPages ?? 1;
+  const lookupRequestedChapter = Boolean(
+    chapterParam && totalChapterPages > 1 && !firstChapters.some((ch) => ch.id === chapterParam),
+  );
+  // Overview links can point past the first page of the chapter picker.
+  const requestedChapterQuery = useQuery({
+    queryKey: ['chapters', seriesId, 'requested', chapterParam],
+    enabled: lookupRequestedChapter,
+    queryFn: async ({ signal }) => {
+      for (let page = 2; page <= totalChapterPages; page += 1) {
+        if (signal.aborted) return null;
+        const { items } = await chapterService.getChaptersBySeries(
+          seriesId,
+          page,
+          CHAPTER_PICKER_PAGE_SIZE,
+        );
+        const chapter = items.find((item) => item.id === chapterParam);
+        if (chapter) return chapter;
+      }
+      return null;
+    },
+  });
 
   const myLots: MyTaskLotDto[] = useMemo(
     () => (lotsQuery.data ?? []).filter((lot) => lot.seriesId === seriesId && config.ownsLot(lot)),
@@ -148,12 +172,16 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
   const hasWorkInSeries = seriesTodos.length > 0 || myLots.length > 0 || myEditions.length > 0;
 
   const { activeChapters, publishedChapters } = useMemo(() => {
-    const sorted = [...chapters].sort((a, b) => a.chapterNumber - b.chapterNumber);
+    const chapters = [...firstChapters];
+    if (lookupRequestedChapter && requestedChapterQuery.data) {
+      chapters.push(requestedChapterQuery.data);
+    }
+    const sorted = chapters.sort((a, b) => a.chapterNumber - b.chapterNumber);
     return {
       activeChapters: sorted.filter((ch) => resolveChapterPhase(ch.status) !== 'published'),
       publishedChapters: sorted.filter((ch) => resolveChapterPhase(ch.status) === 'published'),
     };
-  }, [chapters]);
+  }, [firstChapters, lookupRequestedChapter, requestedChapterQuery.data]);
   const visibleChapters = useMemo(
     () => [...activeChapters, ...publishedChapters],
     [activeChapters, publishedChapters],
@@ -169,11 +197,10 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
     return withDraft ?? activeChapters[0] ?? visibleChapters[0] ?? null;
   }, [activeChapters, visibleChapters, myEditions, todoCountsByChapter]);
 
-  const chapterParam = searchParams.get('chapter') ?? searchParams.get('chapterId');
-  const selectedChapter = useMemo(
-    () => visibleChapters.find((c) => c.id === chapterParam) ?? defaultChapter,
-    [visibleChapters, chapterParam, defaultChapter],
-  );
+  const selectedChapter =
+    lookupRequestedChapter && !requestedChapterQuery.isSuccess
+      ? null
+      : visibleChapters.find((c) => c.id === chapterParam) ?? defaultChapter;
   useChapterLiveUpdates(selectedChapter?.id);
   const phase = selectedChapter ? resolveChapterPhase(selectedChapter.status) : 'preProduction';
   const defaultTab = config.defaultTab(phase);
@@ -269,7 +296,8 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
   if (
     seriesQuery.isLoading ||
     chaptersQuery.isLoading ||
-    (isWorkLoading && chapters.length === 0)
+    requestedChapterQuery.isLoading ||
+    (isWorkLoading && visibleChapters.length === 0)
   ) {
     return (
       <div className={shellClass} data-testid='contributor-chapter-loading'>
@@ -280,7 +308,11 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
     );
   }
 
-  const frameErrors = [seriesQuery, chaptersQuery].filter((q) => q.isError);
+  const frameErrors = [
+    seriesQuery,
+    chaptersQuery,
+    ...(lookupRequestedChapter ? [requestedChapterQuery] : []),
+  ].filter((q) => q.isError);
   if (frameErrors.length > 0) {
     return (
       <div className={shellClass} data-testid='contributor-chapter-error'>

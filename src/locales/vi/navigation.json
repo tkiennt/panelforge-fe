@@ -251,7 +251,7 @@
   },
   "guard": {
     "noSeriesRole": "Bạn chưa được phân vai trong bộ truyện này.",
-    "seriesUnavailable": "Hiện không thể mở bộ truyện này.",
+    "seriesUnavailable": "Không tải được thông tin bộ truyện.",
     "backToStudio": "Quay lại studio",
     "forbiddenTitle": "Không có quyền truy cập",
     "forbiddenDesc": "Vai trò {role} không mở được trang này."

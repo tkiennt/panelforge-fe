@@ -1426,6 +1426,12 @@
       "error": "Không tải được việc của bạn"
     },
     "chapters": {
+      "pagination": {
+        "label": "Phân trang danh sách chương",
+        "previous": "Trang trước",
+        "next": "Trang sau",
+        "page": "Trang {page} / {total}"
+      },
       "title": "Các chương",
       "error": "Không tải được danh sách chương",
       "empty": "Series chưa có chương đang làm.",

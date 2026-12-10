@@ -58,14 +58,33 @@ const LegacyPreviewRedirect: React.FC = () => {
   return <Navigate to={`/review/invite/${encodeURIComponent(token)}`} replace />;
 };
 
+const SeriesEntryNotice: React.FC<{ unavailable?: boolean }> = ({ unavailable }) => {
+  const { workspaceId } = useParams<{ workspaceId: string }>();
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  return (
+    <div className='mx-auto max-w-2xl p-6'>
+      <Alert
+        tone='warning'
+        title={t(unavailable ? 'navigation.guard.seriesUnavailable' : 'navigation.guard.noSeriesRole')}
+      />
+      <Button
+        variant='secondary'
+        className='mt-4'
+        onClick={() => navigate(workspaceId ? buildWorkspacePath(workspaceId) : '/workspaces')}
+      >
+        {t('navigation.guard.backToStudio')}
+      </Button>
+    </div>
+  );
+};
+
 /** Trang chủ series theo vai (Admin đã bị StudioAdminGate đưa về `/admin`). */
 const SeriesIndexRedirect: React.FC<
   RouteRoleProps & { verifiedSeriesRole?: WorkspaceRole | null; seriesUnavailable?: boolean }
 > = ({ verifiedSeriesRole, seriesUnavailable, ...roleProps }) => {
   const { workspaceId, seriesId } = useParams<{ workspaceId: string; seriesId: string }>();
   const fallbackRole = useEffectiveRole(roleProps);
-  const { t } = useTranslation();
-  const navigate = useNavigate();
   if (roleProps.roleResolved === false) return <RouteFallback />;
   // Spec Q44: Publisher là vai cấp Studio, không có vai Series.
   const role =
@@ -73,25 +92,7 @@ const SeriesIndexRedirect: React.FC<
       ? fallbackRole
       : verifiedSeriesRole;
   if (!role || role === 'MEMBER') {
-    return (
-      <div className='mx-auto max-w-2xl p-6'>
-        <Alert
-          tone='warning'
-          title={t(
-            seriesUnavailable
-              ? 'navigation.guard.seriesUnavailable'
-              : 'navigation.guard.noSeriesRole',
-          )}
-        />
-        <Button
-          variant='secondary'
-          className='mt-4'
-          onClick={() => navigate(workspaceId ? buildWorkspacePath(workspaceId) : '/workspaces')}
-        >
-          {t('navigation.guard.backToStudio')}
-        </Button>
-      </div>
-    );
+    return <SeriesEntryNotice unavailable={seriesUnavailable} />;
   }
   return <Navigate to={getRoleDefaultPath(role, workspaceId, seriesId)} replace />;
 };
@@ -1064,7 +1065,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                   />
                   <Route
                     path='overview'
-                    element={
+                    element={seriesUnavailable ? <SeriesEntryNotice unavailable /> : (
                       <ByRole
                         {...rp}
                         cases={{
@@ -1091,7 +1092,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                         }}
                         fallback={guard(['PRODUCER'], <SeriesOverviewView />)}
                       />
-                    }
+                    )}
                   />
                   <Route
                     path='dashboard'

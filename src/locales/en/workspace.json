@@ -1426,6 +1426,12 @@
       "error": "Could not load your work"
     },
     "chapters": {
+      "pagination": {
+        "label": "Chapter pages",
+        "previous": "Previous",
+        "next": "Next",
+        "page": "Page {page} of {total}"
+      },
       "title": "Chapters",
       "error": "Could not load chapters",
       "empty": "No chapters in progress.",

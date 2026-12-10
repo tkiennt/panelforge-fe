@@ -59,18 +59,19 @@ const Location = () => {
   return <div data-testid='location'>{location.pathname + location.search}</div>;
 };
 
-const renderOverview = (role: ContributorRole) =>
+const renderOverview = (role: ContributorRole, search = '') =>
   render(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      <MemoryRouter initialEntries={['/workspaces/ws1/series/s1/overview']}>
+      <MemoryRouter initialEntries={[`/workspaces/ws1/series/s1/overview${search}`]}>
+        <Location />
         <Routes>
           <Route
             path='/workspaces/:workspaceId/series/:seriesId/overview'
             element={<ContributorSeriesOverview role={role} currentUserId={ME} />}
           />
-          <Route path='*' element={<Location />} />
+          <Route path='*' element={null} />
         </Routes>
       </MemoryRouter>
     </QueryClientProvider>,
@@ -289,5 +290,57 @@ describe('ContributorSeriesOverview (CTR-04)', () => {
     expect(await screen.findByTestId('chapter-row-c3')).toBeInTheDocument();
     expect(screen.queryByTestId('panel-series-progress')).not.toBeInTheDocument();
     expect(await screen.findByText('Không còn việc mở của người khác.')).toBeInTheDocument();
+  });
+
+  it.each<ContributorRole>(['WRITER', 'ARTIST', 'LETTERER'])(
+    '%s can navigate to later chapter pages and back',
+    async (role) => {
+      vi.mocked(chapterService.getChaptersBySeries).mockImplementation(async (seriesId, pageIndex = 1, pageSize = 20) => ({
+        items: [{
+          id: `page-${pageIndex}`,
+          seriesId,
+          chapterNumber: 1 + (pageIndex - 1) * pageSize,
+          title: `Page ${pageIndex}`,
+          status: 'PreProduction',
+          pagesCount: 0,
+        }] as never,
+        pageIndex,
+        pageSize,
+        totalCount: 101,
+        totalPages: 6,
+      }));
+
+      renderOverview(role, '?chapterPage=5&tab=mine');
+      expect(await screen.findByTestId('chapter-row-page-5')).toBeInTheDocument();
+      expect(screen.getByText('Trang 5 / 6')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Trang sau' }));
+
+      expect(await screen.findByTestId('chapter-row-page-6')).toBeInTheDocument();
+      expect(chapterService.getChaptersBySeries).toHaveBeenCalledWith('s1', 6, 20);
+      expect(screen.getByTestId('location')).toHaveTextContent('?chapterPage=6&tab=mine');
+      expect(screen.getByRole('button', { name: 'Trang sau' })).toBeDisabled();
+      fireEvent.click(screen.getByRole('button', { name: 'Trang trước' }));
+      expect(await screen.findByTestId('chapter-row-page-5')).toBeInTheDocument();
+    },
+  );
+
+  it('shows the Series cover and falls back to screentone if the image fails', async () => {
+    vi.mocked(seriesService.getSeriesById).mockResolvedValue({
+      id: 's1',
+      title: 'Kiếm Sĩ Mực',
+      coverUrl: '/covers/kiem-si-muc.png',
+    } as never);
+    renderOverview('ARTIST');
+    const cover = await screen.findByTestId('series-header-cover');
+    const image = within(cover).getByAltText('');
+    expect(image).toHaveAttribute('src', '/covers/kiem-si-muc.png');
+    fireEvent.error(image);
+    expect(within(cover).getByTestId('screentone-cover')).toBeInTheDocument();
+  });
+
+  it('shows screentone when the Series has no cover', async () => {
+    renderOverview('LETTERER');
+    const cover = await screen.findByTestId('series-header-cover');
+    expect(within(cover).getByTestId('screentone-cover')).toBeInTheDocument();
   });
 });

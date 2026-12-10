@@ -251,7 +251,7 @@
   },
   "guard": {
     "noSeriesRole": "You have not been assigned a role in this series.",
-    "seriesUnavailable": "This series could not be opened.",
+    "seriesUnavailable": "Could not load series details.",
     "backToStudio": "Back to studio",
     "forbiddenTitle": "Access denied",
     "forbiddenDesc": "The {role} role can't open this page."
