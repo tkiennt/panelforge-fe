@@ -14,6 +14,7 @@ import { WorkspaceDto, WorkspaceUsageDto } from '@/services/workspace.service';
 import { useTranslation } from '@/lib/i18n';
 import { Badge, ProgressBar } from '@/shared/ui';
 import { formatBytes, formatTokens } from './formatters';
+import { AI_IMAGE_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
 
 export interface StudioGovernanceBarProps {
   activeWorkspace: WorkspaceDto;
@@ -172,7 +173,9 @@ export const StudioGovernanceBar: React.FC<StudioGovernanceBarProps> = ({
 
       {/* Expanded Detailed Quota Meters */}
       {isResourcesExpanded && (
-        <div className='grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 pt-3.5 animate-in fade-in duration-150'>
+        <div
+          className={`grid grid-cols-1 sm:grid-cols-2 ${AI_IMAGE_UI_ENABLED ? 'xl:grid-cols-4' : 'xl:grid-cols-3'} gap-4 pt-3.5 animate-in fade-in duration-150`}
+        >
           {/* 1. Storage Meter */}
           <div className='flex flex-col justify-between h-full p-4 bg-studio-paper-warm/70 hover:bg-studio-paper-warm rounded-xl border border-studio-line-soft/80 transition-all space-y-3'>
             <div className='flex items-center justify-between gap-2'>
@@ -283,72 +286,74 @@ export const StudioGovernanceBar: React.FC<StudioGovernanceBarProps> = ({
           </div>
 
           {/* 3. AI Image Generation Meter */}
-          <div className='flex flex-col justify-between h-full p-4 bg-studio-paper-warm/70 hover:bg-studio-paper-warm rounded-xl border border-studio-line-soft/80 transition-all space-y-3'>
-            <div className='flex items-center justify-between gap-2'>
-              <div className='flex items-center gap-2 text-xs font-bold text-studio-ink'>
-                <ImageIcon className='w-4 h-4 text-purple-500 shrink-0' aria-hidden='true' />
-                <span>{t('workspace.governance.aiImageHeading')}</span>
-              </div>
-              {images ? (
-                <div className='font-mono text-xs font-bold text-studio-ink shrink-0'>
-                  {numberFmt.format(images.used)} /{' '}
-                  {imagesUnlimited
-                    ? t('workspace.governance.unlimited')
-                    : t('workspace.governance.imageQuotaCount', {
-                        count: numberFmt.format(images.quota),
-                      })}
+          {AI_IMAGE_UI_ENABLED && (
+            <div className='flex flex-col justify-between h-full p-4 bg-studio-paper-warm/70 hover:bg-studio-paper-warm rounded-xl border border-studio-line-soft/80 transition-all space-y-3'>
+              <div className='flex items-center justify-between gap-2'>
+                <div className='flex items-center gap-2 text-xs font-bold text-studio-ink'>
+                  <ImageIcon className='w-4 h-4 text-purple-500 shrink-0' aria-hidden='true' />
+                  <span>{t('workspace.governance.aiImageHeading')}</span>
                 </div>
-              ) : (
-                <Badge tone='ai' size='sm' className='font-mono shrink-0'>
-                  {t('workspace.governance.noQuota')}
-                </Badge>
-              )}
-            </div>
-
-            {images ? (
-              <div className='space-y-2'>
-                {imagesUnlimited ? (
-                  <div className='flex items-center gap-1.5 text-xs text-purple-600 font-medium py-0.5'>
-                    <CheckCircle2 className='w-3.5 h-3.5' aria-hidden='true' />
-                    <span>{t('workspace.governance.imageUnlimitedText')}</span>
+                {images ? (
+                  <div className='font-mono text-xs font-bold text-studio-ink shrink-0'>
+                    {numberFmt.format(images.used)} /{' '}
+                    {imagesUnlimited
+                      ? t('workspace.governance.unlimited')
+                      : t('workspace.governance.imageQuotaCount', {
+                          count: numberFmt.format(images.quota),
+                        })}
                   </div>
                 ) : (
-                  <div className='w-full bg-studio-track/80 h-2 rounded-full overflow-hidden'>
-                    <div
-                      className={`h-full rounded-full transition-all duration-500 ${
-                        imagesPercent >= 90
-                          ? 'bg-red-500'
-                          : imagesPercent >= 75
-                            ? 'bg-amber-500'
-                            : 'bg-purple-500'
-                      }`}
-                      style={{
-                        width: `${imagesPercent}%`,
-                      }}
-                    />
-                  </div>
+                  <Badge tone='ai' size='sm' className='font-mono shrink-0'>
+                    {t('workspace.governance.noQuota')}
+                  </Badge>
                 )}
-                <div className='flex items-center justify-between text-xs leading-relaxed text-studio-ink-muted'>
-                  <span>
-                    {imagesUnlimited
-                      ? t('workspace.governance.unlimitedImages')
-                      : t('workspace.governance.usedPercent', {
-                          percent: imagesPercent,
-                        })}
-                  </span>
-                  <span className='font-semibold text-xs text-purple-600'>
-                    {t('workspace.governance.imageActive')}
-                  </span>
+              </div>
+
+              {images ? (
+                <div className='space-y-2'>
+                  {imagesUnlimited ? (
+                    <div className='flex items-center gap-1.5 text-xs text-purple-600 font-medium py-0.5'>
+                      <CheckCircle2 className='w-3.5 h-3.5' aria-hidden='true' />
+                      <span>{t('workspace.governance.imageUnlimitedText')}</span>
+                    </div>
+                  ) : (
+                    <div className='w-full bg-studio-track/80 h-2 rounded-full overflow-hidden'>
+                      <div
+                        className={`h-full rounded-full transition-all duration-500 ${
+                          imagesPercent >= 90
+                            ? 'bg-red-500'
+                            : imagesPercent >= 75
+                              ? 'bg-amber-500'
+                              : 'bg-purple-500'
+                        }`}
+                        style={{
+                          width: `${imagesPercent}%`,
+                        }}
+                      />
+                    </div>
+                  )}
+                  <div className='flex items-center justify-between text-xs leading-relaxed text-studio-ink-muted'>
+                    <span>
+                      {imagesUnlimited
+                        ? t('workspace.governance.unlimitedImages')
+                        : t('workspace.governance.usedPercent', {
+                            percent: imagesPercent,
+                          })}
+                    </span>
+                    <span className='font-semibold text-xs text-purple-600'>
+                      {t('workspace.governance.imageActive')}
+                    </span>
+                  </div>
                 </div>
-              </div>
-            ) : (
-              <div className='space-y-1 pt-1'>
-                <p className='text-xs leading-relaxed text-studio-ink-subtle italic'>
-                  {t('workspace.governance.imageNotEnabled')}
-                </p>
-              </div>
-            )}
-          </div>
+              ) : (
+                <div className='space-y-1 pt-1'>
+                  <p className='text-xs leading-relaxed text-studio-ink-subtle italic'>
+                    {t('workspace.governance.imageNotEnabled')}
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* 4. AI Request Meter (OPS-24) */}
           <div

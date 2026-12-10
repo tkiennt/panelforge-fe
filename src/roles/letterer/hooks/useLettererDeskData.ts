@@ -23,6 +23,7 @@ import { useLettererDeskFrame } from '@/roles/letterer/hooks/useLettererDeskFram
 import { resolveLetterStageIds } from '@/roles/letterer/lib/letterPageState';
 import { aiImageDraftsService } from '@/services/aiImageDrafts.service';
 import { aiSubmissionKey } from '@/roles/editor/views/ai-studio/aiStudioModel';
+import { isAiImageSeries } from '@/shared/features/ai-agents/aiImageFeature';
 
 interface DeskPagesData {
   pages: PageDto[];
@@ -173,10 +174,7 @@ export function useLettererDeskData(
 
   const selectedCell = selectedPage ? (letterTaskByPageId.get(selectedPage.id) ?? null) : null;
   // Plan 19 §6.4: Series bật AI không có ô Chữ; Editor đặt lớp chữ khi chương đang sản xuất và chưa nộp (BE vẫn kiểm quyền)
-  const aiEditor =
-    Boolean(options?.isEditor) &&
-    !!frame.series?.aiImageLevel &&
-    frame.series.aiImageLevel !== 'Off';
+  const aiEditor = Boolean(options?.isEditor) && isAiImageSeries(frame.series?.aiImageLevel);
   const aiSubmissionQuery = useQuery({
     queryKey: aiSubmissionKey(chapterId ?? ''),
     queryFn: () => aiImageDraftsService.getAiSubmission(chapterId ?? ''),

@@ -19,6 +19,7 @@ import { ConfigureStudioModal } from '../resources/ConfigureStudioModal';
 import { ActivityList, BackButton, InfoRow, SummaryNumber } from './DetailUi';
 import { TranslationQuotaBreakdown } from './TranslationQuotaBreakdown';
 import { formatDateTime } from './detailFormat';
+import { AI_IMAGE_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
 
 /**
  * Admin → Tài nguyên → Chi tiết Studio (OPS-31). Số tài nguyên cùng nguồn với bảng Tài nguyên; nút "Cấu hình tài nguyên"
@@ -131,19 +132,21 @@ export const AdminStudioDetailView: React.FC<{
               <span className='text-sm text-admin-muted'>{t('admin.details.studio.noAi')}</span>
             )}
           </div>
-          <div>
-            <div className='text-sm font-semibold mb-2'>{t('admin.details.studio.aiImages')}</div>
-            {r.aiImages ? (
-              <UsageBar
-                meter={r.aiImages}
-                type='AiImages'
-                warningPercent={warn}
-                label={t('admin.details.studio.aiImages')}
-              />
-            ) : (
-              <span className='text-sm text-admin-muted'>{t('admin.details.studio.noAi')}</span>
-            )}
-          </div>
+          {AI_IMAGE_UI_ENABLED && (
+            <div>
+              <div className='text-sm font-semibold mb-2'>{t('admin.details.studio.aiImages')}</div>
+              {r.aiImages ? (
+                <UsageBar
+                  meter={r.aiImages}
+                  type='AiImages'
+                  warningPercent={warn}
+                  label={t('admin.details.studio.aiImages')}
+                />
+              ) : (
+                <span className='text-sm text-admin-muted'>{t('admin.details.studio.noAi')}</span>
+              )}
+            </div>
+          )}
           <div>
             <div className='text-sm font-semibold mb-2'>{t('admin.details.studio.aiRequests')}</div>
             {r.aiRequests ? (

@@ -10,8 +10,11 @@ import { useTranslation } from '@/lib/i18n';
 import { AdminBadge, AdminButton, AdminCard, AdminField } from '../../components/AdminUi';
 import { adminFieldClass } from '../../components/adminUiStyles';
 import type { ShowToast } from './AiProvidersPanel';
+import { AI_IMAGE_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
 
-const CAPABILITIES: AiCapability[] = ['Text', 'Image', 'Translation'];
+const CAPABILITIES = (['Text', 'Image', 'Translation'] as AiCapability[]).filter(
+  (capability) => AI_IMAGE_UI_ENABLED || capability !== 'Image',
+);
 
 /** Nền tảng chỉ dùng Gemini (chính) và OpenAI (dự phòng); API Cloudflare cũ không đặt vào tuyến được (plan 24). */
 const ROUTE_PROVIDER_TYPES = new Set(['Gemini', 'OpenAI']);
