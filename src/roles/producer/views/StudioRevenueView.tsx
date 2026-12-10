@@ -9,18 +9,15 @@ import {
   BookOpen,
   CalendarDays,
   Wallet,
+  Coins,
+  Trophy,
 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { buildWorkspacePath } from '@/app/routePaths';
 import { PageHeader } from '@/shared/ui/Surface';
-import {
-  KpiRow,
-  KpiCard,
-  DashboardEmptyState,
-  DashboardErrorState,
-  SegTabs,
-} from '@/shared/ui/dashboard';
+import { DashboardEmptyState, DashboardErrorState, SegTabs } from '@/shared/ui/dashboard';
 import { Panel } from '@/shared/ui/dashboard/Panel';
+import { SummaryBand } from '@/shared/ui/dashboard/SummaryBand';
 import { fmt, money, mil, formatMonth } from '@/shared/ui/dashboard/format';
 import { Button, EmptyState, Card, CardHeader, CardBody, Skeleton } from '@/shared/ui';
 import { StatBarChart, type StatBarDatum } from '@/shared/ui/charts/StatBarChart';
@@ -326,7 +323,6 @@ export const StudioRevenueView: React.FC = () => {
       {/* Header */}
       <PageHeader
         title={t('producer.revenue.title', 'Doanh thu studio')}
-        description={t('producer.revenue.subtitle', 'Tổng hợp từ các chương đã phát hành')}
         actions={
           <div className='flex items-center gap-2'>
             <Button
@@ -365,98 +361,67 @@ export const StudioRevenueView: React.FC = () => {
         accentRule
       />
 
-      {/* KPI Row (4 thẻ) */}
-      <KpiRow className='mb-1'>
-        {/* 1. Tháng hiện tại */}
-        <KpiCard
-          label={t('producer.revenue.kpiCurrentMonth', {
-            month: currentMonthNumber,
-          })}
-          value={
-            isMonthlyLoading ? (
-              <span className='text-studio-ink-faint'>…</span>
-            ) : monthlyData ? (
-              mil(currentMonthTotal, locale)
-            ) : (
-              '—'
-            )
-          }
-          subLine={
-            momGrowth ? (
-              <span
-                className={
-                  momGrowth.isPositive
-                    ? 'text-emerald-600 dark:text-emerald-400'
-                    : 'text-rose-600 dark:text-rose-400'
-                }
-              >
-                {momGrowth.formatted}{' '}
-                <span className='text-studio-ink-faint font-normal'>
-                  {t('producer.revenue.growthSuffix', { month: prevMonthLabel })}
-                </span>
-              </span>
-            ) : (
-              revenueEmptyReason
-            )
-          }
-        />
-
-        {/* 2. Toàn kỳ */}
-        <KpiCard
-          label={t('producer.revenue.kpiPeriod', { period: periodLabelTranslated })}
-          value={
-            isMonthlyLoading ? (
-              <span className='text-studio-ink-faint'>…</span>
-            ) : monthlyData ? (
-              mil(totalPeriodVnd, locale)
-            ) : (
-              '—'
-            )
-          }
-          subLine={revenueEmptyReason}
-        />
-
-        {/* 3. Lượt đọc toàn bộ */}
-        <KpiCard
-          label={t('producer.revenue.kpiTotalReads', 'Lượt đọc (toàn bộ)')}
-          value={
-            isReaderLoading ? (
-              <span className='text-studio-ink-faint'>…</span>
-            ) : readerStats?.totalViews != null ? (
-              fmt(totalReads, locale)
-            ) : (
-              '—'
-            )
-          }
-          subLine={readsEmptyReason}
-        />
-
-        {/* 4. Series dẫn đầu */}
-        <KpiCard
-          label={t('producer.revenue.kpiLeadingSeries', 'Series dẫn đầu')}
-          value={
-            leadingSeries ? (
-              <span className='text-lg font-bold truncate block pt-1 text-studio-ink dark:text-stone-100'>
+      <SummaryBand
+        variant='tinted'
+        aria-label={t('producer.revenue.bandLabel')}
+        data-testid='revenue-summary'
+        items={[
+          {
+            id: 'month',
+            icon: <Coins aria-hidden='true' />,
+            label: t('producer.revenue.kpiCurrentMonth', { month: currentMonthNumber }),
+            value: isMonthlyLoading ? '…' : monthlyData ? mil(currentMonthTotal, locale) : '—',
+            hint: momGrowth
+              ? `${momGrowth.formatted} ${t('producer.revenue.growthSuffix', { month: prevMonthLabel })}`
+              : revenueEmptyReason,
+            tone: 'success',
+            testId: 'revenue-kpi-month',
+          },
+          {
+            id: 'period',
+            icon: <Wallet aria-hidden='true' />,
+            label: t('producer.revenue.kpiPeriod', { period: periodLabelTranslated }),
+            value: isMonthlyLoading ? '…' : monthlyData ? mil(totalPeriodVnd, locale) : '—',
+            hint: revenueEmptyReason,
+            tone: 'brand',
+            testId: 'revenue-kpi-period',
+          },
+          {
+            id: 'reads',
+            icon: <Eye aria-hidden='true' />,
+            label: t('producer.revenue.kpiTotalReads', 'Lượt đọc (toàn bộ)'),
+            value: isReaderLoading
+              ? '…'
+              : readerStats?.totalViews != null
+                ? fmt(totalReads, locale)
+                : '—',
+            hint: readsEmptyReason,
+            tone: 'info',
+            onActivate: () => navigate(buildWorkspacePath(workspaceId, 'revenue/readers')),
+            testId: 'revenue-kpi-reads',
+          },
+          {
+            id: 'leading',
+            icon: <Trophy aria-hidden='true' />,
+            label: t('producer.revenue.kpiLeadingSeries', 'Series dẫn đầu'),
+            value: leadingSeries ? (
+              <span className='block truncate text-lg' title={leadingSeries.title}>
                 {leadingSeries.title}
               </span>
             ) : (
               '—'
-            )
-          }
-          subLine={
-            leadingSeries && leadingSeries.percent > 0 ? (
-              <span className='text-xs text-studio-ink-faint'>
-                {leadingSeries.percent}%{' '}
-                {t('producer.revenue.shareOfMonth', {
-                  month: formatMonth(currentMonthNumber, locale),
-                })}
-              </span>
-            ) : (
-              revenueEmptyReason
-            )
-          }
-        />
-      </KpiRow>
+            ),
+            hint:
+              leadingSeries && leadingSeries.percent > 0
+                ? `${leadingSeries.percent}% ${t('producer.revenue.shareOfMonth', {
+                    month: formatMonth(currentMonthNumber, locale),
+                  })}`
+                : revenueEmptyReason,
+            tone: 'warning',
+            testId: 'revenue-kpi-leading',
+          },
+        ]}
+      />
 
       {noRevenueYet ? (
         <DashboardEmptyState
@@ -543,7 +508,7 @@ export const StudioRevenueView: React.FC = () => {
                             <span className='font-bold text-studio-ink dark:text-stone-100 font-mono'>
                               {mil(item.amountVnd, locale)}
                             </span>
-                            <span className='text-studio-ink-faint font-mono w-[38px] text-right'>
+                            <span className='text-studio-ink-subtle font-mono w-[38px] text-right'>
                               {item.percent}%
                             </span>
                           </div>
@@ -674,7 +639,7 @@ export const StudioRevenueView: React.FC = () => {
             onRetry={() => refetchSeries({ throwOnError: true })}
           />
         ) : seriesSummary.length === 0 ? (
-          <p className='text-xs text-studio-ink-faint py-4 text-center'>
+          <p className='text-xs text-studio-ink-subtle py-4 text-center'>
             {t('producer.revenue.emptyRevenue', 'Chưa có dữ liệu doanh thu')}
           </p>
         ) : (
@@ -741,7 +706,7 @@ export const StudioRevenueView: React.FC = () => {
                           ? money(s.averagePerChapterVnd, locale)
                           : '—'}
                       </td>
-                      <td className='py-3 px-2 text-right text-studio-ink-faint group-hover:text-studio-ink-muted transition-colors'>
+                      <td className='py-3 px-2 text-right text-studio-ink-subtle group-hover:text-studio-ink-muted transition-colors'>
                         <ChevronRight className='w-4 h-4 ml-auto' />
                       </td>
                     </tr>
