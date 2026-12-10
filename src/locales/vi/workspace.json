@@ -996,15 +996,9 @@
     "schedulePlaceholder": "Ví dụ: Thứ 6 hàng tuần",
     "completedLabel": "Bộ truyện đã hoàn thành",
     "completedHint": "(độc giả thấy “Hoàn thành” thay vì “Đang ra”)",
-    "multilingualHeading": "Ngôn ngữ & phát hành đa ngữ",
-    "originalLangLabel": "Ngôn ngữ gốc (Original Language) *",
-    "releaseLangsLabel": "Các ngôn ngữ phát hành (Release Languages)",
     "originalFixedHint": "Bản gốc của mọi bộ truyện là tiếng Việt.",
-    "originalTag": " (Gốc)",
-    "releaseLangsFixed": "Mọi Series phát hành tiếng Việt, tiếng Anh và tiếng Nhật.",
     "saveChangesBtn": "Lưu thay đổi",
     "coverTitleFor": "Chọn ảnh bìa cho “{title}”",
-    "sectionAiImage": "AI sinh ảnh",
     "directionLockedHint": "Series đã có chương nên không đổi được hướng đọc."
   },
   "overviewView": {
@@ -1954,7 +1948,6 @@
       "tabInfo": "Thông tin",
       "tabAutomation": "Automation",
       "tabAudit": "Nhật ký hoạt động",
-      "tabAi": "AI",
       "aiImage": {
         "title": "Tuyến AI Studio đang dùng",
         "note": "Admin đặt tuyến; Studio chỉ xem",

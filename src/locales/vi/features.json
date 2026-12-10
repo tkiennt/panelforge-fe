@@ -377,37 +377,7 @@
       "compareOverlayOpacity": "Độ mờ lớp chồng: {pct}%",
       "compareSliderAria": "Kéo để so sánh Bản A và Bản B",
       "compareLoadingImage": "Đang tải ảnh...",
-      "compareNoImage": "Chưa có ảnh hiển thị",
-      "usageTitle": "Hạn mức ảnh AI",
-      "usageNoteSeries": "thống kê theo Series",
-      "usageNoteStudio": "thống kê toàn Studio",
-      "usageFrom": "Từ ngày",
-      "usageTo": "Đến ngày",
-      "usageApplyFilter": "Lọc",
-      "usageQuotaWarning": "Cảnh báo: đã dùng từ 80% hạn mức ảnh AI tháng hoặc ngày.",
-      "usageMonthlyQuota": "Hạn mức tháng",
-      "usageDailyQuota": "Hạn mức ngày (UTC)",
-      "usageUnlimited": "Không giới hạn",
-      "usageMetricGenerated": "Ảnh đã sinh",
-      "usageMetricUsed": "Đã dùng ({rate}%)",
-      "usageMetricCost": "Chi phí ước tính",
-      "usageMetricTiming": "Thời gian TB / P95",
-      "usageMetricReturned": "Bài AI bị trả",
-      "usageMetricReuse": "Người dùng lại ≥2 chương",
-      "usageBreakdownSeries": "Theo Series",
-      "usageBreakdownUser": "Theo người dùng",
-      "usageBreakdownTool": "Theo công cụ",
-      "usageColName": "Mục",
-      "usageColGenerated": "Đã sinh",
-      "usageColUsed": "Đã dùng",
-      "usageColDiscarded": "Đã bỏ",
-      "usageColFailed": "Lỗi",
-      "usageColCost": "Ước tính (USD)",
-      "usageEmpty": "Chưa có lượt sinh ảnh AI trong khoảng thời gian này.",
-      "usageRetry": "Thử lại",
-      "deviationLabel": "Tỷ lệ lệch bước trước",
-      "deviationNoData": "Chưa có số liệu",
-      "deviationCount": "{count}/{total} lượt chuyển bước bằng AI"
+      "compareNoImage": "Chưa có ảnh hiển thị"
     },
     "editorReview": {
       "button": "Review bằng AI",
@@ -825,12 +795,9 @@
     "switch": {
       "label": "Dùng AI sinh ảnh cho Series này",
       "hint": "Bật thì Editor sinh ảnh panel thuần (không chữ) từ kịch bản và Bible, rồi chốt một ảnh làm ảnh chính. Producer duyệt chương như thường lệ.",
-      "studioOff": "Studio chưa bật AI. Bật AI ở phần Lưu trữ & AI của studio trước.",
-      "adminOff": "Administrator đã tắt sinh ảnh AI cho toàn hệ thống. Chưa sinh được ảnh mới cho tới khi Administrator bật lại.",
       "on": "Đang bật",
       "off": "Đang tắt",
-      "legacySuggest": "Series đang ở chế độ cũ \"Chỉ gợi ý\". Bật công tắc để chuyển sang AI sinh ảnh, tắt để ngừng hẳn.",
-      "legacySuggestShort": "Chỉ gợi ý"
+      "legacySuggest": "Series đang ở chế độ cũ \"Chỉ gợi ý\". Bật công tắc để chuyển sang AI sinh ảnh, tắt để ngừng hẳn."
     },
     "state": {
       "empty": "Chưa có ảnh",
@@ -849,14 +816,11 @@
     },
     "panels": {
       "empty": "Trang này chưa có panel.",
-      "listLabel": "Danh sách panel",
       "panelLabel": "Panel {num}"
     },
     "editor": {
       "title": "AI sinh ảnh",
       "description": "Chốt ảnh cho từng panel, thêm lớp chữ từ kịch bản, rồi nộp cả chương cho Producer duyệt.",
-      "offTitle": "Series này chưa bật AI sinh ảnh",
-      "offDescription": "Series này chưa bật AI sinh ảnh.",
       "noChapters": "Series chưa có chương nào.",
       "noPages": "Chương này chưa có trang.",
       "chapter": "Chương",
@@ -867,56 +831,31 @@
       "returnedTitle": "Producer trả sửa trang {page}"
     },
     "viewer": {
-      "noPanel": "Chọn một panel ở cột trái.",
       "heading": "Trang {page} · Panel {panel}",
       "imageAlt": "Ảnh AI của panel {panel}",
       "queued": "Đang xếp hàng, vị trí {pos}",
       "running": "Đang sinh ảnh…",
-      "empty": "Panel chưa có ảnh AI. Bấm Sinh ảnh ở cột phải.",
-      "filmstrip": "Các ảnh đã sinh của panel"
+      "empty": "Panel chưa có ảnh AI. Bấm Sinh ảnh ở cột phải."
     },
     "inspector": {
       "script": "Kịch bản panel",
       "direction": "Chỉ dẫn hình",
       "noScript": "Panel chưa có dòng kịch bản.",
-      "prompt": "Prompt",
-      "previewPrompt": "Xem prompt",
-      "instruction": "Ghi chú thêm cho AI",
-      "instructionHint": "Ví dụ: góc máy thấp, ánh sáng chiều tà.",
-      "editablePrompt": "Phần prompt sửa được",
-      "lockedConstraints": "Ràng buộc cố định (không sửa được)",
-      "generate": "Sinh ảnh",
-      "generating": "Đang sinh ảnh…",
-      "decide": "Ảnh đang xem",
-      "pickDraft": "Chưa có ảnh để chọn.",
       "outdated": "Kịch bản đã đổi",
       "use": "Chọn làm ảnh chính",
       "discard": "Bỏ ảnh",
       "bible": "Bible của panel",
-      "fromParent": "Sinh từ ảnh đang xem",
-      "fromParentHint": "Gửi ảnh này kèm prompt để AI giữ bố cục và chỉ sửa theo ghi chú.",
-      "compare": "So sánh phiên bản",
-      "checkConsistency": "Kiểm tra nhất quán",
-      "consistencyPassed": "Khớp Model Sheet",
-      "consistencyWarning": "Lệch Model Sheet",
-      "consistencySkipped": "Không kiểm tra được: panel chưa gắn nhân vật có Model Sheet.",
-      "consistencyScore": "Điểm {score} / ngưỡng {threshold}",
-      "consistencyAdvisory": "Chỉ để tham khảo, không chặn chốt ảnh."
+      "compare": "So sánh phiên bản"
     },
     "provenance": {
       "model": "Model",
-      "seed": "Seed",
-      "createdAt": "Sinh lúc",
-      "instruction": "Ghi chú"
+      "createdAt": "Sinh lúc"
     },
     "toast": {
       "queued": "Đã gửi yêu cầu sinh ảnh",
-      "used": "Đã chốt ảnh chính cho panel",
       "previewFailed": "Không xem được prompt",
-      "generateFailed": "Không sinh được ảnh",
       "useFailed": "Không chốt được ảnh",
-      "discardFailed": "Không bỏ được ảnh",
-      "consistencyFailed": "Không kiểm tra được độ nhất quán"
+      "discardFailed": "Không bỏ được ảnh"
     },
     "outdated": {
       "title": "Ảnh dựa trên kịch bản cũ",
@@ -926,18 +865,10 @@
     "producer": {
       "title": "AI sinh ảnh",
       "description": "Editor sinh ảnh và nộp từng chương. Bạn duyệt theo trang hoặc duyệt cả chương.",
-      "offTitle": "Series này đang tắt AI sinh ảnh",
-      "offDescription": "Editor chưa sinh được ảnh panel bằng AI cho Series này.",
       "chapters": "Chương",
       "pagesCount": "{count} trang",
-      "chaptersHint": "Bấm một chương để mở hàng chờ duyệt của chương đó.",
       "colChapter": "Chương",
-      "colScript": "Kịch bản",
-      "startProduction": "Bắt đầu sản xuất",
-      "colPanels": "Panel có ảnh",
-      "colAwaiting": "Chờ duyệt",
-      "colReturned": "Bị trả sửa",
-      "colApproved": "Trang đã duyệt"
+      "startProduction": "Bắt đầu sản xuất"
     },
     "pageState": {
       "Empty": "Chưa có ảnh",
@@ -949,32 +880,18 @@
     "review": {
       "title": "Duyệt ảnh AI theo trang",
       "pagesLabel": "Các trang của chương",
-      "imagesLabel": "Ảnh chính của từng panel",
       "noteLabel": "Lý do trả sửa",
       "approve": "Duyệt trang",
       "requestChanges": "Yêu cầu sửa",
       "approvedToast": "Đã duyệt ảnh AI trang {page}",
-      "returnedToast": "Đã trả sửa trang {page}",
       "failed": "Không lưu được quyết định",
       "latest": {
         "Approved": "Đã duyệt lúc {at}",
         "ChangesRequested": "Trả sửa lúc {at}"
       },
       "notSubmitted": "Editor chưa nộp chương này. Bạn sẽ nhận thông báo khi chương được nộp.",
-      "approveAll": "Duyệt cả chương",
-      "approvedAllToast": "Đã duyệt cả chương",
-      "approveAllFailed": "Chưa duyệt được cả chương",
-      "compositeLabel": "Trang hoàn chỉnh (ảnh + lớp chữ)",
       "compositeAlt": "Trang {page} hoàn chỉnh",
-      "compositeEmpty": "Chưa dựng được trang hoàn chỉnh; xem ảnh từng panel bên dưới.",
-      "titleChapter": "Duyệt chương {num}",
-      "submittedHint": "Editor nộp lúc {at}. Duyệt từng trang, hoặc \"Duyệt cả chương\" để duyệt hết và khoá chương.",
-      "showPanels": "Xem {count} ảnh panel riêng",
       "notePlaceholder": "Ví dụ: tóc Mai phải màu cam như Model Sheet",
-      "sendReturn": "Yêu cầu sửa",
-      "langLabel": "Xem theo ngôn ngữ",
-      "langOriginal": "Bản gốc",
-      "compositeLabelLang": "Trang hoàn chỉnh, bản {lang}",
       "editionState": {
         "Draft": "đang dịch",
         "InReview": "đã nộp",
@@ -990,18 +907,14 @@
     },
     "bible": {
       "entry": "Mục Bible",
-      "noEntries": "Bible chưa có mục Nhân vật, Địa điểm hay Đạo cụ nào đã được Writer định nghĩa.",
       "description": "Mô tả của Writer",
-      "instruction": "Yêu cầu thêm (tuỳ chọn)",
       "instructionPlaceholder": "Ví dụ: thêm áo khoác mùa đông, góc nhìn từ dưới lên",
-      "generate": "Sinh Model Sheet",
       "use": "Nộp làm Concept",
       "discard": "Bỏ",
       "note": "Bấm \"Nộp làm Concept\" để đưa ảnh vào bản Bible hiện hành, rồi \"Khoá Canon\".",
       "locked": "Bản hiện hành đã khoá Canon. Writer cần tạo bản Thay thế trước khi nộp thiết kế mới.",
       "empty": "Chưa có Model Sheet nào cho mục này.",
       "imageAlt": "Model Sheet của {name}",
-      "usedBadge": "Đã nộp",
       "category": {
         "Character": "Nhân vật",
         "Location": "Địa điểm",
@@ -1009,31 +922,20 @@
       },
       "toast": {
         "queued": "Đã xếp hàng sinh Model Sheet.",
-        "used": "Đã nộp Model Sheet làm Concept.",
         "failed": "Không thực hiện được",
         "locked": "Đã khoá Canon"
-      },
-      "lockCanon": "Khoá Canon",
-      "lockHint": "Series dùng AI: bạn tự khoá Canon từ Model Sheet này; Producer nhận thông báo."
+      }
     },
     "submission": {
       "submit": "Nộp chương",
       "reopen": "Chỉnh sửa",
-      "readyHint": "Đủ ảnh. Mở bàn chữ để tạo lớp chữ, rồi nộp chương. Sau khi nộp, ảnh và chữ bị khoá.",
-      "notReadyHint": "Đã chốt ảnh {ready}/{total} trang. Chốt ảnh cho mọi panel để tiếp tục.",
-      "submittedToast": "Đã nộp chương cho Producer",
       "reopenedToast": "Đã rút chương về để chỉnh sửa",
       "failed": "Không thực hiện được",
       "state": {
         "Editing": "Đang làm",
         "Submitted": "Đã nộp",
         "Returned": "Bị trả sửa"
-      },
-      "readyHintTranslate": "Đủ ảnh. Tạo lớp chữ, dịch bản {langs} ở bàn dịch, rồi nộp chương. Bản dịch được nộp cùng chương; sau khi nộp, ảnh, chữ và bản dịch bị khoá.",
-      "openTranslateDesk": "Dịch {lang}",
-      "openTextDesk": "Mở bàn chữ",
-      "submittedHint": "Đã nộp lúc {at}, chờ Producer duyệt. Bấm \"Chỉnh sửa\" nếu cần sửa thêm.",
-      "returnedHint": "Producer trả sửa {count} trang. Bấm \"Chỉnh sửa\", sửa các trang đó rồi nộp lại."
+      }
     },
     "steps": {
       "label": "Các bước của chương",
@@ -1056,9 +958,7 @@
         "InReview": "Chờ duyệt",
         "Frozen": "Đã chốt"
       },
-      "notStartedHint": "Chương chưa bắt đầu sản xuất. Kịch bản: {status}. Writer viết, Editor duyệt, Producer chốt Gate 1 rồi mới sinh ảnh.",
-      "openReview": "Mở duyệt kịch bản",
-      "notStartedError": "Chương chưa qua Gate 1, chưa sinh ảnh được."
+      "openReview": "Mở duyệt kịch bản"
     }
   }
 }

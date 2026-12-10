@@ -134,7 +134,6 @@ export const StudioOverviewView: React.FC = () => {
   const [editSeriesCompleted, setEditSeriesCompleted] = useState(false);
   const [editSeriesColorMode, setEditSeriesColorMode] = useState<SeriesColorMode>('Monochrome');
   const [editSeriesColorFirstPageCount, setEditSeriesColorFirstPageCount] = useState(4);
-  const [editSeriesOriginalLanguage, setEditSeriesOriginalLanguage] = useState('vi');
   const [updatingSeries, setUpdatingSeries] = useState(false);
 
   // Workspace Usage (NFR Resource Governance - Storage & AI Tokens)
@@ -505,7 +504,6 @@ export const StudioOverviewView: React.FC = () => {
     setEditSeriesCompleted(Boolean(s.isCompleted));
     setEditSeriesColorMode(s.colorMode ?? 'Monochrome');
     setEditSeriesColorFirstPageCount(s.colorFirstPageCount ?? 4);
-    setEditSeriesOriginalLanguage(s.originalLanguage || 'vi');
   };
 
   const handleUpdateSeries = async (e: React.FormEvent) => {
@@ -962,7 +960,6 @@ export const StudioOverviewView: React.FC = () => {
           onScheduleChange={setEditSeriesSchedule}
           isCompleted={editSeriesCompleted}
           onCompletedChange={setEditSeriesCompleted}
-          originalLanguage={editSeriesOriginalLanguage}
           colorMode={editSeriesColorMode}
           onColorModeChange={setEditSeriesColorMode}
           colorFirstPageCount={editSeriesColorFirstPageCount}

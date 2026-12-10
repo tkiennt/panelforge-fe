@@ -18,7 +18,7 @@ import { StudioAuditTab } from '@/shared/views/studio-overview/StudioAuditTab';
 import { ProducerTranslationQuota } from '../components/ProducerTranslationQuota';
 import { StudioAiRoutesDisclosure } from '../components/StudioAiRoutesDisclosure';
 
-const SETTINGS_SECTIONS = ['info', 'ai', 'audit'] as const;
+const SETTINGS_SECTIONS = ['info', 'audit'] as const;
 type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
 
 export interface StudioSettingsViewProps {
@@ -191,7 +191,6 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
             onChange={setSection}
             items={[
               { id: 'info', label: t('producer.settings.tabInfo'), testId: 'settings-tab-info' },
-              { id: 'ai', label: t('producer.settings.tabAi'), testId: 'settings-tab-ai' },
               { id: 'audit', label: t('producer.settings.tabAudit'), testId: 'settings-tab-audit' },
             ]}
           />
@@ -315,21 +314,16 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
             <div id='translation-quota' className='scroll-mt-4'>
               <ProducerTranslationQuota workspaceId={workspaceId} usage={usage} />
             </div>
+            {/* Tuyến AI do Admin đặt; Studio chỉ xem API nhận dữ liệu (plan 24) */}
+            <Panel
+              title={t('producer.settings.aiImage.title')}
+              note={t('producer.settings.aiImage.note')}
+              className='p-4 space-y-3'
+            >
+              <StudioAiRoutesDisclosure routes={studioAiConfig?.routes} />
+            </Panel>
           </div>
         ))}
-
-      {section === 'ai' && workspaceId && (
-        <div className='space-y-2'>
-          {/* AI của Studio: API nhận dữ liệu theo tuyến (plan 24) */}
-          <Panel
-            title={t('producer.settings.aiImage.title')}
-            note={t('producer.settings.aiImage.note')}
-            className='p-4 space-y-3'
-          >
-            <StudioAiRoutesDisclosure routes={studioAiConfig?.routes} />
-          </Panel>
-        </div>
-      )}
 
       {section === 'audit' && (
         <Panel className='p-4'>

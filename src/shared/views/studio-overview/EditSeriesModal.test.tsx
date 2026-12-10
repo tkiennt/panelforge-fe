@@ -1,24 +1,11 @@
 import type { ComponentProps } from 'react';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nProvider } from '@/lib/i18n';
 import type { SeriesDto } from '@/services/series.service';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { languageService } from '@/services/language.service';
 import { EditSeriesModal } from './SeriesModals';
-
-const CATALOG = [
-  {
-    code: 'vi',
-    nativeName: 'Tiếng Việt',
-    nameVi: 'Tiếng Việt',
-    nameEn: 'Vietnamese',
-    isOriginal: true,
-  },
-  { code: 'en', nativeName: 'English', nameVi: 'Tiếng Anh', nameEn: 'English', isOriginal: false },
-  { code: 'ja', nativeName: '日本語', nameVi: 'Tiếng Nhật', nameEn: 'Japanese', isOriginal: false },
-];
 
 const series = { id: 's1', title: 'Trang Giấy Trắng', colorMode: 'FullColor' } as SeriesDto;
 
@@ -63,7 +50,6 @@ const modal = (props: ComponentProps<typeof EditSeriesModal>) => (
 describe('EditSeriesModal colour mode', () => {
   beforeEach(() => {
     localStorage.setItem('panelforge_lang', 'vi');
-    vi.spyOn(languageService, 'getContentLanguages').mockResolvedValue(CATALOG);
   });
 
   it('shows the current colour mode and reports a change', async () => {
@@ -106,7 +92,6 @@ describe('EditSeriesModal colour mode', () => {
 describe('EditSeriesModal reading direction', () => {
   beforeEach(() => {
     localStorage.setItem('panelforge_lang', 'vi');
-    vi.spyOn(languageService, 'getContentLanguages').mockResolvedValue(CATALOG);
   });
 
   it('maps options to the backend ReadingDirection enum', async () => {
@@ -140,22 +125,5 @@ describe('EditSeriesModal reading direction', () => {
     expect(select).toHaveDisplayValue('Cuộn dọc');
     await user.selectOptions(select, 'Lật trang');
     expect(onReaderLayoutChange).toHaveBeenLastCalledWith('Paged');
-  });
-});
-
-describe('EditSeriesModal languages (decision 2026-12-10)', () => {
-  beforeEach(() => {
-    localStorage.setItem('panelforge_lang', 'vi');
-    vi.spyOn(languageService, 'getContentLanguages').mockResolvedValue(CATALOG);
-  });
-
-  it('shows the fixed Vietnamese, English and Japanese release languages read-only', async () => {
-    render(modal(editProps({ originalLanguage: 'vi' })));
-
-    const list = await screen.findByTestId('series-release-languages');
-    expect(await within(list).findByText(/Tiếng Nhật \(JA\)/)).toBeInTheDocument();
-    expect(within(list).getByText(/Tiếng Anh \(EN\)/)).toBeInTheDocument();
-    expect(within(list).getByText(/Tiếng Việt \(VI\).*Gốc/)).toBeInTheDocument();
-    expect(screen.queryByRole('checkbox', { name: /Tiếng Nhật/ })).not.toBeInTheDocument();
   });
 });

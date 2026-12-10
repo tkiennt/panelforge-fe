@@ -55,7 +55,6 @@ describe('LanguagesTab (P17/P18)', () => {
           workspaceId='ws-1'
           seriesId='series-1'
           originalLanguage='vi'
-          releaseLanguages={['vi', 'en', 'ja']}
           onSelectLang={vi.fn()}
           onNavigateTab={vi.fn()}
           {...props}
@@ -108,7 +107,6 @@ describe('LanguagesTab (P17/P18)', () => {
   it('đang tải chi tiết series không báo “một ngôn ngữ”', () => {
     renderComponent({
       isSeriesLoading: true,
-      releaseLanguages: [], // Dù rỗng khi đang fetch
     });
 
     expect(screen.getByText(/Đang tải thông tin ngôn ngữ…/i)).toBeInTheDocument();
@@ -119,7 +117,6 @@ describe('LanguagesTab (P17/P18)', () => {
     const onRetrySeries = vi.fn();
     renderComponent({
       isSeriesError: true,
-      releaseLanguages: [],
       onRetrySeries,
     });
 
@@ -129,11 +126,6 @@ describe('LanguagesTab (P17/P18)', () => {
     const retryBtn = screen.getByRole('button', { name: /Thử lại/i });
     fireEvent.click(retryBtn);
     expect(onRetrySeries).toHaveBeenCalledTimes(1);
-  });
-
-  it('danh sách ngôn ngữ phát hành chưa có ngôn ngữ dịch thì không hiện gì (mọi Series phát hành Việt, Anh, Nhật)', () => {
-    const { container } = renderComponent({ originalLanguage: 'vi', releaseLanguages: ['vi'] });
-    expect(container).toBeEmptyDOMElement();
   });
 
   it('đã chốt: dùng ChapterLanguageEditions với isProducer=true, không có nút phát hành của Publisher', () => {
@@ -156,11 +148,8 @@ describe('LanguagesTab (P17/P18)', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('nằm trong Hậu kỳ: series một ngôn ngữ hoặc chương lưu trữ không hiện gì', () => {
-    const { container, rerender } = renderComponent({ embedded: true, releaseLanguages: ['vi'] });
-    expect(container).toBeEmptyDOMElement();
-
-    rerender(
+  it('nằm trong Hậu kỳ: chương lưu trữ không hiện gì', () => {
+    const { container } = render(
       <MemoryRouter>
         <LanguagesTab
           embedded
@@ -170,7 +159,6 @@ describe('LanguagesTab (P17/P18)', () => {
           }}
           workspaceId='ws-1'
           seriesId='series-1'
-          releaseLanguages={['vi', 'en']}
           onSelectLang={vi.fn()}
           onNavigateTab={vi.fn()}
         />

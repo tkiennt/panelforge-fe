@@ -1,12 +1,9 @@
 import React from 'react';
-import { X, Sparkles, Edit2, Globe, BookOpen, Check } from 'lucide-react';
+import { X, Sparkles, Edit2, BookOpen, Check } from 'lucide-react';
 import { SeriesDto, type ReaderLayout, type SeriesColorMode } from '@/services/series.service';
 import { SYSTEM_COVERS, type SystemImage } from '@/shared/utils/systemImages';
-import { Badge, Modal, Spinner } from '@/shared/ui';
+import { Modal, Spinner } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
-import { AiImageSeriesSwitch } from '@/shared/features/ai-agents/AiImageSeriesSwitch';
-import { AI_IMAGE_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
-import { contentLanguageLabel, useContentLanguages } from '@/services/language.service';
 
 export interface CoverPickerModalProps {
   series: { id: string; title: string } | null;
@@ -241,11 +238,6 @@ export interface CreateSeriesModalProps {
   synopsis: string;
   onSynopsisChange: (v: string) => void;
   creating: boolean;
-  /** Q45: công tắc AI sinh ảnh ở cấp Series. */
-  aiImageEnabled?: boolean;
-  onAiImageEnabledChange?: (v: boolean) => void;
-  /** false = Studio chưa bật AI (khoá công tắc). */
-  studioAiEnabled?: boolean | null;
 }
 
 export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
@@ -269,9 +261,6 @@ export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
   synopsis,
   onSynopsisChange,
   creating,
-  aiImageEnabled = false,
-  onAiImageEnabledChange,
-  studioAiEnabled,
 }) => {
   const { t } = useTranslation();
   if (!isOpen) return null;
@@ -425,21 +414,6 @@ export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
             </div>
           </div>
 
-          {AI_IMAGE_UI_ENABLED && onAiImageEnabledChange && (
-            <div className='flex flex-col gap-2'>
-              <h4 className='font-semibold text-studio-ink pb-1 border-b border-studio-line-soft text-sm'>
-                {t('workspace.seriesModals.sectionAiImage')}
-              </h4>
-              <AiImageSeriesSwitch
-                checked={aiImageEnabled}
-                onChange={onAiImageEnabledChange}
-                studioAiEnabled={studioAiEnabled}
-                disabled={creating}
-                testId='create-series-ai-image-switch'
-              />
-            </div>
-          )}
-
           <div className='pt-3 border-t border-studio-line-soft flex items-center justify-end gap-2.5'>
             <button
               type='button'
@@ -496,7 +470,6 @@ export interface EditSeriesModalProps {
   onScheduleChange: (v: string) => void;
   isCompleted: boolean;
   onCompletedChange: (v: boolean) => void;
-  originalLanguage?: string;
   /** TASK-36: kiểu màu; không truyền onColorModeChange thì ẩn phần chọn màu. */
   colorMode?: SeriesColorMode;
   onColorModeChange?: (v: SeriesColorMode) => void;
@@ -504,59 +477,6 @@ export interface EditSeriesModalProps {
   onColorFirstPageCountChange?: (v: number) => void;
   updating: boolean;
 }
-
-/** BR-34: ngôn ngữ gốc cố định; mọi Series phát hành đủ danh mục Việt, Anh, Nhật (quyết định 2026-12-10). */
-const SeriesLanguagesSection: React.FC<Pick<EditSeriesModalProps, 'originalLanguage'>> = ({
-  originalLanguage,
-}) => {
-  const { t, lang } = useTranslation();
-  const languagesQuery = useContentLanguages();
-  const original = languagesQuery.data?.find(
-    (l) => l.code === (originalLanguage || 'vi').toLowerCase(),
-  );
-  return (
-    <div className='p-3 bg-studio-paper-warm border border-studio-line-soft rounded-xl space-y-2.5'>
-      <div className='flex items-center gap-1.5 font-bold text-studio-ink'>
-        <Globe className='w-4 h-4 text-studio-accent' />
-        <span>{t('workspace.seriesModals.multilingualHeading')}</span>
-      </div>
-
-      <div className='grid grid-cols-1 sm:grid-cols-2 gap-3'>
-        <div>
-          <label className='block font-semibold text-studio-ink mb-1'>
-            {t('workspace.seriesModals.originalLangLabel')}
-          </label>
-          <p className='px-3 py-2 bg-studio-paper-pure border border-studio-line-soft rounded-lg text-studio-ink'>
-            {original
-              ? contentLanguageLabel(original, lang)
-              : (originalLanguage || 'vi').toUpperCase()}
-          </p>
-        </div>
-
-        <div>
-          <label className='block font-semibold text-studio-ink mb-1'>
-            {t('workspace.seriesModals.releaseLangsLabel')}
-          </label>
-          <ul className='flex flex-wrap gap-2 pt-1' data-testid='series-release-languages'>
-            {(languagesQuery.data ?? []).map((language) => (
-              <li key={language.code}>
-                <Badge tone='neutral' size='sm'>
-                  {contentLanguageLabel(language, lang)}
-                  {(originalLanguage || 'vi').toLowerCase() === language.code
-                    ? t('workspace.seriesModals.originalTag')
-                    : ''}
-                </Badge>
-              </li>
-            ))}
-          </ul>
-          <p className='mt-1.5 text-xs text-studio-ink-subtle'>
-            {t('workspace.seriesModals.releaseLangsFixed')}
-          </p>
-        </div>
-      </div>
-    </div>
-  );
-};
 
 export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
   series,
@@ -581,7 +501,6 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
   onScheduleChange,
   isCompleted,
   onCompletedChange,
-  originalLanguage,
   colorMode,
   onColorModeChange,
   colorFirstPageCount = 4,
@@ -755,8 +674,6 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
               hint={t('workspace.seriesModals.colorEditHint')}
             />
           )}
-
-          <SeriesLanguagesSection originalLanguage={originalLanguage} />
         </form>
       </div>
     </Modal>
