@@ -237,7 +237,7 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
           'Thống kê doanh thu và lượt đọc theo ngôn ngữ & chương',
         )}
         actionCta={
-          <div className='flex items-center gap-3'>
+          <div className='flex flex-wrap items-center gap-3 min-w-0'>
             {publishedChapters.length > 0 && (
               <div className='flex items-center gap-1.5'>
                 <label htmlFor='revenue-status-filter' className='sr-only'>
@@ -264,7 +264,7 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
 
             {hasMultipleLanguages && (
               <div
-                className='inline-flex rounded-lg border border-studio-line-soft dark:border-stone-700 bg-studio-hover dark:bg-stone-800 p-0.5'
+                className='inline-flex max-w-full flex-wrap rounded-lg border border-studio-line-soft dark:border-stone-700 bg-studio-hover dark:bg-stone-800 p-0.5'
                 role='group'
                 aria-label={t('producer.seriesRevenue.filterLanguageAria', 'Lọc theo ngôn ngữ')}
               >
