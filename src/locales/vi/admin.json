@@ -18,6 +18,30 @@
     "createStudioPermission": "Quyền tạo Studio (Producer)"
   },
   "overview": {
+    "metrics": {
+      "title": "Số liệu toàn hệ thống",
+      "memberships": "{count} lượt tham gia Studio",
+      "packageRevenue": "Doanh thu gói và tài nguyên tháng này · UTC",
+      "approvedOrders": "{count} giao dịch đã duyệt",
+      "storageUsed": "Dung lượng Studio đã dùng",
+      "aiTokens": "Token AI tháng này · UTC"
+    },
+    "charts": {
+      "title": "Xu hướng và tài nguyên",
+      "revenueTitle": "Doanh thu trong tháng",
+      "revenueDescription": "Gói Studio và tài nguyên đã duyệt. Mỗi cột gộp tối đa 7 ngày · VND, UTC",
+      "revenueBar": "Ngày {days} · {amount}",
+      "revenueValues": "Xem giá trị từng cột",
+      "revenueEmpty": "Chưa có doanh thu được duyệt trong tháng này.",
+      "revenueUnavailable": "Chưa tải được biểu đồ doanh thu.",
+      "quotaTitle": "Mức dùng hạn mức Studio",
+      "quotaDescription": "5 Studio dùng tỷ lệ hạn mức cao nhất · ngưỡng cảnh báo {threshold}%",
+      "quotaScope": "Tài nguyên",
+      "storage": "Dung lượng",
+      "tokens": "Token AI tháng này",
+      "quotaEmpty": "Chưa có Studio đặt hạn mức cho tài nguyên này.",
+      "quotaUnavailable": "Chưa tải được hạn mức Studio."
+    },
     "title": "Tổng quan hệ thống",
     "updatedAt": "Cập nhật lúc {time}",
     "errorLoading": "Không tải được số liệu hệ thống.",
@@ -70,7 +94,7 @@
       "loading": "Đang tải…",
       "none": "Không có Studio nào gần hết quota và không có yêu cầu chờ duyệt.",
       "pending": "{count} yêu cầu tăng tài nguyên đang chờ duyệt",
-      "storage": "Storage",
+      "storage": "Dung lượng",
       "tokens": "AI"
     }
   },

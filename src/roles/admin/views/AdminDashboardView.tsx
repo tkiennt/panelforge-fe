@@ -24,6 +24,7 @@ import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 import { AdminButton, AdminCard, AdminPageHeader, AdminStat } from './components/AdminUi';
 import { adminFocusRing } from './components/adminUiStyles';
+import { AdminOverviewCharts } from './components/AdminOverviewCharts';
 import { OperationsInsights } from './components/OperationsInsights';
 import { EmailHealthAlert } from './modules/EmailHealthAlert';
 
@@ -197,82 +198,6 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         onOpenLogs={onNavigateToEmailLogs}
       />
 
-      <div className='grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4'>
-        <AdminStat
-          label={t('admin.overview.totalUsers')}
-          value={value(stats?.totalUsers)}
-          icon={<Users className='w-5 h-5' />}
-        />
-        <AdminStat
-          label={
-            lang === 'vi' ? 'Doanh thu gói tháng này · UTC' : 'Package revenue this month · UTC'
-          }
-          value={
-            month
-              ? new Intl.NumberFormat(locale, { style: 'currency', currency: 'VND' }).format(
-                  month.totalRevenueVnd,
-                )
-              : sales.isLoading
-                ? '…'
-                : '—'
-          }
-          icon={<Landmark className='w-5 h-5' />}
-        />
-        <AdminStat
-          label={lang === 'vi' ? 'Đơn đã thanh toán tháng này' : 'Paid orders this month'}
-          value={
-            month ? month.paidTransactionsCount.toLocaleString(locale) : sales.isLoading ? '…' : '—'
-          }
-          icon={<Inbox className='w-5 h-5' />}
-        />
-        <AdminStat
-          label={t('admin.overview.studios')}
-          value={value(stats?.totalWorkspaces)}
-          hint={
-            stats
-              ? t('admin.overview.membersCount', {
-                  count: stats.totalWorkspaceMembers.toLocaleString(locale),
-                })
-              : undefined
-          }
-          icon={<Layers className='w-5 h-5' />}
-        />
-      </div>
-
-      <div className='grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4'>
-        <AdminStat
-          label={t('admin.overview.resources.storageUsed')}
-          value={resources ? formatBytes(resources.totalStorageUsedBytes, locale) : '—'}
-          icon={<HardDrive className='w-5 h-5' />}
-        />
-        <AdminStat
-          label={t('admin.overview.resources.tokensMonth')}
-          value={resources ? resources.totalTokensUsedThisMonth.toLocaleString(locale) : '—'}
-          hint={
-            resources
-              ? t('admin.overview.resources.imagesMonth', {
-                  count: resources.totalImagesThisMonth.toLocaleString(locale),
-                })
-              : undefined
-          }
-          icon={<Cpu className='w-5 h-5' />}
-        />
-        <AdminStat
-          label={t('admin.overview.resources.attention')}
-          value={
-            resources
-              ? (resources.nearLimitStudios + resources.exhaustedStudios).toLocaleString(locale)
-              : '—'
-          }
-          icon={<AlertCircle className='w-5 h-5' />}
-        />
-        <AdminStat
-          label={t('admin.overview.resources.pendingRequests')}
-          value={resources ? resources.pendingRequests.toLocaleString(locale) : '—'}
-          icon={<Inbox className='w-5 h-5' />}
-        />
-      </div>
-
       <AdminCard
         title={t('admin.overview.attention.title')}
         actions={
@@ -338,7 +263,7 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                   type='button'
                   onClick={() => onNavigateToResources?.({ view: 'requests' })}
                   className={cn(
-                    'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-sm hover:bg-admin-hover cursor-pointer',
+                    'w-full min-h-11 flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-sm hover:bg-admin-hover cursor-pointer',
                     adminFocusRing,
                   )}
                 >
@@ -356,15 +281,15 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                   type='button'
                   onClick={() => onNavigateToResources?.({ studio: s.workspaceId })}
                   className={cn(
-                    'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-sm hover:bg-admin-hover cursor-pointer',
+                    'grid min-h-11 w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 rounded-xl px-3 py-2.5 text-left text-sm hover:bg-admin-hover cursor-pointer sm:grid-cols-[auto_minmax(0,1fr)_auto_auto]',
                     adminFocusRing,
                   )}
                 >
                   <HealthBadge health={s.health} />
-                  <span className='flex-1 min-w-0 truncate font-medium' title={s.name}>
+                  <span className='min-w-0 break-words font-medium' title={s.name}>
                     {s.name}
                   </span>
-                  <span className='text-xs text-admin-muted tabular-nums shrink-0'>
+                  <span className='col-start-2 row-start-2 text-xs text-admin-muted tabular-nums sm:col-start-3 sm:row-start-1'>
                     {[
                       s.storage.percentUsed != null &&
                         `${t('admin.overview.attention.storage')} ${Math.round(s.storage.percentUsed)}%`,
@@ -374,7 +299,10 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
                       .filter(Boolean)
                       .join(' · ')}
                   </span>
-                  <ChevronRight className='w-4 h-4 text-admin-muted shrink-0' aria-hidden />
+                  <ChevronRight
+                    className='col-start-3 row-span-2 row-start-1 size-4 text-admin-muted sm:col-start-4 sm:row-span-1'
+                    aria-hidden
+                  />
                 </button>
               </li>
             ))}
@@ -382,13 +310,98 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
         )}
       </AdminCard>
 
-      {stats && (
-        <OperationsInsights
-          stats={stats}
+      <section aria-labelledby='admin-key-metrics' className='space-y-3'>
+        <h2 id='admin-key-metrics' className='text-base font-semibold text-admin-ink-strong'>
+          {t('admin.overview.metrics.title')}
+        </h2>
+        <div className='grid gap-3 sm:grid-cols-2 xl:grid-cols-5'>
+          <div className='grid grid-cols-2 gap-3 sm:col-span-2'>
+            <AdminStat
+              label={t('admin.overview.totalUsers')}
+              value={value(stats?.totalUsers)}
+              icon={<Users className='size-5' />}
+            />
+            <AdminStat
+              label={t('admin.overview.studios')}
+              value={value(stats?.totalWorkspaces)}
+              hint={
+                stats &&
+                t('admin.overview.metrics.memberships', {
+                  count: stats.totalWorkspaceMembers.toLocaleString(locale),
+                })
+              }
+              icon={<Layers className='size-5' />}
+            />
+          </div>
+          <AdminStat
+            label={t('admin.overview.metrics.packageRevenue')}
+            value={
+              month
+                ? new Intl.NumberFormat(locale, { style: 'currency', currency: 'VND' }).format(
+                    month.totalRevenueVnd,
+                  )
+                : sales.isLoading
+                  ? '…'
+                  : '—'
+            }
+            hint={
+              month &&
+              t('admin.overview.metrics.approvedOrders', {
+                count: month.paidTransactionsCount.toLocaleString(locale),
+              })
+            }
+            icon={<Landmark className='size-5' />}
+          />
+          <AdminStat
+            label={t('admin.overview.metrics.storageUsed')}
+            value={
+              resources ? formatBytes(resources.totalStorageUsedBytes, locale) : loading ? '…' : '—'
+            }
+            icon={<HardDrive className='size-5' />}
+          />
+          <AdminStat
+            label={t('admin.overview.metrics.aiTokens')}
+            value={
+              resources
+                ? resources.totalTokensUsedThisMonth.toLocaleString(locale)
+                : loading
+                  ? '…'
+                  : '—'
+            }
+            hint={
+              resources &&
+              t('admin.overview.resources.imagesMonth', {
+                count: resources.totalImagesThisMonth.toLocaleString(locale),
+              })
+            }
+            icon={<Cpu className='size-5' />}
+          />
+        </div>
+      </section>
+
+      <section aria-labelledby='admin-visual-insights' className='space-y-3'>
+        <h2 id='admin-visual-insights' className='text-base font-semibold text-admin-ink-strong'>
+          {t('admin.overview.charts.title')}
+        </h2>
+        <AdminOverviewCharts
+          packageSales={month?.packageSales}
+          monthDay={now.getUTCDate()}
+          salesLoading={sales.isLoading}
+          salesFailed={sales.isError}
+          onRetrySales={() => void sales.refetch()}
           resources={resources}
-          onStudio={(studio) => onNavigateToResources?.({ studio })}
+          resourcesLoading={loading}
+          onRetryResources={() => void fetchStats()}
         />
-      )}
+        {stats && (
+          <OperationsInsights
+            stats={stats}
+            resources={resources}
+            onStudio={(studio) => onNavigateToResources?.({ studio })}
+          />
+        )}
+      </section>
+
       <AdminCard title={t('admin.overview.actionsTitle')} bodyClassName='p-2'>
         <ul className='grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-1'>
           {shortcuts.map((s) => {

@@ -2,7 +2,7 @@ import { quotaService } from '@/services/quota.service';
 import { adminService } from '@/services/admin.service';
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AdminDashboard } from './AdminDashboard';
@@ -111,6 +111,11 @@ describe('AdminDashboard (nội dung Admin Portal trong AppShell)', () => {
 
   it('Cần xử lý: yêu cầu chờ duyệt dẫn tới Tài nguyên › Yêu cầu', async () => {
     renderAt('/admin');
+    const attention = screen.getByRole('heading', { name: 'Cần xử lý' });
+    const metrics = screen.getByRole('heading', { name: 'Số liệu toàn hệ thống' });
+    expect(
+      attention.compareDocumentPosition(metrics) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     fireEvent.click(await screen.findByText('2 yêu cầu tăng tài nguyên đang chờ duyệt'));
     expect(screen.getByTestId('location')).toHaveTextContent('/admin?tab=resources&view=requests');
   });
@@ -131,7 +136,7 @@ describe('AdminDashboard (nội dung Admin Portal trong AppShell)', () => {
     });
     renderAt('/admin?tab=session-policy&studio=w2');
     expect(await screen.findByDisplayValue('w2')).toBeInTheDocument();
-    expect(adminService.getWorkspaceSessionPolicy).toHaveBeenCalledWith('w2');
+    await waitFor(() => expect(adminService.getWorkspaceSessionPolicy).toHaveBeenCalledWith('w2'));
   });
   it('master-data cũ trở về tổng quan', () => {
     renderAt('/admin?tab=master-data');
