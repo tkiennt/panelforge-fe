@@ -27,10 +27,14 @@ export interface StackedBarChartProps extends React.HTMLAttributes<HTMLDivElemen
   series: StackedBarSeries[];
   formatValue?: (v: number) => string;
   height?: number;
+  showGridlines?: boolean;
 }
 
 export const StackedBarChart = forwardRef<HTMLDivElement, StackedBarChartProps>(
-  function StackedBarChart({ data, series, formatValue, height = 150, className, ...props }, ref) {
+  function StackedBarChart(
+    { data, series, formatValue, height = 150, showGridlines = false, className, ...props },
+    ref,
+  ) {
     const { t } = useTranslation('common');
     const [hoverIndex, setHoverIndex] = useState<number | null>(null);
 
@@ -82,6 +86,25 @@ export const StackedBarChart = forwardRef<HTMLDivElement, StackedBarChartProps>(
           className='w-full h-auto overflow-visible'
           aria-label={t('charts.stackedAria')}
         >
+          {/* Subtle horizontal gridlines */}
+          {showGridlines &&
+            [0.25, 0.5, 0.75, 1].map((ratio) => {
+              const y = baseY - plotHeight * ratio;
+              return (
+                <line
+                  key={ratio}
+                  x1={paddingLeft}
+                  y1={y}
+                  x2={width - paddingRight}
+                  y2={y}
+                  stroke='currentColor'
+                  strokeDasharray='3 3'
+                  className='text-stone-200/80 dark:text-stone-700/60'
+                  strokeWidth='1'
+                />
+              );
+            })}
+
           {/* Baseline */}
           <line
             x1={paddingLeft}

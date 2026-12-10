@@ -40,6 +40,13 @@ function formatVnd(n: number): string {
   return `${n.toLocaleString('vi-VN')} ₫`;
 }
 
+function formatCompactVnd(n: number): string {
+  if (n >= 1_000_000_000) return `${(n / 1_000_000_000).toFixed(1).replace(/\.0$/, '').replace('.', ',')}tỷ`;
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace(/\.0$/, '').replace('.', ',')}tr`;
+  if (n >= 1_000) return `${Math.round(n / 1_000)}k`;
+  return `${n}đ`;
+}
+
 function formatBytes(bytes: number): string {
   if (bytes === 0) return '0 B';
   const units = ['B', 'KB', 'MB', 'GB', 'TB'];
@@ -368,7 +375,8 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
                     className: 'fill-orange-300 dark:fill-orange-700',
                   },
                 ]}
-                formatValue={formatVnd}
+                formatValue={formatCompactVnd}
+                showGridlines
                 height={210}
               />
             )}
