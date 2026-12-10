@@ -222,7 +222,6 @@ export const StudioPlansCard: React.FC<{
                     {plan.priceVnd === 0 ? t('admin.studioPlans.free') : money.format(plan.priceVnd)}
                   </p>
                   <p className='mt-1 text-xs text-admin-muted tabular-nums'>
-                    {t('admin.studioPlans.order', { order: plan.sortOrder })} ·{' '}
                     <span>{count.format(plan.purchaseCount)}</span>{' '}
                     {t('admin.studioPlans.colSold').toLowerCase()}
                   </p>
