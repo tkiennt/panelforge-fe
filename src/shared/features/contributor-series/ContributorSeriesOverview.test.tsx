@@ -202,7 +202,7 @@ describe('ContributorSeriesOverview (CTR-04)', () => {
   it('puts my turn above the chapter queue and marks my rows with one primary action', async () => {
     renderOverview('WRITER');
     const mine = await screen.findByTestId('panel-my-todos');
-    const myList = within(mine).getByTestId('my-todos-list');
+    const myList = await within(mine).findByTestId('my-todos-list');
     expect(await within(myList).findByText(/Ch\.4|Chương 4/)).toBeInTheDocument();
     expect(within(myList).queryByText(/Khác/)).not.toBeInTheDocument();
 
@@ -211,13 +211,9 @@ describe('ContributorSeriesOverview (CTR-04)', () => {
     );
     expect(screen.getByTestId('chapter-waiting-c4')).toHaveTextContent('Tới lượt bạn');
     expect(screen.getByTestId('chapter-row-c4')).toHaveAttribute('data-emphasis', 'turn');
-    expect(
-      screen.getAllByTestId(/^chapter-action-/).filter((a) => a.dataset.variant === 'primary'),
-    ).toHaveLength(1);
-    expect(screen.getByTestId('chapter-action-c4')).toHaveAttribute(
-      'href',
-      '/workspaces/ws1/series/s1/script/editor?chapterId=c4',
-    );
+    expect(within(mine).getByTestId('panel-count')).toHaveTextContent('2');
+    expect(within(myList).getAllByTestId('my-todo-open-script-c4')).toHaveLength(1);
+    expect(screen.queryByTestId('chapter-action-c4')).not.toBeInTheDocument();
     expect(screen.getByTestId('panel-chapters').compareDocumentPosition(mine)).toBe(
       Node.DOCUMENT_POSITION_PRECEDING,
     );
@@ -230,62 +226,59 @@ describe('ContributorSeriesOverview (CTR-04)', () => {
     );
   });
 
-  it('Writer sees only the script block, with revision requests linking to my-work feedback', async () => {
+  it('includes only the Writer’s own script and Bible items and keeps the feedback link', async () => {
     renderOverview('WRITER');
-    const block = await screen.findByTestId('role-block-writer');
-    expect(await within(block).findByText('Cần viết và nộp')).toBeInTheDocument();
-    expect(await within(block).findByTestId('writer-feedback-link')).toHaveAttribute(
+    const list = await screen.findByTestId('my-todos-list');
+    expect(await within(list).findByTestId('my-todo-script-c4')).toBeInTheDocument();
+    expect(within(list).getByTestId('my-todo-bible-WriterComplete-w1-stub')).toBeInTheDocument();
+    expect(within(list).queryByTestId('my-todo-bible-ArtistDesign-b1-r1')).not.toBeInTheDocument();
+    expect(screen.getByTestId('writer-feedback-link')).toHaveAttribute(
       'href',
       '/workspaces/ws1/series/s1/my-work?view=feedback',
     );
-    expect(within(block).getByTestId('writer-bible-w1')).toHaveAttribute(
-      'href',
-      '/workspaces/ws1/series/s1/bible?workbench=w1',
-    );
-    expect(within(block).queryByTestId('writer-bible-b1')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('role-block-artist')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('role-block-letterer')).not.toBeInTheDocument();
   });
 
-  it('Artist sees Bible designs to draw from entry status, without any assignment action', async () => {
+  it('uses one shared action for each Artist Bible revision and preserves rework feedback', async () => {
     renderOverview('ARTIST');
-    const block = await screen.findByTestId('role-block-artist');
-    expect(await within(block).findByTestId('artist-bible-b1')).toHaveAttribute(
-      'href',
+    const list = await screen.findByTestId('my-todos-list');
+    const rework = await within(list).findByTestId('my-todo-bible-ArtistDesign-b2-r2');
+    expect(rework).toHaveTextContent('Tóc chưa đúng');
+    expect(within(list).getAllByTestId('my-todo-open-bible-ArtistDesign-b2-r2')).toHaveLength(1);
+    expect(within(list).queryByText('Bulma')).not.toBeInTheDocument();
+    expect(within(list).queryByTestId('my-todo-bible-WriterComplete-w1-stub')).not.toBeInTheDocument();
+    fireEvent.click(within(list).getByTestId('my-todo-open-bible-ArtistDesign-b1-r1'));
+    expect(screen.getByTestId('location')).toHaveTextContent(
       '/workspaces/ws1/series/s1/bible?workbench=b1&revisionId=r1',
     );
-    expect(within(block).getByTestId('artist-bible-b2')).toHaveAttribute(
-      'href',
-      '/workspaces/ws1/series/s1/bible?workbench=b2&revisionId=r2',
-    );
-    expect(within(block).getByTestId('artist-bible-b2')).toHaveTextContent('Vẽ lại');
-    expect(within(block).getByTestId('artist-bible-b2')).toHaveTextContent('Tóc chưa đúng');
-    expect(within(block).queryByTestId('artist-bible-w1')).not.toBeInTheDocument();
-    // Ô Bible nằm ở khối vai, không lặp trong danh sách việc theo chương.
-    expect(within(screen.getByTestId('my-todos-list')).queryByText(/Goku/)).not.toBeInTheDocument();
-    expect(within(block).queryByText('Bulma')).not.toBeInTheDocument();
-    expect(within(block).queryByRole('button')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('role-block-writer')).not.toBeInTheDocument();
   });
 
-  it('Letterer sees pages to letter and hides the series progress when there is no grid data', async () => {
-    vi.mocked(assignmentService.getSeriesActiveTasks).mockResolvedValue([
-      cell({
-        taskId: 'letter-1',
-        stageName: 'Letter',
-        status: 'ReworkRequired',
-        assigneeUserId: ME,
-      }),
+  it('counts a Letterer edition once and leaves board-only pages reachable from their chapter', async () => {
+    vi.mocked(chapterEditionService.getMyEditionTasks).mockResolvedValue([
+      {
+        editionId: 'ed1',
+        chapterId: 'c4',
+        chapterNumber: 4,
+        seriesId: 's1',
+        seriesTitle: 'Kiếm Sĩ Mực',
+        workspaceId: 'ws1',
+        languageCode: 'en',
+        originalLanguage: 'vi',
+        status: 'Draft',
+        isSourceOutdated: false,
+        pageCount: 4,
+        isLead: false,
+        myPageNumbers: [1, 2],
+      },
     ]);
     renderOverview('LETTERER');
-    const block = await screen.findByTestId('role-block-letterer');
-    expect(await within(block).findByTestId('letterer-pages-c3-letter')).toHaveTextContent(
-      '1 trang cần sửa',
-    );
-    expect(screen.queryByTestId('role-block-artist')).not.toBeInTheDocument();
+    const panel = screen.getByTestId('panel-my-todos');
+    const edition = await within(panel).findByTestId('my-todo-edition-ed1');
+    expect(edition).toHaveTextContent('VI → EN');
+    expect(within(edition).getAllByRole('button')).toHaveLength(1);
+    expect(within(panel).getByTestId('panel-count')).toHaveTextContent('1');
+    expect(screen.queryByTestId('chapter-action-c4')).not.toBeInTheDocument();
+    expect(await screen.findByTestId('chapter-action-c3')).toBeInTheDocument();
     expect(bibleService.getBibleDesignQueue).not.toHaveBeenCalled();
-
-    vi.mocked(assignmentService.getSeriesActiveTasks).mockResolvedValue([]);
   });
 
   it('hides series progress when no stage data and shows load errors with retry', async () => {

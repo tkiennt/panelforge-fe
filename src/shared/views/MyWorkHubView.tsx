@@ -1,13 +1,11 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { ClipboardList, Languages } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { formatPageRanges } from '@/shared/lib/taskGridSelection';
 import { panelService } from '@/services/panel.service';
 import { seriesService } from '@/services/series.service';
 import { bibleService } from '@/services/bible.service';
-import { EDITION_STEP_TONE } from '@/shared/features/language-edition/editionFlow';
 import {
   filterTodos,
   matchesTodoKpi,
@@ -17,15 +15,15 @@ import {
   type MyTodoKpi,
 } from '@/shared/lib/myTodos';
 import { workRoleLabel } from '@/shared/lib/workDisplay';
-import { Badge, Card, OverviewLayout, PageHeader, Panel } from '@/shared/ui';
+import { Badge, OverviewLayout, PageHeader, Panel } from '@/shared/ui';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
 import { useMyTodos } from '@/shared/features/my-todos/useMyTodos';
 import { MyTodoList } from '@/shared/features/my-todos/MyTodoList';
 import { PersonalWorkStats } from '@/shared/features/my-todos/PersonalWorkStats';
 import { MyTodoKpiRow } from '@/shared/features/my-todos/MyTodoKpiRow';
 import { UpcomingDeadlines } from '@/shared/features/my-todos/UpcomingDeadlines';
-import { FocusTaskCard, MyWorkBoard, MyWorkProgress } from '@/shared/features/my-todos/MyWorkParts';
-import { pickFocusTodo, todoProgress } from '@/shared/features/my-todos/myWorkBoard';
+import { MyWorkBoard, MyWorkProgress } from '@/shared/features/my-todos/MyWorkParts';
+import { todoProgress } from '@/shared/features/my-todos/myWorkBoard';
 import { MyStudiosPanel } from '@/shared/features/my-todos/MyStudiosPanel';
 import { BlockError } from '@/shared/features/my-todos/BlockError';
 import { summarizeStudios } from '@/shared/features/my-todos/mySeriesSummary';
@@ -45,7 +43,6 @@ const isKpi = (value: string | null): value is MyTodoKpi =>
  */
 export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => {
   const { t, lang } = useTranslation();
-  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const accountLevel = !workspaceId;
   const studioFilter = workspaceId ?? searchParams.get('studio') ?? '';
@@ -114,8 +111,6 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
     () => filterTodos(allTodos, { role: roleFilter }),
     [allTodos, roleFilter],
   );
-  const editionTodos = shown.filter((todo) => todo.kind === 'edition');
-  const standardTodos = shown.filter((todo) => todo.kind !== 'edition');
   const studioSummaries = useMemo(
     () => summarizeStudios(seriesQuery.data ?? [], allTodos),
     [seriesQuery.data, allTodos],
@@ -167,11 +162,11 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
   };
 
   // Trong một studio cột phải chỉ có hạn: không có hạn thì danh sách chiếm hết bề ngang.
-  const hasAside =
-    accountLevel || workQuery.isLoading || scoped.length > 0 || upcomingTodos(scoped).length > 0;
   const viewMode = searchParams.get('view') === 'board' ? 'board' : 'list';
-  const progress = useMemo(() => todoProgress(scoped), [scoped]);
-  const focusTodo = useMemo(() => pickFocusTodo(scoped), [scoped]);
+  const progress = useMemo(() => todoProgress(shown), [shown]);
+  const shownKeys = new Set(shown.map((todo) => todo.key));
+  const upcomingOutsideView = scoped.filter((todo) => !shownKeys.has(todo.key));
+  const hasAside = accountLevel || upcomingTodos(upcomingOutsideView).length > 0;
   const selectClass =
     'h-8 rounded-lg border border-studio-line-control bg-studio-paper-pure px-2 text-xs font-semibold text-studio-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--studio-focus-ring)]';
 
@@ -183,9 +178,11 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
           icon={<ClipboardList className='h-5 w-5' aria-hidden='true' />}
           title={t('workspace.myWorkHub.title')}
           description={
-            loading || isError
+            isBibleTab
+              ? undefined
+              : loading || isError
               ? t('workspace.myWorkHub.description')
-              : t('workspace.myWorkHub.needsYou', { count: scoped.length })
+              : t('workspace.myWorkHub.needsYou', { count: shown.length })
           }
         />
       }
@@ -242,16 +239,6 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
               ]}
             />
           )}
-          {!isBibleTab && !isError && (
-            <MyTodoKpiRow
-              todos={scoped}
-              active={kpi}
-              loading={loading}
-              onChange={(next) => setParam('bucket', next)}
-            />
-          )}
-          {!isBibleTab && !isError && <MyWorkProgress {...progress} loading={loading} />}
-          {!isBibleTab && !isError && !loading && <PersonalWorkStats todos={shown} />}
         </>
       }
       main={
@@ -271,91 +258,11 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
             )}
           </Panel>
         ) : <>
-          {viewMode === 'list' &&
-            (editionTodos.length > 0 ||
-              (editionQuery.isError && (!roleFilter || roleFilter === 'LETTERER'))) && (
-              <Panel
-                icon={Languages}
-                title={t('production.translationEdition.myTasksTitle')}
-                count={editionQuery.isError ? undefined : editionTodos.length}
-                emphasis={editionTodos.length > 0 ? 'attention' : 'default'}
-                data-testid='my-translation-tasks'
-              >
-                {editionQuery.isError ? (
-                  <BlockError
-                    testId='edition-tasks-error'
-                    message={
-                      (editionQuery.error as Error)?.message ||
-                      t('workspace.myWorkHub.editionLoadError')
-                    }
-                    onRetry={() => void editionQuery.refetch()}
-                  />
-                ) : (
-                  <ul className='space-y-2'>
-                    {editionTodos.map((todo) => {
-                      const task = todo.edition!;
-                      const studioName = multiStudio ? todo.workspaceName : undefined;
-                      return (
-                        <li key={task.editionId}>
-                          <Card
-                            as='article'
-                            interactive
-                            role='link'
-                            tabIndex={0}
-                            onClick={() => navigate(todo.href)}
-                            onKeyDown={(e) =>
-                              e.key === 'Enter' && !e.nativeEvent.isComposing && navigate(todo.href)
-                            }
-                            className='flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 cursor-pointer'
-                            data-testid={`my-translation-task-${task.editionId}`}
-                          >
-                            <div className='min-w-0 flex-1'>
-                              <p className='truncate text-sm font-bold text-studio-ink'>
-                                {task.seriesTitle} ·{' '}
-                                {t('workspace.myWorkHub.chapter', { n: task.chapterNumber })}
-                                {task.chapterTitle ? `: ${task.chapterTitle}` : ''}
-                              </p>
-                              <p className='text-xs text-studio-ink-subtle'>
-                                {studioName ? `${studioName} · ` : ''}
-                                {task.originalLanguage.toUpperCase()} →{' '}
-                                {task.languageCode.toUpperCase()} ·{' '}
-                                {t('production.translationEdition.pageCount', {
-                                  n: task.pageCount,
-                                })}
-                                {task.myPageNumbers.length > 0
-                                  ? ` · ${t('production.lettererLoc.myPages', {
-                                      pages: formatPageRanges(task.myPageNumbers, ''),
-                                    })}`
-                                  : ''}
-                                {task.lastReviewComment && task.status === 'Draft'
-                                  ? ` · ${t('production.translationEdition.lastReview', {
-                                      comment: task.lastReviewComment,
-                                    })}`
-                                  : ''}
-                              </p>
-                            </div>
-                            {task.isSourceOutdated && (
-                              <Badge tone='warning'>
-                                {t('production.translationEdition.sourceOutdatedShort')}
-                              </Badge>
-                            )}
-                            <Badge tone={EDITION_STEP_TONE[task.status]}>
-                              {t(`production.translationEdition.step.${task.status}`)}
-                            </Badge>
-                          </Card>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </Panel>
-            )}
-
           <Panel
             icon={ClipboardList}
             title={t('workspace.myWorkHub.todoTitle')}
-            count={loading || workQuery.isError ? undefined : standardTodos.length}
-            emphasis={standardTodos.length > 0 ? 'attention' : 'default'}
+            count={loading || isError ? undefined : shown.length}
+            emphasis={shown.length > 0 ? 'attention' : 'default'}
             actions={
               <SegTabs
                 aria-label={t('workspace.myTodos.view.label')}
@@ -369,22 +276,31 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
               />
             }
             data-testid='my-work-list'
+            aria-busy={loading || undefined}
           >
-            {workQuery.isError ? (
+            {editionQuery.isError && (!roleFilter || roleFilter === 'LETTERER') && (
+              <BlockError
+                testId='edition-tasks-error'
+                message={editionQuery.error?.message || t('workspace.myWorkHub.editionLoadError')}
+                onRetry={() => void editionQuery.refetch()}
+              />
+            )}
+            {workQuery.isError && (
               <BlockError
                 message={workQuery.error?.message || t('workspace.myWorkHub.loadError')}
                 onRetry={() => void workQuery.refetch()}
                 testId='my-work-load-error'
               />
-            ) : loading ? (
+            )}
+            {loading ? (
               <p className='text-xs text-studio-ink-subtle' role='status'>
                 {t('workspace.myWorkHub.loading')}
               </p>
-            ) : viewMode === 'board' ? (
+            ) : viewMode === 'board' && (shown.length > 0 || !isError) ? (
               <MyWorkBoard todos={shown} showStudio={multiStudio} />
-            ) : standardTodos.length > 0 || editionTodos.length === 0 ? (
+            ) : shown.length > 0 || !isError ? (
               <MyTodoList
-                todos={standardTodos}
+                todos={shown}
                 compactEmpty
                 showStudio={multiStudio}
                 renderExtra={flaggedBadge}
@@ -394,14 +310,23 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
               />
             ) : null}
           </Panel>
+          {!isError && (
+            <MyTodoKpiRow
+              todos={scoped}
+              active={kpi}
+              loading={loading}
+              onChange={(next) => setParam('bucket', next)}
+            />
+          )}
+          {!isError && <MyWorkProgress {...progress} loading={loading} />}
+          {!isError && !loading && <PersonalWorkStats todos={shown} />}
         </>
       }
       aside={
         hasAside && !isBibleTab ? (
           <>
-            <FocusTaskCard todo={focusTodo} loading={loading} />
             <UpcomingDeadlines
-              todos={scoped}
+              todos={upcomingOutsideView}
               days={14}
               limit={6}
               showStrip
