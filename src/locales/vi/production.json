@@ -2586,7 +2586,9 @@
       "colPhone": "SĐT",
       "colRole": "Vai trò",
       "removeConfirmTitle": "Xoá thành viên khỏi series?",
-      "removeError": "Không xoá được thành viên"
+      "removeError": "Không xoá được thành viên",
+      "bandLabel": "Đội theo vai",
+      "roleShare": "{value} trên {max} thành viên"
     },
     "seriesRevenue": {
       "subtitle": "Thống kê doanh thu và lượt đọc theo ngôn ngữ & chương",

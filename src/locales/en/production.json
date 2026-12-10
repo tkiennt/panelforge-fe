@@ -2586,7 +2586,9 @@
       "colPhone": "Phone",
       "colRole": "Role",
       "removeConfirmTitle": "Remove member from series?",
-      "removeError": "Could not remove the member"
+      "removeError": "Could not remove the member",
+      "bandLabel": "Crew by role",
+      "roleShare": "{value} of {max} members"
     },
     "seriesRevenue": {
       "subtitle": "Revenue and reader statistics by language and chapter",

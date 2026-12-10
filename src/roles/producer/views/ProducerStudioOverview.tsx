@@ -1,3 +1,5 @@
+import { phaseTokens } from '@/shared/ui/dashboard/statusTokens';
+import { cn } from '@/lib/utils';
 import React, { useState, useMemo } from 'react';
 import { chapterReadinessQueryKey, taskGridQueryKey } from '@/shared/lib/chapterQueryKeys';
 import { Link, useNavigate } from 'react-router-dom';
@@ -101,6 +103,8 @@ export interface ProducerStudioOverviewProps {
   onDeleteSeries: (series: SeriesDto) => void;
   onOpenSeries?: (seriesId: string) => void;
 }
+
+const CHART_PHASES = ['preProduction', 'production', 'postProduction', 'published'] as const;
 
 export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
   workspaceId,
@@ -826,19 +830,20 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
         }
       : undefined;
 
-  // Chương mỗi bộ: đang sản xuất = mọi chương chưa xuất bản (tiền kỳ, sản xuất, hậu kỳ), như số ở khối chính.
+  // Chương mỗi bộ, xếp chồng theo đúng giai đoạn và màu của thanh giai đoạn ở khối chính.
   // Theo bộ lọc bộ truyện của trang (tìm kiếm, thể loại, chiều đọc, trạng thái, sắp xếp).
   const chaptersBySeries = filteredAndSortedSeries
     .map((series) => {
       const chapters = seriesDataMap.get(series.id)?.chapters ?? [];
-      const published = chapters.filter((c) => c.phase === 'published').length;
+      const count = (phase: (typeof CHART_PHASES)[number]) =>
+        chapters.filter((c) => c.phase === phase).length;
       return {
         // Trục X chỉ đủ ~10 ký tự mỗi cột; tên đầy đủ nằm ở thư viện bộ truyện bên dưới.
         label: series.title.length > 10 ? `${series.title.slice(0, 9).trimEnd()}…` : series.title,
-        values: { inProduction: chapters.length - published, published },
+        values: Object.fromEntries(CHART_PHASES.map((phase) => [phase, count(phase)])),
       };
     })
-    .filter((row) => row.values.inProduction + row.values.published > 0);
+    .filter((row) => Object.values(row.values).some((v) => v > 0));
   const chaptersChartPending = hasAnySeriesPending;
   const chaptersChartError = isErrorSeriesList || chapterQueries.some((q) => q.isError);
 
@@ -1030,37 +1035,28 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
                     <StackedBarChart
                       className='min-w-[520px] max-w-[720px]'
                       data={chaptersBySeries}
-                      series={[
-                        {
-                          key: 'inProduction',
-                          label: t('producerStudioOverview.chaptersChart.inProduction'),
-                          className: 'fill-blue-500 dark:fill-blue-400',
-                        },
-                        {
-                          key: 'published',
-                          label: t('producerStudioOverview.chaptersChart.published'),
-                          className: 'fill-emerald-500 dark:fill-emerald-400',
-                        },
-                      ]}
+                      series={CHART_PHASES.map((phase) => ({
+                        key: phase,
+                        label: t(
+                          phaseTokens[phase].shortLabelKey,
+                          phaseTokens[phase].defaultShortLabel,
+                        ),
+                        className: phaseTokens[phase].fill,
+                      }))}
                       showGridlines
                       height={200}
                     />
                   </div>
                   <div className='mt-2 flex flex-wrap items-center gap-3 text-xs text-studio-ink-muted'>
-                    <span className='inline-flex items-center gap-1.5'>
-                      <span
-                        aria-hidden='true'
-                        className='size-2.5 rounded-xs bg-blue-500 dark:bg-blue-400'
-                      />
-                      {t('producerStudioOverview.chaptersChart.inProduction')}
-                    </span>
-                    <span className='inline-flex items-center gap-1.5'>
-                      <span
-                        aria-hidden='true'
-                        className='size-2.5 rounded-xs bg-emerald-500 dark:bg-emerald-400'
-                      />
-                      {t('producerStudioOverview.chaptersChart.published')}
-                    </span>
+                    {CHART_PHASES.map((phase) => (
+                      <span key={phase} className='inline-flex items-center gap-1.5'>
+                        <span
+                          aria-hidden='true'
+                          className={cn('size-2.5 rounded-xs', phaseTokens[phase].dot)}
+                        />
+                        {t(phaseTokens[phase].shortLabelKey, phaseTokens[phase].defaultShortLabel)}
+                      </span>
+                    ))}
                   </div>
                 </>
               )}

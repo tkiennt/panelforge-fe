@@ -240,8 +240,9 @@ describe('ProducerStudioOverview.test.tsx', () => {
     fireEvent.click(await screen.findByTestId('progress-tab-series'));
     const chart = await screen.findByTestId('studio-chapters-chart');
     await waitFor(() => expect(within(chart).getByText(/^Kiếm Sĩ/)).toBeInTheDocument());
-    expect(within(chart).getByText('Đang sản xuất')).toBeInTheDocument();
-    expect(within(chart).getByText('Đã xuất bản')).toBeInTheDocument();
+    // Chú thích theo đúng giai đoạn của thanh giai đoạn ở khối chính.
+    expect(within(chart).getAllByText('Tiền SX').length).toBeGreaterThan(0);
+    expect(within(chart).getAllByText('Hậu kỳ').length).toBeGreaterThan(0);
   });
 
   it('biểu đồ chương theo bộ truyện theo bộ lọc bộ truyện của trang', async () => {
