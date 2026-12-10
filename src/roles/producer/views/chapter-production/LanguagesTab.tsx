@@ -11,7 +11,6 @@ export interface LanguagesTabProps {
   workspaceId: string;
   seriesId: string;
   originalLanguage?: string;
-  releaseLanguages?: string[];
   /** Series bật ảnh AI: Editor cũng được giao dịch. */
   aiSeries?: boolean;
   isSeriesLoading?: boolean;
@@ -30,7 +29,6 @@ export const LanguagesTab: React.FC<LanguagesTabProps> = ({
   workspaceId,
   seriesId,
   originalLanguage = 'vi',
-  releaseLanguages = [],
   aiSeries = false,
   isSeriesLoading = false,
   isSeriesError = false,
@@ -73,19 +71,6 @@ export const LanguagesTab: React.FC<LanguagesTabProps> = ({
       </div>
     );
   }
-
-  const orig = (originalLanguage || 'vi').trim().toLowerCase();
-  const uniqueOtherLanguages = Array.from(
-    new Set(
-      (releaseLanguages || [])
-        .map((l) => (l || '').trim().toLowerCase())
-        .filter((l) => l && l !== orig),
-    ),
-  );
-  const isSingleLanguageSeries = uniqueOtherLanguages.length === 0;
-
-  // Mọi Series phát hành Việt, Anh, Nhật (quyết định 2026-12-10); danh sách rỗng chỉ khi dữ liệu chưa tải.
-  if (isSingleLanguageSeries) return null;
 
   if (!canOpenEditionFor(chapter.status)) {
     if (embedded) return null;

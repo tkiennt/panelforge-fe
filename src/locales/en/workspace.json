@@ -996,15 +996,9 @@
     "schedulePlaceholder": "e.g., Every Friday",
     "completedLabel": "Series completed",
     "completedHint": "(readers see “Completed” instead of “Ongoing”)",
-    "multilingualHeading": "Languages & multilingual publishing",
-    "originalLangLabel": "Original Language *",
-    "releaseLangsLabel": "Release Languages",
     "originalFixedHint": "Every series is written in Vietnamese first.",
-    "originalTag": " (Original)",
-    "releaseLangsFixed": "Every series releases in Vietnamese, English and Japanese.",
     "saveChangesBtn": "Save changes",
     "coverTitleFor": "Choose a cover for “{title}”",
-    "sectionAiImage": "AI image generation",
     "directionLockedHint": "This series already has chapters, so its reading direction can't change."
   },
   "overviewView": {
@@ -1954,7 +1948,6 @@
       "tabInfo": "Details",
       "tabAutomation": "Automation",
       "tabAudit": "Activity log",
-      "tabAi": "AI",
       "aiImage": {
         "title": "AI routes in use",
         "note": "Set by Admin; read-only for the studio",
