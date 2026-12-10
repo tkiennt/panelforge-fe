@@ -1,7 +1,6 @@
 {
   "overviewScope": {
     "studioMembership": "{count} studios you belong to",
-    "producerStudio": "This studio · series and studio resources",
     "producerSeries": "This series · tasks, chapters and progress",
     "editorStudio": "This studio · your queue and review metrics for your assigned series",
     "editorSeries": "This series · your queue and series review metrics",
@@ -1686,10 +1685,6 @@
     "header": {
       "greeting": "Hello {name}",
       "defaultTitle": "Studio overview",
-      "subtitle": "Today there are {count} decisions requiring your action",
-      "subtitleLoading": "…",
-      "subtitleError": "Today there are decisions requiring your action",
-      "subtitleEmpty": "No decisions requiring your action",
       "newSeriesBtn": "+ New Series"
     },
     "kpi": {
@@ -1742,8 +1737,6 @@
       "showLess": "Show less"
     },
     "status": {
-      "panelTitle": "Work status by Series",
-      "panelNote": "open pages × stages",
       "noProdChapter": "No chapter in production",
       "quietStrip": "Nothing needs your decision · no series has a chapter in production",
       "mostFix": "{series} Ch.{chapter} currently has the most rework required.",
@@ -1781,6 +1774,21 @@
       "unlimited": "unlimited",
       "exhausted": "used up",
       "nearLimit": "Close to the limit: {items}"
+    },
+    "progress": {
+      "title": "Production progress",
+      "headline": "{count} chapters",
+      "boardLink": "Task board"
+    },
+    "band": {
+      "label": "Studio work",
+      "revenue": "Chapter revenue this month",
+      "toDate": "to date",
+      "detailZone": "Risks and resources"
+    },
+    "resources": {
+      "title": "Studio resources",
+      "settingsLink": "Settings"
     }
   },
   "producer": {

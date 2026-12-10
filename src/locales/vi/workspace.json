@@ -1,7 +1,6 @@
 {
   "overviewScope": {
     "studioMembership": "{count} Studio bạn tham gia",
-    "producerStudio": "Toàn Studio này · các bộ truyện và tài nguyên Studio",
     "producerSeries": "Bộ truyện này · công việc, các chương và tiến độ",
     "editorStudio": "Trong Studio này · hàng chờ của bạn và số liệu duyệt của các bộ truyện phụ trách",
     "editorSeries": "Bộ truyện này · hàng chờ của bạn và số liệu duyệt của bộ truyện",
@@ -1686,10 +1685,6 @@
     "header": {
       "greeting": "Chào {name}",
       "defaultTitle": "Tổng quan studio",
-      "subtitle": "Hôm nay có {count} việc cần bạn quyết định",
-      "subtitleLoading": "…",
-      "subtitleError": "Hôm nay có việc cần bạn quyết định",
-      "subtitleEmpty": "Không có việc cần bạn quyết định",
       "newSeriesBtn": "+ Series mới"
     },
     "kpi": {
@@ -1742,8 +1737,6 @@
       "showLess": "Thu gọn"
     },
     "status": {
-      "panelTitle": "Tình trạng việc theo series",
-      "panelNote": "trang × công đoạn đang mở",
       "noProdChapter": "Chưa có chương sản xuất",
       "quietStrip": "Không có việc cần bạn quyết định · chưa series nào có chương đang sản xuất",
       "mostFix": "{series} Ch.{chapter} đang có nhiều việc cần sửa nhất.",
@@ -1781,6 +1774,21 @@
       "unlimited": "không giới hạn",
       "exhausted": "đã hết",
       "nearLimit": "Sắp chạm giới hạn: {items}"
+    },
+    "progress": {
+      "title": "Tiến độ sản xuất",
+      "headline": "{count} chương",
+      "boardLink": "Bảng việc"
+    },
+    "band": {
+      "label": "Việc trong Studio",
+      "revenue": "Doanh thu chương tháng này",
+      "toDate": "đến hôm nay",
+      "detailZone": "Rủi ro và tài nguyên"
+    },
+    "resources": {
+      "title": "Kho Studio",
+      "settingsLink": "Cài đặt"
     }
   },
   "producer": {

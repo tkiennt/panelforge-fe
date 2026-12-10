@@ -26,6 +26,10 @@ export interface PanelProps extends Omit<CardProps, 'title'> {
   skeletonRows?: number;
   /** Bỏ đệm phần thân (dùng cho bảng tràn mép) nhưng vẫn giữ đệm chuẩn cho thanh tiêu đề. */
   flush?: boolean;
+  /** Plan 27 §4: số chính cỡ lớn của khối chính, đặt ngay dưới thanh tiêu đề. */
+  headline?: React.ReactNode;
+  /** Dòng ngắn dưới số chính (kỳ, đơn vị, phân rã). */
+  headlineNote?: React.ReactNode;
 }
 
 export const Panel = forwardRef<HTMLDivElement, PanelProps>(function Panel(
@@ -41,6 +45,8 @@ export const Panel = forwardRef<HTMLDivElement, PanelProps>(function Panel(
     loading = false,
     skeletonRows = 3,
     flush = false,
+    headline,
+    headlineNote,
     className,
     children,
     ...props
@@ -153,6 +159,18 @@ export const Panel = forwardRef<HTMLDivElement, PanelProps>(function Panel(
             )}
           </div>
           {actions && <div className='flex items-center gap-2 shrink-0'>{actions}</div>}
+        </div>
+      )}
+      {headline != null && (
+        <div className={cn('mb-3', flush && 'px-4')} data-testid='panel-headline'>
+          <div className='text-3xl font-bold leading-tight tabular-nums tracking-tight text-studio-ink dark:text-stone-50'>
+            {headline}
+          </div>
+          {headlineNote && (
+            <div className='mt-0.5 text-xs tabular-nums text-studio-ink-subtle dark:text-stone-400'>
+              {headlineNote}
+            </div>
+          )}
         </div>
       )}
       {body}
