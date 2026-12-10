@@ -87,7 +87,8 @@ import {
   parseRegionBox,
   findIntersectingPanelIds,
   isRegionOverlappingText,
-  suggestTargetAssignment,
+  suggestTargetTask,
+  toReviewTask,
   roundCoord,
   compositeSessionCache,
   type CachedPageComposite,
@@ -95,20 +96,20 @@ import {
 import {
   resolveReworkDecisionComments,
   resolveReworkReasonDisplay,
-  type AssignmentDto,
+  toReviewSubmissions,
   type ChangeRequestDto,
   type ConsistencyFindingDto,
   type PanelDto,
-  type StageProgressDto,
+  type ReviewSubmission,
+  type ReviewTask,
   type StageTaskDto,
-  type SubmissionDto,
   type TaskGridDto,
   type TaskGridReviewItemDto,
   type VisualConsistencyReportDto,
 } from '@/types';
 
 export interface ChapterReviewViewProps {
-  assignment: AssignmentDto;
+  assignment: ReviewTask;
   chapterId: string;
   seriesId: string;
   effectiveWsId?: string | null;
@@ -147,10 +148,9 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
   const [pages, setPages] = useState<PageDto[]>([]);
   const [selectedPageId, setSelectedPageId] = useState<string>('');
   const [stages, setStages] = useState<PipelineStageDto[]>([]);
-  const [chapterAssignments, setChapterAssignments] = useState<AssignmentDto[]>([]);
-  const [stageProgressList, setStageProgressList] = useState<StageProgressDto[]>([]);
+  const [chapterTasks, setChapterTasks] = useState<ReviewTask[]>([]);
   const [changeRequests, setChangeRequests] = useState<ChangeRequestDto[]>([]);
-  const [submissions, setSubmissions] = useState<SubmissionDto[]>([]);
+  const [submissions, setSubmissions] = useState<ReviewSubmission[]>([]);
   const [members, setMembers] = useState<WorkspaceMemberDto[]>([]);
   const [selectedPanelId, setSelectedPanelId] = useState<string | null>(null);
   const [leftSidebarTab, setLeftSidebarTab] = useState<'pages' | 'script'>('pages');
@@ -378,45 +378,19 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
         setTaskGrid(gridRes);
         setGridCommentsByTask(reworkComments);
 
-        const synthAssignments: AssignmentDto[] = enabledGridTasks.map((cell) => {
-          const stg = gridStagesById.get(cell.pipelineStageId);
-          const lot = cell.lotId ? gridLotsById.get(cell.lotId) : undefined;
-          return {
-            id: cell.id,
-            seriesId,
-            chapterId,
-            entityType: cell.pageId ? 'Page' : 'Chapter',
-            targetEntityId: cell.pageId ?? chapterId,
-            pipelineStageId: cell.pipelineStageId,
-            stageName: stg?.name ?? 'Stage',
-            stageOrder: stg?.stageOrder ?? 99,
-            assigneeUserId: cell.assigneeUserId ?? lot?.assigneeUserId ?? '',
-            assignedRole: (lot?.assignedRole || stg?.allowedRole || 'Artist') as any,
-            brief: lot?.brief?.trim() || stg?.name || 'Stage',
-            priority: 'Medium' as any,
-            status: cell.status as any,
-            createdAt: cell.startedAt ?? new Date().toISOString(),
-          };
-        });
-        const synthProgress: StageProgressDto[] = enabledGridTasks.flatMap((cell) => {
-          if (!cell.pageId) return [];
-          const pagePanels = panelMap[cell.pageId] ?? [];
-          if (pagePanels.length === 0) return [];
-          return pagePanels.map(
-            (pnl) =>
-              ({
-                id: `prog-${cell.id}-${pnl.id}`,
-                chapterId,
-                pageId: cell.pageId,
-                panelId: pnl.id,
-                pipelineStageId: cell.pipelineStageId,
-                status: cell.status as any,
-              }) as unknown as StageProgressDto,
-          );
-        });
-
-        setChapterAssignments(synthAssignments);
-        setStageProgressList(synthProgress);
+        setChapterTasks(
+          enabledGridTasks.map((cell) => {
+            const stage = gridStagesById.get(cell.pipelineStageId);
+            return toReviewTask({
+              seriesId,
+              chapterId,
+              task: cell,
+              stage,
+              lot: cell.lotId ? gridLotsById.get(cell.lotId) : undefined,
+              fallbackBrief: stage?.name ?? 'Stage',
+            });
+          }),
+        );
 
         const reviewCell =
           enabledGridTasks.find((item) => item.id === assignment.id) ??
@@ -427,29 +401,14 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
           const v3Subs = await assignmentService
             .getStageTaskSubmissions(chapterId, reviewCell.id)
             .catch(() => []);
-          setSubmissions(
-            v3Subs.map((s) => ({
-              id: s.id,
-              assignmentId: reviewCell.id,
-              chapterId,
-              submittedByUserId: s.submittedByUserId,
-              attemptNumber: s.attemptNumber,
-              status: s.status as SubmissionDto['status'],
-              submittedAt: s.submittedAt,
-              decidedByUserId: s.decidedByUserId ?? undefined,
-              decidedAt: s.decidedAt ?? undefined,
-              decisionComment: s.decisionComment ?? undefined,
-              artworkReferenceIds: s.artworkReferenceIds ?? [],
-            })),
-          );
+          setSubmissions(toReviewSubmissions(reviewCell.id, v3Subs));
         } else {
           setSubmissions([]);
         }
       } else {
         setTaskGrid(null);
         setGridCommentsByTask({});
-        setChapterAssignments([]);
-        setStageProgressList([]);
+        setChapterTasks([]);
         setSubmissions([]);
       }
 
@@ -520,16 +479,10 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
     return pages[selectedPageIndex] || pages[0] || null;
   }, [pages, selectedPageIndex]);
 
-  // Current Page Assignments (Page tasks for this page or Panel tasks on this page)
-  const currentPageAssignments = useMemo(() => {
-    if (!currentPage) return [];
-    const panelIds = new Set(activePanels.map((p) => p.id));
-    return chapterAssignments.filter((a) => {
-      if (a.entityType === 'Page' && a.targetEntityId === currentPage.id) return true;
-      if (a.entityType === 'Panel' && panelIds.has(a.targetEntityId)) return true;
-      return false;
-    });
-  }, [currentPage, activePanels, chapterAssignments]);
+  const currentPageTasks = useMemo(
+    () => (currentPage ? chapterTasks.filter((a) => a.pageId === currentPage.id) : []),
+    [currentPage, chapterTasks],
+  );
 
   // Member map for quick name resolution
   const memberMap = useMemo(() => {
@@ -677,15 +630,8 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
   // Unfinished pages warning
   const unfinishedWarning = useMemo(() => {
     if (pages.length === 0 || stages.length === 0) return null;
-    const getPanelIds = (pageId: string) => pagePanelsMap[pageId]?.map((p) => p.id) ?? [];
-    return computeUnfinishedPagesWarning(
-      pages,
-      getPanelIds,
-      stages,
-      stageProgressList,
-      chapterAssignments,
-    );
-  }, [pages, stages, pagePanelsMap, stageProgressList, chapterAssignments]);
+    return computeUnfinishedPagesWarning(pages, stages, chapterTasks);
+  }, [pages, stages, chapterTasks]);
 
   // Zoom handlers
   const currentPagePanels = useMemo(
@@ -831,9 +777,9 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
 
         // Valid box drawn: identify panel & smart target assignment
         const matchedPanelId = findIntersectingPanelIds(box, activePanels)[0];
-        const suggestedTarget = suggestTargetAssignment(
+        const suggestedTarget = suggestTargetTask(
           box,
-          currentPageAssignments,
+          currentPageTasks,
           activeElements,
           stages,
           currentPage?.widthPx || 1200,
@@ -854,7 +800,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('mouseup', handleMouseUp);
     };
-  }, [activePanels, activeElements, currentPageAssignments, stages, currentPage, t]);
+  }, [activePanels, activeElements, currentPageTasks, stages, currentPage, t]);
 
   const isGridMode = Boolean(
     taskGrid && taskGrid.tasks.some((item) => item.status !== 'Cancelled'),
@@ -920,14 +866,8 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
         };
       });
       if (updated.status) {
-        setChapterAssignments((prev) =>
-          prev.map((a) => (a.id === cellId ? { ...a, status: updated.status as any } : a)),
-        );
-        setStageProgressList((prev) =>
-          prev.map((p) =>
-            p.id.startsWith(`prog-${cellId}-`) ? { ...p, status: updated.status as any } : p,
-          ),
-        );
+        const status = updated.status;
+        setChapterTasks((prev) => prev.map((a) => (a.id === cellId ? { ...a, status } : a)));
       }
       const inlineComment = updated.lastDecisionComment?.trim();
       if (inlineComment) {
@@ -1446,7 +1386,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
 
   // Target assignment options for the active page
   const targetOptions = useMemo(() => {
-    return currentPageAssignments.map((as) => {
+    return currentPageTasks.map((as) => {
       const st = stageMap.get(as.pipelineStageId);
       const member = memberMap.get(as.assigneeUserId);
       const stName = st?.name || as.assignedRole || 'Stage';
@@ -1457,7 +1397,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
         label: `${stOrder ? stOrder + '. ' : ''}${stName} · ${assigneeName} · ${as.status}`,
       };
     });
-  }, [currentPageAssignments, stageMap, memberMap, t]);
+  }, [currentPageTasks, stageMap, memberMap, t]);
 
   useEffect(() => {
     if (targetOptions.length > 0) {
@@ -1898,8 +1838,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                   page.id,
                   activePanels.filter((p) => p.pageId === page.id).map((p) => p.id),
                   stages,
-                  stageProgressList,
-                  chapterAssignments,
+                  chapterTasks,
                 );
 
                 const isPageIncomplete = summary.approvedStageCount < summary.totalActiveStages;
@@ -2806,7 +2745,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                               const isOp = String(cr.status) === 'Open';
                               const isRes = String(cr.status) === 'Resolved';
                               const isVer = String(cr.status) === 'Verified';
-                              const as = chapterAssignments.find((a) => a.id === cr.stageTaskId);
+                              const as = chapterTasks.find((a) => a.id === cr.stageTaskId);
                               const st = as ? stageMap.get(as.pipelineStageId) : null;
                               const member = memberMap.get(cr.responsibleUserId);
 

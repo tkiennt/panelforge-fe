@@ -173,8 +173,7 @@
     "attempt": "Attempt {attempt}",
     "submittedAt": "Submitted {date}",
     "decidedAt": "Decided {date}",
-    "returnReason": "Return reason:",
-    "scriptRevisions": "Script revisions:"
+    "returnReason": "Return reason:"
   },
   "submitPreview": {
     "close": "Close",
