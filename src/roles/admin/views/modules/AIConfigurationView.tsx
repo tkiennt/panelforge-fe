@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { KeyRound, Power, RefreshCw, Route } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import {
   adminService,
   type AiCapability,
@@ -8,7 +8,7 @@ import {
 import { AI_IMAGE_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
 import { useTranslation } from '@/lib/i18n';
 import { SegTabs } from '@/shared/ui';
-import { AdminAnchorStrip, AdminButton, AdminPageHeader, AdminToast } from '../components/AdminUi';
+import { AdminButton, AdminPageHeader, AdminToast } from '../components/AdminUi';
 import { useAdminToast } from '../components/adminUiStyles';
 import { AiProvidersPanel, type ShowToast } from './ai-config/AiProvidersPanel';
 import { AiRoutesPanel } from './ai-config/AiRoutesPanel';
@@ -38,8 +38,6 @@ const ApiTab: React.FC<{ showToast: ShowToast }> = ({ showToast }) => {
     load();
   }, [load]);
 
-  const count = (type: string) =>
-    providers.filter((p) => String(p.providerType).toLowerCase() === type).length;
   // Một loại việc có tuyến khi có API làm API chính cho nó; Ảnh chỉ tính khi giao diện ảnh AI đang bật.
   const jobs = AI_IMAGE_UI_ENABLED ? ['Text', 'Image', 'Translation'] : ['Text', 'Translation'];
   const primaryUses = new Set(
@@ -49,31 +47,11 @@ const ApiTab: React.FC<{ showToast: ShowToast }> = ({ showToast }) => {
 
   return (
     <div className='space-y-6'>
-      <AdminAnchorStrip
-        items={[
-          {
-            label: 'Gemini',
-            value: count('gemini'),
-            icon: <KeyRound className='size-5' />,
-          },
-          {
-            label: 'OpenAI',
-            value: count('openai'),
-            icon: <KeyRound className='size-5' />,
-          },
-          {
-            label: t('admin.aiConfig.summary.enabled'),
-            value: providers.filter((p) => p.isEnabled).length,
-            icon: <Power className='size-5' />,
-          },
-          {
-            label: t('admin.aiConfig.summary.routed'),
-            value: `${routed} / ${jobs.length}`,
-            icon: <Route className='size-5' />,
-            tone: routed < jobs.length ? 'warning' : 'default',
-          },
-        ]}
-      />
+      {routed < jobs.length && (
+        <p className='text-sm text-amber-700' role='status'>
+          {t('admin.aiConfig.summary.routed')}: {routed} / {jobs.length}
+        </p>
+      )}
       <AiProvidersPanel
         providers={providers}
         loading={loading}

@@ -120,7 +120,7 @@ describe('PaymentSettings (BR-32)', () => {
   });
   it('shows the current receiving account', async () => {
     renderSettings();
-    expect(await screen.findByText('0123456789')).toBeInTheDocument();
+    expect(await screen.findByText(/0123456789/)).toBeInTheDocument();
   });
 
   it('requires a valid account number and 2FA code before saving', async () => {

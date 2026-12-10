@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { isAxiosError } from 'axios';
-import { CreditCard, Landmark, RefreshCw, ShieldCheck, UserCheck } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import {
   paymentService,
   POPULAR_VIETNAM_BANKS,
@@ -9,7 +9,7 @@ import {
 import { getApiErrorMessage } from '@/lib/api-error';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
-import { AdminAnchorStrip, AdminButton, AdminCard, AdminPageHeader, AdminToast } from '../components/AdminUi';
+import { AdminButton, AdminCard, AdminPageHeader, AdminToast } from '../components/AdminUi';
 import { adminFieldClass, useAdminToast } from '../components/adminUiStyles';
 
 type Form = { bankBin: string; accountNo: string; accountName: string; twoFactorCode: string };
@@ -96,6 +96,13 @@ export const PaymentSettings: React.FC = () => {
   };
 
   const current = data?.current;
+  const currentSummary = current
+    ? `${current.bankName} · ${current.accountNo} · ${current.accountName} · ${
+        current.isConfigured
+          ? (current.changedByName ?? 'Admin')
+          : t('admin.payments.sourceDefault')
+      }`
+    : undefined;
   // Giữ được BIN cấu hình sẵn kể cả khi không nằm trong danh sách ngân hàng phổ biến.
   const bankOptions =
     current && !POPULAR_VIETNAM_BANKS.some((b) => b.bin === current.bankBin)
@@ -139,48 +146,16 @@ export const PaymentSettings: React.FC = () => {
         </AdminCard>
       ) : (
         <div className='space-y-6'>
-          {!current ? (
+          {!current && (
             <AdminCard title={t('admin.payments.currentTitle')}>
               <p className='text-sm text-admin-muted py-4 text-center'>
                 {t('admin.payments.loading')}
               </p>
             </AdminCard>
-          ) : (
-            <AdminAnchorStrip
-              title={t('admin.payments.currentTitle')}
-              items={[
-                {
-                  label: t('admin.payments.fields.bank'),
-                  value: current.bankName,
-                  icon: <Landmark className='size-5' />,
-                },
-                {
-                  label: t('admin.payments.fields.accountNo'),
-                  value: current.accountNo,
-                  icon: <CreditCard className='size-5' />,
-                },
-                {
-                  label: t('admin.payments.fields.accountName'),
-                  value: current.accountName,
-                  icon: <UserCheck className='size-5' />,
-                },
-                {
-                  label: t('admin.payments.source'),
-                  value: current.isConfigured ? current.changedByName ?? 'Admin' : 'Mặc định',
-                  hint: current.isConfigured
-                    ? fmtDate(current.changedAt)
-                    : t('admin.payments.sourceDefault'),
-                  icon: <ShieldCheck className='size-5' />,
-                },
-              ]}
-            />
           )}
 
           <form onSubmit={handleSave} noValidate>
-            <AdminCard
-              title={t('admin.payments.formTitle')}
-              description={t('admin.payments.formNote')}
-            >
+            <AdminCard title={t('admin.payments.formTitle')} description={currentSummary}>
               <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
                 <div>
                   <label htmlFor='pay-bankBin' className='block text-sm font-semibold mb-1'>
