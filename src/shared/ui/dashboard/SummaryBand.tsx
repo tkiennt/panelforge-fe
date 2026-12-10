@@ -13,6 +13,13 @@ export interface SummaryBandItem {
   tone?: SummaryBandTone;
   /** Số bằng 0: làm mờ ô để mắt bỏ qua. */
   muted?: boolean;
+  /**
+   * Thanh tỉ lệ dưới số, màu theo `tone` (vd việc trễ trên tổng việc đang mở).
+   * `label` mô tả tỉ lệ cho trình đọc màn hình.
+   */
+  meter?: { value: number; max: number; label: string };
+  /** Hình nhỏ tuỳ ý dưới số (vd `MiniBars`, `PhaseBar`), chiếm hết bề ngang ô. */
+  visual?: React.ReactNode;
   /** Ô mở màn khác (bảng việc, lịch…). Khác `onSelect` của dải: không phải nút lọc tại chỗ. */
   onActivate?: () => void;
   testId?: string;
@@ -53,6 +60,15 @@ const TINT_CELL: Record<SummaryBandTone, string> = {
     'border-emerald-200/80 bg-emerald-50 hover:border-emerald-300 dark:border-emerald-900/50 dark:bg-emerald-950/30',
   brand:
     'border-orange-200/80 bg-orange-50 hover:border-orange-300 dark:border-orange-900/50 dark:bg-orange-950/30',
+};
+
+const METER_FILL: Record<SummaryBandTone, string> = {
+  default: 'bg-stone-400 dark:bg-stone-500',
+  warning: 'bg-amber-500 dark:bg-amber-400',
+  danger: 'bg-rose-500 dark:bg-rose-400',
+  info: 'bg-blue-500 dark:bg-blue-400',
+  success: 'bg-emerald-500 dark:bg-emerald-400',
+  brand: 'bg-orange-500 dark:bg-orange-400',
 };
 
 const TINT_ICON: Record<SummaryBandTone, string> = {
@@ -122,7 +138,7 @@ export const SummaryBand: React.FC<SummaryBandProps> = ({
                   {item.icon}
                 </span>
               )}
-              <span className='min-w-0 text-left'>
+              <span className='min-w-0 flex-1 text-left'>
                 <span className={cn('block text-xs', mutedText)}>{item.label}</span>
                 <span
                   className={cn(
@@ -138,6 +154,34 @@ export const SummaryBand: React.FC<SummaryBandProps> = ({
                 {item.hint && (
                   <span className={cn('mt-0.5 block text-xs', mutedText)}>{item.hint}</span>
                 )}
+                {item.meter && (
+                  <span
+                    role='meter'
+                    aria-label={item.meter.label}
+                    aria-valuemin={0}
+                    aria-valuemax={item.meter.max}
+                    aria-valuenow={item.meter.value}
+                    className={cn(
+                      'mt-2 block h-1.5 w-full overflow-hidden rounded-full',
+                      tinted ? 'bg-white/80 dark:bg-stone-800' : 'bg-white/10',
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        'block h-full rounded-full',
+                        METER_FILL[item.tone ?? 'default'],
+                      )}
+                      style={{
+                        width: `${
+                          item.meter.max > 0
+                            ? Math.min(100, (item.meter.value / item.meter.max) * 100)
+                            : 0
+                        }%`,
+                      }}
+                    />
+                  </span>
+                )}
+                {item.visual && <span className='mt-2 block w-full'>{item.visual}</span>}
               </span>
             </>
           );

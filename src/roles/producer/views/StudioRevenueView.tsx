@@ -18,6 +18,7 @@ import { PageHeader } from '@/shared/ui/Surface';
 import { DashboardEmptyState, DashboardErrorState, SegTabs } from '@/shared/ui/dashboard';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { SummaryBand } from '@/shared/ui/dashboard/SummaryBand';
+import { MiniBars } from '@/shared/ui/dashboard/MiniBars';
 import { fmt, money, mil, formatMonth } from '@/shared/ui/dashboard/format';
 import { Button, EmptyState, Card, CardHeader, CardBody, Skeleton } from '@/shared/ui';
 import { StatBarChart, type StatBarDatum } from '@/shared/ui/charts/StatBarChart';
@@ -28,7 +29,8 @@ import { seriesService } from '@/services/series.service';
 import { monetizationService } from '@/services/payment.service';
 import { workspaceService, type ReaderTimeseriesDto } from '@/services/workspace.service';
 import { studioRevenueService } from '@/services/studioRevenue.service';
-import { StackedBarChart } from '../components/StackedBarChart';
+import { RevenueTrendChart, ShareDonut } from '../components/RevenueCharts';
+import { formatCurrency } from '@/lib/format';
 import { getSeriesToken } from '../lib/seriesTokens';
 import { getLanguageToken } from '../lib/langTokens';
 import {
@@ -155,23 +157,21 @@ export const StudioRevenueView: React.FC = () => {
 
   const prevMonthLabel = formatMonth(prevMonthNumber, locale);
 
-  const monthlyColumns = useMemo(() => {
-    if (!monthlyData) return [];
-    return monthlyData.months.map((month, i) => {
-      const seriesAmounts: Record<string, number> = {};
-      let totalAmount = 0;
-      monthlyData.seriesBreakdown.forEach((s) => {
-        const amt = s.monthlyAmounts[i] || 0;
-        seriesAmounts[s.seriesId] = amt;
-        totalAmount += amt;
-      });
-      return {
-        label: formatMonth(month, locale),
-        seriesAmounts,
-        totalAmount,
-      };
-    });
-  }, [monthlyData, locale]);
+  // "tr" làm tròn khoản nhỏ thành "0 tr"; số gọn theo Intl giữ được 150 N ₫.
+  const compactFmt = useMemo(
+    () => new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 1 }),
+    [locale],
+  );
+  const compactNumber = (n: number) => compactFmt.format(n);
+  const compactVnd = (n: number) => `${compactFmt.format(n)} ₫`;
+
+  const monthlyTotals = useMemo(
+    () =>
+      monthlyData?.months.map((_, i) =>
+        monthlyData.seriesBreakdown.reduce((sum, sb) => sum + (sb.monthlyAmounts[i] || 0), 0),
+      ) ?? [],
+    [monthlyData],
+  );
 
   // Tổng doanh thu tháng hiện tại & tháng trước
   const currentMonthTotal = useMemo(() => {
@@ -370,20 +370,54 @@ export const StudioRevenueView: React.FC = () => {
             id: 'month',
             icon: <Coins aria-hidden='true' />,
             label: t('producer.revenue.kpiCurrentMonth', { month: currentMonthNumber }),
-            value: isMonthlyLoading ? '…' : monthlyData ? mil(currentMonthTotal, locale) : '—',
+            value: isMonthlyLoading ? '…' : monthlyData ? compactVnd(currentMonthTotal) : '—',
             hint: momGrowth
               ? `${momGrowth.formatted} ${t('producer.revenue.growthSuffix', { month: prevMonthLabel })}`
               : revenueEmptyReason,
             tone: 'success',
+            visual:
+              monthlyTotals.length > 1 && monthlyTotals.some((v) => v > 0) ? (
+                <MiniBars
+                  tone='ok'
+                  height={28}
+                  label={t('producer.revenue.trendAria', { period: periodLabelTranslated })}
+                  data={monthlyTotals.map((v, i) => ({
+                    value: v,
+                    title: `${formatMonth(monthlyData?.months[i] ?? '', locale)}: ${formatCurrency(v, 'VND', lang)}`,
+                  }))}
+                />
+              ) : undefined,
             testId: 'revenue-kpi-month',
           },
           {
             id: 'period',
             icon: <Wallet aria-hidden='true' />,
             label: t('producer.revenue.kpiPeriod', { period: periodLabelTranslated }),
-            value: isMonthlyLoading ? '…' : monthlyData ? mil(totalPeriodVnd, locale) : '—',
+            value: isMonthlyLoading ? '…' : monthlyData ? compactVnd(totalPeriodVnd) : '—',
             hint: revenueEmptyReason,
             tone: 'brand',
+            visual:
+              totalPeriodVnd > 0 && monthlyData ? (
+                <span
+                  role='img'
+                  aria-label={t('producer.revenue.periodShareAria', {
+                    period: periodLabelTranslated,
+                  })}
+                  className='flex h-1.5 w-full overflow-hidden rounded-full bg-white/80 dark:bg-stone-800'
+                >
+                  {monthlyData.seriesBreakdown.map((sb) => {
+                    const sum = sb.monthlyAmounts.reduce((a, b) => a + b, 0);
+                    return sum > 0 ? (
+                      <span
+                        key={sb.seriesId}
+                        title={`${sb.seriesTitle}: ${formatCurrency(sum, 'VND', lang)}`}
+                        className={getSeriesToken(sb.seriesId, orderedSeriesIds).bgClass}
+                        style={{ flex: sum }}
+                      />
+                    ) : null;
+                  })}
+                </span>
+              ) : undefined,
             testId: 'revenue-kpi-period',
           },
           {
@@ -397,6 +431,19 @@ export const StudioRevenueView: React.FC = () => {
                 : '—',
             hint: readsEmptyReason,
             tone: 'info',
+            visual:
+              chartData.length > 1 && chartData.some((c) => c.value > 0) ? (
+                <MiniBars
+                  tone='doing'
+                  height={28}
+                  highlightLast={false}
+                  label={t('producer.revenue.readsBySeriesAria')}
+                  data={chartData.map((c) => ({
+                    value: c.value,
+                    title: `${c.label}: ${fmt(c.value, locale)}`,
+                  }))}
+                />
+              ) : undefined,
             onActivate: () => navigate(buildWorkspacePath(workspaceId, 'revenue/readers')),
             testId: 'revenue-kpi-reads',
           },
@@ -418,6 +465,14 @@ export const StudioRevenueView: React.FC = () => {
                   })}`
                 : revenueEmptyReason,
             tone: 'warning',
+            meter:
+              leadingSeries && leadingSeries.percent > 0
+                ? {
+                    value: leadingSeries.percent,
+                    max: 100,
+                    label: `${leadingSeries.percent}%`,
+                  }
+                : undefined,
             testId: 'revenue-kpi-leading',
           },
         ]}
@@ -459,13 +514,18 @@ export const StudioRevenueView: React.FC = () => {
                   )}
                 />
               ) : (
-                <StackedBarChart
-                  columns={monthlyColumns}
-                  seriesList={monthlyData.seriesBreakdown.map((s) => ({
-                    id: s.seriesId,
-                    title: s.seriesTitle,
+                <RevenueTrendChart
+                  months={monthlyData.months.map((m) => formatMonth(m, locale))}
+                  lines={monthlyData.seriesBreakdown.map((sb) => ({
+                    key: sb.seriesId,
+                    label: sb.seriesTitle,
+                    color: getSeriesToken(sb.seriesId, orderedSeriesIds).hex,
+                    values: sb.monthlyAmounts,
                   }))}
-                  height={190}
+                  totalLabel={t('producer.revenue.trendTotal')}
+                  formatValue={(n) => formatCurrency(n, 'VND', lang)}
+                  formatAxis={compactNumber}
+                  ariaLabel={t('producer.revenue.trendAria', { period: periodLabelTranslated })}
                 />
               )}
             </Panel>
@@ -495,35 +555,17 @@ export const StudioRevenueView: React.FC = () => {
                   )}
                 />
               ) : (
-                <div className='space-y-3 pt-1'>
-                  {seriesShares.map((item) => {
-                    const token = getSeriesToken(item.seriesId, orderedSeriesIds);
-                    return (
-                      <div key={item.seriesId} className='space-y-1.5'>
-                        <div className='flex items-center justify-between text-xs'>
-                          <span className='font-semibold text-studio-ink dark:text-stone-200 truncate'>
-                            {item.seriesTitle}
-                          </span>
-                          <div className='flex items-center gap-2 tabular-nums'>
-                            <span className='font-bold text-studio-ink dark:text-stone-100 font-mono'>
-                              {mil(item.amountVnd, locale)}
-                            </span>
-                            <span className='text-studio-ink-subtle font-mono w-[38px] text-right'>
-                              {item.percent}%
-                            </span>
-                          </div>
-                        </div>
-                        {/* Thanh 8px */}
-                        <div className='w-full h-2 bg-studio-hover dark:bg-stone-800 rounded-full overflow-hidden'>
-                          <div
-                            className={`h-full rounded-full transition-all ${token.bgClass}`}
-                            style={{ width: `${item.percent}%` }}
-                          />
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
+                <ShareDonut
+                  testId='revenue-series-share'
+                  slices={seriesShares.map((item) => ({
+                    key: item.seriesId,
+                    label: item.seriesTitle,
+                    value: item.amountVnd,
+                    color: getSeriesToken(item.seriesId, orderedSeriesIds).hex,
+                  }))}
+                  formatValue={(n) => formatCurrency(n, 'VND', lang)}
+                  ariaLabel={t('producer.revenue.seriesShareAria', { month: currentMonthNumber })}
+                />
               )}
             </Panel>
           </div>
@@ -551,73 +593,76 @@ export const StudioRevenueView: React.FC = () => {
               />
             ) : (
               <>
-                {/* Thanh chồng 16px */}
-                <div className='w-full h-4 rounded-md overflow-hidden flex bg-studio-hover dark:bg-stone-800 mb-3.5'>
-                  {langRevenues.map((l) => {
-                    const token = getLanguageToken(l.code);
-                    if (l.monthAmountVnd <= 0) return null;
-                    return (
-                      <div
-                        key={l.code}
-                        className={`h-full transition-all ${token.bgClass}`}
-                        style={{ flex: l.monthAmountVnd }}
-                        title={`${token.label}: ${mil(l.monthAmountVnd, locale)} (${l.percent}%)`}
-                      />
-                    );
-                  })}
-                </div>
-
-                {/* Bảng 5 cột */}
-                <div className='overflow-x-auto'>
-                  <table className='w-full text-sm text-left border-collapse min-w-[500px]'>
-                    <thead className='text-xs font-medium text-studio-ink-subtle border-b border-studio-line-soft dark:border-stone-800'>
-                      <tr>
-                        <th scope='col' className='py-2 px-3'>
-                          {t('producer.revenue.colLanguage', 'Ngôn ngữ')}
-                        </th>
-                        <th scope='col' className='py-2 px-3 text-right font-medium'>
-                          {t('producer.revenue.kpiCurrentMonth', { month: currentMonthNumber })}
-                        </th>
-                        <th scope='col' className='py-2 px-3 text-right font-medium'>
-                          {t('producer.revenue.colShare', 'Tỷ trọng')}
-                        </th>
-                        <th scope='col' className='py-2 px-3 text-right font-medium'>
-                          {t('producer.revenue.kpiPeriod', { period: periodLabelTranslated })}
-                        </th>
-                        <th scope='col' className='py-2 px-3'>
-                          {t('producer.revenue.colPublishedSeries', 'Series phát hành')}
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className='divide-y divide-studio-line-soft dark:divide-stone-800 text-xs'>
-                      {langRevenues.map((l) => {
-                        const token = getLanguageToken(l.code);
-                        return (
-                          <tr
-                            key={l.code}
-                            className='hover:bg-studio-paper-warm/50 dark:hover:bg-stone-800/40'
-                          >
-                            <td className='py-2.5 px-3 font-semibold text-studio-ink dark:text-stone-100 flex items-center gap-1.5'>
-                              <span className={`w-2.5 h-2.5 rounded-full ${token.bgClass}`} />
-                              <span>{token.label}</span>
-                            </td>
-                            <td className='py-2.5 px-3 text-right font-bold text-studio-ink dark:text-stone-100 tabular-nums font-mono'>
-                              {mil(l.monthAmountVnd, locale)}
-                            </td>
-                            <td className='py-2.5 px-3 text-right text-studio-ink-subtle tabular-nums font-mono'>
-                              {l.percent}%
-                            </td>
-                            <td className='py-2.5 px-3 text-right text-studio-ink-muted dark:text-stone-300 tabular-nums font-mono'>
-                              {mil(l.totalAmountVnd, locale)}
-                            </td>
-                            <td className='py-2.5 px-3 text-studio-ink-muted dark:text-stone-400'>
-                              {l.seriesTitles.join(', ')}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
+                <div className='grid items-center gap-4 md:grid-cols-[10rem_minmax(0,1fr)]'>
+                  <ShareDonut
+                    testId='revenue-language-share'
+                    showList={false}
+                    slices={langRevenues.map((l) => {
+                      const token = getLanguageToken(l.code);
+                      return {
+                        key: l.code,
+                        label: token.label,
+                        value: l.monthAmountVnd,
+                        color: token.hex,
+                      };
+                    })}
+                    formatValue={(n) => formatCurrency(n, 'VND', lang)}
+                    ariaLabel={t('producer.revenue.languageShareAria', {
+                      month: currentMonthNumber,
+                    })}
+                  />
+                  {/* Bảng 5 cột */}
+                  <div className='overflow-x-auto'>
+                    <table className='w-full text-sm text-left border-collapse min-w-[500px]'>
+                      <thead className='text-xs font-medium text-studio-ink-subtle border-b border-studio-line-soft dark:border-stone-800'>
+                        <tr>
+                          <th scope='col' className='py-2 px-3'>
+                            {t('producer.revenue.colLanguage', 'Ngôn ngữ')}
+                          </th>
+                          <th scope='col' className='py-2 px-3 text-right font-medium'>
+                            {t('producer.revenue.kpiCurrentMonth', { month: currentMonthNumber })}
+                          </th>
+                          <th scope='col' className='py-2 px-3 text-right font-medium'>
+                            {t('producer.revenue.colShare', 'Tỷ trọng')}
+                          </th>
+                          <th scope='col' className='py-2 px-3 text-right font-medium'>
+                            {t('producer.revenue.kpiPeriod', { period: periodLabelTranslated })}
+                          </th>
+                          <th scope='col' className='py-2 px-3'>
+                            {t('producer.revenue.colPublishedSeries', 'Series phát hành')}
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className='divide-y divide-studio-line-soft dark:divide-stone-800 text-xs'>
+                        {langRevenues.map((l) => {
+                          const token = getLanguageToken(l.code);
+                          return (
+                            <tr
+                              key={l.code}
+                              className='hover:bg-studio-paper-warm/50 dark:hover:bg-stone-800/40'
+                            >
+                              <td className='py-2.5 px-3 font-semibold text-studio-ink dark:text-stone-100 flex items-center gap-1.5'>
+                                <span className={`w-2.5 h-2.5 rounded-full ${token.bgClass}`} />
+                                <span>{token.label}</span>
+                              </td>
+                              <td className='py-2.5 px-3 text-right font-bold text-studio-ink dark:text-stone-100 tabular-nums font-mono'>
+                                {mil(l.monthAmountVnd, locale)}
+                              </td>
+                              <td className='py-2.5 px-3 text-right text-studio-ink-subtle tabular-nums font-mono'>
+                                {l.percent}%
+                              </td>
+                              <td className='py-2.5 px-3 text-right text-studio-ink-muted dark:text-stone-300 tabular-nums font-mono'>
+                                {mil(l.totalAmountVnd, locale)}
+                              </td>
+                              <td className='py-2.5 px-3 text-studio-ink-muted dark:text-stone-400'>
+                                {l.seriesTitles.join(', ')}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               </>
             )}

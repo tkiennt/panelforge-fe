@@ -2,17 +2,59 @@ export interface SeriesColorToken {
   bgClass: string;
   textClass: string;
   fillClass: string;
+  /** Cùng màu dạng hex cho thư viện biểu đồ (recharts) không đọc được class Tailwind. */
+  hex: string;
 }
 
 export const SERIES_COLOR_TOKENS: readonly SeriesColorToken[] = [
-  { bgClass: 'bg-orange-500', textClass: 'text-orange-500', fillClass: 'fill-orange-500' },
-  { bgClass: 'bg-blue-500', textClass: 'text-blue-500', fillClass: 'fill-blue-500' },
-  { bgClass: 'bg-emerald-500', textClass: 'text-emerald-500', fillClass: 'fill-emerald-500' },
-  { bgClass: 'bg-violet-500', textClass: 'text-violet-500', fillClass: 'fill-violet-500' },
-  { bgClass: 'bg-rose-500', textClass: 'text-rose-500', fillClass: 'fill-rose-500' },
-  { bgClass: 'bg-amber-500', textClass: 'text-amber-500', fillClass: 'fill-amber-500' },
-  { bgClass: 'bg-teal-500', textClass: 'text-teal-500', fillClass: 'fill-teal-500' },
-  { bgClass: 'bg-pink-500', textClass: 'text-pink-500', fillClass: 'fill-pink-500' },
+  {
+    bgClass: 'bg-orange-500',
+    textClass: 'text-orange-500',
+    fillClass: 'fill-orange-500',
+    hex: '#F97316',
+  },
+  {
+    bgClass: 'bg-blue-500',
+    textClass: 'text-blue-500',
+    fillClass: 'fill-blue-500',
+    hex: '#3B82F6',
+  },
+  {
+    bgClass: 'bg-emerald-500',
+    textClass: 'text-emerald-500',
+    fillClass: 'fill-emerald-500',
+    hex: '#10B981',
+  },
+  {
+    bgClass: 'bg-violet-500',
+    textClass: 'text-violet-500',
+    fillClass: 'fill-violet-500',
+    hex: '#8B5CF6',
+  },
+  {
+    bgClass: 'bg-rose-500',
+    textClass: 'text-rose-500',
+    fillClass: 'fill-rose-500',
+    hex: '#F43F5E',
+  },
+  {
+    bgClass: 'bg-amber-500',
+    textClass: 'text-amber-500',
+    fillClass: 'fill-amber-500',
+    hex: '#F59E0B',
+  },
+  {
+    bgClass: 'bg-teal-500',
+    textClass: 'text-teal-500',
+    fillClass: 'fill-teal-500',
+    hex: '#14B8A6',
+  },
+  {
+    bgClass: 'bg-pink-500',
+    textClass: 'text-pink-500',
+    fillClass: 'fill-pink-500',
+    hex: '#EC4899',
+  },
 ] as const;
 
 /**

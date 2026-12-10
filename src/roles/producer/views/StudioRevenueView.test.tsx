@@ -181,8 +181,8 @@ describe('StudioRevenueView (P04)', () => {
     expect(screen.getByTestId('revenue-period-6')).toHaveAttribute('aria-selected', 'true');
 
     // Verify KPI cards content appears
-    // Tháng hiện tại = 5tr + 2,5tr (định dạng vi-VN dùng dấu phẩy thập phân)
-    expect((await screen.findAllByText('7,5 tr')).length).toBeGreaterThan(0);
+    // Tháng hiện tại = 5tr + 2,5tr, số gọn theo Intl (vi: "7,5 Tr ₫")
+    expect((await screen.findAllByText(/7,5\s?Tr/)).length).toBeGreaterThan(0);
   });
 
   it('đổi kỳ sang "Năm hiện tại" gọi API với số tháng từ đầu năm', async () => {
@@ -230,7 +230,7 @@ describe('StudioRevenueView (P04)', () => {
 
     // Đúng 1 thông báo lỗi (panel ngôn ngữ); KPI tháng vẫn có số
     expect((await screen.findAllByText(/Không thể tải số liệu doanh thu/i)).length).toBe(1);
-    expect((await screen.findAllByText('7,5 tr')).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText(/7,5\s?Tr/)).length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByRole('button', { name: /Thử lại/i }));
     await waitFor(() => {

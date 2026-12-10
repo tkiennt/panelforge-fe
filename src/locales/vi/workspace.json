@@ -1971,7 +1971,13 @@
       "kpiNoPublishedSub": "Chưa có chương phát hành",
       "kpiNoRevenueSub": "Chưa có lượt mở khoá có phí",
       "paymentsLink": "Tiền mở khoá & đối soát",
-      "bandLabel": "Tóm tắt doanh thu"
+      "bandLabel": "Tóm tắt doanh thu",
+      "trendTotal": "Cả Studio",
+      "trendAria": "Doanh thu theo tháng, {period}",
+      "seriesShareAria": "Tỉ trọng doanh thu theo bộ truyện, tháng {month}",
+      "languageShareAria": "Tỉ trọng doanh thu theo ngôn ngữ, tháng {month}",
+      "periodShareAria": "Tỉ trọng doanh thu từng bộ truyện, {period}",
+      "readsBySeriesAria": "Lượt đọc theo bộ truyện"
     },
     "settings": {
       "title": "Cài đặt studio",
