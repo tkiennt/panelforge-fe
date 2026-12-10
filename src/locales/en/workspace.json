@@ -139,9 +139,9 @@
       "notice": "This account can't create studios yet. Buy the one-time Open Studio package to create your own; your roles in the studios you joined don't change."
     },
     "groups": {
-      "owned": "My studios",
+      "owned": "Studios you run",
       "ownedHint": "You own these: manage members and split resources.",
-      "joined": "Studios I joined",
+      "joined": "Studios you work in",
       "joinedHint": "Studios other people invited you to, with the role you were given.",
       "manageResources": "Studio resources"
     },
@@ -1182,9 +1182,9 @@
       "subtitle": "Multi-Studio Manga/Webtoon parallel production management. Track assignments, series progress, and isolated storage quotas.",
       "createStudioBtn": "Create new Studio",
       "filterRoleLabel": "Filter by role:",
-      "filterAll": "All Studios ({count})",
-      "filterProducer": "I am Producer ({count})",
-      "filterEditor": "I am Editor ({count})",
+      "filterAll": "All ({count})",
+      "filterProducer": "Producer ({count})",
+      "filterEditor": "Editor ({count})",
       "searchPlaceholder": "Search Studios...",
       "seriesLabel": "Series",
       "membersLabel": "Crew",
@@ -1195,9 +1195,9 @@
       "createNewCard": "Create studio",
       "createNewDesc": "Initialize an isolated Studio with dedicated storage, crew, and publication catalog",
       "startSetup": "Start Setup",
-      "filterArtist": "I am Artist ({count})",
-      "filterWriter": "I am Writer ({count})",
-      "filterLetterer": "I am Letterer ({count})",
+      "filterArtist": "Artist ({count})",
+      "filterWriter": "Writer ({count})",
+      "filterLetterer": "Letterer ({count})",
       "adminBadge": "Admin",
       "filterRole": "I am {role} ({count})",
       "rolePermissionEditor": "Role: Editorial Supervision"
@@ -1334,7 +1334,8 @@
       "title": "Calendar",
       "soon": "Within 7 days",
       "later": "Later"
-    }
+    },
+    "needsYou": "{count} tasks need you"
   },
   "contributorSeries": {
     "turn": {

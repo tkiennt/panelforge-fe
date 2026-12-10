@@ -56,13 +56,13 @@ export const PendingInvitations: React.FC<{
           const busy = busyId === inv.workspaceId;
           return (
             <li key={inv.workspaceId} className='u285-row flex flex-col gap-2.5 px-1 py-3'>
-              <div className='flex items-center gap-2.5'>
+              <div className='flex items-start gap-2.5'>
                 <AvatarInitials id={inv.workspaceId} name={inv.workspaceName} size={34} />
                 <div className='min-w-0 flex-1'>
                   <p className='truncate text-sm font-semibold text-studio-ink'>
                     {inv.workspaceName}
                   </p>
-                  <p className='truncate text-xs text-studio-ink-subtle'>
+                  <p className='text-xs leading-snug text-studio-ink-subtle'>
                     {t('workspace.shelf.invitations.from', {
                       owner: inv.ownerName,
                       role: roleLabel(inv.role),

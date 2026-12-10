@@ -377,7 +377,7 @@ describe('WorkspaceListView Component', () => {
     );
     expect(screen.queryByTestId('ws-chip-reviews')).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /Tôi là H[oọ][aạ] sĩ|I am Artist/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^(H[oọ][aạ] sĩ|Artist) \(/i }));
     expect(screen.queryByText('Own Studio')).not.toBeInTheDocument();
     expect(screen.getAllByText('Invited Studio')[0]).toBeInTheDocument();
   });
@@ -408,7 +408,7 @@ describe('WorkspaceListView Component', () => {
     await waitFor(() => expect(screen.getByText('Letter Studio')).toBeInTheDocument());
     const roleGroup = screen.getByRole('group', { name: /Lọc theo vai trò|Filter by role/i });
     expect(
-      within(roleGroup).getByRole('button', { name: /Tất cả Studio|All/i }),
+      within(roleGroup).getByRole('button', { name: /^(Tất cả|All) \(/i }),
     ).toBeInTheDocument();
     expect(within(roleGroup).getByRole('button', { name: /Producer/i })).toBeInTheDocument();
     expect(
@@ -623,8 +623,8 @@ describe('WorkspaceListView Component', () => {
     ] as any);
     renderView({ currentUser: { name: 'P', email: 'p@x', role: 'USER', canCreateStudio: true } });
 
-    const owned = await screen.findByRole('region', { name: /Studio của tôi|My studios/ });
-    const joined = screen.getByRole('region', { name: /Studio tôi tham gia|Studios I joined/ });
+    const owned = await screen.findByRole('region', { name: /Studio bạn mở|Studios you run/ });
+    const joined = screen.getByRole('region', { name: /Studio cộng tác|Studios you work in/ });
     expect(within(owned).getByText('My Own Studio')).toBeInTheDocument();
     expect(within(owned).getByText(/^(Owner|Chủ Studio)$/)).toBeInTheDocument();
     expect(within(joined).getByText('Friend Studio')).toBeInTheDocument();
