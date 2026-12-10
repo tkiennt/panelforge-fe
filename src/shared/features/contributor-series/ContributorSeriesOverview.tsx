@@ -399,23 +399,19 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
                             )}
                           </td>
                           <td>
-                            {chaptersWithWork.has(row.chapterId) ? (
-                              '—'
-                            ) : (
-                              <ButtonLink
-                                to={row.action.href}
-                                size='sm'
-                                variant='ghost'
-                                aria-label={t('contributorSeries.chapters.actionForChapter', {
-                                  action: actionLabel,
-                                  chapter: label,
-                                })}
-                                className='whitespace-nowrap'
-                                data-testid={`chapter-action-${row.chapterId}`}
-                              >
-                                {actionLabel}
-                              </ButtonLink>
-                            )}
+                            <ButtonLink
+                              to={row.action.href}
+                              size='sm'
+                              variant='ghost'
+                              aria-label={t('contributorSeries.chapters.actionForChapter', {
+                                action: actionLabel,
+                                chapter: label,
+                              })}
+                              className='whitespace-nowrap'
+                              data-testid={`chapter-action-${row.chapterId}`}
+                            >
+                              {actionLabel}
+                            </ButtonLink>
                           </td>
                         </tr>
                       );
@@ -459,19 +455,6 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
       }
       reference={
         <>
-          {role === 'WRITER' && (
-            <ButtonLink
-              to={buildSeriesPath(workspaceId, seriesId, 'my-work') + '?view=feedback'}
-              size='sm'
-              variant='secondary'
-              data-testid='writer-feedback-link'
-            >
-              {t('contributorSeries.writer.feedback')}
-              {!boardError && !board.isLoading && designQueueQuery.isSuccess && (
-                <CountChip>{feedbackCount}</CountChip>
-              )}
-            </ButtonLink>
-          )}
           <Panel
             emphasis='quiet'
             title={t('contributorSeries.others.title')}
@@ -497,10 +480,30 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
               <EmptyState size='sm' title={t('contributorSeries.others.empty')} />
             ) : (
               <TaskBoardList
-                tasks={others.slice(0, OTHERS_LIMIT)}
+                tasks={(() => {
+                  const grouped: typeof others = [];
+                  const seen = new Map<string, (typeof others)[number]>();
+                  for (const item of others) {
+                    const key = `${item.chapterId}:${item.stageId}:${item.assigneeId ?? ''}`;
+                    const existing = seen.get(key);
+                    if (!existing) {
+                      const clone = { ...item };
+                      seen.set(key, clone);
+                      grouped.push(clone);
+                    } else {
+                      existing.openChangeRequests =
+                        (existing.openChangeRequests ?? 0) + (item.openChangeRequests ?? 0);
+                      if (item.dueDate && (!existing.dueDate || item.dueDate < existing.dueDate)) {
+                        existing.dueDate = item.dueDate;
+                      }
+                    }
+                  }
+                  return grouped.slice(0, OTHERS_LIMIT);
+                })()}
                 isLoading={board.isLoading}
                 now={now}
                 showSeries={false}
+                hideCrIfAllZero
                 onOpen={(task) =>
                   navigate(
                     buildChapterProductionUrl(workspaceId, seriesId, {

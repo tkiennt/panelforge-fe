@@ -162,8 +162,10 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
             />
           ) : (
             <MyTodoList
-              todos={shown}
+              todos={shown.slice(0, 5)}
               compactEmpty
+              showRole={roles.length > 1}
+              groupByChapter
               emptyTitle={
                 kpi ? t('workspace.myWorkHub.emptyFiltered') : t('workspace.myWorkHub.empty')
               }

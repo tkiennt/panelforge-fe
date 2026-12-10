@@ -214,7 +214,7 @@ describe('ContributorSeriesOverview (CTR-04)', () => {
     expect(screen.getByTestId('chapter-row-c4')).toHaveAttribute('data-emphasis', 'turn');
     expect(within(mine).getByTestId('panel-count')).toHaveTextContent('2');
     expect(within(myList).getAllByTestId('my-todo-open-script-c4')).toHaveLength(1);
-    expect(screen.queryByTestId('chapter-action-c4')).not.toBeInTheDocument();
+    expect(screen.getByTestId('chapter-action-c4')).toBeInTheDocument();
     expect(screen.getByTestId('panel-chapters').compareDocumentPosition(mine)).toBe(
       Node.DOCUMENT_POSITION_PRECEDING,
     );
@@ -233,10 +233,6 @@ describe('ContributorSeriesOverview (CTR-04)', () => {
     expect(await within(list).findByTestId('my-todo-script-c4')).toBeInTheDocument();
     expect(within(list).getByTestId('my-todo-bible-WriterComplete-w1-stub')).toBeInTheDocument();
     expect(within(list).queryByTestId('my-todo-bible-ArtistDesign-b1-r1')).not.toBeInTheDocument();
-    expect(screen.getByTestId('writer-feedback-link')).toHaveAttribute(
-      'href',
-      '/workspaces/ws1/series/s1/my-work?view=feedback',
-    );
   });
 
   it('uses one shared action for each Artist Bible revision and preserves rework feedback', async () => {
@@ -277,7 +273,7 @@ describe('ContributorSeriesOverview (CTR-04)', () => {
     expect(edition).toHaveTextContent('VI → EN');
     expect(within(edition).getAllByRole('button')).toHaveLength(1);
     expect(within(panel).getByTestId('panel-count')).toHaveTextContent('1');
-    expect(screen.queryByTestId('chapter-action-c4')).not.toBeInTheDocument();
+    expect(screen.getByTestId('chapter-action-c4')).toBeInTheDocument();
     expect(await screen.findByTestId('chapter-action-c3')).toBeInTheDocument();
     expect(bibleService.getBibleDesignQueue).not.toHaveBeenCalled();
   });

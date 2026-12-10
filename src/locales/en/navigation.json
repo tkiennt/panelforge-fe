@@ -163,6 +163,7 @@
     "currentChapterSubtitle": "Current chapter",
     "seriesListSubtitle": "Series list",
     "activeSeriesFallback": "Series",
+    "seriesLabel": "Series: {title}",
     "themes": {
       "paper": "Light Paper",
       "ink": "Deep Ink",

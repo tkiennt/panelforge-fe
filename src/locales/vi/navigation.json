@@ -3,7 +3,7 @@
     "producer": "Điều phối",
     "writer": "Biên kịch",
     "artist": "Hoạ sĩ",
-    "letterer": "Thoại & chữ",
+    "letterer": "Đặt chữ",
     "editor": "Biên tập",
     "publisher": "Phát hành",
     "admin": "Quản trị",
@@ -163,6 +163,7 @@
     "currentChapterSubtitle": "Chương hiện tại",
     "seriesListSubtitle": "Danh sách Series",
     "activeSeriesFallback": "Bộ truyện",
+    "seriesLabel": "Series: {title}",
     "themes": {
       "paper": "Giấy sáng",
       "ink": "Mực đậm",

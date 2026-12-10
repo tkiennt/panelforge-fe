@@ -149,9 +149,10 @@ describe('MyWorkHubView', () => {
     tasks[1].lots[0].dueDate = next(-1);
     vi.mocked(assignmentService.getMyWork).mockResolvedValue(tasks);
     renderHub();
-    expect(await screen.findByText(/1 việc đến hạn trong 7 ngày/)).toBeInTheDocument();
+    expect(await screen.findByTestId('my-todo-lot-a')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('tab', { name: /Moonlight/ }));
-    expect(screen.getByText(/0 việc đến hạn trong 7 ngày/)).toBeInTheDocument();
+    expect(screen.queryByTestId('my-todo-lot-a')).toBeNull();
+    expect(screen.getByTestId('my-todo-lot-c')).toBeInTheDocument();
   });
 
   it('CTR-03: KPI tiles count like the sidebar and filter the list when clicked', async () => {
@@ -159,8 +160,9 @@ describe('MyWorkHubView', () => {
     renderHub();
     expect(await screen.findByTestId('my-todo-lot-a')).toBeInTheDocument();
     // 4 open items (sidebar counts the same todosFromMyWork)
-    expect(screen.getByText('Tiến độ việc đang mở')).toBeInTheDocument();
-    expect(screen.getByText(/việc đến hạn trong 7 ngày/)).toBeInTheDocument();
+    expect(screen.getByTestId('my-work-focus')).toBeInTheDocument();
+    expect(screen.queryByText('Tiến độ việc đang mở')).toBeNull();
+    expect(screen.getByText('4 việc cần bạn')).toBeInTheDocument();
     expect(screen.getByText('4 việc cần bạn')).toBeInTheDocument();
     const rework = screen.getByTestId('my-todo-kpi-rework');
     expect(rework).toHaveTextContent('1');
@@ -233,12 +235,12 @@ describe('MyWorkHubView', () => {
     const panel = await screen.findByTestId('my-work-list');
     await within(panel).findByTestId('my-todo-open-lot-a');
     expect(within(panel).getAllByTestId('my-todo-open-lot-a')).toHaveLength(1);
-    expect(screen.queryByTestId('my-work-focus')).not.toBeInTheDocument();
+    expect(screen.getByTestId('my-work-focus')).toBeInTheDocument();
     expect(screen.queryByTestId('unread-notification-n1')).not.toBeInTheDocument();
     const gg = await screen.findByTestId('my-studio-w1');
     expect(gg).toHaveTextContent('GG');
-    // Artist ×1 · Editor ×1: one chip per role held in that studio
-    expect(gg.textContent?.match(/×1/g)).toHaveLength(2);
+    // Artist (1 series) · Editor (1 series): one chip per role held in that studio
+    expect(gg.textContent?.match(/\(1 series\)/g)).toHaveLength(2);
     expect(gg).toHaveTextContent('3 việc mở');
     expect(screen.getByTestId('my-studio-w2')).toHaveTextContent('1 việc mở');
   });

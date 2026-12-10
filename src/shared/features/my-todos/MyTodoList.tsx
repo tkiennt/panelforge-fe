@@ -22,6 +22,8 @@ export interface MyTodoListProps {
   compactEmpty?: boolean;
   /** Mặc định điều hướng tới `todo.href`. */
   onOpen?: (todo: MyTodo) => void;
+  /** Gộp các lô cùng chương của cùng người thành 1 dòng. */
+  groupByChapter?: boolean;
   /** Chip bổ sung của từng dòng (vd số Panel bị gắn cờ ở Bàn việc). */
   renderExtra?: (todo: MyTodo) => React.ReactNode;
   className?: string;
@@ -54,6 +56,7 @@ export const MyTodoList: React.FC<MyTodoListProps> = ({
   emptyTitle,
   compactEmpty = false,
   onOpen,
+  groupByChapter = false,
   renderExtra,
   className,
 }) => {
@@ -92,10 +95,33 @@ export const MyTodoList: React.FC<MyTodoListProps> = ({
             </Badge>
           </h3>
           <ul className='space-y-2'>
-            {items.map((todo) => (
+            {(groupByChapter
+              ? (() => {
+                  const grouped: Array<{ primary: MyTodo; extras: MyTodo[] }> = [];
+                  const byKey = new Map<string, { primary: MyTodo; extras: MyTodo[] }>();
+                  for (const item of items) {
+                    if (item.kind !== 'lot') {
+                      grouped.push({ primary: item, extras: [] });
+                      continue;
+                    }
+                    const k = `${item.workspaceId}:${item.seriesId}:${item.chapterId}:${item.role}`;
+                    const existing = byKey.get(k);
+                    if (!existing) {
+                      const entry = { primary: item, extras: [] as MyTodo[] };
+                      byKey.set(k, entry);
+                      grouped.push(entry);
+                    } else {
+                      existing.extras.push(item);
+                    }
+                  }
+                  return grouped;
+                })()
+              : items.map((item) => ({ primary: item, extras: [] as MyTodo[] }))
+            ).map(({ primary: todo, extras }) => (
               <li key={todo.key}>
                 <TodoRow
                   todo={todo}
+                  extras={extras}
                   showStudio={showStudio}
                   showRole={showRole}
                   showSeries={showSeries}
@@ -113,6 +139,7 @@ export const MyTodoList: React.FC<MyTodoListProps> = ({
 
 interface TodoRowProps {
   todo: MyTodo;
+  extras?: MyTodo[];
   showStudio: boolean;
   showRole: boolean;
   showSeries: boolean;
@@ -121,7 +148,15 @@ interface TodoRowProps {
 }
 
 /** Một việc dạng gọn: công đoạn · tiêu đề · badge mỏng · hạn tương đối · nút chính; ghi chú mở khi cần. */
-const TodoRow: React.FC<TodoRowProps> = ({ todo, showStudio, showRole, showSeries, onOpen, extra }) => {
+const TodoRow: React.FC<TodoRowProps> = ({
+  todo,
+  extras = [],
+  showStudio,
+  showRole,
+  showSeries,
+  onOpen,
+  extra,
+}) => {
   const { t, lang } = useTranslation();
   const [notesOpen, setNotesOpen] = useState(false);
   const state = stateOf(todo);
@@ -180,10 +215,14 @@ const TodoRow: React.FC<TodoRowProps> = ({ todo, showStudio, showRole, showSerie
             {extra}
             {edition && (
               <>
-                <span>{t('production.translationEdition.pageCount', { n: edition.pageCount })}</span>
-                <Badge tone={EDITION_STEP_TONE[edition.status]} size='sm'>
-                  {t(`production.translationEdition.step.${edition.status}`)}
-                </Badge>
+                {todo.pages.length === 0 && (
+                  <span>{t('production.translationEdition.pageCount', { n: edition.pageCount })}</span>
+                )}
+                {!(state?.key === 'waitingReview' && edition.status === 'Submitted') && (
+                  <Badge tone={EDITION_STEP_TONE[edition.status]} size='sm'>
+                    {t(`production.translationEdition.step.${edition.status}`)}
+                  </Badge>
+                )}
                 {edition.isSourceOutdated && (
                   <Badge tone='warning' size='sm'>
                     {t('production.translationEdition.sourceOutdatedShort')}
@@ -192,6 +231,19 @@ const TodoRow: React.FC<TodoRowProps> = ({ todo, showStudio, showRole, showSerie
               </>
             )}
             {pagesText && <span>{pagesText}</span>}
+            {extras.map((sub) => (
+              <button
+                key={sub.key}
+                type='button'
+                onClick={() => onOpen(sub)}
+                data-testid={`my-todo-open-${sub.key}`}
+                className='inline-flex items-center gap-1 rounded focus-visible:outline-2 focus-visible:outline-studio-accent cursor-pointer'
+              >
+                <span data-testid={`my-todo-${sub.key}`} className='inline-flex items-center gap-1'>
+                  <StageBadge todo={sub} />
+                </span>
+              </button>
+            ))}
           </div>
           {cell && todo.note && (
             <p className='text-xs text-rose-700' data-testid={`my-todo-note-${todo.key}`}>
@@ -209,13 +261,17 @@ const TodoRow: React.FC<TodoRowProps> = ({ todo, showStudio, showRole, showSerie
         )}
         <div className='ml-auto flex shrink-0 items-center gap-1.5'>
           {hasNotes && (
-            // Thao tác phụ chỉ hiện khi rê chuột/focus (luôn hiện trên màn cảm ứng).
+            // Dòng có nhận xét của Editor luôn hiện nút xem ghi chú; brief chỉ hiện khi rê chuột/focus.
             <Button
               size='sm'
               variant='ghost'
               aria-expanded={notesOpen}
               onClick={() => setNotesOpen((v) => !v)}
-              className='opacity-100 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100'
+              className={
+                feedback
+                  ? 'opacity-100'
+                  : 'opacity-100 transition-opacity [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100'
+              }
               data-testid={`my-todo-notes-${todo.key}`}
             >
               <StickyNote className='size-3.5' aria-hidden='true' />

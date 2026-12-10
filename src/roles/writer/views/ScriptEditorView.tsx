@@ -1346,7 +1346,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
             .sort((a, b) => a - b);
           const detailMsg =
             blockedNums.length > 0
-              ? `Trang ${blockedNums.join(', ')} đã có bản vẽ hoặc công đoạn đang thực hiện nên không thể xóa.`
+              ? t('writer.scriptEditor.deleteBlockedPages', { pages: blockedNums.join(', ') })
               : err.message;
           setDeleteBlockedError(detailMsg);
           notify(
@@ -1828,7 +1828,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
       ) {
         const msg =
           err?.message ||
-          'Không thể xóa trang đã có bản vẽ hoặc công đoạn đang thực hiện trong giai đoạn sản xuất.';
+          t('writer.scriptEditor.deleteBlockedGeneric');
         setDeleteBlockedError(msg);
         notify(t('scriptStudio.save.deleteBlocked', 'Không xóa được trang đang sản xuất'), msg);
         return;
@@ -2945,8 +2945,8 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
           >
             <Lock className='w-3.5 h-3.5 text-amber-600 shrink-0' aria-hidden='true' />
             <span>
-              Trang đã có bản vẽ (được khóa xóa):{' '}
-              <strong>{protectedPageNumbers.map((n) => `Trang ${n}`).join(', ')}</strong>
+              {t('writer.scriptEditor.protectedPagesPrefix')}{' '}
+              <strong>{protectedPageNumbers.map((n) => t('writer.scriptEditor.pageNumber', { page: n })).join(', ')}</strong>
             </span>
           </div>
         )}

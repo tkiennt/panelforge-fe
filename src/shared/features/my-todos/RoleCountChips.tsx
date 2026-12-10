@@ -14,8 +14,13 @@ export const RoleCountChips: React.FC<{ roles: readonly RoleCount[]; testId?: st
   return (
     <span className='flex flex-wrap items-center gap-1' data-testid={testId}>
       {roles.map((r) => (
-        <Badge key={r.role} tone='neutral' size='sm'>
-          {workRoleLabel(r.role, lang)} ×{r.count}
+        <Badge
+          key={r.role}
+          tone='neutral'
+          size='sm'
+          title={`${workRoleLabel(r.role, lang)}: ${r.count} series`}
+        >
+          {workRoleLabel(r.role, lang)} ({r.count} series)
         </Badge>
       ))}
     </span>

@@ -226,7 +226,6 @@ describe('ContributorChapterFrame (CTR-05)', () => {
     renderFrame('WRITER', '/workspaces/ws-1/series/ser-1/production?chapter=chap-1&tab=work');
     expect(await screen.findByTestId('writer-script-work-item')).toHaveTextContent('Đang viết');
     expect(screen.getByRole('button', { name: 'Mở bàn viết' })).toBeEnabled();
-    expect(screen.getByText(/Công đoạn hiện tại/)).toBeInTheDocument();
     expect(screen.queryByRole('list', { name: 'Công đoạn của chương' })).not.toBeInTheDocument();
 
     const progress = screen.getByRole('tab', { name: 'Tiến độ chương' });

@@ -248,9 +248,6 @@ export const LettererLetterTab: React.FC<LettererLetterTabProps> = ({
             <h3 className='text-sm font-bold text-studio-ink'>
               {t('production.lettererLetter.pageList', 'Trang đặt chữ')}
             </h3>
-            <p className='mt-0.5 text-xs text-studio-ink-muted'>
-              {t('production.lettererLetter.stripHint', 'Bấm một trang để mở bàn chữ tại trang đó')}
-            </p>
           </div>
           {firstPage != null && (
             <Button

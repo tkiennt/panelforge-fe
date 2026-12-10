@@ -19,11 +19,10 @@ import { Badge, OverviewLayout, PageHeader, Panel } from '@/shared/ui';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
 import { useMyTodos } from '@/shared/features/my-todos/useMyTodos';
 import { MyTodoList } from '@/shared/features/my-todos/MyTodoList';
-import { PersonalWorkStats } from '@/shared/features/my-todos/PersonalWorkStats';
 import { MyTodoKpiRow } from '@/shared/features/my-todos/MyTodoKpiRow';
 import { UpcomingDeadlines } from '@/shared/features/my-todos/UpcomingDeadlines';
-import { MyWorkBoard, MyWorkProgress } from '@/shared/features/my-todos/MyWorkParts';
-import { todoProgress } from '@/shared/features/my-todos/myWorkBoard';
+import { FocusTaskCard, MyWorkBoard } from '@/shared/features/my-todos/MyWorkParts';
+import { pickFocusTodo } from '@/shared/features/my-todos/myWorkBoard';
 import { MyStudiosPanel } from '@/shared/features/my-todos/MyStudiosPanel';
 import { BlockError } from '@/shared/features/my-todos/BlockError';
 import { summarizeStudios } from '@/shared/features/my-todos/mySeriesSummary';
@@ -163,7 +162,6 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
 
   // Trong một studio cột phải chỉ có hạn: không có hạn thì danh sách chiếm hết bề ngang.
   const viewMode = searchParams.get('view') === 'board' ? 'board' : 'list';
-  const progress = useMemo(() => todoProgress(shown), [shown]);
   const shownKeys = new Set(shown.map((todo) => todo.key));
   const upcomingOutsideView = scoped.filter((todo) => !shownKeys.has(todo.key));
   const hasAside = accountLevel || upcomingTodos(upcomingOutsideView).length > 0;
@@ -260,6 +258,17 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
             )}
           </Panel>
         ) : <>
+          {!isError && (
+            <FocusTaskCard todo={pickFocusTodo(shown)} loading={loading} />
+          )}
+          {!isError && (
+            <MyTodoKpiRow
+              todos={scoped}
+              active={kpi}
+              loading={loading}
+              onChange={(next) => setParam('bucket', next)}
+            />
+          )}
           <Panel
             icon={ClipboardList}
             title={t('workspace.myWorkHub.todoTitle')}
@@ -312,6 +321,8 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
                 todos={shown}
                 compactEmpty
                 showStudio={multiStudio}
+                showRole={roles.length > 1}
+                groupByChapter
                 renderExtra={flaggedBadge}
                 emptyTitle={
                   kpi ? t('workspace.myWorkHub.emptyFiltered') : t('workspace.myWorkHub.empty')
@@ -319,16 +330,6 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
               />
             ) : null}
           </Panel>
-          {!isError && (
-            <MyTodoKpiRow
-              todos={scoped}
-              active={kpi}
-              loading={loading}
-              onChange={(next) => setParam('bucket', next)}
-            />
-          )}
-          {!isError && <MyWorkProgress {...progress} loading={loading} />}
-          {!isError && !loading && <PersonalWorkStats todos={shown} />}
         </>
       }
       aside={

@@ -67,9 +67,15 @@ export const todoTitle = (
   const cell = todo.bibleCell;
   if (cell)
     return `${prefix}${cell.entryName ?? ''}${cell.stageName ? ` (${cell.stageName})` : ''}`;
-  return `${prefix}${chapterLabel(todo.chapterNumber)}${
-    todo.chapterTitle ? `: ${todo.chapterTitle}` : ''
-  }`;
+  const base = chapterLabel(todo.chapterNumber);
+  const rawTitle = (todo.chapterTitle ?? '').trim();
+  const strippedTitle = rawTitle
+    .replace(
+      new RegExp(`^(?:chương|chapter|ch\\.)\\s*${todo.chapterNumber}\\s*[:.\\-–]?\\s*`, 'i'),
+      '',
+    )
+    .trim();
+  return `${prefix}${base}${strippedTitle ? `: ${strippedTitle}` : ''}`;
 };
 
 /** Nhãn nút chính của một việc (khoá i18n workspace.myTodos.action.*). */

@@ -285,11 +285,7 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
   const header = (
     <PageHeader
       title={t('production.title', 'Sản xuất chương')}
-      description={
-        role === 'LETTERER' && seriesTitle
-          ? t('production.lettererProduction.subtitle', { series: seriesTitle })
-          : seriesTitle || undefined
-      }
+      description={seriesTitle || undefined}
     />
   );
   const shellClass = 'space-y-5 px-7 pb-10 pt-5 max-md:p-4';
@@ -476,7 +472,8 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
           />
         )}
         stepper={
-          pipelineQuery.isLoading || (phase !== 'preProduction' && taskGridQuery.isLoading) ? (
+          activeTab !== 'pipe' ? undefined : pipelineQuery.isLoading ||
+            (phase !== 'preProduction' && taskGridQuery.isLoading) ? (
             <Skeleton className='h-14 w-full rounded-lg' />
           ) : pipelineQuery.isError || taskGridQuery.isError ? (
             <Alert
@@ -492,7 +489,7 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
             />
           ) : (
             <ChapterFrameStepper
-              compact={activeTab !== 'pipe'}
+              compact={false}
               phase={phase}
               isScriptFrozen={isScriptFrozen}
               pipelineStages={pipelineStages}
@@ -508,7 +505,7 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
             tone='neutral'
             title={t('production.lettererProduction.l14Title', { series: seriesTitle })}
             action={
-              <Button size='sm' variant='secondary' onClick={() => navigate(overviewUrl)}>
+              <Button size='sm' variant='secondary' onClick={() => navigate('/my-work')}>
                 {t('production.lettererProduction.backToMyWork')}
               </Button>
             }

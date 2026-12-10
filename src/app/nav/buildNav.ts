@@ -235,13 +235,17 @@ const studioNav = (input: BuildNavInput): NavSection[] => {
       href: home,
       isActive: homePaths.includes(pathname),
     },
-    {
-      id: 'myWork',
-      icon: Layers,
-      label: t('navigation.nav.items.myWork'),
-      href: myWorkHref,
-      badge: alertCount(counts.myWork),
-    },
+    ...(!isCreator
+      ? [
+          {
+            id: 'myWork' as const,
+            icon: Layers,
+            label: t('navigation.nav.items.myWork'),
+            href: myWorkHref,
+            badge: alertCount(counts.myWork),
+          },
+        ]
+      : []),
     ...(isCreator
       ? [
           {
@@ -409,7 +413,7 @@ const seriesNav = (input: BuildNavInput): NavSection[] => {
             badge: alertCount(counts.myWork),
           },
     ];
-    if (isWriter) {
+    if (isWriter && false) {
       mine.push({
         id: 'revisionRequests',
         icon: MessageSquare,
