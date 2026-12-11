@@ -355,6 +355,25 @@ describe('pageReviewRules', () => {
       expect(reason?.params?.stageName).toBe('Chữ');
     });
 
+    it('chặn khi còn khung chờ kiểm tra bóng thoại, trước yêu cầu sửa mở (BR-27.2)', () => {
+      const reason = getApprovalBlockReason({
+        ...baseParams,
+        balloonCheckCount: 2,
+        openCrCount: 1,
+      });
+      expect(reason?.code).toBe('BALLOON_CHECK_PENDING');
+      expect(reason?.params?.count).toBe(2);
+    });
+
+    it('tự duyệt vẫn được báo trước cờ bóng thoại', () => {
+      const reason = getApprovalBlockReason({
+        ...baseParams,
+        balloonCheckCount: 1,
+        currentUserId: 'user-artist',
+      });
+      expect(reason?.code).toBe('SELF_REVIEW');
+    });
+
     it('trả về null khi mọi điều kiện hợp lệ để duyệt', () => {
       expect(getApprovalBlockReason(baseParams)).toBeNull();
     });

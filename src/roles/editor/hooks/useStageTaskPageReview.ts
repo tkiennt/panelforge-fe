@@ -606,6 +606,11 @@ export function useStageTaskPageReview({
     !isPanelsLoading && !isPanelsError && panels !== undefined && panels.length === 0,
   );
 
+  const balloonCheckCount = useMemo(
+    () => (panels ?? []).filter((p) => p.balloonCheckRequired).length,
+    [panels],
+  );
+
   // Kiểm tra lý do chặn Duyệt trang
   const approvalBlockReason = useMemo<BlockReason | null>(() => {
     return getApprovalBlockReason({
@@ -621,6 +626,7 @@ export function useStageTaskPageReview({
       pendingSubmissionsMap,
       reviewerNamesMap,
       awaitingSiblingStageName,
+      balloonCheckCount,
       isGate1Review,
       gate1StageId,
     });
@@ -637,6 +643,7 @@ export function useStageTaskPageReview({
     pendingSubmissionsMap,
     reviewerNamesMap,
     awaitingSiblingStageName,
+    balloonCheckCount,
     isGate1Review,
     gate1StageId,
   ]);
@@ -684,6 +691,7 @@ export function useStageTaskPageReview({
       pendingSubmissionsMap,
       reviewerNamesMap,
       awaitingSiblingStageName: null,
+      balloonCheckCount,
       isGate1Review: false,
       gate1StageId,
     });
@@ -699,6 +707,7 @@ export function useStageTaskPageReview({
     hasLetteringUnsubmittedDraft,
     pendingSubmissionsMap,
     reviewerNamesMap,
+    balloonCheckCount,
     gate1StageId,
   ]);
 
