@@ -196,6 +196,11 @@
       "Artwork": "The artist resubmits this page's Ink/Color. The Letter submission is kept.",
       "Lettering": "The letterer resubmits this page's Letter. The Ink/Color submission is kept."
     },
+    "balloonPick": {
+      "hint": "Click a balloon on the page image to target that exact balloon.",
+      "aria": "Balloon {n}: {text}",
+      "outsidePanel": "This balloon is not inside any panel"
+    },
     "layerLayout": "Layout",
     "commentPlaceholder": "What needs to be changed?",
     "requestChangesBtn": "Fix {count} panels",
@@ -4194,6 +4199,7 @@
     }
   },
   "lettererDesk": {
+    "reworkMark": "Balloon returned for fixes: {comment}",
     "reload": "Reload",
     "background": "Background",
     "balloonCount": "{placed}/{total} balloons",
