@@ -799,7 +799,11 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
       : activeRevision?.currentConceptVersionNumber);
   const revisionPreview = useMemo(
     () =>
-      rawEntry && activeRevision && selectedVersionId
+      // Thời kỳ khác thời kỳ chính cũng đọc mô tả từ bản của nó; trước đây chỉ đọc khi chọn phiên bản,
+      // nên thời kỳ "Trưởng thành" hiện mô tả của thời kỳ chính cạnh ghi chú của chính nó.
+      rawEntry &&
+      activeRevision &&
+      (selectedVersionId || activeRevision.id !== rawEntry.effectiveRevision?.id)
         ? getBibleRevisionPreview(rawEntry, activeRevision)
         : null,
     [activeRevision, rawEntry, selectedVersionId],
@@ -1478,10 +1482,25 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
     !!onSaveSpecFields &&
     activeRevision?.reviewStatus !== 'CanonLocked';
   const showNotesSummary = isVisualDesign || isArtistUser;
-  const entryDescription = (revisionPreview?.description ?? entity.description ?? '').trim();
+  const ownDescription = (revisionPreview?.description ?? entity.description ?? '').trim();
   const artistNotes = sanitizeArtistNotes(variantAttributes.raw.artistNotes);
-  const normalizedDescription = entryDescription.replace(/\s+/g, ' ');
   const normalizedNotes = artistNotes.replace(/\s+/g, ' ');
+  // Thời kỳ phụ tạo trước bản sửa 2026-12-11 mang mô tả chép từ thời kỳ khác (vd. "15 tuổi" của Mặc định
+  // trong thời kỳ "Trưởng thành 23 tuổi"). Khi đó ghi chú của chính thời kỳ là mô tả đúng cho họa sĩ.
+  const isInheritedDescription =
+    normalizedNotes !== '' &&
+    !!rawEntry &&
+    !!activeVariant &&
+    activeVariant.variantKey !== defaultVariantKey &&
+    variants.some(
+      (variant) =>
+        variant.variantKey !== activeVariant.variantKey &&
+        (getBibleRevisionPreview(rawEntry, variant.latestRevision).description ?? '')
+          .trim()
+          .replace(/\s+/g, ' ') === ownDescription.replace(/\s+/g, ' '),
+    );
+  const entryDescription = isInheritedDescription ? artistNotes : ownDescription;
+  const normalizedDescription = entryDescription.replace(/\s+/g, ' ');
   const distinctNotes = normalizedDescription === normalizedNotes ? '' : artistNotes;
   const showDescription =
     entryDescription && (!distinctNotes || !normalizedNotes.includes(normalizedDescription));
