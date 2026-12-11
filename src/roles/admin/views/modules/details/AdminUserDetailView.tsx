@@ -16,11 +16,11 @@ import { adminService } from '@/services/admin.service';
 import { Button, Modal } from '@/shared/ui';
 import { BulletBar, StorageMeter } from '@/shared/ui/dashboard';
 import {
+  AdminAnchorStrip,
   AdminBadge,
   AdminButton,
   AdminCard,
   AdminPageHeader,
-  AdminStat,
   AdminTableState,
   AdminToast,
 } from '../../components/AdminUi';
@@ -196,36 +196,40 @@ export const AdminUserDetailView: React.FC<{
 
       {!u.isEmailConfirmed && <EmailVerificationCard user={u} />}
 
-      <div className='grid gap-4 grid-cols-1 sm:grid-cols-4'>
-        <AdminStat
-          label={t('admin.details.user.sessions')}
-          value={n(u.activeSessions.length)}
-          hint={t('admin.details.user.lastActive', {
-            time: formatDateTime(u.lastActiveAt, locale),
-          })}
-          icon={<MonitorSmartphone className='w-4 h-4' />}
-        />
-        <AdminStat
-          label={t('admin.details.user.studios')}
-          value={n(u.memberships.length)}
-          icon={<KeyRound className='w-4 h-4' />}
-        />
-        <AdminStat
-          label='Số dư Ví'
-          value={formatVnd(u.wallet?.balanceVnd ?? 0)}
-          hint={`Đã nạp ${formatVnd(u.wallet?.topUpTotalVnd ?? 0)}`}
-          icon={<Wallet className='w-4 h-4' />}
-        />
-        <AdminStat
-          label={t('admin.details.user.aiThisMonth')}
-          value={n(u.aiUsageThisMonth.tokens)}
-          hint={t('admin.details.aiCallsHint', {
-            calls: n(u.aiUsageThisMonth.calls),
-            failed: n(u.aiUsageThisMonth.failedCalls),
-          })}
-          icon={<Cpu className='w-4 h-4' />}
-        />
-      </div>
+      <AdminAnchorStrip
+        items={[
+          {
+            label: t('admin.details.user.sessions'),
+            value: n(u.activeSessions.length),
+            hint: t('admin.details.user.lastActive', {
+              time: formatDateTime(u.lastActiveAt, locale),
+            }),
+            icon: <MonitorSmartphone className='w-5 h-5' />,
+          },
+          {
+            label: t('admin.details.user.studios'),
+            value: n(u.memberships.length),
+            icon: <KeyRound className='w-5 h-5' />,
+          },
+          {
+            label: t('admin.details.user.walletBalance'),
+            value: formatVnd(u.wallet?.balanceVnd ?? 0),
+            hint: t('admin.details.user.walletTopUp', {
+              amount: formatVnd(u.wallet?.topUpTotalVnd ?? 0),
+            }),
+            icon: <Wallet className='w-5 h-5' />,
+          },
+          {
+            label: t('admin.details.user.aiThisMonth'),
+            value: n(u.aiUsageThisMonth.tokens),
+            hint: t('admin.details.aiCallsHint', {
+              calls: n(u.aiUsageThisMonth.calls),
+              failed: n(u.aiUsageThisMonth.failedCalls),
+            }),
+            icon: <Cpu className='w-5 h-5' />,
+          },
+        ]}
+      />
 
       <div className='grid gap-6 grid-cols-1 xl:grid-cols-2'>
         <AdminCard title={t('admin.details.user.profile')}>
@@ -419,26 +423,20 @@ export const AdminUserDetailView: React.FC<{
         </div>
       </AdminCard>
 
-      <AdminCard title={t('admin.details.user.activeSessions')} bodyClassName='p-0'>
-        <div className={adminTable.wrap}>
-          <table className={adminTable.table}>
-            <thead className={adminTable.thead}>
-              <tr>
-                <th className={adminTable.th}>{t('admin.details.user.colDevice')}</th>
-                <th className={adminTable.th}>{t('admin.details.user.colIp')}</th>
-                <th className={adminTable.th}>{t('admin.details.user.colStarted')}</th>
-                <th className={adminTable.th}>{t('admin.details.user.colLastActive')}</th>
-              </tr>
-            </thead>
-            <tbody className={adminTable.tbody}>
-              {u.activeSessions.length === 0 ? (
-                <AdminTableState
-                  colSpan={4}
-                  kind='empty'
-                  message={t('admin.details.user.noSessions')}
-                />
-              ) : (
-                u.activeSessions.map((s) => (
+      {u.activeSessions.length > 0 && (
+        <AdminCard title={t('admin.details.user.activeSessions')} bodyClassName='p-0'>
+          <div className={adminTable.wrap}>
+            <table className={adminTable.table}>
+              <thead className={adminTable.thead}>
+                <tr>
+                  <th className={adminTable.th}>{t('admin.details.user.colDevice')}</th>
+                  <th className={adminTable.th}>{t('admin.details.user.colIp')}</th>
+                  <th className={adminTable.th}>{t('admin.details.user.colStarted')}</th>
+                  <th className={adminTable.th}>{t('admin.details.user.colLastActive')}</th>
+                </tr>
+              </thead>
+              <tbody className={adminTable.tbody}>
+                {u.activeSessions.map((s) => (
                   <tr key={s.sessionId} className={adminTable.tr}>
                     <td className={adminTable.td}>
                       <div>{s.deviceName || t('admin.details.user.unknownDevice')}</div>
@@ -456,12 +454,12 @@ export const AdminUserDetailView: React.FC<{
                       {formatDateTime(s.lastActiveAt, locale)}
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </AdminCard>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </AdminCard>
+      )}
 
       <AdminCard title={t('admin.details.recentActivity')}>
         <ActivityList
