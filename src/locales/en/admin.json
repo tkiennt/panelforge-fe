@@ -579,6 +579,7 @@
       "fieldApiKey": "API Key / Token",
       "fieldApiKeyCreateHint": "Key is tested live before being encrypted and stored.",
       "fieldApiKeyEditHint": "Leave blank to keep the current key ({hint}).",
+      "fieldModel": "Model",
       "fieldTextModel": "Text model",
       "fieldImageModel": "Image model (optional)",
       "fieldImageModelHint": "Image model, e.g. gemini-2.5-flash-image or gpt-image-2. Leave blank if this API does not serve the Image route.",
@@ -606,7 +607,7 @@
       "fieldImageFallbackModel": "Fallback image model",
       "fieldImageFallbackModelHint": "Same provider; leave blank when editing to clear the fallback model.",
       "fieldDataUse": "Data usage tier (NDA)",
-      "fieldDataUseHint": "Shown next to the Series AI toggle so Producers know before enabling.",
+      "fieldDataUseHint": "Producers see this in Studio settings before using AI.",
       "fieldLogRetentionDays": "Log retention (days)",
       "fieldLogRetentionDaysHint": "Number of days the provider retains logs; leave blank if unknown.",
       "fieldLogRetentionDaysPlaceholder": "e.g. 30"

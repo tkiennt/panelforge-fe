@@ -93,6 +93,8 @@ export interface SeriesDto {
   aiImageProvider?: string | null;
   aiImageModel?: string | null;
   aiImageFallbackModel?: string | null;
+  /** Plan 28 AIU-11: Producer bật/tắt AI (viết, rút gọn, dịch, SFX) cho Series; BE mặc định true. */
+  aiEnabled?: boolean;
 }
 
 export interface SeriesDetailDto extends SeriesDto {
@@ -143,6 +145,8 @@ export interface UpdateSeriesRequest {
   /** TASK-36: kiểu màu mới; undefined = giữ nguyên. ColorFirstPages cần colorFirstPageCount 1..100. */
   colorMode?: SeriesColorMode;
   colorFirstPageCount?: number;
+  /** Plan 28 AIU-11: bật/tắt AI cho Series; undefined = giữ nguyên. */
+  aiEnabled?: boolean;
 }
 
 // Series Progress (UC-16)

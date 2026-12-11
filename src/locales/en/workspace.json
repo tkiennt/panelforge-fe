@@ -1106,6 +1106,8 @@
     "scheduleLabel": "Release Schedule",
     "schedulePlaceholder": "e.g., Every Friday",
     "completedLabel": "Series completed",
+    "aiEnabledLabel": "Allow AI in this series",
+    "aiEnabledHint": "When off, series members cannot use AI to write, shorten dialogue, translate or suggest SFX. Existing work stays as it is.",
     "completedHint": "(readers see “Completed” instead of “Ongoing”)",
     "originalFixedHint": "Every series is written in Vietnamese first.",
     "saveChangesBtn": "Save changes",
