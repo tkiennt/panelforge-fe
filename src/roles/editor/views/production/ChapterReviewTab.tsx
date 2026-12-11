@@ -41,6 +41,7 @@ import { parseBoundingBox } from '@/shared/utils/panelBoundingBox';
 import { isLetteringStage, isValidBoundingBox } from './pageReviewRules';
 import { PageReviewPanel } from './PageReviewPanel';
 import { AiVersionGraphModal } from '@/shared/features/ai-agents/AiVersionGraphModal';
+import { AI_IMAGE_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
 import { ChapterAiMarksModal } from '@/roles/editor/views/scroll-review/ChapterAiMarksModal';
 import { PageNotesSection } from '@/shared/features/page-comments/PageNotesSection';
 import { PageCommentPins } from '@/shared/features/page-comments/PageCommentPins';
@@ -169,7 +170,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
 
   // TASK-425: cờ AI của trang (ảnh AI trong bản cuối / ảnh AI chưa chỉnh) và đồ thị phiên bản AI
   const currentPageAiFlags = useMemo(() => {
-    const p = currentPageObj as Partial<PageDto> | null;
+    const p = AI_IMAGE_UI_ENABLED ? (currentPageObj as Partial<PageDto> | null) : null;
     return { hasAiInFinal: Boolean(p?.hasAiInFinal), hasUneditedAi: Boolean(p?.hasUneditedAi) };
   }, [currentPageObj]);
   const [aiGraphPanelId, setAiGraphPanelId] = useState<string | null>(null);

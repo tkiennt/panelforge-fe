@@ -31,6 +31,7 @@ import {
   hasDeclinedAiDownload,
   isAiDownloadBasedArtwork,
 } from '@/services/aiImageDrafts.service';
+import { AI_IMAGE_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
 import { errorMessage, parseRegionBox } from './collaborationRules';
 import { parseBoundingBox } from '@/shared/utils/panelBoundingBox';
 import { useTranslation } from '@/lib/i18n';
@@ -775,6 +776,7 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
         });
       }
     }
+    if (!AI_IMAGE_UI_ENABLED) return badges;
     if (art.sourceAiImageDraftId) {
       badges.push({
         label: t('artworkPanel.badgeAiDraft'),

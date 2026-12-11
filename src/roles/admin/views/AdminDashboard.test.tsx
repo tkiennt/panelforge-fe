@@ -1,5 +1,6 @@
 import { quotaService } from '@/services/quota.service';
 import { adminService } from '@/services/admin.service';
+import { adminDetailService } from '@/services/adminDetail.service';
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
@@ -77,11 +78,9 @@ vi.mock('@/services/quota.service', async (importOriginal) => ({
 vi.mock('@/services/payment.service', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/payment.service')>()),
   paymentService: {
-    getPayments: vi
-      .fn()
-      .mockResolvedValue({
-        summary: { totalRevenueVnd: 0, paidTransactionsCount: 0, packageSales: [] },
-      }),
+    getPayments: vi.fn().mockResolvedValue({
+      summary: { totalRevenueVnd: 0, paidTransactionsCount: 0, packageSales: [] },
+    }),
   },
   monetizationService: {
     getReaderStats: vi.fn().mockResolvedValue({
@@ -137,10 +136,25 @@ describe('AdminDashboard (nội dung Admin Portal trong AppShell)', () => {
     expect(screen.getByRole('heading', { name: 'Bảng điều khiển' })).toBeInTheDocument();
   });
 
-  it('hiển thị khối Việc chờ bạn và Sự cố 24 giờ', async () => {
+  it('gộp việc chờ và sự cố 24 giờ vào một danh sách Cần xử lý', async () => {
     renderAt('/admin');
-    expect(await screen.findByRole('heading', { name: 'Việc chờ bạn' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Sự cố 24 giờ' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Cần xử lý' })).toBeInTheDocument();
+    expect(await screen.findByText('Không có việc cần xử lý.')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Sự cố 24 giờ' })).not.toBeInTheDocument();
+  });
+
+  it('chỉ hiện dòng có số khác 0 và mở đúng màn xử lý', async () => {
+    vi.mocked(adminDetailService.getSystemHealth).mockResolvedValueOnce({
+      dependencies: [],
+      signals: [
+        { key: 'paymentExceptions', count: 2 },
+        { key: 'aiRunsStuck', count: 0 },
+      ],
+    } as never);
+    renderAt('/admin');
+    fireEvent.click(await screen.findByRole('button', { name: /Tiền vào không cộng được Ví/ }));
+    expect(screen.queryByText('Luồng AI bị kẹt')).not.toBeInTheDocument();
+    expect(screen.getByTestId('location')).toHaveTextContent('/admin/transactions?view=exceptions');
   });
 
   it('?tab=storage cũ chuyển sang Lưu trữ R2', async () => {
