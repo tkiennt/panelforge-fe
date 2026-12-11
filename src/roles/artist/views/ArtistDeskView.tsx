@@ -94,7 +94,7 @@ import {
   OPEN_FINDING_STATUSES,
   deviationMatchesPage,
 } from '@/shared/features/script-review/reviewModel';
-import type { ImageConsistencyResultDto, VisualConsistencyReportDto } from '@/types/pipeline';
+import type { VisualConsistencyReportDto } from '@/types/pipeline';
 import { LetteringBalloonOverlay } from '@/shared/features/lettering/LetteringBalloonOverlay';
 import { ArtworkPreviewDialog } from '../components/desk/ArtistDeskDialogs';
 import { scriptPanelCounts } from '../lib/scriptPanelCounts';
@@ -376,6 +376,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   // Lịch sử phiên bản trang (Page History Drawer)
   const [pageHistory, setPageHistory] = useState<PageHistoryDto | null>(null);
   const [isLoadingPageHistory, setIsLoadingPageHistory] = useState(false);
+  const [isLoadingMorePageHistory, setIsLoadingMorePageHistory] = useState(false);
   const [isRestoringVersion, setIsRestoringVersion] = useState(false);
 
   // Điều khiển thanh trang & khung vẽ
@@ -787,6 +788,31 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       setIsLoadingPageHistory(false);
     }
   }, []);
+
+  const loadMorePageHistory = useCallback(async () => {
+    if (!pageHistory || pageHistory.items.length >= pageHistory.totalCount) return;
+    setIsLoadingMorePageHistory(true);
+    try {
+      const next = await pageService.getPageHistory(
+        pageHistory.pageId,
+        pageHistory.page + 1,
+        pageHistory.pageSize,
+      );
+      setPageHistory((prev) => {
+        if (!prev || prev.pageId !== next.pageId) return prev;
+        // Sự kiện mới ghi giữa hai lần tải đẩy các dòng cũ sang trang sau, nên bỏ version đã có.
+        const seen = new Set(prev.items.map((item) => item.version));
+        return {
+          ...next,
+          items: [...prev.items, ...next.items.filter((i) => !seen.has(i.version))],
+        };
+      });
+    } catch (err: any) {
+      toast.error(t('artist.canvaSidebar.historyLoadMoreError'), err?.message);
+    } finally {
+      setIsLoadingMorePageHistory(false);
+    }
+  }, [pageHistory, toast, t]);
 
   // Xử lý Họa sĩ báo đã sửa Change Request
   const handleResolveChangeRequest = useCallback(
@@ -1904,14 +1930,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     [selectedPage],
   );
 
-  const selectedPersistedPanel = useMemo(
-    () =>
-      selectedPage && selectedPanelId
-        ? ((persistedPanelsByPageId[selectedPage.id] || []).find((p) => p.id === selectedPanelId) ??
-          null)
-        : null,
-    [selectedPage, selectedPanelId, persistedPanelsByPageId],
-  );
   const selectedPanelNumber = useMemo(() => {
     if (!selectedPanelId) return null;
     const found = currentPagePanels.find((p) => p.id === selectedPanelId);
@@ -1933,11 +1951,8 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     [selectedPage, panelArtworksByPageId],
   );
 
-  // TASK-419 + TASK-420: Báo cáo lệch Vision của chương & nút Tự kiểm thiết kế cho panel đang chọn
+  // TASK-419: báo cáo lệch Vision của chương. Nút "Tự kiểm thiết kế" (TASK-420) đang ẩn theo Kiên 2026-12-11.
   const [visualReport, setVisualReport] = useState<VisualConsistencyReportDto | null>(null);
-  const [selfCheckLoading, setSelfCheckLoading] = useState(false);
-  const [selfCheckResult, setSelfCheckResult] = useState<ImageConsistencyResultDto | null>(null);
-  const [selfCheckError, setSelfCheckError] = useState<string | null>(null);
 
   const loadVisualConsistencyReport = useCallback(async (chapId: string | null) => {
     if (!chapId || typeof assignmentService.getVisualConsistencyReport !== 'function') {
@@ -1953,15 +1968,8 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   }, []);
 
   useEffect(() => {
-    setSelfCheckResult(null);
-    setSelfCheckError(null);
     void loadVisualConsistencyReport(currentChapterId);
   }, [currentChapterId, loadVisualConsistencyReport]);
-
-  useEffect(() => {
-    setSelfCheckResult(null);
-    setSelfCheckError(null);
-  }, [selectedPageId, selectedPanelId]);
 
   const visionDeviationPageIds = useMemo(() => {
     const ids = new Set<string>();
@@ -2002,35 +2010,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     });
   }, [visualReport, selectedPage, currentPagePanels]);
 
-  const selectedPanelForVisionCheck = useMemo(() => {
-    if (!selectedPersistedPanel || !currentPageArtworks[selectedPersistedPanel.id]?.imageUrl) {
-      return null;
-    }
-    return {
-      id: selectedPersistedPanel.id,
-      panelNumber: selectedPersistedPanel.panelNumber || selectedPersistedPanel.readingOrder || 1,
-    };
-  }, [selectedPersistedPanel, currentPageArtworks]);
-
-  const handleSelfCheckSelectedPanel = useCallback(
-    async (panelId: string) => {
-      if (!panelId || selfCheckLoading) return;
-      setSelfCheckLoading(true);
-      setSelfCheckError(null);
-      try {
-        const result = await assignmentService.checkPanelImageConsistency(panelId);
-        setSelfCheckResult(result);
-        if (!result.skipped && currentChapterId) {
-          void loadVisualConsistencyReport(currentChapterId);
-        }
-      } catch (err: any) {
-        setSelfCheckError(err?.message || t('artist.visualConsistency.selfCheck.errorFallback'));
-      } finally {
-        setSelfCheckLoading(false);
-      }
-    },
-    [selfCheckLoading, currentChapterId, loadVisualConsistencyReport, t],
-  );
   const hasCurrentPageArtwork = Object.keys(currentPageArtworks).length > 0;
   const hasPendingCurrentPageArtwork = Object.values(currentPageArtworks).some(
     (artwork) => artwork.pendingUpload,
@@ -3767,6 +3746,8 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           markNumberById={markNumberById}
           pageHistory={pageHistory}
           isLoadingPageHistory={isLoadingPageHistory}
+          onLoadMoreHistory={loadMorePageHistory}
+          isLoadingMoreHistory={isLoadingMorePageHistory}
           onRestoreVersion={handleRestoreVersion}
           isRestoringVersion={isRestoringVersion}
           onRefreshHistory={() => {
@@ -3917,18 +3898,10 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                     )}
                   {!isLetterStage &&
                     activeSidebarTab !== 'lettering' &&
-                    (currentPageVisualDeviations.length > 0 ||
-                      Boolean(selectedPanelForVisionCheck) ||
-                      Boolean(selfCheckResult) ||
-                      Boolean(selfCheckError)) && (
+                    currentPageVisualDeviations.length > 0 && (
                       <ArtistVisualConsistencyPanel
                         deviations={currentPageVisualDeviations}
                         panels={currentPagePanels}
-                        selectedPanel={selectedPanelForVisionCheck}
-                        selfCheckLoading={selfCheckLoading}
-                        selfCheckResult={selfCheckResult}
-                        selfCheckError={selfCheckError}
-                        onSelfCheckPanel={handleSelfCheckSelectedPanel}
                         onPreviewArtwork={setPreviewArtwork}
                       />
                     )}

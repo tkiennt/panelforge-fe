@@ -48,7 +48,6 @@ describe('SplitPanelStrip', () => {
     expect(screen.getByText('Khung')).toBeInTheDocument();
     expect(screen.getByText('2/3')).toBeInTheDocument();
     expect(screen.getByAltText('Ảnh khung 1')).toHaveAttribute('src', 'blob:http://localhost/a');
-    expect(screen.getByText('2/3 khung có ảnh')).toBeInTheDocument();
     expect(screen.getByTestId('split-strip-progress')).toHaveAttribute('aria-valuenow', '2');
     expect(screen.getByTestId('split-strip-select-hint')).toBeInTheDocument();
     expect(screen.queryByTestId('split-strip-remove-1')).not.toBeInTheDocument();
@@ -69,8 +68,28 @@ describe('SplitPanelStrip', () => {
 
   it('shows an empty selected panel without image actions', () => {
     setup(true, 'b');
-    expect(screen.getByText('Chưa có ảnh khung')).toBeInTheDocument();
+    expect(screen.getByTestId('split-strip-detail')).toHaveTextContent(
+      'Khung 2 · Chưa có ảnh khung',
+    );
     expect(screen.queryByTestId('split-strip-remove-2')).not.toBeInTheDocument();
+  });
+
+  it('hides the progress bar once every panel has art and does not repeat the image', () => {
+    render(
+      <SplitPanelStrip
+        panels={[panel('a', 1)]}
+        artworks={{ a: art('a', 1) }}
+        canEdit
+        selectedPanelId='a'
+        onSelectPanel={vi.fn()}
+        onPreviewArtwork={vi.fn()}
+        onRemoveArtwork={vi.fn()}
+      />,
+    );
+    expect(screen.getByText('1/1')).toBeInTheDocument();
+    expect(screen.queryByTestId('split-strip-progress')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('split-strip-filter-missing')).not.toBeInTheDocument();
+    expect(screen.getAllByAltText('Ảnh khung 1')).toHaveLength(1);
   });
 
   it('downloads the selected image as its own file', () => {
