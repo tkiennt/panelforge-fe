@@ -230,7 +230,10 @@
     "loadError": "Could not load the series dashboard.",
     "transactions": "Transactions & VietQR",
     "previewPages": "Preview pages",
-    "readerDashboard": "Reader dashboard 360°"
+    "readerDashboard": "Reader dashboard 360°",
+    "publishingMatrix": "Publishing Matrix",
+    "revenueByLanguage": "Revenue by language",
+    "currency": "Currency"
   },
   "manage": {
     "sidebarGeneral": "General",
@@ -284,6 +287,10 @@
     "publish": "Publish {lang} edition",
     "publishBlocked": "Set pricing before publishing.",
     "publishWithChapterHint": "The original edition is released with the chapter: use \"Publish chapter\" on the Publisher desk so it appears in the Catalog.",
+    "sourceTag": "(Source)",
+    "activeEditionLabel": "Active Edition:",
+    "localizedPages": "localized pages",
+    "confirmPublishQuestion": "Publish Chapter {chapterNumber} — {language} — {price}?",
     "sendBack": {
       "button": "Send back",
       "hint": "The Producer handed this edition over. Send it back if the Producer must fix it before release.",
