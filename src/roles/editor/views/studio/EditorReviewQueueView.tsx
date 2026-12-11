@@ -14,6 +14,7 @@ import { PageHeader } from '@/shared/ui/Surface';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { Alert } from '@/shared/ui/Alert';
 import { Button } from '@/shared/ui/Button';
+import { useClientPagination } from '@/shared/ui/useClientPagination';
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -28,12 +29,41 @@ const waitTone = (waitingSince: string | null | undefined, now: number) => {
 
 const WAIT_TONE_CLASS: Record<string, string> = {
   muted: 'text-studio-ink-faint dark:text-stone-500',
-  warn: 'rounded-full border border-amber-200 bg-amber-50 px-1.5 font-semibold text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-300',
+  warn: 'font-medium text-amber-800 dark:text-amber-300',
   bad: 'rounded-full border border-rose-200 bg-rose-50 px-1.5 font-semibold text-rose-700 dark:border-rose-800/60 dark:bg-rose-950/40 dark:text-rose-300',
 };
 
 const filterFieldClass =
   'h-9 w-48 max-w-full min-w-0 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2.5 text-xs font-medium text-studio-ink transition-colors hover:border-stone-400 focus-visible:border-orange-500 focus-visible:outline-2 focus-visible:outline-orange-500/40 disabled:cursor-not-allowed disabled:bg-studio-hover disabled:text-studio-ink-subtle dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200 dark:hover:border-stone-500';
+
+const COLUMN_PAGE_SIZE = 12;
+
+/** Cột thẻ dài: hiện từng đợt COLUMN_PAGE_SIZE thẻ, bấm "Xem thêm" để mở đợt tiếp. */
+const ShowMoreCards: React.FC<{
+  cards: EditorQueueItem[];
+  resetKey: string;
+  render: (visible: EditorQueueItem[]) => React.ReactNode;
+}> = ({ cards, resetKey, render }) => {
+  const { t } = useTranslation('workspace');
+  const { page, totalPages, setPage } = useClientPagination(cards, COLUMN_PAGE_SIZE, resetKey);
+  const visible = cards.slice(0, page * COLUMN_PAGE_SIZE);
+  return (
+    <>
+      {render(visible)}
+      {page < totalPages && (
+        <Button
+          size='sm'
+          variant='ghost'
+          className='w-full'
+          onClick={() => setPage(page + 1)}
+          data-testid='queue-column-show-more'
+        >
+          {t('editorReviewQueue.showMore', { count: cards.length - visible.length })}
+        </Button>
+      )}
+    </>
+  );
+};
 
 interface FilterOption {
   value: string;
@@ -298,8 +328,13 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
     [filteredQueue, mountedAt],
   );
 
-  const renderCard = (item: EditorQueueItem, idx: number, inLane = false) => {
-    const kindToken = editorQueueKindTokens[item.kind] ?? editorQueueKindTokens.Page;
+  const renderCard = (item: EditorQueueItem, idx: number, inLane = false, showKind = true) => {
+    // Một chip mỗi thẻ: "Nộp lại" khi có (việc cần chú ý), không thì loại, và chỉ khi cột trộn nhiều loại.
+    const chipToken = item.isResubmission
+      ? editorQueueKindTokens.Resubmitted
+      : showKind
+        ? (editorQueueKindTokens[item.kind] ?? editorQueueKindTokens.Page)
+        : null;
     const desc = describeQueueItem(item, t, lang);
     const displayTitle = item.title || desc.title;
     const displaySubtitle = item.subtitle || desc.subtitle;
@@ -324,32 +359,20 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
         )}
         data-testid={`queue-card-${item.id ?? idx}`}
       >
-        {/* Dòng 1: Chip loại & Thời gian chờ */}
         <div className='flex items-center justify-between gap-2 text-xs'>
-          <span className='flex items-center gap-1.5 min-w-0'>
+          {chipToken ? (
             <span
               className={cn(
                 'px-2 py-0.5 rounded text-xs font-semibold border shrink-0',
-                kindToken.chip,
+                chipToken.chip,
               )}
+              data-testid={item.isResubmission ? `resubmitted-badge-${idx}` : undefined}
             >
-              {t(kindToken.labelKey, kindToken.defaultLabel)}
+              {t(chipToken.labelKey, chipToken.defaultLabel)}
             </span>
-            {item.isResubmission && (
-              <span
-                className={cn(
-                  'px-2 py-0.5 rounded text-xs font-semibold border shrink-0',
-                  editorQueueKindTokens.Resubmitted.chip,
-                )}
-                data-testid={`resubmitted-badge-${idx}`}
-              >
-                {t(
-                  editorQueueKindTokens.Resubmitted.labelKey,
-                  editorQueueKindTokens.Resubmitted.defaultLabel,
-                )}
-              </span>
-            )}
-          </span>
+          ) : (
+            <span />
+          )}
           {waitStr && (
             <span
               className={cn('text-xs truncate tabular-nums', WAIT_TONE_CLASS[tone])}
@@ -410,14 +433,14 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
   };
 
   /** Khi xem mọi series mà cột có nhiều series: chia làn theo series, gập được. */
-  const renderLanes = (cards: EditorQueueItem[]) => {
+  const renderLanes = (cards: EditorQueueItem[], showKind: boolean) => {
     const groups = new Map<string, EditorQueueItem[]>();
     for (const item of cards) {
       const key = item.seriesId ?? '';
       groups.set(key, [...(groups.get(key) ?? []), item]);
     }
     if (selectedSeriesId !== 'all' || groups.size < 2)
-      return cards.map((item, i) => renderCard(item, i));
+      return cards.map((item, i) => renderCard(item, i, false, showKind));
     let idx = 0;
     return [...groups.entries()].map(([seriesId, items]) => (
       <details
@@ -439,7 +462,9 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
             aria-hidden='true'
           />
         </summary>
-        <div className='space-y-2.5'>{items.map((item) => renderCard(item, idx++, true))}</div>
+        <div className='space-y-2.5'>
+          {items.map((item) => renderCard(item, idx++, true, showKind))}
+        </div>
       </details>
     ));
   };
@@ -455,24 +480,20 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
         description={t('editorReviewQueue.subtitle', 'Nhóm theo giai đoạn · chờ lâu nhất trước')}
         actions={
           !editorQueue.isLoading && filteredQueue.length > 0 ? (
-            <div className='flex items-center gap-2 text-xs tabular-nums'>
-              <span className='rounded-full border border-studio-line-soft bg-studio-paper-pure px-2.5 py-1 font-semibold text-studio-ink-muted dark:border-stone-700 dark:bg-stone-900 dark:text-stone-300'>
-                {t(
-                  'editorReviewQueue.totalPending',
-                  { count: filteredQueue.length },
-                  `${filteredQueue.length} chờ duyệt`,
-                )}
-              </span>
+            <p
+              className='text-sm tabular-nums text-studio-ink-muted dark:text-stone-300'
+              data-testid='review-queue-totals'
+            >
+              {t('editorReviewQueue.totalPending', { count: filteredQueue.length })}
               {overdueCount > 0 && (
-                <span className='rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 font-semibold text-rose-700 dark:border-rose-800/60 dark:bg-rose-950/40 dark:text-rose-300'>
-                  {t(
-                    'editorReviewQueue.overdueCount',
-                    { count: overdueCount },
-                    `${overdueCount} chờ quá 2 ngày`,
-                  )}
-                </span>
+                <>
+                  {' · '}
+                  <span className='font-semibold text-rose-700 dark:text-rose-300'>
+                    {t('editorReviewQueue.overdueCount', { count: overdueCount })}
+                  </span>
+                </>
               )}
-            </div>
+            </p>
           ) : undefined
         }
       />
@@ -488,10 +509,7 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
             </Button>
           }
         >
-          {t(
-            'editorReviewQueue.loadErrorDesc',
-            'Không thể tải dữ liệu duyệt bài. Thử lại.',
-          )}
+          {t('editorReviewQueue.loadErrorDesc', 'Không thể tải dữ liệu duyệt bài. Thử lại.')}
         </Alert>
       )}
 
@@ -597,7 +615,13 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
                       {t('editorReviewQueue.emptyColumn', 'Không có mục nào chờ bạn')}
                     </div>
                   ) : (
-                    renderLanes(cards)
+                    <ShowMoreCards
+                      cards={cards}
+                      resetKey={`${selectedSeriesId}|${selectedChapterId ?? ''}|${selectedKind ?? ''}`}
+                      render={(visible) =>
+                        renderLanes(visible, new Set(cards.map((c) => c.kind)).size > 1)
+                      }
+                    />
                   )}
                 </div>
 
@@ -615,9 +639,10 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
                           'Đang chờ người khác · {count}',
                         )}
                       </span>
-                      <span className='text-studio-ink-faint dark:text-stone-500 group-open/wait:rotate-180 transition-transform'>
-                        ▾
-                      </span>
+                      <ChevronDown
+                        className='h-3.5 w-3.5 shrink-0 text-studio-ink-faint transition-transform group-open/wait:rotate-180 dark:text-stone-500'
+                        aria-hidden='true'
+                      />
                     </summary>
 
                     <div className='space-y-2 mt-2'>

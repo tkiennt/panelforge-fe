@@ -3333,7 +3333,8 @@
     "historyTitle": "Version history",
     "historyError": "Couldn't load version history",
     "historyEmpty": "No versions yet",
-    "pendingCount": "{count} waiting for review"
+    "pendingCount": "{count} waiting for review",
+    "showMore": "Show {count} more"
   },
   "seriesOverview": {
     "direction": {

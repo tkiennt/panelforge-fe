@@ -1757,7 +1757,10 @@
     "clearFilters": "Xoá lọc",
     "chapterOption": "Ch.{number}",
     "optionCount": "{label} ({count})",
-    "laneTitle": "{series} · {count}"
+    "laneTitle": "{series} · {count}",
+    "totalPending": "{count} chờ duyệt",
+    "overdueCount": "{count} chờ quá 2 ngày",
+    "showMore": "Xem thêm {count} mục"
   },
   "producerStudioOverview": {
     "dashboard": {
