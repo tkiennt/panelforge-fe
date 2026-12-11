@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PanelDto } from '@/types/pipeline';
 import type { PanelArtworkData } from '../components/desk/PanelFrameOverlay';
-import { mergeResplitArtworks } from './panelArtworkCarry';
+import { dropUploadedArtworks, mergeResplitArtworks } from './panelArtworkCarry';
 
 const panel = (id: string, n: number): PanelDto =>
   ({ id, pageId: 'p1', panelNumber: n, readingOrder: n, boundingBox: '{}' }) as PanelDto;
@@ -93,5 +93,28 @@ describe('mergeResplitArtworks', () => {
     expect(r.mapped.new3.id).toBe('crop3');
     expect(r.orphans.map((a) => a.id)).toEqual(['olderOrphan', 'serverArt']);
     expect(r.discarded.map((a) => a.id)).toEqual(['autoOld']);
+  });
+});
+
+describe('dropUploadedArtworks', () => {
+  it('removes only the uploaded panels so the reload shows server artwork', () => {
+    const byPage = {
+      p1: {
+        a: { ...art('blobA', 'a'), pendingUpload: true },
+        b: { ...art('blobB', 'b'), pendingUpload: true },
+        c: { ...art('blobC', 'c'), pendingUpload: true },
+      },
+      p2: { x: art('keep', 'x') },
+    };
+    const next = dropUploadedArtworks(byPage, 'p1', ['a', 'b']);
+    expect(Object.keys(next.p1)).toEqual(['c']);
+    expect(next.p2).toBe(byPage.p2);
+    expect(Object.keys(byPage.p1)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('returns the same object when nothing was uploaded or the page is unknown', () => {
+    const byPage = { p1: { a: art('blobA', 'a') } };
+    expect(dropUploadedArtworks(byPage, 'p1', [])).toBe(byPage);
+    expect(dropUploadedArtworks(byPage, 'missing', ['a'])).toBe(byPage);
   });
 });
