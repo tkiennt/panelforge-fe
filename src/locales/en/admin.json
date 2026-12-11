@@ -1296,6 +1296,84 @@
     "openSettings": "Open email settings",
     "openLogs": "View email log"
   },
+  "storageUsage": {
+    "title": "R2 storage",
+    "actions": { "deleteOrphans": "Delete orphan files", "refresh": "Measure again" },
+    "errors": {
+      "load": "Could not load R2 storage data.",
+      "refresh": "Could not measure R2 storage.",
+      "deleteOrphans": "Could not delete orphan files."
+    },
+    "toasts": {
+      "refreshed": "R2 storage was measured again.",
+      "orphansDeleted": "Deleted {files} orphan files ({bytes})."
+    },
+    "measuredAt": "measured at {date}",
+    "notMeasured": "not measured",
+    "metrics": {
+      "totalStorage": "Total storage",
+      "objectCount": "Object count",
+      "orphanFiles": "Orphan files",
+      "unattributed": "Unassigned to a Studio"
+    },
+    "lastError": "Latest measurement error: {error}",
+    "empty": "No data yet",
+    "table": {
+      "studio": "Studio",
+      "onR2": "On R2",
+      "inSystem": "In the system",
+      "difference": "Difference",
+      "orphanFiles": "Orphan files"
+    },
+    "paginationUnit": "Studio",
+    "dialog": {
+      "title": "Delete R2 orphan files",
+      "description": "This permanently deletes orphan files older than 7 days from the R2 bucket.",
+      "confirmationText": "DELETE",
+      "confirmationInputLabel": "Enter DELETE to confirm",
+      "confirm": "Delete permanently",
+      "cancel": "Cancel",
+      "close": "Close"
+    }
+  },
+  "studioRevenue": {
+    "title": "Studio revenue",
+    "actions": { "export": "Export CSV" },
+    "errors": { "export": "Could not export the CSV." },
+    "toasts": { "exported": "Studio revenue CSV exported." },
+    "filters": {
+      "month": "Month",
+      "ownerAriaLabel": "Filter by Studio owner",
+      "allOwners": "All Studio owners"
+    },
+    "metrics": {
+      "totalRevenue": "Total chapter revenue",
+      "totalUnlocks": "Total purchases",
+      "studiosWithRevenue": "Studios with revenue"
+    },
+    "chart": {
+      "title": "Top Studios by revenue",
+      "valueLabel": "Revenue",
+      "ariaLabel": "Chapter revenue by Studio"
+    },
+    "languageCard": {
+      "title": "Language · {name}",
+      "close": "Close",
+      "empty": "No revenue this month.",
+      "chartAriaLabel": "Revenue share by language"
+    },
+    "languages": { "vi": "Vietnamese", "en": "English", "ja": "Japanese" },
+    "unlockCount": "{count} purchases",
+    "otherStudios": "{count} other Studios",
+    "empty": "No data yet",
+    "table": {
+      "studio": "Studio",
+      "owner": "Studio owner",
+      "unlocks": "Purchases",
+      "revenue": "Chapter revenue"
+    },
+    "paginationUnit": "Studio"
+  },
   "operationsInsights": {
     "metrics": {
       "users": "New accounts",
