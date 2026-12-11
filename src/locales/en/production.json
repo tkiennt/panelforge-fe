@@ -182,6 +182,16 @@
     "allChapters": "All chapters"
   },
   "chapterCards": {
+    "switcher": {
+      "search": "Search by chapter number or title",
+      "groupMine": "Has your work",
+      "groupActive": "In production",
+      "groupPublished": "Published",
+      "noMatch": "No chapter matches",
+      "prev": "Previous chapter",
+      "next": "Next chapter",
+      "myWork": "{count} of your tasks"
+    },
     "selectChapterAria": "Select chapter",
     "defaultChapterTitle": "Chapter {number}",
     "pageCount": "{count} pages",

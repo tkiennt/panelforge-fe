@@ -18,7 +18,6 @@ import { pipelineService } from '@/services/pipeline.service';
 import type { TaskGridDto } from '@/types';
 import { seriesService } from '@/services/series.service';
 import { filterTodos, isLettererLot, type MyTodo } from '@/shared/lib/myTodos';
-import { Select } from '@/shared/ui/Field';
 import { mapGridTaskStatus } from '@/shared/lib/taskGridSelection';
 import { formatWorkDeadline, workStageLabel } from '@/shared/lib/workDisplay';
 import { Alert } from '@/shared/ui/Alert';
@@ -33,6 +32,7 @@ import { resolveLetterStageIds } from '@/roles/letterer/lib/letterPageState';
 import { LettererLetterTab } from '@/roles/letterer/views/production/LettererLetterTab';
 import { LettererLocTab } from '@/roles/letterer/views/production/LettererLocTab';
 import { LettererScriptTab } from '@/roles/letterer/views/production/LettererScriptTab';
+import { ChapterSwitcher } from './ChapterSwitcher';
 import { ChapterCardList } from './ChapterCardList';
 import { ChapterFrame } from './ChapterFrame';
 import { ChapterHistoryDrawer } from './ChapterHistoryDrawer';
@@ -376,33 +376,12 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
         data-testid={config.frameTestId}
         selector={
           visibleChapters.length > 4 ? (
-            <Select
-              aria-label={t('production.chapterCards.selectChapterAria')}
-              value={selectedChapter.id}
-              className='w-full max-w-md border-studio-ink-subtle focus:border-studio-accent-text focus:ring-[color:var(--studio-focus-ring)]'
-              onChange={(event) => {
-                const chapter = visibleChapters.find((item) => item.id === event.target.value);
-                if (chapter) selectChapter(chapter);
-              }}
-            >
-              {visibleChapters.map((chapter) => {
-                const count = todoCountsByChapter[chapter.id] ?? 0;
-                const title =
-                  chapter.title ||
-                  t('production.chapterCards.defaultChapterTitle', {
-                    number: chapter.chapterNumber,
-                  });
-                return (
-                  <option key={chapter.id} value={chapter.id}>
-                    {t('production.chapterShort')}
-                    {chapter.chapterNumber} · {title}
-                    {count > 0
-                      ? ' · ' + t('production.lettererProduction.myWorkCount', { count })
-                      : ''}
-                  </option>
-                );
-              })}
-            </Select>
+            <ChapterSwitcher
+              chapters={visibleChapters}
+              selectedId={selectedChapter.id}
+              countsByChapter={todoCountsByChapter}
+              onSelect={selectChapter}
+            />
           ) : (
             visibleChapters.length > 1 && (
               <ChapterCardList

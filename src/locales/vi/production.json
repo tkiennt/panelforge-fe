@@ -182,6 +182,16 @@
     "allChapters": "Tất cả chương"
   },
   "chapterCards": {
+    "switcher": {
+      "search": "Tìm theo số hoặc tên chương",
+      "groupMine": "Có việc của bạn",
+      "groupActive": "Đang sản xuất",
+      "groupPublished": "Đã phát hành",
+      "noMatch": "Không có chương nào khớp",
+      "prev": "Chương trước",
+      "next": "Chương sau",
+      "myWork": "{count} việc của bạn"
+    },
     "selectChapterAria": "Chọn chương",
     "defaultChapterTitle": "Chương {number}",
     "pageCount": "{count} trang",
