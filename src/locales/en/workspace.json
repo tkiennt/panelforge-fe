@@ -503,10 +503,7 @@
       "searchResult": "{count} results for \"{query}\"",
       "noResultTitle": "No series found",
       "noResultDesc": "Try another keyword or clear the genre filter.",
-      "pagination": "Pagination",
-      "prevPage": "Previous page",
-      "nextPage": "Next page",
-      "pageOf": "Page {page} of {total}",
+      "seriesUnit": "series",
       "justNow": "Just now",
       "follow": "Follow",
       "following": "Following",
@@ -802,7 +799,8 @@
       "directionRtl": "Manga (right → left)",
       "directionLtr": "Comic (left → right)",
       "directionVertical": "Webtoon (vertical scroll)",
-      "lastUpdated": "Updated"
+      "lastUpdated": "Updated",
+      "chapterUnit": "chapters"
     },
     "readerPage": {
       "readingArea": "Reading area",
