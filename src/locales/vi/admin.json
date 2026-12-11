@@ -450,6 +450,7 @@
       "colType": "Nhà cung cấp",
       "colKeyHint": "Khoá",
       "colModels": "Model văn bản / ảnh",
+      "colTextModel": "Model văn bản",
       "colStatus": "Trạng thái",
       "colActions": "Thao tác",
       "loading": "Đang tải danh sách API…",
