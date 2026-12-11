@@ -503,10 +503,7 @@
       "searchResult": "{count} kết quả cho \"{query}\"",
       "noResultTitle": "Không tìm thấy truyện",
       "noResultDesc": "Thử từ khoá khác hoặc bỏ lọc thể loại.",
-      "pagination": "Phân trang",
-      "prevPage": "Trang trước",
-      "nextPage": "Trang sau",
-      "pageOf": "Trang {page}/{total}",
+      "seriesUnit": "bộ truyện",
       "justNow": "Vừa xong",
       "follow": "Theo dõi",
       "following": "Đang theo dõi",
@@ -812,7 +809,8 @@
       "directionRtl": "Manga (phải → trái)",
       "directionLtr": "Comic (trái → phải)",
       "directionVertical": "Webtoon (cuộn dọc)",
-      "lastUpdated": "Cập nhật"
+      "lastUpdated": "Cập nhật",
+      "chapterUnit": "chương"
     },
     "readerPage": {
       "readingArea": "Vùng đọc truyện",
