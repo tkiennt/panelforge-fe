@@ -778,10 +778,7 @@ export const PublicPreviewView: React.FC = () => {
             </form>
 
             {sentFeedback.length > 0 && (
-              <div
-                className='mt-4 border-t border-stone-800 pt-3'
-                data-testid='sent-feedback-list'
-              >
+              <div className='mt-4 border-t border-stone-800 pt-3' data-testid='sent-feedback-list'>
                 <h3 className='text-xs font-bold text-stone-300 mb-2'>
                   {t('workspace.reader.preview.sentFeedbackTitle', { count: sentFeedback.length })}
                 </h3>

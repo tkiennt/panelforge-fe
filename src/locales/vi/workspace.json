@@ -503,10 +503,7 @@
       "searchResult": "{count} kết quả cho \"{query}\"",
       "noResultTitle": "Không tìm thấy truyện",
       "noResultDesc": "Thử từ khoá khác hoặc bỏ lọc thể loại.",
-      "pagination": "Phân trang",
-      "prevPage": "Trang trước",
-      "nextPage": "Trang sau",
-      "pageOf": "Trang {page}/{total}",
+      "seriesUnit": "bộ truyện",
       "justNow": "Vừa xong",
       "follow": "Theo dõi",
       "following": "Đang theo dõi",
@@ -580,19 +577,13 @@
     },
     "wallet": {
       "title": "Ví của bạn",
-      "subtitle": "Ví dùng chung cho mọi bộ truyện. Tiền nạp chuyển vào tài khoản của nền tảng và được cộng sau khi thanh toán được xác nhận.",
       "balance": "Số dư",
       "topupTitle": "Nạp tiền qua VietQR",
-      "topupDesc": "Mỗi lần nạp từ {min} đến {max}.",
       "amountLabel": "Số tiền (VNĐ)",
       "createOrder": "Tạo mã QR",
-      "orderTitle": "Đơn nạp đang chờ",
-      "howToTitle": "Cách nạp tiền",
       "orderApprovedTitle": "Thanh toán thành công",
       "orderApproved": "Đã cộng {amount} vào Ví.",
       "backToChapter": "Quay lại chương",
-      "usage": "Dùng Ví để mở khoá chương trả phí và mua gói Studio.",
-      "seePricing": "Xem bảng giá",
       "topupNow": "Nạp tiền",
       "planPurpose": "Nạp {amount} để mua gói {plan}.",
       "planPurposeNoAmount": "Bạn đang nạp tiền để mua gói {plan}.",
@@ -617,11 +608,7 @@
       "historyEmpty": "Chưa có giao dịch nào.",
       "copied": "Đã chép",
       "stepAmount": "Chọn số tiền",
-      "stepAmountDesc": "Chọn mệnh giá hoặc nhập số tiền rồi bấm Tạo mã QR.",
       "stepScan": "Quét mã bằng app ngân hàng",
-      "stepScanDesc": "Giữ nguyên số tiền và nội dung chuyển khoản để hệ thống nhận ra đơn.",
-      "stepCredited": "Tiền vào Ví",
-      "stepCreditedDesc": "Trang tự cập nhật khi thanh toán được xác nhận.",
       "historyFilter": "Lọc giao dịch",
       "historyEmptyHint": "Khoản nạp, mở khoá chương và mua gói sẽ hiện ở đây.",
       "historyFilterEmpty": "Không có giao dịch nào khớp bộ lọc.",
@@ -629,7 +616,15 @@
         "all": "Tất cả",
         "in": "Tiền vào",
         "out": "Tiền ra"
-      }
+      },
+      "stepOf": "Bước {step}/2 · {label}",
+      "changeAmount": "Chọn số tiền khác",
+      "topupMore": "Nạp thêm",
+      "summaryLabel": "Tiền vào và ra {month}",
+      "monthIn": "Tiền vào {month}",
+      "monthOut": "Tiền ra {month}",
+      "monthPartial": "Chỉ tính từ {date}",
+      "historyUnit": "giao dịch"
     },
     "library": {
       "title": "Thư viện",
@@ -638,10 +633,11 @@
       "tabFavorites": "Yêu thích",
       "tabHistory": "Lịch sử đọc",
       "remove": "Bỏ {title} khỏi danh sách",
-      "emptyTitle": "Chưa có truyện nào ở đây",
       "emptyDesc": "Mở một bộ truyện và bấm Theo dõi hoặc Đọc sau để lưu vào thư viện.",
-      "browse": "Tìm truyện",
-      "historyCaption": "Chương {number} · trang {page}/{total}"
+      "browse": "Xem truyện",
+      "historyCaption": "Chương {number} · trang {page}/{total}",
+      "emptyHistory": "Bạn chưa đọc chương nào.",
+      "seriesUnit": "bộ truyện"
     },
     "studioRoles": {
       "producer": {
@@ -716,14 +712,12 @@
       "backToCatalog": "Về trang đọc truyện"
     },
     "pricing": {
-      "eyebrow": "Bảng giá cho nhóm sáng tác",
       "title": "Mở Studio của bạn",
       "subtitle": "Mua một lần bằng Ví. Nhận quyền tạo Studio cùng dung lượng lưu trữ và token AI cho đội sản xuất.",
       "titleOwned": "Mua thêm tài nguyên cho Studio",
       "subtitleOwned": "Gói cộng dung lượng lưu trữ và token AI vào kho của bạn. Bạn chia kho cho từng Studio khi cần.",
       "ownedChip": "Bạn đã có quyền tạo Studio",
       "topupWallet": "Nạp Ví",
-      "seePlans": "Xem các gói",
       "emptyTitle": "Chưa mở bán gói",
       "emptyHint": "Nạp Ví trước để mua ngay khi gói mở bán.",
       "walletEnough": "Ví đủ để mua gói này",
@@ -731,13 +725,7 @@
       "perGb": "≈ {amount} / GB",
       "perMillionTokens": "≈ {amount} / 1 triệu token",
       "bestValue": "Rẻ nhất mỗi GB",
-      "compareTitle": "So sánh nhanh các gói",
-      "compareStorage": "Dung lượng",
-      "compareTokens": "Token AI",
-      "comparePerGb": "Giá mỗi GB",
       "youBecome": "Vai trò của bạn",
-      "balance": "Số dư Ví: {amount}",
-      "balloon": "Chương 1 bắt đầu từ đây!",
       "plansTitle": "Các gói Studio",
       "popular": "Phổ biến",
       "oneTime": "Trả một lần, không gia hạn",
@@ -792,10 +780,7 @@
       "confirmFreeDesc": "Không trừ tiền trong Ví. Bạn có quyền tạo Studio và nhận tài nguyên của gói. Mỗi tài khoản chỉ nhận một lần.",
       "confirmFree": "Nhận gói",
       "maxStudios_one": "Mở {count} Studio",
-      "maxStudios_other": "Mở tối đa {count} Studio",
-      "compareChoose": "Chọn",
-      "compareChooseLabel": "Chọn gói {name}",
-      "compareStudios": "Số Studio"
+      "maxStudios_other": "Mở tối đa {count} Studio"
     },
     "seriesPage": {
       "back": "Quay lại",
@@ -814,7 +799,8 @@
       "directionRtl": "Manga (phải → trái)",
       "directionLtr": "Comic (trái → phải)",
       "directionVertical": "Webtoon (cuộn dọc)",
-      "lastUpdated": "Cập nhật"
+      "lastUpdated": "Cập nhật",
+      "chapterUnit": "chương"
     },
     "readerPage": {
       "readingArea": "Vùng đọc truyện",
@@ -2156,18 +2142,10 @@
       "aiImage": {
         "title": "Tuyến AI Studio đang dùng",
         "note": "Admin đặt tuyến; Studio chỉ xem",
-        "keyPolicyLabel": "Chính sách khoá sinh ảnh:",
         "keyPaidNoTraining": "Gói trả phí (không dùng dữ liệu huấn luyện)",
         "keyFreeMayTrain": "Gói miễn phí (nhà cung cấp có thể huấn luyện)",
         "keyUndeclared": "Admin chưa khai báo",
         "logRetention": "· Lưu log: {days} ngày",
-        "blockedTermsLabel": "Danh sách từ cấm cho prompt sinh ảnh (mỗi dòng hoặc phân cách bằng dấu phẩy)",
-        "blockedTermsHint": "Tên hoạ sĩ, phong cách cấm hoặc từ khoá không được phép đưa vào prompt. Các mẫu cấm mặc định của hệ thống luôn được áp dụng song song.",
-        "blockedTermsPlaceholder": "Ví dụ: Studio Ghibli, Makoto Shinkai...",
-        "saveBlockedTerms": "Lưu từ cấm",
-        "savedToast": "Đã lưu danh sách từ cấm sinh ảnh AI",
-        "savedToastDesc": "{count} từ/cụm từ",
-        "saveError": "Không thể lưu danh sách từ cấm",
         "routes": {
           "title": "API AI mà Studio đang dùng",
           "primary": "Chính: {name}",
