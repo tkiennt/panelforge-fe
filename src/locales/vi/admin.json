@@ -503,7 +503,14 @@
       "saveFailed": "Không lưu được API.",
       "dataUseUnknown": "Chưa khai báo",
       "dataUseFree": "Gói miễn phí (có thể dùng để huấn luyện)",
-      "dataUsePaid": "Gói trả phí (không dùng để huấn luyện)"
+      "dataUsePaid": "Gói trả phí (không dùng để huấn luyện)",
+      "fieldImageFallbackModel": "Model ảnh dự phòng",
+      "fieldImageFallbackModelHint": "Cùng nhà cung cấp; bỏ trống khi sửa sẽ xoá model dự phòng.",
+      "fieldDataUse": "Loại gói dữ liệu (NDA)",
+      "fieldDataUseHint": "Hiển thị cạnh công tắc AI của Series để Producer nắm trước khi bật.",
+      "fieldLogRetentionDays": "Số ngày lưu log",
+      "fieldLogRetentionDaysHint": "Số ngày nhà cung cấp lưu log; để trống nếu chưa rõ.",
+      "fieldLogRetentionDaysPlaceholder": "VD: 30"
     },
     "studio": {
       "cardTitle": "Cấu hình theo Studio",
@@ -944,7 +951,8 @@
       "tokenSource": "Nguồn token AI",
       "tokenSourcePool": "Kho token chung của chủ Studio",
       "tokenSourceMonthly": "Hạn mức riêng theo tháng"
-    }
+    },
+    "detail": "Chi tiết"
   },
   "health": {
     "title": "Tình trạng hệ thống",
@@ -1044,6 +1052,31 @@
       "Degraded": "Có dịch vụ đang chậm",
       "Down": "Có dịch vụ không hoạt động"
     }
+  },
+  "salesCharts": {
+    "loadError": "Không tải được số liệu.",
+    "unnamedPlan": "Không tên",
+    "monthLabel": "Tháng",
+    "yearLabel": "Năm",
+    "allYear": "Cả năm",
+    "monthOption": "Tháng {month}",
+    "monthShort": "T{month}",
+    "periodMonth": "Tháng {month}/{year}",
+    "periodYear": "Năm {year}",
+    "periodMonthLower": "tháng {month}/{year}",
+    "periodYearLower": "năm {year}",
+    "inflowTitle": "Tiền vào nền tảng",
+    "inflowChartAria": "Nạp Ví và mua gói theo tháng năm {year}",
+    "seriesTopups": "Nạp Ví",
+    "seriesPackages": "Mua gói",
+    "seriesResources": "Mua tài nguyên lẻ",
+    "planShareTitle": "Doanh thu gói Studio",
+    "emptyYearPlans": "Chưa có lượt mua gói trong năm {year}.",
+    "ordersInPeriod": "lượt mua · {period}",
+    "emptyPeriodOrders": "Không có lượt mua trong {period}.",
+    "planSharePieAria": "Tỉ lệ lượt mua theo gói, {period}",
+    "ordersCount": "{count} lượt",
+    "planMonthlyChartAria": "Doanh thu từng gói theo tháng năm {year}"
   },
   "studioPlans": {
     "title": "Danh mục gói Studio",

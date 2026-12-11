@@ -503,7 +503,14 @@
       "saveFailed": "Could not save the API.",
       "dataUseUnknown": "Not set",
       "dataUseFree": "Free tier (may be used for training)",
-      "dataUsePaid": "Paid tier (not used for training)"
+      "dataUsePaid": "Paid tier (not used for training)",
+      "fieldImageFallbackModel": "Fallback image model",
+      "fieldImageFallbackModelHint": "Same provider; leave blank when editing to clear the fallback model.",
+      "fieldDataUse": "Data usage tier (NDA)",
+      "fieldDataUseHint": "Shown next to the Series AI toggle so Producers know before enabling.",
+      "fieldLogRetentionDays": "Log retention (days)",
+      "fieldLogRetentionDaysHint": "Number of days the provider retains logs; leave blank if unknown.",
+      "fieldLogRetentionDaysPlaceholder": "e.g. 30"
     },
     "studio": {
       "cardTitle": "Studio configuration",
@@ -944,7 +951,8 @@
       "tokenSource": "AI token source",
       "tokenSourcePool": "Owner's shared token pool",
       "tokenSourceMonthly": "Own monthly limit"
-    }
+    },
+    "detail": "Details"
   },
   "health": {
     "title": "System health",
@@ -1044,6 +1052,31 @@
       "Degraded": "Some services are slow",
       "Down": "Some services are down"
     }
+  },
+  "salesCharts": {
+    "loadError": "Failed to load data.",
+    "unnamedPlan": "Unnamed",
+    "monthLabel": "Month",
+    "yearLabel": "Year",
+    "allYear": "Full year",
+    "monthOption": "Month {month}",
+    "monthShort": "M{month}",
+    "periodMonth": "Month {month}/{year}",
+    "periodYear": "Year {year}",
+    "periodMonthLower": "month {month}/{year}",
+    "periodYearLower": "year {year}",
+    "inflowTitle": "Platform inflow",
+    "inflowChartAria": "Monthly wallet top-ups and plan purchases in {year}",
+    "seriesTopups": "Wallet top-ups",
+    "seriesPackages": "Plan purchases",
+    "seriesResources": "Add-on resources",
+    "planShareTitle": "Studio plan revenue",
+    "emptyYearPlans": "No plan purchases in {year}.",
+    "ordersInPeriod": "orders · {period}",
+    "emptyPeriodOrders": "No orders in {period}.",
+    "planSharePieAria": "Order share by plan, {period}",
+    "ordersCount": "{count} orders",
+    "planMonthlyChartAria": "Monthly revenue by plan in {year}"
   },
   "studioPlans": {
     "title": "Studio plan catalog",
