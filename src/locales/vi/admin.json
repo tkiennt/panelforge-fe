@@ -1261,6 +1261,84 @@
     "openSettings": "Cấu hình email",
     "openLogs": "Xem Lịch sử email"
   },
+  "storageUsage": {
+    "title": "Lưu trữ R2",
+    "actions": { "deleteOrphans": "Xoá file mồ côi", "refresh": "Đo lại" },
+    "errors": {
+      "load": "Không tải được dữ liệu lưu trữ R2.",
+      "refresh": "Không đo được dung lượng R2.",
+      "deleteOrphans": "Không xoá được file mồ côi."
+    },
+    "toasts": {
+      "refreshed": "Đã đo lại dung lượng R2.",
+      "orphansDeleted": "Đã xoá {files} file mồ côi ({bytes})."
+    },
+    "measuredAt": "đo lúc {date}",
+    "notMeasured": "chưa đo",
+    "metrics": {
+      "totalStorage": "Tổng dung lượng",
+      "objectCount": "Số object",
+      "orphanFiles": "File mồ côi",
+      "unattributed": "Chưa gán Studio"
+    },
+    "lastError": "Lỗi lần đo gần nhất: {error}",
+    "empty": "Chưa có dữ liệu",
+    "table": {
+      "studio": "Studio",
+      "onR2": "Trên R2",
+      "inSystem": "Trong hệ thống",
+      "difference": "Chênh lệch",
+      "orphanFiles": "File mồ côi"
+    },
+    "paginationUnit": "Studio",
+    "dialog": {
+      "title": "Xoá file mồ côi R2",
+      "description": "Thao tác này xoá vĩnh viễn các file mồ côi cũ hơn 7 ngày trên bucket R2.",
+      "confirmationText": "XOA",
+      "confirmationInputLabel": "Nhập XOA để xác nhận",
+      "confirm": "Xoá vĩnh viễn",
+      "cancel": "Huỷ",
+      "close": "Đóng"
+    }
+  },
+  "studioRevenue": {
+    "title": "Doanh thu Studio",
+    "actions": { "export": "Xuất CSV" },
+    "errors": { "export": "Không xuất được CSV." },
+    "toasts": { "exported": "Đã xuất CSV doanh thu Studio." },
+    "filters": {
+      "month": "Tháng",
+      "ownerAriaLabel": "Lọc chủ Studio",
+      "allOwners": "Tất cả chủ Studio"
+    },
+    "metrics": {
+      "totalRevenue": "Tổng doanh thu chương",
+      "totalUnlocks": "Tổng lượt mua",
+      "studiosWithRevenue": "Studio có doanh thu"
+    },
+    "chart": {
+      "title": "Top Studio theo doanh thu",
+      "valueLabel": "Doanh thu",
+      "ariaLabel": "Doanh thu chương theo Studio"
+    },
+    "languageCard": {
+      "title": "Ngôn ngữ · {name}",
+      "close": "Đóng",
+      "empty": "Chưa có doanh thu trong tháng.",
+      "chartAriaLabel": "Tỉ lệ doanh thu theo ngôn ngữ"
+    },
+    "languages": { "vi": "Tiếng Việt", "en": "Tiếng Anh", "ja": "Tiếng Nhật" },
+    "unlockCount": "{count} lượt",
+    "otherStudios": "{count} Studio khác",
+    "empty": "Chưa có dữ liệu",
+    "table": {
+      "studio": "Studio",
+      "owner": "Chủ Studio",
+      "unlocks": "Lượt mua",
+      "revenue": "Doanh thu chương"
+    },
+    "paginationUnit": "Studio"
+  },
   "operationsInsights": {
     "metrics": {
       "users": "Tài khoản mới",
