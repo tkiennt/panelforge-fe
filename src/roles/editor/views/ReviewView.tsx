@@ -19,6 +19,7 @@ import {
   isAiOriginatedArtwork,
 } from '@/services/aiImageDrafts.service';
 import { AiVersionGraphModal } from '@/shared/features/ai-agents/AiVersionGraphModal';
+import { AI_IMAGE_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
 import {
   ChapterAiMarksModal,
   isAiMarksBlockingConflict,
@@ -353,10 +354,12 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
       .then((pages) => {
         const matched = pages.find((p) => p.id === arts.pageId);
         setPageNumber(matched?.pageNumber ?? null);
-        setPageFlags({
-          hasAiInFinal: matched?.hasAiInFinal,
-          hasUneditedAi: matched?.hasUneditedAi,
-        });
+        if (AI_IMAGE_UI_ENABLED) {
+          setPageFlags({
+            hasAiInFinal: matched?.hasAiInFinal,
+            hasUneditedAi: matched?.hasUneditedAi,
+          });
+        }
       })
       .catch(() => {
         setPageNumber(null);
@@ -947,7 +950,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
   })();
 
   const liveCrCount = changeRequests.filter((c) => !isCrClosed(c)).length;
-  const stageArtworksForAi = arts.rawArtworks ?? [];
+  const stageArtworksForAi = AI_IMAGE_UI_ENABLED ? (arts.rawArtworks ?? []) : [];
   const hasStageAiArtwork = stageArtworksForAi.some(isAiOriginatedArtwork);
   const aiDownloadBasedRefs = formatAiDownloadRefs(
     stageArtworksForAi.filter(isAiDownloadBasedArtwork).flatMap((a) => a.aiDownloadDraftIds ?? []),

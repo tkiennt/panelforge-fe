@@ -2159,18 +2159,10 @@
       "aiImage": {
         "title": "AI routes in use",
         "note": "Set by Admin; read-only for the studio",
-        "keyPolicyLabel": "Image key policy:",
         "keyPaidNoTraining": "Paid plan (data not used for training)",
         "keyFreeMayTrain": "Free plan (provider may train on data)",
         "keyUndeclared": "Not declared by Admin",
         "logRetention": "· Log retention: {days} days",
-        "blockedTermsLabel": "Blocked terms for image prompts (one per line or comma-separated)",
-        "blockedTermsHint": "Artist names, banned styles or keywords that must not appear in prompts. The system default blocked patterns always apply as well.",
-        "blockedTermsPlaceholder": "E.g. Studio Ghibli, Makoto Shinkai...",
-        "saveBlockedTerms": "Save blocked terms",
-        "savedToast": "AI image blocked terms saved",
-        "savedToastDesc": "{count} terms",
-        "saveError": "Could not save blocked terms",
         "routes": {
           "title": "AI APIs this Studio uses",
           "primary": "Primary: {name}",
