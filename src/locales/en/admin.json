@@ -450,6 +450,7 @@
       "colType": "Provider",
       "colKeyHint": "Key",
       "colModels": "Text / Image model",
+      "colTextModel": "Text model",
       "colStatus": "Status",
       "colActions": "Actions",
       "loading": "Loading AI APIs…",
@@ -883,7 +884,8 @@
       "confirmEmailReasonRequired": "Reason is required.",
       "confirmEmailSubmit": "Verify email",
       "confirmEmailCancel": "Cancel",
-      "confirmEmailDone": "{email} is now marked as verified."
+      "confirmEmailDone": "{email} is now marked as verified.",
+      "walletTopUp": "Topped up {amount}"
     },
     "studio": {
       "back": "Back to resources & quotas",
@@ -1299,5 +1301,43 @@
     "planSalesDefault": "Approved plan purchases · 8 weeks",
     "aiTokenQuotaTitle": "AI token quota",
     "currentPeriodTop5": "Current period usage · Top 5"
+  },
+  "home": {
+    "loadError": "Could not load the dashboard.",
+    "reload": "Reload",
+    "needsTitle": "Needs attention",
+    "needsEmpty": "Nothing needs attention.",
+    "last24h": "Last 24 hours",
+    "needs": {
+      "paymentExceptions": "Payments not credited to a wallet",
+      "aiAuthFailing": "AI APIs failing authentication",
+      "aiCallsFailed24h": "Failed AI calls",
+      "exports": "Failed or stuck exports",
+      "emailsFailed24h": "Failed emails",
+      "sepayReconciliationMismatch": "SePay reconciliation mismatches",
+      "paymentDisputes": "Reported transaction issues",
+      "aiRoutesMissing": "AI features without a route",
+      "aiRunsStuck": "Stuck AI runs",
+      "aiFallback24h": "Fallback API used",
+      "studiosExhausted": "Studios out of quota"
+    },
+    "nearTitle": "Studios near their quota",
+    "all": "All",
+    "nearEmpty": "No Studio is near its quota.",
+    "daysLeft": "{count} days left",
+    "storageOf": "Storage of {name}",
+    "monthTitle": "Month {month}, to date",
+    "thisMonth": "This month",
+    "topups": "Wallet top-ups",
+    "packages": "Plans & extra resources",
+    "ai": "AI usage",
+    "aiCalls": "{count} calls",
+    "aiHint": "{tokens} tokens · {cost} USD",
+    "r2": "R2 storage",
+    "notMeasured": "Not measured",
+    "measuredAt": "Measured at {time}",
+    "txTitle": "Recent transactions",
+    "ledger": "Transaction ledger",
+    "txEmpty": "No transactions yet."
   }
 }

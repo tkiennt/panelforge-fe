@@ -26,6 +26,9 @@ export type ShowToast = (m: string, t?: 'success' | 'warning' | 'error') => void
 const usesRoute = (p: AiProviderCredentialDto, capability: AiCapability) =>
   p.routeUses.some((u) => u.capability === capability);
 
+const shownRouteUses = (p: AiProviderCredentialDto) =>
+  AI_IMAGE_UI_ENABLED ? p.routeUses : p.routeUses.filter((u) => u.capability !== 'Image');
+
 const DEFAULT_TEXT_MODEL: Record<AiProviderType, string> = {
   Gemini: 'gemini-3.8-flash',
   OpenAI: 'gpt-4.1-mini',
@@ -249,7 +252,13 @@ export const AiProvidersPanel: React.FC<{
                 <th className={adminTable.th}>{t('admin.aiConfig.providers.colName')}</th>
                 <th className={adminTable.th}>{t('admin.aiConfig.providers.colType')}</th>
                 <th className={adminTable.th}>{t('admin.aiConfig.providers.colKeyHint')}</th>
-                <th className={adminTable.th}>{t('admin.aiConfig.providers.colModels')}</th>
+                <th className={adminTable.th}>
+                  {t(
+                    AI_IMAGE_UI_ENABLED
+                      ? 'admin.aiConfig.providers.colModels'
+                      : 'admin.aiConfig.providers.colTextModel',
+                  )}
+                </th>
                 <th className={adminTable.th}>{t('admin.aiConfig.providers.colRoutes')}</th>
                 <th className={adminTable.th}>{t('admin.aiConfig.providers.colStatus')}</th>
                 <th className={`${adminTable.th} text-right`}>
@@ -306,18 +315,20 @@ export const AiProvidersPanel: React.FC<{
                     </td>
                     <td className={adminTable.td}>
                       <div className='font-mono text-xs text-admin-ink-strong'>{p.textModel}</div>
-                      <div className='font-mono text-xs text-admin-muted'>
-                        {p.imageModel || t('admin.aiConfig.providers.imageDefault')}
-                      </div>
+                      {AI_IMAGE_UI_ENABLED && (
+                        <div className='font-mono text-xs text-admin-muted'>
+                          {p.imageModel || t('admin.aiConfig.providers.imageDefault')}
+                        </div>
+                      )}
                     </td>
                     <td className={adminTable.td}>
-                      {p.routeUses.length === 0 ? (
+                      {shownRouteUses(p).length === 0 ? (
                         <span className='text-xs text-admin-muted'>
                           {t('admin.aiConfig.providers.routesNone')}
                         </span>
                       ) : (
                         <div className='flex flex-col gap-0.5 text-admin-ink'>
-                          {p.routeUses.map((u) => (
+                          {shownRouteUses(p).map((u) => (
                             <span key={`${u.capability}-${u.isFallback}`}>
                               {t(
                                 u.isFallback

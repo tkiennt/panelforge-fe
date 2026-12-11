@@ -450,6 +450,7 @@
       "colType": "Nhà cung cấp",
       "colKeyHint": "Khoá",
       "colModels": "Model văn bản / ảnh",
+      "colTextModel": "Model văn bản",
       "colStatus": "Trạng thái",
       "colActions": "Thao tác",
       "loading": "Đang tải danh sách API…",
@@ -883,7 +884,8 @@
       "confirmEmailReasonRequired": "Lý do không được trống.",
       "confirmEmailSubmit": "Xác thực email",
       "confirmEmailCancel": "Huỷ",
-      "confirmEmailDone": "Đã đánh dấu email {email} là đã xác thực."
+      "confirmEmailDone": "Đã đánh dấu email {email} là đã xác thực.",
+      "walletTopUp": "Đã nạp {amount}"
     },
     "studio": {
       "back": "Về Tài nguyên & hạn mức",
@@ -1299,5 +1301,43 @@
     "planSalesDefault": "Lượt mua gói đã duyệt · 8 tuần",
     "aiTokenQuotaTitle": "Hạn mức token AI",
     "currentPeriodTop5": "Đã dùng trong kỳ hiện tại · Top 5"
+  },
+  "home": {
+    "loadError": "Không tải được dữ liệu bảng điều khiển.",
+    "reload": "Tải lại",
+    "needsTitle": "Cần xử lý",
+    "needsEmpty": "Không có việc cần xử lý.",
+    "last24h": "24 giờ qua",
+    "needs": {
+      "paymentExceptions": "Tiền vào không cộng được Ví",
+      "aiAuthFailing": "API AI lỗi xác thực",
+      "aiCallsFailed24h": "Lượt gọi AI lỗi",
+      "exports": "Xuất file lỗi hoặc kẹt",
+      "emailsFailed24h": "Email gửi lỗi",
+      "sepayReconciliationMismatch": "Lệch đối soát SePay",
+      "paymentDisputes": "Báo lỗi giao dịch",
+      "aiRoutesMissing": "Chức năng AI chưa có tuyến",
+      "aiRunsStuck": "Luồng AI bị kẹt",
+      "aiFallback24h": "Dùng API dự phòng",
+      "studiosExhausted": "Studio hết hạn mức"
+    },
+    "nearTitle": "Studio sắp hết hạn mức",
+    "all": "Tất cả",
+    "nearEmpty": "Không có Studio sắp hết hạn mức.",
+    "daysLeft": "còn {count} ngày",
+    "storageOf": "Dung lượng của {name}",
+    "monthTitle": "Tháng {month}, đến hôm nay",
+    "thisMonth": "Tháng này",
+    "topups": "Tiền nạp Ví",
+    "packages": "Bán gói & tài nguyên lẻ",
+    "ai": "Sử dụng AI",
+    "aiCalls": "{count} lượt",
+    "aiHint": "{tokens} token · {cost} USD",
+    "r2": "Dung lượng R2",
+    "notMeasured": "Chưa đo",
+    "measuredAt": "Đo lúc {time}",
+    "txTitle": "Giao dịch gần đây",
+    "ledger": "Sổ giao dịch",
+    "txEmpty": "Chưa có giao dịch."
   }
 }
