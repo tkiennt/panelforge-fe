@@ -444,9 +444,11 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
                         <input
                           type='number'
                           min={1}
-                          max={720}
+                          max={72}
                           value={expiresInHours}
-                          onChange={(e) => setExpiresInHours(parseInt(e.target.value) || 72)}
+                          onChange={(e) =>
+                            setExpiresInHours(Math.min(72, parseInt(e.target.value) || 72))
+                          }
                           className='w-full pl-8 pr-3 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg text-xs font-mono focus:outline-none focus:border-studio-accent'
                           data-testid='create-preview-hours-input'
                         />
