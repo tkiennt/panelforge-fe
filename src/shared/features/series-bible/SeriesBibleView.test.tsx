@@ -144,6 +144,29 @@ describe('SeriesBibleView UX/UI improvements', () => {
     (bibleService as any).getBibleDesignQueue = vi.fn().mockResolvedValue([]);
   });
 
+  it('opens the Editor workbench for the requested entry even when it is outside the overview filter', async () => {
+    rtlRender(
+      renderWithQuery(
+        <MemoryRouter
+          initialEntries={['/bible?workbench=entry-loc-1&revisionId=rev-2&tab=characters']}
+        >
+          <SeriesBibleView
+            activeProject={mockSeries as any}
+            workspaceRole='EDITOR'
+            onShowToast={vi.fn()}
+          />
+        </MemoryRouter>,
+      ),
+    );
+
+    const summary = await screen.findByTestId('bible-entry-summary');
+    expect(summary).toHaveTextContent('Tàn Lão Thôn');
+    expect(summary).not.toHaveTextContent('Tần Mục');
+    await waitFor(() =>
+      expect(bibleService.getEntryHistory).toHaveBeenCalledWith('series-123', 'entry-loc-1'),
+    );
+  });
+
   it('renders hero header with series name, KPI tiles, category sidebar and count badge', async () => {
     render(<SeriesBibleView activeProject={mockSeries as any} onShowToast={vi.fn()} />);
 
