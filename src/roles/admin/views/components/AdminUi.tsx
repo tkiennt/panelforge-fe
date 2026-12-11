@@ -1,6 +1,7 @@
 // Admin-only UI primitives. AdminButton wraps shared ui/Button and only swaps in
 // the admin light variants and sizes (SUI-07), so no raw <button> lives here.
 import React, { useEffect, useRef } from 'react';
+import { Pagination } from '@/shared/ui/Pagination';
 import { createPortal } from 'react-dom';
 import {
   AlertCircle,
@@ -345,6 +346,7 @@ export const AdminTableState: React.FC<{
   );
 };
 
+/** Giữ API cũ cho các màn Admin; giao diện nằm ở primitive dùng chung `Pagination`. */
 export const AdminPagination: React.FC<{
   page: number;
   totalPages: number;
@@ -353,43 +355,7 @@ export const AdminPagination: React.FC<{
   unit: string;
   disabled?: boolean;
   onPageChange: (page: number) => void;
-}> = ({ page, totalPages, shown, total, unit, disabled, onPageChange }) => {
-  const { t, lang } = useTranslation();
-  const locale = lang === 'en' ? 'en-US' : 'vi-VN';
-  return (
-    <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between px-5 py-3 border-t border-admin-line text-sm text-admin-muted'>
-      <div>
-        {t('admin.ui.pagination.showing')}{' '}
-        <span className='font-semibold text-admin-ink tabular-nums'>{shown}</span> /{' '}
-        <span className='font-semibold text-admin-ink tabular-nums'>
-          {total.toLocaleString(locale)}
-        </span>{' '}
-        {unit}
-      </div>
-      <nav className='flex items-center gap-2' aria-label={t('admin.ui.pagination.ariaLabel')}>
-        <AdminButton
-          size='icon'
-          variant='secondary'
-          aria-label={t('admin.ui.pagination.prevPage')}
-          disabled={disabled || page <= 1}
-          onClick={() => onPageChange(page - 1)}
-          icon={<ChevronLeft className='w-4 h-4' />}
-        />
-        <span className='px-2 font-medium text-admin-ink tabular-nums'>
-          {t('admin.ui.pagination.pageOf', { page, totalPages: Math.max(1, totalPages) })}
-        </span>
-        <AdminButton
-          size='icon'
-          variant='secondary'
-          aria-label={t('admin.ui.pagination.nextPage')}
-          disabled={disabled || page >= totalPages}
-          onClick={() => onPageChange(page + 1)}
-          icon={<ChevronRight className='w-4 h-4' />}
-        />
-      </nav>
-    </div>
-  );
-};
+}> = (props) => <Pagination {...props} />;
 
 export const AdminModal: React.FC<{
   title: string;

@@ -102,13 +102,6 @@
     }
   },
   "ui": {
-    "pagination": {
-      "showing": "Hiển thị",
-      "ariaLabel": "Phân trang",
-      "prevPage": "Trang trước",
-      "nextPage": "Trang sau",
-      "pageOf": "Trang {page} / {totalPages}"
-    },
     "modal": {
       "close": "Đóng"
     },
@@ -831,6 +824,7 @@
     "openAudit": "Xem nhật ký hệ thống",
     "recentActivity": "Hoạt động gần đây",
     "noActivity": "Chưa có hoạt động nào được ghi.",
+    "activityUnit": "hoạt động",
     "joinedAt": "Tham gia {time}",
     "aiCallsHint": "{calls} lượt gọi · {failed} lỗi",
     "memberStatus": {

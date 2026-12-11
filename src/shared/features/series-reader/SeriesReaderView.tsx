@@ -885,10 +885,10 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                           type='button'
                           data-testid={`toc-chapter-${chap.id}`}
                           onClick={() => handleJumpToChapter(chap)}
-                          className={`w-full text-left p-2.5 rounded-xl border transition-colors cursor-pointer space-y-1.5 ${
+                          className={`w-full text-left px-2.5 py-2 rounded-lg border-l-[3px] transition-colors cursor-pointer space-y-1 ${
                             isActive
-                              ? 'bg-studio-accent-soft border-studio-accent-border text-studio-ink'
-                              : 'bg-studio-paper-pure border-transparent hover:bg-studio-paper-warm hover:border-studio-line-soft text-studio-ink'
+                              ? 'bg-studio-accent-soft border-l-studio-accent text-studio-ink'
+                              : 'border-l-transparent hover:bg-studio-paper-warm text-studio-ink'
                           }`}
                         >
                           <div className='flex items-center justify-between gap-1.5'>
@@ -944,7 +944,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                     className='max-w-[900px] mx-auto space-y-4'
                   >
                     {/* Chapter Section Header */}
-                    <div className='sticky -top-6 z-10 bg-studio-paper-pure border border-studio-line-soft rounded-xl px-4 py-3 shadow-xs flex flex-wrap items-center justify-between gap-2'>
+                    <div className='sticky -top-6 z-10 bg-studio-paper-pure border-b border-studio-line-soft px-1 py-3 flex flex-wrap items-center justify-between gap-2'>
                       <div className='flex items-center gap-2.5 min-w-0'>
                         <BookOpen className='w-4 h-4 text-orange-600 shrink-0' aria-hidden='true' />
                         <h3 className='text-sm font-bold text-studio-ink truncate'>

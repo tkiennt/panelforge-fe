@@ -14,6 +14,8 @@ import {
   CardHeader,
   DataTable,
   HBarList,
+  KpiCard,
+  KpiRow,
   PageHeader,
   SearchInput,
   Spinner,
@@ -85,6 +87,9 @@ export const PublisherRevenueView: React.FC = () => {
 
   const trendPoints = trend?.points ?? [];
   const trendGranularity = trend?.granularity ?? rangeForPreset(preset).granularity;
+  const periodRevenue = trendPoints.reduce((sum, p) => sum + p.revenueVnd, 0);
+  const periodViews = trendPoints.reduce((sum, p) => sum + p.views, 0);
+  const periodNote = t('revenue.inPeriod', { period: t(`charts.preset.${preset}`) });
 
   const s = data?.summary;
   const rpmRows = (data?.series ?? [])
@@ -112,30 +117,8 @@ export const PublisherRevenueView: React.FC = () => {
         icon={<CreditCard className='w-6 h-6' />}
         title={t('revenue.title')}
         description={t('revenue.subtitle')}
-        actions={
-          <span className='text-xs font-mono text-studio-ink-muted'>
-            {lang === 'en' ? 'Currency: VND' : 'Tiền tệ: VND'}
-          </span>
-        }
       />
 
-      <p className='text-xs text-studio-ink-subtle -mt-2'>
-        {lang === 'en'
-          ? 'Select a series below to inspect revenue, purchases, and reads broken down by language edition (VI / EN / JA).'
-          : 'Chọn một bộ truyện bên dưới để xem chi tiết doanh thu, lượt mua và lượt đọc tách riêng theo từng ấn bản ngôn ngữ (VI / EN / JA).'}
-      </p>
-
-      {s && (
-        <div className='grid grid-cols-2 lg:grid-cols-3 gap-4'>
-          <Kpi label={t('revenue.chapterRevenue')} value={vnd(s.chapterRevenueVnd)} highlight />
-          <Kpi
-            label={t('revenue.pending')}
-            value={fmt(s.pendingCount)}
-            highlight={s.pendingCount > 0}
-          />
-          <Kpi label={t('revenue.views')} value={fmt(s.totalViews)} />
-        </div>
-      )}
 
       <div className='flex flex-wrap gap-2.5'>
         <SearchInput
@@ -171,6 +154,32 @@ export const PublisherRevenueView: React.FC = () => {
 
       <div className='space-y-3'>
         <TimeseriesPresetTabs value={preset} onChange={setPreset} />
+        {/* Thẻ số theo đúng khoảng của biểu đồ để tổng thẻ khớp tổng biểu đồ. */}
+        <KpiRow>
+          <KpiCard
+            label={t('revenue.chapterRevenue')}
+            value={trendError ? '—' : vnd(periodRevenue)}
+            subLine={periodNote}
+            loading={trendLoading}
+            data-testid='publisher-revenue-kpi-revenue'
+          />
+          <KpiCard
+            label={t('revenue.views')}
+            value={trendError ? '—' : fmt(periodViews)}
+            subLine={periodNote}
+            loading={trendLoading}
+            data-testid='publisher-revenue-kpi-views'
+          />
+          {s && (
+            <KpiCard
+              label={t('revenue.pending')}
+              value={fmt(s.pendingCount)}
+              subLine={t('revenue.pendingNow')}
+              subLineTone={s.pendingCount > 0 ? 'warn' : undefined}
+              data-testid='publisher-revenue-kpi-pending'
+            />
+          )}
+        </KpiRow>
         <div className='grid grid-cols-1 lg:grid-cols-2 gap-4'>
           <TrendCard
             title={t('charts.viewsOverTime')}
@@ -218,8 +227,8 @@ export const PublisherRevenueView: React.FC = () => {
       {!loading && rpmRows.length > 0 && (
         <Card>
           <CardHeader
-            title={lang === 'vi' ? 'Doanh thu trên 1.000 lượt đọc' : 'Revenue per 1,000 reads'}
-            subtitle={'Top ' + TOP_SERIES + ' · VND'}
+            title={t('charts.rpmBySeries')}
+            subtitle={t('charts.topCount', { count: TOP_SERIES })}
           />
           <CardBody>
             <HBarList items={rpmRows} formatValue={vnd} />
@@ -323,20 +332,5 @@ export const PublisherRevenueView: React.FC = () => {
     </div>
   );
 };
-
-const Kpi: React.FC<{ label: string; value: string; sub?: string; highlight?: boolean }> = ({
-  label,
-  value,
-  sub,
-  highlight,
-}) => (
-  <div
-    className={`rounded-2xl border p-4 ${highlight ? 'border-studio-accent/40 bg-studio-accent/5' : 'border-studio-line-soft bg-studio-paper-pure'}`}
-  >
-    <div className='text-xs text-studio-ink-subtle'>{label}</div>
-    <div className='text-xl font-bold text-studio-ink mt-1 tabular-nums'>{value}</div>
-    {sub && <div className='text-xs text-studio-ink-subtle mt-1'>{sub}</div>}
-  </div>
-);
 
 export default PublisherRevenueView;

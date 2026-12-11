@@ -696,5 +696,12 @@
     "noData": "No data yet",
     "barAria": "Bar chart",
     "stackedAria": "Stacked bar chart"
+  },
+  "pagination": {
+    "showing": "Showing",
+    "ariaLabel": "Pagination",
+    "prevPage": "Previous page",
+    "nextPage": "Next page",
+    "pageOf": "Page {page} of {totalPages}"
   }
 }

@@ -247,26 +247,22 @@ export const AdminStudioDetailView: React.FC<{
         title={t('admin.details.studio.series', { n: data.series.length })}
         bodyClassName='p-0'
       >
-        <div className={adminTable.wrap}>
-          <table className={adminTable.table}>
-            <thead className={adminTable.thead}>
-              <tr>
-                <th className={adminTable.th}>{t('admin.details.studio.colTitle')}</th>
-                <th className={adminTable.th}>{t('admin.details.studio.colChapters')}</th>
-                <th className={adminTable.th}>{t('admin.details.studio.colPublished')}</th>
-                <th className={adminTable.th}>{t('admin.details.studio.colStatus')}</th>
-                <th className={adminTable.th}>{t('admin.details.studio.colCreated')}</th>
-              </tr>
-            </thead>
-            <tbody className={adminTable.tbody}>
-              {data.series.length === 0 ? (
-                <AdminTableState
-                  colSpan={5}
-                  kind='empty'
-                  message={t('admin.details.studio.noSeries')}
-                />
-              ) : (
-                data.series.map((s) => (
+        {data.series.length === 0 ? (
+          <p className='px-5 py-4 text-sm text-admin-muted'>{t('admin.details.studio.noSeries')}</p>
+        ) : (
+          <div className={adminTable.wrap}>
+            <table className={adminTable.table}>
+              <thead className={adminTable.thead}>
+                <tr>
+                  <th className={adminTable.th}>{t('admin.details.studio.colTitle')}</th>
+                  <th className={adminTable.th}>{t('admin.details.studio.colChapters')}</th>
+                  <th className={adminTable.th}>{t('admin.details.studio.colPublished')}</th>
+                  <th className={adminTable.th}>{t('admin.details.studio.colStatus')}</th>
+                  <th className={adminTable.th}>{t('admin.details.studio.colCreated')}</th>
+                </tr>
+              </thead>
+              <tbody className={adminTable.tbody}>
+                {data.series.map((s) => (
                   <tr key={s.id} className={adminTable.tr}>
                     <td className={`${adminTable.td} font-semibold`}>{s.title}</td>
                     <td className={`${adminTable.td} tabular-nums`}>{n(s.chapterCount)}</td>
@@ -284,11 +280,11 @@ export const AdminStudioDetailView: React.FC<{
                       {formatDateTime(s.createdAt, locale)}
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
       </AdminCard>
 
       <AdminCard title={t('admin.details.recentActivity')}>

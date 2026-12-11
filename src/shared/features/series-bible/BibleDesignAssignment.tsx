@@ -16,11 +16,14 @@ import { chapterDueReference, useSeriesArtists } from './bibleDesignAssignee';
  */
 
 /** Ngày yyyy-MM-dd của BE là ngày lịch, định dạng theo UTC để không lệch một ngày. */
-export const formatDueDate = (value: string) => formatDate(value, { dateStyle: 'medium', timeZone: 'UTC' });
+export const formatDueDate = (value: string) =>
+  formatDate(value, { dateStyle: 'medium', timeZone: 'UTC' });
 
 /** TASK-44.8 (Q-c): chương đang chờ và hạn sớm nhất của chúng, chỉ để Editor tham khảo khi đặt hạn. */
 export const ChapterDueReference: React.FC<{
-  items: ReadonlyArray<Pick<BibleDesignQueueItemDto, 'waitingChapterNumbers' | 'earliestWaitingDueDate'>>;
+  items: ReadonlyArray<
+    Pick<BibleDesignQueueItemDto, 'waitingChapterNumbers' | 'earliestWaitingDueDate'>
+  >;
   testId?: string;
 }> = ({ items, testId }) => {
   const { t } = useTranslation();
@@ -46,6 +49,7 @@ export const ChapterDueReference: React.FC<{
 /** Một dòng giao: ô chọn Artist + ngày hạn + Lưu / Bỏ giao. */
 export const BibleAssigneeRow: React.FC<{
   label: string;
+  compact?: boolean;
   hint?: string | null;
   artists: MemberOption[];
   initialUserId?: string | null;
@@ -57,6 +61,7 @@ export const BibleAssigneeRow: React.FC<{
   onSave: (artistUserId: string | null, dueDate: string | null) => Promise<void>;
 }> = ({
   label,
+  compact = false,
   hint,
   artists,
   initialUserId,
@@ -88,18 +93,23 @@ export const BibleAssigneeRow: React.FC<{
 
   return (
     <div className='space-y-1.5' data-testid={testId}>
-      <label htmlFor={selectId} className='block text-xs font-semibold text-studio-ink-muted'>
+      <label
+        htmlFor={selectId}
+        className={compact ? 'sr-only' : 'block text-xs font-semibold text-studio-ink-muted'}
+      >
         {label}
       </label>
       <div className='flex flex-wrap items-center gap-2'>
         <MemberSelect
           id={selectId}
           size='sm'
-          className='min-w-40 flex-1'
+          className={compact ? 'min-w-32 flex-1' : 'min-w-40 flex-1'}
           members={artists}
           value={userId}
           onChange={setUserId}
-          placeholder={t('bible.assignDesign.noAssignee')}
+          placeholder={t(
+            compact ? 'bible.assignDesign.pickArtist' : 'bible.assignDesign.noAssignee',
+          )}
           disabled={disabled || busy}
           data-testid={`${testId}-artist`}
         />

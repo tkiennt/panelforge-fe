@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { StickyNote } from 'lucide-react';
+import { ChevronRight, StickyNote } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from '@/lib/i18n';
 import { groupTodosByDue, todoState, type MyTodo, type MyTodoDueGroup } from '@/shared/lib/myTodos';
@@ -8,7 +8,7 @@ import { formatWorkDeadline, workRoleLabel, workStageLabel } from '@/shared/lib/
 import { StageBadge, TodoDeadlineText } from './MyWorkParts';
 import { EDITION_STEP_TONE } from '@/shared/features/language-edition/editionFlow';
 import { groupTodosByChapterList, todoActionKey, todoTitle } from './myWorkBoard';
-import { Badge, Button, Card, EmptyState, type SurfaceTone } from '@/shared/ui';
+import { Badge, Button, EmptyState, type SurfaceTone } from '@/shared/ui';
 import { cn } from '@/lib/utils';
 
 export interface MyTodoListProps {
@@ -79,57 +79,102 @@ export const MyTodoList: React.FC<MyTodoListProps> = ({
 
   return (
     <div className={cn('space-y-4', className)} data-testid='my-todo-list'>
-      {groups.map(({ group, items }) => (
-        <section
-          key={group}
-          aria-labelledby={`my-todo-group-${group}`}
-          data-testid={`my-todo-group-${group}`}
-        >
-          <h3
-            id={`my-todo-group-${group}`}
-            className={cn(
-              'mb-2 flex items-center gap-2 text-xs font-bold uppercase',
-              groupTone[group],
-            )}
+      {groups.map(({ group, items }) => {
+        const bibleItems = items.filter((item) => item.kind === 'bible');
+        const foldBibleItems = bibleItems.length >= 3;
+        const firstBibleKey = bibleItems[0]?.key;
+        const displayItems = groupByChapter
+          ? groupTodosByChapterList(items)
+          : items.map((item) => ({ primary: item, extras: [] as MyTodo[] }));
+
+        return (
+          <section
+            key={group}
+            aria-labelledby={`my-todo-group-${group}`}
+            data-testid={`my-todo-group-${group}`}
           >
-            {t(`workspace.myTodos.group.${group}`)}
-            <Badge tone='neutral' size='sm'>
-              {items.length}
-            </Badge>
-          </h3>
-          <ul className='space-y-2'>
-            {(groupByChapter
-              ? groupTodosByChapterList(items)
-              : items.map((item) => ({ primary: item, extras: [] as MyTodo[] }))
-            ).map(({ primary: todo, extras }) => (
-              <li key={todo.key}>
-                {groupByChapter && todo.kind === 'lot' ? (
-                  <ChapterTodoCard
-                    todos={[todo, ...extras]}
-                    showStudio={showStudio}
-                    showRole={showRole}
-                    showSeries={showSeries}
-                    onOpen={open}
-                    renderExtra={renderExtra}
-                    focused={Boolean(focusKey) && [todo, ...extras].some((x) => x.key === focusKey)}
-                  />
-                ) : (
-                  <TodoRow
-                    todo={todo}
-                    extras={extras}
-                    showStudio={showStudio}
-                    showRole={showRole}
-                    showSeries={showSeries}
-                    onOpen={open}
-                    extra={renderExtra?.(todo)}
-                    focused={Boolean(focusKey) && todo.key === focusKey}
-                  />
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
+            <h3
+              id={`my-todo-group-${group}`}
+              className={cn(
+                'mb-2 flex items-center gap-2 text-xs font-bold uppercase',
+                groupTone[group],
+              )}
+            >
+              {t(`workspace.myTodos.group.${group}`)}
+              <span className='tabular-nums font-semibold text-studio-ink-subtle'>
+                {items.length}
+              </span>
+            </h3>
+            <ul className='divide-y divide-studio-line-soft overflow-hidden rounded-xl border border-studio-line-soft bg-studio-paper-pure'>
+              {displayItems.map(({ primary: todo, extras }) => {
+                if (foldBibleItems && todo.kind === 'bible') {
+                  if (todo.key !== firstBibleKey) return null;
+                  return (
+                    <li key={todo.key} data-testid={`my-todo-bible-fold-${group}`}>
+                      <details
+                        className='group/fold'
+                        open={bibleItems.some((item) => item.key === focusKey)}
+                      >
+                        <summary className='flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-bold text-studio-ink transition-colors hover:bg-studio-paper-warm'>
+                          <ChevronRight
+                            className='h-4 w-4 text-studio-ink-subtle transition-transform group-open/fold:rotate-90'
+                            aria-hidden='true'
+                          />
+                          {t('workspace.myTodos.bible.folded', { count: bibleItems.length })}
+                        </summary>
+                        <ul className='divide-y divide-studio-line-soft border-t border-studio-line-soft'>
+                          {bibleItems.map((bibleTodo) => (
+                            <li key={bibleTodo.key}>
+                              <TodoRow
+                                todo={bibleTodo}
+                                showStudio={showStudio}
+                                showRole={showRole}
+                                showSeries={showSeries}
+                                onOpen={open}
+                                extra={renderExtra?.(bibleTodo)}
+                                focused={Boolean(focusKey) && bibleTodo.key === focusKey}
+                              />
+                            </li>
+                          ))}
+                        </ul>
+                      </details>
+                    </li>
+                  );
+                }
+
+                return (
+                  <li key={todo.key}>
+                    {groupByChapter && todo.kind === 'lot' ? (
+                      <ChapterTodoCard
+                        todos={[todo, ...extras]}
+                        showStudio={showStudio}
+                        showRole={showRole}
+                        showSeries={showSeries}
+                        onOpen={open}
+                        renderExtra={renderExtra}
+                        focused={
+                          Boolean(focusKey) && [todo, ...extras].some((x) => x.key === focusKey)
+                        }
+                      />
+                    ) : (
+                      <TodoRow
+                        todo={todo}
+                        extras={extras}
+                        showStudio={showStudio}
+                        showRole={showRole}
+                        showSeries={showSeries}
+                        onOpen={open}
+                        extra={renderExtra?.(todo)}
+                        focused={Boolean(focusKey) && todo.key === focusKey}
+                      />
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        );
+      })}
     </div>
   );
 };
@@ -173,11 +218,10 @@ const TodoRow: React.FC<TodoRowProps> = ({
   const feedback = cell ? null : todo.note;
   const hasNotes = Boolean(todo.brief || feedback);
   return (
-    <Card
-      as='article'
+    <article
       className={cn(
-        'group flex flex-col gap-2 px-4 py-3 shadow-[0_2px_8px_rgba(0,0,0,0.04)]',
-        focused && 'border-studio-turn-line ring-2 ring-[var(--studio-turn)]',
+        'group flex flex-col gap-2 border-l-[3px] px-4 py-3 transition-colors hover:bg-studio-paper-warm',
+        focused ? 'border-l-[var(--studio-turn)] bg-studio-accent-soft' : 'border-l-transparent',
       )}
       data-testid={`my-todo-${todo.key}`}
     >
@@ -341,7 +385,7 @@ const TodoRow: React.FC<TodoRowProps> = ({
           )}
         </div>
       )}
-    </Card>
+    </article>
   );
 };
 
@@ -403,11 +447,10 @@ const ChapterTodoCard: React.FC<ChapterTodoCardProps> = ({
   const feedback = todos.filter((x) => x.note);
   const briefs = todos.filter((x) => x.brief);
   return (
-    <Card
-      as='article'
+    <article
       className={cn(
-        'overflow-hidden p-0 shadow-[0_2px_8px_rgba(0,0,0,0.04)]',
-        focused && 'border-studio-turn-line ring-2 ring-[var(--studio-turn)]',
+        'overflow-hidden border-l-[3px] p-0 transition-colors hover:bg-studio-paper-warm',
+        focused ? 'border-l-[var(--studio-turn)] bg-studio-accent-soft' : 'border-l-transparent',
       )}
       data-testid={`my-todo-${head.key}`}
     >
@@ -509,6 +552,6 @@ const ChapterTodoCard: React.FC<ChapterTodoCardProps> = ({
           );
         })}
       </ul>
-    </Card>
+    </article>
   );
 };

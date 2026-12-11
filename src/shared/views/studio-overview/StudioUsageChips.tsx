@@ -33,48 +33,62 @@ const meterTone = (pct: number | null, base: DashboardTone): DashboardTone => {
   return pct >= WARN_AT ? 'warn' : base;
 };
 
+/**
+ * Một dòng tài nguyên: nhãn trái, số phải, thanh dùng bên dưới. Không tô nền cả dòng;
+ * màu chỉ nằm ở thanh (và chữ số khi gần hết), để ba dòng không thành ba chip màu cạnh nhau.
+ */
 const Chip: React.FC<{
   tone: DashboardTone;
   icon: React.ReactNode;
+  label: string;
   testId: string;
   title?: string;
   href?: string;
-  /** Phần trăm đã dùng; có thì vẽ thanh nhỏ cuối chip theo màu chữ của chip. */
   meter?: { percent: number; label: string };
   children: React.ReactNode;
-}> = ({ tone, icon, testId, title, href, meter, children }) => {
-  const className = cn(
-    'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium tabular-nums whitespace-nowrap [&_svg]:size-3.5 [&_svg]:shrink-0',
-    toneTokens[tone].chip,
-    href && 'focus-ring hover:underline',
-  );
-  const bar = meter && (
-    <span
-      className='u299-tr w-12 shrink-0'
-      role='progressbar'
-      aria-label={meter.label}
-      aria-valuenow={Math.round(meter.percent)}
-      aria-valuemin={0}
-      aria-valuemax={100}
-    >
-      <span
-        className='u299-fl'
-        style={{ width: `${Math.min(100, Math.max(0, meter.percent))}%` }}
-      />
-    </span>
-  );
-  return href ? (
-    <Link to={href} data-testid={testId} title={title} className={className}>
-      {icon}
+}> = ({ tone, icon, label, testId, title, href, meter, children }) => {
+  const alert = tone === 'warn' || tone === 'bad';
+  const value = href ? (
+    <Link to={href} title={title} className='focus-ring rounded-sm hover:underline'>
       {children}
-      {bar}
     </Link>
   ) : (
-    <span data-testid={testId} title={title} className={className}>
-      {icon}
-      {children}
-      {bar}
-    </span>
+    <span title={title}>{children}</span>
+  );
+  return (
+    <li
+      data-testid={testId}
+      className={cn(
+        'grid grid-cols-[1rem_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1.5 py-2 text-xs [&_svg]:size-3.5',
+        toneTokens[tone].text,
+      )}
+    >
+      <span className='text-studio-ink-subtle'>{icon}</span>
+      <span className='font-semibold text-studio-ink dark:text-stone-100'>{label}</span>
+      <span
+        className={cn(
+          'tabular-nums text-right',
+          alert ? 'font-semibold' : 'text-studio-ink-muted dark:text-stone-300',
+        )}
+      >
+        {value}
+      </span>
+      {meter && (
+        <span
+          className='u299-tr col-span-2 col-start-2'
+          role='progressbar'
+          aria-label={meter.label}
+          aria-valuenow={Math.round(meter.percent)}
+          aria-valuemin={0}
+          aria-valuemax={100}
+        >
+          <span
+            className='u299-fl'
+            style={{ width: `${Math.min(100, Math.max(0, meter.percent))}%` }}
+          />
+        </span>
+      )}
+    </li>
   );
 };
 
@@ -122,15 +136,15 @@ export const StudioUsageChips: React.FC<StudioUsageChipsProps> = ({ usage, trans
 
   return (
     <div className='flex flex-col gap-1.5'>
-      <div className='flex flex-wrap items-center gap-1.5' data-testid='studio-usage-chips'>
+      <ul className='divide-y divide-studio-line-soft' data-testid='studio-usage-chips'>
         {storage && (
           <Chip
             tone={meterTone(storagePct, 'muted')}
             icon={<HardDrive aria-hidden='true' />}
+            label={storageLabel}
             testId='studio-usage-storage'
             meter={storagePct != null ? { percent: storagePct, label: storageLabel } : undefined}
           >
-            <span className='font-semibold'>{storageLabel}</span>
             <span>
               {storage.isUnlimited
                 ? `${formatBytes(storage.used)} · ${t(`${KEY}.unlimited`)}`
@@ -142,24 +156,25 @@ export const StudioUsageChips: React.FC<StudioUsageChipsProps> = ({ usage, trans
           <Chip
             tone={translationTone([chars, tokens])}
             icon={<Languages aria-hidden='true' />}
+            label={t(`${KEY}.translation`)}
             testId='studio-usage-translation'
             title={t(`${KEY}.translationTitle`)}
             href={translationHref}
           >
-            <span className='font-semibold'>{t(`${KEY}.translation`)}</span>
-            <span>{describeMeter(chars, 'chars')}</span>
-            <span aria-hidden='true'>·</span>
-            <span>{describeMeter(tokens, 'tokens')}</span>
+            {/* Cả hai quota trống = một chữ "không giới hạn", không lặp hai lần. */}
+            {!chars.quota && !tokens.quota
+              ? t(`${KEY}.unlimited`)
+              : `${describeMeter(chars, 'chars')} · ${describeMeter(tokens, 'tokens')}`}
           </Chip>
         )}
         {ai && (
           <Chip
             tone={meterTone(aiPct, 'ai')}
             icon={<Cpu aria-hidden='true' />}
+            label={aiLabel}
             testId='studio-usage-ai'
             meter={aiPct != null ? { percent: aiPct, label: aiLabel } : undefined}
           >
-            <span className='font-semibold'>{aiLabel}</span>
             <span>
               {ai.isUnlimited
                 ? `${formatTokens(ai.used)} · ${t(`${KEY}.unlimited`)}`
@@ -167,7 +182,7 @@ export const StudioUsageChips: React.FC<StudioUsageChipsProps> = ({ usage, trans
             </span>
           </Chip>
         )}
-      </div>
+      </ul>
       {nearLimit.length > 0 && (
         <p
           role='status'

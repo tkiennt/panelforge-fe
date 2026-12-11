@@ -4,7 +4,6 @@ import { publisherPaths } from '../lib/publisherPaths';
 import {
   BookMarked,
   BookOpen,
-  Briefcase,
   ArrowLeft,
   RefreshCw,
   Clock,
@@ -12,7 +11,6 @@ import {
   Calendar,
   Layers,
   FileText,
-  User,
   Send,
   RotateCcw,
   History,
@@ -22,6 +20,7 @@ import {
   Shield,
   X,
   Filter,
+  User,
 } from 'lucide-react';
 import {
   publisherService,
@@ -70,6 +69,12 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
   }>();
   const navigate = useNavigate();
   const { t, lang } = useTranslation('publisher');
+  const dateLocale = lang === 'en' ? 'en-US' : 'vi-VN';
+  const formatDate = (iso: string) => new Intl.DateTimeFormat(dateLocale).format(new Date(iso));
+  const formatDateTime = (iso: string) =>
+    new Intl.DateTimeFormat(dateLocale, { dateStyle: 'short', timeStyle: 'short' }).format(
+      new Date(iso),
+    );
 
   const [detail, setDetail] = useState<PublisherSeriesDetailDto | null>(null);
   const [loading, setLoading] = useState(true);
@@ -328,37 +333,21 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
         {/* Cột Phải: Thông Tin & Công Cụ Publisher */}
         <div className='flex-1 flex flex-col justify-between space-y-4'>
           <div className='space-y-3.5'>
-            {/* Studio, Producer, Badges */}
-            <div className='flex items-center justify-between gap-2 flex-wrap'>
-              <div className='flex items-center gap-2 flex-wrap'>
-                <span className='px-3 py-1 rounded-lg bg-studio-hover text-studio-ink text-xs font-semibold flex items-center gap-1.5 border border-studio-line-soft/80'>
-                  <Briefcase className='w-3.5 h-3.5 text-studio-accent-text' />
-                  <span>{detail.workspaceName}</span>
-                </span>
+            {/* Thông tin nền của bộ truyện: chỉ để đọc, nên là một dòng chữ thay vì nhiều chip. */}
+            <p className='text-sm text-studio-ink-muted' data-testid='series-facts'>
+              {[
+                detail.workspaceName,
+                detail.producerName && t('detail.producerLine', { name: detail.producerName }),
+                `${t('detail.sourceLanguage')}: ${formatContentLanguageName(originalLanguage, lang)}`,
+                !detail.ageRating || detail.ageRating === 'All'
+                  ? t('detail.ageAll', 'Mọi lứa tuổi')
+                  : detail.ageRating,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
 
-                {detail.producerName && (
-                  <span className='px-3 py-1 rounded-lg bg-studio-hover text-studio-ink text-xs font-semibold flex items-center gap-1.5 border border-studio-line-soft/80'>
-                    <User className='w-3.5 h-3.5 text-studio-ink-subtle' />
-                    <span>
-                      Producer: <strong>{detail.producerName}</strong>
-                    </span>
-                  </span>
-                )}
-              </div>
-
-              <div className='flex items-center gap-1.5'>
-                <Badge tone='warning' size='sm'>
-                  {detail.ageRating || t('detail.ageAll', 'Mọi lứa tuổi')}
-                </Badge>
-              </div>
-            </div>
-
-            {/* Hàng nút công cụ dành cho Publisher + Thông tin đa ngôn ngữ */}
-            <div className='flex items-center gap-2.5 flex-wrap pt-1'>
-              <span className='px-3 py-1.5 rounded-xl bg-studio-accent-soft text-studio-accent-text border border-studio-accent-border text-xs font-semibold'>
-                {t('detail.sourceLanguage')}:{' '}
-                <strong>{formatContentLanguageName(originalLanguage, lang)}</strong>
-              </span>
+            <div className='flex items-center gap-2.5 flex-wrap'>
               <span className='text-sm text-studio-ink-muted' data-testid='overview-kpi-scope'>
                 {t('overviewScope.seriesTotals', {
                   chapters: handedOffChapters.length,
@@ -572,9 +561,7 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
                             <Calendar className='w-3 h-3 text-indigo-600' />
                             <span>
                               {t('detail.statusScheduledAt', {
-                                date: new Date(chap.publishAt!).toLocaleString(
-                                  lang === 'en' ? 'en-US' : 'vi-VN',
-                                ),
+                                date: formatDateTime(chap.publishAt!),
                               })}
                             </span>
                           </Badge>
@@ -586,9 +573,7 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
                             <span>
                               {chap.publishAt
                                 ? t('detail.statusPublishedAt', {
-                                    date: new Date(chap.publishAt).toLocaleDateString(
-                                      lang === 'en' ? 'en-US' : 'vi-VN',
-                                    ),
+                                    date: formatDate(chap.publishAt),
                                   })
                                 : t('detail.statusPublished')}
                             </span>
@@ -615,11 +600,7 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
                         {chap.approvedAt && (
                           <span className='flex items-center gap-1 font-mono text-xs'>
                             <Calendar className='w-3.5 h-3.5 text-studio-ink-faint' />
-                            <span>
-                              {new Date(chap.approvedAt).toLocaleString(
-                                lang === 'en' ? 'en-US' : 'vi-VN',
-                              )}
-                            </span>
+                            <span>{formatDateTime(chap.approvedAt)}</span>
                           </span>
                         )}
                       </div>

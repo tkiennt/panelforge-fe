@@ -352,7 +352,7 @@ export const StudioMembersView: React.FC = () => {
               kpiData.pendingInvites > 0
                 ? t('producer.members.pendingInvitesSub', { count: kpiData.pendingInvites })
                 : undefined,
-            tone: 'brand',
+            tone: 'default',
             meter:
               kpiData.totalMembers > 0
                 ? {
@@ -373,7 +373,7 @@ export const StudioMembersView: React.FC = () => {
             label: t('producer.members.kpiOpen', 'Việc đang mở'),
             value: kpiData.totalOpen ?? '—',
             hint: hasProgressError ? t('producer.members.progressDataError') : undefined,
-            tone: 'info',
+            tone: 'default',
             visual: workloadBars.some((w) => w.open > 0) ? (
               <MiniBars
                 tone='doing'

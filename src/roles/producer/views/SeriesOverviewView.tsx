@@ -684,7 +684,7 @@ export const SeriesOverviewView: React.FC = () => {
         !isPendingChapters && attention.noDue > 0
           ? tStudio('producerStudioOverview.kpi.noDue', { count: attention.noDue })
           : tStudio('producerStudioOverview.kpi.dueSoonSub'),
-      tone: 'brand',
+      tone: 'default',
       meter:
         !isPendingChapters && !isErrorChapters && attention.activeChapters > 0
           ? {
@@ -709,7 +709,7 @@ export const SeriesOverviewView: React.FC = () => {
           hint: latestReleaseAt
             ? t('producerOverview.kpi.latestRelease', { date: formatDate(latestReleaseAt) })
             : undefined,
-          tone: 'success',
+          tone: 'default',
           testId: 'kpi-published',
         }
       : {
@@ -731,7 +731,7 @@ export const SeriesOverviewView: React.FC = () => {
                   post: inProgressKpi.postProductionCount,
                 })
               : undefined,
-          tone: 'info',
+          tone: 'default',
           visual:
             !isPendingChapters &&
             !isErrorChapters &&
@@ -780,7 +780,7 @@ export const SeriesOverviewView: React.FC = () => {
                     prevNumber: readerKpi.prevChapterNumber,
                   })
                 : undefined,
-            tone: isQuietSeries ? ('info' as const) : ('success' as const),
+            tone: 'default' as const,
             visual:
               !isErrorReaderStats &&
               recentPublishedChartData.length > 1 &&

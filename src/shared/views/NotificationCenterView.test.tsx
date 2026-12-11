@@ -312,7 +312,7 @@ describe('NotificationCenterView Component', () => {
     });
     fireEvent.click(screen.getByTestId('notification-tab-trash'));
     await waitFor(() =>
-      expect(notificationService.getNotifications).toHaveBeenLastCalledWith(false, 1, 50, true),
+      expect(notificationService.getNotifications).toHaveBeenLastCalledWith(false, 1, 20, true),
     );
     fireEvent.click(await screen.findByTestId('notification-center-item-notif-1'));
     fireEvent.click(await screen.findByTestId('notification-restore-notif-1'));
@@ -356,7 +356,7 @@ describe('NotificationCenterView Component', () => {
     fireEvent.click(unreadTab);
 
     await waitFor(() => {
-      expect(notificationService.getNotifications).toHaveBeenCalledWith(true, 1, 50, false);
+      expect(notificationService.getNotifications).toHaveBeenCalledWith(true, 1, 20, false);
     });
   });
 

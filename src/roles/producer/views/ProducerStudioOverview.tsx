@@ -885,7 +885,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
         totalsReady && attention.noDue > 0
           ? t('producerStudioOverview.kpi.noDue', { count: numberFmt.format(attention.noDue) })
           : undefined,
-      tone: 'brand',
+      tone: 'default',
       meter:
         totalsReady && attention.activeChapters > 0
           ? {
@@ -911,7 +911,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
           ? '…'
           : formatCurrency(monthRevenue, 'VND', lang),
       hint: monthRevenue != null ? t('producerStudioOverview.band.toDate') : undefined,
-      tone: 'success',
+      tone: 'default',
       visual:
         revenueByMonth.length > 1 && revenueByMonth.some((m) => m.value > 0) ? (
           <MiniBars
@@ -1243,57 +1243,73 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
           )}
           {seriesRisks.length > 0 ? (
             <ul className='divide-y divide-studio-line-soft'>
-              {seriesRisks.map((risk) => (
-                <li
-                  key={risk.seriesId}
-                  className='flex flex-wrap items-center justify-between gap-2 py-2.5'
-                >
-                  <div className='min-w-0 space-y-1'>
-                    <Link
-                      to={buildSeriesOverviewUrl(workspaceId, risk.seriesId)}
-                      className='focus-ring rounded-sm text-sm font-semibold text-studio-ink hover:underline'
-                    >
-                      {risk.title}
-                    </Link>
-                    <div className='flex flex-wrap items-center gap-1.5'>
-                      {risk.overdueChapters > 0 && (
-                        <Badge size='sm' tone='danger'>
-                          {t('producerStudioOverview.risks.overdueChapters', {
-                            count: risk.overdueChapters,
-                          })}
-                        </Badge>
-                      )}
-                      {risk.overdueTasks > 0 && (
-                        <Badge size='sm' tone='danger'>
-                          {t('producerStudioOverview.risks.overdueTasks', {
-                            count: risk.overdueTasks,
-                          })}
-                        </Badge>
-                      )}
-                      {risk.overdueChanges > 0 && (
-                        <Badge size='sm' tone='danger'>
-                          {t('producerStudioOverview.kpi.overdueCr', {
-                            count: risk.overdueChanges,
-                          })}
-                        </Badge>
-                      )}
-                      {risk.dueSoon > 0 && (
-                        <Badge size='sm' tone='warning'>
-                          {t('producerStudioOverview.risks.dueSoon', { count: risk.dueSoon })}
-                        </Badge>
-                      )}
+              {seriesRisks.map((risk) => {
+                const dangerParts: string[] = [];
+                if (risk.overdueChapters > 0) {
+                  dangerParts.push(
+                    t('producerStudioOverview.risks.overdueChapters', {
+                      count: risk.overdueChapters,
+                    }),
+                  );
+                }
+                if (risk.overdueTasks > 0) {
+                  dangerParts.push(
+                    t('producerStudioOverview.risks.overdueTasks', {
+                      count: risk.overdueTasks,
+                    }),
+                  );
+                }
+                if (risk.overdueChanges > 0) {
+                  dangerParts.push(
+                    t('producerStudioOverview.kpi.overdueCr', {
+                      count: risk.overdueChanges,
+                    }),
+                  );
+                }
+                const [primaryDanger, ...restDanger] = dangerParts;
+                const extraParts = [
+                  ...restDanger,
+                  ...(risk.dueSoon > 0
+                    ? [t('producerStudioOverview.risks.dueSoon', { count: risk.dueSoon })]
+                    : []),
+                ];
+
+                return (
+                  <li
+                    key={risk.seriesId}
+                    className='flex flex-wrap items-center justify-between gap-2 py-2.5'
+                  >
+                    <div className='min-w-0 space-y-1'>
+                      <Link
+                        to={buildSeriesOverviewUrl(workspaceId, risk.seriesId)}
+                        className='focus-ring rounded-sm text-sm font-semibold text-studio-ink hover:underline'
+                      >
+                        {risk.title}
+                      </Link>
+                      <div className='flex flex-wrap items-center gap-1.5'>
+                        {primaryDanger && (
+                          <Badge size='sm' tone='danger'>
+                            {primaryDanger}
+                          </Badge>
+                        )}
+                        {extraParts.length > 0 && (
+                          <span className='text-xs text-studio-ink-muted'>
+                            {extraParts.join(' · ')}
+                          </span>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                  {Number.isFinite(risk.earliest) && (
-                    <time
-                      dateTime={new Date(risk.earliest).toISOString()}
-                      className='tabular-nums text-studio-ink-muted'
-                    >
-                      {formatWorkDeadline(new Date(risk.earliest), lang)}
-                    </time>
-                  )}
-                </li>
-              ))}
+                    {Number.isFinite(risk.earliest) && (
+                      <time
+                        dateTime={new Date(risk.earliest).toISOString()}
+                        className='tabular-nums text-studio-ink-muted'
+                      >
+                        {formatWorkDeadline(new Date(risk.earliest), lang)}
+                      </time>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           ) : !riskLoading && !riskError && !riskIncomplete ? (
             <p className='py-2 text-studio-ink-muted'>{t('producerStudioOverview.risks.empty')}</p>
