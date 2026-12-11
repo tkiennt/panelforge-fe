@@ -58,7 +58,7 @@ const ReadinessCell: React.FC<ReadinessCellProps> = ({ readiness, failed, onRetr
       <InlineRetry message={t('producerOverview.panels.preReadinessError')} onRetry={onRetry} />
     );
   }
-  if (!readiness) return <span className='text-studio-ink-faint'>…</span>;
+  if (!readiness) return <span className='text-studio-ink-subtle'>…</span>;
   return <>{children(readiness)}</>;
 };
 
