@@ -490,7 +490,11 @@ export const AiProvidersPanel: React.FC<{
 
             <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
               <AdminField
-                label={t('admin.aiConfig.providers.fieldTextModel')}
+                label={t(
+                  AI_IMAGE_UI_ENABLED
+                    ? 'admin.aiConfig.providers.fieldTextModel'
+                    : 'admin.aiConfig.providers.fieldModel',
+                )}
                 htmlFor='aip-text-model'
                 required
                 error={fieldErrors.textModel}
@@ -528,28 +532,35 @@ export const AiProvidersPanel: React.FC<{
             </div>
 
             {/* TASK-425.33 & TASK-425.34: Model dự phòng + Loại gói dữ liệu (NDA) + Số ngày lưu log */}
-            <div className='grid grid-cols-1 md:grid-cols-3 gap-4'>
-              <AdminField
-                label='Model ảnh dự phòng'
-                htmlFor='aip-image-fallback-model'
-                hint='Cùng nhà cung cấp; bỏ trống khi sửa sẽ xoá model dự phòng.'
-              >
-                <input
-                  id='aip-image-fallback-model'
-                  data-testid='aip-image-fallback-model'
-                  type='text'
-                  maxLength={200}
-                  value={imageFallbackModel}
-                  onChange={(e) => setImageFallbackModel(e.target.value)}
-                  placeholder={t('admin.optionalPlaceholder')}
-                  className={cn(adminFieldClass, 'font-mono')}
-                />
-              </AdminField>
+            <div
+              className={cn(
+                'grid grid-cols-1 gap-4',
+                AI_IMAGE_UI_ENABLED ? 'md:grid-cols-3' : 'md:grid-cols-2',
+              )}
+            >
+              {AI_IMAGE_UI_ENABLED && (
+                <AdminField
+                  label={t('admin.aiConfig.providers.fieldImageFallbackModel')}
+                  htmlFor='aip-image-fallback-model'
+                  hint={t('admin.aiConfig.providers.fieldImageFallbackModelHint')}
+                >
+                  <input
+                    id='aip-image-fallback-model'
+                    data-testid='aip-image-fallback-model'
+                    type='text'
+                    maxLength={200}
+                    value={imageFallbackModel}
+                    onChange={(e) => setImageFallbackModel(e.target.value)}
+                    placeholder={t('admin.optionalPlaceholder')}
+                    className={cn(adminFieldClass, 'font-mono')}
+                  />
+                </AdminField>
+              )}
 
               <AdminField
-                label='Loại gói dữ liệu (NDA)'
+                label={t('admin.aiConfig.providers.fieldDataUse')}
                 htmlFor='aip-data-use'
-                hint='Hiển thị cạnh công tắc AI của Series để Producer nắm trước khi bật.'
+                hint={t('admin.aiConfig.providers.fieldDataUseHint')}
               >
                 <select
                   id='aip-data-use'
@@ -569,9 +580,9 @@ export const AiProvidersPanel: React.FC<{
               </AdminField>
 
               <AdminField
-                label='Số ngày lưu log'
+                label={t('admin.aiConfig.providers.fieldLogRetention')}
                 htmlFor='aip-log-retention-days'
-                hint='Số ngày nhà cung cấp lưu log; để trống nếu chưa rõ.'
+                hint={t('admin.aiConfig.providers.fieldLogRetentionHint')}
               >
                 <input
                   id='aip-log-retention-days'
@@ -581,7 +592,7 @@ export const AiProvidersPanel: React.FC<{
                   max={3650}
                   value={logRetentionDays}
                   onChange={(e) => setLogRetentionDays(e.target.value)}
-                  placeholder='VD: 30'
+                  placeholder={t('admin.aiConfig.providers.fieldLogRetentionPlaceholder')}
                   className={adminFieldClass}
                 />
               </AdminField>
