@@ -103,7 +103,7 @@
       "errors": {
         "forbidden": "Bạn không có quyền thực hiện thao tác này.",
         "aiUnavailable": "Trợ lý AI tạm thời không khả dụng. Bạn vẫn có thể soạn tay bình thường.",
-        "aiDisabled": "Trợ lý AI đang bị tắt. Bạn vẫn có thể soạn tay bình thường.",
+        "aiDisabled": "AI đang tắt: Producer tắt AI cho Series này hoặc Admin tắt AI. Bạn vẫn soạn tay được.",
         "quotaExceeded": "Đã hết hạn mức dùng Trợ lý AI. Hãy thử lại sau.",
         "checkAvailFailed": "Không thể kiểm tra điều kiện chạy Trợ lý AI.",
         "pollFailed": "Không thể tải trạng thái lượt chạy.",

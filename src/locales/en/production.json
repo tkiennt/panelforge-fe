@@ -4467,7 +4467,8 @@
     "jumpToBlock": "Click to jump to the cell",
     "toolsPickBalloon": "Select a balloon to edit",
     "aiNotReady": "AI isn't ready: Admin hasn't set an API for the AI route. Tell your Producer; you can still translate by hand.",
-    "aiProvidersDown": "The AI API is failing. Try again in a few minutes; you can still translate by hand."
+    "aiProvidersDown": "The AI API is failing. Try again in a few minutes; you can still translate by hand.",
+    "aiDisabled": "AI is off: the Producer turned AI off for this series, or Admin turned AI off. Translate by hand meanwhile."
   },
   "progressErrorTitle": "Could not load chapter progress",
   "previewFeedbackButton": "Preview feedback",
