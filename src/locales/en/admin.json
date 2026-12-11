@@ -424,6 +424,105 @@
     },
     "ledgerTitle": "Package orders"
   },
+  "sales": {
+    "title": "Transactions",
+    "tabs": {
+      "ariaLabel": "Transaction view",
+      "ledger": "Transaction ledger",
+      "exceptions": "Needs attention",
+      "reconciliation": "SePay reconciliation"
+    },
+    "actions": {
+      "exportCsv": "Export CSV",
+      "runReconciliation": "Run reconciliation",
+      "refundToWallet": "Refund to Wallet",
+      "resolved": "Resolved",
+      "close": "Close",
+      "cancel": "Cancel",
+      "confirmRefund": "Confirm Wallet refund"
+    },
+    "kpi": {
+      "topups": "Wallet top-ups",
+      "studioPackages": "Studio plan sales",
+      "resources": "Individual resource purchases",
+      "chapterRevenue": "Chapter revenue"
+    },
+    "filters": {
+      "searchPlaceholder": "Order code or email",
+      "periodAriaLabel": "Period",
+      "days": "{count} days",
+      "typeAriaLabel": "Transaction type",
+      "allTypes": "All types",
+      "statusAriaLabel": "Status",
+      "allStatuses": "All statuses"
+    },
+    "common": {
+      "all": "All",
+      "noData": "No data yet"
+    },
+    "type": {
+      "Topup": "Wallet top-up",
+      "StudioPackage": "Studio plan purchase",
+      "StudioResources": "Resource package",
+      "ChapterUnlock": "Chapter unlock",
+      "Refund": "Refund"
+    },
+    "table": {
+      "orderCode": "Order code",
+      "user": "User",
+      "type": "Type",
+      "amount": "Amount",
+      "status": "Status",
+      "time": "Time",
+      "reason": "Reason",
+      "details": "Details",
+      "actions": "Actions",
+      "date": "Date",
+      "system": "System",
+      "sepay": "SePay",
+      "difference": "Difference",
+      "notes": "Notes"
+    },
+    "exceptions": {
+      "statusAriaLabel": "Exception status",
+      "status": {
+        "Open": "Awaiting resolution",
+        "Resolved": "Resolved"
+      },
+      "empty": "Nothing pending"
+    },
+    "reconciliation": {
+      "dateLabel": "Reconciliation date",
+      "status": {
+        "Matched": "Matched",
+        "Mismatch": "Mismatch",
+        "FetchError": "Could not retrieve SePay data"
+      },
+      "discrepancies": "{count} mismatched transactions"
+    },
+    "refund": {
+      "title": "Refund to Wallet",
+      "orderLabel": "Order:",
+      "amountLabel": "Amount (VND)",
+      "reasonLabel": "Reason",
+      "defaultReason": "Exception refund {orderCode}"
+    },
+    "toast": {
+      "exported": "Transaction CSV exported.",
+      "exceptionResolved": "Marked order {orderCode} as resolved.",
+      "reconciled": "Reconciled {date}: {status}."
+    },
+    "errors": {
+      "loadLedger": "Could not load the transaction ledger.",
+      "loadExceptions": "Could not load the exception list.",
+      "loadReconciliation": "Could not load reconciliation data.",
+      "exportCsv": "Could not export the CSV.",
+      "resolveException": "Could not resolve the exception.",
+      "invalidRefund": "Enter an amount greater than 0 and a reason of at least 5 characters.",
+      "refund": "Could not refund the Wallet.",
+      "runReconciliation": "Could not run SePay reconciliation."
+    }
+  },
   "aiConfig": {
     "title": "AI configuration",
     "description": "AI provider, models, and quotas per Studio.",

@@ -424,6 +424,105 @@
     },
     "ledgerTitle": "Giao dịch mua gói"
   },
+  "sales": {
+    "title": "Giao dịch",
+    "tabs": {
+      "ariaLabel": "Chế độ xem giao dịch",
+      "ledger": "Sổ giao dịch",
+      "exceptions": "Cần xử lý",
+      "reconciliation": "Đối soát SePay"
+    },
+    "actions": {
+      "exportCsv": "Xuất CSV",
+      "runReconciliation": "Chạy đối soát",
+      "refundToWallet": "Hoàn vào Ví",
+      "resolved": "Đã xử lý",
+      "close": "Đóng",
+      "cancel": "Huỷ",
+      "confirmRefund": "Xác nhận hoàn Ví"
+    },
+    "kpi": {
+      "topups": "Nạp Ví",
+      "studioPackages": "Bán gói Studio",
+      "resources": "Mua tài nguyên lẻ",
+      "chapterRevenue": "Doanh thu chương"
+    },
+    "filters": {
+      "searchPlaceholder": "Mã đơn hoặc email",
+      "periodAriaLabel": "Kỳ",
+      "days": "{count} ngày",
+      "typeAriaLabel": "Loại giao dịch",
+      "allTypes": "Tất cả loại",
+      "statusAriaLabel": "Trạng thái",
+      "allStatuses": "Tất cả trạng thái"
+    },
+    "common": {
+      "all": "Tất cả",
+      "noData": "Chưa có dữ liệu"
+    },
+    "type": {
+      "Topup": "Nạp Ví",
+      "StudioPackage": "Mua gói Studio",
+      "StudioResources": "Gói tài nguyên",
+      "ChapterUnlock": "Mở khoá chương",
+      "Refund": "Hoàn tiền"
+    },
+    "table": {
+      "orderCode": "Mã đơn",
+      "user": "Người dùng",
+      "type": "Loại",
+      "amount": "Số tiền",
+      "status": "Trạng thái",
+      "time": "Thời điểm",
+      "reason": "Lý do",
+      "details": "Chi tiết",
+      "actions": "Thao tác",
+      "date": "Ngày",
+      "system": "Hệ thống",
+      "sepay": "SePay",
+      "difference": "Chênh lệch",
+      "notes": "Ghi chú"
+    },
+    "exceptions": {
+      "statusAriaLabel": "Trạng thái ngoại lệ",
+      "status": {
+        "Open": "Chờ xử lý",
+        "Resolved": "Đã xử lý"
+      },
+      "empty": "Không có việc chờ"
+    },
+    "reconciliation": {
+      "dateLabel": "Ngày đối soát",
+      "status": {
+        "Matched": "Khớp",
+        "Mismatch": "Lệch",
+        "FetchError": "Không lấy được SePay"
+      },
+      "discrepancies": "{count} giao dịch lệch"
+    },
+    "refund": {
+      "title": "Hoàn tiền vào Ví",
+      "orderLabel": "Đơn:",
+      "amountLabel": "Số tiền (VNĐ)",
+      "reasonLabel": "Lý do",
+      "defaultReason": "Hoàn tiền ngoại lệ {orderCode}"
+    },
+    "toast": {
+      "exported": "Đã xuất CSV giao dịch.",
+      "exceptionResolved": "Đã đánh dấu xử lý đơn {orderCode}.",
+      "reconciled": "Đã đối soát ngày {date}: {status}."
+    },
+    "errors": {
+      "loadLedger": "Không tải được sổ giao dịch.",
+      "loadExceptions": "Không tải được danh sách ngoại lệ.",
+      "loadReconciliation": "Không tải được dữ liệu đối soát.",
+      "exportCsv": "Không xuất được CSV.",
+      "resolveException": "Không xử lý được ngoại lệ.",
+      "invalidRefund": "Nhập số tiền > 0 và lý do tối thiểu 5 ký tự.",
+      "refund": "Không hoàn được vào Ví.",
+      "runReconciliation": "Không chạy được đối soát SePay."
+    }
+  },
   "aiConfig": {
     "title": "Cấu hình AI",
     "description": "Nhà cung cấp, model và quota AI của từng Studio.",
