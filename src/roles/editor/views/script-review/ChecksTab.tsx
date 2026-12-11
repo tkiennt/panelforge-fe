@@ -166,10 +166,10 @@ export const ChecksTab: React.FC<ChecksTabProps> = ({
         <p className='mt-1 text-xs text-studio-ink-subtle'>
           {checkedAt
             ? t('scriptReview.checks.checkedAt', {
-                time: new Date(checkedAt).toLocaleTimeString(lang === 'vi' ? 'vi-VN' : 'en-GB', {
+                time: new Intl.DateTimeFormat(lang, {
                   hour: '2-digit',
                   minute: '2-digit',
-                }),
+                }).format(new Date(checkedAt)),
               })
             : t('scriptReview.checks.codeRules')}
         </p>

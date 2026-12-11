@@ -4614,5 +4614,22 @@
     "aiKeyPaidShort": "Paid tier",
     "aiKeyUnsetDesc": "Not set by Admin",
     "aiKeyUnsetShort": "Not set"
+  },
+  "reviewInsights": {
+    "ageUnderDay": "Under 24 h",
+    "ageOneToThree": "1 to <3 days",
+    "ageThreeToSeven": "3 to <7 days",
+    "ageSevenPlus": "7+ days",
+    "ageUnknown": "Submission date unavailable",
+    "onTime": "On time",
+    "late": "Released late",
+    "overdue": "Overdue",
+    "upcoming": "Upcoming",
+    "firstPassTitle": "First submission approval",
+    "firstPassNote": "30 days · decided submissions",
+    "queueAgeTitle": "Review queue age",
+    "scheduleTitle": "Release schedule",
+    "scheduleNote": "Chapters with a target date · UTC",
+    "canonByEraTitle": "Canon by era"
   }
 }
