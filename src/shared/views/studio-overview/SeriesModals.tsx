@@ -475,6 +475,9 @@ export interface EditSeriesModalProps {
   onColorModeChange?: (v: SeriesColorMode) => void;
   colorFirstPageCount?: number;
   onColorFirstPageCountChange?: (v: number) => void;
+  /** Plan 28 AIU-11: công tắc AI của Series; không truyền onAiEnabledChange thì ẩn (chỉ Producer đổi được). */
+  aiEnabled?: boolean;
+  onAiEnabledChange?: (v: boolean) => void;
   updating: boolean;
 }
 
@@ -505,6 +508,8 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
   onColorModeChange,
   colorFirstPageCount = 4,
   onColorFirstPageCountChange,
+  aiEnabled = true,
+  onAiEnabledChange,
   updating,
 }) => {
   const { t, lang } = useTranslation();
@@ -673,6 +678,25 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
               onColorFirstPageCountChange={onColorFirstPageCountChange}
               hint={t('workspace.seriesModals.colorEditHint')}
             />
+          )}
+
+          {onAiEnabledChange && (
+            <div className='space-y-1'>
+              <label className='flex items-center gap-2 font-semibold text-studio-ink cursor-pointer'>
+                <input
+                  type='checkbox'
+                  checked={aiEnabled}
+                  onChange={(e) => onAiEnabledChange(e.target.checked)}
+                  className='w-4 h-4 accent-[#F97316]'
+                  aria-describedby='edit-series-ai-enabled-hint'
+                  data-testid='edit-series-ai-enabled'
+                />
+                {t('workspace.seriesModals.aiEnabledLabel')}
+              </label>
+              <p id='edit-series-ai-enabled-hint' className='text-xs text-studio-ink-subtle'>
+                {t('workspace.seriesModals.aiEnabledHint')}
+              </p>
+            </div>
           )}
         </form>
       </div>

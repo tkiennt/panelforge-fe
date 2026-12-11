@@ -47,7 +47,7 @@ describe('chapterEditionService AI translation errors', () => {
     const disabledErr = await chapterEditionService
       .requestTranslationBatch('c1', 'en', 'p1', ['e1'])
       .catch((e) => e);
-    expect(disabledErr.message).toMatch(/tắt trong hệ thống|AI features are disabled/);
+    expect(disabledErr.message).toMatch(/tắt AI cho Series này|turned AI off for this series/);
   });
 
   it('keeps the server message for other errors', async () => {

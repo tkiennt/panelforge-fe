@@ -134,6 +134,7 @@ export const StudioOverviewView: React.FC = () => {
   const [editSeriesCompleted, setEditSeriesCompleted] = useState(false);
   const [editSeriesColorMode, setEditSeriesColorMode] = useState<SeriesColorMode>('Monochrome');
   const [editSeriesColorFirstPageCount, setEditSeriesColorFirstPageCount] = useState(4);
+  const [editSeriesAiEnabled, setEditSeriesAiEnabled] = useState(true);
   const [updatingSeries, setUpdatingSeries] = useState(false);
 
   // Workspace Usage (NFR Resource Governance - Storage & AI Tokens)
@@ -504,6 +505,7 @@ export const StudioOverviewView: React.FC = () => {
     setEditSeriesCompleted(Boolean(s.isCompleted));
     setEditSeriesColorMode(s.colorMode ?? 'Monochrome');
     setEditSeriesColorFirstPageCount(s.colorFirstPageCount ?? 4);
+    setEditSeriesAiEnabled(s.aiEnabled ?? true);
   };
 
   const handleUpdateSeries = async (e: React.FormEvent) => {
@@ -530,6 +532,10 @@ export const StudioOverviewView: React.FC = () => {
         colorFirstPageCount:
           colorChanged && editSeriesColorMode === 'ColorFirstPages'
             ? editSeriesColorFirstPageCount
+            : undefined,
+        aiEnabled:
+          isProducer && editSeriesAiEnabled !== (editingSeries.aiEnabled ?? true)
+            ? editSeriesAiEnabled
             : undefined,
       });
 
@@ -965,6 +971,8 @@ export const StudioOverviewView: React.FC = () => {
           onColorModeChange={setEditSeriesColorMode}
           colorFirstPageCount={editSeriesColorFirstPageCount}
           onColorFirstPageCountChange={setEditSeriesColorFirstPageCount}
+          aiEnabled={editSeriesAiEnabled}
+          onAiEnabledChange={isProducer ? setEditSeriesAiEnabled : undefined}
           updating={updatingSeries}
         />
 

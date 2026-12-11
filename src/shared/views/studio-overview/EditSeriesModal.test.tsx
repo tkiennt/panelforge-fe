@@ -127,3 +127,34 @@ describe('EditSeriesModal reading direction', () => {
     expect(onReaderLayoutChange).toHaveBeenLastCalledWith('Paged');
   });
 });
+
+describe('EditSeriesModal AI switch (plan 28 AIU-11)', () => {
+  beforeEach(() => {
+    localStorage.setItem('panelforge_lang', 'vi');
+  });
+
+  it('hides the switch when the caller is not the Producer', () => {
+    render(modal(editProps({ aiEnabled: true })));
+
+    expect(screen.queryByTestId('edit-series-ai-enabled')).not.toBeInTheDocument();
+  });
+
+  it('shows the current state with its description and reports turning AI off', async () => {
+    const user = userEvent.setup();
+    const onAiEnabledChange = vi.fn();
+    render(modal(editProps({ aiEnabled: true, onAiEnabledChange })));
+
+    const toggle = screen.getByRole('checkbox', { name: 'Cho phép dùng AI trong Series này' });
+    expect(toggle).toBeChecked();
+    expect(toggle).toHaveAccessibleDescription(/không gọi được AI để viết, rút gọn thoại, dịch/);
+
+    await user.click(toggle);
+    expect(onAiEnabledChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it('shows AI as off for a series the Producer turned off', () => {
+    render(modal(editProps({ aiEnabled: false, onAiEnabledChange: vi.fn() })));
+
+    expect(screen.getByTestId('edit-series-ai-enabled')).not.toBeChecked();
+  });
+});

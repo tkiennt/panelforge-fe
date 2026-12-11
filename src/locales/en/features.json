@@ -103,7 +103,7 @@
       "errors": {
         "forbidden": "You do not have permission to perform this action.",
         "aiUnavailable": "AI Assistant is temporarily unavailable. Edit manually instead.",
-        "aiDisabled": "AI Assistant is currently disabled. Edit manually instead.",
+        "aiDisabled": "AI is off: the Producer turned AI off for this series, or Admin turned AI off. Write by hand meanwhile.",
         "quotaExceeded": "AI Assistant quota exceeded. Try again later.",
         "checkAvailFailed": "Unable to check AI Assistant eligibility.",
         "pollFailed": "Unable to fetch run status.",
