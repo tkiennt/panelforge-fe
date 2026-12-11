@@ -1497,8 +1497,16 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
       : (activeRevision?.versionNumber ?? 1);
     setSavingSpec(true);
     try {
+      // Mô tả vốn chép từ ghi chú (định nghĩa mục, tạo thời kỳ chỉ có tên) thì đi theo ghi chú mới;
+      // giữ mô tả cũ sẽ hiện hai tuổi mâu thuẫn (vd. thời kỳ "Trưởng thành" vẫn ghi "15 tuổi").
+      const notesMirrorDescription =
+        normalizedNotes !== '' && normalizedNotes === normalizedDescription;
       const ok = await onSaveSpecFields(
-        { ...entity, description: entryDescription },
+        {
+          ...entity,
+          description:
+            notesMirrorDescription && specDraft.trim() ? specDraft.trim() : entryDescription,
+        },
         attrs,
         (activeRevision?.stageName ?? '').trim(),
         expected,
