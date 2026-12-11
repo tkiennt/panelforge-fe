@@ -1300,23 +1300,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                   />
                   <Route
                     path='work'
-                    element={
-                      <ByRole
-                        {...rp}
-                        cases={{
-                          PRODUCER: <LegacyRedirect {...rp} resolve={fromSeriesWorkBoard} />,
-                          EDITOR: <LegacyRedirect {...rp} resolve={fromSeriesWorkBoard} />,
-                        }}
-                        fallback={guard(
-                          ['ARTIST', 'LETTERER', 'WRITER'],
-                          <TaskBoard
-                            scope='series'
-                            viewerRole={effectiveRole}
-                            currentUserId={currentUserInfo?.id}
-                          />,
-                        )}
-                      />
-                    }
+                    element={<LegacyRedirect {...rp} resolve={fromSeriesWorkBoard} />}
                   />
                   <Route
                     path='board'
