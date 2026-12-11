@@ -503,7 +503,7 @@ export const ReaderGate = ({
   children: React.ReactNode;
 }) => {
   const location = useLocation();
-  if (isReader === null) return <RouteFallback />;
+  if (isReader === null) return <RouteFallback variant='page' />;
   if (isReader) return <Navigate to={readerPathFor(location.pathname)} replace />;
   return <>{children}</>;
 };
@@ -718,7 +718,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
   );
 
   return (
-    <Suspense fallback={<RouteFallback />}>
+    <Suspense fallback={<RouteFallback variant='page' />}>
       <Routes>
         <Route path='/' element={readerLayoutElement}>
           <Route index element={<PublicCatalogView />} />

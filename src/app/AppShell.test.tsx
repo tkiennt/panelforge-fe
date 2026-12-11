@@ -525,7 +525,7 @@ describe('AppShell Component', () => {
 
     const chapterBreadcrumb = screen.getByTestId('header-chapter-breadcrumb');
     expect(chapterBreadcrumb).toBeInTheDocument();
-    expect(chapterBreadcrumb).toHaveTextContent('Chapter 01');
+    expect(chapterBreadcrumb).toHaveTextContent('Chương 01');
   });
 
   it.each(['WRITER', 'ARTIST', 'LETTERER'] as const)(

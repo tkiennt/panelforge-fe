@@ -25,10 +25,14 @@ import type {
 } from '@/services/chapterCast.service';
 import { buildBibleUrl } from '@/app/routePaths';
 import { Button, SearchInput } from '@/shared/ui';
+import { toCategoryKey, type BibleCategoryKey } from '@/shared/features/production/bibleCategory';
 import { visibleRevisionOptions } from './ChapterCastEntityCard';
 import { LucianPanelSelect } from './LucianPanelSelect';
 import { NewEraForm, type NewEraFormValues } from './NewEraForm';
 import { panelStageKey, type PanelStageCast, type PanelStageTarget } from './chapterCastStage';
+
+const getCategoryKey = (category?: BibleCategory): BibleCategoryKey =>
+  toCategoryKey(category ?? 'Character');
 
 export interface ScriptRightBiblePanelProps {
   characters: BibleEntryDto[];
@@ -158,6 +162,15 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
     );
   }, [allBibleEntries, characters, searchQuery]);
 
+  const groupedAllEntries = useMemo(() => {
+    const groups = new Map<BibleCategoryKey, BibleEntryDto[]>();
+    filteredAllEntries.forEach((entry) => {
+      const category = getCategoryKey(entry.category);
+      groups.set(category, [...(groups.get(category) ?? []), entry]);
+    });
+    return Array.from(groups.entries());
+  }, [filteredAllEntries]);
+
   const vaultUrl =
     workspaceId && seriesId
       ? buildBibleUrl(workspaceId, seriesId)
@@ -199,7 +212,7 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
         {onClose && (
           <button
             type='button'
-            className='p-1 text-studio-ink-faint hover:text-studio-ink-muted hover:bg-studio-hover rounded transition-colors cursor-pointer'
+            className='p-1 text-studio-ink-subtle hover:text-studio-ink-muted hover:bg-studio-hover rounded transition-colors cursor-pointer'
             onClick={onClose}
             title={t('common.close', 'Đóng')}
             aria-label={t('common.close', 'Đóng')}
@@ -261,13 +274,13 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
                   })}
                 </span>
               </span>
-              <span className='text-xs font-mono text-studio-ink-faint'>
+              <span className='text-xs font-mono text-studio-ink-subtle'>
                 {t('collaboration.writerStudio.canonGate1', 'Canon Gate 1')}
               </span>
             </div>
 
             {canEditCast && (panelTargets.length > 0 || onOpenPanelStage) && (
-              <div className='rounded-xl border border-studio-line-soft bg-studio-paper-warm p-2 space-y-1.5'>
+              <div className='space-y-1.5'>
                 <div className='flex items-center justify-between gap-2'>
                   <span className='text-xs font-semibold text-studio-ink-muted flex items-center gap-1'>
                     <Layers className='w-3.5 h-3.5 text-studio-accent' aria-hidden='true' />
@@ -295,10 +308,7 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
                       {
                         value: '',
                         badge: 'CH',
-                        label: t(
-                          'production.cast.noPanelSelectedDefault',
-                          'Mặc định theo chương',
-                        ),
+                        label: t('production.cast.noPanelSelectedDefault', 'Mặc định theo chương'),
                         sublabel: t('production.cast.noPanelSublabel', 'Không chọn Panel riêng'),
                         accent: '#78716c',
                       },
@@ -321,7 +331,7 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
 
             {chapterCast ? (
               regularCastEntities.length === 0 ? (
-                <p className='text-xs text-studio-ink-faint py-3 text-center'>
+                <p className='text-xs text-studio-ink-subtle py-3 text-center'>
                   {t(
                     'production.cast.noEntitiesInChapter',
                     'Chưa có tài liệu tham chiếu nào trong chương.',
@@ -437,7 +447,10 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
                                     <span className='truncate'>
                                       {entity.boundRevision
                                         ? `Mặc định theo chương (${entity.boundRevision.variantLabel || t('production.cast.defaultVariant', 'Mặc định')})`
-                                        : t('production.cast.followChapterNone', 'Mặc định theo chương')}
+                                        : t(
+                                            'production.cast.followChapterNone',
+                                            'Mặc định theo chương',
+                                          )}
                                     </span>
                                     {activeRevId === null && (
                                       <Check className='h-3.5 w-3.5 shrink-0 text-studio-accent' />
@@ -512,7 +525,7 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
                 </ul>
               )
             ) : regularChapterCharacters.length === 0 ? (
-              <p className='text-xs text-studio-ink-faint py-3 text-center'>
+              <p className='text-xs text-studio-ink-subtle py-3 text-center'>
                 {t(
                   'production.cast.noCharactersInChapter',
                   'Chưa có nhân vật nào trong chương này.',
@@ -649,35 +662,42 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
             clearLabel={t('common.clear')}
           />
 
-          <div className='space-y-2 text-xs'>
+          <div className='text-xs'>
             {filteredAllEntries.length === 0 ? (
-              <p className='text-xs text-studio-ink-faint py-4 text-center'>
+              <p className='text-xs text-studio-ink-subtle py-4 text-center'>
                 {t('common.noResults', 'Không tìm thấy kết quả')}
               </p>
             ) : (
-              filteredAllEntries.map((entry) => (
-                <button
-                  type='button'
-                  key={entry.id}
-                  onClick={() => onSelectEntity?.(entry)}
-                  className='w-full text-left p-2.5 bg-studio-paper-pure border border-studio-line-soft/80 rounded-lg hover:border-studio-accent-hover/40 cursor-pointer transition-colors shadow-2xs'
-                >
-                  <div className='flex justify-between items-center'>
-                    <strong className='text-studio-ink flex items-center gap-1.5'>
-                      {getEntityIcon(entry.category)}
-                      <span>{entry.name}</span>
-                    </strong>
-                    <span className='text-xs text-studio-accent-hover font-bold capitalize'>
-                      {entry.category || 'Character'}
-                    </span>
-                  </div>
-                  {entry.subtitle && (
-                    <p className='text-xs text-studio-ink-subtle mt-0.5 truncate'>
-                      {entry.subtitle}
-                    </p>
-                  )}
-                </button>
-              ))
+              <ul className='divide-y divide-stone-200/80'>
+                {groupedAllEntries.flatMap(([category, entries]) => [
+                  <li
+                    key={`category-${category}`}
+                    className='px-2.5 pb-1 pt-3 text-xs font-semibold uppercase text-stone-500 first:pt-0'
+                  >
+                    {t(`production.scriptBible.category.${category}`)}
+                  </li>,
+                  ...entries.map((entry) => (
+                    <li key={entry.id}>
+                      <button
+                        type='button'
+                        onClick={() => onSelectEntity?.(entry)}
+                        className='w-full px-2.5 py-2 text-left transition-colors hover:bg-studio-paper-warm cursor-pointer'
+                      >
+                        <strong className='flex items-center gap-1.5 text-studio-ink'>
+                          {getEntityIcon(entry.category)}
+                          <span className='truncate'>{entry.name}</span>
+                        </strong>
+                        <p className='mt-0.5 truncate text-xs text-studio-ink-subtle'>
+                          {entry.subtitle ||
+                            entry.effectiveRevision?.stageName ||
+                            entry.description ||
+                            t(`production.scriptBible.category.${category}`)}
+                        </p>
+                      </button>
+                    </li>
+                  )),
+                ])}
+              </ul>
             )}
           </div>
         </div>
@@ -701,7 +721,6 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
           </span>
         </div>
       )}
-
     </div>
   );
 };

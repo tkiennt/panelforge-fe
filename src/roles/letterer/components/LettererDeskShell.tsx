@@ -173,7 +173,7 @@ export const LettererDeskShell: React.FC<LettererDeskShellProps> = ({
         </div>
       </header>
 
-      <div className='grid min-h-0 flex-1 grid-cols-1 overflow-auto min-[761px]:grid-cols-[150px_minmax(0,1fr)] min-[1101px]:grid-cols-[190px_minmax(0,1fr)_380px] min-[1101px]:overflow-hidden'>
+      <div className='grid min-h-0 flex-1 grid-cols-1 overflow-auto min-[761px]:grid-cols-[150px_minmax(0,1fr)] min-[1101px]:grid-cols-[150px_minmax(0,1fr)_380px] min-[1101px]:overflow-hidden'>
         <nav
           aria-label={t('production.lettererDesk.pagesAria', 'Danh sách trang')}
           className='max-h-[40vh] overflow-y-auto border-b border-studio-line-soft/80 bg-studio-paper-pure p-2 min-[761px]:max-h-none min-[761px]:border-b-0 min-[761px]:border-r'
@@ -195,6 +195,8 @@ export const LettererDeskShell: React.FC<LettererDeskShellProps> = ({
             <ul className='space-y-1'>
               {pages.map((p) => {
                 const isCurrent = p.id === selectedPageId;
+                // Cột trang hẹp: chỉ giữ chip cho trạng thái cần người làm chú ý.
+                const showStatus = p.status?.tone === 'bad' || p.status?.tone === 'warn';
                 return (
                   <li key={p.id}>
                     <button
@@ -202,31 +204,34 @@ export const LettererDeskShell: React.FC<LettererDeskShellProps> = ({
                       aria-current={isCurrent ? 'page' : undefined}
                       onClick={() => onSelectPage(p.id)}
                       className={cn(
-                        'flex w-full flex-col gap-0.5 rounded-md border px-2 py-1.5 text-left text-xs',
+                        'flex w-full items-center gap-1.5 border-l-2 px-2 py-1.5 text-left text-xs',
                         isCurrent
-                          ? 'border-orange-500 bg-studio-accent-soft/60'
-                          : 'border-transparent hover:border-studio-line-soft hover:bg-studio-paper-warm',
+                          ? 'border-orange-500 bg-orange-50'
+                          : 'border-transparent hover:bg-studio-paper-warm',
                       )}
                     >
-                      <span className='font-semibold text-studio-ink'>
+                      <span className='min-w-0 flex-1 truncate font-semibold text-studio-ink'>
                         {t(
                           'production.lettererDesk.pageHeading',
                           { page: p.pageNumber },
                           `Trang ${p.pageNumber}`,
                         )}
+                        {p.detail && (
+                          <span className='font-normal text-studio-ink-subtle'>
+                            {' · '}
+                            {p.detail}
+                          </span>
+                        )}
                       </span>
-                      {p.badge && (
-                        <span className='self-start rounded-full border border-orange-200 bg-studio-accent-soft px-1.5 text-xs font-semibold text-orange-700'>
+                      {!showStatus && p.badge && (
+                        <span className='shrink-0 text-xs font-semibold text-orange-700'>
                           {p.badge}
                         </span>
                       )}
-                      {p.detail && (
-                        <span className='truncate text-studio-ink-subtle'>{p.detail}</span>
-                      )}
-                      {p.status && (
+                      {showStatus && p.status && (
                         <span
                           className={cn(
-                            'self-start rounded-full border px-1.5 text-xs',
+                            'shrink-0 rounded-full border px-1.5 text-xs',
                             toneTokens[p.status.tone].chip,
                           )}
                         >

@@ -19,7 +19,7 @@ import { DashboardEmptyState, DashboardErrorState, SegTabs } from '@/shared/ui/d
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { SummaryBand } from '@/shared/ui/dashboard/SummaryBand';
 import { MiniBars } from '@/shared/ui/dashboard/MiniBars';
-import { fmt, money, mil, formatMonth } from '@/shared/ui/dashboard/format';
+import { fmt, money, formatMonth } from '@/shared/ui/dashboard/format';
 import { Button, EmptyState, Card, CardHeader, CardBody, Skeleton } from '@/shared/ui';
 import { StatBarChart, type StatBarDatum } from '@/shared/ui/charts/StatBarChart';
 import { hasAnyValue, rankWithOther } from '@/shared/ui/charts/chartData';
@@ -41,6 +41,9 @@ import {
 } from '../lib/revenue';
 
 const TOP_SERIES = 8;
+
+const TOP_SHARE_SERIES = 10;
+const OTHER_HEX = '#A8A29E';
 
 export const StudioRevenueView: React.FC = () => {
   const { workspaceId = '' } = useParams<{ workspaceId: string }>();
@@ -98,8 +101,8 @@ export const StudioRevenueView: React.FC = () => {
     errorUpdateCount: langErrorCount,
     refetch: refetchLang,
   } = useQuery({
-    queryKey: ['workspace', workspaceId, 'revenue', 'languages'],
-    queryFn: () => studioRevenueService.getStudioRevenueLanguages(workspaceId),
+    queryKey: ['workspace', workspaceId, 'revenue', 'languages', monthsCount],
+    queryFn: () => studioRevenueService.getStudioRevenueLanguages(workspaceId, monthsCount),
     enabled: Boolean(workspaceId),
   });
 
@@ -234,33 +237,84 @@ export const StudioRevenueView: React.FC = () => {
       ? t('producer.revenue.kpiNoPublishedSub')
       : undefined;
 
-  // Series dẫn đầu tháng hiện tại
+  const orderedSeriesIds = useMemo(() => seriesList.map((s) => s.id), [seriesList]);
+
+  // Series dẫn đầu và tỷ trọng: cùng kỳ với biểu đồ (6 tháng hoặc cả năm), không chỉ tháng cuối.
   const leadingSeries = useMemo(() => {
-    if (!monthlyData || currentMonthIdx < 0) return null;
+    if (!monthlyData) return null;
     const seriesItems = monthlyData.seriesBreakdown.map((s) => ({
       title: s.seriesTitle,
-      amountVnd: s.monthlyAmounts[currentMonthIdx] || 0,
+      amountVnd: s.monthlyAmounts.reduce((a, b) => a + b, 0),
     }));
-    return getLeadingSeries(seriesItems, currentMonthTotal);
-  }, [monthlyData, currentMonthIdx, currentMonthTotal]);
+    return getLeadingSeries(seriesItems, totalPeriodVnd);
+  }, [monthlyData, totalPeriodVnd]);
 
-  // Tỷ trọng theo series tháng hiện tại
   const seriesShares = useMemo(() => {
-    if (!monthlyData || currentMonthIdx < 0) return [];
+    if (!monthlyData) return [];
     const items = monthlyData.seriesBreakdown.map((s) => ({
       seriesId: s.seriesId,
       seriesTitle: s.seriesTitle,
-      amountVnd: s.monthlyAmounts[currentMonthIdx] || 0,
+      amountVnd: s.monthlyAmounts.reduce((a, b) => a + b, 0),
     }));
     return calculateSeriesShares(items).sort((a, b) => b.amountVnd - a.amountVnd);
-  }, [monthlyData, currentMonthIdx]);
+  }, [monthlyData]);
+
+  // Nhiều bộ: giữ 9 bộ lớn nhất trong kỳ, gộp phần còn lại thành "Khác" (tổng 10 đường/lát).
+  const topSeriesIds = useMemo(
+    () => new Set(seriesShares.slice(0, TOP_SHARE_SERIES - 1).map((s) => s.seriesId)),
+    [seriesShares],
+  );
+  const hasOtherSeries = seriesShares.length > TOP_SHARE_SERIES;
+  const trendLines = useMemo(() => {
+    if (!monthlyData) return [];
+    const shown = hasOtherSeries
+      ? monthlyData.seriesBreakdown.filter((s) => topSeriesIds.has(s.seriesId))
+      : monthlyData.seriesBreakdown;
+    const lines = shown.map((sb) => ({
+      key: sb.seriesId,
+      label: sb.seriesTitle,
+      color: getSeriesToken(sb.seriesId, orderedSeriesIds).hex,
+      values: sb.monthlyAmounts,
+    }));
+    if (hasOtherSeries) {
+      lines.push({
+        key: '__other',
+        label: t('producer.revenue.otherSeries'),
+        color: OTHER_HEX,
+        values: monthlyData.months.map((_, i) =>
+          monthlyData.seriesBreakdown
+            .filter((s) => !topSeriesIds.has(s.seriesId))
+            .reduce((sum, s) => sum + (s.monthlyAmounts[i] || 0), 0),
+        ),
+      });
+    }
+    return lines;
+  }, [monthlyData, hasOtherSeries, topSeriesIds, orderedSeriesIds, t]);
+  const shareSlices = useMemo(() => {
+    const shown = hasOtherSeries ? seriesShares.slice(0, TOP_SHARE_SERIES - 1) : seriesShares;
+    const slices = shown.map((item) => ({
+      key: item.seriesId,
+      label: item.seriesTitle,
+      value: item.amountVnd,
+      color: getSeriesToken(item.seriesId, orderedSeriesIds).hex,
+    }));
+    if (hasOtherSeries) {
+      slices.push({
+        key: '__other',
+        label: t('producer.revenue.otherSeries'),
+        value: seriesShares.slice(TOP_SHARE_SERIES - 1).reduce((sum, s) => sum + s.amountVnd, 0),
+        color: OTHER_HEX,
+      });
+    }
+    return slices;
+  }, [seriesShares, hasOtherSeries, orderedSeriesIds, t]);
 
   // Ngôn ngữ
   const langRevenues = useMemo(() => {
     if (!languageData?.languages) return [];
-    const totalMonth = languageData.languages.reduce((sum, l) => sum + l.monthAmountVnd, 0);
+    const totalPeriod = languageData.languages.reduce((sum, l) => sum + l.totalAmountVnd, 0);
     return languageData.languages.map((l) => {
-      const pct = totalMonth > 0 ? Math.round((l.monthAmountVnd / totalMonth) * 100) : 0;
+      const pct = totalPeriod > 0 ? Math.round((l.totalAmountVnd / totalPeriod) * 100) : 0;
       return {
         ...l,
         percent: pct,
@@ -275,7 +329,7 @@ export const StudioRevenueView: React.FC = () => {
     !isLangLoading &&
     !isLangError &&
     totalPeriodVnd === 0 &&
-    langRevenues.every((l) => l.monthAmountVnd <= 0);
+    langRevenues.every((l) => l.totalAmountVnd <= 0);
 
   // Bảng theo series
   const seriesSummary = useMemo(() => {
@@ -300,8 +354,6 @@ export const StudioRevenueView: React.FC = () => {
       readsMap,
     );
   }, [seriesList, monthlyData, readerStats]);
-
-  const orderedSeriesIds = useMemo(() => seriesList.map((s) => s.id), [seriesList]);
 
   // ReaderStats chart data
   const readerSeries = readerStats?.series ?? [];
@@ -374,7 +426,7 @@ export const StudioRevenueView: React.FC = () => {
             hint: momGrowth
               ? `${momGrowth.formatted} ${t('producer.revenue.growthSuffix', { month: prevMonthLabel })}`
               : revenueEmptyReason,
-            tone: 'success',
+            tone: 'default',
             visual:
               monthlyTotals.length > 1 && monthlyTotals.some((v) => v > 0) ? (
                 <MiniBars
@@ -395,7 +447,7 @@ export const StudioRevenueView: React.FC = () => {
             label: t('producer.revenue.kpiPeriod', { period: periodLabelTranslated }),
             value: isMonthlyLoading ? '…' : monthlyData ? compactVnd(totalPeriodVnd) : '—',
             hint: revenueEmptyReason,
-            tone: 'brand',
+            tone: 'default',
             visual:
               totalPeriodVnd > 0 && monthlyData ? (
                 <span
@@ -430,7 +482,7 @@ export const StudioRevenueView: React.FC = () => {
                 ? fmt(totalReads, locale)
                 : '—',
             hint: readsEmptyReason,
-            tone: 'info',
+            tone: 'default',
             visual:
               chartData.length > 1 && chartData.some((c) => c.value > 0) ? (
                 <MiniBars
@@ -460,9 +512,10 @@ export const StudioRevenueView: React.FC = () => {
             ),
             hint:
               leadingSeries && leadingSeries.percent > 0
-                ? `${leadingSeries.percent}% ${t('producer.revenue.shareOfMonth', {
-                    month: formatMonth(currentMonthNumber, locale),
-                  })}`
+                ? t('producer.revenue.shareOfPeriod', {
+                    percent: leadingSeries.percent,
+                    period: periodLabelTranslated,
+                  })
                 : revenueEmptyReason,
             tone: 'warning',
             meter:
@@ -493,11 +546,7 @@ export const StudioRevenueView: React.FC = () => {
           {/* Lưới 2 cột: Theo tháng (1.6fr) · Tỷ trọng theo series (1fr) */}
           <div className='grid grid-cols-1 lg:grid-cols-[1.6fr_1fr] gap-3.5 mt-1'>
             {/* Panel Theo tháng */}
-            <Panel
-              title={t('producer.revenue.monthlyTitle', 'Theo tháng')}
-              note={t('producer.revenue.monthlyNote', 'triệu đồng')}
-              className='p-4'
-            >
+            <Panel title={t('producer.revenue.monthlyTitle', 'Theo tháng')} className='p-4'>
               {isMonthlyLoading && !monthlyFailed ? (
                 <Skeleton className='h-48 rounded-lg' />
               ) : monthlyFailed ? (
@@ -516,12 +565,7 @@ export const StudioRevenueView: React.FC = () => {
               ) : (
                 <RevenueTrendChart
                   months={monthlyData.months.map((m) => formatMonth(m, locale))}
-                  lines={monthlyData.seriesBreakdown.map((sb) => ({
-                    key: sb.seriesId,
-                    label: sb.seriesTitle,
-                    color: getSeriesToken(sb.seriesId, orderedSeriesIds).hex,
-                    values: sb.monthlyAmounts,
-                  }))}
+                  lines={trendLines}
                   totalLabel={t('producer.revenue.trendTotal')}
                   formatValue={(n) => formatCurrency(n, 'VND', lang)}
                   formatAxis={compactNumber}
@@ -533,9 +577,7 @@ export const StudioRevenueView: React.FC = () => {
             {/* Panel Tỷ trọng theo series */}
             <Panel
               title={t('producer.revenue.seriesShareTitle', 'Tỷ trọng theo series')}
-              note={t('producer.revenue.seriesShareNote', {
-                month: currentMonthNumber,
-              })}
+              note={periodLabelTranslated}
               className='p-4'
             >
               {isMonthlyLoading && !monthlyFailed ? (
@@ -557,14 +599,11 @@ export const StudioRevenueView: React.FC = () => {
               ) : (
                 <ShareDonut
                   testId='revenue-series-share'
-                  slices={seriesShares.map((item) => ({
-                    key: item.seriesId,
-                    label: item.seriesTitle,
-                    value: item.amountVnd,
-                    color: getSeriesToken(item.seriesId, orderedSeriesIds).hex,
-                  }))}
+                  slices={shareSlices}
                   formatValue={(n) => formatCurrency(n, 'VND', lang)}
-                  ariaLabel={t('producer.revenue.seriesShareAria', { month: currentMonthNumber })}
+                  ariaLabel={t('producer.revenue.seriesShareAria', {
+                    month: periodLabelTranslated,
+                  })}
                 />
               )}
             </Panel>
@@ -602,13 +641,13 @@ export const StudioRevenueView: React.FC = () => {
                       return {
                         key: l.code,
                         label: token.label,
-                        value: l.monthAmountVnd,
+                        value: l.totalAmountVnd,
                         color: token.hex,
                       };
                     })}
                     formatValue={(n) => formatCurrency(n, 'VND', lang)}
                     ariaLabel={t('producer.revenue.languageShareAria', {
-                      month: currentMonthNumber,
+                      month: periodLabelTranslated,
                     })}
                   />
                   {/* Bảng 5 cột */}
@@ -620,13 +659,13 @@ export const StudioRevenueView: React.FC = () => {
                             {t('producer.revenue.colLanguage', 'Ngôn ngữ')}
                           </th>
                           <th scope='col' className='py-2 px-3 text-right font-medium'>
-                            {t('producer.revenue.kpiCurrentMonth', { month: currentMonthNumber })}
+                            {t('producer.revenue.kpiPeriod', { period: periodLabelTranslated })}
                           </th>
                           <th scope='col' className='py-2 px-3 text-right font-medium'>
                             {t('producer.revenue.colShare', 'Tỷ trọng')}
                           </th>
                           <th scope='col' className='py-2 px-3 text-right font-medium'>
-                            {t('producer.revenue.kpiPeriod', { period: periodLabelTranslated })}
+                            {t('producer.revenue.kpiCurrentMonth', { month: currentMonthNumber })}
                           </th>
                           <th scope='col' className='py-2 px-3'>
                             {t('producer.revenue.colPublishedSeries', 'Series phát hành')}
@@ -646,13 +685,13 @@ export const StudioRevenueView: React.FC = () => {
                                 <span>{token.label}</span>
                               </td>
                               <td className='py-2.5 px-3 text-right font-bold text-studio-ink dark:text-stone-100 tabular-nums font-mono'>
-                                {mil(l.monthAmountVnd, locale)}
+                                {compactVnd(l.totalAmountVnd)}
                               </td>
                               <td className='py-2.5 px-3 text-right text-studio-ink-subtle tabular-nums font-mono'>
                                 {l.percent}%
                               </td>
                               <td className='py-2.5 px-3 text-right text-studio-ink-muted dark:text-stone-300 tabular-nums font-mono'>
-                                {mil(l.totalAmountVnd, locale)}
+                                {compactVnd(l.monthAmountVnd)}
                               </td>
                               <td className='py-2.5 px-3 text-studio-ink-muted dark:text-stone-400'>
                                 {l.seriesTitles.join(', ')}

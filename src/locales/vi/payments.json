@@ -263,6 +263,7 @@
       "InvalidPreview": "Số trang xem thử chưa hợp lệ."
     },
     "navLabel": "Ấn bản & giá",
+    "currencyVnd": "Tiền tệ: VND",
     "hint": "Mỗi ấn bản ngôn ngữ có loại Free hoặc Trả phí, giá và số trang đầu xem trước riêng. Độc giả mua ngôn ngữ nào chỉ mở khoá ngôn ngữ đó; đổi giá không ảnh hưởng người đã mua.",
     "languageTabs": "Ấn bản ngôn ngữ",
     "noEdition": "Chưa có ấn bản",

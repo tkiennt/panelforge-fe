@@ -270,10 +270,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     Record<string, PanelDto[]>
   >({});
   const [panelPageMap, setPanelPageMap] = useState<
-    Record<
-      string,
-      { pageId?: string; pageNumber: number; panelNumber: number }
-    >
+    Record<string, { pageId?: string; pageNumber: number; panelNumber: number }>
   >({});
   const [rawBibleEntries, setRawBibleEntries] = useState<BibleEntryDto[]>([]);
   const [hasLoadedRealBible, setHasLoadedRealBible] = useState(false);
@@ -328,6 +325,11 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   const [uploadingPanelId, setUploadingPanelId] = useState<string | null>(null);
   const handleSelectPanelById = useCallback((panelId: string | null) => {
     setSelectedPanelId(panelId);
+  }, []);
+  // Mỗi lần chỉ mở một panel phụ: chọn khung trên canvas thì nhường chỗ cho inspector khung.
+  const handleCanvasSelectPanel = useCallback((panelId: string | null) => {
+    setSelectedPanelId(panelId);
+    if (panelId) setIsSidebarDrawerOpen(false);
   }, []);
 
   // TASK-429: Phím Esc bỏ chọn khung hiện tại (bỏ qua khi đang gõ input/textarea/IME hoặc khi có dialog đang mở)
@@ -2203,7 +2205,15 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       }
     }
     return artistStages[activeStageIndex - 1]?.label ?? null;
-  }, [isPageReadOnly, selectedPage, currentStage?.id, startableCurrentCell, gridTasks, activeStageIndex, artistStages]);
+  }, [
+    isPageReadOnly,
+    selectedPage,
+    currentStage?.id,
+    startableCurrentCell,
+    gridTasks,
+    activeStageIndex,
+    artistStages,
+  ]);
   const [isStartingCell, setIsStartingCell] = useState(false);
 
   const handleStartCurrentCell = async () => {
@@ -3693,9 +3703,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                   panels: flaggedPanelNumbers.join(', '),
                 })}
               </Badge>
-              {activeFlaggedCell.outdatedReason && (
-                <span>{activeFlaggedCell.outdatedReason}</span>
-              )}
+              {activeFlaggedCell.outdatedReason && <span>{activeFlaggedCell.outdatedReason}</span>}
             </div>
           </Alert>
         )}
@@ -3815,7 +3823,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                     canSelectPanel={artworkUploadMode === 'panel' && !isPageReadOnly}
                     selectedPanelId={selectedPanelId}
                     flaggedPanelIds={flaggedPanelIdSet}
-                    onSelectPanel={handleSelectPanelById}
+                    onSelectPanel={handleCanvasSelectPanel}
                     onUploadArtwork={handleUploadPanelArtwork}
                     onRemoveArtwork={handleRemovePanelArtwork}
                     onPreviewArtwork={setPreviewArtwork}
@@ -3862,65 +3870,70 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
               )}
             </ArtistCanvasViewport>
             {currentPagePanels.length > 0 && (
-              <SplitPanelStrip
-                panels={currentPagePanels}
-                artworks={currentPageArtworks}
-                canEdit={canUploadCurrentPageArtwork}
-                canSave={!isCurrentPageLayoutSaved || hasPendingCurrentPageArtwork}
-                isSaving={isApplyingTemplate}
-                saveLabel={t(
-                  isLayoutLockedForArtwork
-                    ? 'artist.layoutToolbar.saveImages'
-                    : 'artist.layoutToolbar.saveLayout',
-                )}
-                selectedPanelId={selectedPanelId}
-                flaggedPanelIds={flaggedPanelIdSet}
-                onSelectPanel={handleSelectPanelById}
-                onPreviewArtwork={setPreviewArtwork}
-                onRemoveArtwork={handleRemovePanelArtwork}
-                onSave={handleSaveLayout}
+              <div
+                className={isSidebarDrawerOpen ? 'hidden' : 'contents'}
+                data-testid='artist-inspector-slot'
               >
-                {currentChapterId &&
-                  selectedPage &&
-                  !isLettererRole &&
-                  currentPageStageArtworks.length > 0 &&
-                  selectedPanelId && (
-                    <ArtworkVersionStrip
-                      chapterId={currentChapterId}
-                      versions={currentPageStageArtworks}
-                      selectedPanelId={selectedPanelId}
-                      panels={currentPagePanels}
-                      canRestore={canUploadCurrentPageArtwork}
-                      isApprovedCell={isCurrentStageCellApproved}
-                      onRestored={async () => {
-                        await loadPageArtworks(currentChapterId, [selectedPage], currentStageId, {
-                          [selectedPage.id]: currentPagePanels,
-                        });
-                      }}
-                      onPreviewArtwork={setPreviewArtwork}
-                      onToast={(kind, title, desc) =>
-                        kind === 'success' ? toast.success(title, desc) : toast.error(title, desc)
-                      }
-                    />
+                <SplitPanelStrip
+                  panels={currentPagePanels}
+                  artworks={currentPageArtworks}
+                  canEdit={canUploadCurrentPageArtwork}
+                  canSave={!isCurrentPageLayoutSaved || hasPendingCurrentPageArtwork}
+                  isSaving={isApplyingTemplate}
+                  saveLabel={t(
+                    isLayoutLockedForArtwork
+                      ? 'artist.layoutToolbar.saveImages'
+                      : 'artist.layoutToolbar.saveLayout',
                   )}
-                {!isLetterStage &&
-                  activeSidebarTab !== 'lettering' &&
-                  (currentPageVisualDeviations.length > 0 ||
-                    Boolean(selectedPanelForVisionCheck) ||
-                    Boolean(selfCheckResult) ||
-                    Boolean(selfCheckError)) && (
-                    <ArtistVisualConsistencyPanel
-                      deviations={currentPageVisualDeviations}
-                      panels={currentPagePanels}
-                      selectedPanel={selectedPanelForVisionCheck}
-                      selfCheckLoading={selfCheckLoading}
-                      selfCheckResult={selfCheckResult}
-                      selfCheckError={selfCheckError}
-                      onSelfCheckPanel={handleSelfCheckSelectedPanel}
-                      onPreviewArtwork={setPreviewArtwork}
-                    />
-                  )}
-              </SplitPanelStrip>
+                  selectedPanelId={selectedPanelId}
+                  flaggedPanelIds={flaggedPanelIdSet}
+                  onSelectPanel={handleSelectPanelById}
+                  onPreviewArtwork={setPreviewArtwork}
+                  onRemoveArtwork={handleRemovePanelArtwork}
+                  onSave={handleSaveLayout}
+                >
+                  {currentChapterId &&
+                    selectedPage &&
+                    !isLettererRole &&
+                    currentPageStageArtworks.length > 0 &&
+                    selectedPanelId && (
+                      <ArtworkVersionStrip
+                        chapterId={currentChapterId}
+                        versions={currentPageStageArtworks}
+                        selectedPanelId={selectedPanelId}
+                        panels={currentPagePanels}
+                        canRestore={canUploadCurrentPageArtwork}
+                        isApprovedCell={isCurrentStageCellApproved}
+                        onRestored={async () => {
+                          await loadPageArtworks(currentChapterId, [selectedPage], currentStageId, {
+                            [selectedPage.id]: currentPagePanels,
+                          });
+                        }}
+                        onPreviewArtwork={setPreviewArtwork}
+                        onToast={(kind, title, desc) =>
+                          kind === 'success' ? toast.success(title, desc) : toast.error(title, desc)
+                        }
+                      />
+                    )}
+                  {!isLetterStage &&
+                    activeSidebarTab !== 'lettering' &&
+                    (currentPageVisualDeviations.length > 0 ||
+                      Boolean(selectedPanelForVisionCheck) ||
+                      Boolean(selfCheckResult) ||
+                      Boolean(selfCheckError)) && (
+                      <ArtistVisualConsistencyPanel
+                        deviations={currentPageVisualDeviations}
+                        panels={currentPagePanels}
+                        selectedPanel={selectedPanelForVisionCheck}
+                        selfCheckLoading={selfCheckLoading}
+                        selfCheckResult={selfCheckResult}
+                        selfCheckError={selfCheckError}
+                        onSelfCheckPanel={handleSelfCheckSelectedPanel}
+                        onPreviewArtwork={setPreviewArtwork}
+                      />
+                    )}
+                </SplitPanelStrip>
+              </div>
             )}
           </div>
 
