@@ -1756,6 +1756,7 @@
         "sales": "Purchases & revenue"
       },
       "chapters": {
+        "unit": "chapters",
         "series": "Series",
         "chapter": "Chapter",
         "chapterNo": "Ch.{number}",
