@@ -1086,9 +1086,10 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
               {latestSub
                 ? t('scriptReview.header.submission', {
                     attempt: latestSub.attemptNumber,
-                    date: new Date(latestSub.submittedAt).toLocaleString(
-                      lang === 'vi' ? 'vi-VN' : 'en-GB',
-                    ),
+                    date: new Intl.DateTimeFormat(lang, {
+                      dateStyle: 'short',
+                      timeStyle: 'short',
+                    }).format(new Date(latestSub.submittedAt)),
                   })
                 : t('scriptReview.header.noSubmission')}
             </p>
@@ -1253,7 +1254,10 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
                   </>
                 ) : (
                   <>
-                    <MessageSquare className='w-3.5 h-3.5 inline shrink-0 mr-1' aria-hidden='true' />
+                    <MessageSquare
+                      className='w-3.5 h-3.5 inline shrink-0 mr-1'
+                      aria-hidden='true'
+                    />
                     <span className='font-semibold'>
                       {t('chapterReview.gate2GridLastComment', 'Nhận xét lần duyệt gần nhất')}:
                     </span>{' '}

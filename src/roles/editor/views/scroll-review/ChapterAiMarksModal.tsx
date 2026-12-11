@@ -55,12 +55,12 @@ export const ChapterAiMarksModal: React.FC<ChapterAiMarksModalProps> = ({
   const formatTime = (iso: string) => {
     const ms = Date.parse(iso);
     if (!Number.isFinite(ms)) return '';
-    return new Date(ms).toLocaleString(lang === 'en' ? 'en-GB' : 'vi-VN', {
+    return new Intl.DateTimeFormat(lang, {
       day: '2-digit',
       month: '2-digit',
       hour: '2-digit',
       minute: '2-digit',
-    });
+    }).format(ms);
   };
 
   const loadMarks = useCallback(async () => {
