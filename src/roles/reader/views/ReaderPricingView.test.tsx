@@ -259,7 +259,7 @@ describe('ReaderPricingView', () => {
     renderView();
 
     expect(await screen.findByTestId('pricing-topup-btn')).toBeInTheDocument();
-    expect(screen.getByTestId('pricing-see-plans-btn')).toBeInTheDocument();
+    expect(screen.getByTestId('pricing-balance')).toHaveTextContent(/150[.,]000/);
     const lines = [...document.querySelectorAll('[data-testid^="plan-wallet-"]')].map(
       (n) => n.textContent ?? '',
     );
@@ -267,12 +267,13 @@ describe('ReaderPricingView', () => {
     expect(lines.some((l) => /Ví đủ|Ví còn thiếu/.test(l))).toBe(true);
   });
 
-  it('compares plans by price per GB and marks the cheapest one', async () => {
+  it('shows the price per GB on each plan card and marks the cheapest one, without a compare table', async () => {
     vi.mocked(walletService.getMyWallet).mockResolvedValue(wallet(0));
     renderView();
 
-    const table = await screen.findByTestId('pricing-compare');
-    expect(within(table).getByText('Giá mỗi GB')).toBeInTheDocument();
+    expect(await screen.findByTestId('plan-unit-plan-starter')).toBeInTheDocument();
+    expect(screen.queryByTestId('pricing-compare')).not.toBeInTheDocument();
+    expect(screen.getAllByText('Phổ biến')).toHaveLength(1);
     expect(screen.getByTestId('plan-unit-plan-starter')).toHaveTextContent('/ GB');
     expect(
       within(screen.getByTestId('plan-unit-plan-pro')).getByText('Rẻ nhất mỗi GB'),
@@ -282,22 +283,23 @@ describe('ReaderPricingView', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('skips the comparison when only one plan is on sale', async () => {
+  it('skips the price per GB when only one plan is on sale', async () => {
     vi.mocked(walletService.getStudioPlans).mockResolvedValue([plan()]);
     vi.mocked(walletService.getMyWallet).mockResolvedValue(wallet(0));
     renderView();
 
     expect(await screen.findByText('Khởi đầu')).toBeInTheDocument();
-    expect(screen.queryByTestId('pricing-compare')).not.toBeInTheDocument();
     expect(screen.queryByTestId('plan-unit-plan-starter')).not.toBeInTheDocument();
   });
 
-  it('puts the producer role on its own row as the role a newcomer gets', async () => {
+  it('lists roles as rows with the producer first as the role a newcomer gets', async () => {
     vi.mocked(walletService.getMyWallet).mockResolvedValue(wallet(0));
     renderView();
 
     expect(await screen.findByTestId('pricing-role-producer')).toHaveTextContent('Vai trò của bạn');
     expect(screen.getByTestId('pricing-role-editor')).not.toHaveTextContent('Vai trò của bạn');
+    const rows = [...document.querySelectorAll('[data-testid^="pricing-role-"]')];
+    expect(rows[0]).toHaveAttribute('data-testid', 'pricing-role-producer');
   });
 
   it('sends only one purchase when the confirm button is clicked twice', async () => {
