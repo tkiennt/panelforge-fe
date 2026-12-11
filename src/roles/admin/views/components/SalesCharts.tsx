@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
+import { useTranslation } from '@/lib/i18n';
 import {
   CartesianGrid,
   Cell,
@@ -59,12 +60,16 @@ function byMonth(summary: WorkspacePaymentSummaryDto | null): MonthPoint[] {
   return points;
 }
 
-function planShare(summary: WorkspacePaymentSummaryDto | null, month: number | null) {
+function planShare(
+  summary: WorkspacePaymentSummaryDto | null,
+  month: number | null,
+  unnamedPlan = 'Không tên',
+) {
   const plans = new Map<string, { orders: number; revenue: number }>();
   for (const s of summary?.packageSales ?? []) {
     if (s.status !== 'Approved' || s.type !== 'StudioPackage') continue;
     if (month !== null && Number(s.day.slice(5, 7)) !== month) continue;
-    const key = s.plan || 'Không tên';
+    const key = s.plan || unnamedPlan;
     const cur = plans.get(key) ?? { orders: 0, revenue: 0 };
     plans.set(key, { orders: cur.orders + s.orders, revenue: cur.revenue + s.revenueVnd });
   }
@@ -72,6 +77,7 @@ function planShare(summary: WorkspacePaymentSummaryDto | null, month: number | n
 }
 
 export function useYearSummary(year: number) {
+  const { t } = useTranslation();
   const [summary, setSummary] = useState<WorkspacePaymentSummaryDto | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -91,13 +97,13 @@ export function useYearSummary(year: number) {
       .then((res) => alive && setSummary(res.summary))
       .catch(
         (e: unknown) =>
-          alive && setError(e instanceof Error ? e.message : 'Không tải được số liệu.'),
+          alive && setError(e instanceof Error ? e.message : t('admin.salesCharts.loadError')),
       )
       .finally(() => alive && setLoading(false));
     return () => {
       alive = false;
     };
-  }, [year, reload]);
+  }, [year, reload, t]);
   return { summary, loading, error, retry: () => setReload((n) => n + 1) };
 }
 
@@ -108,13 +114,14 @@ const PeriodFilter: React.FC<{
   onYear: (y: number) => void;
   onMonth: (m: number | null) => void;
 }> = ({ idPrefix, year, month, onYear, onMonth }) => {
+  const { t } = useTranslation();
   const thisYear = new Date().getFullYear();
   const years = Array.from({ length: 5 }, (_, i) => thisYear - i);
   const field = cn(adminFieldClass, 'w-auto min-w-[7.5rem] pr-8');
   return (
     <div className='flex items-center gap-2'>
       <label className='sr-only' htmlFor={`${idPrefix}-month`}>
-        Tháng
+        {t('admin.salesCharts.monthLabel')}
       </label>
       <select
         id={`${idPrefix}-month`}
@@ -122,15 +129,15 @@ const PeriodFilter: React.FC<{
         onChange={(e) => onMonth(e.target.value ? Number(e.target.value) : null)}
         className={field}
       >
-        <option value=''>Cả năm</option>
+        <option value=''>{t('admin.salesCharts.allYear')}</option>
         {MONTHS.map((m) => (
           <option key={m} value={m}>
-            Tháng {m}
+            {t('admin.salesCharts.monthOption', { month: m })}
           </option>
         ))}
       </select>
       <label className='sr-only' htmlFor={`${idPrefix}-year`}>
-        Năm
+        {t('admin.salesCharts.yearLabel')}
       </label>
       <select
         id={`${idPrefix}-year`}
@@ -180,6 +187,7 @@ export const SalesInflowCard: React.FC<{ className?: string; period?: PeriodCont
   className,
   period,
 }) => {
+  const { t } = useTranslation();
   const [ownYear, setOwnYear] = useState(new Date().getFullYear());
   const [ownMonth, setOwnMonth] = useState<number | null>(null);
   const ownData = useYearSummary(period ? -1 : ownYear);
@@ -196,7 +204,7 @@ export const SalesInflowCard: React.FC<{ className?: string; period?: PeriodCont
 
   return (
     <AdminCard
-      title='Tiền vào nền tảng'
+      title={t('admin.salesCharts.inflowTitle')}
       className={className}
       actions={
         <PeriodFilter
@@ -219,12 +227,14 @@ export const SalesInflowCard: React.FC<{ className?: string; period?: PeriodCont
               {vnd(total)}
             </span>
             <span className='text-xs text-admin-muted'>
-              {month ? `Tháng ${month}/${year}` : `Năm ${year}`}
+              {month
+                ? t('admin.salesCharts.periodMonth', { month, year })
+                : t('admin.salesCharts.periodYear', { year })}
             </span>
           </div>
           <div
             role='img'
-            aria-label={`Nạp Ví và mua gói theo tháng năm ${year}`}
+            aria-label={t('admin.salesCharts.inflowChartAria', { year })}
             className='h-60 w-full'
           >
             <ResponsiveContainer width='100%' height='100%'>
@@ -242,7 +252,7 @@ export const SalesInflowCard: React.FC<{ className?: string; period?: PeriodCont
                 <XAxis
                   dataKey='month'
                   tick={{ fill: 'var(--studio-ink-subtle)', fontSize: 12 }}
-                  tickFormatter={(m: number) => `T${m}`}
+                  tickFormatter={(m: number) => t('admin.salesCharts.monthShort', { month: m })}
                   axisLine={{ stroke: 'var(--studio-line)' }}
                   tickLine={false}
                   interval={0}
@@ -258,7 +268,9 @@ export const SalesInflowCard: React.FC<{ className?: string; period?: PeriodCont
                 <Tooltip
                   isAnimationActive={false}
                   cursor={{ stroke: 'var(--studio-line)', strokeDasharray: '3 3' }}
-                  labelFormatter={(m) => `Tháng ${String(m)}/${year}`}
+                  labelFormatter={(m) =>
+                    t('admin.salesCharts.periodMonth', { month: String(m), year })
+                  }
                   formatter={(v) => vnd(Number(v))}
                   contentStyle={{ borderRadius: 8, fontSize: 12 }}
                 />
@@ -266,7 +278,7 @@ export const SalesInflowCard: React.FC<{ className?: string; period?: PeriodCont
                 <Line
                   type='monotone'
                   dataKey='topupsVnd'
-                  name='Nạp Ví'
+                  name={t('admin.salesCharts.seriesTopups')}
                   stroke={TOPUP_STROKE}
                   strokeWidth={2}
                   dot={{ r: 2.5, fill: TOPUP_STROKE }}
@@ -275,7 +287,7 @@ export const SalesInflowCard: React.FC<{ className?: string; period?: PeriodCont
                 <Line
                   type='monotone'
                   dataKey='packagesVnd'
-                  name='Mua gói'
+                  name={t('admin.salesCharts.seriesPackages')}
                   stroke={PACKAGE_STROKE}
                   strokeWidth={2}
                   dot={{ r: 2.5, fill: PACKAGE_STROKE }}
@@ -284,7 +296,7 @@ export const SalesInflowCard: React.FC<{ className?: string; period?: PeriodCont
                 <Line
                   type='monotone'
                   dataKey='resourcesVnd'
-                  name='Mua tài nguyên lẻ'
+                  name={t('admin.salesCharts.seriesResources')}
                   stroke={RESOURCE_STROKE}
                   strokeWidth={2}
                   strokeDasharray='4 3'
@@ -303,7 +315,11 @@ export const SalesInflowCard: React.FC<{ className?: string; period?: PeriodCont
 const PLAN_HEX = ['#F97316', '#3B82F6', '#10B981', '#8B5CF6', '#F59E0B', '#F43F5E'];
 
 /** Doanh thu theo gói từng tháng, mỗi gói một đường. */
-function planMonthly(summary: WorkspacePaymentSummaryDto | null, plans: string[]) {
+function planMonthly(
+  summary: WorkspacePaymentSummaryDto | null,
+  plans: string[],
+  unnamedPlan = 'Không tên',
+) {
   const rows = MONTHS.map((month) => {
     const row: Record<string, number> = { month };
     for (const p of plans) row[p] = 0;
@@ -311,7 +327,7 @@ function planMonthly(summary: WorkspacePaymentSummaryDto | null, plans: string[]
   });
   for (const s of summary?.packageSales ?? []) {
     if (s.status !== 'Approved' || s.type !== 'StudioPackage') continue;
-    const key = s.plan || 'Không tên';
+    const key = s.plan || unnamedPlan;
     const row = rows[Number(s.day.slice(5, 7)) - 1];
     if (row && key in row) row[key] += s.revenueVnd;
   }
@@ -320,21 +336,25 @@ function planMonthly(summary: WorkspacePaymentSummaryDto | null, plans: string[]
 
 /** Doanh thu gói: tròn cho tỉ lệ lượt mua, đường cho doanh thu từng gói theo tháng. */
 export const PlanShareCard: React.FC = () => {
+  const { t } = useTranslation();
   const [year, setYear] = useState(new Date().getFullYear());
   const [month, setMonth] = useState<number | null>(null);
   const { summary, loading, error, retry } = useYearSummary(year);
-  const plans = planShare(summary, month);
-  const yearPlans = planShare(summary, null).map((p) => p.plan);
+  const unnamedPlan = t('admin.salesCharts.unnamedPlan');
+  const plans = planShare(summary, month, unnamedPlan);
+  const yearPlans = planShare(summary, null, unnamedPlan).map((p) => p.plan);
   const colorOf = (plan: string) =>
     PLAN_HEX[Math.max(0, yearPlans.indexOf(plan)) % PLAN_HEX.length];
   const totalOrders = plans.reduce((n, r) => n + r.orders, 0);
   const totalRevenue = plans.reduce((n, r) => n + r.revenue, 0);
-  const lines = planMonthly(summary, yearPlans);
-  const period = month ? `tháng ${month}/${year}` : `năm ${year}`;
+  const lines = planMonthly(summary, yearPlans, unnamedPlan);
+  const period = month
+    ? t('admin.salesCharts.periodMonthLower', { month, year })
+    : t('admin.salesCharts.periodYearLower', { year });
 
   return (
     <AdminCard
-      title='Doanh thu gói Studio'
+      title={t('admin.salesCharts.planShareTitle')}
       actions={
         <PeriodFilter
           idPrefix='plan-share'
@@ -350,22 +370,32 @@ export const PlanShareCard: React.FC = () => {
       ) : loading ? (
         <SkeletonBone className='h-64 w-full rounded-lg' />
       ) : yearPlans.length === 0 ? (
-        <p className='text-sm text-admin-muted'>Chưa có lượt mua gói trong năm {year}.</p>
+        <p className='text-sm text-admin-muted'>
+          {t('admin.salesCharts.emptyYearPlans', { year })}
+        </p>
       ) : (
         <div className='grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]'>
           <div data-testid='admin-plan-share'>
             <div className='flex flex-wrap items-baseline gap-x-4 text-sm'>
               <span>
                 <b className='text-2xl tabular-nums text-admin-ink-strong'>{totalOrders}</b>{' '}
-                <span className='text-admin-muted'>lượt mua · {period}</span>
+                <span className='text-admin-muted'>
+                  {t('admin.salesCharts.ordersInPeriod', { period })}
+                </span>
               </span>
               <span className='tabular-nums text-admin-muted'>{vnd(totalRevenue)}</span>
             </div>
             {totalOrders === 0 ? (
-              <p className='mt-6 text-sm text-admin-muted'>Không có lượt mua trong {period}.</p>
+              <p className='mt-6 text-sm text-admin-muted'>
+                {t('admin.salesCharts.emptyPeriodOrders', { period })}
+              </p>
             ) : (
               <>
-                <div role='img' aria-label={`Tỉ lệ lượt mua theo gói, ${period}`} className='h-48'>
+                <div
+                  role='img'
+                  aria-label={t('admin.salesCharts.planSharePieAria', { period })}
+                  className='h-48'
+                >
                   <ResponsiveContainer width='100%' height='100%'>
                     <PieChart>
                       <Pie
@@ -384,7 +414,10 @@ export const PlanShareCard: React.FC = () => {
                       </Pie>
                       <Tooltip
                         isAnimationActive={false}
-                        formatter={(v, name) => [`${String(v)} lượt`, String(name)]}
+                        formatter={(v, name) => [
+                          t('admin.salesCharts.ordersCount', { count: String(v) }),
+                          String(name),
+                        ]}
                         contentStyle={{ borderRadius: 8, fontSize: 12 }}
                       />
                     </PieChart>
@@ -401,7 +434,9 @@ export const PlanShareCard: React.FC = () => {
                       <span className='min-w-0 flex-1 truncate font-medium text-admin-ink-strong'>
                         {r.plan}
                       </span>
-                      <span className='tabular-nums text-admin-muted'>{r.orders} lượt</span>
+                      <span className='tabular-nums text-admin-muted'>
+                        {t('admin.salesCharts.ordersCount', { count: r.orders })}
+                      </span>
                       <span className='w-12 text-right font-semibold tabular-nums text-admin-ink-strong'>
                         {Math.round((r.orders / totalOrders) * 100)}%
                       </span>
@@ -414,7 +449,7 @@ export const PlanShareCard: React.FC = () => {
 
           <div
             role='img'
-            aria-label={`Doanh thu từng gói theo tháng năm ${year}`}
+            aria-label={t('admin.salesCharts.planMonthlyChartAria', { year })}
             className='h-72 min-w-0'
           >
             <ResponsiveContainer width='100%' height='100%'>
@@ -432,7 +467,7 @@ export const PlanShareCard: React.FC = () => {
                 <XAxis
                   dataKey='month'
                   tick={{ fill: 'var(--studio-ink-subtle)', fontSize: 12 }}
-                  tickFormatter={(m: number) => `T${m}`}
+                  tickFormatter={(m: number) => t('admin.salesCharts.monthShort', { month: m })}
                   axisLine={{ stroke: 'var(--studio-line)' }}
                   tickLine={false}
                   interval={0}
@@ -447,7 +482,9 @@ export const PlanShareCard: React.FC = () => {
                 />
                 <Tooltip
                   isAnimationActive={false}
-                  labelFormatter={(m) => `Tháng ${String(m)}/${year}`}
+                  labelFormatter={(m) =>
+                    t('admin.salesCharts.periodMonth', { month: String(m), year })
+                  }
                   formatter={(v) => vnd(Number(v))}
                   contentStyle={{ borderRadius: 8, fontSize: 12 }}
                 />

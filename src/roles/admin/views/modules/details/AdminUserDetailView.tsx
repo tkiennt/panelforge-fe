@@ -95,10 +95,14 @@ export const AdminUserDetailView: React.FC<{
         role: u.role === 'Admin' ? 'Admin' : 'User',
         isActive: !u.isActive,
       });
-      showToast(u.isActive ? 'Đã khoá tài khoản.' : 'Đã mở khoá tài khoản.');
+      showToast(
+        u.isActive
+          ? t('admin.details.user.accountLocked')
+          : t('admin.details.user.accountUnlocked'),
+      );
       await refetch();
     } catch (e: any) {
-      showToast(e?.message ?? 'Không đổi được trạng thái.', 'error');
+      showToast(e?.message ?? t('admin.details.user.toggleStatusError'), 'error');
     } finally {
       setBusyAction(false);
     }
@@ -108,10 +112,10 @@ export const AdminUserDetailView: React.FC<{
     setBusyAction(true);
     try {
       await adminService.assignProducer({ userId: u.id, newRole: 'Producer' });
-      showToast('Đã cấp quyền tạo Studio.');
+      showToast(t('admin.details.user.studioGranted'));
       await refetch();
     } catch (e: any) {
-      showToast(e?.message ?? 'Không cấp được quyền tạo Studio.', 'error');
+      showToast(e?.message ?? t('admin.details.user.grantStudioError'), 'error');
     } finally {
       setBusyAction(false);
     }
@@ -121,7 +125,7 @@ export const AdminUserDetailView: React.FC<{
     e.preventDefault();
     const amount = Math.floor(Number(refundAmount) || 0);
     if (amount <= 0 || refundReason.trim().length < 5) {
-      showToast('Nhập số tiền > 0 và lý do tối thiểu 5 ký tự.', 'error');
+      showToast(t('admin.details.user.refund.validationError'), 'error');
       return;
     }
     setBusyAction(true);
@@ -136,7 +140,7 @@ export const AdminUserDetailView: React.FC<{
       setRefundReason('');
       await refetch();
     } catch (err: any) {
-      showToast(err?.message ?? 'Không hoàn được vào Ví.', 'error');
+      showToast(err?.message ?? t('admin.details.user.refund.error'), 'error');
     } finally {
       setBusyAction(false);
     }
@@ -150,24 +154,24 @@ export const AdminUserDetailView: React.FC<{
         title={u.fullName || u.email}
         description={u.email}
         actions={
-          <>
+          <div className='flex flex-wrap items-center gap-2'>
             <AdminButton onClick={handleToggleActive} disabled={busyAction}>
               {u.isActive ? (
                 <>
                   <Lock className='w-4 h-4 mr-1 inline' />
-                  Khoá
+                  {t('admin.details.user.lock')}
                 </>
               ) : (
                 <>
                   <Unlock className='w-4 h-4 mr-1 inline' />
-                  Mở khoá
+                  {t('admin.details.user.unlock')}
                 </>
               )}
             </AdminButton>
             {!u.canCreateStudio && (
               <AdminButton variant='primary' onClick={handleGrantStudio} disabled={busyAction}>
                 <ShieldPlus className='w-4 h-4 mr-1 inline' />
-                Cấp quyền tạo Studio
+                {t('admin.details.user.grantStudio')}
               </AdminButton>
             )}
             <AdminButton onClick={() => onOpenAudit(u.email)}>
@@ -180,7 +184,7 @@ export const AdminUserDetailView: React.FC<{
             >
               {t('admin.details.refresh')}
             </AdminButton>
-          </>
+          </div>
         }
       />
 
@@ -291,33 +295,37 @@ export const AdminUserDetailView: React.FC<{
       </div>
 
       {u.resourcePool && (
-        <AdminCard title='Kho tài nguyên'>
+        <AdminCard title={t('admin.details.user.resourcePool')}>
           <div className='space-y-5'>
             <div className='grid gap-4 md:grid-cols-2'>
               <div>
-                <div className='mb-1.5 text-xs font-medium text-admin-muted'>Dung lượng</div>
+                <div className='mb-1.5 text-xs font-medium text-admin-muted'>
+                  {t('admin.details.user.storage')}
+                </div>
                 <StorageMeter
                   used={u.resourcePool.usedStorageBytes}
                   allocated={u.resourcePool.allocatedStorageBytes}
                   total={u.resourcePool.totalStorageBytes}
                   formatValue={formatBytes}
-                  usedLabel='Đã dùng'
-                  allocatedLabel='Đã chia chưa dùng'
-                  freeLabel='Còn trống'
-                  ariaLabel='Dung lượng kho tài nguyên'
+                  usedLabel={t('admin.details.user.meterUsed')}
+                  allocatedLabel={t('admin.details.user.meterAllocated')}
+                  freeLabel={t('admin.details.user.meterFree')}
+                  ariaLabel={t('admin.details.user.storageAriaLabel')}
                 />
               </div>
               <div>
-                <div className='mb-1.5 text-xs font-medium text-admin-muted'>Token AI</div>
+                <div className='mb-1.5 text-xs font-medium text-admin-muted'>
+                  {t('admin.details.user.aiTokens')}
+                </div>
                 <StorageMeter
                   used={u.resourcePool.usedTokens}
                   allocated={u.resourcePool.allocatedTokens}
                   total={u.resourcePool.totalTokens}
                   formatValue={(v) => v.toLocaleString('vi-VN')}
-                  usedLabel='Đã dùng'
-                  allocatedLabel='Đã chia chưa dùng'
-                  freeLabel='Còn trống'
-                  ariaLabel='Token AI kho tài nguyên'
+                  usedLabel={t('admin.details.user.meterUsed')}
+                  allocatedLabel={t('admin.details.user.meterAllocated')}
+                  freeLabel={t('admin.details.user.meterFree')}
+                  ariaLabel={t('admin.details.user.aiTokensAriaLabel')}
                 />
               </div>
             </div>
@@ -327,9 +335,9 @@ export const AdminUserDetailView: React.FC<{
                 <table className={adminTable.table}>
                   <thead className={adminTable.thead}>
                     <tr>
-                      <th className={adminTable.th}>Studio</th>
-                      <th className={adminTable.th}>Dung lượng</th>
-                      <th className={adminTable.th}>Token AI</th>
+                      <th className={adminTable.th}>{t('admin.details.user.colStudio')}</th>
+                      <th className={adminTable.th}>{t('admin.details.user.storage')}</th>
+                      <th className={adminTable.th}>{t('admin.details.user.aiTokens')}</th>
                     </tr>
                   </thead>
                   <tbody className={adminTable.tbody}>
@@ -379,10 +387,10 @@ export const AdminUserDetailView: React.FC<{
       )}
 
       <AdminCard
-        title='Ví và giao dịch gần nhất'
+        title={t('admin.details.user.walletAndTransactions')}
         actions={
           <AdminButton size='sm' onClick={() => setRefundOpen(true)}>
-            Hoàn vào Ví
+            {t('admin.details.user.refundButton')}
           </AdminButton>
         }
         bodyClassName='p-0'
@@ -391,16 +399,20 @@ export const AdminUserDetailView: React.FC<{
           <table className={adminTable.table}>
             <thead className={adminTable.thead}>
               <tr>
-                <th className={adminTable.th}>Mã đơn</th>
-                <th className={adminTable.th}>Loại</th>
-                <th className={adminTable.th}>Số tiền</th>
-                <th className={adminTable.th}>Trạng thái</th>
-                <th className={adminTable.th}>Thời điểm</th>
+                <th className={adminTable.th}>{t('admin.details.user.colOrderCode')}</th>
+                <th className={adminTable.th}>{t('admin.details.user.colTxType')}</th>
+                <th className={adminTable.th}>{t('admin.details.user.colAmount')}</th>
+                <th className={adminTable.th}>{t('admin.details.user.colStatus')}</th>
+                <th className={adminTable.th}>{t('admin.details.user.colTime')}</th>
               </tr>
             </thead>
             <tbody className={adminTable.tbody}>
               {!u.wallet?.recentTransactions?.length ? (
-                <AdminTableState colSpan={5} kind='empty' message='Chưa có dữ liệu' />
+                <AdminTableState
+                  colSpan={5}
+                  kind='empty'
+                  message={t('admin.details.user.noTransactions')}
+                />
               ) : (
                 u.wallet.recentTransactions.map((tx) => (
                   <tr key={tx.id} className={adminTable.tr}>
@@ -471,14 +483,16 @@ export const AdminUserDetailView: React.FC<{
 
       <Modal
         isOpen={refundOpen}
-        title='Hoàn tiền vào Ví'
+        title={t('admin.details.user.refund.title')}
         size='sm'
-        closeLabel='Đóng'
+        closeLabel={t('admin.details.user.refund.close')}
         onClose={() => setRefundOpen(false)}
       >
         <form onSubmit={handleRefund} className='space-y-4'>
           <div>
-            <label className='block text-xs font-medium text-admin-muted mb-1'>Số tiền (VNĐ)</label>
+            <label className='block text-xs font-medium text-admin-muted mb-1'>
+              {t('admin.details.user.refund.amountLabel')}
+            </label>
             <input
               type='number'
               min={1000}
@@ -490,7 +504,9 @@ export const AdminUserDetailView: React.FC<{
             />
           </div>
           <div>
-            <label className='block text-xs font-medium text-admin-muted mb-1'>Lý do</label>
+            <label className='block text-xs font-medium text-admin-muted mb-1'>
+              {t('admin.details.user.refund.reasonLabel')}
+            </label>
             <input
               type='text'
               required
@@ -507,10 +523,10 @@ export const AdminUserDetailView: React.FC<{
               size='sm'
               onClick={() => setRefundOpen(false)}
             >
-              Huỷ
+              {t('admin.details.user.refund.cancel')}
             </Button>
             <Button type='submit' variant='primary' size='sm' disabled={busyAction}>
-              Xác nhận hoàn Ví
+              {t('admin.details.user.refund.submit')}
             </Button>
           </div>
         </form>
