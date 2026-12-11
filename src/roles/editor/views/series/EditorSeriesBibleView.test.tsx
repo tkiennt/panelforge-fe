@@ -201,6 +201,26 @@ describe('E05 · EditorSeriesBibleView', () => {
     expect(locTab).toHaveTextContent('1');
   });
 
+  it('shows 24 entries first and reveals the rest with show more', async () => {
+    const many = Array.from({ length: 30 }, (_, i) => entry({ id: `c${i}`, name: `Char ${i}` }));
+    vi.mocked(bibleService.getSeriesBible).mockResolvedValue({
+      id: 'bible-1',
+      seriesId: 'ser-ksg',
+      workspaceId: 'ws-1',
+      name: 'Bible',
+      version: 1,
+      entries: many,
+    });
+    vi.mocked(bibleService.getBibleDesignQueue).mockResolvedValue([]);
+    renderView();
+    const more = await screen.findByTestId('bible-entries-show-more');
+    expect(screen.getAllByText(/^Char \d+$/)).toHaveLength(24);
+    expect(more).toHaveTextContent('Xem thêm 6 mục');
+    fireEvent.click(more);
+    expect(screen.getAllByText(/^Char \d+$/)).toHaveLength(30);
+    expect(screen.queryByTestId('bible-entries-show-more')).toBeNull();
+  });
+
   it('header 1 dòng kèm số mục chờ duyệt', async () => {
     renderView();
     expect(await screen.findByText(/1 mục chờ duyệt/)).toBeInTheDocument();

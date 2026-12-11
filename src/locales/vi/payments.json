@@ -233,7 +233,8 @@
     "readerDashboard": "Bảng độc giả 360°",
     "publishingMatrix": "Ma trận xuất bản",
     "revenueByLanguage": "Doanh thu theo ngôn ngữ",
-    "currency": "Tiền tệ"
+    "currency": "Tiền tệ",
+    "statsLabel": "Số liệu tổng"
   },
   "manage": {
     "sidebarGeneral": "Số liệu",

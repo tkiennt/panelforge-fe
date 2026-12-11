@@ -233,7 +233,8 @@
     "readerDashboard": "Reader dashboard 360°",
     "publishingMatrix": "Publishing Matrix",
     "revenueByLanguage": "Revenue by language",
-    "currency": "Currency"
+    "currency": "Currency",
+    "statsLabel": "Totals"
   },
   "manage": {
     "sidebarGeneral": "General",
