@@ -408,7 +408,7 @@ export const ResourcesView: React.FC<{ onOpenStudio?: (id: string) => void }> = 
                               : setParam('studio', s.workspaceId)
                           }
                         >
-                          Chi tiết
+                          {t('admin.resources.detail')}
                         </AdminButton>
                       </td>
                     </tr>

@@ -424,6 +424,105 @@
     },
     "ledgerTitle": "Giao dịch mua gói"
   },
+  "sales": {
+    "title": "Giao dịch",
+    "tabs": {
+      "ariaLabel": "Chế độ xem giao dịch",
+      "ledger": "Sổ giao dịch",
+      "exceptions": "Cần xử lý",
+      "reconciliation": "Đối soát SePay"
+    },
+    "actions": {
+      "exportCsv": "Xuất CSV",
+      "runReconciliation": "Chạy đối soát",
+      "refundToWallet": "Hoàn vào Ví",
+      "resolved": "Đã xử lý",
+      "close": "Đóng",
+      "cancel": "Huỷ",
+      "confirmRefund": "Xác nhận hoàn Ví"
+    },
+    "kpi": {
+      "topups": "Nạp Ví",
+      "studioPackages": "Bán gói Studio",
+      "resources": "Mua tài nguyên lẻ",
+      "chapterRevenue": "Doanh thu chương"
+    },
+    "filters": {
+      "searchPlaceholder": "Mã đơn hoặc email",
+      "periodAriaLabel": "Kỳ",
+      "days": "{count} ngày",
+      "typeAriaLabel": "Loại giao dịch",
+      "allTypes": "Tất cả loại",
+      "statusAriaLabel": "Trạng thái",
+      "allStatuses": "Tất cả trạng thái"
+    },
+    "common": {
+      "all": "Tất cả",
+      "noData": "Chưa có dữ liệu"
+    },
+    "type": {
+      "Topup": "Nạp Ví",
+      "StudioPackage": "Mua gói Studio",
+      "StudioResources": "Gói tài nguyên",
+      "ChapterUnlock": "Mở khoá chương",
+      "Refund": "Hoàn tiền"
+    },
+    "table": {
+      "orderCode": "Mã đơn",
+      "user": "Người dùng",
+      "type": "Loại",
+      "amount": "Số tiền",
+      "status": "Trạng thái",
+      "time": "Thời điểm",
+      "reason": "Lý do",
+      "details": "Chi tiết",
+      "actions": "Thao tác",
+      "date": "Ngày",
+      "system": "Hệ thống",
+      "sepay": "SePay",
+      "difference": "Chênh lệch",
+      "notes": "Ghi chú"
+    },
+    "exceptions": {
+      "statusAriaLabel": "Trạng thái ngoại lệ",
+      "status": {
+        "Open": "Chờ xử lý",
+        "Resolved": "Đã xử lý"
+      },
+      "empty": "Không có việc chờ"
+    },
+    "reconciliation": {
+      "dateLabel": "Ngày đối soát",
+      "status": {
+        "Matched": "Khớp",
+        "Mismatch": "Lệch",
+        "FetchError": "Không lấy được SePay"
+      },
+      "discrepancies": "{count} giao dịch lệch"
+    },
+    "refund": {
+      "title": "Hoàn tiền vào Ví",
+      "orderLabel": "Đơn:",
+      "amountLabel": "Số tiền (VNĐ)",
+      "reasonLabel": "Lý do",
+      "defaultReason": "Hoàn tiền ngoại lệ {orderCode}"
+    },
+    "toast": {
+      "exported": "Đã xuất CSV giao dịch.",
+      "exceptionResolved": "Đã đánh dấu xử lý đơn {orderCode}.",
+      "reconciled": "Đã đối soát ngày {date}: {status}."
+    },
+    "errors": {
+      "loadLedger": "Không tải được sổ giao dịch.",
+      "loadExceptions": "Không tải được danh sách ngoại lệ.",
+      "loadReconciliation": "Không tải được dữ liệu đối soát.",
+      "exportCsv": "Không xuất được CSV.",
+      "resolveException": "Không xử lý được ngoại lệ.",
+      "invalidRefund": "Nhập số tiền > 0 và lý do tối thiểu 5 ký tự.",
+      "refund": "Không hoàn được vào Ví.",
+      "runReconciliation": "Không chạy được đối soát SePay."
+    }
+  },
   "aiConfig": {
     "title": "Cấu hình AI",
     "description": "Nhà cung cấp, model và quota AI của từng Studio.",
@@ -503,7 +602,14 @@
       "saveFailed": "Không lưu được API.",
       "dataUseUnknown": "Chưa khai báo",
       "dataUseFree": "Gói miễn phí (có thể dùng để huấn luyện)",
-      "dataUsePaid": "Gói trả phí (không dùng để huấn luyện)"
+      "dataUsePaid": "Gói trả phí (không dùng để huấn luyện)",
+      "fieldImageFallbackModel": "Model ảnh dự phòng",
+      "fieldImageFallbackModelHint": "Cùng nhà cung cấp; bỏ trống khi sửa sẽ xoá model dự phòng.",
+      "fieldDataUse": "Loại gói dữ liệu (NDA)",
+      "fieldDataUseHint": "Hiển thị cạnh công tắc AI của Series để Producer nắm trước khi bật.",
+      "fieldLogRetentionDays": "Số ngày lưu log",
+      "fieldLogRetentionDaysHint": "Số ngày nhà cung cấp lưu log; để trống nếu chưa rõ.",
+      "fieldLogRetentionDaysPlaceholder": "VD: 30"
     },
     "studio": {
       "cardTitle": "Cấu hình theo Studio",
@@ -862,6 +968,41 @@
       "colLastActive": "Hoạt động gần nhất",
       "noSessions": "Không có phiên nào đang mở.",
       "unknownDevice": "Thiết bị không xác định",
+      "lock": "Khoá",
+      "unlock": "Mở khoá",
+      "accountLocked": "Đã khoá tài khoản.",
+      "accountUnlocked": "Đã mở khoá tài khoản.",
+      "toggleStatusError": "Không đổi được trạng thái.",
+      "grantStudio": "Cấp quyền tạo Studio",
+      "studioGranted": "Đã cấp quyền tạo Studio.",
+      "grantStudioError": "Không cấp được quyền tạo Studio.",
+      "resourcePool": "Kho tài nguyên",
+      "storage": "Dung lượng",
+      "aiTokens": "Token AI",
+      "meterUsed": "Đã dùng",
+      "meterAllocated": "Đã chia chưa dùng",
+      "meterFree": "Còn trống",
+      "storageAriaLabel": "Dung lượng kho tài nguyên",
+      "aiTokensAriaLabel": "Token AI kho tài nguyên",
+      "colStudio": "Studio",
+      "walletAndTransactions": "Ví và giao dịch gần nhất",
+      "refundButton": "Hoàn vào Ví",
+      "colOrderCode": "Mã đơn",
+      "colTxType": "Loại",
+      "colAmount": "Số tiền",
+      "colStatus": "Trạng thái",
+      "colTime": "Thời điểm",
+      "noTransactions": "Chưa có dữ liệu",
+      "refund": {
+        "title": "Hoàn tiền vào Ví",
+        "close": "Đóng",
+        "amountLabel": "Số tiền (VNĐ)",
+        "reasonLabel": "Lý do",
+        "cancel": "Huỷ",
+        "submit": "Xác nhận hoàn Ví",
+        "validationError": "Nhập số tiền > 0 và lý do tối thiểu 5 ký tự.",
+        "error": "Không hoàn được vào Ví."
+      },
       "emailUnverifiedTitle": "Email chưa xác thực",
       "emailUnverifiedHint": "Người dùng chưa nhập mã OTP gửi tới {email}. Gửi lại mã hoặc xác thực thủ công sau khi đối chiếu danh tính.",
       "emailUnverifiedInvitationHint": "Tài khoản được mời vào Studio và chưa nhận lời mời. Email sẽ được xác thực khi người dùng nhận lời mời, nên không xử lý ở đây.",
@@ -944,7 +1085,8 @@
       "tokenSource": "Nguồn token AI",
       "tokenSourcePool": "Kho token chung của chủ Studio",
       "tokenSourceMonthly": "Hạn mức riêng theo tháng"
-    }
+    },
+    "detail": "Chi tiết"
   },
   "health": {
     "title": "Tình trạng hệ thống",
@@ -1044,6 +1186,31 @@
       "Degraded": "Có dịch vụ đang chậm",
       "Down": "Có dịch vụ không hoạt động"
     }
+  },
+  "salesCharts": {
+    "loadError": "Không tải được số liệu.",
+    "unnamedPlan": "Không tên",
+    "monthLabel": "Tháng",
+    "yearLabel": "Năm",
+    "allYear": "Cả năm",
+    "monthOption": "Tháng {month}",
+    "monthShort": "T{month}",
+    "periodMonth": "Tháng {month}/{year}",
+    "periodYear": "Năm {year}",
+    "periodMonthLower": "tháng {month}/{year}",
+    "periodYearLower": "năm {year}",
+    "inflowTitle": "Tiền vào nền tảng",
+    "inflowChartAria": "Nạp Ví và mua gói theo tháng năm {year}",
+    "seriesTopups": "Nạp Ví",
+    "seriesPackages": "Mua gói",
+    "seriesResources": "Mua tài nguyên lẻ",
+    "planShareTitle": "Doanh thu gói Studio",
+    "emptyYearPlans": "Chưa có lượt mua gói trong năm {year}.",
+    "ordersInPeriod": "lượt mua · {period}",
+    "emptyPeriodOrders": "Không có lượt mua trong {period}.",
+    "planSharePieAria": "Tỉ lệ lượt mua theo gói, {period}",
+    "ordersCount": "{count} lượt",
+    "planMonthlyChartAria": "Doanh thu từng gói theo tháng năm {year}"
   },
   "studioPlans": {
     "title": "Danh mục gói Studio",
@@ -1260,6 +1427,84 @@
     "lastFailedBody": "Lần gửi gần nhất ({date}) bị lỗi. {failed}/{total} email lỗi trong {hours} giờ qua.",
     "openSettings": "Cấu hình email",
     "openLogs": "Xem Lịch sử email"
+  },
+  "storageUsage": {
+    "title": "Lưu trữ R2",
+    "actions": { "deleteOrphans": "Xoá file mồ côi", "refresh": "Đo lại" },
+    "errors": {
+      "load": "Không tải được dữ liệu lưu trữ R2.",
+      "refresh": "Không đo được dung lượng R2.",
+      "deleteOrphans": "Không xoá được file mồ côi."
+    },
+    "toasts": {
+      "refreshed": "Đã đo lại dung lượng R2.",
+      "orphansDeleted": "Đã xoá {files} file mồ côi ({bytes})."
+    },
+    "measuredAt": "đo lúc {date}",
+    "notMeasured": "chưa đo",
+    "metrics": {
+      "totalStorage": "Tổng dung lượng",
+      "objectCount": "Số object",
+      "orphanFiles": "File mồ côi",
+      "unattributed": "Chưa gán Studio"
+    },
+    "lastError": "Lỗi lần đo gần nhất: {error}",
+    "empty": "Chưa có dữ liệu",
+    "table": {
+      "studio": "Studio",
+      "onR2": "Trên R2",
+      "inSystem": "Trong hệ thống",
+      "difference": "Chênh lệch",
+      "orphanFiles": "File mồ côi"
+    },
+    "paginationUnit": "Studio",
+    "dialog": {
+      "title": "Xoá file mồ côi R2",
+      "description": "Thao tác này xoá vĩnh viễn các file mồ côi cũ hơn 7 ngày trên bucket R2.",
+      "confirmationText": "XOA",
+      "confirmationInputLabel": "Nhập XOA để xác nhận",
+      "confirm": "Xoá vĩnh viễn",
+      "cancel": "Huỷ",
+      "close": "Đóng"
+    }
+  },
+  "studioRevenue": {
+    "title": "Doanh thu Studio",
+    "actions": { "export": "Xuất CSV" },
+    "errors": { "export": "Không xuất được CSV." },
+    "toasts": { "exported": "Đã xuất CSV doanh thu Studio." },
+    "filters": {
+      "month": "Tháng",
+      "ownerAriaLabel": "Lọc chủ Studio",
+      "allOwners": "Tất cả chủ Studio"
+    },
+    "metrics": {
+      "totalRevenue": "Tổng doanh thu chương",
+      "totalUnlocks": "Tổng lượt mua",
+      "studiosWithRevenue": "Studio có doanh thu"
+    },
+    "chart": {
+      "title": "Top Studio theo doanh thu",
+      "valueLabel": "Doanh thu",
+      "ariaLabel": "Doanh thu chương theo Studio"
+    },
+    "languageCard": {
+      "title": "Ngôn ngữ · {name}",
+      "close": "Đóng",
+      "empty": "Chưa có doanh thu trong tháng.",
+      "chartAriaLabel": "Tỉ lệ doanh thu theo ngôn ngữ"
+    },
+    "languages": { "vi": "Tiếng Việt", "en": "Tiếng Anh", "ja": "Tiếng Nhật" },
+    "unlockCount": "{count} lượt",
+    "otherStudios": "{count} Studio khác",
+    "empty": "Chưa có dữ liệu",
+    "table": {
+      "studio": "Studio",
+      "owner": "Chủ Studio",
+      "unlocks": "Lượt mua",
+      "revenue": "Doanh thu chương"
+    },
+    "paginationUnit": "Studio"
   },
   "operationsInsights": {
     "metrics": {
