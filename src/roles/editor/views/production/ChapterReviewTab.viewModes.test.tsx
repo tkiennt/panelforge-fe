@@ -1,12 +1,14 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { ChapterReviewTab, type ChapterReviewTabProps } from './ChapterReviewTab';
 import type { ArtworkCanvas as ArtworkCanvasComponent } from '@/roles/editor/views/artwork-review/ArtworkCanvas';
 import { artworkService } from '@/services/artwork.service';
 import { panelService } from '@/services/panel.service';
 import { assignmentService } from '@/services/assignment.service';
 import { workspaceService } from '@/services/workspace.service';
+import { elementService } from '@/services/element.service';
+import { pageService } from '@/services/page.service';
 import type {
   PanelDto,
   StageTaskDto,
@@ -72,6 +74,12 @@ vi.mock('@/services/pageComment.service', () => ({
     create: vi.fn(),
     resolve: vi.fn(),
   },
+}));
+vi.mock('@/services/element.service', () => ({
+  elementService: { fetchPageSnapshot: vi.fn() },
+}));
+vi.mock('@/services/page.service', () => ({
+  pageService: { getPageById: vi.fn() },
 }));
 vi.mock('@/shared/features/provenance/PageHistoryPanel', () => ({
   PageHistoryPanel: () => <div data-testid='page-history-panel' />,
@@ -327,6 +335,76 @@ describe('Duyệt trang · chế độ xem và khoanh vùng (369a3efd)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Xoá vùng ở khung 1' }));
     await waitFor(() =>
       expect(screen.queryByRole('button', { name: 'Xoá vùng ở khung 1' })).not.toBeInTheDocument(),
+    );
+  });
+
+  it('Ink còn đang làm, Letter đã nộp: trả sửa lớp Chữ bằng cách bấm đúng bóng thoại', async () => {
+    const grid = makeGrid();
+    grid.tasks = grid.tasks.map((item) =>
+      item.pipelineStageId === 'ink'
+        ? { ...item, status: 'InProgress' }
+        : item.pipelineStageId === 'letter'
+          ? { ...item, status: 'Submitted', assigneeUserId: 'letterer-1' }
+          : item,
+    );
+    vi.mocked(elementService.fetchPageSnapshot).mockResolvedValue({
+      elements: [
+        {
+          elementId: 'el-1',
+          elementType: 'SPEECH_BALLOON',
+          zIndex: 1,
+          x: 120,
+          y: 180,
+          width: 240,
+          height: 90,
+          isRemoved: false,
+          content: 'Chào',
+          readingOrder: 1,
+          panelId: 'panel-1',
+        },
+      ],
+    } as unknown as Awaited<ReturnType<typeof elementService.fetchPageSnapshot>>);
+    vi.mocked(pageService.getPageById).mockResolvedValue({
+      widthPx: 1200,
+      heightPx: 1800,
+    } as unknown as Awaited<ReturnType<typeof pageService.getPageById>>);
+    vi.mocked(assignmentService.requestStageTaskChanges).mockResolvedValue(
+      task('t-letter', 'letter', 'ReworkRequired'),
+    );
+
+    renderTab({ taskGrid: grid });
+    const layers = await screen.findByTestId('layer-selection-container');
+    fireEvent.click(within(layers).getByRole('button', { name: 'Chữ' }));
+    expect(screen.getByTestId('balloon-pick-hint')).toBeInTheDocument();
+
+    const balloon = await screen.findByRole('button', { name: 'Bóng 1: Chào' });
+    fireEvent.click(balloon);
+    await waitFor(() => expect(balloon).toHaveAttribute('aria-pressed', 'true'));
+
+    fireEvent.change(screen.getByPlaceholderText('Cần sửa gì?'), {
+      target: { value: 'Thoại tràn bóng' },
+    });
+    const send = within(screen.getByTestId('request-changes-section'))
+      .getAllByRole('button')
+      .at(-1)!;
+    await waitFor(() => expect(send).toBeEnabled());
+    fireEvent.click(send);
+
+    await waitFor(() =>
+      expect(assignmentService.requestStageTaskChanges).toHaveBeenCalledWith(
+        'ch-12',
+        't-letter',
+        expect.objectContaining({
+          items: [
+            {
+              panelId: 'panel-1',
+              layer: 'Lettering',
+              comment: 'Thoại tràn bóng',
+              region: { x: 0.1, y: 0.1, w: 0.2, h: 0.05 },
+            },
+          ],
+        }),
+      ),
     );
   });
 

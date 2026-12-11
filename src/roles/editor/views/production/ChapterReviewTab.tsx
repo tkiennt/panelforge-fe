@@ -12,6 +12,8 @@ import { useQuery } from '@tanstack/react-query';
 import { elementService } from '@/services/element.service';
 import { pageService } from '@/services/page.service';
 import { SfxHighlightOverlay } from './SfxHighlightOverlay';
+import { BalloonPickOverlay } from './BalloonPickOverlay';
+import { isSameBox, reviewBalloons, type ReviewBalloon } from './reviewBalloons';
 import { useSearchParams } from 'react-router-dom';
 import type { ChapterDto } from '@/services/chapter.service';
 import type { TaskGridDto, StageTaskDto, TaskGridPageDto } from '@/types';
@@ -777,8 +779,14 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
 
   const [sfxOnlyPref, setSfxOnly] = useState(false);
   const sfxOnly = sfxOnlyPref && showViewModes;
+  // Trả sửa lớp Chữ: chọn đúng bóng thoại trên ảnh trang (dùng chung snapshot với bộ lọc SFX)
+  const canPickBalloons =
+    canReview &&
+    hasSubmission &&
+    viewMode !== 'compare' &&
+    stageReview.selectedLayer === 'Lettering';
   const sfxElementsQuery = useQuery({
-    queryKey: ['pages', currentPageObj?.id, 'elements', 'sfx-filter'],
+    queryKey: ['pages', currentPageObj?.id, 'elements', 'review-overlay'],
     queryFn: async () => {
       const id = currentPageObj!.id;
       const [snapshot, page] = await Promise.all([
@@ -791,7 +799,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
         height: page.heightPx || 1800,
       };
     },
-    enabled: Boolean(sfxOnly && currentPageObj?.id),
+    enabled: Boolean((sfxOnly || canPickBalloons) && currentPageObj?.id),
     staleTime: 30 * 1000,
   });
 
@@ -951,11 +959,10 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
 
   // Bấm khung ngay sau khi vẽ vùng không được bỏ chọn khung vừa gắn
   const lastDrawAtRef = React.useRef(0);
-  const handleRegionDrawn = (box: Box) => {
-    lastDrawAtRef.current = Date.now();
+  const findPanelAt = (box: Box) => {
     const cx = (box.x + box.w / 2) * 100;
     const cy = (box.y + box.h / 2) * 100;
-    const panel = (pagePanels ?? []).find((p) => {
+    return (pagePanels ?? []).find((p) => {
       if (!isValidBoundingBox(p.boundingBox)) return false;
       const b = parseBoundingBox(p.boundingBox);
       return (
@@ -965,6 +972,10 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
         cy <= b.percentY + b.percentH
       );
     });
+  };
+  const handleRegionDrawn = (box: Box) => {
+    lastDrawAtRef.current = Date.now();
+    const panel = findPanelAt(box);
     if (!panel) {
       setRegionError(
         t('production.review.regionOutsidePanel', 'Vùng khoanh phải nằm trong một khung'),
@@ -973,6 +984,46 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
     }
     setRegionError(null);
     stageReview.onAddRegion(panel.id, box);
+  };
+  const pageBalloons = useMemo(
+    () =>
+      canPickBalloons && sfxElementsQuery.data
+        ? reviewBalloons(
+            sfxElementsQuery.data.elements,
+            sfxElementsQuery.data.width,
+            sfxElementsQuery.data.height,
+          )
+        : [],
+    [canPickBalloons, sfxElementsQuery.data],
+  );
+  const pickedBalloonIds = useMemo(
+    () =>
+      new Set(
+        pageBalloons
+          .filter((b) => stageReview.regions.some((r) => isSameBox(r.box, b.box)))
+          .map((b) => b.id),
+      ),
+    [pageBalloons, stageReview.regions],
+  );
+  // Bóng được chọn thành một vùng khoanh trùng khung bóng, gắn vào khung tranh chứa bóng (BR-39: panelId bắt buộc)
+  const handlePickBalloon = (balloon: ReviewBalloon) => {
+    const existing = stageReview.regions.find((r) => isSameBox(r.box, balloon.box));
+    if (existing) {
+      stageReview.onRemoveRegion(existing.id);
+      return;
+    }
+    const panel =
+      (balloon.panelId && (pagePanels ?? []).find((p) => p.id === balloon.panelId)) ||
+      findPanelAt(balloon.box);
+    if (!panel) {
+      setRegionError(
+        t('production.review.balloonPick.outsidePanel', 'Bóng thoại không nằm trong khung nào'),
+      );
+      return;
+    }
+    setRegionError(null);
+    lastDrawAtRef.current = Date.now();
+    stageReview.onAddRegion(panel.id, balloon.box);
   };
   const handleSelectPanelFromCanvas = (panelId: string) => {
     if (Date.now() - lastDrawAtRef.current < 300) return;
@@ -1522,6 +1573,14 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
                           isReviewDataPending={isReviewDataPending}
                           canSelect={canReview && hasSubmission && !stageReview.isSubmitting}
                         />
+                        {canPickBalloons && pageBalloons.length > 0 && (
+                          <BalloonPickOverlay
+                            balloons={pageBalloons}
+                            pickedIds={pickedBalloonIds}
+                            onPick={handlePickBalloon}
+                            disabled={stageReview.isSubmitting}
+                          />
+                        )}
                         {/* Góp ý ghim khi đọc liền cả chương hiện lại đúng vị trí (Q31) */}
                         <PageCommentPins comments={currentPageComments} />
                       </>

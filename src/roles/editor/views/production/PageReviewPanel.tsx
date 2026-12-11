@@ -900,6 +900,14 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                   `production.review.layerReturnHint.${selectedLayer === 'Lettering' ? 'Lettering' : 'Artwork'}`,
                 )}
               </p>
+              {selectedLayer === 'Lettering' && (
+                <p
+                  className='text-xs text-studio-ink-subtle dark:text-stone-400'
+                  data-testid='balloon-pick-hint'
+                >
+                  {t('production.review.balloonPick.hint')}
+                </p>
+              )}
             </div>
           )}
 
