@@ -2577,6 +2577,7 @@
       "roleShare": "{value} trên {max} thành viên"
     },
     "seriesRevenue": {
+      "chapterUnit": "chương",
       "subtitle": "Thống kê doanh thu và lượt đọc theo ngôn ngữ & chương",
       "allLanguages": "Tất cả",
       "kpiRevenue": "Doanh thu",

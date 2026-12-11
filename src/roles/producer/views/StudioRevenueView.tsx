@@ -20,7 +20,16 @@ import { Panel } from '@/shared/ui/dashboard/Panel';
 import { SummaryBand } from '@/shared/ui/dashboard/SummaryBand';
 import { MiniBars } from '@/shared/ui/dashboard/MiniBars';
 import { fmt, money, formatMonth } from '@/shared/ui/dashboard/format';
-import { Button, EmptyState, Card, CardHeader, CardBody, Skeleton } from '@/shared/ui';
+import {
+  Button,
+  EmptyState,
+  Card,
+  CardHeader,
+  CardBody,
+  Pagination,
+  Skeleton,
+  useClientPagination,
+} from '@/shared/ui';
 import { StatBarChart, type StatBarDatum } from '@/shared/ui/charts/StatBarChart';
 import { hasAnyValue, rankWithOther } from '@/shared/ui/charts/chartData';
 import { TimeseriesPresetTabs, TrendCard } from '@/shared/ui/charts/TrendCard';
@@ -44,6 +53,8 @@ const TOP_SERIES = 8;
 
 const TOP_SHARE_SERIES = 10;
 const OTHER_HEX = '#A8A29E';
+
+const SERIES_PAGE_SIZE = 20;
 
 export const StudioRevenueView: React.FC = () => {
   const { workspaceId = '' } = useParams<{ workspaceId: string }>();
@@ -354,6 +365,7 @@ export const StudioRevenueView: React.FC = () => {
       readsMap,
     );
   }, [seriesList, monthlyData, readerStats]);
+  const seriesPage = useClientPagination(seriesSummary, SERIES_PAGE_SIZE);
 
   // ReaderStats chart data
   const readerSeries = readerStats?.series ?? [];
@@ -727,78 +739,91 @@ export const StudioRevenueView: React.FC = () => {
             {t('producer.revenue.emptyRevenue', 'Chưa có dữ liệu doanh thu')}
           </p>
         ) : (
-          <div className='overflow-x-auto'>
-            <table className='w-full text-sm text-left border-collapse min-w-[620px]'>
-              <thead className='text-xs font-medium text-studio-ink-subtle border-b border-studio-line-soft dark:border-stone-800'>
-                <tr>
-                  <th scope='col' className='py-2.5 px-3'>
-                    {t('producer.revenue.colSeriesName', 'Series')}
-                  </th>
-                  <th scope='col' className='py-2.5 px-3 text-right font-medium'>
-                    {t('producer.revenue.colPublishedChapters', 'Chương phát hành')}
-                  </th>
-                  <th scope='col' className='py-2.5 px-3 text-right font-medium'>
-                    {t('producer.revenue.colReads', 'Lượt đọc')}
-                  </th>
-                  <th scope='col' className='py-2.5 px-3 text-right font-medium'>
-                    {t('producer.revenue.colRevenue', 'Doanh thu')}
-                  </th>
-                  <th scope='col' className='py-2.5 px-3 text-right font-medium'>
-                    {t('producer.revenue.colAvgPerChapter', 'TB / chương')}
-                  </th>
-                  <th scope='col' className='py-2.5 px-2 w-8' />
-                </tr>
-              </thead>
-              <tbody className='divide-y divide-studio-line-soft dark:divide-stone-800 text-xs'>
-                {seriesSummary.map((s) => {
-                  const token = getSeriesToken(s.seriesId, orderedSeriesIds);
-                  return (
-                    <tr
-                      key={s.seriesId}
-                      onClick={() =>
-                        navigate(`/workspaces/${workspaceId}/series/${s.seriesId}/revenue`)
-                      }
-                      className='hover:bg-studio-paper-warm/70 dark:hover:bg-stone-800/40 cursor-pointer transition-colors group'
-                      role='button'
-                      tabIndex={0}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          navigate(`/workspaces/${workspaceId}/series/${s.seriesId}/revenue`);
+          <>
+            <div className='overflow-x-auto'>
+              <table className='w-full text-sm text-left border-collapse min-w-[620px]'>
+                <thead className='text-xs font-medium text-studio-ink-subtle border-b border-studio-line-soft dark:border-stone-800'>
+                  <tr>
+                    <th scope='col' className='py-2.5 px-3'>
+                      {t('producer.revenue.colSeriesName', 'Series')}
+                    </th>
+                    <th scope='col' className='py-2.5 px-3 text-right font-medium'>
+                      {t('producer.revenue.colPublishedChapters', 'Chương phát hành')}
+                    </th>
+                    <th scope='col' className='py-2.5 px-3 text-right font-medium'>
+                      {t('producer.revenue.colReads', 'Lượt đọc')}
+                    </th>
+                    <th scope='col' className='py-2.5 px-3 text-right font-medium'>
+                      {t('producer.revenue.colRevenue', 'Doanh thu')}
+                    </th>
+                    <th scope='col' className='py-2.5 px-3 text-right font-medium'>
+                      {t('producer.revenue.colAvgPerChapter', 'TB / chương')}
+                    </th>
+                    <th scope='col' className='py-2.5 px-2 w-8' />
+                  </tr>
+                </thead>
+                <tbody className='divide-y divide-studio-line-soft dark:divide-stone-800 text-xs'>
+                  {seriesPage.pageItems.map((s) => {
+                    const token = getSeriesToken(s.seriesId, orderedSeriesIds);
+                    return (
+                      <tr
+                        key={s.seriesId}
+                        onClick={() =>
+                          navigate(`/workspaces/${workspaceId}/series/${s.seriesId}/revenue`)
                         }
-                      }}
-                    >
-                      <td className='py-3 px-3'>
-                        <div className='flex items-center gap-2'>
-                          <span className={`w-2 h-2 rounded-full ${token.bgClass}`} />
-                          <span className='font-bold text-studio-ink dark:text-stone-100 group-hover:text-[var(--studio-accent)] transition-colors'>
-                            {s.seriesTitle}
-                          </span>
-                        </div>
-                      </td>
-                      <td className='py-3 px-3 text-right text-studio-ink-muted dark:text-stone-300 tabular-nums font-mono'>
-                        {s.publishedChapters}
-                      </td>
-                      <td className='py-3 px-3 text-right text-studio-ink-muted dark:text-stone-300 tabular-nums font-mono'>
-                        {fmt(s.reads, locale)}
-                      </td>
-                      <td className='py-3 px-3 text-right font-bold text-studio-ink dark:text-stone-100 tabular-nums font-mono'>
-                        {s.revenueVnd > 0 ? money(s.revenueVnd, locale) : '—'}
-                      </td>
-                      <td className='py-3 px-3 text-right text-studio-ink-muted dark:text-stone-400 tabular-nums font-mono'>
-                        {s.averagePerChapterVnd !== null && s.averagePerChapterVnd > 0
-                          ? money(s.averagePerChapterVnd, locale)
-                          : '—'}
-                      </td>
-                      <td className='py-3 px-2 text-right text-studio-ink-subtle group-hover:text-studio-ink-muted transition-colors'>
-                        <ChevronRight className='w-4 h-4 ml-auto' />
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                        className='hover:bg-studio-paper-warm/70 dark:hover:bg-stone-800/40 cursor-pointer transition-colors group'
+                        role='button'
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            navigate(`/workspaces/${workspaceId}/series/${s.seriesId}/revenue`);
+                          }
+                        }}
+                      >
+                        <td className='py-3 px-3'>
+                          <div className='flex items-center gap-2'>
+                            <span className={`w-2 h-2 rounded-full ${token.bgClass}`} />
+                            <span className='font-bold text-studio-ink dark:text-stone-100 group-hover:text-[var(--studio-accent)] transition-colors'>
+                              {s.seriesTitle}
+                            </span>
+                          </div>
+                        </td>
+                        <td className='py-3 px-3 text-right text-studio-ink-muted dark:text-stone-300 tabular-nums font-mono'>
+                          {s.publishedChapters}
+                        </td>
+                        <td className='py-3 px-3 text-right text-studio-ink-muted dark:text-stone-300 tabular-nums font-mono'>
+                          {fmt(s.reads, locale)}
+                        </td>
+                        <td className='py-3 px-3 text-right font-bold text-studio-ink dark:text-stone-100 tabular-nums font-mono'>
+                          {s.revenueVnd > 0 ? money(s.revenueVnd, locale) : '—'}
+                        </td>
+                        <td className='py-3 px-3 text-right text-studio-ink-muted dark:text-stone-400 tabular-nums font-mono'>
+                          {s.averagePerChapterVnd !== null && s.averagePerChapterVnd > 0
+                            ? money(s.averagePerChapterVnd, locale)
+                            : '—'}
+                        </td>
+                        <td className='py-3 px-2 text-right text-studio-ink-subtle group-hover:text-studio-ink-muted transition-colors'>
+                          <ChevronRight className='w-4 h-4 ml-auto' />
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            {seriesPage.totalPages > 1 && (
+              <Pagination
+                className='-mx-4 -mb-4 mt-1 px-4'
+                page={seriesPage.page}
+                totalPages={seriesPage.totalPages}
+                onPageChange={seriesPage.setPage}
+                shown={seriesPage.pageItems.length}
+                total={seriesPage.total}
+                unit={t('producer.revenue.seriesUnit')}
+              />
+            )}
+          </>
         )}
       </Panel>
 

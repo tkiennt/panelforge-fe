@@ -1785,6 +1785,7 @@
         "empty": "Chưa có chương nào."
       },
       "members": {
+        "unit": "thành viên",
         "filterLabel": "Lọc thành viên",
         "summary": {
           "all": "Tất cả thành viên",
@@ -2002,6 +2003,7 @@
       "bandOfActive": "{value} trên {max} chương chưa xuất bản"
     },
     "members": {
+      "memberUnit": "thành viên",
       "title": "Nhân sự",
       "subtitle": "Đội ngũ của studio · khối lượng và vai trò",
       "inviteBtn": "+ Mời thành viên",
@@ -2079,6 +2081,7 @@
       "meterOverloaded": "{value} trên {max} thành viên"
     },
     "revenue": {
+      "seriesUnit": "series",
       "title": "Doanh thu studio",
       "subtitle": "Tổng hợp từ các chương đã phát hành",
       "selectPeriodAria": "Chọn kỳ doanh thu",

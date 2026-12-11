@@ -2577,6 +2577,7 @@
       "roleShare": "{value} of {max} members"
     },
     "seriesRevenue": {
+      "chapterUnit": "chapters",
       "subtitle": "Revenue and reader statistics by language and chapter",
       "allLanguages": "All",
       "kpiRevenue": "Revenue",
