@@ -424,6 +424,105 @@
     },
     "ledgerTitle": "Package orders"
   },
+  "sales": {
+    "title": "Transactions",
+    "tabs": {
+      "ariaLabel": "Transaction view",
+      "ledger": "Transaction ledger",
+      "exceptions": "Needs attention",
+      "reconciliation": "SePay reconciliation"
+    },
+    "actions": {
+      "exportCsv": "Export CSV",
+      "runReconciliation": "Run reconciliation",
+      "refundToWallet": "Refund to Wallet",
+      "resolved": "Resolved",
+      "close": "Close",
+      "cancel": "Cancel",
+      "confirmRefund": "Confirm Wallet refund"
+    },
+    "kpi": {
+      "topups": "Wallet top-ups",
+      "studioPackages": "Studio plan sales",
+      "resources": "Individual resource purchases",
+      "chapterRevenue": "Chapter revenue"
+    },
+    "filters": {
+      "searchPlaceholder": "Order code or email",
+      "periodAriaLabel": "Period",
+      "days": "{count} days",
+      "typeAriaLabel": "Transaction type",
+      "allTypes": "All types",
+      "statusAriaLabel": "Status",
+      "allStatuses": "All statuses"
+    },
+    "common": {
+      "all": "All",
+      "noData": "No data yet"
+    },
+    "type": {
+      "Topup": "Wallet top-up",
+      "StudioPackage": "Studio plan purchase",
+      "StudioResources": "Resource package",
+      "ChapterUnlock": "Chapter unlock",
+      "Refund": "Refund"
+    },
+    "table": {
+      "orderCode": "Order code",
+      "user": "User",
+      "type": "Type",
+      "amount": "Amount",
+      "status": "Status",
+      "time": "Time",
+      "reason": "Reason",
+      "details": "Details",
+      "actions": "Actions",
+      "date": "Date",
+      "system": "System",
+      "sepay": "SePay",
+      "difference": "Difference",
+      "notes": "Notes"
+    },
+    "exceptions": {
+      "statusAriaLabel": "Exception status",
+      "status": {
+        "Open": "Awaiting resolution",
+        "Resolved": "Resolved"
+      },
+      "empty": "Nothing pending"
+    },
+    "reconciliation": {
+      "dateLabel": "Reconciliation date",
+      "status": {
+        "Matched": "Matched",
+        "Mismatch": "Mismatch",
+        "FetchError": "Could not retrieve SePay data"
+      },
+      "discrepancies": "{count} mismatched transactions"
+    },
+    "refund": {
+      "title": "Refund to Wallet",
+      "orderLabel": "Order:",
+      "amountLabel": "Amount (VND)",
+      "reasonLabel": "Reason",
+      "defaultReason": "Exception refund {orderCode}"
+    },
+    "toast": {
+      "exported": "Transaction CSV exported.",
+      "exceptionResolved": "Marked order {orderCode} as resolved.",
+      "reconciled": "Reconciled {date}: {status}."
+    },
+    "errors": {
+      "loadLedger": "Could not load the transaction ledger.",
+      "loadExceptions": "Could not load the exception list.",
+      "loadReconciliation": "Could not load reconciliation data.",
+      "exportCsv": "Could not export the CSV.",
+      "resolveException": "Could not resolve the exception.",
+      "invalidRefund": "Enter an amount greater than 0 and a reason of at least 5 characters.",
+      "refund": "Could not refund the Wallet.",
+      "runReconciliation": "Could not run SePay reconciliation."
+    }
+  },
   "aiConfig": {
     "title": "AI configuration",
     "description": "AI provider, models, and quotas per Studio.",
@@ -481,13 +580,6 @@
       "fieldApiKeyCreateHint": "Key is tested live before being encrypted and stored.",
       "fieldApiKeyEditHint": "Leave blank to keep the current key ({hint}).",
       "fieldModel": "Model",
-      "fieldImageFallbackModel": "Fallback image model",
-      "fieldImageFallbackModelHint": "Same provider; clearing it when editing removes the fallback model.",
-      "fieldDataUse": "Data plan (NDA)",
-      "fieldDataUseHint": "Producers see this in Studio settings before using AI.",
-      "fieldLogRetention": "Log retention (days)",
-      "fieldLogRetentionHint": "How many days the provider keeps logs; leave blank if unknown.",
-      "fieldLogRetentionPlaceholder": "e.g. 30",
       "fieldTextModel": "Text model",
       "fieldImageModel": "Image model (optional)",
       "fieldImageModelHint": "Image model, e.g. gemini-2.5-flash-image or gpt-image-2. Leave blank if this API does not serve the Image route.",
@@ -511,7 +603,14 @@
       "saveFailed": "Could not save the API.",
       "dataUseUnknown": "Not set",
       "dataUseFree": "Free tier (may be used for training)",
-      "dataUsePaid": "Paid tier (not used for training)"
+      "dataUsePaid": "Paid tier (not used for training)",
+      "fieldImageFallbackModel": "Fallback image model",
+      "fieldImageFallbackModelHint": "Same provider; leave blank when editing to clear the fallback model.",
+      "fieldDataUse": "Data usage tier (NDA)",
+      "fieldDataUseHint": "Producers see this in Studio settings before using AI.",
+      "fieldLogRetentionDays": "Log retention (days)",
+      "fieldLogRetentionDaysHint": "Number of days the provider retains logs; leave blank if unknown.",
+      "fieldLogRetentionDaysPlaceholder": "e.g. 30"
     },
     "studio": {
       "cardTitle": "Studio configuration",
@@ -870,6 +969,41 @@
       "colLastActive": "Last active",
       "noSessions": "No open sessions.",
       "unknownDevice": "Unknown device",
+      "lock": "Lock",
+      "unlock": "Unlock",
+      "accountLocked": "Account locked.",
+      "accountUnlocked": "Account unlocked.",
+      "toggleStatusError": "Could not update status.",
+      "grantStudio": "Grant studio creation",
+      "studioGranted": "Studio creation permission granted.",
+      "grantStudioError": "Could not grant studio creation permission.",
+      "resourcePool": "Resource pool",
+      "storage": "Storage",
+      "aiTokens": "AI tokens",
+      "meterUsed": "Used",
+      "meterAllocated": "Allocated, unused",
+      "meterFree": "Free",
+      "storageAriaLabel": "Resource pool storage",
+      "aiTokensAriaLabel": "Resource pool AI tokens",
+      "colStudio": "Studio",
+      "walletAndTransactions": "Wallet and recent transactions",
+      "refundButton": "Refund to wallet",
+      "colOrderCode": "Order code",
+      "colTxType": "Type",
+      "colAmount": "Amount",
+      "colStatus": "Status",
+      "colTime": "Time",
+      "noTransactions": "No data",
+      "refund": {
+        "title": "Refund to wallet",
+        "close": "Close",
+        "amountLabel": "Amount (VND)",
+        "reasonLabel": "Reason",
+        "cancel": "Cancel",
+        "submit": "Confirm refund",
+        "validationError": "Enter an amount > 0 and a reason of at least 5 characters.",
+        "error": "Could not refund to wallet."
+      },
       "emailUnverifiedTitle": "Email not verified",
       "emailUnverifiedHint": "The user has not entered the OTP sent to {email}. Resend the code or verify manually after confirming their identity.",
       "emailUnverifiedInvitationHint": "This account was invited to a studio and has not accepted yet. The email is verified when the invitation is accepted, so it is not handled here.",
@@ -952,7 +1086,8 @@
       "tokenSource": "AI token source",
       "tokenSourcePool": "Owner's shared token pool",
       "tokenSourceMonthly": "Own monthly limit"
-    }
+    },
+    "detail": "Details"
   },
   "health": {
     "title": "System health",
@@ -1052,6 +1187,31 @@
       "Degraded": "Some services are slow",
       "Down": "Some services are down"
     }
+  },
+  "salesCharts": {
+    "loadError": "Failed to load data.",
+    "unnamedPlan": "Unnamed",
+    "monthLabel": "Month",
+    "yearLabel": "Year",
+    "allYear": "Full year",
+    "monthOption": "Month {month}",
+    "monthShort": "M{month}",
+    "periodMonth": "Month {month}/{year}",
+    "periodYear": "Year {year}",
+    "periodMonthLower": "month {month}/{year}",
+    "periodYearLower": "year {year}",
+    "inflowTitle": "Platform inflow",
+    "inflowChartAria": "Monthly wallet top-ups and plan purchases in {year}",
+    "seriesTopups": "Wallet top-ups",
+    "seriesPackages": "Plan purchases",
+    "seriesResources": "Add-on resources",
+    "planShareTitle": "Studio plan revenue",
+    "emptyYearPlans": "No plan purchases in {year}.",
+    "ordersInPeriod": "orders · {period}",
+    "emptyPeriodOrders": "No orders in {period}.",
+    "planSharePieAria": "Order share by plan, {period}",
+    "ordersCount": "{count} orders",
+    "planMonthlyChartAria": "Monthly revenue by plan in {year}"
   },
   "studioPlans": {
     "title": "Studio plan catalog",
@@ -1268,6 +1428,84 @@
     "lastFailedBody": "The last send ({date}) failed. {failed}/{total} emails failed in the last {hours} hours.",
     "openSettings": "Open email settings",
     "openLogs": "View email log"
+  },
+  "storageUsage": {
+    "title": "R2 storage",
+    "actions": { "deleteOrphans": "Delete orphan files", "refresh": "Measure again" },
+    "errors": {
+      "load": "Could not load R2 storage data.",
+      "refresh": "Could not measure R2 storage.",
+      "deleteOrphans": "Could not delete orphan files."
+    },
+    "toasts": {
+      "refreshed": "R2 storage was measured again.",
+      "orphansDeleted": "Deleted {files} orphan files ({bytes})."
+    },
+    "measuredAt": "measured at {date}",
+    "notMeasured": "not measured",
+    "metrics": {
+      "totalStorage": "Total storage",
+      "objectCount": "Object count",
+      "orphanFiles": "Orphan files",
+      "unattributed": "Unassigned to a Studio"
+    },
+    "lastError": "Latest measurement error: {error}",
+    "empty": "No data yet",
+    "table": {
+      "studio": "Studio",
+      "onR2": "On R2",
+      "inSystem": "In the system",
+      "difference": "Difference",
+      "orphanFiles": "Orphan files"
+    },
+    "paginationUnit": "Studio",
+    "dialog": {
+      "title": "Delete R2 orphan files",
+      "description": "This permanently deletes orphan files older than 7 days from the R2 bucket.",
+      "confirmationText": "DELETE",
+      "confirmationInputLabel": "Enter DELETE to confirm",
+      "confirm": "Delete permanently",
+      "cancel": "Cancel",
+      "close": "Close"
+    }
+  },
+  "studioRevenue": {
+    "title": "Studio revenue",
+    "actions": { "export": "Export CSV" },
+    "errors": { "export": "Could not export the CSV." },
+    "toasts": { "exported": "Studio revenue CSV exported." },
+    "filters": {
+      "month": "Month",
+      "ownerAriaLabel": "Filter by Studio owner",
+      "allOwners": "All Studio owners"
+    },
+    "metrics": {
+      "totalRevenue": "Total chapter revenue",
+      "totalUnlocks": "Total purchases",
+      "studiosWithRevenue": "Studios with revenue"
+    },
+    "chart": {
+      "title": "Top Studios by revenue",
+      "valueLabel": "Revenue",
+      "ariaLabel": "Chapter revenue by Studio"
+    },
+    "languageCard": {
+      "title": "Language · {name}",
+      "close": "Close",
+      "empty": "No revenue this month.",
+      "chartAriaLabel": "Revenue share by language"
+    },
+    "languages": { "vi": "Vietnamese", "en": "English", "ja": "Japanese" },
+    "unlockCount": "{count} purchases",
+    "otherStudios": "{count} other Studios",
+    "empty": "No data yet",
+    "table": {
+      "studio": "Studio",
+      "owner": "Studio owner",
+      "unlocks": "Purchases",
+      "revenue": "Chapter revenue"
+    },
+    "paginationUnit": "Studio"
   },
   "operationsInsights": {
     "metrics": {

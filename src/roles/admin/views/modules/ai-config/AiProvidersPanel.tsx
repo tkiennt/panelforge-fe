@@ -591,9 +591,9 @@ export const AiProvidersPanel: React.FC<{
               </AdminField>
 
               <AdminField
-                label={t('admin.aiConfig.providers.fieldLogRetention')}
+                label={t('admin.aiConfig.providers.fieldLogRetentionDays')}
                 htmlFor='aip-log-retention-days'
-                hint={t('admin.aiConfig.providers.fieldLogRetentionHint')}
+                hint={t('admin.aiConfig.providers.fieldLogRetentionDaysHint')}
               >
                 <input
                   id='aip-log-retention-days'
@@ -603,7 +603,7 @@ export const AiProvidersPanel: React.FC<{
                   max={3650}
                   value={logRetentionDays}
                   onChange={(e) => setLogRetentionDays(e.target.value)}
-                  placeholder={t('admin.aiConfig.providers.fieldLogRetentionPlaceholder')}
+                  placeholder={t('admin.aiConfig.providers.fieldLogRetentionDaysPlaceholder')}
                   className={adminFieldClass}
                 />
               </AdminField>
