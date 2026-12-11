@@ -63,6 +63,7 @@ export const QuotaIncreaseRequestModal: React.FC<QuotaIncreaseRequestModalProps>
   }, [isOpen, workspaceId]);
 
   const types = QUOTA_RESOURCE_TYPES.filter((ty) => currentQuota(workspaceUsage, ty) !== null);
+  const visibleHistory = history.filter((r) => QUOTA_RESOURCE_TYPES.includes(r.resourceType));
   const current = currentQuota(workspaceUsage, type);
   const isUnlimited = current === 0;
   const hasPending = history.some((r) => r.resourceType === type && r.status === 'Pending');
@@ -196,11 +197,11 @@ export const QuotaIncreaseRequestModal: React.FC<QuotaIncreaseRequestModalProps>
           <h3 className='text-xs font-semibold text-studio-ink-muted'>
             {t('workspace.quota.historyTitle')}
           </h3>
-          {history.length === 0 ? (
+          {visibleHistory.length === 0 ? (
             <p className='text-xs text-studio-ink-subtle'>{t('workspace.quota.historyEmpty')}</p>
           ) : (
             <ul className='space-y-2'>
-              {history.slice(0, 5).map((r) => (
+              {visibleHistory.slice(0, 5).map((r) => (
                 <li key={r.id} className='text-xs text-studio-ink-muted space-y-0.5'>
                   <div className='flex flex-wrap items-center gap-2'>
                     <Badge tone={STATUS_TONE[r.status]}>

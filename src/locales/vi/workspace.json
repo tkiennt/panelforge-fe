@@ -2156,18 +2156,10 @@
       "aiImage": {
         "title": "Tuyến AI Studio đang dùng",
         "note": "Admin đặt tuyến; Studio chỉ xem",
-        "keyPolicyLabel": "Chính sách khoá sinh ảnh:",
         "keyPaidNoTraining": "Gói trả phí (không dùng dữ liệu huấn luyện)",
         "keyFreeMayTrain": "Gói miễn phí (nhà cung cấp có thể huấn luyện)",
         "keyUndeclared": "Admin chưa khai báo",
         "logRetention": "· Lưu log: {days} ngày",
-        "blockedTermsLabel": "Danh sách từ cấm cho prompt sinh ảnh (mỗi dòng hoặc phân cách bằng dấu phẩy)",
-        "blockedTermsHint": "Tên hoạ sĩ, phong cách cấm hoặc từ khoá không được phép đưa vào prompt. Các mẫu cấm mặc định của hệ thống luôn được áp dụng song song.",
-        "blockedTermsPlaceholder": "Ví dụ: Studio Ghibli, Makoto Shinkai...",
-        "saveBlockedTerms": "Lưu từ cấm",
-        "savedToast": "Đã lưu danh sách từ cấm sinh ảnh AI",
-        "savedToastDesc": "{count} từ/cụm từ",
-        "saveError": "Không thể lưu danh sách từ cấm",
         "routes": {
           "title": "API AI mà Studio đang dùng",
           "primary": "Chính: {name}",

@@ -425,7 +425,7 @@ describe('PostProductionTab (§3.11.7 & P16/P19)', () => {
   });
 
   describe('Cờ AI trước khi phát hành (TASK-425.10)', () => {
-    it('hiển thị tóm tắt cờ AI và nhãn AI trên trang có hasAiInFinal / hasUneditedAi', async () => {
+    it('ẩn tóm tắt cờ AI và nhãn AI trên trang khi AI_IMAGE_UI_ENABLED tắt (TASK-82)', async () => {
       vi.mocked(pageService.getPagesByChapter).mockResolvedValue([
         {
           id: 'p-1',
@@ -457,9 +457,9 @@ describe('PostProductionTab (§3.11.7 & P16/P19)', () => {
         chapterInfo: createChapterInfo({ phase: 'postProduction', locked: false, pageCount: 2 }),
       });
 
-      expect(await screen.findByTestId('post-tab-ai-flags-summary')).toBeInTheDocument();
-      expect(screen.getByTestId('post-page-ai-chip-1')).toBeInTheDocument();
-      expect(screen.queryByTestId('post-page-ai-chip-2')).not.toBeInTheDocument();
+      await screen.findByLabelText('Đọc trang 1');
+      expect(screen.queryByTestId('post-tab-ai-flags-summary')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('post-page-ai-chip-1')).not.toBeInTheDocument();
     });
   });
 });

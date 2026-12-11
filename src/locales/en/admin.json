@@ -450,6 +450,7 @@
       "colType": "Provider",
       "colKeyHint": "Key",
       "colModels": "Text / Image model",
+      "colTextModel": "Text model",
       "colStatus": "Status",
       "colActions": "Actions",
       "loading": "Loading AI APIs…",
