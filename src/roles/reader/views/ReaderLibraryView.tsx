@@ -2,18 +2,21 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { RevealGrid } from '../components/Reveal';
 import { Link, useSearchParams } from 'react-router-dom';
 import { X } from 'lucide-react';
-import { Alert, EmptyState, PageHeader, Skeleton, Tabs } from '@/shared/ui';
+import { Alert, PageHeader, Pagination, Skeleton, Tabs, useClientPagination } from '@/shared/ui';
 import { catalogService, type PublicSeriesDto } from '@/services/catalog.service';
 import {
   readerLibraryService,
   type LibraryList,
   type ReaderLibraryDto,
+  type ReadingProgressDto,
 } from '@/services/readerLibrary.service';
 import { useTranslation } from '@/lib/i18n';
 import { SeriesCover } from '@/shared/components/SeriesCover';
 import { catalogSeriesPath } from '../readerPaths';
 
 type LibraryTab = 'following' | 'read-later' | 'favorites' | 'history';
+/** 4 hàng bìa ở khổ 6 cột. */
+const LIBRARY_PAGE_SIZE = 24;
 
 interface SeriesInfo {
   id: string;
@@ -31,7 +34,8 @@ export const ReaderLibraryView: React.FC = () => {
     searchParams.get('tab') === 'history' ? 'history' : 'following',
   );
   const [library, setLibrary] = useState<ReaderLibraryDto | null>(null);
-  const [series, setSeries] = useState<Map<string, SeriesInfo>>(new Map());
+  // null = chưa tải xong thông tin bộ truyện: hiện khung chờ, không báo thư viện trống.
+  const [series, setSeries] = useState<Map<string, SeriesInfo> | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -96,10 +100,17 @@ export const ReaderLibraryView: React.FC = () => {
     { id: 'history', label: t('workspace.reader.library.tabHistory') },
   ];
 
-  const card = (id: string, caption?: React.ReactNode, list?: LibraryList) => {
-    const info = series.get(id);
-    // Bộ đã gỡ khỏi catalog (không còn chương phát hành) thì không hiện.
-    if (!info) return null;
+  // Bộ đã gỡ khỏi catalog (không còn chương phát hành) thì không hiện.
+  const entries: { id: string; progress?: ReadingProgressDto }[] = !library
+    ? []
+    : tab === 'history'
+      ? library.history.map((h) => ({ id: h.seriesId, progress: h }))
+      : idsFor(tab).map((id) => ({ id }));
+  const visible = series ? entries.filter((e) => series.has(e.id)) : [];
+  const pages = useClientPagination(visible, LIBRARY_PAGE_SIZE, tab);
+
+  const card = (info: SeriesInfo, caption?: React.ReactNode, list?: LibraryList) => {
+    const { id } = info;
     return (
       <li key={id} className='relative'>
         <Link
@@ -129,26 +140,6 @@ export const ReaderLibraryView: React.FC = () => {
     );
   };
 
-  const grid = (items: (React.ReactElement | null)[]) => {
-    const shown = items.filter(Boolean);
-    return shown.length === 0 ? (
-      <EmptyState
-        title={t('workspace.reader.library.emptyTitle')}
-        description={t('workspace.reader.library.emptyDesc')}
-        action={
-          <Link
-            to='/catalog'
-            className='btn-cta-primary rounded-full px-4 py-2 text-xs font-semibold'
-          >
-            {t('workspace.reader.library.browse')}
-          </Link>
-        }
-      />
-    ) : (
-      <ul className='grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-6'>{shown}</ul>
-    );
-  };
-
   return (
     <main className='mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-8 sm:px-6'>
       <PageHeader title={t('workspace.reader.library.title')} />
@@ -163,30 +154,64 @@ export const ReaderLibraryView: React.FC = () => {
           {error}
         </Alert>
       )}
-      {!library && !error ? (
+      {(!library || !series) && !error ? (
         <RevealGrid className='grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-6'>
           {Array.from({ length: 6 }, (_, i) => (
             <Skeleton key={i} className='aspect-[3/4] w-full' />
           ))}
         </RevealGrid>
-      ) : tab === 'history' ? (
-        grid(
-          (library?.history ?? []).map((h) =>
-            card(
-              h.seriesId,
-              <>
-                {t('workspace.reader.library.historyCaption', {
-                  number: h.chapterNumber,
-                  page: h.lastPageNumber,
-                  total: h.totalPages,
-                })}{' '}
-                · <time dateTime={h.readAt}>{dateFormat.format(new Date(h.readAt))}</time>
-              </>,
-            ),
-          ),
-        )
+      ) : !series ? null : visible.length === 0 ? (
+        <p
+          className='flex flex-wrap items-center gap-x-4 gap-y-2 py-4 text-sm text-studio-ink-muted'
+          data-testid='library-empty'
+        >
+          {t(
+            tab === 'history'
+              ? 'workspace.reader.library.emptyHistory'
+              : 'workspace.reader.library.emptyDesc',
+          )}
+          <Link
+            to='/catalog'
+            className='btn-cta-primary rounded-full px-4 py-2 text-xs font-semibold'
+          >
+            {t('workspace.reader.library.browse')}
+          </Link>
+        </p>
       ) : (
-        grid(idsFor(tab).map((id) => card(id, undefined, tab)))
+        <div>
+          <ul className='grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-6'>
+            {pages.pageItems.map(({ id, progress }) =>
+              card(
+                series.get(id)!,
+                progress && (
+                  <>
+                    {t('workspace.reader.library.historyCaption', {
+                      number: progress.chapterNumber,
+                      page: progress.lastPageNumber,
+                      total: progress.totalPages,
+                    })}{' '}
+                    ·{' '}
+                    <time dateTime={progress.readAt}>
+                      {dateFormat.format(new Date(progress.readAt))}
+                    </time>
+                  </>
+                ),
+                tab === 'history' ? undefined : tab,
+              ),
+            )}
+          </ul>
+          {pages.totalPages > 1 && (
+            <Pagination
+              className='mt-6 px-0'
+              page={pages.page}
+              totalPages={pages.totalPages}
+              onPageChange={pages.setPage}
+              shown={pages.pageItems.length}
+              total={pages.total}
+              unit={t('workspace.reader.library.seriesUnit')}
+            />
+          )}
+        </div>
       )}
     </main>
   );
