@@ -287,23 +287,6 @@ export function getRecentPublishedChaptersForChart(
   return items;
 }
 
-export function formatReadingDirection(direction?: string | number | null): string | null {
-  if (direction == null) return null;
-
-  const dirStr = String(direction).trim().toLowerCase();
-  if (dirStr === 'righttoleft' || dirStr === '0') {
-    return 'producerOverview.readingDirection.rightToLeft';
-  }
-  if (dirStr === 'lefttoright' || dirStr === '1') {
-    return 'producerOverview.readingDirection.leftToRight';
-  }
-  return null;
-}
-
-export function formatReaderLayout(readerLayout?: string | null): string | null {
-  return readerLayout === 'VerticalScroll' ? 'producerOverview.readingDirection.vertical' : null;
-}
-
 export function isChapterArchived(chapter: ChapterDto): boolean {
   return chapter.status === 'Archived';
 }

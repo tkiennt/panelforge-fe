@@ -1771,6 +1771,7 @@
         "empty": "No chapters yet."
       },
       "members": {
+        "unit": "members",
         "filterLabel": "Filter members",
         "summary": {
           "all": "All members",
@@ -1988,6 +1989,7 @@
       "bandOfActive": "{value} of {max} unpublished chapters"
     },
     "members": {
+      "memberUnit": "members",
       "title": "Team",
       "subtitle": "Studio crew · workload and roles",
       "inviteBtn": "+ Invite member",
@@ -2065,6 +2067,7 @@
       "meterOverloaded": "{value} of {max} members"
     },
     "revenue": {
+      "seriesUnit": "series",
       "title": "Studio revenue",
       "subtitle": "Aggregated from published chapters",
       "selectPeriodAria": "Select revenue period",
@@ -2160,6 +2163,8 @@
     }
   },
   "charts": {
+    "lineAriaLabel": "Line chart: {title}",
+    "trendEmpty": "No data in this time range yet.",
     "trendLoadError": "Failed to load reader trend",
     "viewsOverTime": "Views Over Time",
     "viewsBySeries": "Views by Series",

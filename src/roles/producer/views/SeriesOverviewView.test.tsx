@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -265,15 +265,27 @@ describe('SeriesOverviewView.test.tsx', () => {
       ],
     } as unknown as Awaited<ReturnType<typeof assignmentService.getSeriesReviewStats>>);
     renderView();
-    expect(await screen.findByTestId('panel-weekly-throughput')).toBeInTheDocument();
-    expect(screen.getByText('Chưa phân loại')).toBeInTheDocument();
-    expect(screen.getByText('2/4 đã khóa Canon')).toBeInTheDocument();
-    expect(screen.getByText(/Quá hạn · Ink 2/)).toBeInTheDocument();
-    expect(screen.getByText('Thời niên thiếu')).toBeInTheDocument();
-    expect(screen.getByText('Từ 7 ngày')).toBeInTheDocument();
-    expect(screen.getByText('Phát hành trễ')).toBeInTheDocument();
+    // Số liệu phụ nằm chung một panel có tab; tab đầu là lịch phát hành.
+    const insights = await screen.findByTestId('panel-series-insights');
+    expect(insights).toHaveTextContent('Phát hành trễ');
+    fireEvent.click(screen.getByTestId('series-insights-tab-firstPass'));
     expect(screen.getByText('3 / 4')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('series-insights-tab-aging'));
+    expect(screen.getByText('Từ 7 ngày')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('series-insights-tab-weekly'));
+    expect(screen.getByTestId('series-insights-weekly')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('series-insights-tab-reasons'));
+    expect(screen.getByText('Chưa phân loại')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('series-insights-tab-translation'));
     expect(screen.getByText('3/7')).toBeInTheDocument();
+
+    // Bible gộp trạng thái mục và Canon theo Era vào một panel.
+    const bible = screen.getByTestId('panel-series-bible');
+    expect(bible).toHaveTextContent('2/4 mục đã khóa Canon');
+    expect(bible).toHaveTextContent('Thời niên thiếu');
+
+    fireEvent.click(await screen.findByTestId('stage-tab-remaining'));
+    expect(screen.getByText(/Quá hạn · Ink 2/)).toBeInTheDocument();
   });
 
   it('có link "Bảng việc" ở header', async () => {
@@ -287,9 +299,14 @@ describe('SeriesOverviewView.test.tsx', () => {
     expect(workBoardLink).toBeInTheDocument();
     expect(workBoardLink).toHaveAttribute('href', '/workspaces/ws-1/series/ser-1/work');
     expect(workBoardLink).toHaveTextContent('Bảng việc');
-    // Header có bìa series (chưa có ảnh → bìa screentone) và dòng mô tả định dạng
-    expect(screen.getByTestId('series-header-cover')).toBeInTheDocument();
-    expect(screen.getByText(/^Manga · /)).toBeInTheDocument();
+    // Không còn header bìa + dòng định dạng; tên series chỉ giữ ở h1 ẩn cho trình đọc màn hình.
+    expect(screen.queryByTestId('series-header-cover')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Thần Thoại Kiếm Khách' }),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('panel-series-todos')).getByTestId('btn-create-chapter'),
+    ).toBeInTheDocument();
   });
 
   it('TASK-44.9: liệt kê chương bị Bible chặn Gate 1 theo số chương và mở Tiền sản xuất', async () => {
@@ -313,9 +330,9 @@ describe('SeriesOverviewView.test.tsx', () => {
 
     renderView();
 
-    const panel = await screen.findByTestId('panel-bible-gate-block');
+    const panel = await screen.findByTestId('bible-gate-block');
     expect(bibleService.getBibleWorkCells).toHaveBeenCalledWith('ser-1', false);
-    expect(panel.querySelector('[data-testid="panel-count"]')).toHaveTextContent('2');
+    expect(screen.getByTestId('gate-block-count')).toHaveTextContent('(2)');
     const rows = panel.querySelectorAll('[data-testid^="bible-gate-block-"]');
     expect([...rows].map((row) => row.textContent)).toEqual([
       'Ch.5 · Chương 53 mục đang chặn',
@@ -336,7 +353,7 @@ describe('SeriesOverviewView.test.tsx', () => {
     await waitFor(() => {
       expect(screen.getByText('Thần Thoại Kiếm Khách')).toBeInTheDocument();
     });
-    expect(screen.queryByTestId('panel-bible-gate-block')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('bible-gate-block')).not.toBeInTheDocument();
   });
 
   it('danh sách chương tải lỗi: hiện lỗi và không hiện 0 hay "Chưa phát hành chương nào"', async () => {
@@ -366,11 +383,6 @@ describe('SeriesOverviewView.test.tsx', () => {
     // Bảng các chương đang làm hiển thị lỗi
     const inProgressPanel = screen.getByTestId('panel-in-progress-chapters');
     expect(inProgressPanel).toHaveTextContent('Không thể tải tiến độ');
-
-    // Phụ đề không chứa số chương đã phát hành hay số đang làm
-    const headerDesc = screen.getByText(/Manga/);
-    expect(headerDesc.textContent).not.toContain('chương đã phát hành');
-    expect(headerDesc.textContent).not.toContain('đang làm');
 
     // Mục gập không hiện "0 chương đã phát hành"
     const publishedDetails = screen.getByTestId('details-published-summary');
@@ -429,7 +441,7 @@ describe('SeriesOverviewView.test.tsx', () => {
       expect(screen.getByText('Thần Thoại Kiếm Khách')).toBeInTheDocument();
     });
 
-    expect(screen.queryByTestId('panel-cr-reasons')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('series-insights-tab-reasons')).not.toBeInTheDocument();
     expect(screen.queryByText('Chưa có yêu cầu sửa.')).not.toBeInTheDocument();
   });
 

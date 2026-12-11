@@ -153,12 +153,13 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
   const [progressTab, setProgressTab] = useState<'stages' | 'series'>('stages');
   const [sortBy, setSortBy] = useState<'recent' | 'az' | 'za' | 'chapters'>('recent');
   const [resendingMemberId, setResendingMemberId] = useState<string | null>(null);
-  // Lưới bìa như trang chọn truyện (mặc định) hoặc danh sách; dùng chung khoá nhớ với thư viện series.
+  // Mặc định dạng hàng: trang này đã có bảng tiến độ phía trên, lưới bìa chỉ khi người dùng chọn.
+  // Dùng chung khoá nhớ với thư viện series.
   const [seriesViewMode, setSeriesViewMode] = useState<SeriesViewMode>(() => {
     try {
-      return localStorage.getItem(SERIES_VIEW_STORAGE_KEY) === 'list' ? 'list' : 'grid';
+      return localStorage.getItem(SERIES_VIEW_STORAGE_KEY) === 'grid' ? 'grid' : 'list';
     } catch {
-      return 'grid';
+      return 'list';
     }
   });
   const handleSeriesViewMode = (mode: SeriesViewMode) => {
@@ -966,6 +967,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
         <Panel
           data-testid='panel-work-status'
           className={studioIsQuiet ? 'lg:col-span-12' : 'lg:col-span-8'}
+          headerClassName='flex-wrap'
           title={t('producerStudioOverview.progress.title')}
           actions={
             <div className='flex flex-wrap items-center gap-3'>
