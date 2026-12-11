@@ -195,9 +195,8 @@ export const LettererDeskShell: React.FC<LettererDeskShellProps> = ({
             <ul className='space-y-1'>
               {pages.map((p) => {
                 const isCurrent = p.id === selectedPageId;
-                const showStatus =
-                  p.status?.label === t('production.lettererLetter.state.fix', 'Cần sửa') ||
-                  p.status?.label === t('production.lettererLetter.state.review', 'Chờ duyệt');
+                // Cột trang hẹp: chỉ giữ chip cho trạng thái cần người làm chú ý.
+                const showStatus = p.status?.tone === 'bad' || p.status?.tone === 'warn';
                 return (
                   <li key={p.id}>
                     <button
@@ -220,10 +219,15 @@ export const LettererDeskShell: React.FC<LettererDeskShellProps> = ({
                         {p.detail && (
                           <span className='font-normal text-studio-ink-subtle'>
                             {' · '}
-                            {p.detail.replace(/\s+(bóng|balloons)$/i, '')}
+                            {p.detail}
                           </span>
                         )}
                       </span>
+                      {!showStatus && p.badge && (
+                        <span className='shrink-0 text-xs font-semibold text-orange-700'>
+                          {p.badge}
+                        </span>
+                      )}
                       {showStatus && p.status && (
                         <span
                           className={cn(

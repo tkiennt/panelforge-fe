@@ -31,17 +31,8 @@ import { LucianPanelSelect } from './LucianPanelSelect';
 import { NewEraForm, type NewEraFormValues } from './NewEraForm';
 import { panelStageKey, type PanelStageCast, type PanelStageTarget } from './chapterCastStage';
 
-const numericCategoryKeys: Partial<Record<string, BibleCategoryKey>> = {
-  '0': 'char',
-  '1': 'loc',
-  '2': 'prop',
-  '3': 'term',
-  '4': 'style',
-  '5': 'plot',
-};
-
-const getCategoryKey = (category?: BibleCategory) =>
-  numericCategoryKeys[String(category)] ?? toCategoryKey(category ?? 'Character');
+const getCategoryKey = (category?: BibleCategory): BibleCategoryKey =>
+  toCategoryKey(category ?? 'Character');
 
 export interface ScriptRightBiblePanelProps {
   characters: BibleEntryDto[];
