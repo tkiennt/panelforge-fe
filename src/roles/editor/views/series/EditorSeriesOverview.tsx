@@ -409,9 +409,12 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
           partialError: queueIncomplete,
           retry: t('production.retry', 'Thử lại'),
         }}
+        // Việc chờ là việc chính của Editor ở trang này: có việc thì thành khối nổi bật, mỗi dòng
+        // một nút mở; hết việc thì thu về một dòng nhẹ (compact) để không giành chú ý.
         emphasis
+        primaryRowAction
         limit={5}
-        variant='compact'
+        variant={needsYouItems.length > 0 ? 'default' : 'compact'}
         testIds={{
           panel: 'panel-series-needs-you',
           empty: 'series-needs-you-empty',
