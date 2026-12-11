@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils';
 import { PhasePill } from '@/shared/ui/dashboard/PhasePill';
 import type { ChapterDto } from '@/services/chapter.service';
 import { resolveChapterPhase } from './chapterPhaseUtils';
+import '@/styles/modules/lucian/lucian-430-chapter-switcher.css';
 
 type SwitcherChapter = Pick<ChapterDto, 'id' | 'chapterNumber' | 'title' | 'status'>;
 
