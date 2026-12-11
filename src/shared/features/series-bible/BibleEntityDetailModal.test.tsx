@@ -1310,38 +1310,9 @@ describe('BibleEntityDetailModal UX/UI', () => {
       expect(mockRework).toHaveBeenCalledWith(mockEntityWithImage, conceptRev);
       expectArtworkStatus('Đã nộp · Chờ duyệt');
 
-      // Verify info request button
-      const infoBtn = screen.getByTestId('detail-request-info-btn');
-      expect(infoBtn).toBeInTheDocument();
-      expect(infoBtn.textContent).toContain('Yêu cầu sửa');
-
-      // Click info request button to open modal
-      fireEvent.click(infoBtn);
-      expect(screen.getByText('Yêu cầu sửa thông tin đặc tả')).toBeInTheDocument();
-
-      // Enter details and submit
-      const textarea = screen.getByPlaceholderText(/Cần làm rõ thêm tính cách/i);
-      fireEvent.change(textarea, {
-        target: { value: 'Cần bổ sung nguồn gốc xuất thân của nhân vật' },
-      });
-
-      const submitBtn = screen.getByTestId('submit-request-info-btn');
-      fireEvent.click(submitBtn);
-
-      await waitFor(() => {
-        expect(addCommentSpy).toHaveBeenCalledWith(
-          'series-123',
-          mockEntityWithImage.id,
-          'rev-concept',
-          expect.objectContaining({
-            body: expect.stringContaining('Cần bổ sung nguồn gốc xuất thân của nhân vật'),
-          }),
-        );
-        expect(mockToast).toHaveBeenCalledWith(
-          'Đã gửi yêu cầu sửa thông tin',
-          expect.stringContaining('Mô tả đặc tả'),
-        );
-      });
+      // Yêu cầu sửa đặc tả bị gỡ: không có đường BE khi chưa có bản concept.
+      expect(screen.queryByTestId('detail-request-info-btn')).not.toBeInTheDocument();
+      expect(addCommentSpy).not.toHaveBeenCalled();
     });
   });
 

@@ -422,14 +422,6 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
   const [isSubmittingConcept, setIsSubmittingConcept] = useState(false);
   const conceptFileInputRef = useRef<HTMLInputElement>(null);
 
-  // Request Info Changes state (Editor/Producer -> Writer)
-  const [isRequestInfoOpen, setIsRequestInfoOpen] = useState(false);
-  const [requestInfoField, setRequestInfoField] = useState<
-    'desc' | 'name' | 'subtitle' | 'attributes' | 'all'
-  >('desc');
-  const [requestInfoNote, setRequestInfoNote] = useState('');
-  const [submittingInfoRequest, setSubmittingInfoRequest] = useState(false);
-
   // Concept Review: Versions & Comments State (BIB-10 FE)
   const [selectedConceptEventId, setSelectedConceptEventId] = useState<string | null>(null);
   const [conceptComments, setConceptComments] = useState<BibleConceptCommentDto[]>([]);
@@ -1356,56 +1348,6 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
       }
     } finally {
       setIsLocking(false);
-    }
-  };
-
-  const getRequestInfoFieldShortLabel = (
-    field: 'desc' | 'name' | 'subtitle' | 'attributes' | 'all',
-  ) => {
-    switch (field) {
-      case 'name':
-        return t('bible.detailModal.requestInfoFieldShortName');
-      case 'subtitle':
-        return t('bible.detailModal.requestInfoFieldShortSubtitle');
-      case 'attributes':
-        return t('bible.detailModal.requestInfoFieldShortAttributes');
-      case 'all':
-        return t('bible.detailModal.requestInfoFieldShortAll');
-      default:
-        return t('bible.detailModal.requestInfoFieldShortDesc');
-    }
-  };
-
-  const handleSendRequestInfo = async () => {
-    if (!seriesId || !requestInfoNote.trim()) return;
-    setSubmittingInfoRequest(true);
-    try {
-      const targetRevId = activeRevision?.id || rawEntry?.effectiveRevision?.id;
-      const fieldLabel = getRequestInfoFieldShortLabel(requestInfoField);
-      const formattedBody = t('bible.detailModal.requestInfoCommentPrefix', {
-        field: fieldLabel,
-        note: requestInfoNote.trim(),
-      });
-      if (targetRevId) {
-        await bibleService.createConceptComment(seriesId, entity.id, targetRevId, {
-          body: formattedBody,
-          conceptEventId: viewedConcept?.id ?? currentConceptId ?? undefined,
-        });
-        await fetchComments();
-      }
-      onShowToast(
-        t('bible.detailModal.requestInfoSuccessTitle'),
-        t('bible.detailModal.requestInfoSuccessDesc', { field: fieldLabel, name: entity.name }),
-      );
-      setIsRequestInfoOpen(false);
-      setRequestInfoNote('');
-    } catch (err: any) {
-      onShowToast(
-        t('bible.detailModal.requestInfoErrorTitle'),
-        err?.message || t('bible.detailModal.requestInfoErrorDesc'),
-      );
-    } finally {
-      setSubmittingInfoRequest(false);
     }
   };
 
@@ -2954,25 +2896,6 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                             </button>
                           )}
 
-                          {/* Request Info Changes (Editor + Producer) */}
-                          {canComment && (isEditorUser || canEndorse) && (
-                            <button
-                              type='button'
-                              disabled={isLocking}
-                              onClick={() => {
-                                setRequestInfoField('desc');
-                                setRequestInfoNote('');
-                                setIsRequestInfoOpen(true);
-                              }}
-                              className='px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center gap-1.5 shadow-2xs transition-all bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 cursor-pointer active:scale-[0.98]'
-                              title={t('bible.detailModal.requestInfoBtnTitle')}
-                              data-testid='detail-request-info-btn'
-                            >
-                              <Edit3 className='w-3.5 h-3.5 text-amber-700' />
-                              <span>{t('bible.detailModal.requestInfoBtn')}</span>
-                            </button>
-                          )}
-
                           {/* Canon locked status badge */}
                           {(activeRevision?.reviewStatus === 'CanonLocked' ||
                             !(entity.isVisualDesign ?? isCharacter)) && (
@@ -3349,77 +3272,6 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
   const finalContent = (
     <>
       <div className='w-full'>{modalContent}</div>
-
-      {/* REQUEST INFO CHANGE MODAL */}
-      <Modal
-        isOpen={isRequestInfoOpen}
-        onClose={() => setIsRequestInfoOpen(false)}
-        title={t('bible.detailModal.requestInfoModalTitle')}
-        size='md'
-        closeLabel={t('bible.view.closeBtn')}
-        footer={
-          <>
-            <button
-              type='button'
-              onClick={() => setIsRequestInfoOpen(false)}
-              className='px-3 py-1.5 text-xs font-semibold text-studio-ink-muted hover:text-studio-ink'
-            >
-              {t('bible.detailModal.cancel')}
-            </button>
-            <button
-              type='button'
-              disabled={!requestInfoNote.trim() || submittingInfoRequest}
-              onClick={handleSendRequestInfo}
-              className='px-4 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold disabled:opacity-50 flex items-center gap-1.5 cursor-pointer'
-              data-testid='submit-request-info-btn'
-            >
-              <Send className='w-3.5 h-3.5' />
-              <span>{t('bible.detailModal.requestInfoSubmitBtn')}</span>
-            </button>
-          </>
-        }
-      >
-        <div className='space-y-4 text-studio-ink'>
-          <p className='text-xs text-studio-ink-muted leading-relaxed'>
-            {t('bible.detailModal.requestInfoModalDescPrefix')}{' '}
-            <strong className='font-bold text-studio-ink'>{entity.name}</strong>.
-          </p>
-          <div>
-            <label className='block text-xs font-bold text-studio-ink-muted mb-1.5'>
-              {t('bible.detailModal.requestInfoFieldLabel')}
-            </label>
-            <select
-              value={requestInfoField}
-              onChange={(e) =>
-                setRequestInfoField(
-                  e.target.value as 'desc' | 'name' | 'subtitle' | 'attributes' | 'all',
-                )
-              }
-              className='w-full px-3 py-2 text-xs border border-studio-line rounded-lg bg-studio-paper-pure focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-amber-500'
-            >
-              <option value='desc'>{t('bible.detailModal.requestInfoFieldDesc')}</option>
-              <option value='name'>{t('bible.detailModal.requestInfoFieldName')}</option>
-              <option value='subtitle'>{t('bible.detailModal.requestInfoFieldSubtitle')}</option>
-              <option value='attributes'>
-                {t('bible.detailModal.requestInfoFieldAttributes')}
-              </option>
-              <option value='all'>{t('bible.detailModal.requestInfoFieldAll')}</option>
-            </select>
-          </div>
-          <div>
-            <label className='block text-xs font-bold text-studio-ink-muted mb-1.5'>
-              {t('bible.detailModal.requestInfoNoteLabel')}
-            </label>
-            <textarea
-              rows={4}
-              value={requestInfoNote}
-              onChange={(e) => setRequestInfoNote(e.target.value)}
-              placeholder={t('bible.detailModal.requestInfoNotePlaceholder')}
-              className='w-full px-3 py-2 text-xs border border-studio-line rounded-lg bg-studio-paper-pure focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-amber-500'
-            />
-          </div>
-        </div>
-      </Modal>
 
       {!onOpenDefineStub && (
         <DefineStubModal

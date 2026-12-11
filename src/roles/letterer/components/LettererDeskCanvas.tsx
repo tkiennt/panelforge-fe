@@ -10,6 +10,7 @@ import { LetteringBalloonOverlay } from '@/shared/features/lettering/LetteringBa
 import { KeepOutZoneOverlay } from '@/shared/features/lettering/KeepOutZoneOverlay';
 import type { PageArtworks } from '@/shared/features/lettering/pageArtworks';
 import type { LetteringDesk } from '@/shared/features/lettering/useLetteringDesk';
+import type { LetterReworkMark } from '@/roles/letterer/lib/letterPageState';
 
 /** Bề rộng trang ở mức thu phóng 100% (mock `.ws-*`). */
 export const LETTERER_CANVAS_BASE_WIDTH = 480;
@@ -28,6 +29,8 @@ export interface LettererDeskCanvasProps {
   showPanelFrames?: boolean;
   activeLang?: string;
   desk: LetteringDesk;
+  /** Bóng Editor trả sửa (phiếu lớp Chữ còn mở trên trang). */
+  reworkMarks?: LetterReworkMark[];
 }
 
 /** Trang đặt chữ: nền 3 cấp (tranh cả trang → tranh từng khung → trang trắng), vùng cấm, bóng thoại. */
@@ -43,6 +46,7 @@ export const LettererDeskCanvas: React.FC<LettererDeskCanvasProps> = ({
   showPanelFrames = true,
   activeLang,
   desk,
+  reworkMarks = [],
 }) => {
   const { t } = useTranslation();
   const pageWidth = page.widthPx || 1200;
@@ -159,6 +163,33 @@ export const LettererDeskCanvas: React.FC<LettererDeskCanvasProps> = ({
           onTailChange={(id, tail) => void balloons.updateElementTail(id, tail)}
           outline='desk'
         />
+      )}
+      {reworkMarks.length > 0 && (
+        <div
+          className='pointer-events-none absolute inset-0 z-20'
+          data-testid='letter-rework-marks'
+        >
+          {reworkMarks.map((mark) => (
+            <div
+              key={mark.id}
+              title={mark.comment}
+              className='absolute rounded-md border-2 border-dashed border-rose-500 bg-rose-500/10'
+              style={{
+                left: `${mark.box.x * 100}%`,
+                top: `${mark.box.y * 100}%`,
+                width: `${mark.box.w * 100}%`,
+                height: `${mark.box.h * 100}%`,
+              }}
+            >
+              <span className='absolute -top-2.5 -left-2.5 flex size-5 items-center justify-center rounded-full bg-rose-600 text-xs font-bold text-white shadow-xs'>
+                !
+              </span>
+              <span className='sr-only'>
+                {t('production.lettererDesk.reworkMark', { comment: mark.comment })}
+              </span>
+            </div>
+          ))}
+        </div>
       )}
     </div>
   );

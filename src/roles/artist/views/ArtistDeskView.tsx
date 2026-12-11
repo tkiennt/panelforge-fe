@@ -8,6 +8,7 @@ import {
   buildPageReviewUrl,
 } from '@/app/routePaths';
 import { isPageApprovedError } from '@/lib/api-error';
+import { features } from '@/config/features';
 import { translate } from '@/lib/i18n';
 import { AlertTriangle, Flag, Loader2, MessageSquare, RotateCcw } from 'lucide-react';
 import { pageService, PageDto, PageHistoryDto, isGuid } from '@/services/page.service';
@@ -3303,6 +3304,12 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
 
     if (isLayoutLockedForArtwork) {
       await cropPanelsFromSketch(targetPage, currentSketch, 'artist.deskView.panelsSplitSuccess');
+      return;
+    }
+
+    // Bản deploy tắt XY-cut trình duyệt (cắt sai): tách thẳng bằng OpenCV ở Backend.
+    if (!features.browserPanelSplit) {
+      await handleRecutPanels();
       return;
     }
 

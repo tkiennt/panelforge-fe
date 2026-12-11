@@ -196,6 +196,11 @@
       "Artwork": "Artist nộp lại Ink/Color của trang. Bài nộp Letter được giữ.",
       "Lettering": "Letterer nộp lại Letter của trang. Bài nộp Ink/Color được giữ."
     },
+    "balloonPick": {
+      "hint": "Bấm bóng thoại trên ảnh trang để chọn đúng bóng cần sửa.",
+      "aria": "Bóng {n}: {text}",
+      "outsidePanel": "Bóng thoại không nằm trong khung nào"
+    },
     "layerLayout": "Bố cục",
     "commentPlaceholder": "Cần sửa gì?",
     "requestChangesBtn": "Sửa {count} khung",
@@ -228,6 +233,7 @@
       "dataLoading": "Dữ liệu đang tải...",
       "dataError": "Dữ liệu bị lỗi",
       "chapterNotInProduction": "Chương không ở giai đoạn Sản xuất",
+      "balloonCheckPending": "Còn {count} khung chờ kiểm tra lại bóng thoại",
       "openChangeRequests": "Còn {count} yêu cầu sửa mở",
       "unsubmittedDrafts": "Còn nháp chưa gửi",
       "alreadyApproved": "Trang đã duyệt",
@@ -4194,6 +4200,7 @@
     }
   },
   "lettererDesk": {
+    "reworkMark": "Bóng bị trả sửa: {comment}",
     "reload": "Tải lại",
     "background": "Nền",
     "balloonCount": "{placed}/{total} bóng",

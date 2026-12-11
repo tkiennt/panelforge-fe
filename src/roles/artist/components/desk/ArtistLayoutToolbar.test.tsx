@@ -102,4 +102,60 @@ describe('ArtistLayoutToolbar', () => {
     fireEvent.click(recutBtn);
     expect(handlers.onRecutPanels).toHaveBeenCalledTimes(1);
   });
+
+  describe('browser split flag', () => {
+    it('hides the browser split buttons and lets the OpenCV button do the first split when off', () => {
+      renderToolbar({ hasSketch: true, hasPanels: false, browserSplitEnabled: false });
+
+      expect(screen.queryByTestId('btn-split-panels-simple')).not.toBeInTheDocument();
+      const serverBtn = screen.getByTestId('recut-panels-btn');
+      expect(serverBtn).toHaveTextContent('Tách khung');
+      fireEvent.click(serverBtn);
+      expect(handlers.onRecutPanels).toHaveBeenCalled();
+    });
+
+    it('hides Re-split after a split result when off', () => {
+      renderToolbar({ hasSketch: true, hasPanels: true, browserSplitEnabled: false });
+
+      expect(screen.queryByText('Tách lại')).not.toBeInTheDocument();
+      expect(screen.getByTestId('recut-panels-btn')).toHaveTextContent('Cắt lại');
+      expect(screen.getByTestId('canvas-btn-save-layout')).toBeInTheDocument();
+    });
+
+    it('does not offer an OpenCV split for Ink or Color pages without panels when off', () => {
+      renderToolbar({
+        hasSketch: true,
+        hasPanels: false,
+        isInkOrColorStage: true,
+        browserSplitEnabled: false,
+      });
+
+      expect(screen.queryByTestId('recut-panels-btn')).not.toBeInTheDocument();
+    });
+
+    it('shows the browser split buttons when on', () => {
+      const { rerender } = renderToolbar({ hasSketch: true, browserSplitEnabled: true });
+      expect(screen.getByTestId('btn-split-panels-simple')).toBeInTheDocument();
+      expect(screen.queryByTestId('recut-panels-btn')).not.toBeInTheDocument();
+
+      rerender(
+        <ArtistLayoutToolbar
+          {...handlers}
+          hasSketch
+          hasPanels
+          isLayoutSaved={false}
+          isDetectingPanels={false}
+          isSavingLayout={false}
+          browserSplitEnabled
+        />,
+      );
+      expect(screen.getByText('Tách lại')).toBeInTheDocument();
+    });
+  });
+
+  it('renders the OpenCV split button with the primary variant', () => {
+    renderToolbar({ hasSketch: true, hasPanels: true });
+
+    expect(screen.getByTestId('recut-panels-btn')).toHaveAttribute('data-variant', 'primary');
+  });
 });

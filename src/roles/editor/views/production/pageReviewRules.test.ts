@@ -355,6 +355,25 @@ describe('pageReviewRules', () => {
       expect(reason?.params?.stageName).toBe('Chữ');
     });
 
+    it('chặn khi còn khung chờ kiểm tra bóng thoại, trước yêu cầu sửa mở (BR-27.2)', () => {
+      const reason = getApprovalBlockReason({
+        ...baseParams,
+        balloonCheckCount: 2,
+        openCrCount: 1,
+      });
+      expect(reason?.code).toBe('BALLOON_CHECK_PENDING');
+      expect(reason?.params?.count).toBe(2);
+    });
+
+    it('tự duyệt vẫn được báo trước cờ bóng thoại', () => {
+      const reason = getApprovalBlockReason({
+        ...baseParams,
+        balloonCheckCount: 1,
+        currentUserId: 'user-artist',
+      });
+      expect(reason?.code).toBe('SELF_REVIEW');
+    });
+
     it('trả về null khi mọi điều kiện hợp lệ để duyệt', () => {
       expect(getApprovalBlockReason(baseParams)).toBeNull();
     });
@@ -523,6 +542,49 @@ describe('pageReviewRules', () => {
       });
       expect(res.task?.id).toBe('t-l');
       expect(res.backendLayer).toBe('Lettering');
+    });
+
+    it('Letter đã nộp, Ink còn đang làm: trả sửa lớp Chữ được dù Duyệt còn chờ Ink', () => {
+      const tasks = [
+        makeTask({ id: 't-p', pipelineStageId: 'st-sketch', status: 'Approved' }),
+        makeTask({ id: 't-i', pipelineStageId: 'st-ink', status: 'InProgress', lotId: 'lot-a' }),
+        makeTask({ id: 't-l', pipelineStageId: 'st-letter', status: 'Submitted', lotId: 'lot-l' }),
+      ];
+      const lots = [
+        { id: 'lot-a', assigneeUserId: 'artist' },
+        { id: 'lot-l', assigneeUserId: 'letterer' },
+      ];
+      const art = getTargetTaskForLayer({ pageTasks: tasks, stages: mockStages, layer: 'Artwork' });
+      expect(art.task?.id).toBe('t-l');
+      expect(art.backendLayer).toBe('Artwork');
+      const target = getTargetTaskForLayer({
+        pageTasks: tasks,
+        stages: mockStages,
+        layer: 'Lettering',
+      });
+      expect(target.task?.id).toBe('t-l');
+
+      expect(
+        getApprovalBlockReason({
+          chapterPhase: 'production',
+          pageTasks: tasks,
+          stages: mockStages,
+          currentUserId: 'editor',
+          lots,
+          awaitingSiblingStageName: 'Đi nét',
+        })?.code,
+      ).toBe('AWAITING_SIBLING_STAGE');
+      const base = {
+        chapterPhase: 'production',
+        selectedPanelIds: ['panel-1'],
+        comment: 'Thoại tràn bóng',
+        targetTask: target.task,
+        lots,
+      };
+      expect(getRequestChangesBlockReason({ ...base, currentUserId: 'editor' })).toBeNull();
+      expect(getRequestChangesBlockReason({ ...base, currentUserId: 'letterer' })?.code).toBe(
+        'SELF_REVIEW',
+      );
     });
   });
 });
