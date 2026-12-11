@@ -6,7 +6,7 @@ import type { ChapterProductionPhase } from '@/shared/lib/productionPhase';
 export type ContributorRole = 'WRITER' | 'ARTIST' | 'LETTERER';
 
 /** Tab của khung chương. Tab "Việc của tôi" giữ id cũ của từng vai để link cũ và thông báo vẫn đúng. */
-export type ContributorChapterTab = 'work' | 'letter' | 'loc' | 'grid' | 'script' | 'pipe' | 'read';
+export type ContributorChapterTab = 'work' | 'letter' | 'loc' | 'board' | 'script' | 'read';
 
 type StageLike = { name: string; slug?: string; allowedRole?: string | null };
 
@@ -22,10 +22,8 @@ export interface ContributorRoleConfig {
   mineLabelKey: string;
   /** Letterer có thêm tab Bản dịch (BR-34). */
   hasTranslations: boolean;
-  /** Artist không thấy công đoạn Letter trên stepper và Tiến độ. */
+  /** Artist không thấy công đoạn Letter trong lịch sử và tab Kịch bản. */
   hidesLetterStages: boolean;
-  /** Letterer thấy công đoạn Letter chạy song song. */
-  marksLetterStagesParallel: boolean;
   testId: string;
   frameTestId: string;
   /** Lô việc của vai trong series. */
@@ -39,7 +37,6 @@ export const CONTRIBUTOR_ROLE_CONFIG: Record<ContributorRole, ContributorRoleCon
     mineLabelKey: 'production.contributorFrame.mine.writer',
     hasTranslations: false,
     hidesLetterStages: false,
-    marksLetterStagesParallel: false,
     testId: 'author-chapter-production',
     frameTestId: 'author-chapter-frame',
     ownsLot: (lot) => lot.assignedRole?.toUpperCase() === 'WRITER',
@@ -50,7 +47,6 @@ export const CONTRIBUTOR_ROLE_CONFIG: Record<ContributorRole, ContributorRoleCon
     mineLabelKey: 'production.contributorFrame.mine.artist',
     hasTranslations: false,
     hidesLetterStages: true,
-    marksLetterStagesParallel: false,
     testId: 'author-chapter-production',
     frameTestId: 'author-chapter-frame',
     ownsLot: (lot) => lot.assignedRole?.toUpperCase() === 'ARTIST',
@@ -61,7 +57,6 @@ export const CONTRIBUTOR_ROLE_CONFIG: Record<ContributorRole, ContributorRoleCon
     mineLabelKey: 'production.lettererProduction.tabs.letter',
     hasTranslations: true,
     hidesLetterStages: false,
-    marksLetterStagesParallel: true,
     testId: 'letterer-chapter-production',
     frameTestId: 'letterer-chapter-frame',
     ownsLot: isLettererLot,
@@ -73,11 +68,13 @@ export const CONTRIBUTOR_ROLE_CONFIG: Record<ContributorRole, ContributorRoleCon
 export const contributorTabs = (config: ContributorRoleConfig): ContributorChapterTab[] => [
   config.mineTab,
   ...(config.hasTranslations ? (['loc'] as const) : []),
-  'grid',
+  'board',
   'script',
-  'pipe',
   'read',
 ];
+
+/** Tab Lưới chương và Tiến độ chương đã gộp vào Bảng việc; link cũ (thông báo, nút quay lại) vẫn mở đúng. */
+const LEGACY_TAB_ALIASES: Record<string, ContributorChapterTab> = { grid: 'board', pipe: 'board' };
 
 /**
  * Đọc `tab` trên URL: `mine` là bí danh của tab "Việc của tôi" của vai; tab không có ở vai thì `null`
@@ -88,15 +85,15 @@ export const resolveContributorTab = (
   raw: string | null,
 ): ContributorChapterTab | null => {
   if (raw === 'mine') return config.mineTab;
+  if (raw && LEGACY_TAB_ALIASES[raw]) return LEGACY_TAB_ALIASES[raw];
   const tabs = contributorTabs(config);
   return raw && (tabs as string[]).includes(raw) ? (raw as ContributorChapterTab) : null;
 };
 
 const TAB_LABEL_KEYS: Record<Exclude<ContributorChapterTab, 'work' | 'letter'>, string> = {
   loc: 'production.lettererProduction.tabs.loc',
-  grid: 'production.contributorFrame.tabs.grid',
+  board: 'production.contributorFrame.tabs.board',
   script: 'production.lettererProduction.tabs.script',
-  pipe: 'production.lettererProduction.tabs.pipe',
   read: 'production.contributorFrame.tabs.read',
 };
 

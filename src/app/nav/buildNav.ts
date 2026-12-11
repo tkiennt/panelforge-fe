@@ -24,7 +24,6 @@ import {
   buildSeriesOverviewUrl,
   buildSeriesPath,
   buildSeriesReviewQueueUrl,
-  buildSeriesWorkBoardUrl,
   buildStudioBoardUrl,
   buildStudioOverviewUrl,
   buildStudioScheduleUrl,
@@ -406,21 +405,12 @@ const seriesNav = (input: BuildNavInput): NavSection[] => {
           },
     ];
     if (isCreator) {
-      mine.push(
-        {
-          id: 'taskBoard',
-          icon: Columns3,
-          label: t('navigation.nav.items.taskBoard'),
-          href: buildSeriesWorkBoardUrl(ws, sid),
-          isActive: pathname === series('work'),
-        },
-        {
-          id: 'schedule',
-          icon: Calendar,
-          label: t('navigation.nav.items.schedule'),
-          href: `${scheduleBase}?${new URLSearchParams({ series: sid })}`,
-        },
-      );
+      mine.push({
+        id: 'schedule',
+        icon: Calendar,
+        label: t('navigation.nav.items.schedule'),
+        href: `${scheduleBase}?${new URLSearchParams({ series: sid })}`,
+      });
     }
     sections.push({ section: t('navigation.nav.groups.mine'), items: mine });
   }

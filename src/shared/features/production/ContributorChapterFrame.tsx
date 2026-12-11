@@ -18,7 +18,6 @@ import { pipelineService } from '@/services/pipeline.service';
 import type { TaskGridDto } from '@/types';
 import { seriesService } from '@/services/series.service';
 import { filterTodos, isLettererLot, type MyTodo } from '@/shared/lib/myTodos';
-import { Select } from '@/shared/ui/Field';
 import { mapGridTaskStatus } from '@/shared/lib/taskGridSelection';
 import { formatWorkDeadline, workStageLabel } from '@/shared/lib/workDisplay';
 import { Alert } from '@/shared/ui/Alert';
@@ -33,15 +32,14 @@ import { resolveLetterStageIds } from '@/roles/letterer/lib/letterPageState';
 import { LettererLetterTab } from '@/roles/letterer/views/production/LettererLetterTab';
 import { LettererLocTab } from '@/roles/letterer/views/production/LettererLocTab';
 import { LettererScriptTab } from '@/roles/letterer/views/production/LettererScriptTab';
+import TaskBoard from '@/shared/features/task-board/TaskBoard';
+import { ChapterSwitcher } from './ChapterSwitcher';
 import { ChapterCardList } from './ChapterCardList';
 import { ChapterFrame } from './ChapterFrame';
 import { ChapterHistoryDrawer } from './ChapterHistoryDrawer';
-import { ChapterFrameStepper } from './ChapterFrameStepper';
 import { stageLabel } from './ChapterStageStepper';
-import { GridTab } from './GridTab';
-import { PipelineTab } from './PipelineTab';
 import { ReadTab } from './ReadTab';
-import { isChapterLocked, resolveChapterPhase } from './chapterPhaseUtils';
+import { resolveChapterPhase } from './chapterPhaseUtils';
 import {
   CONTRIBUTOR_ROLE_CONFIG,
   contributorTabs,
@@ -50,7 +48,6 @@ import {
   resolveContributorTab,
   type ContributorRole,
 } from './contributorChapterConfig';
-import { creativeStageRole, resolveApprovalGateStages } from './pipelineStages';
 
 const errorText = (err: unknown) => (err instanceof Error ? err.message : undefined);
 const CHAPTER_PICKER_PAGE_SIZE = 100;
@@ -242,18 +239,10 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
       ),
     [pipelineQuery.data, config.hidesLetterStages],
   );
-  const gateStageId = useMemo(
-    () =>
-      pipelineStages.length === 0
-        ? null
-        : (resolveApprovalGateStages(pipelineStages, [taskGrid])[0]?.id ?? null),
-    [pipelineStages, taskGrid],
-  );
   const letterStageIds = useMemo(
     () => resolveLetterStageIds(pipelineStages, taskGrid?.stages),
     [pipelineStages, taskGrid?.stages],
   );
-  const parallelStageIds = config.marksLetterStagesParallel ? letterStageIds : undefined;
 
   const progressByChapter = useMemo(
     () => new Map((progressQuery.data?.chapters ?? []).map((c) => [c.chapterId, c])),
@@ -376,33 +365,12 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
         data-testid={config.frameTestId}
         selector={
           visibleChapters.length > 4 ? (
-            <Select
-              aria-label={t('production.chapterCards.selectChapterAria')}
-              value={selectedChapter.id}
-              className='w-full max-w-md border-studio-ink-subtle focus:border-studio-accent-text focus:ring-[color:var(--studio-focus-ring)]'
-              onChange={(event) => {
-                const chapter = visibleChapters.find((item) => item.id === event.target.value);
-                if (chapter) selectChapter(chapter);
-              }}
-            >
-              {visibleChapters.map((chapter) => {
-                const count = todoCountsByChapter[chapter.id] ?? 0;
-                const title =
-                  chapter.title ||
-                  t('production.chapterCards.defaultChapterTitle', {
-                    number: chapter.chapterNumber,
-                  });
-                return (
-                  <option key={chapter.id} value={chapter.id}>
-                    {t('production.chapterShort')}
-                    {chapter.chapterNumber} · {title}
-                    {count > 0
-                      ? ' · ' + t('production.lettererProduction.myWorkCount', { count })
-                      : ''}
-                  </option>
-                );
-              })}
-            </Select>
+            <ChapterSwitcher
+              chapters={visibleChapters}
+              selectedId={selectedChapter.id}
+              countsByChapter={todoCountsByChapter}
+              onSelect={selectChapter}
+            />
           ) : (
             visibleChapters.length > 1 && (
               <ChapterCardList
@@ -471,34 +439,6 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
             initialPageNumber={historyPage}
           />
         )}
-        stepper={
-          activeTab !== 'pipe' ? undefined : pipelineQuery.isLoading ||
-            (phase !== 'preProduction' && taskGridQuery.isLoading) ? (
-            <Skeleton className='h-14 w-full rounded-lg' />
-          ) : pipelineQuery.isError || taskGridQuery.isError ? (
-            <Alert
-              tone='danger'
-              title={t(
-                pipelineQuery.isError
-                  ? 'production.pipelineTab.stagesError'
-                  : 'production.pipelineTab.gridError',
-              )}
-              action={retryButton(
-                pipelineQuery.isError ? pipelineQuery.refetch : taskGridQuery.refetch,
-              )}
-            />
-          ) : (
-            <ChapterFrameStepper
-              compact={false}
-              phase={phase}
-              isScriptFrozen={isScriptFrozen}
-              pipelineStages={pipelineStages}
-              taskGrid={taskGrid}
-              hideStage={config.hidesLetterStages ? isLetterStage : undefined}
-              parallelStageIds={parallelStageIds}
-            />
-          )
-        }
       >
         {showLettererEmpty && (
           <Alert
@@ -610,54 +550,12 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
           />
         )}
 
-        {activeTab === 'grid' && (
-          <GridTab
-            chapterInfo={{ chapter: selectedChapter, phase }}
-            workspaceId={workspaceId}
-            seriesId={seriesId}
-            taskGridQueryKey={['task-grid', selectedChapter.id]}
-            highlightUserId={meQuery.data?.id}
-            onOpenScriptDesk={
-              role === 'WRITER' &&
-              seriesTodos.some(
-                (todo) =>
-                  todo.kind === 'script' &&
-                  todo.chapterId === selectedChapter.id &&
-                  !todo.waitingReview,
-              )
-                ? () =>
-                    navigate(
-                      buildScriptEditorUrl(workspaceId, seriesId, {
-                        chapterId: selectedChapter.id,
-                        from: 'grid',
-                      }),
-                    )
-                : undefined
-            }
-            taskDeskHref={(stage, page) => {
-              // Creative stages such as Pencil can also require approval.
-              if (phase !== 'production' || (stage.isApprovalGate && !creativeStageRole(stage))) {
-                return undefined;
-              }
-              if (isLetterStage({ ...stage, slug: stage.slug ?? undefined })) {
-                return role === 'WRITER'
-                  ? undefined
-                  : buildLettererDeskUrl(workspaceId, seriesId, {
-                      chapterId: selectedChapter.id,
-                      page,
-                      from: 'grid',
-                    });
-              }
-              return role === 'ARTIST' && isScriptFrozen
-                ? buildArtistDeskUrl(workspaceId, seriesId, {
-                    chapterId: selectedChapter.id,
-                    stageId: stage.id,
-                    page,
-                    from: 'grid',
-                  })
-                : undefined;
-            }}
-            onNavigateTab={(tab) => setParams({ tab: tab === 'pre' ? 'script' : tab })}
+        {activeTab === 'board' && (
+          <TaskBoard
+            scope='series'
+            viewerRole={role}
+            lockedChapter={selectedChapter}
+            currentUserId={meQuery.data?.id}
           />
         )}
 
@@ -670,30 +568,6 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
             workspaceId={workspaceId}
             seriesId={seriesId}
             taskGrid={taskGrid}
-          />
-        )}
-
-        {activeTab === 'pipe' && (
-          <PipelineTab
-            chapterInfo={{
-              chapter: selectedChapter,
-              phase,
-              locked: isChapterLocked(selectedChapter.status),
-            }}
-            onNavigateTab={(tab) => {
-              if (tab === 'pre') setParams({ tab: 'script' });
-            }}
-            readOnly
-            stageNavigation={false}
-            taskGridQueryKey={['task-grid', selectedChapter.id]}
-            parallelStageIds={parallelStageIds}
-            gateStageId={gateStageId}
-            pipelineStages={{
-              stages: pipelineStages,
-              isLoading: pipelineQuery.isLoading,
-              isError: pipelineQuery.isError,
-              onRetry: () => void pipelineQuery.refetch(),
-            }}
           />
         )}
 
