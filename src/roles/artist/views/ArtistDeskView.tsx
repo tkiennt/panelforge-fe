@@ -3595,14 +3595,14 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
               className='h-7 text-xs'
             >
               {t('artist.deskView.backToCurrentStage', {
-                current: artistStages[currentStageIndex]?.label ?? '',
+                current: workStageLabel(artistStages[currentStageIndex]?.label ?? ''),
               })}
             </Button>
           }
         >
           <span className='font-semibold'>
             {t('artist.deskView.viewingPreviousStageNotice', {
-              stage: currentStage?.label ?? '',
+              stage: workStageLabel(currentStage?.label ?? ''),
             })}
           </span>
         </Alert>
@@ -3614,16 +3614,35 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           announce
           data-testid='artist-page-readonly-banner'
           className='shrink-0 rounded-none border-x-0 border-t-0'
+          action={
+            // Trang tự bắt đầu khi mở (UIQ-11e); nút này để thử lại khi lần tự bắt đầu thất bại,
+            // nếu không banner bảo bấm Bắt đầu mà không có nút nào.
+            startableCurrentCell ? (
+              <Button
+                size='sm'
+                variant='secondary'
+                onClick={() => void handleStartCurrentCell()}
+                disabled={isStartingCell}
+                data-testid='artist-start-cell-button'
+                className='h-7 text-xs'
+              >
+                {isStartingCell
+                  ? t('artist.deskView.startingCell')
+                  : t('artist.deskView.startCellBtn')}
+              </Button>
+            ) : undefined
+          }
         >
           <span className='font-semibold'>
             {startableCurrentCell
-              ? t('artist.deskView.readyToStartBanner', { stage: currentStage?.label ?? '' })
+              ? t('artist.deskView.readyToStartBanner', {
+                  stage: workStageLabel(currentStage?.label ?? ''),
+                })
               : waitingPreviousStageLabel
-                ? t('artist.deskView.waitingStageBanner', { stage: waitingPreviousStageLabel })
+                ? t('artist.deskView.waitingStageBanner', {
+                    stage: workStageLabel(waitingPreviousStageLabel),
+                  })
                 : t('artist.deskView.readOnlyBanner')}
-            {startableCurrentCell && isStartingCell && (
-              <span className='ml-3'>{t('artist.deskView.startingCell')}</span>
-            )}
           </span>
         </Alert>
       )}
@@ -3999,7 +4018,9 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       >
         <div className='space-y-3 p-4'>
           <p className='text-xs text-studio-ink-muted'>
-            {t('artist.deskView.batchSubmitModalDesc', { stage: currentStage?.label ?? '' })}
+            {t('artist.deskView.batchSubmitModalDesc', {
+              stage: workStageLabel(currentStage?.label ?? ''),
+            })}
           </p>
           <div className='divide-y divide-studio-line-soft rounded-lg border border-studio-line-soft'>
             {batchCandidateTasks.map((task) => {
