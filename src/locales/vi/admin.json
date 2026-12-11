@@ -581,6 +581,8 @@
       "fieldApiKeyEditHint": "Để trống nếu giữ nguyên khoá hiện tại ({hint}).",
       "fieldModel": "Model",
       "fieldTextModel": "Model văn bản",
+      "modelCustomOption": "Model khác…",
+      "modelCustomLabel": "Tên model khác",
       "fieldImageModel": "Model sinh ảnh (tuỳ chọn)",
       "fieldImageModelHint": "Model sinh ảnh, vd. gemini-2.5-flash-image hoặc gpt-image-2. Để trống nếu API này không dùng cho tuyến Ảnh.",
       "legacyProvider": "Cloudflare không còn được hỗ trợ: tuyến bỏ qua API này. Hãy xoá sau khi đổi tuyến.",

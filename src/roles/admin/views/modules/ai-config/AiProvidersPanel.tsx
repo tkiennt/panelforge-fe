@@ -31,8 +31,16 @@ const shownRouteUses = (p: AiProviderCredentialDto) =>
 
 const DEFAULT_TEXT_MODEL: Record<AiProviderType, string> = {
   Gemini: 'gemini-3.8-flash',
-  OpenAI: 'gpt-4.1-mini',
+  OpenAI: 'gpt-5.4-mini',
 };
+
+/** Model chữ cho chọn nhanh; model đầu là mặc định. "Model khác…" để gõ tên model chưa có trong danh sách. */
+const TEXT_MODEL_OPTIONS: Record<AiProviderType, readonly string[]> = {
+  Gemini: ['gemini-3.8-flash', 'gemini-3.1-pro-preview', 'gemini-2.5-flash', 'gemini-2.5-pro'],
+  OpenAI: ['gpt-5.4-mini', 'gpt-5.4-nano', 'gpt-5.4', 'gpt-4.1-mini'],
+};
+
+const CUSTOM_MODEL = '__custom__';
 
 const DEFAULT_IMAGE_PLACEHOLDER: Record<AiProviderType, string> = {
   Gemini: 'gemini-2.5-flash-image',
@@ -64,6 +72,7 @@ export const AiProvidersPanel: React.FC<{
   const [providerType, setProviderType] = useState<AiProviderType>('Gemini');
   const [apiKey, setApiKey] = useState('');
   const [textModel, setTextModel] = useState(DEFAULT_TEXT_MODEL.Gemini);
+  const [customTextModel, setCustomTextModel] = useState(false);
   const [imageModel, setImageModel] = useState('');
   const [imageFallbackModel, setImageFallbackModel] = useState('');
   const [dataUse, setDataUse] = useState<AiKeyDataUse>('Unknown');
@@ -83,6 +92,7 @@ export const AiProvidersPanel: React.FC<{
     setProviderType('Gemini');
     setApiKey('');
     setTextModel(DEFAULT_TEXT_MODEL.Gemini);
+    setCustomTextModel(false);
     setImageModel('');
     setImageFallbackModel('');
     setDataUse('Unknown');
@@ -98,6 +108,7 @@ export const AiProvidersPanel: React.FC<{
     setProviderType(item.providerType === 'OpenAI' ? 'OpenAI' : 'Gemini');
     setApiKey('');
     setTextModel(item.textModel);
+    setCustomTextModel(false);
     setImageModel(item.imageModel ?? '');
     setImageFallbackModel(item.imageFallbackModel ?? '');
     setDataUse(item.dataUse ?? 'Unknown');
@@ -108,12 +119,16 @@ export const AiProvidersPanel: React.FC<{
     setModal({ kind: 'edit', item });
   };
 
+  const textModelIsCustom =
+    customTextModel || !TEXT_MODEL_OPTIONS[providerType].includes(textModel);
+
   const handleTypeChange = (next: AiProviderType) => {
     const prevDefaultText = DEFAULT_TEXT_MODEL[providerType];
     const prevDefaultImg = DEFAULT_IMAGE_PLACEHOLDER[providerType];
     setProviderType(next);
     if (!textModel.trim() || textModel === prevDefaultText) {
       setTextModel(DEFAULT_TEXT_MODEL[next]);
+      setCustomTextModel(false);
     }
     if (imageModel === prevDefaultImg) setImageModel('');
   };
@@ -510,15 +525,36 @@ export const AiProvidersPanel: React.FC<{
                 required
                 error={fieldErrors.textModel}
               >
-                <input
+                <select
                   id='aip-text-model'
-                  type='text'
-                  maxLength={200}
-                  value={textModel}
-                  onChange={(e) => setTextModel(e.target.value)}
-                  placeholder={DEFAULT_TEXT_MODEL[providerType]}
+                  value={textModelIsCustom ? CUSTOM_MODEL : textModel}
+                  onChange={(e) => {
+                    const custom = e.target.value === CUSTOM_MODEL;
+                    setCustomTextModel(custom);
+                    setTextModel(custom ? '' : e.target.value);
+                  }}
                   className={cn(adminFieldClass, 'font-mono')}
-                />
+                >
+                  {TEXT_MODEL_OPTIONS[providerType].map((m) => (
+                    <option key={m} value={m}>
+                      {m}
+                    </option>
+                  ))}
+                  <option value={CUSTOM_MODEL}>
+                    {t('admin.aiConfig.providers.modelCustomOption')}
+                  </option>
+                </select>
+                {textModelIsCustom && (
+                  <input
+                    type='text'
+                    maxLength={200}
+                    value={textModel}
+                    onChange={(e) => setTextModel(e.target.value)}
+                    placeholder={DEFAULT_TEXT_MODEL[providerType]}
+                    aria-label={t('admin.aiConfig.providers.modelCustomLabel')}
+                    className={cn(adminFieldClass, 'mt-2 font-mono')}
+                  />
+                )}
               </AdminField>
 
               {AI_IMAGE_UI_ENABLED && (
