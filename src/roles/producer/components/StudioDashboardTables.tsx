@@ -7,7 +7,7 @@ import { Panel } from '@/shared/ui/dashboard/Panel';
 import { DataTable } from '@/shared/ui/DataTable';
 import { ProgressBar } from '@/shared/ui/ProgressBar';
 import { Tabs } from '@/shared/ui/Tabs';
-import { Skeleton } from '@/shared/ui';
+import { Pagination, Skeleton, useClientPagination } from '@/shared/ui';
 import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
 import { seriesService, type SeriesDto } from '@/services/series.service';
 import { workspaceService } from '@/services/workspace.service';
@@ -21,6 +21,9 @@ export interface StudioDashboardTablesProps {
   workspaceId: string;
   seriesList: SeriesDto[];
 }
+
+/** 10 dòng giữ cả bảng trong một màn hình 900 px, kể cả tab và thanh phân trang. */
+const CHAPTER_PAGE_SIZE = 10;
 
 const toneForPercent = (p: number) => (p >= 100 ? 'success' : p >= 50 ? 'brand' : 'warning');
 
@@ -52,6 +55,7 @@ export const StudioDashboardTables: React.FC<StudioDashboardTablesProps> = ({
   });
 
   const chapterRows = useMemo(() => buildChapterRows(seriesList, progress), [seriesList, progress]);
+  const chapterPage = useClientPagination(chapterRows, CHAPTER_PAGE_SIZE);
   const membersQuery = useQuery({
     queryKey: ['workspace', workspaceId, 'members'],
     queryFn: () => workspaceService.getMembers(workspaceId),
@@ -85,70 +89,86 @@ export const StudioDashboardTables: React.FC<StudioDashboardTablesProps> = ({
     chapterRows.length === 0 ? (
       empty(k('chapters.empty'))
     ) : (
-      <DataTable density='compact' minWidth={720} data-testid='dashboard-chapters-table'>
-        <thead>
-          <tr>
-            <th scope='col'>{k('chapters.series')}</th>
-            <th scope='col'>{k('chapters.chapter')}</th>
-            <th scope='col'>{k('chapters.status')}</th>
-            <th scope='col' className='text-right'>
-              {k('chapters.pages')}
-            </th>
-            <th scope='col' className='w-48'>
-              {k('chapters.progress')}
-            </th>
-            <th scope='col'>{k('chapters.deadline')}</th>
-            <th scope='col' className='text-right'>
-              {k('chapters.overdue')}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {chapterRows.map((r) => {
-            const pct = Math.round(r.percentComplete);
-            return (
-              <tr key={r.chapterId}>
-                <td className='max-w-40 truncate font-medium' title={r.seriesTitle}>
-                  {r.seriesTitle}
-                </td>
-                <td>
-                  <Link
-                    className='focus-ring font-semibold text-studio-accent-hover hover:underline'
-                    to={buildChapterProductionUrl(workspaceId, r.seriesId, {
-                      chapterId: r.chapterId,
-                    })}
+      <>
+        <DataTable density='compact' minWidth={720} data-testid='dashboard-chapters-table'>
+          <thead>
+            <tr>
+              <th scope='col'>{k('chapters.series')}</th>
+              <th scope='col'>{k('chapters.chapter')}</th>
+              <th scope='col'>{k('chapters.status')}</th>
+              <th scope='col' className='text-right'>
+                {k('chapters.pages')}
+              </th>
+              <th scope='col' className='w-48'>
+                {k('chapters.progress')}
+              </th>
+              <th scope='col'>{k('chapters.deadline')}</th>
+              <th scope='col' className='text-right'>
+                {k('chapters.overdue')}
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {chapterPage.pageItems.map((r) => {
+              const pct = Math.round(r.percentComplete);
+              return (
+                <tr key={r.chapterId}>
+                  <td className='max-w-40 truncate font-medium' title={r.seriesTitle}>
+                    {r.seriesTitle}
+                  </td>
+                  <td>
+                    <Link
+                      className='focus-ring font-semibold text-studio-accent-hover hover:underline'
+                      to={buildChapterProductionUrl(workspaceId, r.seriesId, {
+                        chapterId: r.chapterId,
+                      })}
+                    >
+                      {k('chapters.chapterNo', { number: r.chapterNumber })}
+                    </Link>
+                    {r.title && <span className='ml-1 text-studio-ink-muted'>{r.title}</span>}
+                  </td>
+                  <td className='whitespace-nowrap'>{statusLabel(String(r.status))}</td>
+                  <td className='text-right tabular-nums'>{r.pageCount}</td>
+                  <td>
+                    <div className='flex items-center gap-2'>
+                      <ProgressBar
+                        className='flex-1'
+                        value={pct}
+                        max={100}
+                        tone={toneForPercent(pct)}
+                        label={k('chapters.progressLabel', {
+                          number: r.chapterNumber,
+                          percent: pct,
+                        })}
+                      />
+                      <span className='w-9 text-right font-mono tabular-nums'>{pct}%</span>
+                    </div>
+                  </td>
+                  <td className='whitespace-nowrap tabular-nums'>
+                    {r.targetReleaseDate ? formatDate(r.targetReleaseDate) : '-'}
+                  </td>
+                  <td
+                    className={`text-right tabular-nums ${r.overdueAssignments > 0 ? 'font-bold text-rose-700' : 'text-studio-ink-subtle'}`}
                   >
-                    {k('chapters.chapterNo', { number: r.chapterNumber })}
-                  </Link>
-                  {r.title && <span className='ml-1 text-studio-ink-muted'>{r.title}</span>}
-                </td>
-                <td className='whitespace-nowrap'>{statusLabel(String(r.status))}</td>
-                <td className='text-right tabular-nums'>{r.pageCount}</td>
-                <td>
-                  <div className='flex items-center gap-2'>
-                    <ProgressBar
-                      className='flex-1'
-                      value={pct}
-                      max={100}
-                      tone={toneForPercent(pct)}
-                      label={k('chapters.progressLabel', { number: r.chapterNumber, percent: pct })}
-                    />
-                    <span className='w-9 text-right font-mono tabular-nums'>{pct}%</span>
-                  </div>
-                </td>
-                <td className='whitespace-nowrap tabular-nums'>
-                  {r.targetReleaseDate ? formatDate(r.targetReleaseDate) : '-'}
-                </td>
-                <td
-                  className={`text-right tabular-nums ${r.overdueAssignments > 0 ? 'font-bold text-rose-700' : 'text-studio-ink-subtle'}`}
-                >
-                  {r.overdueAssignments}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </DataTable>
+                    {r.overdueAssignments}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </DataTable>
+        {chapterPage.totalPages > 1 && (
+          <Pagination
+            className='-mx-4 -mb-4 mt-1 px-4'
+            page={chapterPage.page}
+            totalPages={chapterPage.totalPages}
+            onPageChange={chapterPage.setPage}
+            shown={chapterPage.pageItems.length}
+            total={chapterPage.total}
+            unit={k('chapters.unit')}
+          />
+        )}
+      </>
     ),
   );
 

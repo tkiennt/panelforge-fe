@@ -1756,6 +1756,7 @@
         "sales": "Lượt mua & doanh thu"
       },
       "chapters": {
+        "unit": "chương",
         "series": "Series",
         "chapter": "Chương",
         "chapterNo": "Ch.{number}",
