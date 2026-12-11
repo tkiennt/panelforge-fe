@@ -1,14 +1,15 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { publisherPaths } from '../lib/publisherPaths';
 import {
   ArrowLeft,
   BarChart3,
   Languages,
   Eye,
   Lock,
-  Loader2,
   AlertTriangle,
   ImageOff,
+  Undo2,
 } from 'lucide-react';
 import { seriesService } from '@/services/series.service';
 import { useTranslation } from '@/lib/i18n';
@@ -17,6 +18,7 @@ import { useToast } from '@/shared/context/ToastContext';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import {
   CONTENT_LANGUAGES,
+  isContentLanguage,
   monetizationService,
   type ChapterInsightDto,
   type ChapterLanguageStatusDto,
@@ -25,6 +27,14 @@ import {
 } from '@/services/payment.service';
 import { LanguageFilter, StatCards } from '../components/MonetizationWidgets';
 import { useMoney } from '../components/useMoney';
+import {
+  formatContentLanguageName,
+  formatEditionPricingLabel,
+  getEditionStatusDisplay,
+} from '@/shared/lib/multilingual';
+import { Badge, Button, PageHeader, SegTabs, Spinner } from '@/shared/ui';
+import { ReasonForm } from '@/shared/components/ReasonForm';
+import { chapterEditionService } from '@/services/chapter-edition.service';
 
 type Section = 'general' | 'editions';
 
@@ -34,13 +44,44 @@ type Section = 'general' | 'editions';
  * Free hoặc Trả phí trước khi phát hành. Mua ấn bản mở mọi trang của đúng ngôn ngữ đó.
  */
 export const PublisherChapterManageView: React.FC = () => {
-  const { t } = useTranslation('payments');
-  const { seriesId = '', chapterId = '' } = useParams();
+  const { t, lang: uiLang } = useTranslation('payments');
+  const { workspaceId = '', seriesId = '', chapterId = '' } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const toast = useToast();
-  const [section, setSection] = useState<Section>('general');
+  const urlSection = searchParams.get('section');
+  const urlLangParam = searchParams.get('lang');
+  const initialLang: ContentLanguage = isContentLanguage(urlLangParam) ? urlLangParam : 'vi';
+  const [section, setSectionState] = useState<Section>(
+    urlSection === 'editions' ? 'editions' : 'general',
+  );
+  const [selectedLang, setSelectedLangState] = useState<ContentLanguage>(initialLang);
   const [manage, setManage] = useState<ChapterManageDto | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const setSection = (next: Section) => {
+    setSectionState(next);
+    setSearchParams(
+      (prev) => {
+        const p = new URLSearchParams(prev);
+        p.set('section', next);
+        return p;
+      },
+      { replace: true },
+    );
+  };
+
+  const setSelectedLang = (next: ContentLanguage) => {
+    setSelectedLangState(next);
+    setSearchParams(
+      (prev) => {
+        const p = new URLSearchParams(prev);
+        p.set('lang', next);
+        return p;
+      },
+      { replace: true },
+    );
+  };
 
   const reload = useCallback(async () => {
     try {
@@ -80,31 +121,45 @@ export const PublisherChapterManageView: React.FC = () => {
 
   return (
     <div className='p-6 max-w-7xl mx-auto space-y-5'>
-      <div className='pb-4 border-b border-[#E7E7E7]'>
-        <Link
-          to={`/publisher/revenue/series/${seriesId}`}
-          className='inline-flex items-center gap-1 text-xs text-[#737373] hover:text-[#171717]'
-        >
-          <ArrowLeft className='w-3.5 h-3.5' />
-          {t('manage.backToSeries')}
-        </Link>
-        <h1 className='text-xl font-bold text-[#171717] tracking-tight mt-1'>
-          {manage ? t('insights.chapterLabel', { number: manage.chapterNumber }) : '…'}
-          {manage?.title && <span className='font-normal text-[#555555]'> · {manage.title}</span>}
-        </h1>
-        {manage && (
-          <p className='text-xs text-[#737373]'>
-            {t('manage.pagesCount', { count: manage.pages.length })}
-            {!manage.isPublished && ` · ${t('insights.unpublished')}`}
-          </p>
-        )}
-      </div>
+      <PageHeader
+        eyebrow={
+          <div className='flex flex-wrap items-center gap-3 normal-case tracking-normal font-normal'>
+            <Link
+              to={publisherPaths.seriesPricing(workspaceId, seriesId)}
+              className='inline-flex items-center gap-1 text-xs font-semibold text-studio-accent-text hover:underline'
+            >
+              <ArrowLeft className='w-3.5 h-3.5' />
+              {t('insights.publishingMatrix')}
+            </Link>
+            <span className='text-xs text-studio-ink-subtle'>|</span>
+            <Link
+              to={publisherPaths.seriesRevenue(workspaceId, seriesId)}
+              className='inline-flex items-center gap-1 text-xs text-studio-ink-subtle hover:text-studio-ink'
+            >
+              {t('manage.backToSeries')}
+            </Link>
+          </div>
+        }
+        title={
+          <>
+            {manage ? t('insights.chapterLabel', { number: manage.chapterNumber }) : '…'}
+            {manage?.title && (
+              <span className='font-normal text-studio-ink-muted'> · {manage.title}</span>
+            )}
+          </>
+        }
+        description={
+          manage
+            ? `${t('manage.pagesCount', { count: manage.pages.length })}${!manage.isPublished ? ` · ${t('insights.unpublished')}` : ''}`
+            : undefined
+        }
+      />
 
       <div className='flex flex-col md:flex-row gap-5'>
         <nav aria-label={t('manage.sidebarManage')} className='md:w-56 shrink-0 space-y-4'>
           {nav.map((g) => (
             <div key={g.group}>
-              <div className='px-2 mb-1 text-[11px] font-bold uppercase tracking-wider text-[#A3A3A3]'>
+              <div className='px-2 mb-1 text-xs font-bold uppercase tracking-wider text-studio-ink-faint'>
                 {g.group}
               </div>
               <ul className='space-y-0.5'>
@@ -116,8 +171,8 @@ export const PublisherChapterManageView: React.FC = () => {
                       aria-current={section === it.id ? 'page' : undefined}
                       className={`w-full flex items-center gap-2 px-3 py-2 rounded-xl text-sm cursor-pointer ${
                         section === it.id
-                          ? 'bg-[#F97316]/10 text-[#C2410C] font-semibold'
-                          : 'text-[#555555] hover:bg-[#FAF8F4]'
+                          ? 'bg-studio-accent/10 text-studio-accent-text font-semibold'
+                          : 'text-studio-ink-muted hover:bg-studio-paper-warm'
                       }`}
                     >
                       {it.icon}
@@ -138,18 +193,24 @@ export const PublisherChapterManageView: React.FC = () => {
             </div>
           )}
           {loading ? (
-            <div className='flex justify-center py-16 text-[#737373]'>
-              <Loader2 className='w-5 h-5 animate-spin' />
+            <div className='flex justify-center py-16 text-studio-ink-subtle'>
+              <Spinner size='md' tone='muted' label={t('common.loading')} />
             </div>
           ) : (
             manage && (
               <>
                 {section === 'general' && (
-                  <GeneralSection seriesId={seriesId} chapterId={chapterId} />
+                  <GeneralSection
+                    seriesId={seriesId}
+                    chapterId={chapterId}
+                    initialLanguage={isContentLanguage(urlLangParam) ? urlLangParam : ''}
+                  />
                 )}
                 {section === 'editions' && (
                   <EditionsSection
                     manage={manage}
+                    language={selectedLang}
+                    onLanguageChange={setSelectedLang}
                     onSaved={onSaved}
                     onError={onError}
                     onReload={reload}
@@ -166,12 +227,13 @@ export const PublisherChapterManageView: React.FC = () => {
 
 // ─── General ──────────────────────────────────────────────────────────────────
 
-const GeneralSection: React.FC<{ seriesId: string; chapterId: string }> = ({
-  seriesId,
-  chapterId,
-}) => {
+const GeneralSection: React.FC<{
+  seriesId: string;
+  chapterId: string;
+  initialLanguage?: ContentLanguage | '';
+}> = ({ seriesId, chapterId, initialLanguage = '' }) => {
   const { t } = useTranslation('payments');
-  const [language, setLanguage] = useState<ContentLanguage | ''>('');
+  const [language, setLanguage] = useState<ContentLanguage | ''>(initialLanguage);
   const [chapter, setChapter] = useState<ChapterInsightDto | null>(null);
   const [rating, setRating] = useState<{ avg: number; count: number }>({ avg: 0, count: 0 });
 
@@ -193,17 +255,17 @@ const GeneralSection: React.FC<{ seriesId: string; chapterId: string }> = ({
   return (
     <div className='space-y-4'>
       <div className='flex flex-wrap items-center justify-between gap-2'>
-        <p className='text-xs text-[#737373]'>{t('manage.generalHint')}</p>
+        <p className='text-xs text-studio-ink-subtle'>{t('manage.generalHint')}</p>
         <LanguageFilter value={language} onChange={setLanguage} />
       </div>
       {chapter ? (
         <StatCards stats={chapter.stats} showRating={false} />
       ) : (
-        <div className='flex justify-center py-10 text-[#737373]'>
-          <Loader2 className='w-5 h-5 animate-spin' />
+        <div className='flex justify-center py-10 text-studio-ink-subtle'>
+          <Spinner size='md' tone='muted' label={t('common.loading')} />
         </div>
       )}
-      <p className='text-xs text-[#737373]'>
+      <p className='text-xs text-studio-ink-subtle'>
         {t('manage.ratingSeriesOnly', { avg: rating.avg.toFixed(1), count: rating.count })}
       </p>
     </div>
@@ -232,20 +294,29 @@ const PRICE_PRESETS = [5000, 10000, 15000, 20000];
 
 const EditionsSection: React.FC<{
   manage: ChapterManageDto;
+  language: ContentLanguage;
+  onLanguageChange: (lang: ContentLanguage) => void;
   onSaved: (d: ChapterManageDto) => void;
   onError: (e: unknown) => void;
   onReload: () => Promise<void>;
-}> = ({ manage, onSaved, onError, onReload }) => {
-  const { t } = useTranslation('payments');
+}> = ({ manage, language, onLanguageChange, onSaved, onError, onReload }) => {
+  const { t, lang: uiLang } = useTranslation('payments');
+  const toast = useToast();
   const { vnd } = useMoney();
-  const [language, setLanguage] = useState<ContentLanguage>('vi');
   const edition = manage.languages.find((l) => l.language === language);
   const [draft, setDraft] = useState<Draft>(() => draftOf(edition));
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
+  const [confirmPublishOpen, setConfirmPublishOpen] = useState(false);
   const [originalLanguage, setOriginalLanguage] = useState<string | null>(null);
+  const [sendBackOpen, setSendBackOpen] = useState(false);
+  const [sendingBack, setSendingBack] = useState(false);
 
-  useEffect(() => setDraft(draftOf(edition)), [edition]);
+  useEffect(() => {
+    setDraft(draftOf(edition));
+    setConfirmPublishOpen(false);
+    setSendBackOpen(false);
+  }, [edition]);
 
   useEffect(() => {
     let alive = true;
@@ -278,7 +349,9 @@ const EditionsSection: React.FC<{
     draft.type !== saved.type ||
     (isPaid && (priceNumber !== Number(saved.price) || draft.preview !== saved.preview));
   // D4: đổi loại hoặc giá của ấn bản đã phát hành cần lý do (ghi Audit).
-  const needsReason = !!edition?.isAvailable && commercialChanged;
+  // BR-33: máy chủ đòi lý do khi ấn bản đã Published, kể cả đang hẹn giờ (chưa mở cho Reader).
+  const needsReason =
+    (!!edition?.isAvailable || edition?.editionStatus === 'Published') && commercialChanged;
   const canSave =
     draft.type !== null &&
     changed &&
@@ -309,7 +382,12 @@ const EditionsSection: React.FC<{
   const isOriginalBeforeRelease = !manage.isPublished && language === originalLanguage;
   const canPublish =
     !edition?.isAvailable && edition?.editionStatus === 'Approved' && !isOriginalBeforeRelease;
+  const pricingConfigured =
+    edition?.isPricingConfigured ?? edition?.isMonetizationConfigured ?? false;
+  const publishBlockers = edition?.publishBlockers ?? [];
+  const readyToPublish = canPublish && pricingConfigured && publishBlockers.length === 0;
   const publish = async () => {
+    if (!readyToPublish) return;
     setPublishing(true);
     try {
       await monetizationService.publishLanguageEdition(manage.chapterId, language);
@@ -318,6 +396,23 @@ const EditionsSection: React.FC<{
       onError(err);
     } finally {
       setPublishing(false);
+    }
+  };
+
+  // IMP-6.2: trả lại ấn bản đã bàn giao nhưng chưa phát hành / hẹn giờ.
+  const canSendBack =
+    !!edition?.isHandedOver && edition.editionStatus === 'Approved' && !edition.isAvailable;
+  const sendBack = async (reason: string) => {
+    setSendingBack(true);
+    try {
+      await chapterEditionService.sendBackEdition(manage.chapterId, language, reason);
+      toast.success(t('edition.sendBack.toast'), formatContentLanguageName(language, uiLang));
+      setSendBackOpen(false);
+      await onReload();
+    } catch (err) {
+      onError(err);
+    } finally {
+      setSendingBack(false);
     }
   };
 
@@ -330,64 +425,135 @@ const EditionsSection: React.FC<{
 
   return (
     <div className='space-y-4'>
-      <p className='text-xs text-[#737373]'>{t('edition.hint')}</p>
+      <p className='text-xs text-studio-ink-subtle'>{t('edition.hint')}</p>
 
-      <div
-        role='tablist'
+      <SegTabs
         aria-label={t('edition.languageTabs')}
-        className='inline-flex rounded-xl border border-[#E7E7E7] bg-white p-0.5'
-      >
-        {CONTENT_LANGUAGES.map((l) => {
+        value={language}
+        onChange={(id) => onLanguageChange(id as ContentLanguage)}
+        items={CONTENT_LANGUAGES.map((l) => {
           const ed = manage.languages.find((x) => x.language === l);
-          return (
-            <button
-              key={l}
-              type='button'
-              role='tab'
-              aria-selected={language === l}
-              onClick={() => setLanguage(l)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5 ${
-                language === l ? 'bg-[#171717] text-white' : 'text-[#555555] hover:bg-[#FAF8F4]'
-              }`}
-            >
-              {t(`lang.${l}`)}
-              {!ed?.isMonetizationConfigured && (
-                <span
-                  className='w-1.5 h-1.5 rounded-full bg-amber-500'
-                  aria-label={t('edition.notConfigured')}
-                />
-              )}
-            </button>
-          );
+          return {
+            id: l,
+            label: (
+              <span className='inline-flex items-center gap-1.5'>
+                <span>{formatContentLanguageName(l, uiLang)}</span>
+                {l === originalLanguage && (
+                  <span className='text-xs opacity-75'>{t('edition.sourceTag')}</span>
+                )}
+                {!ed?.isMonetizationConfigured && (
+                  <span
+                    className='w-1.5 h-1.5 rounded-full bg-amber-500'
+                    aria-label={t('edition.notConfigured')}
+                  />
+                )}
+              </span>
+            ),
+          };
         })}
-      </div>
+      />
 
-      <div className='p-4 rounded-2xl border border-[#E7E7E7] bg-white space-y-4'>
+      {/* Active Edition Context Banner — prevents editing the wrong language/currency */}
+      {(() => {
+        const statusInfo = getEditionStatusDisplay(edition, uiLang);
+        const priceInfo = formatEditionPricingLabel(edition, uiLang);
+        return (
+          <div className='px-4 py-2.5 rounded-xl bg-[#FFF8F2] border border-studio-accent-border/80 flex flex-wrap items-center justify-between gap-2 text-xs'>
+            <div className='flex flex-wrap items-center gap-2'>
+              <span className='font-bold text-[#9A3412] dark:text-studio-accent-text'>
+                {t('edition.activeEditionLabel')}{' '}
+                {t('insights.chapterLabel', { number: manage.chapterNumber })} —{' '}
+                {formatContentLanguageName(language, uiLang)}
+              </span>
+              <Badge size='sm' className={`font-semibold ${statusInfo.badgeClass}`}>
+                {statusInfo.label}
+              </Badge>
+            </div>
+            <div className='flex items-center gap-2 text-studio-accent-text dark:text-studio-accent-text text-xs'>
+              <span>{t('edition.currencyVnd')}</span>
+              <span>·</span>
+              <span>{priceInfo.label}</span>
+              {language !== originalLanguage && (
+                <>
+                  <span>·</span>
+                  <span>
+                    {edition?.translatedPages ?? 0}/{pageCount} {t('edition.localizedPages')}
+                  </span>
+                </>
+              )}
+            </div>
+          </div>
+        );
+      })()}
+
+      <div className='p-4 rounded-2xl border border-studio-line-soft bg-studio-paper-pure space-y-4'>
         <div className='flex flex-wrap items-center gap-2 text-xs'>
-          <span className='font-semibold text-[#171717]'>{t(`lang.${language}`)}</span>
-          <span className='px-2 py-0.5 rounded-full bg-[#FAF8F4] border border-[#E7E7E7] text-[#555555]'>
-            {edition?.editionStatus ?? t('edition.noEdition')}
+          <span className='font-semibold text-studio-ink'>
+            {formatContentLanguageName(language, uiLang)}
           </span>
+          <Badge
+            size='sm'
+            className={`font-semibold ${getEditionStatusDisplay(edition, uiLang).badgeClass}`}
+          >
+            {getEditionStatusDisplay(edition, uiLang).label}
+          </Badge>
           {edition?.isAvailable && (
             <span className='text-emerald-700'>{t('manage.available')}</span>
           )}
           {!edition?.isMonetizationConfigured && (
-            <span className='px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800'>
+            <Badge tone='warning' size='sm'>
               {t('edition.notConfigured')}
-            </span>
+            </Badge>
           )}
         </div>
 
+        {!edition?.isHandedOver && edition?.sendBackReason && (
+          <p
+            className='rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-900'
+            data-testid='edition-sent-back-note'
+          >
+            {t('edition.sendBack.sentNote', { reason: edition.sendBackReason })}
+          </p>
+        )}
+        {canSendBack && (
+          <div className='rounded-xl border border-studio-line-soft bg-studio-paper-warm px-3 py-2 text-xs'>
+            {sendBackOpen ? (
+              <ReasonForm
+                label={t('edition.sendBack.reasonLabel')}
+                confirmLabel={t('edition.sendBack.confirm')}
+                busy={sendingBack}
+                onConfirm={(reason) => void sendBack(reason)}
+                onCancel={() => setSendBackOpen(false)}
+              />
+            ) : (
+              <div className='flex flex-wrap items-center justify-between gap-2'>
+                <span className='text-studio-ink-muted'>{t('edition.sendBack.hint')}</span>
+                <Button
+                  size='sm'
+                  variant='danger'
+                  data-testid='edition-send-back-btn'
+                  onClick={() => setSendBackOpen(true)}
+                  leadingIcon={<Undo2 aria-hidden='true' />}
+                >
+                  {t('edition.sendBack.button')}
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
+
         <fieldset className='space-y-2'>
-          <legend className='text-sm font-semibold text-[#171717]'>{t('edition.typeLabel')}</legend>
+          <legend className='text-sm font-semibold text-studio-ink'>
+            {t('edition.typeLabel')}
+          </legend>
           <div className='flex flex-wrap gap-2'>
             {(['free', 'paid'] as const).map((type) => (
               <label
                 key={type}
                 className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-sm cursor-pointer ${
                   draft.type === type
-                    ? 'border-[#F97316] bg-[#F97316]/10 text-[#C2410C] font-semibold'
-                    : 'border-[#E7E7E7] text-[#555555] hover:bg-[#FAF8F4]'
+                    ? 'border-studio-accent bg-studio-accent/10 text-studio-accent-text font-semibold'
+                    : 'border-studio-line-soft text-studio-ink-muted hover:bg-studio-paper-warm'
                 }`}
               >
                 <input
@@ -415,7 +581,7 @@ const EditionsSection: React.FC<{
         {isPaid && (
           <div className='space-y-3 pt-3 border-t border-[#F0F0F0]'>
             <div className='flex flex-wrap items-center gap-3'>
-              <label className='flex items-center gap-2 text-xs text-[#555555] font-medium'>
+              <label className='flex items-center gap-2 text-xs text-studio-ink-muted font-medium'>
                 {t('edition.priceLabel')}
                 <input
                   type='number'
@@ -426,20 +592,20 @@ const EditionsSection: React.FC<{
                   value={draft.price}
                   onChange={(e) => setDraft((d) => ({ ...d, price: e.target.value }))}
                   aria-invalid={!priceValid}
-                  className='w-32 px-2.5 py-1.5 rounded-lg border border-[#E7E7E7] font-mono text-xs focus:outline-none focus:border-[#F97316]'
+                  className='w-32 px-2.5 py-1.5 rounded-lg border border-studio-line-soft font-mono text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/40 focus:border-studio-accent'
                 />
               </label>
-              <div className='flex items-center gap-1.5 text-xs text-[#737373]'>
+              <div className='flex items-center gap-1.5 text-xs text-studio-ink-subtle'>
                 <span>{t('chapterPricing.quickPick')}</span>
                 {PRICE_PRESETS.map((preset) => (
                   <button
                     key={preset}
                     type='button'
                     onClick={() => setDraft((d) => ({ ...d, price: String(preset) }))}
-                    className={`px-2 py-1 rounded-md border text-[11px] font-mono cursor-pointer ${
+                    className={`px-2 py-1 rounded-md border text-xs font-mono cursor-pointer ${
                       priceNumber === preset
-                        ? 'border-[#F97316] bg-[#F97316]/10 text-[#C2410C] font-bold'
-                        : 'border-[#E7E7E7] bg-[#FAF8F4] text-[#555555] hover:bg-white'
+                        ? 'border-studio-accent bg-studio-accent/10 text-studio-accent-text font-bold'
+                        : 'border-studio-line-soft bg-studio-paper-warm text-studio-ink-muted hover:bg-studio-paper-pure'
                     }`}
                   >
                     {vnd(preset)}
@@ -456,7 +622,7 @@ const EditionsSection: React.FC<{
               </p>
             )}
 
-            <label className='flex flex-wrap items-center gap-2 text-xs text-[#555555] font-medium'>
+            <label className='flex flex-wrap items-center gap-2 text-xs text-studio-ink-muted font-medium'>
               {t('edition.previewLabel')}
               <input
                 type='number'
@@ -473,9 +639,9 @@ const EditionsSection: React.FC<{
                     ),
                   }))
                 }
-                className='w-20 px-2.5 py-1.5 rounded-lg border border-[#E7E7E7] font-mono text-xs focus:outline-none focus:border-[#F97316]'
+                className='w-20 px-2.5 py-1.5 rounded-lg border border-studio-line-soft font-mono text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/40 focus:border-studio-accent'
               />
-              <span className='text-[#737373]'>
+              <span className='text-studio-ink-subtle'>
                 {t('edition.previewSummary', {
                   preview: draft.preview,
                   locked: pageCount - draft.preview,
@@ -487,16 +653,16 @@ const EditionsSection: React.FC<{
         )}
 
         {needsReason && (
-          <label className='flex flex-col gap-1 text-xs text-[#555555] font-medium'>
+          <label className='flex flex-col gap-1 text-xs text-studio-ink-muted font-medium'>
             {t('edition.reasonLabel')}
             <textarea
               value={draft.reason}
               onChange={(e) => setDraft((d) => ({ ...d, reason: e.target.value }))}
               rows={2}
               required
-              className='px-2.5 py-1.5 rounded-lg border border-[#E7E7E7] text-xs focus:outline-none focus:border-[#F97316]'
+              className='px-2.5 py-1.5 rounded-lg border border-studio-line-soft text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/40 focus:border-studio-accent'
             />
-            <span className='text-[#737373] font-normal'>{t('edition.reasonHint')}</span>
+            <span className='text-studio-ink-subtle font-normal'>{t('edition.reasonHint')}</span>
           </label>
         )}
 
@@ -509,26 +675,62 @@ const EditionsSection: React.FC<{
           />
           {isOriginalBeforeRelease && edition?.editionStatus === 'Approved' && (
             <span
-              className='text-xs text-[#737373]'
+              className='text-xs text-studio-ink-subtle'
               data-testid='edition-publish-with-chapter-hint'
             >
               {t('edition.publishWithChapterHint')}
             </span>
           )}
+          {publishBlockers.length > 0 && (
+            <ul
+              className='space-y-1 text-xs text-amber-800'
+              aria-label={t('edition.publishBlockers.title')}
+            >
+              {publishBlockers.map((reason) => (
+                <li key={reason}>{t(`edition.publishBlockers.${reason}`)}</li>
+              ))}
+            </ul>
+          )}
           {canPublish && (
-            <div className='flex items-center gap-2'>
-              {!edition?.isMonetizationConfigured && (
+            <div className='flex flex-wrap items-center gap-2'>
+              {!pricingConfigured && publishBlockers.length === 0 && (
                 <span className='text-xs text-amber-800'>{t('edition.publishBlocked')}</span>
               )}
-              <button
-                type='button'
-                disabled={publishing || !edition?.isMonetizationConfigured}
-                onClick={publish}
-                className='px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-1.5'
-              >
-                {publishing && <Loader2 className='w-4 h-4 animate-spin' />}
-                {t('edition.publish', { lang: language.toUpperCase() })}
-              </button>
+              {confirmPublishOpen ? (
+                <div className='flex flex-wrap items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900'>
+                  <span className='font-semibold'>
+                    {t('edition.confirmPublishQuestion', {
+                      chapterNumber: manage.chapterNumber,
+                      language: formatContentLanguageName(language, uiLang),
+                      price: formatEditionPricingLabel(edition, uiLang).label,
+                    })}
+                  </span>
+                  <Button
+                    size='sm'
+                    variant='success'
+                    disabled={!readyToPublish}
+                    loading={publishing}
+                    onClick={async () => {
+                      await publish();
+                      setConfirmPublishOpen(false);
+                    }}
+                  >
+                    {t('common.actions.confirm')}
+                  </Button>
+                  <Button size='sm' onClick={() => setConfirmPublishOpen(false)}>
+                    {t('common.actions.cancel')}
+                  </Button>
+                </div>
+              ) : (
+                <Button
+                  variant='success'
+                  disabled={!readyToPublish}
+                  loading={publishing}
+                  onClick={() => setConfirmPublishOpen(true)}
+                >
+                  {t('edition.publish', { lang: language.toUpperCase() })}
+                </Button>
+              )}
             </div>
           )}
         </div>
@@ -558,7 +760,7 @@ const PreviewGrid: React.FC<{
 
   return (
     <div className='space-y-2'>
-      {isPaid && <p className='text-xs text-[#737373]'>{t('edition.gridHint')}</p>}
+      {isPaid && <p className='text-xs text-studio-ink-subtle'>{t('edition.gridHint')}</p>}
       <div className='rounded-2xl bg-[#ECEAE6] border border-[#E0DDD7] p-4'>
         <ul className='grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 xl:grid-cols-8 gap-x-4 gap-y-5'>
           {pages.map((p, i) => {
@@ -580,11 +782,11 @@ const PreviewGrid: React.FC<{
                       : label
                   }
                   onClick={() => onPick?.(i)}
-                  className={`relative w-full aspect-[1/1.414] bg-white shadow-sm overflow-hidden cursor-pointer disabled:cursor-default transition ${
+                  className={`relative w-full aspect-[1/1.414] bg-studio-paper-pure shadow-sm overflow-hidden cursor-pointer disabled:cursor-default transition ${
                     isPreview
                       ? 'ring-2 ring-emerald-500'
                       : locked
-                        ? 'ring-1 ring-[#F97316]/60'
+                        ? 'ring-1 ring-studio-accent/60'
                         : 'ring-1 ring-black/5'
                   }`}
                 >
@@ -595,23 +797,24 @@ const PreviewGrid: React.FC<{
                       className={`w-full h-full object-cover ${locked ? 'blur-[2px] opacity-60' : ''}`}
                     />
                   ) : (
-                    <span className='w-full h-full flex flex-col items-center justify-center gap-1 text-[#A3A3A3] text-[10px]'>
+                    <span className='w-full h-full flex flex-col items-center justify-center gap-1 text-studio-ink-subtle text-xs'>
                       <ImageOff className='w-4 h-4' />
                       {t('manage.noImage')}
                     </span>
                   )}
                   {isPaid && (
-                    <span
-                      className={`absolute top-1 right-1 inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[9px] font-bold text-white ${
-                        isPreview ? 'bg-emerald-600' : 'bg-[#F97316]'
-                      }`}
+                    <Badge
+                      tone={isPreview ? 'success' : 'brand'}
+                      appearance='solid'
+                      size='sm'
+                      icon={isPreview ? <Eye aria-hidden='true' /> : <Lock aria-hidden='true' />}
+                      className='absolute top-1 right-1'
                     >
-                      {isPreview ? <Eye className='w-3 h-3' /> : <Lock className='w-3 h-3' />}
                       {isPreview ? t('manage.previewBadge') : t('manage.lockedBadge')}
-                    </span>
+                    </Badge>
                   )}
                 </button>
-                <span className='text-[11px] font-medium text-[#555555]'>{p.pageNumber}</span>
+                <span className='text-xs font-medium text-studio-ink-muted'>{p.pageNumber}</span>
               </li>
             );
           })}
@@ -636,15 +839,9 @@ const SaveButton: React.FC<{
   onClick: () => void;
   label: string;
 }> = ({ saving, disabled, onClick, label }) => (
-  <button
-    type='button'
-    onClick={onClick}
-    disabled={saving || disabled}
-    className='px-4 py-2 rounded-xl bg-[#F97316] text-white text-sm font-semibold hover:bg-[#EA580C] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer inline-flex items-center gap-1.5'
-  >
-    {saving && <Loader2 className='w-4 h-4 animate-spin' />}
+  <Button variant='primary' onClick={onClick} disabled={disabled} loading={saving}>
     {label}
-  </button>
+  </Button>
 );
 
 export default PublisherChapterManageView;

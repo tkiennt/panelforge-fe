@@ -12,8 +12,8 @@
 import type { JSONContent } from '@tiptap/core';
 import type { Node as PMNode } from '@tiptap/pm/model';
 import {
+  ChapterScriptLineDto,
   NarrationMode,
-  SceneDetailDto,
   ScriptLineKind,
   ScriptLineRefInput,
 } from '@/services/scriptLine.service';
@@ -40,6 +40,7 @@ import type {
   ScriptTreePanel,
   ScriptTreePage,
   ChapterScriptBody,
+  ScriptLineSfxHint,
 } from '@/services/chapter.service';
 export type { ScriptTreeCast, ScriptTreeLine, ScriptTreePanel, ScriptTreePage, ChapterScriptBody };
 
@@ -50,7 +51,6 @@ export function isValidGuid(id?: string | null): boolean {
 
 export interface ExtractedScriptLinePayload {
   scriptLineId: string;
-  sceneId: string;
   kind?: ScriptLineKind | number;
   speakerLabel?: string | null;
   text?: string | null;
@@ -108,9 +108,11 @@ function line(
   refId: string | null = null,
   refs?: ScriptLineRefInput[] | null,
   castRevisions?: { bibleEntryId: string; revisionId: string }[] | null,
+  sfx?: ScriptLineSfxHint | null,
 ): JSONContent {
   const value = (text ?? '').trim();
   const attrs: Record<string, any> = { el, refId };
+  if (el === 'sfx' && sfx) attrs.sfx = sfx;
   if (castRevisions && castRevisions.length > 0) {
     attrs.castRevisions = castRevisions;
   }
@@ -201,44 +203,42 @@ export interface ServerLine {
   text: string;
   panelId: string | null;
   refs?: ScriptLineRefInput[] | null;
+  sfx?: ScriptLineSfxHint | null;
 }
 
-export function collectLines(scenes: SceneDetailDto[]): ServerLine[] {
-  return [...scenes]
-    .sort((a, b) => a.sceneNumber - b.sceneNumber)
-    .flatMap((s) =>
-      [...(s.scriptLines ?? [])]
-        .sort((a, b) => a.lineOrder - b.lineOrder)
-        .flatMap((l): ServerLine[] => {
-          const kind = toKind(l.kind, l.dialogueText, l.speakerLabel);
-          const main: ServerLine = {
-            id: l.id,
-            lineOrder: l.lineOrder,
-            kind,
-            speakerLabel: l.speakerLabel ?? null,
-            text: (l.text ?? l.dialogueText ?? l.stageDirection ?? '').trim(),
-            panelId: l.panelId ?? null,
-            refs: (l as any).refs ?? null,
-          };
-          // Dòng cũ có cả thoại lẫn chỉ dẫn cảnh: editor mỗi dòng một loại, nên tách chỉ dẫn thành dòng
-          // hành động đứng trước (id mới khi lưu) — nếu không, lưu lại sẽ xoá mất stageDirection.
-          const direction = (l.stageDirection ?? '').trim();
-          const isSpeech = kind === ScriptLineKind.Dialogue || kind === ScriptLineKind.Thought;
-          if (!isSpeech || !direction || direction === main.text) return [main];
-          return [
-            {
-              id: '',
-              lineOrder: l.lineOrder,
-              kind: ScriptLineKind.Action,
-              speakerLabel: null,
-              text: direction,
-              panelId: l.panelId ?? null,
-              refs: null,
-            },
-            main,
-          ];
-        }),
-    )
+export function collectLines(scriptLines: ChapterScriptLineDto[]): ServerLine[] {
+  return [...scriptLines]
+    .sort((a, b) => a.lineOrder - b.lineOrder)
+    .flatMap((l): ServerLine[] => {
+      const kind = toKind(l.kind, l.dialogueText, l.speakerLabel);
+      const main: ServerLine = {
+        id: l.id,
+        lineOrder: l.lineOrder,
+        kind,
+        speakerLabel: l.speakerLabel ?? null,
+        text: (l.text ?? l.dialogueText ?? l.stageDirection ?? '').trim(),
+        panelId: l.panelId ?? null,
+        refs: (l as any).refs ?? null,
+        sfx: l.sfx ?? null,
+      };
+      // Dòng cũ có cả thoại lẫn chỉ dẫn cảnh: editor mỗi dòng một loại, nên tách chỉ dẫn thành dòng
+      // hành động đứng trước (id mới khi lưu) — nếu không, lưu lại sẽ xoá mất stageDirection.
+      const direction = (l.stageDirection ?? '').trim();
+      const isSpeech = kind === ScriptLineKind.Dialogue || kind === ScriptLineKind.Thought;
+      if (!isSpeech || !direction || direction === main.text) return [main];
+      return [
+        {
+          id: '',
+          lineOrder: l.lineOrder,
+          kind: ScriptLineKind.Action,
+          speakerLabel: null,
+          text: direction,
+          panelId: l.panelId ?? null,
+          refs: null,
+        },
+        main,
+      ];
+    })
     .filter((l) => l.text.length > 0);
 }
 
@@ -260,27 +260,23 @@ export function linesToNodes(lines: ServerLine[]): JSONContent[] {
       continue;
     }
     prevSpeaker = null;
-    const el: GnElement =
-      l.kind === ScriptLineKind.Narration
-        ? 'caption'
-        : l.kind === ScriptLineKind.Sfx
-          ? 'sfx'
-          : 'action';
-    out.push(line(el, l.text, l.id || null, l.refs));
+    // Hành động và Dẫn truyện cũ đều là Lời dẫn
+    const el: GnElement = l.kind === ScriptLineKind.Sfx ? 'sfx' : 'action';
+    out.push(line(el, l.text, l.id || null, l.refs, null, l.sfx));
   }
   return out;
 }
 
 /**
- * Dựng tài liệu editor từ Scene (dòng) + Trang + Panel của chương.
+ * Dựng tài liệu editor từ dòng kịch bản + Trang + Panel của chương.
  * Dòng chưa gắn Panel nào được đặt vào cuối Panel cuối cùng để không mất chữ.
  */
 export function scriptToDoc(
-  scenes: SceneDetailDto[],
+  scriptLines: ChapterScriptLineDto[],
   pages: PageDto[],
   panels: PanelDto[],
 ): JSONContent {
-  const lines = collectLines(scenes);
+  const lines = collectLines(scriptLines);
   const byPanel = new Map<string, ServerLine[]>();
   const orphans: ServerLine[] = [];
   const knownPanelIds = new Set(panels.map((p) => p.id));
@@ -315,6 +311,45 @@ export function scriptToDoc(
   if (orphans.length > 0) {
     if (!content.some((n) => n.attrs?.el === 'panel')) content.push(line('panel'));
     content.push(...linesToNodes(orphans));
+  }
+  return { type: 'doc', content };
+}
+
+/**
+ * D9c: Dựng tài liệu editor trực tiếp từ cây `ScriptTreePage[]` (bản nháp tự lưu GET /script/working-copy).
+ */
+export function scriptTreeToDoc(pages: ScriptTreePage[] | null | undefined): JSONContent {
+  const content: JSONContent[] = [];
+  const sortedPages = [...(pages ?? [])].sort((a, b) => a.number - b.number);
+  for (const page of sortedPages) {
+    content.push(line('page', '', page.id ?? null));
+    const sortedPanels = [...(page.panels ?? [])].sort((a, b) => a.number - b.number);
+    for (const panel of sortedPanels) {
+      const castRevisions =
+        panel.castRevisions && panel.castRevisions.length > 0
+          ? panel.castRevisions.map((c) => ({
+              bibleEntryId: c.entryId,
+              revisionId: c.revisionId,
+            }))
+          : null;
+      content.push(line('panel', panel.direction ?? '', panel.id ?? null, null, castRevisions));
+      const serverLines: ServerLine[] = (panel.lines ?? [])
+        .map((l, idx) => ({
+          id: l.id ?? '',
+          lineOrder: idx + 1,
+          kind: toKind(l.kind, null, l.speakerLabel),
+          speakerLabel: l.speakerLabel ?? null,
+          text: (l.text ?? '').trim(),
+          panelId: panel.id ?? null,
+          refs: l.refs ?? null,
+          sfx: l.sfx ?? null,
+        }))
+        .filter((l) => l.text.length > 0);
+      content.push(...linesToNodes(serverLines));
+    }
+  }
+  if (content.length === 0) {
+    content.push(line('page'), line('panel'));
   }
   return { type: 'doc', content };
 }
@@ -511,12 +546,7 @@ export function docToScriptTree(
         if (!text) return;
         const panel = ensurePanel();
         const refs = extractRefs(node);
-        const kind =
-          el === 'caption'
-            ? ScriptLineKind.Narration
-            : el === 'sfx'
-              ? ScriptLineKind.Sfx
-              : ScriptLineKind.Action;
+        const kind = el === 'sfx' ? ScriptLineKind.Sfx : ScriptLineKind.Narration;
         panel.lines = panel.lines ?? [];
         panel.lines.push({
           id: claimLineId(refId),
@@ -524,6 +554,7 @@ export function docToScriptTree(
           speakerLabel: null,
           text,
           refs: refs.length > 0 ? refs : null,
+          ...(kind === ScriptLineKind.Sfx && node.attrs.sfx ? { sfx: node.attrs.sfx } : {}),
         });
       }
     }
@@ -537,8 +568,44 @@ export function docToScriptTree(
 
 export const docToChapterScript = docToScriptTree;
 
+export type PanelCastRevision = {
+  bibleEntryId: string;
+  revisionId: string;
+  entryName?: string;
+  variantLabel?: string;
+  versionNumber?: number;
+};
+
+/**
+ * Vị trí + attrs mới của Panel thứ `panelNumber` trên Trang `pageNumber` khi Writer đổi stage.
+ * Giữ nguyên `[]` (gỡ hết stage) để docToScriptTree gửi castRevisions: [] cho BE xoá;
+ * chỉ `null` mới là "không đụng tới" (BE giữ bản đã lưu).
+ */
+export function panelCastUpdate(
+  doc: PMNode,
+  pageNumber: number,
+  panelNumber: number,
+  castRevisions: PanelCastRevision[] | null,
+): { pos: number; attrs: Record<string, unknown> } | null {
+  let found: { pos: number; attrs: Record<string, unknown> } | null = null;
+  let curPage = 0;
+  let curPanel = 0;
+  doc.forEach((node, pos) => {
+    if (node.attrs.el === 'page') {
+      curPage += 1;
+      curPanel = 0;
+    } else if (node.attrs.el === 'panel') {
+      curPanel += 1;
+      if (curPage === pageNumber && curPanel === panelNumber) {
+        found = { pos, attrs: { ...node.attrs, castRevisions } };
+      }
+    }
+  });
+  return found;
+}
+
 /** Đọc tài liệu editor thành danh sách dòng + khung Trang/Panel để lưu. Dòng trống bị bỏ qua. */
-export function docToScript(doc: PMNode, sceneId: string): ScriptDocSnapshot {
+export function docToScript(doc: PMNode): ScriptDocSnapshot {
   const lines: ExtractedScriptLinePayload[] = [];
   const pages: ScriptStructurePageDraft[] = [];
   let pageNo = 0;
@@ -565,7 +632,6 @@ export function docToScript(doc: PMNode, sceneId: string): ScriptDocSnapshot {
     const isSpeech = kind === ScriptLineKind.Dialogue || kind === ScriptLineKind.Thought;
     lines.push({
       scriptLineId: refId || generateGuid(),
-      sceneId,
       kind,
       speakerLabel,
       text,
@@ -603,11 +669,12 @@ export function docToScript(doc: PMNode, sceneId: string): ScriptDocSnapshot {
         const panelCastRevs =
           (node.attrs.castRevisions as { bibleEntryId: string; revisionId: string }[] | null) ??
           null;
+        const hasExplicitPanelCast = Array.isArray(panelCastRevs);
         pages[pages.length - 1].panels.push({
           panelNumber: panelNo,
           panelId: refId,
           direction: text,
-          ...(panelCastRevs && panelCastRevs.length > 0 ? { castRevisions: panelCastRevs } : {}),
+          ...(hasExplicitPanelCast ? { castRevisions: panelCastRevs } : {}),
         });
         return;
       }
@@ -645,11 +712,8 @@ export function docToScript(doc: PMNode, sceneId: string): ScriptDocSnapshot {
         // Trích xuất refs từ các mark bibleRef trong dòng (BIB-16, 1A, 2A, 5A)
         const lineRefs = extractRefs(node);
 
-        if (el === 'caption')
-          push(ScriptLineKind.Narration, text, refId, BLOCK_TYPE.caption, null, lineRefs);
-        else if (el === 'sfx')
-          push(ScriptLineKind.Sfx, text, refId, BLOCK_TYPE.sfx, null, lineRefs);
-        else push(ScriptLineKind.Action, text, refId, BLOCK_TYPE.action, null, lineRefs);
+        if (el === 'sfx') push(ScriptLineKind.Sfx, text, refId, BLOCK_TYPE.sfx, null, lineRefs);
+        else push(ScriptLineKind.Narration, text, refId, BLOCK_TYPE.caption, null, lineRefs);
       }
     }
   });

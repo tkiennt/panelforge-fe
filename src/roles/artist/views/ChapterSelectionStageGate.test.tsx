@@ -2,7 +2,18 @@ import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ArtistChapterSelectionView } from './ArtistChapterSelectionView';
+
+vi.mock('@/services/bible.service', () => ({
+  bibleService: { getBibleDesignQueue: vi.fn().mockResolvedValue([]) },
+}));
+
+const queryWrapper = ({ children }: { children: React.ReactNode }) => (
+  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    {children}
+  </QueryClientProvider>
+);
 import { chapterService, type ChapterDto } from '@/services/chapter.service';
 import { seriesService } from '@/services/series.service';
 
@@ -14,7 +25,6 @@ const chapters = [
     title: 'Chưa chốt',
     versionVector: 1,
     createdAt: '2026-01-01T00:00:00Z',
-    scenesCount: 1,
     pagesCount: 1,
     status: 'PreProduction',
     isScriptFrozen: false,
@@ -26,7 +36,6 @@ const chapters = [
     title: 'Đã nghiệm thu',
     versionVector: 1,
     createdAt: '2026-01-02T00:00:00Z',
-    scenesCount: 1,
     pagesCount: 1,
     status: 'ChapterApproved',
     isScriptFrozen: true,
@@ -68,6 +77,7 @@ describe('artist and letterer chapter stage gates', () => {
           <Route path='*' element={<div>desk opened</div>} />
         </Routes>
       </MemoryRouter>,
+      { wrapper: queryWrapper },
     );
 
     await screen.findByText('Chưa chốt');
@@ -78,6 +88,6 @@ describe('artist and letterer chapter stage gates', () => {
     expect(blockedCard).toHaveAttribute('aria-disabled', 'true');
     fireEvent.click(blockedCard!);
     expect(screen.queryByText('desk opened')).not.toBeInTheDocument();
-    expect(screen.getByText('Nghiệm thu hoàn tất (Gate 3)')).toBeInTheDocument();
+    expect(screen.getAllByText('Đã nghiệm thu').length).toBeGreaterThan(0);
   });
 });

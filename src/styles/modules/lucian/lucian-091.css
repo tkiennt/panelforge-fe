@@ -8,9 +8,9 @@
   gap: 14px;
   padding: 10px 16px;
   border-radius: 14px;
-  border: 1px solid var(--ux-border-default, #d8d2c5);
-  background: var(--ux-bg-canvas, #fcfbf8);
-  color: var(--ux-text-primary, #1c1917);
+  border: 1px solid var(--ux-border-default, var(--studio-line));
+  background: var(--ux-bg-canvas, var(--studio-paper-card));
+  color: var(--ux-text-primary, var(--studio-ink));
   box-shadow: 0 4px 14px -4px rgba(28, 25, 23, 0.08);
   font-family: var(--font-sans, system-ui, sans-serif);
   font-size: 12.5px;
@@ -107,7 +107,7 @@
   padding: 0 12px;
   border-radius: 8px;
   border: 1px solid #fcd34d;
-  background: #ffffff;
+  background: var(--studio-paper-pure);
   color: #92400e;
   font-family: inherit;
   font-size: 11.5px;

@@ -1,276 +1,752 @@
-import React, { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
-import { TrendingUp, Download, BookOpen, Monitor, Eye, Loader2, AlertTriangle } from 'lucide-react';
+import React, { useMemo, useState } from 'react';
+import { useParams, useSearchParams } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { TrendingUp, BookOpen, Eye, Users, RotateCw } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { ProducerSharedHeader } from '@/shared/features/production-workspace/ProducerSharedHeader';
-import { seriesService, SeriesDetailDto } from '@/services/series.service';
-import { chapterService, ChapterDto } from '@/services/chapter.service';
-import { monetizationService, type WorkspaceReaderStatsDto } from '@/services/payment.service';
+import { seriesService } from '@/services/series.service';
+import { chapterService } from '@/services/chapter.service';
+import { chapterEditionService, type ChapterEditionDto } from '@/services/chapter-edition.service';
+import { studioRevenueService } from '@/services/studioRevenue.service';
 import { formatChapterLabel } from '@/shared/features/pipeline-board/productionBoard.utils';
+import { getLanguageToken } from '@/roles/producer/lib/langTokens';
+import { fmt, money, formatDate } from '@/shared/ui/dashboard/format';
+import {
+  Alert,
+  Badge,
+  Card,
+  CardHeader,
+  EmptyState,
+  Pagination,
+  ProgressBar,
+  Skeleton,
+  useClientPagination,
+} from '@/shared/ui';
+import { cn } from '@/lib/utils';
+import { formatCurrency } from '@/lib/format';
+import { SummaryBand } from '@/shared/ui/dashboard/SummaryBand';
+import { MiniBars } from '@/shared/ui/dashboard/MiniBars';
+import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
+import { RevenueTrendChart, ShareDonut } from '@/roles/producer/components/RevenueCharts';
+
+const CHAPTER_PAGE_SIZE = 20;
 
 export interface SeriesRevenueViewProps {
-  onShowToast: (title: string, desc: string) => void;
+  onShowToast?: (title: string, desc: string) => void;
 }
 
-export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = ({ onShowToast }) => {
-  const { workspaceId, seriesId } = useParams<{ workspaceId: string; seriesId: string }>();
-  const { t, lang } = useTranslation('pipeline');
+export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
+  const { workspaceId = '', seriesId = '' } = useParams<{
+    workspaceId: string;
+    seriesId: string;
+  }>();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { t, lang } = useTranslation('production');
+  const locale = lang === 'en' ? 'en' : 'vi';
 
-  const [series, setSeries] = useState<SeriesDetailDto | null>(null);
-  const [chapters, setChapters] = useState<ChapterDto[]>([]);
-  const [readerStats, setReaderStats] = useState<WorkspaceReaderStatsDto | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const selectedLang = searchParams.get('language') || 'all';
+  const [statusFilter, setStatusFilter] = useState<string>('all');
 
-  const fmt = (n: number) => new Intl.NumberFormat(lang === 'vi' ? 'vi-VN' : 'en-US').format(n);
+  // 1. Series info
+  const {
+    data: series,
+    isLoading: isSeriesLoading,
+    isError: isSeriesError,
+    refetch: refetchSeries,
+  } = useQuery({
+    queryKey: ['series', seriesId],
+    queryFn: () => seriesService.getSeriesById(seriesId),
+    enabled: Boolean(seriesId),
+  });
 
-  useEffect(() => {
-    if (!seriesId || !workspaceId) return;
-    let mounted = true;
-    setLoading(true);
+  // 2. Chapters query
+  const {
+    data: chaptersData,
+    isLoading: isChaptersLoading,
+    isError: isChaptersError,
+    refetch: refetchChapters,
+  } = useQuery({
+    queryKey: ['series', seriesId, 'chapters', 'revenue'],
+    queryFn: async () => {
+      const first = await chapterService.getChaptersBySeries(seriesId, 1, 100);
+      const items = [...first.items];
+      for (let page = 2; page <= first.totalPages; page++) {
+        const next = await chapterService.getChaptersBySeries(seriesId, page, 100);
+        items.push(...next.items);
+      }
+      return items;
+    },
+    enabled: Boolean(seriesId),
+  });
 
-    Promise.all([
-      seriesService.getSeriesById(seriesId).catch(() => null),
-      chapterService
-        .getChaptersBySeries(seriesId, 1, 100)
-        .catch(() => ({ items: [] as ChapterDto[] })),
-      monetizationService.getReaderStats(workspaceId).catch(() => null),
-    ])
-      .then(([seriesRes, chaptersRes, statsRes]) => {
-        if (!mounted) return;
-        if (seriesRes) setSeries(seriesRes);
-        if (chaptersRes?.items) setChapters(chaptersRes.items);
-        if (statsRes) setReaderStats(statsRes);
-      })
-      .catch((err: any) => {
-        if (!mounted) return;
-        setError(err.message || t('revenueView.loadError'));
-      })
-      .finally(() => {
-        if (mounted) setLoading(false);
-      });
+  // 3. Series revenue query (per selected language, without keeping stale data)
+  const {
+    data: seriesRevenue,
+    isLoading: isRevenueLoading,
+    isError: isRevenueError,
+    refetch: refetchRevenue,
+  } = useQuery({
+    queryKey: ['workspace', workspaceId, 'series', seriesId, 'revenue', selectedLang],
+    queryFn: () =>
+      studioRevenueService.getSeriesRevenue(
+        workspaceId,
+        seriesId,
+        selectedLang === 'all' ? undefined : selectedLang,
+      ),
+    enabled: Boolean(workspaceId && seriesId),
+  });
 
-    return () => {
-      mounted = false;
+  const chapters = useMemo(() => {
+    return [...(chaptersData ?? [])].sort((a, b) => a.chapterNumber - b.chapterNumber);
+  }, [chaptersData]);
+
+  // Spec P09: Only published chapters
+  const publishedChapters = useMemo(() => {
+    return chapters.filter(
+      (c) =>
+        String(c.status) === 'HandedOffAndPublished' ||
+        String(c.status) === 'ChapterApproved' ||
+        Boolean(c.publishedAt),
+    );
+  }, [chapters]);
+
+  // 5. Query chapter editions for published chapters
+  const {
+    data: editionsMap,
+    isError: isEditionsError,
+    refetch: refetchEditions,
+  } = useQuery<Map<string, ChapterEditionDto[]>>({
+    queryKey: ['series', seriesId, 'editions', publishedChapters.map((c) => c.id).join(',')],
+    queryFn: async () => {
+      const map = new Map<string, ChapterEditionDto[]>();
+      await Promise.all(
+        publishedChapters.map(async (c) => {
+          const eds = await chapterEditionService.getChapterEditions(c.id);
+          map.set(c.id, eds || []);
+        }),
+      );
+      return map;
+    },
+    enabled: publishedChapters.length > 0,
+  });
+
+  const chapterStatsById = useMemo(
+    () =>
+      new Map(
+        seriesRevenue?.chapters.map((c) => [
+          c.chapterId,
+          { views: c.views ?? 0, uniqueReaders: c.uniqueReaders ?? 0 },
+        ]),
+      ),
+    [seriesRevenue],
+  );
+  const uniqueReaders = seriesRevenue?.uniqueReaders;
+
+  // Filter published chapters by status filter if chosen
+  const filteredChapters = useMemo(() => {
+    if (statusFilter === 'all') return publishedChapters;
+    return publishedChapters.filter((c) => String(c.status) === statusFilter);
+  }, [publishedChapters, statusFilter]);
+  const chapterPage = useClientPagination(
+    filteredChapters,
+    CHAPTER_PAGE_SIZE,
+    `${statusFilter}|${selectedLang}`,
+  );
+
+  const languagesList = useMemo(() => {
+    return [
+      ...new Set([
+        ...(series?.releaseLanguages ?? [series?.originalLanguage ?? 'vi']),
+        ...(seriesRevenue?.languages ?? []),
+      ]),
+    ];
+  }, [seriesRevenue, series]);
+
+  const visibleLanguages = selectedLang === 'all' ? languagesList : [selectedLang];
+  const hasMultipleLanguages = languagesList.length > 1;
+
+  const handleLanguageChange = (code: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (code === 'all') {
+      next.delete('language');
+    } else {
+      next.set('language', code);
+    }
+    setSearchParams(next);
+  };
+
+  // Language breakdown calculations
+  const languageBreakdown = visibleLanguages.map((code) => {
+    const revenueVnd =
+      seriesRevenue?.chapters.reduce(
+        (sum, chapter) => sum + (chapter.revenueByLanguage[code] ?? 0),
+        0,
+      ) ?? 0;
+    return {
+      code,
+      revenueVnd,
+      reads: seriesRevenue?.readsByLanguage?.[code] ?? 0,
+      percent: seriesRevenue?.totalRevenueVnd
+        ? Math.round((revenueVnd * 100) / seriesRevenue.totalRevenueVnd)
+        : 0,
     };
-  }, [workspaceId, seriesId, t]);
+  });
 
-  const currentSeriesStats = (readerStats?.series ?? []).find((s) => s.seriesId === seriesId);
+  // Max revenue across chapters for ratio bar
+  const maxChapterRevenue = useMemo(() => {
+    if (!seriesRevenue?.chapters || seriesRevenue.chapters.length === 0) return 0;
+    return Math.max(...seriesRevenue.chapters.map((c) => c.totalRevenueVnd), 1);
+  }, [seriesRevenue]);
 
-  const totalViews = currentSeriesStats ? currentSeriesStats.views : null;
-  const uniqueReaders = currentSeriesStats ? currentSeriesStats.uniqueReaders : null;
+  const kpiRevenueTitle =
+    selectedLang !== 'all'
+      ? t('producer.seriesRevenue.kpiRevenueLang', {
+          lang: getLanguageToken(selectedLang).label,
+        })
+      : t('producer.seriesRevenue.kpiRevenue', 'Doanh thu');
+
+  const kpiReadsTitle =
+    selectedLang !== 'all'
+      ? t('producer.seriesRevenue.kpiReadsLang', {
+          lang: getLanguageToken(selectedLang).label,
+        })
+      : t('producer.seriesRevenue.kpiReads', 'Lượt đọc');
+
+  const isLoadingInitial = isSeriesLoading || isChaptersLoading;
+  // "tr"/money làm tròn khoản nhỏ; số gọn theo Intl giữ được giá trị thật.
+  const compactFmt = new Intl.NumberFormat(locale, {
+    notation: 'compact',
+    maximumFractionDigits: 1,
+  });
+  const compactVnd = (n: number) => `${compactFmt.format(n)} ₫`;
+  const revenueChapters = [...(seriesRevenue?.chapters ?? [])].sort(
+    (a, b) => a.chapterNumber - b.chapterNumber,
+  );
+  const chapterBars = (
+    pick: (c: (typeof revenueChapters)[number]) => number,
+    tone: 'ok' | 'doing',
+    label: string,
+    format: (v: number) => string,
+  ) =>
+    revenueChapters.length > 1 && revenueChapters.some((c) => pick(c) > 0) ? (
+      <MiniBars
+        tone={tone}
+        height={28}
+        label={label}
+        data={revenueChapters.map((c) => ({
+          value: pick(c),
+          title: `Ch.${c.chapterNumber}: ${format(pick(c))}`,
+        }))}
+      />
+    ) : undefined;
 
   return (
-    <div className='w-full min-h-screen bg-[#FAF9F5] font-sans text-stone-900 flex flex-col'>
+    <div className='w-full min-h-screen bg-studio-canvas dark:bg-stone-900 font-sans text-studio-ink dark:text-stone-100 flex flex-col min-w-0'>
       <ProducerSharedHeader
+        mode='series'
+        hideBackLink
         workspaceId={workspaceId}
         seriesId={seriesId}
-        chapters={chapters}
         seriesTitle={series?.title}
         seriesFormat={series?.format}
-        activeTab='revenue'
+        subtitle={t(
+          'producer.seriesRevenue.subtitle',
+          'Thống kê doanh thu và lượt đọc theo ngôn ngữ & chương',
+        )}
+        actionCta={
+          <div className='flex flex-wrap items-center gap-3 min-w-0'>
+            {publishedChapters.length > 0 && (
+              <div className='flex items-center gap-1.5'>
+                <label htmlFor='revenue-status-filter' className='sr-only'>
+                  {t('producer.seriesRevenue.filterStatusAll', 'Tất cả trạng thái')}
+                </label>
+                <select
+                  id='revenue-status-filter'
+                  value={statusFilter}
+                  onChange={(e) => setStatusFilter(e.target.value)}
+                  className='px-2.5 py-1.5 rounded-lg bg-studio-paper-pure dark:bg-stone-800 border border-studio-line-soft dark:border-stone-700 text-studio-ink dark:text-stone-200 text-xs font-medium cursor-pointer shadow-2xs'
+                >
+                  <option value='all'>
+                    {t('producer.seriesRevenue.filterStatusAll', 'Tất cả trạng thái')}
+                  </option>
+                  <option value='HandedOffAndPublished'>
+                    {t('producer.seriesRevenue.statusPublished', 'Đã phát hành')}
+                  </option>
+                  <option value='ChapterApproved'>
+                    {t('producer.seriesRevenue.statusApproved', 'Đã duyệt')}
+                  </option>
+                </select>
+              </div>
+            )}
+
+            {hasMultipleLanguages && (
+              <div
+                className='inline-flex max-w-full flex-wrap rounded-lg border border-studio-line-soft dark:border-stone-700 bg-studio-hover dark:bg-stone-800 p-0.5'
+                role='group'
+                aria-label={t('producer.seriesRevenue.filterLanguageAria', 'Lọc theo ngôn ngữ')}
+              >
+                <button
+                  type='button'
+                  aria-pressed={selectedLang === 'all'}
+                  onClick={() => handleLanguageChange('all')}
+                  className={cn(
+                    'px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer',
+                    selectedLang === 'all'
+                      ? 'bg-studio-paper-pure dark:bg-stone-700 text-studio-ink dark:text-stone-100 shadow-xs'
+                      : 'text-studio-ink-muted dark:text-stone-400 hover:text-studio-ink',
+                  )}
+                >
+                  {t('producer.seriesRevenue.allLanguages', 'Tất cả')}
+                </button>
+                {languagesList.map((code) => {
+                  const isSel = selectedLang === code;
+                  return (
+                    <button
+                      key={code}
+                      type='button'
+                      aria-pressed={isSel}
+                      onClick={() => handleLanguageChange(code)}
+                      className={cn(
+                        'px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer',
+                        isSel
+                          ? 'bg-studio-paper-pure dark:bg-stone-700 text-studio-ink dark:text-stone-100 shadow-xs'
+                          : 'text-studio-ink-muted dark:text-stone-400 hover:text-studio-ink',
+                      )}
+                    >
+                      {getLanguageToken(code).label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        }
       />
 
       <div className='py-6 flex flex-col flex-1 overflow-y-auto max-w-[1640px] mx-auto w-full px-4 sm:px-6 lg:px-8 space-y-6'>
-        {loading && (
-          <div className='flex items-center justify-center py-20 text-stone-500'>
-            <Loader2 className='w-6 h-6 animate-spin' />
+        {isSeriesError && (
+          <div className='space-y-2'>
+            <Alert tone='danger'>
+              {t('producer.seriesRevenue.loadError', 'Không thể tải dữ liệu doanh thu')}
+            </Alert>
+            <button
+              type='button'
+              onClick={() => refetchSeries()}
+              className='inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-studio-line-soft bg-studio-paper-pure hover:bg-studio-paper-warm cursor-pointer'
+            >
+              <RotateCw className='w-3.5 h-3.5' />
+              <span>{t('common.retry', 'Thử lại')}</span>
+            </button>
           </div>
         )}
 
-        {error && (
-          <div className='flex items-center gap-2 p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs'>
-            <AlertTriangle className='w-4 h-4 shrink-0' />
-            <span>{error}</span>
+        {isChaptersError && (
+          <div className='space-y-2'>
+            <Alert tone='danger'>
+              {t('producer.seriesRevenue.chaptersLoadError', 'Không thể tải danh sách chương')}
+            </Alert>
+            <button
+              type='button'
+              onClick={() => refetchChapters()}
+              className='inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-studio-line-soft bg-studio-paper-pure hover:bg-studio-paper-warm cursor-pointer'
+            >
+              <RotateCw className='w-3.5 h-3.5' />
+              <span>{t('common.retry', 'Thử lại')}</span>
+            </button>
           </div>
         )}
 
-        {!loading && !error && (
-          <div className='space-y-6' id='view-revenue'>
-            {/* Top Overview Card */}
-            <div className='p-5 rounded-xl bg-white border border-stone-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4'>
-              <div className='flex items-center gap-3'>
-                <div className='w-10 h-10 rounded-xl bg-orange-100 text-orange-700 flex items-center justify-center shrink-0'>
-                  <TrendingUp className='w-5 h-5' />
-                </div>
-                <div>
-                  <div className='flex items-center gap-2.5 flex-wrap'>
-                    <h1 className='text-lg font-bold text-stone-900 leading-tight'>
-                      {t('revenueView.title', 'Doanh thu & Thống kê độc giả')} —{' '}
-                      {series?.title || 'Series'}
-                    </h1>
-                  </div>
-                  <p className='text-xs text-stone-500 mt-0.5'>{t('revenueView.subtitle')}</p>
-                </div>
-              </div>
+        {isLoadingInitial && (
+          <div className='space-y-4'>
+            <div className='grid grid-cols-1 sm:grid-cols-3 gap-4'>
+              <Skeleton className='h-28 rounded-xl bg-studio-track/70' />
+              <Skeleton className='h-28 rounded-xl bg-studio-track/70' />
+              <Skeleton className='h-28 rounded-xl bg-studio-track/70' />
             </div>
+            <Skeleton className='h-64 rounded-xl bg-studio-track/70' />
+          </div>
+        )}
 
-            {/* 4 KPI Cards */}
-            <div className='grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4'>
-              {/* Card 1: Tổng doanh thu kỳ */}
-              <div className='p-4 rounded-xl bg-white border border-stone-200 shadow-xs space-y-2'>
-                <div className='flex items-center justify-between text-stone-500 text-xs uppercase tracking-wider font-medium'>
-                  <span>{t('revenueView.totalRevenue', 'Tổng doanh thu kỳ')}</span>
-                  <TrendingUp className='w-4 h-4 text-orange-600' />
+        {!isLoadingInitial && !isChaptersError && publishedChapters.length === 0 && (
+          <EmptyState
+            icon={<BookOpen className='w-6 h-6 text-studio-ink-faint' />}
+            title={t('producer.seriesRevenue.emptyPublished', 'Chưa có chương phát hành.')}
+            description={t(
+              'producer.seriesRevenue.emptyPublishedDesc',
+              'Chưa có chương nào trong series này được phát hành để tạo doanh thu.',
+            )}
+          />
+        )}
+
+        {!isLoadingInitial && publishedChapters.length > 0 && (
+          <div className='space-y-6' id='view-series-revenue'>
+            <SummaryBand
+              variant='tinted'
+              aria-label={t('producer.seriesRevenue.bandLabel')}
+              data-testid='series-revenue-summary'
+              items={[
+                {
+                  id: 'revenue',
+                  icon: <TrendingUp aria-hidden='true' />,
+                  label: kpiRevenueTitle,
+                  value: isRevenueLoading ? (
+                    '…'
+                  ) : isRevenueError ? (
+                    <InlineRetry onRetry={() => void refetchRevenue()} />
+                  ) : seriesRevenue?.totalRevenueVnd != null ? (
+                    compactVnd(seriesRevenue.totalRevenueVnd)
+                  ) : (
+                    '—'
+                  ),
+                  tone: 'default',
+                  visual: chapterBars(
+                    (c) => c.totalRevenueVnd,
+                    'ok',
+                    t('producer.seriesRevenue.revenueByChapterAria'),
+                    (v) => formatCurrency(v, 'VND', lang),
+                  ),
+                  testId: 'series-revenue-kpi-revenue',
+                },
+                {
+                  id: 'reads',
+                  icon: <Eye aria-hidden='true' />,
+                  label: kpiReadsTitle,
+                  value: isRevenueLoading
+                    ? '…'
+                    : seriesRevenue?.totalReads != null
+                      ? fmt(seriesRevenue.totalReads, locale)
+                      : '—',
+                  hint:
+                    uniqueReaders != null
+                      ? t('producer.seriesRevenue.uniqueReadersCount', {
+                          count: fmt(uniqueReaders, locale),
+                        })
+                      : undefined,
+                  tone: 'default',
+                  visual: chapterBars(
+                    (c) => c.views,
+                    'doing',
+                    t('producer.seriesRevenue.readsByChapterAria'),
+                    (v) => fmt(v, locale),
+                  ),
+                  testId: 'series-revenue-kpi-reads',
+                },
+                {
+                  id: 'avg',
+                  icon: <BookOpen aria-hidden='true' />,
+                  label: t('producer.seriesRevenue.kpiAvg', 'TB / chương'),
+                  value:
+                    publishedChapters.length > 0 && seriesRevenue?.totalRevenueVnd != null
+                      ? compactVnd(
+                          Math.round(seriesRevenue.totalRevenueVnd / publishedChapters.length),
+                        )
+                      : '—',
+                  hint: t('producer.seriesRevenue.publishedChaptersCount', {
+                    count: publishedChapters.length,
+                  }),
+                  tone: 'default',
+                  testId: 'series-revenue-kpi-avg',
+                },
+              ]}
+            />
+
+            {revenueChapters.length > 1 && (
+              <Card>
+                <CardHeader title={t('producer.seriesRevenue.trendTitle')} />
+                <div className='p-5'>
+                  <RevenueTrendChart
+                    months={revenueChapters.map((c) => `Ch.${c.chapterNumber}`)}
+                    lines={visibleLanguages.map((code) => {
+                      const token = getLanguageToken(code);
+                      return {
+                        key: code,
+                        label: token.label,
+                        color: token.hex,
+                        values: revenueChapters.map((c) => c.revenueByLanguage[code] ?? 0),
+                      };
+                    })}
+                    totalLabel={t('producer.seriesRevenue.trendTotal')}
+                    formatValue={(n) => formatCurrency(n, 'VND', lang)}
+                    formatAxis={(n) => compactFmt.format(n)}
+                    ariaLabel={t('producer.seriesRevenue.trendTitle')}
+                  />
                 </div>
-                <div className='flex items-baseline gap-2'>
-                  <span className='text-2xl font-bold text-stone-900 font-mono'>—</span>
-                </div>
-                <div className='flex items-center justify-between text-xs pt-1 border-t border-stone-100 text-stone-500 font-mono'>
-                  <span>—</span>
-                  <span>—</span>
+              </Card>
+            )}
+
+            {/* Panel 1: Theo ngôn ngữ */}
+            <Card>
+              <CardHeader title={t('producer.seriesRevenue.byLanguageTitle', 'Theo ngôn ngữ')} />
+              <div className='p-5 space-y-4'>
+                <ShareDonut
+                  testId='series-revenue-language-share'
+                  showList={false}
+                  slices={languageBreakdown.map((item) => {
+                    const token = getLanguageToken(item.code);
+                    return {
+                      key: item.code,
+                      label: token.label,
+                      value: item.revenueVnd,
+                      color: token.hex,
+                    };
+                  })}
+                  formatValue={(n) => formatCurrency(n, 'VND', lang)}
+                  ariaLabel={t('producer.seriesRevenue.languageShareAria')}
+                />
+
+                {/* Table */}
+                <div className='overflow-x-auto'>
+                  <table className='w-full text-left border-collapse text-xs'>
+                    <thead className='bg-studio-paper-warm/80 dark:bg-stone-800/60 border-b border-studio-line-soft dark:border-stone-700 text-studio-ink-muted dark:text-stone-300 uppercase tracking-wide font-semibold'>
+                      <tr>
+                        <th className='py-2.5 px-4'>
+                          {t('producer.seriesRevenue.colLanguage', 'Ngôn ngữ')}
+                        </th>
+                        <th className='py-2.5 px-4 text-right'>
+                          {t('producer.seriesRevenue.colRevenue', 'Doanh thu')}
+                        </th>
+                        <th className='py-2.5 px-4 text-right'>
+                          {t('producer.seriesRevenue.colReads', 'Lượt đọc')}
+                        </th>
+                        <th className='py-2.5 px-4 text-right'>
+                          {t('producer.seriesRevenue.colShare', 'Tỷ trọng')}
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className='divide-y divide-studio-line-soft dark:divide-stone-800 text-studio-ink dark:text-stone-200'>
+                      {languageBreakdown.map((item) => {
+                        const token = getLanguageToken(item.code);
+                        const isOriginal = item.code === (series?.originalLanguage || 'vi');
+                        return (
+                          <tr
+                            key={item.code}
+                            className='hover:bg-studio-paper-warm/60 dark:hover:bg-stone-800/40 transition-colors'
+                          >
+                            <td className='py-3 px-4'>
+                              <div className='flex items-center gap-2'>
+                                <span
+                                  className={cn(
+                                    'w-2.5 h-2.5 rounded-full inline-block',
+                                    token.bgClass,
+                                  )}
+                                />
+                                <span className='font-semibold text-studio-ink dark:text-stone-100'>
+                                  {token.label}
+                                </span>
+                                <span className='text-studio-ink-subtle font-mono'>
+                                  ({token.code})
+                                </span>
+                                {isOriginal && (
+                                  <span className='text-xs text-studio-ink-subtle'>
+                                    {t('producer.seriesRevenue.originalBadge', 'gốc')}
+                                  </span>
+                                )}
+                              </div>
+                            </td>
+                            <td className='py-3 px-4 text-right font-mono font-medium'>
+                              {seriesRevenue ? money(item.revenueVnd, locale) : '—'}
+                            </td>
+                            <td className='py-3 px-4 text-right font-mono text-studio-ink-muted dark:text-stone-400'>
+                              {seriesRevenue ? fmt(item.reads, locale) : '—'}
+                            </td>
+                            <td className='py-3 px-4 text-right font-mono font-bold text-studio-ink dark:text-stone-200'>
+                              {seriesRevenue?.totalRevenueVnd ? item.percent + '%' : '—'}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
                 </div>
               </div>
+            </Card>
 
-              {/* Card 2: Doanh thu bản in */}
-              <div className='p-4 rounded-xl bg-white border border-stone-200 shadow-xs space-y-2'>
-                <div className='flex items-center justify-between text-stone-500 text-xs uppercase tracking-wider font-medium'>
-                  <span>{t('revenueView.printRevenue', 'Doanh thu bản in (Tankōbon)')}</span>
-                  <BookOpen className='w-4 h-4 text-orange-600' />
-                </div>
-                <div className='flex items-baseline gap-2'>
-                  <span className='text-2xl font-bold text-orange-700 font-mono'>—</span>
-                  <span className='text-xs text-stone-500'>—</span>
-                </div>
-                <div className='w-full bg-stone-100 h-1.5 rounded-full overflow-hidden'>
-                  <div className='bg-orange-600 h-full w-0' />
-                </div>
-                <div className='text-xs text-stone-500 pt-1'>—</div>
-              </div>
-
-              {/* Card 3: Doanh thu đọc số */}
-              <div className='p-4 rounded-xl bg-white border border-stone-200 shadow-xs space-y-2'>
-                <div className='flex items-center justify-between text-stone-500 text-xs uppercase tracking-wider font-medium'>
-                  <span>{t('revenueView.digitalRevenue', 'Doanh thu đọc số & bản quyền')}</span>
-                  <Monitor className='w-4 h-4 text-blue-600' />
-                </div>
-                <div className='flex items-baseline gap-2'>
-                  <span className='text-2xl font-bold text-blue-700 font-mono'>—</span>
-                  <span className='text-xs text-stone-500'>—</span>
-                </div>
-                <div className='w-full bg-stone-100 h-1.5 rounded-full overflow-hidden'>
-                  <div className='bg-blue-600 h-full w-0' />
-                </div>
-                <div className='text-xs text-stone-500 pt-1'>—</div>
-              </div>
-
-              {/* Card 4: Lượt đọc trực tuyến toàn cầu (Dữ liệu thật từ monetizationService) */}
-              <div className='p-4 rounded-xl bg-white border border-stone-200 shadow-xs space-y-2'>
-                <div className='flex items-center justify-between text-stone-500 text-xs uppercase tracking-wider font-medium'>
-                  <span>{t('revenueView.globalReads', 'Lượt đọc trực tuyến toàn cầu')}</span>
-                  <Eye className='w-4 h-4 text-emerald-500' />
-                </div>
-                <div className='flex items-baseline gap-2'>
-                  <span className='text-2xl font-bold text-stone-900 font-mono'>
-                    {totalViews !== null ? fmt(totalViews) : '—'}
+            {/* Panel 2: Theo chương (Chỉ gồm chương đã phát hành, có lượt xem và trạng thái bản dịch) */}
+            <Card>
+              <CardHeader title={t('producer.seriesRevenue.byChapterTitle', 'Theo chương')} />
+              {isEditionsError && (
+                <div className='p-4 border-b border-studio-line-soft dark:border-stone-700 flex items-center justify-between gap-3 bg-rose-50/50 dark:bg-rose-950/20'>
+                  <span className='text-xs text-rose-600 dark:text-rose-400'>
+                    {t('producer.seriesRevenue.editionsError', 'Không thể tải thông tin ấn bản')}
                   </span>
-                  <span className='text-xs text-stone-500'>{t('revenueView.viewsUnit')}</span>
+                  <button
+                    type='button'
+                    onClick={() => refetchEditions()}
+                    className='inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-lg border border-studio-line-soft dark:border-stone-700 bg-studio-paper-pure dark:bg-stone-800 hover:bg-studio-paper-warm cursor-pointer'
+                  >
+                    <RotateCw className='w-3 h-3' />
+                    <span>{t('common.retry', 'Thử lại')}</span>
+                  </button>
                 </div>
-                <div className='flex items-center justify-between text-xs pt-1 border-t border-stone-100'>
-                  <span className='text-stone-500'>
-                    {uniqueReaders !== null
-                      ? t('revenueView.uniqueReaders', { count: fmt(uniqueReaders) })
-                      : '—'}
-                  </span>
-                  <span className='text-emerald-700 font-semibold font-mono'>—</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Chapters Table */}
-            <div className='bg-white rounded-xl border border-stone-200 shadow-xs overflow-hidden'>
-              <div className='px-5 py-3.5 bg-stone-50 border-b border-stone-200 flex flex-wrap items-center justify-between gap-3'>
-                <div className='flex items-center gap-2'>
-                  <span className='text-xs font-bold text-stone-900 uppercase tracking-wider'>
-                    {t(
-                      'revenueView.chapterAnalysis',
-                      'Bảng phân tích doanh thu & lượt đọc theo từng chương',
-                    )}
-                  </span>
-                  <span className='text-xs px-2 py-0.5 rounded bg-stone-200 text-stone-700 font-mono'>
-                    {t('revenueView.chapterCount', { count: chapters.length })}
-                  </span>
-                </div>
-                <div className='flex items-center gap-2 text-xs text-stone-500'>
-                  <span>{t('revenueView.currencyUnit', 'Đơn vị tiền tệ: VNĐ (₫)')}</span>
-                </div>
-              </div>
-
+              )}
               <div className='overflow-x-auto'>
-                <table className='w-full text-left border-collapse text-xs'>
-                  <thead className='bg-stone-50/70 border-b border-stone-200 text-stone-600 uppercase tracking-wider font-semibold'>
+                <table className='w-full text-left border-collapse text-xs min-w-[700px]'>
+                  <thead className='bg-studio-paper-warm/80 dark:bg-stone-800/60 border-b border-studio-line-soft dark:border-stone-700 text-studio-ink-muted dark:text-stone-300 uppercase tracking-wide font-semibold'>
                     <tr>
-                      <th className='py-3 px-4'>{t('revenueView.thChapter', 'Chương / Tựa đề')}</th>
-                      <th className='py-3 px-4 text-center'>
-                        {t('revenueView.thViews', 'Lượt xem tích lũy')}
+                      <th className='py-3 px-4 min-w-[200px]'>
+                        {t('producer.seriesRevenue.colChapter', 'Chương')}
                       </th>
-                      <th className='py-3 px-4 text-center'>
-                        {t('revenueView.thCompletion', 'Tỷ lệ đọc hết')}
+                      <th className='py-3 px-4 text-right min-w-[140px]'>
+                        {t('producer.seriesRevenue.colViews', 'Lượt xem')}
                       </th>
-                      <th className='py-3 px-4 text-right'>
-                        {t('revenueView.thPrint', 'Doanh thu bản in')}
-                      </th>
-                      <th className='py-3 px-4 text-right'>
-                        {t('revenueView.thDigital', 'Doanh thu đọc số')}
-                      </th>
-                      <th className='py-3 px-4 text-right'>
-                        {t('revenueView.thTotal', 'Tổng doanh thu (VNĐ)')}
-                      </th>
-                      <th className='py-3 px-4 text-right'>
-                        {t('revenueView.thStatus', 'Đánh giá & Tình trạng')}
+                      {visibleLanguages.map((code) => {
+                        const token = getLanguageToken(code);
+                        return (
+                          <th key={code} className='py-3 px-4 text-right min-w-[120px]'>
+                            <span className='inline-flex items-center gap-1.5 justify-end'>
+                              <span
+                                className={cn('w-2 h-2 rounded-full inline-block', token.bgClass)}
+                              />
+                              {token.label}
+                            </span>
+                          </th>
+                        );
+                      })}
+                      <th className='py-3 px-4 text-right min-w-[160px]'>
+                        {t('producer.seriesRevenue.colTotal', 'Tổng')}
                       </th>
                     </tr>
                   </thead>
-                  <tbody className='divide-y divide-stone-200 text-stone-800'>
-                    {chapters.length === 0 ? (
-                      <tr>
-                        <td colSpan={7} className='py-8 text-center text-xs text-stone-400'>
-                          {t('revenueView.emptyChapters')}
-                        </td>
-                      </tr>
-                    ) : (
-                      chapters.map((chap) => (
-                        <tr key={chap.id} className='hover:bg-stone-50/60 transition-colors'>
+                  <tbody className='divide-y divide-studio-line-soft dark:divide-stone-800 text-studio-ink dark:text-stone-200'>
+                    {chapterPage.pageItems.map((chap) => {
+                      const st = chapterStatsById.get(chap.id);
+                      const revenueItem = seriesRevenue?.chapters?.find(
+                        (c) => c.chapterId === chap.id || c.chapterNumber === chap.chapterNumber,
+                      );
+                      const chapterTotalRev = revenueItem?.totalRevenueVnd ?? 0;
+                      const ratio =
+                        maxChapterRevenue > 0
+                          ? Math.round((chapterTotalRev / maxChapterRevenue) * 100)
+                          : 0;
+                      const chapEditions = editionsMap?.get(chap.id) || [];
+
+                      return (
+                        <tr
+                          key={chap.id}
+                          className='hover:bg-studio-paper-warm/60 dark:hover:bg-stone-800/40 transition-colors'
+                        >
+                          {/* 1. Tên chương */}
                           <td className='py-3 px-4'>
-                            <div className='font-bold text-stone-900'>
+                            <div className='font-bold text-studio-ink dark:text-stone-100'>
                               {formatChapterLabel(
                                 chap.chapterNumber,
-                                chap.title || t('workbench.draftTitle'),
+                                chap.title || t('producer.seriesRevenue.draftTitle', 'Bản thảo'),
                               )}
                             </div>
-                            <div className='text-xs text-stone-500 font-mono'>
-                              {t('revenueView.chapterMeta', {
-                                number: chap.chapterNumber,
-                                status: chap.status,
-                              })}
+                            {chap.publishedAt && (
+                              <div className='text-studio-ink-faint text-xs'>
+                                {formatDate(chap.publishedAt)}
+                              </div>
+                            )}
+                          </td>
+
+                          {/* 2. Lượt xem từ ReaderStats */}
+                          <td className='py-3 px-4 text-right font-mono tabular-nums text-studio-ink dark:text-stone-200'>
+                            {st ? (
+                              <span>
+                                {fmt(st.views, locale)}{' '}
+                                <span className='text-studio-ink-subtle'>
+                                  ({fmt(st.uniqueReaders, locale)})
+                                </span>
+                              </span>
+                            ) : (
+                              <span className='text-studio-ink-subtle'>—</span>
+                            )}
+                          </td>
+
+                          {/* 3. Các cột ngôn ngữ: doanh thu hoặc chip trạng thái bản dịch */}
+                          {visibleLanguages.map((code) => {
+                            const revAmount = revenueItem?.revenueByLanguage?.[code] || 0;
+                            const edition = chapEditions.find(
+                              (ed) => ed.languageCode.toLowerCase() === code.toLowerCase(),
+                            );
+                            const isOriginal =
+                              code.toLowerCase() ===
+                              (series?.originalLanguage || 'vi').toLowerCase();
+
+                            return (
+                              <td key={code} className='py-3 px-4 text-right font-mono'>
+                                {revAmount > 0 ? (
+                                  <span className='font-medium text-studio-ink dark:text-stone-100'>
+                                    {money(revAmount, locale)}
+                                  </span>
+                                ) : edition ? (
+                                  <Badge
+                                    tone={
+                                      edition.status === 'Published'
+                                        ? 'success'
+                                        : edition.status === 'Approved' ||
+                                            edition.status === 'EditorApproved'
+                                          ? 'info'
+                                          : edition.status === 'InReview'
+                                            ? 'warning'
+                                            : 'neutral'
+                                    }
+                                  >
+                                    {edition.status === 'Draft'
+                                      ? t('producer.seriesRevenue.statusDraft', 'Bản nháp')
+                                      : edition.status === 'InReview'
+                                        ? t('producer.seriesRevenue.statusInReview', 'Chờ duyệt')
+                                        : edition.status === 'EditorApproved'
+                                          ? t(
+                                              'producer.seriesRevenue.statusEditorApproved',
+                                              'Editor duyệt',
+                                            )
+                                          : edition.status === 'Approved'
+                                            ? t('producer.seriesRevenue.statusApproved', 'Đã duyệt')
+                                            : edition.status === 'Published'
+                                              ? t(
+                                                  'producer.seriesRevenue.statusPublished',
+                                                  'Đã phát hành',
+                                                )
+                                              : t(
+                                                  `producer.seriesRevenue.status_${edition.status}`,
+                                                  edition.status,
+                                                )}
+                                  </Badge>
+                                ) : !isOriginal ? (
+                                  <span className='text-xs text-studio-ink-subtle'>
+                                    {t('producer.seriesRevenue.noEdition', 'Chưa có bản')}
+                                  </span>
+                                ) : (
+                                  <span className='text-studio-ink-subtle'>—</span>
+                                )}
+                              </td>
+                            );
+                          })}
+
+                          {/* 4. Tổng doanh thu chương */}
+                          <td className='py-3 px-4 text-right'>
+                            <div className='flex items-center justify-end gap-2'>
+                              <ProgressBar
+                                value={ratio}
+                                max={100}
+                                tone='brand'
+                                label={t('producer.seriesRevenue.colTotal', 'Tổng')}
+                                className='w-16 h-1.5'
+                              />
+                              <span className='font-mono font-bold text-studio-ink dark:text-stone-100'>
+                                {revenueItem ? money(chapterTotalRev, locale) : '—'}
+                              </span>
                             </div>
                           </td>
-                          <td className='py-3 px-4 text-center font-mono text-stone-700'>—</td>
-                          <td className='py-3 px-4 text-center font-mono text-stone-700'>—</td>
-                          <td className='py-3 px-4 text-right font-mono text-stone-700'>—</td>
-                          <td className='py-3 px-4 text-right font-mono text-stone-700'>—</td>
-                          <td className='py-3 px-4 text-right font-mono font-bold text-stone-900'>
-                            —
-                          </td>
-                          <td className='py-3 px-4 text-right'>
-                            <span className='px-2 py-0.5 rounded-full bg-stone-100 text-stone-700 border border-stone-200 text-xs font-medium'>
-                              {chap.status}
-                            </span>
-                          </td>
                         </tr>
-                      ))
-                    )}
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
-
-              <div className='p-3.5 bg-stone-50 border-t border-stone-200 flex flex-wrap items-center justify-between text-xs text-stone-500'>
-                <div className='font-semibold text-stone-700'>
-                  {t('revenueView.cumulativeTotalWithCount', { count: chapters.length })}{' '}
-                  <span className='text-orange-700 font-mono font-bold text-sm'>—</span>
-                </div>
-              </div>
-            </div>
+              {chapterPage.totalPages > 1 && (
+                <Pagination
+                  page={chapterPage.page}
+                  totalPages={chapterPage.totalPages}
+                  onPageChange={chapterPage.setPage}
+                  shown={chapterPage.pageItems.length}
+                  total={chapterPage.total}
+                  unit={t('producer.seriesRevenue.chapterUnit')}
+                />
+              )}
+            </Card>
           </div>
         )}
       </div>

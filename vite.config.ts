@@ -1,11 +1,20 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 
-export default defineConfig(() => {
+export default defineConfig(({ mode }) => {
+  // index.html đọc %VITE_ENABLE_DARK_MODE%; máy chưa khai báo cờ thì đặt 'true' (khớp colorMode.ts,
+  // dark mode bật sẵn theo SUI-09) để Vite không cảnh báo biến thiếu.
+  if (loadEnv(mode, process.cwd(), 'VITE_').VITE_ENABLE_DARK_MODE === undefined) {
+    process.env.VITE_ENABLE_DARK_MODE = 'true';
+  }
+
   return {
     plugins: [react(), tailwindcss()],
+    // Cache dep-optimize theo từng checkout: sandbox worktree dùng chung node_modules qua junction, để mặc định
+    // (node_modules/.vite) thì dev server của sandbox ghi đè cache của :3000 → hai bản React, lỗi "reading 'useRef'".
+    cacheDir: path.resolve(__dirname, '.vite'),
     resolve: {
       alias: {
         '@': path.resolve(__dirname, './src'),

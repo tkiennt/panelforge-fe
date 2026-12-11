@@ -2,7 +2,18 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ArtistChapterSelectionView } from './ArtistChapterSelectionView';
+
+vi.mock('@/services/bible.service', () => ({
+  bibleService: { getBibleDesignQueue: vi.fn().mockResolvedValue([]) },
+}));
+
+const queryWrapper = ({ children }: { children: React.ReactNode }) => (
+  <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    {children}
+  </QueryClientProvider>
+);
 import { chapterService, ChapterDto } from '@/services/chapter.service';
 import { seriesService } from '@/services/series.service';
 
@@ -35,7 +46,6 @@ const MOCK_CHAPTERS: ChapterDto[] = [
     chapterNumber: 1,
     title: 'Khởi đầu hành trình',
     outline: 'Nhân vật chính nhận lời mời tham gia võ đài.',
-    scenesCount: 5,
     pagesCount: 20,
     status: 'InProduction',
     isScriptFrozen: true,
@@ -50,7 +60,6 @@ const MOCK_CHAPTERS: ChapterDto[] = [
     chapterNumber: 2,
     title: 'Cuộc gặp gỡ định mệnh',
     outline: 'Đối đầu với đối thủ đầu tiên tại quảng trường.',
-    scenesCount: 3,
     pagesCount: 18,
     status: 'InProduction',
     isScriptFrozen: false,
@@ -63,7 +72,6 @@ const MOCK_CHAPTERS: ChapterDto[] = [
     chapterNumber: 3,
     title: 'Bí mật hoàng gia',
     outline: 'Tiết lộ bí mật về hoàng đế cũ.',
-    scenesCount: 4,
     pagesCount: 22,
     status: 'ChapterApproved',
     isScriptFrozen: true,
@@ -94,86 +102,97 @@ describe('ArtistChapterSelectionView Component', () => {
           />
         </Routes>
       </MemoryRouter>,
+      { wrapper: queryWrapper },
     );
   };
 
-  it('renders series header and KPI stats correctly', async () => {
+  it('renders the header and status filter counts', async () => {
     renderComponent();
 
     await waitFor(() => {
-      expect(screen.getByText('Bàn vẽ họa sĩ — Kiếm Sĩ Phương Đông')).toBeInTheDocument();
+      expect(screen.getByText('Bàn vẽ truyện — Kiếm Sĩ Phương Đông')).toBeInTheDocument();
     });
 
-    expect(screen.getByTestId('artist-stats-total')).toHaveTextContent('3');
-    expect(screen.getByTestId('artist-stats-frozen')).toHaveTextContent('2');
-    expect(screen.getByTestId('artist-stats-in-progress')).toHaveTextContent('1');
+    expect(screen.getByTestId('artist-chapter-filter-all')).toHaveTextContent(/Tất cả\s*3/);
+    expect(screen.getByTestId('artist-chapter-filter-frozen')).toHaveTextContent(/Sẵn sàng vẽ\s*1/);
+    expect(screen.getByTestId('artist-chapter-filter-in-progress')).toHaveTextContent(
+      /Đang sản xuất\s*2/,
+    );
+    expect(screen.getByTestId('artist-chapter-filter-approved')).toHaveTextContent(/Đã duyệt\s*1/);
   });
 
-  it('renders chapter cards with status badges and details in grid view', async () => {
+  it('renders one compact row per chapter with status and block reason', async () => {
     renderComponent();
 
     await waitFor(() => {
-      expect(screen.getByTestId('artist-chapter-card-1')).toBeInTheDocument();
+      expect(screen.getByTestId('artist-chapter-row-1')).toBeInTheDocument();
     });
+    expect(screen.getByRole('table')).toBeInTheDocument();
 
-    const card1 = screen.getByTestId('artist-chapter-card-1');
-    expect(card1).toHaveTextContent('CHƯƠNG 1');
-    expect(card1).toHaveTextContent('Khởi đầu hành trình');
-    expect(card1).toHaveTextContent('20 trang');
-    expect(card1).toHaveTextContent('Kịch bản đã chốt');
-    expect(card1).toHaveTextContent('#abc12345');
-    expect(card1).toHaveTextContent('Sẵn sàng vẽ');
+    const row1 = screen.getByTestId('artist-chapter-row-1');
+    expect(row1).toHaveTextContent('CH.1');
+    expect(row1).toHaveTextContent('Khởi đầu hành trình');
+    expect(row1).toHaveTextContent('20 trang');
+    expect(row1).toHaveTextContent('Đang sản xuất');
+    expect(row1).not.toHaveAttribute('aria-disabled');
 
-    const card2 = screen.getByTestId('artist-chapter-card-2');
-    expect(card2).toHaveTextContent('CHƯƠNG 2');
-    expect(card2).toHaveTextContent('Cuộc gặp gỡ định mệnh');
-    expect(card2).toHaveTextContent('18 trang');
-    expect(card2).toHaveTextContent('Đang sản xuất');
-    expect(card2).toHaveTextContent('Chưa chốt kịch bản');
+    const row2 = screen.getByTestId('artist-chapter-row-2');
+    expect(row2).toHaveAttribute('aria-disabled', 'true');
+    expect(row2).toHaveTextContent('Kịch bản chưa được đóng băng');
+    expect(screen.getByTestId('artist-enter-desk-btn-2')).toBeDisabled();
   });
 
-  it('filters chapters when clicking filter tabs', async () => {
+  it('filters chapters when clicking filter pills', async () => {
     renderComponent();
 
     await waitFor(() => {
-      expect(screen.getByTestId('artist-chapter-card-1')).toBeInTheDocument();
+      expect(screen.getByTestId('artist-chapter-row-1')).toBeInTheDocument();
     });
 
-    // Click "Sẵn sàng vẽ" filter
-    fireEvent.click(screen.getByTestId('artist-filter-frozen'));
-    expect(screen.getByTestId('artist-chapter-card-1')).toBeInTheDocument();
-    expect(screen.getByTestId('artist-chapter-card-3')).toBeInTheDocument();
-    expect(screen.queryByTestId('artist-chapter-card-2')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('artist-chapter-filter-frozen'));
+    expect(screen.getByTestId('artist-chapter-row-1')).toBeInTheDocument();
+    expect(screen.queryByTestId('artist-chapter-row-2')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('artist-chapter-row-3')).not.toBeInTheDocument();
 
-    // Click "Đang sản xuất" filter
-    fireEvent.click(screen.getByTestId('artist-filter-in-progress'));
-    expect(screen.getByTestId('artist-chapter-card-2')).toBeInTheDocument();
-    expect(screen.queryByTestId('artist-chapter-card-1')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('artist-chapter-card-3')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('artist-chapter-filter-in-progress'));
+    expect(screen.getByTestId('artist-chapter-row-1')).toBeInTheDocument();
+    expect(screen.getByTestId('artist-chapter-row-2')).toBeInTheDocument();
+    expect(screen.queryByTestId('artist-chapter-row-3')).not.toBeInTheDocument();
 
-    // Reset to "Tất cả"
-    fireEvent.click(screen.getByTestId('artist-filter-all'));
-    expect(screen.getByTestId('artist-chapter-card-1')).toBeInTheDocument();
-    expect(screen.getByTestId('artist-chapter-card-2')).toBeInTheDocument();
-    expect(screen.getByTestId('artist-chapter-card-3')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('artist-chapter-filter-all'));
+    expect(screen.getAllByTestId(/^artist-chapter-row-/)).toHaveLength(3);
+  });
+
+  it('sorts rows by chapter number from the column header', async () => {
+    renderComponent();
+
+    await waitFor(() => {
+      expect(screen.getByTestId('artist-chapter-row-1')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId('artist-chapter-sort-number'));
+    expect(
+      screen.getAllByTestId(/^artist-chapter-row-/).map((r) => r.getAttribute('data-testid')),
+    ).toEqual(['artist-chapter-row-3', 'artist-chapter-row-2', 'artist-chapter-row-1']);
   });
 
   it('searches chapters by title or outline', async () => {
     renderComponent();
 
     await waitFor(() => {
-      expect(screen.getByTestId('artist-chapter-card-1')).toBeInTheDocument();
+      expect(screen.getByTestId('artist-chapter-row-1')).toBeInTheDocument();
     });
 
-    const searchInput = screen.getByTestId('artist-chapter-search-input');
-    fireEvent.change(searchInput, { target: { value: 'quảng trường' } });
+    fireEvent.change(screen.getByTestId('artist-chapter-search-input'), {
+      target: { value: 'quảng trường' },
+    });
 
-    expect(screen.getByTestId('artist-chapter-card-2')).toBeInTheDocument();
-    expect(screen.queryByTestId('artist-chapter-card-1')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('artist-chapter-card-3')).not.toBeInTheDocument();
+    expect(screen.getByTestId('artist-chapter-row-2')).toBeInTheDocument();
+    expect(screen.queryByTestId('artist-chapter-row-1')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('artist-chapter-row-3')).not.toBeInTheDocument();
   });
 
-  it('navigates to standalone FocusWorkspaceLayout desk when a chapter is clicked', async () => {
+  it('opens the artist desk from the row action', async () => {
     renderComponent();
 
     await waitFor(() => {
@@ -187,29 +206,25 @@ describe('ArtistChapterSelectionView Component', () => {
     );
   });
 
-  it('switches between Grid and Table view', async () => {
-    renderComponent();
-
-    await waitFor(() => {
-      expect(screen.getByTestId('artist-chapters-grid')).toBeInTheDocument();
-    });
-
-    fireEvent.click(screen.getByTestId('artist-view-table'));
-    expect(screen.getByTestId('artist-chapters-table')).toBeInTheDocument();
-    expect(screen.getByTestId('artist-chapter-row-1')).toBeInTheDocument();
-
-    fireEvent.click(screen.getByTestId('artist-view-grid'));
-    expect(screen.getByTestId('artist-chapters-grid')).toBeInTheDocument();
-  });
-
   it('renders empty state when no chapters exist', async () => {
     (chapterService.getChaptersBySeries as any).mockResolvedValue([]);
 
     renderComponent();
 
+    expect(await screen.findByText('Chưa có chương')).toBeInTheDocument();
+  });
+
+  it('navigates to chapter reader when clicking read demo button', async () => {
+    renderComponent();
+
     await waitFor(() => {
-      expect(screen.getByTestId('artist-chapters-empty')).toBeInTheDocument();
+      expect(screen.getByTestId('artist-read-chapter-btn-1')).toBeInTheDocument();
     });
-    expect(screen.getByText('Chưa có chương')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('artist-read-chapter-btn-1'));
+    expect(mockedNavigate).toHaveBeenCalledWith(
+      '/workspaces/ws-1/series/ser-1/chapters/chap-1/reader',
+    );
+    expect(mockedNavigate).toHaveBeenCalledTimes(1);
   });
 });

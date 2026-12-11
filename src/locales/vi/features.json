@@ -1,9 +1,10 @@
 {
   "aiAgents": {
+    "thumbnailPreviewAlt": "Ảnh xem trước",
     "workflowMeta": {
       "FullScene": {
-        "title": "Scene đầy đủ (script → storyboard → review)",
-        "short": "Scene đầy đủ"
+        "title": "Chương đầy đủ",
+        "short": "Chương đầy đủ"
       },
       "Script": {
         "title": "Viết script",
@@ -42,12 +43,12 @@
       "Script": {
         "title": "Script",
         "applyLabel": "Accept (áp dụng script)",
-        "applyNote": "Thay các dòng script của Scene bằng bản AI; dòng cũ còn trong revision/baseline."
+        "applyNote": "Thay các dòng kịch bản của chương bằng bản AI; dòng cũ còn trong revision/baseline."
       },
       "Layout": {
         "title": "Layout (Page/Panel)",
         "applyLabel": "Accept (tạo Page/Panel)",
-        "applyNote": "Tạo Page và Panel mới cho Scene chưa có Page; không ghi đè dữ liệu có sẵn."
+        "applyNote": "Tạo Page và Panel mới cho chương chưa có Page; không ghi đè dữ liệu có sẵn."
       },
       "ImagePrompt": {
         "title": "Prompt ảnh",
@@ -63,6 +64,11 @@
         "title": "Viết lại / Rút gọn thoại",
         "applyLabel": "Accept (cập nhật dòng thoại)",
         "applyNote": "Tạo revision Script mới (append-only) và cập nhật dòng thoại đã chọn."
+      },
+      "ScriptLineInsert": {
+        "title": "Dòng kịch bản mới",
+        "applyLabel": "Accept (chèn dòng mới)",
+        "applyNote": "Tạo revision Script mới (append-only) và chèn dòng mới sau vị trí đã chọn."
       },
       "SeriesMetadata": {
         "title": "Metadata phát hành",
@@ -97,12 +103,14 @@
       "errors": {
         "forbidden": "Bạn không có quyền thực hiện thao tác này.",
         "aiUnavailable": "Trợ lý AI tạm thời không khả dụng. Bạn vẫn có thể soạn tay bình thường.",
-        "aiDisabled": "Trợ lý AI đang bị tắt. Bạn vẫn có thể soạn tay bình thường.",
+        "aiDisabled": "AI đang tắt: Producer tắt AI cho Series này hoặc Admin tắt AI. Bạn vẫn soạn tay được.",
         "quotaExceeded": "Đã hết hạn mức dùng Trợ lý AI. Hãy thử lại sau.",
         "checkAvailFailed": "Không thể kiểm tra điều kiện chạy Trợ lý AI.",
         "pollFailed": "Không thể tải trạng thái lượt chạy.",
         "runFailed": "Không thể chạy Trợ lý AI.",
-        "decideFailed": "Không thể ghi quyết định."
+        "decideFailed": "Không thể ghi quyết định.",
+        "aiNotConfigured": "Admin chưa đặt API AI cho loại việc này. Bạn vẫn có thể soạn tay bình thường.",
+        "providersUnavailable": "API AI chính và dự phòng đều không phản hồi. Hãy thử lại sau ít phút."
       },
       "status": {
         "queued": "Đang xếp hàng…",
@@ -114,16 +122,19 @@
       },
       "closeAria": "Đóng Trợ lý AI",
       "cannotRunTitle": "Chưa thể chạy Trợ lý AI",
-      "storyboardHasPanelsTitle": "Phân cảnh này đã có khung tranh",
-      "storyboardHasPanelsDescPrefix": "Storyboard chỉ áp dụng cho phân cảnh chưa có khung. Để chia lại thoại cho khung có sẵn, mở",
+      "storyboardHasPanelsTitle": "Chương này đã có khung tranh",
+      "storyboardHasPanelsDescPrefix": "Storyboard chỉ áp dụng cho chương chưa có khung. Để chia lại thoại cho khung có sẵn, mở",
       "artistDesk": "Bàn vẽ Artist",
       "andUse": "và dùng",
       "autoAllocateScript": "Tự động phân bổ kịch bản",
       "pendingBanner": "Có đề xuất chưa duyệt",
+      "rerunAi": "Chạy lại AI",
       "rerunChanges": "Chạy lại theo góp ý",
       "draftSection": "Bản nháp script",
       "continuitySection": "Đối chiếu với Series Bible",
       "storyboardSection": "Bố cục Storyboard (Phân khung)",
+      "artistSection": "Mô tả vẽ (prompt ảnh) theo Panel",
+      "editorSection": "Báo cáo review của Editor (tham khảo)",
       "suggestionsSection": "Đề xuất",
       "techDetails": "Chi tiết kỹ thuật",
       "coordinatorAgent": "Điều phối",
@@ -159,18 +170,17 @@
       "overLimit": "vượt giới hạn ước lượng",
       "reasonLabel": "Lý do:",
       "productionDisclaimer": "Báo cáo tham khảo: không tự giao việc, đổi deadline, chuyển stage hay Approve. Số liệu do hệ thống tính, không do LLM.",
-      "dataGapsTitle": "Thiếu dữ liệu — chưa đánh giá được:",
+      "dataGapsTitle": "Thiếu dữ liệu:",
       "risksTitle": "Rủi ro ({count})",
       "noRisks": "Không có rủi ro nào có căn cứ trong số liệu hiện có.",
       "recommendationsTitle": "Đề xuất xử lý ({count})",
-      "factsTitle": "Số liệu do hệ thống tính ({count})",
+      "factsTitle": "Số liệu ({count})",
       "reviewVerdict": "Khuyến nghị: {verdict}",
       "reviewVerdictDisclaimer": "chỉ là đề xuất, bạn mới là người quyết định.",
       "computedByCode": "{detail} · do code tính",
       "draftRejectComment": "Nháp comment nếu Reject:"
     },
     "layoutPreview": {
-      "directionVertical": "trên → dưới (Vertical)",
       "directionRtl": "phải → trái (RTL)",
       "directionLtr": "trái → phải (LTR)",
       "pageLabel": "Trang {page}",
@@ -200,8 +210,8 @@
     "suggestionCard": {
       "status": {
         "Pending": "Chờ quyết định",
-        "Accepted": "Đã Accept",
-        "Rejected": "Đã Reject",
+        "Accepted": "Đã nhận",
+        "Rejected": "Đã bỏ",
         "ChangesRequested": "Yêu cầu sửa"
       },
       "impactDecision": {
@@ -214,6 +224,8 @@
         "lineRewriteShortenMax": "Rút gọn thoại (tối đa {maxChars} ký tự)",
         "lineRewriteShortenFrame": "Rút gọn thoại (theo khung)",
         "lineRewriteVoice": "Viết lại thoại theo giọng nhân vật",
+        "scriptLineInsertSpeaker": "Chèn dòng {kind} · Người nói: {speaker}",
+        "scriptLineInsertKind": "Chèn dòng {kind} mới",
         "seriesMetadataGenre": "Thể loại: {genre} · Cập nhật tóm tắt & thể loại",
         "seriesMetadataFallback": "Gợi ý thông tin phát hành Series",
         "thumbnailModel": "Model: {model} ({provider})",
@@ -230,7 +242,7 @@
         "alreadyDecided": "Đề xuất đã được quyết định",
         "blockingFindings": "Còn finding chặn từ Continuity — chỉ được Reject hoặc Yêu cầu sửa",
         "needsParentScript": "Cần Accept đề xuất Script trước",
-        "hasPanels": "Scene đã có Panel; không thể áp dụng layout AI. Hãy dùng Tự động phân bổ trên Bàn vẽ."
+        "hasPanels": "Chương đã có Panel; không thể áp dụng layout AI. Hãy dùng Tự động phân bổ trên Bàn vẽ."
       },
       "titlePrefix": "Đề xuất {title}",
       "hideContent": "Ẩn nội dung đề xuất",
@@ -253,7 +265,139 @@
       "confirmReject": "Xác nhận Reject",
       "confirmRequestChanges": "Xác nhận Yêu cầu sửa",
       "cancel": "Huỷ",
-      "requestChanges": "Yêu cầu sửa"
+      "requestChanges": "Yêu cầu sửa",
+      "fallbackUsed": "Đã dùng API dự phòng"
+    },
+    "panelTools": {
+      "title": "AI cho Panel đang chọn",
+      "imagePrompt": "Mô tả vẽ bằng AI",
+      "thumbnail": "Thumbnail AI",
+      "thumbnailRunning": "Đang sinh ảnh…",
+      "hint": "AI chỉ đề xuất. Ảnh Thumbnail thành artwork mới khi bạn bấm Chấp nhận; artwork cũ giữ nguyên.",
+      "promptTitle": "Mô tả vẽ cho Panel",
+      "promptBriefLabel": "Ghi chú cho AI (tuỳ chọn)",
+      "promptBriefPlaceholder": "Ví dụ: góc máy thấp, ánh sáng hoàng hôn, nhấn vào biểu cảm nhân vật",
+      "promptRunLabel": "Soạn mô tả vẽ",
+      "decideFailed": "Không gửi được quyết định, hãy thử lại."
+    },
+    "aiImage": {
+      "sectionTitle": "AI sinh ảnh theo bước",
+      "levelSuggestOnly": "Mức: Chỉ gợi ý",
+      "levelDraftPerStep": "Mức: Nháp theo bước",
+      "toolNone": "Chưa gắn công cụ (chỉ tham khảo)",
+      "toolTextToImage": "Tạo ảnh từ chữ",
+      "toolLineArt": "Lên nét",
+      "toolFlatColor": "Tô phẳng",
+      "lineArtHint": "Lên nét đạt tốt nhất khi bản Pencil đã duyệt rõ nét mặt, tay và đồ vật.",
+      "instructionPlaceholder": "Yêu cầu ngắn thêm cho AI (tuỳ chọn, VD: góc máy thấp hơn, mưa xiên)...",
+      "backgroundOnlyLabel": "Chỉ nền (không nhân vật)",
+      "usePreviousPanelLabel": "Tham chiếu khung liền trước",
+      "generateDraftBtn": "Sinh nháp ({tool})",
+      "generateRefBtn": "Tạo ảnh tham khảo",
+      "finishedRefLabel": "Ảnh tham khảo hoàn chỉnh (màu, chỉ xem)",
+      "finishedRefHint": "Ảnh màu hoàn chỉnh đã bỏ qua các bước sản xuất nên chỉ để xem, không dùng làm bản chính hay nộp được. Bỏ chọn thì ảnh tham khảo ra đúng chất liệu của bước đang làm.",
+      "previewPromptBtn": "Xem prompt",
+      "batchBtn": "Sinh nhiều khung",
+      "downloadPageZipBtn": "Tải ZIP trang",
+      "moreActionsBtn": "Thêm",
+      "optionsSummary": "Tuỳ chọn",
+      "versionGraphBtn": "Đồ thị & So sánh",
+      "promptEditorTitle": "Xem và sửa prompt sinh ảnh",
+      "editablePromptLabel": "Phần mô tả cảnh (sửa được)",
+      "lockedConstraintsLabel": "Ràng buộc khoá của Series (không sửa được — server luôn ghép ở cuối)",
+      "generateWithEditedBtn": "Sinh ảnh",
+      "cancel": "Huỷ",
+      "batchTitle": "Sinh nhiều khung một lượt (tối đa 6 khung)",
+      "batchSelectHint": "Mỗi khung xếp một job riêng, kiểm quyền độc lập.",
+      "batchPanelLabel": "Khung #{num}",
+      "batchSubmitBtn": "Sinh ({count} ô)",
+      "batchResultQueued": "Đã xếp hàng (#{pos})",
+      "batchResultOk": "Đã tạo nháp",
+      "twoColManualTitle": "Thủ công & Bản chính",
+      "twoColDraftsTitle": "Nháp AI · chờ duyệt",
+      "manualEmpty": "Chưa có phiên bản artwork cho khung này.",
+      "draftsEmpty": "Chưa có nháp ảnh AI nào cho khung này.",
+      "showDiscarded": "Hiện đã bỏ",
+      "manualLatest": "Mới nhất",
+      "sourceAiDraft": "Nguồn AI",
+      "sourceAiThumbnail": "Thumbnail AI",
+      "basedOnAiBadge": "Dựa trên AI {refs}",
+      "basedOnAiFallback": "Dựa trên AI",
+      "previouslyDownloadedAiBadge": "từng tải AI {refs}",
+      "previouslyDownloadedAiFallback": "từng tải AI",
+      "previouslyDownloadedAiTitle": "Artist đã tải PNG gốc của nháp AI trước đó nhưng khai báo không dùng ảnh AI đã tải.",
+      "downloadPngBtn": "Tải PNG gốc",
+      "purposeDraft": "Nháp",
+      "purposeReference": "Tham khảo · chỉ xem",
+      "statusQueued": "Đang chờ (#{pos})",
+      "statusQueuedNoPos": "Đang xếp hàng",
+      "statusRunning": "Đang sinh ảnh…",
+      "statusReady": "Chờ duyệt",
+      "statusFailed": "Lỗi sinh ảnh",
+      "statusUsed": "Đã dùng",
+      "statusDiscarded": "Đã bỏ",
+      "previousPanelBadge": "Có tham chiếu khung trước",
+      "backgroundOnlyBadge": "Chỉ nền",
+      "useBtn": "Dùng ảnh này",
+      "discardBtn": "Bỏ",
+      "cancelQueueBtn": "Huỷ hàng đợi",
+      "regenerateBtn": "Sinh lại",
+      "regeneratePlaceholder": "Nhập điều chỉnh muốn AI sửa lại...",
+      "regenerateConfirmBtn": "Xếp hàng sinh lại",
+      "compareBtn": "So sánh",
+      "zoomBtn": "Phóng to",
+      "restoreBtn": "Dùng lại",
+      "suggestOnlyHint": "Series đang ở mức Chỉ gợi ý: ảnh AI chỉ để xem tham khảo, không gắn vào bản nộp và không tải ảnh gốc.",
+      "graphModalTitle": "Lịch sử phiên bản & Nháp AI — {panel}",
+      "graphClose": "Đóng",
+      "graphLoading": "Đang tải đồ thị phiên bản AI...",
+      "graphEmpty": "Chưa có dữ liệu phiên bản hoặc nháp AI cho khung này.",
+      "graphManualLane": "Dòng chính (thủ công & đã dùng)",
+      "graphAiLane": "Dòng nháp AI",
+      "graphReferencesTitle": "Ảnh tham khảo (không gắn bước)",
+      "graphPixelsInFinal": "Vào bản cuối",
+      "graphOverlayPriorBtn": "Chồng bản trước",
+      "graphSourceManual": "Tải lên thủ công",
+      "graphSourceAiDraft": "Lấy từ nháp AI",
+      "graphSourceAiThumbnail": "Lấy từ Thumbnail AI",
+      "graphSourceAiDownload": "Dựa trên AI {refs}",
+      "graphCurrentBadge": "Hiện hành",
+      "graphRegeneratedFrom": "Sinh lại từ bản trước",
+      "graphFromPriorInput": "Dựa trên bản đã duyệt bước trước",
+      "graphUsedAsVersion": "Đã dùng làm bản chính",
+      "graphPickA": "Chọn A",
+      "graphPickB": "Chọn B",
+      "compareTitle": "So sánh bản vẽ",
+      "compareLabelA": "Bản A (gốc / nền)",
+      "compareLabelB": "Bản B (đối chiếu / lớp chồng)",
+      "compareSameSha256": "Cùng một ảnh (trùng SHA-256)",
+      "compareModeSideBySide": "Đặt cạnh nhau",
+      "compareModeSlider": "Thanh trượt",
+      "compareModeOverlay": "Lớp chồng",
+      "compareOverlayOpacity": "Độ mờ lớp chồng: {pct}%",
+      "compareSliderAria": "Kéo để so sánh Bản A và Bản B",
+      "compareLoadingImage": "Đang tải ảnh...",
+      "compareNoImage": "Chưa có ảnh hiển thị"
+    },
+    "editorReview": {
+      "button": "Review bằng AI",
+      "title": "Review biên tập bằng AI",
+      "briefLabel": "Điểm cần AI chú ý (tuỳ chọn)",
+      "briefPlaceholder": "Ví dụ: kiểm nhịp thoại, xưng hô, tên riêng so với Bible",
+      "runLabel": "Chạy review",
+      "hint": "Báo cáo chỉ để tham khảo, không thay đổi kịch bản. Bạn góp ý cho Writer như bình thường."
+    },
+    "metadata": {
+      "menuLabel": "Gợi ý metadata phát hành (AI)",
+      "title": "Gợi ý metadata phát hành",
+      "description": "AI đề xuất tóm tắt, thể loại, teaser và độ tuổi từ chương này. Chấp nhận sẽ ghi tóm tắt và thể loại vào Series; phần còn lại để tham khảo khi đăng.",
+      "instructionLabel": "Ghi chú cho AI (tuỳ chọn)",
+      "instructionPlaceholder": "Ví dụ: giọng văn nhẹ nhàng, không tiết lộ kết chương",
+      "run": "Xin gợi ý",
+      "running": "AI đang soạn…",
+      "close": "Đóng",
+      "decideFailed": "Không gửi được quyết định, hãy thử lại.",
+      "accepted": "Đã cập nhật tóm tắt và thể loại của Series."
     }
   },
   "provenance": {
@@ -266,7 +410,7 @@
       "DecisionMade": "Người quyết định",
       "RevisionCreated": "Tạo phiên bản nội dung",
       "SnapshotCreated": "Producer duyệt chương",
-      "ArtworkUploaded": "Họa sĩ tải artwork",
+      "ArtworkUploaded": "Hoạ sĩ tải artwork",
       "LetteringChanged": "Letterer chỉnh sửa chữ",
       "WorkSubmitted": "Nộp công đoạn",
       "ReviewDecided": "Biên tập viên thẩm định"
@@ -299,7 +443,7 @@
     },
     "filterAll": "Tất cả",
     "userFallback": "Người dùng ({id}…)",
-    "modalTitle": "Lịch Sử & Nguồn Gốc Nội Dung",
+    "modalTitle": "Lịch sử & nguồn gốc nội dung",
     "closeLabel": "Đóng",
     "currentChapter": "Chương hiện tại",
     "chapterHeader": "Chương {number}: {title}",
@@ -318,29 +462,28 @@
       "loadingManifest": "Đang tải manifest bản duyệt...",
       "hashVerified": "Manifest còn nguyên vẹn: hash khớp chính xác với lúc duyệt.",
       "hashMismatch": "Cảnh báo: hash manifest không khớp, bản duyệt có thể đã bị can thiệp ngoài nền tảng.",
-      "versionLabel": "Version",
+      "versionLabel": "Phiên bản",
       "hashManifestLabel": "Hash Manifest",
       "scriptRevisionsLabel": "Script Revisions",
-      "sceneVersionsCount": "{count} bản cảnh",
       "effectiveBibleLabel": "Bible Hiệu lực",
       "lockedItemsCount": "{count} mục khoá",
       "colPage": "Trang",
       "colArtwork": "Artwork (SHA-256)",
-      "colCanvasVersion": "Version Canvas",
+      "colCanvasVersion": "Phiên bản khung vẽ",
       "pageNumber": "Trang {number}",
-      "noFullPageArt": "Chưa có ảnh cả trang"
+      "noFullPageArt": "Chưa có ảnh cả trang",
+      "scriptVersionsCount": "{count} bản kịch bản"
     },
     "report": {
       "scopeLabel": "Phạm vi:",
       "wholeChapter": "Cả chương",
-      "sceneOption": "Cảnh {number}",
       "filterByRole": "Lọc theo vai trò:",
-      "stageBannerTitle": "Giai đoạn sản xuất hiện tại của chương:",
+      "stageBannerTitle": "Công đoạn hiện tại:",
       "stageBannerPart1": "Chương này mới có phiên bản kịch bản (vai trò",
       "stageBannerPart2": "). Khi",
       "stageBannerPart3": "tải artwork,",
       "stageBannerPart4": "chèn chữ hoặc",
-      "stageBannerPart5": "duyệt / trả về, các phiên bản đó sẽ tự xuất hiện tại đây (khi xem cả chương, không lọc theo phân cảnh).",
+      "stageBannerPart5": "duyệt / trả về, các phiên bản đó sẽ tự xuất hiện tại đây.",
       "loading": "Đang dựng báo cáo phả hệ (Provenance Report)...",
       "kpi": {
         "aiWorkflowRun": "AI Workflow Run",
@@ -393,7 +536,7 @@
     "runs": {
       "loading": "Đang tải lịch sử các lượt chạy AI...",
       "empty": "Chương chưa có lượt chạy AI nào.",
-      "listHeader": "Danh sách {total} lần chạy workflow AI trong chương (mới nhất xếp trước):",
+      "listHeader": "{total} lần chạy workflow AI trong chương (mới nhất xếp trước):",
       "noBrief": "Không có mô tả yêu cầu.",
       "collapse": "Thu gọn",
       "viewFullContent": "Xem toàn bộ nội dung ({count} ký tự)",
@@ -412,7 +555,7 @@
       "confirmRestoreTitle": "Khôi phục phiên bản v{version}?",
       "confirmRestoreDesc": "Lịch sử cũ vẫn được giữ.",
       "restoreBtn": "Khôi phục",
-      "cancelBtn": "Hủy",
+      "cancelBtn": "Huỷ",
       "restoreNoChanges": "Trang đã giống bản v{version}, không có gì thay đổi.",
       "restoreSuccess": "Đã khôi phục về v{version} ({changes} thay đổi, phiên bản mới v{newVersion}).",
       "restoreConflict": "Trang vừa được người khác sửa. Đã nạp lại lịch sử, hãy kiểm tra rồi thử lại.",
@@ -420,7 +563,7 @@
       "pageLabel": "Trang",
       "pageOption": "Trang {number}",
       "currentVersion": "Phiên bản hiện tại: v{version}",
-      "compareTitle": "So sánh v{left} → v{right}: +{added} / −{removed} / ~{modified}",
+      "compareTitle": "So sánh v{left} → v{right}",
       "canvasChanged": " · khổ canvas đổi",
       "noElementDiff": "Không có khác biệt element.",
       "systemActor": "Hệ thống",
@@ -429,9 +572,9 @@
   },
   "productionWorkspace": {
     "chapterStatus": {
-      "PreProduction": "Tiền kỳ (viết kịch bản)",
+      "PreProduction": "Tiền sản xuất",
       "InProduction": "Đang sản xuất",
-      "ChapterApproved": "Đã nghiệm thu (Gate 3)",
+      "ChapterApproved": "Đã nghiệm thu",
       "HandedOffAndPublished": "Đã bàn giao & phát hành"
     },
     "workspace": {
@@ -441,7 +584,7 @@
       "draftFallback": "Bản thảo",
       "restrictedTitle": "Khu vực giới hạn",
       "restrictedDesc": "Không có quyền truy cập sản xuất. Quay lại danh mục truyện để đọc bản phát hành.",
-      "goToCatalog": "Đến Public Catalog",
+      "goToCatalog": "Về danh sách series",
       "breadcrumbAria": "Đường dẫn ngữ cảnh",
       "chapterFallback": "Chương",
       "chapterNumber": "Chương {number}",
@@ -452,7 +595,7 @@
       "loadingChapters": "Đang nạp danh sách chương...",
       "refreshAria": "Làm mới dữ liệu",
       "refresh": "Làm mới",
-      "myWorkBtn": "Công việc & Xét duyệt"
+      "myWorkBtn": "Việc của tôi"
     },
     "taskEditor": {
       "taskNumberTitle": "Nhiệm vụ #{id}",
@@ -466,11 +609,11 @@
       "taskInStatusNote": "Task đang ở trạng thái {stage}.",
       "goToReview": "Chuyển tới màn hình Review",
       "startWorkToastTitle": "Bắt đầu làm việc",
-      "startWorkToastDesc": "Nhiệm vụ đã chuyển sang trạng thái InProgress.",
+      "startWorkToastDesc": "Việc đã chuyển sang Đang làm.",
       "startWorkErrorTitle": "Không thể bắt đầu",
       "startWorkErrorDesc": "Lỗi bắt đầu công việc.",
-      "submitBr19Title": "Cảnh báo quy trình (BR-19)",
-      "submitBr19Desc": "Phải bấm \"Bắt đầu làm\" (InProgress) trước khi nộp để tránh lỗi 409 Conflict!",
+      "submitBr19Title": "Cảnh báo quy trình",
+      "submitBr19Desc": "Bấm \"Bắt đầu làm\" trước khi nộp bài.",
       "submittedToastTitle": "Đã nộp bài",
       "submittedToastDesc": "Nhiệm vụ đã được gửi tới Editor để xét duyệt.",
       "submitErrorTitle": "Không thể nộp bài",
@@ -478,7 +621,7 @@
       "assigneeLabel": "Người làm: {name}",
       "dueLabel": "Hạn: {date}",
       "historyProvenance": "Lịch sử & nguồn gốc",
-      "startWorkTooltip": "Bắt đầu làm việc (InProgress) trước khi nộp bài",
+      "startWorkTooltip": "Bắt đầu làm trước khi nộp bài",
       "startReworkBtn": "Bắt đầu sửa lại",
       "startWorkBtn": "Bắt đầu làm",
       "saveDraftToastTitle": "Lưu bản nháp",
@@ -486,9 +629,11 @@
       "saveDraftBtn": "Lưu nháp",
       "submitDisabledTooltip": "Cần bắt đầu làm trước khi nộp bài",
       "submitTooltip": "Nộp bài để chuyển sang xét duyệt Review",
-      "submitBtn": "Nộp duyệt (Submit for Review)",
+      "submitBtn": "Nộp",
       "editorFeedbackLabel": "Yêu cầu sửa từ Editor:"
-    }
+    },
+    "tabBoard": "Bảng sản xuất",
+    "tabCrew": "Ê-kíp và tải việc"
   },
   "scriptReview": {
     "generalComment": "Góp ý chung",
@@ -513,16 +658,24 @@
     "issueFallback": "Vấn đề",
     "comment": {
       "inputPlaceholder": "Nhập nhận xét...",
-      "cancel": "Hủy",
+      "cancel": "Huỷ",
       "submit": "Nhận xét",
       "editorFallback": "Biên tập viên",
       "resolved": "Đã giải quyết",
-      "resolve": "Giải quyết"
+      "resolve": "Giải quyết",
+      "fixed": "Đã sửa",
+      "kept": "Giữ nguyên",
+      "withdraw": "Rút góp ý",
+      "withdrawn": "Đã rút",
+      "lineDeleted": "Dòng đã xoá",
+      "replyPlaceholder": "Phản hồi ngắn (tùy chọn)...",
+      "confirmClose": "Xác nhận",
+      "replyPrefix": "Phản hồi"
     }
   },
   "scriptVersions": {
     "rowPage": "TRANG {n}",
-    "rowPanel": "PANEL {n}",
+    "rowPanel": "Khung tranh {n}",
     "rowCaption": "DẪN TRUYỆN:",
     "rowSfx": "SFX:",
     "rowThought": "(nghĩ)"
@@ -532,7 +685,7 @@
     "titleAvatar": "Đổi avatar Series",
     "titleBanner": "Đổi banner Series",
     "invalidFileType": "Chỉ nhận ảnh PNG, JPEG hoặc WebP.",
-    "fileTooLarge": "Ảnh {size} MB vượt giới hạn 5 MB.",
+    "fileTooLarge": "Ảnh {size} MB vượt giới hạn {max} MB.",
     "saveErrorFallback": "Không thể lưu ảnh.",
     "willUseDefault": "Sẽ dùng ảnh mặc định",
     "dragToMoveTitle": "Nhấn giữ chuột và kéo để di chuyển vị trí ảnh",
@@ -543,9 +696,9 @@
     "bannerRuleHint": "Ảnh ngang khoảng 3:1, chủ thể nên ở bên trái",
     "applyHint": "Bấm “Áp dụng” mới lưu.",
     "displayModeLabel": "Chế độ hiển thị:",
-    "fitContain": "Vừa khung (Trọn vẹn ảnh)",
+    "fitContain": "Vừa khung (giữ đủ ảnh)",
     "fitCover": "Lấp đầy (Cắt tuỳ chỉnh)",
-    "fitContainDesc": "Giữ trọn vẹn 100% hình ảnh không bị cắt mép hay mất góc. Phần viền thừa được bổ sung nền mờ đồng màu tinh tế.",
+    "fitContainDesc": "Giữ đủ ảnh, không cắt mép. Phần thừa hai bên lấp bằng nền mờ cùng màu ảnh.",
     "zoomLabel": "Thu phóng:",
     "zoomOutAria": "Thu nhỏ",
     "zoomSliderAria": "Thanh trượt thu phóng",
@@ -558,12 +711,254 @@
     "uploadOwn": "Tải ảnh riêng…",
     "resetToDefault": "Về mặc định",
     "saveErrorRetryHint": " Ảnh đang dùng không bị thay đổi. Bấm “Áp dụng” để thử lại.",
-    "cancel": "Hủy",
+    "cancel": "Huỷ",
     "saving": "Đang lưu…",
     "apply": "Áp dụng"
   },
   "tag": "HỆ SINH THÁI CÔNG CỤ CHUYÊN BIỆT",
   "titleLine1": "Từ ý tưởng kịch bản",
   "titleLine2": "đến trang in hoàn chỉnh",
-  "subtitle": "Mỗi vai trò có không gian làm việc riêng, kết nối trên cùng một nguồn dữ liệu."
+  "subtitle": "Mỗi vai trò có không gian làm việc riêng, kết nối trên cùng một nguồn dữ liệu.",
+  "scriptList": {
+    "pageTitle": "Kịch bản — {title}",
+    "pageTitleBare": "Kịch bản",
+    "editorSubtitle": "Mở một chương được giao để soạn kịch bản và lời thoại.",
+    "referenceSubtitle": "Chọn chương để đọc và đối chiếu kịch bản với bản vẽ.",
+    "filterAll": "Tất cả",
+    "filterInProgress": "Đang viết",
+    "filterFrozen": "Đã khoá",
+    "filterApproved": "Đã duyệt kịch bản",
+    "statusPreProduction": "Tiền sản xuất",
+    "statusInProgress": "Đang sản xuất",
+    "statusFrozen": "Kịch bản đã khoá",
+    "statusApproved": "Nghiệm thu hoàn tất",
+    "statusPublished": "Đã phát hành",
+    "readDemo": "Đọc thử",
+    "readDemoTooltip": "Đọc thử trang tranh cả chương",
+    "viewScript": "Xem kịch bản",
+    "writeScript": "Viết kịch bản",
+    "emptyTitle": "Chưa có chương",
+    "emptyProducerHint": "Khởi tạo Chương 1 để bắt đầu viết kịch bản.",
+    "emptyMemberHint": "Liên hệ Producer để tạo chương trước khi viết kịch bản.",
+    "createChapter1Btn": "Tạo Chương 1",
+    "create": {
+      "openBtn": "Tạo chương mới",
+      "modalTitle": "Tạo chương mới",
+      "close": "Đóng",
+      "numberLabel": "Số thứ tự chương",
+      "titleLabel": "Tiêu đề chương",
+      "titlePlaceholder": "vd: Khởi đầu mới, Đêm tuyết Shibuya",
+      "outlineLabel": "Đề cương chương",
+      "outlinePlaceholder": "vd: Cuộc chạm trán tại cổng thành",
+      "targetDateLabel": "Ngày phát hành mục tiêu",
+      "cancel": "Huỷ",
+      "submitting": "Đang tạo...",
+      "submit": "Tạo chương",
+      "noPermissionTitle": "Không có quyền",
+      "onlyProducer": "Chỉ Producer được tạo chương mới.",
+      "inputErrorTitle": "Lỗi nhập liệu",
+      "numberMinError": "Số thứ tự chương phải lớn hơn hoặc bằng 1.",
+      "successTitle": "Đã tạo chương",
+      "successDesc": "Đã tạo Chương {number} cho series.",
+      "errorTitle": "Lỗi tạo chương",
+      "errorFallback": "Không thể tạo chương mới."
+    }
+  },
+  "chapterList": {
+    "searchPlaceholder": "Tìm số hoặc tên chương...",
+    "filterLabel": "Lọc",
+    "sortLabel": "Sắp xếp",
+    "sortAsc": "Tăng dần",
+    "sortDesc": "Giảm dần",
+    "sortByColumn": "Sắp xếp theo {column}",
+    "colChapter": "Chương",
+    "colTitle": "Tiêu đề",
+    "colVersion": "Bản",
+    "colStatus": "Trạng thái",
+    "colScale": "Quy mô",
+    "colDate": "Ngày",
+    "colActions": "Thao tác",
+    "chapterShort": "CH.{number}",
+    "versionShort": "v{version}",
+    "scale": "{pages} trang",
+    "deadlineTitle": "Hạn phát hành",
+    "updatedTitle": "Cập nhật lần cuối",
+    "loading": "Đang tải danh sách chương...",
+    "noMatchTitle": "Không có chương phù hợp",
+    "noMatchDesc": "Không có chương nào khớp với “{query}” hoặc bộ lọc trạng thái hiện tại.",
+    "resetFiltersBtn": "Đặt lại bộ lọc",
+    "clearSearch": "Xoá",
+    "errorTitle": "Không tải được chương",
+    "retry": "Thử lại"
+  },
+  "aiStudio": {
+    "switch": {
+      "label": "Dùng AI sinh ảnh cho Series này",
+      "hint": "Bật thì Editor sinh ảnh panel thuần (không chữ) từ kịch bản và Bible, rồi chốt một ảnh làm ảnh chính. Producer duyệt chương như thường lệ.",
+      "on": "Đang bật",
+      "off": "Đang tắt",
+      "legacySuggest": "Series đang ở chế độ cũ \"Chỉ gợi ý\". Bật công tắc để chuyển sang AI sinh ảnh, tắt để ngừng hẳn."
+    },
+    "state": {
+      "empty": "Chưa có ảnh",
+      "running": "Đang sinh",
+      "ready": "Chờ chọn",
+      "chosen": "Đã chốt",
+      "failed": "Lỗi"
+    },
+    "draftStatus": {
+      "Queued": "Đang xếp hàng",
+      "Running": "Đang sinh",
+      "Ready": "Sẵn sàng",
+      "Failed": "Lỗi",
+      "Used": "Ảnh chính",
+      "Discarded": "Đã bỏ"
+    },
+    "panels": {
+      "empty": "Trang này chưa có panel.",
+      "panelLabel": "Panel {num}"
+    },
+    "editor": {
+      "title": "AI sinh ảnh",
+      "description": "Chốt ảnh cho từng panel, thêm lớp chữ từ kịch bản, rồi nộp cả chương cho Producer duyệt.",
+      "noChapters": "Series chưa có chương nào.",
+      "noPages": "Chương này chưa có trang.",
+      "chapter": "Chương",
+      "page": "Trang",
+      "chapterOption": "Chương {num}",
+      "pageOption": "Trang {num}",
+      "pageProgress": "Đã chốt {done}/{total} panel",
+      "returnedTitle": "Producer trả sửa trang {page}"
+    },
+    "viewer": {
+      "heading": "Trang {page} · Panel {panel}",
+      "imageAlt": "Ảnh AI của panel {panel}",
+      "queued": "Đang xếp hàng, vị trí {pos}",
+      "running": "Đang sinh ảnh…",
+      "empty": "Panel chưa có ảnh AI. Bấm Sinh ảnh ở cột phải."
+    },
+    "inspector": {
+      "script": "Kịch bản panel",
+      "direction": "Chỉ dẫn hình",
+      "noScript": "Panel chưa có dòng kịch bản.",
+      "outdated": "Kịch bản đã đổi",
+      "use": "Chọn làm ảnh chính",
+      "discard": "Bỏ ảnh",
+      "bible": "Bible của panel",
+      "compare": "So sánh phiên bản"
+    },
+    "provenance": {
+      "model": "Model",
+      "createdAt": "Sinh lúc"
+    },
+    "toast": {
+      "queued": "Đã gửi yêu cầu sinh ảnh",
+      "previewFailed": "Không xem được prompt",
+      "useFailed": "Không chốt được ảnh",
+      "discardFailed": "Không bỏ được ảnh"
+    },
+    "outdated": {
+      "title": "Ảnh dựa trên kịch bản cũ",
+      "description": "Mô tả hoặc nhân vật của panel đã đổi sau khi ảnh được sinh. Vẫn chọn ảnh này làm ảnh chính?",
+      "confirm": "Vẫn chọn"
+    },
+    "producer": {
+      "title": "AI sinh ảnh",
+      "description": "Editor sinh ảnh và nộp từng chương. Bạn duyệt theo trang hoặc duyệt cả chương.",
+      "chapters": "Chương",
+      "pagesCount": "{count} trang",
+      "colChapter": "Chương",
+      "startProduction": "Bắt đầu sản xuất"
+    },
+    "pageState": {
+      "Empty": "Chưa có ảnh",
+      "InProgress": "Đang làm",
+      "AwaitingReview": "Chờ duyệt",
+      "ChangesRequested": "Bị trả sửa",
+      "Approved": "Đã duyệt"
+    },
+    "review": {
+      "title": "Duyệt ảnh AI theo trang",
+      "pagesLabel": "Các trang của chương",
+      "noteLabel": "Lý do trả sửa",
+      "approve": "Duyệt trang",
+      "requestChanges": "Yêu cầu sửa",
+      "approvedToast": "Đã duyệt ảnh AI trang {page}",
+      "failed": "Không lưu được quyết định",
+      "latest": {
+        "Approved": "Đã duyệt lúc {at}",
+        "ChangesRequested": "Trả sửa lúc {at}"
+      },
+      "notSubmitted": "Editor chưa nộp chương này. Bạn sẽ nhận thông báo khi chương được nộp.",
+      "compositeAlt": "Trang {page} hoàn chỉnh",
+      "notePlaceholder": "Ví dụ: tóc Mai phải màu cam như Model Sheet",
+      "editionState": {
+        "Draft": "đang dịch",
+        "InReview": "đã nộp",
+        "EditorApproved": "đã duyệt trang",
+        "Approved": "đã nghiệm thu",
+        "Published": "đã phát hành"
+      }
+    },
+    "tabs": {
+      "panels": "Ảnh panel",
+      "bible": "Model Sheet Bible",
+      "label": "Chế độ AI Studio"
+    },
+    "bible": {
+      "entry": "Mục Bible",
+      "description": "Mô tả của Writer",
+      "instructionPlaceholder": "Ví dụ: thêm áo khoác mùa đông, góc nhìn từ dưới lên",
+      "use": "Nộp làm Concept",
+      "discard": "Bỏ",
+      "note": "Bấm \"Nộp làm Concept\" để đưa ảnh vào bản Bible hiện hành, rồi \"Khoá Canon\".",
+      "locked": "Bản hiện hành đã khoá Canon. Writer cần tạo bản Thay thế trước khi nộp thiết kế mới.",
+      "empty": "Chưa có Model Sheet nào cho mục này.",
+      "imageAlt": "Model Sheet của {name}",
+      "category": {
+        "Character": "Nhân vật",
+        "Location": "Địa điểm",
+        "Prop": "Đạo cụ"
+      },
+      "toast": {
+        "queued": "Đã xếp hàng sinh Model Sheet.",
+        "failed": "Không thực hiện được",
+        "locked": "Đã khoá Canon"
+      }
+    },
+    "submission": {
+      "submit": "Nộp chương",
+      "reopen": "Chỉnh sửa",
+      "reopenedToast": "Đã rút chương về để chỉnh sửa",
+      "failed": "Không thực hiện được",
+      "state": {
+        "Editing": "Đang làm",
+        "Submitted": "Đã nộp",
+        "Returned": "Bị trả sửa"
+      }
+    },
+    "steps": {
+      "label": "Các bước của chương",
+      "script": "Kịch bản",
+      "images": "Chốt ảnh",
+      "text": "Lớp chữ",
+      "translate": "Dịch",
+      "submit": "Nộp chương",
+      "review": "Producer duyệt",
+      "status": {
+        "done": "xong",
+        "current": "đang làm",
+        "todo": "chưa tới",
+        "attention": "cần sửa"
+      }
+    },
+    "script": {
+      "status": {
+        "Draft": "Đang viết",
+        "InReview": "Chờ duyệt",
+        "Frozen": "Đã chốt"
+      },
+      "openReview": "Mở duyệt kịch bản"
+    }
+  }
 }

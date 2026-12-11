@@ -11,10 +11,11 @@ import {
   selectDrawableElements,
   selectTextElements,
   drawTextElement,
+  drawTextLayer,
 } from './compositePageRenderer';
 import { parseBoundingBox } from './panelBoundingBox';
 import { panelArtworkCoverage } from '@/shared/features/collaboration/collaborationRules';
-import { layoutText, resolveAppearance } from '@/shared/lib/lettering/balloonRender';
+import { layoutBalloonText, resolveAppearance } from '@/shared/lib/lettering/balloonRender';
 import { resolveTextStyle } from '@/shared/lib/lettering/textStyle';
 
 const rectBox = JSON.stringify({
@@ -497,12 +498,12 @@ describe('lớp chữ cho màn duyệt Letter', () => {
     vi.unstubAllGlobals();
   });
 
-  it('cùng cỡ chữ và cách ngắt dòng với bàn Letterer (không tự thu nhỏ), giữ xuống dòng thủ công', () => {
+  it('cùng cỡ chữ và cách ngắt dòng với bàn Letterer, giữ xuống dòng thủ công', () => {
     const content = 'Đêm thứ tư liên tiếp, đèn phòng lab chưa từng tắt.\n72 giờ nữa!';
     const el = text({ content });
     const { ctx, texts } = recorder();
     drawTextElement(ctx, el, rect);
-    const expected = layoutText(
+    const expected = layoutBalloonText(
       content,
       resolveTextStyle(el),
       'oval',
@@ -526,5 +527,42 @@ describe('lớp chữ cho màn duyệt Letter', () => {
     expect(calls.some((c) => c.startsWith('fill:') || c.startsWith('stroke:'))).toBe(false);
     expect(texts[0].fill).toBe('#FFFFFF');
     vi.unstubAllGlobals();
+  });
+
+  it('drawTextLayer giữ toạ độ pixel cho bóng thoại/SFX có height <= 100 (không nhân thành %)', async () => {
+    const translates: [number, number][] = [];
+    const ctx = {
+      save: vi.fn(),
+      restore: vi.fn(),
+      translate: (x: number, y: number) => translates.push([x, y]),
+      rotate: vi.fn(),
+      fillText: vi.fn(),
+      strokeText: vi.fn(),
+      measureText: () => ({ width: 40 }),
+      font: '',
+      textAlign: 'center',
+      textBaseline: 'middle',
+      lineJoin: 'round',
+      fillStyle: '',
+      strokeStyle: '',
+      lineWidth: 1,
+      globalAlpha: 1,
+    } as unknown as CanvasRenderingContext2D;
+
+    const shortSfx: ElementSnapshotDto = {
+      elementId: 'sfx-short',
+      elementType: 'SOUND_EFFECT',
+      x: 650,
+      y: 120,
+      width: 180,
+      height: 70,
+      zIndex: 1,
+      content: 'TẠCH!',
+      isRemoved: false,
+    };
+
+    await drawTextLayer(ctx, [shortSfx], 1200, 1800);
+    // Tâm của rect (650 + 180/2, 120 + 70/2) = (740, 155) — không bị nhân % thành (7800, 2160)
+    expect(translates[0]).toEqual([740, 155]);
   });
 });

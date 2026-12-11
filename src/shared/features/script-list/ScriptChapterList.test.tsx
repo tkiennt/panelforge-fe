@@ -1,0 +1,196 @@
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import React from 'react';
+import { I18nProvider } from '@/lib/i18n';
+import type { ChapterDto } from '@/services/chapter.service';
+import { ScriptChapterList } from './ScriptChapterList';
+
+const chapters: ChapterDto[] = [
+  {
+    id: 'chap-1',
+    seriesId: 'series-1',
+    chapterNumber: 1,
+    title: 'Khởi Đầu Mới',
+    outline: 'Minh bắt đầu hành trình tại Tokyo.',
+    status: 'InProduction',
+    isScriptFrozen: false,
+    versionVector: 1,
+    createdAt: '2026-11-03T00:00:00Z',
+    updatedAt: '2026-11-10T00:00:00Z',
+    pagesCount: 5,
+  },
+  {
+    id: 'chap-2',
+    seriesId: 'series-1',
+    chapterNumber: 2,
+    title: 'Đêm Tại Shibuya',
+    outline: 'Gặp gỡ người đưa tin bí ẩn.',
+    status: 'ChapterApproved',
+    isScriptFrozen: true,
+    scriptContentHash: 'a1b2c3d4e5f67890123456789abcdef0123456789abcdef0123456789abcdef0',
+    versionVector: 2,
+    createdAt: '2026-11-03T00:00:00Z',
+    updatedAt: '2026-11-20T00:00:00Z',
+    pagesCount: 6,
+  },
+  {
+    id: 'chap-3',
+    seriesId: 'series-1',
+    chapterNumber: 3,
+    title: 'Ánh Bình Minh',
+    status: 'PreProduction',
+    isScriptFrozen: false,
+    versionVector: 1,
+    createdAt: '2026-11-03T00:00:00Z',
+    updatedAt: '2026-11-01T00:00:00Z',
+    pagesCount: 0,
+  },
+];
+
+const rowNumbers = () =>
+  screen
+    .getAllByTestId(/^script-row-/)
+    .map((row) => Number(row.getAttribute('data-testid')!.replace('script-row-', '')));
+
+describe('ScriptChapterList', () => {
+  it('renders one compact row per chapter with its status, no cards', () => {
+    render(<ScriptChapterList chapters={chapters} onSelectChapter={vi.fn()} />);
+
+    expect(screen.getByRole('table')).toBeInTheDocument();
+    expect(rowNumbers()).toEqual([1, 2, 3]);
+    const row2 = screen.getByTestId('script-row-2');
+    expect(within(row2).getByText('Kịch bản đã khoá')).toBeInTheDocument();
+    expect(within(row2).getByText('#a1b2c3d4')).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('script-row-3')).getByText('Tiền sản xuất'),
+    ).toBeInTheDocument();
+  });
+
+  it('sorts by column header and toggles direction with aria-sort', () => {
+    render(<ScriptChapterList chapters={chapters} onSelectChapter={vi.fn()} />);
+
+    fireEvent.click(screen.getByTestId('script-sort-number'));
+    expect(rowNumbers()).toEqual([3, 2, 1]);
+    expect(screen.getByTestId('script-sort-number').closest('th')).toHaveAttribute(
+      'aria-sort',
+      'descending',
+    );
+
+    fireEvent.click(screen.getByTestId('script-sort-title'));
+    expect(rowNumbers()).toEqual([3, 2, 1]);
+
+    fireEvent.click(screen.getByTestId('script-sort-status'));
+    expect(rowNumbers()).toEqual([3, 1, 2]);
+
+    fireEvent.click(screen.getByTestId('script-sort-date'));
+    expect(rowNumbers()).toEqual([2, 1, 3]);
+  });
+
+  it('filters by status pill and by search', () => {
+    render(<ScriptChapterList chapters={chapters} onSelectChapter={vi.fn()} />);
+
+    fireEvent.click(screen.getByTestId('script-filter-frozen'));
+    expect(rowNumbers()).toEqual([2]);
+
+    fireEvent.click(screen.getByTestId('script-filter-all'));
+    fireEvent.change(screen.getByPlaceholderText(/Tìm số hoặc tên chương/i), {
+      target: { value: 'Shibuya' },
+    });
+    expect(rowNumbers()).toEqual([2]);
+  });
+
+  it('opens a chapter from the row and reads the demo without opening it', () => {
+    const onSelectChapter = vi.fn();
+    const onReadChapter = vi.fn();
+    render(
+      <ScriptChapterList
+        chapters={chapters}
+        onSelectChapter={onSelectChapter}
+        onReadChapter={onReadChapter}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId('script-read-btn-1'));
+    expect(onReadChapter).toHaveBeenCalledWith(chapters[0]);
+    expect(onSelectChapter).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId('script-open-btn-1'));
+    expect(onSelectChapter).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByTestId('script-row-2'));
+    expect(onSelectChapter).toHaveBeenLastCalledWith(chapters[1]);
+  });
+
+  it('labels the main action "View script" for reference roles and hides the hash', () => {
+    render(
+      <ScriptChapterList
+        chapters={chapters}
+        onSelectChapter={vi.fn()}
+        presentationMode='reference'
+      />,
+    );
+
+    expect(screen.getByTestId('script-open-btn-1')).toHaveTextContent('Xem kịch bản');
+    expect(screen.queryByText('#a1b2c3d4')).not.toBeInTheDocument();
+  });
+
+  it('labels the main action "View script" when the role cannot edit', () => {
+    render(
+      <ScriptChapterList chapters={chapters} onSelectChapter={vi.fn()} canEditScript={false} />,
+    );
+    expect(screen.getByTestId('script-open-btn-1')).toHaveTextContent('Xem kịch bản');
+  });
+
+  it('lets the Producer create a chapter and hides the button for other roles', async () => {
+    const onCreateChapter = vi.fn().mockResolvedValue(undefined);
+    const { rerender } = render(
+      <ScriptChapterList chapters={chapters} onSelectChapter={vi.fn()} />,
+    );
+    expect(screen.queryByTestId('create-chapter-btn')).not.toBeInTheDocument();
+
+    rerender(
+      <ScriptChapterList
+        chapters={chapters}
+        canCreateChapter
+        onSelectChapter={vi.fn()}
+        onCreateChapter={onCreateChapter}
+      />,
+    );
+    fireEvent.click(screen.getByTestId('create-chapter-btn'));
+    fireEvent.change(screen.getByPlaceholderText(/Khởi đầu mới/i), {
+      target: { value: 'Chương Thử' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo chương' }));
+
+    await waitFor(() =>
+      expect(onCreateChapter).toHaveBeenCalledWith(
+        expect.objectContaining({ chapterNumber: 4, title: 'Chương Thử' }),
+      ),
+    );
+  });
+
+  it('shows the empty state for a member when there are no chapters', () => {
+    render(<ScriptChapterList chapters={[]} onSelectChapter={vi.fn()} />);
+    expect(screen.getByText('Chưa có chương')).toBeInTheDocument();
+    expect(screen.getByText(/Liên hệ Producer/i)).toBeInTheDocument();
+  });
+
+  it.each([
+    ['vi', '27/12/2026'],
+    ['en', '12/27/2026'],
+  ])('formats the deadline in the %s locale', (lang, date) => {
+    localStorage.setItem('panelforge_lang', lang);
+    try {
+      render(
+        <I18nProvider>
+          <ScriptChapterList
+            chapters={[{ ...chapters[0], targetReleaseDate: '2026-12-26T18:00:00Z' }]}
+            onSelectChapter={vi.fn()}
+          />
+        </I18nProvider>,
+      );
+      expect(screen.getAllByText(new RegExp(date)).length).toBeGreaterThan(0);
+    } finally {
+      localStorage.removeItem('panelforge_lang');
+    }
+  });
+});

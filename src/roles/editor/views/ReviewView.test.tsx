@@ -1,18 +1,18 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+
+function LocationProbe() {
+  const location = useLocation();
+  return <div data-testid='location'>{location.pathname + location.search}</div>;
+}
 import { ReviewView } from './ReviewView';
 import { assignmentService } from '@/services/assignment.service';
 import { artworkService } from '@/services/artwork.service';
 import { panelService } from '@/services/panel.service';
-import { chapterEditionService } from '@/services/chapter-edition.service';
-
-vi.mock('@/services/chapter-edition.service', () => ({
-  chapterEditionService: {
-    reviewEdition: vi.fn(),
-  },
-}));
+import { chapterService } from '@/services/chapter.service';
+import type { RequestStageTaskChangesRequest } from '@/types/pipeline';
 
 vi.mock('@/services/panel.service', () => ({
   panelService: { getPanelsByPage: vi.fn() },
@@ -34,20 +34,13 @@ vi.mock('@/shared/utils/compositePageRenderer', () => ({
 
 vi.mock('@/services/assignment.service', () => ({
   assignmentService: {
-    getAssignmentById: vi.fn(),
     getChangeRequests: vi.fn(),
-    getSubmissions: vi.fn(),
-    getStageProgress: vi.fn(),
-    openReview: vi.fn(),
-    approveAssignment: vi.fn(),
-    requestChanges: vi.fn(),
     verifyChangeRequest: vi.fn(),
     reopenChangeRequest: vi.fn(),
     rejectChangeRequest: vi.fn(),
     triageConsistencyFinding: vi.fn(),
     getVisualConsistencyReport: vi.fn(),
     runVisualConsistencyCheck: vi.fn(),
-    resolveImpactReview: vi.fn(),
     getTaskGrid: vi.fn(),
     getTaskGridReviewQueue: vi.fn(),
     getStageTaskSubmissions: vi.fn(),
@@ -55,6 +48,7 @@ vi.mock('@/services/assignment.service', () => ({
     releaseStageTaskReview: vi.fn(),
     approveStageTask: vi.fn(),
     requestStageTaskChanges: vi.fn(),
+    reopenStageTask: vi.fn(),
     resolveStageTaskImpact: vi.fn(),
   },
 }));
@@ -64,20 +58,23 @@ vi.mock('@/services/artwork.service', () => ({
   resolveArtworkUrl: (u: string) => `http://api${u}`,
 }));
 
-const assignment = {
-  id: 'a1',
-  seriesId: 's1',
-  chapterId: 'c1',
-  entityType: 'Page',
-  targetEntityId: 'p1',
-  pipelineStageId: 'st1',
-  stageName: 'Ink',
-  assigneeUserId: 'artist-1',
-  assignedRole: 'Artist',
-  brief: 'Ink trang 4',
-  priority: 'Normal',
-  status: 'UnderReview',
-  createdAt: '2026-10-08T00:00:00Z',
+const grid = {
+  stages: [{ id: 'st1', name: 'Ink', stageOrder: 2, allowedRole: 'Artist', isEnabled: true }],
+  pages: [{ id: 'p1', pageNumber: 4 }],
+  lots: [],
+  tasks: [
+    {
+      id: 'a1',
+      chapterId: 'c1',
+      pageId: 'p1',
+      pipelineStageId: 'st1',
+      status: 'UnderReview',
+      assigneeUserId: 'artist-1',
+      reviewerUserId: 'editor-1',
+      isStartable: false,
+      isInputOutdated: false,
+    },
+  ],
 };
 
 const art = (id: string, v: number, panelId?: string) => ({
@@ -128,6 +125,8 @@ const renderView = (role = 'EDITOR', userId = 'editor-1') =>
   );
 
 /** jsdom không đo layout: cho vùng ảnh kích thước 100×100 để toạ độ chuột đổi ra 0–1. */
+const FULL_PAGE_BOX = '{"x":0,"y":0,"width":1200,"height":1800}';
+
 const sizeImage = (el: HTMLElement) => {
   el.getBoundingClientRect = () =>
     ({
@@ -154,13 +153,29 @@ describe('ReviewView (CF3: duyệt bản nộp tranh)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.clear();
-    vi.mocked(assignmentService.getAssignmentById).mockResolvedValue(assignment as any);
+    vi.mocked(assignmentService.getTaskGrid).mockResolvedValue(grid as any);
     vi.mocked(assignmentService.getChangeRequests).mockResolvedValue([]);
-    vi.mocked(assignmentService.getSubmissions).mockResolvedValue(submissions as any);
-    vi.mocked(assignmentService.getStageProgress).mockResolvedValue([]);
+    vi.mocked(assignmentService.getStageTaskSubmissions).mockResolvedValue(submissions as any);
     vi.mocked(assignmentService.getVisualConsistencyReport).mockResolvedValue(null as any);
-    vi.mocked(assignmentService.requestChanges).mockResolvedValue(assignment as any);
-    vi.mocked(assignmentService.approveAssignment).mockResolvedValue(assignment as any);
+    vi.mocked(assignmentService.requestStageTaskChanges).mockResolvedValue({
+      id: 'a1',
+      status: 'ReworkRequired',
+    } as any);
+    vi.mocked(assignmentService.approveStageTask).mockResolvedValue({
+      id: 'a1',
+      status: 'Approved',
+    } as any);
+    vi.mocked(assignmentService.releaseStageTaskReview).mockResolvedValue({
+      status: 'UnderReview',
+    } as any);
+    vi.mocked(assignmentService.openStageTaskReview).mockResolvedValue({
+      status: 'UnderReview',
+    } as any);
+    vi.mocked(assignmentService.getTaskGridReviewQueue).mockResolvedValue([]);
+    vi.mocked(chapterService.getChapterById).mockResolvedValue({
+      id: 'c1',
+      chapterNumber: 3,
+    } as any);
     vi.mocked(panelService.getPanelsByPage).mockResolvedValue([]);
     vi.mocked(artworkService.getArtworks).mockResolvedValue([
       art('r1', 1),
@@ -171,6 +186,42 @@ describe('ReviewView (CF3: duyệt bản nộp tranh)', () => {
       url: `/assets/${id}`,
       expiresAtUtc: '2099-01-01T00:00:00Z',
     }));
+  });
+
+  it('locks approve button with awaitingStage when task has awaitingStageName in review queue', async () => {
+    vi.mocked(assignmentService.getTaskGrid).mockResolvedValue({
+      tasks: [
+        {
+          id: 'a1',
+          chapterId: 'c1',
+          pageId: 'p1',
+          pipelineStageId: 'stage-1',
+          status: 'Submitted',
+          assigneeUserId: 'artist-1',
+        },
+      ],
+      stages: [{ id: 'stage-1', name: 'Ink' }],
+      lots: [],
+      pages: [{ id: 'p1', pageNumber: 1 }],
+    } as any);
+    vi.mocked(assignmentService.getTaskGridReviewQueue).mockResolvedValue([
+      {
+        taskId: 'a1',
+        seriesId: 'series-1',
+        seriesTitle: 'Series 1',
+        chapterId: 'c1',
+        chapterNumber: 1,
+        pipelineStageId: 'stage-1',
+        stageName: 'Ink',
+        status: 'UnderReview',
+        awaitingStageName: 'Pencil',
+      } as any,
+    ]);
+    renderView();
+
+    const approveBtn = await screen.findByRole('button', { name: 'Duyệt bản nộp' });
+    expect(approveBtn).toBeDisabled();
+    expect(screen.getByText(/Chờ.*Pencil/)).toBeInTheDocument();
   });
 
   it('shows the pending submission and compares it with the last decided one, ignoring later uploads', async () => {
@@ -188,8 +239,11 @@ describe('ReviewView (CF3: duyệt bản nộp tranh)', () => {
     expect(screen.queryByAltText(/Phiên bản 3/)).not.toBeInTheDocument();
   });
 
-  it('turns a marked area into a change request on the reviewed version when returning', async () => {
+  it('returns the work with the overall comment after marking an area', async () => {
     const user = userEvent.setup();
+    vi.mocked(panelService.getPanelsByPage).mockResolvedValue([
+      { id: 'panel-1', pageId: 'p1', panelNumber: 1, boundingBox: FULL_PAGE_BOX } as any,
+    ]);
     renderView();
     drawBox(await screen.findByTestId('review-current-image'));
 
@@ -202,31 +256,112 @@ describe('ReviewView (CF3: duyệt bản nộp tranh)', () => {
     await user.click(returnBtn);
 
     await waitFor(() =>
-      expect(assignmentService.requestChanges).toHaveBeenCalledWith('c1', 'a1', {
-        comment: 'Chưa ổn',
-        expectedSubmissionId: 's2',
-        changes: [
+      expect(assignmentService.requestStageTaskChanges).toHaveBeenCalledWith('c1', 'a1', {
+        items: [
           {
-            description: 'Mặt Mira lệch',
-            regionJson: JSON.stringify({ x: 0.1, y: 0.2, w: 0.3, h: 0.4 }),
-            assetReferenceId: 'r2',
-            panelId: undefined,
-            groupId: undefined,
+            panelId: 'panel-1',
             layer: 'Artwork',
+            comment: 'Mặt Mira lệch',
+            region: { x: 0.1, y: 0.2, w: 0.3, h: 0.4 },
           },
         ],
+        comment: 'Chưa ổn',
+        reworkDueDate: expect.any(String),
       }),
     );
   });
 
+  it('blocks returning while a marked area lies on no frame (Q35 / BR-39)', async () => {
+    const user = userEvent.setup();
+    vi.mocked(panelService.getPanelsByPage).mockResolvedValue([
+      {
+        id: 'panel-1',
+        pageId: 'p1',
+        panelNumber: 1,
+        boundingBox: '{"x":1080,"y":1620,"width":120,"height":180}',
+      } as any,
+    ]);
+    renderView();
+    drawBox(await screen.findByTestId('review-current-image'));
+    await user.type(screen.getByLabelText('Mô tả vùng cần sửa'), 'Mặt Mira lệch');
+    await user.type(screen.getByPlaceholderText(/Đánh giá tổng quát/), 'Chưa ổn');
+
+    expect(
+      screen.getByText('1 vùng khoanh không nằm trên khung nào. Khoanh lại trong một khung.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Trả bài · 1 yêu cầu sửa/ })).toBeDisabled();
+    expect(assignmentService.requestStageTaskChanges).not.toHaveBeenCalled();
+  });
+
   it('blocks returning while a marked area has no description', async () => {
     const user = userEvent.setup();
+    vi.mocked(panelService.getPanelsByPage).mockResolvedValue([
+      { id: 'panel-1', pageId: 'p1', panelNumber: 1, boundingBox: FULL_PAGE_BOX } as any,
+    ]);
     renderView();
     drawBox(await screen.findByTestId('review-current-image'));
     await user.type(screen.getByPlaceholderText(/Đánh giá tổng quát/), 'Chưa ổn');
 
     expect(screen.getByText('Còn 1 vùng khoanh chưa có mô tả.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Trả bài · 1 yêu cầu sửa/ })).toBeDisabled();
+  });
+
+  it('requests stage task changes with panel-based items on task grid task', async () => {
+    vi.mocked(assignmentService.getTaskGrid).mockResolvedValue({
+      tasks: [
+        {
+          id: 'a1',
+          chapterId: 'c1',
+          pageId: 'p1',
+          pipelineStageId: 'st1',
+          status: 'Submitted',
+          assigneeUserId: 'artist-1',
+        },
+      ],
+      stages: [{ id: 'st1', name: 'Ink' }],
+      lots: [],
+      pages: [{ id: 'p1', pageNumber: 1 }],
+    } as any);
+    vi.mocked(assignmentService.getStageTaskSubmissions).mockResolvedValue([
+      {
+        id: 'sub-1',
+        stageTaskId: 'a1',
+        attemptNumber: 1,
+        status: 'Pending',
+        artworkReferenceIds: ['r2'],
+        submittedAt: '2026-10-09T00:00:00Z',
+      } as any,
+    ]);
+    vi.mocked(panelService.getPanelsByPage).mockResolvedValue([
+      { id: 'panel-1', pageId: 'p1', panelNumber: 1, boundingBox: FULL_PAGE_BOX } as any,
+    ]);
+
+    const user = userEvent.setup();
+    renderView();
+    drawBox(await screen.findByTestId('review-current-image'));
+
+    await user.type(screen.getByLabelText('Mô tả vùng cần sửa'), 'Sửa nét mặt');
+    await user.type(screen.getByPlaceholderText(/Đánh giá tổng quát/), 'Cần vẽ lại');
+
+    const returnBtn = screen.getByRole('button', { name: /Trả bài · 1 yêu cầu sửa/ });
+    await user.click(returnBtn);
+
+    await waitFor(() => {
+      expect(assignmentService.requestStageTaskChanges).toHaveBeenCalledWith(
+        'c1',
+        'a1',
+        expect.objectContaining({
+          comment: 'Cần vẽ lại',
+          items: [
+            expect.objectContaining({
+              panelId: 'panel-1',
+              layer: 'Artwork',
+              comment: 'Sửa nét mặt',
+            }),
+          ],
+        }),
+      );
+    });
   });
 
   it('ignores a click without dragging', async () => {
@@ -239,19 +374,13 @@ describe('ReviewView (CF3: duyệt bản nộp tranh)', () => {
   });
 
   it('does not let the assignee review their own work', async () => {
+    vi.mocked(assignmentService.getTaskGrid).mockResolvedValue({
+      ...grid,
+      tasks: [{ ...grid.tasks[0], status: 'Submitted', reviewerUserId: null }],
+    } as any);
     renderView('EDITOR', 'artist-1');
     expect(await screen.findByText(/không thể tự duyệt/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Duyệt bản nộp' })).not.toBeInTheDocument();
-  });
-
-  it('asks to open the review before deciding a submitted work', async () => {
-    vi.mocked(assignmentService.getAssignmentById).mockResolvedValue({
-      ...assignment,
-      status: 'Submitted',
-    } as any);
-    renderView();
-    fireEvent.click(await screen.findByRole('button', { name: 'Mở duyệt' }));
-    await waitFor(() => expect(assignmentService.openReview).toHaveBeenCalledWith('c1', 'a1'));
   });
 
   it('returns to the editor queue after approving the submission', async () => {
@@ -261,52 +390,15 @@ describe('ReviewView (CF3: duyệt bản nộp tranh)', () => {
     await user.click(await screen.findByRole('button', { name: 'Duyệt bản nộp' }));
 
     await waitFor(() =>
-      expect(assignmentService.approveAssignment).toHaveBeenCalledWith('c1', 'a1', 's2'),
+      expect(assignmentService.approveStageTask).toHaveBeenCalledWith('c1', 'a1'),
     );
     expect(await screen.findByText('Editor queue')).toBeInTheDocument();
-  });
-
-  it('verifies or reopens (reason required) a resolved change request; approve waits until closed', async () => {
-    const user = userEvent.setup();
-    const resolved = {
-      id: 'cr1',
-      assignmentId: 'a1',
-      chapterId: 'c1',
-      submissionId: 's1',
-      assetReferenceId: 'r1',
-      regionJson: JSON.stringify({ x: 0.1, y: 0.1, w: 0.2, h: 0.2 }),
-      description: 'Sửa bóng tóc',
-      status: 'Resolved',
-      createdAt: '2026-10-08T00:00:00Z',
-    };
-    vi.mocked(assignmentService.getChangeRequests).mockResolvedValue([resolved] as any);
-    vi.mocked(assignmentService.reopenChangeRequest).mockResolvedValue({
-      ...resolved,
-      status: 'Open',
-    } as any);
-    renderView();
-
-    expect(await screen.findByText(/Còn 1 yêu cầu sửa chưa đóng/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Duyệt bản nộp' })).toBeDisabled();
-
-    // Bấm yêu cầu khoanh trên bản cũ thì bật so sánh để thấy vùng đó
-    await user.click(screen.getByRole('button', { name: 'Vùng #1' }));
-    expect(await screen.findByTestId('review-previous-image')).toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: 'Chưa đạt' }));
-    const confirm = screen.getAllByRole('button', { name: 'Chưa đạt' }).at(-1)!;
-    expect(confirm).toBeDisabled();
-    await user.type(screen.getByLabelText(/Vì sao chưa đạt/), 'Vẫn lệch');
-    await user.click(confirm);
-    await waitFor(() =>
-      expect(assignmentService.reopenChangeRequest).toHaveBeenCalledWith('c1', 'cr1', 'Vẫn lệch'),
-    );
   });
 
   it('composes panel-only submissions into one page and detects the panel of a marked area', async () => {
     const user = userEvent.setup();
     vi.mocked(artworkService.getArtworks).mockResolvedValue([art('pa1', 1, 'panel-1')] as any);
-    vi.mocked(assignmentService.getSubmissions).mockResolvedValue([
+    vi.mocked(assignmentService.getStageTaskSubmissions).mockResolvedValue([
       {
         id: 's9',
         attemptNumber: 1,
@@ -332,20 +424,22 @@ describe('ReviewView (CF3: duyệt bản nộp tranh)', () => {
     await user.type(screen.getByPlaceholderText(/Đánh giá tổng quát/), 'Sửa khung 1');
     await user.click(screen.getByRole('button', { name: /Trả bài · 1 yêu cầu sửa/ }));
 
-    await waitFor(() => expect(assignmentService.requestChanges).toHaveBeenCalled());
-    const change = vi.mocked(assignmentService.requestChanges).mock.calls[0][2].changes![0];
-    expect(change.assetReferenceId).toBeUndefined();
+    await waitFor(() => expect(assignmentService.requestStageTaskChanges).toHaveBeenCalled());
+    const change = (
+      vi.mocked(assignmentService.requestStageTaskChanges).mock
+        .calls[0][2] as RequestStageTaskChangesRequest
+    ).items![0];
     expect(change.panelId).toBe('panel-1');
     expect(change.layer).toBe('Artwork');
   });
 
-  it('creates grouped change requests for every panel with at least 15% overlap', async () => {
+  it('creates one change item for every panel with at least 15% overlap', async () => {
     const user = userEvent.setup();
     vi.mocked(artworkService.getArtworks).mockResolvedValue([
       art('pa1', 1, 'panel-1'),
       art('pa2', 1, 'panel-2'),
     ] as any);
-    vi.mocked(assignmentService.getSubmissions).mockResolvedValue([
+    vi.mocked(assignmentService.getStageTaskSubmissions).mockResolvedValue([
       {
         id: 's9',
         attemptNumber: 1,
@@ -376,12 +470,13 @@ describe('ReviewView (CF3: duyệt bản nộp tranh)', () => {
     await user.type(screen.getByPlaceholderText(/Đánh giá tổng quát/), 'Cần sửa hai khung');
     await user.click(screen.getByRole('button', { name: /Trả bài · 2 yêu cầu sửa/ }));
 
-    await waitFor(() => expect(assignmentService.requestChanges).toHaveBeenCalled());
-    const changes = vi.mocked(assignmentService.requestChanges).mock.calls[0][2].changes!;
+    await waitFor(() => expect(assignmentService.requestStageTaskChanges).toHaveBeenCalled());
+    const changes = (
+      vi.mocked(assignmentService.requestStageTaskChanges).mock
+        .calls[0][2] as RequestStageTaskChangesRequest
+    ).items!;
     expect(changes).toHaveLength(2);
     expect(changes.map((change) => change.panelId)).toEqual(['panel-1', 'panel-2']);
-    expect(changes[0].groupId).toBeTruthy();
-    expect(changes[1].groupId).toBe(changes[0].groupId);
     expect(changes.every((change) => change.layer === 'Lettering')).toBe(true);
   });
 
@@ -424,32 +519,34 @@ describe('ReviewView (CF3: duyệt bản nộp tranh)', () => {
     );
   });
 
-  it('calls chapterEditionService.reviewEdition when lang query param is present', async () => {
-    const user = userEvent.setup();
+  it('IMP-4.3: link cũ có ?lang= chuyển sang màn thẩm định bản dịch theo trang, không duyệt cả ấn bản', async () => {
     render(
-      <MemoryRouter initialEntries={['/review/a1?chapterId=c1&lang=en']}>
+      <MemoryRouter
+        initialEntries={['/workspaces/w1/series/s1/chapters/c1/review/a1?lang=en&page=3']}
+      >
         <Routes>
           <Route
-            path='/review/:taskId'
+            path='/workspaces/:workspaceId/series/:seriesId/chapters/:chapterId/review/:taskId'
             element={<ReviewView currentUserId='editor-1' workspaceRole='EDITOR' />}
+          />
+          <Route
+            path='/workspaces/:workspaceId/series/:seriesId/production'
+            element={<LocationProbe />}
           />
         </Routes>
       </MemoryRouter>,
     );
 
-    expect(await screen.findByTestId('edition-review-badge')).toHaveTextContent('Ấn bản EN');
-    const approveBtn = await screen.findByRole('button', { name: 'Duyệt bản nộp' });
-    await user.click(approveBtn);
-    await waitFor(() =>
-      expect(chapterEditionService.reviewEdition).toHaveBeenCalledWith('c1', 'en', {
-        action: 'Approve',
-      }),
-    );
+    const location = await screen.findByTestId('location');
+    expect(location.textContent).toContain('/workspaces/w1/series/s1/production');
+    expect(location.textContent).toContain('chapter=c1');
+    expect(location.textContent).toContain('tab=translations');
+    expect(location.textContent).toContain('lang=en');
+    expect(location.textContent).toContain('page=3');
   });
 
   it('V3 Grid: calls openStageTaskReview when opening a Submitted cell and releaseStageTaskReview when closed without decision', async () => {
     const user = userEvent.setup();
-    vi.mocked(assignmentService.getAssignmentById).mockRejectedValue(new Error('404'));
     vi.mocked(assignmentService.getTaskGrid).mockResolvedValue({
       stages: [{ id: 'st1', name: 'Ink', stageOrder: 2, allowedRole: 'Artist', isEnabled: true }],
       pages: [{ id: 'p1', pageNumber: 4 }],
@@ -504,7 +601,6 @@ describe('ReviewView (CF3: duyệt bản nộp tranh)', () => {
 
   it('V3 Grid: does NOT call releaseStageTaskReview after approving a cell', async () => {
     const user = userEvent.setup();
-    vi.mocked(assignmentService.getAssignmentById).mockRejectedValue(new Error('404'));
     vi.mocked(assignmentService.getTaskGrid).mockResolvedValue({
       stages: [{ id: 'st1', name: 'Ink', stageOrder: 2, allowedRole: 'Artist', isEnabled: true }],
       pages: [{ id: 'p1', pageNumber: 4 }],
@@ -555,7 +651,6 @@ describe('ReviewView (CF3: duyệt bản nộp tranh)', () => {
 
   it('V3 Grid: locks decision buttons when UnderReview by another Editor and lets Producer force-release', async () => {
     const user = userEvent.setup();
-    vi.mocked(assignmentService.getAssignmentById).mockRejectedValue(new Error('404'));
     vi.mocked(assignmentService.getTaskGridReviewQueue).mockResolvedValue([
       {
         taskId: 'a1',
@@ -625,5 +720,221 @@ describe('ReviewView (CF3: duyệt bản nộp tranh)', () => {
     await waitFor(() => {
       expect(assignmentService.releaseStageTaskReview).toHaveBeenCalledWith('c1', 'a1');
     });
+  });
+
+  it('REV-09: Editor mở lại trang đã duyệt kèm lý do và chọn Panel lỗi; 409 sau Gate 3 hiện thông báo cần Producer mở lại chương', async () => {
+    const user = userEvent.setup();
+    vi.mocked(panelService.getPanelsByPage).mockResolvedValue([
+      {
+        id: 'panel-1',
+        pageId: 'p1',
+        panelNumber: 1,
+        readingOrder: 1,
+        boundingBox: '{"x":0,"y":0,"width":600,"height":900}',
+      },
+      {
+        id: 'panel-2',
+        pageId: 'p1',
+        panelNumber: 2,
+        readingOrder: 2,
+        boundingBox: '{"x":600,"y":0,"width":600,"height":900}',
+      },
+    ] as any);
+    vi.mocked(assignmentService.getTaskGrid).mockResolvedValue({
+      stages: [{ id: 'st1', name: 'Ink', stageOrder: 2, allowedRole: 'Artist', isEnabled: true }],
+      pages: [{ id: 'p1', pageNumber: 4 }],
+      lots: [],
+      tasks: [
+        {
+          id: 'a1',
+          pipelineStageId: 'st1',
+          pageId: 'p1',
+          status: 'Approved',
+          assigneeUserId: 'artist-1',
+          isStartable: false,
+          isInputOutdated: false,
+        },
+      ],
+    } as any);
+    vi.mocked(assignmentService.getStageTaskSubmissions).mockResolvedValue([
+      {
+        id: 's2',
+        attemptNumber: 1,
+        status: 'Approved',
+        submittedByUserId: 'artist-1',
+        submittedAt: '2026-10-09T00:00:00Z',
+        artworkReferenceIds: ['r2'],
+      },
+    ] as any);
+
+    const conflictErr: any = new Error('Chương đã duyệt Gate 3, không mở lại ô được.');
+    conflictErr.status = 409;
+    vi.mocked(assignmentService.reopenStageTask)
+      .mockRejectedValueOnce(conflictErr)
+      .mockResolvedValueOnce({
+        task: { id: 'a1', status: 'ReworkRequired', reopenReason: 'Sửa biểu cảm' },
+        outdatedTaskIds: [],
+      } as any);
+
+    renderView('EDITOR', 'editor-1');
+
+    const toggleBtn = await screen.findByTestId('review-reopen-toggle-btn');
+    await user.click(toggleBtn);
+
+    const confirmBtn = screen.getByTestId('review-reopen-confirm-btn');
+    expect(confirmBtn).toBeDisabled();
+
+    await user.type(screen.getByTestId('review-reopen-reason-input'), 'Sửa biểu cảm');
+    await user.click(screen.getByTestId('review-reopen-panel-panel-2'));
+    expect(confirmBtn).not.toBeDisabled();
+
+    // Lần 1: 409 (chương đã qua Gate 3) → hiện thông báo cần Producer mở lại chương
+    await user.click(confirmBtn);
+    expect(await screen.findByTestId('review-reopen-error')).toHaveTextContent(
+      /cần Producer mở lại chương/i,
+    );
+    expect(assignmentService.reopenStageTask).toHaveBeenCalledWith('c1', 'a1', 'Sửa biểu cảm', [
+      'panel-2',
+    ]);
+
+    // Lần 2: thành công
+    await user.click(confirmBtn);
+    await waitFor(() => {
+      expect(assignmentService.reopenStageTask).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  it('VisualChecksTab (TASK-398): phân giải panel theo panelId, bắt buộc lý do Rejected và báo tải lại khi 409', async () => {
+    const user = userEvent.setup();
+    vi.mocked(panelService.getPanelsByPage).mockResolvedValue([
+      {
+        id: 'pnl-p1-2',
+        pageId: 'p1',
+        panelNumber: 2,
+        readingOrder: 2,
+        boundingBox: '{"x":0,"y":0,"w":1,"h":1}',
+      },
+    ] as any);
+    const report = {
+      chapterId: 'c1',
+      threshold: 0.75,
+      deviations: [
+        {
+          findingId: 'vf-panel-2',
+          chapterId: 'c1',
+          characterId: 'loc-1',
+          characterName: 'Nhà ga cũ',
+          pageId: null,
+          panelId: 'pnl-p1-2',
+          panelNumber: null,
+          similarityScore: 0.58,
+          threshold: 0.75,
+          isDeviation: true,
+          severity: 'Warning',
+          message: 'Thiết kế địa điểm lệch cấu trúc cửa vòm',
+          status: 'Open',
+          detectedAt: '2026-11-30T08:00:00Z',
+        },
+        {
+          findingId: 'vf-other-page',
+          chapterId: 'c1',
+          characterId: 'ch-other',
+          characterName: 'Khung trang khác',
+          pageId: null,
+          panelId: 'pnl-other-page',
+          panelNumber: 9,
+          similarityScore: 0.5,
+          threshold: 0.75,
+          isDeviation: true,
+          severity: 'Warning',
+          message: 'Không thuộc trang này',
+          status: 'Open',
+          detectedAt: '2026-11-30T08:00:00Z',
+        },
+      ],
+    };
+    vi.mocked(assignmentService.getVisualConsistencyReport).mockResolvedValue(report as any);
+
+    const conflictErr: any = new Error(
+      'Finding vừa được cập nhật bởi lượt kiểm khác hoặc người khác. Tải lại rồi quyết định lại.',
+    );
+    conflictErr.status = 409;
+    conflictErr.code = 'CONFLICT';
+    vi.mocked(assignmentService.triageConsistencyFinding).mockRejectedValueOnce(conflictErr);
+
+    renderView();
+    await user.click(await screen.findByRole('tab', { name: 'Kiểm tra' }));
+
+    // Lọc đúng theo panelId và hiển thị "khung 2" từ danh sách panels của trang
+    expect(screen.getByText('Nhà ga cũ')).toBeInTheDocument();
+    const panelTag = screen.getByText('khung 2');
+    expect(panelTag).toHaveAttribute('data-panel-id', 'pnl-p1-2');
+    expect(screen.queryByText('Khung trang khác')).not.toBeInTheDocument();
+
+    // Bắt buộc lý do khi bấm "Không phải lỗi" (Rejected)
+    await user.click(screen.getByRole('button', { name: 'Không phải lỗi' }));
+    const confirmBtn = screen.getAllByRole('button', { name: 'Không phải lỗi' }).at(-1)!;
+    expect(confirmBtn).toBeDisabled();
+    await user.type(screen.getByLabelText(/Lý do không phải lỗi/i), 'Vẽ góc nhìn từ trong ra');
+    expect(confirmBtn).toBeEnabled();
+
+    await user.click(confirmBtn);
+    await waitFor(() =>
+      expect(assignmentService.triageConsistencyFinding).toHaveBeenCalledWith(
+        'c1',
+        'vf-panel-2',
+        'Rejected',
+        'Vẽ góc nhìn từ trong ra',
+      ),
+    );
+
+    // Gặp 409 xmin → hiện cảnh báo và nút Tải lại
+    expect(await screen.findByTestId('visual-triage-conflict')).toHaveTextContent(
+      /Tải lại rồi quyết định lại/i,
+    );
+    const beforeCalls = vi.mocked(assignmentService.getVisualConsistencyReport).mock.calls.length;
+    await user.click(screen.getByTestId('visual-triage-reload-btn'));
+    await waitFor(() =>
+      expect(assignmentService.getVisualConsistencyReport).toHaveBeenCalledTimes(beforeCalls + 1),
+    );
+    expect(screen.queryByTestId('visual-triage-conflict')).not.toBeInTheDocument();
+  });
+
+  it('ẩn nhãn nguồn ảnh AI và nút Đồ thị AI khi AI_IMAGE_UI_ENABLED tắt (TASK-82)', async () => {
+    vi.mocked(artworkService.getArtworks).mockResolvedValueOnce([
+      {
+        ...art('r2', 2, 'pnl-1'),
+        aiDownloadDraftIds: ['draft-111111'],
+        aiDownloadDeclined: false,
+        hasAiLineage: true,
+      },
+      {
+        ...art('r1', 1, 'pnl-1'),
+        aiDownloadDraftIds: ['draft-222222'],
+        aiDownloadDeclined: true,
+        hasAiLineage: false,
+      },
+    ]);
+    vi.mocked(panelService.getPanelsByPage).mockResolvedValueOnce([
+      { id: 'pnl-1', pageId: 'p1', panelNumber: 1, readingOrder: 1 } as any,
+    ]);
+
+    // Nút Đồ thị AI cần seriesId; HEAD chỉ lấy seriesId từ route nên mở đúng URL có series.
+    render(
+      <MemoryRouter initialEntries={['/workspaces/ws-1/series/series-1/chapters/c1/review/a1']}>
+        <Routes>
+          <Route
+            path='/workspaces/:workspaceId/series/:seriesId/chapters/:chapterId/review/:taskId'
+            element={<ReviewView currentUserId='editor-1' workspaceRole='EDITOR' />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await screen.findByTestId('review-current-image');
+    expect(screen.queryByTestId('review-stage-ai-badge')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('review-ai-download-based-badge')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('review-ai-download-declined-badge')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('review-ai-version-graph-btn')).not.toBeInTheDocument();
   });
 });

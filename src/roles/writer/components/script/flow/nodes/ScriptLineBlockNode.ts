@@ -3,12 +3,14 @@
  * Editor kịch bản Graphic Novel kiểu WriterSolo: mỗi dòng là một node `scriptLine` mang loại phần tử `el`.
  * Nhãn PAGE/PANEL/CAPTION/SFX không nằm trong dữ liệu mà vẽ bằng decoration, nên chữ người viết luôn sạch.
  */
-import { Extension, Mark, Node, mergeAttributes } from '@tiptap/core';
+import { Extension, InputRule, Mark, Node, mergeAttributes } from '@tiptap/core';
 import type { Editor } from '@tiptap/core';
 import type { Node as PMNode } from '@tiptap/pm/model';
 import { EditorState, Plugin, PluginKey, TextSelection } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
-import type { BibleCategory } from '@/services/bible.service';
+import type { BibleCategory, BibleEntryDto } from '@/services/bible.service';
+import type { ChapterCastDto } from '@/services/chapterCast.service';
+import { getCharacterStatusTone } from '@/shared/lib/bibleColoring';
 import { translate } from '@/lib/i18n';
 import {
   GN_ELEMENTS,
@@ -124,6 +126,19 @@ export const ScriptLineBlockNode = Node.create({
         },
         renderHTML: (a) =>
           a.castRevisions ? { 'data-cast-revisions': JSON.stringify(a.castRevisions) } : {},
+      },
+      /** Gợi ý SFX của Writer trên dòng sfx: { entryId, fontFamily, sizeLevel } (TASK-14.11) */
+      sfx: {
+        default: null,
+        parseHTML: (e) => {
+          const raw = e.getAttribute('data-sfx');
+          try {
+            return raw ? JSON.parse(raw) : null;
+          } catch {
+            return null;
+          }
+        },
+        renderHTML: (a) => (a.sfx ? { 'data-sfx': JSON.stringify(a.sfx) } : {}),
       },
     };
   },
@@ -281,12 +296,18 @@ export function characterNames(doc: PMNode, exceptPos?: number): string[] {
 }
 
 /** Hoàn thành tên nhân vật đang gợi ý (nếu có). Trả true khi đã chèn phần còn lại của tên kèm dấu ":". */
-function acceptCharacterCompletion(editor: Editor): boolean {
+function acceptCharacterCompletion(
+  editor: Editor,
+  bibleSpeakers: readonly BibleSpeakerRef[] = [],
+): boolean {
   const { state, view } = editor;
   const line = currentLine(state);
   if (!line || line.el !== 'character' || !line.atEnd) return false;
   const typed = line.node.textContent.replace(/:+$/, '').trim();
-  const full = completeCharacterName(typed, characterNames(state.doc, line.pos));
+  const full = completeCharacterName(typed, [
+    ...characterNames(state.doc, line.pos),
+    ...bibleSpeakers.map((speaker) => speaker.name),
+  ]);
   if (!full) return false;
   // Thay cả chữ đã gõ bằng tên đầy đủ kèm dấu ":" để sang dòng thoại
   const textWithColon = full.endsWith(':') ? full : `${full}:`;
@@ -309,11 +330,14 @@ export function isValidCharacterNameInput(text: string): boolean {
  * Kết thúc dòng Nhân vật khi người dùng gõ ":" hoặc nhấn Enter:
  * Nhận tên đang gợi ý (nếu có), thêm dấu ":" vào cuối tên, rồi chèn dòng Thoại (dialogue).
  */
-export function characterToDialogue(editor: Editor): boolean {
+export function characterToDialogue(
+  editor: Editor,
+  bibleSpeakers: readonly BibleSpeakerRef[] = [],
+): boolean {
   const line = currentLine(editor.state);
   if (!line || line.el !== 'character') return false;
 
-  acceptCharacterCompletion(editor);
+  acceptCharacterCompletion(editor, bibleSpeakers);
 
   const freshLine = currentLine(editor.state);
   if (!freshLine) return false;
@@ -353,6 +377,28 @@ export function actionToCharacterAndDialogue(editor: Editor, name: string): bool
   editor.view.dispatch(tr);
 
   return applyMove(editor, onEnter('character'));
+}
+
+/** Từ khoá trước ":" là nhãn loại dòng, không phải tên nhân vật. */
+const LABEL_KEYWORDS: Record<string, 'sfx' | 'action'> = { SFX: 'sfx', CAPTION: 'action' };
+
+export function labelKeywordElement(text: string): 'sfx' | 'action' | null {
+  return LABEL_KEYWORDS[text.replace(/:+$/, '').trim().toUpperCase()] ?? null;
+}
+
+/**
+ * Khi gõ "SFX:" / "CAPTION:" trên dòng Hành động: đổi dòng sang loại đó và xoá từ khoá
+ * (nhãn đã vẽ bằng decoration), thay vì hiểu nhầm là tên nhân vật rồi sang dòng Thoại.
+ */
+export function actionToLabeledLine(editor: Editor, el: 'sfx' | 'action'): boolean {
+  const line = currentLine(editor.state);
+  if (!line || line.el !== 'action') return false;
+  const start = line.pos + 1;
+  let tr = editor.state.tr.setNodeMarkup(line.pos, undefined, { ...line.node.attrs, el });
+  tr = tr.delete(start, start + line.node.content.size);
+  tr = tr.setSelection(TextSelection.create(tr.doc, start));
+  editor.view.dispatch(tr);
+  return true;
 }
 
 // ───────────────────────── tự dựng lại khung Trang / Panel ─────────────────────────
@@ -409,6 +455,8 @@ const ghostKey = new PluginKey('scriptCharacterGhost');
 export interface ScriptTypingOptions {
   labels: GnLabels;
   bibleSpeakers?: BibleSpeakerRef[];
+  bibleEntries?: BibleEntryDto[];
+  chapterCast?: ChapterCastDto | null;
 }
 
 /**
@@ -494,7 +542,47 @@ export const ScriptTypingBehavior = Extension.create<ScriptTypingOptions>({
         acceptHint: '(Enter)',
       },
       bibleSpeakers: [],
+      bibleEntries: [],
+      chapterCast: null,
     };
+  },
+
+  addInputRules() {
+    return [
+      // Khi gõ "Panel 2: ", "Panel: ", "Khung 1: ", "Khung " ở đầu dòng:
+      // Tự động chuyển node thành el: 'panel', xóa tiền tố đã gõ, giữ con trỏ để gõ tiếp chỉ dẫn khung
+      new InputRule({
+        find: /^(?:panel|khung)\s*\d*[:.-]?\s$/i,
+        handler: ({ state, range }) => {
+          const $start = state.doc.resolve(range.from);
+          const node = $start.parent;
+          if (node.type.name !== GN_LINE) return;
+          const linePos = $start.before();
+          state.tr.delete(range.from, range.to);
+          state.tr.setNodeMarkup(linePos, undefined, {
+            ...node.attrs,
+            el: 'panel',
+            refId: node.attrs.el === 'panel' ? node.attrs.refId : null,
+          });
+        },
+      }),
+      // Tương tự khi gõ "Page 1: ", "Trang 2: ", "Trang " ở đầu dòng
+      new InputRule({
+        find: /^(?:page|trang)\s*\d*[:.-]?\s$/i,
+        handler: ({ state, range }) => {
+          const $start = state.doc.resolve(range.from);
+          const node = $start.parent;
+          if (node.type.name !== GN_LINE) return;
+          const linePos = $start.before();
+          state.tr.delete(range.from, range.to);
+          state.tr.setNodeMarkup(linePos, undefined, {
+            ...node.attrs,
+            el: 'page',
+            refId: node.attrs.el === 'page' ? node.attrs.refId : null,
+          });
+        },
+      }),
+    ];
   },
 
   addKeyboardShortcuts() {
@@ -508,7 +596,7 @@ export const ScriptTypingBehavior = Extension.create<ScriptTypingOptions>({
         if (!line) return false;
         if (line.el === 'character') {
           if (line.isEmpty) return applyMove(editor, onEnter('character', true));
-          return characterToDialogue(editor);
+          return characterToDialogue(editor, this.options.bibleSpeakers);
         }
         // Con trỏ giữa dòng có chữ: tách dòng; nửa sau giữ cùng loại (nửa sau của Panel thành Action).
         if (!line.atEnd && !line.isEmpty) {
@@ -535,7 +623,7 @@ export const ScriptTypingBehavior = Extension.create<ScriptTypingOptions>({
         if (!line) return true;
         if (line.el === 'character') {
           if (line.isEmpty) return applyMove(editor, onTab('character', true));
-          return characterToDialogue(editor);
+          return characterToDialogue(editor, this.options.bibleSpeakers);
         }
         return applyMove(editor, onTab(line.el, line.isEmpty));
       },
@@ -570,12 +658,14 @@ export const ScriptTypingBehavior = Extension.create<ScriptTypingOptions>({
             // Đang ở dòng Nhân vật (character)
             if (line.el === 'character') {
               if (line.isEmpty) return false;
-              return characterToDialogue(editor);
+              return characterToDialogue(editor, options.bibleSpeakers);
             }
 
             // Đang ở dòng Hành động (action) mà gõ tên nhân vật rồi gõ ":"
             if (line.el === 'action') {
               const typed = line.node.textContent.trim();
+              const labelEl = labelKeywordElement(typed);
+              if (labelEl) return actionToLabeledLine(editor, labelEl);
               if (isValidCharacterNameInput(typed)) {
                 return actionToCharacterAndDialogue(editor, typed);
               }
@@ -619,6 +709,15 @@ export const ScriptTypingBehavior = Extension.create<ScriptTypingOptions>({
             const pages: { pos: number; size: number; n: number; panels: number }[] = [];
             let pageNo = 0;
             let panelNo = 0;
+            type PanelCastRev = {
+              entryId?: string;
+              bibleEntryId?: string;
+              revisionId?: string;
+              variantLabel?: string;
+              entryName?: string;
+              versionNumber?: number;
+            };
+            let currentPanelCast: PanelCastRev[] | null = null;
             state.doc.forEach((node, offset) => {
               const el = node.attrs.el as GnElement;
               const range = (label: string) =>
@@ -626,27 +725,76 @@ export const ScriptTypingBehavior = Extension.create<ScriptTypingOptions>({
               if (el === 'page') {
                 pageNo += 1;
                 panelNo = 0;
+                currentPanelCast = null;
                 pages.push({ pos: offset, size: node.nodeSize, n: pageNo, panels: 0 });
               } else if (el === 'panel') {
                 panelNo += 1;
                 if (pages.length) pages[pages.length - 1].panels += 1;
-                let panelLabel = labels.panel(panelNo);
-                const castRevs = node.attrs.castRevisions as
-                  { variantLabel?: string; entryName?: string; versionNumber?: number }[] | null;
-                if (castRevs && castRevs.length > 0) {
-                  const names = castRevs
-                    .map(
-                      (r) =>
-                        `${r.entryName || translate('writer.flowEditor.defaultEntity')} · ${r.variantLabel || `v${r.versionNumber || 1}`}`,
-                    )
-                    .join(', ');
-                  panelLabel = `${panelLabel} [${names}]`;
-                }
-                decos.push(range(panelLabel));
+                currentPanelCast = (node.attrs.castRevisions as PanelCastRev[] | null) ?? null;
+                decos.push(range(labels.panel(panelNo)));
               } else if (el === 'caption') {
                 decos.push(range(labels.caption));
               } else if (el === 'sfx') {
                 decos.push(range(labels.sfx));
+              } else if (el === 'action' && node.content.size === 0) {
+                decos.push(
+                  Decoration.node(offset, offset + node.nodeSize, {
+                    class: 'is-empty',
+                    'data-placeholder': translate(
+                      'writer.flowEditor.actionPlaceholder',
+                      "Nhập hành động, hoặc gõ 'Panel:' / Ctrl+2 để tách khung...",
+                    ),
+                  }),
+                );
+              } else if (el === 'character') {
+                const rawText = node.textContent;
+                const name = rawText.replace(/:+$/, '').replace(/\s*\([^)]*\)\s*$/, '').trim();
+                if (name) {
+                  const tone = getCharacterStatusTone(
+                    name,
+                    options.bibleEntries,
+                    options.chapterCast,
+                  );
+                  const normalizedName = name.toLowerCase();
+                  const matchedCast = currentPanelCast?.find((r) => {
+                    if (r.entryName && r.entryName.trim().toLowerCase() === normalizedName) {
+                      return true;
+                    }
+                    const id = r.bibleEntryId || r.entryId;
+                    if (!id) return false;
+                    const fromCast = options.chapterCast?.entities?.find(
+                      (e) => e.bibleEntryId === id,
+                    );
+                    if (fromCast?.name?.trim().toLowerCase() === normalizedName) return true;
+                    const fromBible = options.bibleEntries?.find((e) => e.id === id);
+                    return fromBible?.name?.trim().toLowerCase() === normalizedName;
+                  });
+                  const eraText = matchedCast
+                    ? matchedCast.variantLabel ||
+                      (matchedCast.versionNumber ? `v${matchedCast.versionNumber}` : '')
+                    : '';
+
+                  decos.push(
+                    Decoration.node(offset, offset + node.nodeSize, {
+                      class: `gn-char-tone-${tone}`,
+                      'data-bible-tone': tone,
+                      ...(eraText ? { 'data-era': eraText } : {}),
+                    }),
+                  );
+
+                  if (eraText) {
+                    const colonIndex = rawText.lastIndexOf(':');
+                    const widgetPos =
+                      colonIndex >= 0
+                        ? offset + 1 + colonIndex
+                        : offset + 1 + node.content.size;
+                    const eraEl = document.createElement('span');
+                    eraEl.className = 'gn-char-era';
+                    eraEl.setAttribute('contenteditable', 'false');
+                    eraEl.textContent = ` (${eraText})`;
+                    decos.push(Decoration.widget(widgetPos, eraEl, { side: -1 }));
+                  }
+                }
               }
             });
             for (const p of pages) {

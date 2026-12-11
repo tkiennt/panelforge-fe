@@ -7,8 +7,8 @@
   flex-direction: column;
   gap: 12px;
   font-family: var(--font-sans, system-ui, sans-serif);
-  background: var(--ux-bg-canvas, #fcfbf8);
-  border: 1px solid var(--ux-border-default, #d8d2c5);
+  background: var(--ux-bg-canvas, var(--studio-paper-card));
+  border: 1px solid var(--ux-border-default, var(--studio-line));
   border-radius: 12px;
   padding: 14px;
   box-shadow: 0 1px 3px rgba(28, 25, 23, 0.05);
@@ -22,7 +22,7 @@
   position: relative;
   background: #f5f2ea;
   border-radius: 8px;
-  border: 1px dashed var(--ux-border-default, #d8d2c5);
+  border: 1px dashed var(--ux-border-default, var(--studio-line));
   overflow: hidden;
 }
 
@@ -30,7 +30,7 @@
   width: 60px;
   height: 60px;
   background: #ffffff;
-  border: 2px solid #1c1917;
+  border: 2px solid var(--studio-ink);
   border-radius: 6px;
   box-shadow: 0 4px 10px rgba(28, 25, 23, 0.1);
   display: flex;
@@ -38,7 +38,7 @@
   justify-content: center;
   font-size: 10px;
   font-weight: 700;
-  color: #78716c;
+  color: var(--studio-ink-subtle);
   user-select: none;
   transition: all 0.15s ease-out;
 }
@@ -47,7 +47,7 @@
   position: absolute;
   top: 14px;
   height: 10px;
-  border: 1.5px solid var(--ux-brand-primary, #f97316);
+  border: 1.5px solid var(--ux-brand-primary, var(--studio-accent));
   border-bottom: 0;
   display: flex;
   align-items: center;
@@ -79,7 +79,7 @@
   flex: 1;
   height: 6px;
   border-radius: 3px;
-  background: #e7e5e4;
+  background: var(--studio-track);
   accent-color: var(--ux-brand-primary, #f97316);
   cursor: pointer;
 }
@@ -96,23 +96,23 @@
   border-radius: 6px;
   font-size: 11px;
   font-weight: 600;
-  border: 1px solid var(--ux-border-default, #d8d2c5);
-  background: #ffffff;
-  color: #57534e;
+  border: 1px solid var(--ux-border-default, var(--studio-line));
+  background: var(--studio-paper-pure);
+  color: var(--studio-ink-muted);
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .pf-gutter-preset-btn:hover {
-  border-color: var(--ux-brand-primary, #f97316);
-  color: #1c1917;
-  background: #fff2e6;
+  border-color: var(--ux-brand-primary, var(--studio-accent));
+  color: var(--studio-ink);
+  background: var(--studio-accent-soft);
 }
 
 .pf-gutter-preset-btn.active {
-  background: #fff2e6;
-  border-color: var(--ux-brand-primary, #f97316);
-  color: #c2410c;
+  background: var(--studio-accent-soft);
+  border-color: var(--ux-brand-primary, var(--studio-accent));
+  color: var(--studio-accent-text);
   font-weight: 700;
 }
 

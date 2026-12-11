@@ -20,7 +20,6 @@ describe('panelService', () => {
     createdAt: '2026-10-08T00:00:00Z',
     updatedAt: null,
     createdBy: 'user-1',
-    sceneId: 'scene-99',
   };
 
   const mockPanelDetail: PanelDetailDto = {
@@ -33,13 +32,11 @@ describe('panelService', () => {
 
     const result = await panelService.createPanel('page-101', {
       panelNumber: 1,
-      readingOrder: 1,
       boundingBox: '{"x": 10, "y": 10, "width": 80, "height": 40}',
     });
 
     expect(axiosClient.post).toHaveBeenCalledWith('/pages/page-101/panels', {
       panelNumber: 1,
-      readingOrder: 1,
       boundingBox: '{"x": 10, "y": 10, "width": 80, "height": 40}',
     });
     expect(result).toEqual(mockPanel);
@@ -49,7 +46,6 @@ describe('panelService', () => {
     const request = [
       {
         panelNumber: 1,
-        readingOrder: 1,
         boundingBox: mockPanel.boundingBox,
         direction: null,
       },
@@ -89,26 +85,12 @@ describe('panelService', () => {
 
     const result = await panelService.updatePanelCoordinates('panel-1', {
       boundingBox: '{"x": 20, "y": 20, "width": 60, "height": 50}',
-      readingOrder: 2,
     });
 
     expect(axiosClient.put).toHaveBeenCalledWith('/panels/panel-1/coordinates', {
       boundingBox: '{"x": 20, "y": 20, "width": 60, "height": 50}',
-      readingOrder: 2,
     });
     expect(result.readingOrder).toBe(2);
-  });
-
-  it('assignPanelScene gọi đúng PUT /api/panels/{panelId}/scene', async () => {
-    const assigned = { ...mockPanel, sceneId: 'scene-new' };
-    vi.mocked(axiosClient.put).mockResolvedValueOnce({ data: assigned });
-
-    const result = await panelService.assignPanelScene('panel-1', 'scene-new');
-
-    expect(axiosClient.put).toHaveBeenCalledWith('/panels/panel-1/scene', {
-      sceneId: 'scene-new',
-    });
-    expect(result.sceneId).toBe('scene-new');
   });
 
   it('assignPanelScriptLines gọi đúng PUT /api/panels/{panelId}/script-lines', async () => {
@@ -131,32 +113,6 @@ describe('panelService', () => {
 
     expect(axiosClient.delete).toHaveBeenCalledWith('/panels/panel-1');
     expect(result.message).toContain('Panel panel-1 đã được xóa');
-  });
-
-  it('checkImageConsistency gọi đúng POST /api/panels/{panelId}/check-image-consistency với params và trả về ImageConsistencyResultDto', async () => {
-    const mockResult = {
-      panelId: 'panel-1',
-      characterId: 'char-10',
-      characterSheetUrl: 'https://example.com/sheet.png',
-      score: 0.88,
-      threshold: 0.75,
-      passed: true,
-      summaryReason: 'Khuôn mặt và trang phục khớp.',
-      deviations: [],
-      checkedAt: '2026-10-14T20:00:00Z',
-    };
-    vi.mocked(axiosClient.post).mockResolvedValueOnce({ data: mockResult });
-
-    const result = await panelService.checkImageConsistency('panel-1', {
-      revisionRef: 'rev-1',
-      threshold: 0.8,
-    });
-
-    expect(axiosClient.post).toHaveBeenCalledWith('/panels/panel-1/check-image-consistency', null, {
-      params: { revisionRef: 'rev-1', threshold: 0.8 },
-    });
-    expect(result).toEqual(mockResult);
-    expect(result.passed).toBe(true);
   });
 
   it('ném lỗi có cấu trúc khi API thất bại', async () => {
@@ -186,7 +142,6 @@ describe('panelService', () => {
 
     const specific = panelService.createPanel('page-101', {
       panelNumber: 1,
-      readingOrder: 1,
       boundingBox: '{"x": 10, "y": 10, "width": 80, "height": 40}',
     });
 
@@ -204,7 +159,6 @@ describe('panelService', () => {
 
     const fallback = panelService.createPanel('page-101', {
       panelNumber: 1,
-      readingOrder: 1,
       boundingBox: '{"x": 10, "y": 10, "width": 80, "height": 40}',
     });
 
@@ -212,37 +166,37 @@ describe('panelService', () => {
     await expect(fallback).rejects.toMatchObject({ code: 'FORBIDDEN', status: 403 });
   });
 
-  it('checkImageConsistency giữ nguyên thông báo 403 (chỉ Producer/Editor) và 409 (chương chỉ đọc) từ Backend', async () => {
+  it('splitArtwork chỉ gửi file, hướng đọc lấy theo series ở Backend', async () => {
+    const splitResponse = {
+      width: 1200,
+      height: 1800,
+      panels: [{ order: 1, bbox: [0, 0, 1200, 900] }],
+      bubbles: [],
+    };
+    const file = new File(['png'], 'sketch.png', { type: 'image/png' });
+
+    vi.mocked(axiosClient.post).mockResolvedValueOnce({ data: splitResponse });
+    const res = await panelService.splitArtwork('page-1', file);
+    expect(res).toEqual(splitResponse);
+    const [url, form] = vi.mocked(axiosClient.post).mock.calls[0];
+    expect(url).toBe('/pages/page-1/split-artwork');
+    expect((form as FormData).get('file')).toBe(file);
+    expect((form as FormData).get('rightToLeft')).toBeNull();
+    expect((form as FormData).get('readingDirection')).toBeNull();
+  });
+
+  it('splitArtwork chuẩn hoá lỗi 503 khi dịch vụ tách khung không sẵn sàng', async () => {
+    const file = new File(['png'], 'sketch.png', { type: 'image/png' });
     vi.mocked(axiosClient.post).mockRejectedValueOnce({
       response: {
-        status: 403,
-        data: {
-          message:
-            'Bạn không có quyền thực hiện thao tác này trong Series. Yêu cầu một trong các vai trò: Producer, Editor.',
-        },
+        status: 503,
+        data: { code: 'PANEL_SPLITTER_UNAVAILABLE' },
       },
     });
 
-    const forbidden = panelService.checkImageConsistency('panel-1');
-    await expect(forbidden).rejects.toThrow(
-      'Bạn không có quyền thực hiện thao tác này trong Series. Yêu cầu một trong các vai trò: Producer, Editor.',
-    );
-    await expect(forbidden).rejects.toMatchObject({ code: 'FORBIDDEN', status: 403 });
-
-    vi.mocked(axiosClient.post).mockRejectedValueOnce({
-      response: {
-        status: 409,
-        data: {
-          code: 'CONFLICT',
-          error: 'Chapter đang ở trạng thái ChapterApproved (chỉ đọc), không chạy kiểm tra mới.',
-        },
-      },
+    await expect(panelService.splitArtwork('page-1', file)).rejects.toMatchObject({
+      code: 'PANEL_SPLITTER_UNAVAILABLE',
+      status: 503,
     });
-
-    const conflict = panelService.checkImageConsistency('panel-1');
-    await expect(conflict).rejects.toThrow(
-      'Chapter đang ở trạng thái ChapterApproved (chỉ đọc), không chạy kiểm tra mới.',
-    );
-    await expect(conflict).rejects.toMatchObject({ code: 'CONFLICT', status: 409 });
   });
 });

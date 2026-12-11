@@ -6,9 +6,7 @@ import {
   PanelDetailDto,
   CreatePanelRequest,
   UpdatePanelCoordinatesRequest,
-  AssignPanelSceneRequest,
   AssignPanelScriptLinesRequest,
-  ImageConsistencyResultDto,
   PanelSplitResult,
   PageLayoutDto,
 } from '../types/pipeline';
@@ -45,7 +43,7 @@ export const panelService = {
     }
   },
 
-  /** Replace every panel on a page atomically and carry artwork by reading order. */
+  /** Replace every panel on a page atomically; panels match by number, the server computes reading order. */
   async replacePageLayout(pageId: string, panels: CreatePanelRequest[]): Promise<PageLayoutDto> {
     try {
       const response = await axiosClient.put(`/pages/${pageId}/panels/layout`, panels);
@@ -82,7 +80,7 @@ export const panelService = {
   },
 
   /**
-   * Cập nhật kéo thả tọa độ Polygon/BoundingBox và thứ tự đọc của Panel
+   * Cập nhật kéo thả tọa độ Polygon/BoundingBox; thứ tự đọc do server tính lại
    * PUT /api/panels/{panelId}/coordinates
    */
   async updatePanelCoordinates(
@@ -94,20 +92,6 @@ export const panelService = {
       return response.data;
     } catch (error) {
       throw extractError(error, translate('errors.services.panel.updateCoordinatesFailed'));
-    }
-  },
-
-  /**
-   * Gán Panel vào Scene (V1.2); sceneId = null để bỏ gán
-   * PUT /api/panels/{panelId}/scene
-   */
-  async assignPanelScene(panelId: string, sceneId: string | null): Promise<PanelDto> {
-    try {
-      const request: AssignPanelSceneRequest = { sceneId };
-      const response = await axiosClient.put(`/panels/${panelId}/scene`, request);
-      return response.data;
-    } catch (error) {
-      throw extractError(error, translate('errors.services.panel.assignSceneFailed'));
     }
   },
 
@@ -139,33 +123,13 @@ export const panelService = {
   },
 
   /**
-   * CF3 (V1.2): Chạy kiểm tra nhất quán hình ảnh AI (Bước A5) giữa Artwork của Panel và Character Sheet đã khóa
-   * POST /api/panels/{panelId}/check-image-consistency?revisionRef={string?}&threshold={decimal?}
+   * Gợi ý tách panel + bóng thoại từ ảnh cả trang. Backend chỉ trả toạ độ (pixel ảnh gốc), không lưu gì;
+   * thứ tự đọc theo hướng của Series.
+   * POST /api/pages/{pageId}/split-artwork (multipart/form-data: file)
    */
-  async checkImageConsistency(
-    panelId: string,
-    params?: { revisionRef?: string; threshold?: number },
-  ): Promise<ImageConsistencyResultDto> {
-    try {
-      const response = await axiosClient.post(`/panels/${panelId}/check-image-consistency`, null, {
-        params,
-      });
-      return response.data;
-    } catch (error) {
-      throw extractError(error, translate('errors.services.panel.checkImageConsistencyFailed'));
-    }
-  },
-
-  /**
-   * Gợi ý tách panel + bóng thoại từ ảnh cả trang. Backend chỉ trả toạ độ (pixel ảnh gốc), không lưu gì.
-   * POST /api/pages/{pageId}/split-artwork (multipart/form-data: file, rightToLeft)
-   */
-  async splitArtwork(pageId: string, file: File, rightToLeft = false): Promise<PanelSplitResult> {
+  async splitArtwork(pageId: string, file: File): Promise<PanelSplitResult> {
     const formData = new FormData();
     formData.append('file', file);
-    if (rightToLeft) {
-      formData.append('rightToLeft', 'true');
-    }
     try {
       const response = await axiosClient.post(`/pages/${pageId}/split-artwork`, formData, {
         headers: {

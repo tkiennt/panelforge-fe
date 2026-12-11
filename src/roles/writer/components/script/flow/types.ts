@@ -16,7 +16,6 @@ export type MangaBlockType =
 
 export interface ScriptLineBlockAttrs {
   scriptLineId: string;
-  sceneId: string;
   blockType: MangaBlockType;
   speakerName: string | null;
   narrationMode: NarrationMode;

@@ -1,6 +1,7 @@
 {
+  "optionalPlaceholder": "Tuỳ chọn",
   "dashboard": {
-    "title": "Quản Trị Hệ Thống",
+    "title": "Quản trị hệ thống",
     "subtitle": "Quản lý người dùng, phân quyền vai trò và giám sát tài nguyên",
     "usersTab": "Người dùng",
     "studiosTab": "Danh sách Studio",
@@ -11,6 +12,33 @@
     "createStudioPermission": "Quyền tạo Studio (Producer)"
   },
   "overview": {
+    "metrics": {
+      "title": "Số liệu toàn hệ thống",
+      "packageRevenue": "Doanh thu gói và tài nguyên tháng này · UTC",
+      "approvedOrders": "{count} giao dịch đã duyệt"
+    },
+    "inventory": {
+      "tokensRemaining": "Token AI còn lại trong các kho",
+      "tokenDetail": "{granted} đã cấp · {used} đã dùng hoặc giữ chỗ",
+      "storageUsed": "Dung lượng hệ thống đã ghi nhận",
+      "storageEntitled": "Đã cấp vào các kho · {amount}",
+      "unavailable": "Không tải được số liệu kho tài nguyên."
+    },
+    "charts": {
+      "title": "Phân tích doanh thu",
+      "openPayments": "Doanh thu & giao dịch",
+      "plansTitle": "Doanh thu theo gói",
+      "plansDescription": "Các gói Studio đã duyệt trong tháng · tối đa 5 gói trên biểu đồ",
+      "unnamedPlan": "Gói Studio không có tên",
+      "plansEmpty": "Chưa có doanh thu từ gói Studio trong tháng này.",
+      "addOnRevenue": "Mua thêm tài nguyên · {amount}",
+      "revenueTitle": "Doanh thu trong tháng",
+      "revenueDescription": "Gói Studio và tài nguyên đã duyệt. Mỗi cột gộp tối đa 7 ngày · VND, UTC",
+      "revenueBar": "Ngày {days} · {amount}",
+      "revenueValues": "Xem giá trị từng cột",
+      "revenueEmpty": "Chưa có doanh thu được duyệt trong tháng này.",
+      "revenueUnavailable": "Chưa tải được biểu đồ doanh thu."
+    },
     "title": "Tổng quan hệ thống",
     "updatedAt": "Cập nhật lúc {time}",
     "errorLoading": "Không tải được số liệu hệ thống.",
@@ -34,31 +62,40 @@
         "desc": "Model, quota và lịch sử sử dụng AI"
       },
       "storage": {
-        "label": "Lưu trữ & quota",
-        "desc": "Dung lượng và hạn mức từng Studio"
+        "label": "Tài nguyên",
+        "desc": "Storage Quota, AI Quota và yêu cầu tăng"
       },
       "sessionPolicy": {
         "label": "Chính sách phiên",
-        "desc": "Thời hạn phiên, idle timeout, số thiết bị"
+        "desc": "Thời hạn phiên, thời gian chờ, số thiết bị"
+      },
+      "payments": {
+        "label": "Doanh thu & giao dịch",
+        "desc": "Đối soát đơn mua gói Studio và tài nguyên"
       },
       "audit": {
         "label": "Nhật ký hệ thống",
         "desc": "Tra cứu và xuất lịch sử thao tác"
-      },
-      "analytics": {
-        "label": "Thống kê độc giả",
-        "desc": "Lượt đọc và độc giả các bộ truyện"
       }
+    },
+    "resources": {
+      "storageUsed": "Dung lượng đã dùng",
+      "tokensMonth": "Token AI tháng này",
+      "imagesMonth": "{count} ảnh AI",
+      "attention": "Studio gần/hết quota",
+      "pendingRequests": "Yêu cầu tài nguyên chờ duyệt"
+    },
+    "attention": {
+      "title": "Cần xử lý",
+      "viewAll": "Xem tài nguyên",
+      "loading": "Đang tải…",
+      "none": "Không có Studio nào gần hết quota và không có yêu cầu chờ duyệt.",
+      "pending": "{count} yêu cầu tăng tài nguyên đang chờ duyệt",
+      "storage": "Dung lượng",
+      "tokens": "AI"
     }
   },
   "ui": {
-    "pagination": {
-      "showing": "Hiển thị",
-      "ariaLabel": "Phân trang",
-      "prevPage": "Trang trước",
-      "nextPage": "Trang sau",
-      "pageOf": "Trang {page} / {totalPages}"
-    },
     "modal": {
       "close": "Đóng"
     },
@@ -76,17 +113,37 @@
     "breadcrumbRoot": "Quản trị",
     "groups": {
       "overview": "Tổng quan",
+      "usersAndStudios": "Người dùng & Studio",
+      "business": "Doanh thu",
+      "ai": "AI",
+      "system": "Hệ thống",
+      "monitoring": "Giám sát",
       "config": "Cấu hình",
-      "monitoring": "Giám sát"
+      "platform": "Quản lý nền tảng"
     },
     "items": {
-      "dashboard": "Tổng quan",
-      "users": "Người dùng & quyền",
+      "dashboard": "Bảng điều khiển",
+      "users": "Người dùng",
+      "studios": "Studio",
+      "plans": "Gói Studio",
+      "payments": "Giao dịch",
+      "studioRevenue": "Doanh thu Studio",
+      "bank": "Tài khoản ngân hàng",
+      "aiProviders": "API",
+      "aiRoutes": "Tuyến và dự phòng",
+      "aiUsage": "Báo cáo",
       "aiConfig": "Cấu hình AI",
-      "storage": "Lưu trữ & quota",
-      "sessionPolicy": "Chính sách phiên",
-      "audit": "Nhật ký hệ thống",
-      "analytics": "Thống kê độc giả"
+      "financeAndPlans": "Tài chính & Gói",
+      "systemAndStorage": "Hệ thống & Lưu trữ",
+      "monitoringAndLogs": "Giám sát & Nhật ký",
+      "emailSettings": "Email",
+      "sessionPolicy": "Chính sách mặc định",
+      "storage": "Lưu trữ R2",
+      "systemHealth": "Tình trạng hệ thống",
+      "emailLogs": "Nhật ký email",
+      "audit": "Audit",
+      "resources": "Studio & tài nguyên",
+      "requests": "Yêu cầu tài nguyên"
     }
   },
   "users": {
@@ -106,7 +163,8 @@
     "toast": {
       "producerGranted": "Đã cấp quyền tạo Studio.",
       "roleUpdated": "Đã cập nhật vai trò thành {role}.",
-      "updateFailed": "Không thể cập nhật vai trò người dùng."
+      "updateFailed": "Không thể cập nhật vai trò người dùng.",
+      "userCreated": "Đã tạo tài khoản {email}."
     },
     "table": {
       "loading": "Đang tải người dùng…",
@@ -124,23 +182,32 @@
       "details": "Chi tiết",
       "colUser": "Người dùng",
       "colRole": "Vai trò",
+      "colPlan": "Gói đang dùng",
+      "noPlan": "Chưa có gói",
       "col2fa": "2FA",
       "colEmail": "Email",
       "colRegisteredAt": "Ngày đăng ký",
       "colActions": "Thao tác",
-      "unit": "tài khoản"
+      "unit": "tài khoản",
+      "colStatus": "Trạng thái",
+      "statusActive": "Hoạt động",
+      "statusUnverified": "Chưa xác minh",
+      "statusLocked": "Đang khoá",
+      "open": "Mở {name}"
     },
     "assignModal": {
       "title": "Phân quyền tài khoản",
       "currentRolePrefix": "Hiện tại:",
-      "cancel": "Hủy",
+      "cancel": "Huỷ",
       "save": "Lưu thay đổi",
       "systemPermission": "Quyền hệ thống",
       "producerLabel": "Có quyền tạo Studio",
       "producerDesc": "Có thể tạo Studio và quản lý dự án của mình.",
       "userLabel": "Người dùng",
       "userDesc": "Chỉ tham gia các Studio được mời.",
-      "projectRolesNote": "Vai trò trong từng dự án (Writer, Artist, Editor…) do Producer của Studio quản lý."
+      "projectRolesNote": "Vai trò trong từng dự án (Writer, Artist, Editor…) do Producer của Studio quản lý.",
+      "adminLabel": "Administrator",
+      "adminDesc": "Toàn quyền quản trị hệ thống. Không làm thành viên hay chủ của Studio nào."
     },
     "detailsModal": {
       "title": "Chi tiết tài khoản",
@@ -153,6 +220,33 @@
       "emailVerification": "Xác thực email",
       "createdAt": "Ngày tạo",
       "accountId": "Mã tài khoản"
+    },
+    "create": "Tạo tài khoản",
+    "createModal": {
+      "title": "Tạo tài khoản",
+      "description": "Tài khoản được kích hoạt và xác thực email ngay. Bạn tự gửi mật khẩu cho người nhận, họ nên đổi mật khẩu sau lần đăng nhập đầu.",
+      "email": "Email",
+      "fullName": "Họ và tên",
+      "password": "Mật khẩu tạm",
+      "passwordHint": "Ít nhất 6 ký tự.",
+      "submit": "Tạo tài khoản",
+      "errors": {
+        "email": "Email không hợp lệ.",
+        "fullName": "Nhập họ và tên.",
+        "password": "Mật khẩu phải có ít nhất {min} ký tự."
+      }
+    },
+    "summary": {
+      "title": "Tài khoản",
+      "total": "Tổng tài khoản",
+      "admins": "Quản trị viên",
+      "users": "Tài khoản thường",
+      "studios": "Studio"
+    },
+    "growth": {
+      "title": "Tăng trưởng tài khoản",
+      "description": "8 tuần gần nhất · {count} tài khoản mới",
+      "valueLabel": "Tài khoản mới"
     }
   },
   "auditLog": {
@@ -161,7 +255,7 @@
     "refresh": "Làm mới",
     "exportCsv": "Xuất CSV",
     "exporting": "Đang xuất…",
-    "exportTitle": "Xuất tối đa 10.000 dòng theo bộ lọc hiện tại",
+    "exportTitle": "Xuất nhật ký theo bộ lọc",
     "filterAriaLabel": "Bộ lọc nhật ký",
     "systemActor": "Hệ thống",
     "studioPrefix": "Studio: {name}",
@@ -183,8 +277,8 @@
       "entityId": "Mã đối tượng",
       "entityIdPlaceholder": "Nhập mã cần tra cứu",
       "hideSystem": "Ẩn hoạt động hệ thống",
-      "hideSystemTitle": "Ẩn các bản ghi tự động của hệ thống (chỉ hiển thị thao tác do người dùng thực hiện)",
-      "resetFilter": "Xóa bộ lọc",
+      "hideSystemTitle": "Ẩn bản ghi hệ thống",
+      "resetFilter": "Xoá bộ lọc",
       "applyFilter": "Áp dụng",
       "pageSize": "Số dòng mỗi trang"
     },
@@ -201,12 +295,12 @@
       "all": "Tất cả hành động",
       "login": "Đăng nhập (LOGIN)",
       "logout": "Đăng xuất (LOGOUT)",
-      "sessionsRevoked": "Thu hồi phiên hàng loạt (SESSIONS_REVOKED)",
-      "revokeSession": "Thu hồi phiên (REVOKE_SESSION)",
+      "sessionsRevoked": "Thu hồi phiên",
+      "revokeSession": "Thu hồi phiên",
       "create": "Tạo mới (CREATE)",
       "update": "Chỉnh sửa (UPDATE)",
-      "delete": "Xóa (DELETE)",
-      "assignProducer": "Cấp quyền tạo Studio"
+      "delete": "Xoá (DELETE)",
+      "assignProducer": "Cấp quyền Studio"
     },
     "table": {
       "colTime": "Thời gian",
@@ -220,7 +314,8 @@
       "retry": "Thử lại",
       "noResults": "Không có bản ghi phù hợp bộ lọc.",
       "empty": "Chưa có bản ghi nào.",
-      "unit": "bản ghi"
+      "unit": "bản ghi",
+      "today": "Hôm nay"
     },
     "detailModal": {
       "title": "Chi tiết bản ghi",
@@ -235,53 +330,6 @@
       "description": "Mô tả",
       "changesData": "Dữ liệu thay đổi",
       "noChanges": "Bản ghi này không có dữ liệu thay đổi."
-    }
-  },
-  "storageBackup": {
-    "title": "Lưu trữ & quota",
-    "description": "Dung lượng đã dùng và hạn mức lưu trữ của từng Studio.",
-    "refresh": "Làm mới",
-    "stats": {
-      "studios": "Studio",
-      "usedStorage": "Dung lượng đã dùng",
-      "totalQuota": "Tổng hạn mức đã cấp"
-    },
-    "searchPlaceholder": "Tìm Studio hoặc chủ sở hữu",
-    "searchAriaLabel": "Tìm Studio",
-    "studioCount": "{filtered} / {total} Studio",
-    "unlimited": "Không giới hạn",
-    "unlimitedLower": "không giới hạn",
-    "table": {
-      "colStudio": "Studio",
-      "colOwner": "Chủ sở hữu",
-      "colMembers": "Thành viên",
-      "colSeries": "Series",
-      "colStorage": "Dung lượng",
-      "colActions": "Thao tác",
-      "loading": "Đang tải Studio…",
-      "loadError": "Không tải được danh sách Studio.",
-      "retry": "Thử lại",
-      "empty": "Chưa có Studio nào.",
-      "noResults": "Không có Studio phù hợp.",
-      "clearSearch": "Xóa tìm kiếm",
-      "createdAt": "Tạo {date}",
-      "progressAria": "{name}: đã dùng {percent}%",
-      "percentUsed": "{percent}% đã dùng",
-      "almostFull": " · sắp đầy",
-      "editQuota": "Sửa hạn mức"
-    },
-    "modal": {
-      "title": "Sửa hạn mức lưu trữ",
-      "usedSuffix": "đã dùng",
-      "cancel": "Hủy",
-      "save": "Lưu hạn mức",
-      "newQuotaLabel": "Hạn mức mới (GB)",
-      "newQuotaHint": "Nhập 0 để không giới hạn.",
-      "presetsAria": "Giá trị gợi ý",
-      "overUsedWarning": "Hạn mức thấp hơn dung lượng đã dùng. Studio sẽ không tải lên thêm được cho đến khi giải phóng dung lượng hoặc được cấp thêm.",
-      "invalidQuota": "Nhập dung lượng từ 0 GB trở lên.",
-      "updateSuccess": "Đã cập nhật hạn mức “{name}” thành {value}.",
-      "updateFailed": "Không cập nhật được hạn mức."
     }
   },
   "sessionPolicy": {
@@ -319,13 +367,13 @@
       "approxHours": "≈ {hours} giờ"
     },
     "idle": {
-      "title": "Tự đăng xuất khi không hoạt động",
+      "title": "Tự đăng xuất khi rảnh",
       "description": "Phiên bị thu hồi nếu người dùng không thao tác trong khoảng này.",
       "unit": "phút",
       "delayNote": "Giá trị dưới 30 phút có thể chậm tối đa 30 phút mới có hiệu lực."
     },
     "maxSessions": {
-      "title": "Số thiết bị đăng nhập cùng lúc",
+      "title": "Giới hạn thiết bị",
       "description": "Khi vượt giới hạn, phiên đăng nhập cũ nhất sẽ bị đăng xuất.",
       "unit": "thiết bị"
     },
@@ -340,6 +388,141 @@
       "d30": "30 ngày"
     }
   },
+  "payments": {
+    "pageDescription": "Tài khoản nhận tiền của nền tảng và lịch sử thay đổi.",
+    "title": "Thanh toán gói & ngân hàng",
+    "description": "Đối soát đơn mua gói Studio và gói tài nguyên. Nạp ví được xác nhận tự động.",
+    "refresh": "Làm mới",
+    "retry": "Thử lại",
+    "loading": "Đang tải cấu hình thanh toán...",
+    "loadError": "Không tải được cấu hình thanh toán.",
+    "currentTitle": "Tài khoản đang nhận tiền",
+    "source": "Nguồn cấu hình",
+    "sourceDefault": "Cấu hình mặc định từ máy chủ",
+    "sourceConfigured": "Admin {name} cập nhật lúc {time}",
+    "formTitle": "Đổi tài khoản nhận tiền",
+    "formNote": "Tài khoản phải trùng tài khoản đã liên kết SePay, nếu không giao dịch sẽ không được đối soát tự động. Đơn đang chờ giữ nguyên tài khoản cũ. Cần bật 2FA cho tài khoản Admin.",
+    "selectBank": "Chọn ngân hàng",
+    "save": "Lưu tài khoản",
+    "reset": "Hoàn tác",
+    "historyTitle": "Lịch sử thay đổi",
+    "fields": {
+      "bank": "Ngân hàng",
+      "accountNo": "Số tài khoản",
+      "accountName": "Tên chủ tài khoản",
+      "twoFactor": "Mã 2FA hoặc mã khôi phục"
+    },
+    "errors": {
+      "bank": "Chọn ngân hàng.",
+      "accountNo": "Số tài khoản gồm 6 đến 19 chữ số.",
+      "accountName": "Nhập tên chủ tài khoản.",
+      "twoFactor": "Nhập mã 2FA."
+    },
+    "toast": {
+      "saved": "Đã cập nhật tài khoản nhận tiền.",
+      "saveFailed": "Không lưu được tài khoản nhận tiền."
+    },
+    "ledgerTitle": "Giao dịch mua gói"
+  },
+  "sales": {
+    "title": "Giao dịch",
+    "tabs": {
+      "ariaLabel": "Chế độ xem giao dịch",
+      "ledger": "Sổ giao dịch",
+      "exceptions": "Cần xử lý",
+      "reconciliation": "Đối soát SePay"
+    },
+    "actions": {
+      "exportCsv": "Xuất CSV",
+      "runReconciliation": "Chạy đối soát",
+      "refundToWallet": "Hoàn vào Ví",
+      "resolved": "Đã xử lý",
+      "close": "Đóng",
+      "cancel": "Huỷ",
+      "confirmRefund": "Xác nhận hoàn Ví"
+    },
+    "kpi": {
+      "topups": "Nạp Ví",
+      "studioPackages": "Bán gói Studio",
+      "resources": "Mua tài nguyên lẻ",
+      "chapterRevenue": "Doanh thu chương"
+    },
+    "filters": {
+      "searchPlaceholder": "Mã đơn hoặc email",
+      "periodAriaLabel": "Kỳ",
+      "days": "{count} ngày",
+      "typeAriaLabel": "Loại giao dịch",
+      "allTypes": "Tất cả loại",
+      "statusAriaLabel": "Trạng thái",
+      "allStatuses": "Tất cả trạng thái"
+    },
+    "common": {
+      "all": "Tất cả",
+      "noData": "Chưa có dữ liệu"
+    },
+    "type": {
+      "Topup": "Nạp Ví",
+      "StudioPackage": "Mua gói Studio",
+      "StudioResources": "Gói tài nguyên",
+      "ChapterUnlock": "Mở khoá chương",
+      "Refund": "Hoàn tiền"
+    },
+    "table": {
+      "orderCode": "Mã đơn",
+      "user": "Người dùng",
+      "type": "Loại",
+      "amount": "Số tiền",
+      "status": "Trạng thái",
+      "time": "Thời điểm",
+      "reason": "Lý do",
+      "details": "Chi tiết",
+      "actions": "Thao tác",
+      "date": "Ngày",
+      "system": "Hệ thống",
+      "sepay": "SePay",
+      "difference": "Chênh lệch",
+      "notes": "Ghi chú"
+    },
+    "exceptions": {
+      "statusAriaLabel": "Trạng thái ngoại lệ",
+      "status": {
+        "Open": "Chờ xử lý",
+        "Resolved": "Đã xử lý"
+      },
+      "empty": "Không có việc chờ"
+    },
+    "reconciliation": {
+      "dateLabel": "Ngày đối soát",
+      "status": {
+        "Matched": "Khớp",
+        "Mismatch": "Lệch",
+        "FetchError": "Không lấy được SePay"
+      },
+      "discrepancies": "{count} giao dịch lệch"
+    },
+    "refund": {
+      "title": "Hoàn tiền vào Ví",
+      "orderLabel": "Đơn:",
+      "amountLabel": "Số tiền (VNĐ)",
+      "reasonLabel": "Lý do",
+      "defaultReason": "Hoàn tiền ngoại lệ {orderCode}"
+    },
+    "toast": {
+      "exported": "Đã xuất CSV giao dịch.",
+      "exceptionResolved": "Đã đánh dấu xử lý đơn {orderCode}.",
+      "reconciled": "Đã đối soát ngày {date}: {status}."
+    },
+    "errors": {
+      "loadLedger": "Không tải được sổ giao dịch.",
+      "loadExceptions": "Không tải được danh sách ngoại lệ.",
+      "loadReconciliation": "Không tải được dữ liệu đối soát.",
+      "exportCsv": "Không xuất được CSV.",
+      "resolveException": "Không xử lý được ngoại lệ.",
+      "invalidRefund": "Nhập số tiền > 0 và lý do tối thiểu 5 ký tự.",
+      "refund": "Không hoàn được vào Ví.",
+      "runReconciliation": "Không chạy được đối soát SePay."
+    }
+  },
   "aiConfig": {
     "title": "Cấu hình AI",
     "description": "Nhà cung cấp, model và quota AI của từng Studio.",
@@ -347,7 +530,8 @@
     "tabs": {
       "ariaLabel": "Cấu hình AI",
       "credentials": "Cấu hình",
-      "reports": "Báo cáo sử dụng"
+      "reports": "Báo cáo sử dụng",
+      "routes": "Tuyến & dự phòng"
     },
     "status": {
       "all": "Tất cả",
@@ -358,14 +542,14 @@
       "disabled": "AI đang tắt"
     },
     "providers": {
-      "cardTitle": "Danh sách API AI",
-      "cardDesc": "Khai báo nhiều khóa Gemini hoặc Cloudflare Workers AI để gán dùng chung cho các Studio.",
+      "cardTitle": "API AI",
+      "cardDesc": "Khai báo khoá Gemini và OpenAI dùng chung cho mọi Studio, rồi đặt chúng vào tuyến ở tab Tuyến & dự phòng.",
       "addButton": "Thêm API",
       "colName": "Tên gợi nhớ",
       "colType": "Nhà cung cấp",
-      "colKeyHint": "Khóa",
+      "colKeyHint": "Khoá",
       "colModels": "Model văn bản / ảnh",
-      "colStudios": "Studio dùng",
+      "colTextModel": "Model văn bản",
       "colStatus": "Trạng thái",
       "colActions": "Thao tác",
       "loading": "Đang tải danh sách API…",
@@ -374,54 +558,59 @@
       "empty": "Chưa khai báo API AI dùng chung nào.",
       "statusEnabled": "Đang bật",
       "statusDisabled": "Đang tắt",
+      "statusKeyBroken": "Lỗi giải mã khoá",
+      "validationMaskedKey": "Không thể lưu chuỗi gợi ý ••••. Hãy nhập API key gốc hoặc để trống để giữ khoá cũ.",
+      "validationInvalidKeyChars": "API key không được chứa khoảng trắng hoặc ký tự ngoài ASCII (tối đa 512 ký tự).",
+      "fieldApiKeyBrokenHint": "Khoá hiện tại không giải mã được — hãy nhập lại API key mới để khôi phục.",
       "imageDefault": "Ảnh: mặc định",
       "testButton": "Kiểm tra",
       "editButton": "Sửa",
       "deleteButton": "Xoá",
       "testSuccess": "Kết nối API “{name}” hoạt động tốt.",
       "createSuccess": "Đã thêm API “{name}”.",
-      "createAndAssignSuccess": "Đã thêm API “{name}” và gán cho {count} Studio.",
-      "assignPartialError": "Đã tạo API “{name}”, nhưng gán thất bại cho {studios}: {error}",
       "updateSuccess": "Đã cập nhật API “{name}”.",
       "deleteSuccess": "Đã xoá API “{name}”.",
       "modalAddTitle": "Thêm API AI",
       "modalEditTitle": "Sửa API AI",
       "fieldName": "Tên hiển thị",
-      "fieldNamePlaceholder": "Ví dụ: Gemini Studio A, Cloudflare Dự phòng",
+      "fieldNamePlaceholder": "Ví dụ: Gemini chính, OpenAI dự phòng",
       "fieldType": "Loại nhà cung cấp",
       "fieldTypeLockedHint": "Không đổi loại sau khi tạo; hãy tạo API mới nếu cần đổi nhà cung cấp.",
-      "fieldAccountId": "Cloudflare Account ID",
-      "fieldAccountIdHint": "Lấy trên dash.cloudflare.com (bắt buộc với Cloudflare).",
       "fieldApiKey": "API Key / Token",
-      "fieldApiKeyCreateHint": "Khóa sẽ được gọi thử trực tiếp trước khi mã hoá lưu trữ.",
-      "fieldApiKeyEditHint": "Để trống nếu giữ nguyên khóa hiện tại ({hint}).",
+      "fieldApiKeyCreateHint": "Khoá sẽ được gọi thử trực tiếp trước khi mã hoá lưu trữ.",
+      "fieldApiKeyEditHint": "Để trống nếu giữ nguyên khoá hiện tại ({hint}).",
+      "fieldModel": "Model",
       "fieldTextModel": "Model văn bản",
       "fieldImageModel": "Model sinh ảnh (tuỳ chọn)",
-      "fieldImageModelHint": "Để trống để dùng cấu hình ảnh mặc định của hệ thống.",
-      "cfAddDefaultNote": "Lưu API với bộ model mặc định trước; sau khi lưu, bấm Sửa để chọn từ danh sách model của tài khoản Cloudflare.",
-      "cfNeuronNote": "Phần miễn phí Cloudflare: 10.000 Neuron/ngày cho cả tài khoản, reset 7:00 sáng giờ VN",
-      "modelLoading": "Đang tải danh sách model…",
-      "modelLoadFallback": "Không tải được danh sách model — bạn vẫn có thể gõ tay mã model.",
-      "modelSearchPlaceholder": "Tìm theo mã hoặc mô tả model…",
-      "modelGroupFree": "Miễn phí (@cf)",
-      "modelGroupPaid": "Cần credit",
-      "modelBadgeFree": "[Miễn phí]",
-      "modelBadgePaid": "[Cần credit]",
-      "modelNoMatch": "Không có model khớp từ khoá.",
-      "modelUseCustom": "Dùng mã gõ tay: {value}",
-      "modelClearImage": "Không dùng model sinh ảnh (mặc định hệ thống)",
-      "fieldAssignStudios": "Gán cho Studio (tuỳ chọn)",
-      "fieldAssignStudiosHint": "Các Studio được chọn sẽ chuyển sang dùng API này ngay sau khi tạo.",
+      "fieldImageModelHint": "Model sinh ảnh, vd. gemini-2.5-flash-image hoặc gpt-image-2. Để trống nếu API này không dùng cho tuyến Ảnh.",
+      "legacyProvider": "Cloudflare không còn được hỗ trợ: tuyến bỏ qua API này. Hãy xoá sau khi đổi tuyến.",
       "fieldEnabled": "Cho phép sử dụng API này",
-      "cancel": "Hủy",
+      "cancel": "Huỷ",
       "save": "Lưu API",
       "deleteModalTitle": "Xoá API AI",
       "deleteModalConfirm": "Bạn có chắc muốn xoá API “{name}”? Thao tác này chỉ thực hiện được khi không còn Studio nào đang gắn API này.",
       "deleteConfirmButton": "Xoá API",
-      "validationName": "Vui lòng nhập tên API (tối đa 100 ký tự).",
-      "validationAccountId": "Cloudflare bắt buộc nhập Account ID.",
-      "validationApiKey": "Vui lòng nhập API key / token.",
-      "validationTextModel": "Vui lòng nhập mã model văn bản."
+      "validationName": "Tên API không được trống (tối đa 100 ký tự).",
+      "validationApiKey": "API key không được trống.",
+      "validationTextModel": "Mã model văn bản không được trống.",
+      "colRoutes": "Đang dùng cho",
+      "routesNone": "Chưa gắn tuyến nào",
+      "routeUsePrimary": "Chính · {capability}",
+      "routeUseFallback": "Dự phòng · {capability}",
+      "deleteDisabledRouteHint": "API đang được gắn vào tuyến. Gỡ khỏi tuyến trước khi xoá.",
+      "routeCannotDisableHint": "API đang được gắn vào tuyến nên không thể tắt. Gỡ khỏi tuyến trước.",
+      "validationRouteImageModelRequired": "API đang làm tuyến Ảnh nên phải có model ảnh.",
+      "saveFailed": "Không lưu được API.",
+      "dataUseUnknown": "Chưa khai báo",
+      "dataUseFree": "Gói miễn phí (có thể dùng để huấn luyện)",
+      "dataUsePaid": "Gói trả phí (không dùng để huấn luyện)",
+      "fieldImageFallbackModel": "Model ảnh dự phòng",
+      "fieldImageFallbackModelHint": "Cùng nhà cung cấp; bỏ trống khi sửa sẽ xoá model dự phòng.",
+      "fieldDataUse": "Loại gói dữ liệu (NDA)",
+      "fieldDataUseHint": "Producer xem mục này ở Cài đặt Studio trước khi dùng AI.",
+      "fieldLogRetentionDays": "Số ngày lưu log",
+      "fieldLogRetentionDaysHint": "Số ngày nhà cung cấp lưu log; để trống nếu chưa rõ.",
+      "fieldLogRetentionDaysPlaceholder": "VD: 30"
     },
     "studio": {
       "cardTitle": "Cấu hình theo Studio",
@@ -432,44 +621,16 @@
       "loadingConfig": "Đang tải cấu hình…",
       "loadConfigError": "Không tải được cấu hình AI của Studio này.",
       "enableTitle": "Bật AI cho Studio",
-      "enableDesc": "Khi tắt, mọi yêu cầu AI của Studio sẽ bị từ chối.",
-      "keyStatusLabel": "Trạng thái key:",
-      "keyMissing": "Chưa có API key",
-      "keyUnusable": "Key không đọc được, hãy nhập lại",
-      "keyPresent": "Đã có API key",
-      "credentialSelectLabel": "Nguồn API sử dụng",
-      "credentialSelectHint": "Chọn một API dùng chung bên trên hoặc dùng key Gemini riêng của Studio.",
-      "useLegacyKey": "Key Gemini riêng của Studio (mặc định cũ)",
-      "credentialDisabledSuffix": " (đang tắt)",
-      "credentialMissingOption": "API dùng chung không còn khả dụng",
-      "sharedKeyStatus": "{name} · {hint} · {state}",
-      "sharedKeyUnavailable": "API chung đang tắt hoặc đã xoá — hãy chọn lại",
-      "sharedSameHeader": "Đang dùng: {name} · {providerType} · {keyHint}",
-      "sharedTextRowLabel": "Chữ:",
-      "sharedImageRowLabel": "Ảnh:",
-      "sharedProviderInline": "{name} ({providerType} · {keyHint})",
-      "defaultImageModel": "mặc định",
-      "imageCredentialSelectLabel": "API sinh ảnh",
-      "imageCredentialSelectHint": "Chỉ liệt kê API đang bật và có model sinh ảnh.",
-      "imageProviderSameAsText": "Giống API chữ",
-      "imageCredentialInvalidSuffix": " (đang tắt hoặc thiếu model ảnh)",
-      "imageCredentialMissingOption": "API sinh ảnh không còn khả dụng",
-      "sharedImageKeyUnavailable": "API sinh ảnh riêng đang tắt, thiếu model ảnh hoặc đã xoá — hãy chọn lại",
-      "providerLabel": "Nhà cung cấp",
-      "apiKeyLabel": "API key",
-      "apiKeyHintExisting": "Nhập key mới để thay thế, AI dùng key mới ngay sau khi lưu. Để trống nếu giữ nguyên.",
-      "apiKeyHintNew": "Key được kiểm tra với Google trước khi lưu.",
-      "apiKeyPlaceholder": "Nhập API key",
-      "tokenQuotaLabel": "Quota token mỗi tháng",
-      "imageQuotaLabel": "Quota sinh ảnh mỗi tháng",
-      "zeroUnlimited": "0 = không giới hạn",
-      "nonNegativeIntError": "Nhập số nguyên không âm.",
-      "allowedModels": "Model được phép",
-      "allowedModelsNote": "Không chọn model nào thì giữ nguyên danh sách hiện tại.",
+      "enableDescOn": "Đang bật: thành viên Studio dùng được AI.",
+      "enableDescOff": "Đang tắt: thành viên Studio không dùng được AI.",
+      "quotaMovedHint": "Hạn mức token, ảnh và số lượt gọi AI của Studio đặt ở tab Tài nguyên & hạn mức.",
+      "dailyImageQuotaLabel": "Hạn mức ảnh AI mỗi ngày (UTC)",
+      "dailyImageQuotaHint": "Đặt 0 để không giới hạn theo ngày. Khi đạt 80% hạn mức ngày hoặc tháng, Producer sẽ nhận cảnh báo.",
       "reset": "Hoàn tác",
       "save": "Lưu cấu hình",
       "saveSuccess": "Đã lưu cấu hình AI.",
-      "saveFailed": "Không lưu được cấu hình AI."
+      "saveFailed": "Không lưu được cấu hình AI.",
+      "cardDesc": "Bật hoặc tắt AI và đặt hạn mức ảnh theo ngày cho từng Studio. Studio dùng chung các tuyến API do Admin đặt."
     },
     "summary": {
       "title": "Tháng này",
@@ -478,8 +639,12 @@
       "aiDisabled": "AI đang tắt",
       "tokensUsed": "Token đã dùng",
       "imagesGenerated": "Ảnh đã sinh",
+      "imagesToday": "Ảnh hôm nay (UTC)",
+      "imageQuotaWarning": "Cảnh báo: Studio đã dùng từ 80% hạn mức ảnh AI tháng hoặc ngày.",
       "unlimited": "không giới hạn",
-      "lastReset": "Đặt lại gần nhất"
+      "lastReset": "Đặt lại gần nhất",
+      "enabled": "API đang bật",
+      "routed": "Việc có tuyến"
     },
     "reports": {
       "dateRangeError": "“Đến ngày” phải sau hoặc bằng “Từ ngày”.",
@@ -488,7 +653,7 @@
       "exportTruncated": "Đã tải {count} bản ghi. File chỉ gồm 10.000 dòng mới nhất.",
       "exportSuccess": "Đã xuất {count} bản ghi.",
       "statCalls": "Lượt gọi AI",
-      "statCallsHint": "{count} thành công",
+      "statCallsHint": "{count} lượt đạt",
       "statTokens": "Token đã dùng",
       "statCost": "Chi phí ước tính",
       "statCostHint": "Theo bảng giá nhà cung cấp",
@@ -499,7 +664,7 @@
       "statusLabel": "Trạng thái",
       "fromDateLabel": "Từ ngày",
       "toDateLabel": "Đến ngày",
-      "resetFilter": "Xóa bộ lọc",
+      "resetFilter": "Xoá bộ lọc",
       "exportCsv": "Xuất CSV",
       "applyFilter": "Áp dụng",
       "colTime": "Thời gian",
@@ -514,7 +679,903 @@
       "noResults": "Không có lượt gọi phù hợp bộ lọc.",
       "empty": "Chưa có lượt gọi AI nào.",
       "tokensBreakdown": "{prompt} vào · {completion} ra",
-      "unit": "lượt gọi"
+      "unit": "lượt gọi",
+      "quotaChartTitle": "Mức dùng AI theo Studio",
+      "quotaChartSubtitle": "10 Studio dùng nhiều nhất trong kỳ",
+      "quotaChartValueLabel": "Tỷ lệ sử dụng",
+      "quotaChartAriaLabel": "Biểu đồ tỷ lệ sử dụng quota AI của 10 Studio dùng nhiều nhất",
+      "callsChartTitle": "Lượt gọi AI theo Studio"
+    },
+    "routes": {
+      "cardTitle": "Tuyến API theo loại việc",
+      "cardDesc": "Mỗi loại việc có một API chính và một API dự phòng. Khi API chính lỗi hoặc hết hạn mức, hệ thống tự chuyển sang API dự phòng.",
+      "loading": "Đang tải tuyến API",
+      "loadError": "Không tải được tuyến API.",
+      "retry": "Thử lại",
+      "rulesNote": "Chỉ chọn được API đang bật và giải mã được key. Tuyến Ảnh cần API có model ảnh.",
+      "primaryLabel": "API chính",
+      "primaryNone": "Chọn API chính",
+      "fallbackLabel": "API dự phòng",
+      "fallbackNone": "Không dùng dự phòng",
+      "save": "Lưu tuyến",
+      "saveSuccess": "Đã lưu tuyến {capability}.",
+      "saveFailed": "Không lưu được tuyến.",
+      "conflict": "Tuyến vừa được người khác sửa. Đã tải lại bản mới nhất, hãy kiểm tra rồi lưu lại.",
+      "notConfigured": "Chưa đặt",
+      "disabledBadge": "Đang tắt",
+      "imageEnabledLabel": "Cho phép sinh ảnh AI",
+      "imageEnabledHint": "Bỏ chọn để tắt sinh ảnh AI cho mọi Studio: Producer, Editor và Bible không tạo được ảnh mới, nháp đang chờ dừng lại. API đã chọn được giữ nguyên.",
+      "enabledOn": "Đã bật sinh ảnh AI.",
+      "enabledOff": "Đã tắt sinh ảnh AI cho mọi Studio.",
+      "staleOption": "{name} (không còn hợp lệ)",
+      "validationPrimary": "Hãy chọn API chính.",
+      "validationSame": "API dự phòng phải khác API chính.",
+      "fallbackUsed": "Đã chuyển sang dự phòng {count} lần trong 24 giờ, gần nhất lúc {at}.",
+      "fallbackNotUsed": "Chưa phải dùng dự phòng trong 24 giờ qua.",
+      "capability": {
+        "Text": "AI",
+        "Image": "Ảnh"
+      },
+      "capabilityHint": {
+        "Text": "Trợ lý viết, gợi ý kịch bản, kiểm tra nhất quán, gợi ý bản dịch",
+        "Image": "Phác thảo ảnh AI theo bước"
+      },
+      "noEligible": {
+        "Text": "Chưa có API nào có model chữ đang bật.",
+        "Image": "Chưa có API nào có model ảnh đang bật."
+      },
+      "missingRoutes": "Chưa có tuyến: {names}."
     }
+  },
+  "resources": {
+    "title": "Tài nguyên",
+    "description": "Cấp phát Storage Quota và AI Quota cho từng Studio, đặt chính sách mặc định và duyệt yêu cầu tăng tài nguyên. Cấp phát, không mua bán.",
+    "refresh": "Làm mới",
+    "retry": "Thử lại",
+    "loading": "Đang tải…",
+    "save": "Lưu",
+    "cancel": "Huỷ",
+    "unlimited": "Không giới hạn",
+    "tabsAria": "Các mục tài nguyên",
+    "tabs": {
+      "allocation": "Cấp phát theo Studio",
+      "policy": "Chính sách mặc định",
+      "requests": "Yêu cầu tăng",
+      "reconcile": "Đối soát dung lượng"
+    },
+    "stats": {
+      "storageUsed": "Dung lượng đã dùng",
+      "storageHint": "Tổng dung lượng thực đã lưu của mọi Studio",
+      "tokensMonth": "Token AI tháng này",
+      "attention": "Studio cần chú ý",
+      "attentionHint": "{near} gần hết · {exhausted} đã hết",
+      "pendingRequests": "Yêu cầu chờ duyệt",
+      "tokensMonthHint": "Kho token chung không tính theo tháng"
+    },
+    "health": {
+      "Ok": "Bình thường",
+      "NearLimit": "Gần hết",
+      "Exhausted": "Đã hết quota"
+    },
+    "type": {
+      "Storage": "Storage",
+      "AiTokens": "AI Token / tháng",
+      "AiImages": "Ảnh AI / tháng",
+      "AiRequests": "Lượt gọi AI / tháng"
+    },
+    "requestStatus": {
+      "Pending": "Chờ duyệt",
+      "Approved": "Đã duyệt",
+      "Rejected": "Đã từ chối",
+      "Cancelled": "Đã huỷ"
+    },
+    "allocation": {
+      "searchPlaceholder": "Tìm Studio, Producer, email",
+      "filterAria": "Lọc theo trạng thái tài nguyên",
+      "filterAll": "Tất cả Studio",
+      "filterAttention": "Cần chú ý",
+      "count": "{filtered}/{total} Studio",
+      "colStudio": "Studio",
+      "colStorage": "Dung lượng",
+      "colTokens": "Token AI",
+      "colImages": "Ảnh AI",
+      "colRequests": "Lượt gọi AI",
+      "colReset": "Đặt lại AI",
+      "colStatus": "Trạng thái",
+      "colActions": "Thao tác",
+      "membersSeries": "{members} thành viên · {series} Series",
+      "storageAria": "Storage của {name}",
+      "tokensAria": "AI Token của {name}",
+      "imagesAria": "Ảnh AI của {name}",
+      "requestsAria": "Lượt gọi AI của {name}",
+      "perMinute": "Tối đa {count} lượt/phút",
+      "perMinuteUnlimited": "Không giới hạn lượt/phút",
+      "pendingLink": "{count} yêu cầu chờ",
+      "configure": "Cấu hình",
+      "empty": "Chưa có Studio nào.",
+      "noResults": "Không có Studio khớp bộ lọc.",
+      "clearFilters": "Xoá bộ lọc",
+      "openDetail": "Xem chi tiết Studio {name}",
+      "sharedTokenPool": "Kho chung của chủ Studio"
+    },
+    "configure": {
+      "title": "Cấu hình Resource Allocation",
+      "zeroHint": "Nhập 0 để không giới hạn.",
+      "storageLegend": "Storage Quota",
+      "aiLegend": "AI Quota",
+      "current": "Hiện tại",
+      "storageQuota": "Storage Quota (GB)",
+      "storageUsed": "Đang dùng: {used}",
+      "belowUsageWarning": "Quota mới thấp hơn dung lượng đang dùng. File hiện có được giữ nguyên, nhưng Studio sẽ không tải thêm được dữ liệu mới cho đến khi dọn bớt hoặc được tăng quota.",
+      "tokenQuota": "AI Token / tháng",
+      "imageQuota": "Ảnh AI / tháng",
+      "requestQuota": "Lượt gọi AI / tháng",
+      "requestsPerMinute": "Lượt gọi AI / phút",
+      "reason": "Lý do điều chỉnh",
+      "reasonHint": "Ghi vào Nhật ký hệ thống cùng giá trị cũ và mới.",
+      "saved": "Đã cập nhật tài nguyên của {name}.",
+      "sharedTokenPool": "Studio này dùng chung kho token của chủ Studio. Chủ Studio mua thêm token để tăng."
+    },
+    "policy": {
+      "title": "Chính sách tài nguyên mặc định",
+      "description": "Áp dụng cho Studio tạo mới. Quota của Studio đã có không bị thay đổi.",
+      "notConfigured": "Chưa lưu chính sách: đang hiển thị giá trị mặc định của hệ thống. Lưu để cố định chính sách.",
+      "storage": "Storage Quota mặc định (GB)",
+      "tokens": "AI Token / tháng",
+      "images": "Ảnh AI / tháng",
+      "requests": "Lượt gọi AI / tháng",
+      "perMinute": "Lượt gọi AI / phút",
+      "warn": "Ngưỡng cảnh báo (%)",
+      "warnHint": "Studio đạt mức này được đánh dấu \"Gần hết\".",
+      "resetNote": "AI Quota reset vào ngày 1 hằng tháng (UTC). Storage Quota không reset.",
+      "discard": "Hoàn tác",
+      "updatedAt": "Cập nhật lần cuối {time} bởi {name}",
+      "saved": "Đã lưu chính sách tài nguyên mặc định.",
+      "positiveHint": "Mọi mức phải lớn hơn 0. Muốn bỏ giới hạn thì sửa riêng từng Studio."
+    },
+    "requests": {
+      "searchPlaceholder": "Tìm Studio, người gửi, lý do",
+      "statusFilter": "Lọc theo trạng thái",
+      "typeFilter": "Lọc theo loại tài nguyên",
+      "allStatuses": "Mọi trạng thái",
+      "allTypes": "Mọi loại",
+      "colStudio": "Studio",
+      "colChange": "Hiện tại → Yêu cầu",
+      "colReason": "Lý do",
+      "colRequested": "Người gửi",
+      "colStatus": "Trạng thái",
+      "colActions": "Thao tác",
+      "reviewNote": "{name}: {note}",
+      "approve": "Duyệt",
+      "reject": "Từ chối",
+      "approveTitle": "Duyệt yêu cầu tăng tài nguyên",
+      "rejectTitle": "Từ chối tăng tài nguyên",
+      "approveHint": "Mặc định cấp đúng mức xin, có thể cấp thấp hơn. Duyệt sẽ đặt ngay hạn mức mới, báo cho Producer và ghi Nhật ký hệ thống.",
+      "note": "Ghi chú",
+      "approved": "Đã duyệt yêu cầu của {name}.",
+      "rejected": "Đã từ chối yêu cầu của {name}.",
+      "empty": "Không có yêu cầu nào.",
+      "noResults": "Không có yêu cầu khớp tìm kiếm.",
+      "granted": "Đã cấp {value}",
+      "grantedGb": "Mức cấp (GB)",
+      "grantedAmount": "Mức cấp"
+    },
+    "validation": {
+      "nonNegative": "Nhập số không âm.",
+      "nonNegativeInt": "Nhập số nguyên không âm.",
+      "threshold": "Ngưỡng phải từ 1 đến 99.",
+      "reasonRequired": "Lý do không được trống.",
+      "rejectNoteRequired": "Từ chối phải ghi lý do.",
+      "positive": "Nhập số lớn hơn 0.",
+      "positiveInt": "Nhập số nguyên lớn hơn 0.",
+      "grantedAboveCurrent": "Mức cấp phải lớn hơn mức đang cấp."
+    },
+    "reconcile": {
+      "title": "Đối soát dung lượng",
+      "description": "Quét kho file, tính lại dung lượng từng Studio từ những file còn được dùng và liệt kê file mồ côi. Quét chỉ đọc; ghi số mới hay xoá file đều phải xác nhận.",
+      "scan": "Quét kho",
+      "rescan": "Quét lại",
+      "apply": "Cập nhật dung lượng",
+      "idle": "Chưa quét. Bấm \"Quét kho\" để xem số liệu; bước này chỉ đọc, chưa ghi gì.",
+      "scanned": "Đã quét {files} file, tổng {size} lúc {time}.",
+      "applied": "Đã cập nhật dung lượng",
+      "unattributed": "{count} file ({size}) không thuộc Studio nào còn tồn tại.",
+      "colStudio": "Studio",
+      "colRecorded": "Đang ghi",
+      "colComputed": "Tính lại",
+      "colOrphans": "File mồ côi",
+      "colMissing": "Thiếu file",
+      "colDerived": "Ảnh thu nhỏ & file xuất",
+      "allMatch": "Dung lượng mọi Studio khớp với kho, không có file mồ côi.",
+      "filesAndSize": "{count} file · {size}",
+      "samplesTitle": "File mồ côi ({count})",
+      "samplesTruncated": "Chỉ hiện 200 file đầu tiên.",
+      "confirmTitle": "Cập nhật dung lượng đã tính lại?",
+      "confirmDescription": "{count} Studio sẽ được ghi dung lượng mới theo file còn được dùng.",
+      "confirmNote": "File mồ côi vẫn nằm trong kho và không bị xoá. Hệ thống quét lại một lần trước khi ghi; nếu có Studio vừa tải file lên, hãy chạy lại.",
+      "delete": "Xoá file mồ côi",
+      "deleted": "Đã xoá {count} file ({size}).",
+      "deletedSkipped": "Giữ lại {recent} file mới hơn {days} ngày, {unattributed} file không rõ Studio, {referenced} file vừa được dùng lại.",
+      "deletedFailed": "{count} file xoá lỗi, hãy chạy lại.",
+      "deleteConfirmTitle": "Xoá file mồ côi khỏi kho?",
+      "deleteConfirmDescription": "Báo cáo đang có {count} file mồ côi thuộc các Studio. File đã xoá không khôi phục được.",
+      "deleteConfirmNote": "Chỉ xoá file cũ hơn 7 ngày của Studio đang hoạt động. File không rõ Studio, ảnh thu nhỏ, file xuất bản và mọi bản ghi lịch sử được giữ nguyên. Sau khi xoá, bấm \"Cập nhật dung lượng\" nếu số đang ghi còn lệch.",
+      "deleteConfirm": "Xoá vĩnh viễn"
+    },
+    "uploadLimits": {
+      "title": "Giới hạn kích thước file",
+      "description": "Áp ngay cho mọi Studio từ lượt tải lên tiếp theo. File đã lưu không bị ảnh hưởng.",
+      "notConfigured": "Chưa lưu giới hạn: đang dùng mặc định của máy chủ (artwork 25 MB, ảnh tham chiếu 10 MB, ảnh bìa 5 MB).",
+      "artwork": "Artwork trang / panel (MB)",
+      "artworkHint": "Gồm ảnh trang gửi đi nhận diện panel. Tối đa {max} MB.",
+      "reference": "Ảnh tham chiếu Bible (MB)",
+      "referenceHint": "Reference sheet, concept art. Tối đa {max} MB.",
+      "cover": "Ảnh bìa, avatar, banner (MB)",
+      "coverHint": "Bìa Series, Chương, Studio; avatar và banner Series. Tối đa {max} MB.",
+      "range": "Nhập số MB lớn hơn 0 và không quá {max} MB.",
+      "saved": "Đã lưu giới hạn kích thước file."
+    }
+  },
+  "details": {
+    "loading": "Đang tải…",
+    "retry": "Thử lại",
+    "refresh": "Làm mới",
+    "openAudit": "Xem nhật ký hệ thống",
+    "recentActivity": "Hoạt động gần đây",
+    "noActivity": "Chưa có hoạt động nào được ghi.",
+    "activityUnit": "hoạt động",
+    "joinedAt": "Tham gia {time}",
+    "aiCallsHint": "{calls} lượt gọi · {failed} lỗi",
+    "memberStatus": {
+      "Pending": "Chờ duyệt",
+      "Active": "Đang hoạt động",
+      "Rejected": "Bị từ chối"
+    },
+    "user": {
+      "back": "Về danh sách người dùng",
+      "active": "Đang hoạt động",
+      "locked": "Đã khoá",
+      "pendingInvitation": "Chưa nhận lời mời",
+      "sessions": "Phiên đang mở",
+      "lastActive": "Hoạt động gần nhất: {time}",
+      "studios": "Studio tham gia",
+      "walletBalance": "Số dư Ví",
+      "walletHint": "Đã nạp {topUp} · mở khoá {unlocked} ấn bản",
+      "noWallet": "Chưa có Ví",
+      "txType": {
+        "Topup": "Nạp Ví",
+        "StudioPackage": "Mua gói Studio",
+        "StudioResources": "Mua tài nguyên lẻ",
+        "ChapterUnlock": "Mở khoá chương",
+        "Refund": "Hoàn tiền"
+      },
+      "txStatus": {
+        "Pending": "Chờ thanh toán",
+        "Approved": "Đã duyệt",
+        "Rejected": "Từ chối",
+        "Expired": "Hết hạn",
+        "Cancelled": "Đã huỷ"
+      },
+      "aiThisMonth": "Token AI tháng này",
+      "profile": "Hồ sơ tài khoản",
+      "pendingTopUps": "Đơn nạp đang chờ duyệt",
+      "memberships": "Studio",
+      "noMemberships": "Tài khoản chưa tham gia Studio nào.",
+      "openStudio": "Mở Studio",
+      "activeSessions": "Phiên đăng nhập còn hiệu lực",
+      "colDevice": "Thiết bị",
+      "colIp": "IP",
+      "colStarted": "Bắt đầu",
+      "colLastActive": "Hoạt động gần nhất",
+      "noSessions": "Không có phiên nào đang mở.",
+      "unknownDevice": "Thiết bị không xác định",
+      "lock": "Khoá",
+      "unlock": "Mở khoá",
+      "accountLocked": "Đã khoá tài khoản.",
+      "accountUnlocked": "Đã mở khoá tài khoản.",
+      "toggleStatusError": "Không đổi được trạng thái.",
+      "grantStudio": "Cấp quyền tạo Studio",
+      "studioGranted": "Đã cấp quyền tạo Studio.",
+      "grantStudioError": "Không cấp được quyền tạo Studio.",
+      "resourcePool": "Kho tài nguyên",
+      "storage": "Dung lượng",
+      "aiTokens": "Token AI",
+      "meterUsed": "Đã dùng",
+      "meterAllocated": "Đã chia chưa dùng",
+      "meterFree": "Còn trống",
+      "storageAriaLabel": "Dung lượng kho tài nguyên",
+      "aiTokensAriaLabel": "Token AI kho tài nguyên",
+      "colStudio": "Studio",
+      "walletAndTransactions": "Ví và giao dịch gần nhất",
+      "refundButton": "Hoàn vào Ví",
+      "colOrderCode": "Mã đơn",
+      "colTxType": "Loại",
+      "colAmount": "Số tiền",
+      "colStatus": "Trạng thái",
+      "colTime": "Thời điểm",
+      "noTransactions": "Chưa có dữ liệu",
+      "refund": {
+        "title": "Hoàn tiền vào Ví",
+        "close": "Đóng",
+        "amountLabel": "Số tiền (VNĐ)",
+        "reasonLabel": "Lý do",
+        "cancel": "Huỷ",
+        "submit": "Xác nhận hoàn Ví",
+        "validationError": "Nhập số tiền > 0 và lý do tối thiểu 5 ký tự.",
+        "error": "Không hoàn được vào Ví."
+      },
+      "emailUnverifiedTitle": "Email chưa xác thực",
+      "emailUnverifiedHint": "Người dùng chưa nhập mã OTP gửi tới {email}. Gửi lại mã hoặc xác thực thủ công sau khi đối chiếu danh tính.",
+      "emailUnverifiedInvitationHint": "Tài khoản được mời vào Studio và chưa nhận lời mời. Email sẽ được xác thực khi người dùng nhận lời mời, nên không xử lý ở đây.",
+      "emailUnverifiedLockedHint": "Tài khoản đang bị khoá. Mở khoá trước khi gửi lại mã xác thực.",
+      "resendVerification": "Gửi lại mã xác thực",
+      "resendVerificationSent": "Đã gửi lại mã xác thực tới {email}.",
+      "confirmEmail": "Đánh dấu đã xác thực",
+      "confirmEmailTitle": "Xác thực email thủ công",
+      "confirmEmailDescription": "Tài khoản {email} sẽ được coi như đã xác thực email và đăng nhập được ngay. Thao tác được ghi vào nhật ký kiểm toán kèm lý do.",
+      "confirmEmailReason": "Lý do",
+      "confirmEmailReasonHint": "Ví dụ: người dùng liên hệ hỗ trợ, đã đối chiếu thông tin chủ tài khoản.",
+      "confirmEmailReasonRequired": "Lý do không được trống.",
+      "confirmEmailSubmit": "Xác thực email",
+      "confirmEmailCancel": "Huỷ",
+      "confirmEmailDone": "Đã đánh dấu email {email} là đã xác thực.",
+      "walletTopUp": "Đã nạp {amount}"
+    },
+    "studio": {
+      "back": "Về Tài nguyên & hạn mức",
+      "owner": "Chủ Studio: {name}",
+      "configure": "Cấu hình tài nguyên",
+      "saved": "Đã lưu cấu hình tài nguyên.",
+      "resources": "Tài nguyên",
+      "storage": "Dung lượng",
+      "aiTokens": "Token AI / tháng",
+      "aiImages": "Ảnh AI / tháng",
+      "noAi": "Chưa cấu hình AI",
+      "ai30Title": "AI 30 ngày qua",
+      "ai30Tokens": "Token AI 30 ngày",
+      "ai30Calls": "Lượt gọi AI 30 ngày",
+      "ai30Failed": "Lượt gọi lỗi",
+      "ai30FailedRuns": "Luồng AI lỗi",
+      "translationQuota": {
+        "title": "Quota dịch",
+        "byProvider": "Mức dùng theo nhà cung cấp",
+        "sharedLimits": "Hạn mức Studio dùng chung theo đơn vị",
+        "providers": {
+          "Azure": "Azure Translator",
+          "Gemini": "Google Gemini",
+          "OpenAI": "OpenAI"
+        },
+        "meters": {
+          "TranslationCharacters": "Ký tự",
+          "TranslationTokens": "Token"
+        },
+        "units": {
+          "TranslationCharacters": "{n} ký tự",
+          "TranslationTokens": "{n} token"
+        },
+        "usage": "Đã dùng {used} · Đang giữ {reserved}",
+        "balance": "Còn {remaining} / {quota}",
+        "noMeter": "Chưa xác định đơn vị",
+        "reset": "Đặt lại hạn mức"
+      },
+      "settings": "Cấu hình",
+      "aiProvider": "Nhà cung cấp AI",
+      "aiReset": "Bộ đếm AI về 0 lúc",
+      "sessionLifetime": "Thời hạn phiên",
+      "sessionIdle": "Hết phiên khi không hoạt động",
+      "maxSessions": "Số phiên tối đa mỗi người",
+      "defaultPolicy": "Theo mặc định",
+      "minutes": "{n} phút",
+      "createdAt": "Ngày tạo",
+      "members": "Thành viên ({n})",
+      "noMembers": "Studio chưa có thành viên.",
+      "openUser": "Xem tài khoản",
+      "series": "Bộ truyện ({n})",
+      "colTitle": "Tên",
+      "colChapters": "Số chương",
+      "colPublished": "Đã phát hành",
+      "colStatus": "Trạng thái",
+      "colCreated": "Ngày tạo",
+      "noSeries": "Studio chưa có bộ truyện nào.",
+      "completed": "Đã hoàn thành",
+      "ongoing": "Đang diễn ra",
+      "requests": "Yêu cầu tăng hạn mức gần đây",
+      "noRequests": "Studio chưa gửi yêu cầu nào.",
+      "aiRequests": "Lượt gọi AI / tháng",
+      "requestsPerMinute": "Lượt gọi AI tối đa mỗi phút",
+      "tokenSource": "Nguồn token AI",
+      "tokenSourcePool": "Kho token chung của chủ Studio",
+      "tokenSourceMonthly": "Hạn mức riêng theo tháng"
+    },
+    "detail": "Chi tiết"
+  },
+  "health": {
+    "title": "Tình trạng hệ thống",
+    "description": "Gọi thử cơ sở dữ liệu, kho file, dịch vụ AI và xem cấu hình email, kèm các việc nền đang kẹt hoặc lỗi. Tự kiểm tra lại mỗi phút khi đang mở.",
+    "recheck": "Kiểm tra lại",
+    "checkedAt": "Kiểm tra lúc {time}",
+    "startedAt": "Máy chủ chạy từ {time}",
+    "version": "Phiên bản {version}",
+    "status": {
+      "Healthy": "Ổn định",
+      "Degraded": "Suy giảm",
+      "Down": "Không hoạt động"
+    },
+    "dependency": {
+      "database": "Cơ sở dữ liệu",
+      "storage": "Kho file",
+      "ai": "Dịch vụ AI",
+      "email": "Gửi email"
+    },
+    "latency": "Thời gian phản hồi",
+    "queueDepth": "Việc trong hàng đợi",
+    "reason": {
+      "SLOW": "Phản hồi chậm hơn 1,5 giây.",
+      "TIMEOUT": "Không phản hồi trong 5 giây.",
+      "UNREACHABLE": "Không kết nối được.",
+      "SERVICE_KEY_MISSING": "Dịch vụ chạy nhưng Backend chưa có khoá dịch vụ AI, mọi việc AI sẽ bị từ chối."
+    },
+    "signalsTitle": "Việc nền",
+    "signalsDescription": "Đếm từ cơ sở dữ liệu ngay lúc kiểm tra.",
+    "noSignals": "Không đọc được cơ sở dữ liệu nên chưa đếm được việc nền.",
+    "colSignal": "Hạng mục",
+    "colCount": "Số lượng",
+    "colOldest": "Cũ nhất",
+    "colAction": "Thao tác",
+    "open": "Mở màn xử lý",
+    "signal": {
+      "aiRunsStuck": {
+        "label": "Luồng AI bị kẹt",
+        "hint": "Đang chờ hoặc đang chạy nhưng im lặng quá 15 phút."
+      },
+      "aiRunsFailed24h": {
+        "label": "Luồng AI lỗi trong 24 giờ",
+        "hint": "Luồng nhiều tác tử kết thúc lỗi hoặc bị ngắt."
+      },
+      "aiCallsFailed24h": {
+        "label": "Lượt gọi AI lỗi trong 24 giờ",
+        "hint": "Nhà cung cấp lỗi hoặc không phản hồi. Không tính hết hạn mức."
+      },
+      "emailsFailed24h": {
+        "label": "Email gửi lỗi trong 24 giờ",
+        "hint": "OTP, đặt lại mật khẩu hoặc lời mời Studio không tới được người nhận."
+      },
+      "exportsStuck": {
+        "label": "Xuất file bị kẹt",
+        "hint": "Đang chờ hoặc đang dựng quá 30 phút."
+      },
+      "exportsFailed24h": {
+        "label": "Xuất file lỗi trong 24 giờ",
+        "hint": "Dựng CBZ, PDF hoặc ảnh thất bại."
+      },
+      "pendingQuotaRequests": {
+        "label": "Yêu cầu tăng hạn mức chờ duyệt",
+        "hint": "Cảnh báo khi có yêu cầu chờ quá 3 ngày."
+      },
+      "pendingPackages": {
+        "label": "Đơn mua gói chờ thanh toán",
+        "hint": "Cảnh báo khi đơn chờ quá 24 giờ."
+      },
+      "paymentExceptions": {
+        "label": "Giao dịch cần xử lý",
+        "hint": "Tiền vào không cộng được Ví: chuyển thiếu, chuyển trùng hoặc sai tài khoản."
+      },
+      "paymentDisputes": {
+        "label": "Độc giả báo lỗi giao dịch",
+        "hint": "Độc giả báo đã trả tiền nhưng chưa nhận được chương hoặc xu."
+      },
+      "aiRoutesMissing": {
+        "label": "Chức năng AI chưa có tuyến",
+        "hint": "Loại việc AI chưa gắn API chính nên Studio không gọi được."
+      },
+      "aiAuthFailing": {
+        "label": "API AI lỗi xác thực",
+        "hint": "Khoá API bị nhà cung cấp từ chối trong 24 giờ qua."
+      },
+      "aiFallback24h": {
+        "label": "Gọi AI dự phòng trong 24 giờ",
+        "hint": "API chính lỗi nên hệ thống chuyển sang API dự phòng."
+      },
+      "sepayReconciliationMismatch": {
+        "label": "Lệch đối soát SePay",
+        "hint": "Ngày có số tiền hệ thống khác số tiền SePay báo về."
+      }
+    },
+    "openEmailSettings": "Cấu hình email",
+    "summary": {
+      "Healthy": "Mọi dịch vụ đang chạy ổn định",
+      "Degraded": "Có dịch vụ đang chậm",
+      "Down": "Có dịch vụ không hoạt động"
+    }
+  },
+  "salesCharts": {
+    "loadError": "Không tải được số liệu.",
+    "unnamedPlan": "Không tên",
+    "monthLabel": "Tháng",
+    "yearLabel": "Năm",
+    "allYear": "Cả năm",
+    "monthOption": "Tháng {month}",
+    "monthShort": "T{month}",
+    "periodMonth": "Tháng {month}/{year}",
+    "periodYear": "Năm {year}",
+    "periodMonthLower": "tháng {month}/{year}",
+    "periodYearLower": "năm {year}",
+    "inflowTitle": "Tiền vào nền tảng",
+    "inflowChartAria": "Nạp Ví và mua gói theo tháng năm {year}",
+    "seriesTopups": "Nạp Ví",
+    "seriesPackages": "Mua gói",
+    "seriesResources": "Mua tài nguyên lẻ",
+    "planShareTitle": "Doanh thu gói Studio",
+    "emptyYearPlans": "Chưa có lượt mua gói trong năm {year}.",
+    "ordersInPeriod": "lượt mua · {period}",
+    "emptyPeriodOrders": "Không có lượt mua trong {period}.",
+    "planSharePieAria": "Tỉ lệ lượt mua theo gói, {period}",
+    "ordersCount": "{count} lượt",
+    "planMonthlyChartAria": "Doanh thu từng gói theo tháng năm {year}"
+  },
+  "studioPlans": {
+    "title": "Danh mục gói Studio",
+    "description": "Gói bán cho người dùng bằng Ví. Token trong gói dùng cho các tính năng AI (kể cả dịch); AI ảnh không tính vào gói. Mọi thay đổi được ghi nhật ký.",
+    "loading": "Đang tải danh mục gói…",
+    "colName": "Gói",
+    "colPrice": "Giá",
+    "colResources": "Tài nguyên",
+    "colStatus": "Trạng thái",
+    "colSold": "Lượt mua",
+    "tokens": "{amount} token AI",
+    "active": "Đang bán",
+    "hidden": "Đã ẩn",
+    "order": "Thứ tự {order}",
+    "highlighted": "Gói nổi bật",
+    "edit": "Sửa",
+    "addTitle": "Thêm gói Studio",
+    "editTitle": "Sửa gói Studio",
+    "editSoldHint": "Gói đã có {count} lượt mua. Người đã mua giữ giá và tài nguyên lúc mua.",
+    "name": "Tên gói",
+    "nameInvalid": "Tên gói từ 1 đến {max} ký tự.",
+    "descriptionLabel": "Mô tả ngắn",
+    "descriptionHint": "Tối đa {max} ký tự, hiện dưới giá trên trang Bảng giá.",
+    "price": "Giá (VNĐ)",
+    "priceRange": "Từ {min} đến {max}",
+    "priceInvalid": "Giá phải là số nguyên trong khoảng cho phép.",
+    "storageGb": "Lưu trữ (GB)",
+    "tokenMillions": "Token AI (triệu)",
+    "resourcesInvalid": "Gói phải có dung lượng hoặc token AI lớn hơn 0.",
+    "sortOrder": "Thứ tự hiển thị",
+    "sortOrderHint": "Số nhỏ hiện trước.",
+    "highlightLabel": "Đánh dấu Phổ biến",
+    "activeLabel": "Đang bán",
+    "cancel": "Huỷ",
+    "save": "Lưu gói",
+    "saved": "Đã lưu gói {name}.",
+    "openStudio": {
+      "title": "Gói mở Studio",
+      "hint": "Hiện trên trang Bảng giá. Mua hoặc nhận gói được quyền tạo Studio, số Studio tối đa theo gói cao nhất đã có. Giá 0đ là gói Miễn phí, mỗi tài khoản nhận một lần.",
+      "add": "Thêm gói mở Studio",
+      "empty": "Chưa có gói mở Studio",
+      "emptyHint": "Trang Bảng giá báo chưa mở bán cho tới khi có gói đang bán."
+    },
+    "topUp": {
+      "title": "Gói tài nguyên",
+      "hint": "Chủ Studio mua để cộng token AI và dung lượng vào kho, rồi chia cho các Studio.",
+      "add": "Thêm gói tài nguyên",
+      "empty": "Chưa có gói tài nguyên",
+      "emptyHint": "Chủ Studio vẫn mua lẻ được theo đơn giá mỗi GB và mỗi triệu token."
+    },
+    "studios_one": "{count} Studio",
+    "studios_other": "{count} Studio",
+    "free": "Miễn phí",
+    "kind": "Loại gói",
+    "kindLocked": "Không đổi loại gói sau khi tạo.",
+    "priceRangeFree": "0đ (Miễn phí) hoặc từ {min} đến {max}",
+    "maxStudios": "Số Studio tối đa",
+    "maxStudiosHint": "Mua nhiều gói thì lấy số lớn nhất, không cộng dồn.",
+    "maxStudiosInvalid": "Số Studio từ 1 đến {max}."
+  },
+  "emailSettings": {
+    "title": "Cấu hình email",
+    "description": "Tài khoản SMTP hệ thống dùng để gửi mã OTP xác thực tài khoản, đặt lại mật khẩu và lời mời vào Studio.",
+    "cardTitle": "Máy chủ gửi mail (SMTP)",
+    "cardDescription": "Mỗi lần lưu được ghi vào nhật ký hệ thống. Mật khẩu được mã hoá và không hiển thị lại.",
+    "statusConfigured": "Đang dùng cấu hình này",
+    "statusFallback": "Chưa cấu hình trong app",
+    "changed": "Lưu lần cuối {date} bởi {name}",
+    "server": "Máy chủ SMTP",
+    "serverHint": "Gmail: smtp.gmail.com",
+    "port": "Cổng",
+    "portHint": "Gmail dùng 587 (STARTTLS)",
+    "senderName": "Tên người gửi",
+    "senderEmail": "Email gửi đi",
+    "password": "Mật khẩu SMTP",
+    "passwordHint": "Với Gmail, dùng Mật khẩu ứng dụng (App Password), không dùng mật khẩu đăng nhập.",
+    "passwordKeep": "Để trống để giữ mật khẩu đã lưu.",
+    "save": "Lưu cấu hình",
+    "saved": "Đã lưu cấu hình email.",
+    "sendTest": "Gửi email thử",
+    "testSent": "Đã gửi email thử tới {email}.",
+    "errors": {
+      "server": "Nhập tên máy chủ, ví dụ smtp.gmail.com.",
+      "port": "Cổng phải từ 1 đến 65535.",
+      "senderName": "Nhập tên người gửi.",
+      "senderEmail": "Email gửi đi không hợp lệ.",
+      "passwordRequired": "Nhập mật khẩu SMTP cho lần cấu hình đầu tiên."
+    },
+    "history": {
+      "title": "Lịch sử cấu hình",
+      "description": "Các lần lưu gần nhất. Khôi phục sẽ dùng lại máy chủ, email gửi đi và mật khẩu của bản đó, rồi lưu thành một bản mới.",
+      "empty": "Chưa có lần lưu nào.",
+      "current": "Đang dùng",
+      "restore": "Khôi phục",
+      "confirmRestore": "Xác nhận khôi phục",
+      "cancel": "Huỷ",
+      "restored": "Đã khôi phục cấu hình ngày {date}.",
+      "entry": "{sender} qua {server}:{port}",
+      "by": "{date} · {name}",
+      "loading": "Đang tải lịch sử…",
+      "retry": "Thử lại"
+    },
+    "templates": {
+      "title": "Mẫu nội dung email",
+      "description": "Sửa lời lẽ của từng email hệ thống. Bố cục, màu và ô mã OTP do hệ thống tự dựng, bạn chỉ cần điền chữ.",
+      "loading": "Đang tải mẫu email…",
+      "retry": "Thử lại",
+      "typesLabel": "Loại email",
+      "subject": "Tiêu đề",
+      "greeting": "Lời chào",
+      "intro": "Đoạn mở đầu",
+      "note": "Lưu ý cuối thư",
+      "signature": "Chữ ký",
+      "optional": "Có thể để trống.",
+      "codeBox": "Mã OTP sẽ hiện ở đây",
+      "codeBoxHint": "Hệ thống tự chèn mã và luôn giữ phần này.",
+      "insertLabel": "Chèn thông tin vào ô đang soạn:",
+      "preview": "Xem trước",
+      "previewHint": "Đúng như email sẽ gửi, dùng dữ liệu mẫu.",
+      "previewTitle": "Xem trước email",
+      "previewLoading": "Đang dựng bản xem trước…",
+      "useDefault": "Về mẫu mặc định",
+      "sendTest": "Gửi thử tới tôi",
+      "testSent": "Đã gửi email thử tới {email}.",
+      "save": "Lưu mẫu",
+      "saved": "Đã lưu mẫu email.",
+      "customized": "Đã tuỳ chỉnh",
+      "default": "Mặc định",
+      "changed": "Lưu lần cuối {date} bởi {name}",
+      "errors": {
+        "required": "Ô này bắt buộc.",
+        "subject": "Tiêu đề nằm trên một dòng.",
+        "unknown": "Email này không có thông tin {placeholders}."
+      },
+      "fields": {
+        "name": "Tên người nhận",
+        "validFor": "Thời hạn mã",
+        "studio": "Tên Studio",
+        "role": "Vai trò"
+      },
+      "keys": {
+        "EmailVerification": "Xác thực email khi đăng ký",
+        "PasswordReset": "Đặt lại mật khẩu",
+        "ChangePasswordOtp": "Mã OTP đổi mật khẩu",
+        "StudioInviteNewAccount": "Mời vào Studio (tài khoản mới)",
+        "StudioInviteExistingAccount": "Thêm vào Studio (đã có tài khoản)"
+      },
+      "when": {
+        "EmailVerification": "Gửi khi người dùng đăng ký tài khoản mới.",
+        "PasswordReset": "Gửi khi người dùng bấm Quên mật khẩu.",
+        "ChangePasswordOtp": "Gửi khi người dùng đổi mật khẩu trong Cài đặt.",
+        "StudioInviteNewAccount": "Gửi khi Producer mời một email chưa có tài khoản.",
+        "StudioInviteExistingAccount": "Gửi khi Producer thêm người đã có tài khoản vào Studio."
+      }
+    },
+    "testFailedTitle": "Không gửi được email thử",
+    "smtpReply": "Phản hồi của máy chủ SMTP:",
+    "reason": {
+      "NOT_CONFIGURED": "Chưa cấu hình email gửi đi và mật khẩu SMTP.",
+      "PASSWORD_UNREADABLE": "Không đọc được mật khẩu SMTP đã lưu (khoá mã hoá của máy chủ đã đổi). Hãy nhập lại mật khẩu ứng dụng.",
+      "AUTH_FAILED": "Máy chủ SMTP từ chối đăng nhập. Kiểm tra email gửi đi và mật khẩu ứng dụng (Gmail cần App Password, không dùng mật khẩu thường).",
+      "CONNECTION_FAILED": "Không kết nối được máy chủ SMTP. Kiểm tra tên máy chủ và cổng (Gmail: smtp.gmail.com cổng 587).",
+      "TLS_FAILED": "Lỗi kết nối bảo mật TLS. Cổng này có thể không hỗ trợ STARTTLS; với Gmail dùng cổng 587.",
+      "TIMEOUT": "Máy chủ SMTP không phản hồi kịp. Kiểm tra cổng và tường lửa của máy chủ.",
+      "SENDER_REJECTED": "Máy chủ SMTP từ chối địa chỉ gửi đi. Email gửi đi phải trùng tài khoản đăng nhập SMTP.",
+      "RECIPIENT_REJECTED": "Máy chủ SMTP từ chối địa chỉ nhận.",
+      "INVALID_ADDRESS": "Địa chỉ email gửi đi hoặc nhận không hợp lệ.",
+      "SMTP_ERROR": "Máy chủ SMTP báo lỗi khác, xem phản hồi bên dưới.",
+      "UNREACHABLE": "Không kiểm tra được cấu hình email."
+    }
+  },
+  "emailLogs": {
+    "title": "Nhật ký gửi email",
+    "description": "Mỗi lần hệ thống gửi OTP, đặt lại mật khẩu, lời mời Studio hay email thử. Nội dung thư không được lưu.",
+    "failed24h": "{count} thư lỗi trong 24 giờ",
+    "filterResult": "Lọc theo kết quả",
+    "filterType": "Lọc theo loại thư",
+    "resultAll": "Mọi kết quả",
+    "resultFailed": "Chỉ thư lỗi",
+    "resultSent": "Chỉ thư đã gửi",
+    "typeAll": "Mọi loại thư",
+    "searchLabel": "Tìm theo email người nhận",
+    "searchPlaceholder": "Email người nhận",
+    "colTime": "Thời gian",
+    "colRecipient": "Người nhận",
+    "colType": "Loại thư",
+    "colResult": "Kết quả",
+    "colReason": "Lý do lỗi",
+    "loading": "Đang tải nhật ký…",
+    "retry": "Thử lại",
+    "empty": "Chưa có email nào được gửi.",
+    "noResults": "Không có thư khớp bộ lọc.",
+    "sent": "Đã gửi",
+    "failed": "Lỗi",
+    "unit": "thư",
+    "type": {
+      "VERIFICATION": "Xác thực tài khoản",
+      "PASSWORD_RESET": "Đặt lại mật khẩu",
+      "CHANGE_PASSWORD_OTP": "OTP đổi mật khẩu",
+      "WORKSPACE_INVITATION": "Lời mời Studio (tài khoản mới)",
+      "WORKSPACE_ADDED": "Thêm vào Studio",
+      "TEST": "Email thử",
+      "OTHER": "Khác"
+    },
+    "filterFrom": "Từ ngày",
+    "filterTo": "Đến ngày",
+    "pageTitle": "Lịch sử email",
+    "pageDescription": "Mọi email hệ thống đã gửi (OTP xác thực, đặt lại mật khẩu, lời mời Studio, email thử) và lý do khi gửi lỗi."
+  },
+  "emailHealth": {
+    "notConfiguredTitle": "Chưa cấu hình email",
+    "notConfiguredBody": "Chưa có cấu hình SMTP dùng được, nên người dùng sẽ không nhận được mã xác thực, mã đặt lại mật khẩu hay lời mời Studio.",
+    "lastFailedTitle": "Gửi email đang bị lỗi",
+    "lastFailedBody": "Lần gửi gần nhất ({date}) bị lỗi. {failed}/{total} email lỗi trong {hours} giờ qua.",
+    "openSettings": "Cấu hình email",
+    "openLogs": "Xem Lịch sử email"
+  },
+  "storageUsage": {
+    "title": "Lưu trữ R2",
+    "actions": { "deleteOrphans": "Xoá file mồ côi", "refresh": "Đo lại" },
+    "errors": {
+      "load": "Không tải được dữ liệu lưu trữ R2.",
+      "refresh": "Không đo được dung lượng R2.",
+      "deleteOrphans": "Không xoá được file mồ côi."
+    },
+    "toasts": {
+      "refreshed": "Đã đo lại dung lượng R2.",
+      "orphansDeleted": "Đã xoá {files} file mồ côi ({bytes})."
+    },
+    "measuredAt": "đo lúc {date}",
+    "notMeasured": "chưa đo",
+    "metrics": {
+      "totalStorage": "Tổng dung lượng",
+      "objectCount": "Số object",
+      "orphanFiles": "File mồ côi",
+      "unattributed": "Chưa gán Studio"
+    },
+    "lastError": "Lỗi lần đo gần nhất: {error}",
+    "empty": "Chưa có dữ liệu",
+    "table": {
+      "studio": "Studio",
+      "onR2": "Trên R2",
+      "inSystem": "Trong hệ thống",
+      "difference": "Chênh lệch",
+      "orphanFiles": "File mồ côi"
+    },
+    "paginationUnit": "Studio",
+    "dialog": {
+      "title": "Xoá file mồ côi R2",
+      "description": "Thao tác này xoá vĩnh viễn các file mồ côi cũ hơn 7 ngày trên bucket R2.",
+      "confirmationText": "XOA",
+      "confirmationInputLabel": "Nhập XOA để xác nhận",
+      "confirm": "Xoá vĩnh viễn",
+      "cancel": "Huỷ",
+      "close": "Đóng"
+    }
+  },
+  "studioRevenue": {
+    "title": "Doanh thu Studio",
+    "actions": { "export": "Xuất CSV" },
+    "errors": { "export": "Không xuất được CSV." },
+    "toasts": { "exported": "Đã xuất CSV doanh thu Studio." },
+    "filters": {
+      "month": "Tháng",
+      "ownerAriaLabel": "Lọc chủ Studio",
+      "allOwners": "Tất cả chủ Studio"
+    },
+    "metrics": {
+      "totalRevenue": "Tổng doanh thu chương",
+      "totalUnlocks": "Tổng lượt mua",
+      "studiosWithRevenue": "Studio có doanh thu"
+    },
+    "chart": {
+      "title": "Top Studio theo doanh thu",
+      "valueLabel": "Doanh thu",
+      "ariaLabel": "Doanh thu chương theo Studio"
+    },
+    "languageCard": {
+      "title": "Ngôn ngữ · {name}",
+      "close": "Đóng",
+      "empty": "Chưa có doanh thu trong tháng.",
+      "chartAriaLabel": "Tỉ lệ doanh thu theo ngôn ngữ"
+    },
+    "languages": { "vi": "Tiếng Việt", "en": "Tiếng Anh", "ja": "Tiếng Nhật" },
+    "unlockCount": "{count} lượt",
+    "otherStudios": "{count} Studio khác",
+    "empty": "Chưa có dữ liệu",
+    "table": {
+      "studio": "Studio",
+      "owner": "Chủ Studio",
+      "unlocks": "Lượt mua",
+      "revenue": "Doanh thu chương"
+    },
+    "paginationUnit": "Studio"
+  },
+  "operationsInsights": {
+    "metrics": {
+      "users": "Tài khoản mới",
+      "studios": "Studio mới",
+      "retainedBytes": "Tệp mới còn lưu",
+      "aiCalls": "Lượt gọi AI",
+      "aiUnsuccessful": "AI lỗi hoặc bị chặn",
+      "tokens": "Token AI",
+      "emailsSent": "Email đã gửi",
+      "emailsFailed": "Email gửi lỗi"
+    },
+    "titleRange": "Vận hành · UTC",
+    "titleDefault": "8 tuần đã kết thúc · UTC",
+    "periodTotal": "Tổng trong kỳ {value}",
+    "lastWeek": "Tuần gần nhất {value}",
+    "wowSuffix": "{change} so với tuần trước",
+    "metricAria": "Chỉ số vận hành",
+    "daysButton": "{count} ngày",
+    "weeks8Button": "8 tuần",
+    "fromDate": "Từ ngày",
+    "toDate": "Đến ngày",
+    "invalidRange": "Chọn từ 1 đến 366 ngày.",
+    "periodUnavailable": "Không tải được kỳ này.",
+    "loading": "Đang tải…",
+    "storageForecastTitle": "Ước tính thời gian đầy kho",
+    "storageForecastDesc": "Dựa trên tệp mới còn lưu trong 28 ngày, có ít nhất 2 ngày tải lên. Hiển thị 5 Studio gần đầy nhất trong 365 ngày.",
+    "daysCount": "{count} ngày",
+    "noForecasts": "Chưa có Studio đủ điều kiện dự báo trong kỳ.",
+    "planSalesRange": "Lượt mua gói trong kỳ",
+    "planSalesDefault": "Lượt mua gói đã duyệt · 8 tuần",
+    "aiTokenQuotaTitle": "Hạn mức token AI",
+    "currentPeriodTop5": "Đã dùng trong kỳ hiện tại · Top 5"
+  },
+  "home": {
+    "loadError": "Không tải được dữ liệu bảng điều khiển.",
+    "reload": "Tải lại",
+    "needsTitle": "Cần xử lý",
+    "needsEmpty": "Không có việc cần xử lý.",
+    "last24h": "24 giờ qua",
+    "needs": {
+      "paymentExceptions": "Tiền vào không cộng được Ví",
+      "aiAuthFailing": "API AI lỗi xác thực",
+      "aiCallsFailed24h": "Lượt gọi AI lỗi",
+      "exports": "Xuất file lỗi hoặc kẹt",
+      "emailsFailed24h": "Email gửi lỗi",
+      "sepayReconciliationMismatch": "Lệch đối soát SePay",
+      "paymentDisputes": "Báo lỗi giao dịch",
+      "aiRoutesMissing": "Chức năng AI chưa có tuyến",
+      "aiRunsStuck": "Luồng AI bị kẹt",
+      "aiFallback24h": "Dùng API dự phòng",
+      "studiosExhausted": "Studio hết hạn mức"
+    },
+    "nearTitle": "Studio sắp hết hạn mức",
+    "all": "Tất cả",
+    "nearEmpty": "Không có Studio sắp hết hạn mức.",
+    "daysLeft": "còn {count} ngày",
+    "storageOf": "Dung lượng của {name}",
+    "monthTitle": "Tháng {month}, đến hôm nay",
+    "thisMonth": "Tháng này",
+    "topups": "Tiền nạp Ví",
+    "packages": "Bán gói & tài nguyên lẻ",
+    "ai": "Sử dụng AI",
+    "aiCalls": "{count} lượt",
+    "aiHint": "{tokens} token · {cost} USD",
+    "r2": "Dung lượng R2",
+    "notMeasured": "Chưa đo",
+    "measuredAt": "Đo lúc {time}",
+    "txTitle": "Giao dịch gần đây",
+    "ledger": "Sổ giao dịch",
+    "txEmpty": "Chưa có giao dịch."
   }
 }

@@ -1,79 +1,107 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { HubConnectionBuilder, HubConnectionState } from '@microsoft/signalr';
-import { aiStreamService, StepRecordedEvent, RunStatusChangedEvent } from './aiStream.service';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { HubConnectionBuilder } from '@microsoft/signalr';
+import { refreshAccessToken } from '@/api/axiosClient';
+import { fakeSignalRHub } from '@/test/fakeSignalRHub';
+import { aiStreamService } from './aiStream.service';
+
+vi.mock('@/api/axiosClient', () => ({ refreshAccessToken: vi.fn() }));
+
+afterEach(async () => {
+  await aiStreamService.disconnect();
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
 
 describe('aiStreamService', () => {
-  beforeEach(async () => {
-    await aiStreamService.disconnect();
+  it('joins one cookie-authenticated group for two viewers and leaves when the last one closes', async () => {
+    localStorage.setItem('jwt_token', 'obsolete-token');
+    const hub = fakeSignalRHub();
+    const withUrl = vi.spyOn(HubConnectionBuilder.prototype, 'withUrl');
+    vi.spyOn(HubConnectionBuilder.prototype, 'build').mockReturnValue(hub as never);
+    const first = vi.fn();
+    const second = vi.fn();
+    const unsubscribeFirst = aiStreamService.onStepRecorded(first);
+    const unsubscribeSecond = aiStreamService.onStepRecorded(second);
+
+    await Promise.all([aiStreamService.joinRun('RUN-1'), aiStreamService.joinRun('run-1')]);
+    expect(withUrl.mock.calls[0][1]).toEqual({
+      withCredentials: true,
+      headers: { 'X-Requested-With': 'XMLHttpRequest' },
+    });
+    expect(hub.on.mock.calls.map(([name]) => name)).toEqual(['StepRecorded', 'RunStatusChanged']);
+    expect(hub.start).toHaveBeenCalledOnce();
+    expect(hub.invoke.mock.calls).toEqual([['JoinRun', 'run-1']]);
+
+    unsubscribeFirst();
+    await aiStreamService.leaveRun('run-1');
+    const change = { runId: 'RUN-1', stepIndex: 2, succeeded: true, runStatus: 'Running' };
+    hub.emit('StepRecorded', change);
+    expect(first).not.toHaveBeenCalled();
+    expect(second).toHaveBeenCalledWith(change);
+    expect(hub.invoke).not.toHaveBeenCalledWith('LeaveRun', 'run-1');
+
+    unsubscribeSecond();
+    await aiStreamService.leaveRun('RUN-1');
+    expect(hub.invoke).toHaveBeenCalledWith('LeaveRun', 'run-1');
+    expect(hub.stop).toHaveBeenCalledOnce();
+    localStorage.removeItem('jwt_token');
   });
 
-  afterEach(() => {
-    vi.restoreAllMocks();
+  it('rejoins and refreshes active runs after automatic reconnect and after a prolonged outage', async () => {
+    vi.useFakeTimers();
+    let online = true;
+    const oldHub = fakeSignalRHub();
+    const nextHub = fakeSignalRHub(async () => {
+      if (!online) throw new Error('Network unavailable');
+    });
+    vi.spyOn(HubConnectionBuilder.prototype, 'build')
+      .mockReturnValueOnce(oldHub as never)
+      .mockReturnValue(nextHub as never);
+    const restored = vi.fn();
+    aiStreamService.onRunResynchronized(restored);
+    await aiStreamService.joinRun('run-1');
+    oldHub.reconnect();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(oldHub.invoke.mock.calls).toEqual([
+      ['JoinRun', 'run-1'],
+      ['JoinRun', 'run-1'],
+    ]);
+    expect(restored.mock.calls).toEqual([['run-1']]);
+
+    online = false;
+    oldHub.close();
+    await vi.advanceTimersByTimeAsync(70_000);
+    expect(nextHub.start.mock.calls.length).toBeGreaterThan(4);
+    expect(restored).toHaveBeenCalledTimes(1);
+    online = true;
+    await vi.advanceTimersByTimeAsync(30_000);
+    expect(nextHub.invoke.mock.calls).toEqual([['JoinRun', 'run-1']]);
+    expect(restored).toHaveBeenCalledTimes(2);
   });
 
-  it('không còn phơi bày onTokenChunk hay đăng ký listener TokenChunk khi kết nối Hub', async () => {
-    expect('onTokenChunk' in aiStreamService).toBe(false);
-    expect('tokenHandlers' in aiStreamService).toBe(false);
+  it('renews a rejected access cookie before restoring the run after a close', async () => {
+    vi.useFakeTimers();
+    const expiring = fakeSignalRHub();
+    let accessValid = false;
+    const renewed = fakeSignalRHub(async () => {
+      if (!accessValid) throw new Error('Failed to negotiate: Unauthorized (status 401)');
+    });
+    vi.spyOn(HubConnectionBuilder.prototype, 'build')
+      .mockReturnValueOnce(expiring as never)
+      .mockReturnValueOnce(renewed as never);
+    vi.mocked(refreshAccessToken).mockImplementationOnce(async () => {
+      accessValid = true;
+      return 'ok';
+    });
+    const restored = vi.fn();
+    aiStreamService.onRunResynchronized(restored);
+    await aiStreamService.joinRun('run-1');
+    expiring.close();
+    await vi.advanceTimersByTimeAsync(0);
 
-    const on = vi.fn();
-    const fakeConnection = {
-      state: HubConnectionState.Connected,
-      on,
-      onreconnected: vi.fn(),
-      start: vi.fn().mockResolvedValue(undefined),
-      stop: vi.fn().mockResolvedValue(undefined),
-      invoke: vi.fn().mockResolvedValue(undefined),
-    };
-    vi.spyOn(HubConnectionBuilder.prototype, 'build').mockReturnValue(fakeConnection as never);
-
-    await aiStreamService.connect();
-
-    const registeredEvents = on.mock.calls.map(([eventName]) => eventName);
-    expect(registeredEvents).toEqual(['StepRecorded', 'RunStatusChanged']);
-    expect(registeredEvents).not.toContain('TokenChunk');
-  });
-
-  it('cho phép đăng ký và huỷ lắng nghe sự kiện StepRecorded', () => {
-    const handler = vi.fn();
-    const unsub = aiStreamService.onStepRecorded(handler);
-
-    const dummyEvent: StepRecordedEvent = {
-      runId: 'run-123',
-      stepIndex: 1,
-      agent: 'Writer',
-      round: 0,
-      succeeded: true,
-      outputJson: '{}',
-      runStatus: 'Running',
-    };
-
-    (aiStreamService as any).stepHandlers.forEach((h: any) => h(dummyEvent));
-    expect(handler).toHaveBeenCalledWith(dummyEvent);
-
-    unsub();
-    (aiStreamService as any).stepHandlers.forEach((h: any) => h(dummyEvent));
-    expect(handler).toHaveBeenCalledTimes(1);
-  });
-
-  it('cho phép đăng ký và huỷ lắng nghe sự kiện RunStatusChanged', () => {
-    const handler = vi.fn();
-    const unsub = aiStreamService.onRunStatusChanged(handler);
-
-    const dummyEvent: RunStatusChangedEvent = {
-      runId: 'run-123',
-      status: 'Completed',
-    };
-
-    (aiStreamService as any).statusHandlers.forEach((h: any) => h(dummyEvent));
-    expect(handler).toHaveBeenCalledWith(dummyEvent);
-
-    unsub();
-    (aiStreamService as any).statusHandlers.forEach((h: any) => h(dummyEvent));
-    expect(handler).toHaveBeenCalledTimes(1);
-  });
-
-  it('xử lý an toàn khi joinRun và leaveRun không có server chạy', async () => {
-    await expect(aiStreamService.joinRun('run-test-456')).resolves.toBeUndefined();
-    await expect(aiStreamService.leaveRun('run-test-456')).resolves.toBeUndefined();
+    expect(refreshAccessToken).toHaveBeenCalledOnce();
+    expect(renewed.start).toHaveBeenCalledTimes(2);
+    expect(renewed.invoke).toHaveBeenCalledWith('JoinRun', 'run-1');
+    expect(restored).toHaveBeenCalledOnce();
   });
 });

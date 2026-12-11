@@ -1,17 +1,10 @@
-import type {
-  AssignmentDto,
-  AssignmentStatus,
-  StageTaskDto,
-  TaskGridDto,
-  WorkflowEntityType,
-  WorkspaceRole,
-} from '@/types';
+import type { StageTaskDto, TaskGridDto, WorkspaceRole } from '@/types';
 import type { PipelineStageDto } from '@/services/pipeline.service';
 import type { PageDto } from '@/services/page.service';
 import type { WorkspaceMemberDto } from '@/services/workspace.service';
 import { isReviewerRole } from '@/shared/features/collaboration/collaborationRules';
 import { getInitialLanguage, translate } from '@/lib/i18n';
-import type { BoardCard, BoardLotCellItem } from './pipelineBoard.types';
+import type { BoardCard, BoardLotCellItem, BoardStatus } from './pipelineBoard.types';
 
 /**
  * Logic thuần của màn "Quy trình sản xuất" (lưới công việc + bộ lọc).
@@ -151,12 +144,12 @@ const QUICK_FILTER_STATUSES: Partial<Record<QuickFilter, StatusKey[]>> = {
 
 export interface UserContext {
   userId?: string | null;
-  /** Vai trò trong workspace (giống workspaceRole mà Bàn làm việc dùng cho getWorkActions). */
+  /** Vai trò trong workspace; Editor/Producer là người duyệt. */
   workspaceRole?: string | null;
 }
 
 /**
- * "Cần tôi xử lý" khớp đúng luật nút của getWorkActions:
+ * "Cần tôi xử lý" khớp luật nút của lưới giao việc:
  * - Người được giao: Chưa bắt đầu / Đang làm / Cần sửa (có thể Bắt đầu hoặc Nộp).
  * - Người duyệt (Editor/Producer) KHÔNG phải người được giao: Đã nộp / Đang duyệt (BR-06 cấm tự duyệt).
  */
@@ -183,13 +176,6 @@ export const needsMyAction = (card: BoardCard, ctx: UserContext): boolean => {
 export const isCardOverdue = (card: BoardCard, now: number): boolean =>
   statusKey(card.status) !== 'Approved' && !!card.dueDate && new Date(card.dueDate).getTime() < now;
 
-/** "Hoàn tất trễ" chỉ khi có đủ cả hạn và thời điểm hoàn tất. */
-export const isCompletedLate = (card: BoardCard): boolean =>
-  statusKey(card.status) === 'Approved' &&
-  !!card.dueDate &&
-  !!card.completedAt &&
-  new Date(card.completedAt).getTime() > new Date(card.dueDate).getTime();
-
 export const matchesQuickFilter = (
   card: BoardCard,
   filter: QuickFilter,
@@ -203,28 +189,21 @@ export const matchesQuickFilter = (
 
 // ── Phạm vi (toàn chương / trang / khung) ──
 
-export type ScopeKey = string; // 'chapter' | 'panel' | `page:${id}`
+export type ScopeKey = string; // 'chapter' | `page:${id}`
 
-export const scopeKeyOf = (card: BoardCard): ScopeKey => {
-  const t = String(card.entityType);
-  if (t === 'Page') return `page:${card.pageId || card.targetEntityId}`;
-  if (t === 'Panel') {
-    const pid = card.pageId ?? card.rawAssignment?.pageId;
-    return pid ? `page:${pid}` : 'panel';
-  }
-  return 'chapter';
-};
+/** Thẻ lô cấp Trang xếp theo trang đầu của lô; ô cả chương xếp vào "Toàn chương". */
+export const scopeKeyOf = (card: BoardCard): ScopeKey =>
+  card.isGridLot ? `page:${card.firstPageId ?? card.id}` : 'chapter';
 
 export interface ScopeOption {
   key: ScopeKey;
   label: string;
 }
 
-/** Chỉ liệt kê phạm vi thật sự có việc; thứ tự: Toàn chương → Trang tăng dần → Khung tranh. */
+/** Chỉ liệt kê phạm vi thật sự có việc; thứ tự: Toàn chương → Trang tăng dần. */
 export const buildScopeOptions = (cards: BoardCard[]): ScopeOption[] => {
   const pages = new Map<string, { label: string; n: number }>();
   let hasChapter = false;
-  let hasPanel = false;
   cards.forEach((c) => {
     if (c.isGridLot && c.lotTasks && c.lotTasks.length > 0) {
       c.lotTasks.forEach((cell) => {
@@ -245,7 +224,6 @@ export const buildScopeOptions = (cards: BoardCard[]): ScopeOption[] => {
     }
     const key = scopeKeyOf(c);
     if (key === 'chapter') hasChapter = true;
-    else if (key === 'panel') hasPanel = true;
     else if (!pages.has(key)) {
       const label = c.pageNumber != null ? `Trang ${c.pageNumber}` : c.targetLabel;
       pages.set(key, { label, n: c.pageNumber ?? Number.MAX_SAFE_INTEGER });
@@ -259,9 +237,6 @@ export const buildScopeOptions = (cards: BoardCard[]): ScopeOption[] => {
       ? [{ key: 'chapter', label: translate('pipeline.productionBoard.scope.wholeChapter') }]
       : []),
     ...pageOptions,
-    ...(hasPanel
-      ? [{ key: 'panel', label: translate('pipeline.productionBoard.scope.panel') }]
-      : []),
   ];
 };
 
@@ -409,13 +384,6 @@ export const groupCards = (cards: BoardCard[], groupBy: GroupBy): CardGroup[] =>
       const key = scopeKeyOf(card);
       if (key === 'chapter')
         push(key, translate('pipeline.productionBoard.scope.wholeChapter'), -1, card);
-      else if (key === 'panel')
-        push(
-          key,
-          translate('pipeline.productionBoard.scope.panelUnassignedPage'),
-          Number.MAX_SAFE_INTEGER,
-          card,
-        );
       else {
         const label = card.pageNumber != null ? `Trang ${card.pageNumber}` : card.targetLabel;
         push(key, label, card.pageNumber ?? Number.MAX_SAFE_INTEGER - 1, card);
@@ -440,26 +408,6 @@ export const groupCards = (cards: BoardCard[], groupBy: GroupBy): CardGroup[] =>
     .map(({ key, label, cards: groupCardsList }) => ({ key, label, cards: groupCardsList }));
 };
 
-// ── Lý do bị chặn: lấy từ việc phụ thuộc chưa hoàn tất có trong chương ──
-
-export const blockedReason = (card: BoardCard, all: BoardCard[]): string | null => {
-  if (statusKey(card.status) !== 'Blocked') return null;
-  const deps = (card.dependsOnAssignmentIds ?? [])
-    .map((id) => all.find((c) => c.id === id))
-    .filter((c): c is BoardCard => !!c && statusKey(c.status) !== 'Approved');
-  if (deps.length === 0) return translate('pipeline.productionBoard.blockedWaitingPrevStage');
-  const first = deps[0];
-  const more =
-    deps.length > 1
-      ? translate('pipeline.productionBoard.blockedMoreTasks', { count: deps.length - 1 })
-      : '';
-  return translate('pipeline.productionBoard.blockedWaitingDetail', {
-    stage: first.stageName,
-    target: first.targetLabel,
-    more,
-  });
-};
-
 // ── Nhãn chương: tránh "Chương 1: Chương 1: …" khi title đã chứa tiền tố ──
 
 export const formatChapterLabel = (chapterNumber: number, title?: string | null): string => {
@@ -470,89 +418,6 @@ export const formatChapterLabel = (chapterNumber: number, title?: string | null)
         title: clean,
       })
     : translate('pipeline.productionBoard.chapterLabel', { number: chapterNumber });
-};
-
-// ── Chuyển AssignmentDto → BoardCard (giữ nguyên mapping của Kanban cũ) ──
-
-export const mapAssignmentsToCards = (
-  assignments: AssignmentDto[],
-  stages: PipelineStageDto[],
-  pages: PageDto[],
-  members: WorkspaceMemberDto[],
-): BoardCard[] => {
-  const stagesMap = new Map(stages.map((s) => [s.id, s]));
-  const pagesMap = new Map(pages.map((p) => [p.id, p]));
-  const membersMap = new Map(members.map((m) => [m.userId, m]));
-
-  return assignments.map((a) => {
-    const stage = stagesMap.get(a.pipelineStageId);
-    const member = membersMap.get(a.assigneeUserId);
-
-    let targetLabel = translate('pipeline.productionBoard.scope.wholeChapter');
-    let pageId: string | null = a.pageId ?? null;
-    let pageNumber: number | null = null;
-    if (String(a.entityType) === 'Page') {
-      pageId = pageId || a.targetEntityId;
-      const page = pagesMap.get(pageId);
-      targetLabel = page
-        ? translate('pipeline.productionBoard.scope.pageNumber', { number: page.pageNumber })
-        : translate('pipeline.productionBoard.scope.draftPage');
-      pageNumber = page?.pageNumber ?? null;
-    } else if (String(a.entityType) === 'Panel') {
-      const page = pageId ? pagesMap.get(pageId) : undefined;
-      pageNumber = page?.pageNumber ?? null;
-      targetLabel = page ? `Trang ${page.pageNumber} · Khung tranh` : 'Khung tranh';
-    }
-
-    const memberName =
-      member?.fullName || member?.email || translate('pipeline.productionBoard.unassigned');
-    const initials =
-      memberName
-        .split(' ')
-        .filter(Boolean)
-        .map((w) => w[0])
-        .join('')
-        .toUpperCase()
-        .slice(0, 2) || 'U';
-
-    return {
-      id: a.id,
-      seriesId: a.seriesId,
-      chapterId: a.chapterId,
-      entityType: a.entityType,
-      targetEntityId: a.targetEntityId,
-      targetLabel,
-      pageId,
-      pageNumber,
-      pipelineStageId: a.pipelineStageId,
-      stageName: stage?.name || a.stageName || translate('pipeline.productionBoard.stageFallback'),
-      stageOrder: stage?.stageOrder ?? a.stageOrder ?? 99,
-      stageColor: stage?.colorCode || null,
-      isStageEnabled: stage ? stage.isEnabled !== false : true,
-      assigneeUserId: a.assigneeUserId,
-      assigneeName: memberName,
-      assigneeEmail: member?.email,
-      assigneeAvatarInitials: initials,
-      assignedRole: a.assignedRole,
-      brief: a.brief || translate('pipeline.productionBoard.untitledBrief'),
-      referenceNotes: a.referenceNotes,
-      dueDate: a.dueDate,
-      priority: a.priority,
-      status: a.status,
-      dependsOnAssignmentId: a.dependsOnAssignmentId,
-      dependsOnAssignmentIds:
-        a.dependsOnAssignmentIds && a.dependsOnAssignmentIds.length > 0
-          ? a.dependsOnAssignmentIds
-          : a.dependsOnAssignmentId
-            ? [a.dependsOnAssignmentId]
-            : [],
-      startedAt: a.startedAt,
-      completedAt: a.completedAt,
-      lastFeedbackComment: a.lastFeedbackComment,
-      impactReviewReason: a.impactReviewReason ?? null,
-      rawAssignment: a,
-    };
-  });
 };
 
 export const formatPageRangeLabel = (pageNumbers: number[]): string => {
@@ -578,7 +443,7 @@ export const formatPageRangeLabel = (pageNumbers: number[]): string => {
   return translate('pipeline.productionBoard.scope.pageRange', { ranges: ranges.join(', ') });
 };
 
-const aggregateLotStatus = (cells: BoardLotCellItem[]): AssignmentStatus => {
+const aggregateLotStatus = (cells: BoardLotCellItem[]): BoardStatus => {
   if (cells.some((c) => c.status === 'ReworkRequired')) return 'ReworkRequired';
   if (cells.some((c) => c.status === 'UnderReview')) return 'UnderReview';
   if (cells.some((c) => c.status === 'Submitted')) return 'Submitted';
@@ -698,8 +563,8 @@ export const mapTaskGridToCards = (
       pipelineStage?.allowedRole ||
       'Editor') as WorkspaceRole;
 
-    const visualStatus: AssignmentStatus =
-      t.status === 'Assigned' && !t.isStartable ? 'Blocked' : (t.status as AssignmentStatus);
+    const visualStatus: BoardStatus =
+      t.status === 'Assigned' && !t.isStartable ? 'Blocked' : t.status;
     const cellItem = toCellItem(t, assigneeUserId);
     const wholeChapterLabel = translate('pipeline.productionBoard.scope.wholeChapter');
 
@@ -707,8 +572,6 @@ export const mapTaskGridToCards = (
       id: t.id,
       seriesId,
       chapterId: grid.chapterId,
-      entityType: 'Chapter',
-      targetEntityId: grid.chapterId,
       targetLabel: wholeChapterLabel,
       pageNumber: null,
       pipelineStageId: t.pipelineStageId,
@@ -724,12 +587,8 @@ export const mapTaskGridToCards = (
       brief: `${stageName} – ${memberName} – ${wholeChapterLabel}`,
       referenceNotes: lot?.brief?.trim() || null,
       dueDate: lot?.dueDate ?? null,
-      priority: 'Medium',
       status: visualStatus,
-      dependsOnAssignmentId: null,
-      dependsOnAssignmentIds: [],
       startedAt: t.startedAt ?? null,
-      completedAt: null,
       lastFeedbackComment:
         t.status === 'ReworkRequired' ? (cellItem.lastDecisionComment ?? null) : null,
       impactReviewReason: t.isInputOutdated
@@ -801,8 +660,6 @@ export const mapTaskGridToCards = (
       id: lotId,
       seriesId,
       chapterId: grid.chapterId,
-      entityType: 'Page',
-      targetEntityId: firstCell?.pageId || lotId,
       targetLabel: `${pageRangeLabel} (${approvedCount}/${totalCount})`,
       pageNumber: firstCell?.pageNumber ?? null,
       pipelineStageId: stageId,
@@ -818,12 +675,8 @@ export const mapTaskGridToCards = (
       brief: `${stageName} – ${memberName} – ${pageRangeLabel} (${approvedCount}/${totalCount})`,
       referenceNotes: lotBrief?.trim() || null,
       dueDate: lotDueDate ?? null,
-      priority: 'Medium',
       status: aggregateLotStatus(sortedCells),
-      dependsOnAssignmentId: null,
-      dependsOnAssignmentIds: [],
       startedAt: earliestStarted ?? null,
-      completedAt: null,
       lastFeedbackComment: reworkCell?.lastDecisionComment ?? null,
       impactReviewReason: outdatedCell
         ? outdatedCell.outdatedReason || translate('pipeline.productionBoard.inputOutdatedDefault')
@@ -969,5 +822,10 @@ export const canHoldStageRole = (
   if (!stageRole) return true;
   const stage = String(stageRole).toUpperCase();
   const member = String(memberRole || '').toUpperCase();
-  return member === stage || (stage === 'LETTERER' && member === 'ARTIST');
+  // Khớp PipelineStage.RolesAllowedFor ở BE: Letter nhận Artist; duyệt cả chương (Editor) nhận Producer.
+  return (
+    member === stage ||
+    (stage === 'LETTERER' && member === 'ARTIST') ||
+    (stage === 'EDITOR' && member === 'PRODUCER')
+  );
 };

@@ -1,10 +1,10 @@
+import { quotaService } from '@/services/quota.service';
 import React, { useState, useEffect, useCallback } from 'react';
 import { RefreshCw } from 'lucide-react';
 import {
   adminService,
   WorkspaceSessionPolicyDto,
   UpdateWorkspaceSessionPolicyRequest,
-  AiUsageReportItemDto,
 } from '@/services/admin.service';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
@@ -110,7 +110,10 @@ const PolicyRow: React.FC<{
   );
 };
 
-export const SessionPolicySettings: React.FC = () => {
+export const SessionPolicySettings: React.FC<{
+  initialStudio?: string | null;
+  onSelect?: (id: string) => void;
+}> = ({ initialStudio, onSelect }) => {
   const { t, lang } = useTranslation();
   const locale = lang === 'en' ? 'en-US' : 'vi-VN';
   const [workspaces, setWorkspaces] = useState<{ id: string; name: string }[]>([]);
@@ -130,13 +133,13 @@ export const SessionPolicySettings: React.FC = () => {
   const fetchWorkspaces = useCallback(async () => {
     setLoadingWorkspaces(true);
     try {
-      const usageList: AiUsageReportItemDto[] = await adminService.getAiUsage();
+      const usageList = (await quotaService.getResources()).studios;
       const list = (usageList || []).map((item) => ({
         id: item.workspaceId,
-        name: item.workspaceName || `Studio ${item.workspaceId.substring(0, 6)}`,
+        name: item.name || `Studio ${item.workspaceId.substring(0, 6)}`,
       }));
       setWorkspaces(list);
-      setSelectedWorkspaceId((prev) => prev || list[0]?.id || '');
+      setSelectedWorkspaceId(list.find((x) => x.id === initialStudio)?.id ?? list[0]?.id ?? '');
     } catch (err: any) {
       showToast(
         t('admin.sessionPolicy.toast.loadStudiosFailed', { message: err.message }),
@@ -145,7 +148,7 @@ export const SessionPolicySettings: React.FC = () => {
     } finally {
       setLoadingWorkspaces(false);
     }
-  }, [showToast, t]);
+  }, [showToast, t, initialStudio]);
 
   useEffect(() => {
     fetchWorkspaces();
@@ -158,16 +161,19 @@ export const SessionPolicySettings: React.FC = () => {
     setErrors({});
   };
 
+  const policyRequest = React.useRef(0);
   const fetchPolicy = useCallback(async (wsId: string) => {
     if (!wsId) return;
+    const version = ++policyRequest.current;
     setLoadingPolicy(true);
     setPolicyError(false);
     try {
-      applyPolicy(await adminService.getWorkspaceSessionPolicy(wsId));
+      const policy = await adminService.getWorkspaceSessionPolicy(wsId);
+      if (version === policyRequest.current) applyPolicy(policy);
     } catch {
-      setPolicyError(true);
+      if (version === policyRequest.current) setPolicyError(true);
     } finally {
-      setLoadingPolicy(false);
+      if (version === policyRequest.current) setLoadingPolicy(false);
     }
   }, []);
 
@@ -179,7 +185,7 @@ export const SessionPolicySettings: React.FC = () => {
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedWorkspaceId || savingPolicy) return;
+    if (!selectedWorkspaceId || savingPolicy || loadingPolicy || policyError) return;
 
     const lifetimeVal = lifetime.enabled ? toInt(lifetime) : null;
     const idleVal = idle.enabled ? toInt(idle) : null;
@@ -223,7 +229,6 @@ export const SessionPolicySettings: React.FC = () => {
 
       <AdminPageHeader
         title={t('admin.sessionPolicy.title')}
-        description={t('admin.sessionPolicy.description')}
         actions={
           <AdminButton
             onClick={() => selectedWorkspaceId && fetchPolicy(selectedWorkspaceId)}
@@ -246,14 +251,17 @@ export const SessionPolicySettings: React.FC = () => {
           </div>
         </AdminCard>
       ) : (
-        <form onSubmit={handleSave} noValidate className='max-w-5xl space-y-4'>
+        <form onSubmit={handleSave} noValidate className='space-y-4'>
           <AdminCard
             title={t('admin.sessionPolicy.cardTitle')}
             actions={
               <select
                 value={selectedWorkspaceId}
-                onChange={(e) => setSelectedWorkspaceId(e.target.value)}
-                disabled={loadingWorkspaces || savingPolicy}
+                onChange={(e) => {
+                  setSelectedWorkspaceId(e.target.value);
+                  onSelect?.(e.target.value);
+                }}
+                disabled={loadingWorkspaces || savingPolicy || loadingPolicy}
                 aria-label={t('admin.sessionPolicy.selectStudioAria')}
                 className={cn(adminFieldClass, 'w-auto min-w-[220px] max-w-full')}
               >

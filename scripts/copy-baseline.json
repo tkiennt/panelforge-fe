@@ -1,0 +1,4 @@
+{
+  "$comment": "Chuỗi đang vi phạm luật cứng lúc lập UXC-01 (2026-12-08). Chỉ được thu nhỏ: sửa chuỗi rồi chạy npm run copy:check -- --prune. Không thêm dòng mới; chuỗi mới phải đạt luật.",
+  "entries": {}
+}

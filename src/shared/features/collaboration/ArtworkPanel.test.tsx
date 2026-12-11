@@ -130,18 +130,7 @@ describe('ArtworkPanel Component', () => {
         pageId='page-101'
         stageId='stage-thumbnail'
         artworks={multiArtworks}
-        submissions={[
-          {
-            id: 'sub-1',
-            assignmentId: 'a1',
-            chapterId: 'chap-1',
-            submittedByUserId: 'user-artist-1',
-            attemptNumber: 1,
-            status: 'Pending',
-            submittedAt: '2026-10-08T12:05:00Z',
-            artworkReferenceIds: ['art-2'],
-          },
-        ]}
+        submissions={[{ status: 'Pending', artworkReferenceIds: ['art-2'] }]}
         canUpload={false}
         onChanged={vi.fn()}
       />,
@@ -221,9 +210,94 @@ describe('ArtworkPanel Component', () => {
     expect(screen.getByText(/Ảnh theo từng khung/i)).toBeInTheDocument();
     expect(screen.getByText('Đọc #1')).toBeInTheDocument();
     expect(screen.getByText('Đọc #2')).toBeInTheDocument();
+    expect(screen.getByTestId('artwork-upload-btn')).toBeInTheDocument();
+    expect(screen.queryByTestId('upload-panel-btn-p-1')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Từng khung' }));
+
+    expect(screen.queryByTestId('artwork-upload-btn')).not.toBeInTheDocument();
     expect(screen.getByTestId('upload-panel-btn-p-1')).toBeInTheDocument();
     expect(screen.getByTestId('upload-panel-btn-p-2')).toBeInTheDocument();
     expect(screen.getByText(/Khung #1/)).toBeInTheDocument();
+  });
+
+  it('tách payload tải cả trang khỏi payload từng khung', async () => {
+    const mockPanels = [
+      {
+        id: 'p-1',
+        pageId: 'page-101',
+        panelNumber: 1,
+        readingOrder: 1,
+        boundingBox: '{"x":10,"y":10,"width":80,"height":35}',
+        createdAt: '2026-01-01T00:00:00Z',
+      },
+    ];
+    vi.mocked(artworkService.uploadArtwork)
+      .mockResolvedValueOnce({
+        versionNumber: 1,
+        fileName: 'full-page.png',
+        sizeBytes: 2048,
+        reused: false,
+      } as any)
+      .mockResolvedValueOnce({
+        versionNumber: 1,
+        fileName: 'panel-1.png',
+        sizeBytes: 1024,
+        reused: false,
+        panelId: 'p-1',
+      } as any);
+
+    render(
+      <ArtworkPanel
+        chapterId='chap-1'
+        pageId='page-101'
+        stageId='stage-thumbnail'
+        artworks={[]}
+        panels={mockPanels}
+        canUpload={true}
+        onChanged={vi.fn()}
+      />,
+    );
+
+    const fullPageFile = new File(['page'], 'full-page.png', { type: 'image/png' });
+    fireEvent.change(screen.getByTestId('artwork-file-input'), {
+      target: { files: [fullPageFile] },
+    });
+
+    await waitFor(() => {
+      expect(artworkService.uploadArtwork).toHaveBeenNthCalledWith(
+        1,
+        'chap-1',
+        'page-101',
+        fullPageFile,
+        'stage-thumbnail',
+        'hash-computed',
+        undefined,
+        undefined,
+      );
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Từng khung' }));
+    expect(screen.queryByTestId('artwork-file-input')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('upload-panel-btn-p-1'));
+    const panelFile = new File(['panel'], 'panel-1.png', { type: 'image/png' });
+    fireEvent.change(screen.getByTestId('panel-artwork-file-input'), {
+      target: { files: [panelFile] },
+    });
+
+    await waitFor(() => {
+      expect(artworkService.uploadArtwork).toHaveBeenNthCalledWith(
+        2,
+        'chap-1',
+        'page-101',
+        panelFile,
+        'stage-thumbnail',
+        'hash-computed',
+        undefined,
+        'p-1',
+      );
+    });
   });
 
   it('khi người dùng giữ việc theo khung (assignedPanelId), ẩn nút tải ảnh cả trang, chỉ hiện nút tải cho đúng khung của mình và gửi kèm panelId', async () => {
@@ -397,53 +471,6 @@ describe('ArtworkPanel Component', () => {
 
     expect(screen.getByTestId('artwork-zoom')).toBeInTheDocument();
     expect(screen.getByTestId('artwork-zoom-boxes')).toBeInTheDocument();
-  });
-
-  it('hỗ trợ yêu cầu sửa dữ liệu cũ không có assetReferenceId nhưng có submissionId', async () => {
-    vi.mocked(artworkService.getArtworkAccessLink).mockResolvedValueOnce({
-      url: 'https://cdn.example.com/artworks/page1_v1.png',
-      expiresAtUtc: '2026-10-08T11:00:00Z',
-    });
-
-    const legacySubmissions: any[] = [
-      {
-        id: 'sub-legacy',
-        assignmentId: 'asg-1',
-        status: 'Rejected',
-        artworkReferenceIds: ['art-1'],
-      },
-    ];
-
-    const legacyChangeRequests: any[] = [
-      {
-        id: 'cr-legacy',
-        assignmentId: 'asg-1',
-        chapterId: 'chap-1',
-        description: 'Yêu cầu sửa cũ',
-        status: 'Open',
-        regionJson: '{"x":0.2,"y":0.2,"w":0.4,"h":0.4}',
-        submissionId: 'sub-legacy',
-      },
-    ];
-
-    render(
-      <ArtworkPanel
-        chapterId='chap-1'
-        pageId='page-101'
-        stageId='stage-thumbnail'
-        artworks={mockArtworks}
-        submissions={legacySubmissions}
-        changeRequests={legacyChangeRequests}
-        canUpload={false}
-        onChanged={vi.fn()}
-      />,
-    );
-
-    fireEvent.click(screen.getByRole('button', { name: /Xem/i }));
-
-    await waitFor(() => {
-      expect(screen.getByTestId('cr-box-cr-legacy')).toBeInTheDocument();
-    });
   });
 
   it('tính huy hiệu "Mới nhất" chuẩn xác theo từng scope Panel/Trang và sắp xếp theo versionNumber + createdAt', () => {
@@ -657,7 +684,7 @@ describe('ArtworkPanel Component', () => {
     fireEvent.click(screen.getByText(/Xem 1 phiên bản của khung đã xoá/));
 
     // Tiêu đề chính không hiển thị nguyên chuỗi UUID mà hiển thị tên trung thực
-    expect(screen.getByText('Ảnh của khung đã xóa (v1)')).toBeInTheDocument();
+    expect(screen.getByText('Ảnh của khung đã xoá (v1)')).toBeInTheDocument();
 
     // Mở Chi tiết để kiểm tra tên file UUID gốc được lưu giữ
     fireEvent.click(screen.getByRole('button', { name: /Chi tiết/i }));
@@ -874,5 +901,50 @@ describe('ArtworkPanel Component', () => {
         'https://cdn.example.com/artworks/page1_v1.png?size=thumb',
       );
     });
+  });
+
+  it('hides the AI source badge while AI_IMAGE_UI_ENABLED is off (TASK-82)', () => {
+    vi.mocked(artworkService.uploadArtwork).mockResolvedValueOnce({
+      ...mockArtworks[0],
+      id: 'art-new',
+      versionNumber: 2,
+      aiDownloadDraftIds: ['draft-abc12345'],
+      aiDownloadDeclined: true,
+      hasAiLineage: false,
+    });
+
+    render(
+      <ArtworkPanel
+        chapterId='chap-1'
+        pageId='page-101'
+        stageId='stage-thumbnail'
+        assignedPanelId='p-1'
+        artworks={[
+          {
+            ...mockArtworks[0],
+            id: 'art-dl',
+            panelId: 'p-1',
+            aiDownloadDraftIds: ['draft-abc12345'],
+            aiDownloadDeclined: false,
+            hasAiLineage: true,
+          },
+        ]}
+        panels={[
+          {
+            id: 'p-1',
+            pageId: 'page-101',
+            panelNumber: 1,
+            readingOrder: 1,
+            boundingBox: '{"x":0,"y":0,"w":1,"h":1}',
+            createdAt: '',
+          },
+        ]}
+        canUpload={true}
+        onChanged={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByText(/Dựa trên AI #draft-/i)).not.toBeInTheDocument();
+    expect(screen.queryByTestId('artwork-panel-decline-ai-box')).not.toBeInTheDocument();
   });
 });

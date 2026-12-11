@@ -1,0 +1,41 @@
+/* Lucian UX/UI Prompt #178 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#178 */
+/* Ported: selected-item lift and bulk-action dock entrance for the task board; layout stays in Tailwind. */
+
+.u178-item {
+  transition:
+    transform 0.3s,
+    background-color 0.3s,
+    border-color 0.3s,
+    box-shadow 0.3s;
+}
+
+.u178-item[data-selected='true'] {
+  transform: translateY(-4px);
+}
+
+/* Dock rises from 7px below at 55% opacity, as the original's inactive → active state. */
+.u178-dock {
+  animation: u178-dock-in 0.35s both;
+}
+
+@keyframes u178-dock-in {
+  from {
+    transform: translateY(7px);
+    opacity: 0.55;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .u178-item,
+  .u178-dock {
+    animation: none !important;
+    transition: none !important;
+  }
+  .u178-item[data-selected='true'] {
+    transform: none;
+  }
+}

@@ -1,4 +1,4 @@
-import type { AssignmentDto, PanelDto, ReturnWorkFromReviewRequest } from '@/types';
+import type { PanelDto, ReviewTask, StageTaskDto, StageTaskLotDto, WorkspaceRole } from '@/types';
 import type { ElementSnapshotDto } from '@/services/element.service';
 import type { PipelineStageDto } from '@/services/pipeline.service';
 import { parseBoundingBox } from '@/shared/utils/panelBoundingBox';
@@ -108,7 +108,7 @@ export function parseRegionBox(regionJson?: string | null): Box | null {
 
 /**
  * Tìm mọi Panel chiếm ít nhất 15% diện tích vùng khoanh (chuẩn hoá 0..1).
- * Tỷ lệ được tính trên diện tích vùng lỗi, không phải diện tích Panel.
+ * Theo D8: mẫu số là diện tích nhỏ hơn giữa vùng khoanh và Panel (khớp BE PanelOverlap).
  */
 export function findIntersectingPanelIds(box: Box, panels: PanelDto[]): string[] {
   if (!panels || panels.length === 0 || box.w <= 0 || box.h <= 0) return [];
@@ -129,7 +129,10 @@ export function findIntersectingPanelIds(box: Box, panels: PanelDto[]): string[]
 
       const ox = Math.max(0, Math.min(box.x + box.w, pBox.x + pBox.w) - Math.max(box.x, pBox.x));
       const oy = Math.max(0, Math.min(box.y + box.h, pBox.y + pBox.h) - Math.max(box.y, pBox.y));
-      const overlapRatio = (ox * oy) / errorArea;
+      // Mẫu số là min(diện tích vùng khoanh, diện tích Panel); Panel diện tích 0 không khớp.
+      const minArea = Math.min(errorArea, pBox.w * pBox.h);
+      if (minArea <= 0) continue;
+      const overlapRatio = (ox * oy) / minArea;
       if (overlapRatio >= 0.15) matches.push(p.id);
     } catch {
       /* ignore invalid boundingBox */
@@ -195,9 +198,9 @@ export function isRegionOverlappingText(
  * - Nếu đè bóng thoại / chữ: gợi ý stage Letter.
  * - Ngược lại: gợi ý Color (nếu có), fallback sang Ink hoặc Pencil.
  */
-export function suggestTargetAssignment(
+export function suggestTargetTask(
   box: Box,
-  pageAssignments: AssignmentDto[],
+  pageAssignments: Pick<ReviewTask, 'id' | 'pipelineStageId' | 'assignedRole'>[],
   elements: ElementSnapshotDto[],
   stages: PipelineStageDto[],
   pageWidth = 1200,
@@ -237,73 +240,52 @@ export function suggestTargetAssignment(
   return pageAssignments[0]?.id;
 }
 
-/**
- * Xây dựng payload gọi POST .../return-work đảm bảo quy tắc backend:
- * - description bắt buộc
- * - regionJson dạng {"x","y","w","h"} chuẩn hoá 0-1 (KHÔNG dùng width/height)
- * - panelId chỉ gửi khi khung đó thuộc đúng việc được chọn (Page-level cùng trang hoặc Panel-level đúng panel)
- */
-export function buildReturnWorkPayload(params: {
-  targetAssignmentId: string;
-  description: string;
-  box?: Box | null;
-  panelId?: string | null;
-  targetAssignment?: AssignmentDto;
-  dueDate?: string;
-}): ReturnWorkFromReviewRequest {
-  const { targetAssignmentId, description, box, panelId, targetAssignment, dueDate } = params;
-
-  let safePanelId: string | undefined = undefined;
-  if (panelId && targetAssignment) {
-    if (targetAssignment.entityType === 'Panel') {
-      if (targetAssignment.targetEntityId === panelId) {
-        safePanelId = panelId;
-      }
-    } else if (targetAssignment.entityType === 'Page') {
-      safePanelId = panelId;
-    }
-  }
-
-  let regionJson: string | undefined = undefined;
-  if (box && box.w > 0 && box.h > 0) {
-    regionJson = JSON.stringify({
-      x: roundCoord(box.x),
-      y: roundCoord(box.y),
-      w: roundCoord(box.w),
-      h: roundCoord(box.h),
-    });
-  }
-
-  return {
-    targetAssignmentId,
-    description: description.trim(),
-    regionJson,
-    panelId: safePanelId,
-    dueDate: dueDate ? new Date(dueDate).toISOString() : undefined,
-  };
+export interface CachedPageComposite {
+  dataUrl: string;
+  hasArtwork: boolean;
+  hasText: boolean;
+  baseStageName?: string;
+  baseVersion?: number;
 }
 
-/**
- * Nhận diện lỗi 409 khi target assignment đang chờ duyệt.
- */
-export function parse409AwaitingReview(
-  error: any,
-  targetAssignmentId?: string,
-): { isAwaitingReview: boolean; message: string; targetAssignmentId?: string } {
-  const data = error?.response?.data || error?.data;
-  const status = error?.response?.status ?? error?.status;
-  const rawMsg =
-    (typeof data === 'string' ? data : data?.error || data?.message || error?.message) ?? '';
+// Cache trong phiên để không dựng lại ảnh composite mỗi lần re-render
+export const compositeSessionCache = new Map<string, CachedPageComposite>();
 
-  const isAwaitingReview =
-    status === 409 &&
-    (rawMsg.toLowerCase().includes('đang chờ duyệt') ||
-      rawMsg.toLowerCase().includes('chờ duyệt') ||
-      rawMsg.toLowerCase().includes('cổng duyệt'));
+/** Công đoạn đủ để ghép thành {@link ReviewTask}: lấy từ lưới (`TaskGridStageDto`) hoặc pipeline. */
+export interface ReviewTaskStage {
+  name: string;
+  stageOrder: number;
+  allowedRole?: WorkspaceRole | string | null;
+}
 
+/** Ghép ô lưới với công đoạn và lô của nó thành {@link ReviewTask} cho màn duyệt. */
+export function toReviewTask(args: {
+  seriesId: string;
+  chapterId: string;
+  task: StageTaskDto;
+  stage?: ReviewTaskStage;
+  lot?: StageTaskLotDto;
+  /** Mô tả khi lô không có brief. */
+  fallbackBrief: string;
+  /** Lý do mặc định khi ô bị đánh dấu đầu vào lỗi thời mà không kèm lý do. */
+  outdatedFallback?: string | null;
+}): ReviewTask {
+  const { task, stage, lot } = args;
   return {
-    isAwaitingReview,
-    message: rawMsg || translate('review.chapterReview.errors.returnWorkConflict'),
-    targetAssignmentId,
+    id: task.id,
+    seriesId: args.seriesId,
+    chapterId: args.chapterId,
+    pageId: task.pageId ?? null,
+    pipelineStageId: task.pipelineStageId,
+    stageName: stage?.name ?? 'Stage',
+    stageOrder: stage?.stageOrder ?? 99,
+    assigneeUserId: task.assigneeUserId ?? lot?.assigneeUserId ?? '',
+    assignedRole: lot?.assignedRole || stage?.allowedRole || 'Artist',
+    brief: lot?.brief?.trim() || args.fallbackBrief,
+    dueDate: lot?.dueDate ?? null,
+    status: task.status,
+    impactReviewReason: task.isInputOutdated
+      ? task.outdatedReason || args.outdatedFallback || null
+      : null,
   };
 }

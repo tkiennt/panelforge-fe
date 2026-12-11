@@ -40,7 +40,7 @@ const ScriptView: React.FC<Props> = ({ step, allSteps, nameById }) => {
   return (
     <div className='space-y-2'>
       {draft.revisionNotes && (
-        <div className='rounded-lg border border-[#FDBA74] bg-[#FFF7ED] p-2 text-xs text-[#9A3412]'>
+        <div className='rounded-lg border border-studio-accent-border bg-studio-accent-soft p-2 text-xs text-[#9A3412]'>
           <b>{t('aiAgents.stepOutput.revisionNotes')}</b> {draft.revisionNotes}
         </div>
       )}
@@ -52,26 +52,28 @@ const ScriptView: React.FC<Props> = ({ step, allSteps, nameById }) => {
             <li
               key={l.lineId}
               className={`rounded-lg border p-2 text-xs ${
-                changed ? 'border-[#F59E0B] bg-[#FFFBEB]' : 'border-[#E7E7E7] bg-white'
+                changed
+                  ? 'border-[#F59E0B] bg-[#FFFBEB]'
+                  : 'border-studio-line-soft bg-studio-paper-pure'
               }`}
             >
               <div className='flex items-start gap-2'>
-                <span className='mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#171717] text-[10px] font-bold text-white'>
+                <span className='mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#171717] text-xs font-bold text-white'>
                   {l.order}
                 </span>
                 <div className='min-w-0 flex-1'>
                   {l.speakerId && (
-                    <span className='mr-1 rounded bg-[#F5F3FF] px-1.5 py-0.5 text-[10px] font-bold text-[#6D28D9]'>
+                    <span className='mr-1 rounded bg-[#F5F3FF] px-1.5 py-0.5 text-xs font-bold text-[#6D28D9]'>
                       {nameById[l.speakerId] ?? t('aiAgents.stepOutput.characterFallback')}
                     </span>
                   )}
                   {l.dialogue && <span className='font-medium'>“{l.dialogue}”</span>}
                   {l.stageDirection && (
-                    <div className='mt-0.5 italic text-[#525252]'>({l.stageDirection})</div>
+                    <div className='mt-0.5 italic text-studio-ink-muted'>({l.stageDirection})</div>
                   )}
                   {changed && (
-                    <div className='mt-1 rounded bg-white/70 p-1 text-[11px] text-[#92400E]'>
-                      <span className='mr-1 rounded bg-[#F59E0B] px-1 text-[10px] font-bold text-white'>
+                    <div className='mt-1 rounded bg-white/70 p-1 text-xs text-[#92400E]'>
+                      <span className='mr-1 rounded bg-[#F59E0B] px-1 text-xs font-bold text-white'>
                         {t('aiAgents.stepOutput.editedBadge')}
                       </span>
                       <span className='line-through opacity-70'>
@@ -111,32 +113,35 @@ const ContinuityView: React.FC<Props> = ({ step, nameById, lines }) => {
       {report.findings.map((f) => (
         <div
           key={f.findingId}
-          className='rounded-lg border-[1.5px] border-[#171717] bg-white p-3 text-xs'
+          className='rounded-lg border-[1.5px] border-[#171717] bg-studio-paper-pure p-3 text-xs'
         >
           <div className='flex flex-wrap items-center gap-2'>
             <span
-              className={`rounded border px-1.5 py-0.5 text-[10px] font-bold ${SEVERITY_STYLE[f.severity] ?? ''}`}
+              className={`rounded border px-1.5 py-0.5 text-xs font-bold ${SEVERITY_STYLE[f.severity] ?? ''}`}
             >
               {f.severity}
             </span>
-            <span className='rounded bg-[#EAE6DF] px-1.5 py-0.5 text-[10px] font-semibold'>
+            <span className='rounded bg-[#EAE6DF] px-1.5 py-0.5 text-xs font-semibold'>
               {f.category}
             </span>
-            <span className='font-mono text-[10px] text-[#737373]'>{f.findingId}</span>
+            <span className='font-mono text-xs text-studio-ink-subtle'>{f.findingId}</span>
           </div>
           <p className='mt-1 font-semibold'>{f.description}</p>
 
-          <div className='mt-2 text-[11px] font-bold uppercase tracking-wide text-[#737373]'>
+          <div className='mt-2 text-xs font-bold uppercase tracking-wide text-studio-ink-subtle'>
             {t('aiAgents.stepOutput.relatedScriptLines')}
           </div>
           {f.scriptLineIds.map((id) => (
-            <div key={id} className='mt-1 rounded border border-[#FDBA74] bg-[#FFF7ED] p-1.5'>
+            <div
+              key={id}
+              className='mt-1 rounded border border-studio-accent-border bg-studio-accent-soft p-1.5'
+            >
               <b>{t('aiAgents.stepOutput.lineOrder', { order: lines[id]?.order ?? '?' })}</b>
               {lines[id]?.speaker ? ` · ${lines[id]?.speaker}` : ''}: {lines[id]?.text}
             </div>
           ))}
 
-          <div className='mt-2 text-[11px] font-bold uppercase tracking-wide text-[#737373]'>
+          <div className='mt-2 text-xs font-bold uppercase tracking-wide text-studio-ink-subtle'>
             {t('aiAgents.stepOutput.bibleEvidence')}
           </div>
           {f.evidence.map((e) => (
@@ -147,7 +152,7 @@ const ContinuityView: React.FC<Props> = ({ step, nameById, lines }) => {
               <Quote size={12} className='mt-0.5 shrink-0' />
               <div>
                 “{e.quote}”
-                <div className='font-mono text-[10px] opacity-70'>
+                <div className='font-mono text-xs opacity-70'>
                   {nameById[e.bibleEntryId] ?? 'Bible entry'} · revision{' '}
                   {e.bibleRevisionId.slice(0, 8)}
                 </div>
@@ -173,9 +178,9 @@ const SupervisorView: React.FC<Props> = ({ step }) => {
       <div className='flex flex-wrap items-center gap-2 rounded-lg bg-[#171717] p-2 text-white'>
         <Brain size={14} />
         <span>{t('aiAgents.stepOutput.supervisorChose')}</span>
-        <span className='rounded bg-[#F97316] px-2 py-0.5 text-[11px] font-bold'>→ {d.action}</span>
+        <span className='rounded bg-studio-accent px-2 py-0.5 text-xs font-bold'>→ {d.action}</span>
         {d.guardrailOverridden && (
-          <span className='rounded bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold text-[#171717]'>
+          <span className='rounded bg-amber-400 px-1.5 py-0.5 text-xs font-bold text-[#171717]'>
             {t('aiAgents.stepOutput.guardrailOverridden')}
           </span>
         )}
@@ -184,21 +189,21 @@ const SupervisorView: React.FC<Props> = ({ step }) => {
         <b>{t('aiAgents.stepOutput.reasonLabel')}</b> {d.reason}
       </p>
       {d.instruction && (
-        <div className='rounded border border-[#FDBA74] bg-[#FFF7ED] p-2 text-[#9A3412]'>
+        <div className='rounded border border-studio-accent-border bg-studio-accent-soft p-2 text-[#9A3412]'>
           <b>{t('aiAgents.stepOutput.nextAgentInstruction')}</b> {d.instruction}
         </div>
       )}
       <div className='flex flex-wrap items-center gap-1'>
-        <span className='text-[10px] font-bold uppercase tracking-wide text-[#737373]'>
+        <span className='text-xs font-bold uppercase tracking-wide text-studio-ink-subtle'>
           {t('aiAgents.stepOutput.allowedActionsLabel')}
         </span>
         {d.allowedActions.map((a) => (
           <span
             key={a}
-            className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${
+            className={`rounded border px-1.5 py-0.5 text-xs font-semibold ${
               a === d.action
                 ? 'border-[#171717] bg-[#171717] text-white'
-                : 'border-[#E7E7E7] bg-white text-[#525252]'
+                : 'border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted'
             }`}
           >
             {a}
@@ -251,13 +256,13 @@ export const StepOutputView: React.FC<Props> = (props) => {
       <button
         type='button'
         onClick={() => setRaw((v) => !v)}
-        className='mt-2 flex items-center gap-1 text-[11px] font-semibold text-[#525252] hover:text-[#171717]'
+        className='mt-2 flex items-center gap-1 text-xs font-semibold text-studio-ink-muted hover:text-studio-ink'
       >
         <Code2 size={12} />{' '}
         {raw ? t('aiAgents.stepOutput.hideRawJson') : t('aiAgents.stepOutput.showRawJson')}
       </button>
       {raw && (
-        <pre className='mt-1 max-h-72 overflow-auto rounded bg-[#171717] p-2 text-[10px] text-[#E5E5E5]'>
+        <pre className='mt-1 max-h-72 overflow-auto rounded bg-[#171717] p-2 text-xs text-[#E5E5E5]'>
           {JSON.stringify({ input: step.input, output: step.output }, null, 2)}
         </pre>
       )}

@@ -1,6 +1,7 @@
 // Kiểu chữ của element chữ (thanh định dạng Letterer). Khớp TextStyle.cs ở Backend: cùng danh sách font và giới hạn.
 import type { CSSProperties } from 'react';
 import type { TextStyleDto } from '@/services/element.service';
+import type { TextStyleDto as EditionTextStyleDto } from '@/services/chapter-edition.service';
 import { translate } from '@/lib/i18n';
 import {
   LETTERING_FONT_PX,
@@ -33,10 +34,31 @@ export const TEXT_FONTS = [
       return translate('shared.lettering.fonts.bangers');
     },
   },
+  {
+    family: 'M PLUS Rounded 1c' as const,
+    get label() {
+      return translate('shared.lettering.fonts.mPlusRounded');
+    },
+  },
 ];
 
 export const MAX_TEXT_FONT_PX = 160;
 export const LINE_HEIGHTS = [1.0, 1.15, 1.3] as const;
+
+/**
+ * Giá trị hex lưu trực tiếp vào `style.color` của backend (canvas/backend không nhận biến CSS).
+ * Tương ứng các token trong `src/styles/tokens/studio-tokens.css`:
+ * - `ink` (#1C1917): `--studio-ink`
+ * - `accent` (#F97316): `--studio-accent`
+ * - `red` (#DC2626): đỏ SFX mặc định (họ `--studio-danger`)
+ */
+export const SFX_COLORS = { ink: '#1C1917', accent: '#F97316', red: '#DC2626' } as const;
+export type SfxColorKey = keyof typeof SFX_COLORS;
+/**
+ * "Viền nền" của SFX: viền chữ trắng như kiểu SFX mặc định.
+ * Giá trị hex lưu vào backend, tương ứng `--studio-paper-pure` (#ffffff) trong studio-tokens.css.
+ */
+export const SFX_OUTLINE = { strokeColor: '#FFFFFF', strokeWidth: 4 } as const;
 
 /** Kiểu có sẵn (như "Kiểu" của Word): Letterer chọn kiểu thay vì chỉnh từng thông số, cả chương đồng nhất. */
 const PRESET_DEFS: { key: string; style: TextStyleDto }[] = [
@@ -166,6 +188,13 @@ export function textStyleCss(style: TextStyleDto): CSSProperties {
   };
 }
 
+/**
+ * Đổi kích thước theo px của trang sang đơn vị co giãn theo bề rộng trang đang hiển thị
+ * (phần tử cha là container `inline-size` rộng bằng trang), để chữ thu phóng cùng tỉ lệ với bóng.
+ */
+export const pageUnit = (px: number, pageWidth: number): string =>
+  `calc(100cqw * ${(px / Math.max(1, pageWidth)).toFixed(5)})`;
+
 /** Chuỗi `font` cho canvas 2D (màn duyệt Letter vẽ lại chữ). */
 export function canvasFont(style: TextStyleDto, sizePx = style.fontSize): string {
   return `${style.italic ? 'italic ' : ''}${style.bold ? '700 ' : '400 '}${sizePx}px '${style.fontFamily}', sans-serif`;
@@ -195,9 +224,35 @@ export function classifyScriptLine(
     speakerName?: string | null;
     speakerLabel?: string | null;
     narrationMode?: string | null;
+    /** Loại dòng của Writer (`ScriptLineKind`: số hoặc tên). */
+    kind?: string | number | null;
+    text?: string | null;
   },
   toolMode: string = 'bubble',
 ): ScriptLineClassification {
+  // Writer lưu SFX / dẫn truyện theo `kind`, chữ nằm ở stageDirection/text chứ không ở dialogueText
+  const writerKind = String(line.kind ?? '').toLowerCase();
+  const kindText = (line.dialogueText || line.stageDirection || line.text || '').trim();
+  if ((writerKind === '5' || writerKind === 'sfx') && kindText) {
+    return {
+      kind: 'SFX',
+      isLetterable: true,
+      suggestedElementType: 'SOUND_EFFECT',
+      label: translate('shared.lettering.scriptKinds.sfx'),
+      cleanText: kindText.replace(/^sfx\s*:\s*/i, '').trim() || kindText,
+    };
+  }
+  // Letterer chỉ đặt Thoại và SFX của kịch bản; Hành động / Lời dẫn là chỉ dẫn, không kéo thả
+  if (['1', '4', 'action', 'narration'].includes(writerKind)) {
+    return {
+      kind: 'DIRECTION',
+      isLetterable: false,
+      suggestedElementType: '',
+      label: translate('shared.lettering.scriptKinds.direction'),
+      cleanText: '',
+    };
+  }
+
   const rawDialogue = (line.dialogueText ?? '').trim();
   const speakerName =
     (line as { speakerName?: string | null; speakerLabel?: string | null }).speakerName ||
@@ -248,3 +303,9 @@ export function classifyScriptLine(
     cleanText: rawDialogue,
   };
 }
+
+/** BE trả `TextStyle` (fontFamily, fontSize…) nhưng DTO ấn bản khai báo lỏng: chỉ nhận khi đủ hai trường bắt buộc. */
+export const textStyleOf = (style: EditionTextStyleDto | null | undefined): TextStyleDto | null =>
+  style && typeof style.fontFamily === 'string' && typeof style.fontSize === 'number'
+    ? { ...style, fontFamily: style.fontFamily, fontSize: style.fontSize }
+    : null;

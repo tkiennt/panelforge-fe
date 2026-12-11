@@ -65,3 +65,9 @@ export function getApiErrorMessage(error: unknown, fallbackKey = 'common.errors.
 
   return translate('errors.unknown');
 }
+
+/** BC-03: trang đã duyệt, phải mở lại trang (Editor/Producer) trước khi sửa. BE trả 409 với code PAGE_APPROVED. */
+export function isPageApprovedError(error: unknown): boolean {
+  const e = error as { code?: unknown; response?: { data?: { code?: unknown } } } | null;
+  return e?.code === 'PAGE_APPROVED' || e?.response?.data?.code === 'PAGE_APPROVED';
+}

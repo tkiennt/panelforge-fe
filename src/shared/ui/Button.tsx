@@ -1,0 +1,140 @@
+import React, { forwardRef } from 'react';
+import { LoaderCircle } from 'lucide-react';
+import { Link, type LinkProps } from 'react-router-dom';
+import { cn } from '@/lib/utils';
+
+export type ButtonVariant =
+  'primary' | 'secondary' | 'ai' | 'success' | 'warning' | 'danger' | 'ghost';
+export type ButtonSize = 'sm' | 'md';
+
+const variantClasses: Record<ButtonVariant, string> = {
+  primary:
+    'bg-[var(--studio-action)] text-[color:var(--studio-accent-ink)] shadow-soft-sm hover:bg-[var(--studio-action-hover)] active:scale-[0.98] focus-visible:outline-[var(--studio-focus-ring)]',
+  secondary:
+    'border border-studio-line-control bg-studio-paper-pure text-studio-ink shadow-soft-sm hover:bg-studio-hover focus-visible:outline-studio-ink-subtle',
+  ai: 'bg-violet-600 text-white shadow-soft-sm hover:bg-violet-700 focus-visible:outline-violet-600',
+  success:
+    'bg-emerald-700 text-white shadow-soft-sm hover:bg-emerald-800 focus-visible:outline-emerald-700',
+  warning:
+    'border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 focus-visible:outline-amber-600',
+  danger:
+    'border border-rose-300 bg-studio-paper-pure text-rose-700 hover:bg-rose-50 focus-visible:outline-rose-600',
+  ghost:
+    'bg-transparent text-studio-ink-muted hover:bg-studio-hover focus-visible:outline-studio-ink-subtle',
+};
+
+const sizeClasses: Record<ButtonSize, string> = {
+  sm: 'min-h-8 px-3 py-1 text-xs',
+  md: 'min-h-9 px-4 py-1.5 text-sm',
+};
+
+const buttonBase =
+  'inline-flex cursor-pointer items-center justify-center gap-2 rounded-full font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0';
+
+export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  loading?: boolean;
+  leadingIcon?: React.ReactNode;
+  trailingIcon?: React.ReactNode;
+}
+
+export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
+  {
+    variant = 'secondary',
+    size = 'md',
+    loading = false,
+    leadingIcon,
+    trailingIcon,
+    disabled,
+    className,
+    children,
+    type = 'button',
+    ...props
+  },
+  ref,
+) {
+  return (
+    <button
+      ref={ref}
+      type={type}
+      data-variant={variant}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
+      className={cn(buttonBase, variantClasses[variant], sizeClasses[size], className)}
+      {...props}
+    >
+      {loading ? <LoaderCircle aria-hidden='true' className='animate-spin' /> : leadingIcon}
+      {children}
+      {!loading && trailingIcon}
+    </button>
+  );
+});
+
+export interface ButtonLinkProps extends LinkProps {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  leadingIcon?: React.ReactNode;
+  trailingIcon?: React.ReactNode;
+}
+
+/** Điều hướng trông như nút (vd "Mở trình soạn" trong bảng): `<Link>` thật, không phải `<button>` + navigate. */
+export const ButtonLink = forwardRef<HTMLAnchorElement, ButtonLinkProps>(function ButtonLink(
+  { variant = 'secondary', size = 'md', leadingIcon, trailingIcon, className, children, ...props },
+  ref,
+) {
+  return (
+    <Link
+      ref={ref}
+      data-variant={variant}
+      className={cn(buttonBase, variantClasses[variant], sizeClasses[size], className)}
+      {...props}
+    >
+      {leadingIcon}
+      {children}
+      {trailingIcon}
+    </Link>
+  );
+});
+
+export type IconButtonSize = ButtonSize | 'xs';
+
+const iconButtonSizeClasses: Record<IconButtonSize, string> = {
+  xs: 'size-7 min-h-7 p-0 [&_svg]:size-3.5',
+  sm: 'size-8 min-h-8 p-0',
+  md: 'size-9 min-h-9 p-0',
+};
+
+export interface IconButtonProps extends Omit<
+  ButtonProps,
+  'children' | 'leadingIcon' | 'trailingIcon' | 'variant' | 'size'
+> {
+  'aria-label': string;
+  icon: React.ReactNode;
+  /** `toolbar`: nút vuông bo nhẹ cho thanh công cụ; dùng `aria-pressed` để hiện trạng thái đang bật. */
+  variant?: Extract<ButtonVariant, 'ghost' | 'secondary'> | 'toolbar';
+  size?: IconButtonSize;
+}
+
+export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton(
+  { icon, size = 'md', variant = 'ghost', className, ...props },
+  ref,
+) {
+  const isToolbar = variant === 'toolbar';
+  return (
+    <Button
+      ref={ref}
+      size={size === 'xs' ? 'sm' : size}
+      variant={isToolbar ? 'ghost' : variant}
+      className={cn(
+        iconButtonSizeClasses[size],
+        isToolbar &&
+          'rounded-md aria-pressed:bg-studio-accent-soft aria-pressed:text-studio-accent-text',
+        className,
+      )}
+      {...props}
+    >
+      {icon}
+    </Button>
+  );
+});

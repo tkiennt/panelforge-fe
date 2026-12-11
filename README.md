@@ -50,7 +50,9 @@ Configured in `.env` (all optional for local development; defaults to `http://lo
 | `npm run dev` | Start dev server at `http://localhost:3000` with HMR |
 | `npm run build` / `preview` | Production build into `dist/` / local preview |
 | `npm run typecheck` / `lint` / `format` | TypeScript checks / ESLint (zero warnings) / Prettier |
-| `npm run i18n:check` | Verify `vi` and `en` translation keys match |
+| `npm run i18n:check` | Verify `vi` and `en` translation keys match, then run `copy:check` |
+| `npm run badge:check` | Check badges against DESIGN_RULES §4.11 (no glyphs, caps, hardcoded text or hand-rolled pills); `-- --prune` after fixing baseline spots |
+| `npm run copy:check` | Check UI copy against the `ux-microcopy` skill. Hard rules block new strings; length rules warn. Options: `-- --list <rule>`, `-- --labels`, `-- --prune` (see `scripts/check-copy.mjs`) |
 | `npm run test` / `test:e2e` | Vitest unit tests / Playwright E2E tests |
 | `npm run quality` | Pre-push verification (typecheck + lint + test) |
 
@@ -58,17 +60,11 @@ Configured in `.env` (all optional for local development; defaults to `http://lo
 
 ## Deploy (Cloudflare Pages)
 
-`.github/workflows/deploy-cloudflare.yml` deploys `dist/` to the Cloudflare Pages project `panelforge-fe` after **Frontend CI** passes on `main`, `stg`, `dev` or `trungkien` (or manually via *Run workflow*). `main` is the production deployment; other branches get a preview URL `https://<branch>.panelforge-fe.pages.dev`. SPA fallback and headers come from `public/_redirects` and `public/_headers`.
+The Cloudflare Pages project `panelforge` (domain `panelforge-dx3.pages.dev`) is connected to this repo (Git integration) and builds every push: `npm run build`, output `dist`. `main` is production (`https://panelforge-dx3.pages.dev`); other branches get a preview at `https://<branch>.panelforge-dx3.pages.dev` (the test build is `deploy`). SPA fallback and headers come from `public/_redirects` and `public/_headers`.
 
-One-time setup:
+Build variables are set in the Cloudflare dashboard (**Settings → Variables and Secrets**): copy `.env.production.example` into *Production* (main backend) and `.env.staging.example` into *Preview* (test backend on port 8443), then redeploy, since values are baked in at build time. A new preview domain must be added to Firebase Auth **Authorized domains** and to the backend CORS list (`PanelForge_FA26SE251/deploy/staging/docker-compose.yml`). Full setup: `panelforge-hub/docs/architecture/deployment-architecture.md`.
 
-1. Cloudflare dashboard → **Workers & Pages → Create → Pages → Direct Upload**, name the project `panelforge-fe`, production branch `main` (or run `npx wrangler pages project create panelforge-fe --production-branch=main`).
-2. Create an API token with **Account → Cloudflare Pages → Edit**; copy the Account ID from the dashboard sidebar.
-3. GitHub repo → **Settings → Environments**: create `production` and `preview`. In each, add:
-   - Secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_APP_ID`
-   - Variables: `VITE_API_URL`, `VITE_APP_URL`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`
-4. The workflow file must exist on the repo's **default branch**: GitHub only fires `workflow_run` triggers from there.
-5. Add the Pages domain (`panelforge-fe.pages.dev` or a custom domain) to Firebase Auth **Authorized domains** and to the backend CORS allow-list.
+Backup host: Netlify builds `main` from `netlify.toml` with the same `VITE_*` values. Setup and failover steps: `PanelForge_FA26SE251/deploy/standby/README.md`.
 
 Backup host: Netlify builds `main` from `netlify.toml` with the same `VITE_*` values. Setup and failover steps: `PanelForge_FA26SE251/deploy/standby/README.md`.
 

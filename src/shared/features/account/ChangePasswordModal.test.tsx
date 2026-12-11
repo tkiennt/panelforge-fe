@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { ChangePasswordModal } from './ChangePasswordModal';
 import { authService } from '@/services/auth.service';
+import { I18nProvider } from '@/lib/i18n';
 
 vi.mock('@/services/auth.service', () => ({
   authService: {
@@ -19,12 +20,17 @@ describe('ChangePasswordModal Component', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     localStorage.setItem('token', 'mock-token-xyz');
+    localStorage.setItem('panelforge_lang', 'en');
   });
 
-  it('renders all fields in English when 2FA is disabled', () => {
-    render(<ChangePasswordModal isOpen={true} onClose={mockOnClose} twoFactorEnabled={false} />);
+  const renderModal = (modal: React.ReactElement) => render(<I18nProvider>{modal}</I18nProvider>);
 
-    expect(screen.getByText('Change Password')).toBeInTheDocument();
+  it('renders all fields in English when 2FA is disabled', () => {
+    renderModal(
+      <ChangePasswordModal isOpen={true} onClose={mockOnClose} twoFactorEnabled={false} />,
+    );
+
+    expect(screen.getByText('Change password')).toBeInTheDocument();
     expect(screen.getByText('Current Password')).toBeInTheDocument();
     expect(screen.getByText('New Password')).toBeInTheDocument();
     expect(screen.getByText('Confirm New Password')).toBeInTheDocument();
@@ -34,20 +40,18 @@ describe('ChangePasswordModal Component', () => {
 
     // 2FA warning and OTP input should NOT be present
     expect(
-      screen.queryByText(
-        '2FA is enabled. Please enter the 6-digit code from your Authenticator app.',
-      ),
+      screen.queryByText('2FA is enabled. Enter the 6-digit Authenticator code.'),
     ).not.toBeInTheDocument();
     expect(screen.queryByText('Authenticator Code (6 digits)')).not.toBeInTheDocument();
   });
 
   it('renders 2FA red warning and OTP input when twoFactorEnabled is true', () => {
-    render(<ChangePasswordModal isOpen={true} onClose={mockOnClose} twoFactorEnabled={true} />);
+    renderModal(
+      <ChangePasswordModal isOpen={true} onClose={mockOnClose} twoFactorEnabled={true} />,
+    );
 
     expect(
-      screen.getByText(
-        '2FA is enabled. Please enter the 6-digit code from your Authenticator app.',
-      ),
+      screen.getByText('2FA is enabled. Enter the 6-digit Authenticator code.'),
     ).toBeInTheDocument();
     expect(screen.getByText('Authenticator Code (6 digits)')).toBeInTheDocument();
   });
@@ -56,10 +60,10 @@ describe('ChangePasswordModal Component', () => {
     const user = userEvent.setup();
     vi.mocked(authService.changePassword).mockResolvedValueOnce({
       success: true,
-      message: 'Password changed successfully.',
+      message: 'Password changed.',
     });
 
-    render(
+    renderModal(
       <ChangePasswordModal
         isOpen={true}
         onClose={mockOnClose}
@@ -68,19 +72,26 @@ describe('ChangePasswordModal Component', () => {
       />,
     );
 
-    const inputs = screen.getAllByPlaceholderText('••••••••');
-    const currentPassInput = inputs[0];
-    const newPassInput = inputs[1];
-    const confirmPassInput = inputs[2];
-    const emailOtpInput = screen.getByPlaceholderText('Enter 6-digit email OTP');
-    const otpInput = screen.getByPlaceholderText('000000');
+    const currentPassInput = screen.getByLabelText('Current Password');
+    const newPassInput = screen.getByLabelText('New Password', { exact: true });
+    const confirmPassInput = screen.getByLabelText('Confirm New Password');
+    const emailOtpInput = screen.getByLabelText('Email OTP Code');
+    const otpInput = screen.getByLabelText('Authenticator Code (6 digits)');
     const submitBtn = screen.getByRole('button', { name: /Save Changes/i });
 
     await user.type(currentPassInput, 'OldPass123!');
     await user.type(newPassInput, 'NewPass123!');
     await user.type(confirmPassInput, 'NewPass123!');
-    await user.type(emailOtpInput, '654321');
+    await user.type(emailOtpInput, '65432');
     await user.type(otpInput, '123456');
+
+    await user.click(submitBtn);
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Enter the 6-digit OTP code from your email.',
+    );
+    expect(authService.changePassword).not.toHaveBeenCalled();
+
+    await user.type(emailOtpInput, '1');
 
     await user.click(submitBtn);
 

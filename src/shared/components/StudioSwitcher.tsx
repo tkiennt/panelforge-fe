@@ -1,24 +1,36 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Briefcase, ChevronDown, Plus, Check, Grid, Building2, Users, Loader2 } from 'lucide-react';
+import { Briefcase, ChevronDown, Plus, Check, Grid, Building2, Users } from 'lucide-react';
 import { workspaceService } from '@/services/workspace.service';
 import { WorkspaceDto, normalizeWorkspaceRole } from '@/types';
 import { useTranslation } from '@/lib/i18n';
+import { Spinner } from '@/shared/ui';
+import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
+import { StudioToneThumb } from '@/shared/views/studio-overview/ScreentoneCover';
+import { studioToneMap } from '@/shared/views/studio-overview/studioTones';
 
 export interface StudioSwitcherProps {
   activeWorkspaceId?: string;
   activeWorkspaceName?: string;
+  triggerLabel?: React.ReactNode;
   className?: string;
   onCreateNewStudio?: () => void;
   onSelectStudio?: (workspace: WorkspaceDto) => void;
+  /**
+   * Khi có: tên studio là link về trang tổng quan studio, mũi tên riêng mở menu đổi studio.
+   * Bỏ trống ở chính trang tổng quan (mắt xích hiện tại không là link).
+   */
+  overviewHref?: string;
 }
 
 export const StudioSwitcher: React.FC<StudioSwitcherProps> = ({
   activeWorkspaceId,
   activeWorkspaceName,
+  triggerLabel,
   className = '',
   onCreateNewStudio,
   onSelectStudio,
+  overviewHref,
 }) => {
   const navigate = useNavigate();
   const { t } = useTranslation();
@@ -67,12 +79,33 @@ export const StudioSwitcher: React.FC<StudioSwitcherProps> = ({
   }, []);
 
   useEffect(() => {
-    if (isOpen && workspaces.length === 0) {
+    if (isOpen) {
       void fetchWorkspaces();
     }
-  }, [isOpen, workspaces.length, fetchWorkspaces]);
+  }, [isOpen, fetchWorkspaces]);
+
+  // Synchronize when a workspace is updated elsewhere (e.g. StudioSettingsView)
+  useEffect(() => {
+    const handleWorkspaceUpdated = (e: Event) => {
+      const customEvent = e as CustomEvent<WorkspaceDto>;
+      if (customEvent.detail) {
+        setWorkspaces((prev) =>
+          prev.map((ws) =>
+            ws.id === customEvent.detail.id ? { ...ws, ...customEvent.detail } : ws,
+          ),
+        );
+      }
+      void fetchWorkspaces();
+    };
+    window.addEventListener('workspace-updated', handleWorkspaceUpdated);
+    return () => {
+      window.removeEventListener('workspace-updated', handleWorkspaceUpdated);
+    };
+  }, [fetchWorkspaces]);
 
   const currentWorkspace = workspaces.find((w) => w.id === activeWorkspaceId);
+  // Cùng cách chia tông với màn chọn studio để ô màu khớp thẻ
+  const tones = useMemo(() => studioToneMap(workspaces.map((w) => w.id)), [workspaces]);
   const displayName = activeWorkspaceName || currentWorkspace?.name || 'Studio Workspace';
 
   const handleSelect = (ws: WorkspaceDto) => {
@@ -94,6 +127,13 @@ export const StudioSwitcher: React.FC<StudioSwitcherProps> = ({
     }
   };
 
+  const toggleOpen = () => {
+    if (!isOpen) {
+      void fetchWorkspaces();
+    }
+    setIsOpen(!isOpen);
+  };
+
   const handleViewAll = () => {
     setIsOpen(false);
     navigate('/workspaces');
@@ -102,38 +142,65 @@ export const StudioSwitcher: React.FC<StudioSwitcherProps> = ({
   return (
     <div ref={dropdownRef} className={`relative inline-block text-left ${className}`}>
       {/* Trigger Button */}
-      <button
-        type='button'
-        data-testid='studio-switcher-trigger'
-        aria-haspopup='true'
-        aria-expanded={isOpen}
-        onClick={() => {
-          if (!isOpen && workspaces.length === 0) {
-            void fetchWorkspaces();
-          }
-          setIsOpen(!isOpen);
-        }}
-        className='flex items-center gap-1.5 px-2.5 py-1 rounded-md hover:bg-stone-100 transition-colors text-stone-900 font-semibold text-xs cursor-pointer border border-transparent hover:border-stone-200 select-none max-w-[280px] sm:max-w-[340px]'
-        title={t('navigation.header.switchStudio', 'Chuyển đổi Studio làm việc')}
-      >
-        <span className='font-semibold text-stone-900 truncate'>{displayName}</span>
-        <ChevronDown
-          className={`w-4 h-4 text-stone-400 shrink-0 transition-transform duration-200 ${
-            isOpen ? 'rotate-180 text-orange-600' : ''
-          }`}
-        />
-      </button>
+      {overviewHref ? (
+        <div className='flex items-center max-w-[280px] sm:max-w-[340px]'>
+          <button
+            type='button'
+            data-testid='studio-switcher-overview-link'
+            onClick={() => navigate(overviewHref)}
+            className='min-w-0 px-2.5 py-1 rounded-md hover:bg-studio-hover transition-colors text-studio-ink-subtle hover:text-studio-ink font-medium text-xs cursor-pointer select-none'
+            title={t('navigation.header.openStudioOverview', 'Mở tổng quan studio')}
+          >
+            <span className='block truncate'>{triggerLabel ?? displayName}</span>
+          </button>
+          <button
+            type='button'
+            data-testid='studio-switcher-trigger'
+            aria-haspopup='true'
+            aria-expanded={isOpen}
+            aria-label={t('navigation.header.switchStudio', 'Chuyển đổi Studio làm việc')}
+            onClick={toggleOpen}
+            className='shrink-0 p-1 rounded-md hover:bg-studio-hover transition-colors cursor-pointer border border-transparent hover:border-studio-line-soft'
+            title={t('navigation.header.switchStudio', 'Chuyển đổi Studio làm việc')}
+          >
+            <ChevronDown
+              className={`w-4 h-4 text-studio-ink-faint transition-transform duration-200 ${
+                isOpen ? 'rotate-180 text-orange-600' : ''
+              }`}
+            />
+          </button>
+        </div>
+      ) : (
+        <button
+          type='button'
+          data-testid='studio-switcher-trigger'
+          aria-haspopup='true'
+          aria-expanded={isOpen}
+          onClick={toggleOpen}
+          className='flex items-center gap-1.5 px-2.5 py-1 rounded-md hover:bg-studio-hover transition-colors text-studio-ink font-semibold text-xs cursor-pointer border border-transparent hover:border-studio-line-soft select-none max-w-[280px] sm:max-w-[340px]'
+          title={t('navigation.header.switchStudio', 'Chuyển đổi Studio làm việc')}
+        >
+          <span className='font-semibold text-studio-ink truncate'>
+            {triggerLabel ?? displayName}
+          </span>
+          <ChevronDown
+            className={`w-4 h-4 text-studio-ink-faint shrink-0 transition-transform duration-200 ${
+              isOpen ? 'rotate-180 text-orange-600' : ''
+            }`}
+          />
+        </button>
+      )}
 
       {/* Flyout Popover */}
       {isOpen && (
         <div
           data-testid='studio-switcher-dropdown'
-          className='absolute left-0 mt-2 w-80 sm:w-88 rounded-xl bg-white border border-stone-200 shadow-2xl py-2 z-50 text-xs animate-in fade-in zoom-in-95 duration-150 origin-top-left'
+          className='absolute left-0 mt-2 w-80 sm:w-88 rounded-xl bg-studio-paper-pure border border-studio-line-soft shadow-2xl py-2 z-50 text-xs animate-in fade-in zoom-in-95 duration-150 origin-top-left'
         >
           {/* Header */}
-          <div className='px-3.5 py-1.5 text-xs font-semibold text-stone-400 uppercase tracking-wider flex items-center justify-between border-b border-stone-100 pb-2 mb-1'>
+          <div className='px-3.5 py-1.5 text-xs font-semibold text-studio-ink-faint uppercase tracking-wider flex items-center justify-between border-b border-studio-line-soft pb-2 mb-1'>
             <span>{t('workspace.studioHub.switcher.title')}</span>
-            <span className='text-xs text-stone-500 font-normal'>
+            <span className='text-xs text-studio-ink-subtle font-normal'>
               {t('workspace.studioHub.switcher.countStudios', { count: workspaces.length })}
             </span>
           </div>
@@ -141,31 +208,24 @@ export const StudioSwitcher: React.FC<StudioSwitcherProps> = ({
           {/* Studio List */}
           <div className='max-h-72 overflow-y-auto custom-scrollbar flex flex-col gap-0.5 px-1 py-1'>
             {loading && workspaces.length === 0 ? (
-              <div className='py-6 flex flex-col items-center justify-center gap-2 text-stone-500 text-xs'>
-                <Loader2 className='w-4 h-4 animate-spin text-orange-600' />
+              <div className='py-6 flex flex-col items-center justify-center gap-2 text-studio-ink-subtle text-xs'>
+                <Spinner size='sm' tone='brand' />
                 <span>{t('workspace.studioHub.switcher.loading')}</span>
               </div>
             ) : workspaces.length === 0 ? (
-              <div className='py-6 px-4 text-center text-xs text-stone-500'>
+              <div className='py-6 px-4 text-center text-xs text-studio-ink-subtle'>
                 {t('workspace.studioHub.switcher.empty')}
               </div>
             ) : (
-              workspaces.map((ws, idx) => {
+              workspaces.map((ws) => {
                 const isActive = ws.id === activeWorkspaceId;
                 const rawRole =
                   normalizeWorkspaceRole(ws.currentUserRole) ||
                   (ws.isOwner ? 'PRODUCER' : 'MEMBER');
-                const isProd = rawRole === 'PRODUCER' || ws.isOwner;
-                const isEd = rawRole === 'EDITOR';
-                const roleBadgeText = isProd ? 'Producer' : isEd ? 'Editor' : rawRole;
-                const roleBadgeClass = isProd
-                  ? 'bg-orange-100 text-orange-700'
-                  : isEd
-                    ? 'bg-sky-100 text-sky-700'
-                    : 'bg-stone-100 text-stone-700';
-
-                const icons = ['🏢', '🖋️', '🎨', '⚡', '⛩️'];
-                const studioIcon = icons[idx % icons.length];
+                const roleKey = ws.isOwner ? 'PRODUCER' : String(rawRole).toUpperCase();
+                const roleI18nKey = `workspace.shelf.role.${roleKey.toLowerCase()}`;
+                const roleTranslated = t(roleI18nKey);
+                const roleBadgeText = roleTranslated !== roleI18nKey ? roleTranslated : rawRole;
 
                 return (
                   <button
@@ -175,24 +235,43 @@ export const StudioSwitcher: React.FC<StudioSwitcherProps> = ({
                     onClick={() => handleSelect(ws)}
                     className={`w-full px-3 py-2 rounded-lg text-left flex items-center justify-between transition-colors cursor-pointer ${
                       isActive
-                        ? 'bg-orange-50/80 text-stone-900 font-medium'
-                        : 'text-stone-800 hover:bg-stone-50'
+                        ? 'bg-studio-accent-soft/80 text-studio-ink font-medium'
+                        : 'text-studio-ink hover:bg-studio-paper-warm'
                     }`}
                   >
                     <div className='flex items-center gap-2.5 min-w-0'>
-                      <div className='w-8 h-8 rounded-lg bg-orange-100 text-orange-700 font-bold flex items-center justify-center text-sm shrink-0'>
-                        {studioIcon}
+                      {/* Ảnh bìa studio; chưa có/ảnh lỗi thì ô screentone cùng tông với màn chọn studio */}
+                      <div
+                        className={`size-10 shrink-0 overflow-hidden rounded-lg ring-1 ring-inset ring-black/10 ${
+                          isActive ? 'ring-2 ring-orange-400' : ''
+                        }`}
+                      >
+                        {ws.coverUrl ? (
+                          <AuthenticatedImage
+                            src={ws.coverUrl}
+                            alt=''
+                            width={40}
+                            height={40}
+                            loading='lazy'
+                            className='h-full w-full object-cover'
+                            fallback={
+                              <StudioToneThumb id={ws.id} name={ws.name} tone={tones.get(ws.id)} />
+                            }
+                          />
+                        ) : (
+                          <StudioToneThumb id={ws.id} name={ws.name} tone={tones.get(ws.id)} />
+                        )}
                       </div>
                       <div className='min-w-0'>
                         <div className='flex items-center gap-1.5'>
-                          <span className='font-semibold text-stone-900 truncate'>{ws.name}</span>
+                          <span className='font-semibold text-studio-ink truncate'>{ws.name}</span>
                           <span
-                            className={`px-1.5 py-0.5 rounded text-xs font-bold shrink-0 ${roleBadgeClass}`}
+                            className={`ws-role-badge ws-role-${roleKey.toLowerCase()} px-1.5 py-0.5 rounded text-xs font-bold shrink-0`}
                           >
                             {roleBadgeText}
                           </span>
                         </div>
-                        <p className='text-xs text-stone-500 mt-0.5 truncate'>
+                        <p className='text-xs text-studio-ink-subtle mt-0.5 truncate'>
                           {t('workspace.studioHub.switcher.seriesAndMembers', {
                             seriesCount: ws.seriesCount ?? 0,
                             memberCount: ws.memberCount ?? 1,
@@ -210,13 +289,13 @@ export const StudioSwitcher: React.FC<StudioSwitcherProps> = ({
           </div>
 
           {/* Footer Actions */}
-          <div className='my-1.5 border-t border-stone-100' />
+          <div className='my-1.5 border-t border-studio-line-soft' />
           <div className='px-2 flex flex-col gap-1'>
             <button
               type='button'
               data-testid='studio-switcher-create-btn'
               onClick={handleCreateNew}
-              className='w-full px-2.5 py-2 text-left flex items-center gap-2 text-orange-600 hover:bg-orange-50 font-medium rounded-lg cursor-pointer transition-colors'
+              className='w-full px-2.5 py-2 text-left flex items-center gap-2 text-orange-600 hover:bg-studio-accent-soft font-medium rounded-lg cursor-pointer transition-colors'
             >
               <Plus className='w-4 h-4' />
               <span>{t('workspace.studioHub.switcher.createNew')}</span>
@@ -225,10 +304,22 @@ export const StudioSwitcher: React.FC<StudioSwitcherProps> = ({
               type='button'
               data-testid='studio-switcher-view-all-btn'
               onClick={handleViewAll}
-              className='w-full px-2.5 py-2 text-left flex items-center gap-2 text-stone-600 hover:bg-stone-50 hover:text-stone-900 font-medium rounded-lg cursor-pointer transition-colors'
+              className='w-full px-2.5 py-2 text-left flex items-center gap-2 text-studio-ink-muted hover:bg-studio-paper-warm hover:text-studio-ink font-medium rounded-lg cursor-pointer transition-colors'
             >
-              <Grid className='w-4 h-4 text-stone-400' />
+              <Grid className='w-4 h-4 text-studio-ink-faint' />
               <span>{t('workspace.studioHub.switcher.viewAll')}</span>
+            </button>
+            <button
+              type='button'
+              data-testid='studio-switcher-my-work-btn'
+              onClick={() => {
+                setIsOpen(false);
+                navigate('/my-work');
+              }}
+              className='w-full px-2.5 py-2 text-left flex items-center gap-2 text-studio-ink-muted hover:bg-studio-paper-warm hover:text-studio-ink font-medium rounded-lg cursor-pointer transition-colors'
+            >
+              <Briefcase className='w-4 h-4 text-studio-ink-faint' />
+              <span>{t('workspace.myWorkHub.openMyWork')}</span>
             </button>
           </div>
         </div>

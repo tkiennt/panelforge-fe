@@ -4,7 +4,6 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import {
   Eye,
   EyeOff,
-  Loader2,
   Lock,
   Mail,
   CheckCircle2,
@@ -16,10 +15,16 @@ import {
 } from 'lucide-react';
 import { signInWithPopup, auth, googleProvider } from '@/config/firebase';
 import { authService } from '@/services/auth.service';
-import { workspaceService } from '@/services/workspace.service';
+import {
+  isRecoveryCode,
+  normalizeRecoveryInput,
+  onlyDigits,
+} from '@/shared/features/account/recoveryCodes';
 import { AuthResponse, SystemRole, normalizeSystemRole } from '@/types';
 import { useTranslation } from '@/lib/i18n';
+import { Spinner } from '@/shared/ui/Spinner';
 import '@/styles/modules/auth.css';
+import { safeRedirectTarget } from '../redirectTarget';
 
 /** Decorative clipped layers (shadow, ink frame, fill) for a cut-corner comic panel. */
 const PanelLayers = () => (
@@ -32,16 +37,26 @@ const PanelLayers = () => (
 
 export interface LoginPageProps {
   onLoginSuccess?: (authResponse: AuthResponse) => void;
+  /** Dùng trong modal có tab (trang chủ): đổi sang tab Đăng ký thay vì chuyển trang. */
+  onSwitchMode?: () => void;
+  /** Ẩn dòng logo khi khung chứa đã có thương hiệu. */
+  hideBrand?: boolean;
 }
 
-export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
+export const LoginPage: React.FC<LoginPageProps> = ({
+  onLoginSuccess,
+  onSwitchMode,
+  hideBrand,
+}) => {
   const navigate = useNavigate();
   const location = useLocation();
   const { t } = useTranslation();
 
   // Search parameters for maintaining redirect query
   const queryParams = new URLSearchParams(location.search);
-  const redirectTarget = queryParams.get('redirect') || queryParams.get('returnUrl');
+  const redirectTarget = safeRedirectTarget(
+    queryParams.get('redirect') || queryParams.get('returnUrl'),
+  );
 
   // Multi-step modes: 'login' | '2fa' | 'forgot' | 'reset'
   const [step, setStep] = useState<'login' | '2fa' | 'forgot' | 'reset'>('login');
@@ -56,6 +71,8 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
 
   // 2FA state
   const [twoFactorCode, setTwoFactorCode] = useState('');
+  // Mất điện thoại: nhập mã khôi phục (ABCDE-FGHJK) thay cho mã 6 số
+  const [useRecoveryCode, setUseRecoveryCode] = useState(false);
   const [twoFactorEmail, setTwoFactorEmail] = useState('');
   const [rememberDevice, setRememberDevice] = useState(true);
 
@@ -88,12 +105,6 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
     if (response.user) {
       localStorage.setItem('user', JSON.stringify(response.user));
     }
-    if (response.token) {
-      localStorage.setItem('token', response.token);
-    }
-    if (response.refreshToken) {
-      localStorage.setItem('refreshToken', response.refreshToken);
-    }
 
     if (redirectTarget) {
       navigate(redirectTarget);
@@ -104,45 +115,17 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
       const landing = await authService.getLandingContext();
       if (landing?.suggestedLanding === 'AdminDashboard' || role === 'ADMINISTRATOR') {
         navigate('/admin');
-      } else if (landing?.suggestedLanding === 'PublisherPortal' || role === 'PUBLISHER') {
-        navigate('/publisher/series');
+      } else if (landing?.suggestedLanding === 'PublicCatalog') {
+        // Độc giả (không thuộc Studio nào, không được tạo Studio) vào thẳng thư viện truyện.
+        navigate('/catalog');
       } else {
-        try {
-          const list = await workspaceService.getMyWorkspaces();
-          const lastActiveId =
-            localStorage.getItem('activeWorkspaceId') ||
-            localStorage.getItem('lastActiveWorkspaceId');
-          const target = (lastActiveId && list.find((w) => w.id === lastActiveId)) || list[0];
-          if (target) {
-            localStorage.setItem('activeWorkspaceId', target.id);
-            navigate(`/workspaces/${target.id}`);
-            return;
-          }
-        } catch {
-          // fallback
-        }
+        // Spec §5.3 Bước 2: sau đăng nhập luôn vào màn chọn Studio, không tự vào studio gần nhất.
         navigate('/workspaces');
       }
     } catch {
       if (role === 'ADMINISTRATOR') {
         navigate('/admin');
-      } else if (role === 'PUBLISHER') {
-        navigate('/publisher/series');
       } else {
-        try {
-          const list = await workspaceService.getMyWorkspaces();
-          const lastActiveId =
-            localStorage.getItem('activeWorkspaceId') ||
-            localStorage.getItem('lastActiveWorkspaceId');
-          const target = (lastActiveId && list.find((w) => w.id === lastActiveId)) || list[0];
-          if (target) {
-            localStorage.setItem('activeWorkspaceId', target.id);
-            navigate(`/workspaces/${target.id}`);
-            return;
-          }
-        } catch {
-          // fallback
-        }
         navigate('/workspaces');
       }
     }
@@ -199,8 +182,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
   const handleTwoFactorSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanCode = twoFactorCode.trim();
-    if (cleanCode.length !== 6) {
-      setServerError(t('common.auth.errTwoFactorCodeLength'));
+    if (useRecoveryCode ? !isRecoveryCode(cleanCode) : cleanCode.length !== 6) {
+      setServerError(
+        useRecoveryCode
+          ? t('common.auth.errRecoveryCodeFormat')
+          : t('common.auth.errTwoFactorCodeLength'),
+      );
       return;
     }
 
@@ -328,9 +315,9 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
     <div className='w-full'>
       {/* Brand Header */}
       <div className='mb-7'>
-        <div className='flex items-center gap-2.5 mb-6'>
+        <div className={hideBrand ? 'hidden' : 'flex items-center gap-2.5 mb-6'}>
           <BrandMark size={32} className='shrink-0' />
-          <span className='font-serif text-xl font-bold tracking-tight text-[#292524]'>
+          <span className='font-serif text-xl font-bold tracking-tight text-studio-ink'>
             PanelForge
           </span>
         </div>
@@ -339,7 +326,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
           <div className='relative'>
             <h1
               id='auth-dialog-title'
-              className='relative isolate inline-block text-[26px] sm:text-[28px] leading-tight font-serif font-semibold text-[#292524] tracking-tight'
+              className='relative isolate inline-block text-[26px] sm:text-[28px] leading-tight font-serif font-semibold text-studio-ink tracking-tight'
             >
               {t('common.auth.welcomeBack')}
               <svg
@@ -357,10 +344,10 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
                 />
               </svg>
             </h1>
-            <p className='text-sm text-[#57534E] mt-2.5'>{t('common.auth.loginSubtitle')}</p>
+            <p className='text-sm text-studio-ink-muted mt-2.5'>{t('common.auth.loginSubtitle')}</p>
             {/* Doodles: empty speech bubble + pen strokes, kept in the empty top-right area */}
             <svg
-              className='pf-doodle -top-14 right-0 w-[72px] h-[52px]'
+              className={`pf-doodle -top-14 right-0 w-[72px] h-[52px] ${hideBrand ? 'hidden' : ''}`}
               viewBox='0 0 72 52'
               aria-hidden='true'
             >
@@ -387,15 +374,15 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
               <button
                 type='button'
                 onClick={() => setStep('login')}
-                className='text-[#777169] hover:text-[#171717] transition-colors p-1 -ml-1 rounded-md'
+                className='text-studio-ink-subtle hover:text-studio-ink transition-colors p-1 -ml-1 rounded-md'
               >
                 <ArrowLeft className='w-4 h-4' />
               </button>
-              <h1 className='text-2xl font-serif font-bold text-[#171717] tracking-tight'>
+              <h1 className='text-2xl font-serif font-bold text-studio-ink tracking-tight'>
                 {t('common.auth.twoFactorTitle', 'Xác thực hai bước (2FA)')}
               </h1>
             </div>
-            <p className='text-xs text-[#777169] mt-1'>{t('common.auth.twoFactorDesc')}</p>
+            <p className='text-xs text-studio-ink-subtle mt-1'>{t('common.auth.twoFactorDesc')}</p>
           </div>
         )}
 
@@ -405,15 +392,15 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
               <button
                 type='button'
                 onClick={() => setStep('login')}
-                className='text-[#777169] hover:text-[#171717] transition-colors p-1 -ml-1 rounded-md'
+                className='text-studio-ink-subtle hover:text-studio-ink transition-colors p-1 -ml-1 rounded-md'
               >
                 <ArrowLeft className='w-4 h-4' />
               </button>
-              <h1 className='text-2xl font-serif font-bold text-[#171717] tracking-tight'>
+              <h1 className='text-2xl font-serif font-bold text-studio-ink tracking-tight'>
                 {t('common.auth.forgotTitle', 'Quên mật khẩu')}
               </h1>
             </div>
-            <p className='text-xs text-[#777169] mt-1'>
+            <p className='text-xs text-studio-ink-subtle mt-1'>
               {t('common.auth.forgotDesc', 'Nhập email để nhận mã xác nhận đặt lại mật khẩu.')}
             </p>
           </div>
@@ -425,15 +412,15 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
               <button
                 type='button'
                 onClick={() => setStep('login')}
-                className='text-[#777169] hover:text-[#171717] transition-colors p-1 -ml-1 rounded-md'
+                className='text-studio-ink-subtle hover:text-studio-ink transition-colors p-1 -ml-1 rounded-md'
               >
                 <ArrowLeft className='w-4 h-4' />
               </button>
-              <h1 className='text-2xl font-serif font-bold text-[#171717] tracking-tight'>
+              <h1 className='text-2xl font-serif font-bold text-studio-ink tracking-tight'>
                 {t('common.auth.resetTitle', 'Kích hoạt & Đặt lại mật khẩu')}
               </h1>
             </div>
-            <p className='text-xs text-[#777169] mt-1'>
+            <p className='text-xs text-studio-ink-subtle mt-1'>
               {t('common.auth.resetDesc', 'Nhập mã OTP 6 số và thiết lập mật khẩu mới.')}
             </p>
           </div>
@@ -470,7 +457,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
           <div>
             <label
               htmlFor='login-email'
-              className='block text-[13px] font-semibold text-[#44403C] mb-1.5'
+              className='block text-[13px] font-semibold text-studio-ink-muted mb-1.5'
             >
               {t('common.auth.email')}
             </label>
@@ -508,7 +495,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
             <div className='flex items-center justify-between mb-1.5'>
               <label
                 htmlFor='login-password'
-                className='block text-[13px] font-semibold text-[#44403C]'
+                className='block text-[13px] font-semibold text-studio-ink-muted'
               >
                 {t('common.auth.password')}
               </label>
@@ -520,7 +507,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
                   setSuccessNotice(null);
                   setStep('forgot');
                 }}
-                className='pf-link text-xs font-medium text-[#57534E] hover:text-[#EA580C] hover:underline underline-offset-2 cursor-pointer'
+                className='pf-link text-xs font-medium text-studio-ink-muted hover:text-studio-accent-hover hover:underline underline-offset-2 cursor-pointer'
               >
                 {t('common.auth.forgot')}
               </button>
@@ -576,12 +563,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
           >
             <PanelLayers />
             <span className='pf-btn-label'>
-              {isLoading && (
-                <Loader2
-                  className='w-4 h-4 animate-spin motion-reduce:animate-none'
-                  aria-hidden='true'
-                />
-              )}
+              {isLoading && <Spinner />}
               {isLoading ? t('common.auth.submitting') : t('common.auth.submit')}
             </span>
             <span className='pf-btn-arrow' aria-hidden='true'>
@@ -591,12 +573,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
 
           {/* Divider */}
           <div className='flex items-center gap-3 py-0.5' aria-hidden='true'>
-            <div className='flex-1 h-px bg-[#D8D2C5]' />
-            <span className='inline-flex items-center gap-1.5 text-xs text-[#78716C]'>
-              <span className='w-1.5 h-1.5 rotate-45 bg-[#F97316]/70' />
+            <div className='flex-1 h-px bg-studio-line' />
+            <span className='inline-flex items-center gap-1.5 text-xs text-studio-ink-subtle'>
+              <span className='w-1.5 h-1.5 rotate-45 bg-studio-accent/70' />
               {t('common.auth.or')}
             </span>
-            <div className='flex-1 h-px bg-[#D8D2C5]' />
+            <div className='flex-1 h-px bg-studio-line' />
           </div>
 
           {/* Google OAuth Button */}
@@ -630,15 +612,25 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
 
           {/* Register switch link */}
           <div className='text-center pt-2 space-y-2'>
-            <p className='text-[13px] text-[#57534E]'>
+            <p className='text-[13px] text-studio-ink-muted'>
               {t('common.auth.noAccount')}{' '}
-              <Link
-                to={`/register${location.search}`}
-                replace
-                className='font-semibold text-[#C2410C] hover:text-[#9A3412] hover:underline underline-offset-2'
-              >
-                {t('common.auth.createAccount')}
-              </Link>
+              {onSwitchMode ? (
+                <button
+                  type='button'
+                  onClick={onSwitchMode}
+                  className='font-semibold text-studio-accent-text hover:text-[#9A3412] hover:underline underline-offset-2'
+                >
+                  {t('common.auth.createAccount')}
+                </button>
+              ) : (
+                <Link
+                  to={`/register${location.search}`}
+                  replace
+                  className='font-semibold text-studio-accent-text hover:text-[#9A3412] hover:underline underline-offset-2'
+                >
+                  {t('common.auth.createAccount')}
+                </Link>
+              )}
             </p>
             <button
               type='button'
@@ -648,7 +640,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
                 setSuccessNotice(null);
                 setStep('reset');
               }}
-              className='pf-link text-xs text-[#57534E] hover:text-[#292524] font-medium underline underline-offset-4 cursor-pointer'
+              className='pf-link text-xs text-studio-ink-muted hover:text-studio-ink font-medium underline underline-offset-4 cursor-pointer'
             >
               {t('common.auth.activate')}
             </button>
@@ -664,24 +656,54 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
           <div>
             <label
               htmlFor='two-factor-code'
-              className='block text-xs font-semibold text-[#171717] mb-1.5'
+              className='block text-xs font-semibold text-studio-ink mb-1.5'
             >
-              {t('common.auth.twoFactorCodeLabel', 'Mã xác thực 6 chữ số')}
+              {useRecoveryCode
+                ? t('common.auth.twoFactorRecoveryLabel')
+                : t('common.auth.twoFactorCodeLabel', 'Mã xác thực 6 chữ số')}
             </label>
             <input
               id='two-factor-code'
               type='text'
-              inputMode='numeric'
-              pattern='[0-9]*'
-              maxLength={6}
+              inputMode={useRecoveryCode ? 'text' : 'numeric'}
+              autoComplete={useRecoveryCode ? 'off' : 'one-time-code'}
+              autoCapitalize={useRecoveryCode ? 'characters' : undefined}
+              spellCheck={false}
               value={twoFactorCode}
-              onChange={(e) => setTwoFactorCode(e.target.value.replace(/\D/g, ''))}
-              placeholder='000000'
+              onChange={(e) =>
+                setTwoFactorCode(
+                  useRecoveryCode
+                    ? normalizeRecoveryInput(e.target.value)
+                    : onlyDigits(e.target.value),
+                )
+              }
+              placeholder={useRecoveryCode ? 'ABCDE-FGHJK' : '000000'}
+              aria-describedby={useRecoveryCode ? 'two-factor-recovery-hint' : undefined}
               autoFocus
               required
               disabled={isLoading}
-              className='w-full text-center text-2xl font-mono font-bold tracking-[0.4em] py-3 px-4 bg-white border border-[#E7E5E4] focus:border-[#F97316] focus:ring-2 focus:ring-[#F97316]/20 rounded-xl outline-none transition-all shadow-xs'
+              className={`w-full text-center text-2xl font-mono font-bold py-3 px-4 bg-studio-paper-pure border border-studio-line-soft focus:border-studio-accent focus:ring-2 focus:ring-studio-accent/20 rounded-xl outline-none transition-all shadow-xs ${
+                useRecoveryCode ? 'tracking-[0.15em]' : 'tracking-[0.4em]'
+              }`}
             />
+            {useRecoveryCode && (
+              <p id='two-factor-recovery-hint' className='mt-1.5 text-xs text-studio-ink-subtle'>
+                {t('common.auth.twoFactorRecoveryHint')}
+              </p>
+            )}
+            <button
+              type='button'
+              onClick={() => {
+                setUseRecoveryCode((v) => !v);
+                setTwoFactorCode('');
+                setServerError(null);
+              }}
+              className='mt-2 text-xs font-semibold text-studio-accent-text hover:underline underline-offset-2 cursor-pointer'
+            >
+              {useRecoveryCode
+                ? t('common.auth.twoFactorUseAuthenticator')
+                : t('common.auth.twoFactorUseRecovery')}
+            </button>
           </div>
 
           <div className='flex items-center gap-2 pt-1'>
@@ -690,21 +712,27 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
               type='checkbox'
               checked={rememberDevice}
               onChange={(e) => setRememberDevice(e.target.checked)}
-              className='w-4 h-4 rounded border-stone-300 text-[#F97316] focus:ring-[#F97316]'
+              className='w-4 h-4 rounded border-studio-line text-studio-accent focus:ring-studio-accent'
             />
-            <label htmlFor='remember-device' className='text-xs text-[#777169] cursor-pointer'>
+            <label
+              htmlFor='remember-device'
+              className='text-xs text-studio-ink-subtle cursor-pointer'
+            >
               {t('common.auth.rememberDevice', 'Ghi nhớ thiết bị này trong 30 ngày')}
             </label>
           </div>
 
           <button
             type='submit'
-            disabled={isLoading || twoFactorCode.trim().length !== 6}
-            className='w-full py-3 px-4 bg-[#F97316] hover:bg-[#EA580C] disabled:bg-stone-300 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-semibold rounded-xl transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer'
+            disabled={
+              isLoading ||
+              (useRecoveryCode ? !isRecoveryCode(twoFactorCode) : twoFactorCode.trim().length !== 6)
+            }
+            className='w-full py-3 px-4 bg-studio-accent hover:bg-studio-accent-hover disabled:bg-stone-300 disabled:cursor-not-allowed text-studio-accent-ink text-xs sm:text-sm font-semibold rounded-xl transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer'
           >
             {isLoading ? (
               <>
-                <Loader2 className='w-4 h-4 animate-spin' />
+                <Spinner />
                 <span>{t('common.auth.twoFactorChecking', 'Đang kiểm tra mã 2FA…')}</span>
               </>
             ) : (
@@ -722,7 +750,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
           <div>
             <label
               htmlFor='forgot-email'
-              className='block text-xs font-semibold text-[#171717] mb-1.5'
+              className='block text-xs font-semibold text-studio-ink mb-1.5'
             >
               {t('common.auth.accountEmail', 'Email tài khoản')}
             </label>
@@ -734,7 +762,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
               placeholder='creator@studio.com'
               required
               disabled={isLoading}
-              className='w-full px-3.5 py-2.5 bg-white border border-[#E7E5E4] focus:border-[#F97316] focus:ring-2 focus:ring-[#F97316]/20 rounded-xl text-xs sm:text-sm text-[#171717] placeholder:text-[#A8A29E] outline-none transition-all shadow-xs'
+              className='w-full px-3.5 py-2.5 bg-studio-paper-pure border border-studio-line-soft focus:border-studio-accent focus:ring-2 focus:ring-studio-accent/20 rounded-xl text-xs sm:text-sm text-studio-ink placeholder:text-studio-ink-faint outline-none transition-all shadow-xs'
             />
           </div>
 
@@ -745,7 +773,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
           >
             {isLoading ? (
               <>
-                <Loader2 className='w-4 h-4 animate-spin' />
+                <Spinner />
                 <span>{t('common.auth.sendingOtp', 'Đang gửi mã…')}</span>
               </>
             ) : (
@@ -763,7 +791,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
           <div>
             <label
               htmlFor='reset-email'
-              className='block text-xs font-semibold text-[#171717] mb-1'
+              className='block text-xs font-semibold text-studio-ink mb-1'
             >
               {t('common.auth.email', 'Email')}
             </label>
@@ -775,12 +803,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
               placeholder='creator@studio.com'
               required
               disabled={isLoading}
-              className='w-full px-3.5 py-2 bg-white border border-[#E7E5E4] focus:border-[#F97316] focus:ring-2 focus:ring-[#F97316]/20 rounded-xl text-xs text-[#171717] outline-none'
+              className='w-full px-3.5 py-2 bg-studio-paper-pure border border-studio-line-soft focus:border-studio-accent focus:ring-2 focus:ring-studio-accent/20 rounded-xl text-xs text-studio-ink outline-none'
             />
           </div>
 
           <div>
-            <label htmlFor='reset-otp' className='block text-xs font-semibold text-[#171717] mb-1'>
+            <label htmlFor='reset-otp' className='block text-xs font-semibold text-studio-ink mb-1'>
               {t('common.auth.otpLabel', 'Mã OTP (6 số)')}
             </label>
             <input
@@ -792,14 +820,14 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
               placeholder='123456'
               required
               disabled={isLoading}
-              className='w-full px-3.5 py-2 bg-white border border-[#E7E5E4] focus:border-[#F97316] focus:ring-2 focus:ring-[#F97316]/20 rounded-xl text-xs font-mono font-bold tracking-widest text-[#171717] outline-none'
+              className='w-full px-3.5 py-2 bg-studio-paper-pure border border-studio-line-soft focus:border-studio-accent focus:ring-2 focus:ring-studio-accent/20 rounded-xl text-xs font-mono font-bold tracking-widest text-studio-ink outline-none'
             />
           </div>
 
           <div>
             <label
               htmlFor='reset-new-password'
-              className='block text-xs font-semibold text-[#171717] mb-1'
+              className='block text-xs font-semibold text-studio-ink mb-1'
             >
               {t('common.auth.newPassword', 'Mật khẩu mới')}
             </label>
@@ -812,12 +840,12 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
                 placeholder={t('common.auth.newPasswordHint')}
                 required
                 disabled={isLoading}
-                className='w-full pl-3.5 pr-10 py-2 bg-white border border-[#E7E5E4] focus:border-[#F97316] focus:ring-2 focus:ring-[#F97316]/20 rounded-xl text-xs text-[#171717] outline-none'
+                className='w-full pl-3.5 pr-10 py-2 bg-studio-paper-pure border border-studio-line-soft focus:border-studio-accent focus:ring-2 focus:ring-studio-accent/20 rounded-xl text-xs text-studio-ink outline-none'
               />
               <button
                 type='button'
                 onClick={() => setShowNewPassword(!showNewPassword)}
-                className='absolute right-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-600'
+                className='absolute right-2.5 top-1/2 -translate-y-1/2 text-studio-ink-faint hover:text-studio-ink-muted'
               >
                 {showNewPassword ? <EyeOff className='w-4 h-4' /> : <Eye className='w-4 h-4' />}
               </button>
@@ -827,7 +855,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
           <div>
             <label
               htmlFor='reset-confirm-password'
-              className='block text-xs font-semibold text-[#171717] mb-1'
+              className='block text-xs font-semibold text-studio-ink mb-1'
             >
               {t('common.auth.confirmNewPassword', 'Xác nhận mật khẩu mới')}
             </label>
@@ -839,18 +867,18 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLoginSuccess }) => {
               placeholder={t('common.auth.confirmNewPasswordPlaceholder', 'Nhập lại mật khẩu mới')}
               required
               disabled={isLoading}
-              className='w-full px-3.5 py-2 bg-white border border-[#E7E5E4] focus:border-[#F97316] focus:ring-2 focus:ring-[#F97316]/20 rounded-xl text-xs text-[#171717] outline-none'
+              className='w-full px-3.5 py-2 bg-studio-paper-pure border border-studio-line-soft focus:border-studio-accent focus:ring-2 focus:ring-studio-accent/20 rounded-xl text-xs text-studio-ink outline-none'
             />
           </div>
 
           <button
             type='submit'
             disabled={isLoading}
-            className='w-full py-2.5 px-4 bg-[#F97316] hover:bg-[#EA580C] disabled:bg-stone-300 text-white text-xs sm:text-sm font-semibold rounded-xl transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer mt-2'
+            className='w-full py-2.5 px-4 bg-studio-accent hover:bg-studio-accent-hover disabled:bg-stone-300 text-studio-accent-ink text-xs sm:text-sm font-semibold rounded-xl transition-all shadow-sm flex items-center justify-center gap-2 cursor-pointer mt-2'
           >
             {isLoading ? (
               <>
-                <Loader2 className='w-4 h-4 animate-spin' />
+                <Spinner />
                 <span>{t('common.actions.saving', 'Đang xử lý…')}</span>
               </>
             ) : (

@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import axiosClient from '../api/axiosClient';
 import { workspaceService } from './workspace.service';
-import { pageService, MOCK_PAGES, DEFAULT_CHAPTER_ID } from './page.service';
-import { elementService, MOCK_ELEMENTS } from './element.service';
+import { pageService, DEFAULT_CHAPTER_ID } from './page.service';
+import { elementService } from './element.service';
 import { PageVisualContinuityDto } from '../types/pipeline';
 
 const DEFAULT_PAGE_ID = '813ad7b2-3570-4def-8321-c6603a11c450';
@@ -36,11 +36,22 @@ describe('Workspaces, Pages, and Elements Services', () => {
       expect(get).toHaveBeenCalledWith('/Workspaces');
     });
 
-    it('trả về danh sách rỗng an toàn khi không có token mà không gọi API (tránh 401)', async () => {
+    it('vẫn gọi API khi localStorage chưa có user/token (phiên cookie HttpOnly lúc mới mở app)', async () => {
+      const sampleWorkspaces = [{ id: 'w-1', name: 'Alpha Studio', currentUserRole: 'PRODUCER' }];
+      get.mockResolvedValue({ data: sampleWorkspaces });
+
+      const result = await workspaceService.getMyWorkspaces();
+
+      expect(result).toEqual(sampleWorkspaces);
+      expect(get).toHaveBeenCalledWith('/Workspaces');
+    });
+
+    it('trả về danh sách rỗng khi API lỗi (vd. 401 chưa đăng nhập)', async () => {
+      get.mockRejectedValue(new Error('401'));
+
       const result = await workspaceService.getMyWorkspaces();
 
       expect(result).toEqual([]);
-      expect(get).not.toHaveBeenCalled();
     });
 
     it('tạo Workspace mới thành công', async () => {
@@ -73,11 +84,11 @@ describe('Workspaces, Pages, and Elements Services', () => {
 
   describe('pageService', () => {
     it('lấy danh sách trang của một chapter thành công', async () => {
-      get.mockResolvedValue({ data: MOCK_PAGES });
+      get.mockResolvedValue({ data: [] });
 
       const result = await pageService.getPagesByChapter(DEFAULT_CHAPTER_ID);
 
-      expect(result.length).toBe(MOCK_PAGES.length);
+      expect(result.length).toBe(0);
       expect(get).toHaveBeenCalledWith(
         expect.stringContaining(`/chapters/${DEFAULT_CHAPTER_ID}/pages`),
       );
@@ -253,13 +264,13 @@ describe('Workspaces, Pages, and Elements Services', () => {
         pageId: DEFAULT_PAGE_ID,
         version: 2,
         pageNumber: 1,
-        elements: MOCK_ELEMENTS,
+        elements: [],
       };
       get.mockResolvedValue({ data: mockSnapshot });
 
       const result = await elementService.getPageSnapshot(DEFAULT_PAGE_ID);
 
-      expect(result.elements.length).toBe(MOCK_ELEMENTS.length);
+      expect(result.elements.length).toBe(0);
       expect(get).toHaveBeenCalledWith(
         expect.stringContaining(`/pages/${DEFAULT_PAGE_ID}/elements`),
         expect.anything(),
@@ -468,7 +479,10 @@ describe('Workspaces, Pages, and Elements Services', () => {
           newHeight: 50,
           expectedElementVersion: 1,
         }),
-      ).rejects.toThrow('ELEMENT_VERSION_CONFLICT');
+      ).rejects.toMatchObject({
+        conflict: 'ELEMENT_VERSION_CONFLICT',
+        message: expect.stringMatching(/tải lại/i),
+      });
     });
   });
 });

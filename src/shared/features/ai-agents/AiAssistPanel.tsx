@@ -5,10 +5,8 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronRight,
-  Clapperboard,
   FileText,
   LayoutTemplate,
-  Loader2,
   Lock,
   SlidersHorizontal,
   Sparkles,
@@ -26,6 +24,7 @@ import {
   aiAgentsService,
   createsScriptVersionOnAccept,
   isActiveRun,
+  isBibleStaleAiConflict,
   latestScriptRevisionId,
 } from '@/services/aiAgents.service';
 import { SCRIPT_WORKING_COPY_CHANGED_EVENT } from '@/services/scriptLine.service';
@@ -35,6 +34,7 @@ import { StepOutputView } from './StepOutputView';
 import { SuggestionCard } from './SuggestionCard';
 import { collectLines, formatMs, toAiReadingDirection } from './aiViewUtils';
 import { aiStreamService } from '@/services/aiStream.service';
+import { Badge, CountChip, Spinner } from '@/shared/ui';
 
 export const BRIEF_MAX_LENGTH = 4000;
 export const POLL_INTERVAL_MS = 2000;
@@ -45,14 +45,11 @@ export interface AiScriptCharacterOption {
 }
 
 export interface AiScriptDraftContext {
-  sceneTitle: string;
-  sceneSummary?: string | null;
-  onOpenScenes?: () => void;
   hasStoryArc?: boolean;
   hasChapterOutline?: boolean;
   chapterOutline?: string | null;
   bibleEntryCount?: number;
-  sceneLineCount?: number;
+  scriptLineCount?: number;
   linkedPanelLineCount?: number;
   bibleCharacters?: AiScriptCharacterOption[];
   onOpenNarrative?: (tab?: 'outline' | 'storyArc') => void;
@@ -148,11 +145,10 @@ function getScriptProgressStages(
 interface Props {
   seriesId: string;
   chapterId: string;
-  sceneId: string;
   /** Nhiệm vụ AI của panel. Bước 1 (Writer) dùng 'Script'. */
   workflowType: AiWorkflowType;
-  /** Loại đề xuất mà panel này hiển thị để quyết định. */
-  suggestionKind: AiSuggestionKind;
+  /** Loại đề xuất mà panel này hiển thị để quyết định. Bỏ trống với nhiệm vụ chỉ ra báo cáo (Editor). */
+  suggestionKind?: AiSuggestionKind;
   title: string;
   briefLabel: string;
   briefPlaceholder: string;
@@ -177,6 +173,8 @@ interface UiError {
   message: string;
   /** Khoá hẳn nút AI (AI tắt / không khả dụng); soạn tay vẫn bình thường. */
   lockAi: boolean;
+  /** 409 do Series Bible đổi sau khi AI chạy → hiện nút Chạy lại AI (TASK-397). */
+  canRerunAi?: boolean;
 }
 
 function extractServerMessage(e: unknown): string {
@@ -226,6 +224,16 @@ function toUiError(e: unknown, fallback: string): UiError {
         message: translate('features.aiAgents.assist.errors.aiDisabled'),
         lockAi: true,
       };
+    case 'AI_NOT_CONFIGURED':
+      return {
+        message: translate('features.aiAgents.assist.errors.aiNotConfigured'),
+        lockAi: true,
+      };
+    case 'AI_PROVIDERS_UNAVAILABLE':
+      return {
+        message: translate('features.aiAgents.assist.errors.providersUnavailable'),
+        lockAi: false,
+      };
     case 'FORBIDDEN':
       return { message: msg, lockAi: false };
     case 'AI_QUOTA_EXCEEDED':
@@ -234,6 +242,7 @@ function toUiError(e: unknown, fallback: string): UiError {
         lockAi: false,
       };
     case 'CONFLICT':
+    case 'PAGE_APPROVED':
       return { message: msg, lockAi: false };
     default:
       if (status === 503) {
@@ -284,8 +293,10 @@ const latestStep = (steps: AiStepDto[], agent: AiStepDto['agent']) =>
     .filter((s) => s.agent === agent && s.status === 'Succeeded' && s.output)
     .sort((a, b) => b.stepIndex - a.stepIndex)[0];
 
-const runKey = (sceneId: string, workflowType: AiWorkflowType) =>
-  `ai-run:${sceneId}:${workflowType}`;
+const runKey = (chapterId: string, workflowType: AiWorkflowType, panelIds?: string[]) =>
+  panelIds && panelIds.length > 0
+    ? `ai-run:${chapterId}:${workflowType}:${[...panelIds].sort().join(',')}`
+    : `ai-run:${chapterId}:${workflowType}`;
 
 // sessionStorage có thể bị chặn (chế độ riêng tư, đầy dung lượng): mọi thao tác đều bọc try/catch
 const readStoredRunId = (key: string): string | null => {
@@ -313,7 +324,6 @@ const clearStoredRunId = (key: string) => {
 export const AiAssistPanel: React.FC<Props> = ({
   seriesId,
   chapterId,
-  sceneId,
   workflowType,
   suggestionKind,
   title,
@@ -342,12 +352,15 @@ export const AiAssistPanel: React.FC<Props> = ({
   const [deciding, setDeciding] = useState(false);
   const [pollFailed, setPollFailed] = useState(false);
   const [error, setError] = useState<UiError | null>(null);
+  const pollErrorRef = useRef<UiError | null>(null);
   const [aiLocked, setAiLocked] = useState(false);
   const [showTech, setShowTech] = useState(false);
   const [serverPending, setServerPending] = useState(false);
   const [scriptAccepted, setScriptAccepted] = useState(false);
 
   // Script-only UI states (unused when workflowType !== 'Script')
+  const [appendScript, setAppendScript] = useState(false);
+  const [scriptHasLinkedFromAvail, setScriptHasLinkedFromAvail] = useState(false);
   const [showContext, setShowContext] = useState(true);
   const [showOptions, setShowOptions] = useState(false);
   const [confirmOutlineOverwrite, setConfirmOutlineOverwrite] = useState(false);
@@ -358,9 +371,9 @@ export const AiAssistPanel: React.FC<Props> = ({
   const [mustInclude, setMustInclude] = useState('');
   const [mustAvoid, setMustAvoid] = useState('');
 
-  const storageKey = runKey(sceneId, workflowType);
+  const storageKey = runKey(chapterId, workflowType, panelIds);
 
-  // Khôi phục khi mở panel: (2) run đã lưu trong sessionStorage, rồi (1) đề xuất Pending của Scene
+  // Khôi phục khi mở panel: (2) run đã lưu trong sessionStorage, rồi (1) đề xuất Pending của chương
   useEffect(() => {
     let alive = true;
     const restore = async () => {
@@ -379,7 +392,7 @@ export const AiAssistPanel: React.FC<Props> = ({
       try {
         const pending = await aiAgentsService.getSuggestions(seriesId, { status: 'Pending' });
         latestPending = pending
-          .filter((s) => s.sceneId === sceneId && s.kind === suggestionKind)
+          .filter((s) => s.chapterId === chapterId && s.kind === suggestionKind)
           .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
       } catch {
         /* không tải được danh sách thì thôi, không chặn panel */
@@ -400,17 +413,32 @@ export const AiAssistPanel: React.FC<Props> = ({
     return () => {
       alive = false;
     };
-  }, [seriesId, sceneId, suggestionKind, storageKey]);
+  }, [seriesId, chapterId, suggestionKind, storageKey]);
 
-  // (a) khả năng chạy nhiệm vụ trong Scene này
+  const effectiveAppendScript = isScriptWorkflow && appendScript;
+
+  useEffect(() => {
+    setAppendScript(false);
+    setScriptHasLinkedFromAvail(false);
+  }, [seriesId, chapterId, workflowType]);
+
+  // (a) khả năng chạy nhiệm vụ trong chương này
   useEffect(() => {
     let alive = true;
     setLoadingAvail(true);
-    aiAgentsService
-      .getWorkflowAvailability(seriesId, chapterId, sceneId)
+    const req = effectiveAppendScript
+      ? aiAgentsService.getWorkflowAvailability(seriesId, chapterId, true)
+      : aiAgentsService.getWorkflowAvailability(seriesId, chapterId);
+    req
       .then((res) => {
         if (!alive) return;
-        setAvailability(res.workflows.find((w) => w.workflowType === workflowType) ?? null);
+        const wf = res.workflows.find((w) => w.workflowType === workflowType) ?? null;
+        setAvailability(wf);
+        if (isScriptWorkflow && !effectiveAppendScript) {
+          setScriptHasLinkedFromAvail(
+            Boolean(wf?.missing?.some((m) => m.code === 'SCRIPT_LINES_LINKED')),
+          );
+        }
       })
       .catch((e) => {
         if (!alive) return;
@@ -424,42 +452,40 @@ export const AiAssistPanel: React.FC<Props> = ({
     return () => {
       alive = false;
     };
-  }, [seriesId, chapterId, sceneId, workflowType, tf]);
+  }, [seriesId, chapterId, workflowType, isScriptWorkflow, effectiveAppendScript, tf]);
 
   const activeRunId = run && isActiveRun(run.status) ? run.id : null;
 
   // (c1) Realtime Step & RunStatus updates qua SignalR Hub
   useEffect(() => {
     if (!activeRunId) return;
-
-    aiStreamService.joinRun(activeRunId);
-
-    const unsubStep = aiStreamService.onStepRecorded(async (e) => {
-      if (e.runId.toLowerCase() === activeRunId.toLowerCase()) {
-        try {
-          const next = await aiAgentsService.getRun(seriesId, activeRunId);
-          setRun(next);
-        } catch {
-          // ignore error, will be picked up by polling
-        }
+    let alive = true;
+    let refreshSequence = 0;
+    const refreshRun = async (runId: string) => {
+      if (runId.toLowerCase() !== activeRunId.toLowerCase()) return;
+      const sequence = ++refreshSequence;
+      try {
+        const next = await aiAgentsService.getRun(seriesId, activeRunId);
+        if (!alive || sequence !== refreshSequence) return;
+        setRun(next);
+        setPollFailed(false);
+        const pollError = pollErrorRef.current;
+        setError((previous) => (previous === pollError ? null : previous));
+      } catch {
+        // Polling can still recover delivery if the run read temporarily fails.
       }
-    });
-
-    const unsubStatus = aiStreamService.onRunStatusChanged(async (e) => {
-      if (e.runId.toLowerCase() === activeRunId.toLowerCase()) {
-        try {
-          const next = await aiAgentsService.getRun(seriesId, activeRunId);
-          setRun(next);
-        } catch {
-          // ignore
-        }
-      }
-    });
+    };
+    const unsubStep = aiStreamService.onStepRecorded((event) => refreshRun(event.runId));
+    const unsubStatus = aiStreamService.onRunStatusChanged((event) => refreshRun(event.runId));
+    const unsubRestored = aiStreamService.onRunResynchronized(refreshRun);
+    const stopWatching = aiStreamService.watchRun(activeRunId);
 
     return () => {
-      aiStreamService.leaveRun(activeRunId);
+      alive = false;
+      stopWatching();
       unsubStep();
       unsubStatus();
+      unsubRestored();
     };
   }, [activeRunId, seriesId]);
 
@@ -471,7 +497,9 @@ export const AiAssistPanel: React.FC<Props> = ({
         setRun(await aiAgentsService.getRun(seriesId, run.id));
       } catch (e) {
         setPollFailed(true);
-        setError(toUiError(e, tf('aiAgents.assist.errors.pollFailed')));
+        const pollError = toUiError(e, tf('aiAgents.assist.errors.pollFailed'));
+        pollErrorRef.current = pollError;
+        setError(pollError);
       }
     }, POLL_INTERVAL_MS);
     return () => clearTimeout(timer);
@@ -547,7 +575,14 @@ export const AiAssistPanel: React.FC<Props> = ({
   const isBriefTooLong = isScriptWorkflow && finalBrief.length > BRIEF_MAX_LENGTH;
   const linkedPanelLineCount = isScriptWorkflow ? (scriptContext?.linkedPanelLineCount ?? 0) : 0;
   const hasLinkedPanelLines = linkedPanelLineCount > 0;
-  const existingSceneLineCount = isScriptWorkflow ? (scriptContext?.sceneLineCount ?? 0) : 0;
+  const hasLinkedLines =
+    isScriptWorkflow &&
+    (hasLinkedPanelLines ||
+      scriptHasLinkedFromAvail ||
+      Boolean(availability?.missing?.some((m) => m.code === 'SCRIPT_LINES_LINKED')));
+  const showAppendToggle = isScriptWorkflow && (hasLinkedLines || appendScript);
+  const blockedByLinkedLines = hasLinkedLines && !effectiveAppendScript;
+  const existingLineCount = isScriptWorkflow ? (scriptContext?.scriptLineCount ?? 0) : 0;
 
   const activeOptionalCount =
     (sceneGoal.trim() ? 1 : 0) +
@@ -565,27 +600,27 @@ export const AiAssistPanel: React.FC<Props> = ({
     running ||
     !finalBrief ||
     isBriefTooLong ||
-    hasLinkedPanelLines;
+    blockedByLinkedLines;
 
   // (b) chạy nhiệm vụ
   const executeRun = async (runBrief: string, revisionOfSuggestionId?: string) => {
-    if (!runBrief || runBrief.length > BRIEF_MAX_LENGTH || hasLinkedPanelLines) return;
+    if (!runBrief || runBrief.length > BRIEF_MAX_LENGTH || blockedByLinkedLines) return;
     setError(null);
     setStarting(true);
     setPollFailed(false);
     setScriptAccepted(false);
     try {
-      const revisions = await aiAgentsService.getSceneRevisions(seriesId, sceneId);
+      const revisions = await aiAgentsService.getChapterRevisions(seriesId, chapterId);
       const started = await aiAgentsService.runWorkflow(seriesId, {
         workflowType,
         chapterId,
-        sceneId,
         brief: runBrief,
         readingDirection: toAiReadingDirection(readingDirection),
         chapterVersion,
         baseScriptRevisionId: latestScriptRevisionId(revisions),
         panelIds: panelIds && panelIds.length > 0 ? panelIds : undefined,
         ...(revisionOfSuggestionId ? { revisionOfSuggestionId } : {}),
+        ...(effectiveAppendScript ? { appendScript: true } : {}),
       });
       storeRunId(storageKey, started.runId);
       setRun(await aiAgentsService.getRun(seriesId, started.runId));
@@ -708,7 +743,7 @@ export const AiAssistPanel: React.FC<Props> = ({
         if (createsScriptVersionOnAccept(s.kind) && typeof window !== 'undefined') {
           window.dispatchEvent(
             new CustomEvent(SCRIPT_WORKING_COPY_CHANGED_EVENT, {
-              detail: { chapterId, sceneId: s.sceneId, source: 'ai-accept', kind: s.kind },
+              detail: { chapterId, source: 'ai-accept', kind: s.kind },
             }),
           );
         }
@@ -716,7 +751,11 @@ export const AiAssistPanel: React.FC<Props> = ({
       }
     } catch (e) {
       // 403 (ngoài phạm vi được giao dù canDecide theo role = true): hiện đúng message Backend, giữ đề xuất Pending, không tự gửi lại
-      setError(toUiError(e, tf('aiAgents.assist.errors.decideFailed')));
+      const ui = toUiError(e, tf('aiAgents.assist.errors.decideFailed'));
+      if (decision === 'accept' && isBibleStaleAiConflict(e)) {
+        ui.canRerunAi = true;
+      }
+      setError(ui);
       const status =
         (e as AiApiError)?.status ?? (e as { response?: { status?: number } })?.response?.status;
       if ((e as AiApiError)?.code === 'CONFLICT' || status === 409) {
@@ -732,6 +771,8 @@ export const AiAssistPanel: React.FC<Props> = ({
   const draftStep = latestStep(steps, 'Writer');
   const continuityStep = latestStep(steps, 'Continuity');
   const storyboardStep = latestStep(steps, 'Storyboard');
+  const artistStep = latestStep(steps, 'Artist');
+  const editorStep = latestStep(steps, 'Editor');
   const suggestions = (run?.suggestions ?? []).filter((s) => s.kind === suggestionKind);
   const pendingScript =
     suggestions.find((s) => s.kind === 'Script' && s.status === 'Pending') ?? null;
@@ -771,6 +812,7 @@ export const AiAssistPanel: React.FC<Props> = ({
     return typeof reason === 'string' ? reason.trim() : '';
   }, [latestSuggestion]);
   const rerunBrief = finalBrief || latestChangesReason;
+  const rerunConflictBrief = finalBrief || run?.brief?.trim() || '';
   const showRerunChanges =
     !loadingAvail && canRun && !aiLocked && latestSuggestion?.status === 'ChangesRequested';
   const rerunDisabled =
@@ -778,7 +820,7 @@ export const AiAssistPanel: React.FC<Props> = ({
     running ||
     !rerunBrief ||
     rerunBrief.length > BRIEF_MAX_LENGTH ||
-    hasLinkedPanelLines;
+    blockedByLinkedLines;
   const status = run ? statusText(run) : null;
   const scriptProgressStages =
     isScriptWorkflow && run ? getScriptProgressStages(run, steps, suggestions.length > 0) : null;
@@ -789,7 +831,7 @@ export const AiAssistPanel: React.FC<Props> = ({
     (scriptContext.hasStoryArc !== undefined ||
       scriptContext.hasChapterOutline !== undefined ||
       scriptContext.bibleEntryCount !== undefined ||
-      scriptContext.sceneLineCount !== undefined);
+      scriptContext.scriptLineCount !== undefined);
 
   const hasAcceptedScript =
     scriptAccepted ||
@@ -813,80 +855,48 @@ export const AiAssistPanel: React.FC<Props> = ({
     <aside
       data-testid='ai-assist-panel'
       aria-label={title}
-      className='fixed inset-y-0 right-0 z-[100] flex w-full max-w-md flex-col border-l border-[#E7E7E7] bg-white shadow-2xl'
+      className='fixed inset-y-0 right-0 z-[100] flex w-full max-w-md flex-col border-l border-studio-line-soft bg-studio-paper-pure shadow-2xl'
     >
-      <div className='flex items-center justify-between border-b border-[#E7E7E7] px-4 py-3'>
+      <div className='flex items-center justify-between border-b border-studio-line-soft px-4 py-3'>
         <div className='flex items-center gap-2'>
           <Sparkles className='h-4 w-4 text-orange-600' />
-          <h2 className='text-sm font-bold text-[#171717]'>{title}</h2>
+          <h2 className='text-sm font-bold text-studio-ink'>{title}</h2>
         </div>
         <button
           type='button'
           onClick={onClose}
           aria-label={tf('aiAgents.assist.closeAria')}
-          className='rounded p-1 text-zinc-400 hover:text-zinc-700'
+          className='rounded p-1 text-studio-ink-faint hover:text-studio-ink-muted'
         >
           <X className='h-4 w-4' />
         </button>
       </div>
 
       <div className='flex-1 space-y-4 overflow-y-auto p-4'>
-        {isScriptWorkflow && scriptContext?.sceneTitle && (
-          <section
-            data-testid='ai-script-scene-header'
-            className='rounded-xl border border-[#E7E7E7] bg-[#FAF8F5] p-3 text-xs'
-          >
-            <div className='flex items-start justify-between gap-2'>
-              <div className='min-w-0'>
-                <div className='flex items-center gap-1.5 text-[11px] font-semibold text-[#525252]'>
-                  <Clapperboard className='h-3.5 w-3.5 shrink-0 text-orange-600' />
-                  <span className='truncate'>
-                    {t('scriptStudio.aiPanel.writingFor')}:{' '}
-                    <strong className='text-[#171717]'>{scriptContext.sceneTitle}</strong>
-                  </span>
-                </div>
-                {scriptContext.sceneSummary?.trim() && (
-                  <p className='mt-1 line-clamp-2 text-[11px] leading-relaxed text-[#525252]'>
-                    {scriptContext.sceneSummary.trim()}
-                  </p>
-                )}
-              </div>
-              {scriptContext.onOpenScenes && (
-                <button
-                  type='button'
-                  data-testid='ai-open-scenes-btn'
-                  onClick={scriptContext.onOpenScenes}
-                  className='shrink-0 rounded-lg border border-[#E7E7E7] bg-white px-2 py-1 text-[11px] font-semibold text-[#171717] hover:bg-stone-50'
-                >
-                  {t('scriptStudio.aiPanel.changeScene')}
-                </button>
-              )}
-            </div>
-          </section>
-        )}
-
         {hasContextInfo && scriptContext && (
           <section
             data-testid='ai-script-context'
-            className='rounded-xl border border-[#E7E7E7] bg-white p-2.5 text-xs'
+            className='rounded-xl border border-studio-line-soft bg-studio-paper-pure p-2.5 text-xs'
           >
             <button
               type='button'
               onClick={() => setShowContext((v) => !v)}
               aria-expanded={showContext}
-              className='flex w-full items-center justify-between text-[11px] font-semibold text-[#525252] hover:text-[#171717]'
+              className='flex w-full items-center justify-between text-xs font-semibold text-studio-ink-muted hover:text-studio-ink'
             >
               <span>{t('scriptStudio.aiPanel.basedOn')}</span>
               {showContext ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
             </button>
             {showContext && (
-              <ul className='mt-2 space-y-1.5 text-[11px]'>
+              <ul className='mt-2 space-y-1.5 text-xs'>
                 {scriptContext.hasStoryArc !== undefined && (
                   <li className='flex items-center justify-between gap-2'>
-                    <span className='text-[#525252]'>{t('scriptStudio.aiPanel.storyArc')}</span>
+                    <span className='text-studio-ink-muted'>
+                      {t('scriptStudio.aiPanel.storyArc')}
+                    </span>
                     <div className='flex items-center gap-1.5'>
                       <span
-                        className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                        className={`rounded px-1.5 py-0.5 text-xs font-semibold ${
                           scriptContext.hasStoryArc
                             ? 'bg-emerald-50 text-emerald-700'
                             : 'bg-amber-50 text-amber-800'
@@ -900,7 +910,7 @@ export const AiAssistPanel: React.FC<Props> = ({
                         <button
                           type='button'
                           onClick={() => scriptContext.onOpenNarrative?.('storyArc')}
-                          className='text-[10px] font-semibold text-orange-600 hover:underline'
+                          className='text-xs font-semibold text-orange-600 hover:underline'
                         >
                           {t('scriptStudio.aiPanel.openNarrative')}
                         </button>
@@ -911,12 +921,12 @@ export const AiAssistPanel: React.FC<Props> = ({
 
                 {scriptContext.hasChapterOutline !== undefined && (
                   <li className='flex items-center justify-between gap-2'>
-                    <span className='text-[#525252]'>
+                    <span className='text-studio-ink-muted'>
                       {t('scriptStudio.aiPanel.chapterOutline')}
                     </span>
                     <div className='flex items-center gap-1.5'>
                       <span
-                        className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                        className={`rounded px-1.5 py-0.5 text-xs font-semibold ${
                           scriptContext.hasChapterOutline
                             ? 'bg-emerald-50 text-emerald-700'
                             : 'bg-amber-50 text-amber-800'
@@ -930,7 +940,7 @@ export const AiAssistPanel: React.FC<Props> = ({
                         <button
                           type='button'
                           onClick={() => scriptContext.onOpenNarrative?.('outline')}
-                          className='text-[10px] font-semibold text-orange-600 hover:underline'
+                          className='text-xs font-semibold text-orange-600 hover:underline'
                         >
                           {t('scriptStudio.aiPanel.openNarrative')}
                         </button>
@@ -941,10 +951,12 @@ export const AiAssistPanel: React.FC<Props> = ({
 
                 {scriptContext.bibleEntryCount !== undefined && (
                   <li className='flex items-center justify-between gap-2'>
-                    <span className='text-[#525252]'>{t('scriptStudio.aiPanel.bibleEntries')}</span>
+                    <span className='text-studio-ink-muted'>
+                      {t('scriptStudio.aiPanel.bibleEntries')}
+                    </span>
                     <div className='flex items-center gap-1.5'>
                       <span
-                        className={`rounded px-1.5 py-0.5 text-[10px] font-semibold ${
+                        className={`rounded px-1.5 py-0.5 text-xs font-semibold ${
                           scriptContext.bibleEntryCount > 0
                             ? 'bg-emerald-50 text-emerald-700'
                             : 'bg-amber-50 text-amber-800'
@@ -960,7 +972,7 @@ export const AiAssistPanel: React.FC<Props> = ({
                         <button
                           type='button'
                           onClick={scriptContext.onOpenBible}
-                          className='text-[10px] font-semibold text-orange-600 hover:underline'
+                          className='text-xs font-semibold text-orange-600 hover:underline'
                         >
                           {t('scriptStudio.aiPanel.openBible')}
                         </button>
@@ -969,15 +981,17 @@ export const AiAssistPanel: React.FC<Props> = ({
                   </li>
                 )}
 
-                {scriptContext.sceneLineCount !== undefined && (
+                {scriptContext.scriptLineCount !== undefined && (
                   <li className='flex items-center justify-between gap-2'>
-                    <span className='text-[#525252]'>{t('scriptStudio.aiPanel.sceneLines')}</span>
-                    <span className='rounded bg-stone-100 px-1.5 py-0.5 text-[10px] font-semibold text-[#525252]'>
-                      {scriptContext.sceneLineCount > 0
-                        ? t('scriptStudio.aiPanel.sceneLinesCount', {
-                            count: scriptContext.sceneLineCount,
+                    <span className='text-studio-ink-muted'>
+                      {t('scriptStudio.aiPanel.chapterLines')}
+                    </span>
+                    <span className='rounded bg-studio-hover px-1.5 py-0.5 text-xs font-semibold text-studio-ink-muted'>
+                      {scriptContext.scriptLineCount > 0
+                        ? t('scriptStudio.aiPanel.chapterLinesCount', {
+                            count: scriptContext.scriptLineCount,
                           })
-                        : t('scriptStudio.aiPanel.sceneLinesEmpty')}
+                        : t('scriptStudio.aiPanel.chapterLinesEmpty')}
                     </span>
                   </li>
                 )}
@@ -993,14 +1007,46 @@ export const AiAssistPanel: React.FC<Props> = ({
             className='flex items-start gap-2 rounded-lg border border-rose-300 bg-rose-50 p-2.5 text-xs text-rose-800'
           >
             <AlertTriangle className='mt-0.5 h-3.5 w-3.5 shrink-0' />
-            <span className='whitespace-pre-line'>{error.message}</span>
+            <div className='min-w-0 flex-1 space-y-2'>
+              <span className='block whitespace-pre-line'>{error.message}</span>
+              {pollFailed && run && isActiveRun(run.status) && (
+                <button
+                  type='button'
+                  data-testid='ai-poll-retry-btn'
+                  onClick={() => {
+                    setError(null);
+                    setPollFailed(false);
+                  }}
+                  className='inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-2.5 py-1 text-xs font-semibold text-rose-800 hover:bg-rose-100'
+                >
+                  {translate('common.retry')}
+                </button>
+              )}
+              {error.canRerunAi && !loadingAvail && canRun && !aiLocked && rerunConflictBrief && (
+                <button
+                  type='button'
+                  data-testid='ai-rerun-after-conflict-btn'
+                  disabled={
+                    starting ||
+                    running ||
+                    blockedByLinkedLines ||
+                    rerunConflictBrief.length > BRIEF_MAX_LENGTH
+                  }
+                  onClick={() => void executeRun(rerunConflictBrief)}
+                  className='inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-2.5 py-1 text-xs font-semibold text-rose-800 hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50'
+                >
+                  <Sparkles className='h-3.5 w-3.5' aria-hidden='true' />
+                  {tf('aiAgents.assist.rerunAi')}
+                </button>
+              )}
+            </div>
           </div>
         )}
 
         {!loadingAvail && availability && !availability.canRun && (
           <div
             data-testid='ai-missing'
-            className='rounded-lg border border-[#E7E7E7] bg-[#FAF8F5] p-2.5 text-xs text-[#525252]'
+            className='rounded-lg border border-studio-line-soft bg-studio-paper-warm p-2.5 text-xs text-studio-ink-muted'
           >
             <div className='mb-1 flex items-center gap-1.5 font-semibold'>
               <Lock className='h-3.5 w-3.5' /> {tf('aiAgents.assist.cannotRunTitle')}
@@ -1013,7 +1059,7 @@ export const AiAssistPanel: React.FC<Props> = ({
           </div>
         )}
 
-        {isScriptWorkflow && hasLinkedPanelLines && (
+        {isScriptWorkflow && hasLinkedPanelLines && !effectiveAppendScript && (
           <div
             role='alert'
             data-testid='ai-script-linked-panels-warning'
@@ -1026,17 +1072,54 @@ export const AiAssistPanel: React.FC<Props> = ({
           </div>
         )}
 
-        {isScriptWorkflow && !hasLinkedPanelLines && existingSceneLineCount > 0 && (
+        {showAppendToggle && (
           <div
-            data-testid='ai-script-replace-warning'
-            className='flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-900'
+            data-testid='ai-script-append-card'
+            className={`rounded-xl border p-2.5 text-xs transition-colors ${
+              effectiveAppendScript
+                ? 'border-emerald-300 bg-emerald-50/70 text-emerald-950'
+                : 'border-orange-200 bg-studio-accent-soft/60 text-studio-ink'
+            }`}
           >
-            <AlertTriangle className='mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600' />
-            <span>
-              {t('scriptStudio.aiPanel.replaceWarning', { count: existingSceneLineCount })}
-            </span>
+            <label className='flex cursor-pointer items-start justify-between gap-3'>
+              <div className='space-y-0.5'>
+                <span className='font-semibold text-studio-ink'>
+                  {t('scriptStudio.aiPanel.appendScriptLabel')}
+                </span>
+                <p className='text-xs leading-relaxed text-studio-ink-muted'>
+                  {effectiveAppendScript
+                    ? t('scriptStudio.aiPanel.appendScriptActiveDesc')
+                    : t('scriptStudio.aiPanel.appendScriptDesc')}
+                </p>
+              </div>
+              <input
+                type='checkbox'
+                role='switch'
+                data-testid='ai-append-script-toggle'
+                aria-label={t('scriptStudio.aiPanel.appendScriptLabel')}
+                checked={effectiveAppendScript}
+                disabled={running || starting || aiLocked}
+                onChange={(e) => setAppendScript(e.target.checked)}
+                className='mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-orange-600 disabled:cursor-not-allowed disabled:opacity-50'
+              />
+            </label>
           </div>
         )}
+
+        {isScriptWorkflow &&
+          !hasLinkedLines &&
+          !effectiveAppendScript &&
+          existingLineCount > 0 && (
+            <div
+              data-testid='ai-script-replace-warning'
+              className='flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-900'
+            >
+              <AlertTriangle className='mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600' />
+              <span>
+                {t('scriptStudio.aiPanel.replaceWarning', { count: existingLineCount })}
+              </span>
+            </div>
+          )}
 
         {workflowType === 'Storyboard' && hasPanels && (
           <div
@@ -1046,7 +1129,7 @@ export const AiAssistPanel: React.FC<Props> = ({
             <AlertTriangle className='mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600' />
             <div>
               <p className='font-semibold'>{tf('aiAgents.assist.storyboardHasPanelsTitle')}</p>
-              <p className='mt-0.5 text-[11px] text-amber-800 leading-relaxed'>
+              <p className='mt-0.5 text-xs text-amber-800 leading-relaxed'>
                 {tf('aiAgents.assist.storyboardHasPanelsDescPrefix')}{' '}
                 <strong>{tf('aiAgents.assist.artistDesk')}</strong> {tf('aiAgents.assist.andUse')}{' '}
                 <strong>{tf('aiAgents.assist.autoAllocateScript')}</strong>.
@@ -1067,7 +1150,7 @@ export const AiAssistPanel: React.FC<Props> = ({
 
         <div className='space-y-2.5'>
           <div className='flex items-center justify-between gap-2'>
-            <label htmlFor='ai-brief' className='block text-xs font-semibold text-zinc-700'>
+            <label htmlFor='ai-brief' className='block text-xs font-semibold text-studio-ink-muted'>
               {briefLabel}
             </label>
             {isScriptWorkflow && scriptContext && (
@@ -1081,7 +1164,7 @@ export const AiAssistPanel: React.FC<Props> = ({
                     ? t('scriptStudio.aiPanel.fillFromOutline')
                     : t('scriptStudio.aiPanel.fillFromOutlineEmpty')
                 }
-                className='inline-flex items-center gap-1 rounded-lg border border-[#E7E7E7] bg-[#FAF8F5] px-2 py-1 text-[11px] font-semibold text-[#171717] hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-50'
+                className='inline-flex items-center gap-1 rounded-lg border border-studio-line-soft bg-studio-paper-warm px-2 py-1 text-xs font-semibold text-studio-ink hover:bg-studio-hover disabled:cursor-not-allowed disabled:opacity-50'
               >
                 <FileText className='h-3 w-3 text-orange-600' />
                 {t('scriptStudio.aiPanel.fillFromOutline')}
@@ -1092,7 +1175,7 @@ export const AiAssistPanel: React.FC<Props> = ({
           {isScriptWorkflow && confirmOutlineOverwrite && (
             <div
               data-testid='ai-confirm-overwrite'
-              className='flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 p-2 text-[11px] text-amber-900'
+              className='flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900'
             >
               <span>{t('scriptStudio.aiPanel.confirmOverwritePrompt')}</span>
               <div className='flex items-center gap-1.5'>
@@ -1100,7 +1183,7 @@ export const AiAssistPanel: React.FC<Props> = ({
                   type='button'
                   data-testid='ai-confirm-overwrite-yes'
                   onClick={handleConfirmOverwrite}
-                  className='rounded-md bg-orange-600 px-2 py-0.5 text-[11px] font-semibold text-white hover:bg-orange-700'
+                  className='rounded-md bg-orange-600 px-2 py-0.5 text-xs font-semibold text-white hover:bg-orange-700'
                 >
                   {t('scriptStudio.aiPanel.confirmOverwriteYes')}
                 </button>
@@ -1108,7 +1191,7 @@ export const AiAssistPanel: React.FC<Props> = ({
                   type='button'
                   data-testid='ai-confirm-overwrite-cancel'
                   onClick={() => setConfirmOutlineOverwrite(false)}
-                  className='rounded-md border border-[#E7E7E7] bg-white px-2 py-0.5 text-[11px] font-semibold text-[#525252] hover:bg-stone-50'
+                  className='rounded-md border border-studio-line-soft bg-studio-paper-pure px-2 py-0.5 text-xs font-semibold text-studio-ink-muted hover:bg-studio-paper-warm'
                 >
                   {t('scriptStudio.aiPanel.confirmOverwriteCancel')}
                 </button>
@@ -1118,7 +1201,7 @@ export const AiAssistPanel: React.FC<Props> = ({
 
           {isScriptWorkflow && (
             <div data-testid='ai-script-templates' className='flex flex-wrap items-center gap-1.5'>
-              <span className='text-[10px] font-semibold text-[#737373]'>
+              <span className='text-xs font-semibold text-studio-ink-subtle'>
                 {t('scriptStudio.aiPanel.templatesLabel')}:
               </span>
               {scriptTemplates.map((tpl) => (
@@ -1128,7 +1211,7 @@ export const AiAssistPanel: React.FC<Props> = ({
                   data-testid={`ai-template-${tpl.id}`}
                   disabled={running}
                   onClick={() => applyTemplate(tpl)}
-                  className='rounded-full border border-[#E7E7E7] bg-[#FAF8F5] px-2 py-0.5 text-[10px] font-medium text-[#525252] transition-colors hover:border-orange-300 hover:bg-orange-50 hover:text-orange-700 disabled:cursor-not-allowed disabled:opacity-50'
+                  className='rounded-full border border-studio-line-soft bg-studio-paper-warm px-2 py-0.5 text-xs font-medium text-studio-ink-muted transition-colors hover:border-studio-accent-border hover:bg-studio-accent-soft hover:text-orange-700 disabled:cursor-not-allowed disabled:opacity-50'
                 >
                   {tpl.label}
                 </button>
@@ -1149,27 +1232,27 @@ export const AiAssistPanel: React.FC<Props> = ({
             placeholder={briefPlaceholder}
             disabled={running}
             aria-invalid={isBriefTooLong}
-            className='w-full resize-none rounded-xl border border-[#E7E7E7] bg-white px-3 py-2 text-xs outline-none focus:border-orange-500 disabled:bg-zinc-100'
+            className='w-full resize-none rounded-xl border border-studio-line-soft bg-studio-paper-pure px-3 py-2 text-xs outline-none focus:border-orange-500 disabled:bg-studio-hover'
           />
 
           {isScriptWorkflow && (
-            <div className='rounded-xl border border-[#E7E7E7] bg-[#FAF8F5] p-2.5'>
+            <div className='rounded-xl border border-studio-line-soft bg-studio-paper-warm p-2.5'>
               <button
                 type='button'
                 data-testid='ai-script-options-toggle'
                 onClick={() => setShowOptions((v) => !v)}
                 aria-expanded={showOptions}
-                className='flex w-full items-center justify-between text-[11px] font-semibold text-[#525252] hover:text-[#171717]'
+                className='flex w-full items-center justify-between text-xs font-semibold text-studio-ink-muted hover:text-studio-ink'
               >
                 <span className='inline-flex items-center gap-1.5'>
                   <SlidersHorizontal className='h-3.5 w-3.5 text-orange-600' />
                   {t('scriptStudio.aiPanel.optionsToggle')}
                   {activeOptionalCount > 0 && (
-                    <span className='rounded-full bg-orange-100 px-1.5 py-0.2 text-[10px] font-bold text-orange-700'>
+                    <CountChip>
                       {t('scriptStudio.aiPanel.optionsActiveCount', {
                         count: activeOptionalCount,
                       })}
-                    </span>
+                    </CountChip>
                   )}
                 </span>
                 {showOptions ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
@@ -1180,7 +1263,7 @@ export const AiAssistPanel: React.FC<Props> = ({
                   <div>
                     <label
                       htmlFor='ai-script-goal'
-                      className='mb-1 block text-[11px] font-semibold text-[#525252]'
+                      className='mb-1 block text-xs font-semibold text-studio-ink-muted'
                     >
                       {t('scriptStudio.aiPanel.fieldSceneGoal')}
                     </label>
@@ -1192,7 +1275,7 @@ export const AiAssistPanel: React.FC<Props> = ({
                       onKeyDown={handleSingleLineKeyDown}
                       disabled={running}
                       placeholder={t('scriptStudio.aiPanel.fieldSceneGoalPlaceholder')}
-                      className='w-full rounded-lg border border-[#E7E7E7] bg-white px-2.5 py-1.5 text-xs outline-none focus:border-orange-500 disabled:bg-zinc-100'
+                      className='w-full rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2.5 py-1.5 text-xs outline-none focus:border-orange-500 disabled:bg-studio-hover'
                     />
                   </div>
 
@@ -1200,7 +1283,7 @@ export const AiAssistPanel: React.FC<Props> = ({
                     <div>
                       <label
                         htmlFor='ai-script-tone'
-                        className='mb-1 block text-[11px] font-semibold text-[#525252]'
+                        className='mb-1 block text-xs font-semibold text-studio-ink-muted'
                       >
                         {t('scriptStudio.aiPanel.fieldTone')}
                       </label>
@@ -1213,7 +1296,7 @@ export const AiAssistPanel: React.FC<Props> = ({
                         onKeyDown={handleSingleLineKeyDown}
                         disabled={running}
                         placeholder={t('scriptStudio.aiPanel.fieldTonePlaceholder')}
-                        className='w-full rounded-lg border border-[#E7E7E7] bg-white px-2.5 py-1.5 text-xs outline-none focus:border-orange-500 disabled:bg-zinc-100'
+                        className='w-full rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2.5 py-1.5 text-xs outline-none focus:border-orange-500 disabled:bg-studio-hover'
                       />
                       <datalist id='ai-script-tone-presets'>
                         <option value={t('scriptStudio.aiPanel.tonePresets.tense')} />
@@ -1227,7 +1310,7 @@ export const AiAssistPanel: React.FC<Props> = ({
                     <div>
                       <label
                         htmlFor='ai-script-length'
-                        className='mb-1 block text-[11px] font-semibold text-[#525252]'
+                        className='mb-1 block text-xs font-semibold text-studio-ink-muted'
                       >
                         {t('scriptStudio.aiPanel.fieldDesiredLength')}
                       </label>
@@ -1236,7 +1319,7 @@ export const AiAssistPanel: React.FC<Props> = ({
                         value={desiredLength}
                         onChange={(e) => setDesiredLength(e.target.value)}
                         disabled={running}
-                        className='w-full rounded-lg border border-[#E7E7E7] bg-white px-2 py-1.5 text-xs outline-none focus:border-orange-500 disabled:bg-zinc-100'
+                        className='w-full rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 py-1.5 text-xs outline-none focus:border-orange-500 disabled:bg-studio-hover'
                       >
                         <option value=''>{t('scriptStudio.aiPanel.lengthOptions.default')}</option>
                         <option value='short'>
@@ -1251,20 +1334,20 @@ export const AiAssistPanel: React.FC<Props> = ({
                   </div>
 
                   <fieldset>
-                    <legend className='mb-1 text-[11px] font-semibold text-[#525252]'>
+                    <legend className='mb-1 text-xs font-semibold text-studio-ink-muted'>
                       {t('scriptStudio.aiPanel.fieldCharacters')}
                     </legend>
                     {scriptContext?.bibleCharacters && scriptContext.bibleCharacters.length > 0 ? (
-                      <div className='flex max-h-24 flex-wrap gap-1.5 overflow-y-auto rounded-lg border border-[#E7E7E7] bg-white p-1.5'>
+                      <div className='flex max-h-24 flex-wrap gap-1.5 overflow-y-auto rounded-lg border border-studio-line-soft bg-studio-paper-pure p-1.5'>
                         {scriptContext.bibleCharacters.map((char) => {
                           const checked = selectedCharIds.includes(char.id);
                           return (
                             <label
                               key={char.id}
-                              className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] transition-colors ${
+                              className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition-colors ${
                                 checked
-                                  ? 'border-orange-400 bg-orange-50 font-semibold text-orange-800'
-                                  : 'border-[#E7E7E7] bg-[#FAF8F5] text-[#525252] hover:bg-stone-100'
+                                  ? 'border-orange-400 bg-studio-accent-soft font-semibold text-orange-800'
+                                  : 'border-studio-line-soft bg-studio-paper-warm text-studio-ink-muted hover:bg-studio-hover'
                               }`}
                             >
                               <input
@@ -1280,7 +1363,7 @@ export const AiAssistPanel: React.FC<Props> = ({
                         })}
                       </div>
                     ) : (
-                      <div className='flex items-center justify-between rounded-lg border border-dashed border-[#E7E7E7] bg-white px-2.5 py-1.5 text-[11px] text-[#737373]'>
+                      <div className='flex items-center justify-between rounded-lg border border-dashed border-studio-line-soft bg-studio-paper-pure px-2.5 py-1.5 text-xs text-studio-ink-subtle'>
                         <span>{t('scriptStudio.aiPanel.fieldCharactersEmpty')}</span>
                         {scriptContext?.onOpenBible && (
                           <button
@@ -1298,7 +1381,7 @@ export const AiAssistPanel: React.FC<Props> = ({
                   <div>
                     <label
                       htmlFor='ai-script-must-include'
-                      className='mb-1 block text-[11px] font-semibold text-[#525252]'
+                      className='mb-1 block text-xs font-semibold text-studio-ink-muted'
                     >
                       {t('scriptStudio.aiPanel.fieldMustInclude')}
                     </label>
@@ -1310,14 +1393,14 @@ export const AiAssistPanel: React.FC<Props> = ({
                       onKeyDown={handleSingleLineKeyDown}
                       disabled={running}
                       placeholder={t('scriptStudio.aiPanel.fieldMustIncludePlaceholder')}
-                      className='w-full rounded-lg border border-[#E7E7E7] bg-white px-2.5 py-1.5 text-xs outline-none focus:border-orange-500 disabled:bg-zinc-100'
+                      className='w-full rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2.5 py-1.5 text-xs outline-none focus:border-orange-500 disabled:bg-studio-hover'
                     />
                   </div>
 
                   <div>
                     <label
                       htmlFor='ai-script-must-avoid'
-                      className='mb-1 block text-[11px] font-semibold text-[#525252]'
+                      className='mb-1 block text-xs font-semibold text-studio-ink-muted'
                     >
                       {t('scriptStudio.aiPanel.fieldMustAvoid')}
                     </label>
@@ -1329,7 +1412,7 @@ export const AiAssistPanel: React.FC<Props> = ({
                       onKeyDown={handleSingleLineKeyDown}
                       disabled={running}
                       placeholder={t('scriptStudio.aiPanel.fieldMustAvoidPlaceholder')}
-                      className='w-full rounded-lg border border-[#E7E7E7] bg-white px-2.5 py-1.5 text-xs outline-none focus:border-orange-500 disabled:bg-zinc-100'
+                      className='w-full rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2.5 py-1.5 text-xs outline-none focus:border-orange-500 disabled:bg-studio-hover'
                     />
                   </div>
                 </div>
@@ -1341,7 +1424,7 @@ export const AiAssistPanel: React.FC<Props> = ({
             <div
               role='alert'
               data-testid='ai-brief-overflow'
-              className='flex items-start gap-2 rounded-lg border border-rose-300 bg-rose-50 p-2 text-[11px] text-rose-800'
+              className='flex items-start gap-2 rounded-lg border border-rose-300 bg-rose-50 p-2 text-xs text-rose-800'
             >
               <AlertTriangle className='mt-0.5 h-3.5 w-3.5 shrink-0' />
               <span>
@@ -1356,8 +1439,8 @@ export const AiAssistPanel: React.FC<Props> = ({
           <div className='mt-1 flex items-center justify-between gap-2'>
             <span
               data-testid='ai-brief-counter'
-              className={`font-mono text-[10px] ${
-                isBriefTooLong ? 'font-semibold text-rose-600' : 'text-zinc-400'
+              className={`font-mono text-xs ${
+                isBriefTooLong ? 'font-semibold text-rose-600' : 'text-studio-ink-faint'
               }`}
             >
               {briefCount}/{BRIEF_MAX_LENGTH}
@@ -1369,10 +1452,10 @@ export const AiAssistPanel: React.FC<Props> = ({
                   data-testid='ai-rerun-changes-btn'
                   onClick={() => executeRun(rerunBrief, latestSuggestion.id)}
                   disabled={rerunDisabled}
-                  className='inline-flex items-center gap-1.5 rounded-xl border border-orange-300 bg-orange-50 px-3 py-1.5 text-xs font-semibold text-orange-700 transition-all hover:bg-orange-100 disabled:cursor-not-allowed disabled:opacity-50'
+                  className='inline-flex items-center gap-1.5 rounded-xl border border-studio-accent-border bg-studio-accent-soft px-3 py-1.5 text-xs font-semibold text-orange-700 transition-all hover:bg-orange-100 disabled:cursor-not-allowed disabled:opacity-50'
                 >
                   {starting || running ? (
-                    <Loader2 className='h-3.5 w-3.5 animate-spin' />
+                    <Spinner size='sm' tone='current' />
                   ) : (
                     <Sparkles className='h-3.5 w-3.5' />
                   )}
@@ -1387,7 +1470,7 @@ export const AiAssistPanel: React.FC<Props> = ({
                 className='inline-flex items-center gap-1.5 rounded-xl bg-orange-600 px-3 py-1.5 text-xs font-semibold text-white transition-all hover:bg-orange-700 disabled:cursor-not-allowed disabled:opacity-50'
               >
                 {starting || running ? (
-                  <Loader2 className='h-3.5 w-3.5 animate-spin' />
+                  <Spinner size='sm' tone='current' />
                 ) : (
                   <Sparkles className='h-3.5 w-3.5' />
                 )}
@@ -1403,7 +1486,7 @@ export const AiAssistPanel: React.FC<Props> = ({
               data-testid='ai-status'
               className='rounded-lg border border-sky-200 bg-sky-50 p-2.5 text-xs text-sky-900'
             >
-              <ol data-testid='ai-script-progress' className='grid grid-cols-3 gap-1.5 text-[11px]'>
+              <ol data-testid='ai-script-progress' className='grid grid-cols-3 gap-1.5 text-xs'>
                 {(
                   [
                     {
@@ -1431,14 +1514,14 @@ export const AiAssistPanel: React.FC<Props> = ({
                       stage.state === 'done'
                         ? 'border-emerald-200 bg-emerald-50 font-semibold text-emerald-800'
                         : stage.state === 'active'
-                          ? 'border-sky-300 bg-white font-semibold text-sky-800'
+                          ? 'border-sky-300 bg-studio-paper-pure font-semibold text-sky-800'
                           : 'border-sky-100 bg-sky-50/60 text-sky-600/80'
                     }`}
                   >
                     {stage.state === 'done' ? (
                       <CheckCircle2 className='h-3 w-3 shrink-0 text-emerald-600' />
                     ) : stage.state === 'active' ? (
-                      <Loader2 className='h-3 w-3 shrink-0 animate-spin text-sky-600' />
+                      <Spinner size='xs' tone='current' className='text-sky-600' />
                     ) : (
                       <span className='h-2 w-2 shrink-0 rounded-full bg-sky-300' />
                     )}
@@ -1447,7 +1530,7 @@ export const AiAssistPanel: React.FC<Props> = ({
                 ))}
               </ol>
               {run?.status === 'Queued' && (
-                <div className='mt-1.5 text-[10px] text-sky-700'>
+                <div className='mt-1.5 text-xs text-sky-700'>
                   {t('scriptStudio.aiPanel.progress.queued')}
                 </div>
               )}
@@ -1458,13 +1541,13 @@ export const AiAssistPanel: React.FC<Props> = ({
               className={`flex items-center justify-between gap-2 rounded-lg border p-2.5 text-xs font-semibold ${TONE[status.tone]}`}
             >
               <div className='flex items-center gap-2'>
-                {running && <Loader2 className='h-3.5 w-3.5 animate-spin' />}
+                {running && <Spinner size='sm' tone='current' />}
                 <span className='whitespace-pre-line'>{status.text}</span>
               </div>
               {isScriptWorkflow && run?.status === 'Completed' && runHasPending && (
-                <span className='shrink-0 rounded-full border border-emerald-300 bg-white px-2 py-0.5 text-[10px] font-semibold text-emerald-700'>
+                <Badge tone='success' size='sm' className='shrink-0'>
                   {t('scriptStudio.aiPanel.progress.readyForReview')}
-                </span>
+                </Badge>
               )}
             </div>
           ))}
@@ -1478,7 +1561,7 @@ export const AiAssistPanel: React.FC<Props> = ({
               <CheckCircle2 className='h-4 w-4 shrink-0 text-emerald-600' />
               <span>{t('scriptStudio.aiPanel.nextStepTitle')}</span>
             </div>
-            <p className='mt-1 text-[11px] leading-relaxed text-emerald-800'>
+            <p className='mt-1 text-xs leading-relaxed text-emerald-800'>
               {t('scriptStudio.aiPanel.nextStepDesc')}
             </p>
             <button
@@ -1495,7 +1578,7 @@ export const AiAssistPanel: React.FC<Props> = ({
 
         {draftStep && (
           <section data-testid='ai-draft'>
-            <h3 className='mb-1.5 text-[11px] font-bold uppercase tracking-wide text-[#737373]'>
+            <h3 className='mb-1.5 text-xs font-bold uppercase tracking-wide text-studio-ink-subtle'>
               {tf('aiAgents.assist.draftSection')}
             </h3>
             <StepOutputView step={draftStep} allSteps={steps} nameById={nameById} lines={lines} />
@@ -1504,7 +1587,7 @@ export const AiAssistPanel: React.FC<Props> = ({
 
         {continuityStep && (
           <section data-testid='ai-continuity'>
-            <h3 className='mb-1.5 text-[11px] font-bold uppercase tracking-wide text-[#737373]'>
+            <h3 className='mb-1.5 text-xs font-bold uppercase tracking-wide text-studio-ink-subtle'>
               {tf('aiAgents.assist.continuitySection')}
             </h3>
             <StepOutputView
@@ -1518,7 +1601,7 @@ export const AiAssistPanel: React.FC<Props> = ({
 
         {storyboardStep && (
           <section data-testid='ai-storyboard'>
-            <h3 className='mb-1.5 text-[11px] font-bold uppercase tracking-wide text-[#737373]'>
+            <h3 className='mb-1.5 text-xs font-bold uppercase tracking-wide text-studio-ink-subtle'>
               {tf('aiAgents.assist.storyboardSection')}
             </h3>
             <StepOutputView
@@ -1530,26 +1613,51 @@ export const AiAssistPanel: React.FC<Props> = ({
           </section>
         )}
 
+        {artistStep && (
+          <section data-testid='ai-artist'>
+            <h3 className='mb-1.5 text-xs font-bold uppercase tracking-wide text-studio-ink-subtle'>
+              {tf('aiAgents.assist.artistSection')}
+            </h3>
+            <StepOutputView step={artistStep} allSteps={steps} nameById={nameById} lines={lines} />
+          </section>
+        )}
+
+        {editorStep && (
+          <section data-testid='ai-editor-report'>
+            <h3 className='mb-1.5 text-xs font-bold uppercase tracking-wide text-studio-ink-subtle'>
+              {tf('aiAgents.assist.editorSection')}
+            </h3>
+            <StepOutputView step={editorStep} allSteps={steps} nameById={nameById} lines={lines} />
+          </section>
+        )}
+
         {suggestions.length > 0 && (
           <section data-testid='ai-suggestions' className='space-y-2'>
-            <h3 className='text-[11px] font-bold uppercase tracking-wide text-[#737373]'>
+            <h3 className='text-xs font-bold uppercase tracking-wide text-studio-ink-subtle'>
               {tf('aiAgents.assist.suggestionsSection')}
             </h3>
             {suggestions.map((s) => (
-              <SuggestionCard
-                key={s.id}
-                seriesId={seriesId}
-                // chỉ cho quyết định / áp dụng khi BE xác nhận canDecide / canAccept = true
-                suggestion={{
-                  ...s,
-                  canDecide: s.canDecide === true,
-                  canAccept: s.canAccept === true,
-                }}
-                busy={deciding}
-                nameById={nameById}
-                hasPanels={hasPanels}
-                onDecide={(decision, reason) => handleDecide(s, decision, reason)}
-              />
+              <React.Fragment key={s.id}>
+                <SuggestionCard
+                  seriesId={seriesId}
+                  // chỉ cho quyết định / áp dụng khi BE xác nhận canDecide / canAccept = true
+                  suggestion={{
+                    ...s,
+                    canDecide: s.canDecide === true,
+                    canAccept: s.canAccept === true,
+                  }}
+                  busy={deciding}
+                  nameById={nameById}
+                  hasPanels={hasPanels}
+                  lines={lines}
+                  onDecide={(decision, reason) => handleDecide(s, decision, reason)}
+                />
+                {s.isFallbackUsed && (
+                  <p className='text-xs text-studio-ink-subtle'>
+                    {tf('aiAgents.suggestionCard.fallbackUsed')}
+                  </p>
+                )}
+              </React.Fragment>
             ))}
           </section>
         )}
@@ -1559,7 +1667,7 @@ export const AiAssistPanel: React.FC<Props> = ({
             <button
               type='button'
               onClick={toggleTech}
-              className='flex items-center gap-1 text-[11px] font-semibold text-[#525252] hover:text-[#171717]'
+              className='flex items-center gap-1 text-xs font-semibold text-studio-ink-muted hover:text-studio-ink'
             >
               {showTech ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
               {tf('aiAgents.assist.techDetails')}
@@ -1567,7 +1675,7 @@ export const AiAssistPanel: React.FC<Props> = ({
             {showTech && (
               <ul
                 data-testid='ai-tech-details'
-                className='mt-1.5 space-y-1 rounded-lg bg-[#FAF8F5] p-2 font-mono text-[10px] text-[#525252]'
+                className='mt-1.5 space-y-1 rounded-lg bg-studio-paper-warm p-2 font-mono text-xs text-studio-ink-muted'
               >
                 {steps.map((s) => (
                   <li key={s.id}>

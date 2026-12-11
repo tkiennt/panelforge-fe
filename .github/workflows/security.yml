@@ -1,0 +1,63 @@
+name: Security Checks
+
+# Luồng kiểm tra bảo mật FE: route có cổng quyền, phụ thuộc không có lỗ hổng high/critical chưa duyệt, commit không lộ bí mật.
+# Chạy thêm hằng tuần vì advisory mới xuất hiện cả khi code không đổi.
+on:
+  pull_request:
+    branches: [ "main", "dev" ]
+  push:
+    branches: [ "main", "dev", "deploy", "trungkien" ]
+  schedule:
+    - cron: '0 2 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  routes:
+    name: Route guards & links
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'npm'
+      - run: npm ci
+      - name: Route công khai / route studio thiếu cổng vai trò
+        run: npm run security:routes
+      - name: Hàm build*Url trỏ tới route có thật
+        run: npx vitest run src/app/routePaths.routes.test.ts
+
+  dependencies:
+    name: Dependency vulnerabilities
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: npm audit (production, high/critical)
+        run: npm run security:deps
+
+  secrets:
+    name: Secret scan (new commits)
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Gitleaks trên các commit mới
+        env:
+          BEFORE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+          AFTER: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+        run: |
+          if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+            RANGE="-1 $AFTER"
+          else
+            RANGE="$BEFORE..$AFTER"
+          fi
+          docker run --rm -v "$GITHUB_WORKSPACE:/repo" zricethezav/gitleaks:v8.24.0 \
+            git /repo --config /repo/.gitleaks.toml --log-opts="$RANGE" --redact --verbose

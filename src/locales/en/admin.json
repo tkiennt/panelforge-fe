@@ -1,6 +1,7 @@
 {
+  "optionalPlaceholder": "Optional",
   "dashboard": {
-    "title": "System Administration",
+    "title": "System administration",
     "subtitle": "User administration, role assignment, and resource monitoring",
     "usersTab": "Users",
     "studiosTab": "Studios List",
@@ -11,7 +12,34 @@
     "createStudioPermission": "Producer Studio Creation Privilege"
   },
   "overview": {
-    "title": "System Overview",
+    "metrics": {
+      "title": "Platform metrics",
+      "packageRevenue": "Package and resource revenue this month · UTC",
+      "approvedOrders": "{count} approved transactions"
+    },
+    "inventory": {
+      "tokensRemaining": "AI tokens remaining in pools",
+      "tokenDetail": "{granted} granted · {used} used or reserved",
+      "storageUsed": "Recorded system storage usage",
+      "storageEntitled": "Granted to pools · {amount}",
+      "unavailable": "Resource inventory data is unavailable."
+    },
+    "charts": {
+      "title": "Revenue analysis",
+      "openPayments": "Revenue & transactions",
+      "plansTitle": "Revenue by plan",
+      "plansDescription": "Approved studio plans this month · up to five plans on the chart",
+      "unnamedPlan": "Unnamed studio plan",
+      "plansEmpty": "No revenue from studio plans this month.",
+      "addOnRevenue": "Resource add-ons · {amount}",
+      "revenueTitle": "Revenue this month",
+      "revenueDescription": "Approved studio package and resource purchases, up to 7 days per bar · VND, UTC",
+      "revenueBar": "Days {days} · {amount}",
+      "revenueValues": "Show values for each bar",
+      "revenueEmpty": "No approved revenue this month.",
+      "revenueUnavailable": "The revenue chart is unavailable."
+    },
+    "title": "System overview",
     "updatedAt": "Updated at {time}",
     "errorLoading": "Failed to load system statistics.",
     "totalUsers": "Total Users",
@@ -23,7 +51,7 @@
     "admins": "Administrators",
     "studios": "Studios",
     "membersCount": "{count} members",
-    "actionsTitle": "Admin Actions",
+    "actionsTitle": "Admin actions",
     "shortcuts": {
       "users": {
         "label": "Users & Roles",
@@ -34,31 +62,40 @@
         "desc": "Models, quotas, and AI usage history"
       },
       "storage": {
-        "label": "Storage & Quota",
-        "desc": "Storage usage and quotas per Studio"
+        "label": "Resources",
+        "desc": "Storage Quota, AI Quota and increase requests"
       },
       "sessionPolicy": {
         "label": "Session Policy",
-        "desc": "Session lifetime, idle timeout, device limits"
+        "desc": "Session lifetime, idle time, device limit"
+      },
+      "payments": {
+        "label": "Revenue & orders",
+        "desc": "Review Studio and resource package purchases"
       },
       "audit": {
         "label": "Audit Logs",
         "desc": "Search and export activity history"
-      },
-      "analytics": {
-        "label": "Reader Analytics",
-        "desc": "Reads and readers across series"
       }
+    },
+    "resources": {
+      "storageUsed": "Storage used",
+      "tokensMonth": "AI tokens this month",
+      "imagesMonth": "{count} AI images",
+      "attention": "Studios near/over quota",
+      "pendingRequests": "Pending resource requests"
+    },
+    "attention": {
+      "title": "Requires attention",
+      "viewAll": "View resources",
+      "loading": "Loading…",
+      "none": "No Studio is near its quota and no requests are pending.",
+      "pending": "{count} resource increase requests pending",
+      "storage": "Storage",
+      "tokens": "AI"
     }
   },
   "ui": {
-    "pagination": {
-      "showing": "Showing",
-      "ariaLabel": "Pagination",
-      "prevPage": "Previous page",
-      "nextPage": "Next page",
-      "pageOf": "Page {page} / {totalPages}"
-    },
     "modal": {
       "close": "Close"
     },
@@ -76,21 +113,41 @@
     "breadcrumbRoot": "Admin",
     "groups": {
       "overview": "Overview",
+      "usersAndStudios": "Users & Studios",
+      "business": "Revenue",
+      "ai": "AI",
+      "system": "System",
+      "monitoring": "Monitoring",
       "config": "Configuration",
-      "monitoring": "Monitoring"
+      "platform": "Platform"
     },
     "items": {
-      "dashboard": "Overview",
-      "users": "Users & Roles",
+      "dashboard": "Dashboard",
+      "users": "Users",
+      "studios": "Studios",
+      "plans": "Studio plans",
+      "payments": "Transactions",
+      "studioRevenue": "Studio revenue",
+      "bank": "Bank account",
+      "aiProviders": "API",
+      "aiRoutes": "Routes & fallback",
+      "aiUsage": "Usage report",
       "aiConfig": "AI Configuration",
-      "storage": "Storage & Quota",
-      "sessionPolicy": "Session Policy",
-      "audit": "Audit Logs",
-      "analytics": "Reader Analytics"
+      "financeAndPlans": "Finance & Plans",
+      "systemAndStorage": "System & Storage",
+      "monitoringAndLogs": "Monitoring & Logs",
+      "emailSettings": "Email",
+      "sessionPolicy": "Default policies",
+      "storage": "R2 Storage",
+      "systemHealth": "System health",
+      "emailLogs": "Email log",
+      "audit": "Audit",
+      "resources": "Studios & resources",
+      "requests": "Resource requests"
     }
   },
   "users": {
-    "title": "Users & Roles",
+    "title": "Users & roles",
     "description": "Grant Studio creation permission to users who need to start new projects.",
     "refresh": "Refresh",
     "searchPlaceholder": "Search by name, email, or phone",
@@ -106,7 +163,8 @@
     "toast": {
       "producerGranted": "Studio creation permission granted.",
       "roleUpdated": "Role updated to {role}.",
-      "updateFailed": "Failed to update user role."
+      "updateFailed": "Failed to update user role.",
+      "userCreated": "Created account {email}."
     },
     "table": {
       "loading": "Loading users…",
@@ -124,14 +182,21 @@
       "details": "Details",
       "colUser": "User",
       "colRole": "Role",
+      "colPlan": "Current plan",
+      "noPlan": "No plan",
       "col2fa": "2FA",
       "colEmail": "Email",
       "colRegisteredAt": "Registered",
       "colActions": "Actions",
-      "unit": "accounts"
+      "unit": "accounts",
+      "colStatus": "Status",
+      "statusActive": "Active",
+      "statusUnverified": "Unverified",
+      "statusLocked": "Locked",
+      "open": "Open {name}"
     },
     "assignModal": {
-      "title": "Assign Account Role",
+      "title": "Assign account role",
       "currentRolePrefix": "Current:",
       "cancel": "Cancel",
       "save": "Save changes",
@@ -140,10 +205,12 @@
       "producerDesc": "Can create Studios and manage their own projects.",
       "userLabel": "User",
       "userDesc": "Can only join Studios they are invited to.",
-      "projectRolesNote": "Per-project roles (Writer, Artist, Editor…) are managed by the Studio Producer."
+      "projectRolesNote": "Per-project roles (Writer, Artist, Editor…) are managed by the Studio Producer.",
+      "adminLabel": "Administrator",
+      "adminDesc": "Full system administration. Cannot be a member or owner of any Studio."
     },
     "detailsModal": {
-      "title": "Account Details",
+      "title": "Account details",
       "close": "Close",
       "fullName": "Full name",
       "email": "Email",
@@ -153,15 +220,42 @@
       "emailVerification": "Email verification",
       "createdAt": "Created at",
       "accountId": "Account ID"
+    },
+    "create": "Create account",
+    "createModal": {
+      "title": "Create account",
+      "description": "The account is activated and its email verified right away. Send the password to the person yourself; they should change it after first sign-in.",
+      "email": "Email",
+      "fullName": "Full name",
+      "password": "Temporary password",
+      "passwordHint": "At least 6 characters.",
+      "submit": "Create account",
+      "errors": {
+        "email": "Enter a valid email.",
+        "fullName": "Enter a full name.",
+        "password": "Password must be at least {min} characters."
+      }
+    },
+    "summary": {
+      "title": "Accounts",
+      "total": "Total accounts",
+      "admins": "Administrators",
+      "users": "Regular accounts",
+      "studios": "Studios"
+    },
+    "growth": {
+      "title": "User growth",
+      "description": "Last 8 weeks · {count} new accounts",
+      "valueLabel": "New accounts"
     }
   },
   "auditLog": {
-    "title": "System Audit Logs",
+    "title": "System audit logs",
     "description": "History of data changes across the entire system.",
     "refresh": "Refresh",
     "exportCsv": "Export CSV",
     "exporting": "Exporting…",
-    "exportTitle": "Export up to 10,000 rows matching current filters",
+    "exportTitle": "Export filtered logs",
     "filterAriaLabel": "Audit log filters",
     "systemActor": "System",
     "studioPrefix": "Studio: {name}",
@@ -183,7 +277,7 @@
       "entityId": "Entity ID",
       "entityIdPlaceholder": "Enter ID to search",
       "hideSystem": "Hide system activity",
-      "hideSystemTitle": "Hide automated system records (show user-initiated actions only)",
+      "hideSystemTitle": "Hide system records",
       "resetFilter": "Reset filters",
       "applyFilter": "Apply",
       "pageSize": "Rows per page"
@@ -201,12 +295,12 @@
       "all": "All actions",
       "login": "Sign in (LOGIN)",
       "logout": "Sign out (LOGOUT)",
-      "sessionsRevoked": "Bulk revoke sessions (SESSIONS_REVOKED)",
-      "revokeSession": "Revoke session (REVOKE_SESSION)",
+      "sessionsRevoked": "Revoke sessions",
+      "revokeSession": "Revoke session",
       "create": "Create (CREATE)",
       "update": "Update (UPDATE)",
       "delete": "Delete (DELETE)",
-      "assignProducer": "Grant Studio creation permission"
+      "assignProducer": "Grant Studio"
     },
     "table": {
       "colTime": "Time",
@@ -220,10 +314,11 @@
       "retry": "Retry",
       "noResults": "No records match the filters.",
       "empty": "No records yet.",
-      "unit": "records"
+      "unit": "records",
+      "today": "Today"
     },
     "detailModal": {
-      "title": "Record Details",
+      "title": "Record details",
       "close": "Close",
       "time": "Time",
       "actor": "Actor",
@@ -237,60 +332,13 @@
       "noChanges": "This record has no change data."
     }
   },
-  "storageBackup": {
-    "title": "Storage & Quota",
-    "description": "Storage usage and quotas for each Studio.",
-    "refresh": "Refresh",
-    "stats": {
-      "studios": "Studios",
-      "usedStorage": "Storage used",
-      "totalQuota": "Total allocated quota"
-    },
-    "searchPlaceholder": "Search Studio or owner",
-    "searchAriaLabel": "Search Studio",
-    "studioCount": "{filtered} / {total} Studios",
-    "unlimited": "Unlimited",
-    "unlimitedLower": "unlimited",
-    "table": {
-      "colStudio": "Studio",
-      "colOwner": "Owner",
-      "colMembers": "Members",
-      "colSeries": "Series",
-      "colStorage": "Storage",
-      "colActions": "Actions",
-      "loading": "Loading Studios…",
-      "loadError": "Failed to load Studios.",
-      "retry": "Retry",
-      "empty": "No Studios yet.",
-      "noResults": "No matching Studios.",
-      "clearSearch": "Clear search",
-      "createdAt": "Created {date}",
-      "progressAria": "{name}: {percent}% used",
-      "percentUsed": "{percent}% used",
-      "almostFull": " · almost full",
-      "editQuota": "Edit quota"
-    },
-    "modal": {
-      "title": "Edit Storage Quota",
-      "usedSuffix": "used",
-      "cancel": "Cancel",
-      "save": "Save quota",
-      "newQuotaLabel": "New quota (GB)",
-      "newQuotaHint": "Enter 0 for unlimited.",
-      "presetsAria": "Suggested values",
-      "overUsedWarning": "Quota is lower than currently used storage. The Studio will not be able to upload more files until space is freed or more quota is granted.",
-      "invalidQuota": "Enter a storage value of 0 GB or higher.",
-      "updateSuccess": "Updated quota for \"{name}\" to {value}.",
-      "updateFailed": "Failed to update quota."
-    }
-  },
   "sessionPolicy": {
-    "title": "Session Policy",
+    "title": "Session policy",
     "description": "Limit login duration and concurrent devices for members of each Studio.",
     "refresh": "Refresh",
     "empty": "No Studios available to configure.",
     "reload": "Reload",
-    "cardTitle": "Session Limits",
+    "cardTitle": "Session limits",
     "selectStudioAria": "Select Studio",
     "loadingOption": "Loading…",
     "loadingPolicy": "Loading policy…",
@@ -319,13 +367,13 @@
       "approxHours": "≈ {hours} hours"
     },
     "idle": {
-      "title": "Idle timeout auto sign-out",
+      "title": "Idle session timeout",
       "description": "Sessions are revoked if the user is inactive for this duration.",
       "unit": "minutes",
       "delayNote": "Values under 30 minutes may take up to 30 minutes to take effect."
     },
     "maxSessions": {
-      "title": "Concurrent signed-in devices",
+      "title": "Max active sessions",
       "description": "When exceeded, the oldest session is signed out.",
       "unit": "devices"
     },
@@ -340,14 +388,150 @@
       "d30": "30 days"
     }
   },
+  "payments": {
+    "pageDescription": "Platform receiving account and change history.",
+    "title": "Package payments & banking",
+    "description": "Review Studio and resource package orders. Wallet top-ups are confirmed automatically.",
+    "refresh": "Refresh",
+    "retry": "Retry",
+    "loading": "Loading payment settings...",
+    "loadError": "Could not load payment settings.",
+    "currentTitle": "Account receiving payments",
+    "source": "Source",
+    "sourceDefault": "Server default configuration",
+    "sourceConfigured": "Updated by admin {name} at {time}",
+    "formTitle": "Change receiving account",
+    "formNote": "The account must match the account linked to SePay, otherwise payments are not reconciled automatically. Pending orders keep the old account. Your admin account needs 2FA enabled.",
+    "selectBank": "Select a bank",
+    "save": "Save account",
+    "reset": "Reset",
+    "historyTitle": "Change history",
+    "fields": {
+      "bank": "Bank",
+      "accountNo": "Account number",
+      "accountName": "Account holder name",
+      "twoFactor": "2FA or recovery code"
+    },
+    "errors": {
+      "bank": "Select a bank.",
+      "accountNo": "Account number must be 6 to 19 digits.",
+      "accountName": "Enter the account holder name.",
+      "twoFactor": "Enter the 2FA code."
+    },
+    "toast": {
+      "saved": "Receiving account updated.",
+      "saveFailed": "Could not save the receiving account."
+    },
+    "ledgerTitle": "Package orders"
+  },
+  "sales": {
+    "title": "Transactions",
+    "tabs": {
+      "ariaLabel": "Transaction view",
+      "ledger": "Transaction ledger",
+      "exceptions": "Needs attention",
+      "reconciliation": "SePay reconciliation"
+    },
+    "actions": {
+      "exportCsv": "Export CSV",
+      "runReconciliation": "Run reconciliation",
+      "refundToWallet": "Refund to Wallet",
+      "resolved": "Resolved",
+      "close": "Close",
+      "cancel": "Cancel",
+      "confirmRefund": "Confirm Wallet refund"
+    },
+    "kpi": {
+      "topups": "Wallet top-ups",
+      "studioPackages": "Studio plan sales",
+      "resources": "Individual resource purchases",
+      "chapterRevenue": "Chapter revenue"
+    },
+    "filters": {
+      "searchPlaceholder": "Order code or email",
+      "periodAriaLabel": "Period",
+      "days": "{count} days",
+      "typeAriaLabel": "Transaction type",
+      "allTypes": "All types",
+      "statusAriaLabel": "Status",
+      "allStatuses": "All statuses"
+    },
+    "common": {
+      "all": "All",
+      "noData": "No data yet"
+    },
+    "type": {
+      "Topup": "Wallet top-up",
+      "StudioPackage": "Studio plan purchase",
+      "StudioResources": "Resource package",
+      "ChapterUnlock": "Chapter unlock",
+      "Refund": "Refund"
+    },
+    "table": {
+      "orderCode": "Order code",
+      "user": "User",
+      "type": "Type",
+      "amount": "Amount",
+      "status": "Status",
+      "time": "Time",
+      "reason": "Reason",
+      "details": "Details",
+      "actions": "Actions",
+      "date": "Date",
+      "system": "System",
+      "sepay": "SePay",
+      "difference": "Difference",
+      "notes": "Notes"
+    },
+    "exceptions": {
+      "statusAriaLabel": "Exception status",
+      "status": {
+        "Open": "Awaiting resolution",
+        "Resolved": "Resolved"
+      },
+      "empty": "Nothing pending"
+    },
+    "reconciliation": {
+      "dateLabel": "Reconciliation date",
+      "status": {
+        "Matched": "Matched",
+        "Mismatch": "Mismatch",
+        "FetchError": "Could not retrieve SePay data"
+      },
+      "discrepancies": "{count} mismatched transactions"
+    },
+    "refund": {
+      "title": "Refund to Wallet",
+      "orderLabel": "Order:",
+      "amountLabel": "Amount (VND)",
+      "reasonLabel": "Reason",
+      "defaultReason": "Exception refund {orderCode}"
+    },
+    "toast": {
+      "exported": "Transaction CSV exported.",
+      "exceptionResolved": "Marked order {orderCode} as resolved.",
+      "reconciled": "Reconciled {date}: {status}."
+    },
+    "errors": {
+      "loadLedger": "Could not load the transaction ledger.",
+      "loadExceptions": "Could not load the exception list.",
+      "loadReconciliation": "Could not load reconciliation data.",
+      "exportCsv": "Could not export the CSV.",
+      "resolveException": "Could not resolve the exception.",
+      "invalidRefund": "Enter an amount greater than 0 and a reason of at least 5 characters.",
+      "refund": "Could not refund the Wallet.",
+      "runReconciliation": "Could not run SePay reconciliation."
+    }
+  },
   "aiConfig": {
-    "title": "AI Configuration",
+    "title": "AI configuration",
     "description": "AI provider, models, and quotas per Studio.",
     "refresh": "Refresh",
     "tabs": {
       "ariaLabel": "AI Configuration",
       "credentials": "Configuration",
-      "reports": "Usage Reports"
+      "reports": "Usage Reports",
+      "routes": "Routes & fallback"
     },
     "status": {
       "all": "All",
@@ -358,14 +542,14 @@
       "disabled": "AI disabled"
     },
     "providers": {
-      "cardTitle": "AI API Providers",
-      "cardDesc": "Configure multiple Gemini or Cloudflare Workers AI credentials to share across Studios.",
+      "cardTitle": "AI API providers",
+      "cardDesc": "Add Gemini and OpenAI keys shared by every Studio, then put them on a route in the Routes & fallback tab.",
       "addButton": "Add API",
       "colName": "Name",
       "colType": "Provider",
       "colKeyHint": "Key",
       "colModels": "Text / Image model",
-      "colStudios": "Studios",
+      "colTextModel": "Text model",
       "colStatus": "Status",
       "colActions": "Actions",
       "loading": "Loading AI APIs…",
@@ -374,57 +558,62 @@
       "empty": "No shared AI APIs configured yet.",
       "statusEnabled": "Enabled",
       "statusDisabled": "Disabled",
+      "statusKeyBroken": "Key decrypt error",
+      "validationMaskedKey": "Cannot save masked hint ••••. Enter the raw API key or leave blank to keep the current key.",
+      "validationInvalidKeyChars": "API key must not contain whitespace or non-ASCII characters (max 512 characters).",
+      "fieldApiKeyBrokenHint": "Current stored key cannot be decrypted — enter a new API key to restore it.",
       "imageDefault": "Image: default",
       "testButton": "Test",
       "editButton": "Edit",
       "deleteButton": "Delete",
       "testSuccess": "API \"{name}\" connection succeeded.",
       "createSuccess": "Added API \"{name}\".",
-      "createAndAssignSuccess": "Added API \"{name}\" and assigned to {count} Studio(s).",
-      "assignPartialError": "Created API \"{name}\", but failed to assign to {studios}: {error}",
       "updateSuccess": "Updated API \"{name}\".",
       "deleteSuccess": "Deleted API \"{name}\".",
       "modalAddTitle": "Add AI API",
       "modalEditTitle": "Edit AI API",
       "fieldName": "Display name",
-      "fieldNamePlaceholder": "e.g. Gemini Studio A, Cloudflare Backup",
+      "fieldNamePlaceholder": "e.g. Gemini primary, OpenAI fallback",
       "fieldType": "Provider type",
       "fieldTypeLockedHint": "Provider type cannot be changed after creation; add a new API instead.",
-      "fieldAccountId": "Cloudflare Account ID",
-      "fieldAccountIdHint": "Found on dash.cloudflare.com (required for Cloudflare).",
       "fieldApiKey": "API Key / Token",
       "fieldApiKeyCreateHint": "Key is tested live before being encrypted and stored.",
       "fieldApiKeyEditHint": "Leave blank to keep the current key ({hint}).",
+      "fieldModel": "Model",
       "fieldTextModel": "Text model",
       "fieldImageModel": "Image model (optional)",
-      "fieldImageModelHint": "Leave blank to use system default image configuration.",
-      "cfAddDefaultNote": "Save with default models first; afterwards, click Edit to pick from your Cloudflare account's model list.",
-      "cfNeuronNote": "Cloudflare free tier: 10,000 Neurons/day per account, resets at 07:00 Vietnam time",
-      "modelLoading": "Loading model list…",
-      "modelLoadFallback": "Could not load model list — you can still enter the model ID manually.",
-      "modelSearchPlaceholder": "Search by model ID or description…",
-      "modelGroupFree": "Free (@cf)",
-      "modelGroupPaid": "Requires credit",
-      "modelBadgeFree": "[Free]",
-      "modelBadgePaid": "[Requires credit]",
-      "modelNoMatch": "No models match your search.",
-      "modelUseCustom": "Use custom ID: {value}",
-      "modelClearImage": "No image model (system default)",
-      "fieldAssignStudios": "Assign to Studios (optional)",
-      "fieldAssignStudiosHint": "Selected Studios will switch to this API immediately after creation.",
+      "fieldImageModelHint": "Image model, e.g. gemini-2.5-flash-image or gpt-image-2. Leave blank if this API does not serve the Image route.",
+      "legacyProvider": "Cloudflare is no longer supported: routes skip this API. Delete it after changing routes.",
       "fieldEnabled": "Enable this API",
       "cancel": "Cancel",
       "save": "Save API",
       "deleteModalTitle": "Delete AI API",
       "deleteModalConfirm": "Are you sure you want to delete API \"{name}\"? This is only allowed when no Studios are using it.",
       "deleteConfirmButton": "Delete API",
-      "validationName": "Please enter a name (max 100 characters).",
-      "validationAccountId": "Account ID is required for Cloudflare.",
-      "validationApiKey": "Please enter an API key / token.",
-      "validationTextModel": "Please enter a text model."
+      "validationName": "API name is required (max 100 characters).",
+      "validationApiKey": "API key is required.",
+      "validationTextModel": "Text model is required.",
+      "colRoutes": "Used by",
+      "routesNone": "Not on any route",
+      "routeUsePrimary": "Primary · {capability}",
+      "routeUseFallback": "Fallback · {capability}",
+      "deleteDisabledRouteHint": "This API is on a route. Remove it from the route before deleting.",
+      "routeCannotDisableHint": "This API is on a route and cannot be disabled. Remove it from the route first.",
+      "validationRouteImageModelRequired": "This API serves the Image route, so it needs an image model.",
+      "saveFailed": "Could not save the API.",
+      "dataUseUnknown": "Not set",
+      "dataUseFree": "Free tier (may be used for training)",
+      "dataUsePaid": "Paid tier (not used for training)",
+      "fieldImageFallbackModel": "Fallback image model",
+      "fieldImageFallbackModelHint": "Same provider; leave blank when editing to clear the fallback model.",
+      "fieldDataUse": "Data usage tier (NDA)",
+      "fieldDataUseHint": "Producers see this in Studio settings before using AI.",
+      "fieldLogRetentionDays": "Log retention (days)",
+      "fieldLogRetentionDaysHint": "Number of days the provider retains logs; leave blank if unknown.",
+      "fieldLogRetentionDaysPlaceholder": "e.g. 30"
     },
     "studio": {
-      "cardTitle": "Studio Configuration",
+      "cardTitle": "Studio configuration",
       "selectStudioAria": "Select Studio",
       "loadStudiosError": "Failed to load Studios.",
       "retry": "Retry",
@@ -432,54 +621,30 @@
       "loadingConfig": "Loading configuration…",
       "loadConfigError": "Failed to load AI configuration for this Studio.",
       "enableTitle": "Enable AI for Studio",
-      "enableDesc": "When disabled, all AI requests from this Studio will be rejected.",
-      "keyStatusLabel": "Key status:",
-      "keyMissing": "No API key",
-      "keyUnusable": "Key unreadable, please re-enter",
-      "keyPresent": "API key configured",
-      "credentialSelectLabel": "API source",
-      "credentialSelectHint": "Select a shared API from above or use this Studio's own Gemini key.",
-      "useLegacyKey": "Studio's dedicated Gemini key (legacy)",
-      "credentialDisabledSuffix": " (disabled)",
-      "credentialMissingOption": "Shared API unavailable",
-      "sharedKeyStatus": "{name} · {hint} · {state}",
-      "sharedKeyUnavailable": "Shared API is disabled or deleted — please reselect",
-      "sharedSameHeader": "Using: {name} · {providerType} · {keyHint}",
-      "sharedTextRowLabel": "Text:",
-      "sharedImageRowLabel": "Image:",
-      "sharedProviderInline": "{name} ({providerType} · {keyHint})",
-      "defaultImageModel": "default",
-      "imageCredentialSelectLabel": "Image generation API",
-      "imageCredentialSelectHint": "Lists only enabled APIs configured with an image model.",
-      "imageProviderSameAsText": "Same as text API",
-      "imageCredentialInvalidSuffix": " (disabled or missing image model)",
-      "imageCredentialMissingOption": "Image API unavailable",
-      "sharedImageKeyUnavailable": "Dedicated image API is disabled, missing an image model, or deleted — please reselect",
-      "providerLabel": "Provider",
-      "apiKeyLabel": "API key",
-      "apiKeyHintExisting": "Enter a new key to replace it; AI uses the new key immediately after saving. Leave blank to keep current.",
-      "apiKeyHintNew": "Key is validated with Google before saving.",
-      "apiKeyPlaceholder": "Enter API key",
-      "tokenQuotaLabel": "Monthly token quota",
-      "imageQuotaLabel": "Monthly image quota",
-      "zeroUnlimited": "0 = unlimited",
-      "nonNegativeIntError": "Enter a non-negative integer.",
-      "allowedModels": "Allowed models",
-      "allowedModelsNote": "Selecting no models keeps the current list.",
+      "enableDescOn": "Enabled: Studio members can use AI.",
+      "enableDescOff": "Disabled: Studio members cannot use AI.",
+      "quotaMovedHint": "Token, image and AI request limits for this Studio are set on the Resources & quotas tab.",
+      "dailyImageQuotaLabel": "Daily AI image quota (UTC)",
+      "dailyImageQuotaHint": "Set 0 for unlimited daily images. Producer receives a warning when monthly or daily usage reaches 80%.",
       "reset": "Reset",
       "save": "Save configuration",
       "saveSuccess": "AI configuration saved.",
-      "saveFailed": "Failed to save AI configuration."
+      "saveFailed": "Failed to save AI configuration.",
+      "cardDesc": "Turn AI on or off and set the daily image quota per Studio. Every Studio uses the API routes set by Admin."
     },
     "summary": {
-      "title": "This Month",
+      "title": "This month",
       "status": "Status",
       "aiEnabled": "AI enabled",
       "aiDisabled": "AI disabled",
       "tokensUsed": "Tokens used",
       "imagesGenerated": "Images generated",
+      "imagesToday": "Images today (UTC)",
+      "imageQuotaWarning": "Warning: This Studio has reached 80% of its monthly or daily AI image quota.",
       "unlimited": "unlimited",
-      "lastReset": "Last reset"
+      "lastReset": "Last reset",
+      "enabled": "Enabled APIs",
+      "routed": "Jobs with a route"
     },
     "reports": {
       "dateRangeError": "\"To date\" must be on or after \"From date\".",
@@ -514,7 +679,903 @@
       "noResults": "No calls match the filters.",
       "empty": "No AI calls yet.",
       "tokensBreakdown": "{prompt} in · {completion} out",
-      "unit": "calls"
+      "unit": "calls",
+      "quotaChartTitle": "AI quota by Studio",
+      "quotaChartSubtitle": "Top 10 studios with highest usage in period",
+      "quotaChartValueLabel": "Usage rate",
+      "quotaChartAriaLabel": "Chart of AI quota usage by top 10 studios",
+      "callsChartTitle": "AI calls by studio"
+    },
+    "routes": {
+      "cardTitle": "API routes by task type",
+      "cardDesc": "Each task type has a primary API and a fallback API. When the primary fails or runs out of quota, calls go to the fallback.",
+      "loading": "Loading API routes",
+      "loadError": "Could not load API routes.",
+      "retry": "Retry",
+      "rulesNote": "Only enabled APIs with a readable key can be chosen. The Image route needs an API with an image model.",
+      "primaryLabel": "Primary API",
+      "primaryNone": "Choose a primary API",
+      "fallbackLabel": "Fallback API",
+      "fallbackNone": "No fallback",
+      "save": "Save route",
+      "saveSuccess": "Saved the {capability} route.",
+      "saveFailed": "Could not save the route.",
+      "conflict": "Someone else just changed this route. The latest version has been loaded; review it and save again.",
+      "notConfigured": "Not set",
+      "disabledBadge": "Off",
+      "imageEnabledLabel": "Allow AI image generation",
+      "imageEnabledHint": "Clear to turn AI image generation off for every Studio: Producers, Editors and the Bible cannot create new images, and queued drafts stop. The selected APIs are kept.",
+      "enabledOn": "AI image generation is on.",
+      "enabledOff": "AI image generation is off for every Studio.",
+      "staleOption": "{name} (no longer eligible)",
+      "validationPrimary": "Choose a primary API.",
+      "validationSame": "The fallback API must differ from the primary API.",
+      "fallbackUsed": "Switched to fallback {count} times in 24 hours, last at {at}.",
+      "fallbackNotUsed": "Fallback not used in the last 24 hours.",
+      "capability": {
+        "Text": "AI",
+        "Image": "Image"
+      },
+      "capabilityHint": {
+        "Text": "Writing assistant, script suggestions, consistency checks, translation suggestions",
+        "Image": "Step-by-step AI image drafts"
+      },
+      "noEligible": {
+        "Text": "No enabled API has a text model.",
+        "Image": "No enabled API has an image model."
+      },
+      "missingRoutes": "No route yet: {names}."
     }
+  },
+  "resources": {
+    "title": "Resources",
+    "description": "Allocate Storage Quota and AI Quota per Studio, set the default policy and review resource increase requests. Allocation only, no purchasing.",
+    "refresh": "Refresh",
+    "retry": "Retry",
+    "loading": "Loading…",
+    "save": "Save",
+    "cancel": "Cancel",
+    "unlimited": "Unlimited",
+    "tabsAria": "Resource sections",
+    "tabs": {
+      "allocation": "Studio allocation",
+      "policy": "Default policy",
+      "requests": "Increase requests",
+      "reconcile": "Storage reconcile"
+    },
+    "stats": {
+      "storageUsed": "Storage used",
+      "storageHint": "Actual stored bytes across all Studios",
+      "tokensMonth": "AI tokens this month",
+      "attention": "Studios needing attention",
+      "attentionHint": "{near} near limit · {exhausted} exhausted",
+      "pendingRequests": "Pending requests",
+      "tokensMonthHint": "Shared token pools are not counted per month"
+    },
+    "health": {
+      "Ok": "Normal",
+      "NearLimit": "Near limit",
+      "Exhausted": "Quota exhausted"
+    },
+    "type": {
+      "Storage": "Storage",
+      "AiTokens": "AI tokens / month",
+      "AiImages": "AI images / month",
+      "AiRequests": "AI requests / month"
+    },
+    "requestStatus": {
+      "Pending": "Pending",
+      "Approved": "Approved",
+      "Rejected": "Rejected",
+      "Cancelled": "Cancelled"
+    },
+    "allocation": {
+      "searchPlaceholder": "Search Studio, Producer, email",
+      "filterAria": "Filter by resource status",
+      "filterAll": "All Studios",
+      "filterAttention": "Needs attention",
+      "count": "{filtered}/{total} Studios",
+      "colStudio": "Studio",
+      "colStorage": "Storage Usage",
+      "colTokens": "AI tokens",
+      "colImages": "AI images",
+      "colRequests": "AI requests",
+      "colReset": "AI reset",
+      "colStatus": "Status",
+      "colActions": "Actions",
+      "membersSeries": "{members} members · {series} Series",
+      "storageAria": "Storage of {name}",
+      "tokensAria": "AI tokens of {name}",
+      "imagesAria": "AI images of {name}",
+      "requestsAria": "AI requests of {name}",
+      "perMinute": "Up to {count} requests/minute",
+      "perMinuteUnlimited": "No per-minute limit",
+      "pendingLink": "{count} pending",
+      "configure": "Configure",
+      "empty": "No Studios yet.",
+      "noResults": "No Studios match the filters.",
+      "clearFilters": "Clear filters",
+      "openDetail": "View studio {name}",
+      "sharedTokenPool": "Owner's shared pool"
+    },
+    "configure": {
+      "title": "Configure resource allocation",
+      "zeroHint": "Enter 0 for unlimited.",
+      "storageLegend": "Storage Quota",
+      "aiLegend": "AI Quota",
+      "current": "Current",
+      "storageQuota": "Storage Quota (GB)",
+      "storageUsed": "In use: {used}",
+      "belowUsageWarning": "The new quota is below current usage. Existing files are kept, but the Studio cannot store new data until it cleans up or the quota is raised.",
+      "tokenQuota": "AI tokens / month",
+      "imageQuota": "AI images / month",
+      "requestQuota": "AI requests / month",
+      "requestsPerMinute": "AI requests / minute",
+      "reason": "Adjustment reason",
+      "reasonHint": "Recorded in the Audit Log with the old and new values.",
+      "saved": "Updated resources of {name}.",
+      "sharedTokenPool": "This Studio shares its owner's token pool. The owner buys more tokens to increase it."
+    },
+    "policy": {
+      "title": "Default resource policy",
+      "description": "Applies to newly created Studios. Existing Studio quotas are not changed.",
+      "notConfigured": "No policy saved yet: showing system defaults. Save to fix the policy.",
+      "storage": "Default Storage Quota (GB)",
+      "tokens": "AI tokens / month",
+      "images": "AI images / month",
+      "requests": "AI requests / month",
+      "perMinute": "AI requests / minute",
+      "warn": "Warning threshold (%)",
+      "warnHint": "Studios at this level are flagged \"Near limit\".",
+      "resetNote": "AI Quota resets on the 1st of every month (UTC). Storage Quota does not reset.",
+      "discard": "Discard",
+      "updatedAt": "Last updated {time} by {name}",
+      "saved": "Default resource policy saved.",
+      "positiveHint": "Every value must be greater than 0. To remove a limit, edit that studio directly."
+    },
+    "requests": {
+      "searchPlaceholder": "Search Studio, requester, reason",
+      "statusFilter": "Filter by status",
+      "typeFilter": "Filter by resource type",
+      "allStatuses": "All statuses",
+      "allTypes": "All types",
+      "colStudio": "Studio",
+      "colChange": "Current → Requested",
+      "colReason": "Reason",
+      "colRequested": "Requested by",
+      "colStatus": "Status",
+      "colActions": "Actions",
+      "reviewNote": "{name}: {note}",
+      "approve": "Approve",
+      "reject": "Reject",
+      "approveTitle": "Approve resource increase",
+      "rejectTitle": "Reject resource request",
+      "approveHint": "Applies new quota immediately, notifies the Producer, and logs the change.",
+      "note": "Note",
+      "approved": "Approved the request of {name}.",
+      "rejected": "Rejected the request of {name}.",
+      "empty": "No requests.",
+      "noResults": "No requests match the search.",
+      "granted": "Granted {value}",
+      "grantedGb": "Amount to grant (GB)",
+      "grantedAmount": "Amount to grant"
+    },
+    "validation": {
+      "nonNegative": "Enter a non-negative number.",
+      "nonNegativeInt": "Enter a non-negative whole number.",
+      "threshold": "Threshold must be between 1 and 99.",
+      "reasonRequired": "Reason is required.",
+      "rejectNoteRequired": "A reason is required to reject.",
+      "positive": "Enter a number greater than 0.",
+      "positiveInt": "Enter a whole number greater than 0.",
+      "grantedAboveCurrent": "The granted amount must be higher than the current quota."
+    },
+    "reconcile": {
+      "title": "Storage reconciliation",
+      "description": "Scan file storage, recalculate each studio's usage from files still in use, and list orphan files. Scanning only reads; updating usage or deleting files needs confirmation.",
+      "scan": "Scan storage",
+      "rescan": "Scan again",
+      "apply": "Update usage",
+      "idle": "Not scanned yet. Select \"Scan storage\" to see the numbers; this step only reads.",
+      "scanned": "Scanned {files} files, {size} in total, at {time}.",
+      "applied": "Usage updated",
+      "unattributed": "{count} files ({size}) belong to no existing studio.",
+      "colStudio": "Studio",
+      "colRecorded": "Recorded",
+      "colComputed": "Recalculated",
+      "colOrphans": "Orphan files",
+      "colMissing": "Missing files",
+      "colDerived": "Thumbnails & exports",
+      "allMatch": "Every studio's usage matches storage, and there are no orphan files.",
+      "filesAndSize": "{count} files · {size}",
+      "samplesTitle": "Orphan files ({count})",
+      "samplesTruncated": "Only the first 200 files are shown.",
+      "confirmTitle": "Update recalculated usage?",
+      "confirmDescription": "{count} studios will get new usage based on files still in use.",
+      "confirmNote": "Orphan files stay in storage and are not deleted. Storage is scanned once more before saving; if a studio uploads during that time, run it again.",
+      "delete": "Delete orphan files",
+      "deleted": "Deleted {count} files ({size}).",
+      "deletedSkipped": "Kept {recent} files newer than {days} days, {unattributed} files with no known studio, {referenced} files that were just reused.",
+      "deletedFailed": "{count} files failed to delete; run it again.",
+      "deleteConfirmTitle": "Delete orphan files from storage?",
+      "deleteConfirmDescription": "The report shows {count} orphan files that belong to studios. Deleted files cannot be recovered.",
+      "deleteConfirmNote": "Only files older than 7 days that belong to active studios are deleted. Files with no known studio, thumbnails, exports and all history records are kept. After deleting, select \"Update usage\" if recorded usage still differs.",
+      "deleteConfirm": "Delete permanently"
+    },
+    "uploadLimits": {
+      "title": "File upload limits",
+      "description": "Applies to every Studio from the next upload. Files already stored are not affected.",
+      "notConfigured": "Not saved yet: using server defaults (artwork 25 MB, reference images 10 MB, cover images 5 MB).",
+      "artwork": "Page / panel artwork (MB)",
+      "artworkHint": "Includes page images sent for panel detection. Up to {max} MB.",
+      "reference": "Bible reference images (MB)",
+      "referenceHint": "Reference sheets and concept art. Up to {max} MB.",
+      "cover": "Covers, avatars, banners (MB)",
+      "coverHint": "Series, chapter and Studio covers; Series avatar and banner. Up to {max} MB.",
+      "range": "Enter a size above 0 and no more than {max} MB.",
+      "saved": "File size limits saved."
+    }
+  },
+  "details": {
+    "loading": "Loading…",
+    "retry": "Retry",
+    "refresh": "Refresh",
+    "openAudit": "View system log",
+    "recentActivity": "Recent activity",
+    "noActivity": "No activity recorded yet.",
+    "activityUnit": "activities",
+    "joinedAt": "Joined {time}",
+    "aiCallsHint": "{calls} calls · {failed} failed",
+    "memberStatus": {
+      "Pending": "Pending",
+      "Active": "Active",
+      "Rejected": "Rejected"
+    },
+    "user": {
+      "back": "Back to users",
+      "active": "Active",
+      "locked": "Locked",
+      "pendingInvitation": "Invitation not accepted",
+      "sessions": "Open sessions",
+      "lastActive": "Last active: {time}",
+      "studios": "Studios joined",
+      "walletBalance": "Wallet balance",
+      "walletHint": "Topped up {topUp} · {unlocked} editions unlocked",
+      "noWallet": "No wallet yet",
+      "txType": {
+        "Topup": "Wallet top-up",
+        "StudioPackage": "Studio plan",
+        "StudioResources": "Extra resources",
+        "ChapterUnlock": "Chapter unlock",
+        "Refund": "Refund"
+      },
+      "txStatus": {
+        "Pending": "Awaiting payment",
+        "Approved": "Approved",
+        "Rejected": "Rejected",
+        "Expired": "Expired",
+        "Cancelled": "Cancelled"
+      },
+      "aiThisMonth": "AI tokens this month",
+      "profile": "Account profile",
+      "pendingTopUps": "Top-ups awaiting approval",
+      "memberships": "Studios",
+      "noMemberships": "This account has not joined any studio.",
+      "openStudio": "Open studio",
+      "activeSessions": "Active sign-in sessions",
+      "colDevice": "Device",
+      "colIp": "IP",
+      "colStarted": "Started",
+      "colLastActive": "Last active",
+      "noSessions": "No open sessions.",
+      "unknownDevice": "Unknown device",
+      "lock": "Lock",
+      "unlock": "Unlock",
+      "accountLocked": "Account locked.",
+      "accountUnlocked": "Account unlocked.",
+      "toggleStatusError": "Could not update status.",
+      "grantStudio": "Grant studio creation",
+      "studioGranted": "Studio creation permission granted.",
+      "grantStudioError": "Could not grant studio creation permission.",
+      "resourcePool": "Resource pool",
+      "storage": "Storage",
+      "aiTokens": "AI tokens",
+      "meterUsed": "Used",
+      "meterAllocated": "Allocated, unused",
+      "meterFree": "Free",
+      "storageAriaLabel": "Resource pool storage",
+      "aiTokensAriaLabel": "Resource pool AI tokens",
+      "colStudio": "Studio",
+      "walletAndTransactions": "Wallet and recent transactions",
+      "refundButton": "Refund to wallet",
+      "colOrderCode": "Order code",
+      "colTxType": "Type",
+      "colAmount": "Amount",
+      "colStatus": "Status",
+      "colTime": "Time",
+      "noTransactions": "No data",
+      "refund": {
+        "title": "Refund to wallet",
+        "close": "Close",
+        "amountLabel": "Amount (VND)",
+        "reasonLabel": "Reason",
+        "cancel": "Cancel",
+        "submit": "Confirm refund",
+        "validationError": "Enter an amount > 0 and a reason of at least 5 characters.",
+        "error": "Could not refund to wallet."
+      },
+      "emailUnverifiedTitle": "Email not verified",
+      "emailUnverifiedHint": "The user has not entered the OTP sent to {email}. Resend the code or verify manually after confirming their identity.",
+      "emailUnverifiedInvitationHint": "This account was invited to a studio and has not accepted yet. The email is verified when the invitation is accepted, so it is not handled here.",
+      "emailUnverifiedLockedHint": "This account is locked. Unlock it before resending the verification code.",
+      "resendVerification": "Resend verification code",
+      "resendVerificationSent": "Verification code sent again to {email}.",
+      "confirmEmail": "Mark as verified",
+      "confirmEmailTitle": "Verify email manually",
+      "confirmEmailDescription": "{email} will be treated as verified and can sign in right away. This action is written to the audit log with your reason.",
+      "confirmEmailReason": "Reason",
+      "confirmEmailReasonHint": "For example: the user contacted support and account ownership was confirmed.",
+      "confirmEmailReasonRequired": "Reason is required.",
+      "confirmEmailSubmit": "Verify email",
+      "confirmEmailCancel": "Cancel",
+      "confirmEmailDone": "{email} is now marked as verified.",
+      "walletTopUp": "Topped up {amount}"
+    },
+    "studio": {
+      "back": "Back to resources & quotas",
+      "owner": "Studio owner: {name}",
+      "configure": "Configure resources",
+      "saved": "Resource settings saved.",
+      "resources": "Resources",
+      "storage": "Storage",
+      "aiTokens": "AI tokens / month",
+      "aiImages": "AI images / month",
+      "noAi": "AI not configured",
+      "ai30Title": "AI, last 30 days",
+      "ai30Tokens": "AI tokens, 30 days",
+      "ai30Calls": "AI calls, 30 days",
+      "ai30Failed": "Failed calls",
+      "ai30FailedRuns": "Failed AI runs",
+      "translationQuota": {
+        "title": "Translation quota",
+        "byProvider": "Usage by provider",
+        "sharedLimits": "Shared Studio limits by unit",
+        "providers": {
+          "Azure": "Azure Translator",
+          "Gemini": "Google Gemini",
+          "OpenAI": "OpenAI"
+        },
+        "meters": {
+          "TranslationCharacters": "Characters",
+          "TranslationTokens": "Tokens"
+        },
+        "units": {
+          "TranslationCharacters": "{n} characters",
+          "TranslationTokens": "{n} tokens"
+        },
+        "usage": "{used} used · {reserved} reserved",
+        "balance": "{remaining} remaining of {quota}",
+        "noMeter": "Unit not yet determined",
+        "reset": "Quota resets"
+      },
+      "settings": "Settings",
+      "aiProvider": "AI provider",
+      "aiReset": "AI counters reset at",
+      "sessionLifetime": "Session lifetime",
+      "sessionIdle": "Idle timeout",
+      "maxSessions": "Max sessions per person",
+      "defaultPolicy": "Default",
+      "minutes": "{n} min",
+      "createdAt": "Created",
+      "members": "Members ({n})",
+      "noMembers": "This studio has no members.",
+      "openUser": "View account",
+      "series": "Series ({n})",
+      "colTitle": "Title",
+      "colChapters": "Chapters",
+      "colPublished": "Published",
+      "colStatus": "Status",
+      "colCreated": "Created",
+      "noSeries": "This studio has no series yet.",
+      "completed": "Completed",
+      "ongoing": "Ongoing",
+      "requests": "Recent quota requests",
+      "noRequests": "This studio has not sent any request.",
+      "aiRequests": "AI requests / month",
+      "requestsPerMinute": "Max AI requests per minute",
+      "tokenSource": "AI token source",
+      "tokenSourcePool": "Owner's shared token pool",
+      "tokenSourceMonthly": "Own monthly limit"
+    },
+    "detail": "Details"
+  },
+  "health": {
+    "title": "System health",
+    "description": "Probes the database, file storage and AI service, checks the email setup, plus background work that is stuck or failing. Rechecks every minute while open.",
+    "recheck": "Recheck",
+    "checkedAt": "Checked {time}",
+    "startedAt": "Server up since {time}",
+    "version": "Version {version}",
+    "status": {
+      "Healthy": "Healthy",
+      "Degraded": "Degraded",
+      "Down": "Down"
+    },
+    "dependency": {
+      "database": "Database",
+      "storage": "File storage",
+      "ai": "AI service",
+      "email": "Email delivery"
+    },
+    "latency": "Response time",
+    "queueDepth": "Queued jobs",
+    "reason": {
+      "SLOW": "Responded slower than 1.5 s.",
+      "TIMEOUT": "No response within 5 s.",
+      "UNREACHABLE": "Could not connect.",
+      "SERVICE_KEY_MISSING": "The service is up but the backend has no AI service key, so every AI job will be rejected."
+    },
+    "signalsTitle": "Background work",
+    "signalsDescription": "Counted from the database at check time.",
+    "noSignals": "The database could not be read, so background work was not counted.",
+    "colSignal": "Item",
+    "colCount": "Count",
+    "colOldest": "Oldest",
+    "colAction": "Action",
+    "open": "Open screen",
+    "signal": {
+      "aiRunsStuck": {
+        "label": "Stuck AI runs",
+        "hint": "Queued or running with no activity for over 15 minutes."
+      },
+      "aiRunsFailed24h": {
+        "label": "AI runs failed in 24h",
+        "hint": "Multi-agent runs that ended with an error or were interrupted."
+      },
+      "aiCallsFailed24h": {
+        "label": "AI calls failed in 24h",
+        "hint": "Provider error or no response. Quota limits are not counted."
+      },
+      "emailsFailed24h": {
+        "label": "Emails failed in the last 24 hours",
+        "hint": "OTP, password reset or Studio invitation emails did not reach the recipient."
+      },
+      "exportsStuck": {
+        "label": "Stuck exports",
+        "hint": "Queued or rendering for over 30 minutes."
+      },
+      "exportsFailed24h": {
+        "label": "Exports failed in 24h",
+        "hint": "CBZ / PDF / image render failed."
+      },
+      "pendingQuotaRequests": {
+        "label": "Quota requests awaiting review",
+        "hint": "Warns when one waits over 3 days."
+      },
+      "pendingPackages": {
+        "label": "Pending package orders",
+        "hint": "Warn after 24 hours."
+      },
+      "paymentExceptions": {
+        "label": "Payments to resolve",
+        "hint": "Incoming money not credited to a wallet: short, duplicate or wrong account."
+      },
+      "paymentDisputes": {
+        "label": "Reader payment reports",
+        "hint": "Readers say they paid but did not get the chapter or coins."
+      },
+      "aiRoutesMissing": {
+        "label": "AI jobs without a route",
+        "hint": "An AI job has no primary API, so studios cannot call it."
+      },
+      "aiAuthFailing": {
+        "label": "AI API auth failures",
+        "hint": "The provider rejected an API key in the last 24 hours."
+      },
+      "aiFallback24h": {
+        "label": "AI fallback calls in 24h",
+        "hint": "The primary API failed and calls moved to the fallback."
+      },
+      "sepayReconciliationMismatch": {
+        "label": "SePay reconciliation gaps",
+        "hint": "Days where the system total differs from SePay."
+      }
+    },
+    "openEmailSettings": "Open email settings",
+    "summary": {
+      "Healthy": "All services are running",
+      "Degraded": "Some services are slow",
+      "Down": "Some services are down"
+    }
+  },
+  "salesCharts": {
+    "loadError": "Failed to load data.",
+    "unnamedPlan": "Unnamed",
+    "monthLabel": "Month",
+    "yearLabel": "Year",
+    "allYear": "Full year",
+    "monthOption": "Month {month}",
+    "monthShort": "M{month}",
+    "periodMonth": "Month {month}/{year}",
+    "periodYear": "Year {year}",
+    "periodMonthLower": "month {month}/{year}",
+    "periodYearLower": "year {year}",
+    "inflowTitle": "Platform inflow",
+    "inflowChartAria": "Monthly wallet top-ups and plan purchases in {year}",
+    "seriesTopups": "Wallet top-ups",
+    "seriesPackages": "Plan purchases",
+    "seriesResources": "Add-on resources",
+    "planShareTitle": "Studio plan revenue",
+    "emptyYearPlans": "No plan purchases in {year}.",
+    "ordersInPeriod": "orders · {period}",
+    "emptyPeriodOrders": "No orders in {period}.",
+    "planSharePieAria": "Order share by plan, {period}",
+    "ordersCount": "{count} orders",
+    "planMonthlyChartAria": "Monthly revenue by plan in {year}"
+  },
+  "studioPlans": {
+    "title": "Studio plan catalog",
+    "description": "Plans users buy with their Wallet. Plan tokens are for AI features (including translation); image AI is not included. Every change is logged.",
+    "loading": "Loading plans…",
+    "colName": "Plan",
+    "colPrice": "Price",
+    "colResources": "Resources",
+    "colStatus": "Status",
+    "colSold": "Purchases",
+    "tokens": "{amount} AI tokens",
+    "active": "On sale",
+    "hidden": "Hidden",
+    "order": "Order {order}",
+    "highlighted": "Highlighted plan",
+    "edit": "Edit",
+    "addTitle": "Add Studio plan",
+    "editTitle": "Edit Studio plan",
+    "editSoldHint": "This plan has {count} purchases. Past buyers keep the price and resources they paid for.",
+    "name": "Plan name",
+    "nameInvalid": "Plan name must be 1 to {max} characters.",
+    "descriptionLabel": "Short description",
+    "descriptionHint": "Up to {max} characters, shown under the price on the Pricing page.",
+    "price": "Price (VND)",
+    "priceRange": "From {min} to {max}",
+    "priceInvalid": "Price must be a whole number within the allowed range.",
+    "storageGb": "Storage (GB)",
+    "tokenMillions": "AI tokens (millions)",
+    "resourcesInvalid": "A plan needs storage or AI tokens above 0.",
+    "sortOrder": "Display order",
+    "sortOrderHint": "Lower numbers show first.",
+    "highlightLabel": "Mark as Popular",
+    "activeLabel": "On sale",
+    "cancel": "Cancel",
+    "save": "Save plan",
+    "saved": "Saved plan {name}.",
+    "openStudio": {
+      "title": "Open Studio plans",
+      "hint": "Shown on the Pricing page. Buying or claiming one grants Studio creation, up to the studio count of the highest plan owned. A 0 VND plan is the Free plan, claimable once per account.",
+      "add": "Add open Studio plan",
+      "empty": "No open Studio plans yet",
+      "emptyHint": "The Pricing page shows 'not on sale' until a plan is active."
+    },
+    "topUp": {
+      "title": "Top-up plans",
+      "hint": "Studio owners buy these to add AI tokens and storage to their pool, then share it across their Studios.",
+      "add": "Add top-up plan",
+      "empty": "No top-up plans yet",
+      "emptyHint": "Owners can still buy resources at the per-GB and per-million-token price."
+    },
+    "studios_one": "{count} Studio",
+    "studios_other": "{count} Studios",
+    "free": "Free",
+    "kind": "Plan type",
+    "kindLocked": "The plan type can't change after creation.",
+    "priceRangeFree": "0 VND (Free) or from {min} to {max}",
+    "maxStudios": "Max Studios",
+    "maxStudiosHint": "Owning several plans gives the highest count, not the sum.",
+    "maxStudiosInvalid": "Studio count must be 1 to {max}."
+  },
+  "emailSettings": {
+    "title": "Email settings",
+    "description": "System SMTP account used to send account verification codes, password resets and Studio invitations.",
+    "cardTitle": "Mail server (SMTP)",
+    "cardDescription": "Every save is recorded in the system log. The password is encrypted and never shown again.",
+    "statusConfigured": "In use",
+    "statusFallback": "Not configured in the app",
+    "changed": "Last saved {date} by {name}",
+    "server": "SMTP server",
+    "serverHint": "Gmail: smtp.gmail.com",
+    "port": "Port",
+    "portHint": "Gmail uses 587 (STARTTLS)",
+    "senderName": "Sender name",
+    "senderEmail": "Sender email",
+    "password": "SMTP password",
+    "passwordHint": "For Gmail, use an App Password, not your sign-in password.",
+    "passwordKeep": "Leave blank to keep the saved password.",
+    "save": "Save settings",
+    "saved": "Email settings saved.",
+    "sendTest": "Send test email",
+    "testSent": "Test email sent to {email}.",
+    "errors": {
+      "server": "Enter a server name, e.g. smtp.gmail.com.",
+      "port": "Port must be between 1 and 65535.",
+      "senderName": "Enter a sender name.",
+      "senderEmail": "Sender email is not valid.",
+      "passwordRequired": "Enter the SMTP password for the first setup."
+    },
+    "history": {
+      "title": "Settings history",
+      "description": "Most recent saves. Restoring reuses that version’s server, sender and password, and saves it as a new version.",
+      "empty": "Nothing saved yet.",
+      "current": "In use",
+      "restore": "Restore",
+      "confirmRestore": "Confirm restore",
+      "cancel": "Cancel",
+      "restored": "Restored the settings from {date}.",
+      "entry": "{sender} via {server}:{port}",
+      "by": "{date} · {name}",
+      "loading": "Loading history…",
+      "retry": "Retry"
+    },
+    "templates": {
+      "title": "Email templates",
+      "description": "Edit the wording of each system email. Layout, colors and the OTP code box are built by the system; you only fill in text.",
+      "loading": "Loading templates…",
+      "retry": "Retry",
+      "typesLabel": "Email type",
+      "subject": "Subject",
+      "greeting": "Greeting",
+      "intro": "Opening paragraph",
+      "note": "Closing note",
+      "signature": "Signature",
+      "optional": "Can be left empty.",
+      "codeBox": "The OTP code appears here",
+      "codeBoxHint": "The system inserts the code and always keeps this part.",
+      "insertLabel": "Insert into the field you are editing:",
+      "preview": "Preview",
+      "previewHint": "Exactly as the email will be sent, with sample data.",
+      "previewTitle": "Email preview",
+      "previewLoading": "Building preview…",
+      "useDefault": "Reset to default",
+      "sendTest": "Send test to me",
+      "testSent": "Sent a test email to {email}.",
+      "save": "Save template",
+      "saved": "Email template saved.",
+      "customized": "Customized",
+      "default": "Default",
+      "changed": "Last saved {date} by {name}",
+      "errors": {
+        "required": "This field is required.",
+        "subject": "Keep the subject on one line.",
+        "unknown": "This email has no {placeholders} information."
+      },
+      "fields": {
+        "name": "Recipient name",
+        "validFor": "Code validity",
+        "studio": "Studio name",
+        "role": "Role"
+      },
+      "keys": {
+        "EmailVerification": "Sign-up email verification",
+        "PasswordReset": "Password reset",
+        "ChangePasswordOtp": "Change-password OTP",
+        "StudioInviteNewAccount": "Studio invite (new account)",
+        "StudioInviteExistingAccount": "Added to Studio (existing account)"
+      },
+      "when": {
+        "EmailVerification": "Sent when someone signs up.",
+        "PasswordReset": "Sent when someone clicks Forgot password.",
+        "ChangePasswordOtp": "Sent when someone changes their password in Settings.",
+        "StudioInviteNewAccount": "Sent when a Producer invites an email without an account.",
+        "StudioInviteExistingAccount": "Sent when a Producer adds an existing user to a Studio."
+      }
+    },
+    "testFailedTitle": "Test email could not be sent",
+    "smtpReply": "SMTP server reply:",
+    "reason": {
+      "NOT_CONFIGURED": "No sender email and SMTP password are configured.",
+      "PASSWORD_UNREADABLE": "The saved SMTP password cannot be decrypted (the server encryption key changed). Enter the app password again.",
+      "AUTH_FAILED": "The SMTP server rejected the login. Check the sender email and app password (Gmail needs an App Password, not the account password).",
+      "CONNECTION_FAILED": "Cannot connect to the SMTP server. Check the host name and port (Gmail: smtp.gmail.com port 587).",
+      "TLS_FAILED": "Secure TLS connection failed. This port may not support STARTTLS; use port 587 for Gmail.",
+      "TIMEOUT": "The SMTP server did not respond in time. Check the port and the server firewall.",
+      "SENDER_REJECTED": "The SMTP server rejected the sender address. The sender email must match the SMTP login account.",
+      "RECIPIENT_REJECTED": "The SMTP server rejected the recipient address.",
+      "INVALID_ADDRESS": "The sender or recipient email address is invalid.",
+      "SMTP_ERROR": "The SMTP server returned another error, see the reply below.",
+      "UNREACHABLE": "Could not check the email configuration."
+    }
+  },
+  "emailLogs": {
+    "title": "Email delivery log",
+    "description": "Every OTP, password reset, Studio invitation or test email the system sends. Mail bodies are not stored.",
+    "failed24h": "{count} failed in the last 24 hours",
+    "filterResult": "Filter by result",
+    "filterType": "Filter by mail type",
+    "resultAll": "All results",
+    "resultFailed": "Failed only",
+    "resultSent": "Sent only",
+    "typeAll": "All mail types",
+    "searchLabel": "Search by recipient email",
+    "searchPlaceholder": "Recipient email",
+    "colTime": "Time",
+    "colRecipient": "Recipient",
+    "colType": "Mail type",
+    "colResult": "Result",
+    "colReason": "Failure reason",
+    "loading": "Loading log…",
+    "retry": "Retry",
+    "empty": "No emails have been sent yet.",
+    "noResults": "No emails match the filters.",
+    "sent": "Sent",
+    "failed": "Failed",
+    "unit": "emails",
+    "type": {
+      "VERIFICATION": "Account verification",
+      "PASSWORD_RESET": "Password reset",
+      "CHANGE_PASSWORD_OTP": "Change password OTP",
+      "WORKSPACE_INVITATION": "Studio invitation (new account)",
+      "WORKSPACE_ADDED": "Added to Studio",
+      "TEST": "Test email",
+      "OTHER": "Other"
+    },
+    "filterFrom": "From",
+    "filterTo": "To",
+    "pageTitle": "Email log",
+    "pageDescription": "Every system email sent (verification OTP, password reset, Studio invitations, test emails) and why a send failed."
+  },
+  "emailHealth": {
+    "notConfiguredTitle": "Email not configured",
+    "notConfiguredBody": "There are no usable SMTP settings, so users will not receive verification codes, password reset codes or Studio invitations.",
+    "lastFailedTitle": "Email sending is failing",
+    "lastFailedBody": "The last send ({date}) failed. {failed}/{total} emails failed in the last {hours} hours.",
+    "openSettings": "Open email settings",
+    "openLogs": "View email log"
+  },
+  "storageUsage": {
+    "title": "R2 storage",
+    "actions": { "deleteOrphans": "Delete orphan files", "refresh": "Measure again" },
+    "errors": {
+      "load": "Could not load R2 storage data.",
+      "refresh": "Could not measure R2 storage.",
+      "deleteOrphans": "Could not delete orphan files."
+    },
+    "toasts": {
+      "refreshed": "R2 storage was measured again.",
+      "orphansDeleted": "Deleted {files} orphan files ({bytes})."
+    },
+    "measuredAt": "measured at {date}",
+    "notMeasured": "not measured",
+    "metrics": {
+      "totalStorage": "Total storage",
+      "objectCount": "Object count",
+      "orphanFiles": "Orphan files",
+      "unattributed": "Unassigned to a Studio"
+    },
+    "lastError": "Latest measurement error: {error}",
+    "empty": "No data yet",
+    "table": {
+      "studio": "Studio",
+      "onR2": "On R2",
+      "inSystem": "In the system",
+      "difference": "Difference",
+      "orphanFiles": "Orphan files"
+    },
+    "paginationUnit": "Studio",
+    "dialog": {
+      "title": "Delete R2 orphan files",
+      "description": "This permanently deletes orphan files older than 7 days from the R2 bucket.",
+      "confirmationText": "DELETE",
+      "confirmationInputLabel": "Enter DELETE to confirm",
+      "confirm": "Delete permanently",
+      "cancel": "Cancel",
+      "close": "Close"
+    }
+  },
+  "studioRevenue": {
+    "title": "Studio revenue",
+    "actions": { "export": "Export CSV" },
+    "errors": { "export": "Could not export the CSV." },
+    "toasts": { "exported": "Studio revenue CSV exported." },
+    "filters": {
+      "month": "Month",
+      "ownerAriaLabel": "Filter by Studio owner",
+      "allOwners": "All Studio owners"
+    },
+    "metrics": {
+      "totalRevenue": "Total chapter revenue",
+      "totalUnlocks": "Total purchases",
+      "studiosWithRevenue": "Studios with revenue"
+    },
+    "chart": {
+      "title": "Top Studios by revenue",
+      "valueLabel": "Revenue",
+      "ariaLabel": "Chapter revenue by Studio"
+    },
+    "languageCard": {
+      "title": "Language · {name}",
+      "close": "Close",
+      "empty": "No revenue this month.",
+      "chartAriaLabel": "Revenue share by language"
+    },
+    "languages": { "vi": "Vietnamese", "en": "English", "ja": "Japanese" },
+    "unlockCount": "{count} purchases",
+    "otherStudios": "{count} other Studios",
+    "empty": "No data yet",
+    "table": {
+      "studio": "Studio",
+      "owner": "Studio owner",
+      "unlocks": "Purchases",
+      "revenue": "Chapter revenue"
+    },
+    "paginationUnit": "Studio"
+  },
+  "operationsInsights": {
+    "metrics": {
+      "users": "New accounts",
+      "studios": "New studios",
+      "retainedBytes": "Retained new uploads",
+      "aiCalls": "AI requests",
+      "aiUnsuccessful": "Failed or blocked AI requests",
+      "tokens": "AI tokens",
+      "emailsSent": "Emails sent",
+      "emailsFailed": "Email failures"
+    },
+    "titleRange": "Operations · UTC",
+    "titleDefault": "8 completed weeks · UTC",
+    "periodTotal": "Period total {value}",
+    "lastWeek": "Last week {value}",
+    "wowSuffix": "{change} week over week",
+    "metricAria": "Operations metric",
+    "daysButton": "{count} days",
+    "weeks8Button": "8 weeks",
+    "fromDate": "From",
+    "toDate": "To",
+    "invalidRange": "Select 1 to 366 days.",
+    "periodUnavailable": "Period unavailable.",
+    "loading": "Loading…",
+    "storageForecastTitle": "Estimated time to storage limit",
+    "storageForecastDesc": "Based on 28 days of retained uploads across at least two days. Up to five studios within 365 days.",
+    "daysCount": "{count} days",
+    "noForecasts": "No qualifying forecasts in this period.",
+    "planSalesRange": "Plan purchases in period",
+    "planSalesDefault": "Approved plan purchases · 8 weeks",
+    "aiTokenQuotaTitle": "AI token quota",
+    "currentPeriodTop5": "Current period usage · Top 5"
+  },
+  "home": {
+    "loadError": "Could not load the dashboard.",
+    "reload": "Reload",
+    "needsTitle": "Needs attention",
+    "needsEmpty": "Nothing needs attention.",
+    "last24h": "Last 24 hours",
+    "needs": {
+      "paymentExceptions": "Payments not credited to a wallet",
+      "aiAuthFailing": "AI APIs failing authentication",
+      "aiCallsFailed24h": "Failed AI calls",
+      "exports": "Failed or stuck exports",
+      "emailsFailed24h": "Failed emails",
+      "sepayReconciliationMismatch": "SePay reconciliation mismatches",
+      "paymentDisputes": "Reported transaction issues",
+      "aiRoutesMissing": "AI features without a route",
+      "aiRunsStuck": "Stuck AI runs",
+      "aiFallback24h": "Fallback API used",
+      "studiosExhausted": "Studios out of quota"
+    },
+    "nearTitle": "Studios near their quota",
+    "all": "All",
+    "nearEmpty": "No Studio is near its quota.",
+    "daysLeft": "{count} days left",
+    "storageOf": "Storage of {name}",
+    "monthTitle": "Month {month}, to date",
+    "thisMonth": "This month",
+    "topups": "Wallet top-ups",
+    "packages": "Plans & extra resources",
+    "ai": "AI usage",
+    "aiCalls": "{count} calls",
+    "aiHint": "{tokens} tokens · {cost} USD",
+    "r2": "R2 storage",
+    "notMeasured": "Not measured",
+    "measuredAt": "Measured at {time}",
+    "txTitle": "Recent transactions",
+    "ledger": "Transaction ledger",
+    "txEmpty": "No transactions yet."
   }
 }

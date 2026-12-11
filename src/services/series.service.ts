@@ -8,16 +8,60 @@ const MULTIPART = { headers: { 'Content-Type': 'multipart/form-data' } };
 
 export type SeriesImageKind = 'avatar' | 'banner';
 
+/** Mức AI sinh ảnh Producer chọn cho từng Series (KE_HOACH_AI_SINH_ANH mục 5). */
+export type AiImageLevel = 'Off' | 'SuggestOnly' | 'DraftPerStep';
+
+export type SeriesColorMode = 'Monochrome' | 'FullColor' | 'ColorFirstPages';
+
+/** Chế độ duyệt bài nộp có ảnh AI ở bước không cổng duyệt (TASK-425.22 / TASK-425.40). */
+export type AiReviewMode = 'HoldForReview' | 'PassWithMark';
+
+/** Loại gói dữ liệu của khoá API sinh ảnh (TASK-425.33). */
+export type AiKeyDataUse = 'Unknown' | 'FreeMayTrain' | 'PaidNoTraining';
+
+/** CTR-01 `GET /api/me/series`: ô của tôi theo 5 trạng thái (BE `MyCellCountsDto`). */
+export interface MyCellCounts {
+  done: number;
+  pendingReview: number;
+  inProgress: number;
+  rework: number;
+  notStarted: number;
+  total: number;
+}
+
+/** CTR-01 (BE `MySeriesDto`): một series tôi tham gia, kèm vai của tôi trong series (D10). */
+export interface MySeriesDto {
+  workspaceId: string;
+  workspaceName: string;
+  seriesId: string;
+  title: string;
+  coverUrl: string | null;
+  /** Chuỗi enum BE: Producer | Writer | Artist | Letterer | Editor. */
+  myRole: string;
+  isCompleted: boolean;
+  chaptersInProduction: number;
+  myCells: MyCellCounts;
+  nextDueDate: string | null;
+}
+
+export type ReaderLayout = 'Paged' | 'VerticalScroll';
+
 export interface SeriesDto {
   id: string;
   workspaceId: string;
+  /** Caller role supplied by the access-filtered workspace series list. */
+  currentUserRole?: string | number | null;
   title: string;
   synopsis?: string | null;
   storyArc?: string | null;
   readingDirection: number | string;
+  /** Kiểu hiển thị cho người đọc, tách khỏi hướng sản xuất (2026-12-09). */
+  readerLayout?: ReaderLayout;
   pipelineDefinitionId?: string | null;
   genre: string;
   format: string;
+  colorMode?: SeriesColorMode;
+  colorFirstPageCount?: number | null;
   releaseScheduleJson?: string | null;
   createdAt: string;
   updatedAt?: string | null;
@@ -35,6 +79,22 @@ export interface SeriesDto {
   originalLanguage?: string;
   /** BR-34: Các ngôn ngữ phát hành (mặc định ['vi', 'en']) */
   releaseLanguages?: string[];
+  allowSoloCreatorReview?: boolean;
+  /** Mức AI sinh ảnh của Series (mặc định Off). */
+  aiImageLevel?: AiImageLevel;
+  /** Chế độ duyệt bài AI ở bước không cổng (mặc định HoldForReview). */
+  aiReviewMode?: AiReviewMode;
+  /** TASK-425.33: loại gói & số ngày lưu log của khoá sinh ảnh Studio đang dùng. */
+  aiImageKeyDataUse?: AiKeyDataUse;
+  aiImageKeyLogRetentionDays?: number | null;
+  /** Plan 24: Administrator đã tắt sinh ảnh AI cho mọi Studio. */
+  aiImageDisabledByAdmin?: boolean;
+  /** TASK-425.34: model ảnh đã ghim cho Series (null = chưa ghim). */
+  aiImageProvider?: string | null;
+  aiImageModel?: string | null;
+  aiImageFallbackModel?: string | null;
+  /** Plan 28 AIU-11: Producer bật/tắt AI (viết, rút gọn, dịch, SFX) cho Series; BE mặc định true. */
+  aiEnabled?: boolean;
 }
 
 export interface SeriesDetailDto extends SeriesDto {
@@ -53,10 +113,14 @@ export interface CreateSeriesRequest {
   title: string;
   format?: string;
   readingDirection?: number | string;
+  readerLayout?: ReaderLayout;
   synopsis?: string;
   genre?: string;
   storyArc?: string;
-  pipelineTemplateId?: string;
+  colorMode?: SeriesColorMode;
+  colorFirstPageCount?: number;
+  /** Q45: bật AI sinh ảnh ngay khi tạo (BE từ chối AI_DISABLED nếu Studio chưa bật AI). */
+  aiImageLevel?: AiImageLevel;
 }
 
 export interface UpdateSeriesRequest {
@@ -64,13 +128,25 @@ export interface UpdateSeriesRequest {
   synopsis?: string;
   storyArc?: string;
   readingDirection: number | string;
-  pipelineDefinitionId?: string;
-  pipelineTemplateId?: string;
+  /** undefined = giữ nguyên kiểu hiển thị. */
+  readerLayout?: ReaderLayout;
   genre?: string;
   format?: string;
   releaseScheduleJson?: string;
   /** null/undefined = giữ nguyên trạng thái hiện tại. */
   isCompleted?: boolean;
+  allowSoloCreatorReview?: boolean;
+  /** Mức AI sinh ảnh của Series (Off | SuggestOnly | DraftPerStep); null/undefined = giữ nguyên. */
+  aiImageLevel?: AiImageLevel | null;
+  /** Chế độ duyệt bài AI ở bước không cổng (HoldForReview | PassWithMark); null/undefined = giữ nguyên. */
+  aiReviewMode?: AiReviewMode | null;
+  /** TASK-425.34: true = bỏ ghim model ảnh của Series. */
+  resetAiImageModelPin?: boolean;
+  /** TASK-36: kiểu màu mới; undefined = giữ nguyên. ColorFirstPages cần colorFirstPageCount 1..100. */
+  colorMode?: SeriesColorMode;
+  colorFirstPageCount?: number;
+  /** Plan 28 AIU-11: bật/tắt AI cho Series; undefined = giữ nguyên. */
+  aiEnabled?: boolean;
 }
 
 // Series Progress (UC-16)
@@ -149,85 +225,6 @@ export interface SeriesProgressDto {
   burndown: BurndownPointDto[];
 }
 
-// Typography Presets (NFR-08)
-export interface TypographyPresetDto {
-  id: string;
-  seriesId: string;
-  name: string;
-  fontFamily: string;
-  fontSize: number;
-  fontWeight: number;
-  fontStyle: string;
-  lineHeight: number;
-  letterSpacing: number;
-  textAlign: string;
-  usageType: string;
-  isDefault: boolean;
-  createdAt: string;
-  updatedAt?: string | null;
-}
-
-export interface CreateTypographyPresetRequest {
-  name: string;
-  fontFamily: string;
-  fontSize: number;
-  fontWeight?: number;
-  fontStyle?: string;
-  lineHeight?: number;
-  letterSpacing?: number;
-  textAlign?: string;
-  usageType?: string;
-  isDefault?: boolean;
-}
-
-export interface UpdateTypographyPresetRequest {
-  name: string;
-  fontFamily: string;
-  fontSize: number;
-  fontWeight?: number;
-  fontStyle?: string;
-  lineHeight?: number;
-  letterSpacing?: number;
-  textAlign?: string;
-  usageType?: string;
-  isDefault?: boolean;
-}
-
-// Consistency Rules (NFR-08)
-export interface ConsistencyRuleDto {
-  id: string;
-  seriesId: string;
-  name: string;
-  ruleType: string;
-  description?: string | null;
-  isEnabled: boolean;
-  pattern?: string | null;
-  severity: string;
-  configurationJson?: string | null;
-  createdAt: string;
-  updatedAt?: string | null;
-}
-
-export interface CreateConsistencyRuleRequest {
-  name: string;
-  ruleType: string;
-  description?: string;
-  isEnabled?: boolean;
-  pattern?: string;
-  severity?: string;
-  configurationJson?: string;
-}
-
-export interface UpdateConsistencyRuleRequest {
-  name: string;
-  ruleType: string;
-  description?: string;
-  isEnabled?: boolean;
-  pattern?: string;
-  severity?: string;
-  configurationJson?: string;
-}
-
 // Series Members (UC-04 / RBAC)
 export interface SeriesMemberDto {
   id: string;
@@ -265,7 +262,41 @@ function extractError(err: any, defaultMsg: string): string {
   return err.response?.data?.error || err.response?.data?.message || defaultMsg;
 }
 
+/** Lỗi gọi API series còn giữ mã HTTP để màn hình phân biệt 403 (không có quyền) với lỗi khác. */
+export class SeriesRequestError extends Error {
+  readonly status?: number;
+
+  constructor(message: string, status?: number) {
+    super(message);
+    this.status = status;
+    this.name = 'SeriesRequestError';
+  }
+}
+
+export const isForbiddenError = (error: unknown): boolean =>
+  error instanceof SeriesRequestError && error.status === 403;
+
+/** Không thử lại khi bị 403: quyền không đổi giữa các lần gọi. */
+export const retryUnlessForbidden = (failureCount: number, error: unknown): boolean =>
+  !isForbiddenError(error) && failureCount < 3;
+
 export const seriesService = {
+  /** GET /workspaces/{workspaceId}/series — ném lỗi khi thất bại (dùng cho ProducerStudioOverview) */
+  async fetchSeriesList(workspaceId: string, search?: string): Promise<SeriesDto[]> {
+    const res = await axiosClient.get(`/workspaces/${workspaceId}/series`, {
+      params: search ? { search } : undefined,
+    });
+    return res.data;
+  },
+
+  /** CTR-01: series của tôi xuyên studio; `workspaceId` lọc một studio (ngoài phạm vi → 403). */
+  async getMySeries(workspaceId?: string): Promise<MySeriesDto[]> {
+    const res = await axiosClient.get('/me/series', {
+      params: workspaceId ? { workspaceId } : undefined,
+    });
+    return res.data ?? [];
+  },
+
   async getSeriesList(workspaceId: string, search?: string): Promise<SeriesDto[]> {
     try {
       const res = await axiosClient.get(`/workspaces/${workspaceId}/series`, {
@@ -282,7 +313,10 @@ export const seriesService = {
       const res = await axiosClient.get(`/series/${seriesId}`);
       return res.data;
     } catch (err: any) {
-      throw new Error(extractError(err, translate('errors.services.series.getByIdFailed')));
+      throw new SeriesRequestError(
+        extractError(err, translate('errors.services.series.getByIdFailed')),
+        err.response?.status,
+      );
     }
   },
 
@@ -363,7 +397,10 @@ export const seriesService = {
       const res = await axiosClient.get(`/series/${seriesId}/progress`);
       return res.data;
     } catch (err: any) {
-      throw new Error(extractError(err, translate('errors.services.series.getProgressFailed')));
+      throw new SeriesRequestError(
+        extractError(err, translate('errors.services.series.getProgressFailed')),
+        err?.response?.status,
+      );
     }
   },
 
@@ -385,130 +422,11 @@ export const seriesService = {
     }
   },
 
-  /** BR-34: Cập nhật cấu hình ngôn ngữ phát hành của Series (Producer) */
-  async updateSeriesLanguages(
-    seriesId: string,
-    originalLanguage: string,
-    releaseLanguages: string[],
-  ): Promise<SeriesDto> {
-    try {
-      const res = await axiosClient.put(`/series/${seriesId}/languages`, {
-        originalLanguage,
-        releaseLanguages,
-      });
-      return res.data;
-    } catch (err: any) {
-      throw new Error(extractError(err, translate('errors.services.series.updateLanguagesFailed')));
-    }
-  },
-
   async deleteSeries(seriesId: string): Promise<void> {
     try {
       await axiosClient.delete(`/series/${seriesId}`);
     } catch (err: any) {
       throw new Error(extractError(err, translate('errors.services.series.deleteFailed')));
-    }
-  },
-
-  // ── Typography Presets CRUD (Task 8, NFR-08) ──
-  async getTypographyPresets(seriesId: string): Promise<TypographyPresetDto[]> {
-    try {
-      const res = await axiosClient.get(`/series/${seriesId}/presets`);
-      return res.data;
-    } catch (err: any) {
-      throw new Error(
-        extractError(err, translate('errors.services.series.getTypographyPresetsFailed')),
-      );
-    }
-  },
-
-  async createTypographyPreset(
-    seriesId: string,
-    data: CreateTypographyPresetRequest,
-  ): Promise<TypographyPresetDto> {
-    try {
-      const res = await axiosClient.post(`/series/${seriesId}/presets`, data);
-      return res.data;
-    } catch (err: any) {
-      throw new Error(
-        extractError(err, translate('errors.services.series.createTypographyPresetFailed')),
-      );
-    }
-  },
-
-  async updateTypographyPreset(
-    seriesId: string,
-    presetId: string,
-    data: UpdateTypographyPresetRequest,
-  ): Promise<TypographyPresetDto> {
-    try {
-      const res = await axiosClient.put(`/series/${seriesId}/presets/${presetId}`, data);
-      return res.data;
-    } catch (err: any) {
-      throw new Error(
-        extractError(err, translate('errors.services.series.updateTypographyPresetFailed')),
-      );
-    }
-  },
-
-  async deleteTypographyPreset(seriesId: string, presetId: string): Promise<void> {
-    try {
-      await axiosClient.delete(`/series/${seriesId}/presets/${presetId}`);
-    } catch (err: any) {
-      throw new Error(
-        extractError(err, translate('errors.services.series.deleteTypographyPresetFailed')),
-      );
-    }
-  },
-
-  // ── Consistency Rules CRUD (Task 9, NFR-08) ──
-  async getConsistencyRules(seriesId: string): Promise<ConsistencyRuleDto[]> {
-    try {
-      const res = await axiosClient.get(`/series/${seriesId}/consistency-rules`);
-      return res.data;
-    } catch (err: any) {
-      throw new Error(
-        extractError(err, translate('errors.services.series.getConsistencyRulesFailed')),
-      );
-    }
-  },
-
-  async createConsistencyRule(
-    seriesId: string,
-    data: CreateConsistencyRuleRequest,
-  ): Promise<ConsistencyRuleDto> {
-    try {
-      const res = await axiosClient.post(`/series/${seriesId}/consistency-rules`, data);
-      return res.data;
-    } catch (err: any) {
-      throw new Error(
-        extractError(err, translate('errors.services.series.createConsistencyRuleFailed')),
-      );
-    }
-  },
-
-  async updateConsistencyRule(
-    seriesId: string,
-    ruleId: string,
-    data: UpdateConsistencyRuleRequest,
-  ): Promise<ConsistencyRuleDto> {
-    try {
-      const res = await axiosClient.put(`/series/${seriesId}/consistency-rules/${ruleId}`, data);
-      return res.data;
-    } catch (err: any) {
-      throw new Error(
-        extractError(err, translate('errors.services.series.updateConsistencyRuleFailed')),
-      );
-    }
-  },
-
-  async deleteConsistencyRule(seriesId: string, ruleId: string): Promise<void> {
-    try {
-      await axiosClient.delete(`/series/${seriesId}/consistency-rules/${ruleId}`);
-    } catch (err: any) {
-      throw new Error(
-        extractError(err, translate('errors.services.series.deleteConsistencyRuleFailed')),
-      );
     }
   },
 

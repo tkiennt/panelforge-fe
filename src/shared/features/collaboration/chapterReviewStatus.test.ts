@@ -7,7 +7,7 @@ import {
   formatUnfinishedWarningText,
 } from './chapterReviewStatus';
 import type { PipelineStageDto } from '@/services/pipeline.service';
-import type { AssignmentDto, StageProgressDto } from '@/types';
+import type { StageStatusTask } from './chapterReviewStatus';
 
 describe('chapterReviewStatus', () => {
   const mockStages: PipelineStageDto[] = [
@@ -107,160 +107,43 @@ describe('chapterReviewStatus', () => {
     expect(active.find((s) => s.slug === 'color')).toBeUndefined();
   });
 
-  it('đủ duyệt: trả về Approved khi mọi Panel của trang đều Approved ở stage đó', () => {
-    const stage = mockStages[1]; // Thumbnail
-    const pagePanelIds = ['panel-1', 'panel-2', 'panel-3'];
-    const progressList: StageProgressDto[] = [
-      {
-        id: 'p1',
-        pageId: 'page-1',
-        panelId: 'panel-1',
-        pipelineStageId: 'stg-2',
-        status: 'Approved',
-      },
-      {
-        id: 'p2',
-        pageId: 'page-1',
-        panelId: 'panel-2',
-        pipelineStageId: 'stg-2',
-        status: 'Approved',
-      },
-      {
-        id: 'p3',
-        pageId: 'page-1',
-        panelId: 'panel-3',
-        pipelineStageId: 'stg-2',
-        status: 'Approved',
-      },
-    ];
+  const cell = (
+    pageId: string | null,
+    pipelineStageId: string,
+    status: StageStatusTask['status'],
+    assignedRole = 'ARTIST',
+  ): StageStatusTask => ({ pageId, pipelineStageId, status, assignedRole });
 
-    const status = computePageStageStatus('page-1', stage, pagePanelIds, progressList);
-    expect(status).toBe('Approved');
+  it('đủ duyệt: trả về Approved khi ô của trang ở stage đó đã duyệt', () => {
+    const tasks = [cell('page-1', 'stg-2', 'Approved')];
+    expect(computePageStageStatus('page-1', mockStages[1], tasks)).toBe('Approved');
   });
 
-  it('một Panel cần làm lại: trả về ChangesRequested khi có ít nhất một Panel bị yêu cầu sửa (ưu tiên tệ nhất)', () => {
-    const stage = mockStages[2]; // Pencil
-    const pagePanelIds = ['panel-1', 'panel-2', 'panel-3'];
-    const progressList: StageProgressDto[] = [
-      {
-        id: 'p1',
-        pageId: 'page-1',
-        panelId: 'panel-1',
-        pipelineStageId: 'stg-3',
-        status: 'Approved',
-      },
-      {
-        id: 'p2',
-        pageId: 'page-1',
-        panelId: 'panel-2',
-        pipelineStageId: 'stg-3',
-        status: 'ChangesRequested',
-      },
-      {
-        id: 'p3',
-        pageId: 'page-1',
-        panelId: 'panel-3',
-        pipelineStageId: 'stg-3',
-        status: 'InProgress',
-      },
-    ];
-
-    const status = computePageStageStatus('page-1', stage, pagePanelIds, progressList);
-    expect(status).toBe('ChangesRequested');
+  it('cần làm lại: ô bị trả về hiện ChangesRequested; ô đã nộp hiện InReview', () => {
+    const tasks = [cell('page-1', 'stg-3', 'ReworkRequired'), cell('page-1', 'stg-4', 'Submitted')];
+    expect(computePageStageStatus('page-1', mockStages[2], tasks)).toBe('ChangesRequested');
+    expect(computePageStageStatus('page-1', mockStages[3], tasks)).toBe('InReview');
+    expect(computePageStageStatus('page-2', mockStages[2], tasks)).toBe('NotStarted');
   });
 
-  it('stage cấp Chapter: lấy trạng thái từ chính Assignment cấp Chapter (Script, Review)', () => {
-    const scriptStage = mockStages[0]; // Script (isInitial: true)
-    const reviewStage = mockStages[6]; // Review (cấp Chapter)
-
-    const chapterAssignments: AssignmentDto[] = [
-      {
-        id: 'assign-script',
-        seriesId: 's1',
-        chapterId: 'c1',
-        entityType: 'Chapter',
-        targetEntityId: 'c1',
-        pipelineStageId: 'stg-1',
-        assigneeUserId: 'user-writer',
-        assignedRole: 'WRITER' as any,
-        brief: 'Viết kịch bản',
-        priority: 'Medium',
-        status: 'Approved',
-        createdAt: '2026-10-17T00:00:00Z',
-      },
-      {
-        id: 'assign-review',
-        seriesId: 's1',
-        chapterId: 'c1',
-        entityType: 'Chapter',
-        targetEntityId: 'c1',
-        pipelineStageId: 'stg-7',
-        assigneeUserId: 'user-editor',
-        assignedRole: 'EDITOR' as any,
-        brief: 'Duyệt chương',
-        priority: 'High',
-        status: 'InProgress',
-        createdAt: '2026-10-17T00:00:00Z',
-      },
+  it('stage cấp Chapter: lấy trạng thái từ ô cả chương (Script, Review)', () => {
+    const tasks = [
+      cell(null, 'stg-1', 'Approved', 'WRITER'),
+      cell(null, 'stg-7', 'InProgress', 'EDITOR'),
     ];
-
-    // Dù panelIds rỗng hay có panel, Script lấy từ assignment Script
-    const scriptStatus = computePageStageStatus(
-      'page-1',
-      scriptStage,
-      ['panel-1'],
-      [],
-      chapterAssignments,
-    );
-    expect(scriptStatus).toBe('Approved');
-
-    // Review lấy từ assignment Review
-    const reviewStatus = computePageStageStatus(
-      'page-1',
-      reviewStage,
-      ['panel-1'],
-      [],
-      chapterAssignments,
-    );
-    expect(reviewStatus).toBe('InProgress');
+    expect(computePageStageStatus('page-1', mockStages[0], tasks)).toBe('Approved');
+    expect(computePageStageStatus('page-1', mockStages[6], tasks)).toBe('InProgress');
   });
 
   it('tóm tắt tiến độ: hiển thị "N khung · đủ X/Y công đoạn"', () => {
     const active = getActivePipelineStages(mockStages); // 7 stages đang bật (bỏ Color)
-    const pagePanelIds = ['p-1', 'p-2'];
-    const progressList: StageProgressDto[] = [
-      // Thumbnail
-      { id: '1', pageId: 'pg-1', panelId: 'p-1', pipelineStageId: 'stg-2', status: 'Approved' },
-      { id: '2', pageId: 'pg-1', panelId: 'p-2', pipelineStageId: 'stg-2', status: 'Approved' },
-      // Pencil
-      { id: '3', pageId: 'pg-1', panelId: 'p-1', pipelineStageId: 'stg-3', status: 'Approved' },
-      { id: '4', pageId: 'pg-1', panelId: 'p-2', pipelineStageId: 'stg-3', status: 'Approved' },
-    ];
-    const chapterAssignments: AssignmentDto[] = [
-      // Script
-      {
-        id: 'a-script',
-        seriesId: 's1',
-        chapterId: 'c1',
-        entityType: 'Chapter',
-        targetEntityId: 'c1',
-        pipelineStageId: 'stg-1',
-        assigneeUserId: 'u1',
-        assignedRole: 'WRITER' as any,
-        brief: 'Script',
-        priority: 'Medium',
-        status: 'Approved',
-        createdAt: '2026-10-17T00:00:00Z',
-      },
+    const tasks = [
+      cell(null, 'stg-1', 'Approved', 'WRITER'),
+      cell('pg-1', 'stg-2', 'Approved'),
+      cell('pg-1', 'stg-3', 'Approved'),
     ];
 
-    const summary = computePageProgressSummary(
-      'pg-1',
-      pagePanelIds,
-      active,
-      progressList,
-      chapterAssignments,
-    );
+    const summary = computePageProgressSummary('pg-1', ['p-1', 'p-2'], active, tasks);
 
     expect(summary.panelCount).toBe(2);
     expect(summary.totalActiveStages).toBe(7);
@@ -270,53 +153,21 @@ describe('chapterReviewStatus', () => {
   });
 
   it('cảnh báo đỏ: phát hiện các trang chưa hoàn tất các công đoạn trước Review', () => {
-    // Pipeline gồm cả Color đang bật
     const stagesWithColor = mockStages.map((s) => ({ ...s, isEnabled: true }));
     const active = getActivePipelineStages(stagesWithColor);
-
     const pages = [
       { id: 'page-1', pageNumber: 1 },
       { id: 'page-2', pageNumber: 2 },
     ];
-
-    const getPanels = (pageId: string) => (pageId === 'page-1' ? ['p1-1'] : ['p2-1']);
-
-    const progressList: StageProgressDto[] = [
+    const tasks = [
+      cell(null, 'stg-1', 'Approved', 'WRITER'),
       // Trang 1: xong hết từ Thumbnail đến Letter
-      { id: '1', pageId: 'page-1', panelId: 'p1-1', pipelineStageId: 'stg-2', status: 'Approved' },
-      { id: '2', pageId: 'page-1', panelId: 'p1-1', pipelineStageId: 'stg-3', status: 'Approved' },
-      { id: '3', pageId: 'page-1', panelId: 'p1-1', pipelineStageId: 'stg-4', status: 'Approved' },
-      { id: '4', pageId: 'page-1', panelId: 'p1-1', pipelineStageId: 'stg-5', status: 'Approved' },
-      { id: '5', pageId: 'page-1', panelId: 'p1-1', pipelineStageId: 'stg-6', status: 'Approved' },
+      ...['stg-2', 'stg-3', 'stg-4', 'stg-5', 'stg-6'].map((id) => cell('page-1', id, 'Approved')),
       // Trang 2: mới xong Thumbnail
-      { id: '6', pageId: 'page-2', panelId: 'p2-1', pipelineStageId: 'stg-2', status: 'Approved' },
+      cell('page-2', 'stg-2', 'Approved'),
     ];
 
-    const chapterAssignments: AssignmentDto[] = [
-      // Script: đã duyệt
-      {
-        id: 'a-script',
-        seriesId: 's1',
-        chapterId: 'c1',
-        entityType: 'Chapter',
-        targetEntityId: 'c1',
-        pipelineStageId: 'stg-1',
-        assigneeUserId: 'u1',
-        assignedRole: 'WRITER' as any,
-        brief: 'Script',
-        priority: 'Medium',
-        status: 'Approved',
-        createdAt: '2026-10-17T00:00:00Z',
-      },
-    ];
-
-    const warnings = computeUnfinishedPagesWarning(
-      pages,
-      getPanels,
-      active,
-      progressList,
-      chapterAssignments,
-    );
+    const warnings = computeUnfinishedPagesWarning(pages, active, tasks);
 
     expect(warnings).toHaveLength(1);
     expect(warnings[0].pageNumber).toBe(2);

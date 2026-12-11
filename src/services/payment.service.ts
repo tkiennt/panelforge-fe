@@ -1,19 +1,44 @@
 // src/services/payment.service.ts
-// Hợp đồng API khớp với WorkspacePaymentsController + PaymentDtos.cs (backend .NET 9).
+// Hợp đồng API khớp với WorkspacePaymentsController, PlatformPaymentsController + PaymentDtos.cs (backend .NET 9).
 import axiosClient from '../api/axiosClient';
 import type { PagedResult } from './chapter.service';
+import type { ReaderTimeseriesDto, ReaderTimeseriesParams } from './workspace.service';
 
 /** WorkspacePaymentsSummaryDto */
+export interface PackageSalesBucket {
+  day: string;
+  type: string;
+  status: PaymentTransactionStatus;
+  plan?: string | null;
+  orders: number;
+  revenueVnd: number;
+}
 export interface WorkspacePaymentSummaryDto {
+  packageSales?: PackageSalesBucket[] | null;
   totalRevenueVnd: number;
+  totalTopupsVnd: number;
+  totalPackagesVnd?: number;
+  totalUnlockRevenueVnd: number;
   pendingCount: number;
   totalUnlockedChapters: number;
   paidTransactionsCount: number;
+  dailySeries?: { day: string; topupsVnd: number; packagesVnd: number; unlocksVnd: number }[] | null;
+  /** Doanh thu mở khoá đã duyệt theo ngôn ngữ ấn bản; đơn cũ không ghi ngôn ngữ tính là bản gốc. */
+  byLanguage?: PaymentLanguageRevenueDto[] | null;
 }
 
-export type PaymentTransactionType = 'Topup' | 'ChapterUnlock' | 'VipSubscription';
+/** PaymentLanguageRevenueDto */
+export interface PaymentLanguageRevenueDto {
+  language: string;
+  revenueVnd: number;
+  unlockCount: number;
+}
+
+/** Khớp enum BE `PaymentTransactionType`; `VipSubscription` chỉ còn ở giao dịch cũ (OPS-11 đã gỡ VIP). */
+export type PaymentTransactionType =
+  'Topup' | 'ChapterUnlock' | 'VipSubscription' | 'Refund' | 'StudioPackage' | 'StudioResources';
 export type PaymentTransactionStatus = 'Pending' | 'Approved' | 'Rejected' | 'Expired';
-export type PaymentStatusFilter = 'All' | 'Pending' | 'Approved' | 'Rejected';
+export type PaymentStatusFilter = 'All' | PaymentTransactionStatus;
 
 /** WorkspacePaymentItemDto */
 export interface PaymentTransactionDto {
@@ -48,24 +73,37 @@ export interface WorkspacePaymentsPagedResult extends PagedResult<PaymentTransac
   summary: WorkspacePaymentSummaryDto;
 }
 
-/** WorkspaceBankSettingsDto */
-export interface WorkspaceBankSettingsDto {
-  workspaceId?: string;
-  bankBin?: string | null;
-  bankName?: string | null;
-  bankAccountNo?: string | null;
-  bankAccountName?: string | null;
-}
-
-/** UpdateWorkspaceBankSettingsRequest */
-export interface UpdateWorkspaceBankSettingsRequest {
+/** Tài khoản ngân hàng nền tảng nhận mọi tiền VietQR (Q13); chỉ Admin cấu hình. */
+export interface PlatformBankAccountDto {
   bankBin: string;
   bankName: string;
-  bankAccountNo: string;
-  bankAccountName: string;
+  accountNo: string;
+  accountName: string;
+  /** false: chưa cấu hình, server đang dùng SePay:DefaultBank. */
+  isConfigured: boolean;
+  changedAt?: string | null;
+  changedByName?: string | null;
+}
+
+/** PlatformBankAccountResponseDto */
+export interface PlatformBankAccountResponseDto {
+  current: PlatformBankAccountDto;
+  history: PlatformBankAccountDto[];
+}
+
+/** UpdatePlatformBankAccountRequest — bắt buộc mã 2FA (TOTP 6 số hoặc mã khôi phục). */
+export interface UpdatePlatformBankAccountRequest {
+  bankBin: string;
+  bankName: string;
+  accountNo: string;
+  accountName: string;
+  twoFactorCode: string;
 }
 
 export interface GetPaymentsParams {
+  packageType?: string;
+  from?: string;
+  to?: string;
   status?: PaymentStatusFilter;
   seriesId?: string;
   search?: string;
@@ -75,20 +113,28 @@ export interface GetPaymentsParams {
 
 const EMPTY_SUMMARY: WorkspacePaymentSummaryDto = {
   totalRevenueVnd: 0,
+  totalTopupsVnd: 0,
+  totalUnlockRevenueVnd: 0,
   pendingCount: 0,
   totalUnlockedChapters: 0,
   paidTransactionsCount: 0,
 };
 
+const paymentsBase = (workspaceId?: string | null) =>
+  workspaceId ? `/workspaces/${workspaceId}/payments` : '/platform/payments';
+
 export const paymentService = {
-  /** GET /api/workspaces/{workspaceId}/payments — KPI tổng quan + danh sách giao dịch VietQR. */
+  /**
+   * KPI + danh sách giao dịch VietQR/Ví. `workspaceId = null`: toàn nền tảng (GET /api/platform/payments, gồm đơn nạp Ví);
+   * có workspaceId: GET /api/workspaces/{workspaceId}/payments.
+   */
   async getPayments(
-    workspaceId: string,
+    workspaceId: string | null,
     params?: GetPaymentsParams,
   ): Promise<WorkspacePaymentsPagedResult> {
     const query = { ...params, status: params?.status === 'All' ? undefined : params?.status };
     const res = await axiosClient.get<WorkspacePaymentsResponseDto>(
-      `/workspaces/${workspaceId}/payments`,
+      workspaceId ? `/workspaces/${workspaceId}/payments` : '/platform/payments',
       { params: query },
     );
     const page = res.data?.transactions;
@@ -102,44 +148,39 @@ export const paymentService = {
     };
   },
 
-  /** POST /workspaces/{workspaceId}/payments/{transactionId}/approve */
-  async approvePayment(workspaceId: string, transactionId: string): Promise<{ message: string }> {
+  /** Admin đối soát tay gói Studio / gói tài nguyên. Đơn nạp Ví và mở khoá chương tự xác nhận qua SePay. */
+  async approvePayment(transactionId: string): Promise<{ message: string }> {
     const res = await axiosClient.post<{ message: string }>(
-      `/workspaces/${workspaceId}/payments/${transactionId}/approve`,
+      `${paymentsBase(null)}/${transactionId}/approve`,
       {},
     );
     return res.data;
   },
 
-  /** POST /workspaces/{workspaceId}/payments/{transactionId}/reject — body: RejectPaymentRequest */
-  async rejectPayment(
-    workspaceId: string,
-    transactionId: string,
-    reason?: string,
-  ): Promise<{ message: string }> {
+  /** POST /platform/payments/{transactionId}/reject — body: RejectPaymentRequest; chỉ Admin. */
+  async rejectPayment(transactionId: string, reason?: string): Promise<{ message: string }> {
     const res = await axiosClient.post<{ message: string }>(
-      `/workspaces/${workspaceId}/payments/${transactionId}/reject`,
+      `${paymentsBase(null)}/${transactionId}/reject`,
       { reason: reason?.trim() || null },
     );
     return res.data;
   },
 
-  /** GET /workspaces/{workspaceId}/payments/bank-settings */
-  async getBankSettings(workspaceId: string): Promise<WorkspaceBankSettingsDto> {
-    const res = await axiosClient.get<WorkspaceBankSettingsDto>(
-      `/workspaces/${workspaceId}/payments/bank-settings`,
+  /** GET /platform/payments/bank-account — tài khoản nhận tiền đang dùng + lịch sử. */
+  async getPlatformBankAccount(): Promise<PlatformBankAccountResponseDto> {
+    const res = await axiosClient.get<PlatformBankAccountResponseDto>(
+      '/platform/payments/bank-account',
     );
     return res.data;
   },
 
-  /** PUT /workspaces/{workspaceId}/payments/bank-settings */
-  async updateBankSettings(
-    workspaceId: string,
-    settings: UpdateWorkspaceBankSettingsRequest,
-  ): Promise<WorkspaceBankSettingsDto> {
-    const res = await axiosClient.put<WorkspaceBankSettingsDto>(
-      `/workspaces/${workspaceId}/payments/bank-settings`,
-      settings,
+  /** PUT /platform/payments/bank-account — chỉ Admin, bắt buộc mã 2FA. */
+  async updatePlatformBankAccount(
+    request: UpdatePlatformBankAccountRequest,
+  ): Promise<PlatformBankAccountDto> {
+    const res = await axiosClient.put<PlatformBankAccountDto>(
+      '/platform/payments/bank-account',
+      request,
     );
     return res.data;
   },
@@ -192,10 +233,13 @@ export function buildVietQrImageUrl(opts: {
 
 // ─── Ngôn ngữ bản phát hành (ContentLanguages) ───────────────────────────────
 
-/** vi = bản gốc Studio; en = bản dịch. */
-export type ContentLanguage = 'vi' | 'en';
-export const CONTENT_LANGUAGES: ContentLanguage[] = ['vi', 'en'];
-export const TRANSLATION_LANGUAGES: ContentLanguage[] = ['en'];
+/** vi = bản gốc Studio (Q49c); en, ja = bản dịch. Khớp `ContentLanguages` của BE. */
+export type ContentLanguage = 'vi' | 'en' | 'ja';
+export const CONTENT_LANGUAGES: ContentLanguage[] = ['vi', 'en', 'ja'];
+export const TRANSLATION_LANGUAGES: ContentLanguage[] = ['en', 'ja'];
+
+export const isContentLanguage = (code: string | null | undefined): code is ContentLanguage =>
+  CONTENT_LANGUAGES.includes(code as ContentLanguage);
 
 // ─── Publisher: Manage chương (PublisherMonetizationController) ──────────────
 
@@ -212,10 +256,18 @@ export interface ChapterLanguageStatusDto {
   editionStatus?: string | null;
   /** D4: Publisher đã chốt Free/Trả phí; false → chưa được phát hành / hẹn giờ. */
   isMonetizationConfigured: boolean;
+  isPricingConfigured?: boolean;
+  publishBlockers?: (
+    'RequiresHandoff' | 'RequiresApproval' | 'MissingPricing' | 'InvalidPrice' | 'InvalidPreview'
+  )[];
   isPaid: boolean;
   priceVnd: number;
   /** N trang đầu người chưa mua được xem (Free = 0). */
   freePreviewPages: number;
+  /** IMP-6.1: Producer đã bàn giao ấn bản này. */
+  isHandedOver?: boolean;
+  sentBackAt?: string | null;
+  sendBackReason?: string | null;
 }
 
 /** ManagedPageDto */
@@ -315,10 +367,24 @@ export interface PublisherRevenueDto {
     chapterRevenueVnd: number;
     pendingCount: number;
     totalViews: number;
-    vipRevenueVnd?: number;
     topupRevenueVnd?: number;
+    /** D11: bán gói Mở Studio (doanh thu nền tảng, chỉ có khi không lọc Studio / tên truyện). */
+    studioPackageRevenueVnd?: number;
+    /** D12: Producer mua thêm dung lượng / token AI bằng Ví. */
+    studioResourcesRevenueVnd?: number;
   };
   series: PublisherSeriesRevenueDto[];
+  /** GAP-06: doanh thu mở khoá, lượt mở khoá và lượt đọc theo ấn bản ngôn ngữ (gồm ấn bản dịch). */
+  byLanguage?: PublisherLanguageRevenueDto[] | null;
+}
+
+/** PublisherLanguageRevenueDto */
+export interface PublisherLanguageRevenueDto {
+  language: string;
+  currency: string;
+  revenueAmount: number;
+  chapterUnlocks: number;
+  views: number;
 }
 
 /** ChapterReaderStatsDto */
@@ -392,6 +458,16 @@ export const monetizationService = {
     search?: string;
   }): Promise<PublisherRevenueDto> {
     const res = await axiosClient.get<PublisherRevenueDto>('/publisher/revenue', { params });
+    return res.data;
+  },
+
+  /** GET /api/publisher/revenue/timeseries (Publisher/Admin, BR-32) — lượt đọc và doanh thu theo kỳ. */
+  async getRevenueTimeseries(
+    params: ReaderTimeseriesParams & { workspaceId?: string },
+  ): Promise<ReaderTimeseriesDto> {
+    const res = await axiosClient.get<ReaderTimeseriesDto>('/publisher/revenue/timeseries', {
+      params,
+    });
     return res.data;
   },
 

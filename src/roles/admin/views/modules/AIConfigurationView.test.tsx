@@ -1,60 +1,104 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { AIConfigurationView } from './AIConfigurationView';
-import { adminService } from '@/services/admin.service';
+import { adminService, AiRouteSaveError, type AiRouteDto } from '@/services/admin.service';
 
-vi.mock('@/services/admin.service', () => ({
-  adminService: {
-    getWorkspaces: vi.fn(),
-    getWorkspaceAiConfig: vi.fn(),
-    updateWorkspaceAiConfig: vi.fn(),
-    getAiProviders: vi.fn(),
-    createAiProvider: vi.fn(),
-    updateAiProvider: vi.fn(),
-    deleteAiProvider: vi.fn(),
-    getAiProviderModels: vi.fn(),
-    testAiProvider: vi.fn(),
-    setWorkspaceAiProvider: vi.fn(),
-    setWorkspaceAiImageProvider: vi.fn(),
-    getAiUsage: vi.fn(),
-    getAiUsageRecords: vi.fn(),
-    exportAiUsage: vi.fn(),
-  },
-  downloadBlob: vi.fn(),
+// Tính năng AI sinh ảnh đang ẩn trên giao diện; test giữ hành vi khi bật lại.
+vi.mock('@/shared/features/ai-agents/aiImageFeature', () => ({
+  AI_IMAGE_UI_ENABLED: true,
+  isAiImageSeries: (level?: string | null) => !!level && level !== 'Off',
 }));
+
+const renderView = () => render(<AIConfigurationView />);
+
+vi.mock('@/services/admin.service', async () => {
+  const actual = await vi.importActual<typeof import('@/services/admin.service')>(
+    '@/services/admin.service',
+  );
+  return {
+    AiRouteSaveError: actual.AiRouteSaveError,
+    adminService: {
+      getWorkspaces: vi.fn(),
+      getWorkspaceAiConfig: vi.fn(),
+      getAiProviders: vi.fn(),
+      createAiProvider: vi.fn(),
+      updateAiProvider: vi.fn(),
+      deleteAiProvider: vi.fn(),
+      testAiProvider: vi.fn(),
+      getAiRoutes: vi.fn(),
+      updateAiRoute: vi.fn(),
+      setAiRouteEnabled: vi.fn(),
+      getAiUsage: vi.fn(),
+      getAiUsageRecords: vi.fn(),
+      exportAiUsage: vi.fn(),
+    },
+    downloadBlob: vi.fn(),
+  };
+});
 
 const MOCK_PROVIDERS = [
   {
     id: 'cred-gemini-1',
     name: 'Gemini Chính',
     providerType: 'Gemini',
-    accountId: null,
     keyHint: '••••9a1f',
     textModel: 'gemini-3.8-flash',
     imageModel: 'gemini-2.5-flash-image',
     isEnabled: true,
-    workspaceCount: 2,
+    routeUses: [],
     createdAt: '2026-11-25T00:00:00Z',
   },
   {
-    id: 'cred-cf-1',
-    name: 'Cloudflare Dự phòng',
-    providerType: 'Cloudflare',
-    accountId: 'cf-acc-123',
+    id: 'cred-oa-1',
+    name: 'OpenAI Dự phòng',
+    providerType: 'OpenAI',
     keyHint: '••••77bc',
-    textModel: '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
-    imageModel: null,
+    textModel: 'gpt-5-mini',
+    imageModel: 'gpt-image-2',
     isEnabled: true,
-    workspaceCount: 0,
+    routeUses: [],
     createdAt: '2026-11-25T00:00:00Z',
   },
 ];
+
+const apiOf = (p: (typeof MOCK_PROVIDERS)[number]) => ({
+  id: p.id,
+  name: p.name,
+  providerType: p.providerType,
+  model: p.textModel,
+  fallbackModel: null,
+  isEnabled: p.isEnabled,
+  dataUse: 'Unknown' as const,
+  logRetentionDays: null,
+});
+
+const ROUTES: AiRouteDto[] = [
+  {
+    capability: 'Text',
+    primary: apiOf(MOCK_PROVIDERS[0]),
+    fallback: apiOf(MOCK_PROVIDERS[1]),
+    lastFallbackAt: '2026-12-08T03:00:00Z',
+    fallbackCount24h: 3,
+    version: 7,
+  },
+  { capability: 'Image', primary: null, fallback: null, fallbackCount24h: 0, version: null },
+];
+
+const optionValues = (select: HTMLElement) =>
+  Array.from((select as HTMLSelectElement).options).map((o) => o.value);
+
+const openRoutesTab = async () => {
+  renderView();
+  fireEvent.click(screen.getByRole('tab', { name: /Tuyến & dự phòng|Routes & fallback/i }));
+  return screen.findByTestId('ai-route-Text');
+};
 
 describe('AIConfigurationView', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(adminService.getAiProviders).mockResolvedValue(MOCK_PROVIDERS);
+    vi.mocked(adminService.getAiRoutes).mockResolvedValue(ROUTES);
     vi.mocked(adminService.getWorkspaces).mockResolvedValue([
       {
         id: 'ws-1',
@@ -68,42 +112,34 @@ describe('AIConfigurationView', () => {
     vi.mocked(adminService.getWorkspaceAiConfig).mockResolvedValue({
       id: 'cfg-1',
       workspaceId: 'ws-1',
-      provider: 'Google Gemini',
-      hasApiKey: false,
-      providerCredentialId: null,
-      isEnabled: true,
       monthlyTokenQuota: 1000000,
       usedTokensCurrentMonth: 0,
       monthlyImageQuota: 0,
       usedImagesCurrentMonth: 0,
-      allowedModels: [],
       createdAt: '2026-11-01T00:00:00Z',
+      dailyImageQuota: 0,
+      usedImagesToday: 0,
+      routes: [],
     });
   });
 
-  it('hiển thị đúng bộ KNOWN_MODELS mặc định (dòng 3.x trước, giữ dòng 2.5 cho key cũ)', async () => {
-    render(<AIConfigurationView />);
-
-    expect(await screen.findByText('gemini-3.8-flash', { selector: 'span' })).toBeInTheDocument();
-    expect(screen.getByText('gemini-3.1-pro-preview')).toBeInTheDocument();
-    expect(screen.getByText('gemini-2.5-flash')).toBeInTheDocument();
-    expect(screen.getByText('gemini-2.5-pro')).toBeInTheDocument();
-    expect(screen.getByText('gemini-2.5-flash-image', { selector: 'span' })).toBeInTheDocument();
-
-    expect(screen.queryByText('gemini-1.5-pro')).not.toBeInTheDocument();
-    expect(screen.queryByText('gemini-1.5-flash')).not.toBeInTheDocument();
-    expect(screen.queryByText('claude-3-5-sonnet')).not.toBeInTheDocument();
-    expect(screen.queryByText('gpt-4o')).not.toBeInTheDocument();
+  it('tab API chỉ có bảng API dùng chung: không còn bật/tắt AI hay hạn mức theo Studio (Kiên 2026-12-09)', async () => {
+    renderView();
+    await screen.findByRole('heading', { name: /API AI|AI API/ });
+    expect(screen.queryByTestId('ai-studio-daily-image-quota')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: /Lưu cấu hình|Save configuration/i }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/Nhà cung cấp dịch/i)).not.toBeInTheDocument();
   });
 
   it('hiển thị danh sách API AI với keyHint (không lộ key) và gọi POST /test khi bấm Kiểm tra', async () => {
     vi.mocked(adminService.testAiProvider).mockResolvedValue({ ok: true });
-    render(<AIConfigurationView />);
+    renderView();
 
     expect(await screen.findByText('Gemini Chính')).toBeInTheDocument();
     expect(screen.getByText('••••9a1f')).toBeInTheDocument();
-    expect(screen.getByText('Cloudflare Dự phòng')).toBeInTheDocument();
-    expect(screen.getByText('cf-acc-123')).toBeInTheDocument();
+    expect(screen.getByText('OpenAI Dự phòng')).toBeInTheDocument();
 
     const testButtons = screen.getAllByRole('button', { name: /Kiểm tra|Test/i });
     fireEvent.click(testButtons[0]);
@@ -113,43 +149,39 @@ describe('AIConfigurationView', () => {
     });
   });
 
-  it('bắt buộc Account ID khi thêm API Cloudflare và hiện lỗi 400 nếu key sai', async () => {
+  it('chỉ cho chọn Gemini hoặc OpenAI, OpenAI gửi kèm model ảnh và hiện lỗi 400 nếu key sai', async () => {
     vi.mocked(adminService.createAiProvider).mockRejectedValue(
-      new Error('Cloudflare token không hợp lệ.'),
+      new Error('OpenAI không xác nhận được API key.'),
     );
-    render(<AIConfigurationView />);
+    renderView();
 
     await screen.findByText('Gemini Chính');
     fireEvent.click(screen.getByRole('button', { name: /Thêm API|Add API/i }));
 
+    const type = screen.getByLabelText(/Loại nhà cung cấp|Provider type/i);
+    expect(Array.from((type as HTMLSelectElement).options).map((o) => o.value)).toEqual([
+      'Gemini',
+      'OpenAI',
+    ]);
     fireEvent.change(screen.getByLabelText(/Tên hiển thị|Display name/i), {
-      target: { value: 'CF Workers Mới' },
+      target: { value: 'OpenAI Mới' },
     });
-    fireEvent.change(screen.getByLabelText(/Loại nhà cung cấp|Provider type/i), {
-      target: { value: 'Cloudflare' },
-    });
+    fireEvent.change(type, { target: { value: 'OpenAI' } });
     fireEvent.change(screen.getByLabelText(/API Key \/ Token/i), {
-      target: { value: 'bad-cf-token' },
+      target: { value: 'bad-oa-key' },
     });
-
-    // Chưa nhập Account ID -> chặn tại client
-    fireEvent.click(screen.getByRole('button', { name: /Lưu API|Save API/i }));
-    expect(adminService.createAiProvider).not.toHaveBeenCalled();
-
-    // Nhập Account ID rồi gửi -> gọi BE và hiện lỗi 400 trong modal
-    fireEvent.change(screen.getByLabelText(/Cloudflare Account ID/i), {
-      target: { value: 'acc-999' },
+    fireEvent.change(screen.getByLabelText(/Model sinh ảnh|Image model/i), {
+      target: { value: 'gpt-image-2' },
     });
     fireEvent.click(screen.getByRole('button', { name: /Lưu API|Save API/i }));
 
-    expect(await screen.findByText('Cloudflare token không hợp lệ.')).toBeInTheDocument();
+    expect(await screen.findByText('OpenAI không xác nhận được API key.')).toBeInTheDocument();
     expect(adminService.createAiProvider).toHaveBeenCalledWith({
-      name: 'CF Workers Mới',
-      providerType: 'Cloudflare',
-      accountId: 'acc-999',
-      apiKey: 'bad-cf-token',
-      textModel: '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
-      imageModel: '@cf/black-forest-labs/flux-1-schnell',
+      name: 'OpenAI Mới',
+      providerType: 'OpenAI',
+      apiKey: 'bad-oa-key',
+      textModel: 'gpt-4.1-mini',
+      imageModel: 'gpt-image-2',
     });
   });
 
@@ -157,7 +189,7 @@ describe('AIConfigurationView', () => {
     vi.mocked(adminService.deleteAiProvider).mockRejectedValue(
       new Error('Còn 2 Workspace đang dùng API này.'),
     );
-    render(<AIConfigurationView />);
+    renderView();
 
     await screen.findByText('Gemini Chính');
     const deleteButtons = screen.getAllByRole('button', { name: /^Xoá$|^Delete$/i });
@@ -169,315 +201,330 @@ describe('AIConfigurationView', () => {
     expect(adminService.deleteAiProvider).toHaveBeenCalledWith('cred-gemini-1');
   });
 
-  it('gán API AI dùng chung cho Studio qua PUT /workspaces/{id}/ai-provider khi lưu cấu hình', async () => {
-    vi.mocked(adminService.setWorkspaceAiProvider).mockResolvedValue({
-      id: 'cfg-1',
-      workspaceId: 'ws-1',
-      provider: 'Google Gemini',
-      hasApiKey: false,
-      providerCredentialId: 'cred-cf-1',
-      isEnabled: true,
-      monthlyTokenQuota: 1000000,
-      usedTokensCurrentMonth: 0,
-      monthlyImageQuota: 0,
-      usedImagesCurrentMonth: 0,
-      allowedModels: [],
-      createdAt: '2026-11-01T00:00:00Z',
-    });
-    vi.mocked(adminService.updateWorkspaceAiConfig).mockResolvedValue({
-      id: 'cfg-1',
-      workspaceId: 'ws-1',
-      provider: 'Google Gemini',
-      hasApiKey: false,
-      providerCredentialId: 'cred-cf-1',
-      isEnabled: true,
-      monthlyTokenQuota: 1000000,
-      usedTokensCurrentMonth: 0,
-      monthlyImageQuota: 0,
-      usedImagesCurrentMonth: 0,
-      allowedModels: [],
-      createdAt: '2026-11-01T00:00:00Z',
-    });
-
-    render(<AIConfigurationView />);
-
-    const select = await screen.findByLabelText(/Nguồn API sử dụng|API source/i);
-    fireEvent.change(select, { target: { value: 'cred-cf-1' } });
-    fireEvent.click(screen.getByRole('button', { name: /Lưu cấu hình|Save configuration/i }));
-
-    await waitFor(() => {
-      expect(adminService.setWorkspaceAiProvider).toHaveBeenCalledWith('ws-1', 'cred-cf-1');
-      expect(adminService.updateWorkspaceAiConfig).toHaveBeenCalled();
-    });
-  });
-
-  it('ẩn các ô Gemini riêng, hiện khung Đang dùng và Trạng thái key theo API dùng chung khi providerCredentialId khác null', async () => {
-    vi.mocked(adminService.getWorkspaceAiConfig).mockResolvedValue({
-      id: 'cfg-1',
-      workspaceId: 'ws-1',
-      provider: 'Google Gemini',
-      hasApiKey: false,
-      providerCredentialId: 'cred-cf-1',
-      isEnabled: true,
-      monthlyTokenQuota: 1000000,
-      usedTokensCurrentMonth: 0,
-      monthlyImageQuota: 50,
-      usedImagesCurrentMonth: 0,
-      allowedModels: ['gemini-3.8-flash'],
-      createdAt: '2026-11-01T00:00:00Z',
-    });
-
-    render(<AIConfigurationView />);
-
-    const banner = await screen.findByTestId('studio-shared-api-banner');
-    expect(banner).toHaveTextContent('Đang dùng: Cloudflare Dự phòng · Cloudflare · ••••77bc');
-    expect(banner).toHaveTextContent('Chữ:');
-    expect(banner).toHaveTextContent('@cf/meta/llama-3.3-70b-instruct-fp8-fast');
-    expect(banner).toHaveTextContent('[Miễn phí]');
-    expect(banner).toHaveTextContent('Ảnh:');
-    expect(banner).toHaveTextContent('mặc định');
-
-    // Ẩn Nhà cung cấp, API key riêng và Model được phép
-    expect(screen.queryByLabelText(/^Nhà cung cấp$|^Provider$/i)).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(/^API key$/i)).not.toBeInTheDocument();
-    expect(screen.queryByText('gemini-3.1-pro-preview')).not.toBeInTheDocument();
-
-    // Giữ nguyên 2 ô quota
-    expect(screen.getByLabelText(/Quota token mỗi tháng|Monthly token quota/i)).toBeInTheDocument();
-    expect(
-      screen.getByLabelText(/Quota sinh ảnh mỗi tháng|Monthly image quota/i),
-    ).toBeInTheDocument();
-
-    // Dòng Trạng thái key hiện theo API dùng chung (tên + keyHint + Bật/Tắt), không hiện Chưa có API key
-    const keyStatus = screen.getByTestId('ai-key-status');
-    expect(keyStatus).toHaveTextContent('Cloudflare Dự phòng · ••••77bc · Đang bật');
-    expect(keyStatus).not.toHaveTextContent(/Chưa có API key|No API key/i);
-  });
-
-  it('cho phép chọn nhiều Studio khi Thêm API và báo lỗi riêng nếu gán Studio thất bại sau khi đã tạo API', async () => {
-    vi.mocked(adminService.getWorkspaces).mockResolvedValue([
-      {
-        id: 'ws-1',
-        name: 'Studio Moonlight',
-        ownerId: 'u-1',
-        createdAt: '2026-11-01T00:00:00Z',
-      } as any,
-      {
-        id: 'ws-2',
-        name: 'Studio Sunrise',
-        ownerId: 'u-2',
-        createdAt: '2026-11-01T00:00:00Z',
-      } as any,
+  it('khoá Xoá, không cho tắt và không cho bỏ model ảnh với API đang nằm trong tuyến Ảnh', async () => {
+    vi.mocked(adminService.getAiProviders).mockResolvedValue([
+      { ...MOCK_PROVIDERS[0], routeUses: [{ capability: 'Image', isFallback: false }] },
+      MOCK_PROVIDERS[1],
     ]);
-    vi.mocked(adminService.createAiProvider).mockResolvedValue({
-      id: 'cred-new',
-      name: 'Gemini Mới',
-      providerType: 'Gemini',
-      accountId: null,
-      keyHint: '••••1234',
-      textModel: 'gemini-3.8-flash',
-      imageModel: null,
-      isEnabled: true,
-      workspaceCount: 0,
-      createdAt: '2026-11-25T00:00:00Z',
-    });
-    vi.mocked(adminService.setWorkspaceAiProvider)
-      .mockResolvedValueOnce({} as any)
-      .mockRejectedValueOnce(new Error('Workspace không tồn tại'));
 
-    render(<AIConfigurationView />);
-
+    renderView();
     await screen.findByText('Gemini Chính');
-    fireEvent.click(screen.getByRole('button', { name: /Thêm API|Add API/i }));
+    expect(screen.getByText(/Chính · Ảnh/)).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText(/Tên hiển thị|Display name/i), {
-      target: { value: 'Gemini Mới' },
+    const deleteButtons = screen.getAllByRole('button', { name: /^Xoá$|^Delete$/i });
+    expect(deleteButtons[0]).toBeDisabled();
+    expect(deleteButtons[1]).not.toBeDisabled();
+
+    fireEvent.click(screen.getAllByRole('button', { name: /^Sửa$|^Edit$/i })[0]);
+    expect(
+      screen.getByRole('checkbox', { name: /Cho phép sử dụng API này|Enable this API/i }),
+    ).toBeDisabled();
+
+    fireEvent.change(screen.getByLabelText(/Model sinh ảnh|Image model/i), {
+      target: { value: '   ' },
     });
-    fireEvent.change(screen.getByLabelText(/API Key \/ Token/i), {
-      target: { value: 'valid-gemini-key-1234' },
-    });
-
-    // Chọn cả 2 Studio trong mục Gán cho Studio
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Studio Moonlight' }));
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Studio Sunrise' }));
-
     fireEvent.click(screen.getByRole('button', { name: /Lưu API|Save API/i }));
+    expect(
+      await screen.findByText(/API đang làm tuyến Ảnh nên phải có model ảnh/i),
+    ).toBeInTheDocument();
+    expect(adminService.updateAiProvider).not.toHaveBeenCalled();
+  });
+
+  it('đánh dấu API Cloudflare cũ là không còn hỗ trợ', async () => {
+    vi.mocked(adminService.getAiProviders).mockResolvedValue([
+      MOCK_PROVIDERS[0],
+      {
+        ...MOCK_PROVIDERS[1],
+        id: 'cred-cf-old',
+        name: 'Cloudflare cũ',
+        providerType: 'Cloudflare',
+      },
+    ]);
+    renderView();
+
+    await screen.findByText('Cloudflare cũ');
+    expect(screen.getByText(/Cloudflare không còn được hỗ trợ/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/không còn được hỗ trợ/i)).toHaveLength(1);
+  });
+
+  it('hiển thị cảnh báo đỏ "Lỗi giải mã khóa" khi API mất key ring Data Protection (keyDecryptable = false)', async () => {
+    vi.mocked(adminService.getAiProviders).mockResolvedValue([
+      {
+        id: 'cred-broken',
+        name: 'Gemini Mất Khóa',
+        providerType: 'Gemini',
+        keyHint: '',
+        keyDecryptable: false,
+        textModel: 'gemini-3.8-flash',
+        imageModel: null,
+        isEnabled: true,
+        routeUses: [],
+        createdAt: '2026-11-25T00:00:00Z',
+      },
+    ]);
+    renderView();
 
     await waitFor(() => {
-      expect(adminService.createAiProvider).toHaveBeenCalledTimes(1);
-      expect(adminService.setWorkspaceAiProvider).toHaveBeenCalledWith('ws-1', 'cred-new');
-      expect(adminService.setWorkspaceAiProvider).toHaveBeenCalledWith('ws-2', 'cred-new');
+      expect(screen.getAllByText(/Lỗi giải mã khoá/i).length).toBeGreaterThanOrEqual(1);
+    });
+  });
+
+  it('chặn lưu API key chứa chuỗi gợi ý ••••, khoảng trắng hoặc ký tự ngoài ASCII ngay trên form', async () => {
+    renderView();
+    await screen.findByText('Gemini Chính');
+
+    fireEvent.click(screen.getByRole('button', { name: /Thêm API|Add API/i }));
+    fireEvent.change(screen.getByLabelText(/Tên hiển thị|Display name/i), {
+      target: { value: 'Gemini Kiểm Tra Key' },
     });
 
-    // Báo lỗi riêng cho Studio Sunrise trong khi API Gemini Mới vẫn đã được tạo
+    const keyInput = screen.getByLabelText(/API Key \/ Token/i);
+
+    // 1. Dán nhầm chuỗi mask ••••
+    fireEvent.change(keyInput, { target: { value: '••••9a1f' } });
+    fireEvent.click(screen.getByRole('button', { name: /Lưu API|Save API/i }));
+    expect(await screen.findByText(/Không thể lưu chuỗi gợi ý ••••/i)).toBeInTheDocument();
+    expect(adminService.createAiProvider).not.toHaveBeenCalled();
+
+    // 2. Dán key có khoảng trắng / ký tự ngoài ASCII
+    fireEvent.change(keyInput, { target: { value: 'AIzaSy co khoang trang' } });
+    fireEvent.click(screen.getByRole('button', { name: /Lưu API|Save API/i }));
     expect(
-      await screen.findByText(/Đã tạo API “Gemini Mới”.*Studio Sunrise.*Workspace không tồn tại/i),
+      await screen.findByText(/không được chứa khoảng trắng hoặc ký tự ngoài ASCII/i),
+    ).toBeInTheDocument();
+    expect(adminService.createAiProvider).not.toHaveBeenCalled();
+  });
+
+  it('hiển thị biểu đồ tỷ lệ dùng quota AI theo top 10 Studio trong tab Báo cáo sử dụng', async () => {
+    vi.mocked(adminService.getAiUsage).mockResolvedValue([
+      {
+        workspaceId: 'ws-1',
+        workspaceName: 'Studio Moonlight',
+        monthlyTokenQuota: 1000,
+        usedTokensCurrentMonth: 750,
+        usagePercent: 75,
+        periodFrom: '',
+        periodTo: '',
+        callCount: 10,
+        succeededCount: 10,
+        failedCount: 0,
+        blockedCount: 0,
+        totalTokens: 750,
+        totalCostUsd: 0.05,
+        byFeature: [],
+      },
+    ]);
+    vi.mocked(adminService.getAiUsageRecords).mockResolvedValue({
+      items: [],
+      totalCount: 0,
+      page: 1,
+      pageSize: 25,
+    });
+
+    renderView();
+
+    fireEvent.click(screen.getByRole('tab', { name: /Báo cáo sử dụng|Usage reports/i }));
+
+    expect(
+      await screen.findByText(/Mức dùng AI theo Studio|AI quota by Studio/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /10 Studio dùng nhiều nhất trong kỳ|Top 10 studios with highest usage in period/i,
+      ),
     ).toBeInTheDocument();
   });
 
-  it('chỉ liệt kê API đang bật có imageModel trong ô API sinh ảnh và gọi PUT /ai-image-provider khi lưu', async () => {
+  it('ẩn biểu đồ khi không có số liệu tỷ lệ sử dụng quota AI (> 0)', async () => {
+    vi.mocked(adminService.getAiUsage).mockResolvedValue([
+      {
+        workspaceId: 'ws-1',
+        workspaceName: 'Studio Moonlight',
+        monthlyTokenQuota: 1000,
+        usedTokensCurrentMonth: 0,
+        usagePercent: 0,
+        periodFrom: '',
+        periodTo: '',
+        callCount: 0,
+        succeededCount: 0,
+        failedCount: 0,
+        blockedCount: 0,
+        totalTokens: 0,
+        totalCostUsd: 0,
+        byFeature: [],
+      },
+    ]);
+    vi.mocked(adminService.getAiUsageRecords).mockResolvedValue({
+      items: [],
+      totalCount: 0,
+      page: 1,
+      pageSize: 25,
+    });
+
+    renderView();
+
+    fireEvent.click(screen.getByRole('tab', { name: /Báo cáo sử dụng|Usage reports/i }));
+
+    await waitFor(() => {
+      expect(adminService.getAiUsage).toHaveBeenCalled();
+    });
+    expect(
+      screen.queryByText(/Tỷ lệ sử dụng quota AI theo Studio|AI quota usage by Studio/i),
+    ).not.toBeInTheDocument();
+  });
+
+  it('tab Tuyến hiện đủ 3 tuyến, chỉ liệt kê API hợp lệ theo loại việc và số lần dùng dự phòng', async () => {
     vi.mocked(adminService.getAiProviders).mockResolvedValue([
       ...MOCK_PROVIDERS,
       {
-        id: 'cred-cf-flux',
-        name: 'Cloudflare FLUX',
-        providerType: 'Cloudflare',
-        accountId: 'cf-acc-flux',
-        keyHint: '••••f10x',
-        textModel: '@cf/meta/llama-3.3-70b-instruct-fp8-fast',
-        imageModel: '@cf/black-forest-labs/flux-1-schnell',
-        isEnabled: true,
-        workspaceCount: 0,
-        createdAt: '2026-11-25T00:00:00Z',
-      },
-      {
-        id: 'cred-disabled-img',
-        name: 'Ảnh Đang Tắt',
+        id: 'cred-broken',
+        name: 'Gemini Mất Khóa',
         providerType: 'Gemini',
-        accountId: null,
-        keyHint: '••••0000',
+        keyHint: '',
+        keyDecryptable: false,
         textModel: 'gemini-3.8-flash',
         imageModel: 'gemini-2.5-flash-image',
+        isEnabled: true,
+        routeUses: [],
+        createdAt: '2026-11-25T00:00:00Z',
+      },
+      {
+        id: 'cred-cf-old',
+        name: 'Cloudflare cũ',
+        providerType: 'Cloudflare',
+        keyHint: '••••1111',
+        textModel: '@cf/meta/llama',
+        imageModel: '@cf/flux',
+        isEnabled: true,
+        routeUses: [],
+        createdAt: '2026-11-25T00:00:00Z',
+      },
+      {
+        id: 'cred-off',
+        name: 'OpenAI Tắt',
+        providerType: 'OpenAI',
+        keyHint: '••••0000',
+        textModel: 'gpt-5-mini',
+        imageModel: null,
         isEnabled: false,
-        workspaceCount: 0,
+        routeUses: [],
         createdAt: '2026-11-25T00:00:00Z',
       },
     ]);
-    vi.mocked(adminService.setWorkspaceAiImageProvider).mockResolvedValue({
-      id: 'cfg-1',
-      workspaceId: 'ws-1',
-      provider: 'Google Gemini',
-      hasApiKey: true,
-      providerCredentialId: null,
-      imageProviderCredentialId: 'cred-cf-flux',
-      isEnabled: true,
-      monthlyTokenQuota: 1000000,
-      usedTokensCurrentMonth: 0,
-      monthlyImageQuota: 100,
-      usedImagesCurrentMonth: 0,
-      allowedModels: ['gemini-3.8-flash'],
-      createdAt: '2026-11-01T00:00:00Z',
-    });
-    vi.mocked(adminService.updateWorkspaceAiConfig).mockResolvedValue({
-      id: 'cfg-1',
-      workspaceId: 'ws-1',
-      provider: 'Google Gemini',
-      hasApiKey: true,
-      providerCredentialId: null,
-      imageProviderCredentialId: 'cred-cf-flux',
-      isEnabled: true,
-      monthlyTokenQuota: 1000000,
-      usedTokensCurrentMonth: 0,
-      monthlyImageQuota: 100,
-      usedImagesCurrentMonth: 0,
-      allowedModels: ['gemini-3.8-flash'],
-      createdAt: '2026-11-01T00:00:00Z',
-    });
 
-    render(<AIConfigurationView />);
+    const textRow = await openRoutesTab();
+    const imageRow = screen.getByTestId('ai-route-Image');
+    expect(screen.queryByTestId('ai-route-Translation')).not.toBeInTheDocument();
 
-    const imageSelect = (await screen.findByLabelText(
-      /API sinh ảnh|Image generation API/i,
-    )) as HTMLSelectElement;
-    const optionTexts = Array.from(imageSelect.options).map((o) => o.textContent || '');
+    const textPrimary = within(textRow).getByLabelText(/API chính|Primary API/i);
+    expect((textPrimary as HTMLSelectElement).value).toBe('cred-gemini-1');
+    expect(optionValues(textPrimary)).toEqual(['', 'cred-gemini-1', 'cred-oa-1']);
+    expect(
+      within(textRow).getByText(/3 lần trong 24 giờ|3 times in 24 hours/i),
+    ).toBeInTheDocument();
 
-    // Có lựa chọn Giống API chữ + các API đang bật có imageModel
-    expect(optionTexts.some((t) => /Giống API chữ|Same as text API/i.test(t))).toBe(true);
-    expect(optionTexts.some((t) => t.includes('Gemini Chính'))).toBe(true);
-    expect(optionTexts.some((t) => t.includes('Cloudflare FLUX'))).toBe(true);
-    // Không liệt kê Cloudflare Dự phòng (imageModel: null) và Ảnh Đang Tắt (isEnabled: false)
-    expect(optionTexts.some((t) => t.includes('Cloudflare Dự phòng'))).toBe(false);
-    expect(optionTexts.some((t) => t.includes('Ảnh Đang Tắt'))).toBe(false);
-
-    // Chữ giữ nguyên key Gemini riêng, ảnh chọn Cloudflare FLUX -> 1 khung gộp duy nhất
-    fireEvent.change(imageSelect, { target: { value: 'cred-cf-flux' } });
-    const unifiedBanner = await screen.findByTestId('studio-shared-api-banner');
-    expect(unifiedBanner).toHaveTextContent('Chữ:');
-    expect(unifiedBanner).toHaveTextContent('Key Gemini riêng của Studio');
-    expect(unifiedBanner).toHaveTextContent('Ảnh:');
-    expect(unifiedBanner).toHaveTextContent('Cloudflare FLUX (Cloudflare · ••••f10x)');
-    expect(unifiedBanner).toHaveTextContent('@cf/black-forest-labs/flux-1-schnell');
-    expect(unifiedBanner).toHaveTextContent('[Miễn phí]');
-    expect(screen.getByLabelText(/^API key$/i)).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: /Lưu cấu hình|Save configuration/i }));
-
-    await waitFor(() => {
-      expect(adminService.setWorkspaceAiImageProvider).toHaveBeenCalledWith('ws-1', 'cred-cf-flux');
-      expect(adminService.setWorkspaceAiProvider).not.toHaveBeenCalled();
-      expect(adminService.updateWorkspaceAiConfig).toHaveBeenCalled();
-    });
+    // Chỉ Gemini/OpenAI (Cloudflare cũ bị loại); API hỏng key hoặc đang tắt không xuất hiện
+    expect(optionValues(within(imageRow).getByLabelText(/API chính|Primary API/i))).toEqual([
+      '',
+      'cred-gemini-1',
+      'cred-oa-1',
+    ]);
+    expect(within(imageRow).getByText(/Chưa đặt|Not set/i)).toBeInTheDocument();
   });
 
-  it('Modal Sửa API Cloudflare tải model từ GET /models, nhóm Miễn phí (@cf) trước Cần credit, tìm kiếm được và tự rơi về gõ tay khi lỗi', async () => {
-    vi.mocked(adminService.getAiProviderModels).mockResolvedValueOnce([
-      {
-        id: '@hf/nousresearch/hermes-2-pro-mistral-7b',
-        kind: 'text',
-        free: false,
-        description: 'Partner model needing credit',
-      },
-      {
-        id: '@cf/qwen/qwen2.5-coder-32b-instruct',
-        kind: 'text',
-        free: true,
-        description: 'Qwen free coder',
-      },
-      {
-        id: '@cf/black-forest-labs/flux-1-schnell',
-        kind: 'image',
-        free: true,
-        description: 'Fast FLUX image model',
-      },
-    ]);
-    vi.mocked(adminService.updateAiProvider).mockResolvedValue({
-      ...MOCK_PROVIDERS[1],
-      textModel: '@cf/qwen/qwen2.5-coder-32b-instruct',
-      imageModel: '@cf/black-forest-labs/flux-1-schnell',
+  it('lưu tuyến gửi PUT kèm version và chặn API dự phòng trùng API chính', async () => {
+    vi.mocked(adminService.updateAiRoute).mockResolvedValue({
+      ...ROUTES[0],
+      fallback: null,
+      version: 8,
     });
+    const textRow = await openRoutesTab();
 
-    render(<AIConfigurationView />);
-
-    await screen.findByText('Cloudflare Dự phòng');
-    const editButtons = screen.getAllByRole('button', { name: /^Sửa$|^Edit$/i });
-    fireEvent.click(editButtons[1]); // Sửa Cloudflare Dự phòng
-
-    await waitFor(() => {
-      expect(adminService.getAiProviderModels).toHaveBeenCalledWith('cred-cf-1');
+    fireEvent.change(within(textRow).getByLabelText(/API dự phòng|Fallback API/i), {
+      target: { value: '' },
     });
+    fireEvent.click(within(textRow).getByRole('button', { name: /Lưu tuyến|Save route/i }));
 
-    // Mở ô chọn Model văn bản (role=combobox)
-    const textCombo = await screen.findByRole('combobox', { name: /Model văn bản|Text model/i });
-    fireEvent.click(textCombo);
+    await waitFor(() =>
+      expect(adminService.updateAiRoute).toHaveBeenCalledWith('Text', {
+        primaryCredentialId: 'cred-gemini-1',
+        fallbackCredentialId: null,
+        version: 7,
+      }),
+    );
 
-    // Nhóm Miễn phí (@cf) đứng trước nhóm Cần credit trong DOM
-    const listbox = screen.getByRole('listbox');
-    const html = listbox.innerHTML;
-    expect(html.indexOf('Miễn phí (@cf)')).toBeGreaterThan(-1);
-    expect(html.indexOf('Cần credit')).toBeGreaterThan(html.indexOf('Miễn phí (@cf)'));
-
-    // Tìm kiếm theo từ khoá "qwen" và chọn model
-    fireEvent.change(screen.getByPlaceholderText(/Tìm theo mã|Search by model/i), {
-      target: { value: 'qwen' },
+    // Tuyến chưa có API chính: bấm Lưu khi chỉ chọn dự phòng -> báo lỗi, không gọi PUT
+    vi.mocked(adminService.updateAiRoute).mockClear();
+    const imageRow = screen.getByTestId('ai-route-Image');
+    fireEvent.change(within(imageRow).getByLabelText(/API dự phòng|Fallback API/i), {
+      target: { value: 'cred-gemini-1' },
     });
-    expect(screen.queryByText('@hf/nousresearch/hermes-2-pro-mistral-7b')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('option', { name: /qwen2\.5-coder-32b-instruct/i }));
-
-    fireEvent.click(screen.getByRole('button', { name: /Lưu API|Save API/i }));
-    await waitFor(() => {
-      expect(adminService.updateAiProvider).toHaveBeenCalledWith(
-        'cred-cf-1',
-        expect.objectContaining({ textModel: '@cf/qwen/qwen2.5-coder-32b-instruct' }),
-      );
-    });
-
-    // Mở lại khi GET /models lỗi -> vẫn cho gõ tay qua input text
-    vi.mocked(adminService.getAiProviderModels).mockRejectedValueOnce(new Error('Network error'));
-    fireEvent.click(screen.getAllByRole('button', { name: /^Sửa$|^Edit$/i })[1]);
+    fireEvent.click(within(imageRow).getByRole('button', { name: /Lưu tuyến|Save route/i }));
     expect(
-      await screen.findByText(/Không tải được danh sách model|Could not load model list/i),
+      await within(imageRow).findByText(/Hãy chọn API chính|Choose a primary API/i),
     ).toBeInTheDocument();
-    const fallbackInput = screen.getByLabelText(/Model văn bản|Text model/i);
-    expect(fallbackInput.tagName).toBe('INPUT');
+    expect(adminService.updateAiRoute).not.toHaveBeenCalled();
+  });
+
+  it('409 khi lưu tuyến: báo người khác vừa sửa và tải lại tuyến mới nhất', async () => {
+    vi.mocked(adminService.updateAiRoute).mockRejectedValue(
+      new AiRouteSaveError('Tuyến đã đổi.', 409),
+    );
+    const textRow = await openRoutesTab();
+    expect(adminService.getAiRoutes).toHaveBeenCalledTimes(1);
+
+    fireEvent.change(within(textRow).getByLabelText(/API dự phòng|Fallback API/i), {
+      target: { value: '' },
+    });
+    fireEvent.click(within(textRow).getByRole('button', { name: /Lưu tuyến|Save route/i }));
+
+    expect(
+      await screen.findByText(
+        /vừa được người khác sửa|Someone else just changed/i,
+        {},
+        { timeout: 5000 },
+      ),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(adminService.getAiRoutes).toHaveBeenCalledTimes(2), {
+      timeout: 5000,
+    });
+  });
+  it('Admin tắt sinh ảnh AI ở tuyến Ảnh: gửi PUT enabled kèm version, giữ API và hiện nhãn Đang tắt', async () => {
+    const imageRoute: AiRouteDto = {
+      capability: 'Image',
+      primary: apiOf(MOCK_PROVIDERS[0]),
+      fallback: apiOf(MOCK_PROVIDERS[1]),
+      fallbackCount24h: 0,
+      version: 5,
+      isEnabled: true,
+    };
+    vi.mocked(adminService.getAiRoutes).mockResolvedValue([ROUTES[0], imageRoute]);
+    vi.mocked(adminService.setAiRouteEnabled).mockResolvedValue({
+      ...imageRoute,
+      isEnabled: false,
+      version: 6,
+    });
+    const textRow = await openRoutesTab();
+    expect(
+      within(textRow).queryByLabelText(/Cho phép sinh ảnh AI|Allow AI image generation/i),
+    ).toBeNull();
+    const imageRow = screen.getByTestId('ai-route-Image');
+    const toggle = within(imageRow).getByLabelText(
+      /Cho phép sinh ảnh AI|Allow AI image generation/i,
+    );
+    expect(toggle).toBeChecked();
+
+    fireEvent.click(toggle);
+
+    await waitFor(() =>
+      expect(adminService.setAiRouteEnabled).toHaveBeenCalledWith('Image', {
+        isEnabled: false,
+        version: 5,
+      }),
+    );
+    expect(await within(imageRow).findByText(/^Đang tắt$|^Off$/)).toBeInTheDocument();
+    expect(
+      within(imageRow).getByLabelText(/Cho phép sinh ảnh AI|Allow AI image generation/i),
+    ).not.toBeChecked();
   });
 });

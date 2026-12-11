@@ -1,4 +1,4 @@
-import type { ChangeRequestDto } from '@/types/pipeline';
+import type { ChangeRequestDto, VisualDeviationDto } from '@/types/pipeline';
 
 export type CrStatus = 'Open' | 'Resolved' | 'Verified' | 'Rejected';
 
@@ -17,24 +17,45 @@ export const isCrClosed = (c: ChangeRequestDto) => {
   return s === 'Verified' || s === 'Rejected';
 };
 
-export const CR_STATUS_BADGE: Record<CrStatus, string> = {
-  Open: 'bg-rose-50 text-rose-800 border-rose-200',
-  Resolved: 'bg-amber-50 text-amber-800 border-amber-200',
-  Verified: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-  Rejected: 'bg-stone-100 text-stone-600 border-stone-200',
-};
+/** Finding hình ảnh dùng `panelId` để chỉ khung tranh. */
+export const isVisualFinding = (ruleCode: string) =>
+  ruleCode === 'VISUAL_CHARACTER_DEVIATION' || ruleCode === 'IMAGE_INCONSISTENCY';
 
 /**
  * Phát hiện do AI nêu (khớp ConsistencyChecker.IsAiOrVisualFinding ở backend). Chỉ những phát hiện này mang màu tím;
  * phát hiện từ luật bằng code dùng màu cảnh báo.
  */
 export const isAiFinding = (ruleCode: string) =>
-  ruleCode === 'VISUAL_CHARACTER_DEVIATION' ||
-  ruleCode === 'IMAGE_INCONSISTENCY' ||
-  ruleCode.startsWith('AI_CONTINUITY');
+  isVisualFinding(ruleCode) || ruleCode.startsWith('AI_CONTINUITY');
 
 /** Phát hiện nhất quán còn cần người xử lý (BR-21). */
 export const OPEN_FINDING_STATUSES = ['Open', 'Confirmed', 'NeedsClarification'];
+
+/** Khớp độ lệch hình ảnh với trang/khung đang duyệt (ưu tiên `panelId` khi thiếu `pageId`). */
+export const deviationMatchesPage = (
+  d: Pick<VisualDeviationDto, 'pageId' | 'panelId'>,
+  pageId: string | null | undefined,
+  panelIds?: ReadonlySet<string>,
+  targetPanelId?: string | null,
+): boolean => {
+  if (targetPanelId && d.panelId) return d.panelId === targetPanelId;
+  if (!pageId) return true;
+  if (d.pageId) return d.pageId === pageId;
+  if (d.panelId && panelIds && panelIds.size > 0) return panelIds.has(d.panelId);
+  return true;
+};
+
+/** Phát hiện lỗi 409 CONFLICT (vd: xung đột xmin khi triage đồng thời — BR-11). */
+export const isConflictError = (err: unknown): boolean => {
+  const e = err as {
+    status?: number;
+    code?: string;
+    response?: { status?: number; data?: { code?: string } };
+  } | null;
+  const status = e?.status ?? e?.response?.status;
+  const code = e?.code ?? e?.response?.data?.code;
+  return status === 409 || code === 'CONFLICT';
+};
 
 export const newDraftId = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto

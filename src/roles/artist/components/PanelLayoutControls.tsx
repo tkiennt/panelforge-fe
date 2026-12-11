@@ -13,7 +13,6 @@ import {
   CheckCircle2,
   Grid2x2,
   MousePointerClick,
-  Wand2,
 } from 'lucide-react';
 import {
   DEFAULT_GAP,
@@ -28,6 +27,7 @@ import {
   type SplitPreset,
 } from '@/shared/utils/panelLayout';
 import type { PanelDto } from '@/types/pipeline';
+import { Badge } from '@/shared/ui';
 import type { PageDto } from '@/services/page.service';
 import { useTranslation } from '@/lib/i18n';
 
@@ -59,7 +59,7 @@ export const PanelResizeHandles: React.FC<{
           e.stopPropagation();
           onStart(h.id, e);
         }}
-        className='absolute w-2 h-2 bg-white border border-orange-500 rounded-sm z-30'
+        className='absolute w-2 h-2 bg-studio-paper-pure border border-orange-500 rounded-sm z-30'
         style={{ ...h.style, cursor: h.cursor, touchAction: 'none' }}
       />
     ))}
@@ -93,7 +93,7 @@ export const LayoutGuidesOverlay: React.FC<{ guides: Guide[]; gaps: GapLabel[] }
             : { top: `${g.at}%`, left: `${g.from}%`, width: `${g.to - g.from}%`, height: 0 }
         }
       >
-        <span className='bg-orange-600 text-white text-[10px] font-mono px-1.5 py-0.5 rounded shadow-2xs whitespace-nowrap'>
+        <span className='bg-orange-600 text-white text-xs font-mono px-1.5 py-0.5 rounded shadow-2xs whitespace-nowrap'>
           {g.value}%
         </span>
       </div>
@@ -167,7 +167,7 @@ export const PanelLayoutToolbar: React.FC<ToolbarProps> = ({
 
   return (
     <div
-      className='bg-white/95 border border-[#E7E7E7] rounded-xl p-1.5 shadow-xs space-y-1'
+      className='bg-studio-paper-pure/95 border border-studio-line-soft rounded-xl p-1.5 shadow-xs space-y-1'
       data-testid='panel-layout-toolbar'
     >
       {/* Hàng 1 — "Công cụ" */}
@@ -182,7 +182,7 @@ export const PanelLayoutToolbar: React.FC<ToolbarProps> = ({
                 data-testid='layout-relayout-toggle'
                 onClick={() => setOpen((v) => !v)}
                 disabled={busy}
-                className='px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-orange-50 text-orange-900 border border-orange-200/80 hover:bg-orange-100 flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors shadow-2xs'
+                className='px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-studio-accent-soft text-orange-900 border border-orange-200/80 hover:bg-orange-100 flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors shadow-2xs'
                 title={t('panelLayout.relayoutTitle')}
               >
                 <Grid2x2 className='w-3.5 h-3.5 text-orange-600' />
@@ -191,12 +191,12 @@ export const PanelLayoutToolbar: React.FC<ToolbarProps> = ({
               <button
                 type='button'
                 onClick={onSelectAll}
-                className='px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-[#E7E7E7] text-stone-700 hover:bg-stone-50 cursor-pointer transition-colors shadow-2xs'
+                className='px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-studio-line-soft text-studio-ink-muted hover:bg-studio-paper-warm cursor-pointer transition-colors shadow-2xs'
                 title={t('panelLayout.selectAllTitle')}
               >
                 {t('panelLayout.selectAllBtn')}
               </button>
-              <span className='w-px h-5 bg-[#E7E7E7] mx-0.5' />
+              <span className='w-px h-5 bg-studio-line-soft mx-0.5' />
             </>
           )}
 
@@ -211,20 +211,20 @@ export const PanelLayoutToolbar: React.FC<ToolbarProps> = ({
                 aria-label={label}
                 disabled={!canAlign}
                 onClick={() => onAlign(mode)}
-                className='p-1.5 rounded-lg border border-[#E7E7E7] text-stone-700 hover:bg-stone-100 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors shadow-2xs'
+                className='p-1.5 rounded-lg border border-studio-line-soft text-studio-ink-muted hover:bg-studio-hover disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors shadow-2xs'
               >
                 <Icon className='w-3.5 h-3.5' />
               </button>
             );
           })}
-          <span className='w-px h-5 bg-[#E7E7E7] mx-0.5' />
+          <span className='w-px h-5 bg-studio-line-soft mx-0.5' />
           <button
             type='button'
             title={`${t('panelLayout.distributeX')}${!canDistribute ? t('panelLayout.minThreePanelsHint') : ''}`}
             aria-label={t('panelLayout.distributeX')}
             disabled={!canDistribute}
             onClick={() => onDistribute('x')}
-            className='p-1.5 rounded-lg border border-[#E7E7E7] text-stone-700 hover:bg-stone-100 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors shadow-2xs'
+            className='p-1.5 rounded-lg border border-studio-line-soft text-studio-ink-muted hover:bg-studio-hover disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors shadow-2xs'
           >
             <AlignHorizontalSpaceBetween className='w-3.5 h-3.5' />
           </button>
@@ -234,7 +234,7 @@ export const PanelLayoutToolbar: React.FC<ToolbarProps> = ({
             aria-label={t('panelLayout.distributeY')}
             disabled={!canDistribute}
             onClick={() => onDistribute('y')}
-            className='p-1.5 rounded-lg border border-[#E7E7E7] text-stone-700 hover:bg-stone-100 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors shadow-2xs'
+            className='p-1.5 rounded-lg border border-studio-line-soft text-studio-ink-muted hover:bg-studio-hover disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer transition-colors shadow-2xs'
           >
             <AlignVerticalSpaceBetween className='w-3.5 h-3.5' />
           </button>
@@ -243,38 +243,25 @@ export const PanelLayoutToolbar: React.FC<ToolbarProps> = ({
         {trailing}
         {/* Phải: Dòng trạng thái ngắn + Huy hiệu */}
         <div className='flex items-center gap-2 shrink-0 flex-nowrap ml-auto'>
-          <span className='text-xs text-stone-500 font-medium'>
+          <span className='text-xs text-studio-ink-subtle font-medium'>
             {t('panelLayout.selectedCountHint', { count: selectedCount })}
           </span>
-          {panelCount >= 2 &&
-            (issues.length === 0 ? (
-              <span
-                className='inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 shadow-2xs whitespace-nowrap'
-                data-testid='layout-ok'
-              >
-                <CheckCircle2 className='w-3.5 h-3.5 text-emerald-600' />
-                {t('panelLayout.layoutBalanced')}
-              </span>
-            ) : (
-              <span
-                className='inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 shadow-2xs whitespace-nowrap'
-                data-testid='layout-issues-badge'
-              >
-                <AlertTriangle className='w-3.5 h-3.5 text-amber-600' />
-                {t('panelLayout.layoutIssues', { count: issues.length })}
-              </span>
-            ))}
+          {panelCount >= 2 && issues.length > 0 && (
+            <Badge tone='warning' icon={<AlertTriangle />} data-testid='layout-issues-badge'>
+              {t('panelLayout.layoutIssues', { count: issues.length })}
+            </Badge>
+          )}
         </div>
       </div>
 
       {/* Form chia lại N khung */}
       {open && canEdit && (
         <div
-          className='p-3.5 bg-orange-50/40 border border-orange-200/80 rounded-xl grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs'
+          className='p-3.5 bg-studio-accent-soft/40 border border-orange-200/80 rounded-xl grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs'
           data-testid='layout-relayout-form'
         >
           <label className='flex flex-col gap-1'>
-            <span className='text-stone-700 font-semibold'>
+            <span className='text-studio-ink-muted font-semibold'>
               {t('panelLayout.panelCountLabel', { count: panelCount })}
             </span>
             <input
@@ -284,16 +271,18 @@ export const PanelLayoutToolbar: React.FC<ToolbarProps> = ({
               value={count}
               data-testid='layout-count'
               onChange={(e) => setCount(parseInt(e.target.value, 10) || panelCount || 1)}
-              className='px-2.5 py-1.5 bg-white border border-[#E7E7E7] rounded-lg font-mono text-xs focus:outline-none focus:border-orange-500'
+              className='px-2.5 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg font-mono text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/40 focus:border-orange-500'
             />
           </label>
           <label className='flex flex-col gap-1'>
-            <span className='text-stone-700 font-semibold'>{t('panelLayout.splitTypeLabel')}</span>
+            <span className='text-studio-ink-muted font-semibold'>
+              {t('panelLayout.splitTypeLabel')}
+            </span>
             <select
               value={preset}
               data-testid='layout-preset'
               onChange={(e) => setPreset(e.target.value as SplitPreset)}
-              className='px-2.5 py-1.5 bg-white border border-[#E7E7E7] rounded-lg text-xs font-medium focus:outline-none focus:border-orange-500'
+              className='px-2.5 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg text-xs font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/40 focus:border-orange-500'
             >
               {(Object.keys(PRESET_LABEL_KEYS) as SplitPreset[]).map((k) => (
                 <option key={k} value={k}>
@@ -303,7 +292,9 @@ export const PanelLayoutToolbar: React.FC<ToolbarProps> = ({
             </select>
           </label>
           <label className='flex flex-col gap-1'>
-            <span className='text-stone-700 font-semibold'>{t('panelLayout.marginLabel')}</span>
+            <span className='text-studio-ink-muted font-semibold'>
+              {t('panelLayout.marginLabel')}
+            </span>
             <input
               type='number'
               step={0.5}
@@ -311,11 +302,11 @@ export const PanelLayoutToolbar: React.FC<ToolbarProps> = ({
               max={15}
               value={margin}
               onChange={(e) => setMargin(Math.max(0, parseFloat(e.target.value) || 0))}
-              className='px-2.5 py-1.5 bg-white border border-[#E7E7E7] rounded-lg font-mono text-xs focus:outline-none focus:border-orange-500'
+              className='px-2.5 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg font-mono text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/40 focus:border-orange-500'
             />
           </label>
           <label className='flex flex-col gap-1'>
-            <span className='text-stone-700 font-semibold'>{t('panelLayout.gapLabel')}</span>
+            <span className='text-studio-ink-muted font-semibold'>{t('panelLayout.gapLabel')}</span>
             <input
               type='number'
               step={0.5}
@@ -323,18 +314,15 @@ export const PanelLayoutToolbar: React.FC<ToolbarProps> = ({
               max={10}
               value={gap}
               onChange={(e) => setGap(Math.max(0, parseFloat(e.target.value) || 0))}
-              className='px-2.5 py-1.5 bg-white border border-[#E7E7E7] rounded-lg font-mono text-xs focus:outline-none focus:border-orange-500'
+              className='px-2.5 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg font-mono text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/40 focus:border-orange-500'
             />
           </label>
-          <p className='col-span-1 sm:col-span-2 text-xs text-stone-500'>
-            {t('panelLayout.relayoutNote')}
-          </p>
           <button
             type='button'
             data-testid='layout-relayout-apply'
             disabled={busy || count < panelCount}
             onClick={() => onRelayout(preset, count, margin, gap)}
-            className='col-span-1 sm:col-span-2 py-2 rounded-xl bg-[#EA580C] hover:bg-[#C2410C] text-white font-semibold text-xs shadow-soft-sm disabled:opacity-50 cursor-pointer transition-all'
+            className='col-span-1 sm:col-span-2 py-2 rounded-xl bg-studio-accent-hover hover:bg-studio-accent-dark text-studio-accent-ink font-semibold text-xs shadow-soft-sm disabled:opacity-50 cursor-pointer transition-all'
           >
             {busy ? t('panelLayout.applying') : t('panelLayout.applyRelayout', { count })}
           </button>
@@ -361,7 +349,7 @@ export const PanelLayoutToolbar: React.FC<ToolbarProps> = ({
               className='mt-1 px-2.5 py-1 text-xs font-semibold rounded-lg bg-amber-600 hover:bg-amber-700 text-white flex items-center gap-1 cursor-pointer disabled:opacity-50 transition-colors shadow-2xs'
               title={t('panelLayout.straightenTitle')}
             >
-              <Wand2 className='w-3.5 h-3.5' /> {t('panelLayout.straightenBtn')}
+              <AlignCenterHorizontal className='w-3.5 h-3.5' /> {t('panelLayout.straightenBtn')}
             </button>
           )}
         </div>
@@ -391,36 +379,39 @@ export const PanelReadout: React.FC<{
 
       return (
         <div
-          className='bg-white sm:bg-[#FAF8F5] border border-[#E7E7E7] rounded-xl p-1.5 shadow-2xs flex flex-col gap-1 text-xs'
+          className='bg-studio-paper-pure sm:bg-studio-paper-warm border border-studio-line-soft rounded-xl p-1.5 shadow-2xs flex flex-col gap-1 text-xs'
           data-testid='panel-readout'
         >
           <div className='flex items-center justify-between gap-2 flex-wrap'>
             <div className='flex items-center gap-1.5'>
-              <span className='px-1.5 py-0.2 rounded-md bg-orange-100/80 text-orange-900 border border-orange-200/80 font-bold text-xs shadow-2xs'>
+              <span className='font-mono font-bold text-xs text-studio-ink'>
                 {t('panelLayout.panelNumberBadge', { number: selectedPanel.panelNumber })}
               </span>
-              {selectedPanel.sceneId && (
-                <span className='text-[11px] text-stone-500 font-medium'>
-                  {t('panelLayout.sceneAssigned')}
-                </span>
-              )}
             </div>
             <div className='flex items-center gap-2 flex-wrap'>
               <div>
-                <span className='text-stone-500 font-medium'>{t('panelLayout.positionLabel')}</span>
-                <span className='text-stone-800 font-medium font-mono'>
+                <span className='text-studio-ink-subtle font-medium'>
+                  {t('panelLayout.positionLabel')}
+                </span>
+                <span className='text-studio-ink font-medium font-mono'>
                   X {left}%{' '}
-                  <span className='text-stone-500 font-normal'>({px(panelRect.x, pw)}px)</span> · Y{' '}
-                  {topM}%{' '}
-                  <span className='text-stone-500 font-normal'>({px(panelRect.y, ph)}px)</span>
+                  <span className='text-studio-ink-subtle font-normal'>
+                    ({px(panelRect.x, pw)}px)
+                  </span>{' '}
+                  · Y {topM}%{' '}
+                  <span className='text-studio-ink-subtle font-normal'>
+                    ({px(panelRect.y, ph)}px)
+                  </span>
                 </span>
               </div>
-              <span className='text-stone-300'>•</span>
+              <span className='text-studio-ink-faint'>•</span>
               <div>
-                <span className='text-stone-500 font-medium'>{t('panelLayout.sizeLabel')}</span>
-                <span className='text-stone-800 font-medium font-mono'>
+                <span className='text-studio-ink-subtle font-medium'>
+                  {t('panelLayout.sizeLabel')}
+                </span>
+                <span className='text-studio-ink font-medium font-mono'>
                   {round1(panelRect.w)}% × {round1(panelRect.h)}%{' '}
-                  <span className='text-stone-500 font-normal'>
+                  <span className='text-studio-ink-subtle font-normal'>
                     ({px(panelRect.w, pw)} × {px(panelRect.h, ph)}px)
                   </span>
                 </span>
@@ -428,22 +419,22 @@ export const PanelReadout: React.FC<{
             </div>
           </div>
 
-          <div className='pt-1 border-t border-[#E7E7E7] flex items-center justify-between flex-wrap gap-2 text-xs'>
+          <div className='pt-1 border-t border-studio-line-soft flex items-center justify-between flex-wrap gap-2 text-xs'>
             <div className='flex items-center gap-1.5 flex-wrap'>
-              <span className='font-mono text-stone-700'>
+              <span className='font-mono text-studio-ink-muted'>
                 {t('panelLayout.marginLeftRight', { left, right: rightM })}
               </span>
               {symmetric ? (
-                <span className='inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-medium'>
+                <span className='inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-medium'>
                   <Check className='w-3 h-3 text-emerald-600' /> {t('panelLayout.centered')}
                 </span>
               ) : (
-                <span className='inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded bg-amber-50 text-amber-700 border border-amber-200 text-[11px] font-medium'>
+                <span className='inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded bg-amber-50 text-amber-700 border border-amber-200 text-xs font-medium'>
                   {t('panelLayout.offset', { diff: diffM })}
                 </span>
               )}
             </div>
-            <div className='font-mono text-stone-700'>
+            <div className='font-mono text-studio-ink-muted'>
               {t('panelLayout.marginTopBottom', { top: topM, bottom: bottomM })}
             </div>
           </div>
@@ -452,11 +443,11 @@ export const PanelReadout: React.FC<{
     })()
   ) : (
     <div
-      className='bg-[#FAF8F5]/80 border border-dashed border-[#E7E7E7] rounded-xl p-2 flex items-center justify-center text-xs text-stone-400'
+      className='bg-studio-paper-warm/80 border border-dashed border-studio-line-soft rounded-xl p-2 flex items-center justify-center text-xs text-studio-ink-faint'
       data-testid='panel-readout'
     >
-      <span className='flex items-center gap-2 text-stone-500 font-medium'>
-        <MousePointerClick className='w-4 h-4 text-stone-400 shrink-0' />
+      <span className='flex items-center gap-2 text-studio-ink-subtle font-medium'>
+        <MousePointerClick className='w-4 h-4 text-studio-ink-faint shrink-0' />
         {t('panelLayout.selectPanelHint')}
       </span>
     </div>

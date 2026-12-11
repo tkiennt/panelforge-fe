@@ -14,8 +14,8 @@
   display: flex;
   align-items: center;
   border-radius: 12px;
-  background: #ffffff;
-  border: 1px solid #d8d2c5;
+  background: var(--studio-paper-pure);
+  border: 1px solid var(--studio-line);
   transition:
     border-color 0.25s ease,
     box-shadow 0.25s ease;
@@ -39,11 +39,11 @@
   outline: 0;
   background: transparent;
   font-size: 13px;
-  color: #1c1917;
+  color: var(--studio-ink);
 }
 
 .pf-psw-in::placeholder {
-  color: #a8a29e;
+  color: var(--studio-ink-faint);
 }
 
 .pf-psw-eye {
@@ -55,7 +55,7 @@
   padding: 0;
   border-radius: 8px;
   background: transparent;
-  color: #78716c;
+  color: var(--studio-ink-subtle);
   display: grid;
   place-items: center;
   transition:
@@ -66,11 +66,11 @@
 
 .pf-psw-eye:hover {
   background: rgba(0, 0, 0, 0.05);
-  color: #1c1917;
+  color: var(--studio-ink);
 }
 
 .pf-psw-eye:focus-visible {
-  outline: 2px solid #f97316;
+  outline: 2px solid var(--studio-accent);
   outline-offset: 1px;
 }
 
@@ -84,7 +84,7 @@
 .pf-psw-bar i {
   height: 4px;
   border-radius: 2px;
-  background: #e7e5e4;
+  background: var(--studio-track);
   overflow: hidden;
   position: relative;
 }
@@ -122,7 +122,7 @@
   margin-top: 6px;
   font-size: 11px;
   font-weight: 600;
-  color: #78716c;
+  color: var(--studio-ink-subtle);
 }
 
 .pf-psw-label b {
@@ -136,7 +136,7 @@
   padding: 10px 12px;
   list-style: none;
   border-radius: 10px;
-  background: #faf8f5;
+  background: var(--studio-paper-warm);
   border: 1px solid #f0ede6;
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -149,7 +149,7 @@
   gap: 6px;
   font-size: 11px;
   font-weight: 500;
-  color: #78716c;
+  color: var(--studio-ink-subtle);
   transition: color 0.25s ease;
 }
 
@@ -184,7 +184,7 @@
 }
 
 .pf-psw-r.ok {
-  color: #1c1917;
+  color: var(--studio-ink);
   font-weight: 600;
 }
 

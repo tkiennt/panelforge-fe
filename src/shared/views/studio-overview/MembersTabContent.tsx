@@ -1,6 +1,7 @@
 import React from 'react';
-import { UserPlus } from 'lucide-react';
+import { Lock, MailWarning, Send, ShieldCheck, Trash2, UserPlus } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
+import { Badge } from '@/shared/ui';
 
 export interface MembersTabContentProps {
   filteredMembers: any[];
@@ -11,6 +12,8 @@ export interface MembersTabContentProps {
   onMemberSearchQueryChange?: (query: string) => void;
   canCreateStudio: boolean;
   onResendInvitation?: (memberId: string) => void;
+  /** Thành viên đang được gửi lại lời mời (khoá nút để tránh bấm liên tục). */
+  resendingMemberId?: string | null;
   onOpenEditAccess: (member: any) => void;
   onDeleteMember?: (member: { id: string; email: string }) => void;
   onOpenInviteModal?: () => void;
@@ -19,7 +22,10 @@ export interface MembersTabContentProps {
 export const MembersTabContent: React.FC<MembersTabContentProps> = ({
   filteredMembers,
   canCreateStudio,
+  onResendInvitation,
+  resendingMemberId = null,
   onOpenEditAccess,
+  onDeleteMember,
   onOpenInviteModal,
 }) => {
   const { t } = useTranslation();
@@ -48,13 +54,13 @@ export const MembersTabContent: React.FC<MembersTabContentProps> = ({
       {/* Stitch Header */}
       <div className='flex items-center justify-between gap-4'>
         <div>
-          <h2 className='text-xl font-bold text-stone-900'>
+          <h2 className='font-serif text-2xl font-bold text-studio-ink'>
             {t('members.crewTab.title')}{' '}
-            <span className='text-stone-500 font-normal text-base' id='crew-count-heading'>
+            <span className='text-studio-ink-subtle font-normal text-base' id='crew-count-heading'>
               ({filteredMembers.length} {t('members.crewTab.memberCountUnit')})
             </span>
           </h2>
-          <p className='text-xs text-stone-500 mt-0.5'>{t('members.crewTab.subtitle')}</p>
+          <p className='text-xs text-studio-ink-subtle mt-0.5'>{t('members.crewTab.subtitle')}</p>
         </div>
 
         {canCreateStudio && onOpenInviteModal && (
@@ -70,10 +76,10 @@ export const MembersTabContent: React.FC<MembersTabContentProps> = ({
       </div>
 
       {/* Stitch Table */}
-      <div className='bg-white border border-stone-200 rounded-xl shadow-xs overflow-x-auto'>
+      <div className='bg-studio-paper-pure border border-studio-line-soft rounded-xl shadow-xs overflow-x-auto'>
         <table className='w-full text-left border-collapse text-xs'>
           <thead>
-            <tr className='border-b border-stone-200 bg-[#FAF9F5] text-stone-500 font-semibold uppercase tracking-wider text-xs'>
+            <tr className='border-b border-studio-line-soft bg-studio-paper-warm text-studio-ink-subtle font-semibold uppercase tracking-wider text-xs'>
               <th className='py-3 px-4'>{t('members.crewTab.colMember')}</th>
               <th className='py-3 px-4'>{t('members.crewTab.colRole')}</th>
               <th className='py-3 px-4'>{t('members.crewTab.colSeries')}</th>
@@ -81,10 +87,10 @@ export const MembersTabContent: React.FC<MembersTabContentProps> = ({
               <th className='py-3 px-4 text-right'>{t('members.crewTab.colActions')}</th>
             </tr>
           </thead>
-          <tbody className='divide-y divide-stone-100 text-stone-800' id='crew-table-body'>
+          <tbody className='divide-y divide-studio-line-soft text-studio-ink' id='crew-table-body'>
             {filteredMembers.length === 0 ? (
               <tr>
-                <td colSpan={5} className='py-12 text-center text-xs text-stone-500'>
+                <td colSpan={5} className='py-12 text-center text-xs text-studio-ink-subtle'>
                   {t('members.crewTab.empty')}
                 </td>
               </tr>
@@ -96,6 +102,8 @@ export const MembersTabContent: React.FC<MembersTabContentProps> = ({
                 const isWriter = roleStr === 'WRITER' || roleStr === '1';
                 const isArtist = roleStr === 'ARTIST' || roleStr === 'LEAD' || roleStr === '2';
                 const isLetterer = roleStr === 'LETTERER' || roleStr === '3';
+                const isPublisher = roleStr === 'PUBLISHER';
+                const memberId: string = member.userId || member.id;
 
                 const roleBadgeClass = isProducer
                   ? 'bg-orange-100 text-orange-700'
@@ -104,10 +112,10 @@ export const MembersTabContent: React.FC<MembersTabContentProps> = ({
                     : isArtist
                       ? 'bg-amber-100 text-amber-800'
                       : isWriter
-                        ? 'bg-stone-100 text-stone-700'
+                        ? 'bg-studio-hover text-studio-ink-muted'
                         : isLetterer
-                          ? 'bg-stone-100 text-stone-700'
-                          : 'bg-stone-100 text-stone-700';
+                          ? 'bg-studio-hover text-studio-ink-muted'
+                          : 'bg-studio-hover text-studio-ink-muted';
 
                 const roleDisplayName = isProducer
                   ? t('members.crewTab.roleProducer')
@@ -119,7 +127,9 @@ export const MembersTabContent: React.FC<MembersTabContentProps> = ({
                         ? t('members.crewTab.roleEditor')
                         : isLetterer
                           ? t('members.crewTab.roleLetterer')
-                          : member.role || t('members.crewTab.roleDefault');
+                          : isPublisher
+                            ? t('members.crewTab.rolePublisher')
+                            : member.role || t('members.crewTab.roleDefault');
 
                 const avatarColorClass = isProducer
                   ? 'bg-orange-100 text-orange-700'
@@ -128,17 +138,20 @@ export const MembersTabContent: React.FC<MembersTabContentProps> = ({
                     : isArtist
                       ? 'bg-amber-100 text-amber-800'
                       : isWriter
-                        ? 'bg-stone-200 text-stone-700'
-                        : 'bg-stone-100 text-stone-700';
+                        ? 'bg-studio-track text-studio-ink-muted'
+                        : 'bg-studio-hover text-studio-ink-muted';
 
                 const memberName = member.fullName || member.name || member.email?.split('@')[0];
                 const initials = getInitials(member.fullName || member.name, member.email);
                 const isPending = member.status === 'Pending' || member.isEmailConfirmed === false;
+                const canResend =
+                  canCreateStudio && isPending && !member.isOwner && !!onResendInvitation;
+                const isResending = resendingMemberId === memberId;
 
                 return (
                   <tr
                     key={member.userId || member.id || member.email}
-                    className='hover:bg-stone-50 transition-colors'
+                    className='hover:bg-studio-paper-warm transition-colors'
                   >
                     <td className='py-3 px-4 flex items-center gap-3'>
                       <div
@@ -147,7 +160,7 @@ export const MembersTabContent: React.FC<MembersTabContentProps> = ({
                         {initials}
                       </div>
                       <div>
-                        <div className='font-semibold text-stone-900 text-xs flex items-center gap-1.5'>
+                        <div className='font-semibold text-studio-ink text-xs flex items-center gap-1.5'>
                           <span>{memberName}</span>
                           {member.isOwner && (
                             <span className='px-1.5 py-0.2 rounded text-xs bg-orange-100 text-orange-700 font-bold'>
@@ -160,9 +173,7 @@ export const MembersTabContent: React.FC<MembersTabContentProps> = ({
                             </span>
                           )}
                         </div>
-                        <div className='text-xs text-stone-400 font-mono mt-0.5'>
-                          {member.email}
-                        </div>
+                        <div className='text-xs text-studio-ink-subtle mt-0.5'>{member.email}</div>
                       </div>
                     </td>
 
@@ -175,7 +186,7 @@ export const MembersTabContent: React.FC<MembersTabContentProps> = ({
                     </td>
 
                     <td className='py-3 px-4'>
-                      <span className='font-medium text-stone-700'>
+                      <span className='font-medium text-studio-ink-muted'>
                         {isProducer
                           ? t('members.crewTab.allSeriesFullAccess')
                           : member.participatingSeries || member.seriesName || '—'}
@@ -184,31 +195,73 @@ export const MembersTabContent: React.FC<MembersTabContentProps> = ({
 
                     <td className='py-3 px-4'>
                       {isPending ? (
-                        <span className='inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 text-xs font-semibold'>
-                          <span className='w-1.5 h-1.5 rounded-full bg-amber-600' />
+                        <Badge tone='warning' size='sm' dot>
                           {t('members.crewTab.statusPending')}
-                        </span>
+                        </Badge>
                       ) : (
-                        <span className='inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-xs font-semibold'>
-                          <span className='w-1.5 h-1.5 rounded-full bg-emerald-600' />
+                        <span className='inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400'>
+                          <span className='size-1.5 rounded-full bg-emerald-500' aria-hidden='true' />
                           {t('members.crewTab.statusActive')}
                         </span>
+                      )}
+                      {member.invitationEmailSent === false && (
+                        <Badge
+                          tone='danger'
+                          size='sm'
+                          icon={<MailWarning aria-hidden='true' />}
+                          className='ml-1.5'
+                        >
+                          {t('members.crewTab.emailNotSentBadge')}
+                        </Badge>
                       )}
                     </td>
 
                     <td className='py-3 px-4 text-right'>
-                      {canCreateStudio ? (
-                        <button
-                          type='button'
-                          onClick={() => onOpenEditAccess(member)}
-                          className='text-orange-600 font-semibold hover:text-orange-700 cursor-pointer text-xs transition-colors'
+                      {member.isOwner ? (
+                        <span
+                          className='inline-flex items-center gap-1 text-studio-ink-faint'
+                          title={t('members.crewTab.ownerLockedHint')}
                         >
-                          {isProducer
-                            ? t('members.crewTab.actionDetails')
-                            : t('members.crewTab.actionAdjust')}
-                        </button>
+                          <Lock className='size-3.5' aria-hidden='true' />
+                          <span className='sr-only'>{t('members.crewTab.ownerLockedHint')}</span>
+                        </span>
+                      ) : canCreateStudio ? (
+                        <div className='inline-flex items-center justify-end gap-1.5'>
+                          {canResend && (
+                            <button
+                              type='button'
+                              onClick={() => onResendInvitation(memberId)}
+                              disabled={isResending}
+                              className='focus-ring inline-flex min-h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold text-amber-700 hover:bg-amber-50 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
+                            >
+                              <Send className='size-3.5' aria-hidden='true' />
+                              {isResending
+                                ? t('members.crewTab.actionResending')
+                                : t('members.crewTab.actionResendInvitation')}
+                            </button>
+                          )}
+                          <button
+                            type='button'
+                            onClick={() => onOpenEditAccess(member)}
+                            className='focus-ring inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2.5 text-xs font-semibold text-studio-ink-muted shadow-2xs hover:border-head-line hover:text-studio-ink cursor-pointer'
+                          >
+                            <ShieldCheck className='size-3.5 text-orange-600' aria-hidden='true' />
+                            {t('members.crewTab.actionEditAccess')}
+                          </button>
+                          {onDeleteMember && (
+                            <button
+                              type='button'
+                              onClick={() => onDeleteMember({ id: memberId, email: member.email })}
+                              aria-label={`${t('members.crewTab.actionDelete')} ${memberName}`}
+                              title={t('members.crewTab.actionDelete')}
+                              className='focus-ring inline-flex size-8 items-center justify-center rounded-lg text-studio-ink-faint hover:bg-rose-50 hover:text-rose-600 cursor-pointer'
+                            >
+                              <Trash2 className='size-3.5' aria-hidden='true' />
+                            </button>
+                          )}
+                        </div>
                       ) : (
-                        <span className='text-stone-400 font-medium'>—</span>
+                        <span className='text-studio-ink-faint font-medium'>—</span>
                       )}
                     </td>
                   </tr>

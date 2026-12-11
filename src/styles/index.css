@@ -1,6 +1,10 @@
 @import 'tailwindcss';
 @import './tokens/index.css';
 @import './modules/lucian/lucian-070.css';
+@import './modules/sidebar-theme.css';
+
+/* dark: chỉ bật khi chọn data-theme="dark" (cùng quy ước với studio-tokens.css), không theo chế độ tối của hệ điều hành */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
 @theme {
   --font-serif: 'Playfair Display', 'Lora', 'Be Vietnam Pro', Georgia, serif;
@@ -26,12 +30,24 @@
   --color-studio-line: var(--studio-line, #d8d2c5);
   --color-studio-line-soft: var(--studio-line-soft, #e8e4da);
   --color-studio-line-strong: var(--studio-line-strong, #a8a29e);
+  --color-studio-hover: var(--studio-hover, #f5f5f4);
+  --color-studio-track: var(--studio-track, #e7e5e4);
+  --color-studio-canvas: var(--studio-canvas);
+  --color-studio-zone: var(--studio-zone);
+  --color-studio-raised: var(--studio-raised);
+  --color-studio-overlay: var(--studio-overlay);
+  --color-studio-turn: var(--studio-turn);
+  --color-studio-turn-line: var(--studio-turn-line);
+  --color-studio-line-card: var(--studio-line-card);
+  --color-studio-line-control: var(--studio-line-control);
 
   --color-studio-accent: var(--studio-accent, #f97316);
   --color-studio-accent-hover: var(--studio-accent-hover, #ea580c);
   --color-studio-accent-dark: var(--studio-accent-dark, #c2410c);
   --color-studio-accent-soft: var(--studio-accent-soft, #fff2e6);
   --color-studio-accent-border: var(--studio-accent-border, #fdba74);
+  --color-studio-accent-ink: var(--studio-accent-ink, #fff);
+  --color-studio-accent-text: var(--studio-accent-text, #c2410c);
 
   --color-studio-mint: var(--studio-mint, #119c72);
   --color-studio-mint-soft: var(--studio-mint-soft, #ecfdf5);
@@ -92,20 +108,22 @@
   --color-landing-orange: #f97316;
   --color-landing-orange-hover: #ea580c;
 
-  /* Admin portal (/admin only) — warm paper, no black surfaces */
-  --color-admin-bg: #f3f0e9;
-  --color-admin-card: #fcfbf8;
-  --color-admin-field: #ffffff;
-  --color-admin-subtle: #f7f4ee;
-  --color-admin-hover: #efebe3;
-  --color-admin-line: #d8d2c5;
+  /* Admin portal (/admin only) — warm peach-cream canvas, crisp white cards, espresso ink */
+  --color-admin-bg: #f9efe6;
+  --color-admin-card: #ffffff;
+  --color-admin-field: #fffaf5;
+  --color-admin-subtle: #f5e8dc;
+  --color-admin-hover: #eedcca;
+  --color-admin-line: #eadbcb;
   --color-admin-accent: #f97316;
   --color-admin-accent-hover: #ea580c;
-  --color-admin-accent-soft: #fff1e6;
+  --color-admin-accent-soft: #ffedd5;
   --color-admin-accent-text: #c2410c;
-  --color-admin-ink: #44403c;
-  --color-admin-ink-strong: #292524;
-  --color-admin-muted: #716b65;
+  --color-admin-ink: #4a3f38;
+  --color-admin-ink-strong: #1f1916;
+  --color-admin-muted: #7c6f66;
+  /* Chữ trên nút cam của admin: giữ mực đậm ở cả hai chế độ (≥ 4.5:1 trên cam) */
+  --color-admin-on-accent: #1f1916;
 
   --color-ai-violet: #8b5cf6;
   --color-ai-violet-light: #f5f3ff;
@@ -177,6 +195,16 @@
   --animate-pulse-subtle: pulseSubtle 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
   --animate-orb-float-slow: orbFloat 20s ease-in-out infinite;
   --animate-orb-float-reverse: orbFloat 25s ease-in-out infinite reverse;
+
+  /* Header & card-header accents (UIQ-09) */
+  --color-head-wash: var(--studio-head-wash);
+  --color-head-line: var(--studio-head-line);
+  --color-kraft: var(--studio-kraft);
+  --color-kraft-ink: var(--studio-kraft-ink);
+  --color-sienna: var(--studio-sienna);
+  --color-accent: var(--studio-accent);
+  --color-accent-soft: var(--studio-accent-soft);
+  --color-accent-dark: var(--studio-accent-dark);
 }
 
 @keyframes shared-dialog-in {
@@ -214,6 +242,18 @@
   }
   to {
     transform: translateX(0);
+  }
+}
+
+/* Băng truyện nổi bật khu độc giả (CatalogHero): hiện dần khi đổi truyện. */
+@keyframes reader-hero-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
 
@@ -265,6 +305,7 @@
 
 html {
   scroll-behavior: smooth;
+  overflow-x: clip;
 }
 
 body {
@@ -275,9 +316,9 @@ body {
     system-ui,
     -apple-system,
     sans-serif;
-  background: #faf8f5;
-  color: #171717;
-  overflow-x: hidden;
+  background: var(--studio-paper-warm);
+  color: var(--studio-ink);
+  overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   /* Force lining so numbers read consistently */
@@ -471,7 +512,7 @@ body {
   }
 
   100% {
-    border-color: #d8d2c5;
+    border-color: var(--studio-line);
   }
 }
 
@@ -643,7 +684,7 @@ body {
 }
 
 .paper-gradient {
-  background: linear-gradient(180deg, #faf8f5 0%, #f3f3f3 100%);
+  background: linear-gradient(180deg, var(--studio-paper-warm) 0%, #f3f3f3 100%);
 }
 
 .hero-radial {
@@ -660,7 +701,7 @@ body {
 }
 
 .tangerine-gradient {
-  background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+  background: linear-gradient(135deg, var(--studio-accent) 0%, var(--studio-accent-hover) 100%);
 }
 
 .ai-gradient {
@@ -672,7 +713,7 @@ body {
 }
 
 .text-gradient-tangerine {
-  background: linear-gradient(135deg, #f97316 0%, #ea580c 60%, #c2410c 100%);
+  background: linear-gradient(135deg, var(--studio-accent) 0%, var(--studio-accent-hover) 60%, var(--studio-accent-dark) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -705,7 +746,7 @@ body {
   right: 0;
   bottom: -6px;
   height: 1px;
-  background: #f97316;
+  background: var(--studio-accent);
   transform: scaleX(0);
   transform-origin: left;
   transition: transform 0.3s ease;
@@ -721,7 +762,7 @@ body {
 }
 
 .custom-scrollbar::-webkit-scrollbar-track {
-  background: #faf8f5;
+  background: var(--studio-paper-warm);
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
@@ -735,7 +776,7 @@ body {
 }
 
 ::selection {
-  background: #f97316;
+  background: var(--studio-accent);
   color: white;
 }
 
@@ -776,8 +817,8 @@ body {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  background-color: #ea580c;
-  color: #ffffff;
+  background-color: var(--studio-accent-hover);
+  color: var(--studio-accent-ink);
   font-weight: 600;
   border-radius: 9999px;
   padding: 0.5rem 1.125rem;
@@ -791,7 +832,7 @@ body {
 }
 
 .btn-cta-primary:hover:not(:disabled) {
-  background-color: #c2410c;
+  background-color: var(--studio-accent-dark);
   box-shadow: 0 6px 20px -2px rgba(234, 88, 12, 0.35);
   transform: translateY(-1px);
 }
@@ -870,7 +911,7 @@ body {
   align-items: center;
   justify-content: center;
   gap: 0.375rem;
-  background-color: #ffffff;
+  background-color: var(--studio-paper-pure);
   color: #b91c1c;
   border: 1px solid #fca5a5;
   font-weight: 600;
@@ -893,9 +934,9 @@ body {
   align-items: center;
   justify-content: center;
   gap: 0.375rem;
-  background-color: #ffffff;
-  color: #292524;
-  border: 1px solid #e7e5e4;
+  background-color: var(--studio-paper-pure);
+  color: var(--studio-ink);
+  border: 1px solid var(--studio-line-soft);
   font-weight: 500;
   border-radius: 9999px;
   padding: 0.375rem 0.875rem;
@@ -1003,7 +1044,6 @@ body {
 /* ============================================================== */
 @media (min-width: 1024px) {
   .hero-desktop-screen {
-    min-height: calc(100vh - 4rem);
     min-height: calc(100svh - 4rem);
   }
 
@@ -1060,4 +1100,86 @@ body {
 }
 .ProseMirror .script-line-label::after {
   content: ':';
+}
+
+/* Native Popover API menus for AppShellSidebar (CSS Anchor Positioning + @supports guard). */
+.pf-sb-popover-menu:is(:popover-open, .\:popover-open) {
+  display: block;
+}
+
+@supports (position-area: block-end) {
+  .pf-sb-popover-menu {
+    inset: auto;
+    margin: 0;
+    position-area: block-end span-inline-end;
+    position-try-fallbacks:
+      flip-block,
+      flip-inline,
+      flip-block flip-inline;
+    margin-block-start: 6px;
+  }
+  .pf-sb-popover-menu[data-placement='bottom-end'] {
+    position-area: block-end span-inline-start;
+    margin-block-start: 6px;
+  }
+  .pf-sb-popover-menu[data-placement='top'] {
+    position-area: block-start span-inline-start;
+    margin-block-start: 0;
+    margin-block-end: 10px;
+  }
+  .pf-sb-popover-menu[data-placement='right-start'] {
+    position-area: inline-end span-block-end;
+    margin-block-start: 0;
+    margin-inline-start: 10px;
+  }
+  .pf-sb-popover-menu[data-placement='right-end'] {
+    position-area: inline-end span-block-start;
+    margin-block-start: 0;
+    margin-inline-start: 10px;
+  }
+}
+
+@supports not (position-area: block-end) {
+  .pf-sb-popover-menu {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .pf-sb-popover-menu {
+    opacity: 0;
+    translate: 0 0.2rem;
+    transition: opacity, translate, display, overlay;
+    transition-duration: 0.14s;
+    transition-behavior: allow-discrete;
+  }
+  .pf-sb-popover-menu:popover-open {
+    opacity: 1;
+    translate: 0 0;
+    transition-duration: 0.1s;
+    @starting-style {
+      opacity: 0;
+      translate: 0 0.2rem;
+    }
+  }
+}
+
+/* VHC-02: Panel header band. Full-bleed whatever padding the panel uses: a box-shadow
+   does not add scroll overflow, the card clips it, and clip-path keeps only the 1px rule below. */
+@layer components {
+  .pf-panel-head {
+    --pf-head-bg: var(--studio-head-wash);
+    --pf-head-rule: var(--studio-head-line);
+    background: var(--pf-head-bg);
+    box-shadow:
+      0 0 0 100vmax var(--pf-head-bg),
+      0 1px 0 100vmax var(--pf-head-rule);
+    clip-path: inset(-100vmax -100vmax -1px -100vmax);
+  }
+  .pf-panel-head[data-emphasis='attention'] {
+    --pf-head-bg: var(--studio-turn);
+    --pf-head-rule: var(--studio-turn-line);
+  }
 }

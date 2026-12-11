@@ -2,14 +2,11 @@ import { describe, it, expect } from 'vitest';
 import type { BoardCard } from './pipelineBoard.types';
 import {
   EMPTY_DETAIL_FILTERS,
-  blockedReason,
   canHoldStageRole,
   buildScopeOptions,
   computeMetrics,
   formatChapterLabel,
   groupCards,
-  isCompletedLate,
-  mapAssignmentsToCards,
   matchesDetailFilters,
   matchesQuickFilter,
   needsMyAction,
@@ -23,8 +20,6 @@ const card = (over: Partial<BoardCard>): BoardCard =>
     id: 'c',
     seriesId: 's',
     chapterId: 'ch',
-    entityType: 'Chapter',
-    targetEntityId: 'ch',
     targetLabel: 'Toàn chương',
     pageNumber: null,
     pipelineStageId: 'st-1',
@@ -36,10 +31,7 @@ const card = (over: Partial<BoardCard>): BoardCard =>
     assigneeAvatarInitials: 'A',
     assignedRole: 'WRITER',
     brief: 'Việc',
-    priority: 'Medium',
     status: 'Assigned',
-    dependsOnAssignmentIds: [],
-    rawAssignment: {} as BoardCard['rawAssignment'],
     ...over,
   }) as BoardCard;
 
@@ -51,20 +43,19 @@ const cards: BoardCard[] = [
     id: 'd',
     status: 'Approved',
     dueDate: '2026-10-01T00:00:00Z',
-    completedAt: '2026-10-05T00:00:00Z',
   }),
-  card({ id: 'e', status: 'Blocked', dependsOnAssignmentIds: ['a'] }),
+  card({ id: 'e', status: 'Blocked' }),
   card({
     id: 'f',
     status: 'Assigned',
-    entityType: 'Page',
-    targetEntityId: 'p2',
+    isGridLot: true,
+    firstPageId: 'p2',
     targetLabel: 'Trang 2',
     pageNumber: 2,
     dueDate: '2026-10-10T00:00:00Z',
     isStageEnabled: false,
   }),
-  card({ id: 'g', status: 'ReworkRequired', entityType: 'Panel', targetLabel: 'Khung tranh' }),
+  card({ id: 'g', status: 'ReworkRequired' }),
 ];
 
 describe('productionBoard.utils', () => {
@@ -112,17 +103,11 @@ describe('productionBoard.utils', () => {
       const ids = groups.flatMap((x) => x.cards.map((c) => c.id));
       expect(ids.sort()).toEqual(cards.map((c) => c.id).sort());
     }
-    expect(groupCards(cards, 'page').map((g) => g.label)).toEqual([
-      'Toàn chương',
-      'Trang 2',
-      'Khung tranh (chưa xác định trang)',
-    ]);
+    expect(groupCards(cards, 'page').map((g) => g.label)).toEqual(['Toàn chương', 'Trang 2']);
   });
 
-  it('phạm vi, lý do bị chặn, hoàn tất trễ, nhãn chương và hành động theo quyền', () => {
-    expect(buildScopeOptions(cards).map((o) => o.key)).toEqual(['chapter', 'page:p2', 'panel']);
-    expect(blockedReason(cards[4], cards)).toBe('Chờ Kịch bản · Toàn chương');
-    expect(isCompletedLate(cards[3])).toBe(true);
+  it('phạm vi, nhãn chương và hành động theo quyền', () => {
+    expect(buildScopeOptions(cards).map((o) => o.key)).toEqual(['chapter', 'page:p2']);
     expect(formatChapterLabel(1, 'Chương 1: Khởi đầu')).toBe('Chương 1: Khởi đầu');
     expect(formatChapterLabel(2, 'Đối đầu')).toBe('Chương 2: Đối đầu');
     expect(primaryActionFor(cards[0], { userId: 'me' }).label).toBe('Tiếp tục');
@@ -133,64 +118,6 @@ describe('productionBoard.utils', () => {
       'Xem chi tiết',
     );
   });
-
-  it('thẻ việc cấp Panel có pageId được nhóm đúng theo trang thay vì nhóm chưa xác định trang', () => {
-    const mapped = mapAssignmentsToCards(
-      [
-        {
-          id: 'panel-with-page',
-          seriesId: 's',
-          chapterId: 'ch',
-          entityType: 'Panel',
-          targetEntityId: 'panel-1',
-          pageId: 'p2',
-          pipelineStageId: 'st-1',
-          assigneeUserId: 'u-1',
-          assignedRole: 'ARTIST',
-          brief: 'Vẽ khung 1',
-          priority: 'Medium',
-          status: 'Assigned',
-          createdAt: '2026-10-18T00:00:00Z',
-        },
-        {
-          id: 'panel-no-page',
-          seriesId: 's',
-          chapterId: 'ch',
-          entityType: 'Panel',
-          targetEntityId: 'panel-2',
-          pageId: null,
-          pipelineStageId: 'st-1',
-          assigneeUserId: 'u-1',
-          assignedRole: 'ARTIST',
-          brief: 'Vẽ khung 2',
-          priority: 'Medium',
-          status: 'Assigned',
-          createdAt: '2026-10-18T00:00:00Z',
-        },
-      ],
-      [],
-      [{ id: 'p2', chapterId: 'ch', pageNumber: 2 } as never],
-      [],
-    );
-
-    expect(mapped[0].pageId).toBe('p2');
-    expect(mapped[0].pageNumber).toBe(2);
-    expect(mapped[0].targetLabel).toBe('Trang 2 · Khung tranh');
-    expect(mapped[1].pageId).toBeNull();
-    expect(mapped[1].targetLabel).toBe('Khung tranh');
-
-    const groups = groupCards(mapped, 'page');
-    expect(
-      groups.map((g) => ({ key: g.key, label: g.label, ids: g.cards.map((c) => c.id) })),
-    ).toEqual([
-      { key: 'page:p2', label: 'Trang 2', ids: ['panel-with-page'] },
-      { key: 'panel', label: 'Khung tranh (chưa xác định trang)', ids: ['panel-no-page'] },
-    ]);
-    expect(buildScopeOptions(mapped)).toEqual([
-      { key: 'page:p2', label: 'Trang 2' },
-      { key: 'panel', label: 'Khung tranh' },
-    ]);
-  });
 });
 
 describe('canHoldStageRole (BR-31)', () => {
@@ -200,5 +127,11 @@ describe('canHoldStageRole (BR-31)', () => {
     expect(canHoldStageRole('Letterer', 'WRITER')).toBe(false);
     expect(canHoldStageRole('Artist', 'LETTERER')).toBe(false);
     expect(canHoldStageRole(null, 'WRITER')).toBe(true);
+  });
+
+  it('công đoạn duyệt cả chương (Editor) nhận cả Producer', () => {
+    expect(canHoldStageRole('Editor', 'PRODUCER')).toBe(true);
+    expect(canHoldStageRole('Editor', 'EDITOR')).toBe(true);
+    expect(canHoldStageRole('Editor', 'ARTIST')).toBe(false);
   });
 });

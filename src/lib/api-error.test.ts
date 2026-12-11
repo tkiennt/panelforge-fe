@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import axios from 'axios';
-import { getApiErrorMessage } from './api-error';
+import { getApiErrorMessage, isPageApprovedError } from './api-error';
 
 describe('getApiErrorMessage utility', () => {
   it('dịch mã lỗi chuẩn (code) từ Backend response sang tiếng Việt', () => {
@@ -86,5 +86,25 @@ describe('getApiErrorMessage utility', () => {
     expect(getApiErrorMessage(unknownError, 'errors.ERR_UNAUTHORIZED')).toBe(
       'Hết phiên đăng nhập. Mã xác thực đã hết hạn, hãy đăng nhập lại.',
     );
+  });
+});
+
+describe('isPageApprovedError', () => {
+  it('nhận lỗi trang đã duyệt từ code đã bóc hoặc từ response gốc, không nhầm với CONFLICT', () => {
+    expect(isPageApprovedError({ code: 'PAGE_APPROVED', status: 409 })).toBe(true);
+    expect(
+      isPageApprovedError({ response: { status: 409, data: { code: 'PAGE_APPROVED' } } }),
+    ).toBe(true);
+    expect(isPageApprovedError({ code: 'CONFLICT', status: 409 })).toBe(false);
+    expect(isPageApprovedError(null)).toBe(false);
+  });
+
+  it('hiện lời nhắn mở lại trang thay vì "tải lại" của CONFLICT', () => {
+    const error = {
+      isAxiosError: true,
+      response: { status: 409, data: { code: 'PAGE_APPROVED' } },
+    };
+    vi.spyOn(axios, 'isAxiosError').mockReturnValue(true);
+    expect(getApiErrorMessage(error)).toContain('mở lại trang');
   });
 });

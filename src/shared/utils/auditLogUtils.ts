@@ -59,6 +59,44 @@ export const formatActionLabel = (action?: string | null): string => {
   return action;
 };
 
+const ENTITY_TRANSLATION_KEYS: Record<string, string> = {
+  SESSION: 'shared.auditLog.entities.session',
+  USER: 'shared.auditLog.entities.user',
+  SERIES: 'shared.auditLog.entities.series',
+  PIPELINESTAGE: 'shared.auditLog.entities.pipelineStage',
+  STAGE: 'shared.auditLog.entities.pipelineStage',
+  CHAPTER: 'shared.auditLog.entities.chapter',
+  PAGE: 'shared.auditLog.entities.page',
+  PANEL: 'shared.auditLog.entities.panel',
+  REFRESHTOKEN: 'shared.auditLog.entities.refreshToken',
+  ASSETACCESSLOG: 'shared.auditLog.entities.assetAccessLog',
+  NOTIFICATION: 'shared.auditLog.entities.notification',
+  WORKSPACEAICONFIG: 'shared.auditLog.entities.workspaceAiConfig',
+  PAYMENTTRANSACTION: 'shared.auditLog.entities.paymentTransaction',
+  SCRIPTLINE: 'shared.auditLog.entities.scriptLine',
+  STAGETASK: 'shared.auditLog.entities.stageTask',
+  ASSETREFERENCE: 'shared.auditLog.entities.assetReference',
+  ASSET: 'shared.auditLog.entities.asset',
+  STAGETRANSITION: 'shared.auditLog.entities.stageTransition',
+  SFXVARIANT: 'shared.auditLog.entities.sfxVariant',
+  SFXENTRY: 'shared.auditLog.entities.sfxEntry',
+  CHAPTEREDITION: 'shared.auditLog.entities.chapterEdition',
+  CONSISTENCYFINDING: 'shared.auditLog.entities.consistencyFinding',
+  STAGETASKLOT: 'shared.auditLog.entities.stageTaskLot',
+  BIBLEREVISIONEVENT: 'shared.auditLog.entities.bibleRevisionEvent',
+  BIBLEENTRYREVISION: 'shared.auditLog.entities.bibleEntryRevision',
+  STAGETASKSUBMISSION: 'shared.auditLog.entities.stageTaskSubmission',
+  CONTENTREVISION: 'shared.auditLog.entities.contentRevision',
+  SCRIPTVERSION: 'shared.auditLog.entities.scriptVersion',
+  CHAPTERBIBLEBINDING: 'shared.auditLog.entities.chapterBibleBinding',
+  SCENE: 'shared.auditLog.entities.scene',
+  TRANSLATIONUSAGEENTRY: 'shared.auditLog.entities.translationUsageEntry',
+  WORKSPACEMEMBER: 'shared.auditLog.entities.workspaceMember',
+  STUDIOPLAN: 'shared.auditLog.entities.studioPlan',
+  READERWALLET: 'shared.auditLog.entities.readerWallet',
+  CHAPTERENTITLEMENT: 'shared.auditLog.entities.chapterEntitlement',
+};
+
 /**
  * Chuyển đổi tên thực thể kỹ thuật (Session, User, Series, PipelineStage...)
  * sang tiếng Việt dễ hiểu.
@@ -67,22 +105,11 @@ export const formatEntityLabel = (entity?: string | null): string => {
   if (!entity) return '—';
   const upper = entity.trim().toUpperCase();
 
-  if (upper === 'SESSION') return translate('shared.auditLog.entities.session');
-  if (upper === 'USER') return translate('shared.auditLog.entities.user');
-  if (upper === 'SERIES') return translate('shared.auditLog.entities.series');
   if (upper === 'BIBLEENTRY') return 'Series Bible';
-  if (upper === 'PIPELINESTAGE' || upper === 'STAGE')
-    return translate('shared.auditLog.entities.pipelineStage');
-  if (upper === 'WORKSPACE') return 'Studio';
-  if (upper === 'CHAPTER') return translate('shared.auditLog.entities.chapter');
-  if (upper === 'PAGE') return translate('shared.auditLog.entities.page');
-  if (upper === 'PANEL') return translate('shared.auditLog.entities.panel');
-  if (upper === 'REFRESHTOKEN') return translate('shared.auditLog.entities.refreshToken');
-  if (upper === 'ASSETACCESSLOG') return translate('shared.auditLog.entities.assetAccessLog');
-  if (upper === 'NOTIFICATION') return translate('shared.auditLog.entities.notification');
-  if (upper === 'WORKSPACEAICONFIG') return translate('shared.auditLog.entities.workspaceAiConfig');
+  if (upper === 'WORKSPACE' || upper === 'STUDIOWORKSPACE') return 'Studio';
 
-  return entity;
+  const key = ENTITY_TRANSLATION_KEYS[upper];
+  return key ? translate(key) : entity;
 };
 
 /**
@@ -115,20 +142,20 @@ export const getActionTone = (act?: string | null): AdminTone => {
  * Trả về class Tailwind tương ứng cho badge trong AuditLogModal
  */
 export const getAuditStatusBadgeClass = (action?: string | null): string => {
-  if (!action) return 'bg-stone-100 text-stone-700 border border-stone-200';
+  if (!action) return 'bg-studio-hover text-studio-ink-muted border border-studio-line-soft';
   const upper = action.trim().toUpperCase();
 
   if (upper === 'LOGIN') {
     return 'bg-emerald-50 text-emerald-700 border border-emerald-200';
   }
   if (upper === 'LOGOUT') {
-    return 'bg-stone-100 text-stone-700 border border-stone-200';
+    return 'bg-studio-hover text-studio-ink-muted border border-studio-line-soft';
   }
   if (upper === 'SESSIONS_REVOKED' || upper === 'REVOKE_SESSION' || upper.includes('REVOKE')) {
     return 'bg-rose-50 text-rose-700 border border-rose-200';
   }
   if (upper.includes('REFRESHTOKEN')) {
-    return 'bg-stone-100 text-stone-700 border border-stone-200';
+    return 'bg-studio-hover text-studio-ink-muted border border-studio-line-soft';
   }
   if (upper.includes('CREATE') || upper.includes('ADD')) {
     return 'bg-emerald-50 text-emerald-700 border border-emerald-200';
@@ -146,5 +173,5 @@ export const getAuditStatusBadgeClass = (action?: string | null): string => {
     return 'bg-amber-50 text-amber-700 border border-amber-200';
   }
 
-  return 'bg-stone-100 text-stone-700 border border-stone-200';
+  return 'bg-studio-hover text-studio-ink-muted border border-studio-line-soft';
 };

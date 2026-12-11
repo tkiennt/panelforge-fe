@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import React from 'react';
-import { BrowserRouter } from 'react-router-dom';
+import { BrowserRouter, MemoryRouter, Route, Routes } from 'react-router-dom';
 import { StudioSwitcher } from './StudioSwitcher';
 import { workspaceService, WorkspaceDto } from '@/services/workspace.service';
 
@@ -55,6 +55,34 @@ describe('StudioSwitcher component', () => {
 
     expect(screen.getByTestId('studio-switcher-trigger')).toBeInTheDocument();
     expect(screen.getByText('Studio MAPPA')).toBeInTheDocument();
+  });
+
+  it('links the studio name to the studio overview and keeps the menu on the chevron', async () => {
+    render(
+      <MemoryRouter initialEntries={['/workspaces/ws-1/series/ser-1/overview']}>
+        <Routes>
+          <Route
+            path='/workspaces/ws-1/series/ser-1/overview'
+            element={
+              <StudioSwitcher
+                activeWorkspaceId='ws-1'
+                activeWorkspaceName='Studio MAPPA'
+                overviewHref='/workspaces/ws-1'
+              />
+            }
+          />
+          <Route path='/workspaces/ws-1' element={<div>studio overview page</div>} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByTestId('studio-switcher-trigger'));
+    await waitFor(() => {
+      expect(screen.getByTestId('studio-switcher-dropdown')).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByTestId('studio-switcher-overview-link'));
+    expect(screen.getByText('studio overview page')).toBeInTheDocument();
   });
 
   it('opens dropdown and displays studio list on click', async () => {

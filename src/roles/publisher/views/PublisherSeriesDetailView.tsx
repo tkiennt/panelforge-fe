@@ -1,9 +1,9 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { publisherPaths } from '../lib/publisherPaths';
 import {
   BookMarked,
   BookOpen,
-  Briefcase,
   ArrowLeft,
   RefreshCw,
   Clock,
@@ -11,8 +11,6 @@ import {
   Calendar,
   Layers,
   FileText,
-  User,
-  Sparkles,
   Send,
   RotateCcw,
   History,
@@ -20,9 +18,9 @@ import {
   Lock,
   Tag,
   Shield,
-  Loader2,
   X,
   Filter,
+  User,
 } from 'lucide-react';
 import {
   publisherService,
@@ -30,31 +28,79 @@ import {
   PublisherManagedChapterDto,
 } from '@/services/publisher.service';
 import { bibleService, SeriesBibleDto, BibleEntryDto } from '@/services/bible.service';
+import { seriesService } from '@/services/series.service';
+import {
+  CONTENT_LANGUAGES,
+  monetizationService,
+  type ChapterManageDto,
+  type ContentLanguage,
+} from '@/services/payment.service';
+import {
+  MultilingualPublishingMatrix,
+  type SeriesPublishingTab,
+} from '../components/MultilingualPublishingMatrix';
+import { formatContentLanguageName, orderReleaseLanguages } from '@/shared/lib/multilingual';
 import { PublishScheduleModal } from '../modals/PublishScheduleModal';
 import { ChapterReviewsModal } from '@/shared/modals/ChapterReviewsModal';
 import { ChapterProvenanceModal } from '@/shared/features/provenance/ChapterProvenanceModal';
 import { ChapterReaderModal } from '@/shared/modals/ChapterReaderModal';
-import { ChapterPriceBadge } from '@/shared/components/ChapterPriceBadge';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { useTranslation } from '@/lib/i18n';
-import { Modal } from '@/shared/ui';
+import {
+  Badge,
+  Button,
+  ButtonLink,
+  Modal,
+  PageHeader,
+  Pagination,
+  Panel,
+  SegTabs,
+  Spinner,
+  Tabs,
+  useClientPagination,
+} from '@/shared/ui';
 
 interface PublisherSeriesDetailViewProps {
   onShowToast?: (title: string, desc: string) => void;
+  /** `pricing` cho màn "Ấn bản & giá" của series; mặc định ma trận xuất bản (Tổng quan series). */
+  initialTab?: SeriesPublishingTab;
 }
 
 type ChapterTab = 'all' | 'approved' | 'published';
 
+const RELEASE_PREVIEW_SIZE = 4;
+const CHAPTER_PAGE_SIZE = 20;
+
 export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps> = ({
   onShowToast,
+  initialTab = 'matrix',
 }) => {
-  const { seriesId } = useParams<{ seriesId: string }>();
+  const { workspaceId = '', seriesId = '' } = useParams<{
+    workspaceId: string;
+    seriesId: string;
+  }>();
   const navigate = useNavigate();
   const { t, lang } = useTranslation('publisher');
+  const formatDate = (iso: string) => new Intl.DateTimeFormat(lang).format(new Date(iso));
+  const formatDateTime = (iso: string) =>
+    new Intl.DateTimeFormat(lang, { dateStyle: 'short', timeStyle: 'short' }).format(new Date(iso));
+  const formatPrice = (chap: PublisherManagedChapterDto) => {
+    if (chap.isMonetizationConfigured === false) return t('payments.chapterPricing.notConfigured');
+    if (!chap.isLocked) return t('payments.chapterPricing.free');
+    return `${new Intl.NumberFormat(lang).format(chap.priceVnd ?? 0)}đ`;
+  };
 
   const [detail, setDetail] = useState<PublisherSeriesDetailDto | null>(null);
   const [loading, setLoading] = useState(true);
+  const [workspaceTab, setWorkspaceTab] = useState<SeriesPublishingTab>(initialTab);
   const [activeTab, setActiveTab] = useState<ChapterTab>('all');
+  const [originalLanguage, setOriginalLanguage] = useState<ContentLanguage>('vi');
+  const [releaseLanguages, setReleaseLanguages] = useState<ContentLanguage[]>([
+    ...CONTENT_LANGUAGES,
+  ]);
+  const [languageFilter, setLanguageFilter] = useState<string>('all');
+  const [manageByChapterId, setManageByChapterId] = useState<Record<string, ChapterManageDto>>({});
+  const [loadingEditions, setLoadingEditions] = useState(false);
 
   // Modals state for chapters
   const [publishingChapter, setPublishingChapter] = useState<PublisherManagedChapterDto | null>(
@@ -70,13 +116,51 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
   const [bibleLoading, setBibleLoading] = useState(false);
   const [bibleCategoryFilter, setBibleCategoryFilter] = useState<string>('all');
 
-  // Fetch Series Details
+  // Fetch Series Details + Series Language Configuration + Per-Chapter Editions
   const fetchDetail = useCallback(async () => {
     if (!seriesId) return;
     setLoading(true);
     try {
-      const data = await publisherService.getSeriesDetail(seriesId);
+      const [data, seriesMeta] = await Promise.all([
+        publisherService.getSeriesDetail(seriesId),
+        seriesService.getSeriesById(seriesId).catch(() => null),
+      ]);
       setDetail(data);
+      const orig = (seriesMeta?.originalLanguage || 'vi').toLowerCase() as ContentLanguage;
+      setOriginalLanguage(orig);
+      const rel = orderReleaseLanguages(
+        seriesMeta?.releaseLanguages?.length ? seriesMeta.releaseLanguages : [...CONTENT_LANGUAGES],
+        orig,
+      );
+      setReleaseLanguages(rel.length > 0 ? rel : [...CONTENT_LANGUAGES]);
+
+      // Load real per-edition status & pricing for handed-off chapters
+      const relevant = (data?.chapters || []).filter(
+        (c) =>
+          c.status === 'ChapterApproved' ||
+          (c.status as any) === 'Approved' ||
+          c.status === 'HandedOffAndPublished' ||
+          (c.status as any) === 'Published',
+      );
+      if (relevant.length > 0) {
+        setLoadingEditions(true);
+        const results = await Promise.all(
+          relevant.map((c) =>
+            monetizationService
+              .getChapterManage(c.chapterId)
+              .then((m) => [c.chapterId, m] as const)
+              .catch(() => null),
+          ),
+        );
+        const map: Record<string, ChapterManageDto> = {};
+        results.forEach((entry) => {
+          if (entry) map[entry[0]] = entry[1];
+        });
+        setManageByChapterId(map);
+        setLoadingEditions(false);
+      } else {
+        setManageByChapterId({});
+      }
     } catch (err: any) {
       onShowToast?.(t('shared.errorTitle'), err.message || t('detail.loadError'));
     } finally {
@@ -130,13 +214,16 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
     return handedOffChapters;
   }, [handedOffChapters, activeTab]);
 
-  const approvedCount = useMemo(() => {
-    return (
+  const chapterPage = useClientPagination(filteredChapters, CHAPTER_PAGE_SIZE, activeTab);
+
+  const pendingReleaseChapters = useMemo(
+    () =>
       handedOffChapters.filter(
-        (c) => c.status === 'ChapterApproved' || (c.status as any) === 'Approved',
-      ).length || 0
-    );
-  }, [handedOffChapters]);
+        (chapter) => chapter.status === 'ChapterApproved' || chapter.status === 'Approved',
+      ),
+    [handedOffChapters],
+  );
+  const approvedCount = pendingReleaseChapters.length;
 
   const publishedCount = useMemo(() => {
     return (
@@ -155,24 +242,23 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
 
   if (loading) {
     return (
-      <div className='min-h-full bg-[#F3F0E9] p-12 flex flex-col items-center justify-center space-y-3'>
-        <RefreshCw className='w-7 h-7 animate-spin text-[#EA580C]' />
-        <p className='text-xs font-semibold text-stone-600'>{t('detail.loading')}</p>
+      <div className='min-h-full bg-studio-paper p-12 flex flex-col items-center justify-center space-y-3'>
+        <Spinner size='xl' tone='brand' />
+        <p className='text-xs font-semibold text-studio-ink-muted'>{t('detail.loading')}</p>
       </div>
     );
   }
 
   if (!detail) {
     return (
-      <div className='min-h-full bg-[#F3F0E9] p-12 text-center space-y-4'>
-        <BookOpen className='w-10 h-10 text-stone-300 mx-auto' />
-        <p className='text-stone-700 font-serif font-bold text-base'>{t('detail.notFound')}</p>
-        <button
-          onClick={() => navigate('/publisher/series')}
-          className='px-4 py-2 bg-stone-900 text-white text-xs font-semibold rounded-xl hover:bg-stone-800 transition-colors'
-        >
+      <div className='min-h-full bg-studio-paper p-12 text-center space-y-4'>
+        <BookOpen className='w-10 h-10 text-studio-ink-faint mx-auto' />
+        <p className='text-studio-ink-muted font-serif font-bold text-base'>
+          {t('detail.notFound')}
+        </p>
+        <Button variant='primary' onClick={() => navigate(publisherPaths.overview(workspaceId))}>
           {t('publisher.detail.backToSeries')}
-        </button>
+        </Button>
       </div>
     );
   }
@@ -180,51 +266,88 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
   const coverSrc = detail.coverImageUrl || detail.coverUrl;
 
   return (
-    <div className='min-h-full bg-[#F3F0E9] p-4 sm:p-6 lg:p-8 space-y-6'>
+    <div className='min-h-full bg-studio-paper p-4 sm:p-6 lg:p-8 space-y-6'>
       {/* Top Navigation Bar */}
       <div className='flex items-center justify-between gap-4'>
-        <button
-          type='button'
-          onClick={() => navigate('/publisher/series')}
-          className='px-3.5 py-1.5 bg-[#FCFBF8] border border-[#D8D2C5] hover:bg-[#EFECE5] text-xs font-semibold text-stone-700 rounded-xl flex items-center gap-2 transition-colors cursor-pointer shadow-2xs'
+        <Button
+          size='sm'
+          onClick={() => navigate(publisherPaths.overview(workspaceId))}
+          leadingIcon={<ArrowLeft />}
         >
-          <ArrowLeft className='w-4 h-4' />
-          <span>{t('publisher.detail.backToSeries', 'Danh sách bộ truyện')}</span>
-        </button>
+          {t('publisher.detail.backToSeries', 'Danh sách bộ truyện')}
+        </Button>
 
         <div className='flex items-center gap-2.5'>
-          <button
-            type='button'
-            onClick={fetchDetail}
-            className='px-3.5 py-1.5 bg-[#FCFBF8] border border-[#D8D2C5] hover:bg-[#EFECE5] text-xs font-semibold text-stone-600 rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs'
-          >
-            <RefreshCw className='w-3.5 h-3.5' />
-            <span>{t('shared.refresh')}</span>
-          </button>
+          <Button size='sm' onClick={fetchDetail} leadingIcon={<RefreshCw />}>
+            {t('shared.refresh')}
+          </Button>
         </div>
       </div>
 
+      <PageHeader title={detail.title} description={detail.workspaceName} />
+
+      <Panel
+        title={t('detail.releaseQueueTitle')}
+        count={approvedCount}
+        emphasis={approvedCount > 0 ? 'attention' : 'default'}
+        data-testid='publisher-series-release-queue'
+      >
+        {approvedCount > RELEASE_PREVIEW_SIZE && (
+          <p className='pb-2 text-xs text-studio-ink-muted'>
+            {t('overviewScope.series', { count: RELEASE_PREVIEW_SIZE })}
+          </p>
+        )}
+        {approvedCount > 0 ? (
+          <ul className='divide-y divide-studio-line-soft'>
+            {pendingReleaseChapters.slice(0, RELEASE_PREVIEW_SIZE).map((chapter) => (
+              <li
+                key={chapter.id}
+                className='flex flex-wrap items-center justify-between gap-2 py-2.5'
+              >
+                <span className='min-w-0 break-words text-sm font-medium text-studio-ink'>
+                  {t('detail.releaseQueueChapter', {
+                    number: chapter.chapterNumber,
+                    title: chapter.title,
+                  })}
+                </span>
+                <ButtonLink
+                  to={
+                    publisherPaths.chapter(workspaceId, seriesId, chapter.id) + '?section=editions'
+                  }
+                  size='sm'
+                  variant='primary'
+                >
+                  {t('catalog.openEditionPricing')}
+                </ButtonLink>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className='text-sm text-studio-ink-muted'>{t('desk.emptyApprovedTitle')}</p>
+        )}
+      </Panel>
+
       {/* 1. Phần Trên: Hồ Sơ Bộ Truyện & Công Cụ Publisher (2-column layout) */}
-      <div className='bg-[#FCFBF8] border border-[#D8D2C5] rounded-2xl p-5 sm:p-7 shadow-2xs flex flex-col lg:flex-row gap-6 lg:gap-8'>
+      <div className='bg-studio-paper-card border border-studio-line rounded-2xl p-4 sm:p-6 shadow-2xs flex flex-row gap-4 sm:gap-6'>
         {/* Cột Trái: Ảnh Bìa Lớn (3:4) */}
-        <div className='w-full sm:w-[200px] md:w-[220px] lg:w-[240px] shrink-0 mx-auto sm:mx-0'>
-          <div className='relative aspect-[3/4] rounded-2xl overflow-hidden bg-stone-100 border border-stone-200/90 shadow-md flex items-center justify-center'>
+        <div className='w-20 sm:w-24 shrink-0'>
+          <div className='relative aspect-[3/4] rounded-lg overflow-hidden bg-studio-hover border border-studio-line-soft/90 flex items-center justify-center'>
             {coverSrc ? (
               <AuthenticatedImage
                 src={coverSrc}
                 alt={detail.title}
                 className='w-full h-full object-cover'
                 fallback={
-                  <div className='w-full h-full bg-gradient-to-br from-stone-200 to-stone-300 flex flex-col items-center justify-center p-3 text-stone-500'>
-                    <BookOpen className='w-12 h-12 opacity-40 mb-2' />
+                  <div className='w-full h-full bg-studio-paper-warm flex flex-col items-center justify-center p-3 text-studio-ink-subtle'>
+                    <BookOpen className='w-6 h-6 opacity-40 mb-2' />
                     <span className='text-xs text-center font-bold font-serif'>{detail.title}</span>
                   </div>
                 }
               />
             ) : (
-              <div className='w-full h-full bg-gradient-to-br from-orange-50 via-stone-100 to-stone-200 flex flex-col items-center justify-center p-4 text-stone-500'>
-                <BookOpen className='w-12 h-12 text-[#C2410C]/40 mb-2' />
-                <span className='text-xs text-center font-bold font-serif text-stone-700'>
+              <div className='w-full h-full bg-studio-paper-warm flex flex-col items-center justify-center p-4 text-studio-ink-subtle'>
+                <BookOpen className='w-6 h-6 text-studio-accent-text/40 mb-2' />
+                <span className='text-xs text-center font-bold font-serif text-studio-ink-muted'>
                   {detail.title}
                 </span>
               </div>
@@ -235,91 +358,65 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
         {/* Cột Phải: Thông Tin & Công Cụ Publisher */}
         <div className='flex-1 flex flex-col justify-between space-y-4'>
           <div className='space-y-3.5'>
-            {/* Studio, Producer, Badges */}
-            <div className='flex items-center justify-between gap-2 flex-wrap'>
-              <div className='flex items-center gap-2 flex-wrap'>
-                <span className='px-3 py-1 rounded-lg bg-stone-100 text-stone-800 text-xs font-semibold flex items-center gap-1.5 border border-stone-200/80'>
-                  <Briefcase className='w-3.5 h-3.5 text-[#C2410C]' />
-                  <span>{detail.workspaceName}</span>
-                </span>
+            {/* Thông tin nền của bộ truyện: chỉ để đọc, nên là một dòng chữ thay vì nhiều chip. */}
+            <p className='text-sm text-studio-ink-muted' data-testid='series-facts'>
+              {[
+                detail.workspaceName,
+                detail.producerName && t('detail.producerLine', { name: detail.producerName }),
+                `${t('detail.sourceLanguage')}: ${formatContentLanguageName(originalLanguage, lang)}`,
+                !detail.ageRating || detail.ageRating === 'All'
+                  ? t('detail.ageAll', 'Mọi lứa tuổi')
+                  : detail.ageRating,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
 
-                {detail.producerName && (
-                  <span className='px-3 py-1 rounded-lg bg-stone-100 text-stone-800 text-xs font-semibold flex items-center gap-1.5 border border-stone-200/80'>
-                    <User className='w-3.5 h-3.5 text-stone-500' />
-                    <span>
-                      Producer: <strong>{detail.producerName}</strong>
-                    </span>
-                  </span>
-                )}
-              </div>
-
-              <div className='flex items-center gap-1.5'>
-                <span className='px-2.5 py-0.5 rounded-full text-xs font-bold font-mono bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center gap-1'>
-                  <span className='w-1.5 h-1.5 rounded-full bg-emerald-500' />
-                  <span>
-                    {detail.status === 'Ongoing'
-                      ? t('publisher.detail.ongoing', 'Đang sản xuất')
-                      : detail.status}
-                  </span>
-                </span>
-
-                <span className='px-2.5 py-0.5 rounded-full text-xs font-bold font-mono bg-amber-50 text-amber-800 border border-amber-200'>
-                  {detail.ageRating || 'All'}
-                </span>
-              </div>
-            </div>
-
-            {/* Tiêu đề Bộ truyện Lớn */}
-            <h1 className='text-2xl sm:text-3xl font-serif font-bold text-[#1C1917] tracking-tight leading-snug'>
-              {detail.title}
-            </h1>
-
-            {/* Hàng nút công cụ dành cho Publisher */}
-            <div className='flex items-center gap-3 flex-wrap pt-1'>
-              <button
-                type='button'
+            <div className='flex items-center gap-2.5 flex-wrap'>
+              <span className='text-sm text-studio-ink-muted' data-testid='overview-kpi-scope'>
+                {t('overviewScope.seriesTotals', {
+                  chapters: handedOffChapters.length,
+                  languages: releaseLanguages.length,
+                })}
+              </span>
+              <Button
+                size='sm'
                 onClick={handleOpenBible}
-                className='px-4 py-2 rounded-xl bg-[#FCFBF8] hover:bg-[#FFF2E6] text-stone-800 hover:text-[#C2410C] border border-[#D8D2C5] hover:border-[#FDBA74] text-xs font-bold flex items-center gap-2 shadow-2xs cursor-pointer transition-all'
+                leadingIcon={<BookMarked className='text-studio-accent-text' />}
               >
-                <BookMarked className='w-4 h-4 text-[#C2410C]' />
-                <span>{t('publisher.detail.viewBible', 'Xem Series Bible')}</span>
-              </button>
+                {t('publisher.detail.viewBible', 'Xem Series Bible')}
+              </Button>
+              <Button
+                size='sm'
+                onClick={() => navigate(publisherPaths.seriesRevenue(workspaceId, seriesId))}
+                leadingIcon={<Layers />}
+              >
+                {t('detail.performance')}
+              </Button>
             </div>
 
             {/* Thể loại */}
-            <div className='flex items-center gap-1.5 flex-wrap pt-1'>
-              <span className='text-xs font-bold text-stone-500'>{t('detail.genres')}:</span>
-              {detail.genres && detail.genres.length > 0 ? (
-                detail.genres.map((g, idx) => (
-                  <span
-                    key={idx}
-                    className='px-2.5 py-0.5 rounded-md bg-stone-100 text-stone-800 text-xs font-medium border border-stone-200/70'
-                  >
-                    {g}
-                  </span>
-                ))
-              ) : (
-                <span className='px-2.5 py-0.5 rounded-md bg-stone-100 text-stone-800 text-xs font-medium border border-stone-200/70'>
-                  {detail.genre || 'Manga'}
-                </span>
-              )}
+            <div className='flex items-center gap-1.5 flex-wrap pt-1 text-xs text-studio-ink-muted'>
+              <span className='font-bold text-studio-ink-subtle'>{t('detail.genres')}:</span>
+              <span>
+                {detail.genres && detail.genres.length > 0
+                  ? detail.genres.join(' · ')
+                  : detail.genre || t('detail.defaultGenre', 'Manga')}
+              </span>
             </div>
 
             {/* Logline */}
             {detail.logline && (
-              <div className='p-3.5 rounded-xl bg-[#FFF2E6] border border-[#FDBA74] text-xs text-[#9A3412] leading-relaxed space-y-1'>
-                <div className='font-bold flex items-center gap-1.5'>
-                  <Sparkles className='w-3.5 h-3.5 text-[#C2410C]' />
-                  <span>{t('detail.loglineTitle')}</span>
-                </div>
-                <p className='text-stone-800'>{detail.logline}</p>
+              <div className='p-3.5 rounded-xl bg-studio-accent-soft border border-studio-accent-border text-xs text-[#9A3412] dark:text-studio-accent-text leading-relaxed space-y-1'>
+                <div className='font-bold'>{t('detail.loglineTitle')}</div>
+                <p className='text-studio-ink'>{detail.logline}</p>
               </div>
             )}
 
             {/* Tóm tắt phát hành (Synopsis) */}
             {detail.synopsis && (
-              <div className='text-xs text-stone-700 leading-relaxed space-y-1 bg-[#F8F6F0] p-3 rounded-xl border border-[#E7E2D7]'>
-                <span className='font-bold text-stone-900 block'>
+              <div className='text-xs text-studio-ink-muted leading-relaxed space-y-1 bg-studio-paper-warm p-3 rounded-xl border border-[#E7E2D7]'>
+                <span className='font-bold text-studio-ink block'>
                   {t('publisher.detail.synopsis', 'Tóm tắt phát hành')}:
                 </span>
                 <p>{detail.synopsis}</p>
@@ -329,84 +426,95 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
         </div>
       </div>
 
-      {/* 2. Phần Dưới: Danh Sách Chương Của Bộ Truyện (Chapter Queue & Actions) */}
-      <div className='bg-[#FCFBF8] border border-[#D8D2C5] rounded-2xl p-5 sm:p-6 shadow-2xs space-y-4'>
-        {/* Header & Tabs */}
-        <div className='flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E7E2D7] pb-4'>
-          <div className='flex items-center gap-2'>
-            <FileText className='w-5 h-5 text-[#C2410C]' />
-            <h2 className='text-base font-serif font-bold text-[#1C1917]'>
-              {t('publisher.detail.chapterQueue', 'Danh Sách Chương Cần Quản Lý')}
-            </h2>
-            <span className='text-xs font-mono font-bold text-stone-500 bg-stone-100 border border-stone-200 px-2 py-0.5 rounded-full'>
-              {detail.chapters.length}
-            </span>
-          </div>
+      {/* 2. Phần Dưới: Multilingual Publishing Workspace (Matrix / Language Editions / Pricing / Chapter Queue) */}
+      <div className='bg-studio-paper-card border border-studio-line rounded-2xl p-5 sm:p-6 shadow-2xs space-y-4'>
+        {/* Primary Series Publishing Workspace Tabs */}
+        <div className='flex flex-wrap items-center justify-between gap-3 border-b border-[#E7E2D7] pb-3.5'>
+          <Tabs
+            aria-label={t('detail.workspaceTabs')}
+            className='border-b-0'
+            value={workspaceTab}
+            onChange={(id) => setWorkspaceTab(id as typeof workspaceTab)}
+            items={[
+              {
+                id: 'matrix' as const,
+                label: t('detail.tabMatrix'),
+              },
+              {
+                id: 'editions' as const,
+                label: t('detail.tabEditions'),
+              },
+              {
+                id: 'pricing' as const,
+                label: t('detail.tabPricing'),
+              },
+              {
+                id: 'chapters' as const,
+                label: t('detail.tabChapters', { count: handedOffChapters.length }),
+              },
+            ].map((tabItem) => ({ ...tabItem, testId: `series-pub-tab-${tabItem.id}` }))}
+          />
 
-          {/* Filter Tabs */}
-          <div className='flex items-center gap-1.5 bg-[#F3F0E9] p-1 rounded-xl'>
-            <button
-              type='button'
-              onClick={() => setActiveTab('all')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
-                activeTab === 'all'
-                  ? 'bg-white text-stone-900 shadow-2xs'
-                  : 'text-stone-600 hover:text-stone-900'
-              }`}
-            >
-              {t('publisher.detail.allChapters', 'Tất cả')} ({detail.chapters.length})
-            </button>
-            <button
-              type='button'
-              onClick={() => setActiveTab('approved')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-                activeTab === 'approved'
-                  ? 'bg-[#EA580C] text-white shadow-2xs'
-                  : 'text-[#C2410C] hover:bg-orange-100'
-              }`}
-            >
-              <Clock className='w-3 h-3' />
-              <span>{t('publisher.detail.waitingApproval', 'Chờ duyệt')}</span>
-              {approvedCount > 0 && (
-                <span
-                  className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${
-                    activeTab === 'approved' ? 'bg-white text-[#EA580C]' : 'bg-[#EA580C] text-white'
-                  }`}
-                >
-                  {approvedCount}
-                </span>
-              )}
-            </button>
-            <button
-              type='button'
-              onClick={() => setActiveTab('published')}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
-                activeTab === 'published'
-                  ? 'bg-emerald-700 text-white shadow-2xs'
-                  : 'text-emerald-800 hover:bg-emerald-100'
-              }`}
-            >
-              <CheckCircle2 className='w-3 h-3' />
-              <span>{t('publisher.detail.publishedAndScheduled', 'Đã phát hành')}</span>
-              {publishedCount > 0 && (
-                <span
-                  className={`px-1.5 py-0.2 rounded-full text-[10px] font-mono ${
-                    activeTab === 'published'
-                      ? 'bg-white text-emerald-800'
-                      : 'bg-emerald-700 text-white'
-                  }`}
-                >
-                  {publishedCount}
-                </span>
-              )}
-            </button>
-          </div>
+          {workspaceTab === 'chapters' && (
+            <SegTabs
+              aria-label={t('publisher.detail.allChapters', 'Tất cả')}
+              value={activeTab}
+              onChange={(id) => setActiveTab(id as typeof activeTab)}
+              items={[
+                {
+                  id: 'all',
+                  label: `${t('publisher.detail.allChapters', 'Tất cả')} (${handedOffChapters.length})`,
+                },
+                {
+                  id: 'approved',
+                  label: t('publisher.detail.waitingApproval', 'Chờ duyệt'),
+                  count: approvedCount > 0 ? approvedCount : undefined,
+                },
+                {
+                  id: 'published',
+                  label: t('publisher.detail.publishedAndScheduled', 'Đã phát hành'),
+                  count: publishedCount > 0 ? publishedCount : undefined,
+                },
+              ]}
+            />
+          )}
         </div>
 
-        {/* Danh Sách Từng Chương */}
-        {filteredChapters.length === 0 ? (
-          <div className='py-12 text-center text-stone-500 space-y-2'>
-            <BookOpen className='w-8 h-8 text-stone-300 mx-auto' />
+        {/* Multilingual Matrix / Language Editions / Pricing Matrix */}
+        {workspaceTab !== 'chapters' ? (
+          <MultilingualPublishingMatrix
+            seriesId={seriesId || ''}
+            chapters={handedOffChapters}
+            originalLanguage={originalLanguage}
+            releaseLanguages={releaseLanguages}
+            manageByChapterId={manageByChapterId}
+            loadingEditions={loadingEditions}
+            uiLang={lang}
+            mode={workspaceTab}
+            selectedLanguageFilter={languageFilter}
+            onSelectLanguageFilter={setLanguageFilter}
+            onOpenEditionDetail={(chapId, targetLang) =>
+              navigate(
+                `${publisherPaths.chapter(workspaceId, seriesId, chapId)}?section=editions&lang=${targetLang}`,
+              )
+            }
+            onOpenSeriesInsights={(targetLang) =>
+              navigate(
+                targetLang
+                  ? `${publisherPaths.seriesRevenue(workspaceId, seriesId)}?lang=${targetLang}`
+                  : publisherPaths.seriesRevenue(workspaceId, seriesId),
+              )
+            }
+            onOpenPublishModal={(chap) => setPublishingChapter(chap)}
+            onSwitchToMatrix={(targetLang) => {
+              setLanguageFilter(targetLang);
+              setWorkspaceTab('matrix');
+            }}
+          />
+        ) : /* Danh Sách Từng Chương */
+        filteredChapters.length === 0 ? (
+          <div className='py-12 text-center text-studio-ink-subtle space-y-2'>
+            <BookOpen className='w-8 h-8 text-studio-ink-faint mx-auto' />
             <p className='text-xs'>
               {t(
                 'publisher.detail.emptyChapters',
@@ -415,34 +523,41 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
             </p>
           </div>
         ) : (
-          <div className='space-y-3.5'>
-            {filteredChapters.map((chap) => {
-              const isScheduled =
-                chap.status === 'HandedOffAndPublished' &&
-                chap.publishAt &&
-                new Date(chap.publishAt) > new Date();
-              const isOfficialReleased =
-                chap.status === 'HandedOffAndPublished' &&
-                (!chap.publishAt || new Date(chap.publishAt) <= new Date());
+          <>
+            <ul
+              className='divide-y divide-studio-line-soft'
+              data-testid='publisher-series-chapter-list'
+            >
+              {chapterPage.pageItems.map((chap) => {
+                const isPending = chap.status === 'ChapterApproved';
+                const isScheduled =
+                  chap.status === 'HandedOffAndPublished' &&
+                  chap.publishAt &&
+                  new Date(chap.publishAt) > new Date();
+                const isOfficialReleased =
+                  chap.status === 'HandedOffAndPublished' &&
+                  (!chap.publishAt || new Date(chap.publishAt) <= new Date());
+                const facts = [
+                  isScheduled &&
+                    t('detail.statusScheduledAt', { date: formatDateTime(chap.publishAt!) }),
+                  isOfficialReleased &&
+                    (chap.publishAt
+                      ? t('detail.statusPublishedAt', { date: formatDate(chap.publishAt) })
+                      : t('detail.statusPublished')),
+                  t('detail.pageCount', { count: chap.pageCount }),
+                  formatPrice(chap),
+                  chap.approvedBy && t('detail.approvedByLine', { name: chap.approvedBy }),
+                  chap.approvedAt && formatDateTime(chap.approvedAt),
+                ].filter(Boolean);
 
-              return (
-                <div
-                  key={chap.chapterId}
-                  className='bg-white border border-[#E7E2D7] hover:border-[#FDBA74] rounded-2xl p-4 sm:p-5 shadow-2xs hover:shadow-soft-sm transition-all flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4'
-                >
-                  {/* Left: Info */}
-                  <div className='flex items-start sm:items-center gap-3.5 min-w-0 flex-1'>
-                    {/* Chapter Number Badge */}
-                    <div className='w-14 h-12 rounded-xl bg-[#F8F6F0] border border-[#D8D2C5] font-mono font-bold text-sm text-[#1C1917] flex flex-col items-center justify-center shrink-0 shadow-2xs'>
-                      <span className='text-[10px] text-stone-400 font-sans font-normal'>
-                        {t('detail.chapterShort')}
-                      </span>
-                      <span>#{chap.chapterNumber}</span>
-                    </div>
-
-                    <div className='min-w-0 space-y-1.5'>
-                      <div className='flex items-center gap-2.5 flex-wrap'>
-                        <h3 className='font-bold text-sm sm:text-base text-[#1C1917] truncate'>
+                return (
+                  <li
+                    key={chap.chapterId}
+                    className='flex flex-col gap-3 py-3.5 lg:flex-row lg:items-center lg:justify-between lg:gap-4'
+                  >
+                    <div className='min-w-0 space-y-1'>
+                      <div className='flex flex-wrap items-center gap-2'>
+                        <h3 className='min-w-0 break-words text-sm font-semibold text-studio-ink'>
                           {chap.title
                             ? t('detail.chapterTitleWithName', {
                                 number: chap.chapterNumber,
@@ -450,156 +565,83 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
                               })
                             : t('detail.chapterTitleDefault', { number: chap.chapterNumber })}
                         </h3>
-
-                        <ChapterPriceBadge
-                          isLocked={chap.isLocked}
-                          priceVnd={chap.priceVnd}
-                          isMonetizationConfigured={chap.isMonetizationConfigured}
-                        />
-
-                        {/* Status Badge */}
-                        {chap.status === 'ChapterApproved' && (
-                          <span className='px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#FFF2E6] text-[#C2410C] border border-[#FDBA74] flex items-center gap-1 shadow-2xs'>
-                            <Clock className='w-3 h-3 text-[#EA580C]' />
-                            <span>{t('detail.statusPendingPublisher')}</span>
-                          </span>
-                        )}
-
-                        {isScheduled && (
-                          <span className='px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-800 border border-indigo-200 flex items-center gap-1 shadow-2xs'>
-                            <Calendar className='w-3 h-3 text-indigo-600' />
-                            <span>
-                              {t('detail.statusScheduledAt', {
-                                date: new Date(chap.publishAt!).toLocaleString(
-                                  lang === 'en' ? 'en-US' : 'vi-VN',
-                                ),
-                              })}
-                            </span>
-                          </span>
-                        )}
-
-                        {isOfficialReleased && (
-                          <span className='px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center gap-1 shadow-2xs'>
-                            <CheckCircle2 className='w-3 h-3 text-emerald-600' />
-                            <span>
-                              {chap.publishAt
-                                ? t('detail.statusPublishedAt', {
-                                    date: new Date(chap.publishAt).toLocaleDateString(
-                                      lang === 'en' ? 'en-US' : 'vi-VN',
-                                    ),
-                                  })
-                                : t('detail.statusPublished')}
-                            </span>
-                          </span>
+                        {isPending && (
+                          <Badge tone='brand' size='sm'>
+                            {t('detail.statusPendingPublisher')}
+                          </Badge>
                         )}
                       </div>
-
-                      {/* Sub-info: Trang, Duyệt bởi Producer */}
-                      <div className='text-xs text-stone-500 flex items-center gap-3.5 flex-wrap'>
-                        <span className='flex items-center gap-1 font-medium'>
-                          <FileText className='w-3.5 h-3.5 text-stone-400' />
-                          <span>{t('detail.pageCount', { count: chap.pageCount })}</span>
-                        </span>
-
-                        {chap.approvedBy && (
-                          <span className='flex items-center gap-1'>
-                            <User className='w-3.5 h-3.5 text-stone-400' />
-                            <span>
-                              {t('detail.approvedByProducer')}: <strong>{chap.approvedBy}</strong>
-                            </span>
-                          </span>
-                        )}
-
-                        {chap.approvedAt && (
-                          <span className='flex items-center gap-1 font-mono text-[11px]'>
-                            <Calendar className='w-3.5 h-3.5 text-stone-400' />
-                            <span>
-                              {new Date(chap.approvedAt).toLocaleString(
-                                lang === 'en' ? 'en-US' : 'vi-VN',
-                              )}
-                            </span>
-                          </span>
-                        )}
-                      </div>
+                      <p className='text-xs text-studio-ink-muted tabular-nums'>
+                        {facts.join(' · ')}
+                      </p>
                     </div>
-                  </div>
 
-                  {/* Right: Actions */}
-                  <div className='flex items-center gap-2 flex-wrap shrink-0 self-end lg:self-center'>
-                    {/* Nhóm nút kiểm tra */}
-                    <div className='flex items-center gap-1.5 bg-[#F8F6F0] p-1 rounded-xl border border-[#E7E2D7]'>
-                      {/* Đọc thử */}
-                      <button
-                        type='button'
+                    <div className='flex shrink-0 flex-wrap items-center gap-1.5'>
+                      <Button
+                        size='sm'
+                        variant='ghost'
                         onClick={() => setReadingChapter(chap)}
-                        className='px-2.5 py-1.5 rounded-lg hover:bg-white text-xs font-semibold text-stone-700 hover:text-stone-900 flex items-center gap-1.5 transition-colors cursor-pointer'
                         title={t('detail.readPreviewTooltip')}
+                        leadingIcon={<BookOpen />}
                       >
-                        <BookOpen className='w-3.5 h-3.5 text-[#C2410C]' />
-                        <span>{t('publisher.detail.readPreview')}</span>
-                      </button>
-
-                      {/* Bản duyệt (Manifest) */}
-                      <button
-                        type='button'
+                        {t('publisher.detail.readPreview')}
+                      </Button>
+                      <Button
+                        size='sm'
+                        variant='ghost'
                         onClick={() => setSnapshotChapter(chap)}
-                        className='px-2.5 py-1.5 rounded-lg hover:bg-white text-xs font-semibold text-stone-700 hover:text-stone-900 flex items-center gap-1.5 transition-colors cursor-pointer'
                         title={t('detail.viewManifestTooltip')}
+                        leadingIcon={<FileStack />}
                       >
-                        <FileStack className='w-3.5 h-3.5 text-stone-500' />
-                        <span>{t('publisher.detail.viewManifest')}</span>
-                      </button>
-
-                      {/* Lịch sử review */}
-                      <button
-                        type='button'
+                        {t('publisher.detail.viewManifest')}
+                      </Button>
+                      <Button
+                        size='sm'
+                        variant='ghost'
                         onClick={() => setReviewingChapter(chap)}
-                        className='px-2.5 py-1.5 rounded-lg hover:bg-white text-xs font-semibold text-stone-700 hover:text-stone-900 flex items-center gap-1.5 transition-colors cursor-pointer'
                         title={t('detail.reviewHistoryTooltip')}
+                        leadingIcon={<History />}
                       >
-                        <History className='w-3.5 h-3.5 text-stone-500' />
-                        <span>{t('publisher.detail.reviewHistory')}</span>
-                      </button>
-                    </div>
-
-                    {/* Nhóm nút quyết định */}
-                    {chap.status === 'ChapterApproved' && (
-                      <div className='flex items-center gap-2'>
-                        <button
-                          type='button'
+                        {t('publisher.detail.reviewHistory')}
+                      </Button>
+                      {isPending && (
+                        <Button
+                          size='sm'
+                          variant='primary'
                           onClick={() => setPublishingChapter(chap)}
-                          className='px-4 py-1.5 rounded-xl bg-[#F97316] hover:bg-[#EA580C] text-white text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-soft-sm active:scale-95'
                           title={t('detail.publishScheduleTooltip')}
+                          leadingIcon={<Send />}
                         >
-                          <Send className='w-3.5 h-3.5' />
-                          <span>{t('publisher.detail.publishSchedule')}</span>
-                        </button>
-                      </div>
-                    )}
-
-                    {isScheduled && (
-                      <button
-                        type='button'
-                        onClick={() => setPublishingChapter(chap)}
-                        className='px-3.5 py-1.5 rounded-xl border border-indigo-300 bg-indigo-50 hover:bg-indigo-100 text-xs font-bold text-indigo-700 flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs'
-                        title={t('detail.rescheduleTooltip')}
-                      >
-                        <Calendar className='w-3.5 h-3.5 text-indigo-600' />
-                        <span>{t('detail.reschedule')}</span>
-                      </button>
-                    )}
-
-                    {isOfficialReleased && (
-                      <span className='px-3.5 py-1.5 rounded-xl bg-stone-100 text-stone-600 border border-stone-200 text-xs font-semibold flex items-center gap-1.5 select-none'>
-                        <Lock className='w-3.5 h-3.5 text-stone-500' />
-                        <span>{t('publisher.detail.lockedOfficial')}</span>
-                      </span>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+                          {t('publisher.detail.publishSchedule')}
+                        </Button>
+                      )}
+                      {isScheduled && (
+                        <Button
+                          size='sm'
+                          onClick={() => setPublishingChapter(chap)}
+                          title={t('detail.rescheduleTooltip')}
+                          leadingIcon={<Calendar />}
+                        >
+                          {t('detail.reschedule')}
+                        </Button>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+            {chapterPage.totalPages > 1 && (
+              <Pagination
+                page={chapterPage.page}
+                totalPages={chapterPage.totalPages}
+                onPageChange={chapterPage.setPage}
+                shown={chapterPage.pageItems.length}
+                total={chapterPage.total}
+                unit={t('matrix.chapterUnit')}
+                className='px-0'
+              />
+            )}
+          </>
         )}
       </div>
 
@@ -614,34 +656,30 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
       >
         <div className='space-y-4'>
           {/* Filter by Category */}
-          <div className='flex items-center gap-1.5 overflow-x-auto pb-2 custom-scrollbar'>
-            {['all', 'Character', 'Location', 'Prop', 'Terminology', 'StyleRule', 'PlotFact'].map(
-              (cat) => (
-                <button
-                  key={cat}
-                  type='button'
-                  onClick={() => setBibleCategoryFilter(cat)}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold transition-all cursor-pointer shrink-0 ${
-                    bibleCategoryFilter === cat
-                      ? 'bg-stone-900 text-white shadow-2xs'
-                      : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
-                  }`}
-                >
-                  {t(`detail.bibleCategories.${cat}`)}
-                </button>
-              ),
-            )}
-          </div>
+          <SegTabs
+            aria-label={t('detail.bibleModalTitle')}
+            value={bibleCategoryFilter}
+            onChange={setBibleCategoryFilter}
+            items={[
+              'all',
+              'Character',
+              'Location',
+              'Prop',
+              'Terminology',
+              'StyleRule',
+              'PlotFact',
+            ].map((cat) => ({ id: cat, label: t(`detail.bibleCategories.${cat}`) }))}
+          />
 
           {/* Content List */}
           {bibleLoading ? (
-            <div className='py-16 text-center text-stone-500 flex flex-col items-center justify-center space-y-2'>
-              <RefreshCw className='w-6 h-6 animate-spin text-orange-600' />
+            <div className='py-16 text-center text-studio-ink-subtle flex flex-col items-center justify-center space-y-2'>
+              <Spinner size='lg' tone='brand' />
               <p className='text-xs font-semibold'>{t('detail.bibleLoading')}</p>
             </div>
           ) : filteredBibleEntries.length === 0 ? (
-            <div className='py-12 text-center text-stone-500 space-y-2'>
-              <BookOpen className='w-8 h-8 text-stone-300 mx-auto' />
+            <div className='py-12 text-center text-studio-ink-subtle space-y-2'>
+              <BookOpen className='w-8 h-8 text-studio-ink-faint mx-auto' />
               <p className='text-xs'>{t('detail.bibleEmpty')}</p>
             </div>
           ) : (
@@ -649,21 +687,24 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
               {filteredBibleEntries.map((entry) => (
                 <div
                   key={entry.id}
-                  className='bg-white border border-[#E7E2D7] rounded-xl p-3.5 shadow-2xs space-y-2'
+                  className='bg-studio-paper-pure border border-[#E7E2D7] rounded-xl p-3.5 shadow-2xs space-y-2'
                 >
                   <div className='flex items-center justify-between gap-2'>
-                    <span className='font-mono font-bold text-xs text-orange-700 bg-orange-50 border border-orange-200 px-2 py-0.5 rounded'>
+                    <span className='font-mono font-bold text-xs text-orange-700 bg-studio-accent-soft border border-orange-200 px-2 py-0.5 rounded'>
                       {entry.code}
                     </span>
-                    <span className='text-[10.5px] font-medium text-stone-500 bg-stone-100 px-2 py-0.5 rounded'>
-                      {String(entry.category)}
+                    <span className='text-xs font-medium text-studio-ink-subtle bg-studio-hover px-2 py-0.5 rounded'>
+                      {t(
+                        `detail.bibleCategories.${String(entry.category)}`,
+                        String(entry.category),
+                      )}
                     </span>
                   </div>
-                  <div className='font-bold text-sm text-stone-900'>{entry.name}</div>
+                  <div className='font-bold text-sm text-studio-ink'>{entry.name}</div>
                   {entry.subtitle && (
-                    <div className='text-xs text-stone-500 italic'>{entry.subtitle}</div>
+                    <div className='text-xs text-studio-ink-subtle italic'>{entry.subtitle}</div>
                   )}
-                  <p className='text-xs text-stone-700 line-clamp-3 leading-relaxed'>
+                  <p className='text-xs text-studio-ink-muted line-clamp-3 leading-relaxed'>
                     {entry.description}
                   </p>
                 </div>

@@ -1,27 +1,68 @@
 import { translate } from '@/lib/i18n';
 import type { PageDto } from '@/services/page.service';
+import type { ChapterDto } from '@/services/chapter.service';
 import type { BibleEntryDto } from '@/services/bible.service';
 import type { PipelineStageDto } from '@/services/pipeline.service';
 import type { FocusStageItem } from '@/app/FocusWorkspaceLayout';
 import { stageKindOf } from '@/shared/features/pipeline-board/productionBoard.utils';
 import { getArtistStageKind } from '../utils/artistStage';
+import { mapBibleCategory } from '@/shared/lib/bibleColoring';
+export { mapBibleCategory };
+
+export { getDeterministicColor } from '@/shared/features/lettering/deskScript';
 import type { PageStage } from '../components/desk/ArtistPageSidebar';
 
-const CHARACTER_COLORS = [
-  '#F97316',
-  '#06B6D4',
-  '#8B5CF6',
-  '#10B981',
-  '#E11D48',
-  '#D97706',
-  '#2563EB',
-];
+export const getArtistChapterBlockKey = (chapter: ChapterDto): string | null => {
+  const status = String(chapter.status);
+  if (status === 'PreProduction' || status === '1') return 'chapterSelection.blockPreProduction';
+  if (!chapter.isScriptFrozen) return 'chapterSelection.blockNotFrozen';
+  return null;
+};
 
 export const DEFAULT_ARTIST_STAGES: FocusStageItem[] = [
   { id: 'stage-pencil', label: 'Pencil', key: 'pencil' },
   { id: 'stage-ink', label: 'Ink', key: 'ink' },
-  { id: 'stage-letter', label: 'Letter', key: 'lettering' },
 ];
+
+const DEFAULT_LETTER_STAGE: FocusStageItem = {
+  id: 'stage-letter',
+  label: 'Letter',
+  key: 'lettering',
+};
+
+export function buildArtistFocusStages(
+  stages: PipelineStageDto[],
+  includeLettering = false,
+): FocusStageItem[] {
+  const enabled = [...stages]
+    .filter((stage) => stage.isEnabled !== false)
+    .sort((a, b) => a.stageOrder - b.stageOrder);
+  const find = (kind: 'pencil' | 'ink' | 'color' | 'lettering') =>
+    enabled.find((stage) => getArtistStageKind(stage) === kind);
+  const pencil = find('pencil');
+  const ink = find('ink');
+  const color = find('color');
+  const lettering = includeLettering
+    ? find('lettering') ||
+      enabled.find((stage) => {
+        const name = stage.name.toLowerCase();
+        return (
+          stageKindOf(stage.name) === 'letter' ||
+          name.includes('dialogue') ||
+          name.includes('thoại')
+        );
+      })
+    : undefined;
+
+  return [
+    { id: pencil?.id || 'stage-pencil', label: 'Pencil', key: 'pencil' },
+    { id: ink?.id || 'stage-ink', label: 'Ink', key: 'ink' },
+    ...(color ? [{ id: color.id, label: 'Color', key: 'color' }] : []),
+    ...(includeLettering
+      ? [{ ...DEFAULT_LETTER_STAGE, id: lettering?.id || DEFAULT_LETTER_STAGE.id }]
+      : []),
+  ];
+}
 
 // Placeholder sheets shown before a chapter's real pages load (B5 at 600 dpi).
 export const DEFAULT_INITIAL_PAGES: PageDto[] = Array.from({ length: 6 }, (_, i) => ({
@@ -59,33 +100,12 @@ export function localizeArtistStageLabel(stage: Pick<PipelineStageDto, 'name' | 
 
 export function resolveStageKey(stage: Pick<PipelineStageDto, 'name' | 'slug'>): PageStage {
   const kind = getArtistStageKind(stage);
-  if (kind === 'ink') return 'ink';
+  if (kind === 'ink' || kind === 'color') return 'ink';
   if (kind === 'lettering') return 'lettering';
   const boardKind = stageKindOf(stage.name || '');
   if (boardKind === 'letter') return 'lettering';
-  if (boardKind === 'color') return 'completed';
+  if (boardKind === 'color') return 'ink';
   return 'pencil';
-}
-
-export function getDeterministicColor(key: string): string {
-  let hash = 0;
-  for (let i = 0; i < key.length; i++) {
-    hash = (hash * 31 + key.charCodeAt(i)) | 0;
-  }
-  return CHARACTER_COLORS[Math.abs(hash) % CHARACTER_COLORS.length];
-}
-
-// Backend serialises BibleCategory either as its name or its numeric enum value.
-export function mapBibleCategory(cat: string | number): 'character' | 'location' | 'lore' {
-  if (typeof cat === 'string') {
-    const s = cat.toLowerCase();
-    if (s.includes('char')) return 'character';
-    if (s.includes('loc')) return 'location';
-    return 'lore';
-  }
-  if (cat === 0 || cat === 1) return 'character';
-  if (cat === 2) return 'location';
-  return 'lore';
 }
 
 export function getBibleCategoryTag(cat: string | number, subtitle?: string | null): string {

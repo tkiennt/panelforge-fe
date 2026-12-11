@@ -1,6 +1,7 @@
 // src/services/auth.service.ts
 import axiosClient, { REFRESH_TOKEN_KEY, storeRefreshToken } from '../api/axiosClient';
 import { translate } from '@/lib/i18n';
+import { disconnectRealtimeHubs } from './disconnectRealtimeHubs';
 
 export interface VerifyTwoFactorPayload {
   code: string;
@@ -30,8 +31,21 @@ export interface CurrentUserDto {
   fullName?: string;
   role: string;
   canCreateStudio: boolean;
+  /** GET /api/Auth/me: 2FA (TOTP) đang bật cho tài khoản. */
+  twoFactorEnabled?: boolean;
+  /** Số mã khôi phục 2FA chưa dùng. */
+  twoFactorRecoveryCodesLeft?: number;
   avatar?: string | null;
   avatarUrl?: string | null;
+}
+
+export interface ActiveAccountSession {
+  sessionId: string;
+  deviceName: string;
+  lastActiveAt: string;
+  isCurrent: boolean;
+  browser?: string | null;
+  operatingSystem?: string | null;
 }
 
 export interface LandingWorkspaceDto {
@@ -66,6 +80,11 @@ async function parseErrorResponse(error: any, defaultMessage: string): Promise<s
 }
 
 export const authService = {
+  getActiveSessions: async (): Promise<ActiveAccountSession[]> => {
+    const response = await axiosClient.get<{ sessions: ActiveAccountSession[] }>('/Auth/sessions');
+    return response.data.sessions;
+  },
+
   /**
    * Lấy thông tin người dùng đang đăng nhập từ BE qua cookie HttpOnly pf_access.
    * Đây là Single Source of Truth để xác định trạng thái đăng nhập khi mở app.
@@ -212,10 +231,27 @@ export const authService = {
 
   /** Đăng xuất: gọi POST /Auth/logout không body để BE thu hồi refresh token và xóa 2 cookie pf_access, pf_refresh */
   logout: async () => {
+    const disconnect = disconnectRealtimeHubs();
     try {
       await axiosClient.post('/Auth/logout', {});
     } catch {
       // bỏ qua: lỗi mạng không chặn việc dọn dẹp phiên phía FE
+    }
+    await disconnect;
+  },
+
+  /** POST /Auth/2fa/recovery-codes { code }: tạo bộ mã khôi phục mới (mã cũ hết hiệu lực). code = mã 6 số hoặc một mã khôi phục. */
+  regenerateRecoveryCodes: async (code: string) => {
+    try {
+      const response = await axiosClient.post('/Auth/2fa/recovery-codes', { code });
+      return response.data as { recoveryCodes: string[] };
+    } catch (error) {
+      throw new Error(
+        await parseErrorResponse(
+          error,
+          translate('errors.services.auth.regenerateRecoveryCodesFailed'),
+        ),
+      );
     }
   },
 

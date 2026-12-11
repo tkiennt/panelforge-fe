@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Lightbox from 'yet-another-react-lightbox';
 import Zoom from 'yet-another-react-lightbox/plugins/zoom';
 import Fullscreen from 'yet-another-react-lightbox/plugins/fullscreen';
 import 'yet-another-react-lightbox/styles.css';
+import { resolveImageUrl } from '@/shared/components/AuthenticatedImage';
 
 export interface ImageViewerSlide {
   src: string;
@@ -24,6 +25,7 @@ export interface ImageViewerLightboxProps {
  * - Zoom mượt mà bằng cuộn chuột, pinch cảm ứng hoặc double click (plugin Zoom)
  * - Chế độ toàn màn hình Fullscreen
  * - Đóng bằng phím Escape hoặc click nền
+ * - Ảnh `/api/...` cần xác thực được tải thành blob URL trước khi hiện (như `AuthenticatedImage`)
  */
 export const ImageViewerLightbox: React.FC<ImageViewerLightboxProps> = ({
   isOpen,
@@ -32,6 +34,26 @@ export const ImageViewerLightbox: React.FC<ImageViewerLightboxProps> = ({
   index = 0,
   onIndexChange,
 }) => {
+  const [resolved, setResolved] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let cancelled = false;
+    for (const slide of slides) {
+      // Tải lỗi thì giữ URL gốc để lightbox hiện trạng thái ảnh hỏng của chính nó.
+      resolveImageUrl(slide.src)
+        .catch(() => slide.src)
+        .then((url) => {
+          if (!cancelled) {
+            setResolved((prev) => (prev[slide.src] === url ? prev : { ...prev, [slide.src]: url }));
+          }
+        });
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, slides]);
+
   if (!isOpen || slides.length === 0) return null;
 
   return (
@@ -41,7 +63,7 @@ export const ImageViewerLightbox: React.FC<ImageViewerLightboxProps> = ({
       index={index}
       on={{ view: ({ index: i }) => onIndexChange?.(i) }}
       slides={slides.map((s) => ({
-        src: s.src,
+        src: resolved[s.src] ?? '',
         alt: s.alt || s.title,
         title: s.title,
         description: s.description,
@@ -60,7 +82,8 @@ export const ImageViewerLightbox: React.FC<ImageViewerLightboxProps> = ({
         scrollToZoom: true,
       }}
       styles={{
-        container: { backgroundColor: 'rgba(10, 10, 12, 0.92)' },
+        root: { '--yarl__portal_zindex': 'var(--studio-z-lightbox)' },
+        container: { backgroundColor: 'rgba(10, 10, 12, 0.97)' },
       }}
     />
   );

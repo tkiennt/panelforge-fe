@@ -7,9 +7,7 @@
 
 import { LexoRank } from 'lexorank';
 
-// =============================================================================
 // 1. ENUM DEFINITIONS
-// =============================================================================
 
 export const ChapterStatus = {
   PLANNING: 'PLANNING',
@@ -32,9 +30,7 @@ export const RoleInProject = {
 
 export type RoleInProjectType = (typeof RoleInProject)[keyof typeof RoleInProject];
 
-// =============================================================================
 // 2. DOMAIN INTERFACES & RELATIONAL MODELS
-// =============================================================================
 
 /**
  * 1. Series Level (Studio IP & Bible)
@@ -132,22 +128,10 @@ export interface ChapterScript {
   lockedById: string | null;
 
   // Structured AST Nodes
-  scenes?: Scene[];
   pages?: Page[];
 
   createdAt: string;
   updatedAt: string;
-}
-
-export interface Scene {
-  id: string;
-  scriptId: string;
-  slugline: string; // e.g. "EXT. SHIBUYA CROSSING - NIGHT (RAIN)"
-  orderIndex: number;
-  isFlashback: boolean;
-  panels?: Panel[];
-  createdAt?: string;
-  updatedAt?: string;
 }
 
 export interface Page {
@@ -170,15 +154,9 @@ export interface SfxItem {
   text: string;
 }
 
-/**
- * Panel Model with Intra-Page Scene Transition:
- * Panels reference scenes independently (`panel.sceneId`),
- * allowing a single page to transition between scenes (e.g. Present -> Flashback).
- */
 export interface Panel {
   id: string;
   pageId: string;
-  sceneId: string; // Independent Scene binding (allows multi-scene per page)
   panelNumber: number;
   cameraShot: string | null;
   actionText: string;
@@ -189,9 +167,7 @@ export interface Panel {
   updatedAt?: string;
 }
 
-// =============================================================================
 // 3. STATE MACHINE ENGINE & ACCESS GUARDS
-// =============================================================================
 
 export const VALID_CHAPTER_TRANSITIONS: Record<ChapterStatusType, readonly ChapterStatusType[]> = {
   [ChapterStatus.PLANNING]: [ChapterStatus.SCRIPTING],
@@ -266,36 +242,4 @@ export function generatePageOrderRank(prevRank?: string, nextRank?: string): str
     return LexoRank.parse(prevRank).genNext().toString();
   }
   return LexoRank.parse(prevRank!).between(LexoRank.parse(nextRank!)).toString();
-}
-
-/**
- * Validates intra-page scene transitions:
- * Verifies that panels on the page reference valid scenes and detects multi-scene splits.
- */
-export function analyzePageSceneTransitions(
-  panels: Pick<Panel, 'panelNumber' | 'sceneId' | 'isFlashback'>[],
-): {
-  isMultiScene: boolean;
-  sceneIds: string[];
-  transitions: Array<{ fromSceneId: string; toSceneId: string; atPanelNumber: number }>;
-} {
-  const sorted = [...panels].sort((a, b) => a.panelNumber - b.panelNumber);
-  const sceneIds = Array.from(new Set(sorted.map((p) => p.sceneId)));
-  const transitions: Array<{ fromSceneId: string; toSceneId: string; atPanelNumber: number }> = [];
-
-  for (let i = 1; i < sorted.length; i++) {
-    if (sorted[i].sceneId !== sorted[i - 1].sceneId) {
-      transitions.push({
-        fromSceneId: sorted[i - 1].sceneId,
-        toSceneId: sorted[i].sceneId,
-        atPanelNumber: sorted[i].panelNumber,
-      });
-    }
-  }
-
-  return {
-    isMultiScene: sceneIds.length > 1,
-    sceneIds,
-    transitions,
-  };
 }

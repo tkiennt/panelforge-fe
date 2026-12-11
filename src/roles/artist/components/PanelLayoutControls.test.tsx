@@ -20,7 +20,7 @@ describe('PanelLayoutToolbar', () => {
   it('render thanh công cụ bố cục nền sáng, không còn chip công đoạn hay toạ độ', () => {
     render(<PanelLayoutToolbar {...defaultProps} leading={<button>Thêm Panel</button>} />);
     const toolbar = screen.getByTestId('panel-layout-toolbar');
-    expect(toolbar.className).toContain('bg-white/95');
+    expect(toolbar.className).toContain('bg-studio-paper-pure/95');
     expect(screen.getByRole('button', { name: 'Thêm Panel' })).toBeInTheDocument();
     expect(screen.queryByTestId('desk-stage-switcher')).not.toBeInTheDocument();
     expect(screen.queryByTestId('panel-readout')).not.toBeInTheDocument();
@@ -46,7 +46,6 @@ describe('PanelLayoutToolbar', () => {
       pageId: 'page-1',
       panelNumber: 1,
       readingOrder: 1,
-      sceneId: 'sc-10',
     } as any;
     const panelRect = { x: 5, y: 5, w: 90, h: 28.7 };
 
@@ -134,9 +133,10 @@ describe('PanelLayoutToolbar', () => {
     expect(onDistribute).toHaveBeenCalledWith('x');
   });
 
-  it('hiển thị huy hiệu "Bố cục cân đối" khi không có lỗi', () => {
+  it('không hiển thị huy hiệu cảnh báo khi bố cục cân đối (không có lỗi)', () => {
     render(<PanelLayoutToolbar {...defaultProps} issues={[]} />);
-    expect(screen.getByTestId('layout-ok')).toHaveTextContent('Bố cục cân đối');
+    expect(screen.queryByTestId('layout-ok')).toBeNull();
+    expect(screen.queryByTestId('layout-issues-badge')).toBeNull();
   });
 
   it('hiển thị huy hiệu "Bố cục lệch" và danh sách lỗi khi có issue', () => {

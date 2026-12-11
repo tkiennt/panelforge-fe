@@ -5,22 +5,41 @@
  * Ctrl+S lưu. Kịch bản là chữ thuần, không liên kết Series Bible.
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Extension } from '@tiptap/core';
+import { Extension, type JSONContent } from '@tiptap/core';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import { Plugin, PluginKey, TextSelection } from '@tiptap/pm/state';
 import { Decoration, DecorationSet } from '@tiptap/pm/view';
-import { ArrowRight, Loader2, MessageSquare, Sparkles, X, Zap } from 'lucide-react';
+import {
+  AlertTriangle,
+  ArrowRight,
+  Clapperboard,
+  FileDown,
+  FileText,
+  MessageSquare,
+  Plus,
+  Save,
+  ShieldAlert,
+  Sparkles,
+  X,
+  Zap,
+} from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { SceneDetailDto } from '@/services/scriptLine.service';
+import { Spinner } from '@/shared/ui/Spinner';
+import { Badge, CountChip } from '@/shared/ui';
+import type { ChapterScriptLineDto } from '@/services/scriptLine.service';
+import type { NextLineKind } from '@/services/aiAgents.service';
 import { PageDto } from '@/services/page.service';
-import { PanelDto } from '@/types/pipeline';
+import { ConsistencyFindingDto, PanelDto } from '@/types/pipeline';
+import { OPEN_FINDING_STATUSES } from '@/shared/features/script-review/reviewModel';
 import { ScriptCommentDto } from '@/services/chapter.service';
 import { BibleEntryDto } from '@/services/bible.service';
 import { GN_ELEMENTS, GnElement } from './grammar/scriptGrammar';
+import { ScriptActionGooeyMenu } from './ScriptActionGooeyMenu';
 import {
   BibleRefMark,
   BibleSpeakerRef,
+  GN_LINE,
   GnLabels,
   ScriptDocument,
   ScriptLineBlockNode,
@@ -34,15 +53,21 @@ import {
   ScriptDocSnapshot,
   docToScript,
   scriptToDoc,
+  scriptTreeToDoc,
   docToScriptTree,
   ChapterScriptBody,
+  ScriptTreePage,
+  panelCastUpdate,
+  type PanelCastRevision,
 } from './scriptFlowAdapter';
 import { BibleRefFloatingMenu } from './BibleRefFloatingMenu';
 import { mapCategoryToTab } from '@/shared/features/series-bible/bibleCategory';
+import { ScriptImportModal } from './converter';
+import { applyImportToDoc, type ScriptImportMode } from './converter/importIntoDoc';
 
 export interface ScreenplayFlowEditorProps {
   chapterId?: string;
-  scenes: SceneDetailDto[];
+  scriptLines: ChapterScriptLineDto[];
   pages: PageDto[];
   panels: PanelDto[];
   canEditScript: boolean;
@@ -53,6 +78,12 @@ export interface ScreenplayFlowEditorProps {
   syncRevision?: number;
   /** Báo trạng thái có thay đổi chưa lưu lên màn cha để giữ thay đổi khi xung đột 409. */
   onDirtyChange?: (dirty: boolean) => void;
+  /** D9c: gọi mỗi khi nội dung người dùng chỉnh sửa (để cha đặt lịch tự lưu nháp debounce). */
+  onContentChange?: () => void;
+  /** D9c: trạng thái tự lưu nháp hiển thị cạnh huy hiệu 'Chưa lưu'. */
+  autosaveStatusNode?: React.ReactNode;
+  /** D9c: đưa hàm nạp cây bản nháp tự lưu vào editor mà không phát lại onContentChange. */
+  registerLoadDraft?: (loadDraft: ((pages: ScriptTreePage[]) => void) | null) => void;
   /** Nút chuyển chế độ xem của màn cha, đặt ở đầu thanh công cụ. */
   dockLeading?: React.ReactNode;
   manuscriptTitle?: string;
@@ -75,15 +106,20 @@ export interface ScreenplayFlowEditorProps {
   flowAiSlot?: React.ReactNode;
   /** Bản xem thay đổi của đề xuất AI; khi có thì thay trang viết và khoá sửa. */
   diffPreview?: React.ReactNode;
-  sceneCount?: number;
-  onToggleSceneOutline?: () => void;
-  isSceneOutlineOpen?: boolean;
   activeRightDrawer?: string | null;
   onToggleRightDrawer?: (drawer: any) => void;
   openFindingsCount?: number;
+  blockingFindingsCount?: number;
+  findings?: ConsistencyFindingDto[];
+  highlightedFindingLineId?: string | null;
+  findingJumpSeq?: number;
+  onOpenConsistencyDrawer?: () => void;
   onOpenAiPromptModal?: () => void;
   onOpenAiDraft?: () => void;
   onOpenAiStoryboard?: () => void;
+  onCursorPanelChange?: (panel: { pageNumber: number; panelNumber: number } | null) => void;
+  onRunNextLine?: (params: { kind: NextLineKind; afterLineId: string | null }) => void;
+  runningNextLineKind?: NextLineKind | null;
   registerSetPanelStage?: (
     fn:
       | ((
@@ -106,8 +142,14 @@ export interface ScreenplayFlowEditorProps {
 const SHEET_CSS = `
 .gn-sheet .ProseMirror { outline: none; font-family: 'Courier Prime', 'Courier New', ui-monospace, monospace;
   font-size: 14px; line-height: 1.75rem; color: #18181B; caret-color: #EA580C; min-height: auto; }
-.gn-sheet .gn-line { clear: both; min-height: 1.75rem; white-space: pre-wrap; word-break: break-word; }
+.gn-sheet .gn-line { position: relative; clear: both; min-height: 1.75rem; white-space: pre-wrap; word-break: break-word; }
 .gn-sheet .gn-comment-highlight { background-color: #FDE047; border-radius: 2px; padding: 1px 2px; color: #0c0a09; }
+.gn-sheet .gn-finding-line-active { background-color: #FEF3C7; border-radius: 4px; box-shadow: 0 0 0 2px #F59E0B; }
+.gn-sheet .gn-finding-line-active[data-finding-severity='Blocking'] { background-color: #FFE4E6; box-shadow: 0 0 0 2px #E11D48; }
+.gn-sheet .gn-finding-gutter { position: absolute; left: -1.55rem; top: 0.25rem; width: 1.15rem; height: 1.15rem; border-radius: 9999px; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 800; line-height: 1; cursor: pointer; user-select: none; font-family: ui-sans-serif, system-ui, sans-serif; }
+.gn-sheet .gn-finding-gutter-blocking { background: #FFE4E6; color: #BE123C; border: 1px solid #FDA4AF; }
+.gn-sheet .gn-finding-gutter-warning { background: #FEF3C7; color: #B45309; border: 1px solid #FCD34D; }
+.gn-sheet .gn-finding-gutter-info { background: #F5F5F4; color: #57534E; border: 1px solid #D6D3D1; }
 .gn-sheet .gn-page { margin-top: 3.5rem; padding-top: 1rem; border-top: 2px solid #D4CBBF;
   font-weight: 800; font-size: 16px; letter-spacing: .05em; color: #18181B; }
 .gn-sheet .gn-page:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
@@ -117,7 +159,13 @@ const SHEET_CSS = `
 .gn-sheet .gn-panel:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
 .gn-sheet .gn-panel::before { content: attr(data-label) "\\00a0\\00a0"; font-weight: 800; color: #18181B; }
 .gn-sheet .gn-action { margin-top: .5rem; color: #18181B; }
+.gn-sheet .gn-action.is-empty::before { content: attr(data-placeholder); color: #a8a29e; pointer-events: none; font-style: italic; float: left; height: 0; }
 .gn-sheet .gn-character { float: left; clear: both; width: 10rem; margin-top: .5rem; text-transform: uppercase; font-weight: 700; color: #18181B; }
+.gn-sheet .gn-char-era { font-weight: 500; font-size: 0.78em; text-transform: none; color: #b45309; letter-spacing: 0; user-select: none; }
+.gn-sheet .gn-character.gn-char-tone-approved_artwork { color: #15803d !important; }
+.gn-sheet .gn-character.gn-char-tone-defined_no_artwork { color: #b45309 !important; }
+.gn-sheet .gn-character.gn-char-tone-undefined_no_artwork { color: #c2410c !important; }
+.gn-sheet .gn-character.gn-char-tone-crowd { color: #78716c !important; opacity: 0.85; }
 .gn-sheet .gn-dialogue { clear: none; margin-left: 11rem; color: #18181B; }
 .gn-sheet .gn-parens { clear: none; margin-left: 14rem; font-style: italic; color: #57534E; }
 .gn-sheet .gn-parens::before { content: '('; }
@@ -138,7 +186,7 @@ const SHEET_CSS = `
 
 export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
   chapterId,
-  scenes,
+  scriptLines,
   pages,
   panels,
   canEditScript,
@@ -147,6 +195,9 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
   onShowToast,
   syncRevision,
   onDirtyChange,
+  onContentChange,
+  autosaveStatusNode,
+  registerLoadDraft,
   dockLeading,
   manuscriptTitle,
   registerSave,
@@ -163,15 +214,20 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
   rewritingLineId,
   flowAiSlot,
   diffPreview,
-  sceneCount,
-  onToggleSceneOutline,
-  isSceneOutlineOpen,
   activeRightDrawer,
   onToggleRightDrawer,
   openFindingsCount,
+  blockingFindingsCount = 0,
+  findings,
+  highlightedFindingLineId,
+  findingJumpSeq = 0,
+  onOpenConsistencyDrawer,
   onOpenAiPromptModal,
   onOpenAiDraft,
   onOpenAiStoryboard,
+  onCursorPanelChange,
+  onRunNextLine,
+  runningNextLineKind,
   registerSetPanelStage,
 }) => {
   const { t } = useTranslation('production');
@@ -179,13 +235,44 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
   const [isDirty, setIsDirty] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [active, setActive] = useState<GnElement | null>(null);
-  const [activeDialogueLineId, setActiveDialogueLineId] = useState<string | null>(null);
   const [showAiPopover, setShowAiPopover] = useState(false);
+  const [showImportModal, setShowImportModal] = useState(false);
   /** Menu chọn loại dòng (Enter trên dòng trống): vị trí neo theo con trỏ + mục đang chọn. */
   const [menu, setMenu] = useState<{ index: number; top: number; left: number } | null>(null);
+  const [cursorAnchor, setCursorAnchor] = useState<{
+    afterLineId: string | null;
+    rewriteLineId: string | null;
+  }>({ afterLineId: null, rewriteLineId: null });
   const dirtyRef = useRef(false);
   const loadingRef = useRef(false);
   const savingRef = useRef(false);
+  const editSeqRef = useRef(0);
+  const resaveAfterSaveRef = useRef(false);
+  const handleSaveRef = useRef<((force?: boolean) => Promise<boolean>) | null>(null);
+  const onCursorPanelChangeRef = useRef(onCursorPanelChange);
+  onCursorPanelChangeRef.current = onCursorPanelChange;
+  const lastCursorPanelKeyRef = useRef<string | null>(null);
+
+  const savedLineIds = useMemo(
+    () =>
+      new Set(
+        [...scriptLines]
+          .sort((a, b) => a.lineOrder - b.lineOrder)
+          .map((l) => l.id)
+          .filter((id) => id && !id.startsWith('wc-')),
+      ),
+    [scriptLines],
+  );
+
+  const savedLineIdsRef = useRef(savedLineIds);
+  savedLineIdsRef.current = savedLineIds;
+  const onContentChangeRef = useRef(onContentChange);
+  onContentChangeRef.current = onContentChange;
+
+  const firstSavedLineId = useMemo(() => {
+    const first = savedLineIds.values().next();
+    return first.done ? null : first.value;
+  }, [savedLineIds]);
 
   const bibleSpeakers = useMemo<BibleSpeakerRef[]>(() => {
     return (allBibleEntries || [])
@@ -195,6 +282,103 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
 
   const commentsRef = useRef<ScriptCommentDto[]>([]);
   commentsRef.current = comments || [];
+
+  const findingsRef = useRef<ConsistencyFindingDto[]>([]);
+  findingsRef.current = findings || [];
+  const highlightedFindingLineIdRef = useRef<string | null>(null);
+  highlightedFindingLineIdRef.current = highlightedFindingLineId ?? null;
+  const openConsistencyRef = useRef<(() => void) | undefined>(undefined);
+  openConsistencyRef.current =
+    onOpenConsistencyDrawer ??
+    (onToggleRightDrawer ? () => onToggleRightDrawer('consistency') : undefined);
+
+  const findingsPlugin = useMemo(() => {
+    const openStatuses = new Set(OPEN_FINDING_STATUSES);
+    const severityRank = (s: string) => (s === 'Blocking' ? 3 : s === 'Warning' ? 2 : 1);
+    return new Plugin({
+      key: new PluginKey('consistencyFindingIndicators'),
+      props: {
+        decorations(state) {
+          const list = findingsRef.current;
+          const highlightedId = highlightedFindingLineIdRef.current;
+          const openWithLine = list.filter(
+            (f) => f.scriptLineId && openStatuses.has(String(f.status)),
+          );
+          if (openWithLine.length === 0 && !highlightedId) return null;
+
+          const byLine = new Map<string, ConsistencyFindingDto[]>();
+          for (const f of openWithLine) {
+            if (!f.scriptLineId) continue;
+            const arr = byLine.get(f.scriptLineId) ?? [];
+            arr.push(f);
+            byLine.set(f.scriptLineId, arr);
+          }
+
+          const decos: Decoration[] = [];
+          state.doc.forEach((node, offset) => {
+            const refId = node.attrs.refId as string | null;
+            if (!refId) return;
+            const matches = byLine.get(refId) ?? [];
+            const isHighlighted = highlightedId === refId;
+            if (matches.length === 0 && !isHighlighted) return;
+
+            const sorted = [...matches].sort(
+              (a, b) => severityRank(String(b.severity)) - severityRank(String(a.severity)),
+            );
+            const topSeverity = sorted[0] ? String(sorted[0].severity) : 'Warning';
+
+            const nodeAttrs: Record<string, string> = {
+              'data-finding-line-id': refId,
+              'data-finding-severity': topSeverity,
+            };
+            if (isHighlighted) {
+              nodeAttrs.class = 'gn-finding-line-active';
+              nodeAttrs['data-finding-active'] = 'true';
+            }
+            decos.push(Decoration.node(offset, offset + node.nodeSize, nodeAttrs));
+
+            if (matches.length > 0) {
+              const severityTone =
+                topSeverity === 'Blocking'
+                  ? 'blocking'
+                  : topSeverity === 'Warning'
+                    ? 'warning'
+                    : 'info';
+              const summaryText = sorted.map((m) => m.message).join(' · ');
+              decos.push(
+                Decoration.widget(
+                  offset + 1,
+                  () => {
+                    const badge = document.createElement('span');
+                    badge.className = `gn-finding-gutter gn-finding-gutter-${severityTone}`;
+                    badge.setAttribute('data-testid', `line-finding-gutter-${refId}`);
+                    badge.setAttribute('data-finding-severity', topSeverity);
+                    badge.setAttribute('role', 'button');
+                    badge.setAttribute('tabindex', '0');
+                    badge.setAttribute('contenteditable', 'false');
+                    badge.setAttribute('title', summaryText);
+                    badge.setAttribute('aria-label', summaryText);
+                    badge.textContent = topSeverity === 'Blocking' ? '!' : '▲';
+                    badge.addEventListener('mousedown', (ev) => {
+                      ev.preventDefault();
+                      ev.stopPropagation();
+                      openConsistencyRef.current?.();
+                    });
+                    return badge;
+                  },
+                  {
+                    side: -1,
+                    key: `finding-gutter-${refId}-${topSeverity}-${matches.length}`,
+                  },
+                ),
+              );
+            }
+          });
+          return DecorationSet.create(state.doc, decos);
+        },
+      },
+    });
+  }, []);
 
   const commentsPlugin = useMemo(() => {
     return new Plugin({
@@ -264,6 +448,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
 
   const markDirty = useCallback(
     (value: boolean) => {
+      if (value) editSeqRef.current += 1;
       dirtyRef.current = value;
       setIsDirty(value);
       onDirtyChange?.(value);
@@ -299,15 +484,15 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
         ScriptDocument,
         BibleRefMark,
         ScriptLineBlockNode,
-        ScriptTypingBehavior.configure({ labels, bibleSpeakers }),
+        ScriptTypingBehavior.configure({ labels, bibleSpeakers, bibleEntries: allBibleEntries }),
         Extension.create({
           name: 'scriptCommentHighlights',
           addProseMirrorPlugins() {
-            return [commentsPlugin];
+            return [commentsPlugin, findingsPlugin];
           },
         }),
       ],
-      content: scriptToDoc(scenes, pages, panels),
+      content: scriptToDoc(scriptLines, pages, panels),
       editorProps: {
         attributes: {
           'aria-label': t('scriptStudio.gn.sheet'),
@@ -316,59 +501,76 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
       },
       onCreate: ({ editor: ed }) => {
         setActive(activeElement(ed));
-        const parent = ed.state.selection.$from.parent;
-        const refId = parent.attrs?.refId ? String(parent.attrs.refId) : '';
-        if (
-          parent.attrs?.el === 'dialogue' &&
-          Boolean(parent.textContent.trim()) &&
-          Boolean(refId) &&
-          !refId.startsWith('wc-')
-        ) {
-          setActiveDialogueLineId(refId);
-        } else {
-          let firstDialogueId: string | null = null;
-          ed.state.doc.descendants((node) => {
-            if (
-              !firstDialogueId &&
-              node.attrs?.el === 'dialogue' &&
-              Boolean(node.textContent.trim()) &&
-              node.attrs?.refId &&
-              !String(node.attrs.refId).startsWith('wc-')
-            ) {
-              firstDialogueId = String(node.attrs.refId);
-            }
-          });
-          if (firstDialogueId) setActiveDialogueLineId(firstDialogueId);
-        }
       },
       onUpdate: ({ transaction }) => {
-        if (transaction.docChanged && !loadingRef.current) markDirty(true);
+        if (transaction.docChanged && !loadingRef.current) {
+          markDirty(true);
+          onContentChangeRef.current?.();
+        }
       },
       onSelectionUpdate: ({ editor: ed }) => {
         setActive(activeElement(ed));
-        const parent = ed.state.selection.$from.parent;
-        const refId = parent.attrs?.refId ? String(parent.attrs.refId) : '';
-        if (
-          parent.attrs?.el === 'dialogue' &&
-          Boolean(parent.textContent.trim()) &&
-          Boolean(refId) &&
-          !refId.startsWith('wc-')
-        ) {
-          setActiveDialogueLineId(refId);
-        }
       },
       onTransaction: ({ editor: ed }) => {
         setActive(activeElement(ed));
-        const parent = ed.state.selection.$from.parent;
-        const refId = parent.attrs?.refId ? String(parent.attrs.refId) : '';
-        if (
-          parent.attrs?.el === 'dialogue' &&
-          Boolean(parent.textContent.trim()) &&
-          Boolean(refId) &&
-          !refId.startsWith('wc-')
-        ) {
-          setActiveDialogueLineId(refId);
+        const map = savedLineIdsRef.current;
+        const doc = ed.state.doc;
+        if (doc.childCount > 0) {
+          const curIdx = Math.min(ed.state.selection.$from.index(0), doc.childCount - 1);
+          let curPageNo = 0;
+          let curPanelNo = 0;
+          for (let j = 0; j <= curIdx; j += 1) {
+            const elType = doc.child(j).attrs.el;
+            if (elType === 'page') {
+              curPageNo += 1;
+              curPanelNo = 0;
+            } else if (elType === 'panel') {
+              curPanelNo += 1;
+            }
+          }
+          const nextCursorKey =
+            curPageNo > 0 && curPanelNo > 0 ? `${curPageNo}.${curPanelNo}` : null;
+          if (nextCursorKey !== lastCursorPanelKeyRef.current) {
+            lastCursorPanelKeyRef.current = nextCursorKey;
+            onCursorPanelChangeRef.current?.(
+              curPageNo > 0 && curPanelNo > 0
+                ? { pageNumber: curPageNo, panelNumber: curPanelNo }
+                : null,
+            );
+          }
+          const cur = doc.child(curIdx);
+          let rewriteLineId: string | null = null;
+          const curRef = cur.attrs.refId as string | null;
+          if (curRef && map.has(curRef)) {
+            rewriteLineId = curRef;
+          } else if (cur.attrs.el === 'character' || cur.attrs.el === 'parens') {
+            for (let j = curIdx + 1; j < doc.childCount; j += 1) {
+              const next = doc.child(j);
+              if (next.attrs.el === 'parens') continue;
+              if (next.attrs.el === 'dialogue' && next.attrs.refId && map.has(next.attrs.refId)) {
+                rewriteLineId = next.attrs.refId as string;
+              }
+              break;
+            }
+          }
+
+          let afterLineId: string | null = rewriteLineId;
+          if (!afterLineId) {
+            for (let j = curIdx; j >= 0; j -= 1) {
+              const r = doc.child(j).attrs.refId as string | null;
+              if (r && map.has(r)) {
+                afterLineId = r;
+                break;
+              }
+            }
+          }
+          setCursorAnchor((prev) =>
+            prev.afterLineId === afterLineId && prev.rewriteLineId === rewriteLineId
+              ? prev
+              : { afterLineId, rewriteLineId },
+          );
         }
+
         const m = getElementMenu(ed.state);
         if (!m.open) {
           setMenu(null);
@@ -398,32 +600,48 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
     }
   }, [editor, comments]);
 
-  const scrollToLine = (scriptLineId?: string | null) => {
-    if (!editor || !scriptLineId) return;
-    let targetPos: number | null = null;
-    editor.state.doc.forEach((node, pos) => {
-      if (node.attrs.refId === scriptLineId) {
-        targetPos = pos;
-      }
-    });
-    if (targetPos !== null) {
-      try {
-        editor.commands.setTextSelection(targetPos + 1);
-        const dom = editor.view.nodeDOM(targetPos);
-        if (dom instanceof HTMLElement) {
-          dom.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }
-      } catch {
-        // fallback
-      }
+  // Cập nhật gutter icon & highlight khi danh sách lỗi nhất quán thay đổi
+  useEffect(() => {
+    if (editor && !editor.isDestroyed) {
+      editor.view.dispatch(editor.state.tr.setMeta('findingsUpdated', true));
     }
-  };
+  }, [editor, findings, highlightedFindingLineId]);
+
+  const scrollToLine = useCallback(
+    (scriptLineId?: string | null) => {
+      if (!editor || !scriptLineId) return;
+      let targetPos: number | null = null;
+      editor.state.doc.forEach((node, pos) => {
+        if (node.attrs.refId === scriptLineId) {
+          targetPos = pos;
+        }
+      });
+      if (targetPos !== null) {
+        try {
+          editor.commands.setTextSelection(targetPos + 1);
+          const dom = editor.view.nodeDOM(targetPos);
+          if (dom instanceof HTMLElement) {
+            dom.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        } catch {
+          // fallback
+        }
+      }
+    },
+    [editor],
+  );
 
   useEffect(() => {
     if (activeLineId) {
       scrollToLine(activeLineId);
     }
-  }, [activeLineId]);
+  }, [activeLineId, scrollToLine]);
+
+  useEffect(() => {
+    if (highlightedFindingLineId) {
+      scrollToLine(highlightedFindingLineId);
+    }
+  }, [highlightedFindingLineId, findingJumpSeq, scrollToLine]);
 
   useEffect(() => {
     if (activePanel?.pageNumber && activePanel?.panelNumber && editor) {
@@ -460,42 +678,14 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
     const fn = (
       pageNumber: number,
       panelNumber: number,
-      castRevisions:
-        | {
-            bibleEntryId: string;
-            revisionId: string;
-            entryName?: string;
-            variantLabel?: string;
-            versionNumber?: number;
-          }[]
-        | null,
+      castRevisions: PanelCastRevision[] | null,
     ) => {
       if (!editor) return;
-      let targetPos: number | null = null;
-      let targetNode: any = null;
-      let curPage = 0;
-      let curPanel = 0;
-      editor.state.doc.forEach((node, pos) => {
-        if (node.attrs.el === 'page') {
-          curPage += 1;
-          curPanel = 0;
-        } else if (node.attrs.el === 'panel') {
-          curPanel += 1;
-          if (curPage === pageNumber && curPanel === panelNumber) {
-            targetPos = pos;
-            targetNode = node;
-          }
-        }
-      });
-
-      if (targetPos !== null && targetNode) {
-        const tr = editor.state.tr.setNodeMarkup(targetPos, undefined, {
-          ...targetNode.attrs,
-          castRevisions: castRevisions && castRevisions.length > 0 ? castRevisions : null,
-        });
-        editor.view.dispatch(tr);
-        markDirty(true);
-      }
+      const update = panelCastUpdate(editor.state.doc, pageNumber, panelNumber, castRevisions);
+      if (!update) return;
+      editor.view.dispatch(editor.state.tr.setNodeMarkup(update.pos, undefined, update.attrs));
+      markDirty(true);
+      onContentChangeRef.current?.();
     };
     registerSetPanelStage(fn);
     return () => registerSetPanelStage(null);
@@ -503,8 +693,8 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
 
   // Màn cha có thể truyền mảng mới mỗi lần render: chỉ nạp lại khi nội dung máy chủ thực sự đổi.
   const serverDocJson = useMemo(
-    () => JSON.stringify(scriptToDoc(scenes, pages, panels)),
-    [scenes, pages, panels],
+    () => JSON.stringify(scriptToDoc(scriptLines, pages, panels)),
+    [scriptLines, pages, panels],
   );
 
   const lastSyncRevisionRef = useRef(syncRevision);
@@ -520,48 +710,68 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
     if (dirtyRef.current) return;
     if (JSON.stringify(editor.getJSON()) === serverDocJson) return;
     const keepPos = editor.state.selection.from;
+    // Cờ nạp bật suốt lúc thay nội dung và khôi phục con trỏ: các transaction này không phải Writer gõ hay di chuyển
     loadingRef.current = true;
-    editor.commands.setContent(JSON.parse(serverDocJson), { emitUpdate: false });
-    loadingRef.current = false;
-    const max = editor.state.doc.content.size;
     try {
-      editor.view.dispatch(
-        editor.state.tr.setSelection(
-          TextSelection.near(editor.state.doc.resolve(Math.min(keepPos, max))),
-        ),
-      );
-    } catch {
-      // Tài liệu mới ngắn hơn: giữ vị trí mặc định
+      editor.commands.setContent(JSON.parse(serverDocJson), { emitUpdate: false });
+      const max = editor.state.doc.content.size;
+      try {
+        editor.view.dispatch(
+          editor.state.tr.setSelection(
+            TextSelection.near(editor.state.doc.resolve(Math.min(keepPos, max))),
+          ),
+        );
+      } catch {
+        // Tài liệu mới ngắn hơn: giữ vị trí mặc định
+      }
+    } finally {
+      loadingRef.current = false;
     }
   }, [editor, serverDocJson, syncRevision, markDirty]);
 
-  const handleSave = useCallback(async (): Promise<boolean> => {
-    if (!editor || isReadOnly) return true;
-    if (savingRef.current || isSaving) return false;
-    savingRef.current = true;
-    setIsSaving(true);
-    try {
-      const snapshot = docToScript(editor.state.doc, scenes[0]?.id ?? '');
-      const saved = await onSave(snapshot);
-      if (saved === false) {
+  const handleSave = useCallback(
+    async (force = false): Promise<boolean> => {
+      if (!editor || isReadOnly || (!force && !dirtyRef.current)) return true;
+      if (savingRef.current) return false;
+      savingRef.current = true;
+      setIsSaving(true);
+      const sentEditSeq = editSeqRef.current;
+      try {
+        const snapshot = docToScript(editor.state.doc);
+        const saved = await onSave(snapshot);
+        if (saved === false) {
+          markDirty(true);
+          return false;
+        }
+        // Chữ gõ trong lúc chờ máy chủ chưa nằm trong bản vừa lưu: giữ "Chưa lưu" và lưu tiếp
+        if (editSeqRef.current !== sentEditSeq) {
+          markDirty(true);
+          resaveAfterSaveRef.current = true;
+          return true;
+        }
+        markDirty(false);
+        return true;
+      } catch (err: any) {
         markDirty(true);
+        onShowToast?.(t('scriptStudio.gn.saveFailed'), err?.message ?? '');
         return false;
+      } finally {
+        savingRef.current = false;
+        setIsSaving(false);
+        if (resaveAfterSaveRef.current) {
+          resaveAfterSaveRef.current = false;
+          setTimeout(() => void handleSaveRef.current?.(false), 0);
+        }
       }
-      markDirty(false);
-      return true;
-    } catch (err: any) {
-      markDirty(true);
-      onShowToast?.(t('scriptStudio.gn.saveFailed'), err?.message ?? '');
-      return false;
-    } finally {
-      savingRef.current = false;
-      setIsSaving(false);
-    }
-  }, [editor, isReadOnly, isSaving, scenes, onSave, onShowToast, t, markDirty]);
+    },
+    [editor, isReadOnly, onSave, onShowToast, t, markDirty],
+  );
+  handleSaveRef.current = handleSave;
 
   useEffect(() => {
     if (!registerSave) return;
-    registerSave(handleSave);
+    // Nút Lưu / Ctrl+S của view là thao tác lưu chủ động: luôn lưu như Ctrl+S trong editor
+    registerSave(() => handleSave(true));
     return () => registerSave(null);
   }, [registerSave, handleSave]);
 
@@ -571,17 +781,92 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
     return () => registerGetPayload(null);
   }, [registerGetPayload, editor]);
 
+  useEffect(() => {
+    if (!registerLoadDraft || !editor) return;
+    registerLoadDraft((draftPages: ScriptTreePage[]) => {
+      loadingRef.current = true;
+      try {
+        editor.commands.setContent(scriptTreeToDoc(draftPages), { emitUpdate: false });
+      } finally {
+        loadingRef.current = false;
+      }
+      // Bản nháp chưa là phiên bản chính thức: đánh dấu dirty để chặn tự đồng bộ đè từ máy chủ và nhắc Ctrl+S
+      markDirty(true);
+    });
+    return () => registerLoadDraft(null);
+  }, [registerLoadDraft, editor, markDirty]);
+
   // Ctrl+S / Cmd+S
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
         e.preventDefault();
-        void handleSave();
+        void handleSave(true);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [handleSave]);
+
+  const insertQuickTemplate = useCallback(
+    (kind: 'dialogue' | 'sfx' | 'action') => {
+      if (!editor || isReadOnly) return;
+      if (editor.state.selection.$from.parent.type.name !== GN_LINE) {
+        editor.commands.focus('end');
+      }
+      const { state, view } = editor;
+      const { $from } = state.selection;
+      if ($from.parent.type.name !== GN_LINE) return;
+      const after = $from.before() + $from.parent.nodeSize;
+      const lineType = state.schema.nodes[GN_LINE];
+      const nodes =
+        kind === 'dialogue'
+          ? [
+              lineType.create({ el: 'character', refId: null }),
+              lineType.create({ el: 'dialogue', refId: null }),
+            ]
+          : [lineType.create({ el: kind, refId: null })];
+      const tr = state.tr.insert(after, nodes);
+      tr.setSelection(TextSelection.create(tr.doc, after + 1)).scrollIntoView();
+      view.dispatch(tr);
+      editor.view.focus();
+      setShowAiPopover(false);
+    },
+    [editor, isReadOnly],
+  );
+
+  const handleApplyImportedScript = useCallback(
+    (nodes: JSONContent[], mode: ScriptImportMode) => {
+      if (!editor || isReadOnly) return;
+
+      const nextDoc = applyImportToDoc(editor.getJSON(), nodes, mode);
+      if (nextDoc) {
+        editor.commands.setContent(nextDoc, { emitUpdate: true });
+        editor.commands.focus('start');
+      } else if (mode === 'append') {
+        const endPos = editor.state.doc.content.size;
+        editor.commands.insertContentAt(endPos, nodes);
+        editor.commands.focus('end');
+      } else {
+        editor.commands.insertContent(nodes);
+      }
+
+      onShowToast?.(
+        t('writer.scriptEditor.importSuccessTitle', 'Đã nhập kịch bản'),
+        t(
+          'writer.scriptEditor.importSuccessDesc',
+          'Đã chuyển đổi và chèn nội dung vào kịch bản thành công.',
+        ),
+      );
+    },
+    [editor, isReadOnly, onShowToast, t],
+  );
+
+  const effectiveRewriteLineId = cursorAnchor.rewriteLineId ?? firstSavedLineId;
+  const targetAfterLineId = cursorAnchor.afterLineId;
+  const hasRealAi = Boolean(
+    onRunNextLine || onOpenAiDraft || onOpenAiStoryboard || onOpenAiPromptModal,
+  );
 
   // Cảnh báo khi rời trang còn chữ chưa lưu
   useEffect(() => {
@@ -594,12 +879,12 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
   }, [isDirty]);
 
   return (
-    <div className='relative flex-1 min-h-0 flex flex-col bg-[#FAF9F5]'>
+    <div className='relative flex-1 min-h-0 flex flex-col bg-studio-paper-warm'>
       <style>{SHEET_CSS}</style>
 
       {/* Header thanh định dạng loại dòng (Trang, Panel, Hành động, Nhân vật, Thoại, ...) */}
       <div
-        className='shrink-0 flex items-center justify-between border-b border-stone-200/90 bg-[#FAF9F5] px-4 py-2 overflow-x-auto custom-scrollbar select-none z-20 shadow-2xs'
+        className='shrink-0 flex items-center justify-between border-b border-studio-line-soft/90 bg-studio-paper-warm px-4 py-2 overflow-x-auto custom-scrollbar select-none z-20 shadow-2xs'
         id='script-flow-editor-toolbar'
       >
         <div className='flex items-center gap-2 shrink-0'>
@@ -624,8 +909,8 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
                   onClick={() => editor && setLineElement(editor, el)}
                   className={`shrink-0 px-2.5 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer disabled:cursor-default disabled:opacity-50 ${
                     isActive
-                      ? 'border border-[#EA580C] bg-[#EA580C]/10 text-[#EA580C] shadow-2xs font-bold'
-                      : 'text-stone-600 hover:bg-stone-200/60'
+                      ? 'border border-studio-accent-hover bg-studio-accent-hover/10 text-studio-accent-hover shadow-2xs font-bold'
+                      : 'text-studio-ink-muted hover:bg-studio-track/60'
                   }`}
                 >
                   {t(`scriptStudio.gn.el.${el}`)}
@@ -635,35 +920,65 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
           </div>
         </div>
 
-        <div className='flex items-center gap-2 shrink-0'>
-          {!isReadOnly && activeDialogueLineId && onRewriteLineId && (
+        {(openFindingsCount !== undefined || onOpenConsistencyDrawer || onToggleRightDrawer) && (
+          <div className='flex items-center gap-1.5 shrink-0 ml-2'>
             <button
               type='button'
-              data-testid={`ai-rewrite-line-${activeDialogueLineId}`}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => onRewriteLineId(activeDialogueLineId)}
-              disabled={rewritingLineId === activeDialogueLineId}
-              className='shrink-0 inline-flex items-center gap-1.5 rounded-md border border-violet-200 bg-violet-50 px-2.5 py-1 text-xs font-semibold text-violet-700 hover:bg-violet-100 cursor-pointer disabled:opacity-50'
+              data-testid='toolbar-consistency-badge'
+              data-severity={
+                (openFindingsCount ?? 0) > 0
+                  ? blockingFindingsCount > 0
+                    ? 'blocking'
+                    : 'warning'
+                  : 'clean'
+              }
+              aria-pressed={activeRightDrawer === 'consistency'}
+              title={
+                (openFindingsCount ?? 0) > 0
+                  ? t('scriptStudio.consistency.toolbarBadgeTooltip', {
+                      count: openFindingsCount ?? 0,
+                    })
+                  : t('scriptStudio.consistency.toolbarCleanTooltip')
+              }
+              onClick={() => {
+                if (onOpenConsistencyDrawer) onOpenConsistencyDrawer();
+                else onToggleRightDrawer?.('consistency');
+              }}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full border text-xs font-semibold transition-all cursor-pointer ${
+                (openFindingsCount ?? 0) > 0
+                  ? blockingFindingsCount > 0
+                    ? 'bg-rose-50 text-rose-700 border-rose-300 hover:bg-rose-100'
+                    : 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100'
+                  : activeRightDrawer === 'consistency'
+                    ? 'bg-[#EA580C] text-white border-[#EA580C]'
+                    : 'bg-studio-paper-pure text-studio-ink-muted border-studio-line-soft hover:bg-studio-hover'
+              }`}
             >
-              {rewritingLineId === activeDialogueLineId ? (
-                <Loader2 className='w-3.5 h-3.5 animate-spin' />
+              {(openFindingsCount ?? 0) > 0 && blockingFindingsCount > 0 ? (
+                <ShieldAlert className='w-3.5 h-3.5 shrink-0' aria-hidden='true' />
               ) : (
-                <Sparkles className='w-3.5 h-3.5' />
+                <AlertTriangle className='w-3.5 h-3.5 shrink-0' aria-hidden='true' />
               )}
-              {t('scriptStudio.ai.rewriteDialogue', 'Viết lại bằng AI')}
+              <span>{t('scriptStudio.consistency.toolbarLabel')}</span>
+              {(openFindingsCount ?? 0) > 0 && (
+                <CountChip data-testid='toolbar-consistency-count' className='font-mono'>
+                  {openFindingsCount}
+                </CountChip>
+              )}
             </button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {flowAiSlot && (
-        <div className='shrink-0 border-b border-[#D4CBBF] bg-[#FAF8F5] px-4 py-3'>
+        <div className='shrink-0 border-b border-[#D4CBBF] bg-studio-paper-warm px-4 py-3'>
           <div className='mx-auto max-w-[760px]'>{flowAiSlot}</div>
         </div>
       )}
 
       {/* Center Paper Sheet Surface: Nền bàn làm việc #F4EFE8/70, Trang giấy trắng tinh bg-white với viền & đổ bóng */}
       <main
+        id='script-editor-content'
         className='flex-1 min-h-0 overflow-y-auto bg-[#F4EFE8]/70 px-4 sm:px-8 py-6 sm:py-8 flex flex-col items-center pb-32 custom-scrollbar'
         onClick={() => {
           if (editor && !editor.isFocused) editor.commands.focus();
@@ -671,23 +986,35 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
       >
         <div
           data-testid='paper-editor-sheet'
-          className='gn-sheet paper-editor-sheet w-full max-w-3xl shrink-0 bg-white rounded-lg shadow-[0_2px_16px_rgba(0,0,0,0.06)] border border-[#E8E3DA] px-6 sm:px-14 py-12 sm:py-16 my-2 sm:my-4 transition-all duration-150 min-h-[960px] cursor-text'
+          className='gn-sheet paper-editor-sheet w-full max-w-3xl shrink-0 bg-studio-paper-pure rounded-lg shadow-[0_2px_16px_rgba(0,0,0,0.06)] border border-[#E8E3DA] px-6 sm:px-14 py-12 sm:py-16 my-2 sm:my-4 transition-all duration-150 min-h-[960px] cursor-text'
         >
-          {manuscriptTitle && (
-            <header className='text-center mb-10 select-none'>
-              <h1 className='font-serif text-2xl font-medium tracking-tight text-stone-900 mb-2'>
-                {manuscriptTitle}
-              </h1>
-              {!isReadOnly && (
-                <p className='font-sans text-xs text-stone-500'>
-                  {t(
-                    'scriptStudio.gn.keyboardHint',
-                    'Enter: dòng kế tiếp · Tab: nhân vật / ( ) · Ctrl+1..8: đổi loại dòng · Ctrl+S: lưu',
-                  )}
-                </p>
-              )}
-            </header>
-          )}
+          <div className='border-b border-studio-line-soft/80 pb-3 mb-6 select-none w-full space-y-1.5'>
+            <div className='flex flex-wrap items-center justify-between gap-2 font-sans'>
+              <div className='flex flex-wrap items-center gap-2 min-w-0 text-xs text-studio-ink-muted'>
+                {manuscriptTitle && (
+                  <span className='font-serif font-semibold text-studio-ink'>
+                    {manuscriptTitle}
+                  </span>
+                )}
+              </div>
+              <div className='flex items-center gap-2 shrink-0'>
+                {autosaveStatusNode}
+                {isDirty && (
+                  <Badge tone='warning' size='sm'>
+                    {t('collaboration.writerStudio.unsavedBadge', 'Chưa lưu')}
+                  </Badge>
+                )}
+              </div>
+            </div>
+            {!isReadOnly && (
+              <p className='font-sans text-xs text-studio-ink-subtle'>
+                {t(
+                  'scriptStudio.gn.keyboardHint',
+                  'Enter: dòng kế tiếp · Tab: nhân vật / ( ) · Ctrl+1..8: đổi loại dòng · Ctrl+S: lưu',
+                )}
+              </p>
+            )}
+          </div>
           {diffPreview}
           <div className={diffPreview ? 'hidden' : undefined}>
             <EditorContent editor={editor} />
@@ -701,30 +1028,81 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
         </div>
       </main>
 
-      {/* AI script assistant floating button & popover */}
+      {/* Persistent script actions rail: stays outside the paper while the script scrolls */}
       {!isReadOnly && (
         <div
-          className='fixed bottom-6 right-20 sm:right-88 z-40 flex flex-col items-end select-none'
+          className='fixed bottom-6 right-6 z-40 flex flex-col items-end gap-2 select-none'
           id='ai-script-assistant-wrapper'
         >
+          <ScriptActionGooeyMenu
+            label={t('writer.scriptEditor.scriptActions', 'Thao tác kịch bản')}
+            openLabel={t('writer.scriptEditor.openScriptActions', 'Mở thao tác kịch bản')}
+            closeLabel={t('writer.scriptEditor.closeScriptActions', 'Đóng thao tác kịch bản')}
+            triggerTestId='script-actions-trigger'
+            actions={[
+              {
+                id: 'add-line',
+                label: t('writer.scriptEditor.addFloatingLine'),
+                icon: <Plus aria-hidden='true' />,
+                testId: 'flow-sheet-add-line-btn',
+                onSelect: () => insertQuickTemplate('action'),
+              },
+              {
+                id: 'save',
+                label: isSaving
+                  ? t('scriptStudio.gn.saving', 'Đang lưu...')
+                  : t('scriptStudio.gn.saveTooltip', 'Lưu kịch bản (Ctrl+S)'),
+                icon: isSaving ? <Spinner /> : <Save aria-hidden='true' />,
+                disabled: isSaving,
+                testId: 'flow-sheet-save-btn',
+                color: 'var(--u460-save)',
+                onSelect: () => void handleSave(true),
+              },
+              {
+                id: 'import',
+                label: t(
+                  'writer.scriptEditor.importScriptTooltip',
+                  'Nhập văn bản thô / kịch bản bên ngoài và tự parse',
+                ),
+                icon: <FileDown aria-hidden='true' />,
+                testId: 'flow-sheet-import-btn',
+                color: 'var(--u460-import)',
+                onSelect: () => setShowImportModal(true),
+              },
+              {
+                id: 'ai',
+                label: hasRealAi
+                  ? t('collaboration.writerStudio.templatesAndAi', 'Mẫu & AI')
+                  : t('collaboration.writerStudio.quickTemplatesTitle', 'Mẫu nhanh'),
+                icon: hasRealAi ? <Sparkles aria-hidden='true' /> : <FileText aria-hidden='true' />,
+                testId: 'rail-ai-btn',
+                color: 'var(--u460-ai)',
+                onSelect: () => setShowAiPopover(true),
+              },
+            ]}
+          />
+
           {showAiPopover && (
             <div
               id='ai-script-suggestions-popover'
-              className='mb-3 w-80 bg-[#FFFDF9] rounded-xl border border-stone-200/90 shadow-xl overflow-hidden font-sans transition-all duration-300'
+              className='absolute bottom-20 right-20 w-80 overflow-hidden rounded-xl border border-studio-line-soft/90 bg-[#FFFDF9] font-sans shadow-xl'
             >
-              <div className='px-4 py-3 bg-[#FBF9F4] border-b border-stone-200/80 flex items-center justify-between'>
+              <div className='px-4 py-3 bg-[#FBF9F4] border-b border-studio-line-soft/80 flex items-center justify-between'>
                 <div className='flex items-center gap-2'>
-                  <Sparkles className='w-4 h-4 text-violet-600' />
-                  <span className='font-headline-sm text-xs font-bold text-stone-900'>
-                    {t('collaboration.writerStudio.aiAssistantTitle', 'Trợ lý Kịch bản AI')}
-                  </span>
-                  <span className='px-1.5 py-0.5 rounded text-xs font-mono font-bold bg-violet-50 text-violet-700 border border-violet-200'>
-                    {t('collaboration.writerStudio.beta', 'Beta')}
+                  {hasRealAi ? (
+                    <Sparkles className='w-4 h-4 text-violet-600' />
+                  ) : (
+                    <FileText className='w-4 h-4 text-studio-ink-muted' />
+                  )}
+                  <span className='font-headline-sm text-xs font-bold text-studio-ink'>
+                    {hasRealAi
+                      ? t('collaboration.writerStudio.templatesAndAi', 'Mẫu & AI')
+                      : t('collaboration.writerStudio.quickTemplatesTitle', 'Mẫu nhanh')}
                   </span>
                 </div>
                 <button
                   type='button'
-                  className='p-1 text-stone-400 hover:text-stone-700 rounded transition-colors cursor-pointer'
+                  className='p-1 text-studio-ink-faint hover:text-studio-ink-muted rounded transition-colors cursor-pointer'
                   onClick={() => setShowAiPopover(false)}
                   title={t('common.actions.close')}
                 >
@@ -732,79 +1110,194 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
                 </button>
               </div>
 
-              <div className='p-3 space-y-2 text-xs'>
-                <div className='text-xs font-bold uppercase tracking-wider text-stone-400 px-1'>
-                  {t('collaboration.writerStudio.quickSuggestions', 'GỢI Ý NHANH THEO NGỮ CẢNH')}
-                </div>
-
-                <div
-                  className='p-2.5 rounded-lg border border-stone-200/80 bg-white hover:border-violet-500 hover:bg-violet-50/40 cursor-pointer transition-colors shadow-2xs group'
-                  onClick={() => {
-                    if (editor) {
-                      editor.commands.insertContent(
-                        `<p class="gn-dialogue">"${t('collaboration.writerStudio.sampleDialogue')}"</p>`,
-                      );
-                      setShowAiPopover(false);
-                    }
-                  }}
-                >
-                  <div className='flex items-center justify-between mb-1'>
-                    <span className='font-semibold text-stone-900 group-hover:text-violet-700 flex items-center gap-1.5'>
-                      <MessageSquare className='w-3.5 h-3.5 text-violet-600' />
-                      {t('collaboration.writerStudio.nextDialogue', 'Thoại đối kháng kế tiếp')}
+              <div className='p-3 space-y-3 text-xs'>
+                <div className='space-y-1.5'>
+                  <div className='flex items-center justify-between px-0.5'>
+                    <span className='text-xs font-bold uppercase tracking-wider text-studio-ink-subtle'>
+                      {t('collaboration.writerStudio.quickTemplatesTitle', 'Mẫu nhanh')}
                     </span>
-                    <ArrowRight className='w-3.5 h-3.5 text-stone-400 group-hover:text-violet-600' />
+                    <span className='text-xs text-studio-ink-faint'>
+                      {t(
+                        'collaboration.writerStudio.quickTemplatesHint',
+                        'Chèn khung định dạng trống vào kịch bản',
+                      )}
+                    </span>
                   </div>
-                  <p className='text-xs text-stone-500 line-clamp-2'>
-                    Kael: "{t('collaboration.writerStudio.sampleDialogue')}"
-                  </p>
-                </div>
-
-                <div
-                  className='p-2.5 rounded-lg border border-stone-200/80 bg-white hover:border-violet-500 hover:bg-violet-50/40 cursor-pointer transition-colors shadow-2xs group'
-                  onClick={() => {
-                    if (editor) {
-                      editor.commands.insertContent('<p class="gn-sfx">SHAKIIIIN!!</p>');
-                      setShowAiPopover(false);
-                    }
-                  }}
-                >
-                  <div className='flex items-center justify-between mb-1'>
-                    <span className='font-semibold text-stone-900 group-hover:text-violet-700 flex items-center gap-1.5'>
+                  <div className='grid grid-cols-3 gap-1.5'>
+                    <button
+                      type='button'
+                      data-testid='quick-template-dialogue'
+                      onClick={() => insertQuickTemplate('dialogue')}
+                      title={t(
+                        'collaboration.writerStudio.templateDialogueDesc',
+                        'Dòng Nhân vật + Thoại trống',
+                      )}
+                      className='flex flex-col items-center justify-center gap-1 p-2 rounded-lg border border-studio-line-soft/90 bg-studio-paper-pure hover:border-stone-400 hover:bg-studio-paper-warm text-studio-ink font-semibold transition-colors cursor-pointer'
+                    >
+                      <MessageSquare className='w-3.5 h-3.5 text-studio-ink-muted' />
+                      <span>{t('collaboration.writerStudio.templateDialogue', 'Thoại')}</span>
+                    </button>
+                    <button
+                      type='button'
+                      data-testid='quick-template-sfx'
+                      onClick={() => insertQuickTemplate('sfx')}
+                      title={t(
+                        'collaboration.writerStudio.templateSfxDesc',
+                        'Dòng hiệu ứng âm thanh trống',
+                      )}
+                      className='flex flex-col items-center justify-center gap-1 p-2 rounded-lg border border-studio-line-soft/90 bg-studio-paper-pure hover:border-stone-400 hover:bg-studio-paper-warm text-studio-ink font-semibold transition-colors cursor-pointer'
+                    >
                       <Zap className='w-3.5 h-3.5 text-amber-600' />
-                      {t('collaboration.writerStudio.climaxSfx', 'SFX cao trào cho Panel')}
-                    </span>
-                    <ArrowRight className='w-3.5 h-3.5 text-stone-400 group-hover:text-violet-600' />
+                      <span>{t('collaboration.writerStudio.templateSfx', 'SFX')}</span>
+                    </button>
+                    <button
+                      type='button'
+                      data-testid='quick-template-action'
+                      onClick={() => insertQuickTemplate('action')}
+                      title={t(
+                        'collaboration.writerStudio.templateActionDesc',
+                        'Dòng mô tả hành động trống',
+                      )}
+                      className='flex flex-col items-center justify-center gap-1 p-2 rounded-lg border border-studio-line-soft/90 bg-studio-paper-pure hover:border-stone-400 hover:bg-studio-paper-warm text-studio-ink font-semibold transition-colors cursor-pointer'
+                    >
+                      <Clapperboard className='w-3.5 h-3.5 text-emerald-600' />
+                      <span>{t('collaboration.writerStudio.templateAction', 'Hành động')}</span>
+                    </button>
                   </div>
-                  <p className='text-xs text-stone-500 line-clamp-2'>
-                    SHAKIIIIN!! {t('collaboration.writerStudio.sampleSfxDesc')}
-                  </p>
+
+                  <button
+                    type='button'
+                    data-testid='quick-import-plain-text'
+                    onClick={() => {
+                      setShowAiPopover(false);
+                      setShowImportModal(true);
+                    }}
+                    className='w-full flex items-center justify-between p-2 rounded-lg border border-studio-line-soft/90 bg-studio-paper-pure hover:border-studio-accent-border hover:bg-studio-accent-soft/50 text-studio-ink font-semibold transition-colors cursor-pointer mt-1'
+                  >
+                    <div className='flex items-center gap-2'>
+                      <FileDown className='w-4 h-4 text-orange-600' />
+                      <div className='text-left'>
+                        <div className='text-xs font-bold'>
+                          {t('writer.scriptEditor.importScriptBtn', 'Nhập văn bản thô')}
+                        </div>
+                        <div className='text-xs text-studio-ink-subtle font-normal'>
+                          {t(
+                            'writer.scriptEditor.importScriptSub',
+                            'Tự parse văn xuôi thành kịch bản',
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                    <ArrowRight className='w-3.5 h-3.5 text-studio-ink-faint' />
+                  </button>
                 </div>
 
-                <div
-                  className='p-2.5 rounded-lg border border-stone-200/80 bg-white hover:border-violet-500 hover:bg-violet-50/40 cursor-pointer transition-colors shadow-2xs group'
-                  onClick={() => {
-                    if (editor) {
-                      editor.commands.insertContent(
-                        `<p class="gn-action">${t('collaboration.writerStudio.sampleAction')}</p>`,
-                      );
-                      setShowAiPopover(false);
-                    }
-                  }}
-                >
-                  <div className='flex items-center justify-between mb-1'>
-                    <span className='font-semibold text-stone-900 group-hover:text-violet-700 flex items-center gap-1.5'>
-                      <Sparkles className='w-3.5 h-3.5 text-emerald-600' />
-                      {t('collaboration.writerStudio.reflexAction', 'Hành động phản xạ nhân vật')}
-                    </span>
-                    <ArrowRight className='w-3.5 h-3.5 text-stone-400 group-hover:text-violet-600' />
+                {onRewriteLineId && effectiveRewriteLineId && (
+                  <div className='border-t border-studio-line-soft/70 pt-2'>
+                    <button
+                      type='button'
+                      data-testid={`ai-rewrite-line-${effectiveRewriteLineId}`}
+                      onClick={() => {
+                        setShowAiPopover(false);
+                        onRewriteLineId(effectiveRewriteLineId);
+                      }}
+                      disabled={rewritingLineId === effectiveRewriteLineId}
+                      className='flex w-full items-center justify-between rounded-lg border border-violet-200 bg-violet-50/80 p-2.5 text-left text-xs font-semibold text-violet-800 transition-colors hover:bg-violet-100 disabled:opacity-60'
+                    >
+                      <span className='flex items-center gap-2'>
+                        {rewritingLineId === effectiveRewriteLineId ? (
+                          <Spinner />
+                        ) : (
+                          <Sparkles className='size-4' aria-hidden='true' />
+                        )}
+                        {t('collaboration.writerStudio.rewriteLineAiBtn', 'Viết lại bằng AI')}
+                      </span>
+                      <ArrowRight className='size-3.5' aria-hidden='true' />
+                    </button>
                   </div>
-                  <p className='text-xs text-stone-500 line-clamp-2'>
-                    {t('collaboration.writerStudio.sampleAction')}
-                  </p>
-                </div>
+                )}
+
+                {onRunNextLine && (
+                  <div className='space-y-1.5 pt-2 border-t border-studio-line-soft/70'>
+                    <div className='text-xs font-bold uppercase tracking-wider text-violet-700 px-0.5 flex items-center gap-1'>
+                      <Sparkles className='w-3 h-3' />
+                      <span>
+                        {t(
+                          'collaboration.writerStudio.aiNextLineSection',
+                          'Gợi ý dòng tiếp theo (AI)',
+                        )}
+                      </span>
+                    </div>
+
+                    {(
+                      [
+                        {
+                          kind: 'Dialogue' as NextLineKind,
+                          icon: <MessageSquare className='w-3.5 h-3.5 text-violet-600' />,
+                          label: t(
+                            'collaboration.writerStudio.aiNextDialogue',
+                            'Dòng Thoại tiếp theo',
+                          ),
+                          desc: t(
+                            'collaboration.writerStudio.aiNextDialogueDesc',
+                            'AI đề xuất 1 câu thoại mới (chờ Nhận/Bỏ)',
+                          ),
+                        },
+                        {
+                          kind: 'Sfx' as NextLineKind,
+                          icon: <Zap className='w-3.5 h-3.5 text-amber-600' />,
+                          label: t('collaboration.writerStudio.aiNextSfx', 'SFX tiếp theo'),
+                          desc: t(
+                            'collaboration.writerStudio.aiNextSfxDesc',
+                            'AI đề xuất âm thanh ≤ 40 ký tự (chờ Nhận/Bỏ)',
+                          ),
+                        },
+                        {
+                          kind: 'Action' as NextLineKind,
+                          icon: <Clapperboard className='w-3.5 h-3.5 text-emerald-600' />,
+                          label: t(
+                            'collaboration.writerStudio.aiNextAction',
+                            'Hành động tiếp theo',
+                          ),
+                          desc: t(
+                            'collaboration.writerStudio.aiNextActionDesc',
+                            'AI đề xuất mô tả hành động kế tiếp (chờ Nhận/Bỏ)',
+                          ),
+                        },
+                      ] as const
+                    ).map((item) => {
+                      const busy = runningNextLineKind === item.kind;
+                      return (
+                        <button
+                          key={item.kind}
+                          type='button'
+                          data-testid={`ai-next-line-${item.kind}`}
+                          disabled={Boolean(runningNextLineKind)}
+                          onClick={() => {
+                            setShowAiPopover(false);
+                            onRunNextLine({
+                              kind: item.kind,
+                              afterLineId: targetAfterLineId,
+                            });
+                          }}
+                          className='w-full text-left p-2.5 rounded-lg border border-studio-line-soft/80 bg-studio-paper-pure hover:border-violet-500 hover:bg-violet-50/40 disabled:opacity-60 cursor-pointer transition-colors shadow-2xs group'
+                        >
+                          <div className='flex items-center justify-between mb-0.5'>
+                            <span className='font-semibold text-studio-ink group-hover:text-violet-700 flex items-center gap-1.5'>
+                              {busy ? <Spinner tone='ai' /> : item.icon}
+                              {item.label}
+                            </span>
+                            <ArrowRight className='w-3.5 h-3.5 text-studio-ink-faint group-hover:text-violet-600' />
+                          </div>
+                          <p className='text-xs text-studio-ink-subtle line-clamp-1'>{item.desc}</p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
                 {(onOpenAiDraft || onOpenAiStoryboard) && (
-                  <div className='p-2 bg-stone-50/80 border-t border-stone-200/60 flex items-center justify-between gap-1'>
+                  <div className='pt-2 border-t border-studio-line-soft/70 flex items-center justify-between gap-1'>
                     {onOpenAiDraft && (
                       <button
                         type='button'
@@ -813,7 +1306,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
                           setShowAiPopover(false);
                           onOpenAiDraft();
                         }}
-                        className='flex-1 text-left px-2 py-1.5 rounded text-xs font-semibold text-stone-700 hover:bg-violet-50 hover:text-violet-700 transition-colors cursor-pointer'
+                        className='flex-1 text-left px-2 py-1.5 rounded text-xs font-semibold text-studio-ink-muted hover:bg-violet-50 hover:text-violet-700 transition-colors cursor-pointer'
                       >
                         {t('collaboration.writerStudio.aiDraftBtn')}
                       </button>
@@ -826,7 +1319,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
                           setShowAiPopover(false);
                           onOpenAiStoryboard();
                         }}
-                        className='flex-1 text-left px-2 py-1.5 rounded text-xs font-semibold text-stone-700 hover:bg-violet-50 hover:text-violet-700 transition-colors cursor-pointer'
+                        className='flex-1 text-left px-2 py-1.5 rounded text-xs font-semibold text-studio-ink-muted hover:bg-violet-50 hover:text-violet-700 transition-colors cursor-pointer'
                       >
                         {t('collaboration.writerStudio.aiStoryboardBtn')}
                       </button>
@@ -835,10 +1328,13 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
                 )}
               </div>
 
-              <div className='p-2.5 bg-[#FAF9F5] border-t border-stone-200/80 flex items-center justify-between text-xs'>
-                <span className='text-stone-500 flex items-center gap-1'>
-                  <Zap className='w-3 h-3 text-stone-400' />
-                  {t('collaboration.writerStudio.clickToInsert', 'Nhấn để chèn vào kịch bản')}
+              <div className='p-2.5 bg-studio-paper-warm border-t border-studio-line-soft/80 flex items-center justify-between text-xs'>
+                <span className='text-studio-ink-subtle flex items-center gap-1'>
+                  <FileText className='w-3 h-3 text-studio-ink-faint' />
+                  {t(
+                    'collaboration.writerStudio.clickToInsert',
+                    'Chọn mẫu trống hoặc gọi AI đề xuất',
+                  )}
                 </span>
                 {onOpenAiPromptModal && (
                   <button
@@ -855,20 +1351,6 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
               </div>
             </div>
           )}
-
-          <button
-            type='button'
-            id='btn-ai-script-assistant'
-            data-testid='rail-ai-btn'
-            onClick={() => setShowAiPopover(!showAiPopover)}
-            className='flex items-center gap-2 px-4 py-2.5 rounded-full bg-violet-600 hover:bg-violet-700 text-white font-semibold text-xs shadow-lg hover:shadow-xl transition-all duration-300 border border-white/20 hover:scale-105 active:scale-95 cursor-pointer'
-          >
-            <Sparkles className='w-4 h-4 animate-pulse' />
-            <span>{t('collaboration.writerStudio.scriptSuggestions', 'Gợi ý kịch bản')}</span>
-            <span className='px-1.5 py-0.5 rounded-full bg-white/20 text-white text-xs font-mono font-bold'>
-              AI
-            </span>
-          </button>
         </div>
       )}
 
@@ -877,7 +1359,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
           role='listbox'
           aria-label={t('scriptStudio.gn.toolbar')}
           style={{ top: menu.top, left: menu.left }}
-          className='fixed z-50 w-48 rounded-lg border border-stone-200 bg-white py-1 shadow-lg text-sm'
+          className='fixed z-50 w-48 rounded-lg border border-studio-line-soft bg-studio-paper-pure py-1 shadow-lg text-sm'
         >
           {GN_ELEMENTS.map((el, i) => (
             <li
@@ -889,14 +1371,41 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
                 chooseElement(editor, el);
               }}
               className={`flex items-center justify-between px-3 py-1.5 cursor-pointer ${
-                i === menu.index ? 'bg-orange-50 text-primary' : 'text-stone-700 hover:bg-stone-50'
+                i === menu.index
+                  ? 'bg-studio-accent-soft text-primary'
+                  : 'text-studio-ink-muted hover:bg-studio-paper-warm'
               }`}
             >
               <span>{t(`scriptStudio.gn.el.${el}`)}</span>
-              <span className='text-xs text-stone-400 font-mono'>Ctrl+{i + 1}</span>
+              <span className='text-xs text-studio-ink-faint font-mono'>Ctrl+{i + 1}</span>
             </li>
           ))}
         </ul>
+      )}
+
+      {showImportModal && (
+        <ScriptImportModal
+          isOpen={showImportModal}
+          onClose={() => setShowImportModal(false)}
+          onApplyScript={handleApplyImportedScript}
+          initialStartingPageNumber={pages.length > 0 ? pages.length + 1 : 1}
+          characters={allBibleEntries
+            ?.filter((e) => e.category === 'Character')
+            .map((c) => ({
+              id: c.id,
+              name: c.name,
+              code: c.code,
+            }))}
+          seriesBibleContext={{
+            characters: allBibleEntries
+              ?.filter((e) => e.category === 'Character')
+              .map((c) => ({
+                name: c.name,
+              })),
+            locations: allBibleEntries?.filter((e) => e.category === 'Location').map((l) => l.name),
+          }}
+          onShowToast={onShowToast}
+        />
       )}
     </div>
   );

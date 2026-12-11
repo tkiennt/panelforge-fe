@@ -1,0 +1,40 @@
+/* Lucian UX/UI Prompt #095 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#095 */
+/* Ported: switching the period does not redraw the chart. Bars that stay (same month) ease to their
+   new height, bars for added months grow in one after another, and the series split inside each bar
+   slides to its new share. */
+
+.u095-bar {
+  transition: height 0.55s var(--ux-ease);
+  animation: u095-grow 0.7s var(--ux-ease) backwards;
+  animation-delay: calc(var(--u095-i, 0) * 60ms);
+}
+
+.u095-seg {
+  transition: height 0.55s var(--ux-ease);
+}
+
+.u095-col {
+  animation: u095-in 0.4s var(--ux-ease) backwards;
+  animation-delay: calc(var(--u095-i, 0) * 60ms);
+}
+
+@keyframes u095-grow {
+  from {
+    height: 0;
+  }
+}
+
+@keyframes u095-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .u095-bar,
+  .u095-seg,
+  .u095-col {
+    animation: none !important;
+    transition: none !important;
+  }
+}

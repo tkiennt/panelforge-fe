@@ -87,7 +87,7 @@ describe('adminService', () => {
     const result = await adminService.getSystemStats();
 
     expect(get).toHaveBeenCalledTimes(1);
-    expect(get).toHaveBeenCalledWith('/Admin/system-stats');
+    expect(get).toHaveBeenCalledWith('/Admin/system-stats', { params: undefined });
     expect(result).toEqual(mockStats);
   });
 
@@ -190,34 +190,30 @@ describe('adminService', () => {
       expect(result.usedImagesCurrentMonth).toBe(5);
     });
 
-    it('cập nhật cấu hình AI của Workspace có monthlyImageQuota', async () => {
-      const mockUpdated = {
-        id: 'cfg-1',
-        workspaceId,
-        provider: 'Google Gemini',
-        hasApiKey: true,
-        isEnabled: true,
-        monthlyTokenQuota: 800000,
-        usedTokensCurrentMonth: 12000,
-        allowedModels: ['gemini-1.5-pro', 'gemini-1.5-flash'],
-        monthlyImageQuota: 250,
-        usedImagesCurrentMonth: 5,
-        createdAt: '2026-10-01T00:00:00Z',
-      };
-      put.mockResolvedValueOnce({ data: mockUpdated });
+    it('gọi GET /Admin/ai-routes để lấy tuyến Chữ, Ảnh, Dịch', async () => {
+      const routes = [
+        { capability: 'Text', primary: null, fallback: null, fallbackCount24h: 0, version: null },
+      ];
+      get.mockResolvedValueOnce({ data: routes });
 
-      const payload = {
-        provider: 'Google Gemini',
-        isEnabled: true,
-        monthlyTokenQuota: 800000,
-        monthlyImageQuota: 250,
-        allowedModels: ['gemini-1.5-pro', 'gemini-1.5-flash'],
-      };
+      const result = await adminService.getAiRoutes();
 
-      const result = await adminService.updateWorkspaceAiConfig(workspaceId, payload);
+      expect(get).toHaveBeenCalledWith('/Admin/ai-routes');
+      expect(result).toEqual(routes);
+    });
 
-      expect(put).toHaveBeenCalledWith(`/Admin/workspaces/${workspaceId}/ai-config`, payload);
-      expect(result.monthlyImageQuota).toBe(250);
+    it('gọi PUT /Admin/ai-routes/{capability} kèm version và báo 409 qua AiRouteSaveError', async () => {
+      const body = { primaryCredentialId: 'cred-1', fallbackCredentialId: null, version: 3 };
+      put.mockResolvedValueOnce({ data: { capability: 'Image', version: 4 } });
+
+      await adminService.updateAiRoute('Image', body);
+      expect(put).toHaveBeenCalledWith('/Admin/ai-routes/Image', body);
+
+      put.mockRejectedValueOnce({ isAxiosError: true, response: { status: 409, data: {} } });
+      await expect(adminService.updateAiRoute('Image', body)).rejects.toMatchObject({
+        name: 'AiRouteSaveError',
+        status: 409,
+      });
     });
 
     it('gọi GET /Admin/workspaces và trả về danh sách Studio Workspaces (BR-16)', async () => {

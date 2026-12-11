@@ -1,14 +1,22 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Rocket } from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { ArrowLeft, BookOpen, Calendar, Lock, Rocket, Unlock } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { ChapterDto } from '@/services/chapter.service';
+import { formatWorkDeadline } from '@/shared/lib/workDisplay';
+import { ChapterDto, ChapterReadinessDto } from '@/services/chapter.service';
 import { formatChapterLabel } from '@/shared/features/pipeline-board/productionBoard.utils';
-
-export type ProducerSubTab =
-  'progress' | 'chapters' | 'script' | 'reader' | 'handoff' | 'crew' | 'bible' | 'revenue';
+import { Badge, Button, type SurfaceTone } from '@/shared/ui';
+import { daysUntil } from './workspaceMetrics';
+import {
+  buildArtistTaskGridUrl,
+  buildChapterProductionUrl,
+  buildScriptReviewUrl,
+  type ProductionTab,
+} from '@/app/routePaths';
 
 export interface ProducerSharedHeaderProps {
+  /** 'chapter' (default) shows chapter selector, status, script lock & deadline; 'series' renders a Series-level header without chapter controls. */
+  mode?: 'chapter' | 'series';
   workspaceId?: string;
   seriesId?: string;
   currentChapterId?: string;
@@ -17,42 +25,45 @@ export interface ProducerSharedHeaderProps {
   seriesFormat?: string;
   subtitle?: string;
   currentChapter?: ChapterDto | null;
-  activeTab: ProducerSubTab;
+  readiness?: ChapterReadinessDto | null;
   onChapterChange?: (newChapterId: string) => void;
   onBackToChapters?: () => void;
   onStartProduction?: () => void;
   actionCta?: React.ReactNode;
   loadingChapters?: boolean;
+  hideBackLink?: boolean;
+  showWorkspaceTabs?: boolean;
 }
 
-const CHAPTER_STATUS_META: Record<string, { labelKey: string; cls: string }> = {
+const CHAPTER_STATUS_META: Record<string, { labelKey: string; tone: SurfaceTone }> = {
   PreProduction: {
     labelKey: 'workbench.chapterStatus.PreProduction',
-    cls: 'text-stone-800 bg-stone-100 border-stone-200',
+    tone: 'neutral',
   },
   InProduction: {
     labelKey: 'workbench.chapterStatus.InProduction',
-    cls: 'text-amber-800 bg-amber-50 border-amber-200',
+    tone: 'info',
   },
   ChapterApproved: {
     labelKey: 'workbench.chapterStatus.ChapterApproved',
-    cls: 'text-emerald-800 bg-emerald-50 border-emerald-200',
+    tone: 'success',
   },
   Approved: {
     labelKey: 'workbench.chapterStatus.Approved',
-    cls: 'text-emerald-800 bg-emerald-50 border-emerald-200',
+    tone: 'success',
   },
   HandedOffAndPublished: {
     labelKey: 'workbench.chapterStatus.HandedOffAndPublished',
-    cls: 'text-stone-800 bg-stone-100 border-stone-200',
+    tone: 'success',
   },
   Published: {
     labelKey: 'workbench.chapterStatus.Published',
-    cls: 'text-emerald-800 bg-emerald-50 border-emerald-200',
+    tone: 'success',
   },
 };
 
 export const ProducerSharedHeader: React.FC<ProducerSharedHeaderProps> = ({
+  mode = 'chapter',
   workspaceId,
   seriesId,
   currentChapterId,
@@ -61,21 +72,22 @@ export const ProducerSharedHeader: React.FC<ProducerSharedHeaderProps> = ({
   seriesFormat,
   subtitle,
   currentChapter,
-  activeTab,
+  readiness,
   onChapterChange,
   onBackToChapters,
   onStartProduction,
   actionCta,
   loadingChapters = false,
+  hideBackLink = false,
 }) => {
-  const { t } = useTranslation('pipeline');
+  const { t, lang } = useTranslation('pipeline');
   const navigate = useNavigate();
+  const location = useLocation();
 
   const resolvedChapter =
     currentChapter || chapters.find((c) => c.id === currentChapterId) || chapters[0] || null;
 
   const effectiveChapterId = currentChapterId || resolvedChapter?.id || '';
-  const chapterQuery = effectiveChapterId ? `?chapterId=${effectiveChapterId}` : '';
 
   const currentChapterFormattedTitle = resolvedChapter
     ? formatChapterLabel(
@@ -84,230 +96,206 @@ export const ProducerSharedHeader: React.FC<ProducerSharedHeaderProps> = ({
       )
     : t('workbench.selectChapter');
 
-  const statusMeta = resolvedChapter
+  const resolvedStatus = String(readiness?.chapterStatus || resolvedChapter?.status || '');
+  const statusMeta = resolvedStatus
     ? (() => {
-        const meta = CHAPTER_STATUS_META[String(resolvedChapter.status)];
+        const meta = CHAPTER_STATUS_META[resolvedStatus];
         return meta
-          ? { label: t(meta.labelKey), cls: meta.cls }
-          : {
-              label: String(resolvedChapter.status),
-              cls: 'text-stone-800 bg-stone-100 border-stone-200',
-            };
+          ? { label: t(meta.labelKey), tone: meta.tone }
+          : { label: resolvedStatus, tone: 'neutral' as SurfaceTone };
       })()
     : null;
+
+  const isScriptFrozen = Boolean(
+    readiness?.script?.isScriptFrozen ?? resolvedChapter?.isScriptFrozen,
+  );
+  const scriptStatus = String(
+    readiness?.script?.scriptStatus || resolvedChapter?.scriptStatus || '',
+  );
+  const scriptVersionNum =
+    readiness?.script?.productionVersionNumber ??
+    readiness?.script?.approvedVersionNumber ??
+    readiness?.script?.latestVersionNumber ??
+    null;
+  const deadlineStr = readiness?.targetReleaseDate ?? resolvedChapter?.targetReleaseDate;
+  const deadlineLabel = formatWorkDeadline(deadlineStr, lang);
+  const remainingDays = daysUntil(deadlineStr);
+
+  const isScriptReview = location.pathname.includes('/script/review');
+  const isTaskGrid = location.pathname.endsWith('/workspace');
+  /** Màn tập trung quay về đúng tab của Sản xuất chương. */
+  const backTab: ProductionTab | null = isScriptReview ? 'script' : null;
 
   const handleSelectChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const nextId = e.target.value;
     if (onChapterChange) {
       onChapterChange(nextId);
     } else if (workspaceId && seriesId) {
-      if (activeTab === 'script') {
-        navigate(`/workspaces/${workspaceId}/series/${seriesId}/chapters/${nextId}/script/review`);
-      } else if (activeTab === 'reader') {
-        navigate(`/workspaces/${workspaceId}/series/${seriesId}/chapters/${nextId}/reader`);
-      } else if (activeTab === 'handoff') {
-        navigate(`/workspaces/${workspaceId}/series/${seriesId}/export?chapterId=${nextId}`);
+      if (isScriptReview) {
+        navigate(buildScriptReviewUrl(workspaceId, seriesId, nextId));
+      } else if (isTaskGrid) {
+        navigate(buildArtistTaskGridUrl(workspaceId, seriesId, nextId));
       } else {
-        navigate(`/workspaces/${workspaceId}/series/${seriesId}/workspace?chapterId=${nextId}`);
+        navigate(buildChapterProductionUrl(workspaceId, seriesId, { chapterId: nextId }));
       }
-    }
-  };
-
-  const handleTabClick = (tabKey: 'progress' | 'chapters' | 'script' | 'reader' | 'handoff') => {
-    if (!workspaceId || !seriesId) return;
-    if (tabKey === 'progress') {
-      navigate(`/workspaces/${workspaceId}/series/${seriesId}/workspace${chapterQuery}`);
-    } else if (tabKey === 'chapters') {
-      if (onBackToChapters) {
-        onBackToChapters();
-      } else {
-        navigate(
-          `/workspaces/${workspaceId}/series/${seriesId}/workspace?tab=chapters${
-            effectiveChapterId ? `&chapterId=${effectiveChapterId}` : ''
-          }`,
-        );
-      }
-    } else if (tabKey === 'script') {
-      navigate(
-        effectiveChapterId
-          ? `/workspaces/${workspaceId}/series/${seriesId}/chapters/${effectiveChapterId}/script/review`
-          : `/workspaces/${workspaceId}/series/${seriesId}/chapters`,
-      );
-    } else if (tabKey === 'reader') {
-      navigate(
-        effectiveChapterId
-          ? `/workspaces/${workspaceId}/series/${seriesId}/chapters/${effectiveChapterId}/reader`
-          : `/workspaces/${workspaceId}/series/${seriesId}/workspace`,
-      );
-    } else if (tabKey === 'handoff') {
-      navigate(
-        `/workspaces/${workspaceId}/series/${seriesId}/export${
-          effectiveChapterId ? `?chapterId=${effectiveChapterId}` : ''
-        }`,
-      );
     }
   };
 
   const handleBack = () => {
     if (onBackToChapters) {
       onBackToChapters();
-    } else if (workspaceId && seriesId) {
+    } else if (workspaceId && seriesId && backTab) {
       navigate(
-        `/workspaces/${workspaceId}/series/${seriesId}/workspace?tab=chapters${
-          effectiveChapterId ? `&chapterId=${effectiveChapterId}` : ''
-        }`,
+        buildChapterProductionUrl(workspaceId, seriesId, {
+          chapterId: effectiveChapterId,
+          tab: backTab,
+        }),
       );
     }
   };
 
+  const isSeriesMode = mode === 'series';
+
   return (
-    <div className='w-full bg-white border-b border-stone-200 sticky top-0 z-30 px-4 sm:px-6 lg:px-8 py-3 shadow-2xs'>
-      <div className='max-w-[1640px] mx-auto flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4'>
-        {/* Left: Back Link, Title, Subtitle, Status Pill */}
-        <div className='flex flex-wrap items-center gap-3'>
-          <div>
-            <button
-              type='button'
-              onClick={handleBack}
-              className='inline-flex items-center gap-1 text-xs font-semibold text-orange-700 hover:text-orange-800 hover:underline mb-1 transition-colors cursor-pointer'
-            >
-              <ArrowLeft className='w-3.5 h-3.5' aria-hidden='true' />
-              <span>{t('workbench.backToChapters', 'Quay lại Tổng quan chương')}</span>
-            </button>
-            <h2 className='text-base font-bold text-stone-900 leading-tight'>
-              {seriesTitle ? `${seriesTitle} : ` : ''}
-              {currentChapterFormattedTitle}
-            </h2>
-            <p className='text-xs text-stone-500'>
-              {subtitle || seriesFormat || t('workbench.shonenFormat', 'Quy chuẩn Shonen')}
-            </p>
-          </div>
-          {statusMeta && (
-            <span
-              className={`px-2.5 py-0.5 rounded-full border text-xs font-semibold ${statusMeta.cls}`}
-            >
-              {statusMeta.label}
-            </span>
-          )}
-        </div>
-
-        {/* Right: Chapter Selector, Subtab Bar, Action CTA */}
-        <div className='flex flex-wrap items-center gap-2.5'>
-          {/* Chapter Selector Dropdown */}
-          <div className='relative flex items-center'>
-            <label htmlFor='producer-chapter-select' className='sr-only'>
-              {t('workbench.chapterSelectLabel')}
-            </label>
-            <select
-              id='producer-chapter-select'
-              aria-label={t('workbench.chapterSelectLabel')}
-              value={effectiveChapterId}
-              onChange={handleSelectChange}
-              disabled={loadingChapters || chapters.length === 0}
-              className='px-3 py-1.5 rounded-lg bg-stone-50 border border-stone-200 text-stone-800 text-xs font-medium focus:outline-none focus:border-stone-400 cursor-pointer shadow-2xs'
-            >
-              {chapters.length === 0 ? (
-                <option value=''>{t('workbench.loadingChapters')}</option>
-              ) : (
-                chapters.map((chap) => (
-                  <option key={chap.id} value={chap.id}>
-                    {formatChapterLabel(
-                      chap.chapterNumber,
-                      chap.title || t('workbench.draftTitle'),
-                    )}
-                  </option>
-                ))
+    <header
+      data-testid='producer-shared-header'
+      className='w-full bg-studio-paper-pure/95 backdrop-blur-md border-b border-studio-line-soft sticky top-0 z-[var(--studio-z-sticky)] px-4 sm:px-6 lg:px-8 py-2.5 shadow-[inset_0_2px_0_var(--studio-accent)]'
+    >
+      <div className='max-w-[1640px] mx-auto'>
+        <div className='flex flex-col xl:flex-row items-stretch xl:items-center justify-between gap-x-3 gap-y-2'>
+          {/* Left: Context Title & Metadata Badges */}
+          <div className='flex flex-wrap items-center gap-2.5 min-w-0 xl:flex-1'>
+            <div className='min-w-0'>
+              {!isSeriesMode && !hideBackLink && (backTab || onBackToChapters) && (
+                <button
+                  type='button'
+                  onClick={handleBack}
+                  className='inline-flex items-center gap-1 text-xs font-semibold text-accent-dark hover:underline mb-0.5 transition-colors cursor-pointer'
+                >
+                  <ArrowLeft className='w-3.5 h-3.5' aria-hidden='true' />
+                  <span>
+                    {t('workbench.backToProduction', {
+                      number: resolvedChapter?.chapterNumber ?? '',
+                    })}
+                  </span>
+                </button>
               )}
-            </select>
+
+              {isSeriesMode ? (
+                <div className='flex flex-wrap items-center gap-2'>
+                  <h2 className='font-serif text-lg font-bold text-studio-ink leading-tight truncate'>
+                    {seriesTitle || t('workbench.seriesFallback')}
+                  </h2>
+                  <Badge tone='neutral' icon={<BookOpen aria-hidden='true' />}>
+                    {t('workbench.header.seriesScopeBadge')}
+                  </Badge>
+                  {seriesFormat && <Badge tone='brand'>{seriesFormat}</Badge>}
+                </div>
+              ) : (
+                <div className='flex flex-wrap items-center gap-2'>
+                  <h2 className='min-w-0 text-base font-bold text-studio-ink leading-tight break-words'>
+                    {seriesTitle ? `${seriesTitle} · ` : ''}
+                    {currentChapterFormattedTitle}
+                  </h2>
+                  {statusMeta && (
+                    <Badge data-testid='header-chapter-lifecycle-badge' tone={statusMeta.tone}>
+                      {statusMeta.label}
+                    </Badge>
+                  )}
+                  {resolvedChapter && (
+                    <Badge
+                      data-testid='header-script-lock-badge'
+                      tone={
+                        isScriptFrozen
+                          ? 'success'
+                          : scriptStatus === 'InReview'
+                            ? 'info'
+                            : 'warning'
+                      }
+                      icon={
+                        isScriptFrozen ? <Lock aria-hidden='true' /> : <Unlock aria-hidden='true' />
+                      }
+                      title={
+                        isScriptFrozen
+                          ? t('workbench.header.scriptLockedTitle')
+                          : scriptStatus === 'InReview'
+                            ? t('workbench.header.scriptInReviewTitle')
+                            : t('workbench.header.scriptDraftTitle')
+                      }
+                    >
+                      {isScriptFrozen
+                        ? t('workbench.header.scriptLocked')
+                        : scriptStatus === 'InReview'
+                          ? t('workbench.header.scriptInReview')
+                          : t('workbench.header.scriptDraft')}
+                      {scriptVersionNum ? ` · v${scriptVersionNum}` : ''}
+                    </Badge>
+                  )}
+                  {deadlineLabel && (
+                    <Badge
+                      tone={remainingDays !== null && remainingDays < 0 ? 'danger' : 'neutral'}
+                      icon={<Calendar aria-hidden='true' />}
+                    >
+                      {t('workbench.header.deadline', { date: deadlineLabel })}
+                    </Badge>
+                  )}
+                </div>
+              )}
+
+              {subtitle ? (
+                <p className='text-xs text-studio-ink-subtle mt-0.5 truncate'>{subtitle}</p>
+              ) : !isSeriesMode && seriesFormat ? (
+                <p className='text-xs text-studio-ink-subtle mt-0.5 truncate'>{seriesFormat}</p>
+              ) : null}
+            </div>
           </div>
 
-          {/* Sub-tabs Navigation */}
-          <div
-            className='inline-flex p-1 rounded-lg bg-stone-100 border border-stone-200'
-            id='subtab-bar'
-          >
-            <button
-              type='button'
-              data-subtab='progress'
-              id='subtab-progress'
-              onClick={() => handleTabClick('progress')}
-              className={`subtab-btn px-2.5 py-1 rounded-md text-xs transition-colors cursor-pointer ${
-                activeTab === 'progress'
-                  ? 'bg-white text-stone-900 font-semibold shadow-xs'
-                  : 'text-stone-600 hover:text-stone-900 font-medium'
-              }`}
-            >
-              {t('workbench.subtabs.progress', 'Ma trận trang')}
-            </button>
-            <button
-              type='button'
-              data-subtab='chapters'
-              id='subtab-chapters'
-              onClick={() => handleTabClick('chapters')}
-              className={`subtab-btn px-2.5 py-1 rounded-md text-xs transition-colors cursor-pointer ${
-                activeTab === 'chapters'
-                  ? 'bg-white text-stone-900 font-semibold shadow-xs'
-                  : 'text-stone-600 hover:text-stone-900 font-medium'
-              }`}
-            >
-              {t('workbench.subtabs.chapters', 'Tổng quan chương')}
-            </button>
-            <button
-              type='button'
-              data-subtab='script'
-              id='subtab-script'
-              onClick={() => handleTabClick('script')}
-              className={`subtab-btn px-2.5 py-1 rounded-md text-xs transition-colors cursor-pointer ${
-                activeTab === 'script'
-                  ? 'bg-white text-stone-900 font-semibold shadow-xs'
-                  : 'text-stone-600 hover:text-stone-900 font-medium'
-              }`}
-            >
-              {t('workbench.subtabs.script', 'Kịch bản')}
-            </button>
-            <button
-              type='button'
-              data-subtab='reader'
-              id='subtab-reader'
-              onClick={() => handleTabClick('reader')}
-              className={`subtab-btn px-2.5 py-1 rounded-md text-xs transition-colors cursor-pointer ${
-                activeTab === 'reader'
-                  ? 'bg-white text-stone-900 font-semibold shadow-xs'
-                  : 'text-stone-600 hover:text-stone-900 font-medium'
-              }`}
-            >
-              {t('workbench.subtabs.reader', 'Đọc thử & Soát trang')}
-            </button>
-            <button
-              type='button'
-              data-subtab='handoff'
-              id='subtab-handoff'
-              onClick={() => handleTabClick('handoff')}
-              className={`subtab-btn px-2.5 py-1 rounded-md text-xs transition-colors cursor-pointer ${
-                activeTab === 'handoff'
-                  ? 'bg-white text-stone-900 font-semibold shadow-xs'
-                  : 'text-stone-600 hover:text-stone-900 font-medium'
-              }`}
-            >
-              {t('workbench.subtabs.handoff', 'Bàn giao')}
-            </button>
-          </div>
+          {/* Right: Chapter Selector (chapter mode only) + Single Primary Action */}
+          <div className='flex flex-wrap items-center gap-2 shrink-0'>
+            {!isSeriesMode && (
+              <div className='relative flex items-center'>
+                <label htmlFor='producer-chapter-select' className='sr-only'>
+                  {t('workbench.chapterSelectLabel')}
+                </label>
+                <select
+                  id='producer-chapter-select'
+                  aria-label={t('workbench.chapterSelectLabel')}
+                  value={effectiveChapterId}
+                  onChange={handleSelectChange}
+                  disabled={loadingChapters || chapters.length === 0}
+                  className='px-3 py-1.5 rounded-lg bg-studio-paper-warm border border-studio-line-soft text-studio-ink text-xs font-medium focus:outline-none focus:border-accent cursor-pointer shadow-2xs max-w-[220px] truncate'
+                >
+                  {chapters.length === 0 ? (
+                    <option value=''>{t('workbench.loadingChapters')}</option>
+                  ) : (
+                    chapters.map((chap) => (
+                      <option key={chap.id} value={chap.id}>
+                        {formatChapterLabel(
+                          chap.chapterNumber,
+                          chap.title || t('workbench.draftTitle'),
+                        )}
+                      </option>
+                    ))
+                  )}
+                </select>
+              </div>
+            )}
 
-          {/* Action CTA */}
-          {actionCta !== undefined ? (
-            actionCta
-          ) : onStartProduction ? (
-            <button
-              type='button'
-              onClick={onStartProduction}
-              className='px-4 py-2 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-medium transition-colors shadow-xs flex items-center gap-1.5 cursor-pointer'
-            >
-              <Rocket className='w-3.5 h-3.5' />
-              <span>{t('workbench.startProduction', 'Bắt đầu sản xuất')}</span>
-            </button>
-          ) : null}
+            {actionCta !== undefined ? (
+              actionCta
+            ) : !isSeriesMode && onStartProduction ? (
+              <Button
+                variant='primary'
+                size='sm'
+                leadingIcon={<Rocket aria-hidden='true' />}
+                onClick={onStartProduction}
+              >
+                {t('workbench.startProduction')}
+              </Button>
+            ) : null}
+          </div>
         </div>
       </div>
-    </div>
+    </header>
   );
 };

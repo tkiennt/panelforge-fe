@@ -7,7 +7,11 @@
 export type GnElement =
   'page' | 'panel' | 'action' | 'character' | 'parens' | 'dialogue' | 'caption' | 'sfx';
 
-/** Thứ tự nút trên thanh loại dòng (cũng là thứ tự phím tắt Ctrl+1..8). */
+/**
+ * Thứ tự nút trên thanh loại dòng (cũng là thứ tự phím tắt Ctrl+1..7).
+ * Hành động và Dẫn truyện đã gộp thành một loại "Lời dẫn" (`action`, lưu là Narration); `caption`
+ * chỉ còn là tên cũ khi nhập/đọc kịch bản, không hiện trên thanh.
+ */
 export const GN_ELEMENTS: readonly GnElement[] = [
   'page',
   'panel',
@@ -15,7 +19,6 @@ export const GN_ELEMENTS: readonly GnElement[] = [
   'character',
   'parens',
   'dialogue',
-  'caption',
   'sfx',
 ];
 
@@ -112,5 +115,7 @@ export function completeCharacterName(
 
 /** Hậu tố Parens biến lời thoại thành Suy nghĩ (Thought). */
 export function isThoughtParens(parens: string | null | undefined): boolean {
-  return /^\s*\(?\s*(nghĩ|suy nghĩ|thought|thinking|thinks)\s*\)?\s*$/i.test(parens ?? '');
+  return /^\s*\(?\s*(nghĩ|suy nghĩ|tự nhủ|ngẫm nghĩ|thought|thinking|thinks|wondered|wonders)\s*\)?\s*$/i.test(
+    parens ?? '',
+  );
 }

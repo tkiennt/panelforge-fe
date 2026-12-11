@@ -107,18 +107,96 @@ describe('chapterService - saveChapterScript & submitChapterScript (SCR-14)', ()
         code: 'CONFLICT',
       });
     });
+
+    it('bắt lỗi 409 UNSAVED_SCRIPT_DRAFT giữ nguyên code để UI gợi ý Lưu trước (D9c)', async () => {
+      const axiosErr = {
+        response: {
+          status: 409,
+          data: {
+            error:
+              'Còn bản nháp tự lưu chưa lưu thành phiên bản. Bấm Lưu (hoặc Gửi duyệt từ trình soạn thảo) rồi gửi lại.',
+            code: 'UNSAVED_SCRIPT_DRAFT',
+          },
+        },
+      };
+      vi.mocked(axiosClient.post).mockRejectedValueOnce(axiosErr);
+
+      await expect(chapterService.submitChapterScript('chap-1', dummyBody)).rejects.toMatchObject({
+        status: 409,
+        code: 'UNSAVED_SCRIPT_DRAFT',
+      });
+    });
+  });
+
+  describe('script working-copy autosave & draft (D9c / SCR-42)', () => {
+    it('getScriptWorkingCopyDraft trả bản nháp khi 200 và trả null khi 204', async () => {
+      const mockDraft = {
+        baseVersionId: 'rev-1',
+        isBaseOutdated: false,
+        writerUserId: 'writer-1',
+        lineCount: 2,
+        updatedAt: '2026-11-28T17:10:00Z',
+        pages: dummyBody.pages ?? [],
+      };
+      vi.mocked(axiosClient.get).mockResolvedValueOnce({ status: 200, data: mockDraft });
+      expect(await chapterService.getScriptWorkingCopyDraft('chap-1')).toEqual(mockDraft);
+      expect(axiosClient.get).toHaveBeenCalledWith('/chapters/chap-1/script/working-copy');
+
+      vi.mocked(axiosClient.get).mockResolvedValueOnce({ status: 204, data: '' });
+      expect(await chapterService.getScriptWorkingCopyDraft('chap-1')).toBeNull();
+    });
+
+    it('saveScriptWorkingCopy gọi PUT /chapters/{id}/script/working-copy và chuẩn hoá 409', async () => {
+      const summary = {
+        baseVersionId: 'rev-1',
+        lineCount: 1,
+        contentHash: 'hash-wc',
+        updatedAt: '2026-11-28T17:12:00Z',
+      };
+      vi.mocked(axiosClient.put).mockResolvedValueOnce({ data: summary });
+
+      const res = await chapterService.saveScriptWorkingCopy('chap-1', {
+        baseVersionId: 'rev-1',
+        pages: dummyBody.pages,
+      });
+      expect(axiosClient.put).toHaveBeenCalledWith('/chapters/chap-1/script/working-copy', {
+        baseVersionId: 'rev-1',
+        pages: dummyBody.pages,
+      });
+      expect(res).toEqual(summary);
+
+      vi.mocked(axiosClient.put).mockRejectedValueOnce({
+        response: {
+          status: 409,
+          data: {
+            error: 'Writer khác đang có bản nháp tự lưu chưa lưu của chương này.',
+            code: 'CONFLICT',
+          },
+        },
+      });
+      await expect(
+        chapterService.saveScriptWorkingCopy('chap-1', {
+          baseVersionId: 'rev-1',
+          pages: dummyBody.pages,
+        }),
+      ).rejects.toMatchObject({
+        status: 409,
+        code: 'CONFLICT',
+      });
+    });
+
+    it('discardScriptWorkingCopy gọi DELETE /chapters/{id}/script/working-copy', async () => {
+      vi.mocked(axiosClient.delete).mockResolvedValueOnce({ data: true });
+      expect(await chapterService.discardScriptWorkingCopy('chap-1')).toBe(true);
+      expect(axiosClient.delete).toHaveBeenCalledWith('/chapters/chap-1/script/working-copy');
+    });
   });
 
   describe('startProduction (Gate 1)', () => {
-    it('gọi POST /chapters/{id}/start-production với payload giao trang', async () => {
-      const payload = {
-        pageAssignments: [{ artistId: 'artist-1', pageFrom: 1, pageTo: 5 }],
-        lettererAssignments: [{ artistId: 'letterer-1', pageFrom: 1, pageTo: 5 }],
-      };
+    it('gọi POST /chapters/{id}/start-production chỉ với bản kịch bản đang xem', async () => {
+      const payload = { expectedSubmittedVersionId: 'ver-1' };
       const mockResult = {
         chapter: { id: 'chap-1', status: 'InProduction' } as any,
-        assignments: [],
-        lots: [{ id: 'lot-1', chapterId: 'chap-1', taskIds: ['task-1'] } as any],
       };
       vi.mocked(axiosClient.post).mockResolvedValueOnce({ data: mockResult });
 
@@ -148,9 +226,7 @@ describe('chapterService - saveChapterScript & submitChapterScript (SCR-14)', ()
       vi.mocked(axiosClient.post).mockRejectedValueOnce(axiosErr);
 
       await expect(
-        chapterService.startProduction('chap-1', {
-          pageAssignments: [{ artistId: 'artist-1', pageFrom: 1, pageTo: 5 }],
-        }),
+        chapterService.startProduction('chap-1', { expectedSubmittedVersionId: 'ver-1' }),
       ).rejects.toMatchObject({
         message: 'Không thể bắt đầu sản xuất do Series Bible chưa sẵn sàng.',
         status: 409,
@@ -158,6 +234,51 @@ describe('chapterService - saveChapterScript & submitChapterScript (SCR-14)', ()
         blockers: expect.arrayContaining([
           expect.objectContaining({ entryName: 'Nhân vật A', reason: 'Canon chưa khóa' }),
         ]),
+      });
+    });
+
+    it('bắt lỗi 409 SCRIPT_MANIFEST_OUTDATED kèm details.changes (D2)', async () => {
+      const axiosErr = {
+        response: {
+          status: 409,
+          data: {
+            error:
+              'Series Bible của chương đã đổi sau khi Writer gửi duyệt (Hero). Writer cần gửi duyệt lại để Editor đọc đúng bản thiết kế đang dùng.',
+            code: 'SCRIPT_MANIFEST_OUTDATED',
+            details: {
+              scriptVersionId: 'ver-1',
+              changes: [
+                {
+                  bibleEntryId: 'entry-hero',
+                  entryName: 'Hero',
+                  panelId: 'panel-2',
+                  submittedRevisionId: 'rev-1',
+                  currentRevisionId: 'rev-2',
+                },
+              ],
+            },
+          },
+        },
+      };
+      vi.mocked(axiosClient.post).mockRejectedValueOnce(axiosErr);
+
+      await expect(
+        chapterService.startProduction('chap-1', { expectedSubmittedVersionId: 'ver-1' }),
+      ).rejects.toMatchObject({
+        status: 409,
+        code: 'SCRIPT_MANIFEST_OUTDATED',
+        details: {
+          scriptVersionId: 'ver-1',
+          changes: [
+            expect.objectContaining({
+              bibleEntryId: 'entry-hero',
+              entryName: 'Hero',
+              panelId: 'panel-2',
+              submittedRevisionId: 'rev-1',
+              currentRevisionId: 'rev-2',
+            }),
+          ],
+        },
       });
     });
   });

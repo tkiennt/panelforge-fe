@@ -1,34 +1,42 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Building2,
-  LayoutGrid,
   Plus,
   ArrowRight,
-  LogOut,
   AlertCircle,
   RotateCw,
   Camera,
-  Clock,
   ListTodo,
+  Mail,
   ShieldCheck,
   Search,
   ArrowUpDown,
+  BookOpen,
+  X,
+  Crown,
+  HardDrive,
 } from 'lucide-react';
 import { assignmentService } from '@/services/assignment.service';
 import { formatBytes } from './studio-overview/formatters';
-import { PendingInvitations, TodayTasks, type PendingInvitation } from './WorkspaceShelfSections';
-import { Alert } from '@/shared/ui';
+import { PendingInvitations, type PendingInvitation } from './WorkspaceShelfSections';
+import { flattenMyWork } from './myWorkItems';
+import { formatWorkDeadline, workDeadlineBucket, workStageLabel } from '@/shared/lib/workDisplay';
+import { Alert, Badge, Button, Card, CardBody, PageHeader, Panel, SummaryBand } from '@/shared/ui';
 import { sortByDue, type TodayTask } from './workspaceShelfTasks';
+import { extractInitials, getAvatarColor } from '@/shared/ui/dashboard/AvatarInitials';
 import { WorkspaceDto, WorkspaceRole, normalizeWorkspaceRole } from '@/types';
 import { workspaceService } from '@/services/workspace.service';
 import { CreateWorkspaceModal } from '@/roles/producer/modals/CreateWorkspaceModal';
 import { PageContainer } from '@/shared/components/PageContainer';
+import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
+import { ScreentoneCover } from './studio-overview/ScreentoneCover';
 import { useTranslation } from '@/lib/i18n';
 import { WorkspaceCoverPickerDialog } from '@/shared/components/WorkspaceCoverPickerDialog';
 import { useConfirm } from '@/shared/context/ConfirmContext';
 import { LucianInlineAlert } from '@/shared/components/lucian';
 import { BlankPageSketch } from '@/shared/components/BlankPageSketch';
+import { StudioChapterProgress } from './StudioChapterProgress';
 import './workspaceShelf.css';
 
 interface WorkspaceListViewProps {
@@ -41,39 +49,61 @@ interface WorkspaceListViewProps {
     avatarUrl?: string | null;
     canCreateStudio?: boolean;
   } | null;
-  onLogout?: () => void;
   /** Studio the user last entered (from the app's activeWorkspace), if any. */
   recentWorkspaceId?: string | null;
 }
-
-const getStudioEmoji = (name: string) => {
-  const emojis = ['🏢', '🖋️', '🎨', '⚡', '⛩️', '📚'];
-  let h = 0;
-  for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) >>> 0;
-  return emojis[h % emojis.length];
-};
 
 export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
   onSelectWorkspace,
   onCreateWorkspace,
   currentUser,
-  onLogout,
   recentWorkspaceId,
 }) => {
   const confirm = useConfirm();
   const { t, lang } = useTranslation();
-  const [workspaces, setWorkspaces] = useState<WorkspaceDto[]>([]);
+  const navigate = useNavigate();
+  const [loadedWorkspaces, setWorkspaces] = useState<WorkspaceDto[]>([]);
+  const [personalCounts, setPersonalCounts] = useState<Record<
+    string,
+    { tasks: number; reviews: number }
+  > | null>(null);
+  const workspaces = useMemo(
+    () =>
+      !personalCounts
+        ? loadedWorkspaces
+        : loadedWorkspaces.map((workspace) => ({
+            ...workspace,
+            pendingTasks: personalCounts[workspace.id]?.tasks ?? 0,
+            pendingEditorReviews: personalCounts[workspace.id]?.reviews ?? 0,
+          })),
+    [loadedWorkspaces, personalCounts],
+  );
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [coverModalWorkspace, setCoverModalWorkspace] = useState<WorkspaceDto | null>(null);
-  const [avatarFailed, setAvatarFailed] = useState(false);
   const [now] = useState(() => Date.now());
 
   const isAdmin =
     currentUser?.role?.toUpperCase() === 'ADMINISTRATOR' ||
     currentUser?.role?.toUpperCase() === 'ADMIN';
   const canCreate = !isAdmin && !!currentUser?.canCreateStudio;
+
+  // D12: vừa mua gói Mở Studio (/workspaces?create=1) → mở ngay hộp tạo Studio đầu tiên
+  const [searchParams, setSearchParams] = useSearchParams();
+  const wantsCreate = searchParams.get('create') === '1';
+  useEffect(() => {
+    if (!wantsCreate || !canCreate) return;
+    setIsModalOpen(true);
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        next.delete('create');
+        return next;
+      },
+      { replace: true },
+    );
+  }, [wantsCreate, canCreate, setSearchParams]);
 
   // Lấy danh sách Workspace từ API
   const fetchWorkspaces = async () => {
@@ -85,7 +115,10 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
         ...ws,
         currentUserRole: normalizeWorkspaceRole(ws.currentUserRole),
         pendingTasks: (ws as Partial<WorkspaceDto>).pendingTasks ?? 0,
-        pendingEditorReviews: (ws as Partial<WorkspaceDto>).pendingEditorReviews ?? 0,
+        pendingEditorReviews:
+          normalizeWorkspaceRole(ws.currentUserRole) === 'EDITOR'
+            ? ((ws as Partial<WorkspaceDto>).pendingEditorReviews ?? 0)
+            : 0,
       }));
       setWorkspaces(mapped);
     } catch (error) {
@@ -99,8 +132,6 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
   useEffect(() => {
     fetchWorkspaces();
   }, []);
-
-  useEffect(() => setAvatarFailed(false), [currentUser?.avatarUrl]);
 
   // Lời mời tham gia Studio đang chờ
   const [invitations, setInvitations] = useState<PendingInvitation[]>([]);
@@ -153,36 +184,69 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
   // Việc của bạn trong Studio
   const [todayTasks, setTodayTasks] = useState<TodayTask[]>([]);
   const [todayError, setTodayError] = useState(false);
+  // UIQ-11q: một lần gọi /api/me/work cho mọi Studio (lô Task Grid + hàng chờ duyệt của Editor)
   useEffect(() => {
-    const withWork = workspaces.filter((w) => (w.pendingTasks ?? 0) > 0);
-    if (withWork.length === 0) {
+    if (isAdmin || loadedWorkspaces.length === 0) {
       setTodayTasks([]);
       setTodayError(false);
+      setPersonalCounts(null);
       return;
     }
     let active = true;
-    Promise.allSettled(
-      withWork.map((w) =>
-        assignmentService
-          .getMyAssignments(w.id)
-          .then((list) =>
-            list
-              .filter((a) => a.status !== 'Approved')
-              .map((a): TodayTask => ({ workspace: w, assignment: a })),
-          ),
-      ),
-    ).then((results) => {
-      if (!active) return;
-      const loaded = results.filter(
-        (r): r is PromiseFulfilledResult<TodayTask[]> => r.status === 'fulfilled',
-      );
-      setTodayError(loaded.length === 0);
-      setTodayTasks(sortByDue(loaded.flatMap((r) => r.value)));
-    });
+    const pages = (nums: (number | null | undefined)[]) => {
+      const list = nums.filter((n): n is number => n != null);
+      return list.length ? `${t('workspace.shelf.today.pageShort')} ${list.join(', ')}` : null;
+    };
+    assignmentService
+      .getMyWork()
+      .then((studios) => {
+        if (!active) return;
+        const byId = new Map(loadedWorkspaces.map((w) => [w.id, w]));
+        const counts: Record<string, { tasks: number; reviews: number }> = {};
+        const tasks = flattenMyWork(studios).flatMap((item): TodayTask[] => {
+          const workspace = byId.get(item.workspaceId);
+          if (!workspace) return [];
+          const count = (counts[item.workspaceId] ??= { tasks: 0, reviews: 0 });
+          const review = item.bucket === 'toReview';
+          if (review) count.reviews++;
+          else count.tasks++;
+          return [
+            {
+              workspace,
+              assignment: {
+                id: item.key,
+                stageName: item.bibleCell
+                  ? `Bible · ${item.bibleCell.entryName ?? ''}${item.bibleCell.stageName ? ` (${item.bibleCell.stageName})` : ''}`
+                  : review
+                    ? `${t('workspace.myWorkHub.bucket.toReview')} · ${workStageLabel(item.stageName)}`
+                    : workStageLabel(item.stageName),
+                seriesTitle: item.seriesTitle,
+                chapterNumber: item.bibleCell ? 0 : item.chapterNumber,
+                scopeLabel: pages(item.pages),
+                brief: item.brief,
+                dueDate: item.dueDate,
+                seriesId: item.seriesId,
+                chapterId: item.chapterId,
+                href: item.href,
+                reworkCount: item.reworkCount,
+                startableCount: item.startableCount,
+                outdatedCount: item.outdatedCount,
+                pageCount: item.pages.length,
+                note: item.note,
+                isUrgent: item.isOverdue || Boolean(item.reworkCount || item.outdatedCount),
+              },
+            },
+          ];
+        });
+        setPersonalCounts(counts);
+        setTodayError(false);
+        setTodayTasks(sortByDue(tasks));
+      })
+      .catch(() => active && setTodayError(true));
     return () => {
       active = false;
     };
-  }, [workspaces]);
+  }, [loadedWorkspaces, isAdmin, t]);
 
   const handleOpenCreate = async () => {
     if (isAdmin) {
@@ -196,13 +260,14 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
       return;
     }
     if (!currentUser?.canCreateStudio) {
-      await confirm({
-        title: t('workspace.notices.producerTitle'),
-        description: t('workspace.producerNotice'),
-        confirmText: t('workspace.shelf.understood'),
+      const goToPackage = await confirm({
+        title: t('workspace.shelf.openOwn.title'),
+        description: t('workspace.shelf.openOwn.notice'),
+        confirmText: t('workspace.shelf.openOwn.cta'),
         cancelText: t('common.actions.close'),
         variant: 'warning',
       });
+      if (goToPackage) navigate('/catalog/pricing');
       return;
     }
     if (onCreateWorkspace) {
@@ -232,15 +297,15 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
   };
 
   const recent = recentWorkspaceId ? workspaces.find((w) => w.id === recentWorkspaceId) : null;
-  const avatarUrl = currentUser?.avatarUrl?.trim();
 
   // Thống kê số lượng thực tế
   const ownedCount = workspaces.filter((w) => w.isOwner).length;
   const pendingTotal = workspaces.reduce((n, w) => n + (w.pendingTasks ?? 0), 0);
   const reviewTotal = workspaces.reduce((n, w) => n + (w.pendingEditorReviews ?? 0), 0);
+  // Khi bạn sở hữu mọi studio, câu tóm tắt chỉ lặp lại con số ở tiêu đề nên bỏ đi
   const summary =
     ownedCount === workspaces.length
-      ? t('workspace.shelf.summary.allOwned', { count: workspaces.length })
+      ? null
       : ownedCount === 0
         ? t('workspace.shelf.summary.noneOwned', { count: workspaces.length })
         : t('workspace.shelf.summary.mixed', { count: workspaces.length, owned: ownedCount });
@@ -270,7 +335,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
     return counts;
   }, [workspaces]);
 
-  // Bộ lọc theo vai trò
+  // Bộ lọc theo vai trò: chỉ hiển thị khi người dùng có từ 2 vai trò khác nhau trở lên trên các Studio
   const [selectedRoleFilter, setSelectedRoleFilter] = useState<string>('all');
   const roleFilters = useMemo(() => {
     const list: Array<{ id: string; label: string; count: number }> = [
@@ -308,13 +373,21 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
         count: roleCounts.writer,
       });
     }
+    if (roleCounts.letterer > 0) {
+      list.push({
+        id: 'Letterer',
+        label: t('workspace.studioHub.directory.filterLetterer', { count: roleCounts.letterer }),
+        count: roleCounts.letterer,
+      });
+    }
     return list;
   }, [roleCounts, t]);
 
-  const showFilter = roleFilters.length > 1;
+  // roleFilters[0] là "All", nên chỉ khi có >= 2 vai trò thực tế (length > 2) bộ lọc mới có tác dụng lọc
+  const showFilter = roleFilters.length > 2;
 
   const filteredByRole = useMemo(() => {
-    if (selectedRoleFilter === 'all') return workspaces;
+    if (!showFilter || selectedRoleFilter === 'all') return workspaces;
     if (selectedRoleFilter === 'Producer') {
       return workspaces.filter(
         (w) => w.isOwner || String(w.currentUserRole || '').toUpperCase() === 'PRODUCER',
@@ -329,16 +402,36 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
     if (selectedRoleFilter === 'Writer') {
       return workspaces.filter((w) => String(w.currentUserRole || '').toUpperCase() === 'WRITER');
     }
+    if (selectedRoleFilter === 'Letterer') {
+      return workspaces.filter((w) => String(w.currentUserRole || '').toUpperCase() === 'LETTERER');
+    }
     return workspaces;
-  }, [workspaces, selectedRoleFilter]);
+  }, [workspaces, selectedRoleFilter, showFilter]);
 
-  // Tìm kiếm Studio
+  // Tìm kiếm, lọc việc & chế độ hiển thị Studio
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<'created' | 'recent' | 'name'>('created');
+  // Tóm tắt việc của tôi theo studio để thẻ trả lời ngay: bao nhiêu việc, mấy việc trễ, hạn gần nhất.
+  const myWorkByStudio = useMemo(() => {
+    const map = new Map<string, { count: number; overdue: number; nextDue: string | null }>();
+    for (const task of todayTasks) {
+      const entry = map.get(task.workspace.id) ?? { count: 0, overdue: 0, nextDue: null };
+      entry.count++;
+      const due = task.assignment.dueDate;
+      if (due) {
+        if (workDeadlineBucket(due) === 'overdue') entry.overdue++;
+        if (!entry.nextDue || due < entry.nextDue) entry.nextDue = due;
+      }
+      map.set(task.workspace.id, entry);
+    }
+    return map;
+  }, [todayTasks]);
+  const overdueTotal = [...myWorkByStudio.values()].reduce((n, w) => n + w.overdue, 0);
   const q = query.trim().toLowerCase();
   const searched = useMemo(() => {
-    if (!q) return filteredByRole;
-    return filteredByRole.filter(
+    const list = filteredByRole;
+    if (!q) return list;
+    return list.filter(
       (w) =>
         w.name.toLowerCase().includes(q) ||
         (w.ownerName || '').toLowerCase().includes(q) ||
@@ -354,100 +447,337 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
         ? a.name.localeCompare(b.name, lang === 'en' ? 'en' : 'vi')
         : activityTime(b) - activityTime(a),
     );
-  }, [searched, sort]);
+  }, [searched, sort, lang]);
 
   const createButton = (
     <button
       type='button'
       onClick={handleOpenCreate}
-      className='bg-orange-600 hover:bg-orange-700 text-white font-semibold px-4 py-2.5 rounded-xl text-xs transition-colors cursor-pointer flex items-center gap-2 shadow-xs shrink-0'
+      className='focus-ring bg-orange-600 hover:bg-orange-700 text-white font-semibold px-4 py-2.5 rounded-xl text-xs transition-colors cursor-pointer flex items-center gap-2 shadow-xs shrink-0'
     >
       <Plus className='w-4 h-4' aria-hidden='true' />
       <span>{t('workspace.shelf.create')}</span>
     </button>
   );
 
-  return (
-    <div className='min-h-screen flex flex-col font-sans bg-[#FAF9F5] text-stone-900'>
-      {/* 1. STICKY TOP HEADER (Stitch Multi-Studio Navigation) */}
-      <header className='h-16 bg-white border-b border-stone-200 px-6 lg:px-12 flex items-center justify-between sticky top-0 z-40 shadow-xs'>
-        <div className='flex items-center shrink-0'>
-          <div className='flex items-center gap-1.5 cursor-pointer select-none'>
-            <span className='text-lg font-bold text-orange-600 tracking-tight font-serif'>
-              PanelForge
-            </span>
-            <span className='text-xs font-bold tracking-wider uppercase bg-orange-100 text-orange-800 px-1.5 py-0.5 rounded'>
-              STUDIO
-            </span>
-          </div>
-          <div className='h-5 w-px bg-stone-200 mx-3' />
-          <div className='flex items-center gap-1 text-xs font-medium'>
-            <span className='px-2.5 py-1 rounded-md text-stone-900 bg-stone-100 font-semibold flex items-center gap-1.5 border border-stone-200'>
-              <LayoutGrid className='w-3.5 h-3.5 text-stone-500' aria-hidden='true' />
-              <span>Workspaces</span>
-            </span>
-          </div>
-        </div>
+  const dateFormat = useMemo(() => new Intl.DateTimeFormat(lang, { dateStyle: 'medium' }), [lang]);
+  // Mọi studio được mời đều cùng một chủ → bỏ dòng "Được mời bởi …" lặp lại trên từng thẻ
+  const singleInviter = useMemo(() => {
+    const owners = new Set(workspaces.filter((w) => !w.isOwner).map((w) => w.ownerName || ''));
+    return owners.size <= 1;
+  }, [workspaces]);
+  const duplicateNames = useMemo(() => {
+    const seen = new Map<string, number>();
+    for (const w of workspaces) {
+      const k = w.name.trim().toLowerCase();
+      seen.set(k, (seen.get(k) ?? 0) + 1);
+    }
+    return new Set([...seen].filter(([, n]) => n > 1).map(([k]) => k));
+  }, [workspaces]);
 
-        {/* User Pill & Actions */}
-        <div className='flex items-center gap-3 shrink-0'>
-          {currentUser && (
-            <Link
-              to='/profile'
-              title={t('workspace.shelf.profile')}
-              aria-label={`${t('workspace.shelf.profile')}: ${currentUser.name}`}
-              className='flex items-center gap-2 bg-stone-100 hover:bg-stone-200/80 pl-3 pr-2 py-1.5 rounded-full border border-stone-200 transition-colors text-xs cursor-pointer'
-            >
-              <span className='font-semibold text-stone-800 truncate max-w-[140px]'>
-                {currentUser.name}
-              </span>
-              <span className='text-stone-400'>•</span>
-              <span className='text-stone-500 text-xs'>{currentUser.role || 'Producer'}</span>
-              <div className='w-6 h-6 rounded-full bg-orange-600 text-white flex items-center justify-center shrink-0 ml-0.5 overflow-hidden'>
-                {avatarUrl && !avatarFailed ? (
-                  <img
-                    src={avatarUrl}
-                    alt=''
-                    className='w-full h-full object-cover'
-                    onError={() => setAvatarFailed(true)}
-                  />
+  // Bìa studio: ảnh bìa riêng > dải bìa series > ô chữ viết tắt theo màu cố định của studio.
+  const studioArt = (ws: WorkspaceDto, size: 'tile' | 'hero' = 'tile') => {
+    const toneArt = (
+      <div
+        className={`grid h-full w-full place-items-center text-sm font-bold text-white ${getAvatarColor(ws.id)}`}
+        aria-hidden='true'
+      >
+        {extractInitials(ws.name)}
+      </div>
+    );
+    if (ws.coverUrl) {
+      return (
+        <AuthenticatedImage
+          src={ws.coverUrl}
+          alt=''
+          loading={size === 'hero' ? 'eager' : 'lazy'}
+          className='h-full w-full object-cover !bg-head-wash transition-transform duration-300 group-hover:scale-[1.03]'
+          fallback={toneArt}
+        />
+      );
+    }
+    const covers = (ws.seriesPreviews || []).filter((s) => s.coverUrl).slice(0, 3);
+    if (covers.length > 0) {
+      return (
+        <div className='ws-collage' aria-hidden='true'>
+          {covers.map((s) => (
+            <AuthenticatedImage
+              key={s.id}
+              src={s.coverUrl as string}
+              alt=''
+              loading={size === 'hero' ? 'eager' : 'lazy'}
+              className='h-full w-full min-w-0 object-cover !bg-head-wash transition-transform duration-300 group-hover:scale-[1.03]'
+              fallback={<ScreentoneCover id={s.id} title='' testId='ws-collage-fallback' />}
+            />
+          ))}
+        </div>
+      );
+    }
+    return toneArt;
+  };
+
+  const roleKey = (ws: WorkspaceDto) =>
+    ws.isOwner ? 'PRODUCER' : String(ws.currentUserRole || 'MEMBER').toUpperCase();
+
+  // Thành viên chưa có quyền tạo Studio: lối mua gói Mở Studio (D12)
+  const openOwnCard = (
+    <Panel
+      key='open-own-studio'
+      title={t('workspace.shelf.openOwn.title')}
+      icon={Crown}
+      data-testid='open-own-studio-card'
+    >
+      <p className='text-xs leading-relaxed text-studio-ink-muted'>
+        {t('workspace.shelf.openOwn.desc')}
+      </p>
+      <Button
+        variant='secondary'
+        size='sm'
+        className='mt-3'
+        onClick={() => navigate('/catalog/pricing')}
+      >
+        {t('workspace.shelf.openOwn.cta')}
+      </Button>
+    </Panel>
+  );
+
+  const myWorkLine = (ws: WorkspaceDto) => {
+    const work = myWorkByStudio.get(ws.id);
+    if (!work) {
+      return (
+        <span className='text-xs text-studio-ink-subtle' data-testid='ws-card-mywork'>
+          {t('workspace.shelf.myWork.none')}
+        </span>
+      );
+    }
+    return (
+      <button
+        type='button'
+        onClick={() => navigate(`/my-work?studio=${ws.id}`)}
+        className='focus-ring flex flex-col items-start rounded-md text-left text-xs hover:underline cursor-pointer'
+        data-testid='ws-card-mywork'
+      >
+        <span className='inline-flex items-center gap-1.5'>
+          <span className='font-semibold text-studio-ink tabular-nums'>
+            {t('workspace.shelf.myWork.count', { count: work.count })}
+          </span>
+          {work.overdue > 0 && (
+            <Badge tone='danger' size='sm' className='tabular-nums'>
+              {t('workspace.shelf.myWork.overdue', { count: work.overdue })}
+            </Badge>
+          )}
+        </span>
+        {work.nextDue && (
+          <span className='mt-0.5 text-studio-ink-subtle'>
+            {t('workspace.shelf.myWork.nextDue', {
+              date: formatWorkDeadline(work.nextDue, lang),
+            })}
+          </span>
+        )}
+      </button>
+    );
+  };
+
+  const renderStudioRow = (ws: WorkspaceDto) => {
+    const isCurrent = ws.id === recentWorkspaceId;
+    const isProducer = String(ws.currentUserRole || '').toUpperCase() === 'PRODUCER' || ws.isOwner;
+    const isEditor = String(ws.currentUserRole || '').toUpperCase() === 'EDITOR';
+    const mayManageCover = canManageCover(ws);
+    const reviews = ws.pendingEditorReviews ?? 0;
+    const quota = ws.storageQuotaBytes || 0;
+    const used = ws.usedStorageBytes || 0;
+    const storagePercent =
+      quota > 0 ? Math.min(100, Math.max(0, Math.round((used / quota) * 100))) : 0;
+    const ctaLabel = isEditor
+      ? t('workspace.shelf.enterReview')
+      : isProducer
+        ? t('workspace.studioHub.directory.enterStudio')
+        : t('workspace.shelf.enter');
+    const previews = ws.seriesPreviews || [];
+    const moreSeries = (ws.seriesCount ?? previews.length) - Math.min(previews.length, 2);
+
+    const metaParts: string[] = [
+      ws.seriesCount
+        ? t('workspace.shelf.series', { count: ws.seriesCount })
+        : t('workspace.shelf.noSeries'),
+      t('workspace.shelf.members', { count: ws.memberCount ?? 1 }),
+    ];
+    if (!ws.isOwner && ws.ownerName && !singleInviter)
+      metaParts.push(t('workspace.shelf.invitedBy', { name: ws.ownerName }));
+    if (duplicateNames.has(ws.name.trim().toLowerCase())) {
+      metaParts.push(
+        t('workspace.shelf.createdOn', { date: dateFormat.format(new Date(ws.createdAt)) }),
+      );
+    }
+    if (ws.lastActivityAt) {
+      metaParts.push(t('workspace.shelf.updated', { days: timeAgo(ws.lastActivityAt) }));
+    }
+
+    return (
+      <article
+        key={ws.id}
+        aria-label={ws.name}
+        data-role={ws.currentUserRole || 'Member'}
+        data-title={ws.name.toLowerCase()}
+        className='flex flex-col gap-3 px-4 py-3.5 transition-colors hover:bg-studio-hover/60'
+      >
+        <div className='grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 md:grid-cols-[auto_minmax(0,1fr)_13rem_auto]'>
+          <span
+            aria-hidden='true'
+            className='relative h-12 w-20 shrink-0 overflow-hidden rounded-lg border border-studio-line-soft bg-head-wash max-sm:hidden'
+          >
+            {studioArt(ws, 'hero')}
+          </span>
+
+          <div className='min-w-0'>
+            <div className='flex min-w-0 flex-wrap items-center gap-1.5'>
+              {/* Tên cũng mở studio khi bấm chuột; bàn phím dùng nút "Vào studio" ở cuối hàng. */}
+              <h3
+                onClick={() => onSelectWorkspace(ws)}
+                className='min-w-0 cursor-pointer truncate text-sm font-semibold text-studio-ink hover:text-studio-accent-hover'
+              >
+                {ws.name}
+              </h3>
+              <span
+                className={`ws-role-badge ws-role-${ws.isOwner ? 'owner' : roleKey(ws).toLowerCase()} inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-semibold`}
+              >
+                {ws.isOwner ? (
+                  <>
+                    <Crown className='w-3 h-3' aria-hidden='true' />
+                    {t('workspace.shelf.ownerBadge')}
+                  </>
                 ) : (
-                  <span className='text-xs font-bold'>
-                    {currentUser.name?.charAt(0).toUpperCase() || 'U'}
+                  roleLabel(ws.currentUserRole)
+                )}
+              </span>
+              {isCurrent && (
+                <Badge tone='success' size='sm'>
+                  {t('workspace.studioHub.directory.currentStudio')}
+                </Badge>
+              )}
+            </div>
+            <p className='mt-0.5 truncate text-xs text-studio-ink-subtle'>
+              {metaParts.join(' · ')}
+            </p>
+            {previews.length > 0 && (
+              <p
+                className='mt-0.5 truncate text-xs text-studio-ink-muted'
+                data-testid='ws-series-shelf'
+                title={previews.map((s) => s.title).join(', ')}
+              >
+                <BookOpen
+                  className='mr-1 inline w-3.5 h-3.5 align-[-2px] text-studio-ink-subtle'
+                  aria-hidden='true'
+                />
+                {previews
+                  .slice(0, 2)
+                  .map((s) => s.title)
+                  .join(', ')}
+                {moreSeries > 0 && (
+                  <span className='ml-1 font-semibold text-studio-ink-subtle tabular-nums'>
+                    +{moreSeries}
                   </span>
                 )}
-              </div>
-            </Link>
-          )}
+              </p>
+            )}
+            {ws.description?.trim() && (
+              <p className='mt-0.5 line-clamp-1 text-xs text-studio-ink-muted'>
+                {ws.description.trim()}
+              </p>
+            )}
+          </div>
 
-          {canCreate && workspaces.length > 0 && (
-            <button
-              type='button'
-              onClick={handleOpenCreate}
-              className='bg-orange-600 hover:bg-orange-700 text-white font-medium px-4 py-2 rounded-lg text-xs transition-colors cursor-pointer flex items-center gap-1.5 shadow-xs whitespace-nowrap'
-            >
-              <Plus className='w-4 h-4' />
-              <span>{t('workspace.shelf.create')}</span>
-            </button>
-          )}
+          <div className='col-span-3 flex flex-col items-start gap-1 md:col-span-1'>
+            {isEditor
+              ? reviews > 0 && (
+                  <Badge tone='warning' size='sm' icon={<ShieldCheck aria-hidden='true' />}>
+                    {t('workspace.shelf.pendingReviews', { count: reviews })}
+                  </Badge>
+                )
+              : isProducer
+                ? mayManageCover &&
+                  quota > 0 && (
+                    <span
+                      className='inline-flex items-center gap-1.5 text-xs text-studio-ink-subtle tabular-nums'
+                      data-testid='ws-card-storage'
+                      title={t('workspace.studioHub.directory.storageLabel', {
+                        used: formatBytes(used),
+                        quota: formatBytes(quota),
+                      })}
+                    >
+                      <HardDrive className='w-3.5 h-3.5' aria-hidden='true' />
+                      {formatBytes(used)} / {formatBytes(quota)} · {storagePercent}%
+                    </span>
+                  )
+                : myWorkLine(ws)}
+          </div>
 
-          {onLogout && (
-            <button
-              type='button'
-              onClick={onLogout}
-              title={t('profile.logout')}
-              aria-label={t('profile.logout')}
-              className='p-2 text-stone-500 hover:text-red-700 hover:bg-red-50 rounded-lg border border-stone-200 transition-colors cursor-pointer'
+          <div className='col-start-3 row-start-1 flex items-center gap-1.5 md:col-start-4'>
+            {mayManageCover && (
+              <Button
+                variant='ghost'
+                size='sm'
+                onClick={() => setCoverModalWorkspace(ws)}
+                title={t('workspace.shelf.changeCover')}
+                aria-label={t('workspace.shelf.changeCover')}
+              >
+                <Camera className='w-4 h-4' aria-hidden='true' />
+              </Button>
+            )}
+            <Button
+              variant='secondary'
+              size='sm'
+              onClick={() => onSelectWorkspace(ws)}
+              aria-label={`${t('workspace.shelf.enter')}: ${ws.name}`}
+              data-testid={`ws-card-enter-${ws.id}`}
             >
-              <LogOut className='w-4 h-4' aria-hidden='true' />
-            </button>
-          )}
+              {ctaLabel}
+              <ArrowRight className='w-3.5 h-3.5' aria-hidden='true' />
+            </Button>
+          </div>
         </div>
-      </header>
+        {isProducer && ws.seriesCount !== 0 && <StudioChapterProgress workspaceId={ws.id} />}
+      </article>
+    );
+  };
 
+  const ownedVisible = visibleWorkspaces.filter((w) => w.isOwner);
+  const joinedVisible = visibleWorkspaces.filter((w) => !w.isOwner);
+
+  const renderGroups = () => {
+    // Studio tự mở chưa có series thì nhóm "tôi tham gia" (nơi có việc) lên trước.
+    const ownedIdle = ownedVisible.every((w) => !(w.seriesCount ?? 0));
+    const groups = [
+      { id: 'owned', title: t('workspace.shelf.groups.owned'), items: ownedVisible },
+      { id: 'joined', title: t('workspace.shelf.groups.joined'), items: joinedVisible },
+    ].filter((g) => g.items.length > 0);
+    if (ownedIdle) groups.reverse();
+    return (
+      <div id='dir-studio-grid' className='flex flex-col gap-5'>
+        {groups.map((g) => (
+          <Panel
+            key={g.id}
+            as='section'
+            aria-label={g.title}
+            title={g.title}
+            icon={g.id === 'owned' ? Crown : Building2}
+            count={g.items.length}
+            flush
+          >
+            <div className='divide-y divide-studio-line-soft border-t border-studio-line-soft'>
+              {g.items.map(renderStudioRow)}
+            </div>
+          </Panel>
+        ))}
+      </div>
+    );
+  };
+
+  return (
+    <div className='flex flex-1 flex-col font-sans bg-studio-paper-warm text-studio-ink'>
       {/* 2. MAIN DIRECTORY CONTENT */}
-      <main className='w-full flex-1 bg-[#FAF9F5]'>
-        <PageContainer className='py-6 md:py-8 flex flex-col gap-6 max-w-[1840px]'>
+      <main className='w-full flex-1 bg-studio-paper-warm'>
+        <PageContainer className='py-4 md:py-5 flex flex-col gap-4 max-w-[1840px] mx-auto'>
           {/* Admin Role Limitation Notice */}
           {isAdmin && (
             <LucianInlineAlert
@@ -461,24 +791,31 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
           {loading ? (
             <div aria-busy='true' className='space-y-6'>
               <span className='sr-only'>{t('workspace.loading')}</span>
-              <div className='bg-white border border-stone-200 rounded-2xl p-6 h-36 animate-pulse' />
-              <div className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6'>
-                {[0, 1, 2, 3].map((i) => (
-                  <div
-                    key={i}
-                    className='bg-white border border-stone-200 rounded-2xl p-5 h-72 animate-pulse'
-                  />
+              <div className='border-b border-head-line pb-4 space-y-2 animate-pulse'>
+                <div className='h-3 w-24 rounded bg-studio-track/70' />
+                <div className='h-7 w-64 rounded bg-studio-track/70' />
+                <div className='h-4 w-80 rounded bg-studio-track/70' />
+              </div>
+              <div className='grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6'>
+                {[0, 1, 2].map((i) => (
+                  <Card key={i} className='animate-pulse'>
+                    <div className='h-14 bg-head-wash border-b border-head-line' />
+                    <CardBody className='space-y-3'>
+                      <div className='h-16 rounded-xl bg-studio-track/70' />
+                      <div className='h-8 rounded-lg bg-studio-track/70' />
+                    </CardBody>
+                  </Card>
                 ))}
               </div>
             </div>
           ) : loadError ? (
             <Alert tone='danger' className='max-w-md mx-auto mt-10 text-center'>
               <AlertCircle className='w-6 h-6 text-rose-600 mx-auto mb-3' aria-hidden='true' />
-              <p className='text-xs text-[#44403C] mb-4'>{t('workspace.shelf.loadError')}</p>
+              <p className='text-xs text-studio-ink mb-4'>{t('workspace.shelf.loadError')}</p>
               <button
                 type='button'
                 onClick={fetchWorkspaces}
-                className='bg-stone-900 text-white inline-flex items-center gap-2 h-10 px-4 text-xs font-semibold rounded-lg hover:bg-stone-800 cursor-pointer'
+                className='focus-ring bg-orange-600 hover:bg-orange-700 text-white inline-flex items-center gap-2 h-9 px-4 text-xs font-semibold rounded-lg transition-colors cursor-pointer'
               >
                 <RotateCw className='w-4 h-4' aria-hidden='true' />
                 {t('workspace.shelf.retry')}
@@ -486,75 +823,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
             </Alert>
           ) : workspaces.length === 0 ? (
             /* Empty State */
-            <div className='mt-6 bg-white border-2 border-dashed border-stone-300 rounded-2xl p-10 flex flex-col sm:flex-row items-center gap-8 text-center sm:text-left'>
-              <BlankPageSketch />
-              <div className='flex-1'>
-                <h1 className='text-2xl font-serif font-bold text-stone-900 mb-2 tracking-tight'>
-                  {t('workspace.emptyTitle')}
-                </h1>
-                <p className='text-xs text-stone-600 leading-relaxed max-w-prose'>
-                  {canCreate ? t('workspace.shelf.emptyCreate') : t('workspace.shelf.emptyInvite')}
-                </p>
-              </div>
-              {canCreate && createButton}
-            </div>
-          ) : (
             <>
-              {/* STITCH HEADER CARD (VIEW 1: DIRECTORY) */}
-              <div className='bg-white border border-stone-200 rounded-2xl p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-6'>
-                <div className='flex flex-col gap-1.5'>
-                  <h1 className='text-2xl font-bold text-stone-900 tracking-tight flex items-center gap-3 font-serif'>
-                    <span>{t('workspace.studioHub.directory.title')}</span>
-                    <span
-                      id='dir-total-badge'
-                      className='px-2.5 py-0.5 rounded-full bg-stone-100 text-stone-700 font-semibold text-xs border border-stone-200'
-                    >
-                      {workspaces.length} Studio
-                    </span>
-                  </h1>
-                  <p
-                    className='text-stone-600 text-xs leading-relaxed max-w-3xl'
-                    data-testid='ws-summary'
-                  >
-                    {summary}
-                  </p>
-                  {/* KPI Chips */}
-                  {(pendingTotal > 0 || reviewTotal > 0) && (
-                    <div className='mt-2 flex flex-wrap items-center gap-2'>
-                      {pendingTotal > 0 && (
-                        <span
-                          className='inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-orange-50 text-orange-800 border border-orange-200 text-xs font-medium'
-                          data-testid='ws-chip-pending'
-                        >
-                          <ListTodo className='w-3.5 h-3.5' aria-hidden='true' />
-                          {t('workspace.shelf.pendingForYou', { count: pendingTotal })}
-                        </span>
-                      )}
-                      {reviewTotal > 0 && (
-                        <span
-                          className='inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-xs font-medium'
-                          data-testid='ws-chip-reviews'
-                        >
-                          <ShieldCheck className='w-3.5 h-3.5' aria-hidden='true' />
-                          {t('workspace.shelf.pendingReviews', { count: reviewTotal })}
-                        </span>
-                      )}
-                    </div>
-                  )}
-                </div>
-                {canCreate && (
-                  <button
-                    type='button'
-                    onClick={handleOpenCreate}
-                    className='bg-orange-600 hover:bg-orange-700 text-white font-semibold px-4 py-2.5 rounded-xl text-xs transition-colors cursor-pointer flex items-center gap-2 shadow-xs shrink-0 self-start md:self-auto'
-                  >
-                    <Plus className='w-4 h-4' />
-                    <span>{t('workspace.studioHub.directory.createStudioBtn')}</span>
-                  </button>
-                )}
-              </div>
-
-              {/* Pending Studio Invitations Banner */}
               {invitations.length > 0 && (
                 <PendingInvitations
                   invitations={invitations}
@@ -567,418 +836,212 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
                   onReject={(inv) => void handleRejectInvitation(inv)}
                 />
               )}
-
-              {/* Unfinished Today Tasks */}
-              {(todayTasks.length > 0 || todayError) && (
-                <TodayTasks
-                  tasks={todayTasks.slice(0, 5)}
-                  total={todayTasks.length}
-                  error={todayError}
-                  now={now}
-                  t={t}
-                  onOpen={onSelectWorkspace}
-                />
-              )}
-
-              {/* Recently Visited Studio Alert */}
-              {recent && (
-                <div className='flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-orange-50/70 border border-orange-200 text-xs'>
-                  <div className='flex items-center gap-2 min-w-0'>
-                    <Clock className='w-4 h-4 text-orange-600 shrink-0' aria-hidden='true' />
-                    <p className='text-stone-700 truncate'>
-                      {t('workspace.shelf.recent')}{' '}
-                      <strong className='font-semibold text-stone-900'>{recent.name}</strong>
-                    </p>
-                  </div>
+              <div className='mt-4 bg-head-wash/60 border-2 border-dashed border-head-line rounded-2xl p-10 flex flex-col sm:flex-row items-center gap-8 text-center sm:text-left'>
+                <BlankPageSketch />
+                <div className='flex-1'>
+                  <h1 className='text-2xl font-serif font-bold text-studio-ink mb-2 tracking-tight'>
+                    {t('workspace.emptyTitle')}
+                  </h1>
+                  <p className='text-sm text-studio-ink-muted leading-relaxed max-w-prose'>
+                    {canCreate
+                      ? t('workspace.shelf.emptyCreate')
+                      : t('workspace.shelf.emptyInvite')}
+                  </p>
+                </div>
+                {canCreate && createButton}
+                {!canCreate && !isAdmin && (
                   <button
                     type='button'
-                    onClick={() => onSelectWorkspace(recent)}
-                    className='inline-flex items-center gap-1 text-xs font-semibold text-orange-700 hover:text-orange-900 cursor-pointer'
+                    onClick={() => navigate('/catalog/pricing')}
+                    className='focus-ring bg-studio-paper-pure hover:bg-studio-accent-soft border border-studio-line-soft text-studio-ink font-semibold px-4 py-2.5 rounded-xl text-xs transition-colors cursor-pointer inline-flex items-center gap-2 shrink-0'
                   >
-                    {t('workspace.shelf.continue')}
-                    <ArrowRight className='w-3.5 h-3.5' aria-hidden='true' />
+                    <Crown className='w-4 h-4 text-accent-dark' aria-hidden='true' />
+                    {t('workspace.shelf.openOwn.cta')}
                   </button>
-                </div>
+                )}
+              </div>
+            </>
+          ) : (
+            <>
+              {/* PAGE HEADER (§4.8.2 — directly on paper background, no hollow wrapper card) */}
+              <PageHeader
+                icon={<Building2 className='w-5 h-5' aria-hidden='true' />}
+                title={t('workspace.shelf.title')}
+                description={
+                  <div className='flex flex-wrap items-center gap-x-3 gap-y-1.5'>
+                    {summary && (
+                      <p
+                        className='text-studio-ink-muted text-sm leading-relaxed'
+                        data-testid='ws-summary'
+                      >
+                        {summary}
+                      </p>
+                    )}
+                  </div>
+                }
+                actions={
+                  canCreate ? (
+                    <div className='flex flex-wrap items-center gap-2'>
+                      <Button
+                        size='sm'
+                        variant='secondary'
+                        onClick={() => navigate('/workspaces/resources')}
+                        data-testid='open-studio-resources'
+                      >
+                        <HardDrive className='size-4' aria-hidden='true' />
+                        {t('workspace.shelf.groups.manageResources')}
+                      </Button>
+                      <Button size='sm' variant='primary' onClick={handleOpenCreate}>
+                        <Plus className='size-4' aria-hidden='true' />
+                        {t('workspace.studioHub.directory.createStudioBtn')}
+                      </Button>
+                    </div>
+                  ) : undefined
+                }
+              />
+
+              {/* Danh sách việc nằm ở trang Tổng quan (/my-work); ở đây chỉ báo lỗi tải việc. */}
+              {todayError && (
+                <Alert tone='warning' data-testid='workspace-priority-error'>
+                  {t('workspace.shelf.today.error')}
+                </Alert>
               )}
 
-              {/* TOOLBAR: ROLE FILTER & SEARCH BAR (Stitch Directory View) */}
-              <div className='flex flex-col md:flex-row md:items-center justify-between gap-4'>
-                {/* Filter Pills */}
-                {showFilter && (
-                  <div
-                    className='flex items-center gap-2 flex-wrap'
-                    role='group'
-                    aria-label={t('workspace.studioHub.directory.filterRoleLabel')}
-                  >
-                    <span className='text-xs font-semibold text-stone-500 mr-1'>
-                      {t('workspace.studioHub.directory.filterRoleLabel')}
-                    </span>
-                    {roleFilters.map((pill) => {
-                      const isActive = selectedRoleFilter === pill.id;
-                      return (
-                        <button
-                          key={pill.id}
-                          type='button'
-                          onClick={() => setSelectedRoleFilter(pill.id)}
-                          className={`dir-role-pill px-3.5 py-1.5 rounded-lg text-xs cursor-pointer shadow-2xs transition-colors ${
-                            isActive
-                              ? 'bg-stone-900 text-white font-semibold'
-                              : 'bg-white border border-stone-200 text-stone-700 hover:text-stone-900 font-medium'
-                          }`}
-                        >
-                          {pill.label}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
+              <SummaryBand
+                aria-label={t('workspace.shelf.band.label')}
+                items={[
+                  {
+                    id: 'work',
+                    label: t('workspace.shelf.band.work'),
+                    value: pendingTotal,
+                    icon: <ListTodo />,
+                    muted: pendingTotal === 0,
+                    onActivate: () => navigate('/my-work'),
+                    testId: 'ws-chip-pending',
+                  },
+                  {
+                    id: 'overdue',
+                    label: t('workspace.shelf.band.overdue'),
+                    value: overdueTotal,
+                    icon: <AlertCircle />,
+                    tone: overdueTotal > 0 ? 'danger' : 'default',
+                    muted: overdueTotal === 0,
+                    onActivate: () => navigate('/my-work?due=overdue'),
+                  },
+                  ...(reviewTotal > 0
+                    ? [
+                        {
+                          id: 'reviews',
+                          label: t('workspace.shelf.band.reviews'),
+                          value: reviewTotal,
+                          icon: <ShieldCheck />,
+                          tone: 'warning' as const,
+                          testId: 'ws-chip-reviews',
+                        },
+                      ]
+                    : []),
+                  {
+                    id: 'invitations',
+                    label: t('workspace.shelf.band.invitations'),
+                    value: invitations.length,
+                    icon: <Mail />,
+                    tone: invitations.length > 0 ? 'warning' : 'default',
+                    muted: invitations.length === 0,
+                  },
+                ]}
+              />
 
-                {/* Search & Sort Input */}
-                <div className='flex items-center gap-3 ml-auto w-full md:w-auto'>
-                  <div className='relative w-full md:w-72'>
-                    <Search
-                      className='absolute left-3 top-2.5 w-4 h-4 text-stone-400 pointer-events-none'
-                      aria-hidden='true'
-                    />
-                    <input
-                      id='dir-search-input'
-                      type='search'
-                      role='searchbox'
-                      value={query}
-                      onChange={(e) => setQuery(e.target.value)}
-                      placeholder={t('workspace.studioHub.directory.searchPlaceholder')}
-                      aria-label={t('workspace.studioHub.directory.searchPlaceholder')}
-                      className='w-full bg-white pl-9 pr-3 py-2 rounded-xl border border-stone-200 text-stone-800 text-xs focus:outline-none focus:ring-1 focus:ring-orange-600 shadow-2xs font-medium'
-                    />
-                  </div>
-                  {workspaces.length >= 6 && (
-                    <div className='relative shrink-0'>
-                      <select
-                        value={sort}
-                        onChange={(e) => setSort(e.target.value as typeof sort)}
-                        aria-label={t('workspace.shelf.search.sort')}
-                        className='bg-white border border-stone-200 text-stone-700 px-3 py-2 rounded-xl text-xs shadow-2xs focus:outline-none focus:ring-1 focus:ring-orange-600 cursor-pointer pr-7 appearance-none font-medium'
-                      >
-                        <option value='created'>{t('workspace.shelf.search.created')}</option>
-                        <option value='name'>{t('workspace.shelf.search.name')}</option>
-                        <option value='recent'>{t('workspace.shelf.search.recent')}</option>
-                      </select>
-                      <ArrowUpDown
-                        className='w-3 h-3 text-stone-400 absolute right-2.5 top-3 pointer-events-none'
-                        aria-hidden='true'
-                      />
+              <div className='grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]'>
+                <div className='flex min-w-0 flex-col gap-4'>
+                  {(showFilter || workspaces.length >= 6) && (
+                    <div className='flex flex-col gap-2.5 xl:flex-row xl:items-center xl:justify-between'>
+                      {showFilter && (
+                        <div
+                          className='flex min-w-0 flex-wrap items-center gap-1.5'
+                          role='group'
+                          aria-label={t('workspace.studioHub.directory.filterRoleLabel')}
+                        >
+                          {roleFilters.map((pill) => {
+                            const isActive = selectedRoleFilter === pill.id;
+                            return (
+                              <button
+                                key={pill.id}
+                                type='button'
+                                onClick={() => setSelectedRoleFilter(pill.id)}
+                                aria-pressed={isActive}
+                                className={`focus-ring shrink-0 cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-semibold tabular-nums transition-colors ${
+                                  isActive
+                                    ? 'border-studio-accent bg-studio-accent-soft text-studio-ink'
+                                    : 'border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted hover:text-studio-ink'
+                                }`}
+                              >
+                                {pill.label}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                      {workspaces.length >= 6 && (
+                        <div className='flex items-center gap-2 xl:ml-auto'>
+                          <div className='relative w-full xl:w-72'>
+                            <Search
+                              className='pointer-events-none absolute left-3 top-1/2 w-4 h-4 -translate-y-1/2 text-studio-ink-faint'
+                              aria-hidden='true'
+                            />
+                            <input
+                              id='dir-search-input'
+                              type='search'
+                              role='searchbox'
+                              value={query}
+                              onChange={(e) => setQuery(e.target.value)}
+                              placeholder={t('workspace.studioHub.directory.searchPlaceholder')}
+                              aria-label={t('workspace.studioHub.directory.searchPlaceholder')}
+                              className='w-full rounded-lg border border-studio-line-soft bg-studio-paper-pure py-2 pl-9 pr-3 text-xs placeholder:text-studio-ink-faint focus:border-studio-accent focus:outline-none'
+                            />
+                          </div>
+                          <div className='relative shrink-0'>
+                            <select
+                              value={sort}
+                              onChange={(e) => setSort(e.target.value as typeof sort)}
+                              aria-label={t('workspace.shelf.search.sort')}
+                              className='cursor-pointer appearance-none rounded-lg border border-studio-line-soft bg-studio-paper-pure py-2 pl-3 pr-7 text-xs font-medium text-studio-ink-muted focus:border-studio-accent focus:outline-none'
+                            >
+                              <option value='created'>{t('workspace.shelf.search.created')}</option>
+                              <option value='name'>{t('workspace.shelf.search.name')}</option>
+                              <option value='recent'>{t('workspace.shelf.search.recent')}</option>
+                            </select>
+                            <ArrowUpDown
+                              className='pointer-events-none absolute right-2.5 top-1/2 w-3 h-3 -translate-y-1/2 text-studio-ink-faint'
+                              aria-hidden='true'
+                            />
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
+
+                  {q && visibleWorkspaces.length === 0 && (
+                    <p className='rounded-xl border border-studio-line-soft bg-studio-paper-pure p-6 text-center text-sm text-studio-ink-muted'>
+                      {t('workspace.shelf.search.empty', { query: query.trim() })}
+                    </p>
+                  )}
+
+                  {renderGroups()}
                 </div>
-              </div>
 
-              {q && visibleWorkspaces.length === 0 && (
-                <p className='text-xs text-stone-600 mb-5'>
-                  {t('workspace.shelf.search.empty', { query: query.trim() })}
-                </p>
-              )}
-
-              {/* STUDIO DIRECTORY GRID (Stitch 4-Column Grid) */}
-              <div
-                id='dir-studio-grid'
-                className='grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 items-stretch'
-              >
-                {visibleWorkspaces.map((ws) => {
-                  const isCurrent = ws.id === recentWorkspaceId;
-                  const isProducer =
-                    String(ws.currentUserRole || '').toUpperCase() === 'PRODUCER' || ws.isOwner;
-                  const isEditor = String(ws.currentUserRole || '').toUpperCase() === 'EDITOR';
-                  const mayManageCover = canManageCover(ws);
-
-                  const quota = ws.storageQuotaBytes || 0;
-                  const used = ws.usedStorageBytes || 0;
-                  const storagePercent =
-                    quota > 0 ? Math.min(100, Math.max(0, Math.round((used / quota) * 100))) : 0;
-
-                  return (
-                    <article
-                      key={ws.id}
-                      aria-label={ws.name}
-                      data-role={ws.currentUserRole || 'Member'}
-                      data-title={ws.name.toLowerCase()}
-                      className={`studio-dir-card bg-white border rounded-2xl p-5 flex flex-col justify-between transition-all group ${
-                        isCurrent
-                          ? 'border-orange-400 ring-2 ring-orange-400/20 shadow-sm'
-                          : 'border-stone-200 shadow-xs hover:shadow-md hover:border-orange-200'
-                      }`}
-                    >
-                      <div className='flex flex-col gap-4'>
-                        {/* Header: Icon Tile, Name, Subline, Role Badge */}
-                        <div className='flex items-start justify-between gap-3'>
-                          <div className='flex items-center gap-3 min-w-0'>
-                            <div
-                              className={`w-12 h-12 rounded-xl flex items-center justify-center text-2xl font-bold shrink-0 shadow-2xs relative ${
-                                isProducer
-                                  ? 'bg-orange-100 text-orange-700'
-                                  : isEditor
-                                    ? 'bg-blue-100 text-blue-700'
-                                    : 'bg-stone-100 text-stone-700'
-                              }`}
-                            >
-                              {getStudioEmoji(ws.name)}
-                              {mayManageCover && (
-                                <button
-                                  type='button'
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setCoverModalWorkspace(ws);
-                                  }}
-                                  title={t('workspace.shelf.changeCover')}
-                                  aria-label={t('workspace.shelf.changeCover')}
-                                  className='absolute -bottom-1 -right-1 p-1 rounded-md bg-white border border-stone-200 shadow-xs text-stone-600 hover:text-orange-600 cursor-pointer transition-colors'
-                                >
-                                  <Camera className='w-3 h-3 text-orange-600' aria-hidden='true' />
-                                </button>
-                              )}
-                            </div>
-                            <div className='min-w-0 flex-1'>
-                              <h3 className='font-bold text-stone-900 text-base leading-snug truncate'>
-                                {ws.name}
-                              </h3>
-                              <span className='text-xs text-stone-400 block truncate'>
-                                {ws.ownerName ? `${t('workspace.owner')}: ${ws.ownerName}` : '—'}
-                              </span>
-                            </div>
-                          </div>
-
-                          <span
-                            className={`px-2.5 py-0.5 rounded-full text-xs font-semibold shrink-0 ${
-                              isProducer
-                                ? 'bg-orange-100 text-orange-700'
-                                : isEditor
-                                  ? 'bg-blue-100 text-blue-700'
-                                  : 'bg-stone-100 text-stone-700'
-                            }`}
-                          >
-                            {roleLabel(ws.currentUserRole)}
-                          </span>
-                        </div>
-
-                        {/* Description */}
-                        <p className='text-xs text-stone-600 leading-relaxed line-clamp-2'>
-                          {ws.description?.trim() || '—'}
-                        </p>
-
-                        {/* Operational Stats Box (Stitch Spec: Bộ truyện, Quy mô, Lưu trữ) */}
-                        <div className='grid grid-cols-2 gap-2 bg-[#FAF9F5] p-3 rounded-xl border border-stone-200/80 text-xs'>
-                          <div>
-                            <span className='text-xs text-stone-400 block'>
-                              {t('workspace.studioHub.directory.seriesLabel')}
-                            </span>
-                            <span className='font-bold text-stone-900 text-sm'>
-                              {ws.seriesCount !== undefined && ws.seriesCount > 0
-                                ? t('workspace.shelf.series', { count: ws.seriesCount })
-                                : t('workspace.shelf.noSeries')}
-                            </span>
-                          </div>
-                          <div>
-                            <span className='text-xs text-stone-400 block'>
-                              {t('workspace.studioHub.directory.membersLabel')}
-                            </span>
-                            <span className='font-bold text-stone-900 text-sm'>
-                              {t('workspace.shelf.members', { count: ws.memberCount ?? 1 })}
-                            </span>
-                          </div>
-
-                          {/* Storage Bar (Stitch Directory Spec: Lưu trữ: used / quota + %) */}
-                          {(mayManageCover || quota > 0) && (
-                            <div
-                              className='col-span-2 pt-1 border-t border-stone-200/60 mt-1'
-                              data-testid='ws-card-storage'
-                            >
-                              <div className='flex items-center justify-between text-xs mb-1'>
-                                <span className='text-stone-500'>
-                                  {t('workspace.studioHub.directory.storageLabel', {
-                                    used: formatBytes(used),
-                                    quota: quota > 0 ? formatBytes(quota) : '—',
-                                  })}
-                                </span>
-                                <span className='font-semibold text-stone-700 font-mono'>
-                                  {quota > 0 ? `${storagePercent}%` : '—'}
-                                </span>
-                              </div>
-                              <div
-                                className='w-full bg-stone-200 h-1.5 rounded-full overflow-hidden'
-                                role='progressbar'
-                                aria-label={t('workspace.shelf.storage')}
-                                aria-valuemin={0}
-                                aria-valuemax={100}
-                                aria-valuenow={storagePercent}
-                              >
-                                <div
-                                  className={`h-full rounded-full transition-all duration-500 ${
-                                    storagePercent >= 90
-                                      ? 'bg-rose-500'
-                                      : storagePercent >= 75
-                                        ? 'bg-amber-500'
-                                        : 'bg-orange-600'
-                                  }`}
-                                  style={{ width: `${storagePercent}%` }}
-                                />
-                              </div>
-                            </div>
-                          )}
-                        </div>
-
-                        {/* Featured Series chips (Stitch Spec: only if API returns them) */}
-                        {ws.seriesPreviews && ws.seriesPreviews.length > 0 && (
-                          <div className='flex flex-col gap-1.5' data-testid='ws-series-shelf'>
-                            <span className='text-xs font-semibold text-stone-500'>
-                              {t('workspace.studioHub.directory.featuredSeries')}
-                            </span>
-                            <div className='flex items-center gap-2 overflow-hidden flex-wrap'>
-                              {ws.seriesPreviews.slice(0, 2).map((s) => (
-                                <span
-                                  key={s.id}
-                                  title={s.title}
-                                  className='px-2 py-1 rounded bg-stone-100 text-stone-700 text-xs font-medium truncate max-w-[130px]'
-                                >
-                                  {s.title}
-                                </span>
-                              ))}
-                              {ws.seriesCount !== undefined &&
-                                ws.seriesCount > ws.seriesPreviews.length && (
-                                  <span className='px-2 py-1 rounded bg-stone-100 text-stone-700 text-xs font-medium shrink-0'>
-                                    +{ws.seriesCount - ws.seriesPreviews.length}
-                                  </span>
-                                )}
-                            </div>
-                          </div>
-                        )}
-
-                        {/* Member Previews (Avatar bubbles when members exist) */}
-                        {ws.memberPreviews && ws.memberPreviews.length > 0 && (
-                          <div className='flex items-center -space-x-1.5 pt-0.5'>
-                            {ws.memberPreviews.slice(0, 4).map((member) => (
-                              <span
-                                key={member.userId}
-                                title={member.fullName}
-                                className='relative inline-block w-6 h-6 rounded-full border-2 border-white bg-stone-200 overflow-hidden shrink-0'
-                              >
-                                <span className='w-full h-full flex items-center justify-center text-xs font-bold text-stone-700'>
-                                  {member.fullName.charAt(0).toUpperCase()}
-                                </span>
-                                {member.avatarUrl && (
-                                  <img
-                                    src={member.avatarUrl}
-                                    alt={member.fullName}
-                                    className='absolute inset-0 w-full h-full object-cover'
-                                    onError={(e) => e.currentTarget.remove()}
-                                  />
-                                )}
-                              </span>
-                            ))}
-                            {ws.memberCount > ws.memberPreviews.length && (
-                              <span className='inline-flex items-center justify-center w-6 h-6 rounded-full border-2 border-white bg-stone-100 text-xs font-bold text-stone-600'>
-                                +{ws.memberCount - ws.memberPreviews.length}
-                              </span>
-                            )}
-                          </div>
-                        )}
-
-                        {/* Pending Tasks & Editor Reviews indicators */}
-                        {(ws.pendingTasks ?? 0) > 0 && !isEditor && (
-                          <div className='text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg flex items-center gap-1.5'>
-                            <ListTodo className='w-3.5 h-3.5 shrink-0' />
-                            <span>
-                              {t('workspace.shelf.pendingForYou', {
-                                count: ws.pendingTasks ?? 0,
-                              })}
-                            </span>
-                          </div>
-                        )}
-                        {((ws.pendingEditorReviews ?? 0) > 0 || isEditor) && (
-                          <div
-                            className={`text-xs font-semibold px-2.5 py-1 rounded-lg flex items-center gap-1.5 border ${
-                              (ws.pendingEditorReviews ?? 0) > 0
-                                ? 'bg-amber-50 text-amber-800 border-amber-200'
-                                : 'bg-stone-50 text-stone-600 border-stone-200'
-                            }`}
-                          >
-                            <ShieldCheck className='w-3.5 h-3.5 shrink-0' />
-                            <span>
-                              {(ws.pendingEditorReviews ?? 0) > 0
-                                ? t('workspace.shelf.pendingReviews', {
-                                    count: ws.pendingEditorReviews ?? 0,
-                                  })
-                                : t('workspace.shelf.noPendingReviews')}
-                            </span>
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Card Footer: Status & Entry CTA */}
-                      <div className='pt-4 mt-4 border-t border-stone-100 flex items-center justify-between gap-2'>
-                        {isCurrent ? (
-                          <span className='text-xs text-emerald-600 font-medium flex items-center gap-1.5'>
-                            <span className='w-2 h-2 rounded-full bg-emerald-600 shrink-0' />
-                            {t('workspace.studioHub.directory.currentStudio')}
-                          </span>
-                        ) : ws.lastActivityAt ? (
-                          <span className='text-xs text-stone-400 font-medium inline-flex items-center gap-1 truncate'>
-                            <Clock className='w-3 h-3' aria-hidden='true' />
-                            {t('workspace.shelf.updated', { days: timeAgo(ws.lastActivityAt) })}
-                          </span>
-                        ) : (
-                          <span className='text-xs text-stone-400 font-medium truncate'>
-                            {isEditor
-                              ? t('workspace.studioHub.directory.rolePermissionEditor')
-                              : '—'}
-                          </span>
-                        )}
-
-                        <button
-                          type='button'
-                          onClick={() => onSelectWorkspace(ws)}
-                          aria-label={`${t('workspace.shelf.enter')}: ${ws.name}`}
-                          className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-1 cursor-pointer shadow-xs whitespace-nowrap ${
-                            isCurrent
-                              ? 'bg-orange-600 hover:bg-orange-700 text-white'
-                              : 'bg-stone-900 hover:bg-orange-600 text-white'
-                          }`}
-                        >
-                          <span>
-                            {isEditor
-                              ? t('workspace.shelf.enterReview')
-                              : t('workspace.studioHub.directory.enterStudio')}
-                          </span>
-                          <ArrowRight className='w-4 h-4' aria-hidden='true' />
-                        </button>
-                      </div>
-                    </article>
-                  );
-                })}
-
-                {/* DASHED CARD: TẠO KHÔNG GIAN STUDIO MỚI (Stitch Card 4) */}
-                {canCreate && (
-                  <div
-                    onClick={handleOpenCreate}
-                    className='border-2 border-dashed border-stone-300 hover:border-orange-500 bg-white/60 hover:bg-orange-50/30 rounded-2xl p-6 flex flex-col items-center justify-center text-center gap-3 transition-all cursor-pointer group min-h-[300px]'
-                  >
-                    <div className='w-14 h-14 rounded-2xl bg-orange-100 text-orange-600 flex items-center justify-center group-hover:scale-110 transition-transform'>
-                      <Building2 className='w-7 h-7' aria-hidden='true' />
-                    </div>
-                    <div>
-                      <h3 className='font-bold text-stone-900 text-base group-hover:text-orange-600 transition-colors'>
-                        {t('workspace.studioHub.directory.createNewCard')}
-                      </h3>
-                      <p className='text-xs text-stone-500 max-w-xs mt-1 leading-relaxed'>
-                        {t('workspace.studioHub.directory.createNewDesc')}
-                      </p>
-                    </div>
-                    <button
-                      type='button'
-                      className='mt-2 px-4 py-2 rounded-xl bg-white border border-stone-300 text-stone-700 font-semibold text-xs group-hover:bg-orange-600 group-hover:border-orange-600 group-hover:text-white transition-colors cursor-pointer shadow-2xs'
-                    >
-                      {t('workspace.studioHub.directory.startSetup')}
-                    </button>
-                  </div>
-                )}
+                <aside className='flex flex-col gap-4 lg:sticky lg:top-20'>
+                  <PendingInvitations
+                    invitations={invitations}
+                    busyId={inviteBusyId}
+                    error={inviteError}
+                    t={t}
+                    roleLabel={(r) => roleLabel(normalizeWorkspaceRole(r))}
+                    timeAgo={timeAgo}
+                    onAccept={(inv) => void handleAcceptInvitation(inv)}
+                    onReject={(inv) => void handleRejectInvitation(inv)}
+                  />
+                  {!canCreate && !isAdmin && openOwnCard}
+                </aside>
               </div>
             </>
           )}

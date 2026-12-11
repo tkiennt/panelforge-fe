@@ -1,12 +1,8 @@
-import {
-  AssignmentDto,
-  AssignmentPriority,
-  AssignmentStatus,
-  StageTaskStatus,
-  WorkflowEntityType,
-  WorkspaceRole,
-} from '@/types';
+import { StageTaskStatus, WorkspaceRole } from '@/types';
 import { translate } from '@/lib/i18n';
+
+/** Trạng thái hiển thị của thẻ: trạng thái ô lưới, thêm "Blocked" khi ô đã giao nhưng chưa đủ điều kiện bắt đầu. */
+export type BoardStatus = StageTaskStatus | 'Blocked';
 
 export interface BoardLotCellItem {
   id: string;
@@ -27,12 +23,8 @@ export interface BoardCard {
   id: string;
   seriesId: string;
   chapterId: string;
-  entityType: WorkflowEntityType;
-  targetEntityId: string;
   targetLabel: string;
-  /** Trang chứa target (Page → chính trang, Panel → trang chứa khung từ AssignmentDto.pageId). */
-  pageId?: string | null;
-  /** Số trang khi việc gắn với Page hoặc Panel có pageId còn tồn tại trong chương; null với Chapter/Panel chưa rõ trang. */
+  /** Số trang đầu của lô; null với việc cả chương. */
   pageNumber?: number | null;
   pipelineStageId: string;
   stageName: string;
@@ -47,15 +39,10 @@ export interface BoardCard {
   brief: string;
   referenceNotes?: string | null;
   dueDate?: string | null;
-  priority: AssignmentPriority;
-  status: AssignmentStatus;
-  dependsOnAssignmentId?: string | null;
-  dependsOnAssignmentIds?: string[];
+  status: BoardStatus;
   startedAt?: string | null;
-  completedAt?: string | null;
   lastFeedbackComment?: string | null;
   impactReviewReason?: string | null;
-  rawAssignment?: AssignmentDto;
   /** True khi thẻ được đọc từ Lưới giao việc V3 (StageTask × StageTaskLot). */
   isGridTask?: boolean;
   /** True khi thẻ đại diện cho 1 lô (StageTaskLot) gom nhiều ô cấp Trang. */
@@ -69,7 +56,7 @@ export interface BoardCard {
 }
 
 export interface BoardColumnDefinition {
-  status: AssignmentStatus;
+  status: BoardStatus;
   label: string;
   description: string;
   badgeClass: string;
@@ -86,8 +73,8 @@ export const BOARD_COLUMNS: BoardColumnDefinition[] = [
     get description() {
       return translate('pipeline.boardColumns.Assigned.description');
     },
-    badgeClass: 'bg-zinc-100 text-zinc-700 border-zinc-300',
-    headerBgClass: 'bg-zinc-50/80',
+    badgeClass: 'bg-studio-hover text-studio-ink-muted border-studio-line',
+    headerBgClass: 'bg-studio-paper-warm/80',
     accentBorderClass: 'border-t-zinc-400',
   },
   {
@@ -158,8 +145,8 @@ export const BOARD_COLUMNS: BoardColumnDefinition[] = [
     get description() {
       return translate('pipeline.boardColumns.Blocked.description');
     },
-    badgeClass: 'bg-stone-200 text-stone-800 border-stone-300',
-    headerBgClass: 'bg-stone-100/70',
+    badgeClass: 'bg-studio-track text-studio-ink border-studio-line',
+    headerBgClass: 'bg-studio-hover/70',
     accentBorderClass: 'border-t-stone-600',
   },
 ];

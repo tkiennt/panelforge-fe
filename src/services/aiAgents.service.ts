@@ -26,6 +26,7 @@ export type AiSuggestionKind =
   | 'ImagePrompt'
   | 'Lettering'
   | 'LineRewrite'
+  | 'ScriptLineInsert'
   | 'SeriesMetadata'
   | 'Thumbnail'
   | 'BibleStub'
@@ -35,6 +36,7 @@ export type AiSuggestionKind =
 export const SCRIPT_VERSION_AI_KINDS: readonly AiSuggestionKind[] = [
   'Script',
   'LineRewrite',
+  'ScriptLineInsert',
   'Layout',
 ];
 
@@ -42,7 +44,7 @@ export function createsScriptVersionOnAccept(kind?: AiSuggestionKind | null): bo
   return !!kind && SCRIPT_VERSION_AI_KINDS.includes(kind);
 }
 export type ContentRevisionKind = 'Script' | 'Layout' | 'ImagePrompt';
-export type ReadingDirection = 'LeftToRight' | 'RightToLeft' | 'Vertical';
+export type ReadingDirection = 'LeftToRight' | 'RightToLeft';
 /** Nhiệm vụ = loại workflow. Run tạo trước khi có loại workflow được BE trả là FullScene. */
 export type AiWorkflowType =
   | 'FullScene'
@@ -88,7 +90,7 @@ export interface ScriptDraftLine {
 export interface ScriptDraft {
   schemaVersion: number;
   runId: string;
-  sceneId: string;
+  chapterId: string;
   round: number;
   lines: ScriptDraftLine[];
   bibleRevisionIds: string[];
@@ -132,7 +134,7 @@ export interface LayoutPage {
 export interface StoryboardLayout {
   schemaVersion: number;
   runId: string;
-  sceneId: string;
+  chapterId: string;
   readingDirection: string;
   pages: LayoutPage[];
   notes?: string | null;
@@ -158,7 +160,7 @@ export interface ArtistPanelPrompt {
 export interface ArtistPromptSet {
   schemaVersion: number;
   runId: string;
-  sceneId: string;
+  chapterId: string;
   layoutRevisionId: string;
   panels: ArtistPanelPrompt[];
   styleSummary?: string | null;
@@ -178,7 +180,6 @@ export interface LetteringSuggestion {
 export interface LetteringSuggestionSet {
   schemaVersion: number;
   runId: string;
-  sceneId: string;
   suggestions: LetteringSuggestion[];
   summary?: string | null;
 }
@@ -205,7 +206,7 @@ export interface ProductionReport {
 export interface LineRewriteSuggestion {
   schemaVersion: number;
   runId: string;
-  sceneId: string;
+  chapterId: string;
   task: 'writer.rewrite' | 'letterer.shorten' | string;
   sourceScriptLineId: string;
   originalText: string;
@@ -248,7 +249,7 @@ export interface ThumbnailSuggestion {
   sha256: string;
   imagePromptRevisionId: string;
   prompt: string;
-  provider: 'Gemini' | 'Cloudflare' | string;
+  provider: 'Gemini' | 'OpenAI' | string;
   model: string;
   referenceEntryIds: string[];
 }
@@ -268,11 +269,35 @@ export interface RunCopilotRequest {
   revisionOfSuggestionId?: string;
 }
 
+export type NextLineKind = 'Dialogue' | 'Sfx' | 'Action';
+
+/** Payload của AiSuggestion kind ScriptLineInsert (TASK-358: writer.next_line). */
+export interface NextLineSuggestion {
+  schemaVersion: number;
+  runId: string;
+  chapterId: string;
+  afterLineId?: string | null;
+  kind: NextLineKind | string;
+  speaker?: string | null;
+  text: string;
+  reason: string;
+  allowedSpeakers?: string[];
+}
+
+export interface RunNextLineRequest {
+  chapterId: string;
+  kind: NextLineKind;
+  afterLineId?: string | null;
+  speaker?: string | null;
+  instruction?: string | null;
+  revisionOfSuggestionId?: string | null;
+}
+
 /** Payload của AiSuggestion kind Lettering đơn lẻ (BubbleShortenSuggestion trên một bóng thoại). */
 export interface BubbleShortenSuggestion {
   schemaVersion?: number;
   runId?: string;
-  sceneId?: string;
+  chapterId?: string;
   task?: string;
   pageId: string;
   elementId: string;
@@ -359,7 +384,7 @@ export interface AiSuggestionDto {
   id: string;
   runId: string;
   stepId: string;
-  sceneId: string;
+  chapterId: string;
   kind: AiSuggestionKind;
   status: AiSuggestionStatus;
   summary: string;
@@ -378,13 +403,13 @@ export interface AiSuggestionDto {
   canDecide?: boolean;
   /** BE tính: vai trò của người đang xem được phép Accept loại đề xuất này (còn Pending). */
   canAccept?: boolean;
+  /** Plan 24: lượt AI này do API dự phòng trả lời (API chính lỗi hoặc hết hạn mức). */
+  isFallbackUsed?: boolean;
 }
 export interface AiRunDto {
   id: string;
   seriesId: string;
   chapterId: string;
-  /** Null với báo cáo cấp Chapter (Producer). */
-  sceneId?: string | null;
   requestedByUserId: string;
   status: AiRunStatus;
   provider: string;
@@ -417,17 +442,8 @@ export interface ContentRevisionDto {
   mapping?: unknown | null;
   createdAt: string;
 }
-export interface SceneLite {
-  id: string;
-  chapterId: string;
-  sceneNumber: number;
-  heading?: string | null;
-  summary?: string | null;
-}
 export interface RunWorkflowRequest {
   chapterId: string;
-  /** Bắt buộc với mọi nhiệm vụ nội dung; bỏ trống với Producer (báo cáo cấp Chapter). */
-  sceneId?: string | null;
   brief: string;
   readingDirection: ReadingDirection;
   chapterVersion: number;
@@ -437,6 +453,8 @@ export interface RunWorkflowRequest {
   /** Chỉ dùng cho workflow Artist: danh sách ID panel cần tạo mô tả vẽ; null/rỗng = mọi panel của layout đã duyệt */
   panelIds?: string[] | null;
   revisionOfSuggestionId?: string;
+  /** Chỉ dùng cho workflow Script: viết nối thêm dòng mới sau dòng cuối, giữ nguyên dòng cũ (kể cả dòng đã gắn Panel). */
+  appendScript?: boolean;
 }
 export interface RunWorkflowResponse {
   runId: string;
@@ -471,7 +489,6 @@ export interface AiWorkflowAvailability {
 export interface AiWorkflowAvailabilityResponse {
   yourRole?: WorkspaceRoleName | null;
   chapterId: string;
-  sceneId?: string | null;
   workflows: AiWorkflowAvailability[];
 }
 
@@ -481,7 +498,6 @@ export interface AiWorkflowAvailabilityResponse {
 export interface AiRunSummaryDto {
   id: string;
   chapterId: string;
-  sceneId?: string | null;
   requestedByUserId: string;
   status: AiRunStatus;
   workflowType: AiWorkflowType;
@@ -510,40 +526,10 @@ export interface AiRunHistoryResponse {
 
 export interface AiRunHistoryFilter {
   chapterId?: string;
-  sceneId?: string;
   status?: AiRunStatus;
   workflowType?: AiWorkflowType;
   page?: number;
   pageSize?: number;
-}
-
-export type DiffChangeType = 'Added' | 'Removed' | 'Modified' | 'Moved';
-
-export interface RevisionDiffEntry {
-  /** Script: `line:{lineId}`; loại khác: khoá JSON hoặc `[i]`; `$` = toàn bộ. */
-  path: string;
-  changeType: DiffChangeType;
-  oldValue?: string | null;
-  newValue?: string | null;
-}
-
-export interface RevisionSideDto {
-  id: string;
-  versionNumber: number;
-  kind: ContentRevisionKind;
-  summary: string;
-  contentHash: string;
-  sourceSuggestionId?: string | null;
-  createdBy?: string | null;
-  createdAt: string;
-}
-
-export interface RevisionDiffResponse {
-  left: RevisionSideDto;
-  right: RevisionSideDto;
-  differences: RevisionDiffEntry[];
-  leftPayload?: unknown;
-  rightPayload?: unknown;
 }
 
 export type ProvenanceNodeType =
@@ -604,7 +590,6 @@ export interface ProvenanceTimelineEntry {
 
 export interface ProvenanceReportResponse {
   chapterId: string;
-  sceneId?: string | null;
   generatedAtUtc: string;
   stats: ProvenanceStats;
   nodes: ProvenanceNode[];
@@ -622,6 +607,28 @@ export class AiApiError extends Error {
   }
 }
 
+/** 409 khi Accept đề xuất AI do Series Bible (hoặc nội dung nền) đã đổi sau khi AI chạy → gợi ý chạy lại AI (TASK-397). */
+export function isBibleStaleAiConflict(error: unknown): boolean {
+  const err = error as {
+    status?: number;
+    code?: string;
+    message?: string;
+    response?: { status?: number; data?: { code?: string; error?: string; message?: string } };
+  } | null;
+  const status = err?.status ?? err?.response?.status;
+  const code = err?.code ?? err?.response?.data?.code;
+  if (status !== 409 && code !== 'CONFLICT') return false;
+  const msg = String(
+    err?.response?.data?.error ?? err?.response?.data?.message ?? err?.message ?? '',
+  ).toLowerCase();
+  return (
+    msg.includes('series bible') ||
+    msg.includes('bible') ||
+    msg.includes('chạy lại ai') ||
+    msg.includes('sau khi ai chạy')
+  );
+}
+
 function toError(error: any, fallback: string): AiApiError {
   const data = error?.response?.data;
   const status = error?.response?.status;
@@ -634,7 +641,7 @@ function toError(error: any, fallback: string): AiApiError {
   const code =
     data?.code || (status === 403 ? 'FORBIDDEN' : status === 409 ? 'CONFLICT' : undefined);
   // Lỗi kỹ thuật của provider/model không có ích cho người dùng; riêng lỗi rút gọn đã có hướng dẫn cụ thể.
-  if (code === 'AI_UNAVAILABLE') {
+  if (code === 'AI_UNAVAILABLE' || code === 'AI_PROVIDERS_UNAVAILABLE') {
     return new AiApiError(translate('errors.services.aiAgents.busy'), code, status);
   }
   if (code === 'AI_INVALID_OUTPUT' && !serverMsg.startsWith('AI chưa rút gọn')) {
@@ -669,6 +676,16 @@ export const aiAgentsService = {
       return res.data;
     } catch (e) {
       throw toError(e, translate('errors.services.aiAgents.runCopilotFailed'));
+    }
+  },
+
+  /** TASK-358: Copilot sinh 1 dòng kịch bản mới (Dialogue | Sfx | Action) sau afterLineId (null = cuối kịch bản chương). Trả về AiSuggestionDto (Pending, kind: ScriptLineInsert). */
+  async runNextLine(seriesId: string, body: RunNextLineRequest): Promise<AiSuggestionDto> {
+    try {
+      const res = await axiosClient.post(`/series/${seriesId}/ai/copilot/next-line`, body);
+      return res.data;
+    } catch (e) {
+      throw toError(e, translate('errors.services.aiAgents.runNextLineFailed'));
     }
   },
 
@@ -728,15 +745,17 @@ export const aiAgentsService = {
     }
   },
 
-  /** Nhiệm vụ nào người dùng này chạy được trong Chapter/Scene này và còn thiếu điều kiện gì (Backend tính). */
+  /** Nhiệm vụ nào người dùng này chạy được trong Chapter này và còn thiếu điều kiện gì (Backend tính). */
   async getWorkflowAvailability(
     seriesId: string,
     chapterId: string,
-    sceneId?: string | null,
+    appendScript?: boolean,
   ): Promise<AiWorkflowAvailabilityResponse> {
     try {
+      const params: Record<string, string | boolean> = { chapterId };
+      if (appendScript) params.appendScript = true;
       const res = await axiosClient.get(`/series/${seriesId}/ai/workflows/availability`, {
-        params: sceneId ? { chapterId, sceneId } : { chapterId },
+        params,
       });
       return res.data;
     } catch (e) {
@@ -765,12 +784,12 @@ export const aiAgentsService = {
     }
   },
 
-  async getSceneRevisions(seriesId: string, sceneId: string): Promise<ContentRevisionDto[]> {
+  async getChapterRevisions(seriesId: string, chapterId: string): Promise<ContentRevisionDto[]> {
     try {
-      const res = await axiosClient.get(`/series/${seriesId}/ai/scenes/${sceneId}/revisions`);
+      const res = await axiosClient.get(`/series/${seriesId}/ai/chapters/${chapterId}/revisions`);
       return res.data;
     } catch (e) {
-      throw toError(e, translate('errors.services.aiAgents.getSceneRevisionsFailed'));
+      throw toError(e, translate('errors.services.aiAgents.getChapterRevisionsFailed'));
     }
   },
 
@@ -787,48 +806,16 @@ export const aiAgentsService = {
     }
   },
 
-  /** CF4 / UC-18: so sánh hai revision cùng loại của một Scene (script so theo từng dòng). */
-  async compareRevisions(
-    seriesId: string,
-    sceneId: string,
-    left: string,
-    right: string,
-  ): Promise<RevisionDiffResponse> {
-    try {
-      const res = await axiosClient.get(
-        `/series/${seriesId}/ai/scenes/${sceneId}/revisions/compare`,
-        {
-          params: { left, right },
-        },
-      );
-      return res.data;
-    } catch (e) {
-      throw toError(e, translate('errors.services.aiAgents.compareRevisionsFailed'));
-    }
-  },
-
-  /** CF4 / UC-19: Provenance Report của chương (Producer; Editor chỉ đọc). Lọc thêm theo Scene nếu cần. */
+  /** CF4 / UC-19: Provenance Report của chương (Producer; Editor chỉ đọc). */
   async getProvenanceReport(
     seriesId: string,
     chapterId: string,
-    sceneId?: string,
   ): Promise<ProvenanceReportResponse> {
     try {
-      const res = await axiosClient.get(`/series/${seriesId}/ai/chapters/${chapterId}/provenance`, {
-        params: sceneId ? { sceneId } : undefined,
-      });
+      const res = await axiosClient.get(`/series/${seriesId}/ai/chapters/${chapterId}/provenance`);
       return res.data;
     } catch (e) {
       throw toError(e, translate('errors.services.aiAgents.getProvenanceReportFailed'));
-    }
-  },
-
-  async getScenesByChapter(chapterId: string): Promise<SceneLite[]> {
-    try {
-      const res = await axiosClient.get(`/chapters/${chapterId}/scenes`);
-      return res.data ?? [];
-    } catch (e) {
-      throw toError(e, translate('errors.services.aiAgents.getScenesFailed'));
     }
   },
 
@@ -851,7 +838,7 @@ export const aiAgentsService = {
   },
 };
 
-/** Revision script mới nhất của Scene → baseScriptRevisionId cho lần chạy kế (null nếu chưa có). */
+/** Revision script mới nhất của chương → baseScriptRevisionId cho lần chạy kế (null nếu chưa có). */
 export function latestScriptRevisionId(revisions: ContentRevisionDto[]): string | null {
   const scripts = revisions.filter((r) => r.kind === 'Script');
   if (scripts.length === 0) return null;

@@ -3,6 +3,7 @@
  * Lịch sử commit của kịch bản chương (Lưu = commit, Gửi duyệt = push), hiện như git log:
  * mã băm rút gọn, ghi chú, thời gian, nhãn bản đang gửi duyệt. Chọn một bản để xem diff với bản trước nó,
  * hoặc "So với bản đã gửi duyệt" để xem những gì Writer đã sửa sau lần push gần nhất.
+ * SCR-23: Khôi phục cả kịch bản theo ScriptVersion (POST /api/chapters/{chapterId}/script-versions/{versionId}/restore).
  */
 import React, { useCallback, useEffect, useState } from 'react';
 import {
@@ -11,28 +12,32 @@ import {
   GitCommitVertical,
   GitCompare,
   History,
-  Loader2,
+  RefreshCw,
   RotateCcw,
   X,
 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { chapterService, type ScriptVersionSummaryDto } from '@/services/chapter.service';
-import { aiAgentsService, type ContentRevisionDto } from '@/services/aiAgents.service';
-import { scriptLineService, type RestoreScriptRevisionResult } from '@/services/scriptLine.service';
+import {
+  chapterService,
+  type SaveChapterScriptResult,
+  type ScriptVersionSummaryDto,
+} from '@/services/chapter.service';
 import { ScriptVersionDiff } from '@/shared/features/script-versions/ScriptVersionDiff';
 import { EMPTY_BASE, WORKING_COPY, shortHash } from '@/shared/features/script-versions/versionDiff';
+import { Badge, Button, Spinner, useClientPagination } from '@/shared/ui';
+
+const VERSION_CHUNK = 20;
 
 interface ScriptVersionsDrawerProps {
   chapterId: string;
-  seriesId?: string;
-  sceneId?: string | null;
-  chapterVersion?: number;
+  /** ID phiên bản mới nhất client đang thấy (BR-11); nếu không truyền sẽ lấy từ danh sách phiên bản. */
+  expectedRevisionId?: string | null;
   canRestore?: boolean;
   /** Bản đang gửi duyệt (push) — Editor đọc bản này. */
   pushedVersionId?: string | null;
   /** Đổi giá trị để nạp lại danh sách (sau mỗi lần lưu / gửi duyệt / khôi phục). */
   refreshKey?: unknown;
-  onRestored?: (result: RestoreScriptRevisionResult) => void | Promise<void>;
+  onRestored?: (result: SaveChapterScriptResult, fromVersionNumber: number) => void | Promise<void>;
   onConflict?: (message: string) => void | Promise<void>;
   onClose: () => void;
 }
@@ -41,9 +46,7 @@ type Selection = { from: string; to: string } | null;
 
 export const ScriptVersionsDrawer: React.FC<ScriptVersionsDrawerProps> = ({
   chapterId,
-  seriesId,
-  sceneId,
-  chapterVersion,
+  expectedRevisionId,
   canRestore = false,
   pushedVersionId,
   refreshKey,
@@ -53,28 +56,23 @@ export const ScriptVersionsDrawer: React.FC<ScriptVersionsDrawerProps> = ({
 }) => {
   const { t, lang } = useTranslation('production');
   const [versions, setVersions] = useState<ScriptVersionSummaryDto[] | null>(null);
-  const [sceneRevisions, setSceneRevisions] = useState<ContentRevisionDto[]>([]);
   const [restoringId, setRestoringId] = useState<string | null>(null);
   const [restoreError, setRestoreError] = useState<string | null>(null);
+  const [restoreIsConflict, setRestoreIsConflict] = useState(false);
+  const [restoreWarnings, setRestoreWarnings] = useState<string[]>([]);
+  const [reloading, setReloading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selection, setSelection] = useState<Selection>(null);
 
-  const loadSceneRevisions = useCallback(async () => {
-    if (!seriesId || !sceneId) {
-      setSceneRevisions([]);
-      return;
-    }
+  const loadVersions = useCallback(async () => {
+    setError(null);
     try {
-      const list = await aiAgentsService.getSceneRevisions(seriesId, sceneId);
-      setSceneRevisions(
-        (list ?? [])
-          .filter((r) => r.kind === 'Script')
-          .sort((a, b) => b.versionNumber - a.versionNumber),
-      );
-    } catch {
-      setSceneRevisions([]);
+      const list = await chapterService.getScriptVersions(chapterId);
+      setVersions(list);
+    } catch (err: any) {
+      setError(err?.message || t('scriptStudio.versions.loading'));
     }
-  }, [seriesId, sceneId]);
+  }, [chapterId, t]);
 
   useEffect(() => {
     let cancelled = false;
@@ -83,37 +81,69 @@ export const ScriptVersionsDrawer: React.FC<ScriptVersionsDrawerProps> = ({
       .getScriptVersions(chapterId)
       .then((list) => !cancelled && setVersions(list))
       .catch((err) => !cancelled && setError(err.message));
-    void loadSceneRevisions();
     return () => {
       cancelled = true;
     };
-  }, [chapterId, refreshKey, loadSceneRevisions]);
+  }, [chapterId, refreshKey]);
 
-  const handleRestoreRevision = async (revisionId: string) => {
-    if (!sceneId || restoringId) return;
-    setRestoringId(revisionId);
+  // "Xem thêm": số trang của hook là số đợt 20 bản đã mở; nạp lại danh sách thì quay về đợt đầu.
+  const allVersions = versions ?? [];
+  const {
+    page: shownChunks,
+    totalPages: totalChunks,
+    setPage: setShownChunks,
+  } = useClientPagination(allVersions, VERSION_CHUNK, `${chapterId}|${String(refreshKey)}`);
+
+  const pushed = versions?.find((v) => v.id === pushedVersionId);
+  const head = versions?.[0];
+  const hasUnpushed = !!head && !!pushed && head.contentHash !== pushed.contentHash;
+
+  const handleRestoreVersion = async (version: ScriptVersionSummaryDto) => {
+    if (restoringId) return;
+    setRestoringId(version.id);
     setRestoreError(null);
+    setRestoreIsConflict(false);
+    setRestoreWarnings([]);
+    const effectiveExpectedId =
+      expectedRevisionId !== undefined ? expectedRevisionId : (head?.id ?? null);
     try {
-      const res = await scriptLineService.restoreScriptRevision(chapterId, sceneId, revisionId, {
-        expectedChapterVersion: chapterVersion,
-      });
-      await onRestored?.(res);
+      const res = await chapterService.restoreScriptVersion(
+        chapterId,
+        version.id,
+        effectiveExpectedId,
+      );
+      setRestoreWarnings(Array.isArray(res?.warnings) ? res.warnings.filter(Boolean) : []);
+      await onRestored?.(res, version.versionNumber);
       if (!onRestored) {
-        const freshVersions = await chapterService.getScriptVersions(chapterId).catch(() => null);
-        if (freshVersions) setVersions(freshVersions);
-        await loadSceneRevisions();
+        await loadVersions();
       }
     } catch (err: any) {
       if (err?.code === 'CONFLICT' || err?.status === 409) {
-        const msg = t('scriptStudio.versions.restoreConflict');
+        const msg = err?.message?.trim() || t('scriptStudio.versions.restoreConflict');
         setRestoreError(msg);
+        setRestoreIsConflict(true);
         await onConflict?.(msg);
-        await loadSceneRevisions();
+        await loadVersions();
       } else {
         setRestoreError(err?.message || t('scriptStudio.gn.saveFailed'));
       }
     } finally {
       setRestoringId(null);
+    }
+  };
+
+  const handleReloadAfterConflict = async () => {
+    if (reloading) return;
+    setReloading(true);
+    try {
+      if (onConflict && restoreError) {
+        await onConflict(restoreError);
+      }
+      await loadVersions();
+      setRestoreError(null);
+      setRestoreIsConflict(false);
+    } finally {
+      setReloading(false);
     }
   };
 
@@ -125,34 +155,27 @@ export const ScriptVersionsDrawer: React.FC<ScriptVersionsDrawerProps> = ({
       minute: '2-digit',
     });
 
-  const pushed = versions?.find((v) => v.id === pushedVersionId);
-  const head = versions?.[0];
-  const hasUnpushed = !!head && !!pushed && head.contentHash !== pushed.contentHash;
-
   return (
     <div
       data-testid='script-versions-drawer'
-      className='flex h-full w-full shrink-0 flex-col border-l border-[#D8D2C5] bg-[#FCFBF8] shadow-lg xl:w-[460px] 2xl:w-[520px]'
+      className='flex h-full w-full shrink-0 flex-col border-l border-studio-line bg-studio-paper-card shadow-lg xl:w-[460px] 2xl:w-[520px]'
     >
-      <div className='flex items-center justify-between gap-3 border-b border-[#D8D2C5] bg-[#F8F6F0] p-4'>
+      <div className='flex items-center justify-between gap-3 border-b border-studio-line bg-studio-paper-warm p-4'>
         <div className='flex min-w-0 items-center gap-2.5'>
-          <div className='shrink-0 rounded-xl border border-[#F97316]/20 bg-[#FFF2E6] p-2 text-[#C2410C]'>
+          <div className='shrink-0 rounded-xl border border-studio-accent/20 bg-studio-accent-soft p-2 text-studio-accent-text'>
             <History className='h-4 w-4' />
           </div>
           <div className='min-w-0'>
-            <h3 className='truncate font-serif text-sm font-bold text-[#1C1917]'>
+            <h3 className='truncate font-serif text-sm font-bold text-studio-ink'>
               {t('scriptStudio.versions.title')}
             </h3>
-            <p className='truncate text-xs text-[#57534E]'>
-              {t('scriptStudio.versions.drawerSubtitle')}
-            </p>
           </div>
         </div>
         <button
           type='button'
           onClick={onClose}
           aria-label={t('scriptStudio.versions.close')}
-          className='cursor-pointer rounded-lg p-1.5 text-[#57534E] transition-colors hover:bg-[#F3F0E9] hover:text-[#1C1917]'
+          className='cursor-pointer rounded-lg p-1.5 text-studio-ink-muted transition-colors hover:bg-studio-paper hover:text-studio-ink'
         >
           <X className='h-4 w-4' />
         </button>
@@ -163,7 +186,7 @@ export const ScriptVersionsDrawer: React.FC<ScriptVersionsDrawerProps> = ({
           <button
             type='button'
             onClick={() => setSelection(null)}
-            className='flex items-center gap-1.5 border-b border-stone-200 px-3 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-50'
+            className='flex items-center gap-1.5 border-b border-studio-line-soft px-3 py-2 text-xs font-semibold text-studio-ink-muted hover:bg-studio-paper-warm'
           >
             <ArrowLeft className='h-3.5 w-3.5' />
             {t('scriptStudio.versions.back')}
@@ -178,7 +201,7 @@ export const ScriptVersionsDrawer: React.FC<ScriptVersionsDrawerProps> = ({
         </div>
       ) : (
         <div className='min-h-0 flex-1 overflow-y-auto'>
-          <div className='border-b border-stone-200 p-3'>
+          <div className='border-b border-studio-line-soft p-3'>
             <button
               type='button'
               data-testid='compare-with-pushed-btn'
@@ -186,7 +209,7 @@ export const ScriptVersionsDrawer: React.FC<ScriptVersionsDrawerProps> = ({
               onClick={() =>
                 pushedVersionId && setSelection({ from: pushedVersionId, to: WORKING_COPY })
               }
-              className='flex w-full items-center justify-center gap-1.5 rounded-lg border border-stone-200 bg-white px-3 py-2 text-xs font-semibold text-stone-800 hover:border-orange-300 hover:text-orange-800 disabled:cursor-not-allowed disabled:opacity-50'
+              className='flex w-full items-center justify-center gap-1.5 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-3 py-2 text-xs font-semibold text-studio-ink hover:border-studio-accent-border hover:text-orange-800 disabled:cursor-not-allowed disabled:opacity-50'
             >
               <GitCompare className='h-3.5 w-3.5' />
               {t('scriptStudio.versions.compareWithPushed')}
@@ -196,65 +219,56 @@ export const ScriptVersionsDrawer: React.FC<ScriptVersionsDrawerProps> = ({
             )}
           </div>
 
-          {sceneRevisions.length > 0 && (
-            <div className='border-b border-stone-200 p-3'>
-              <p className='mb-2 text-xs font-bold uppercase tracking-wider text-stone-500'>
-                {t('scriptStudio.versions.sceneRevisionsTitle')}
-              </p>
-              {restoreError && (
-                <div
-                  role='alert'
-                  className='mb-2 flex items-start gap-1.5 rounded-lg border border-rose-200 bg-rose-50 p-2 text-xs text-rose-800'
-                >
-                  <AlertTriangle className='mt-0.5 h-3.5 w-3.5 shrink-0' />
-                  <span>{restoreError}</span>
+          {restoreError && (
+            <div
+              role='alert'
+              data-testid='script-versions-restore-error'
+              className='mx-3 mt-3 space-y-2 rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-800'
+            >
+              <div className='flex items-start gap-1.5'>
+                <AlertTriangle className='mt-0.5 h-3.5 w-3.5 shrink-0' />
+                <div className='min-w-0 flex-1 space-y-1'>
+                  <p>{restoreError}</p>
+                  {restoreIsConflict && (
+                    <p className='text-rose-700'>
+                      {t('scriptStudio.versions.restoreConflictHint')}
+                    </p>
+                  )}
                 </div>
+              </div>
+              {restoreIsConflict && (
+                <button
+                  type='button'
+                  data-testid='script-versions-reload-btn'
+                  disabled={reloading}
+                  onClick={() => void handleReloadAfterConflict()}
+                  className='inline-flex cursor-pointer items-center gap-1 rounded-md border border-rose-300 bg-studio-paper-pure px-2.5 py-1 text-xs font-semibold text-rose-800 hover:bg-rose-100 disabled:opacity-50'
+                >
+                  {reloading ? (
+                    <Spinner size='xs' tone='current' label={t('common.loading')} />
+                  ) : (
+                    <RefreshCw className='h-3 w-3' />
+                  )}
+                  <span>{t('scriptStudio.versions.reloadBtn')}</span>
+                </button>
               )}
-              <ul className='space-y-1.5'>
-                {sceneRevisions.map((rev, idx) => {
-                  const isCurrent = idx === 0;
-                  const isRestoring = restoringId === rev.id;
-                  return (
-                    <li
-                      key={rev.id}
-                      className='flex items-center justify-between gap-2 rounded-lg border border-stone-200 bg-white px-2.5 py-2 text-xs'
-                    >
-                      <div className='min-w-0 flex-1'>
-                        <div className='flex items-center gap-1.5'>
-                          <span className='font-semibold text-stone-900'>v{rev.versionNumber}</span>
-                          {isCurrent && (
-                            <span className='rounded-full bg-emerald-100 px-1.5 py-px text-xs font-bold text-emerald-800'>
-                              {t('scriptStudio.versions.currentBadge')}
-                            </span>
-                          )}
-                        </div>
-                        <p className='mt-0.5 truncate text-stone-600'>
-                          {rev.summary || t('scriptStudio.versions.noMessage')}
-                        </p>
-                      </div>
-                      {!isCurrent && canRestore && (
-                        <button
-                          type='button'
-                          data-testid={`restore-script-revision-${rev.id}`}
-                          disabled={!!restoringId}
-                          onClick={() => void handleRestoreRevision(rev.id)}
-                          className='inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-orange-300 bg-orange-50 px-2.5 py-1 text-xs font-semibold text-orange-800 hover:bg-orange-100 disabled:cursor-not-allowed disabled:opacity-50'
-                        >
-                          {isRestoring ? (
-                            <Loader2 className='h-3 w-3 animate-spin' />
-                          ) : (
-                            <RotateCcw className='h-3 w-3' />
-                          )}
-                          <span>
-                            {isRestoring
-                              ? t('scriptStudio.versions.restoring')
-                              : t('scriptStudio.versions.restoreBtn')}
-                          </span>
-                        </button>
-                      )}
-                    </li>
-                  );
-                })}
+            </div>
+          )}
+
+          {restoreWarnings.length > 0 && (
+            <div
+              role='status'
+              data-testid='script-versions-restore-warnings'
+              className='mx-3 mt-3 space-y-1 rounded-lg border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-950'
+            >
+              <div className='flex items-center gap-1.5 font-semibold'>
+                <AlertTriangle className='h-3.5 w-3.5 shrink-0 text-amber-700' />
+                <span>{t('scriptStudio.versions.restoreWarningsTitle')}</span>
+              </div>
+              <ul className='list-disc space-y-0.5 pl-4'>
+                {restoreWarnings.map((w, idx) => (
+                  <li key={idx}>{w}</li>
+                ))}
               </ul>
             </div>
           )}
@@ -262,50 +276,55 @@ export const ScriptVersionsDrawer: React.FC<ScriptVersionsDrawerProps> = ({
           {error ? (
             <p className='p-4 text-xs text-rose-700'>{error}</p>
           ) : !versions ? (
-            <div className='flex items-center gap-2 p-4 text-xs text-stone-500'>
-              <Loader2 className='h-4 w-4 animate-spin' /> {t('scriptStudio.versions.loading')}
+            <div className='flex items-center gap-2 p-4 text-xs text-studio-ink-subtle'>
+              <Spinner size='sm' tone='muted' /> {t('scriptStudio.versions.loading')}
             </div>
           ) : versions.length === 0 ? (
-            <p className='p-4 text-xs text-stone-500'>{t('scriptStudio.versions.none')}</p>
+            <p className='p-4 text-xs text-studio-ink-subtle'>{t('scriptStudio.versions.none')}</p>
           ) : (
             <ol className='py-1'>
-              {versions.map((v, i) => {
+              {versions.slice(0, shownChunks * VERSION_CHUNK).map((v, i) => {
                 const parent = versions[i + 1];
                 const isPushed = v.id === pushedVersionId;
+                const isHead = i === 0;
+                const isRestoring = restoringId === v.id;
                 return (
-                  <li key={v.id}>
+                  <li
+                    key={v.id}
+                    className={`flex items-start justify-between gap-2 px-3 py-2.5 hover:bg-studio-paper-warm ${
+                      isPushed ? 'bg-studio-accent-soft/60' : ''
+                    }`}
+                  >
                     <button
                       type='button'
                       title={t('scriptStudio.versions.viewChanges')}
                       onClick={() => setSelection({ from: parent?.id ?? EMPTY_BASE, to: v.id })}
-                      className={`flex w-full gap-2.5 px-3 py-2.5 text-left hover:bg-stone-50 ${
-                        isPushed ? 'bg-orange-50/60' : ''
-                      }`}
+                      className='flex min-w-0 flex-1 cursor-pointer gap-2.5 text-left'
                     >
                       <GitCommitVertical
-                        className={`mt-0.5 h-4 w-4 shrink-0 ${isPushed ? 'text-orange-600' : 'text-stone-400'}`}
+                        className={`mt-0.5 h-4 w-4 shrink-0 ${isPushed ? 'text-orange-600' : 'text-studio-ink-faint'}`}
                       />
                       <div className='min-w-0 flex-1'>
                         <div className='flex flex-wrap items-center gap-1.5 text-xs'>
-                          <span className='font-semibold text-stone-900'>v{v.versionNumber}</span>
-                          <code className='rounded bg-stone-100 px-1 font-mono text-xs text-stone-600'>
+                          <span className='font-semibold text-studio-ink'>v{v.versionNumber}</span>
+                          <code className='rounded bg-studio-hover px-1 font-mono text-xs text-studio-ink-muted'>
                             #{shortHash(v.contentHash)}
                           </code>
                           {isPushed && (
-                            <span className='rounded-full bg-orange-600 px-1.5 py-px text-xs font-bold text-white'>
+                            <Badge tone='brand' appearance='solid' size='sm'>
                               {t('scriptStudio.versions.pushedBadge')}
-                            </span>
+                            </Badge>
                           )}
-                          {i === 0 && !isPushed && (
-                            <span className='rounded-full border border-stone-300 px-1.5 py-px text-xs font-bold text-stone-600'>
+                          {isHead && !isPushed && (
+                            <Badge tone='neutral' size='sm'>
                               {t('scriptStudio.versions.head')}
-                            </span>
+                            </Badge>
                           )}
                         </div>
-                        <p className='mt-0.5 truncate text-xs text-stone-700'>
+                        <p className='mt-0.5 truncate text-xs text-studio-ink-muted'>
                           {v.message || t('scriptStudio.versions.noMessage')}
                         </p>
-                        <p className='mt-0.5 text-xs text-stone-400'>
+                        <p className='mt-0.5 text-xs text-studio-ink-subtle'>
                           {v.authorName ?? ''} · {dateFormat(v.createdAt)} ·{' '}
                           {v.submittedAt
                             ? t('scriptStudio.versions.pushed')
@@ -313,10 +332,46 @@ export const ScriptVersionsDrawer: React.FC<ScriptVersionsDrawerProps> = ({
                         </p>
                       </div>
                     </button>
+                    {!isHead && canRestore && (
+                      <button
+                        type='button'
+                        data-testid={`restore-script-version-${v.id}`}
+                        disabled={!!restoringId}
+                        onClick={() => void handleRestoreVersion(v)}
+                        className='mt-0.5 inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-studio-accent-border bg-studio-accent-soft px-2.5 py-1 text-xs font-semibold text-orange-800 hover:bg-orange-100 disabled:cursor-not-allowed disabled:opacity-50'
+                      >
+                        {isRestoring ? (
+                          <Spinner size='xs' tone='brand' />
+                        ) : (
+                          <RotateCcw className='h-3 w-3' />
+                        )}
+                        <span>
+                          {isRestoring
+                            ? t('scriptStudio.versions.restoring')
+                            : t('scriptStudio.versions.restoreBtn')}
+                        </span>
+                      </button>
+                    )}
                   </li>
                 );
               })}
             </ol>
+          )}
+          {versions && shownChunks < totalChunks && (
+            <div className='px-3 pb-3'>
+              <Button
+                size='sm'
+                variant='secondary'
+                className='w-full'
+                data-testid='script-versions-load-more'
+                onClick={() => setShownChunks(shownChunks + 1)}
+              >
+                {t('scriptStudio.versions.loadMore', {
+                  shown: Math.min(shownChunks * VERSION_CHUNK, versions.length),
+                  total: versions.length,
+                })}
+              </Button>
+            </div>
           )}
         </div>
       )}

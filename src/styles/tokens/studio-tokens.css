@@ -3,12 +3,15 @@
  * Comprehensive Color & Accessibility System for Manga Production Studio
  */
 
-:root {
+/* .pf-paper-light: vùng trang truyện/canvas luôn là giấy trắng, giữ bảng màu sáng cả khi app ở dark mode. */
+:root,
+.pf-paper-light {
   /* --- INK (Mực than & văn bản) --- */
   --studio-ink: #1c1917;
   --studio-ink-muted: #57534e;
-  --studio-ink-subtle: #78716c;
-  --studio-ink-faint: #a8a29e;
+  /* subtle ≥ 4.8:1 trên mọi bề mặt sáng kể cả zone; faint chỉ cho icon/vạch/placeholder (≥ 3:1), không dùng cho chữ đọc */
+  --studio-ink-subtle: #66605a;
+  --studio-ink-faint: #7f7871;
 
   /* --- PAPER (Bề mặt giấy vẽ & thẻ panel) --- */
   --studio-paper: #f3f0e9;
@@ -17,10 +20,36 @@
   --studio-paper-deckle: #eae5dc;
   --studio-paper-pure: #ffffff;
 
+  /* --- SURFACE INK (dải tóm tắt nền mực ấm, plan 27 §4): giữ nguyên ở dark mode --- */
+  --studio-surface-ink: #3b2d22;
+  --studio-surface-ink-text: #fcfbf8; /* 13:1 trên nền mực */
+  --studio-surface-ink-muted: #d6c5b3; /* 8.4:1 */
+  --studio-surface-ink-line: rgba(255, 255, 255, 0.1);
+  --studio-surface-ink-selected: #5a3f2b;
+
   /* --- LINE (Đường khung viền & đường biên panel) --- */
   --studio-line: #d8d2c5;
   --studio-line-soft: #e8e4da;
   --studio-line-strong: #a8a29e;
+
+  /* --- FILL (nền hover của nút/hàng, rãnh skeleton/thanh tiến độ) --- */
+  --studio-hover: #f5f5f4;
+  --studio-track: #e7e5e4;
+
+  /* --- LAYERS (VHC-01, plan 20 §2.1): nền trang → vùng phụ → thẻ → lớp nổi; turn = việc đang chờ chính người xem --- */
+  --studio-canvas: #efeae0;
+  --studio-zone: #e8e2d6;
+  /* Vùng cam nhạt gom khối chi tiết dưới dải tóm tắt (plan 27 §3, §7a) */
+  --studio-zone-tint: #fbebdd;
+  --studio-raised: var(--studio-paper-pure);
+  --studio-overlay: var(--studio-paper-pure);
+  --studio-turn: #fdebd9;
+  --studio-turn-line: #fdba74;
+  /* line-card: viền ngoài thẻ (≥ 1.3:1 so với canvas); line-control: viền ô nhập/nút phụ (≥ 3:1, WCAG 1.4.11) */
+  --studio-line-card: #d3caba;
+  --studio-line-control: #8f877c;
+  --studio-gap-zone: 2rem;
+  --studio-gap-card: 1rem;
 
   /* --- ACCENT (Điểm nhấn màu cam Studio PanelForge) --- */
   --studio-accent: #f97316;
@@ -28,6 +57,17 @@
   --studio-accent-dark: #c2410c;
   --studio-accent-soft: #fff2e6;
   --studio-accent-border: #fdba74;
+  /* Chữ màu cam: #b23a0a ≥ 4.65:1 trên canvas, zone, thẻ, head-wash và turn; accent-dark dùng cho nền/viền */
+  --studio-accent-text: #b23a0a;
+  --studio-action: var(--studio-accent-dark);
+  --studio-action-hover: var(--studio-sienna);
+
+  /* --- HEADER ACCENTS & KRAFT (UIQ-09) --- */
+  --studio-head-wash: #fbf5ec;
+  --studio-head-line: #efe3d1;
+  --studio-kraft: #f6e7d3;
+  --studio-kraft-ink: #5b4636;
+  --studio-sienna: #9a3412;
 
   /* --- STATUS (Trạng thái công đoạn duyệt) --- */
   --studio-mint: #119c72;
@@ -38,7 +78,7 @@
   --studio-danger-soft: #fef2f2;
 
   /* --- FOCUS & TRANSITION --- */
-  --studio-focus-outline: #f97316;
+  --studio-focus-outline: var(--studio-accent-dark);
 
   /* --- SHARED UI SEMANTICS --- */
   --studio-surface-0: var(--studio-paper);
@@ -46,6 +86,8 @@
   --studio-surface-2: var(--studio-paper-pure);
   --studio-surface-3: var(--studio-paper-pure);
   --studio-accent-ink: #fff;
+  /* Lớp phủ sau modal/drawer: luôn làm tối trang phía sau */
+  --studio-scrim: rgb(28 25 23 / 60%);
   --studio-status-success: var(--studio-mint);
   --studio-status-success-soft: var(--studio-mint-soft);
   --studio-status-success-line: #6ee7b7;
@@ -62,13 +104,15 @@
   --studio-radius-sm: 6px;
   --studio-radius-md: 12px;
   --studio-radius-lg: 16px;
-  --studio-shadow-1: 0 4px 20px -2px rgb(28 27 27 / 4%);
+  /* Hai lớp: mép sắc + khối mềm, để thẻ trắng tách khỏi nền giấy */
+  --studio-shadow-1: 0 1px 2px rgb(28 25 23 / 6%), 0 4px 14px -4px rgb(28 25 23 / 10%);
   --studio-shadow-2: 0 12px 32px -4px rgb(28 27 27 / 6%);
   --studio-shadow-3: 0 24px 54px -12px rgb(28 27 27 / 8%);
   --studio-z-sticky: 30;
   --studio-z-dropdown: 40;
   --studio-z-drawer: 50;
   --studio-z-modal: 60;
+  --studio-z-lightbox: 65;
   --studio-z-toast: 70;
   --studio-z-tooltip: 80;
   --studio-motion-fast: 100ms;
@@ -77,12 +121,15 @@
   --studio-ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-/* Explicit opt-in Dark Mode: Only activates when root container has data-theme="dark" */
-:root[data-theme='dark'] {
+/* Explicit opt-in Dark Mode: Only activates when root container has data-theme="dark".
+   .pf-band-dark: một dải tối cục bộ (vd hero landing) dùng cùng bảng màu tối khi trang đang sáng. */
+:root[data-theme='dark'],
+.pf-band-dark {
   --studio-ink: #f4f0e8;
   --studio-ink-muted: rgba(244, 240, 232, 0.72);
-  --studio-ink-subtle: rgba(244, 240, 232, 0.45);
-  --studio-ink-faint: rgba(244, 240, 232, 0.25);
+  /* subtle ≥ 4.5:1 trên mọi bề mặt tối kể cả hover; faint ≥ 3:1 (icon, vạch, chữ phụ trợ không mang nội dung) */
+  --studio-ink-subtle: rgba(244, 240, 232, 0.58);
+  --studio-ink-faint: rgba(244, 240, 232, 0.4);
 
   --studio-paper: #0c0a09;
   --studio-paper-card: #181512;
@@ -91,14 +138,39 @@
   --studio-paper-pure: #1c1917;
 
   --studio-line: rgba(244, 240, 232, 0.14);
-  --studio-line-soft: rgba(244, 240, 232, 0.08);
+  --studio-line-soft: rgba(244, 240, 232, 0.1);
   --studio-line-strong: rgba(244, 240, 232, 0.25);
+  --studio-hover: rgba(244, 240, 232, 0.08);
+  --studio-track: rgba(244, 240, 232, 0.12);
+
+  --studio-canvas: #0f0d0b;
+  --studio-zone: #171411;
+  --studio-zone-tint: #241a12;
+  --studio-raised: #221e1a;
+  --studio-overlay: #2a2520;
+  --studio-turn: #45311f;
+  --studio-turn-line: rgba(251, 146, 60, 0.55);
+  --studio-line-card: rgba(244, 240, 232, 0.18);
+  --studio-line-control: rgba(244, 240, 232, 0.45);
 
   --studio-accent: #fb923c;
   --studio-accent-hover: #f97316;
   --studio-accent-dark: #ea580c;
   --studio-accent-soft: rgba(251, 146, 60, 0.16);
   --studio-accent-border: rgba(251, 146, 60, 0.42);
+  --studio-accent-text: #fdba74;
+  --studio-action: var(--studio-accent-hover);
+  --studio-action-hover: var(--studio-accent-dark);
+  /* Chữ trên nền cam sáng của dark: trắng chỉ đạt 2.3–2.8:1, mực đậm đạt 4.9–7.7:1 */
+  --studio-accent-ink: #1c1917;
+  --studio-scrim: rgb(0 0 0 / 65%);
+
+  /* --- HEADER ACCENTS & KRAFT (UIQ-09) --- */
+  --studio-head-wash: #2a231c;
+  --studio-head-line: rgba(251, 146, 60, 0.18);
+  --studio-kraft: rgba(251, 146, 60, 0.14);
+  --studio-kraft-ink: #e9d5bc;
+  --studio-sienna: #fdba74;
 
   --studio-mint: #7ee8c0;
   --studio-mint-soft: rgba(17, 156, 114, 0.18);
@@ -114,6 +186,81 @@
   --studio-status-info: #60a5fa;
   --studio-status-info-soft: rgba(96, 165, 250, 0.18);
   --studio-status-info-line: rgba(96, 165, 250, 0.45);
+
+  /* Bóng trên nền tối: đậm và lan rộng hơn để thẻ vẫn nổi khối */
+  --studio-shadow-1: 0 2px 8px -2px rgb(0 0 0 / 45%);
+  --studio-shadow-2: 0 14px 32px -10px rgb(0 0 0 / 55%);
+  --studio-shadow-3: 0 28px 60px -18px rgb(0 0 0 / 70%);
+}
+
+/* Cổng admin (/admin) dùng bảng --color-admin-* riêng (styles/index.css); ở dark mode
+   trỏ về cùng bề mặt và mực của studio để admin không còn là một trang sáng giữa app tối. */
+:root[data-theme='dark'] {
+  --color-admin-bg: var(--studio-paper);
+  --color-admin-card: var(--studio-paper-card);
+  --color-admin-field: var(--studio-paper-pure);
+  --color-admin-subtle: var(--studio-paper-warm);
+  --color-admin-hover: var(--studio-hover);
+  --color-admin-line: var(--studio-line);
+  --color-admin-accent: var(--studio-accent);
+  --color-admin-accent-hover: var(--studio-accent-hover);
+  --color-admin-accent-soft: var(--studio-accent-soft);
+  --color-admin-accent-text: var(--studio-accent-text);
+  --color-admin-ink: var(--studio-ink-muted);
+  --color-admin-ink-strong: var(--studio-ink);
+  --color-admin-muted: var(--studio-ink-subtle);
+  --color-admin-on-accent: var(--studio-accent-ink);
+}
+
+/* Utility Tailwind đọc --color-studio-* đã tính ở :root; trong dải tối/vùng giấy sáng phải trỏ lại để nhận giá trị của vùng đó. */
+.pf-band-dark {
+  color-scheme: dark;
+}
+.pf-paper-light {
+  color-scheme: light;
+}
+.pf-band-dark,
+.pf-paper-light {
+  color: var(--studio-ink);
+  --color-studio-ink: var(--studio-ink);
+  --color-studio-ink-muted: var(--studio-ink-muted);
+  --color-studio-ink-subtle: var(--studio-ink-subtle);
+  --color-studio-ink-faint: var(--studio-ink-faint);
+  --color-studio-paper: var(--studio-paper);
+  --color-studio-paper-card: var(--studio-paper-card);
+  --color-studio-paper-warm: var(--studio-paper-warm);
+  --color-studio-paper-deckle: var(--studio-paper-deckle);
+  --color-studio-paper-pure: var(--studio-paper-pure);
+  --color-studio-line: var(--studio-line);
+  --color-studio-line-soft: var(--studio-line-soft);
+  --color-studio-line-strong: var(--studio-line-strong);
+  --color-studio-hover: var(--studio-hover);
+  --color-studio-track: var(--studio-track);
+  --color-studio-canvas: var(--studio-canvas);
+  --color-studio-zone: var(--studio-zone);
+  --color-studio-zone-tint: var(--studio-zone-tint);
+  --color-studio-raised: var(--studio-raised);
+  --color-studio-overlay: var(--studio-overlay);
+  --color-studio-turn: var(--studio-turn);
+  --color-studio-turn-line: var(--studio-turn-line);
+  --color-studio-line-card: var(--studio-line-card);
+  --color-studio-line-control: var(--studio-line-control);
+  --color-studio-accent: var(--studio-accent);
+  --color-studio-accent-hover: var(--studio-accent-hover);
+  --color-studio-accent-dark: var(--studio-accent-dark);
+  --color-studio-accent-soft: var(--studio-accent-soft);
+  --color-studio-accent-border: var(--studio-accent-border);
+  --color-studio-accent-ink: var(--studio-accent-ink);
+  --color-studio-accent-text: var(--studio-accent-text);
+  --color-studio-mint: var(--studio-mint);
+  --color-studio-mint-soft: var(--studio-mint-soft);
+  --color-studio-amber: var(--studio-amber);
+  --color-studio-amber-soft: var(--studio-amber-soft);
+  --color-studio-danger: var(--studio-danger);
+  --color-studio-danger-soft: var(--studio-danger-soft);
+  --shadow-studio-1: var(--studio-shadow-1);
+  --shadow-studio-2: var(--studio-shadow-2);
+  --shadow-studio-3: var(--studio-shadow-3);
 }
 
 /* ==========================================================================
@@ -160,14 +307,183 @@ html:has(dialog:modal) {
   transition-duration: 150ms;
 }
 
-/* Floor 7: Universal prefers-reduced-motion fallback */
+/* Motion is opt-in at component level. Spatial animations must provide their own
+   prefers-reduced-motion fallback; color and focus transitions remain available. */
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+  html {
+    scroll-behavior: auto;
   }
 }
+
+/* Chip, thẻ và hộp trạng thái pastel (Tailwind *-50…300) chuyển sang sắc tối khi app ở dark mode;
+   chữ *-700…900 trên nền đó sáng lên tương ứng. Vùng .pf-paper-light (trang truyện) giữ bảng màu gốc. */
+:root[data-theme='dark'] {
+  --color-red-50: color-mix(in oklch, oklch(63.7% 0.237 25.331) 12%, var(--studio-paper-card));
+  --color-red-100: color-mix(in oklch, oklch(63.7% 0.237 25.331) 18%, var(--studio-paper-card));
+  --color-red-200: color-mix(in oklch, oklch(63.7% 0.237 25.331) 30%, var(--studio-paper-card));
+  --color-red-300: color-mix(in oklch, oklch(63.7% 0.237 25.331) 45%, var(--studio-paper-card));
+  --color-orange-50: color-mix(in oklch, oklch(70.5% 0.213 47.604) 12%, var(--studio-paper-card));
+  --color-orange-100: color-mix(in oklch, oklch(70.5% 0.213 47.604) 18%, var(--studio-paper-card));
+  --color-orange-200: color-mix(in oklch, oklch(70.5% 0.213 47.604) 30%, var(--studio-paper-card));
+  --color-orange-300: color-mix(in oklch, oklch(70.5% 0.213 47.604) 45%, var(--studio-paper-card));
+  --color-amber-50: color-mix(in oklch, oklch(76.9% 0.188 70.08) 12%, var(--studio-paper-card));
+  --color-amber-100: color-mix(in oklch, oklch(76.9% 0.188 70.08) 18%, var(--studio-paper-card));
+  --color-amber-200: color-mix(in oklch, oklch(76.9% 0.188 70.08) 30%, var(--studio-paper-card));
+  --color-amber-300: color-mix(in oklch, oklch(76.9% 0.188 70.08) 45%, var(--studio-paper-card));
+  --color-lime-50: color-mix(in oklch, oklch(76.8% 0.233 130.85) 12%, var(--studio-paper-card));
+  --color-lime-100: color-mix(in oklch, oklch(76.8% 0.233 130.85) 18%, var(--studio-paper-card));
+  --color-lime-200: color-mix(in oklch, oklch(76.8% 0.233 130.85) 30%, var(--studio-paper-card));
+  --color-lime-300: color-mix(in oklch, oklch(76.8% 0.233 130.85) 45%, var(--studio-paper-card));
+  --color-emerald-50: color-mix(in oklch, oklch(69.6% 0.17 162.48) 12%, var(--studio-paper-card));
+  --color-emerald-100: color-mix(in oklch, oklch(69.6% 0.17 162.48) 18%, var(--studio-paper-card));
+  --color-emerald-200: color-mix(in oklch, oklch(69.6% 0.17 162.48) 30%, var(--studio-paper-card));
+  --color-emerald-300: color-mix(in oklch, oklch(69.6% 0.17 162.48) 45%, var(--studio-paper-card));
+  --color-teal-50: color-mix(in oklch, oklch(70.4% 0.14 182.503) 12%, var(--studio-paper-card));
+  --color-teal-100: color-mix(in oklch, oklch(70.4% 0.14 182.503) 18%, var(--studio-paper-card));
+  --color-teal-200: color-mix(in oklch, oklch(70.4% 0.14 182.503) 30%, var(--studio-paper-card));
+  --color-teal-300: color-mix(in oklch, oklch(70.4% 0.14 182.503) 45%, var(--studio-paper-card));
+  --color-cyan-50: color-mix(in oklch, oklch(71.5% 0.143 215.221) 12%, var(--studio-paper-card));
+  --color-cyan-100: color-mix(in oklch, oklch(71.5% 0.143 215.221) 18%, var(--studio-paper-card));
+  --color-cyan-200: color-mix(in oklch, oklch(71.5% 0.143 215.221) 30%, var(--studio-paper-card));
+  --color-cyan-300: color-mix(in oklch, oklch(71.5% 0.143 215.221) 45%, var(--studio-paper-card));
+  --color-sky-50: color-mix(in oklch, oklch(68.5% 0.169 237.323) 12%, var(--studio-paper-card));
+  --color-sky-100: color-mix(in oklch, oklch(68.5% 0.169 237.323) 18%, var(--studio-paper-card));
+  --color-sky-200: color-mix(in oklch, oklch(68.5% 0.169 237.323) 30%, var(--studio-paper-card));
+  --color-sky-300: color-mix(in oklch, oklch(68.5% 0.169 237.323) 45%, var(--studio-paper-card));
+  --color-blue-50: color-mix(in oklch, oklch(62.3% 0.214 259.815) 12%, var(--studio-paper-card));
+  --color-blue-100: color-mix(in oklch, oklch(62.3% 0.214 259.815) 18%, var(--studio-paper-card));
+  --color-blue-200: color-mix(in oklch, oklch(62.3% 0.214 259.815) 30%, var(--studio-paper-card));
+  --color-blue-300: color-mix(in oklch, oklch(62.3% 0.214 259.815) 45%, var(--studio-paper-card));
+  --color-indigo-50: color-mix(in oklch, oklch(58.5% 0.233 277.117) 12%, var(--studio-paper-card));
+  --color-indigo-100: color-mix(in oklch, oklch(58.5% 0.233 277.117) 18%, var(--studio-paper-card));
+  --color-indigo-200: color-mix(in oklch, oklch(58.5% 0.233 277.117) 30%, var(--studio-paper-card));
+  --color-indigo-300: color-mix(in oklch, oklch(58.5% 0.233 277.117) 45%, var(--studio-paper-card));
+  --color-violet-50: color-mix(in oklch, oklch(60.6% 0.25 292.717) 12%, var(--studio-paper-card));
+  --color-violet-100: color-mix(in oklch, oklch(60.6% 0.25 292.717) 18%, var(--studio-paper-card));
+  --color-violet-200: color-mix(in oklch, oklch(60.6% 0.25 292.717) 30%, var(--studio-paper-card));
+  --color-violet-300: color-mix(in oklch, oklch(60.6% 0.25 292.717) 45%, var(--studio-paper-card));
+  --color-purple-50: color-mix(in oklch, oklch(62.7% 0.265 303.9) 12%, var(--studio-paper-card));
+  --color-purple-100: color-mix(in oklch, oklch(62.7% 0.265 303.9) 18%, var(--studio-paper-card));
+  --color-purple-200: color-mix(in oklch, oklch(62.7% 0.265 303.9) 30%, var(--studio-paper-card));
+  --color-purple-300: color-mix(in oklch, oklch(62.7% 0.265 303.9) 45%, var(--studio-paper-card));
+  --color-fuchsia-50: color-mix(in oklch, oklch(66.7% 0.295 322.15) 12%, var(--studio-paper-card));
+  --color-fuchsia-100: color-mix(in oklch, oklch(66.7% 0.295 322.15) 18%, var(--studio-paper-card));
+  --color-fuchsia-200: color-mix(in oklch, oklch(66.7% 0.295 322.15) 30%, var(--studio-paper-card));
+  --color-fuchsia-300: color-mix(in oklch, oklch(66.7% 0.295 322.15) 45%, var(--studio-paper-card));
+  --color-pink-50: color-mix(in oklch, oklch(65.6% 0.241 354.308) 12%, var(--studio-paper-card));
+  --color-pink-100: color-mix(in oklch, oklch(65.6% 0.241 354.308) 18%, var(--studio-paper-card));
+  --color-pink-200: color-mix(in oklch, oklch(65.6% 0.241 354.308) 30%, var(--studio-paper-card));
+  --color-pink-300: color-mix(in oklch, oklch(65.6% 0.241 354.308) 45%, var(--studio-paper-card));
+  --color-rose-50: color-mix(in oklch, oklch(64.5% 0.246 16.439) 12%, var(--studio-paper-card));
+  --color-rose-100: color-mix(in oklch, oklch(64.5% 0.246 16.439) 18%, var(--studio-paper-card));
+  --color-rose-200: color-mix(in oklch, oklch(64.5% 0.246 16.439) 30%, var(--studio-paper-card));
+  --color-rose-300: color-mix(in oklch, oklch(64.5% 0.246 16.439) 45%, var(--studio-paper-card));
+}
+:root[data-theme='dark'] .pf-paper-light {
+  --color-red-50: oklch(97.1% 0.013 17.38);
+  --color-red-100: oklch(93.6% 0.032 17.717);
+  --color-red-200: oklch(88.5% 0.062 18.334);
+  --color-red-300: oklch(80.8% 0.114 19.571);
+  --color-orange-50: oklch(98% 0.016 73.684);
+  --color-orange-100: oklch(95.4% 0.038 75.164);
+  --color-orange-200: oklch(90.1% 0.076 70.697);
+  --color-orange-300: oklch(83.7% 0.128 66.29);
+  --color-amber-50: oklch(98.7% 0.022 95.277);
+  --color-amber-100: oklch(96.2% 0.059 95.617);
+  --color-amber-200: oklch(92.4% 0.12 95.746);
+  --color-amber-300: oklch(87.9% 0.169 91.605);
+  --color-lime-50: oklch(98.6% 0.031 120.757);
+  --color-lime-100: oklch(96.7% 0.067 122.328);
+  --color-lime-200: oklch(93.8% 0.127 124.321);
+  --color-lime-300: oklch(89.7% 0.196 126.665);
+  --color-emerald-50: oklch(97.9% 0.021 166.113);
+  --color-emerald-100: oklch(95% 0.052 163.051);
+  --color-emerald-200: oklch(90.5% 0.093 164.15);
+  --color-emerald-300: oklch(84.5% 0.143 164.978);
+  --color-teal-50: oklch(98.4% 0.014 180.72);
+  --color-teal-100: oklch(95.3% 0.051 180.801);
+  --color-teal-200: oklch(91% 0.096 180.426);
+  --color-teal-300: oklch(85.5% 0.138 181.071);
+  --color-cyan-50: oklch(98.4% 0.019 200.873);
+  --color-cyan-100: oklch(95.6% 0.045 203.388);
+  --color-cyan-200: oklch(91.7% 0.08 205.041);
+  --color-cyan-300: oklch(86.5% 0.127 207.078);
+  --color-sky-50: oklch(97.7% 0.013 236.62);
+  --color-sky-100: oklch(95.1% 0.026 236.824);
+  --color-sky-200: oklch(90.1% 0.058 230.902);
+  --color-sky-300: oklch(82.8% 0.111 230.318);
+  --color-blue-50: oklch(97% 0.014 254.604);
+  --color-blue-100: oklch(93.2% 0.032 255.585);
+  --color-blue-200: oklch(88.2% 0.059 254.128);
+  --color-blue-300: oklch(80.9% 0.105 251.813);
+  --color-indigo-50: oklch(96.2% 0.018 272.314);
+  --color-indigo-100: oklch(93% 0.034 272.788);
+  --color-indigo-200: oklch(87% 0.065 274.039);
+  --color-indigo-300: oklch(78.5% 0.115 274.713);
+  --color-violet-50: oklch(96.9% 0.016 293.756);
+  --color-violet-100: oklch(94.3% 0.029 294.588);
+  --color-violet-200: oklch(89.4% 0.057 293.283);
+  --color-violet-300: oklch(81.1% 0.111 293.571);
+  --color-purple-50: oklch(97.7% 0.014 308.299);
+  --color-purple-100: oklch(94.6% 0.033 307.174);
+  --color-purple-200: oklch(90.2% 0.063 306.703);
+  --color-purple-300: oklch(82.7% 0.119 306.383);
+  --color-fuchsia-50: oklch(97.7% 0.017 320.058);
+  --color-fuchsia-100: oklch(95.2% 0.037 318.852);
+  --color-fuchsia-200: oklch(90.3% 0.076 319.62);
+  --color-fuchsia-300: oklch(83.3% 0.145 321.434);
+  --color-pink-50: oklch(97.1% 0.014 343.198);
+  --color-pink-100: oklch(94.8% 0.028 342.258);
+  --color-pink-200: oklch(89.9% 0.061 343.231);
+  --color-pink-300: oklch(82.3% 0.12 346.018);
+  --color-rose-50: oklch(96.9% 0.015 12.422);
+  --color-rose-100: oklch(94.1% 0.03 12.58);
+  --color-rose-200: oklch(89.2% 0.058 10.001);
+  --color-rose-300: oklch(81% 0.117 11.638);
+}
+:root[data-theme='dark'] .text-amber-700:not(.pf-paper-light, .pf-paper-light *) { color: oklch(87.9% 0.169 91.605); }
+:root[data-theme='dark'] .text-amber-800:not(.pf-paper-light, .pf-paper-light *) { color: oklch(92.4% 0.12 95.746); }
+:root[data-theme='dark'] .text-amber-800\/90:not(.pf-paper-light, .pf-paper-light *) { color: color-mix(in oklab, oklch(92.4% 0.12 95.746) 90%, transparent); }
+:root[data-theme='dark'] .text-amber-900:not(.pf-paper-light, .pf-paper-light *) { color: oklch(96.2% 0.059 95.617); }
+:root[data-theme='dark'] .text-amber-900\/80:not(.pf-paper-light, .pf-paper-light *) { color: color-mix(in oklab, oklch(96.2% 0.059 95.617) 80%, transparent); }
+:root[data-theme='dark'] .text-blue-200:not(.pf-paper-light, .pf-paper-light *) { color: oklch(88.2% 0.059 254.128); }
+:root[data-theme='dark'] .text-blue-700:not(.pf-paper-light, .pf-paper-light *) { color: oklch(80.9% 0.105 251.813); }
+:root[data-theme='dark'] .text-blue-800:not(.pf-paper-light, .pf-paper-light *) { color: oklch(88.2% 0.059 254.128); }
+:root[data-theme='dark'] .text-blue-900:not(.pf-paper-light, .pf-paper-light *) { color: oklch(93.2% 0.032 255.585); }
+:root[data-theme='dark'] .text-cyan-700:not(.pf-paper-light, .pf-paper-light *) { color: oklch(86.5% 0.127 207.078); }
+:root[data-theme='dark'] .text-cyan-800:not(.pf-paper-light, .pf-paper-light *) { color: oklch(91.7% 0.08 205.041); }
+:root[data-theme='dark'] .text-emerald-200:not(.pf-paper-light, .pf-paper-light *) { color: oklch(90.5% 0.093 164.15); }
+:root[data-theme='dark'] .text-emerald-700:not(.pf-paper-light, .pf-paper-light *) { color: oklch(84.5% 0.143 164.978); }
+:root[data-theme='dark'] .text-emerald-800:not(.pf-paper-light, .pf-paper-light *) { color: oklch(90.5% 0.093 164.15); }
+:root[data-theme='dark'] .text-emerald-900:not(.pf-paper-light, .pf-paper-light *) { color: oklch(95% 0.052 163.051); }
+:root[data-theme='dark'] .text-fuchsia-700:not(.pf-paper-light, .pf-paper-light *) { color: oklch(83.3% 0.145 321.434); }
+:root[data-theme='dark'] .text-fuchsia-800:not(.pf-paper-light, .pf-paper-light *) { color: oklch(90.3% 0.076 319.62); }
+:root[data-theme='dark'] .text-indigo-700:not(.pf-paper-light, .pf-paper-light *) { color: oklch(78.5% 0.115 274.713); }
+:root[data-theme='dark'] .text-indigo-800:not(.pf-paper-light, .pf-paper-light *) { color: oklch(87% 0.065 274.039); }
+:root[data-theme='dark'] .text-indigo-900:not(.pf-paper-light, .pf-paper-light *) { color: oklch(93% 0.034 272.788); }
+:root[data-theme='dark'] .text-lime-800:not(.pf-paper-light, .pf-paper-light *) { color: oklch(93.8% 0.127 124.321); }
+:root[data-theme='dark'] .text-orange-200:not(.pf-paper-light, .pf-paper-light *) { color: oklch(90.1% 0.076 70.697); }
+:root[data-theme='dark'] .text-orange-700:not(.pf-paper-light, .pf-paper-light *) { color: oklch(83.7% 0.128 66.29); }
+:root[data-theme='dark'] .text-orange-800:not(.pf-paper-light, .pf-paper-light *) { color: oklch(90.1% 0.076 70.697); }
+:root[data-theme='dark'] .text-orange-900:not(.pf-paper-light, .pf-paper-light *) { color: oklch(95.4% 0.038 75.164); }
+:root[data-theme='dark'] .text-pink-700:not(.pf-paper-light, .pf-paper-light *) { color: oklch(82.3% 0.12 346.018); }
+:root[data-theme='dark'] .text-pink-800:not(.pf-paper-light, .pf-paper-light *) { color: oklch(89.9% 0.061 343.231); }
+:root[data-theme='dark'] .text-pink-900:not(.pf-paper-light, .pf-paper-light *) { color: oklch(94.8% 0.028 342.258); }
+:root[data-theme='dark'] .text-purple-700:not(.pf-paper-light, .pf-paper-light *) { color: oklch(82.7% 0.119 306.383); }
+:root[data-theme='dark'] .text-purple-800:not(.pf-paper-light, .pf-paper-light *) { color: oklch(90.2% 0.063 306.703); }
+:root[data-theme='dark'] .text-purple-900:not(.pf-paper-light, .pf-paper-light *) { color: oklch(94.6% 0.033 307.174); }
+:root[data-theme='dark'] .text-red-700:not(.pf-paper-light, .pf-paper-light *) { color: oklch(80.8% 0.114 19.571); }
+:root[data-theme='dark'] .text-red-800:not(.pf-paper-light, .pf-paper-light *) { color: oklch(88.5% 0.062 18.334); }
+:root[data-theme='dark'] .text-red-900:not(.pf-paper-light, .pf-paper-light *) { color: oklch(93.6% 0.032 17.717); }
+:root[data-theme='dark'] .text-rose-100:not(.pf-paper-light, .pf-paper-light *) { color: oklch(94.1% 0.03 12.58); }
+:root[data-theme='dark'] .text-rose-700:not(.pf-paper-light, .pf-paper-light *) { color: oklch(81% 0.117 11.638); }
+:root[data-theme='dark'] .text-rose-800:not(.pf-paper-light, .pf-paper-light *) { color: oklch(89.2% 0.058 10.001); }
+:root[data-theme='dark'] .text-rose-900:not(.pf-paper-light, .pf-paper-light *) { color: oklch(94.1% 0.03 12.58); }
+:root[data-theme='dark'] .text-sky-700:not(.pf-paper-light, .pf-paper-light *) { color: oklch(82.8% 0.111 230.318); }
+:root[data-theme='dark'] .text-sky-800:not(.pf-paper-light, .pf-paper-light *) { color: oklch(90.1% 0.058 230.902); }
+:root[data-theme='dark'] .text-sky-900:not(.pf-paper-light, .pf-paper-light *) { color: oklch(95.1% 0.026 236.824); }
+:root[data-theme='dark'] .text-teal-700:not(.pf-paper-light, .pf-paper-light *) { color: oklch(85.5% 0.138 181.071); }
+:root[data-theme='dark'] .text-teal-800:not(.pf-paper-light, .pf-paper-light *) { color: oklch(91% 0.096 180.426); }
+:root[data-theme='dark'] .text-violet-700:not(.pf-paper-light, .pf-paper-light *) { color: oklch(81.1% 0.111 293.571); }
+:root[data-theme='dark'] .text-violet-800:not(.pf-paper-light, .pf-paper-light *) { color: oklch(89.4% 0.057 293.283); }
+:root[data-theme='dark'] .text-violet-900:not(.pf-paper-light, .pf-paper-light *) { color: oklch(94.3% 0.029 294.588); }

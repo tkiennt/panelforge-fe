@@ -3,15 +3,14 @@ import { Mail, UserPlus, Send, AlertTriangle } from 'lucide-react';
 import { workspaceService, WorkspaceMemberDto } from '@/services/workspace.service';
 import { Modal } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
+import type { ToastOptions } from '@/shared/context/ToastContext';
 
 export interface InviteMemberModalProps {
   isOpen: boolean;
   workspaceId: string;
-  workspaceName?: string;
-  initialMode?: 'interactive' | 'batch';
   onClose: () => void;
   onInvited: (newMember: WorkspaceMemberDto) => void;
-  onShowToast: (title: string, desc: string) => void;
+  onShowToast: (title: string, desc: string, options?: ToastOptions) => void;
 }
 
 interface RoleOption {
@@ -20,26 +19,22 @@ interface RoleOption {
   descKey: string;
 }
 
+// Spec D10, Q44: ở cấp Studio chỉ có Thành viên, Producer hoặc Publisher; Writer/Artist/Letterer/Editor gán khi thêm vào từng Series.
 const ROLE_OPTIONS: RoleOption[] = [
   {
-    value: 'Writer',
-    titleKey: 'members.studioInviteModal.roles.writerTitle',
-    descKey: 'members.studioInviteModal.roles.writerDesc',
+    value: 'Member',
+    titleKey: 'members.studioInviteModal.roles.memberTitle',
+    descKey: 'members.studioInviteModal.roles.memberDesc',
   },
   {
-    value: 'Artist',
-    titleKey: 'members.studioInviteModal.roles.leadArtistTitle',
-    descKey: 'members.studioInviteModal.roles.leadArtistDesc',
+    value: 'Producer',
+    titleKey: 'members.studioInviteModal.roles.producerTitle',
+    descKey: 'members.studioInviteModal.roles.producerDesc',
   },
   {
-    value: 'Letterer',
-    titleKey: 'members.studioInviteModal.roles.lettererTitle',
-    descKey: 'members.studioInviteModal.roles.lettererDesc',
-  },
-  {
-    value: 'Editor',
-    titleKey: 'members.studioInviteModal.roles.editorTitle',
-    descKey: 'members.studioInviteModal.roles.editorDesc',
+    value: 'Publisher',
+    titleKey: 'members.studioInviteModal.roles.publisherTitle',
+    descKey: 'members.studioInviteModal.roles.publisherDesc',
   },
 ] as const;
 
@@ -52,7 +47,7 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
 }) => {
   const { t } = useTranslation('production');
   const [email, setEmail] = useState('');
-  const [selectedRole, setSelectedRole] = useState('Artist');
+  const [selectedRole, setSelectedRole] = useState('Member');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -92,10 +87,19 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
       };
 
       onInvited(pendingMember);
-      onShowToast(
-        t('members.studioInviteModal.toastSuccessTitle'),
-        t('members.studioInviteModal.toastSuccessDesc', { email: trimmedEmail }),
-      );
+      // Thành viên đã được thêm nhưng mail mời không đi: báo rõ để Producer bấm "Gửi lại lời mời"
+      if (addedMember.invitationEmailSent === false) {
+        onShowToast(
+          t('members.studioInviteModal.toastEmailFailedTitle'),
+          t('members.studioInviteModal.toastEmailFailedDesc', { email: trimmedEmail }),
+          { tone: 'warning' },
+        );
+      } else {
+        onShowToast(
+          t('members.studioInviteModal.toastSuccessTitle'),
+          t('members.studioInviteModal.toastSuccessDesc', { email: trimmedEmail }),
+        );
+      }
       setEmail('');
       onClose();
     } catch (err: any) {
@@ -111,10 +115,10 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
         <UserPlus className='w-5 h-5 text-orange-600' />
       </div>
       <div>
-        <div className='font-bold text-stone-900 text-base'>
+        <div className='font-bold text-studio-ink text-base'>
           {t('members.studioInviteModal.title')}
         </div>
-        <div className='text-xs text-stone-500 font-normal mt-0.5'>
+        <div className='text-xs text-studio-ink-subtle font-normal mt-0.5'>
           {t('members.studioInviteModal.subtitle')}
         </div>
       </div>
@@ -126,7 +130,7 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
       <button
         type='button'
         onClick={onClose}
-        className='px-4 py-2.5 rounded-xl border border-stone-200 bg-white font-medium text-stone-700 hover:bg-stone-50 cursor-pointer transition-colors text-xs'
+        className='px-4 py-2.5 rounded-xl border border-studio-line-soft bg-studio-paper-pure font-medium text-studio-ink-muted hover:bg-studio-paper-warm cursor-pointer transition-colors text-xs'
       >
         {t('members.studioInviteModal.cancelBtn')}
       </button>
@@ -168,11 +172,11 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
         )}
 
         <div className='flex flex-col gap-1.5'>
-          <label htmlFor='invite-member-email' className='font-semibold text-stone-800 text-xs'>
+          <label htmlFor='invite-member-email' className='font-semibold text-studio-ink text-xs'>
             {t('members.studioInviteModal.emailLabel')} <span className='text-orange-600'>*</span>
           </label>
           <div className='relative'>
-            <Mail className='w-4 h-4 text-stone-400 absolute left-3 top-2.5' />
+            <Mail className='w-4 h-4 text-studio-ink-faint absolute left-3 top-2.5' />
             <input
               id='invite-member-email'
               type='text'
@@ -180,14 +184,14 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder={t('members.studioInviteModal.emailPlaceholder')}
-              className='w-full bg-white border border-stone-200 rounded-xl pl-9 pr-3.5 py-2 text-stone-800 text-xs focus:outline-none focus:ring-1 focus:ring-orange-600 shadow-2xs font-medium placeholder:text-stone-400'
+              className='w-full bg-studio-paper-pure border border-studio-line-soft rounded-xl pl-9 pr-3.5 py-2 text-studio-ink text-xs focus:outline-none focus:ring-1 focus:ring-orange-600 shadow-2xs font-medium placeholder:text-studio-ink-faint'
             />
           </div>
         </div>
 
         <div className='flex flex-col gap-2'>
           <div className='flex items-center justify-between'>
-            <label className='font-semibold text-stone-800 text-xs'>
+            <label className='font-semibold text-studio-ink text-xs'>
               {t('members.studioInviteModal.roleLabel')} <span className='text-orange-600'>*</span>
             </label>
           </div>
@@ -199,8 +203,8 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
                   key={role.value}
                   className={`border rounded-xl px-3.5 py-2.5 flex items-center gap-3 cursor-pointer transition-colors ${
                     isSelected
-                      ? 'border-orange-600 bg-orange-50/50'
-                      : 'border-stone-200 hover:bg-stone-50'
+                      ? 'border-orange-600 bg-studio-accent-soft/50'
+                      : 'border-studio-line-soft hover:bg-studio-paper-warm'
                   }`}
                 >
                   <input
@@ -212,8 +216,10 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
                     className='accent-orange-600 shrink-0'
                   />
                   <div className='flex-1 flex flex-col'>
-                    <span className='font-semibold text-stone-900 text-xs'>{t(role.titleKey)}</span>
-                    <p className='text-xs text-stone-500 mt-0.5'>{t(role.descKey)}</p>
+                    <span className='font-semibold text-studio-ink text-xs'>
+                      {t(role.titleKey)}
+                    </span>
+                    <p className='text-xs text-studio-ink-subtle mt-0.5'>{t(role.descKey)}</p>
                   </div>
                 </label>
               );

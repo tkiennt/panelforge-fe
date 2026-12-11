@@ -1,16 +1,17 @@
 {
   "aiAgents": {
+    "thumbnailPreviewAlt": "Thumbnail",
     "workflowMeta": {
       "FullScene": {
-        "title": "Full scene (script → storyboard → review)",
-        "short": "Full scene"
+        "title": "Full chapter",
+        "short": "Full chapter"
       },
       "Script": {
         "title": "Write script",
         "short": "Script"
       },
       "Storyboard": {
-        "title": "Storyboard from existing script",
+        "title": "Storyboard from script",
         "short": "Storyboard"
       },
       "Artist": {
@@ -30,11 +31,11 @@
         "short": "Progress"
       },
       "Copilot": {
-        "title": "AI Copilot (sync)",
+        "title": "AI copilot (sync)",
         "short": "Copilot"
       },
       "Thumbnail": {
-        "title": "Generate AI Thumbnail",
+        "title": "Generate AI thumbnail",
         "short": "Thumbnail"
       }
     },
@@ -42,45 +43,50 @@
       "Script": {
         "title": "Script",
         "applyLabel": "Accept (apply script)",
-        "applyNote": "Replaces the scene's script lines with the AI version; previous lines remain in revision/baseline."
+        "applyNote": "Replaces the chapter's script lines with the AI version; previous lines remain in revision/baseline."
       },
       "Layout": {
         "title": "Layout (Page/Panel)",
         "applyLabel": "Accept (create Page/Panel)",
-        "applyNote": "Creates new Pages and Panels for a scene without existing pages; does not overwrite existing data."
+        "applyNote": "Creates new Pages and Panels for a chapter without pages; does not overwrite existing data."
       },
       "ImagePrompt": {
-        "title": "Image Prompt",
+        "title": "Image prompt",
         "applyLabel": "Accept (save image prompt revision)",
         "applyNote": "Records an append-only image prompt revision; does not generate images or alter Bible/layout."
       },
       "Lettering": {
-        "title": "Dialogue Shortening",
+        "title": "Dialogue shortening",
         "applyLabel": "Accept (apply shortened dialogue)",
         "applyNote": "Creates a new script revision with shortened dialogue; original lines remain in the previous revision. Canvas bubbles are unchanged."
       },
       "LineRewrite": {
-        "title": "Rewrite / Shorten Dialogue",
+        "title": "Rewrite / shorten dialogue",
         "applyLabel": "Accept (update dialogue line)",
         "applyNote": "Creates a new append-only Script revision and updates the selected dialogue line."
       },
+      "ScriptLineInsert": {
+        "title": "New script line",
+        "applyLabel": "Accept (insert new line)",
+        "applyNote": "Creates a new append-only Script revision and inserts the new line after the selected position."
+      },
       "SeriesMetadata": {
-        "title": "Publishing Metadata",
+        "title": "Publishing metadata",
         "applyLabel": "Accept (update Series)",
         "applyNote": "Updates the Series synopsis and genre for the Public Catalog."
       },
       "Thumbnail": {
-        "title": "AI Thumbnail",
+        "title": "AI thumbnail",
         "applyLabel": "Accept (create new Artwork)",
         "applyNote": "Creates a new AssetReference artwork version for the panel; existing images remain intact."
       },
       "BibleStub": {
-        "title": "Draft Bible Entry",
+        "title": "Draft Bible entry",
         "applyLabel": "Use as draft",
         "applyNote": "Populates description and subtitle into the form for manual editing before saving; not yet saved to Series Bible."
       },
       "ImpactRipple": {
-        "title": "Impact Handling",
+        "title": "Impact handling",
         "applyLabel": "Accept (apply handling)",
         "applyNote": "Executes Impact Review with the suggested decision; Reject leaves the cell status unchanged."
       }
@@ -96,34 +102,39 @@
     "assist": {
       "errors": {
         "forbidden": "You do not have permission to perform this action.",
-        "aiUnavailable": "AI Assistant is temporarily unavailable. You can still edit manually.",
-        "aiDisabled": "AI Assistant is currently disabled. You can still edit manually.",
-        "quotaExceeded": "AI Assistant quota exceeded. Please try again later.",
+        "aiUnavailable": "AI Assistant is temporarily unavailable. Edit manually instead.",
+        "aiDisabled": "AI is off: the Producer turned AI off for this series, or Admin turned AI off. Write by hand meanwhile.",
+        "quotaExceeded": "AI Assistant quota exceeded. Try again later.",
         "checkAvailFailed": "Unable to check AI Assistant eligibility.",
         "pollFailed": "Unable to fetch run status.",
         "runFailed": "Unable to run AI Assistant.",
-        "decideFailed": "Unable to record decision."
+        "decideFailed": "Unable to record decision.",
+        "aiNotConfigured": "Admin has not set an AI API for this task type. Manual writing works as usual.",
+        "providersUnavailable": "Both the primary and fallback AI APIs are not responding. Try again in a few minutes."
       },
       "status": {
         "queued": "Queued…",
         "running": "AI Assistant is writing…",
         "waitingForHuman": "AI stopped: consistency issues require your review",
         "completed": "Completed",
-        "interrupted": "Run was interrupted. Please try again.",
+        "interrupted": "Run was interrupted. Try again.",
         "failed": "Run failed."
       },
       "closeAria": "Close AI Assistant",
-      "cannotRunTitle": "Cannot run AI Assistant yet",
-      "storyboardHasPanelsTitle": "This scene already has panels",
-      "storyboardHasPanelsDescPrefix": "Storyboard only applies to scenes without panels. To redistribute dialogue across existing panels, open",
+      "cannotRunTitle": "Cannot run AI yet",
+      "storyboardHasPanelsTitle": "Chapter already has panels",
+      "storyboardHasPanelsDescPrefix": "Storyboard only applies to chapters without panels. To redistribute dialogue across existing panels, open",
       "artistDesk": "Artist Desk",
       "andUse": "and use",
       "autoAllocateScript": "Auto-allocate Script",
       "pendingBanner": "Pending suggestions awaiting review",
+      "rerunAi": "Re-run AI",
       "rerunChanges": "Re-run with feedback",
       "draftSection": "Script draft",
       "continuitySection": "Series Bible consistency check",
       "storyboardSection": "Storyboard Layout (Paneling)",
+      "artistSection": "Per-panel drawing prompts",
+      "editorSection": "Editor review report (reference only)",
       "suggestionsSection": "Suggestions",
       "techDetails": "Technical details",
       "coordinatorAgent": "Coordinator",
@@ -159,18 +170,17 @@
       "overLimit": "exceeds estimated limit",
       "reasonLabel": "Reason:",
       "productionDisclaimer": "Reference report: does not auto-assign tasks, change deadlines, transition stages, or approve. Metrics are computed by the system, not the LLM.",
-      "dataGapsTitle": "Missing data — unable to evaluate:",
+      "dataGapsTitle": "Missing data:",
       "risksTitle": "Risks ({count})",
       "noRisks": "No substantiated risks found in current metrics.",
       "recommendationsTitle": "Recommended actions ({count})",
-      "factsTitle": "System-computed facts ({count})",
+      "factsTitle": "Facts ({count})",
       "reviewVerdict": "Recommendation: {verdict}",
       "reviewVerdictDisclaimer": "suggestion only; you make the final decision.",
       "computedByCode": "{detail} · code-computed",
       "draftRejectComment": "Draft reject comment:"
     },
     "layoutPreview": {
-      "directionVertical": "top → bottom (Vertical)",
       "directionRtl": "right → left (RTL)",
       "directionLtr": "left → right (LTR)",
       "pageLabel": "Page {page}",
@@ -214,6 +224,8 @@
         "lineRewriteShortenMax": "Shorten dialogue (max {maxChars} chars)",
         "lineRewriteShortenFrame": "Shorten dialogue (fit frame)",
         "lineRewriteVoice": "Rewrite dialogue in character voice",
+        "scriptLineInsertSpeaker": "Insert {kind} line · Speaker: {speaker}",
+        "scriptLineInsertKind": "Insert new {kind} line",
         "seriesMetadataGenre": "Genre: {genre} · Update synopsis & genre",
         "seriesMetadataFallback": "Suggested Series publishing info",
         "thumbnailModel": "Model: {model} ({provider})",
@@ -230,7 +242,7 @@
         "alreadyDecided": "Suggestion has already been decided",
         "blockingFindings": "Blocking Continuity findings remain — only Reject or Request Changes allowed",
         "needsParentScript": "Accept the Script suggestion first",
-        "hasPanels": "Scene already has panels; AI layout cannot be applied. Use Auto-allocate on Artist Desk."
+        "hasPanels": "Chapter already has panels; AI layout cannot be applied. Use Auto-allocate on Artist Desk."
       },
       "titlePrefix": "{title} Suggestion",
       "hideContent": "Hide suggestion content",
@@ -243,7 +255,7 @@
       "originalLabel": "Original: ",
       "shortenedLabel": "Shortened: ",
       "decisionLabel": "Decision:",
-      "blockingFindingsWarning": "Blocking consistency issues remain after 2 revisions. Please Reject or Request Changes and re-run.",
+      "blockingFindingsWarning": "Blocking consistency issues remain after 2 revisions. Reject or request changes and re-run.",
       "decidedAt": "at {time}",
       "createdRevision": "→ created content revision {id} (chapter v{from} → v{to})",
       "noDecisionRights": "You do not have permission to decide on {title} suggestions{roles}. A member with the appropriate role will Accept or Reject.",
@@ -253,7 +265,139 @@
       "confirmReject": "Confirm Reject",
       "confirmRequestChanges": "Confirm Request Changes",
       "cancel": "Cancel",
-      "requestChanges": "Request Changes"
+      "requestChanges": "Request changes",
+      "fallbackUsed": "Answered by the fallback API"
+    },
+    "panelTools": {
+      "title": "AI for selected panel",
+      "imagePrompt": "AI drawing prompt",
+      "thumbnail": "AI thumbnail",
+      "thumbnailRunning": "Generating image…",
+      "hint": "AI only suggests. The thumbnail becomes a new artwork version when you accept it; older artwork is kept.",
+      "promptTitle": "Drawing prompt for panel",
+      "promptBriefLabel": "Notes for the AI (optional)",
+      "promptBriefPlaceholder": "e.g. low camera angle, sunset light, focus on facial expression",
+      "promptRunLabel": "Draft drawing prompt",
+      "decideFailed": "Could not send the decision, please try again."
+    },
+    "aiImage": {
+      "sectionTitle": "Step-by-step AI images",
+      "levelSuggestOnly": "Level: Suggest Only",
+      "levelDraftPerStep": "Level: Draft per Step",
+      "toolNone": "No tool assigned (reference only)",
+      "toolTextToImage": "Text-to-Image",
+      "toolLineArt": "Line Art",
+      "toolFlatColor": "Flat Color",
+      "lineArtHint": "Line Art works best when the approved Pencil clearly defines faces, hands, and objects.",
+      "instructionPlaceholder": "Optional short note for AI (e.g. lower camera angle, slanted rain)...",
+      "backgroundOnlyLabel": "Background only (no characters)",
+      "usePreviousPanelLabel": "Reference previous panel",
+      "generateDraftBtn": "AI draft ({tool})",
+      "generateRefBtn": "Generate reference",
+      "finishedRefLabel": "Finished reference (color, view only)",
+      "finishedRefHint": "A finished color image skips the production stages, so it is view only and can never be used or submitted. Unchecked, references match the medium of your current stage.",
+      "previewPromptBtn": "View prompt",
+      "batchBtn": "Batch generate",
+      "downloadPageZipBtn": "Download ZIP",
+      "moreActionsBtn": "More",
+      "optionsSummary": "Options",
+      "versionGraphBtn": "Version graph",
+      "promptEditorTitle": "Edit image prompt",
+      "editablePromptLabel": "Editable scene prompt",
+      "lockedConstraintsLabel": "Locked Series constraints (read-only — always appended by server)",
+      "generateWithEditedBtn": "Generate image",
+      "cancel": "Cancel",
+      "batchTitle": "Batch generate (max 6)",
+      "batchSelectHint": "Each panel queues its own job with independent permission checks.",
+      "batchPanelLabel": "Panel #{num}",
+      "batchSubmitBtn": "Queue ({count})",
+      "batchResultQueued": "Queued (#{pos})",
+      "batchResultOk": "Draft queued",
+      "twoColManualTitle": "Manual & official",
+      "twoColDraftsTitle": "AI drafts · in review",
+      "manualEmpty": "No artwork versions for this panel yet.",
+      "draftsEmpty": "No AI image drafts for this panel yet.",
+      "showDiscarded": "Show discarded",
+      "manualLatest": "Latest",
+      "sourceAiDraft": "AI Source",
+      "sourceAiThumbnail": "AI Thumbnail",
+      "basedOnAiBadge": "Based on AI {refs}",
+      "basedOnAiFallback": "Based on AI",
+      "previouslyDownloadedAiBadge": "downloaded AI {refs}",
+      "previouslyDownloadedAiFallback": "downloaded AI",
+      "previouslyDownloadedAiTitle": "Artist downloaded the original AI draft PNG earlier but declared they did not use it.",
+      "downloadPngBtn": "Download PNG",
+      "purposeDraft": "Draft",
+      "purposeReference": "Reference · preview only",
+      "statusQueued": "Queued (#{pos})",
+      "statusQueuedNoPos": "Queued",
+      "statusRunning": "Generating…",
+      "statusReady": "Awaiting review",
+      "statusFailed": "Failed",
+      "statusUsed": "Used",
+      "statusDiscarded": "Discarded",
+      "previousPanelBadge": "Previous panel ref",
+      "backgroundOnlyBadge": "Background only",
+      "useBtn": "Use this image",
+      "discardBtn": "Discard",
+      "cancelQueueBtn": "Cancel queue",
+      "regenerateBtn": "Regenerate",
+      "regeneratePlaceholder": "Describe adjustments to regenerate...",
+      "regenerateConfirmBtn": "Queue regeneration",
+      "compareBtn": "Compare",
+      "zoomBtn": "Zoom",
+      "restoreBtn": "Reuse",
+      "suggestOnlyHint": "Series is in Suggest Only mode: AI images are preview-only references and cannot be attached or downloaded in full resolution.",
+      "graphModalTitle": "Version history & AI drafts — {panel}",
+      "graphClose": "Close",
+      "graphLoading": "Loading AI version graph...",
+      "graphEmpty": "No version history or AI drafts for this panel yet.",
+      "graphManualLane": "Main Track (Manual & Used)",
+      "graphAiLane": "AI Drafts Track",
+      "graphReferencesTitle": "Reference images (stage-independent)",
+      "graphPixelsInFinal": "Pixels in final release",
+      "graphOverlayPriorBtn": "Overlay prior",
+      "graphSourceManual": "Manual upload",
+      "graphSourceAiDraft": "From AI draft",
+      "graphSourceAiThumbnail": "From AI thumbnail",
+      "graphSourceAiDownload": "Based on AI {refs}",
+      "graphCurrentBadge": "Current",
+      "graphRegeneratedFrom": "Regenerated from parent",
+      "graphFromPriorInput": "Based on approved prior stage",
+      "graphUsedAsVersion": "Used as official version",
+      "graphPickA": "Pick A",
+      "graphPickB": "Pick B",
+      "compareTitle": "Compare versions",
+      "compareLabelA": "Version A (base)",
+      "compareLabelB": "Version B (compare / overlay)",
+      "compareSameSha256": "Identical image (same SHA-256)",
+      "compareModeSideBySide": "Side by side",
+      "compareModeSlider": "Slider",
+      "compareModeOverlay": "Overlay",
+      "compareOverlayOpacity": "Overlay opacity: {pct}%",
+      "compareSliderAria": "Drag to compare Version A and Version B",
+      "compareLoadingImage": "Loading image...",
+      "compareNoImage": "No image available"
+    },
+    "editorReview": {
+      "button": "AI review",
+      "title": "AI editorial review",
+      "briefLabel": "What the AI should focus on (optional)",
+      "briefPlaceholder": "e.g. dialogue pacing, forms of address, names against the Bible",
+      "runLabel": "Run review",
+      "hint": "The report is for reference only and does not change the script. Leave comments for the Writer as usual."
+    },
+    "metadata": {
+      "menuLabel": "Suggest release metadata (AI)",
+      "title": "Suggest release metadata",
+      "description": "AI suggests a synopsis, genre, teaser and age rating from this chapter. Accepting writes the synopsis and genre to the series; the rest is for reference when publishing.",
+      "instructionLabel": "Notes for the AI (optional)",
+      "instructionPlaceholder": "e.g. light tone, do not spoil the chapter ending",
+      "run": "Get suggestion",
+      "running": "AI is drafting…",
+      "close": "Close",
+      "decideFailed": "Could not send the decision, please try again.",
+      "accepted": "Series synopsis and genre updated."
     }
   },
   "provenance": {
@@ -299,7 +443,7 @@
     },
     "filterAll": "All",
     "userFallback": "User ({id}…)",
-    "modalTitle": "Content History & Provenance",
+    "modalTitle": "Content history & provenance",
     "closeLabel": "Close",
     "currentChapter": "Current chapter",
     "chapterHeader": "Chapter {number}: {title}",
@@ -312,7 +456,7 @@
     },
     "snapshots": {
       "loading": "Loading snapshots...",
-      "empty": "This chapter has not been approved yet. Snapshots are automatically created when the Producer approves the chapter.",
+      "empty": "Not approved yet. Snapshots are created on chapter approval.",
       "itemTitle": "Snapshot #{number}",
       "latestBadge": "Current",
       "loadingManifest": "Loading snapshot manifest...",
@@ -321,26 +465,25 @@
       "versionLabel": "Version",
       "hashManifestLabel": "Manifest Hash",
       "scriptRevisionsLabel": "Script Revisions",
-      "sceneVersionsCount": "{count} scene versions",
       "effectiveBibleLabel": "Effective Bible",
       "lockedItemsCount": "{count} locked entries",
       "colPage": "Page",
       "colArtwork": "Artwork (SHA-256)",
       "colCanvasVersion": "Canvas Version",
       "pageNumber": "Page {number}",
-      "noFullPageArt": "No full-page artwork"
+      "noFullPageArt": "No full-page artwork",
+      "scriptVersionsCount": "{count} script versions"
     },
     "report": {
       "scopeLabel": "Scope:",
       "wholeChapter": "Whole chapter",
-      "sceneOption": "Scene {number}",
       "filterByRole": "Filter by role:",
-      "stageBannerTitle": "Current chapter production stage:",
+      "stageBannerTitle": "Current stage:",
       "stageBannerPart1": "This chapter currently only has script revisions (role",
       "stageBannerPart2": "). When an",
       "stageBannerPart3": "uploads artwork,",
       "stageBannerPart4": "adds lettering, or",
-      "stageBannerPart5": "approves / returns work, those revisions will appear here automatically (when viewing the whole chapter without scene filter).",
+      "stageBannerPart5": "approves / returns work, those revisions will appear here automatically.",
       "loading": "Building Provenance Report...",
       "kpi": {
         "aiWorkflowRun": "AI Workflow Runs",
@@ -359,13 +502,13 @@
       "noRevisionsInScope": "No content revisions in this scope and filter.",
       "originAi": "From AI suggestion",
       "originHuman": "Written/edited by human",
-      "aiGenesisTitle": "AI Genesis",
+      "aiGenesisTitle": "AI genesis",
       "workflowLabel": "Workflow:",
       "aiModelLabel": "AI Model:",
       "requestedByLabel": "Requested by:",
       "agentPromptLabel": "Agent / Prompt:",
       "manualRevisionNote": "This revision was created manually by a project member without an automated suggestion pipeline.",
-      "reviewRightsTitle": "Review & Ownership",
+      "reviewRightsTitle": "Review & ownership",
       "decidedByLabel": "Reviewed by:",
       "decisionLabel": "Decision:",
       "modificationLevelLabel": "Modification level:",
@@ -374,7 +517,7 @@
       "packagedInLabel": "Packaged in:",
       "notInSnapshot": "Not included in any snapshot yet",
       "previousVersionLabel": "Previous version:",
-      "executionDetailsTitle": "Execution Details",
+      "executionDetailsTitle": "Execution details",
       "stageLabel": "Stage:",
       "locationLabel": "Location:",
       "pageLabel": "Page {number}",
@@ -420,7 +563,7 @@
       "pageLabel": "Page",
       "pageOption": "Page {number}",
       "currentVersion": "Current version: v{version}",
-      "compareTitle": "Compare v{left} → v{right}: +{added} / −{removed} / ~{modified}",
+      "compareTitle": "Compare v{left} → v{right}",
       "canvasChanged": " · canvas size changed",
       "noElementDiff": "No element differences.",
       "systemActor": "System",
@@ -431,7 +574,7 @@
     "chapterStatus": {
       "PreProduction": "Pre-production (scripting)",
       "InProduction": "In production",
-      "ChapterApproved": "Approved (Gate 3)",
+      "ChapterApproved": "Approved",
       "HandedOffAndPublished": "Handed off & published"
     },
     "workspace": {
@@ -441,18 +584,18 @@
       "draftFallback": "Draft",
       "restrictedTitle": "Restricted area",
       "restrictedDesc": "No production access. Return to the series catalog to read published releases.",
-      "goToCatalog": "Go to Public Catalog",
+      "goToCatalog": "Back to series list",
       "breadcrumbAria": "Breadcrumb navigation",
       "chapterFallback": "Chapter",
       "chapterNumber": "Chapter {number}",
       "workflowTitle": "Production pipeline",
       "chapterLockedNote": "Locked: chapter content is read-only and cannot be edited",
-      "draftChapterTitle": "Chapter {number} Draft",
+      "draftChapterTitle": "Chapter {number} draft",
       "chapterSelectLabel": "Chapter:",
       "loadingChapters": "Loading chapters...",
       "refreshAria": "Refresh data",
       "refresh": "Refresh",
-      "myWorkBtn": "My Work & Reviews"
+      "myWorkBtn": "My work"
     },
     "taskEditor": {
       "taskNumberTitle": "Task #{id}",
@@ -466,11 +609,11 @@
       "taskInStatusNote": "Task is currently in {stage} status.",
       "goToReview": "Go to Review screen",
       "startWorkToastTitle": "Work started",
-      "startWorkToastDesc": "Task status updated to InProgress.",
+      "startWorkToastDesc": "Task moved to In progress.",
       "startWorkErrorTitle": "Unable to start",
       "startWorkErrorDesc": "Failed to start task.",
-      "submitBr19Title": "Workflow warning (BR-19)",
-      "submitBr19Desc": "You must click \"Start Work\" (InProgress) before submitting to avoid a 409 Conflict!",
+      "submitBr19Title": "Workflow warning",
+      "submitBr19Desc": "Press \"Start work\" before you submit.",
       "submittedToastTitle": "Submitted",
       "submittedToastDesc": "Task has been sent to the Editor for review.",
       "submitErrorTitle": "Unable to submit",
@@ -478,7 +621,7 @@
       "assigneeLabel": "Assignee: {name}",
       "dueLabel": "Due: {date}",
       "historyProvenance": "History & Provenance",
-      "startWorkTooltip": "Start work (InProgress) before submitting",
+      "startWorkTooltip": "Start work before you submit",
       "startReworkBtn": "Start rework",
       "startWorkBtn": "Start work",
       "saveDraftToastTitle": "Draft saved",
@@ -486,9 +629,11 @@
       "saveDraftBtn": "Save draft",
       "submitDisabledTooltip": "Start work before submitting",
       "submitTooltip": "Submit work for Editorial Review",
-      "submitBtn": "Submit for Review",
+      "submitBtn": "Submit",
       "editorFeedbackLabel": "Editor revision request:"
-    }
+    },
+    "tabBoard": "Production board",
+    "tabCrew": "Crew and workload"
   },
   "scriptReview": {
     "generalComment": "General comment",
@@ -517,7 +662,15 @@
       "submit": "Comment",
       "editorFallback": "Editor",
       "resolved": "Resolved",
-      "resolve": "Resolve"
+      "resolve": "Resolve",
+      "fixed": "Fixed",
+      "kept": "Kept",
+      "withdraw": "Withdraw",
+      "withdrawn": "Withdrawn",
+      "lineDeleted": "Line deleted",
+      "replyPlaceholder": "Short reply (optional)...",
+      "confirmClose": "Confirm",
+      "replyPrefix": "Reply"
     }
   },
   "scriptVersions": {
@@ -532,7 +685,7 @@
     "titleAvatar": "Change Series Avatar",
     "titleBanner": "Change Series Banner",
     "invalidFileType": "Only PNG, JPEG, or WebP images are accepted.",
-    "fileTooLarge": "Image ({size} MB) exceeds the 5 MB limit.",
+    "fileTooLarge": "Image ({size} MB) exceeds the {max} MB limit.",
     "saveErrorFallback": "Unable to save image.",
     "willUseDefault": "Will use default image",
     "dragToMoveTitle": "Click and drag to reposition image",
@@ -543,9 +696,9 @@
     "bannerRuleHint": "Wide ~3:1 image; keep main subject on the left",
     "applyHint": "Click “Apply” to save.",
     "displayModeLabel": "Display mode:",
-    "fitContain": "Fit frame (Full image)",
+    "fitContain": "Fit frame (whole image)",
     "fitCover": "Fill frame (Custom crop)",
-    "fitContainDesc": "Preserves 100% of the image without cropping edges or corners. Extra margins are filled with a subtle color-matched blur.",
+    "fitContainDesc": "Keeps the whole image with no cropping. Empty space is filled with a blurred backdrop in the image's colors.",
     "zoomLabel": "Zoom:",
     "zoomOutAria": "Zoom out",
     "zoomSliderAria": "Zoom slider",
@@ -565,5 +718,247 @@
   "tag": "SPECIALIZED TOOL ECOSYSTEM",
   "titleLine1": "From script concept",
   "titleLine2": "to print-ready pages",
-  "subtitle": "Every role has a dedicated workspace, connected to a single source of truth."
+  "subtitle": "Every role has a dedicated workspace, connected to a single source of truth.",
+  "scriptList": {
+    "pageTitle": "Scripts — {title}",
+    "pageTitleBare": "Scripts",
+    "editorSubtitle": "Open an assigned chapter to write its script and dialogue.",
+    "referenceSubtitle": "Select a chapter to read and compare the script with artwork.",
+    "filterAll": "All",
+    "filterInProgress": "In progress",
+    "filterFrozen": "Locked",
+    "filterApproved": "Script approved",
+    "statusPreProduction": "Pre-production",
+    "statusInProgress": "In progress",
+    "statusFrozen": "Script locked",
+    "statusApproved": "Approved",
+    "statusPublished": "Published",
+    "readDemo": "Read demo",
+    "readDemoTooltip": "Read the full chapter pages",
+    "viewScript": "View script",
+    "writeScript": "Write script",
+    "emptyTitle": "No chapters yet",
+    "emptyProducerHint": "Create Chapter 1 to start writing the script.",
+    "emptyMemberHint": "Ask the Producer to create a chapter before writing.",
+    "createChapter1Btn": "Create chapter 1",
+    "create": {
+      "openBtn": "New chapter",
+      "modalTitle": "Create a new chapter",
+      "close": "Close",
+      "numberLabel": "Chapter number",
+      "titleLabel": "Chapter title",
+      "titlePlaceholder": "e.g., New Beginning, Snowy Night in Shibuya",
+      "outlineLabel": "Chapter outline",
+      "outlinePlaceholder": "e.g., Encounter at the city gate",
+      "targetDateLabel": "Target release date",
+      "cancel": "Cancel",
+      "submitting": "Creating...",
+      "submit": "Create chapter",
+      "noPermissionTitle": "Permission denied",
+      "onlyProducer": "Only the Producer can create a new chapter.",
+      "inputErrorTitle": "Input error",
+      "numberMinError": "Chapter number must be at least 1.",
+      "successTitle": "Chapter created",
+      "successDesc": "Created Chapter {number} for the series.",
+      "errorTitle": "Failed to create chapter",
+      "errorFallback": "Could not create a new chapter."
+    }
+  },
+  "chapterList": {
+    "searchPlaceholder": "Search chapter number or title...",
+    "filterLabel": "Filter",
+    "sortLabel": "Sort",
+    "sortAsc": "Ascending",
+    "sortDesc": "Descending",
+    "sortByColumn": "Sort by {column}",
+    "colChapter": "Chapter",
+    "colTitle": "Title",
+    "colVersion": "Ver.",
+    "colStatus": "Status",
+    "colScale": "Size",
+    "colDate": "Date",
+    "colActions": "Actions",
+    "chapterShort": "CH.{number}",
+    "versionShort": "v{version}",
+    "scale": "{pages} pages",
+    "deadlineTitle": "Release deadline",
+    "updatedTitle": "Last updated",
+    "loading": "Loading chapters...",
+    "noMatchTitle": "No matching chapters",
+    "noMatchDesc": "No chapters match “{query}” or the current status filter.",
+    "resetFiltersBtn": "Reset filters",
+    "clearSearch": "Clear",
+    "errorTitle": "Failed to load chapters",
+    "retry": "Retry"
+  },
+  "aiStudio": {
+    "switch": {
+      "label": "Use AI image generation for this series",
+      "hint": "When on, Editors generate text-free panel images from the script and Bible, then pick one as the main image. Producers review chapters as usual.",
+      "on": "On",
+      "off": "Off",
+      "legacySuggest": "This series uses the old \"Suggest only\" mode. Turn the switch on to move to AI image generation, or off to stop it."
+    },
+    "state": {
+      "empty": "No image",
+      "running": "Generating",
+      "ready": "To pick",
+      "chosen": "Chosen",
+      "failed": "Failed"
+    },
+    "draftStatus": {
+      "Queued": "Queued",
+      "Running": "Generating",
+      "Ready": "Ready",
+      "Failed": "Failed",
+      "Used": "Main image",
+      "Discarded": "Discarded"
+    },
+    "panels": {
+      "empty": "This page has no panels yet.",
+      "panelLabel": "Panel {num}"
+    },
+    "editor": {
+      "title": "AI images",
+      "description": "Choose an image for each panel, add the text layer from the script, then submit the whole chapter for Producer review.",
+      "noChapters": "This series has no chapters yet.",
+      "noPages": "This chapter has no pages yet.",
+      "chapter": "Chapter",
+      "page": "Page",
+      "chapterOption": "Chapter {num}",
+      "pageOption": "Page {num}",
+      "pageProgress": "{done}/{total} panels chosen",
+      "returnedTitle": "The Producer requested changes on page {page}"
+    },
+    "viewer": {
+      "heading": "Page {page} · panel {panel}",
+      "imageAlt": "AI image for panel {panel}",
+      "queued": "Queued, position {pos}",
+      "running": "Generating image…",
+      "empty": "This panel has no AI image yet. Press Generate on the right."
+    },
+    "inspector": {
+      "script": "Panel script",
+      "direction": "Art direction",
+      "noScript": "This panel has no script lines.",
+      "outdated": "Script changed after generation",
+      "use": "Use as main image",
+      "discard": "Discard",
+      "bible": "Panel Bible",
+      "compare": "Compare versions"
+    },
+    "provenance": {
+      "model": "Model",
+      "createdAt": "Generated"
+    },
+    "toast": {
+      "queued": "Image generation requested",
+      "previewFailed": "Couldn't preview the prompt",
+      "useFailed": "Couldn't set the main image",
+      "discardFailed": "Couldn't discard the image"
+    },
+    "outdated": {
+      "title": "Image is based on an older script",
+      "description": "The panel's description or characters changed after this image was generated. Use it as the main image anyway?",
+      "confirm": "Use anyway"
+    },
+    "producer": {
+      "title": "AI images",
+      "description": "Editors generate images and submit each chapter. Review page by page or approve the whole chapter.",
+      "chapters": "Chapters",
+      "pagesCount": "{count} pages",
+      "colChapter": "Chapter",
+      "startProduction": "Start production"
+    },
+    "pageState": {
+      "Empty": "No image",
+      "InProgress": "In progress",
+      "AwaitingReview": "Awaiting review",
+      "ChangesRequested": "Changes requested",
+      "Approved": "Approved"
+    },
+    "review": {
+      "title": "Review AI images by page",
+      "pagesLabel": "Pages of this chapter",
+      "noteLabel": "Reason for changes",
+      "approve": "Approve page",
+      "requestChanges": "Request changes",
+      "approvedToast": "Approved AI images of page {page}",
+      "failed": "Couldn't save the decision",
+      "latest": {
+        "Approved": "Approved at {at}",
+        "ChangesRequested": "Changes requested at {at}"
+      },
+      "notSubmitted": "The Editor has not submitted this chapter yet. You will be notified when it is.",
+      "compositeAlt": "Page {page}, full page",
+      "notePlaceholder": "For example: Mai's hair must be orange as on the model sheet",
+      "editionState": {
+        "Draft": "translating",
+        "InReview": "submitted",
+        "EditorApproved": "pages approved",
+        "Approved": "accepted",
+        "Published": "published"
+      }
+    },
+    "tabs": {
+      "panels": "Panel images",
+      "bible": "Bible model sheets",
+      "label": "AI Studio mode"
+    },
+    "bible": {
+      "entry": "Bible entry",
+      "description": "Writer's description",
+      "instructionPlaceholder": "e.g. add a winter coat, low-angle view",
+      "use": "Submit as concept",
+      "discard": "Discard",
+      "note": "Press \"Submit as concept\" to put the image on the current Bible revision, then \"Lock Canon\".",
+      "locked": "The current revision is canon-locked. The Writer must create a replacement revision before a new design can be submitted.",
+      "empty": "No model sheets for this entry yet.",
+      "imageAlt": "Model sheet for {name}",
+      "category": {
+        "Character": "Character",
+        "Location": "Location",
+        "Prop": "Prop"
+      },
+      "toast": {
+        "queued": "Model sheet queued.",
+        "failed": "Action failed",
+        "locked": "Canon locked"
+      }
+    },
+    "submission": {
+      "submit": "Submit chapter",
+      "reopen": "Edit",
+      "reopenedToast": "Chapter withdrawn for editing",
+      "failed": "Action failed",
+      "state": {
+        "Editing": "In progress",
+        "Submitted": "Submitted",
+        "Returned": "Returned"
+      }
+    },
+    "steps": {
+      "label": "Chapter steps",
+      "script": "Script",
+      "images": "Choose images",
+      "text": "Text layer",
+      "translate": "Translate",
+      "submit": "Submit",
+      "review": "Producer review",
+      "status": {
+        "done": "done",
+        "current": "in progress",
+        "todo": "not yet",
+        "attention": "needs changes"
+      }
+    },
+    "script": {
+      "status": {
+        "Draft": "Drafting",
+        "InReview": "In review",
+        "Frozen": "Locked"
+      },
+      "openReview": "Open script review"
+    }
+  }
 }

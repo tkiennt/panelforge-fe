@@ -1,8 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, FileText } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { resolveScriptLineMeta, type ScriptLineItem } from './ArtistCanvaSidebar';
+import type { ScriptLineItem } from './ArtistCanvaSidebar';
+import { resolveScriptLineMeta } from './artistSidebarDefaults';
 import type { PanelDto } from '@/types/pipeline';
+import { IconButton } from '@/shared/ui';
 
 export interface ArtistScriptReferenceSidebarProps {
   isOpen: boolean;
@@ -110,26 +112,26 @@ export const ArtistScriptReferenceSidebar: React.FC<ArtistScriptReferenceSidebar
     return (
       <div
         data-testid='artist-script-ref-collapsed'
-        className='h-full border-l border-[#E7E5E4] bg-white flex flex-col items-center py-3 px-1.5 shrink-0 z-10 select-none'
+        className='h-full border-l border-studio-line-soft bg-studio-paper-pure flex flex-col items-center py-3 px-1.5 shrink-0 z-10 select-none'
       >
-        <button
-          type='button'
+        <IconButton
+          size='sm'
+          variant='secondary'
+          className='rounded-lg'
           onClick={onToggle}
           data-testid='artist-script-ref-toggle'
           title={t('scriptRefSidebar.openTitle')}
           aria-label={t('scriptRefSidebar.openTitle')}
-          className='w-8 h-8 rounded-lg border border-[#E7E5E4] bg-[#FAF9F5] hover:bg-stone-100 text-stone-700 flex items-center justify-center cursor-pointer transition-colors'
-        >
-          <ChevronLeft className='w-4 h-4' />
-        </button>
+          icon={<ChevronLeft />}
+        />
         <button
           type='button'
           onClick={onToggle}
-          className='mt-3 flex flex-col items-center gap-1.5 text-stone-600 hover:text-stone-900 cursor-pointer'
+          className='mt-3 flex flex-col items-center gap-1.5 text-studio-ink-muted hover:text-studio-ink cursor-pointer'
           title={t('scriptRefSidebar.openTitle')}
         >
-          <FileText className='w-4 h-4 text-[#EA580C]' />
-          <span className='text-[10px] font-mono font-bold uppercase tracking-widest [writing-mode:vertical-rl] rotate-180'>
+          <FileText className='w-4 h-4 text-studio-accent-hover' />
+          <span className='text-xs font-mono font-bold uppercase tracking-widest [writing-mode:vertical-rl] rotate-180'>
             {t('scriptRefSidebar.verticalLabel', { pageNumber })}
           </span>
         </button>
@@ -141,17 +143,17 @@ export const ArtistScriptReferenceSidebar: React.FC<ArtistScriptReferenceSidebar
     <aside
       data-testid='artist-script-ref-sidebar'
       aria-label={t('scriptRefSidebar.asideAria')}
-      className='w-72 h-full border-l border-[#E7E5E4] bg-white text-stone-900 flex flex-col shrink-0 z-10 select-none'
+      className='w-72 h-full border-l border-studio-line-soft bg-studio-paper-pure text-studio-ink flex flex-col shrink-0 z-10 select-none'
     >
       {/* Header chuẩn Stitch: Icon + Kịch bản tham chiếu | Toggle Cả trang / Tất cả */}
-      <div className='px-2 py-2.5 border-b border-[#E7E5E4] flex items-center justify-between gap-1 shrink-0'>
-        <div className='flex items-center gap-1 text-stone-900 font-semibold text-xs whitespace-nowrap shrink-0'>
-          <FileText className='w-3.5 h-3.5 text-[#EA580C] shrink-0' />
+      <div className='px-2 py-2.5 border-b border-studio-line-soft flex items-center justify-between gap-1 shrink-0'>
+        <div className='flex items-center gap-1 text-studio-ink font-semibold text-xs whitespace-nowrap shrink-0'>
+          <FileText className='w-3.5 h-3.5 text-studio-accent-hover shrink-0' />
           <span>{t('scriptRefSidebar.headerTitle')}</span>
         </div>
 
         <div className='flex items-center gap-0.5 shrink-0'>
-          <div className='flex items-center bg-[#FAF9F5] border border-[#E7E5E4] p-0.5 rounded text-[10.5px]'>
+          <div className='flex items-center bg-studio-paper-warm border border-studio-line-soft p-0.5 rounded text-xs'>
             <button
               type='button'
               data-testid='artist-script-ref-filter-all'
@@ -161,8 +163,8 @@ export const ArtistScriptReferenceSidebar: React.FC<ArtistScriptReferenceSidebar
               }}
               className={`px-1.5 py-0.5 rounded transition-colors cursor-pointer whitespace-nowrap ${
                 scope === 'page'
-                  ? 'bg-white text-[#EA580C] font-semibold shadow-2xs'
-                  : 'text-stone-500 hover:text-stone-800 font-medium'
+                  ? 'bg-studio-paper-pure text-studio-accent-hover font-semibold shadow-2xs'
+                  : 'text-studio-ink-subtle hover:text-studio-ink font-medium'
               }`}
             >
               {t('scriptRefSidebar.allPage')}
@@ -173,24 +175,23 @@ export const ArtistScriptReferenceSidebar: React.FC<ArtistScriptReferenceSidebar
               onClick={() => setScope('all')}
               className={`px-1.5 py-0.5 rounded transition-colors cursor-pointer whitespace-nowrap ${
                 scope === 'all'
-                  ? 'bg-white text-[#EA580C] font-semibold shadow-2xs'
-                  : 'text-stone-500 hover:text-stone-800 font-medium'
+                  ? 'bg-studio-paper-pure text-studio-accent-hover font-semibold shadow-2xs'
+                  : 'text-studio-ink-subtle hover:text-studio-ink font-medium'
               }`}
             >
               {t('scriptRefSidebar.allChapter')}
             </button>
           </div>
 
-          <button
-            type='button'
+          <IconButton
+            size='xs'
+            className='shrink-0'
             onClick={onToggle}
             data-testid='artist-script-ref-toggle'
             title={t('scriptRefSidebar.collapseTitle')}
             aria-label={t('scriptRefSidebar.collapseTitle')}
-            className='p-0.5 rounded hover:bg-stone-100 text-stone-400 hover:text-stone-700 cursor-pointer transition-colors shrink-0'
-          >
-            <ChevronRight className='w-3.5 h-3.5' />
-          </button>
+            icon={<ChevronRight />}
+          />
         </div>
       </div>
 
@@ -200,17 +201,17 @@ export const ArtistScriptReferenceSidebar: React.FC<ArtistScriptReferenceSidebar
         className='flex-1 overflow-y-auto p-3 flex flex-col gap-2.5 text-left select-text custom-scrollbar text-xs'
       >
         {isLoading && visibleLines.length === 0 ? (
-          <p className='text-xs text-stone-500 italic py-6 text-center'>
+          <p className='text-xs text-studio-ink-subtle italic py-6 text-center'>
             {t('scriptRefSidebar.loading')}
           </p>
         ) : panelGroups.length === 0 ? (
-          <p className='text-xs text-stone-500 italic py-6 text-center'>
+          <p className='text-xs text-studio-ink-subtle italic py-6 text-center'>
             {t('scriptRefSidebar.emptyPage', { pageNumber })}
           </p>
         ) : (
           <>
             {isShowingUnpagedFallback && (
-              <p className='text-xs text-stone-500 italic pb-1 border-b border-dashed border-[#E7E5E4]'>
+              <p className='text-xs text-studio-ink-subtle italic pb-1 border-b border-dashed border-studio-line-soft'>
                 {t('scriptRefSidebar.unpagedFallback', { pageNumber })}
               </p>
             )}
@@ -219,7 +220,7 @@ export const ArtistScriptReferenceSidebar: React.FC<ArtistScriptReferenceSidebar
               const isSelected = isGroupSelected(group);
               const heading = group.panelNumber
                 ? t('scriptRefSidebar.panelCardTitle', { panelNum: group.panelNumber })
-                : t('scriptRefSidebar.sceneFallback');
+                : t('scriptRefSidebar.noPanelHeading');
 
               return (
                 <div
@@ -238,13 +239,15 @@ export const ArtistScriptReferenceSidebar: React.FC<ArtistScriptReferenceSidebar
                     group.panelId ? 'cursor-pointer' : ''
                   } ${
                     isSelected
-                      ? 'bg-orange-50/50 border-[#EA580C] shadow-2xs'
-                      : 'bg-white border-[#E7E5E4] hover:border-stone-300'
+                      ? 'bg-studio-accent-soft/50 border-studio-accent-hover shadow-2xs'
+                      : 'bg-studio-paper-pure border-studio-line-soft hover:border-studio-line'
                   }`}
                 >
                   <div
                     className={`text-xs ${
-                      isSelected ? 'font-bold text-[#EA580C]' : 'font-semibold text-stone-800'
+                      isSelected
+                        ? 'font-bold text-studio-accent-hover'
+                        : 'font-semibold text-studio-ink'
                     }`}
                   >
                     {heading}
@@ -274,7 +277,7 @@ export const ArtistScriptReferenceSidebar: React.FC<ArtistScriptReferenceSidebar
                         {stageText && (
                           <p
                             className={`italic text-xs leading-relaxed ${
-                              isSelected ? 'text-stone-700' : 'text-stone-600'
+                              isSelected ? 'text-studio-ink-muted' : 'text-studio-ink-muted'
                             }`}
                           >
                             {t('scriptRefSidebar.shortDescriptionTag')} {stageText}
@@ -282,17 +285,17 @@ export const ArtistScriptReferenceSidebar: React.FC<ArtistScriptReferenceSidebar
                         )}
 
                         {meta.kind === 'sfx' && typedText ? (
-                          <div className='font-mono font-bold text-[#EA580C] text-xs mt-0.5'>
+                          <div className='font-mono font-bold text-studio-accent-hover text-xs mt-0.5'>
                             SFX: {typedText}
                           </div>
                         ) : typedText ? (
                           <div
                             className={`text-xs leading-relaxed mt-0.5 ${
-                              isSelected ? 'text-stone-900' : 'text-stone-800'
+                              isSelected ? 'text-studio-ink' : 'text-studio-ink'
                             }`}
                           >
                             {speakerLabel && (
-                              <span className='font-bold uppercase text-[#EA580C] mr-1'>
+                              <span className='font-bold uppercase text-studio-accent-hover mr-1'>
                                 {speakerLabel}:
                               </span>
                             )}

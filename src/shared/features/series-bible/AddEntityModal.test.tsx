@@ -33,9 +33,10 @@ describe('AddEntityModal UX/UI improvements', () => {
 
     // Field labels with accessible htmlFor
     expect(screen.getByLabelText(/Danh mục tri thức/i)).toBeDefined();
-    expect(screen.getByLabelText(/Mã định danh/i)).toBeDefined();
+    expect(screen.queryByLabelText(/Mã định danh/i)).toBeNull();
     expect(screen.getByLabelText(/Tên mục/i)).toBeDefined();
-    expect(screen.getByLabelText(/Mô tả quy chuẩn thiết kế/i)).toBeDefined();
+    expect(screen.getByLabelText(/Nhãn biến thể tạo hình/i)).toBeDefined();
+    expect(screen.getByLabelText(/Mô tả/i)).toBeDefined();
 
     // Verify fake LoRA slider is NOT present
     expect(screen.queryByText(/LoRA Enforcement Weight/i)).toBeNull();
@@ -62,7 +63,7 @@ describe('AddEntityModal UX/UI improvements', () => {
     fireEvent.change(screen.getByLabelText(/Tên mục/i), {
       target: { value: 'Bạch Du' },
     });
-    fireEvent.change(screen.getByLabelText(/Mô tả quy chuẩn thiết kế/i), {
+    fireEvent.change(screen.getByLabelText(/Mô tả/i), {
       target: { value: 'Cố nhân của Tần Mục tại Diên Khang.' },
     });
     fireEvent.change(screen.getByLabelText(/Nhãn biến thể tạo hình/i), {
@@ -91,7 +92,7 @@ describe('AddEntityModal UX/UI improvements', () => {
     fireEvent.change(screen.getByLabelText(/Tên mục/i), {
       target: { value: 'Goku' },
     });
-    fireEvent.change(screen.getByLabelText(/Mô tả quy chuẩn thiết kế/i), {
+    fireEvent.change(screen.getByLabelText(/Mô tả/i), {
       target: { value: 'Chiến binh Saiyan' },
     });
     fireEvent.change(screen.getByLabelText(/Nhãn biến thể tạo hình/i), {
@@ -123,30 +124,28 @@ describe('AddEntityModal UX/UI improvements', () => {
     expect(screen.getByRole('button', { name: /Tạo bản nháp mới/i })).toBeInTheDocument();
   });
 
-  it('renders character sheet gallery section and adds turnaround sketches (Step 3)', async () => {
+  it('creates an entity from one unified design brief without rigid appearance fields', async () => {
     render(<AddEntityModal {...defaultProps} isProducer={true} />);
 
-    expect(screen.getByText(/Bộ Sưu Tập Phác Thảo Góc Nhìn & Biểu Cảm/i)).toBeInTheDocument();
-    expect(screen.getByText(/0 góc phác thảo/i)).toBeInTheDocument();
-
-    const labelSelect = screen.getByDisplayValue('Chính diện (Front)');
-    fireEvent.change(labelSelect, { target: { value: 'Góc nghiêng 3/4' } });
+    expect(screen.queryByText(/Bộ Sưu Tập Phác Thảo/i)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/Độ tuổi/i)).not.toBeInTheDocument();
+    expect(screen.getByLabelText(/Mô tả/i)).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText(/Tên mục/i), { target: { value: 'Luffy' } });
-    fireEvent.change(screen.getByLabelText(/Mô tả quy chuẩn thiết kế/i), {
-      target: { value: 'Mũ rơm' },
+    fireEvent.change(screen.getByLabelText(/Mô tả/i), {
+      target: { value: 'Mũ rơm, vết sẹo dưới mắt trái, áo đỏ' },
     });
     fireEvent.change(screen.getByLabelText(/Nhãn biến thể tạo hình/i), {
       target: { value: 'Mặc định' },
     });
-
     const submitBtn = screen.getByRole('button', { name: /Lưu vào Series Bible/i });
     fireEvent.click(submitBtn);
 
     expect(defaultProps.onAdd).toHaveBeenCalledWith(
       expect.objectContaining({
         name: 'Luffy',
-        description: 'Mũ rơm',
+        description: 'Mũ rơm, vết sẹo dưới mắt trái, áo đỏ',
+        artistNotes: 'Mũ rơm, vết sẹo dưới mắt trái, áo đỏ',
       }),
     );
   });
@@ -174,8 +173,6 @@ describe('AddEntityModal UX/UI improvements', () => {
 
     fireEvent.click(screen.getByText(/@CHR-LAM-DU/i));
 
-    const codeInput = screen.getByLabelText(/Mã định danh/i) as HTMLInputElement;
-    expect(codeInput.value).toBe('CHR-LAM-DU');
     const nameInput = screen.getByLabelText(/Tên mục/i) as HTMLInputElement;
     expect(nameInput.value).toBe('Lâm Du');
 
@@ -186,7 +183,7 @@ describe('AddEntityModal UX/UI improvements', () => {
     render(<AddEntityModal {...defaultProps} isArtist={false} />);
 
     expect(screen.getByTestId('artist-role-separation-banner')).toBeInTheDocument();
-    expect(screen.getByText(/Chỉ Họa sĩ \(Artist\) mới tải ảnh lên/i)).toBeInTheDocument();
+    expect(screen.getByText(/Chỉ Artist được tải ảnh/i)).toBeInTheDocument();
     expect(screen.queryByText(/Kéo thả ảnh reference sheet vào đây/i)).toBeNull();
   });
 });

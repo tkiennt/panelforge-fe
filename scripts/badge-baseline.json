@@ -1,0 +1,4 @@
+{
+  "note": "Badge vi phạm luật cứng của DESIGN_RULES §4.11 có sẵn lúc lập BDG-01. Chỉ được thu nhỏ: sửa rồi chạy \"npm run badge:check -- --prune\".",
+  "entries": {}
+}

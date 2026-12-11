@@ -1,20 +1,27 @@
 // src/roles/writer/components/script/flow/scriptFlowAdapter.test.ts
 import { describe, it, expect } from 'vitest';
 import { Editor } from '@tiptap/core';
+import { EditorState } from '@tiptap/pm/state';
 import type { JSONContent } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
-import { ScriptLineKind, SceneDetailDto } from '@/services/scriptLine.service';
+import { ScriptLineKind, ChapterScriptLineDto } from '@/services/scriptLine.service';
 import type { PageDto } from '@/services/page.service';
 import type { PanelDto } from '@/types/pipeline';
 import { ScriptDocument, ScriptLineBlockNode, BibleRefMark } from './nodes/ScriptLineBlockNode';
-import { docToScript, scriptToDoc, splitSpeakerLabel, docToScriptTree } from './scriptFlowAdapter';
+import {
+  docToScript,
+  scriptToDoc,
+  splitSpeakerLabel,
+  docToScriptTree,
+  panelCastUpdate,
+} from './scriptFlowAdapter';
 
 const PAGE_ID = '11111111-1111-4111-8111-111111111111';
 const PANEL_1 = '22222222-2222-4222-8222-222222222222';
 const PANEL_2 = '33333333-3333-4333-8333-333333333333';
 
-const toNode = (doc: JSONContent) =>
-  new Editor({
+const toNode = (doc: JSONContent) => {
+  const editor = new Editor({
     extensions: [
       StarterKit.configure({
         document: false,
@@ -35,7 +42,11 @@ const toNode = (doc: JSONContent) =>
       BibleRefMark,
     ],
     content: doc,
-  }).state.doc;
+  });
+  const node = editor.state.doc;
+  editor.destroy();
+  return node;
+};
 
 const page = { id: PAGE_ID, chapterId: 'c', pageNumber: 1 } as PageDto;
 const panels = [
@@ -43,14 +54,8 @@ const panels = [
   { id: PANEL_2, pageId: PAGE_ID, panelNumber: 2, direction: null },
 ] as PanelDto[];
 
-const scene = (lines: Partial<SceneDetailDto['scriptLines'][number]>[]): SceneDetailDto =>
-  ({
-    id: 'scene-1',
-    chapterId: 'c',
-    sceneNumber: 1,
-    createdAt: '',
-    scriptLines: lines.map((l, i) => ({ id: `l${i}`, lineOrder: i + 1, ...l })),
-  }) as SceneDetailDto;
+const scriptLines = (lines: Partial<ChapterScriptLineDto>[]): ChapterScriptLineDto[] =>
+  lines.map((l, i) => ({ id: `l${i}`, lineOrder: i + 1, ...l }));
 
 describe('scriptFlowAdapter', () => {
   it('splitSpeakerLabel tách tên và sắc thái', () => {
@@ -61,25 +66,23 @@ describe('scriptFlowAdapter', () => {
 
   it('scriptToDoc dựng Trang → Panel (kèm Direction) → các dòng theo Kind', () => {
     const doc = scriptToDoc(
-      [
-        scene([
-          { kind: ScriptLineKind.Action, text: 'Kai đứng ở mép', panelId: PANEL_1 },
-          {
-            kind: ScriptLineKind.Dialogue,
-            speakerLabel: 'KAI (OFF)',
-            text: 'Đi thôi',
-            panelId: PANEL_1,
-          },
-          {
-            kind: ScriptLineKind.Thought,
-            speakerLabel: 'MIA',
-            text: 'Hắn nói dối',
-            panelId: PANEL_2,
-          },
-          { kind: ScriptLineKind.Narration, text: 'Nửa đêm', panelId: PANEL_2 },
-          { kind: ScriptLineKind.Sfx, text: 'BÙM', panelId: PANEL_2 },
-        ]),
-      ],
+      scriptLines([
+        { kind: ScriptLineKind.Action, text: 'Kai đứng ở mép', panelId: PANEL_1 },
+        {
+          kind: ScriptLineKind.Dialogue,
+          speakerLabel: 'KAI (OFF)',
+          text: 'Đi thôi',
+          panelId: PANEL_1,
+        },
+        {
+          kind: ScriptLineKind.Thought,
+          speakerLabel: 'MIA',
+          text: 'Hắn nói dối',
+          panelId: PANEL_2,
+        },
+        { kind: ScriptLineKind.Narration, text: 'Nửa đêm', panelId: PANEL_2 },
+        { kind: ScriptLineKind.Sfx, text: 'BÙM', panelId: PANEL_2 },
+      ]),
       [page],
       panels,
     );
@@ -95,23 +98,21 @@ describe('scriptFlowAdapter', () => {
       ['character', 'MIA:'],
       ['parens', 'nghĩ'],
       ['dialogue', 'Hắn nói dối'],
-      ['caption', 'Nửa đêm'],
+      ['action', 'Nửa đêm'],
       ['sfx', 'BÙM'],
     ]);
   });
 
   it('dòng cũ có cả thoại lẫn chỉ dẫn cảnh: tách chỉ dẫn thành dòng hành động, lưu lại không mất chữ', () => {
     const doc = scriptToDoc(
-      [
-        scene([
-          {
-            speakerLabel: 'Akira',
-            dialogueText: 'Chuẩn bị đi!',
-            stageDirection: 'Akira nhìn xuống đoàn xe',
-            panelId: PANEL_1,
-          },
-        ]),
-      ],
+      scriptLines([
+        {
+          speakerLabel: 'Akira',
+          dialogueText: 'Chuẩn bị đi!',
+          stageDirection: 'Akira nhìn xuống đoàn xe',
+          panelId: PANEL_1,
+        },
+      ]),
       [page],
       panels,
     );
@@ -125,9 +126,9 @@ describe('scriptFlowAdapter', () => {
       ['panel', ''],
     ]);
 
-    const saved = docToScript(toNode(doc), 'scene-1').lines;
+    const saved = docToScript(toNode(doc)).lines;
     expect(saved.map((l) => [l.kind, l.text])).toEqual([
-      [ScriptLineKind.Action, 'Akira nhìn xuống đoàn xe'],
+      [ScriptLineKind.Narration, 'Akira nhìn xuống đoàn xe'],
       [ScriptLineKind.Dialogue, 'Chuẩn bị đi!'],
     ]);
     // Dòng thoại giữ id cũ; dòng chỉ dẫn tách ra nhận id mới
@@ -166,7 +167,6 @@ describe('scriptFlowAdapter', () => {
           line('sfx', 'BÙM'),
         ],
       }),
-      'scene-1',
     );
 
     expect(snapshot.pages).toEqual([
@@ -176,7 +176,7 @@ describe('scriptFlowAdapter', () => {
     expect(
       snapshot.lines.map((l) => [l.kind, l.speakerLabel, l.text, l.pageNumber, l.panelNumber]),
     ).toEqual([
-      [ScriptLineKind.Action, null, 'Panel 3 cho thấy cả thành phố', 1, 1],
+      [ScriptLineKind.Narration, null, 'Panel 3 cho thấy cả thành phố', 1, 1],
       [ScriptLineKind.Dialogue, 'KAI (OFF)', 'Đi thôi', 1, 1],
       [ScriptLineKind.Thought, 'MIA', 'Hắn nói dối', 1, 1],
       [ScriptLineKind.Narration, null, 'Nửa đêm', 2, 1],
@@ -186,25 +186,40 @@ describe('scriptFlowAdapter', () => {
     expect(snapshot.lines[0].stageDirection).toBe('Panel 3 cho thấy cả thành phố');
   });
 
+  it('docToScript giữ castRevisions rỗng để lưu việc gỡ giai đoạn cuối của Panel', () => {
+    const snapshot = docToScript(
+      toNode({
+        type: 'doc',
+        content: [
+          { type: 'scriptLine', attrs: { el: 'page', refId: PAGE_ID } },
+          {
+            type: 'scriptLine',
+            attrs: { el: 'panel', refId: PANEL_1, castRevisions: [] },
+          },
+        ],
+      }),
+    );
+
+    expect(snapshot.pages[0].panels[0].castRevisions).toEqual([]);
+  });
+
   it('lưu rồi nạp lại giữ nguyên tài liệu', () => {
     const original = scriptToDoc(
-      [
-        scene([
-          { kind: ScriptLineKind.Action, text: 'Mưa', panelId: PANEL_1 },
-          {
-            kind: ScriptLineKind.Dialogue,
-            speakerLabel: 'KAI',
-            text: 'Lạnh quá',
-            panelId: PANEL_1,
-          },
-        ]),
-      ],
+      scriptLines([
+        { kind: ScriptLineKind.Action, text: 'Mưa', panelId: PANEL_1 },
+        {
+          kind: ScriptLineKind.Dialogue,
+          speakerLabel: 'KAI',
+          text: 'Lạnh quá',
+          panelId: PANEL_1,
+        },
+      ]),
       [page],
       [panels[0]],
     );
-    const snapshot = docToScript(toNode(original), 'scene-1');
+    const snapshot = docToScript(toNode(original));
     expect(snapshot.lines.map((l) => [l.scriptLineId, l.kind, l.text])).toEqual([
-      ['l0', ScriptLineKind.Action, 'Mưa'],
+      ['l0', ScriptLineKind.Narration, 'Mưa'],
       ['l1', ScriptLineKind.Dialogue, 'Lạnh quá'],
     ]);
     expect(snapshot.pages[0].panels[0]).toEqual({
@@ -296,7 +311,7 @@ describe('scriptFlowAdapter', () => {
 
     expect(pan1.lines![0]).toEqual({
       id: lineId,
-      kind: ScriptLineKind.Action,
+      kind: ScriptLineKind.Narration,
       speakerLabel: null,
       text: 'Akira nhìn xuống',
       refs: [{ bibleEntryId: entryId, surfaceText: 'Akira', newDraft: null }],
@@ -352,7 +367,7 @@ describe('scriptFlowAdapter', () => {
 
     // 1. Round-trip scriptToDoc -> docToScriptTree giữ page.id, panel.id, direction, line.id
     const roundTripDoc = scriptToDoc(
-      [scene([{ id: lineId, kind: ScriptLineKind.Action, text: 'Mở màn', panelId: PANEL_1 }])],
+      scriptLines([{ id: lineId, kind: ScriptLineKind.Action, text: 'Mở màn', panelId: PANEL_1 }]),
       [page],
       [panels[0]],
     );
@@ -417,5 +432,116 @@ describe('scriptFlowAdapter', () => {
     expect(p1Panels[1].castRevisions).toEqual([{ entryId, revisionId }]);
     // Panel 3: không đụng tới castRevisions -> không gửi field (BE hiểu là null = giữ nguyên)
     expect('castRevisions' in p1Panels[2]).toBe(false);
+  });
+
+  it('giữ nguyên castRevisions neo đúng theo từng Panel ID khi chèn hoặc xoá Panel ở giữa trang', () => {
+    const entryA = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    const revA1 = '11111111-1111-4111-8111-111111111111';
+    const entryB = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+    const revB2 = '22222222-2222-4222-8222-222222222222';
+    const PANEL_3 = '33333333-3333-4333-8333-333333333333';
+
+    // Kịch bản chèn 1 Panel mới (refId: null) vào giữa Panel 1 và Panel 3, và xoá Panel 2 cũ khỏi trang
+    const docAfterMidInsertAndDelete = toNode({
+      type: 'doc',
+      content: [
+        { type: 'scriptLine', attrs: { el: 'page', refId: PAGE_ID } },
+        {
+          type: 'scriptLine',
+          attrs: {
+            el: 'panel',
+            refId: PANEL_1,
+            castRevisions: [{ entryId: entryA, revisionId: revA1 }],
+          },
+        },
+        {
+          type: 'scriptLine',
+          attrs: { el: 'action', refId: null },
+          content: [{ type: 'text', text: 'Khung 1 giữ nguyên' }],
+        },
+        {
+          type: 'scriptLine',
+          attrs: { el: 'panel', refId: null },
+        },
+        {
+          type: 'scriptLine',
+          attrs: { el: 'action', refId: null },
+          content: [{ type: 'text', text: 'Khung mới chèn giữa trang' }],
+        },
+        {
+          type: 'scriptLine',
+          attrs: {
+            el: 'panel',
+            refId: PANEL_3,
+            castRevisions: [{ entryId: entryB, revisionId: revB2 }],
+          },
+        },
+        {
+          type: 'scriptLine',
+          attrs: { el: 'action', refId: null },
+          content: [{ type: 'text', text: 'Khung 3 cũ nay mang số thứ tự 3' }],
+        },
+      ],
+    });
+
+    const tree = docToScriptTree(docAfterMidInsertAndDelete, null);
+    const outPanels = tree.pages![0].panels!;
+
+    expect(outPanels).toHaveLength(3);
+    expect(outPanels[0].id).toBe(PANEL_1);
+    expect(outPanels[0].castRevisions).toEqual([{ entryId: entryA, revisionId: revA1 }]);
+
+    expect(outPanels[1].id).toBeNull();
+    expect(outPanels[1].lines?.[0].text).toBe('Khung mới chèn giữa trang');
+    expect('castRevisions' in outPanels[1]).toBe(false);
+
+    expect(outPanels[2].id).toBe(PANEL_3);
+    expect(outPanels[2].lines?.[0].text).toBe('Khung 3 cũ nay mang số thứ tự 3');
+    expect(outPanels[2].castRevisions).toEqual([{ entryId: entryB, revisionId: revB2 }]);
+  });
+});
+
+describe('panelCastUpdate', () => {
+  const ENTRY = '44444444-4444-4444-8444-444444444444';
+  const REV = '55555555-5555-4555-8555-555555555555';
+  const withStage: JSONContent = {
+    type: 'doc',
+    content: [
+      { type: 'scriptLine', attrs: { el: 'page', refId: PAGE_ID } },
+      {
+        type: 'scriptLine',
+        attrs: {
+          el: 'panel',
+          refId: PANEL_1,
+          castRevisions: [{ bibleEntryId: ENTRY, revisionId: REV }],
+        },
+      },
+    ],
+  };
+  const setCast = (cast: Parameters<typeof panelCastUpdate>[3], panelNumber = 1) => {
+    const doc = toNode(withStage);
+    const update = panelCastUpdate(doc, 1, panelNumber, cast);
+    if (!update) return null;
+    return EditorState.create({ doc }).tr.setNodeMarkup(update.pos, undefined, update.attrs).doc;
+  };
+  const panelOf = (doc: ReturnType<typeof toNode>) => docToScriptTree(doc).pages?.[0].panels?.[0];
+
+  it('gỡ stage cuối cùng: lưu castRevisions [] để BE xoá stage của Panel', () => {
+    const doc = setCast([])!;
+    expect(panelOf(doc)?.castRevisions).toEqual([]);
+  });
+
+  it('null nghĩa là chưa đụng tới: không gửi castRevisions', () => {
+    const doc = setCast(null)!;
+    expect(panelOf(doc) && 'castRevisions' in panelOf(doc)!).toBe(false);
+  });
+
+  it('gán stage mới cho đúng Panel', () => {
+    const doc = setCast([{ bibleEntryId: ENTRY, revisionId: REV }])!;
+    expect(panelOf(doc)?.castRevisions).toEqual([{ entryId: ENTRY, revisionId: REV }]);
+  });
+
+  it('Panel không tồn tại: trả null', () => {
+    expect(setCast([], 2)).toBeNull();
   });
 });

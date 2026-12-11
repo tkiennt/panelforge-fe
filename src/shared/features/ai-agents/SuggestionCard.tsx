@@ -29,12 +29,13 @@ import {
   ScriptDraft,
   StoryboardLayout,
   LineRewriteSuggestion,
+  NextLineSuggestion,
   SeriesMetadataSuggestion,
   ThumbnailSuggestion,
 } from '@/services/aiAgents.service';
 import { ArtistPromptsView, LetteringDiffView } from './AgentOutputViews';
 import { LayoutPreview } from './LayoutPreview';
-import { KIND_META } from './aiViewUtils';
+import { KIND_META, type LineInfo } from './aiViewUtils';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 
 const STATUS_STYLE: Record<AiSuggestionStatus, string> = {
@@ -49,6 +50,7 @@ const KIND_ICON: Record<AiSuggestionKind, React.ElementType> = {
   ImagePrompt: ImageIcon,
   Lettering: Scissors,
   LineRewrite: Sparkles,
+  ScriptLineInsert: Sparkles,
   SeriesMetadata: BookOpen,
   Thumbnail: Palette,
   BibleStub: BookOpen,
@@ -84,6 +86,8 @@ interface Props {
   busy: boolean;
   nameById?: Record<string, string>;
   hasPanels?: boolean;
+  /** lineId → thứ tự dòng, để khung xem trước Layout ghi đúng "Dòng n". */
+  lines?: Record<string, LineInfo>;
   onDecide: (decision: 'accept' | 'reject' | 'request-changes', reason?: string) => void;
 }
 
@@ -112,6 +116,18 @@ function detailOf(
           : t('aiAgents.suggestionCard.detail.lineRewriteShortenFrame');
       }
       return t('aiAgents.suggestionCard.detail.lineRewriteVoice');
+    }
+    case 'ScriptLineInsert': {
+      const nl = s.payload as NextLineSuggestion | undefined;
+      if (nl?.speaker) {
+        return t('aiAgents.suggestionCard.detail.scriptLineInsertSpeaker', {
+          kind: nl.kind,
+          speaker: nl.speaker,
+        });
+      }
+      return t('aiAgents.suggestionCard.detail.scriptLineInsertKind', {
+        kind: nl?.kind ?? 'Action',
+      });
     }
     case 'SeriesMetadata': {
       const sm = s.payload as SeriesMetadataSuggestion | undefined;
@@ -178,6 +194,7 @@ export const SuggestionCard: React.FC<Props> = ({
   busy,
   nameById = {},
   hasPanels,
+  lines = {},
   onDecide,
 }) => {
   const { t, lang } = useTranslation('features');
@@ -185,6 +202,7 @@ export const SuggestionCard: React.FC<Props> = ({
   const [reason, setReason] = useState('');
   const inlineOpenByDefault =
     s.kind === 'LineRewrite' ||
+    s.kind === 'ScriptLineInsert' ||
     s.kind === 'BibleStub' ||
     s.kind === 'ImpactRipple' ||
     (s.kind === 'Lettering' && isBubbleShortenPayload(s.payload));
@@ -218,6 +236,7 @@ export const SuggestionCard: React.FC<Props> = ({
     s.kind === 'ImagePrompt' ||
     s.kind === 'Lettering' ||
     s.kind === 'LineRewrite' ||
+    s.kind === 'ScriptLineInsert' ||
     s.kind === 'SeriesMetadata' ||
     s.kind === 'Thumbnail' ||
     s.kind === 'Layout' ||
@@ -243,30 +262,33 @@ export const SuggestionCard: React.FC<Props> = ({
         : formatImpactDecision(impactDecisionRaw);
 
   return (
-    <div className='rounded-xl border-[1.5px] border-[#171717] bg-white p-4' data-kind={s.kind}>
+    <div
+      className='rounded-xl border-[1.5px] border-[#171717] bg-studio-paper-pure p-4'
+      data-kind={s.kind}
+    >
       <div className='flex flex-wrap items-center gap-2'>
         <Icon size={16} />
         <h4 className='text-sm font-bold'>
           {t('aiAgents.suggestionCard.titlePrefix', { title: meta.title })}
         </h4>
         <span
-          className={`rounded border px-1.5 py-0.5 text-[10px] font-bold ${STATUS_STYLE[s.status]}`}
+          className={`rounded border px-1.5 py-0.5 text-xs font-bold ${STATUS_STYLE[s.status]}`}
         >
           {t(`aiAgents.suggestionCard.status.${s.status}`)}
         </span>
-        <span className='ml-auto font-mono text-[10px] text-[#737373]'>
+        <span className='ml-auto font-mono text-xs text-studio-ink-subtle'>
           hash {s.payloadHash.slice(0, 10)} · base v{s.baseChapterVersion}
         </span>
       </div>
       <p className='mt-1 text-xs text-[#404040]'>{s.summary}</p>
-      <p className='mt-0.5 text-[11px] text-[#737373]'>{detailOf(s, t)}</p>
+      <p className='mt-0.5 text-xs text-studio-ink-subtle'>{detailOf(s, t)}</p>
 
       {canPreview && s.payload != null && (
         <div className='mt-2'>
           <button
             type='button'
             onClick={() => setShowContent((v) => !v)}
-            className='flex items-center gap-1 text-[11px] font-semibold text-[#525252] hover:text-[#171717]'
+            className='flex items-center gap-1 text-xs font-semibold text-studio-ink-muted hover:text-studio-ink'
           >
             {showContent ? <EyeOff size={12} /> : <Eye size={12} />}
             {showContent
@@ -284,41 +306,41 @@ export const SuggestionCard: React.FC<Props> = ({
                   const ageRating = md?.ageRating?.trim();
                   const hasRefFields = Boolean(logline || teaser || ageRating);
                   return (
-                    <div className='space-y-2 rounded border border-[#E7E7E7] bg-[#FAF8F5] p-3 text-xs'>
+                    <div className='space-y-2 rounded border border-studio-line-soft bg-studio-paper-warm p-3 text-xs'>
                       <div className='space-y-1'>
                         <div>
-                          <span className='font-bold text-[#171717]'>
+                          <span className='font-bold text-studio-ink'>
                             {t('aiAgents.suggestionCard.synopsisLabel')}
                           </span>
                           <span className='text-[#404040]'>{md?.synopsis}</span>
                         </div>
-                        <div className='text-[11px] text-[#525252]'>
+                        <div className='text-xs text-studio-ink-muted'>
                           {t('aiAgents.suggestionCard.genreLabel')} <b>{md?.genre}</b>
                         </div>
                       </div>
                       {hasRefFields && (
                         <div
-                          className='space-y-1 rounded border border-dashed border-[#D4D4D4] bg-white/80 p-2 text-[11px] text-[#525252]'
+                          className='space-y-1 rounded border border-dashed border-[#D4D4D4] bg-studio-paper-pure/80 p-2 text-xs text-studio-ink-muted'
                           data-testid='series-metadata-reference-only'
                         >
-                          <div className='font-semibold text-[#737373]'>
+                          <div className='font-semibold text-studio-ink-subtle'>
                             {t('aiAgents.suggestionCard.referenceOnlyNote')}
                           </div>
                           {logline && (
                             <div>
-                              <span className='font-semibold text-[#525252]'>Logline: </span>
+                              <span className='font-semibold text-studio-ink-muted'>Logline: </span>
                               <span>{logline}</span>
                             </div>
                           )}
                           {teaser && (
                             <div>
-                              <span className='font-semibold text-[#525252]'>Teaser: </span>
+                              <span className='font-semibold text-studio-ink-muted'>Teaser: </span>
                               <span>{teaser}</span>
                             </div>
                           )}
                           {ageRating && (
                             <div>
-                              <span className='font-semibold text-[#525252]'>
+                              <span className='font-semibold text-studio-ink-muted'>
                                 {t('aiAgents.suggestionCard.ageRatingLabel')}
                               </span>
                               <b>{ageRating}</b>
@@ -327,7 +349,7 @@ export const SuggestionCard: React.FC<Props> = ({
                         </div>
                       )}
                       {sm?.reason && (
-                        <div className='text-[11px] italic text-[#737373]'>
+                        <div className='text-xs italic text-studio-ink-subtle'>
                           {t('aiAgents.suggestionCard.reasonLabel')} {sm.reason}
                         </div>
                       )}
@@ -335,63 +357,80 @@ export const SuggestionCard: React.FC<Props> = ({
                   );
                 })()
               ) : s.kind === 'Thumbnail' ? (
-                <div className='rounded border border-[#E7E7E7] bg-[#FAF8F5] p-3 text-xs space-y-2'>
+                <div className='rounded border border-studio-line-soft bg-studio-paper-warm p-3 text-xs space-y-2'>
                   {(s.payload as ThumbnailSuggestion)?.sha256 && (
-                    <div className='w-full max-w-xs h-40 bg-stone-900 rounded-lg overflow-hidden border border-stone-200 flex items-center justify-center mx-auto'>
+                    <div className='w-full max-w-xs h-40 bg-stone-900 rounded-lg overflow-hidden border border-studio-line-soft flex items-center justify-center mx-auto'>
                       <AuthenticatedImage
                         src={
                           seriesId
                             ? `/api/series/${seriesId}/bible/assets/${(s.payload as ThumbnailSuggestion).sha256}`
                             : ''
                         }
-                        alt='Thumbnail Preview'
+                        alt={t('aiAgents.thumbnailPreviewAlt')}
                         className='max-w-full max-h-full object-contain'
                       />
                     </div>
                   )}
-                  <div className='font-medium text-[#171717]'>
+                  <div className='font-medium text-studio-ink'>
                     Prompt: {(s.payload as ThumbnailSuggestion)?.prompt}
                   </div>
-                  <div className='mt-1 text-[11px] text-[#737373]'>
+                  <div className='mt-1 text-xs text-studio-ink-subtle'>
                     Provider: {(s.payload as ThumbnailSuggestion)?.provider} · Model:{' '}
                     {(s.payload as ThumbnailSuggestion)?.model} · SHA-256:{' '}
                     {(s.payload as ThumbnailSuggestion)?.sha256?.slice(0, 12)}...
                   </div>
                 </div>
               ) : s.kind === 'LineRewrite' ? (
-                <div className='rounded border border-[#E7E7E7] bg-[#FAF8F5] p-3 text-xs'>
-                  <div className='text-[11px] text-[#737373] line-through'>
+                <div className='rounded border border-studio-line-soft bg-studio-paper-warm p-3 text-xs'>
+                  <div className='text-xs text-studio-ink-subtle line-through'>
                     {(s.payload as LineRewriteSuggestion)?.originalText}
                   </div>
                   <div className='mt-1 font-medium text-emerald-800'>
                     {(s.payload as LineRewriteSuggestion)?.suggestedText}
                   </div>
                   {(s.payload as LineRewriteSuggestion)?.reason && (
-                    <div className='mt-2 text-[11px] italic text-[#525252]'>
+                    <div className='mt-2 text-xs italic text-studio-ink-muted'>
                       {t('aiAgents.suggestionCard.reasonLabel')}{' '}
                       {(s.payload as LineRewriteSuggestion)?.reason}
                     </div>
                   )}
                 </div>
+              ) : s.kind === 'ScriptLineInsert' ? (
+                (() => {
+                  const nl = s.payload as NextLineSuggestion | undefined;
+                  return (
+                    <div className='rounded border border-studio-line-soft bg-studio-paper-warm p-3 text-xs space-y-1'>
+                      <div className='font-medium text-emerald-800'>
+                        {nl?.speaker ? `${nl.speaker}: ` : nl?.kind === 'Sfx' ? 'SFX: ' : ''}
+                        {nl?.text}
+                      </div>
+                      {nl?.reason && (
+                        <div className='text-xs italic text-studio-ink-muted'>
+                          {t('aiAgents.suggestionCard.reasonLabel')} {nl.reason}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })()
               ) : s.kind === 'Layout' ? (
                 <LayoutPreview
                   layout={s.payload as StoryboardLayout}
-                  lines={{}}
+                  lines={lines}
                   nameById={nameById}
                 />
               ) : s.kind === 'Lettering' ? (
                 isBubbleShortenPayload(s.payload) ? (
-                  <div className='space-y-1.5 rounded border border-[#E7E7E7] bg-[#FAF8F5] p-3 text-xs'>
+                  <div className='space-y-1.5 rounded border border-studio-line-soft bg-studio-paper-warm p-3 text-xs'>
                     <div>
-                      <span className='text-[11px] font-semibold text-[#737373]'>
+                      <span className='text-xs font-semibold text-studio-ink-subtle'>
                         {t('aiAgents.suggestionCard.originalLabel')}
                       </span>
-                      <span className='text-[11px] text-[#737373] line-through'>
+                      <span className='text-xs text-studio-ink-subtle line-through'>
                         {s.payload.originalText}
                       </span>
                     </div>
                     <div>
-                      <span className='text-[11px] font-semibold text-emerald-800'>
+                      <span className='text-xs font-semibold text-emerald-800'>
                         {t('aiAgents.suggestionCard.shortenedLabel')}
                       </span>
                       <span className='font-medium text-emerald-800'>
@@ -399,7 +438,7 @@ export const SuggestionCard: React.FC<Props> = ({
                       </span>
                     </div>
                     {s.payload.reason && (
-                      <div className='text-[11px] italic text-[#525252]'>
+                      <div className='text-xs italic text-studio-ink-muted'>
                         {t('aiAgents.suggestionCard.reasonLabel')} {s.payload.reason}
                       </div>
                     )}
@@ -408,9 +447,9 @@ export const SuggestionCard: React.FC<Props> = ({
                   <LetteringDiffView set={s.payload as LetteringSuggestionSet} />
                 )
               ) : s.kind === 'BibleStub' ? (
-                <div className='space-y-2 rounded border border-[#E7E7E7] bg-[#FAF8F5] p-3 text-xs'>
+                <div className='space-y-2 rounded border border-studio-line-soft bg-studio-paper-warm p-3 text-xs'>
                   {(s.payload as BibleStubSuggestion)?.draft?.subtitle && (
-                    <div className='font-bold text-[#171717]'>
+                    <div className='font-bold text-studio-ink'>
                       {(s.payload as BibleStubSuggestion).draft.subtitle}
                     </div>
                   )}
@@ -418,20 +457,20 @@ export const SuggestionCard: React.FC<Props> = ({
                     {(s.payload as BibleStubSuggestion)?.draft?.description}
                   </div>
                   {(s.payload as BibleStubSuggestion)?.reason && (
-                    <div className='text-[11px] italic text-[#525252]'>
+                    <div className='text-xs italic text-studio-ink-muted'>
                       {t('aiAgents.suggestionCard.reasonLabel')}{' '}
                       {(s.payload as BibleStubSuggestion).reason}
                     </div>
                   )}
                   {getBibleCitations(s.payload as BibleStubSuggestion).length > 0 && (
-                    <ul className='mt-2 space-y-1.5 border-t border-[#E7E7E7] pt-2'>
+                    <ul className='mt-2 space-y-1.5 border-t border-studio-line-soft pt-2'>
                       {getBibleCitations(s.payload as BibleStubSuggestion).map((c, idx) => (
                         <li
                           key={c.lineId ? `${c.lineId}-${idx}` : idx}
-                          className='rounded border border-[#E7E7E7] bg-white p-2'
+                          className='rounded border border-studio-line-soft bg-studio-paper-pure p-2'
                         >
-                          <div className='font-semibold text-[#171717]'>{c.claim}</div>
-                          <blockquote className='mt-0.5 text-[11px] italic text-[#525252]'>
+                          <div className='font-semibold text-studio-ink'>{c.claim}</div>
+                          <blockquote className='mt-0.5 text-xs italic text-studio-ink-muted'>
                             “{c.quote}”
                           </blockquote>
                         </li>
@@ -440,13 +479,13 @@ export const SuggestionCard: React.FC<Props> = ({
                   )}
                 </div>
               ) : s.kind === 'ImpactRipple' ? (
-                <div className='space-y-2 rounded border border-[#E7E7E7] bg-[#FAF8F5] p-3 text-xs'>
+                <div className='space-y-2 rounded border border-studio-line-soft bg-studio-paper-warm p-3 text-xs'>
                   <div className='flex items-center gap-2'>
-                    <span className='font-bold text-[#171717]'>
+                    <span className='font-bold text-studio-ink'>
                       {t('aiAgents.suggestionCard.decisionLabel')}
                     </span>
                     <span
-                      className={`rounded border px-1.5 py-0.5 text-[11px] font-bold ${
+                      className={`rounded border px-1.5 py-0.5 text-xs font-bold ${
                         impactIsRework
                           ? 'border-amber-300 bg-amber-50 text-amber-800'
                           : 'border-emerald-300 bg-emerald-50 text-emerald-800'
@@ -461,18 +500,21 @@ export const SuggestionCard: React.FC<Props> = ({
                     </div>
                   )}
                   {((s.payload as ImpactRippleSuggestion)?.changes?.length ?? 0) > 0 && (
-                    <ul className='space-y-1.5 border-t border-[#E7E7E7] pt-2'>
+                    <ul className='space-y-1.5 border-t border-studio-line-soft pt-2'>
                       {(s.payload as ImpactRippleSuggestion).changes.map((ch, idx) => {
                         const heading = [ch.type, ch.label].filter(Boolean).join(' · ');
                         return (
-                          <li key={idx} className='rounded border border-[#E7E7E7] bg-white p-2'>
+                          <li
+                            key={idx}
+                            className='rounded border border-studio-line-soft bg-studio-paper-pure p-2'
+                          >
                             {heading && (
-                              <div className='text-[11px] font-semibold text-[#525252]'>
+                              <div className='text-xs font-semibold text-studio-ink-muted'>
                                 {heading}
                               </div>
                             )}
                             {ch.before != null && ch.before !== '' && (
-                              <div className='text-[11px] text-[#737373] line-through'>
+                              <div className='text-xs text-studio-ink-subtle line-through'>
                                 {ch.before}
                               </div>
                             )}
@@ -494,21 +536,24 @@ export const SuggestionCard: React.FC<Props> = ({
       )}
 
       {s.hasBlockingFindings && (
-        <div className='mt-2 flex items-start gap-1.5 rounded border border-red-300 bg-red-50 p-2 text-[11px] text-red-700'>
+        <div className='mt-2 flex items-start gap-1.5 rounded border border-red-300 bg-red-50 p-2 text-xs text-red-700'>
           <MessageSquareWarning size={13} className='mt-0.5 shrink-0' />
           {t('aiAgents.suggestionCard.blockingFindingsWarning')}
         </div>
       )}
 
       {s.decisions.map((d) => (
-        <div key={d.id} className='mt-2 rounded bg-[#FAF8F5] p-2 text-[11px] text-[#525252]'>
+        <div
+          key={d.id}
+          className='mt-2 rounded bg-studio-paper-warm p-2 text-xs text-studio-ink-muted'
+        >
           <b>{t(`aiAgents.suggestionCard.status.${d.decision}`)}</b>{' '}
           {t('aiAgents.suggestionCard.decidedAt', {
             time: new Date(d.decidedAtUtc).toLocaleString(lang === 'en' ? 'en-US' : 'vi-VN'),
           })}
           {d.reason ? ` — “${d.reason}”` : ''}
           {d.resultRevisionId && (
-            <div className='font-mono text-[10px]'>
+            <div className='font-mono text-xs'>
               {t('aiAgents.suggestionCard.createdRevision', {
                 id: d.resultRevisionId.slice(0, 8),
                 from: d.chapterVersionAtDecision,
@@ -521,7 +566,7 @@ export const SuggestionCard: React.FC<Props> = ({
 
       {pending && !allowed && (
         <div
-          className='mt-3 flex items-start gap-1.5 rounded border border-[#E7E7E7] bg-[#FAF8F5] p-2 text-[11px] text-[#525252]'
+          className='mt-3 flex items-start gap-1.5 rounded border border-studio-line-soft bg-studio-paper-warm p-2 text-xs text-studio-ink-muted'
           data-testid='no-decision-rights'
         >
           <Lock size={12} className='mt-0.5 shrink-0' />
@@ -551,7 +596,7 @@ export const SuggestionCard: React.FC<Props> = ({
                     ? t('aiAgents.suggestionCard.reasonRequiredPlaceholder')
                     : t('aiAgents.suggestionCard.reasonOptionalPlaceholder')
                 }
-                className='w-full rounded border-[1.5px] border-[#171717] p-2 text-xs outline-none focus:border-[#F97316]'
+                className='w-full rounded border-[1.5px] border-[#171717] p-2 text-xs outline-none focus:border-studio-accent'
               />
               <div className='flex gap-2'>
                 <button
@@ -590,7 +635,7 @@ export const SuggestionCard: React.FC<Props> = ({
                 type='button'
                 disabled={busy}
                 onClick={() => setForm('request-changes')}
-                className='rounded border-[1.5px] border-[#171717] px-3 py-1 text-xs font-semibold hover:bg-[#FAF8F5] disabled:opacity-50'
+                className='rounded border-[1.5px] border-[#171717] px-3 py-1 text-xs font-semibold hover:bg-studio-paper-warm disabled:opacity-50'
               >
                 {t('aiAgents.suggestionCard.requestChanges')}
               </button>
@@ -605,10 +650,7 @@ export const SuggestionCard: React.FC<Props> = ({
             </div>
           )}
           {canAccept && !!acceptDisabledReason && !form && (
-            <p className='mt-1 text-[10px] text-[#737373]'>{acceptDisabledReason}</p>
-          )}
-          {canAccept && !acceptDisabledReason && !form && (
-            <p className='mt-1 text-[10px] text-[#737373]'>{meta.applyNote}</p>
+            <p className='mt-1 text-xs text-studio-ink-subtle'>{acceptDisabledReason}</p>
           )}
         </div>
       )}

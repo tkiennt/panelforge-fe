@@ -9,6 +9,7 @@ export type ModalSize = 'sm' | 'md' | 'lg' | 'xl' | 'full';
 export interface ModalProps extends Omit<React.DialogHTMLAttributes<HTMLDialogElement>, 'title'> {
   isOpen: boolean;
   title: React.ReactNode;
+  headerActions?: React.ReactNode;
   description?: React.ReactNode;
   children: React.ReactNode;
   footer?: React.ReactNode;
@@ -22,10 +23,10 @@ export interface ModalProps extends Omit<React.DialogHTMLAttributes<HTMLDialogEl
 }
 
 const sizeClasses: Record<ModalSize, string> = {
-  sm: 'max-w-[400px]',
-  md: 'max-w-[560px]',
-  lg: 'max-w-[720px]',
-  xl: 'max-w-[960px]',
+  sm: 'max-w-[min(400px,calc(100vw-32px))]',
+  md: 'max-w-[min(560px,calc(100vw-32px))]',
+  lg: 'max-w-[min(720px,calc(100vw-32px))]',
+  xl: 'max-w-[min(960px,calc(100vw-32px))]',
   full: 'max-w-[calc(100vw-32px)]',
 };
 
@@ -33,6 +34,7 @@ export const Modal = forwardRef<HTMLDialogElement, ModalProps>(function Modal(
   {
     isOpen,
     title,
+    headerActions,
     description,
     children,
     footer,
@@ -115,6 +117,8 @@ export const Modal = forwardRef<HTMLDialogElement, ModalProps>(function Modal(
     }
   };
 
+  const hasBody = React.Children.toArray(children).length > 0;
+
   if (!isOpen && typeof document !== 'undefined') return null;
 
   return createPortal(
@@ -141,17 +145,20 @@ export const Modal = forwardRef<HTMLDialogElement, ModalProps>(function Modal(
         'border border-[var(--studio-line)] bg-[var(--studio-surface-3)] text-[var(--studio-ink)]',
         'rounded-[var(--studio-radius-lg)] shadow-[var(--studio-shadow-3)]',
         'max-h-[calc(100dvh-32px)] w-full overflow-hidden',
-        'backdrop:bg-[color-mix(in_srgb,var(--studio-ink)_60%,transparent)] backdrop:backdrop-blur-xs',
+        'backdrop:bg-[var(--studio-scrim)] backdrop:backdrop-blur-xs',
         'backdrop:overscroll-contain overscroll-contain',
         layer === 'confirm' ? 'z-[calc(var(--studio-z-modal)+1)]' : 'z-[var(--studio-z-modal)]',
         sizeClasses[size],
         className,
       )}
     >
-      <header className='relative border-b border-[var(--studio-line)] px-6 py-5 pr-14'>
-        <h2 id={titleId} className='font-serif text-lg font-bold'>
-          {title}
-        </h2>
+      <header className='relative bg-head-wash border-b border-head-line px-6 py-5 pr-14'>
+        <div className='flex flex-wrap items-center justify-between gap-x-3 gap-y-2'>
+          <h2 id={titleId} className='font-serif text-lg font-bold'>
+            {title}
+          </h2>
+          {headerActions}
+        </div>
         {description && (
           <p id={descriptionId} className='mt-1 text-sm text-[var(--studio-ink-muted)]'>
             {description}
@@ -168,9 +175,14 @@ export const Modal = forwardRef<HTMLDialogElement, ModalProps>(function Modal(
           </button>
         )}
       </header>
-      <div className='min-h-0 flex-1 overflow-y-auto px-6 py-5'>{children}</div>
+      {hasBody && <div className='min-h-0 flex-1 overflow-y-auto px-6 py-5'>{children}</div>}
       {footer && (
-        <footer className='flex justify-end gap-2 border-t border-[var(--studio-line)] px-6 py-4'>
+        <footer
+          className={cn(
+            'flex justify-end gap-2 px-6 py-4',
+            hasBody && 'border-t border-[var(--studio-line)]',
+          )}
+        >
           {footer}
         </footer>
       )}

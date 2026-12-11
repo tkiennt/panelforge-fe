@@ -53,7 +53,7 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
   return createPortal(
     <div
       className={cn(
-        'ux fixed inset-0 flex bg-[color-mix(in_srgb,var(--studio-ink)_60%,transparent)] backdrop-blur-xs z-[var(--studio-z-drawer)] motion-safe:animate-[shared-backdrop-in_var(--studio-motion-overlay)_var(--studio-ease-standard)]',
+        'ux fixed inset-0 flex bg-[var(--studio-scrim)] backdrop-blur-xs z-[var(--studio-z-drawer)] motion-safe:animate-[shared-backdrop-in_var(--studio-motion-overlay)_var(--studio-ease-standard)]',
         placement === 'right' && 'justify-end',
       )}
       data-testid={backdropTestId}
@@ -82,7 +82,7 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
           className,
         )}
       >
-        <header className='flex min-h-14 items-center justify-between border-b border-[var(--studio-line)] px-5'>
+        <header className='flex min-h-14 items-center justify-between bg-head-wash border-b border-head-line px-5'>
           <h2 id={titleId} className='font-serif text-base font-bold'>
             {title}
           </h2>

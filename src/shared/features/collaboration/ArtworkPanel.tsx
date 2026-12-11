@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert } from '@/shared/ui';
+import { Alert, Spinner } from '@/shared/ui';
 import { createPortal } from 'react-dom';
 import {
   AlertTriangle,
@@ -11,7 +11,6 @@ import {
   ImageIcon,
   Info,
   LayoutTemplate,
-  Loader2,
   Maximize2,
   RefreshCw,
   RotateCcw,
@@ -20,16 +19,23 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import type { AssetReferenceDto, ChangeRequestDto, PanelDto, SubmissionDto } from '@/types';
+import type { AssetReferenceDto, ChangeRequestDto, PanelDto, ReviewSubmission } from '@/types';
 import {
   artworkService,
   computeFileSha256,
   resolveArtworkUrl,
   toThumbnailUrl,
 } from '@/services/artwork.service';
+import {
+  formatAiDownloadRefs,
+  hasDeclinedAiDownload,
+  isAiDownloadBasedArtwork,
+} from '@/services/aiImageDrafts.service';
+import { AI_IMAGE_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
 import { errorMessage, parseRegionBox } from './collaborationRules';
 import { parseBoundingBox } from '@/shared/utils/panelBoundingBox';
 import { useTranslation } from '@/lib/i18n';
+import { useUploadLimit } from '@/hooks/useUploadLimit';
 
 type TranslateFn = (
   key: string,
@@ -72,7 +78,7 @@ const ScopeBadge: React.FC<{ art: AssetReferenceDto; matchedPanelNumber?: number
 }) => {
   const { t } = useTranslation('collaboration');
   return !art.panelId ? (
-    <span className='px-1.5 py-0.5 rounded border text-xs font-bold bg-stone-100 text-stone-700 border-stone-200'>
+    <span className='px-1.5 py-0.5 rounded border text-xs font-bold bg-studio-hover text-studio-ink-muted border-studio-line-soft'>
       {t('artworkPanel.scopeFullPage')}
     </span>
   ) : matchedPanelNumber != null ? (
@@ -81,7 +87,7 @@ const ScopeBadge: React.FC<{ art: AssetReferenceDto; matchedPanelNumber?: number
     </span>
   ) : (
     <span
-      className='px-1.5 py-0.5 rounded border text-xs font-semibold bg-stone-100 text-stone-600 border-stone-300'
+      className='px-1.5 py-0.5 rounded border text-xs font-semibold bg-studio-hover text-studio-ink-muted border-studio-line'
       title={t('artworkPanel.scopeDeletedPanelTooltip')}
     >
       {t('artworkPanel.scopeDeletedPanel')}
@@ -136,14 +142,17 @@ const ArtworkPreviewCard: React.FC<ArtworkPreviewCardProps> = ({
   return (
     <div
       id={`artwork-preview-container-${art.id}`}
-      className='mt-2 w-full rounded-xl border border-stone-200/90 bg-[#F5F2EB]/60 p-2 sm:p-3 overflow-hidden transition-all'
+      className='mt-2 w-full rounded-xl border border-studio-line-soft/90 bg-[#F5F2EB]/60 p-2 sm:p-3 overflow-hidden transition-all'
     >
-      <div className='flex items-center justify-between gap-2 mb-2 pb-1.5 border-b border-stone-200/80 text-xs'>
+      <div className='flex items-center justify-between gap-2 mb-2 pb-1.5 border-b border-studio-line-soft/80 text-xs'>
         <div className='flex items-center gap-1.5 min-w-0'>
-          <span className='font-mono font-bold text-stone-900 bg-stone-200/90 px-1.5 py-0.5 rounded text-[11px]'>
+          <span className='font-mono font-bold text-studio-ink bg-studio-track/90 px-1.5 py-0.5 rounded text-xs'>
             v{art.versionNumber}
           </span>
-          <span className='text-stone-500 font-medium text-[11px] truncate' title={contextTitle}>
+          <span
+            className='text-studio-ink-subtle font-medium text-xs truncate'
+            title={contextTitle}
+          >
             {contextTitle}
           </span>
         </div>
@@ -163,16 +172,16 @@ const ArtworkPreviewCard: React.FC<ArtworkPreviewCardProps> = ({
                 triggerEl: zoomTriggerRef.current,
               })
             }
-            className='px-2 py-1 rounded-md border border-stone-300 bg-white hover:bg-stone-50 text-stone-800 text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors shadow-2xs'
+            className='px-2 py-1 rounded-md border border-studio-line bg-studio-paper-pure hover:bg-studio-paper-warm text-studio-ink text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors shadow-2xs'
           >
-            <Maximize2 className='w-3 h-3 text-[#F97316]' />
+            <Maximize2 className='w-3 h-3 text-studio-accent' />
             <span>{t('artworkPanel.openLarge')}</span>
           </button>
           <button
             type='button'
             title={t('artworkPanel.hidePreviewTooltip')}
             onClick={onClose}
-            className='px-2 py-1 rounded-md border border-stone-200 bg-white hover:bg-stone-50 text-stone-600 text-xs font-medium flex items-center gap-1 cursor-pointer transition-colors shadow-2xs'
+            className='px-2 py-1 rounded-md border border-studio-line-soft bg-studio-paper-pure hover:bg-studio-paper-warm text-studio-ink-muted text-xs font-medium flex items-center gap-1 cursor-pointer transition-colors shadow-2xs'
           >
             <EyeOff className='w-3 h-3' />
             <span>{t('artworkPanel.hide')}</span>
@@ -182,8 +191,8 @@ const ArtworkPreviewCard: React.FC<ArtworkPreviewCardProps> = ({
 
       <div className='relative w-full flex items-center justify-center min-h-[160px] max-h-[480px] rounded-lg bg-stone-950/5 p-2 overflow-hidden'>
         {imageStatus === 'loading' && (
-          <div className='flex flex-col items-center justify-center gap-2 py-8 text-stone-500 text-xs'>
-            <Loader2 className='w-5 h-5 animate-spin text-[#F97316]' />
+          <div className='flex flex-col items-center justify-center gap-2 py-8 text-studio-ink-subtle text-xs'>
+            <Spinner size='md' tone='brand' />
             <span>{t('artworkPanel.loadingImage')}</span>
           </div>
         )}
@@ -191,7 +200,9 @@ const ArtworkPreviewCard: React.FC<ArtworkPreviewCardProps> = ({
         {imageStatus === 'error' && (
           <div className='flex flex-col items-center justify-center gap-2 py-6 px-4 text-center'>
             <AlertTriangle className='w-5 h-5 text-amber-600' />
-            <p className='text-xs text-stone-700 font-medium'>{t('artworkPanel.loadImageError')}</p>
+            <p className='text-xs text-studio-ink-muted font-medium'>
+              {t('artworkPanel.loadImageError')}
+            </p>
             <button
               type='button'
               disabled={isRetrying}
@@ -208,9 +219,9 @@ const ArtworkPreviewCard: React.FC<ArtworkPreviewCardProps> = ({
               className='px-2.5 py-1 rounded-md bg-[#171717] hover:bg-black text-white text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors shadow-2xs'
             >
               {isRetrying ? (
-                <Loader2 className='w-3 h-3 animate-spin' />
+                <Spinner size='xs' tone='current' />
               ) : (
-                <RefreshCw className='w-3 h-3 text-[#F97316]' />
+                <RefreshCw className='w-3 h-3 text-studio-accent' />
               )}
               <span>{t('artworkPanel.retryLoad')}</span>
             </button>
@@ -315,7 +326,7 @@ const ArtworkLightboxModal: React.FC<ArtworkLightboxModalProps> = ({
       aria-modal='true'
       aria-label={zoomed.alt}
       data-testid='artwork-zoom'
-      className='fixed inset-0 z-[200] bg-black/85 backdrop-blur-xs flex flex-col select-none'
+      className='fixed inset-x-0 inset-y-0 z-[var(--studio-z-lightbox)] bg-black/85 backdrop-blur-xs flex flex-col select-none'
     >
       {/* Top Header Toolbar */}
       <div
@@ -323,7 +334,7 @@ const ArtworkLightboxModal: React.FC<ArtworkLightboxModalProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         <div className='flex items-center gap-2 min-w-0'>
-          <span className='font-mono font-bold bg-[#F97316] text-white px-2 py-0.5 rounded text-xs shrink-0 shadow-xs'>
+          <span className='font-mono font-bold bg-studio-accent text-studio-accent-ink px-2 py-0.5 rounded text-xs shrink-0 shadow-xs'>
             v{zoomed.versionNumber}
           </span>
           <div className='min-w-0 flex items-center gap-2'>
@@ -333,7 +344,7 @@ const ArtworkLightboxModal: React.FC<ArtworkLightboxModalProps> = ({
             >
               {zoomed.friendlyTitle}
             </span>
-            <span className='text-[11px] text-stone-400 hidden sm:inline-block px-1.5 py-0.5 rounded bg-stone-800 border border-stone-700 truncate'>
+            <span className='text-xs text-stone-400 hidden sm:inline-block px-1.5 py-0.5 rounded bg-stone-800 border border-stone-700 truncate'>
               {zoomed.contextTitle}
             </span>
           </div>
@@ -351,7 +362,7 @@ const ArtworkLightboxModal: React.FC<ArtworkLightboxModalProps> = ({
             >
               <ZoomOut className='w-3.5 h-3.5' />
             </button>
-            <span className='px-2 font-mono text-[11px] text-stone-300 min-w-[54px] text-center'>
+            <span className='px-2 font-mono text-xs text-studio-ink-faint min-w-[54px] text-center'>
               {zoomMode === 'fit' ? t('artworkPanel.fitFrame') : `${Math.round(scale * 100)}%`}
             </span>
             <button
@@ -371,7 +382,7 @@ const ArtworkLightboxModal: React.FC<ArtworkLightboxModalProps> = ({
             onClick={handleResetFit}
             className={`px-2 py-1 rounded-md text-xs font-semibold cursor-pointer transition-colors hidden sm:flex items-center gap-1 ${
               zoomMode === 'fit'
-                ? 'bg-[#F97316] text-white shadow-xs'
+                ? 'bg-studio-accent text-studio-accent-ink shadow-xs'
                 : 'bg-stone-800 hover:bg-stone-700 text-stone-200 border border-stone-700'
             }`}
           >
@@ -385,7 +396,7 @@ const ArtworkLightboxModal: React.FC<ArtworkLightboxModalProps> = ({
             onClick={handleReset100}
             className={`px-2 py-1 rounded-md text-xs font-semibold cursor-pointer transition-colors hidden sm:inline-block ${
               zoomMode === 'custom' && scale === 1
-                ? 'bg-[#F97316] text-white shadow-xs'
+                ? 'bg-studio-accent text-studio-accent-ink shadow-xs'
                 : 'bg-stone-800 hover:bg-stone-700 text-stone-200 border border-stone-700'
             }`}
           >
@@ -431,7 +442,7 @@ const ArtworkLightboxModal: React.FC<ArtworkLightboxModalProps> = ({
             }}
             className={
               zoomMode === 'fit'
-                ? 'max-h-[calc(100vh-120px)] max-w-[calc(100vw-48px)] w-auto h-auto object-contain block mx-auto rounded shadow-2xl'
+                ? 'max-h-[calc(100dvh-120px)] max-w-[calc(100vw-48px)] w-auto h-auto object-contain block mx-auto rounded shadow-2xl'
                 : 'w-full h-full object-contain block rounded shadow-2xl'
             }
           />
@@ -459,7 +470,7 @@ export const PageArtCrop: React.FC<{
       role='img'
       aria-label={alt}
       data-testid={testId}
-      className='rounded-lg border border-stone-200 bg-stone-50 max-w-full'
+      className='rounded-lg border border-studio-line-soft bg-studio-paper-warm max-w-full'
       style={{
         width: 240,
         aspectRatio: `${Math.max(1, b.pixelW)} / ${Math.max(1, b.pixelH)}`,
@@ -472,9 +483,9 @@ export const PageArtCrop: React.FC<{
   );
 };
 
-/** Khớp giới hạn của Backend (25 MB, PNG/JPEG/WebP); Backend vẫn kiểm lại nội dung thật. */
-const MAX_BYTES = 25 * 1024 * 1024;
 const ACCEPTED = ['image/png', 'image/jpeg', 'image/webp'];
+
+type UploadScope = { kind: 'page' } | { kind: 'panel'; panelId: string };
 
 interface ArtworkPanelProps {
   chapterId: string;
@@ -483,7 +494,7 @@ interface ArtworkPanelProps {
   assignedPanelId?: string | null;
   artworks: AssetReferenceDto[];
   panels?: PanelDto[];
-  submissions?: SubmissionDto[];
+  submissions?: Pick<ReviewSubmission, 'status' | 'artworkReferenceIds'>[];
   changeRequests?: ChangeRequestDto[];
   highlightedChangeRequestId?: string | null;
   targetArtworkId?: string | null;
@@ -520,11 +531,16 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
   onOpenBible,
 }) => {
   const { t, lang } = useTranslation('collaboration');
+  // Giới hạn do Admin đặt; Backend vẫn kiểm lại nội dung thật
+  const artworkLimit = useUploadLimit('artwork');
   const dateLocale = lang === 'en' ? 'en-US' : 'vi-VN';
   const assignedPanelObj = assignedPanelId ? panels.find((p) => p.id === assignedPanelId) : null;
   const fileInput = useRef<HTMLInputElement>(null);
   const panelFileInput = useRef<HTMLInputElement>(null);
   const [activeUploadPanelId, setActiveUploadPanelId] = useState<string | null>(null);
+  const [uploadMode, setUploadMode] = useState<'page' | 'panel'>(() =>
+    assignedPanelId ? 'panel' : 'page',
+  );
 
   const [phase, setPhase] = useState<'idle' | 'hashing' | 'uploading'>('idle');
   const [error, setError] = useState<string | null>(null);
@@ -544,6 +560,13 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
     return () => window.removeEventListener('keydown', onKey);
   }, [zoomed]);
 
+  useEffect(() => {
+    if (assignedPanelId) {
+      setUploadMode('panel');
+      setActiveUploadPanelId(assignedPanelId);
+    }
+  }, [assignedPanelId]);
+
   // Theo thời gian tải lên; trong cùng phạm vi (Page, Panel, Stage) thứ tự này trùng thứ tự version
   const mine = artworks
     .filter((a) => a.pageId === pageId && a.pipelineStageId === stageId)
@@ -553,16 +576,33 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
         a.versionNumber - b.versionNumber,
     );
 
-  const handleFile = async (file: File | undefined, targetPanelId?: string) => {
+  const selectUploadMode = (mode: 'page' | 'panel') => {
+    setUploadMode(mode);
+    setActiveUploadPanelId(null);
+    setError(null);
+    if (fileInput.current) fileInput.current.value = '';
+    if (panelFileInput.current) panelFileInput.current.value = '';
+  };
+
+  const handleFile = async (file: File | undefined, scope: UploadScope) => {
     if (!file || !pageId) return;
     setError(null);
+
+    if (scope.kind === 'page' && assignedPanelId) {
+      setError(t('artworkPanel.pageUploadNotAllowedError'));
+      return;
+    }
+    if (scope.kind === 'panel' && assignedPanelId && scope.panelId !== assignedPanelId) {
+      setError(t('artworkPanel.panelUploadNotAllowedError'));
+      return;
+    }
 
     if (!ACCEPTED.includes(file.type)) {
       setError(t('artworkPanel.invalidFormatError'));
       return;
     }
-    if (file.size > MAX_BYTES) {
-      setError(t('artworkPanel.fileTooLargeError'));
+    if (file.size > artworkLimit.maxBytes) {
+      setError(t('artworkPanel.fileTooLargeError', { max: artworkLimit.maxMb }));
       return;
     }
 
@@ -570,7 +610,7 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
       setPhase('hashing');
       const sha256 = await computeFileSha256(file);
       setPhase('uploading');
-      const effectivePanelId = targetPanelId ?? (assignedPanelId || undefined);
+      const effectivePanelId = scope.kind === 'panel' ? scope.panelId : undefined;
       const result = await artworkService.uploadArtwork(
         chapterId,
         pageId,
@@ -711,16 +751,13 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
     }
     if (submissions && submissions.length > 0) {
       const isPending = submissions.some(
-        (s) =>
-          (s.status === 'Pending' || s.status === 0) && s.artworkReferenceIds?.includes(art.id),
+        (s) => s.status === 'Pending' && s.artworkReferenceIds.includes(art.id),
       );
       const isApproved = submissions.some(
-        (s) =>
-          (s.status === 'Approved' || s.status === 1) && s.artworkReferenceIds?.includes(art.id),
+        (s) => s.status === 'Approved' && s.artworkReferenceIds.includes(art.id),
       );
       const isRejected = submissions.some(
-        (s) =>
-          (s.status === 'Rejected' || s.status === 2) && s.artworkReferenceIds?.includes(art.id),
+        (s) => s.status === 'Rejected' && s.artworkReferenceIds.includes(art.id),
       );
       if (isPending) {
         badges.push({
@@ -738,6 +775,34 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
           cls: 'bg-rose-100 text-rose-900 border-rose-300 font-semibold',
         });
       }
+    }
+    if (!AI_IMAGE_UI_ENABLED) return badges;
+    if (art.sourceAiImageDraftId) {
+      badges.push({
+        label: t('artworkPanel.badgeAiDraft'),
+        cls: 'bg-violet-50 text-violet-800 border-violet-200 font-semibold',
+      });
+    } else if (art.sourceAiSuggestionId) {
+      badges.push({
+        label: t('artworkPanel.badgeAiThumbnail'),
+        cls: 'bg-violet-50 text-violet-800 border-violet-200 font-semibold',
+      });
+    } else if (isAiDownloadBasedArtwork(art)) {
+      const refs = formatAiDownloadRefs(art.aiDownloadDraftIds);
+      badges.push({
+        label: refs
+          ? t('artworkPanel.badgeBasedOnAi', { refs })
+          : t('artworkPanel.badgeBasedOnAiFallback'),
+        cls: 'bg-indigo-50 text-indigo-800 border-indigo-200 font-semibold',
+      });
+    } else if (hasDeclinedAiDownload(art)) {
+      const refs = formatAiDownloadRefs(art.aiDownloadDraftIds);
+      badges.push({
+        label: refs
+          ? t('artworkPanel.badgePreviouslyDownloadedAi', { refs })
+          : t('artworkPanel.badgePreviouslyDownloadedAiFallback'),
+        cls: 'bg-amber-50 text-amber-800 border-amber-200 font-medium',
+      });
     }
     return badges;
   };
@@ -774,14 +839,7 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
 
   const getChangeRequestsForArt = (artId: string) => {
     if (!changeRequests || changeRequests.length === 0) return [];
-    return changeRequests.filter((cr) => {
-      if (cr.assetReferenceId === artId) return true;
-      if (!cr.assetReferenceId && cr.submissionId && submissions && submissions.length > 0) {
-        const sub = submissions.find((s) => s.id === cr.submissionId);
-        if (sub?.artworkReferenceIds?.includes(artId)) return true;
-      }
-      return false;
-    });
+    return changeRequests.filter((cr) => cr.assetReferenceId === artId);
   };
 
   const renderBoundingBoxes = (artId: string, isZoom: boolean) => {
@@ -806,7 +864,8 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
             borderClass = 'border-2 border-emerald-500 bg-emerald-500/15 text-emerald-700';
             badgeBg = 'bg-emerald-600 text-white';
           } else if (st === 'Rejected') {
-            borderClass = 'border-2 border-dashed border-stone-400 bg-stone-400/15 text-stone-600';
+            borderClass =
+              'border-2 border-dashed border-stone-400 bg-stone-400/15 text-studio-ink-muted';
             badgeBg = 'bg-stone-600 text-white';
           }
 
@@ -841,12 +900,12 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
   return (
     <div className='space-y-3' data-testid='artwork-panel'>
       <div className='flex items-center justify-between gap-2 flex-wrap'>
-        <span className='flex items-center gap-1.5 text-xs font-bold text-[#171717]'>
-          <ImageIcon className='w-3.5 h-3.5 text-[#F97316]' />
+        <span className='flex items-center gap-1.5 text-xs font-bold text-studio-ink'>
+          <ImageIcon className='w-3.5 h-3.5 text-studio-accent' />
           {t('artworkPanel.headerTitle', { count: mine.length })}
           {mine.length > 0 && (
             <span
-              className='font-normal text-stone-500'
+              className='font-normal text-studio-ink-subtle'
               data-testid='artwork-version-breakdown'
               title={t('artworkPanel.breakdownTooltip')}
             >
@@ -859,8 +918,41 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
         </span>
 
         {canUpload && (
-          <div className='flex items-center gap-1.5'>
-            {!assignedPanelId ? (
+          <div className='flex items-center gap-2 flex-wrap'>
+            {!assignedPanelId && panels.length > 0 && (
+              <div
+                role='group'
+                aria-label={t('artworkPanel.uploadModeLabel')}
+                className='inline-flex rounded-lg border border-studio-line-soft bg-studio-hover p-0.5'
+              >
+                <button
+                  type='button'
+                  aria-pressed={uploadMode === 'page'}
+                  onClick={() => selectUploadMode('page')}
+                  className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-1 ${
+                    uploadMode === 'page'
+                      ? 'bg-studio-paper-pure text-studio-ink shadow-2xs'
+                      : 'text-studio-ink-muted hover:text-studio-ink'
+                  }`}
+                >
+                  {t('artworkPanel.uploadModePage')}
+                </button>
+                <button
+                  type='button'
+                  aria-pressed={uploadMode === 'panel'}
+                  onClick={() => selectUploadMode('panel')}
+                  className={`rounded-md px-2.5 py-1 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-1 ${
+                    uploadMode === 'panel'
+                      ? 'bg-studio-paper-pure text-studio-ink shadow-2xs'
+                      : 'text-studio-ink-muted hover:text-studio-ink'
+                  }`}
+                >
+                  {t('artworkPanel.uploadModePanel')}
+                </button>
+              </div>
+            )}
+
+            {!assignedPanelId && uploadMode === 'page' ? (
               <>
                 <input
                   ref={fileInput}
@@ -868,30 +960,30 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
                   accept={ACCEPTED.join(',')}
                   className='hidden'
                   data-testid='artwork-file-input'
-                  onChange={(e) => void handleFile(e.target.files?.[0])}
+                  onChange={(e) => void handleFile(e.target.files?.[0], { kind: 'page' })}
                 />
                 <button
                   type='button'
                   disabled={busy || !pageId}
                   onClick={() => fileInput.current?.click()}
                   data-testid='artwork-upload-btn'
-                  className='px-2.5 py-1 rounded-lg bg-[#171717] hover:bg-black text-white text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50 cursor-pointer transition-colors shadow-2xs'
+                  className='px-2.5 py-1 rounded-lg bg-[#171717] hover:bg-black text-white text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50 cursor-pointer transition-colors shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2'
                 >
                   {busy ? (
-                    <Loader2 className='w-3 h-3 animate-spin' />
+                    <Spinner size='xs' tone='current' />
                   ) : (
-                    <Upload className='w-3 h-3 text-[#F97316]' />
+                    <Upload className='w-3 h-3 text-studio-accent' />
                   )}
                   <span>
                     {phase === 'hashing'
                       ? t('artworkPanel.phaseHashing')
                       : phase === 'uploading'
                         ? t('artworkPanel.phaseUploading')
-                        : t('artworkPanel.uploadBtn')}
+                        : t('artworkPanel.uploadPageBtn')}
                   </span>
                 </button>
               </>
-            ) : (
+            ) : assignedPanelId ? (
               <button
                 type='button'
                 disabled={busy || !pageId}
@@ -903,9 +995,9 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
                 className='px-2.5 py-1 rounded-lg bg-[#171717] hover:bg-black text-white text-xs font-semibold flex items-center gap-1.5 disabled:opacity-50 cursor-pointer transition-colors shadow-2xs'
               >
                 {busy ? (
-                  <Loader2 className='w-3 h-3 animate-spin' />
+                  <Spinner size='xs' tone='current' />
                 ) : (
-                  <Upload className='w-3 h-3 text-[#F97316]' />
+                  <Upload className='w-3 h-3 text-studio-accent' />
                 )}
                 <span>
                   {phase === 'hashing'
@@ -917,6 +1009,10 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
                         })}
                 </span>
               </button>
+            ) : (
+              <span className='text-xs text-studio-ink-subtle'>
+                {t('artworkPanel.selectPanelHint')}
+              </span>
             )}
             <input
               ref={panelFileInput}
@@ -924,12 +1020,12 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
               accept={ACCEPTED.join(',')}
               className='hidden'
               data-testid='panel-artwork-file-input'
-              onChange={(e) =>
-                void handleFile(
-                  e.target.files?.[0],
-                  activeUploadPanelId ?? assignedPanelId ?? undefined,
-                )
-              }
+              onChange={(e) => {
+                const panelId = activeUploadPanelId ?? assignedPanelId;
+                if (panelId) {
+                  void handleFile(e.target.files?.[0], { kind: 'panel', panelId });
+                }
+              }}
             />
           </div>
         )}
@@ -950,12 +1046,12 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
           className='p-3 rounded-xl bg-[#FBF9F5] border border-[#EBE6DB] space-y-2.5'
           data-testid='panel-artworks-section'
         >
-          <div className='flex items-center justify-between text-xs font-bold text-[#171717]'>
+          <div className='flex items-center justify-between text-xs font-bold text-studio-ink'>
             <span className='flex items-center gap-1.5'>
               <LayoutTemplate className='w-3.5 h-3.5 text-blue-600' />
               <span>{t('artworkPanel.panelSectionTitle', { count: panels.length })}</span>
             </span>
-            <span className='text-xs text-stone-500 font-normal'>
+            <span className='text-xs text-studio-ink-subtle font-normal'>
               {t('artworkPanel.panelSectionDesc')}
             </span>
           </div>
@@ -970,14 +1066,14 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
               return (
                 <div
                   key={p.id}
-                  className='p-2.5 bg-white rounded-xl border border-stone-200 shadow-2xs space-y-2 transition-all group hover:border-stone-300 hover:shadow-soft-sm'
+                  className='p-2.5 bg-studio-paper-pure rounded-xl border border-studio-line-soft shadow-2xs space-y-2 transition-all group hover:border-studio-line hover:shadow-soft-sm'
                 >
                   <div className='flex items-center justify-between gap-2 flex-wrap'>
                     <div className='flex items-center gap-2 flex-wrap min-w-0'>
-                      <span className='font-mono font-bold px-2 py-0.5 rounded-md bg-stone-100 text-stone-800 text-xs border border-stone-200'>
+                      <span className='font-mono font-bold text-studio-ink text-xs'>
                         {t('artworkPanel.scopePanel', { number: p.panelNumber })}
                       </span>
-                      <span className='text-stone-500 font-mono text-xs'>
+                      <span className='text-studio-ink-subtle font-mono text-xs'>
                         {t('artworkPanel.readingOrder', { order: p.readingOrder })}
                       </span>
                       {latestPanelArt ? (
@@ -990,7 +1086,7 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
                             {t('artworkPanel.currentVersion')}
                           </span>
                           <span
-                            className='text-stone-700 font-medium text-xs truncate max-w-[200px]'
+                            className='text-studio-ink-muted font-medium text-xs truncate max-w-[200px]'
                             title={latestPanelArt.fileName}
                           >
                             {latestPanelArt.fileName}
@@ -1018,7 +1114,7 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
                           })}
                         </span>
                       ) : (
-                        <span className='text-stone-400 italic text-xs'>
+                        <span className='text-studio-ink-faint italic text-xs'>
                           {t('artworkPanel.noImage')}
                         </span>
                       )}
@@ -1031,12 +1127,12 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
                           onClick={() =>
                             setExpandedPanelHistory((prev) => ({ ...prev, [p.id]: !prev[p.id] }))
                           }
-                          className='px-2 py-1 rounded-md border border-stone-200 bg-stone-50 hover:bg-stone-100 text-xs font-semibold text-stone-700 flex items-center gap-1 cursor-pointer transition-colors'
+                          className='px-2 py-1 rounded-md border border-studio-line-soft bg-studio-paper-warm hover:bg-studio-hover text-xs font-semibold text-studio-ink-muted flex items-center gap-1 cursor-pointer transition-colors'
                         >
                           {isHistoryOpen ? (
-                            <ChevronUp className='w-3 h-3 text-stone-500' />
+                            <ChevronUp className='w-3 h-3 text-studio-ink-subtle' />
                           ) : (
-                            <ChevronDown className='w-3 h-3 text-stone-500' />
+                            <ChevronDown className='w-3 h-3 text-studio-ink-subtle' />
                           )}
                           <span>
                             {t('artworkPanel.olderCount', { count: olderPanelArts.length })}
@@ -1047,7 +1143,7 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
                         <button
                           type='button'
                           onClick={() => void handlePreview(latestPanelArt)}
-                          className='px-2.5 py-1 rounded-md border border-stone-200 bg-white hover:bg-stone-50 text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors shadow-2xs'
+                          className='px-2.5 py-1 rounded-md border border-studio-line-soft bg-studio-paper-pure hover:bg-studio-paper-warm text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors shadow-2xs'
                         >
                           <Eye className='w-3 h-3' />
                           <span>
@@ -1062,7 +1158,7 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
                           type='button'
                           onClick={() => void handlePreview(latestPageArt)}
                           data-testid={`panel-page-art-preview-btn-${p.id}`}
-                          className='px-2.5 py-1 rounded-md border border-stone-200 bg-white hover:bg-stone-50 text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors shadow-2xs'
+                          className='px-2.5 py-1 rounded-md border border-studio-line-soft bg-studio-paper-pure hover:bg-studio-paper-warm text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors shadow-2xs'
                         >
                           <Eye className='w-3 h-3' />
                           <span>
@@ -1078,27 +1174,29 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
                           onClick={() => onOpenBible(p.id, p.panelNumber)}
                           data-testid={`panel-bible-btn-${p.id}`}
                           title={t('artworkPanel.panelBibleTooltip')}
-                          className='px-2.5 py-1 rounded-md border border-orange-300 bg-orange-50 hover:bg-orange-100 text-xs font-semibold text-orange-900 flex items-center gap-1 cursor-pointer transition-colors shadow-2xs'
+                          className='px-2.5 py-1 rounded-md border border-studio-accent-border bg-studio-accent-soft hover:bg-orange-100 text-xs font-semibold text-orange-900 flex items-center gap-1 cursor-pointer transition-colors shadow-2xs'
                         >
-                          <BookOpen className='w-3.5 h-3.5 text-[#F97316]' />
+                          <BookOpen className='w-3.5 h-3.5 text-studio-accent' />
                           <span>Bible</span>
                         </button>
                       )}
-                      {canUpload && (!assignedPanelId || assignedPanelId === p.id) && (
-                        <button
-                          type='button'
-                          disabled={busy}
-                          data-testid={`upload-panel-btn-${p.id}`}
-                          onClick={() => {
-                            setActiveUploadPanelId(p.id);
-                            panelFileInput.current?.click();
-                          }}
-                          className='px-2.5 py-1 rounded-md bg-stone-900 text-white hover:bg-stone-800 border border-stone-900 text-xs font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-50 transition-colors shadow-2xs'
-                        >
-                          <Upload className='w-3.5 h-3.5' />
-                          <span>{t('artworkPanel.uploadPanelBtn')}</span>
-                        </button>
-                      )}
+                      {canUpload &&
+                        uploadMode === 'panel' &&
+                        (!assignedPanelId || assignedPanelId === p.id) && (
+                          <button
+                            type='button'
+                            disabled={busy}
+                            data-testid={`upload-panel-btn-${p.id}`}
+                            onClick={() => {
+                              setActiveUploadPanelId(p.id);
+                              panelFileInput.current?.click();
+                            }}
+                            className='px-2.5 py-1 rounded-md bg-stone-900 text-white hover:bg-stone-800 border border-stone-900 text-xs font-semibold flex items-center gap-1 cursor-pointer disabled:opacity-50 transition-colors shadow-2xs'
+                          >
+                            <Upload className='w-3.5 h-3.5' />
+                            <span>{t('artworkPanel.uploadPanelBtn')}</span>
+                          </button>
+                        )}
                     </div>
                   </div>
 
@@ -1137,8 +1235,8 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
                   )}
 
                   {olderPanelArts.length > 0 && isHistoryOpen && (
-                    <div className='mt-2 pt-2 border-t border-dashed border-stone-200 space-y-1.5 pl-2 border-l-2 border-l-amber-400'>
-                      <p className='text-xs font-semibold text-stone-500 uppercase tracking-wider'>
+                    <div className='mt-2 pt-2 border-t border-dashed border-studio-line-soft space-y-1.5 pl-2 border-l-2 border-l-amber-400'>
+                      <p className='text-xs font-semibold text-studio-ink-subtle uppercase tracking-wider'>
                         {t('artworkPanel.panelHistoryHeading', {
                           number: p.panelNumber,
                           count: olderPanelArts.length,
@@ -1147,23 +1245,23 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
                       {olderPanelArts.map((art) => (
                         <div
                           key={art.id}
-                          className='p-2 rounded-lg bg-stone-50 border border-stone-200 text-xs space-y-1.5'
+                          className='p-2 rounded-lg bg-studio-paper-warm border border-studio-line-soft text-xs space-y-1.5'
                         >
                           <div className='flex items-center justify-between gap-2 flex-wrap'>
                             <div className='flex items-center gap-2 flex-wrap min-w-0'>
-                              <span className='font-mono font-semibold px-1.5 py-0.5 rounded bg-stone-200 text-stone-700 text-xs'>
+                              <span className='font-mono font-semibold px-1.5 py-0.5 rounded bg-studio-track text-studio-ink-muted text-xs'>
                                 {t('artworkPanel.oldVersionTag', { version: art.versionNumber })}
                               </span>
                               <span
-                                className='text-stone-700 font-medium text-xs truncate max-w-[200px]'
+                                className='text-studio-ink-muted font-medium text-xs truncate max-w-[200px]'
                                 title={art.fileName}
                               >
                                 {getDisplayArtworkTitle(art, p, false, t)}
                               </span>
-                              <strong className='font-mono font-bold text-stone-600 text-xs'>
+                              <strong className='font-mono font-bold text-studio-ink-muted text-xs'>
                                 (v{art.versionNumber})
                               </strong>
-                              <span className='text-xs text-stone-500 font-mono'>
+                              <span className='text-xs text-studio-ink-subtle font-mono'>
                                 {formatSize(art.sizeBytes)} ·{' '}
                                 {new Date(art.createdAt).toLocaleString(dateLocale)}
                               </span>
@@ -1185,7 +1283,7 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
                                     [art.id]: !prev[art.id],
                                   }))
                                 }
-                                className='text-xs text-stone-500 hover:text-stone-800 flex items-center gap-0.5 cursor-pointer font-medium'
+                                className='text-xs text-studio-ink-subtle hover:text-studio-ink flex items-center gap-0.5 cursor-pointer font-medium'
                               >
                                 <Info className='w-3 h-3' />
                                 {detailsExpanded[art.id]
@@ -1195,7 +1293,7 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
                               <button
                                 type='button'
                                 onClick={() => void handlePreview(art)}
-                                className='px-2 py-0.5 rounded border border-stone-200 bg-white hover:bg-stone-50 text-xs font-semibold flex items-center gap-1 cursor-pointer shadow-2xs'
+                                className='px-2 py-0.5 rounded border border-studio-line-soft bg-studio-paper-pure hover:bg-studio-paper-warm text-xs font-semibold flex items-center gap-1 cursor-pointer shadow-2xs'
                               >
                                 <Eye className='w-3 h-3' />
                                 <span>
@@ -1209,11 +1307,11 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
                           {detailsExpanded[art.id] && (
                             <div
                               data-testid={`artwork-details-${art.id}`}
-                              className='p-2 rounded bg-white border border-stone-200 text-xs font-mono text-stone-600 space-y-0.5'
+                              className='p-2 rounded bg-studio-paper-pure border border-studio-line-soft text-xs font-mono text-studio-ink-muted space-y-0.5'
                             >
                               <div>
                                 {t('artworkPanel.detailFileName')}{' '}
-                                <span className='text-stone-900 font-medium'>{art.fileName}</span>
+                                <span className='text-studio-ink font-medium'>{art.fileName}</span>
                               </div>
                               <div>
                                 {t('artworkPanel.detailSize')} {formatSize(art.sizeBytes)} (
@@ -1225,7 +1323,7 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
                                   {t('artworkPanel.detailSealed')}
                                 </span>
                               </div>
-                              <div className='truncate text-[11px] text-stone-500'>
+                              <div className='truncate text-xs text-studio-ink-subtle'>
                                 {t('artworkPanel.detailIntegrityHash')} {art.sha256}
                               </div>
                               <div>
@@ -1265,11 +1363,11 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
       )}
 
       {mine.length === 0 ? (
-        <p className='text-xs text-[#888888]'>{t('artworkPanel.emptyStageArtwork')}</p>
+        <p className='text-xs text-studio-ink-subtle'>{t('artworkPanel.emptyStageArtwork')}</p>
       ) : fullPageArts.length > 0 ? (
         <div className='space-y-2'>
           {panels.length > 0 && (
-            <p className='text-xs font-bold text-stone-800 flex items-center gap-1.5'>
+            <p className='text-xs font-bold text-studio-ink flex items-center gap-1.5'>
               <ImageIcon className='w-3.5 h-3.5 text-orange-600' />
               <span>{t('artworkPanel.fullPageSectionTitle', { count: fullPageArts.length })}</span>
             </p>
@@ -1285,27 +1383,27 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
                   className={`p-2.5 rounded-xl border text-xs space-y-2 transition-all ${
                     isCurrent
                       ? 'bg-emerald-50/30 border-emerald-200/90 shadow-2xs'
-                      : 'bg-stone-50/70 border-stone-200'
+                      : 'bg-studio-paper-warm/70 border-studio-line-soft'
                   }`}
                 >
                   <div className='flex items-center justify-between gap-2 flex-wrap'>
                     <div className='min-w-0 flex-1'>
                       <div className='flex items-center gap-1.5 flex-wrap'>
-                        <span className='font-mono font-bold text-stone-900'>
+                        <span className='font-mono font-bold text-studio-ink'>
                           v{art.versionNumber}
                         </span>
                         <span
                           className={`px-1.5 py-0.5 rounded text-xs font-semibold ${
                             isCurrent
                               ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                              : 'bg-stone-200 text-stone-700'
+                              : 'bg-studio-track text-studio-ink-muted'
                           }`}
                         >
                           {isCurrent
                             ? t('artworkPanel.currentVersion')
                             : t('artworkPanel.oldVersion')}
                         </span>
-                        <span className='truncate font-semibold text-stone-900'>
+                        <span className='truncate font-semibold text-studio-ink'>
                           {art.fileName}
                         </span>
                         <strong className='font-mono font-bold text-emerald-800 text-xs'>
@@ -1327,14 +1425,14 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
                           onClick={() =>
                             setDetailsExpanded((prev) => ({ ...prev, [art.id]: !prev[art.id] }))
                           }
-                          className='text-xs text-stone-500 hover:text-stone-800 flex items-center gap-0.5 cursor-pointer font-medium'
+                          className='text-xs text-studio-ink-subtle hover:text-studio-ink flex items-center gap-0.5 cursor-pointer font-medium'
                         >
                           <Info className='w-3 h-3' />
                           {detailsExpanded[art.id]
                             ? t('artworkPanel.hideDetails')
                             : t('artworkPanel.details')}
                         </button>
-                        <span className='text-xs text-stone-500 font-mono'>
+                        <span className='text-xs text-studio-ink-subtle font-mono'>
                           {formatSize(art.sizeBytes)} ·{' '}
                           {new Date(art.createdAt).toLocaleString(dateLocale)}
                         </span>
@@ -1344,10 +1442,10 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
                       type='button'
                       onClick={() => void handlePreview(art)}
                       disabled={previewLoading === art.id}
-                      className='px-2.5 py-1 rounded-lg border border-stone-200 bg-white hover:bg-stone-50 flex items-center gap-1 font-semibold disabled:opacity-50 cursor-pointer shrink-0 shadow-2xs'
+                      className='px-2.5 py-1 rounded-lg border border-studio-line-soft bg-studio-paper-pure hover:bg-studio-paper-warm flex items-center gap-1 font-semibold disabled:opacity-50 cursor-pointer shrink-0 shadow-2xs'
                     >
                       {previewLoading === art.id ? (
-                        <Loader2 className='w-3 h-3 animate-spin' />
+                        <Spinner size='xs' tone='current' />
                       ) : (
                         <Eye className='w-3 h-3' />
                       )}
@@ -1361,11 +1459,11 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
                   {detailsExpanded[art.id] && (
                     <div
                       data-testid={`artwork-details-${art.id}`}
-                      className='mt-1 p-2 rounded-lg bg-white border border-stone-200 text-xs font-mono text-stone-600 space-y-0.5'
+                      className='mt-1 p-2 rounded-lg bg-studio-paper-pure border border-studio-line-soft text-xs font-mono text-studio-ink-muted space-y-0.5'
                     >
                       <div>
                         {t('artworkPanel.detailFileName')}{' '}
-                        <span className='text-stone-900 font-medium'>{art.fileName}</span>
+                        <span className='text-studio-ink font-medium'>{art.fileName}</span>
                       </div>
                       <div>
                         {t('artworkPanel.detailSize')} {formatSize(art.sizeBytes)} (
@@ -1377,7 +1475,7 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
                           {t('artworkPanel.detailSealed')}
                         </span>
                       </div>
-                      <div className='truncate text-[11px] text-stone-500'>
+                      <div className='truncate text-xs text-studio-ink-subtle'>
                         {t('artworkPanel.detailIntegrityHash')} {art.sha256}
                       </div>
                       <div>
@@ -1415,7 +1513,7 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
             <button
               type='button'
               onClick={() => setShowOlder((prev) => !prev)}
-              className='w-full py-1.5 text-center text-xs font-semibold text-stone-600 hover:text-stone-900 bg-white hover:bg-stone-50 border border-stone-200 rounded-lg flex items-center justify-center gap-1 cursor-pointer transition-colors shadow-2xs'
+              className='w-full py-1.5 text-center text-xs font-semibold text-studio-ink-muted hover:text-studio-ink bg-studio-paper-pure hover:bg-studio-paper-warm border border-studio-line-soft rounded-lg flex items-center justify-center gap-1 cursor-pointer transition-colors shadow-2xs'
             >
               {showOlder ? (
                 <ChevronUp className='w-3.5 h-3.5' />
@@ -1436,7 +1534,7 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
           <button
             type='button'
             onClick={() => setShowOlder((prev) => !prev)}
-            className='w-full py-1.5 text-center text-xs font-semibold text-stone-600 hover:text-stone-900 bg-white hover:bg-stone-50 border border-stone-200 rounded-lg flex items-center justify-center gap-1 cursor-pointer transition-colors shadow-2xs'
+            className='w-full py-1.5 text-center text-xs font-semibold text-studio-ink-muted hover:text-studio-ink bg-studio-paper-pure hover:bg-studio-paper-warm border border-studio-line-soft rounded-lg flex items-center justify-center gap-1 cursor-pointer transition-colors shadow-2xs'
           >
             {showOlder ? (
               <ChevronUp className='w-3.5 h-3.5' />
@@ -1451,7 +1549,7 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
           </button>
           {showOlder && (
             <div className='mt-2 space-y-2'>
-              <p className='text-xs font-semibold text-stone-500 uppercase tracking-wider'>
+              <p className='text-xs font-semibold text-studio-ink-subtle uppercase tracking-wider'>
                 {t('artworkPanel.fullPageUploadHistoryHeading', { count: mine.length })}
               </p>
               <ul className='space-y-2'>
@@ -1467,27 +1565,27 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
                       className={`p-2.5 rounded-xl border text-xs space-y-1.5 ${
                         isCurrent
                           ? 'bg-emerald-50/30 border-emerald-200'
-                          : 'bg-stone-50/70 border-stone-200'
+                          : 'bg-studio-paper-warm/70 border-studio-line-soft'
                       }`}
                     >
                       <div className='flex items-center justify-between gap-2 flex-wrap'>
                         <div className='min-w-0 flex-1'>
                           <div className='flex items-center gap-1.5 flex-wrap'>
-                            <span className='font-mono font-bold text-stone-900'>
+                            <span className='font-mono font-bold text-studio-ink'>
                               v{art.versionNumber}
                             </span>
                             <span
                               className={`px-1.5 py-0.5 rounded text-xs font-semibold ${
                                 isCurrent
                                   ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                                  : 'bg-stone-200 text-stone-700'
+                                  : 'bg-studio-track text-studio-ink-muted'
                               }`}
                             >
                               {isCurrent
                                 ? t('artworkPanel.currentVersion')
                                 : t('artworkPanel.oldVersion')}
                             </span>
-                            <span className='truncate font-semibold text-stone-900'>
+                            <span className='truncate font-semibold text-studio-ink'>
                               {art.fileName}
                             </span>
                             <ScopeBadge art={art} matchedPanelNumber={matchedPanel?.panelNumber} />
@@ -1509,14 +1607,14 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
                                   [art.id]: !prev[art.id],
                                 }))
                               }
-                              className='text-xs text-stone-500 hover:text-stone-800 flex items-center gap-0.5 cursor-pointer font-medium'
+                              className='text-xs text-studio-ink-subtle hover:text-studio-ink flex items-center gap-0.5 cursor-pointer font-medium'
                             >
                               <Info className='w-3 h-3' />
                               {detailsExpanded[art.id]
                                 ? t('artworkPanel.hideDetails')
                                 : t('artworkPanel.details')}
                             </button>
-                            <span className='text-xs text-stone-500 font-mono'>
+                            <span className='text-xs text-studio-ink-subtle font-mono'>
                               {formatSize(art.sizeBytes)} ·{' '}
                               {new Date(art.createdAt).toLocaleString(dateLocale)}
                             </span>
@@ -1526,10 +1624,10 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
                           type='button'
                           onClick={() => void handlePreview(art)}
                           disabled={previewLoading === art.id}
-                          className='px-2.5 py-1 rounded-lg border border-stone-200 bg-white hover:bg-stone-50 flex items-center gap-1 font-semibold disabled:opacity-50 cursor-pointer shrink-0 shadow-2xs'
+                          className='px-2.5 py-1 rounded-lg border border-studio-line-soft bg-studio-paper-pure hover:bg-studio-paper-warm flex items-center gap-1 font-semibold disabled:opacity-50 cursor-pointer shrink-0 shadow-2xs'
                         >
                           {previewLoading === art.id ? (
-                            <Loader2 className='w-3 h-3 animate-spin' />
+                            <Spinner size='xs' tone='current' />
                           ) : (
                             <Eye className='w-3 h-3' />
                           )}
@@ -1543,11 +1641,11 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
                       {detailsExpanded[art.id] && (
                         <div
                           data-testid={`artwork-details-${art.id}`}
-                          className='p-2 rounded-lg bg-white border border-stone-200 text-xs font-mono text-stone-600 space-y-0.5'
+                          className='p-2 rounded-lg bg-studio-paper-pure border border-studio-line-soft text-xs font-mono text-studio-ink-muted space-y-0.5'
                         >
                           <div>
                             {t('artworkPanel.detailFileName')}{' '}
-                            <span className='text-stone-900 font-medium'>{art.fileName}</span>
+                            <span className='text-studio-ink font-medium'>{art.fileName}</span>
                           </div>
                           <div>
                             {t('artworkPanel.detailSize')} {formatSize(art.sizeBytes)} (
@@ -1608,7 +1706,7 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
             type='button'
             onClick={() => setShowDeletedPanelArts((v) => !v)}
             aria-expanded={showDeletedPanelArts}
-            className='w-full py-1.5 text-center text-xs font-semibold text-stone-600 hover:text-stone-900 bg-white hover:bg-stone-50 border border-stone-200 rounded-lg flex items-center justify-center gap-1 cursor-pointer transition-colors shadow-2xs'
+            className='w-full py-1.5 text-center text-xs font-semibold text-studio-ink-muted hover:text-studio-ink bg-studio-paper-pure hover:bg-studio-paper-warm border border-studio-line-soft rounded-lg flex items-center justify-center gap-1 cursor-pointer transition-colors shadow-2xs'
           >
             {showDeletedPanelArts ? (
               <ChevronUp className='w-3.5 h-3.5' />
@@ -1627,10 +1725,10 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
               {deletedPanelGroups.map((group, groupIdx) => (
                 <div
                   key={group.panelId}
-                  className='p-2.5 rounded-xl border border-stone-200/90 bg-[#F5F2EB]/35 space-y-2'
+                  className='p-2.5 rounded-xl border border-studio-line-soft/90 bg-[#F5F2EB]/35 space-y-2'
                 >
-                  <div className='flex items-center justify-between text-xs text-stone-600 px-0.5 flex-wrap gap-1'>
-                    <span className='font-semibold flex items-center gap-1.5 text-stone-800'>
+                  <div className='flex items-center justify-between text-xs text-studio-ink-muted px-0.5 flex-wrap gap-1'>
+                    <span className='font-semibold flex items-center gap-1.5 text-studio-ink'>
                       <span className='w-1.5 h-1.5 rounded-full bg-stone-400' />
                       <span>
                         {t('artworkPanel.previousPanelGroupTitle', {
@@ -1639,7 +1737,7 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
                         })}
                       </span>
                     </span>
-                    <span className='font-mono text-[11px] text-stone-400'>
+                    <span className='font-mono text-xs text-studio-ink-faint'>
                       ID: {group.panelId.slice(0, 8)}…
                     </span>
                   </div>
@@ -1653,18 +1751,18 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
                       return (
                         <li
                           key={art.id}
-                          className='p-2.5 rounded-lg border border-stone-200 bg-white text-xs space-y-2 shadow-2xs'
+                          className='p-2.5 rounded-lg border border-studio-line-soft bg-studio-paper-pure text-xs space-y-2 shadow-2xs'
                         >
                           <div className='flex items-center justify-between gap-2 flex-wrap'>
                             <div className='flex items-center gap-1.5 flex-wrap min-w-0'>
-                              <span className='font-mono font-bold text-stone-800'>
+                              <span className='font-mono font-bold text-studio-ink'>
                                 v{art.versionNumber}
                               </span>
                               <span
-                                className={`px-1.5 py-0.5 rounded text-[11px] font-semibold ${
+                                className={`px-1.5 py-0.5 rounded text-xs font-semibold ${
                                   isLatestInGroup
-                                    ? 'bg-stone-200 text-stone-800'
-                                    : 'bg-stone-100 text-stone-600'
+                                    ? 'bg-studio-track text-studio-ink'
+                                    : 'bg-studio-hover text-studio-ink-muted'
                                 }`}
                               >
                                 {isLatestInGroup
@@ -1673,12 +1771,12 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
                               </span>
                               <ScopeBadge art={art} />
                               <span
-                                className='truncate font-medium text-stone-900 max-w-[220px]'
+                                className='truncate font-medium text-studio-ink max-w-[220px]'
                                 title={art.fileName}
                               >
                                 {friendlyTitle}
                               </span>
-                              <span className='font-mono text-stone-500 text-[11px]'>
+                              <span className='font-mono text-studio-ink-subtle text-xs'>
                                 {formatSize(art.sizeBytes)} ·{' '}
                                 {new Date(art.createdAt).toLocaleString(dateLocale)}
                               </span>
@@ -1693,7 +1791,7 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
                                     [art.id]: !prev[art.id],
                                   }))
                                 }
-                                className='text-xs text-stone-500 hover:text-stone-800 flex items-center gap-0.5 cursor-pointer font-medium'
+                                className='text-xs text-studio-ink-subtle hover:text-studio-ink flex items-center gap-0.5 cursor-pointer font-medium'
                               >
                                 <Info className='w-3 h-3' />
                                 {detailsExpanded[art.id]
@@ -1704,10 +1802,10 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
                                 type='button'
                                 onClick={() => void handlePreview(art)}
                                 disabled={previewLoading === art.id}
-                                className='px-2.5 py-1 rounded-lg border border-stone-200 bg-white hover:bg-stone-50 flex items-center gap-1 font-semibold disabled:opacity-50 cursor-pointer shadow-2xs'
+                                className='px-2.5 py-1 rounded-lg border border-studio-line-soft bg-studio-paper-pure hover:bg-studio-paper-warm flex items-center gap-1 font-semibold disabled:opacity-50 cursor-pointer shadow-2xs'
                               >
                                 {previewLoading === art.id ? (
-                                  <Loader2 className='w-3 h-3 animate-spin' />
+                                  <Spinner size='xs' tone='current' />
                                 ) : (
                                   <Eye className='w-3 h-3' />
                                 )}
@@ -1721,11 +1819,11 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
                           {detailsExpanded[art.id] && (
                             <div
                               data-testid={`artwork-details-${art.id}`}
-                              className='p-2 rounded-lg bg-stone-50 border border-stone-200 text-xs font-mono text-stone-600 space-y-0.5'
+                              className='p-2 rounded-lg bg-studio-paper-warm border border-studio-line-soft text-xs font-mono text-studio-ink-muted space-y-0.5'
                             >
                               <div>
                                 {t('artworkPanel.detailFileName')}{' '}
-                                <span className='text-stone-900 font-medium'>{art.fileName}</span>
+                                <span className='text-studio-ink font-medium'>{art.fileName}</span>
                               </div>
                               <div>
                                 {t('artworkPanel.detailSize')} {formatSize(art.sizeBytes)} (
