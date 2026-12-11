@@ -1052,20 +1052,6 @@
       "Down": "Some services are down"
     }
   },
-  "studioPackage": {
-    "notOnSale": "Not on sale",
-    "range": "From {min} to {max}",
-    "save": "Save price"
-  },
-  "studioResources": {
-    "title": "Studio resources",
-    "description": "One-time storage and AI tokens. Producers buy them from their wallet at the prices below and split them between their studios; they buy more when they run out.",
-    "perGb": "Price per GB",
-    "perMillion": "Price per 1M tokens",
-    "newPerGb": "New price per GB (VND)",
-    "newPerMillion": "New price per 1M tokens (VND)",
-    "saved": "Studio resource prices saved."
-  },
   "studioPlans": {
     "title": "Studio plan catalog",
     "description": "Plans users buy with their Wallet. Plan tokens are for script AI; translation and image AI are not included. Every change is logged.",

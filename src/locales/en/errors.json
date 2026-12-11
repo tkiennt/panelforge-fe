@@ -276,8 +276,6 @@
       "updateWorkspaceQuotaFailed": "Failed to update Workspace storage quota.",
       "studioPackageLoadFailed": "Could not load the studio package price.",
       "studioPackageSaveFailed": "Could not save the studio package price.",
-      "studioResourcePriceLoadFailed": "Could not load studio resource prices.",
-      "studioResourcePriceSaveFailed": "Could not save studio resource prices.",
       "emailSettingsLoadFailed": "Could not load email settings.",
       "emailSettingsSaveFailed": "Could not save email settings.",
       "emailTestFailed": "Could not send the test email.",

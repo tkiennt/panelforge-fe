@@ -276,8 +276,6 @@
       "updateWorkspaceQuotaFailed": "Không thể cập nhật hạn mức lưu trữ (Quota) của Workspace.",
       "studioPackageLoadFailed": "Không tải được giá gói mở Studio.",
       "studioPackageSaveFailed": "Không lưu được giá gói mở Studio.",
-      "studioResourcePriceLoadFailed": "Không tải được đơn giá tài nguyên Studio.",
-      "studioResourcePriceSaveFailed": "Không lưu được đơn giá tài nguyên Studio.",
       "emailSettingsLoadFailed": "Không tải được cấu hình email.",
       "emailSettingsSaveFailed": "Không lưu được cấu hình email.",
       "emailTestFailed": "Không gửi được email thử.",

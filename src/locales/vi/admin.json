@@ -1052,20 +1052,6 @@
       "Down": "Có dịch vụ không hoạt động"
     }
   },
-  "studioPackage": {
-    "notOnSale": "Chưa bán",
-    "range": "Từ {min} đến {max}",
-    "save": "Lưu giá"
-  },
-  "studioResources": {
-    "title": "Tài nguyên Studio",
-    "description": "Dung lượng và token AI mua một lần. Producer tự mua bằng Ví theo đơn giá dưới đây rồi chia cho các Studio của mình; dùng hết thì mua thêm.",
-    "perGb": "Giá mỗi GB",
-    "perMillion": "Giá mỗi 1 triệu token",
-    "newPerGb": "Giá mới mỗi GB (VNĐ)",
-    "newPerMillion": "Giá mới mỗi 1 triệu token (VNĐ)",
-    "saved": "Đã đặt đơn giá tài nguyên Studio."
-  },
   "studioPlans": {
     "title": "Danh mục gói Studio",
     "description": "Gói bán cho người dùng bằng Ví. Token trong gói dùng cho AI kịch bản; AI dịch và AI ảnh không tính vào gói. Mọi thay đổi được ghi nhật ký.",

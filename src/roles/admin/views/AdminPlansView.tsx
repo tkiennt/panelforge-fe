@@ -3,7 +3,6 @@ import { StudioPlansCard } from './components/StudioPlansCard';
 import { AdminPageHeader, AdminToast } from './components/AdminUi';
 import { useAdminToast } from './components/adminUiStyles';
 import { PlanShareCard } from './components/SalesCharts';
-import { StudioResourcePriceCard } from './components/StudioResourcePriceCard';
 
 export function AdminPlansView() {
   const { t } = useTranslation();
@@ -14,10 +13,6 @@ export function AdminPlansView() {
       <AdminPageHeader title={t('admin.nav.items.plans')} />
       <PlanShareCard />
       <StudioPlansCard
-        onSaved={(message) => showToast(message)}
-        onError={(message) => showToast(message, 'error')}
-      />
-      <StudioResourcePriceCard
         onSaved={(message) => showToast(message)}
         onError={(message) => showToast(message, 'error')}
       />
