@@ -391,7 +391,16 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
     }
   };
 
-  // Sync tab & entityId from query parameters
+  const linkedEntityId =
+    searchParams.get('workbench') ||
+    searchParams.get('entityId') ||
+    searchParams.get('bibleEntryId') ||
+    (!renderContributorOverview ? searchParams.get('entry') : null);
+  const linkedEntity = linkedEntityId
+    ? localEntities.find((entity) => entity.id === linkedEntityId)
+    : undefined;
+
+  // Sync the tab and the requested workbench entry from the URL.
   useEffect(() => {
     const tabParam = searchParams.get('tab');
     if (tabParam === 'review') {
@@ -402,20 +411,12 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
     ) {
       setActiveTab(tabParam);
     }
-    const entityId =
-      searchParams.get('workbench') ||
-      searchParams.get('entityId') ||
-      searchParams.get('bibleEntryId') ||
-      (!renderContributorOverview ? searchParams.get('entry') : null);
-    if (entityId && localEntities.length > 0) {
-      const found = localEntities.find((e) => e.id === entityId);
-      if (found) {
-        setSelectedEntity(found);
-        setWorkbenchRevisionId(searchParams.get('revisionId') ?? undefined);
-        setWorkbenchOpen(true);
-      }
+    if (linkedEntity) {
+      setSelectedEntity(linkedEntity);
+      setWorkbenchRevisionId(searchParams.get('revisionId') ?? undefined);
+      setWorkbenchOpen(true);
     }
-  }, [searchParams, localEntities, renderContributorOverview]);
+  }, [searchParams, linkedEntity]);
 
   const effectiveSeries = useMemo(() => {
     if (routeSeriesId) {
@@ -1276,14 +1277,15 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
     });
   }, [localEntities, rawEntries, activeTab, searchQuery, statusFilter]);
 
-  // Automatically select first entity if none selected
+  // Only the overview uses a default selection. A linked or open workbench owns its selection.
   useEffect(() => {
+    if (linkedEntity || workbenchOpen) return;
     if (!selectedEntity || !filteredEntities.some((e) => e.id === selectedEntity.id)) {
       if (filteredEntities.length > 0) {
         setSelectedEntity(filteredEntities[0]);
       }
     }
-  }, [filteredEntities, selectedEntity]);
+  }, [filteredEntities, linkedEntity, selectedEntity, workbenchOpen]);
 
   const hasActiveFilters =
     searchQuery.trim() !== '' || statusFilter !== 'ALL' || activeTab !== 'all';
