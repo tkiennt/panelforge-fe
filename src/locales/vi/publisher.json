@@ -1,6 +1,5 @@
 {
   "overviewScope": {
-    "desk": "Số chương nguồn trong kết quả đã tải, tối đa {count} kết quả, theo bộ lọc đang chọn.",
     "studio": "Đang hiện {count} chương đầu.",
     "series": "Đang hiện {count} chương đầu.",
     "seriesTotals": "{chapters} chương đã bàn giao · {languages} ngôn ngữ phát hành"
@@ -54,24 +53,20 @@
     "emptyOtherTitle": "Chưa có chương nào trong danh mục này",
     "emptyApprovedDesc": "Chương đã duyệt sẽ hiện tại đây để Publisher phát hành.",
     "emptyOtherDesc": "Mọi chương được tạo trong Studio sẽ hiển thị tại danh mục này.",
-    "chapterCoverAlt": "Bìa chương {number}",
-    "chapterShortUpper": "TẬP",
     "chapterNumber": "Chương #{number}",
     "untitled": "Chưa đặt tiêu đề",
     "badgePending": "Chờ duyệt",
-    "badgeScheduled": "Đã lên lịch",
-    "badgePublished": "Đã xuất bản",
-    "scopeLabel": "Quy mô",
-    "pagesUnit": "trang",
     "targetReleaseDate": "Hạn mục tiêu: {date}",
-    "publishedAt": "Thời điểm phát hành: {date}",
+    "publishedAt": "Đã phát hành: {date}",
     "outline": "Đề cương: {outline}",
     "historyTooltip": "Xem lịch sử phê duyệt & xuất bản",
     "manifestTooltip": "Bản duyệt chính thức của chương: chuẩn theo phiên bản Producer đã phê duyệt",
     "readPreviewTooltip": "Đọc thử trên trình đọc Catalog",
     "readPreview": "Đọc Thử",
     "publishScheduleTooltip": "Xuất bản hoặc lên lịch phát hành",
-    "publishSchedule": "Xuất bản / lên lịch"
+    "publishSchedule": "Xuất bản / lên lịch",
+    "pagesLine": "{count} trang",
+    "scheduledLine": "Hẹn giờ: {date}"
   },
   "detail": {
     "tabChapters": "Danh sách chương ({count})",
@@ -102,14 +97,12 @@
     "reviewHistory": "Lịch sử",
     "reject": "Từ chối",
     "publishSchedule": "Xuất bản / Lên lịch",
-    "lockedOfficial": "Bản chính thức",
     "emptyChapters": "Chưa có chương nào ở trạng thái chờ duyệt hoặc đã phát hành.",
     "loadError": "Không thể tải chi tiết bộ truyện.",
     "bibleLoadError": "Không thể tải dữ liệu Bible.",
     "loading": "Đang tải thông tin chi tiết bộ truyện...",
     "notFound": "Không tìm thấy thông tin bộ truyện này.",
     "loglineTitle": "Logline cốt truyện",
-    "chapterShort": "Tập",
     "chapterTitleWithName": "Chương #{number}: {title}",
     "chapterTitleDefault": "Chương #{number} (Bản hoàn chỉnh)",
     "statusPendingPublisher": "Chờ Publisher duyệt",
@@ -117,7 +110,6 @@
     "statusPublishedAt": "Đã phát hành ({date})",
     "statusPublished": "Đã phát hành",
     "pageCount": "{count} trang",
-    "approvedByProducer": "Producer duyệt",
     "readPreviewTooltip": "Đọc thử trên trình đọc Manga Reader",
     "viewManifestTooltip": "Xem manifest ChapterSnapshot đã đóng băng bởi Producer",
     "reviewHistoryTooltip": "Lịch sử phê duyệt và biên bản họp",
@@ -139,7 +131,8 @@
     },
     "ageAll": "Mọi lứa tuổi",
     "defaultGenre": "Manga",
-    "producerLine": "Producer: {name}"
+    "producerLine": "Producer: {name}",
+    "approvedByLine": "Producer duyệt: {name}"
   },
   "currency": {
     "vnd": "{amount}đ"
@@ -224,24 +217,16 @@
     "emptyScheduled": "Không có bộ truyện nào đang có chương hẹn giờ phát hành.",
     "emptyAll": "Chưa có bộ truyện nào phù hợp với điều kiện tìm kiếm. Hãy thử xoá bộ lọc.",
     "pendingBadge": "{count} chờ duyệt",
-    "publishedLabel": "Đã xuất bản:",
-    "pendingLabel": "Chờ duyệt:",
-    "chapterCount": "{count} chương",
     "finalVersion": "Bản hoàn chỉnh",
-    "statusPending": "Chờ duyệt",
-    "statusPublished": "Đã phát hành",
     "noChaptersYet": "Chưa có chương nào",
-    "manageAndReview": "Duyệt chương"
+    "manageAndReview": "Duyệt chương",
+    "publishedLine": "{count} chương đã xuất bản",
+    "latestLine": "Mới nhất: #{number} {title}",
+    "seriesUnit": "bộ truyện"
   },
   "matrix": {
     "loadingEditions": "Đang tải trạng thái các ấn bản ngôn ngữ...",
-    "editionsSummary": "1 bộ truyện gốc · {chapters} chương gốc · {editions} ấn bản ngôn ngữ",
-    "languageCodeCurrency": "Mã ngôn ngữ nội dung: {code} · Tiền tệ: VND",
     "publishedProgress": "{done}/{total} đã xuất bản",
-    "statPublished": "Đã xuất bản",
-    "statReady": "Chờ xuất bản",
-    "statInProgress": "Đang dịch/duyệt",
-    "statNoPrice": "Chưa đặt giá",
     "editionAnalytics": "Hiệu quả ấn bản",
     "manageEdition": "Quản lý ấn bản",
     "freePreviewPages": "Xem trước {count} trang",
@@ -265,6 +250,10 @@
     "pricingNotice": "Mỗi ấn bản ngôn ngữ có giá bán và số trang xem trước độc lập (đơn vị tiền tệ hiện tại: VND). Bấm vào từng ô để cấu hình.",
     "emptyFiltered": "Không có chương nào phù hợp bộ lọc hiện tại.",
     "sourceChapterColumn": "Chương gốc",
-    "chapterNumber": "Chương {number}"
+    "chapterNumber": "Chương {number}",
+    "lineReady": "{count} chờ xuất bản",
+    "lineInProgress": "{count} đang dịch/duyệt",
+    "lineNoPrice": "{count} chưa đặt giá",
+    "chapterUnit": "chương"
   }
 }

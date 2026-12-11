@@ -1,6 +1,5 @@
 {
   "overviewScope": {
-    "desk": "Source chapters in the loaded results, up to {count} results, with the current filters applied.",
     "studio": "Showing the first {count} chapters.",
     "series": "Showing the first {count} chapters.",
     "seriesTotals": "{chapters} handed-off chapters · {languages} release languages"
@@ -54,24 +53,20 @@
     "emptyOtherTitle": "No chapters in this category yet",
     "emptyApprovedDesc": "Approved chapters appear here for review and release.",
     "emptyOtherDesc": "All chapters created in the Studio will appear in this category.",
-    "chapterCoverAlt": "Chapter {number} cover",
-    "chapterShortUpper": "CH.",
     "chapterNumber": "Chapter #{number}",
     "untitled": "Untitled",
     "badgePending": "Pending",
-    "badgeScheduled": "Scheduled",
-    "badgePublished": "Published",
-    "scopeLabel": "Scope",
-    "pagesUnit": "pages",
     "targetReleaseDate": "Target date: {date}",
-    "publishedAt": "Release time: {date}",
+    "publishedAt": "Published: {date}",
     "outline": "Outline: {outline}",
     "historyTooltip": "View approval & publishing history",
     "manifestTooltip": "Official chapter manifest: matches the Producer-approved snapshot",
     "readPreviewTooltip": "Preview in Catalog Reader",
     "readPreview": "Preview",
     "publishScheduleTooltip": "Publish or schedule release",
-    "publishSchedule": "Publish / Schedule"
+    "publishSchedule": "Publish / Schedule",
+    "pagesLine": "{count} pages",
+    "scheduledLine": "Scheduled: {date}"
   },
   "detail": {
     "tabChapters": "Chapter List ({count})",
@@ -102,14 +97,12 @@
     "reviewHistory": "History",
     "reject": "Reject",
     "publishSchedule": "Publish / Schedule",
-    "lockedOfficial": "Official Release",
     "emptyChapters": "No chapters currently waiting for approval or published.",
     "loadError": "Unable to load series details.",
     "bibleLoadError": "Unable to load Series Bible data.",
     "loading": "Loading series details...",
     "notFound": "Series details not found.",
     "loglineTitle": "Story logline",
-    "chapterShort": "Ch.",
     "chapterTitleWithName": "Chapter #{number}: {title}",
     "chapterTitleDefault": "Chapter #{number} (Final Version)",
     "statusPendingPublisher": "Awaiting Publisher Approval",
@@ -117,7 +110,6 @@
     "statusPublishedAt": "Published ({date})",
     "statusPublished": "Published",
     "pageCount": "{count} pages",
-    "approvedByProducer": "Approved by Producer",
     "readPreviewTooltip": "Preview in Manga Reader",
     "viewManifestTooltip": "View ChapterSnapshot manifest frozen by Producer",
     "reviewHistoryTooltip": "Approval history and review notes",
@@ -139,7 +131,8 @@
     },
     "ageAll": "All ages",
     "defaultGenre": "Manga",
-    "producerLine": "Producer: {name}"
+    "producerLine": "Producer: {name}",
+    "approvedByLine": "Approved by {name}"
   },
   "currency": {
     "vnd": "{amount} VND"
@@ -224,24 +217,16 @@
     "emptyScheduled": "There are currently no series with scheduled chapters.",
     "emptyAll": "No series match your search criteria. Try clearing the filters.",
     "pendingBadge": "{count} pending",
-    "publishedLabel": "Published:",
-    "pendingLabel": "Pending:",
-    "chapterCount": "{count} chapters",
     "finalVersion": "Final version",
-    "statusPending": "Pending",
-    "statusPublished": "Published",
     "noChaptersYet": "No chapters yet",
-    "manageAndReview": "Manage & Review Chapters"
+    "manageAndReview": "Manage & Review Chapters",
+    "publishedLine": "{count} chapters published",
+    "latestLine": "Latest: #{number} {title}",
+    "seriesUnit": "series"
   },
   "matrix": {
     "loadingEditions": "Loading language editions...",
-    "editionsSummary": "1 canonical series · {chapters} source chapters · {editions} language editions",
-    "languageCodeCurrency": "Content language code: {code} · Currency: VND",
     "publishedProgress": "{done}/{total} published",
-    "statPublished": "Published",
-    "statReady": "Ready",
-    "statInProgress": "In progress",
-    "statNoPrice": "No price set",
     "editionAnalytics": "Edition Analytics",
     "manageEdition": "Manage Edition",
     "freePreviewPages": "{count} free preview",
@@ -265,6 +250,10 @@
     "pricingNotice": "Independent pricing per Language Edition. Current system currency: VND. Click any cell to configure Free/Paid and preview pages.",
     "emptyFiltered": "No chapters match the current filter.",
     "sourceChapterColumn": "Source Chapter",
-    "chapterNumber": "Chapter {number}"
+    "chapterNumber": "Chapter {number}",
+    "lineReady": "{count} ready to publish",
+    "lineInProgress": "{count} in translation/review",
+    "lineNoPrice": "{count} without a price",
+    "chapterUnit": "chapters"
   }
 }
