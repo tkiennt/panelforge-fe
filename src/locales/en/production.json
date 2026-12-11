@@ -233,6 +233,7 @@
       "dataLoading": "Data is loading...",
       "dataError": "Data error",
       "chapterNotInProduction": "Chapter is not in Production phase",
+      "balloonCheckPending": "{count} panel(s) waiting for a balloon fit check",
       "openChangeRequests": "{count} open rework requests remaining",
       "unsubmittedDrafts": "Unsubmitted draft changes remaining",
       "alreadyApproved": "Page already approved",

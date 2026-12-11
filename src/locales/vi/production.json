@@ -233,6 +233,7 @@
       "dataLoading": "Dữ liệu đang tải...",
       "dataError": "Dữ liệu bị lỗi",
       "chapterNotInProduction": "Chương không ở giai đoạn Sản xuất",
+      "balloonCheckPending": "Còn {count} khung chờ kiểm tra lại bóng thoại",
       "openChangeRequests": "Còn {count} yêu cầu sửa mở",
       "unsubmittedDrafts": "Còn nháp chưa gửi",
       "alreadyApproved": "Trang đã duyệt",
