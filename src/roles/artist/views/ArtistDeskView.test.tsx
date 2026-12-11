@@ -2470,6 +2470,115 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
       }
     });
 
+    it('shows a start button to retry when auto-start fails', async () => {
+      localStorage.setItem('user', JSON.stringify({ id: 'artist-1' }));
+      const mockPage1Id = '11111111-1111-1111-1111-111111111111';
+      const mockPage2Id = '11111111-1111-1111-1111-111111111112';
+      const mockPanel1Id = '22222222-2222-2222-2222-222222222221';
+
+      vi.spyOn(pageService, 'getPagesByChapter').mockResolvedValue([
+        {
+          id: mockPage1Id,
+          chapterId: 'chap-1',
+          pageNumber: 1,
+          widthPx: 1200,
+          heightPx: 1800,
+          layoutFormat: 'B5',
+          dpi: 300,
+          elementsCount: 1,
+        },
+        {
+          id: mockPage2Id,
+          chapterId: 'chap-1',
+          pageNumber: 2,
+          widthPx: 1200,
+          heightPx: 1800,
+          layoutFormat: 'B5',
+          dpi: 300,
+          elementsCount: 1,
+        },
+      ]);
+
+      vi.spyOn(panelService, 'getPanelsByPage').mockResolvedValue([
+        {
+          id: mockPanel1Id,
+          pageId: mockPage1Id,
+          panelNumber: 1,
+          readingOrder: 1,
+          boundingBox: JSON.stringify({ normalized: { x: 0, y: 0, w: 100, h: 100 } }),
+          createdAt: new Date().toISOString(),
+        },
+      ]);
+
+      vi.spyOn(artworkService, 'getArtworks').mockResolvedValue([]);
+      vi.spyOn(assignmentService, 'getTaskGrid').mockResolvedValue({
+        chapterId: 'chap-1',
+        stages: [],
+        pages: [],
+        lots: [],
+        tasks: [
+          {
+            id: 'cell-p1-pencil',
+            pipelineStageId: 'stage-pencil',
+            pageId: mockPage1Id,
+            status: 'Assigned',
+            lotId: 'lot-1',
+            assigneeUserId: 'artist-1',
+            isInputOutdated: false,
+            isStartable: true,
+            rowVersion: 1,
+          },
+          {
+            id: 'cell-p2-pencil',
+            pipelineStageId: 'stage-pencil',
+            pageId: mockPage2Id,
+            status: 'InProgress',
+            lotId: 'lot-1',
+            assigneeUserId: 'artist-1',
+            isInputOutdated: false,
+            isStartable: false,
+            rowVersion: 1,
+          },
+        ],
+      } as any);
+
+      const startSpy = vi
+        .spyOn(assignmentService, 'startStageTask')
+        .mockRejectedValueOnce(new Error('network'))
+        .mockResolvedValue({ id: 'cell-p1-pencil', status: 'InProgress' } as any);
+
+      try {
+        render(
+          <MemoryRouter initialEntries={['/workspaces/ws-1/series/ser-1/artist?chapterId=chap-1']}>
+            <ToastProvider>
+              <ConfirmProvider>
+                <Routes>
+                  <Route
+                    path='/workspaces/:workspaceId/series/:seriesId/artist'
+                    element={<ArtistDeskView workspaceRole='ARTIST' initialScriptLines={[]} />}
+                  />
+                </Routes>
+              </ConfirmProvider>
+            </ToastProvider>
+          </MemoryRouter>,
+        );
+
+        // Tự bắt đầu thất bại thì banner phải có nút để thử lại, và tên công đoạn đã dịch.
+        const banner = await screen.findByTestId('artist-page-readonly-banner');
+        await waitFor(() => expect(startSpy).toHaveBeenCalledTimes(1));
+        const retry = await screen.findByTestId('artist-start-cell-button');
+        await waitFor(() => expect(retry).not.toBeDisabled());
+        expect(banner).not.toHaveTextContent(/\bPencil\b/);
+        fireEvent.click(retry);
+        await waitFor(() => {
+          expect(startSpy).toHaveBeenCalledTimes(2);
+          expect(screen.queryByTestId('artist-page-readonly-banner')).not.toBeInTheDocument();
+        });
+      } finally {
+        localStorage.removeItem('user');
+      }
+    });
+
     it('Items B & C: shows exact toast on 403 when saving layout or uploading artwork', async () => {
       const mockPageId = '11111111-1111-1111-1111-111111111111';
       const mockPanel1Id = '22222222-2222-2222-2222-222222222221';
