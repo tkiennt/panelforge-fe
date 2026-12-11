@@ -584,6 +584,7 @@
     "bibleEmpty": "Bộ truyện chưa có hồ sơ tham chiếu nào.",
     "bibleNoMatch": "Không tìm thấy thông tin phù hợp.",
     "canonLocked": "Đã chốt",
+    "bibleVersion": "v{version}",
     "visualNotesLabel": "Đặc điểm tạo hình:",
     "panelModelSheetReference": "Model sheet khung {panel}",
     "bibleContextPanel": "Trong khung {panel}",

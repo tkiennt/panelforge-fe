@@ -1815,15 +1815,19 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
               : undefined)
           : fallbackImage;
         const { visualNotes, gallery } = extractBibleVisualDetails(e);
+        const variantLabel = bound
+          ? bound.variantLabel?.trim() || undefined
+          : e.effectiveRevision?.stageName || undefined;
+        const defaultStage = e.defaultStageName?.trim().toLowerCase();
 
         return {
           id: e.id,
           code: e.code || `BE-${e.id.slice(0, 4)}`,
           name: e.name,
           subtitle: e.subtitle || undefined,
-          variantLabel: bound
-            ? bound.variantLabel?.trim() || undefined
-            : e.effectiveRevision?.stageName || undefined,
+          variantLabel,
+          isDefaultVariant:
+            !!variantLabel && !!defaultStage && variantLabel.trim().toLowerCase() === defaultStage,
           versionNumber: bound
             ? bound.versionNumber
             : (e.effectiveRevision?.versionNumber ?? undefined),
