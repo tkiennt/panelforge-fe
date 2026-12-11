@@ -53,8 +53,6 @@ export interface AdminUserStudioPoolRowDto {
   usedStorageBytes: number;
   allocatedTokens: number;
   usedTokens: number;
-  allocatedTranslationCharacters: number;
-  usedTranslationCharacters: number;
 }
 
 export interface AdminUserResourcePoolDto {
@@ -64,9 +62,6 @@ export interface AdminUserResourcePoolDto {
   totalTokens: number;
   allocatedTokens: number;
   usedTokens: number;
-  totalTranslationCharacters: number;
-  allocatedTranslationCharacters: number;
-  usedTranslationCharacters: number;
   studios: AdminUserStudioPoolRowDto[];
 }
 

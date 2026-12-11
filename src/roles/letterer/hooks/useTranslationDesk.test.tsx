@@ -294,10 +294,7 @@ describe('useTranslationDesk', () => {
   });
 
   it('requests a page batch without writing suggestions and can keep editing when quota runs out', async () => {
-    service.getTranslationWorkspace.mockResolvedValue({
-      ...workspace([element({})], ['s2']),
-      strategy: 'Ai',
-    });
+    service.getTranslationWorkspace.mockResolvedValue(workspace([element({})], ['s2']));
     service.requestTranslationBatch
       .mockResolvedValueOnce({
         provider: 'Gemini',
@@ -332,10 +329,7 @@ describe('useTranslationDesk', () => {
   });
 
   it('applies AI suggestions directly into balloons when applyDirectly is enabled', async () => {
-    service.getTranslationWorkspace.mockResolvedValue({
-      ...workspace([element({})], ['s2']),
-      strategy: 'Ai',
-    });
+    service.getTranslationWorkspace.mockResolvedValue(workspace([element({})], ['s2']));
     service.requestTranslationBatch.mockResolvedValueOnce({
       provider: 'Gemini',
       isFallbackUsed: false,

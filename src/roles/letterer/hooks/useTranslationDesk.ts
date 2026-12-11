@@ -774,7 +774,7 @@ export function useTranslationDesk({
     selected: TranslationCell[],
     options?: { applyDirectly?: boolean },
   ): Promise<{ cell: TranslationCell; text: string }[]> => {
-    if (!chapterId || !page || readOnly || ws?.strategy === 'Manual') return [];
+    if (!chapterId || !page || readOnly) return [];
     const cellsById = new Map<string, TranslationCell>();
     for (const cell of selected) {
       const sourceId = cell.element.sourceElementId;

@@ -11,8 +11,6 @@ it('compares completed weeks, separates email errors and shows forecast and appr
     retainedBytes: 100,
     aiCalls: 0,
     aiUnsuccessful: 0,
-    translationFailures: 0,
-    characters: 0,
     tokens: 0,
     emailsSent: 3,
     emailsFailed: 0,

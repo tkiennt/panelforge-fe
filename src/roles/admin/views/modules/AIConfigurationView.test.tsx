@@ -83,7 +83,6 @@ const ROUTES: AiRouteDto[] = [
     version: 7,
   },
   { capability: 'Image', primary: null, fallback: null, fallbackCount24h: 0, version: null },
-  { capability: 'Translation', primary: null, fallback: null, fallbackCount24h: 0, version: null },
 ];
 
 const optionValues = (select: HTMLElement) =>
@@ -415,7 +414,7 @@ describe('AIConfigurationView', () => {
 
     const textRow = await openRoutesTab();
     const imageRow = screen.getByTestId('ai-route-Image');
-    const translationRow = screen.getByTestId('ai-route-Translation');
+    expect(screen.queryByTestId('ai-route-Translation')).not.toBeInTheDocument();
 
     const textPrimary = within(textRow).getByLabelText(/API chính|Primary API/i);
     expect((textPrimary as HTMLSelectElement).value).toBe('cred-gemini-1');
@@ -426,11 +425,6 @@ describe('AIConfigurationView', () => {
 
     // Chỉ Gemini/OpenAI (Cloudflare cũ bị loại); API hỏng key hoặc đang tắt không xuất hiện
     expect(optionValues(within(imageRow).getByLabelText(/API chính|Primary API/i))).toEqual([
-      '',
-      'cred-gemini-1',
-      'cred-oa-1',
-    ]);
-    expect(optionValues(within(translationRow).getByLabelText(/API chính|Primary API/i))).toEqual([
       '',
       'cred-gemini-1',
       'cred-oa-1',
@@ -504,7 +498,7 @@ describe('AIConfigurationView', () => {
       version: 5,
       isEnabled: true,
     };
-    vi.mocked(adminService.getAiRoutes).mockResolvedValue([ROUTES[0], imageRoute, ROUTES[2]]);
+    vi.mocked(adminService.getAiRoutes).mockResolvedValue([ROUTES[0], imageRoute]);
     vi.mocked(adminService.setAiRouteEnabled).mockResolvedValue({
       ...imageRoute,
       isEnabled: false,

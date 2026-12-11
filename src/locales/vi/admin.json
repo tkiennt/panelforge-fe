@@ -1,11 +1,5 @@
 {
   "optionalPlaceholder": "Tuỳ chọn",
-  "translationProviders": {
-    "quotaTitle": "Hạn mức dịch",
-    "characterQuota": "Hạn mức ký tự dịch",
-    "tokenQuota": "Hạn mức token dịch",
-    "quotaHint": "Để trống để giữ nguyên. Nhập 0 để cấp không giới hạn."
-  },
   "dashboard": {
     "title": "Quản trị hệ thống",
     "subtitle": "Quản lý người dùng, phân quyền vai trò và giám sát tài nguyên",
@@ -590,7 +584,7 @@
       "loading": "Đang tải tuyến API",
       "loadError": "Không tải được tuyến API.",
       "retry": "Thử lại",
-      "rulesNote": "Chỉ chọn được API đang bật và giải mã được key. Tuyến Ảnh cần API có model ảnh; tuyến Dịch chỉ nhận Gemini hoặc OpenAI.",
+      "rulesNote": "Chỉ chọn được API đang bật và giải mã được key. Tuyến Ảnh cần API có model ảnh.",
       "primaryLabel": "API chính",
       "primaryNone": "Chọn API chính",
       "fallbackLabel": "API dự phòng",
@@ -611,19 +605,16 @@
       "fallbackUsed": "Đã chuyển sang dự phòng {count} lần trong 24 giờ, gần nhất lúc {at}.",
       "fallbackNotUsed": "Chưa phải dùng dự phòng trong 24 giờ qua.",
       "capability": {
-        "Text": "Chữ",
-        "Image": "Ảnh",
-        "Translation": "Dịch"
+        "Text": "AI",
+        "Image": "Ảnh"
       },
       "capabilityHint": {
-        "Text": "Trợ lý viết, gợi ý kịch bản, kiểm tra nhất quán",
-        "Image": "Phác thảo ảnh AI theo bước",
-        "Translation": "Dịch lời thoại khi Series chọn dịch bằng AI"
+        "Text": "Trợ lý viết, gợi ý kịch bản, kiểm tra nhất quán, gợi ý bản dịch",
+        "Image": "Phác thảo ảnh AI theo bước"
       },
       "noEligible": {
         "Text": "Chưa có API nào có model chữ đang bật.",
-        "Image": "Chưa có API nào có model ảnh đang bật.",
-        "Translation": "Chưa có API Gemini hoặc OpenAI nào đang bật."
+        "Image": "Chưa có API nào có model ảnh đang bật."
       },
       "missingRoutes": "Chưa có tuyến: {names}."
     }
@@ -1054,7 +1045,7 @@
   },
   "studioPlans": {
     "title": "Danh mục gói Studio",
-    "description": "Gói bán cho người dùng bằng Ví. Token trong gói dùng cho AI kịch bản; AI dịch và AI ảnh không tính vào gói. Mọi thay đổi được ghi nhật ký.",
+    "description": "Gói bán cho người dùng bằng Ví. Token trong gói dùng cho các tính năng AI (kể cả dịch); AI ảnh không tính vào gói. Mọi thay đổi được ghi nhật ký.",
     "loading": "Đang tải danh mục gói…",
     "colName": "Gói",
     "colPrice": "Giá",
@@ -1267,5 +1258,38 @@
     "lastFailedBody": "Lần gửi gần nhất ({date}) bị lỗi. {failed}/{total} email lỗi trong {hours} giờ qua.",
     "openSettings": "Cấu hình email",
     "openLogs": "Xem Lịch sử email"
+  },
+  "operationsInsights": {
+    "metrics": {
+      "users": "Tài khoản mới",
+      "studios": "Studio mới",
+      "retainedBytes": "Tệp mới còn lưu",
+      "aiCalls": "Lượt gọi AI",
+      "aiUnsuccessful": "AI lỗi hoặc bị chặn",
+      "tokens": "Token AI",
+      "emailsSent": "Email đã gửi",
+      "emailsFailed": "Email gửi lỗi"
+    },
+    "titleRange": "Vận hành · UTC",
+    "titleDefault": "8 tuần đã kết thúc · UTC",
+    "periodTotal": "Tổng trong kỳ {value}",
+    "lastWeek": "Tuần gần nhất {value}",
+    "wowSuffix": "{change} so với tuần trước",
+    "metricAria": "Chỉ số vận hành",
+    "daysButton": "{count} ngày",
+    "weeks8Button": "8 tuần",
+    "fromDate": "Từ ngày",
+    "toDate": "Đến ngày",
+    "invalidRange": "Chọn từ 1 đến 366 ngày.",
+    "periodUnavailable": "Không tải được kỳ này.",
+    "loading": "Đang tải…",
+    "storageForecastTitle": "Ước tính thời gian đầy kho",
+    "storageForecastDesc": "Dựa trên tệp mới còn lưu trong 28 ngày, có ít nhất 2 ngày tải lên. Hiển thị 5 Studio gần đầy nhất trong 365 ngày.",
+    "daysCount": "{count} ngày",
+    "noForecasts": "Chưa có Studio đủ điều kiện dự báo trong kỳ.",
+    "planSalesRange": "Lượt mua gói trong kỳ",
+    "planSalesDefault": "Lượt mua gói đã duyệt · 8 tuần",
+    "aiTokenQuotaTitle": "Hạn mức token AI",
+    "currentPeriodTop5": "Đã dùng trong kỳ hiện tại · Top 5"
   }
 }

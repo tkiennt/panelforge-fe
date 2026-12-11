@@ -24,7 +24,7 @@ describe('chapterEditionService AI translation errors', () => {
       .catch((e) => e);
     expect(err).toBeInstanceOf(EditionApiError);
     expect(err.status).toBe(503);
-    expect(err.message).toMatch(/Dịch AI chưa sẵn sàng|AI translation isn't ready/);
+    expect(err.message).toMatch(/AI chưa sẵn sàng|AI isn't ready/);
     expect(err.message).not.toContain('Administrator');
   });
 
@@ -33,17 +33,31 @@ describe('chapterEditionService AI translation errors', () => {
     const err = await chapterEditionService
       .requestTranslationBatch('c1', 'en', 'p1', ['e1'])
       .catch((e) => e);
-    expect(err.message).toMatch(/API dịch AI đang lỗi|AI translation API is failing/);
+    expect(err.message).toMatch(/API AI đang lỗi|The AI API is failing/);
+  });
+
+  it('maps AI_QUOTA_EXCEEDED and AI_DISABLED to shared AI error messages', async () => {
+    reject(429, 'AI_QUOTA_EXCEEDED');
+    const quotaErr = await chapterEditionService
+      .requestTranslationBatch('c1', 'en', 'p1', ['e1'])
+      .catch((e) => e);
+    expect(quotaErr.message).toMatch(/hạn mức sử dụng AI|AI usage quota exceeded/);
+
+    reject(403, 'AI_DISABLED');
+    const disabledErr = await chapterEditionService
+      .requestTranslationBatch('c1', 'en', 'p1', ['e1'])
+      .catch((e) => e);
+    expect(disabledErr.message).toMatch(/tắt trong hệ thống|AI features are disabled/);
   });
 
   it('keeps the server message for other errors', async () => {
     post.mockRejectedValueOnce({
       message: 'x',
-      response: { status: 429, data: { code: 'TRANSLATION_QUOTA_EXCEEDED', error: 'Hết hạn mức' } },
+      response: { status: 500, data: { code: 'OTHER_ERROR', error: 'Lỗi máy chủ' } },
     });
     const err = await chapterEditionService
       .requestTranslationBatch('c1', 'en', 'p1', ['e1'])
       .catch((e) => e);
-    expect(err.message).toBe('Hết hạn mức');
+    expect(err.message).toBe('Lỗi máy chủ');
   });
 });

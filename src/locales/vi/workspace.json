@@ -742,7 +742,7 @@
       "popular": "Phổ biến",
       "oneTime": "Trả một lần, không gia hạn",
       "storage": "{amount} lưu trữ",
-      "aiTokens": "{amount} token AI kịch bản",
+      "aiTokens": "{amount} token AI",
       "studioRight": "Quyền tạo Studio, làm Producer",
       "loginToBuy": "Đăng nhập để mua",
       "topup": "Nạp thêm {amount}",
@@ -2156,9 +2156,8 @@
           "fallback": "Dự phòng: {name}",
           "notConfigured": "Admin chưa đặt tuyến này",
           "capability": {
-            "Text": "Chữ",
-            "Image": "Ảnh",
-            "Translation": "Dịch"
+            "Text": "AI",
+            "Image": "Ảnh"
           }
         }
       }
@@ -2279,10 +2278,10 @@
     "studioLimit": "Đã tạo {used}/{max} Studio theo gói",
     "topUpPlans": {
       "title": "Gói tài nguyên",
-      "subtitle": "Mua bằng Ví, token AI kịch bản và dung lượng cộng vào kho để chia cho các Studio.",
+      "subtitle": "Mua bằng Ví, token AI và dung lượng cộng vào kho để chia cho các Studio.",
       "popular": "Phổ biến",
       "storage": "+{amount} lưu trữ",
-      "tokens": "+{amount} token AI kịch bản",
+      "tokens": "+{amount} token AI",
       "buy": "Mua bằng Ví",
       "done": "Đã mua {name} ({total}), kho đã được cộng."
     },

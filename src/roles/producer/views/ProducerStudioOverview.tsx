@@ -1333,10 +1333,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
               {t('producerStudioOverview.kpi.storageError')}
             </p>
           ) : workspaceUsage ? (
-            <StudioUsageChips
-              usage={workspaceUsage}
-              translationHref={`/workspaces/${workspaceId}/settings#translation-quota`}
-            />
+            <StudioUsageChips usage={workspaceUsage} />
           ) : (
             <Skeleton className='h-6 rounded' />
           )}

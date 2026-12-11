@@ -13,7 +13,7 @@ import { adminFieldClass } from '../../components/adminUiStyles';
 import type { ShowToast } from './AiProvidersPanel';
 import { AI_IMAGE_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
 
-const CAPABILITIES = (['Text', 'Image', 'Translation'] as AiCapability[]).filter(
+const CAPABILITIES = (['Text', 'Image'] as AiCapability[]).filter(
   (capability) => AI_IMAGE_UI_ENABLED || capability !== 'Image',
 );
 
