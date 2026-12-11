@@ -1106,6 +1106,8 @@
     "scheduleLabel": "Release Schedule",
     "schedulePlaceholder": "e.g., Every Friday",
     "completedLabel": "Series completed",
+    "aiEnabledLabel": "Allow AI in this series",
+    "aiEnabledHint": "When off, series members cannot use AI to write, shorten dialogue, translate or suggest SFX. Existing work stays as it is.",
     "completedHint": "(readers see “Completed” instead of “Ongoing”)",
     "originalFixedHint": "Every series is written in Vietnamese first.",
     "saveChangesBtn": "Save changes",
@@ -1743,7 +1745,10 @@
     "clearFilters": "Clear filters",
     "chapterOption": "Ch.{number}",
     "optionCount": "{label} ({count})",
-    "laneTitle": "{series} · {count}"
+    "laneTitle": "{series} · {count}",
+    "totalPending": "{count} awaiting review",
+    "overdueCount": "{count} waiting over 2 days",
+    "showMore": "Show {count} more"
   },
   "producerStudioOverview": {
     "dashboard": {
@@ -1771,6 +1776,7 @@
         "empty": "No chapters yet."
       },
       "members": {
+        "unit": "members",
         "filterLabel": "Filter members",
         "summary": {
           "all": "All members",
@@ -1988,6 +1994,7 @@
       "bandOfActive": "{value} of {max} unpublished chapters"
     },
     "members": {
+      "memberUnit": "members",
       "title": "Team",
       "subtitle": "Studio crew · workload and roles",
       "inviteBtn": "+ Invite member",
@@ -2065,6 +2072,7 @@
       "meterOverloaded": "{value} of {max} members"
     },
     "revenue": {
+      "seriesUnit": "series",
       "title": "Studio revenue",
       "subtitle": "Aggregated from published chapters",
       "selectPeriodAria": "Select revenue period",
@@ -2160,6 +2168,8 @@
     }
   },
   "charts": {
+    "lineAriaLabel": "Line chart: {title}",
+    "trendEmpty": "No data in this time range yet.",
     "trendLoadError": "Failed to load reader trend",
     "viewsOverTime": "Views Over Time",
     "viewsBySeries": "Views by Series",

@@ -1,4 +1,3 @@
-import { ReviewInsights } from '@/shared/features/production/ReviewInsights';
 import React, { useState, useMemo, useCallback } from 'react';
 import { chapterReadinessQueryKey, taskGridQueryKey } from '@/shared/lib/chapterQueryKeys';
 import { useParams, useNavigate, Link } from 'react-router-dom';
@@ -15,9 +14,7 @@ import {
   Layers,
   Plus,
 } from 'lucide-react';
-import { Card, PageHeader } from '@/shared/ui/Surface';
-import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
-import { ScreentoneCover } from '@/shared/views/studio-overview/ScreentoneCover';
+import { Card } from '@/shared/ui/Surface';
 import { Button } from '@/shared/ui/Button';
 import { Skeleton } from '@/shared/ui';
 import { DashboardErrorState } from '@/shared/ui/dashboard/DashboardErrorState';
@@ -25,8 +22,7 @@ import { SummaryBand, type SummaryBandItem } from '@/shared/ui/dashboard/Summary
 import { PhaseBar } from '@/shared/ui/dashboard/PhaseBar';
 import { MiniBars } from '@/shared/ui/dashboard/MiniBars';
 import { Panel } from '@/shared/ui/dashboard/Panel';
-import { BarChart, type BarChartDatum } from '@/shared/ui/dashboard/BarChart';
-import { HBarList } from '@/shared/ui/dashboard/HBarList';
+import { Tabs } from '@/shared/ui/Tabs';
 import { StageStackBar } from '@/shared/ui/dashboard/StageStackBar';
 import { StageLegend } from '@/shared/ui/dashboard/StageLegend';
 import { formatDate } from '@/shared/ui/dashboard/format';
@@ -47,7 +43,6 @@ import { assignmentService } from '@/services/assignment.service';
 import { monetizationService } from '@/services/payment.service';
 import { pipelineService } from '@/services/pipeline.service';
 import { reviewReasons } from '@/shared/lib/reviewReasons';
-import { SeriesProductionStats } from '../components/SeriesProductionStats';
 import {
   computeProducerChaptersList,
   evaluateChapterPreProductionConditions,
@@ -60,8 +55,6 @@ import {
   calculateInProgressKpi,
   selectPagesDoneChapter,
   calculateReaderKpi,
-  formatReaderLayout,
-  formatReadingDirection,
   normalizeOverviewChapters,
   buildSeriesTodos,
   getRecentPublishedChaptersForChart,
@@ -70,7 +63,9 @@ import { computeAttentionKpis } from '../lib/studioOverview';
 import { CreateChapterModal } from '../modals/CreateChapterModal';
 import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
 import { ChapterPhaseTabs } from './series-overview/ChapterPhaseTabs';
-import { BibleGateBlockPanel } from './series-overview/BibleGateBlockPanel';
+import { SeriesBiblePanel } from './series-overview/SeriesBiblePanel';
+import { SeriesInsightsPanel } from './series-overview/SeriesInsightsPanel';
+import { StageLoadChart } from './series-overview/StageLoadChart';
 import { NeedsYouPanel, type NeedsYouSourceError } from '@/shared/features/needs-you/NeedsYouPanel';
 import { StageGateMarker } from '@/shared/features/production/StageGateMarker';
 
@@ -275,6 +270,7 @@ export const SeriesOverviewView: React.FC = () => {
     ? reviewReasons(seriesReviewStats.reasons, lang)
     : null;
   const disputedCrCount = seriesReviewStats?.disputedCount ?? null;
+  const stageLoads = seriesReviewStats?.stageLoads ?? [];
 
   // Computed producer chapters list
   const computedChapters = useMemo(() => {
@@ -304,6 +300,7 @@ export const SeriesOverviewView: React.FC = () => {
   }, [overviewChapters]);
 
   const [pickedStageChapterId, setPickedStageChapterId] = useState<string | null>(null);
+  const [stageTab, setStageTab] = useState<'chapter' | 'remaining'>('chapter');
   const stageProgressChapters = useMemo(() => {
     return inProgressChapters.filter(
       (c) => c.phase === 'production' || c.phase === 'postProduction',
@@ -511,51 +508,6 @@ export const SeriesOverviewView: React.FC = () => {
     if (chapters.length === 0) return 1;
     return Math.max(...chapters.map((c) => c.chapterNumber)) + 1;
   }, [chapters]);
-
-  // Subtitle generation
-  const seriesCover = series?.coverUrl || series?.avatarUrl || null;
-
-  const subtitleParts = useMemo(() => {
-    const parts: string[] = [];
-    if (series?.format) {
-      const formatKey = `producerOverview.formats.${series.format.toLowerCase()}`;
-      const formatLabel = t(formatKey, undefined, series.format);
-      parts.push(formatLabel);
-    }
-    const readingDirKey = formatReadingDirection(series?.readingDirection);
-    if (readingDirKey) {
-      parts.push(t(readingDirKey));
-    }
-    const readerLayoutKey = formatReaderLayout(series?.readerLayout);
-    if (readerLayoutKey) {
-      parts.push(t(readerLayoutKey));
-    }
-    if (!isPendingChapters && !isErrorChapters) {
-      parts.push(
-        t(
-          'producerOverview.publishedChapters',
-          { count: publishedChapters.length },
-          `${publishedChapters.length} chương đã phát hành`,
-        ),
-      );
-      parts.push(
-        t(
-          'producerOverview.inProgressChapters',
-          { count: inProgressChapters.length },
-          `${inProgressChapters.length} đang làm`,
-        ),
-      );
-    }
-    return parts;
-  }, [
-    series?.format,
-    series?.readingDirection,
-    isPendingChapters,
-    isErrorChapters,
-    publishedChapters.length,
-    inProgressChapters.length,
-    t,
-  ]);
 
   const handleOpenPreChapter = (chapterId: string) => {
     navigate(
@@ -805,37 +757,13 @@ export const SeriesOverviewView: React.FC = () => {
       className='space-y-4 px-7 pt-5 pb-10 min-w-0 text-xs max-md:p-4'
       data-testid='series-overview-view'
     >
-      {/* Header: bìa series + tên + thông tin dạng chip */}
-      <PageHeader
-        media={
-          series ? (
-            <div
-              className='aspect-[3/4] w-14 shrink-0 overflow-hidden rounded-lg border border-studio-line-soft bg-studio-paper-warm shadow-xs'
-              data-testid='series-header-cover'
-            >
-              {seriesCover ? (
-                <AuthenticatedImage
-                  src={seriesCover}
-                  alt=''
-                  width={56}
-                  height={75}
-                  className='h-full w-full object-cover'
-                  fallback={<ScreentoneCover id={series.id} title={series.title} compact />}
-                />
-              ) : (
-                <ScreentoneCover id={series.id} title={series.title} compact />
-              )}
-            </div>
-          ) : undefined
-        }
-        title={series?.title}
-        description={
-          subtitleParts.length > 0 ? (
-            <span className='inline-flex flex-wrap items-center gap-2 text-xs text-studio-ink-muted'>
-              <span>{subtitleParts.join(' · ')}</span>
-            </span>
-          ) : undefined
-        }
+      {/* Tên series đã có ở sidebar và breadcrumb; giữ h1 cho trình đọc màn hình. */}
+      <h1 className='sr-only'>{series?.title}</h1>
+
+      {/* Việc cần làm ở series: vùng chính đầu trang */}
+      <NeedsYouPanel
+        emphasis
+        headerClassName='flex-wrap'
         actions={
           <div className='flex items-center gap-2'>
             <Link
@@ -857,11 +785,6 @@ export const SeriesOverviewView: React.FC = () => {
             </Button>
           </div>
         }
-      />
-
-      {/* Việc cần làm ở series: vùng chính đầu trang */}
-      <NeedsYouPanel
-        emphasis
         items={seriesTodos.map(({ targetUrl, ...item }) => ({ ...item, href: targetUrl }))}
         isLoading={isTodoLoading}
         sourceErrors={todoErrors}
@@ -952,7 +875,29 @@ export const SeriesOverviewView: React.FC = () => {
                   ) : undefined
                 }
               >
-                {isErrorTaskGrid ? (
+                {stageLoads.length > 0 && (
+                  <Tabs
+                    className='mb-3'
+                    aria-label={t('producerOverview.panels.stageProgress')}
+                    value={stageTab}
+                    onChange={(id) => setStageTab(id as 'chapter' | 'remaining')}
+                    items={[
+                      {
+                        id: 'chapter',
+                        label: t('producerOverview.stageTabs.chapter'),
+                        testId: 'stage-tab-chapter',
+                      },
+                      {
+                        id: 'remaining',
+                        label: t('producerOverview.stageTabs.remaining'),
+                        testId: 'stage-tab-remaining',
+                      },
+                    ]}
+                  />
+                )}
+                {stageLoads.length > 0 && stageTab === 'remaining' ? (
+                  <StageLoadChart stageLoads={stageLoads} />
+                ) : isErrorTaskGrid ? (
                   <InlineRetry
                     className='p-3'
                     message={t('producerOverview.errors.loadProgressFailed')}
@@ -1012,7 +957,11 @@ export const SeriesOverviewView: React.FC = () => {
             ) : null}
           </div>
           {seriesId && (
-            <BibleGateBlockPanel seriesId={seriesId} onOpenChapter={handleOpenPreChapter} />
+            <SeriesBiblePanel
+              seriesId={seriesId}
+              stats={seriesReviewStats}
+              onOpenChapter={handleOpenPreChapter}
+            />
           )}
         </div>
         <div className='min-w-0 lg:col-span-8 lg:col-start-1 lg:row-start-1'>
@@ -1140,63 +1089,12 @@ export const SeriesOverviewView: React.FC = () => {
         </div>
       </div>
 
-      {seriesReviewStats && <ReviewInsights stats={seriesReviewStats} />}
-      {seriesReviewStats && (
-        <SeriesProductionStats stats={seriesReviewStats} original={series?.originalLanguage} />
-      )}
-      {(throughputData || crReasons) && (
-        <div className='grid grid-cols-1 gap-3.5 lg:grid-cols-2'>
-          {throughputData && (
-            <Panel
-              data-testid='panel-weekly-throughput'
-              title={t('producerOverview.panels.weeklyPages')}
-              note={
-                lang === 'vi'
-                  ? 'Trang đang sẵn sàng · 8 tuần UTC'
-                  : 'Currently ready pages · 8 weeks UTC'
-              }
-            >
-              {throughputData.length === 0 ? (
-                <div className='h-[150px] flex items-center justify-center text-studio-ink-subtle text-xs text-center px-4'>
-                  {t('producerOverview.panels.weeklyPagesEmpty')}
-                </div>
-              ) : (
-                <BarChart
-                  data={throughputData.map((p, idx): BarChartDatum => ({
-                    label: p.week,
-                    value: p.count,
-                    tone: idx === throughputData.length - 1 ? 'brand' : 'doing',
-                    tooltip: t('producerOverview.tooltips.weeklyPages', { count: p.count }),
-                  }))}
-                  height={150}
-                />
-              )}
-            </Panel>
-          )}
-          {crReasons && (
-            <Panel
-              data-testid='panel-cr-reasons'
-              title={t('producerOverview.panels.crReasons')}
-              note={t('producerOverview.panels.crReasonsNote')}
-            >
-              {crReasons.length === 0 ? (
-                <div className='h-[150px] flex items-center justify-center text-studio-ink-subtle text-xs text-center px-4'>
-                  {t('producerOverview.panels.crReasonsEmpty')}
-                </div>
-              ) : (
-                <HBarList
-                  items={crReasons.map((r) => ({
-                    label: r.label,
-                    value: r.value,
-                    tooltip: `${r.label}
-  ${t('producerOverview.tooltips.requests', { count: r.value })}`,
-                  }))}
-                />
-              )}
-            </Panel>
-          )}
-        </div>
-      )}
+      <SeriesInsightsPanel
+        stats={seriesReviewStats}
+        throughput={throughputData}
+        crReasons={crReasons}
+        originalLanguage={series?.originalLanguage}
+      />
 
       {/* Modal tạo chương */}
       {createChapterOpen && (

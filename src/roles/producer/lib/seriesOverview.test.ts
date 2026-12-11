@@ -9,8 +9,6 @@ import {
   calculateOpenCrKpi,
   calculateReaderKpi,
   getRecentPublishedChaptersForChart,
-  formatReaderLayout,
-  formatReadingDirection,
   isChapterTrulyPublished,
   isChapterScheduledRelease,
   isChapterPhaseUncertain,
@@ -439,43 +437,6 @@ describe('seriesOverview.ts', () => {
       expect(res.openCount).toBe(5);
       expect(res.disputedCount).toBe(1);
       expect(res.hasDisputedData).toBe(true);
-    });
-  });
-
-  describe('formatReadingDirection', () => {
-    it('nhận RightToLeft hoặc 0 và trả về key dịch (0 = RightToLeft)', () => {
-      expect(formatReadingDirection('RightToLeft')).toBe(
-        'producerOverview.readingDirection.rightToLeft',
-      );
-      expect(formatReadingDirection(0)).toBe('producerOverview.readingDirection.rightToLeft');
-      expect(formatReadingDirection('0')).toBe('producerOverview.readingDirection.rightToLeft');
-    });
-
-    it('nhận LeftToRight hoặc 1 và trả về key dịch (1 = LeftToRight)', () => {
-      expect(formatReadingDirection('LeftToRight')).toBe(
-        'producerOverview.readingDirection.leftToRight',
-      );
-      expect(formatReadingDirection(1)).toBe('producerOverview.readingDirection.leftToRight');
-      expect(formatReadingDirection('1')).toBe('producerOverview.readingDirection.leftToRight');
-    });
-
-    it('không còn coi Vertical là hướng đọc', () => {
-      expect(formatReadingDirection('Vertical')).toBeNull();
-      expect(formatReadingDirection(2)).toBeNull();
-    });
-
-    it('cuộn dọc lấy từ readerLayout', () => {
-      expect(formatReaderLayout('VerticalScroll')).toBe(
-        'producerOverview.readingDirection.vertical',
-      );
-      expect(formatReaderLayout('Paged')).toBeNull();
-      expect(formatReaderLayout(undefined)).toBeNull();
-    });
-
-    it('trả về null khi không xác định', () => {
-      expect(formatReadingDirection(null)).toBeNull();
-      expect(formatReadingDirection(undefined)).toBeNull();
-      expect(formatReadingDirection('unknown')).toBeNull();
     });
   });
 

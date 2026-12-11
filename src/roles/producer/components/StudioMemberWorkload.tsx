@@ -2,10 +2,13 @@ import React, { useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { Pagination, useClientPagination } from '@/shared/ui';
 import { taskStatusTokens } from '@/shared/ui/dashboard/statusTokens';
 import type { DashboardMemberRow } from '../lib/studioDashboard';
 
 type MemberFilter = 'all' | 'busy' | 'idle' | 'overdue';
+
+const PAGE_SIZE = 10;
 
 const SEGMENTS = [
   { key: 'done', token: taskStatusTokens.done },
@@ -37,6 +40,7 @@ export const StudioMemberWorkload: React.FC<{ rows: DashboardMemberRow[] }> = ({
     overdue: rows.filter((r) => matches(r, 'overdue')).length,
   };
   const visible = rows.filter((r) => matches(r, filter));
+  const page = useClientPagination(visible, PAGE_SIZE, `${filter}|${rows.length}`);
   const segmentLabel = (key: (typeof SEGMENTS)[number]['key']) => k(`legend.${key}`);
   const roleLabel = (role: string) => t(`producerStudioOverview.dashboard.roles.${role}`, role);
 
@@ -99,7 +103,7 @@ export const StudioMemberWorkload: React.FC<{ rows: DashboardMemberRow[] }> = ({
         <p className='py-3 text-xs text-studio-ink-subtle'>{k('emptyFilter')}</p>
       ) : (
         <ul className='divide-y divide-studio-line-soft'>
-          {visible.map((m) => {
+          {page.pageItems.map((m) => {
             const width = m.total > 0 ? Math.max(6, (m.total / maxTotal) * 100) : 0;
             const summary = k('rowSummary', {
               name: m.fullName,
@@ -221,6 +225,17 @@ export const StudioMemberWorkload: React.FC<{ rows: DashboardMemberRow[] }> = ({
             );
           })}
         </ul>
+      )}
+      {page.totalPages > 1 && (
+        <Pagination
+          className='-mx-4 -mb-4 px-4'
+          page={page.page}
+          totalPages={page.totalPages}
+          onPageChange={page.setPage}
+          shown={page.pageItems.length}
+          total={page.total}
+          unit={k('unit')}
+        />
       )}
     </div>
   );

@@ -191,7 +191,10 @@ export const PublishScheduleModal: React.FC<PublishScheduleModalProps> = ({
           t('scheduleModal.scheduleSuccessTitle'),
           t('scheduleModal.scheduleSuccessDesc', {
             chapterNumber,
-            date: new Date(scheduleDate).toLocaleString(lang === 'en' ? 'en-US' : 'vi-VN'),
+            date: new Intl.DateTimeFormat(lang, {
+              dateStyle: 'short',
+              timeStyle: 'short',
+            }).format(new Date(scheduleDate)),
           }),
         );
       }
@@ -332,7 +335,9 @@ export const PublishScheduleModal: React.FC<PublishScheduleModalProps> = ({
                       {edition.isMonetizationConfigured && (
                         <span className='text-studio-ink-muted whitespace-nowrap shrink-0'>
                           {edition.isPaid
-                            ? `${edition.priceVnd.toLocaleString(lang === 'en' ? 'en-US' : 'vi-VN')} VNĐ`
+                            ? t('scheduleModal.summaryPrice', {
+                                price: new Intl.NumberFormat(lang).format(edition.priceVnd),
+                              })
                             : t('scheduleModal.pricingFree')}
                         </span>
                       )}
@@ -356,9 +361,7 @@ export const PublishScheduleModal: React.FC<PublishScheduleModalProps> = ({
               <p className='text-xs text-studio-ink-muted' data-testid='publish-pricing-summary'>
                 {originalEdition.isPaid
                   ? t('scheduleModal.pricingPaidSummary', {
-                      price: originalEdition.priceVnd.toLocaleString(
-                        lang === 'en' ? 'en-US' : 'vi-VN',
-                      ),
+                      price: new Intl.NumberFormat(lang).format(originalEdition.priceVnd),
                       preview: originalEdition.freePreviewPages,
                     })
                   : t('scheduleModal.pricingFreeSummary')}
@@ -427,35 +430,36 @@ export const PublishScheduleModal: React.FC<PublishScheduleModalProps> = ({
           className='p-3 rounded-xl bg-studio-paper-warm border border-studio-line text-xs text-studio-ink space-y-1'
         >
           <div className='font-bold'>
-            {publishMode === 'now'
-              ? lang === 'en'
-                ? `Publishing Chapter ${chapterNumber} — ${langName(originalLanguage)} (${originalLanguage.toUpperCase()})`
-                : `Xuất bản Chương ${chapterNumber} — ${langName(originalLanguage)} (${originalLanguage.toUpperCase()})`
-              : lang === 'en'
-                ? `Scheduling Chapter ${chapterNumber} — ${langName(originalLanguage)} (${originalLanguage.toUpperCase()})`
-                : `Lên lịch Chương ${chapterNumber} — ${langName(originalLanguage)} (${originalLanguage.toUpperCase()})`}
+            {t(
+              publishMode === 'now'
+                ? 'scheduleModal.summaryPublishNow'
+                : 'scheduleModal.summarySchedule',
+              {
+                chapterNumber,
+                language: langName(originalLanguage),
+                code: originalLanguage.toUpperCase(),
+              },
+            )}
             {' — '}
             <span className='font-mono text-studio-accent-text'>
               {needsPricing
                 ? priceType === 'paid' && price
-                  ? `${Number(price).toLocaleString(lang === 'en' ? 'en-US' : 'vi-VN')} VND`
+                  ? t('scheduleModal.summaryPrice', {
+                      price: new Intl.NumberFormat(lang).format(Number(price)),
+                    })
                   : priceType === 'free'
-                    ? lang === 'en'
-                      ? 'Free'
-                      : 'Miễn phí'
-                    : lang === 'en'
-                      ? 'Price not selected'
-                      : 'Chưa chọn giá'
+                    ? t('scheduleModal.summaryFree')
+                    : t('scheduleModal.summaryNoPrice')
                 : originalEdition?.isPaid
-                  ? `${originalEdition.priceVnd.toLocaleString(lang === 'en' ? 'en-US' : 'vi-VN')} VND`
-                  : lang === 'en'
-                    ? 'Free'
-                    : 'Miễn phí'}
+                  ? t('scheduleModal.summaryPrice', {
+                      price: new Intl.NumberFormat(lang).format(originalEdition.priceVnd),
+                    })
+                  : t('scheduleModal.summaryFree')}
             </span>
           </div>
           {translationsToPublish.length > 0 && (
             <div className='text-xs text-studio-ink-muted'>
-              {lang === 'en' ? 'Also publishing translations:' : 'Phát hành kèm bản dịch:'}{' '}
+              {t('scheduleModal.summaryAlsoTranslations')}{' '}
               <strong>
                 {translationsToPublish.map((c) => `${langName(c)} (${c.toUpperCase()})`).join(', ')}
               </strong>
@@ -465,7 +469,8 @@ export const PublishScheduleModal: React.FC<PublishScheduleModalProps> = ({
 
         <div className='p-3 bg-amber-50/60 border border-amber-200 rounded-xl text-xs text-amber-900 leading-relaxed'>
           <strong>{t('scheduleModal.importantNoteLabel')}</strong>{' '}
-          {t('scheduleModal.importantNoteBefore')} <strong>{t('scheduleModal.publishedLabel')}</strong>{' '}
+          {t('scheduleModal.importantNoteBefore')}{' '}
+          <strong>{t('scheduleModal.publishedLabel')}</strong>{' '}
           {t('scheduleModal.importantNoteAfter')}
         </div>
 

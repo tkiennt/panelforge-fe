@@ -312,6 +312,25 @@ describe('E02 · EditorReviewQueueView', () => {
     expect(screen.queryByTestId('queue-lane-ser-ksg')).not.toBeInTheDocument();
   });
 
+  it('shows 12 cards per column and reveals more with show more', async () => {
+    const queue = Array.from({ length: 15 }, (_, i) => ({
+      id: `p-${i}`,
+      kind: 'Page' as const,
+      phase: 'Production' as const,
+      seriesId: 'ser-ksg',
+      seriesTitle: 'Kiếm Sĩ Gió',
+      title: `p-${i}`,
+      waitingSince: null,
+      target: { screen: 'E11' as const, chapterId: 'ch-1' },
+    }));
+    renderView({ queue, waitingOnOthers: [] });
+    const more = await screen.findByTestId('queue-column-show-more');
+    expect(screen.getAllByTestId(/^queue-card-p-/)).toHaveLength(12);
+    fireEvent.click(more);
+    expect(screen.getAllByTestId(/^queue-card-p-/)).toHaveLength(15);
+    expect(screen.queryByTestId('queue-column-show-more')).toBeNull();
+  });
+
   it('hiển thị mục gập "Đang chờ người khác" với số lượng và thẻ tương ứng', async () => {
     renderView();
 

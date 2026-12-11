@@ -2578,6 +2578,7 @@
       "roleShare": "{value} of {max} members"
     },
     "seriesRevenue": {
+      "chapterUnit": "chapters",
       "subtitle": "Revenue and reader statistics by language and chapter",
       "allLanguages": "All",
       "kpiRevenue": "Revenue",
@@ -3334,7 +3335,8 @@
     "historyTitle": "Version history",
     "historyError": "Couldn't load version history",
     "historyEmpty": "No versions yet",
-    "pendingCount": "{count} waiting for review"
+    "pendingCount": "{count} waiting for review",
+    "showMore": "Show {count} more"
   },
   "seriesOverview": {
     "direction": {
@@ -3808,6 +3810,65 @@
     "retryBtn": "Retry"
   },
   "producerOverview": {
+    "insights": {
+      "title": "Production stats",
+      "tabs": {
+        "schedule": "Release schedule",
+        "firstPass": "First-pass approval",
+        "aging": "Review wait",
+        "weekly": "Pages per week",
+        "reasons": "Change reasons",
+        "translation": "Translation"
+      },
+      "scheduleNote": "Chapters with a target date · UTC",
+      "firstPassNote": "30 days · decided submissions",
+      "weeklyNote": "Currently ready pages · 8 weeks UTC",
+      "translationNote": "Approved pages / all pages",
+      "schedule": {
+        "onTime": "On time",
+        "late": "Released late",
+        "overdue": "Overdue",
+        "upcoming": "Upcoming"
+      },
+      "aging": {
+        "underDay": "Under 24 h",
+        "oneToThree": "1 to <3 days",
+        "threeToSeven": "3 to <7 days",
+        "sevenPlus": "7+ days",
+        "unknownAge": "Submission date unavailable"
+      },
+      "translation": {
+        "chapter": "Chapter",
+        "waiting": "{count} pending",
+        "rework": "{count} rework",
+        "status": {
+          "Draft": "Draft",
+          "InReview": "In review",
+          "EditorApproved": "Editor approved",
+          "Approved": "Approved",
+          "Published": "Published"
+        }
+      }
+    },
+    "bible": {
+      "title": "Bible",
+      "note": "{locked}/{entries} entries canon locked",
+      "draft": "Draft",
+      "review": "In review",
+      "rework": "Rework",
+      "canon": "Canon",
+      "byEra": "Canon by era"
+    },
+    "stageLoads": {
+      "open": "Open",
+      "review": "Review",
+      "rework": "Rework",
+      "overdue": "Overdue"
+    },
+    "stageTabs": {
+      "chapter": "By chapter",
+      "remaining": "Outstanding"
+    },
     "createChapterBtn": "Chapter",
     "workBoard": "Task board",
     "publishedChapters": "{count} published chapters",
@@ -4469,7 +4530,8 @@
     "jumpToBlock": "Click to jump to the cell",
     "toolsPickBalloon": "Select a balloon to edit",
     "aiNotReady": "AI isn't ready: Admin hasn't set an API for the AI route. Tell your Producer; you can still translate by hand.",
-    "aiProvidersDown": "The AI API is failing. Try again in a few minutes; you can still translate by hand."
+    "aiProvidersDown": "The AI API is failing. Try again in a few minutes; you can still translate by hand.",
+    "aiDisabled": "AI is off: the Producer turned AI off for this series, or Admin turned AI off. Translate by hand meanwhile."
   },
   "progressErrorTitle": "Could not load chapter progress",
   "previewFeedbackButton": "Preview feedback",

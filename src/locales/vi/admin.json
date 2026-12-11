@@ -579,6 +579,7 @@
       "fieldApiKey": "API Key / Token",
       "fieldApiKeyCreateHint": "Khoá sẽ được gọi thử trực tiếp trước khi mã hoá lưu trữ.",
       "fieldApiKeyEditHint": "Để trống nếu giữ nguyên khoá hiện tại ({hint}).",
+      "fieldModel": "Model",
       "fieldTextModel": "Model văn bản",
       "fieldImageModel": "Model sinh ảnh (tuỳ chọn)",
       "fieldImageModelHint": "Model sinh ảnh, vd. gemini-2.5-flash-image hoặc gpt-image-2. Để trống nếu API này không dùng cho tuyến Ảnh.",
@@ -606,7 +607,7 @@
       "fieldImageFallbackModel": "Model ảnh dự phòng",
       "fieldImageFallbackModelHint": "Cùng nhà cung cấp; bỏ trống khi sửa sẽ xoá model dự phòng.",
       "fieldDataUse": "Loại gói dữ liệu (NDA)",
-      "fieldDataUseHint": "Hiển thị cạnh công tắc AI của Series để Producer nắm trước khi bật.",
+      "fieldDataUseHint": "Producer xem mục này ở Cài đặt Studio trước khi dùng AI.",
       "fieldLogRetentionDays": "Số ngày lưu log",
       "fieldLogRetentionDaysHint": "Số ngày nhà cung cấp lưu log; để trống nếu chưa rõ.",
       "fieldLogRetentionDaysPlaceholder": "VD: 30"

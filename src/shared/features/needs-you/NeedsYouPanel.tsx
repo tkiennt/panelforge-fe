@@ -81,6 +81,8 @@ export interface NeedsYouPanelProps {
    */
   emphasis?: boolean;
   actions?: React.ReactNode;
+  /** Passed to the Panel header, e.g. `flex-wrap` so actions drop below a long title on phones. */
+  headerClassName?: string;
   className?: string;
   testIds?: NeedsYouTestIds;
 }
@@ -136,6 +138,7 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
   limit = 8,
   emphasis: emphasisProp = false,
   actions,
+  headerClassName,
   className,
   testIds = {},
 }) => {
@@ -390,6 +393,7 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
       title={labels.title}
       note={labels.note}
       actions={actions}
+      headerClassName={headerClassName}
       emphasis={emphasis ? 'attention' : 'default'}
       icon={emphasis ? ListChecks : undefined}
       count={emphasis && !isLoading && items.length > 0 ? items.length : undefined}

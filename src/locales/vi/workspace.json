@@ -1106,6 +1106,8 @@
     "scheduleLabel": "Lịch xuất bản",
     "schedulePlaceholder": "Ví dụ: Thứ 6 hàng tuần",
     "completedLabel": "Bộ truyện đã hoàn thành",
+    "aiEnabledLabel": "Cho phép dùng AI trong Series này",
+    "aiEnabledHint": "Tắt thì thành viên của Series không gọi được AI để viết, rút gọn thoại, dịch hay gợi ý SFX. Bản đã làm giữ nguyên.",
     "completedHint": "(độc giả thấy “Hoàn thành” thay vì “Đang ra”)",
     "originalFixedHint": "Bản gốc của mọi bộ truyện là tiếng Việt.",
     "saveChangesBtn": "Lưu thay đổi",
@@ -1743,7 +1745,10 @@
     "clearFilters": "Xoá lọc",
     "chapterOption": "Ch.{number}",
     "optionCount": "{label} ({count})",
-    "laneTitle": "{series} · {count}"
+    "laneTitle": "{series} · {count}",
+    "totalPending": "{count} chờ duyệt",
+    "overdueCount": "{count} chờ quá 2 ngày",
+    "showMore": "Xem thêm {count} mục"
   },
   "producerStudioOverview": {
     "dashboard": {
@@ -1771,6 +1776,7 @@
         "empty": "Chưa có chương nào."
       },
       "members": {
+        "unit": "thành viên",
         "filterLabel": "Lọc thành viên",
         "summary": {
           "all": "Tất cả thành viên",
@@ -1988,6 +1994,7 @@
       "bandOfActive": "{value} trên {max} chương chưa xuất bản"
     },
     "members": {
+      "memberUnit": "thành viên",
       "title": "Nhân sự",
       "subtitle": "Đội ngũ của studio · khối lượng và vai trò",
       "inviteBtn": "+ Mời thành viên",
@@ -2065,6 +2072,7 @@
       "meterOverloaded": "{value} trên {max} thành viên"
     },
     "revenue": {
+      "seriesUnit": "series",
       "title": "Doanh thu studio",
       "subtitle": "Tổng hợp từ các chương đã phát hành",
       "selectPeriodAria": "Chọn kỳ doanh thu",
@@ -2160,6 +2168,8 @@
     }
   },
   "charts": {
+    "lineAriaLabel": "Biểu đồ đường: {title}",
+    "trendEmpty": "Chưa có số liệu trong khoảng thời gian này.",
     "trendLoadError": "Lỗi tải biểu đồ lượt đọc",
     "viewsOverTime": "Lượt đọc theo thời gian",
     "viewsBySeries": "Lượt đọc theo bộ truyện",

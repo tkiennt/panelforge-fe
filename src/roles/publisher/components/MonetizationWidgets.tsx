@@ -1,7 +1,7 @@
 import React from 'react';
 import { useTranslation } from '@/lib/i18n';
 import { useMoney } from './useMoney';
-import { KpiCard, KpiRow } from '@/shared/ui';
+import { SummaryBand, type SummaryBandItem } from '@/shared/ui';
 import {
   CONTENT_LANGUAGES,
   type ContentLanguage,
@@ -39,43 +39,46 @@ export const LanguageFilter: React.FC<{
   );
 };
 
+/** Số liệu tổng của series hoặc chương: một dải `SummaryBand`, số 0 làm mờ (plan 27, tối đa 5 số). */
 export const StatCards: React.FC<{ stats: InsightStatsDto; showRating?: boolean }> = ({
   stats,
   showRating = true,
 }) => {
   const { t } = useTranslation('payments');
   const { num, vnd } = useMoney();
-  const cards = [
+  const items: SummaryBandItem[] = [
     {
+      id: 'views',
       label: t('insights.views'),
       value: num(stats.views),
-      sub: t('insights.viewsSub', { readers: num(stats.uniqueReaders) }),
+      hint: t('insights.viewsSub', { readers: num(stats.uniqueReaders) }),
+      muted: stats.views === 0,
     },
     {
+      id: 'purchases',
       label: t('insights.purchases'),
       value: num(stats.purchases),
-      sub: t('insights.purchasesSub', { chapters: num(stats.chapterPurchases) }),
+      hint: t('insights.purchasesSub', { chapters: num(stats.chapterPurchases) }),
+      muted: stats.purchases === 0,
     },
     ...(showRating
       ? [
           {
+            id: 'rating',
             label: t('insights.rating'),
-            value: stats.ratingCount ? `${stats.ratingAverage.toFixed(1)}` : '—',
-            sub: t('insights.ratingSub', { count: num(stats.ratingCount) }),
+            value: stats.ratingCount ? stats.ratingAverage.toFixed(1) : '—',
+            hint: t('insights.ratingSub', { count: num(stats.ratingCount) }),
+            muted: !stats.ratingCount,
           },
         ]
       : []),
     {
+      id: 'revenue',
       label: t('insights.revenue'),
       value: vnd(stats.revenueVnd),
-      sub: t('insights.revenueSub'),
+      hint: t('insights.revenueSub'),
+      muted: stats.revenueVnd === 0,
     },
   ];
-  return (
-    <KpiRow>
-      {cards.map((c) => (
-        <KpiCard key={c.label} label={c.label} value={c.value} subLine={c.sub} />
-      ))}
-    </KpiRow>
-  );
+  return <SummaryBand aria-label={t('insights.statsLabel')} items={items} />;
 };

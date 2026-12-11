@@ -317,7 +317,7 @@ export class EditionApiError extends Error {
 function extractError(err: any, defaultMsg: string): string {
   const code = err.response?.data?.code;
   if (code === 'AI_QUOTA_EXCEEDED') return translate('errors.AI_QUOTA_EXCEEDED');
-  if (code === 'AI_DISABLED') return translate('errors.AI_DISABLED');
+  if (code === 'AI_DISABLED') return translate('production.lettererTranslate.aiDisabled');
   if (code === 'AI_NOT_CONFIGURED') return translate('production.lettererTranslate.aiNotReady');
   if (code === 'AI_PROVIDERS_UNAVAILABLE' || code === 'AI_UNAVAILABLE')
     return translate('production.lettererTranslate.aiProvidersDown');
