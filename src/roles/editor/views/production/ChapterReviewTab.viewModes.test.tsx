@@ -408,6 +408,26 @@ describe('Duyệt trang · chế độ xem và khoanh vùng (369a3efd)', () => {
     );
   });
 
+  it('Ink còn đang làm: nút Duyệt bóng thoại riêng khoá kèm tên công đoạn đang chờ (Q41)', async () => {
+    const grid = makeGrid();
+    grid.tasks = grid.tasks.map((item) =>
+      item.pipelineStageId === 'ink'
+        ? { ...item, status: 'InProgress' }
+        : item.pipelineStageId === 'letter'
+          ? { ...item, status: 'Submitted', assigneeUserId: 'letterer-1' }
+          : item,
+    );
+    vi.mocked(assignmentService.getTaskGridReviewQueue).mockResolvedValue([
+      { taskId: 't-letter', chapterId: 'ch-12', awaitingStageName: 'Đi nét' },
+    ] as unknown as Awaited<ReturnType<typeof assignmentService.getTaskGridReviewQueue>>);
+
+    renderTab({ taskGrid: grid });
+
+    const approve = await screen.findByTestId('approve-lettering-btn');
+    await waitFor(() => expect(approve).toBeDisabled());
+    expect(screen.getByTestId('lettering-approval-block-reason')).toHaveTextContent('Đi nét');
+  });
+
   it('chương Hậu kỳ: không có chip chế độ xem, không khoanh được', async () => {
     renderTab({
       chapter: makeChapter({
