@@ -3807,6 +3807,65 @@
     "retryBtn": "Thử lại"
   },
   "producerOverview": {
+    "insights": {
+      "title": "Số liệu sản xuất",
+      "tabs": {
+        "schedule": "Lịch phát hành",
+        "firstPass": "Duyệt lần đầu",
+        "aging": "Thời gian chờ duyệt",
+        "weekly": "Trang theo tuần",
+        "reasons": "Lý do sửa",
+        "translation": "Bản dịch"
+      },
+      "scheduleNote": "Chương có ngày mục tiêu · UTC",
+      "firstPassNote": "30 ngày · chỉ tính lượt đã có quyết định",
+      "weeklyNote": "Trang đang sẵn sàng · 8 tuần UTC",
+      "translationNote": "Trang đã duyệt / tổng số trang",
+      "schedule": {
+        "onTime": "Đúng hạn",
+        "late": "Phát hành trễ",
+        "overdue": "Quá hạn",
+        "upcoming": "Sắp tới"
+      },
+      "aging": {
+        "underDay": "Dưới 24 giờ",
+        "oneToThree": "1 đến dưới 3 ngày",
+        "threeToSeven": "3 đến dưới 7 ngày",
+        "sevenPlus": "Từ 7 ngày",
+        "unknownAge": "Thiếu ngày nộp"
+      },
+      "translation": {
+        "chapter": "Chương",
+        "waiting": "{count} chờ duyệt",
+        "rework": "{count} cần sửa",
+        "status": {
+          "Draft": "Bản nháp",
+          "InReview": "Chờ duyệt",
+          "EditorApproved": "Editor đã duyệt",
+          "Approved": "Đã duyệt",
+          "Published": "Đã phát hành"
+        }
+      }
+    },
+    "bible": {
+      "title": "Bible",
+      "note": "{locked}/{entries} mục đã khóa Canon",
+      "draft": "Bản nháp",
+      "review": "Chờ duyệt",
+      "rework": "Cần sửa",
+      "canon": "Canon",
+      "byEra": "Canon theo Era"
+    },
+    "stageLoads": {
+      "open": "Đang xử lý",
+      "review": "Chờ duyệt",
+      "rework": "Cần sửa",
+      "overdue": "Quá hạn"
+    },
+    "stageTabs": {
+      "chapter": "Theo chương",
+      "remaining": "Việc còn lại"
+    },
     "createChapterBtn": "Chương",
     "workBoard": "Bảng việc",
     "publishedChapters": "{count} chương đã phát hành",

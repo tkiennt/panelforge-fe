@@ -1,4 +1,3 @@
-import { ReviewInsights } from '@/shared/features/production/ReviewInsights';
 import React, { useState, useMemo, useCallback } from 'react';
 import { chapterReadinessQueryKey, taskGridQueryKey } from '@/shared/lib/chapterQueryKeys';
 import { useParams, useNavigate, Link } from 'react-router-dom';
@@ -25,8 +24,7 @@ import { SummaryBand, type SummaryBandItem } from '@/shared/ui/dashboard/Summary
 import { PhaseBar } from '@/shared/ui/dashboard/PhaseBar';
 import { MiniBars } from '@/shared/ui/dashboard/MiniBars';
 import { Panel } from '@/shared/ui/dashboard/Panel';
-import { BarChart, type BarChartDatum } from '@/shared/ui/dashboard/BarChart';
-import { HBarList } from '@/shared/ui/dashboard/HBarList';
+import { Tabs } from '@/shared/ui/Tabs';
 import { StageStackBar } from '@/shared/ui/dashboard/StageStackBar';
 import { StageLegend } from '@/shared/ui/dashboard/StageLegend';
 import { formatDate } from '@/shared/ui/dashboard/format';
@@ -47,7 +45,6 @@ import { assignmentService } from '@/services/assignment.service';
 import { monetizationService } from '@/services/payment.service';
 import { pipelineService } from '@/services/pipeline.service';
 import { reviewReasons } from '@/shared/lib/reviewReasons';
-import { SeriesProductionStats } from '../components/SeriesProductionStats';
 import {
   computeProducerChaptersList,
   evaluateChapterPreProductionConditions,
@@ -70,7 +67,9 @@ import { computeAttentionKpis } from '../lib/studioOverview';
 import { CreateChapterModal } from '../modals/CreateChapterModal';
 import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
 import { ChapterPhaseTabs } from './series-overview/ChapterPhaseTabs';
-import { BibleGateBlockPanel } from './series-overview/BibleGateBlockPanel';
+import { SeriesBiblePanel } from './series-overview/SeriesBiblePanel';
+import { SeriesInsightsPanel } from './series-overview/SeriesInsightsPanel';
+import { StageLoadChart } from './series-overview/StageLoadChart';
 import { NeedsYouPanel, type NeedsYouSourceError } from '@/shared/features/needs-you/NeedsYouPanel';
 import { StageGateMarker } from '@/shared/features/production/StageGateMarker';
 
@@ -275,6 +274,7 @@ export const SeriesOverviewView: React.FC = () => {
     ? reviewReasons(seriesReviewStats.reasons, lang)
     : null;
   const disputedCrCount = seriesReviewStats?.disputedCount ?? null;
+  const stageLoads = seriesReviewStats?.stageLoads ?? [];
 
   // Computed producer chapters list
   const computedChapters = useMemo(() => {
@@ -304,6 +304,7 @@ export const SeriesOverviewView: React.FC = () => {
   }, [overviewChapters]);
 
   const [pickedStageChapterId, setPickedStageChapterId] = useState<string | null>(null);
+  const [stageTab, setStageTab] = useState<'chapter' | 'remaining'>('chapter');
   const stageProgressChapters = useMemo(() => {
     return inProgressChapters.filter(
       (c) => c.phase === 'production' || c.phase === 'postProduction',
@@ -952,7 +953,29 @@ export const SeriesOverviewView: React.FC = () => {
                   ) : undefined
                 }
               >
-                {isErrorTaskGrid ? (
+                {stageLoads.length > 0 && (
+                  <Tabs
+                    className='mb-3'
+                    aria-label={t('producerOverview.panels.stageProgress')}
+                    value={stageTab}
+                    onChange={(id) => setStageTab(id as 'chapter' | 'remaining')}
+                    items={[
+                      {
+                        id: 'chapter',
+                        label: t('producerOverview.stageTabs.chapter'),
+                        testId: 'stage-tab-chapter',
+                      },
+                      {
+                        id: 'remaining',
+                        label: t('producerOverview.stageTabs.remaining'),
+                        testId: 'stage-tab-remaining',
+                      },
+                    ]}
+                  />
+                )}
+                {stageLoads.length > 0 && stageTab === 'remaining' ? (
+                  <StageLoadChart stageLoads={stageLoads} />
+                ) : isErrorTaskGrid ? (
                   <InlineRetry
                     className='p-3'
                     message={t('producerOverview.errors.loadProgressFailed')}
@@ -1012,7 +1035,11 @@ export const SeriesOverviewView: React.FC = () => {
             ) : null}
           </div>
           {seriesId && (
-            <BibleGateBlockPanel seriesId={seriesId} onOpenChapter={handleOpenPreChapter} />
+            <SeriesBiblePanel
+              seriesId={seriesId}
+              stats={seriesReviewStats}
+              onOpenChapter={handleOpenPreChapter}
+            />
           )}
         </div>
         <div className='min-w-0 lg:col-span-8 lg:col-start-1 lg:row-start-1'>
@@ -1140,63 +1167,12 @@ export const SeriesOverviewView: React.FC = () => {
         </div>
       </div>
 
-      {seriesReviewStats && <ReviewInsights stats={seriesReviewStats} />}
-      {seriesReviewStats && (
-        <SeriesProductionStats stats={seriesReviewStats} original={series?.originalLanguage} />
-      )}
-      {(throughputData || crReasons) && (
-        <div className='grid grid-cols-1 gap-3.5 lg:grid-cols-2'>
-          {throughputData && (
-            <Panel
-              data-testid='panel-weekly-throughput'
-              title={t('producerOverview.panels.weeklyPages')}
-              note={
-                lang === 'vi'
-                  ? 'Trang đang sẵn sàng · 8 tuần UTC'
-                  : 'Currently ready pages · 8 weeks UTC'
-              }
-            >
-              {throughputData.length === 0 ? (
-                <div className='h-[150px] flex items-center justify-center text-studio-ink-subtle text-xs text-center px-4'>
-                  {t('producerOverview.panels.weeklyPagesEmpty')}
-                </div>
-              ) : (
-                <BarChart
-                  data={throughputData.map((p, idx): BarChartDatum => ({
-                    label: p.week,
-                    value: p.count,
-                    tone: idx === throughputData.length - 1 ? 'brand' : 'doing',
-                    tooltip: t('producerOverview.tooltips.weeklyPages', { count: p.count }),
-                  }))}
-                  height={150}
-                />
-              )}
-            </Panel>
-          )}
-          {crReasons && (
-            <Panel
-              data-testid='panel-cr-reasons'
-              title={t('producerOverview.panels.crReasons')}
-              note={t('producerOverview.panels.crReasonsNote')}
-            >
-              {crReasons.length === 0 ? (
-                <div className='h-[150px] flex items-center justify-center text-studio-ink-subtle text-xs text-center px-4'>
-                  {t('producerOverview.panels.crReasonsEmpty')}
-                </div>
-              ) : (
-                <HBarList
-                  items={crReasons.map((r) => ({
-                    label: r.label,
-                    value: r.value,
-                    tooltip: `${r.label}
-  ${t('producerOverview.tooltips.requests', { count: r.value })}`,
-                  }))}
-                />
-              )}
-            </Panel>
-          )}
-        </div>
-      )}
+      <SeriesInsightsPanel
+        stats={seriesReviewStats}
+        throughput={throughputData}
+        crReasons={crReasons}
+        originalLanguage={series?.originalLanguage}
+      />
 
       {/* Modal tạo chương */}
       {createChapterOpen && (
