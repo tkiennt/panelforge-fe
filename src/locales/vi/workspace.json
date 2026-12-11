@@ -1650,6 +1650,20 @@
     }
   },
   "editorOverview": {
+    "seriesWork": {
+      "title": "Việc theo series",
+      "note": "chia việc Bible và chờ bạn duyệt",
+      "colSeries": "Series",
+      "colAssign": "Chia việc Bible",
+      "colReview": "Chờ bạn duyệt",
+      "unassigned": "{count} mục chưa giao",
+      "chapter": "Ch.{n}",
+      "bible": "{count} mục Bible",
+      "none": "Không có",
+      "loadError": "Không tải được",
+      "summary": "{assign} series cần chia việc Bible · {review} series có việc chờ bạn duyệt",
+      "allClear": "Không series nào cần chia việc Bible hay chờ bạn duyệt"
+    },
     "greeting": "Chào {name}",
     "pendingSubtitle": "Hôm nay có {count} mục cần bạn xem",
     "openQueue": "Hàng chờ duyệt",
