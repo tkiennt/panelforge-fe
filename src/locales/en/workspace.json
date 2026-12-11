@@ -2185,6 +2185,8 @@
     }
   },
   "charts": {
+    "lineAriaLabel": "Line chart: {title}",
+    "trendEmpty": "No data in this time range yet.",
     "trendLoadError": "Failed to load reader trend",
     "viewsOverTime": "Views Over Time",
     "viewsBySeries": "Views by Series",

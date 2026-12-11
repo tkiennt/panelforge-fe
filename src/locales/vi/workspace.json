@@ -2185,6 +2185,8 @@
     }
   },
   "charts": {
+    "lineAriaLabel": "Biểu đồ đường: {title}",
+    "trendEmpty": "Chưa có số liệu trong khoảng thời gian này.",
     "trendLoadError": "Lỗi tải biểu đồ lượt đọc",
     "viewsOverTime": "Lượt đọc theo thời gian",
     "viewsBySeries": "Lượt đọc theo bộ truyện",
