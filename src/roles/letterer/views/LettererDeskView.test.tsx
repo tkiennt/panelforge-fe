@@ -845,6 +845,7 @@ describe('LettererDeskView', () => {
         freePreviewPages: 0,
         version: 1,
         createdAt: '2026-11-01T00:00:00Z',
+        assigneeUserId: 'user-1',
       },
       originalLanguage: 'vi',
       canEdit: false,
@@ -887,6 +888,63 @@ describe('LettererDeskView', () => {
 
     expect(await screen.findByRole('tab', { name: 'Đặt chữ', selected: true })).toBeInTheDocument();
     expect(screen.getByTestId('desk-location').textContent).toBe(`${DESK_URL}&page=1`);
+  });
+
+  it.each([
+    {
+      name: 'trang do người khác dịch',
+      edition: { status: 'Draft', assigneeUserId: 'user-2', assigneeName: 'Lan' },
+      expected: 'Trang này do Lan dịch',
+    },
+    {
+      name: 'ấn bản chưa giao người dịch',
+      edition: { status: 'Draft', assigneeUserId: null },
+      expected: /chưa giao người dịch/,
+    },
+    {
+      name: 'ấn bản đã duyệt (dù là người dịch)',
+      edition: { status: 'Approved', assigneeUserId: 'user-1' },
+      expected: /đã được Producer duyệt nên không sửa được nữa/,
+    },
+  ])('bản dịch chỉ xem nêu đúng lý do: $name', async ({ edition, expected }) => {
+    vi.mocked(chapterEditionService.getChapterEditions).mockResolvedValue([
+      { languageCode: 'en', isOpened: true } as any,
+    ]);
+    vi.mocked(chapterEditionService.getTranslationWorkspace).mockResolvedValue({
+      edition: {
+        id: 'ed-1',
+        chapterId: 'chap-1',
+        languageCode: 'en',
+        isPaid: false,
+        priceVnd: 0,
+        freePreviewPages: 0,
+        version: 1,
+        createdAt: '2026-11-01T00:00:00Z',
+        ...edition,
+      } as any,
+      originalLanguage: 'vi',
+      canEdit: false,
+      pages: [
+        {
+          pageId: 'page-1',
+          pageNumber: 1,
+          widthPx: 1200,
+          heightPx: 1800,
+          canEdit: false,
+          editLockReason: 'waitingForPencil',
+          sourceElements: [],
+          elements: [],
+          warnings: [],
+          untranslatedSourceElementIds: [],
+        },
+      ],
+    });
+
+    renderDesk('LETTERER');
+    fireEvent.click(await screen.findByRole('tab', { name: /Dịch · Tiếng Anh|Dịch · English/i }));
+
+    expect(await screen.findByText(expected)).toBeInTheDocument();
+    expect(screen.queryByText('Chờ Editor duyệt Pencil')).not.toBeInTheDocument();
   });
 
   it('bấm phím Esc bỏ chọn phần tử; phím tắt không chạy khi đang gõ hoặc IME', async () => {

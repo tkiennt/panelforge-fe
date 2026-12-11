@@ -19,17 +19,13 @@ interface RoleOption {
   descKey: string;
 }
 
-// Spec D10, Q44: ở cấp Studio chỉ có Thành viên, Producer hoặc Publisher; Writer/Artist/Letterer/Editor gán khi thêm vào từng Series.
+// Spec D10, Q44: Writer/Artist/Letterer/Editor gán khi thêm vào từng Series. Producer chỉ mời Thành viên hoặc Publisher
+// (Kiên chốt 2026-12-11).
 const ROLE_OPTIONS: RoleOption[] = [
   {
     value: 'Member',
     titleKey: 'members.studioInviteModal.roles.memberTitle',
     descKey: 'members.studioInviteModal.roles.memberDesc',
-  },
-  {
-    value: 'Producer',
-    titleKey: 'members.studioInviteModal.roles.producerTitle',
-    descKey: 'members.studioInviteModal.roles.producerDesc',
   },
   {
     value: 'Publisher',

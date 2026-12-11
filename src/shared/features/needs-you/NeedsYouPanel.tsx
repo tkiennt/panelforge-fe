@@ -80,6 +80,12 @@ export interface NeedsYouPanelProps {
    * Only applies to the `default` variant.
    */
   emphasis?: boolean;
+  /**
+   * With `emphasis`: each card is one click target for its action, and the action is the
+   * primary button instead of lighting up on hover. For short queues where every item is
+   * the user's next step.
+   */
+  primaryRowAction?: boolean;
   actions?: React.ReactNode;
   /** Passed to the Panel header, e.g. `flex-wrap` so actions drop below a long title on phones. */
   headerClassName?: string;
@@ -137,6 +143,7 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
   variant = 'default',
   limit = 8,
   emphasis: emphasisProp = false,
+  primaryRowAction: primaryRowActionProp = false,
   actions,
   headerClassName,
   className,
@@ -161,6 +168,7 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
   );
   const compact = variant === 'compact';
   const emphasis = emphasisProp && !compact;
+  const rowAction = primaryRowActionProp && emphasis;
   const visible = expanded ? items : items.slice(0, limit);
   const hasMore = items.length > limit;
 
@@ -174,6 +182,18 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
       </p>
     );
   }
+
+  const runAction = (item: NeedsYouItem) => {
+    if (item.actionDisabled) return;
+    if (item.onClick) item.onClick();
+    else if (item.href) navigate(item.href);
+  };
+
+  // Mouse shortcut only: keyboard and screen readers still reach the action through its button.
+  const handleRowClick = (item: NeedsYouItem) => (e: React.MouseEvent<HTMLLIElement>) => {
+    if ((e.target as HTMLElement).closest('button, a')) return;
+    runAction(item);
+  };
 
   const renderAction = (item: NeedsYouItem) => {
     if (!item.actionLabel) return null;
@@ -196,21 +216,18 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
         </button>
       );
     }
-    const handleAction = () => {
-      if (item.onClick) item.onClick();
-      else if (item.href) navigate(item.href);
-    };
     return (
       <Button
         size='sm'
-        variant={!emphasis && item.severity === 'bad' ? 'primary' : 'secondary'}
+        variant={rowAction || (!emphasis && item.severity === 'bad') ? 'primary' : 'secondary'}
         disabled={item.actionDisabled}
-        onClick={handleAction}
+        onClick={() => runAction(item)}
         className={cn(
           'shrink-0',
           // The card the pointer or keyboard is on lights its action orange, so the colour follows
           // attention instead of being pinned to one position.
           emphasis &&
+            !rowAction &&
             'group-hover:border-transparent group-hover:bg-studio-accent-hover group-hover:text-white group-hover:hover:bg-studio-accent-dark group-focus-within:border-transparent group-focus-within:bg-studio-accent-hover group-focus-within:text-white',
         )}
       >
@@ -268,7 +285,13 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
   );
 
   const emphasisList = (
-    <ul className='grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(260px,1fr))]'>
+    <ul
+      className={
+        rowAction
+          ? 'flex flex-col gap-2'
+          : 'grid gap-2 [grid-template-columns:repeat(auto-fill,minmax(260px,1fr))]'
+      }
+    >
       {visible.map((item) => {
         const sev = severityCard[item.severity];
         const SevIcon = sev.icon;
@@ -277,13 +300,20 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
             key={item.id}
             data-testid={testIds.item?.(item.id)}
             data-severity={item.severity}
+            onClick={rowAction && item.actionLabel ? handleRowClick(item) : undefined}
             className={cn(
               'group flex min-w-0 flex-col gap-2 rounded-lg border border-studio-line-soft/80 border-l-4 bg-studio-paper-pure p-3 shadow-xs transition-[border-color,box-shadow] hover:border-orange-200 hover:shadow-sm focus-within:border-orange-200 dark:border-stone-800 dark:bg-stone-900',
+              rowAction && 'sm:flex-row sm:items-center sm:gap-4',
+              rowAction && item.actionLabel && !item.actionDisabled && 'cursor-pointer',
               sev.border,
             )}
           >
             <span
-              className={cn('inline-flex items-center gap-1.5 text-xs font-semibold', sev.text)}
+              className={cn(
+                'inline-flex items-center gap-1.5 text-xs font-semibold',
+                rowAction && 'shrink-0',
+                sev.text,
+              )}
             >
               <SevIcon className='size-3.5 shrink-0' aria-hidden='true' />
               {t(sev.labelKey, sev.defaultLabel)}
