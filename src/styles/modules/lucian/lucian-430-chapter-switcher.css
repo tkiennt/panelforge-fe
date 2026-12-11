@@ -334,8 +334,10 @@
 }
 
 @media (width < 640px) {
-  .u430c-pop {
+  /* Nút chọn chiếm gần hết bề ngang: menu căn giữa dưới nút, chừa lề 1rem hai bên. */
+  .pf-sb-popover-menu.u430c-pop {
     width: calc(100vw - 2rem);
+    position-area: block-end;
   }
 
   .u430c-o .u430c-ph,
