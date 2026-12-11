@@ -59,6 +59,7 @@ import {
 } from './artistDeskSplit';
 import {
   carryArtworksByReadingOrder,
+  dropUploadedArtworks,
   mergeResplitArtworks,
   revokeArtworkUrls,
 } from '../utils/panelArtworkCarry';
@@ -2381,6 +2382,15 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             panel.id,
           );
         }
+        // Gỡ ảnh tạm của các khung vừa tải trước khi nạp lại; nếu không, ảnh tạm (sắp bị revoke)
+        // đè ảnh đã lưu trên server và khung hiện ảnh vỡ.
+        setPanelArtworksByPageId((prev) =>
+          dropUploadedArtworks(
+            prev,
+            targetPage.id,
+            pending.map(({ panel }) => panel.id),
+          ),
+        );
         await loadPageArtworks(currentChapterId, [targetPage], currentStageId, {
           [targetPage.id]: currentPagePanels,
         });
