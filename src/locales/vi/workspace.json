@@ -1120,6 +1120,8 @@
     "scheduleLabel": "Lịch xuất bản",
     "schedulePlaceholder": "Ví dụ: Thứ 6 hàng tuần",
     "completedLabel": "Bộ truyện đã hoàn thành",
+    "aiEnabledLabel": "Cho phép dùng AI trong Series này",
+    "aiEnabledHint": "Tắt thì thành viên của Series không gọi được AI để viết, rút gọn thoại, dịch hay gợi ý SFX. Bản đã làm giữ nguyên.",
     "completedHint": "(độc giả thấy “Hoàn thành” thay vì “Đang ra”)",
     "originalFixedHint": "Bản gốc của mọi bộ truyện là tiếng Việt.",
     "saveChangesBtn": "Lưu thay đổi",
