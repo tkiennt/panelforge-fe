@@ -584,6 +584,7 @@
     "bibleEmpty": "This series has no reference bible entries yet.",
     "bibleNoMatch": "No matching entries found.",
     "canonLocked": "Canon locked",
+    "bibleVersion": "v{version}",
     "visualNotesLabel": "Visual notes:",
     "panelModelSheetReference": "Panel {panel} model sheet",
     "bibleContextPanel": "In panel {panel}",
