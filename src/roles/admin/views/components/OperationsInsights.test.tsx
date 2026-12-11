@@ -36,17 +36,15 @@ it('compares completed weeks, separates email errors and shows forecast and appr
   expect(screen.getByText('Pro')).toBeInTheDocument();
   fireEvent.change(screen.getByRole('combobox'), { target: { value: 'emailsFailed' } });
   expect(screen.getByText('Tuần gần nhất 4')).toBeInTheDocument();
-  const load = vi
-    .spyOn(adminService, 'fetchSystemStats')
-    .mockResolvedValue({
-      totalUsers: 2,
-      admins: 0,
-      registeredUsers: 2,
-      totalWorkspaces: 1,
-      totalWorkspaceMembers: 2,
-      serverTimeUtc: week.start,
-      weeks: [{ ...week, emailsFailed: 9 }],
-    });
+  const load = vi.spyOn(adminService, 'fetchSystemStats').mockResolvedValue({
+    totalUsers: 2,
+    admins: 0,
+    registeredUsers: 2,
+    totalWorkspaces: 1,
+    totalWorkspaceMembers: 2,
+    serverTimeUtc: week.start,
+    weeks: [{ ...week, emailsFailed: 9 }],
+  });
   fireEvent.click(screen.getByText('7 ngày'));
   expect(await screen.findByText('Tổng trong kỳ 9')).toBeInTheDocument();
   expect(load).toHaveBeenCalledWith(

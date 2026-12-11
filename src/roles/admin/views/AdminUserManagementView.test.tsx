@@ -115,7 +115,9 @@ describe('AdminUserManagementView', () => {
     renderView();
     await screen.findByText('Brian Writer');
 
-    expect(screen.queryByRole('tab', { name: /có quyền tạo studio|can create studio/i })).toBeNull();
+    expect(
+      screen.queryByRole('tab', { name: /có quyền tạo studio|can create studio/i }),
+    ).toBeNull();
 
     const userTab = screen.getByRole('tab', { name: /^(người dùng|user)$/i });
     fireEvent.click(userTab);

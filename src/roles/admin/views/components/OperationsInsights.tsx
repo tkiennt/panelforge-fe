@@ -109,9 +109,7 @@ export function OperationsInsights({
                 })
               : ''
             : t('admin.operationsInsights.lastWeek', { value: format(last) }) +
-              (change
-                ? ' · ' + t('admin.operationsInsights.wowSuffix', { change })
-                : '')
+              (change ? ' · ' + t('admin.operationsInsights.wowSuffix', { change }) : '')
         }
         actions={
           <select
@@ -201,9 +199,7 @@ export function OperationsInsights({
             }))}
           />
         ) : (
-          <p className='text-sm text-admin-muted'>
-            {t('admin.operationsInsights.noForecasts')}
-          </p>
+          <p className='text-sm text-admin-muted'>{t('admin.operationsInsights.noForecasts')}</p>
         )}
       </AdminCard>
       {planSales.length > 0 && (
