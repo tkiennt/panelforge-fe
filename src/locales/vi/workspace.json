@@ -636,10 +636,11 @@
       "tabFavorites": "Yêu thích",
       "tabHistory": "Lịch sử đọc",
       "remove": "Bỏ {title} khỏi danh sách",
-      "emptyTitle": "Chưa có truyện nào ở đây",
       "emptyDesc": "Mở một bộ truyện và bấm Theo dõi hoặc Đọc sau để lưu vào thư viện.",
-      "browse": "Tìm truyện",
-      "historyCaption": "Chương {number} · trang {page}/{total}"
+      "browse": "Xem truyện",
+      "historyCaption": "Chương {number} · trang {page}/{total}",
+      "emptyHistory": "Bạn chưa đọc chương nào.",
+      "seriesUnit": "bộ truyện"
     },
     "studioRoles": {
       "producer": {
@@ -714,14 +715,12 @@
       "backToCatalog": "Về trang đọc truyện"
     },
     "pricing": {
-      "eyebrow": "Bảng giá cho nhóm sáng tác",
       "title": "Mở Studio của bạn",
       "subtitle": "Mua một lần bằng Ví. Nhận quyền tạo Studio cùng dung lượng lưu trữ và token AI cho đội sản xuất.",
       "titleOwned": "Mua thêm tài nguyên cho Studio",
       "subtitleOwned": "Gói cộng dung lượng lưu trữ và token AI vào kho của bạn. Bạn chia kho cho từng Studio khi cần.",
       "ownedChip": "Bạn đã có quyền tạo Studio",
       "topupWallet": "Nạp Ví",
-      "seePlans": "Xem các gói",
       "emptyTitle": "Chưa mở bán gói",
       "emptyHint": "Nạp Ví trước để mua ngay khi gói mở bán.",
       "walletEnough": "Ví đủ để mua gói này",
@@ -729,13 +728,7 @@
       "perGb": "≈ {amount} / GB",
       "perMillionTokens": "≈ {amount} / 1 triệu token",
       "bestValue": "Rẻ nhất mỗi GB",
-      "compareTitle": "So sánh nhanh các gói",
-      "compareStorage": "Dung lượng",
-      "compareTokens": "Token AI",
-      "comparePerGb": "Giá mỗi GB",
       "youBecome": "Vai trò của bạn",
-      "balance": "Số dư Ví: {amount}",
-      "balloon": "Chương 1 bắt đầu từ đây!",
       "plansTitle": "Các gói Studio",
       "popular": "Phổ biến",
       "oneTime": "Trả một lần, không gia hạn",
@@ -790,10 +783,7 @@
       "confirmFreeDesc": "Không trừ tiền trong Ví. Bạn có quyền tạo Studio và nhận tài nguyên của gói. Mỗi tài khoản chỉ nhận một lần.",
       "confirmFree": "Nhận gói",
       "maxStudios_one": "Mở {count} Studio",
-      "maxStudios_other": "Mở tối đa {count} Studio",
-      "compareChoose": "Chọn",
-      "compareChooseLabel": "Chọn gói {name}",
-      "compareStudios": "Số Studio"
+      "maxStudios_other": "Mở tối đa {count} Studio"
     },
     "seriesPage": {
       "back": "Quay lại",
