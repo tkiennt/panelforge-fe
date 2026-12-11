@@ -1,7 +1,7 @@
 {
-  "ERR_UNAUTHORIZED": "Session expired. Authentication token timed out, please sign in again.",
+  "ERR_UNAUTHORIZED": "Session expired. Sign in again.",
   "UNAUTHORIZED": "Unauthorized or session has expired.",
-  "ERR_FORBIDDEN": "Action forbidden. Insufficient role permissions, please verify access.",
+  "ERR_FORBIDDEN": "Action forbidden. Insufficient role permissions.",
   "FORBIDDEN": "You do not have permission to perform this action.",
   "ERR_NOT_FOUND": "Resource not found. Record does not exist or has been deleted.",
   "NOT_FOUND": "The requested resource was not found.",
@@ -13,20 +13,20 @@
   "CHAPTER_READ_ONLY": "This chapter is approved or published, content is read-only.",
   "ERR_CHAPTER_LOCKED": "Chapter is locked or pending review.",
   "CHAPTER_LOCKED": "Chapter is locked or pending review.",
-  "ERR_CONFLICT": "Version conflict. Data was updated by another user, please reload.",
+  "ERR_CONFLICT": "Version conflict. Reload page for latest data.",
   "CONFLICT": "Data was updated by another user. Reload the page to continue.",
   "PAGE_APPROVED": "This page is approved and cannot be edited directly. An Editor or Producer must reopen it first.",
   "pageApproved": {
     "title": "Page already approved",
     "reopenAction": "Reopen page"
   },
-  "ERR_VALIDATION_FAILED": "Validation failed. Missing required fields, please check form.",
+  "ERR_VALIDATION_FAILED": "Validation failed. Check required fields.",
   "VALIDATION_FAILED": "Validation failed or required information is missing.",
-  "ERR_AI_UNAVAILABLE": "AI service offline. Upstream servers busy, please retry in minutes.",
+  "ERR_AI_UNAVAILABLE": "AI service busy. Retry in a few minutes.",
   "AI_UNAVAILABLE": "AI service is currently unavailable or not responding.",
   "ERR_AI_DISABLED": "AI disabled. Feature turned off by studio administrator.",
   "AI_DISABLED": "AI features are disabled in this environment.",
-  "ERR_AI_QUOTA_EXCEEDED": "Quota exceeded. Daily token limit reached, please upgrade plan.",
+  "ERR_AI_QUOTA_EXCEEDED": "Daily AI quota exceeded. Upgrade plan to continue.",
   "AI_QUOTA_EXCEEDED": "AI usage quota exceeded.",
   "NOT_MEMBER": "You are not a member of this workspace.",
   "ROLE_NOT_ALLOWED": "Your role is not permitted to perform this operation.",
@@ -42,7 +42,7 @@
   "RATE_LIMIT_EXCEEDED": "Too many requests. Wait a few minutes and try again.",
   "ERR_INTERNAL_SERVER_ERROR": "Server error. Internal outage occurred, retry shortly.",
   "INTERNAL_SERVER_ERROR": "Server encountered an issue. Try again in a few minutes.",
-  "unknown": "Unexpected error. Operation could not complete, please refresh page.",
+  "unknown": "Unexpected error. Refresh page and retry.",
   "services": {
     "assignment": {
       "conflict": "The data changed elsewhere. Reload and try again.",

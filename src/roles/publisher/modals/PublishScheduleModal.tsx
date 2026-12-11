@@ -278,7 +278,7 @@ export const PublishScheduleModal: React.FC<PublishScheduleModalProps> = ({
               required
               value={scheduleDate}
               onChange={(e) => setScheduleDate(e.target.value)}
-              className='w-full px-3 py-2 bg-studio-paper-card border border-studio-line rounded-lg text-xs font-mono text-studio-ink focus:outline-none focus:border-studio-accent'
+              className='w-full px-3 py-2 bg-studio-paper-card border border-studio-line rounded-lg text-xs font-mono text-studio-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/40 focus:border-studio-accent'
             />
             <p className='text-xs text-studio-ink-muted mt-1'>{t('scheduleModal.utcNotice')}</p>
           </div>

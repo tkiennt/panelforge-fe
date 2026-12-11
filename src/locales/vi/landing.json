@@ -24,7 +24,7 @@
     "ctaPrimary": "Tạo tài khoản",
     "haveAccount": "Đã có tài khoản?",
     "login": "Đăng nhập",
-    "discoverWorkflow": "Khám phá quy trình hoạt động",
+    "discoverWorkflow": "Xem quy trình sản xuất",
     "badgeScript": "Kịch bản có cấu trúc",
     "badgeCollab": "Cộng tác",
     "badgeVersion": "Truy vết phiên bản",
@@ -49,8 +49,8 @@
   },
   "pillars": {
     "tag": "02 / NỀN TẢNG",
-    "title": "Ba trụ cột cho xưởng truyện chuyên nghiệp.",
-    "subtitle": "Xây dựng quy chuẩn sản xuất truyện tranh hiện đại, minh bạch và kết nối đa vai trò.",
+    "title": "Ba trụ cột cho xưởng truyện.",
+    "subtitle": "Quy chuẩn sản xuất truyện tranh theo từng vai trò từ kịch bản đến xuất bản.",
     "hierarchy": {
       "tag": "01 / Phân cấp",
       "title": "Nội dung có cấu trúc",
@@ -133,7 +133,7 @@
   },
   "footer": {
     "brand": "PanelForge Studio",
-    "tagline": "Nền tảng hỗ trợ sáng tác và cộng tác truyện tranh chuyên nghiệp.",
+    "tagline": "Nền tảng sáng tác và cộng tác truyện tranh theo quy trình.",
     "rights": "Bản quyền thuộc về PanelForge Studio",
     "desc": "Nền tảng cộng tác sản xuất truyện tranh có cấu trúc. Đồng bộ kịch bản, nét vẽ, xét duyệt và lịch sử phiên bản trong một không gian duy nhất.",
     "exploreTitle": "Khám phá",
@@ -476,7 +476,7 @@
     },
     "footer": {
       "desc": "Cổng đọc manga & webtoon, kết nối độc giả, hoạ sĩ và các Studio sáng tạo.",
-      "groupExplore": "Khám phá truyện",
+      "groupExplore": "Đọc truyện",
       "groupStudio": "Mở Studio",
       "groupPricing": "Bảng giá",
       "groupTerms": "Điều khoản",

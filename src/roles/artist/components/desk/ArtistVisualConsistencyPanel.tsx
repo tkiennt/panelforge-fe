@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertTriangle, CheckCircle2, Eye, ScanSearch, Sparkles } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Eye, ScanSearch } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { Badge, Button, CountChip, Spinner } from '@/shared/ui';
 import type {
@@ -136,7 +136,7 @@ export const ArtistVisualConsistencyPanel: React.FC<ArtistVisualConsistencyPanel
               data-testid='artist-self-check-vision-btn'
               loading={selfCheckLoading}
               onClick={() => onSelfCheckPanel(selectedPanel.id)}
-              leadingIcon={<Sparkles aria-hidden='true' />}
+              leadingIcon={<ScanSearch aria-hidden='true' />}
             >
               {selfCheckLoading
                 ? t('visualConsistency.selfCheck.running')

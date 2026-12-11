@@ -595,7 +595,7 @@ const EditionsSection: React.FC<{
                   value={draft.price}
                   onChange={(e) => setDraft((d) => ({ ...d, price: e.target.value }))}
                   aria-invalid={!priceValid}
-                  className='w-32 px-2.5 py-1.5 rounded-lg border border-studio-line-soft font-mono text-xs focus:outline-none focus:border-studio-accent'
+                  className='w-32 px-2.5 py-1.5 rounded-lg border border-studio-line-soft font-mono text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/40 focus:border-studio-accent'
                 />
               </label>
               <div className='flex items-center gap-1.5 text-xs text-studio-ink-subtle'>
@@ -642,7 +642,7 @@ const EditionsSection: React.FC<{
                     ),
                   }))
                 }
-                className='w-20 px-2.5 py-1.5 rounded-lg border border-studio-line-soft font-mono text-xs focus:outline-none focus:border-studio-accent'
+                className='w-20 px-2.5 py-1.5 rounded-lg border border-studio-line-soft font-mono text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/40 focus:border-studio-accent'
               />
               <span className='text-studio-ink-subtle'>
                 {t('edition.previewSummary', {
@@ -663,7 +663,7 @@ const EditionsSection: React.FC<{
               onChange={(e) => setDraft((d) => ({ ...d, reason: e.target.value }))}
               rows={2}
               required
-              className='px-2.5 py-1.5 rounded-lg border border-studio-line-soft text-xs focus:outline-none focus:border-studio-accent'
+              className='px-2.5 py-1.5 rounded-lg border border-studio-line-soft text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/40 focus:border-studio-accent'
             />
             <span className='text-studio-ink-subtle font-normal'>{t('edition.reasonHint')}</span>
           </label>

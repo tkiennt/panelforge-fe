@@ -1384,7 +1384,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
                 ? taskGridError
                 : t(
                     'production.review.taskGridErrorDesc',
-                    'Lỗi tải dữ liệu lưới công việc. Vui lòng thử lại.',
+                    'Lỗi tải lưới công việc. Thử lại.',
                   )}
           </Alert>
         </div>

@@ -1,12 +1,12 @@
 import React from 'react';
-import { BookOpen, ChartNoAxesColumn, Layers, Sparkles } from 'lucide-react';
+import { BookMarked, BookOpen, ChartNoAxesColumn, Layers } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { LandingSection, Reveal } from '../LandingSection';
 
 const PILLARS = [
   { key: 'script', Icon: BookOpen, tone: 'text-studio-ink' },
-  { key: 'bible', Icon: Sparkles, tone: 'text-violet-600' },
+  { key: 'bible', Icon: BookMarked, tone: 'text-studio-ink' },
   { key: 'board', Icon: Layers, tone: 'text-studio-ink' },
   { key: 'publish', Icon: ChartNoAxesColumn, tone: 'text-studio-ink' },
 ] as const;

@@ -73,11 +73,8 @@ export const LandingStudioSections: React.FC = () => {
             links: [
               { key: 'plans', target: LANDING_SECTION_IDS.pricing },
               { key: 'compare', target: `${LANDING_SECTION_IDS.pricing}-so-sanh` },
+              { key: 'terms', to: '/terms' },
             ],
-          },
-          {
-            key: 'groupTerms',
-            links: [{ key: 'terms', to: '/terms' }],
           },
         ]}
       />

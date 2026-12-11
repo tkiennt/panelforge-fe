@@ -1474,7 +1474,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                           activeReasonPrompt.type === 'triageIgnore'
                             ? t(
                                 'production.review.triageIgnorePrompt',
-                                'Lý do bỏ qua phát hiện (BR-21)',
+                                'Lý do bỏ qua phát hiện',
                               )
                             : t(
                                 'production.review.triageClarifyPrompt',

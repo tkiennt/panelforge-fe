@@ -96,7 +96,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
     if (!confirmPassword) {
       setFieldErrors((prev) => ({
         ...prev,
-        confirmPassword: t('common.auth.errConfirmPasswordRequired', 'Vui lòng xác nhận mật khẩu.'),
+        confirmPassword: t('common.auth.errConfirmPasswordRequired', 'Xác nhận mật khẩu.'),
       }));
     } else if (confirmPassword !== password) {
       setFieldErrors((prev) => ({

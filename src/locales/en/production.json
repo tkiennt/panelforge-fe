@@ -4499,8 +4499,8 @@
     "chapterProgress": "Chapter: {done}/{total} lines · {approved}/{pages} pages approved",
     "jumpToBlock": "Click to jump to the cell",
     "toolsPickBalloon": "Select a balloon to edit",
-    "aiNotReady": "AI translation isn't ready: Admin hasn't set an API for the Translation route. Tell your Producer; you can still translate by hand.",
-    "aiProvidersDown": "The AI translation API is failing. Try again in a few minutes; you can still translate by hand."
+    "aiNotReady": "AI translation unavailable: Translation API not configured.",
+    "aiProvidersDown": "AI translation failed. Retry shortly or translate manually."
   },
   "progressErrorTitle": "Could not load chapter progress",
   "previewFeedbackButton": "Preview feedback",

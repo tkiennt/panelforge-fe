@@ -1,7 +1,7 @@
 {
-  "ERR_UNAUTHORIZED": "Hết phiên đăng nhập. Mã xác thực đã hết hạn, hãy đăng nhập lại.",
+  "ERR_UNAUTHORIZED": "Hết phiên đăng nhập. Đăng nhập lại.",
   "UNAUTHORIZED": "Phiên đăng nhập không hợp lệ hoặc đã hết hạn.",
-  "ERR_FORBIDDEN": "Từ chối thao tác. Chưa đủ quyền vai trò, hãy kiểm tra phân quyền.",
+  "ERR_FORBIDDEN": "Từ chối thao tác. Chưa đủ quyền vai trò.",
   "FORBIDDEN": "Bạn không có quyền thực hiện thao tác này.",
   "ERR_NOT_FOUND": "Không tìm thấy dữ liệu. Bản ghi không tồn tại hoặc đã bị xoá.",
   "NOT_FOUND": "Tài nguyên yêu cầu không tồn tại.",
@@ -13,20 +13,20 @@
   "CHAPTER_READ_ONLY": "Chương này đã hoàn tất hoặc xuất bản, nội dung chỉ đọc.",
   "ERR_CHAPTER_LOCKED": "Chương đã bị khoá hoặc đang chờ duyệt.",
   "CHAPTER_LOCKED": "Chương đã bị khoá hoặc đang chờ duyệt.",
-  "ERR_CONFLICT": "Xung đột phiên bản. Dữ liệu bị người khác cập nhật, hãy tải lại trang.",
+  "ERR_CONFLICT": "Xung đột phiên bản. Tải lại trang để cập nhật.",
   "CONFLICT": "Dữ liệu vừa được người khác cập nhật. Tải lại trang để tiếp tục.",
   "PAGE_APPROVED": "Trang đã được duyệt nên không sửa thẳng được. Cần Editor hoặc Producer mở lại trang trước.",
   "pageApproved": {
     "title": "Trang đã được duyệt",
     "reopenAction": "Mở lại trang"
   },
-  "ERR_VALIDATION_FAILED": "Dữ liệu không hợp lệ. Thiếu trường bắt buộc, hãy kiểm tra biểu mẫu.",
+  "ERR_VALIDATION_FAILED": "Dữ liệu không hợp lệ. Kiểm tra các trường bắt buộc.",
   "VALIDATION_FAILED": "Dữ liệu không hợp lệ hoặc thiếu thông tin bắt buộc.",
-  "ERR_AI_UNAVAILABLE": "Dịch vụ AI gián đoạn. Máy chủ AI đang bận, hãy thử lại sau ít phút.",
+  "ERR_AI_UNAVAILABLE": "Dịch vụ AI đang bận. Thử lại sau ít phút.",
   "AI_UNAVAILABLE": "Dịch vụ AI đang bảo trì hoặc tạm thời không phản hồi.",
   "ERR_AI_DISABLED": "AI đang tạm dừng. Tính năng bị vô hiệu hoá bởi Quản trị studio.",
   "AI_DISABLED": "Tính năng AI đã bị tắt trong hệ thống.",
-  "ERR_AI_QUOTA_EXCEEDED": "Vượt hạn mức AI. Đã hết quota trong ngày, hãy nâng cấp gói.",
+  "ERR_AI_QUOTA_EXCEEDED": "Hết hạn mức AI trong ngày. Nâng cấp gói để tiếp tục.",
   "AI_QUOTA_EXCEEDED": "Đã vượt quá hạn mức sử dụng AI cho phép.",
   "NOT_MEMBER": "Bạn không phải thành viên của không gian làm việc này.",
   "ROLE_NOT_ALLOWED": "Vai trò của bạn không được phép thực hiện tác vụ này.",
@@ -42,7 +42,7 @@
   "RATE_LIMIT_EXCEEDED": "Quá nhiều yêu cầu. Chờ vài phút rồi thử lại.",
   "ERR_INTERNAL_SERVER_ERROR": "Lỗi máy chủ nội bộ. Hệ thống gặp sự cố, thử lại sau ít phút.",
   "INTERNAL_SERVER_ERROR": "Hệ thống đang gặp sự cố. Thử lại sau ít phút.",
-  "unknown": "Lỗi ngoài dự kiến. Không thể hoàn tất thao tác, hãy tải lại trang.",
+  "unknown": "Lỗi ngoài dự kiến. Tải lại trang rồi thử lại.",
   "services": {
     "assignment": {
       "conflict": "Dữ liệu đã đổi ở nơi khác. Tải lại rồi thử lại.",

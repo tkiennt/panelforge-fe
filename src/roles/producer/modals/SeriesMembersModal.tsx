@@ -572,7 +572,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                     placeholder={tProd('producer.seriesMembersModal.candidatePoolSearch')}
                     value={candidateSearchQuery}
                     onChange={(e) => setCandidateSearchQuery(e.target.value)}
-                    className='w-full h-8 pl-8 pr-7 text-xs rounded-lg border border-studio-line-soft bg-studio-paper-pure text-studio-ink placeholder-[#737373] focus:outline-none focus:border-orange-500'
+                    className='w-full h-8 pl-8 pr-7 text-xs rounded-lg border border-studio-line-soft bg-studio-paper-pure text-studio-ink placeholder-[#737373] focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/40 focus:border-orange-500'
                   />
                   {candidateSearchQuery && (
                     <button
@@ -759,7 +759,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                       placeholder={tProd('producer.seriesMembersModal.rosterSearch')}
                       value={seriesSearchQuery}
                       onChange={(e) => setSeriesSearchQuery(e.target.value)}
-                      className='w-full h-8 pl-8 pr-7 text-xs rounded-lg border border-studio-line-soft bg-studio-paper-pure text-studio-ink placeholder-[#737373] focus:outline-none focus:border-orange-500'
+                      className='w-full h-8 pl-8 pr-7 text-xs rounded-lg border border-studio-line-soft bg-studio-paper-pure text-studio-ink placeholder-[#737373] focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/40 focus:border-orange-500'
                     />
                     {seriesSearchQuery && (
                       <button
@@ -775,7 +775,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                   <select
                     value={filterRole}
                     onChange={(e) => setFilterRole(e.target.value)}
-                    className='h-8 px-2.5 text-xs font-semibold rounded-lg border border-studio-line-soft bg-studio-paper-pure text-studio-ink focus:outline-none focus:border-orange-500 shrink-0 w-32 cursor-pointer'
+                    className='h-8 px-2.5 text-xs font-semibold rounded-lg border border-studio-line-soft bg-studio-paper-pure text-studio-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/40 focus:border-orange-500 shrink-0 w-32 cursor-pointer'
                   >
                     <option value='ALL'>
                       {tProd('producer.seriesMembersModal.rosterAllRoles')}
@@ -949,7 +949,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                               }
                               disabled={isRowActionLoading}
                               onChange={(e) => void handleUpdateMemberRole(m, e.target.value)}
-                              className='h-8 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 text-xs font-semibold text-studio-ink focus:outline-none focus:border-orange-500 cursor-pointer disabled:opacity-60'
+                              className='h-8 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 text-xs font-semibold text-studio-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/40 focus:border-orange-500 cursor-pointer disabled:opacity-60'
                             >
                               {ASSIGNABLE_ROLES.map((role) => (
                                 <option key={role} value={role}>

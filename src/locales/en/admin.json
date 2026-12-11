@@ -751,7 +751,7 @@
       "reject": "Reject",
       "approveTitle": "Approve resource increase",
       "rejectTitle": "Reject resource request",
-      "approveHint": "Grants the requested amount by default; you can grant less. Approving applies the new quota now, notifies the Producer and writes the audit log.",
+      "approveHint": "Applies new quota immediately, notifies the Producer, and logs the change.",
       "note": "Note",
       "approved": "Approved the request of {name}.",
       "rejected": "Rejected the request of {name}.",

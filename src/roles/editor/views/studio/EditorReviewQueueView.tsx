@@ -490,7 +490,7 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
         >
           {t(
             'editorReviewQueue.loadErrorDesc',
-            'Không thể nạp dữ liệu duyệt bài. Vui lòng thử lại.',
+            'Không thể tải dữ liệu duyệt bài. Thử lại.',
           )}
         </Alert>
       )}

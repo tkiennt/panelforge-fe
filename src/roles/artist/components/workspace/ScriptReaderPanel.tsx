@@ -1,5 +1,5 @@
 import React from 'react';
-import { BookOpen, Sparkles, Layers } from 'lucide-react';
+import { BookOpen, RefreshCw, Layers } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { ScriptLineItem } from './workspace.types';
 import { Button, Spinner } from '@/shared/ui';
@@ -150,7 +150,7 @@ export const ScriptReaderPanel: React.FC<ScriptReaderPanelProps> = ({
           onClick={onAutoSync}
           disabled={lines.length === 0}
           loading={isSyncing}
-          leadingIcon={<Sparkles className='text-orange-600' />}
+          leadingIcon={<RefreshCw className='text-orange-600' />}
         >
           {isSyncing ? t('scriptReaderPanel.syncing') : t('scriptReaderPanel.autoSync')}
         </Button>

@@ -21,7 +21,7 @@ interface LandingFooterProps {
 const linkClass =
   'text-left text-studio-ink-muted hover:text-studio-ink active:text-studio-accent-dark transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-studio-ink';
 
-/** Mục 6 landing: footer giấy sáng, logo + mô tả, 4 cột link, chuyển VI / EN. */
+/** Mục 6 landing: footer giấy sáng, logo + mô tả, các cột link, chuyển VI / EN. */
 export const LandingFooter: React.FC<LandingFooterProps> = ({ groups, onNavigate }) => {
   const { t } = useTranslation('landing');
 
@@ -66,7 +66,7 @@ export const LandingFooter: React.FC<LandingFooterProps> = ({ groups, onNavigate
             </p>
           </div>
 
-          <div className='grid grid-cols-2 gap-8 sm:grid-cols-4'>
+          <div className='grid grid-cols-2 gap-8 sm:grid-cols-3'>
             {groups.map((group) => (
               <nav key={group.key} aria-label={t(`portal.footer.${group.key}`)}>
                 <p className='mb-3 text-sm font-semibold text-studio-ink'>

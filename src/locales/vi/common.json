@@ -243,7 +243,7 @@
       "copy": "Copy",
       "copiedLink": "Đã sao chép liên kết",
       "copyFullLink": "Hoặc sao chép cả liên kết",
-      "mobileHintBefore": "Bạn đang xem bản thảo trực tiếp trên trình duyệt. Nếu muốn dùng bút cảm ứng vẽ ghi chú trực tiếp lên tranh, hãy quét mã QR này từ mục ",
+      "mobileHintBefore": "Quét mã QR này để vẽ ghi chú bằng bút cảm ứng trong mục ",
       "mobileHintSection": "“Review & Cộng Tác”",
       "mobileHintAfter": " trên ứng dụng PanelForge Mobile."
     },
