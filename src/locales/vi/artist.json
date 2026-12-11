@@ -506,7 +506,7 @@
     "waitingStageBanner": "Chưa mở được công đoạn này. Chờ {stage} được duyệt.",
     "missingPanelArtworkReason": "Còn khung chưa có ảnh",
     "pageLabel": "Trang {page}",
-    "readyToStartBanner": "Đến lượt bạn làm công đoạn {stage} trên trang này — bấm Bắt đầu để mở chỉnh sửa",
+    "readyToStartBanner": "Đến lượt bạn làm công đoạn {stage} trên trang này — bấm Bắt đầu làm để mở chỉnh sửa",
     "startCellBtn": "Bắt đầu làm",
     "startingCell": "Đang mở…",
     "startCellSuccessTitle": "Đã bắt đầu",
