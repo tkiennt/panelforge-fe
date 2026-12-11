@@ -503,10 +503,7 @@
       "searchResult": "{count} results for \"{query}\"",
       "noResultTitle": "No series found",
       "noResultDesc": "Try another keyword or clear the genre filter.",
-      "pagination": "Pagination",
-      "prevPage": "Previous page",
-      "nextPage": "Next page",
-      "pageOf": "Page {page} of {total}",
+      "seriesUnit": "series",
       "justNow": "Just now",
       "follow": "Follow",
       "following": "Following",
@@ -580,19 +577,13 @@
     },
     "wallet": {
       "title": "Your wallet",
-      "subtitle": "One wallet for every series. Top-ups go to the platform bank account and are credited once the payment is confirmed.",
       "balance": "Balance",
       "topupTitle": "Top up with VietQR",
-      "topupDesc": "Each top-up is between {min} and {max}.",
       "amountLabel": "Amount (VND)",
       "createOrder": "Create QR code",
-      "orderTitle": "Pending top-up",
-      "howToTitle": "How top-ups work",
       "orderApprovedTitle": "Payment successful",
       "orderApproved": "{amount} was added to your wallet.",
       "backToChapter": "Back to chapter",
-      "usage": "Use your wallet to unlock paid chapters and buy Studio plans.",
-      "seePricing": "See pricing",
       "topupNow": "Top up",
       "planPurpose": "Top up {amount} to buy the {plan} plan.",
       "planPurposeNoAmount": "You are topping up to buy the {plan} plan.",
@@ -617,11 +608,7 @@
       "historyEmpty": "No transactions yet.",
       "copied": "Copied",
       "stepAmount": "Pick an amount",
-      "stepAmountDesc": "Choose a preset or type an amount, then press Create QR code.",
       "stepScan": "Scan with your banking app",
-      "stepScanDesc": "Keep the amount and transfer note unchanged so the order is matched.",
-      "stepCredited": "Money lands in your wallet",
-      "stepCreditedDesc": "This page updates by itself once the payment is confirmed.",
       "historyFilter": "Filter transactions",
       "historyEmptyHint": "Top-ups, chapter unlocks and plan purchases will show up here.",
       "historyFilterEmpty": "No transactions match this filter.",
@@ -629,7 +616,15 @@
         "all": "All",
         "in": "Money in",
         "out": "Money out"
-      }
+      },
+      "stepOf": "Step {step} of 2 · {label}",
+      "changeAmount": "Choose another amount",
+      "topupMore": "Top up again",
+      "summaryLabel": "Money in and out, {month}",
+      "monthIn": "Money in, {month}",
+      "monthOut": "Money out, {month}",
+      "monthPartial": "Counted from {date} only",
+      "historyUnit": "transactions"
     },
     "library": {
       "title": "Library",
@@ -638,10 +633,11 @@
       "tabFavorites": "Favorites",
       "tabHistory": "Reading history",
       "remove": "Remove {title} from this list",
-      "emptyTitle": "Nothing here yet",
       "emptyDesc": "Open a series and choose Follow or Read later to keep it here.",
-      "browse": "Find comics",
-      "historyCaption": "Chapter {number} · page {page}/{total}"
+      "browse": "Browse series",
+      "historyCaption": "Chapter {number} · page {page}/{total}",
+      "emptyHistory": "You haven't read any chapter yet.",
+      "seriesUnit": "series"
     },
     "studioRoles": {
       "producer": {
@@ -716,14 +712,12 @@
       "backToCatalog": "Back to reading"
     },
     "pricing": {
-      "eyebrow": "Pricing for creative teams",
       "title": "Open your Studio",
       "subtitle": "Pay once from your Wallet. Get the right to create a Studio plus storage and AI tokens for your production team.",
       "titleOwned": "Buy more resources for your Studio",
       "subtitleOwned": "Plans add storage and AI tokens to your pool. You split the pool between Studios when you need to.",
       "ownedChip": "Studio creation unlocked",
       "topupWallet": "Top up Wallet",
-      "seePlans": "See plans",
       "emptyTitle": "No plan on sale",
       "emptyHint": "Top up your Wallet now and buy as soon as a plan goes on sale.",
       "walletEnough": "Your Wallet covers this plan",
@@ -731,13 +725,7 @@
       "perGb": "≈ {amount} / GB",
       "perMillionTokens": "≈ {amount} / 1M tokens",
       "bestValue": "Best value per GB",
-      "compareTitle": "Compare plans",
-      "compareStorage": "Storage",
-      "compareTokens": "AI tokens",
-      "comparePerGb": "Price per GB",
       "youBecome": "Your role",
-      "balance": "Wallet balance: {amount}",
-      "balloon": "Chapter 1 starts here!",
       "plansTitle": "Studio plans",
       "popular": "Popular",
       "oneTime": "One-time payment, no renewal",
@@ -792,10 +780,7 @@
       "confirmFreeDesc": "Nothing is charged to your Wallet. You get the right to create a Studio and the plan's resources. Each account can claim it once.",
       "confirmFree": "Claim plan",
       "maxStudios_one": "Open {count} Studio",
-      "maxStudios_other": "Open up to {count} Studios",
-      "compareChoose": "Choose",
-      "compareChooseLabel": "Choose the {name} plan",
-      "compareStudios": "Studios"
+      "maxStudios_other": "Open up to {count} Studios"
     },
     "seriesPage": {
       "back": "Back",
@@ -814,7 +799,8 @@
       "directionRtl": "Manga (right → left)",
       "directionLtr": "Comic (left → right)",
       "directionVertical": "Webtoon (vertical scroll)",
-      "lastUpdated": "Updated"
+      "lastUpdated": "Updated",
+      "chapterUnit": "chapters"
     },
     "readerPage": {
       "readingArea": "Reading area",
