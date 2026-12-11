@@ -835,6 +835,7 @@ export const StudioOverviewView: React.FC = () => {
                       isResourcesExpanded={isResourcesExpanded}
                       onToggleResourcesExpanded={() => setIsResourcesExpanded((prev) => !prev)}
                       onOpenAuditModal={() => setAuditModalOpen(true)}
+                      showUsageSummary={false}
                     />
                   )}
                 </div>

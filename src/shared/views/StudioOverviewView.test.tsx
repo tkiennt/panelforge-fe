@@ -194,7 +194,7 @@ describe('StudioOverviewView Library UX/UI', () => {
     expect(screen.queryByText('ED')).not.toBeInTheDocument();
 
     // Overview KPIs and Panels
-    expect(screen.getByTestId('kpi-in-progress-studio')).toBeInTheDocument();
+    expect(screen.getByTestId('kpi-revenue-studio')).toBeInTheDocument();
     expect(screen.getByTestId('kpi-overdue-studio')).toBeInTheDocument();
     expect(screen.getByTestId('kpi-waiting-review-studio')).toBeInTheDocument();
     expect(screen.getByTestId('kpi-due-soon-studio')).toBeInTheDocument();
@@ -276,11 +276,11 @@ describe('StudioOverviewView Library UX/UI', () => {
 
     await waitFor(() => {
       expect(screen.getByTestId('series-card-series-1')).toBeInTheDocument();
-      expect(screen.getByTestId('studio-governance-bar')).toHaveTextContent('2.33 GB / 9.31 GB');
+      expect(screen.getByTestId('studio-usage-storage')).toHaveTextContent('2.33 GB / 9.31 GB');
     });
-    const bar = screen.getByTestId('studio-governance-bar');
-    expect(bar).toHaveTextContent('Token AI');
-    expect(bar).toHaveTextContent('Không giới hạn');
+    // Số liệu chỉ ở khối Kho Studio; dải quản trị cuối trang không lặp lại.
+    expect(screen.getByTestId('studio-usage-ai')).toHaveTextContent('Token AI');
+    expect(screen.getByTestId('studio-governance-bar')).not.toHaveTextContent('Lưu trữ:');
   });
 
   it('opens the Producer series library as a cover grid by default, switches to list and remembers it', async () => {
@@ -380,7 +380,7 @@ describe('StudioOverviewView Library UX/UI', () => {
 
     await waitFor(() => {
       expect(screen.getByTestId('series-card-series-1')).toBeInTheDocument();
-      expect(screen.getByTestId('studio-governance-bar')).toHaveTextContent('2.33 GB / 9.31 GB');
+      expect(screen.getByTestId('studio-usage-storage')).toHaveTextContent('2.33 GB / 9.31 GB');
     });
 
     expect(usageSpy).toHaveBeenCalledTimes(1);
@@ -476,12 +476,8 @@ describe('StudioOverviewView Library UX/UI', () => {
     it('renders StudioGovernanceBar for Producer with storage, AI tokens, and expandable quota meters', async () => {
       renderWithRouter();
 
-      const bar = await screen.findByTestId('studio-governance-bar');
-      expect(bar).toHaveTextContent('Tài nguyên Studio:');
-      expect(bar).toHaveTextContent('Lưu trữ:');
-      expect(bar).toHaveTextContent('Token AI:');
-      // The bar renders from the workspace first; token quotas arrive with the usage request.
-      await waitFor(() => expect(bar).toHaveTextContent('Không giới hạn'));
+      await screen.findByTestId('studio-governance-bar');
+      await screen.findByTestId('studio-usage-ai');
 
       // Expand detailed meters
       const expandBtn = screen.getByRole('button', { name: /Chi tiết tài nguyên/i });
@@ -536,7 +532,6 @@ describe('StudioOverviewView Library UX/UI', () => {
       renderWithRouter();
 
       const bar = await screen.findByTestId('studio-governance-bar');
-      expect(bar).toHaveTextContent('Không giới hạn');
       expect(bar.textContent).not.toContain('NaN');
 
       fireEvent.click(screen.getByRole('button', { name: /Chi tiết tài nguyên/i }));

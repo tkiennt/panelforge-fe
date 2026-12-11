@@ -24,6 +24,8 @@ export interface StudioGovernanceBarProps {
   onOpenAuditModal: () => void;
   /** OPS-21: có thì hiện nút "Xin tăng hạn mức" (chỉ Producer). */
   onRequestQuotaIncrease?: () => void;
+  /** false khi trang đã có khối Kho Studio, để không lặp chip lưu trữ / token. */
+  showUsageSummary?: boolean;
 }
 
 export const StudioGovernanceBar: React.FC<StudioGovernanceBarProps> = ({
@@ -33,6 +35,7 @@ export const StudioGovernanceBar: React.FC<StudioGovernanceBarProps> = ({
   onToggleResourcesExpanded,
   onOpenAuditModal,
   onRequestQuotaIncrease,
+  showUsageSummary = true,
 }) => {
   const { t, lang } = useTranslation();
   const numberFmt = new Intl.NumberFormat(lang);
@@ -82,51 +85,57 @@ export const StudioGovernanceBar: React.FC<StudioGovernanceBarProps> = ({
       {/* Collapsed Summary Bar */}
       <div className='p-3 sm:p-3.5 bg-studio-paper-warm/70 rounded-xl border border-studio-line-soft/80 flex flex-col md:flex-row md:items-center justify-between gap-3'>
         <div className='flex flex-wrap items-center gap-2.5 text-xs'>
-          <div className='flex items-center gap-1.5 font-bold text-studio-ink shrink-0'>
-            <HardDrive className='w-4 h-4 text-orange-500 shrink-0' aria-hidden='true' />
-            <span>{t('workspace.governance.resourcesLabel')}</span>
-          </div>
+          {showUsageSummary && (
+            <>
+              <div className='flex items-center gap-1.5 font-bold text-studio-ink shrink-0'>
+                <HardDrive className='w-4 h-4 text-orange-500 shrink-0' aria-hidden='true' />
+                <span>{t('workspace.governance.resourcesLabel')}</span>
+              </div>
 
-          {/* Storage Chip */}
-          <div
-            className={`px-2.5 py-1 rounded-lg border text-xs font-mono flex items-center gap-1.5 ${
-              storageIsWarning
-                ? 'bg-amber-50 text-amber-800 border-amber-300 font-bold'
-                : 'bg-studio-paper-pure text-studio-ink-muted border-studio-line-soft/80'
-            }`}
-            title={
-              storageIsUnlimited
-                ? t('workspace.governance.unlimitedStorageTitle')
-                : t('workspace.governance.usedPercentTitle', { percent: storagePercent })
-            }
-          >
-            <span className='text-studio-ink-subtle font-sans'>
-              {t('workspace.governance.storageShort')}
-            </span>
-            <span>
-              {`${formatBytes(storageUsed)} / ${
-                storageIsUnlimited ? t('workspace.governance.unlimited') : formatBytes(storageQuota)
-              }`}
-            </span>
-            {storageIsWarning && (
-              <AlertTriangle className='w-3.5 h-3.5 text-amber-600' aria-hidden='true' />
-            )}
-          </div>
+              {/* Storage Chip */}
+              <div
+                className={`px-2.5 py-1 rounded-lg border text-xs font-mono flex items-center gap-1.5 ${
+                  storageIsWarning
+                    ? 'bg-amber-50 text-amber-800 border-amber-300 font-bold'
+                    : 'bg-studio-paper-pure text-studio-ink-muted border-studio-line-soft/80'
+                }`}
+                title={
+                  storageIsUnlimited
+                    ? t('workspace.governance.unlimitedStorageTitle')
+                    : t('workspace.governance.usedPercentTitle', { percent: storagePercent })
+                }
+              >
+                <span className='text-studio-ink-subtle font-sans'>
+                  {t('workspace.governance.storageShort')}
+                </span>
+                <span>
+                  {`${formatBytes(storageUsed)} / ${
+                    storageIsUnlimited
+                      ? t('workspace.governance.unlimited')
+                      : formatBytes(storageQuota)
+                  }`}
+                </span>
+                {storageIsWarning && (
+                  <AlertTriangle className='w-3.5 h-3.5 text-amber-600' aria-hidden='true' />
+                )}
+              </div>
 
-          {/* AI Tokens Chip */}
-          <div className='px-2.5 py-1 rounded-lg border bg-studio-paper-pure border-studio-line-soft/80 font-mono text-xs flex items-center gap-1.5 text-studio-ink-muted'>
-            <Cpu className='w-3.5 h-3.5 text-blue-500 shrink-0' aria-hidden='true' />
-            <span className='text-studio-ink-subtle font-sans'>
-              {t('workspace.governance.aiTokenShort')}
-            </span>
-            <span>
-              {aiTokens
-                ? aiTokensUnlimited
-                  ? t('workspace.governance.unlimited')
-                  : `${formatTokens(aiTokens.used)} / ${formatTokens(aiTokens.quota)}`
-                : t('workspace.governance.noQuota')}
-            </span>
-          </div>
+              {/* AI Tokens Chip */}
+              <div className='px-2.5 py-1 rounded-lg border bg-studio-paper-pure border-studio-line-soft/80 font-mono text-xs flex items-center gap-1.5 text-studio-ink-muted'>
+                <Cpu className='w-3.5 h-3.5 text-blue-500 shrink-0' aria-hidden='true' />
+                <span className='text-studio-ink-subtle font-sans'>
+                  {t('workspace.governance.aiTokenShort')}
+                </span>
+                <span>
+                  {aiTokens
+                    ? aiTokensUnlimited
+                      ? t('workspace.governance.unlimited')
+                      : `${formatTokens(aiTokens.used)} / ${formatTokens(aiTokens.quota)}`
+                    : t('workspace.governance.noQuota')}
+                </span>
+              </div>
+            </>
+          )}
         </div>
 
         <div className='flex items-center gap-2 self-end md:self-auto shrink-0'>
