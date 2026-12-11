@@ -150,7 +150,7 @@ export const AdminUserDetailView: React.FC<{
         title={u.fullName || u.email}
         description={u.email}
         actions={
-          <>
+          <div className='flex flex-wrap items-center gap-2'>
             <AdminButton onClick={handleToggleActive} disabled={busyAction}>
               {u.isActive ? (
                 <>
@@ -180,7 +180,7 @@ export const AdminUserDetailView: React.FC<{
             >
               {t('admin.details.refresh')}
             </AdminButton>
-          </>
+          </div>
         }
       />
 

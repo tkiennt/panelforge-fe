@@ -88,15 +88,13 @@ describe('StudioPlansCard', () => {
 
     await screen.findByText('Combo');
     const openSection = screen.getByRole('heading', { name: 'Gói mở Studio' }).closest('section')!;
-    const topUpSection = screen
-      .getByRole('heading', { name: 'Gói tài nguyên' })
-      .closest('section')!;
-    expect(within(openSection).getByText('Miễn phí', { selector: 'td' })).toBeInTheDocument();
+    const topUpSection = screen.getByRole('heading', { name: 'Gói tài nguyên' }).closest('section')!;
+    expect(within(openSection).getByText('Miễn phí', { selector: 'p' })).toBeInTheDocument();
     expect(within(openSection).getByText('7')).toBeInTheDocument();
     expect(within(openSection).queryByText('Combo')).not.toBeInTheDocument();
     expect(within(topUpSection).getByText('Combo')).toBeInTheDocument();
     expect(
-      within(topUpSection).queryByText(/Studio$/, { selector: 'span' }),
+      within(topUpSection).queryByText(/Studio$/, { selector: 'div' }),
     ).not.toBeInTheDocument();
   });
 
