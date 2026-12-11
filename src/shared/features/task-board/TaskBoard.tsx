@@ -413,7 +413,8 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
       return next;
     });
 
-  const canSelect = embedded && !isEditor && Boolean(chapterData.grid);
+  // Chọn nhiều ô để giao việc chỉ dành cho Producer; Editor và vai sáng tác chỉ xem bảng nhúng.
+  const canSelect = embedded && !(role in CREATOR_DEFAULT_WHO) && Boolean(chapterData.grid);
   const selectedTasks = useMemo(
     () =>
       canSelect && selection.chapterId === lockedChapterId

@@ -1,0 +1,341 @@
+/* Lucian UX/UI Prompt #430 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#430 */
+/* Ported for the creator chapter switcher (ChapterSwitcher.tsx). The trigger and list keep #430's
+   shapes, spring curves and stagger; the menu is a Popover API element, so it springs open on
+   :popover-open instead of an is-open class. The avatar becomes a chapter-number tile tinted by
+   group (your work, in production, published). --ux-shadow-strong is a whole shadow in this
+   project, so the shadow colour is local. Prev/next step buttons match the trigger. */
+
+.u430c {
+  --u430c-shadow: rgb(28 27 27 / 22%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  max-width: 36rem;
+}
+
+.u430c-tr,
+.u430c-step {
+  border: 0;
+  border-radius: 14px;
+  background: var(--ux-surface);
+  box-shadow:
+    0 0 0 1px var(--ux-line-2),
+    0 10px 24px -14px var(--u430c-shadow);
+  cursor: pointer;
+  transform: scale(var(--k, 1));
+  transition:
+    box-shadow 0.2s var(--ux-ease),
+    transform 0.45s cubic-bezier(0.34, 1.7, 0.5, 1);
+}
+
+.u430c-tr {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 11px;
+  height: 52px;
+  padding: 0 14px 0 10px;
+  text-align: left;
+}
+
+.u430c-step {
+  display: grid;
+  flex: none;
+  width: 40px;
+  height: 52px;
+  place-items: center;
+  color: var(--ux-ink-3);
+}
+
+.u430c-step svg {
+  width: 16px;
+  height: 16px;
+}
+
+.u430c-step:hover:not(:disabled) {
+  color: var(--ux-ink);
+}
+
+.u430c-step:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.u430c-tr:active,
+.u430c-step:active:not(:disabled) {
+  --k: 0.96;
+  transition: transform 0.1s var(--ux-ease);
+}
+
+.u430c-tr[aria-expanded='true'],
+.u430c .u430c-tr:focus-visible,
+.u430c .u430c-step:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 1.5px var(--ux-accent),
+    0 0 0 5px var(--ux-accent-soft),
+    0 10px 24px -14px var(--u430c-shadow);
+}
+
+.u430c-who {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: center;
+  gap: 11px;
+}
+
+.u430c-who.is-new {
+  animation: u430c-swap 0.5s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+@keyframes u430c-swap {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.u430c-tx {
+  min-width: 0;
+}
+
+.u430c-tx b {
+  display: block;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.u430c-tx b span {
+  font-weight: 500;
+  color: var(--ux-ink-2);
+}
+
+.u430c-tx small {
+  display: block;
+  overflow: hidden;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ux-accent-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.u430c-tr > svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--ux-ink-3);
+  transition: transform 0.45s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+.u430c-tr[aria-expanded='true'] > svg {
+  transform: rotate(180deg);
+}
+
+.u430c-av {
+  display: grid;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--c, var(--ux-ink-3));
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.u430c-av[data-tone='mine'] {
+  --c: var(--ux-accent);
+}
+
+.u430c-av[data-tone='active'] {
+  --c: var(--ux-info);
+}
+
+.u430c-av[data-tone='published'] {
+  --c: var(--ux-mint);
+}
+
+/* ── Menu: #430 springs open from the trigger (opacity .18s, transform .55s spring) ── */
+.u430c-pop {
+  width: min(26rem, calc(100vw - 1rem));
+  margin: 8px 0 0;
+  padding: 6px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--ux-surface);
+  color: var(--ux-ink);
+  box-shadow:
+    0 0 0 1px var(--ux-line-2),
+    0 22px 44px -18px var(--u430c-shadow);
+  transform-origin: 50% 0;
+}
+
+.u430c-pop:popover-open {
+  animation: u430c-open 0.55s cubic-bezier(0.28, 1.45, 0.5, 1) both;
+}
+
+@keyframes u430c-open {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.94);
+  }
+}
+
+.u430c-s {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  margin-bottom: 4px;
+  padding: 0 10px;
+  border-radius: 9px;
+  background: var(--ux-surface-2);
+}
+
+.u430c-s svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  color: var(--ux-ink-3);
+}
+
+.u430c-q {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ux-ink);
+  font-size: 13px;
+  outline: none;
+}
+
+.u430c-q::placeholder {
+  color: var(--ux-ink-3);
+  opacity: 1;
+}
+
+.u430c .u430c-q:focus-visible {
+  outline: none;
+}
+
+.u430c-lb {
+  max-height: 20rem;
+  overflow-y: auto;
+}
+
+.u430c-g {
+  padding: 8px 10px 4px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ux-ink-3);
+  text-transform: uppercase;
+}
+
+.u430c-o {
+  display: flex;
+  width: 100%;
+  height: 40px;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px 0 8px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color 0.12s;
+}
+
+.u430c-pop:popover-open .u430c-o {
+  animation: u430c-row 0.5s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+  animation-delay: calc(min(var(--i, 0), 10) * 40ms + 60ms);
+}
+
+@keyframes u430c-row {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+.u430c-o:hover,
+.u430c .u430c-o:focus-visible {
+  outline: none;
+  background: color-mix(in srgb, var(--ux-ink) 6%, transparent);
+}
+
+.u430c-o .u430c-av {
+  width: 26px;
+  height: 26px;
+  font-size: 11px;
+}
+
+.u430c-o b {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 550;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.u430c-o b span {
+  font-weight: 450;
+  color: var(--ux-ink-2);
+}
+
+.u430c-o small {
+  flex: none;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ux-accent-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.u430c-ck {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--ux-accent);
+  opacity: 0;
+  transform: scale(0.2) rotate(-30deg);
+  transition:
+    opacity 0.15s,
+    transform 0.2s var(--ux-ease);
+}
+
+.u430c-o[aria-selected='true'] .u430c-ck {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 0.15s,
+    transform 0.55s cubic-bezier(0.3, 1.9, 0.5, 1);
+}
+
+.u430c-no {
+  padding: 12px 10px;
+  font-size: 12.5px;
+  color: var(--ux-ink-3);
+}
+
+@media (width < 640px) {
+  .u430c-o .u430c-ph,
+  .u430c-tr .u430c-ph {
+    display: none;
+  }
+}
