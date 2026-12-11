@@ -334,6 +334,10 @@
 }
 
 @media (width < 640px) {
+  .u430c-pop {
+    width: calc(100vw - 2rem);
+  }
+
   .u430c-o .u430c-ph,
   .u430c-tr .u430c-ph {
     display: none;
