@@ -200,7 +200,13 @@
     "editionScheduleNote": "Hẹn giờ chỉ áp dụng cho ấn bản gốc; ấn bản dịch phát hành sau ở mục Ấn bản & giá",
     "editionPublishFailed": "Chưa phát hành được ấn bản {language}: {reason}.",
     "publishPartialTitle": "Đã phát hành chương, còn ấn bản lỗi",
-    "publishedLabel": "Đã phát hành"
+    "publishedLabel": "Đã phát hành",
+    "summaryPublishNow": "Xuất bản Chương {chapterNumber} — {language} ({code})",
+    "summarySchedule": "Lên lịch Chương {chapterNumber} — {language} ({code})",
+    "summaryFree": "Miễn phí",
+    "summaryNoPrice": "Chưa chọn giá",
+    "summaryPrice": "{price} VND",
+    "summaryAlsoTranslations": "Phát hành kèm bản dịch:"
   },
   "catalog": {
     "openSeries": "Mở bộ truyện",

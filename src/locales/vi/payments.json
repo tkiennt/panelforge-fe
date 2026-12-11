@@ -230,7 +230,10 @@
     "loadError": "Không tải được dashboard bộ truyện.",
     "transactions": "Giao dịch & VietQR",
     "previewPages": "Trang xem trước",
-    "readerDashboard": "Bảng độc giả 360°"
+    "readerDashboard": "Bảng độc giả 360°",
+    "publishingMatrix": "Ma trận xuất bản",
+    "revenueByLanguage": "Doanh thu theo ngôn ngữ",
+    "currency": "Tiền tệ"
   },
   "manage": {
     "sidebarGeneral": "Số liệu",
@@ -284,6 +287,10 @@
     "publish": "Phát hành bản {lang}",
     "publishBlocked": "Cần đặt giá trước khi phát hành.",
     "publishWithChapterHint": "Ấn bản gốc được phát hành cùng chương: dùng \"Phát hành chương\" ở Bàn Publisher để chương lên Catalog.",
+    "sourceTag": "(Gốc)",
+    "activeEditionLabel": "Đang cấu hình ấn bản:",
+    "localizedPages": "trang bản địa hóa",
+    "confirmPublishQuestion": "Xuất bản Chương {chapterNumber} — {language} — {price}?",
     "sendBack": {
       "button": "Trả lại",
       "hint": "Ấn bản đã được Producer bàn giao. Trả lại nếu cần Producer sửa trước khi phát hành.",

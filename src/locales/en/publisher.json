@@ -200,7 +200,13 @@
     "editionScheduleNote": "Scheduling applies to the original edition only; release translations later under Editions & pricing",
     "editionPublishFailed": "Could not release the {language} edition: {reason}.",
     "publishPartialTitle": "Chapter released, some editions failed",
-    "publishedLabel": "Published"
+    "publishedLabel": "Published",
+    "summaryPublishNow": "Publishing Chapter {chapterNumber} — {language} ({code})",
+    "summarySchedule": "Scheduling Chapter {chapterNumber} — {language} ({code})",
+    "summaryFree": "Free",
+    "summaryNoPrice": "Price not selected",
+    "summaryPrice": "{price} VND",
+    "summaryAlsoTranslations": "Also publishing translations:"
   },
   "catalog": {
     "openSeries": "Open series",
