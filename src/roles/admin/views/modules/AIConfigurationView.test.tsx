@@ -180,7 +180,7 @@ describe('AIConfigurationView', () => {
       name: 'OpenAI Mới',
       providerType: 'OpenAI',
       apiKey: 'bad-oa-key',
-      textModel: 'gpt-4.1-mini',
+      textModel: 'gpt-5.4-mini',
       imageModel: 'gpt-image-2',
     });
   });

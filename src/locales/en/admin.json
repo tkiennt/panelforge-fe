@@ -581,6 +581,8 @@
       "fieldApiKeyEditHint": "Leave blank to keep the current key ({hint}).",
       "fieldModel": "Model",
       "fieldTextModel": "Text model",
+      "modelCustomOption": "Other model…",
+      "modelCustomLabel": "Custom model name",
       "fieldImageModel": "Image model (optional)",
       "fieldImageModelHint": "Image model, e.g. gemini-2.5-flash-image or gpt-image-2. Leave blank if this API does not serve the Image route.",
       "legacyProvider": "Cloudflare is no longer supported: routes skip this API. Delete it after changing routes.",
