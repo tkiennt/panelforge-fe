@@ -1083,7 +1083,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
         expectedVersionNumber,
         targetRevisionId,
         name: entity.name,
-        description: artistNotes || entity.description || '',
+        description: entity.description?.trim() || artistNotes || undefined,
         artistNotes: artistNotes || undefined,
         referenceImageUrl: entity.imageUrl || undefined,
         variantLabel,
