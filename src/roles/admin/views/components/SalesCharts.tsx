@@ -198,9 +198,8 @@ export const SalesInflowCard: React.FC<{ className?: string; period?: PeriodCont
   const { summary, loading, error, retry } = period?.data ?? ownData;
   const points = byMonth(summary);
   const picked = month ? points[month - 1] : null;
-  const total = picked
-    ? picked.topupsVnd + picked.packagesVnd + picked.resourcesVnd
-    : points.reduce((n, p) => n + p.topupsVnd + p.packagesVnd + p.resourcesVnd, 0);
+  // Gói và tài nguyên lẻ được trả bằng số dư Ví, nên tiền thật vào nền tảng chỉ là tiền nạp Ví.
+  const total = picked ? picked.topupsVnd : points.reduce((n, p) => n + p.topupsVnd, 0);
 
   return (
     <AdminCard
@@ -231,6 +230,7 @@ export const SalesInflowCard: React.FC<{ className?: string; period?: PeriodCont
                 ? t('admin.salesCharts.periodMonth', { month, year })
                 : t('admin.salesCharts.periodYear', { year })}
             </span>
+            <span className='text-xs text-admin-muted'>{t('admin.salesCharts.inflowNote')}</span>
           </div>
           <div
             role='img'
