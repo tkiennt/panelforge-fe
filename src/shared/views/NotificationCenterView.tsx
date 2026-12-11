@@ -52,6 +52,11 @@ import { CountChip } from '@/shared/ui/CountChip';
 
 interface NotificationCenterViewProps {
   onClose?: () => void;
+  /**
+   * Màn bọc ngoài tự hiện lời mời vào Studio (vd. Reader: nhận lời mời phải đổi phiên và sang màn chào).
+   * Truyền vào thì thay khối lời mời có sẵn và không tải lại danh sách lời mời; `null` là không có lời mời.
+   */
+  invitationsSlot?: React.ReactNode;
 }
 
 const TYPE_CONFIG: Record<
@@ -221,7 +226,10 @@ const PRIORITY_TILE: Record<
 
 const NOTIFICATION_PAGE_SIZE = 20;
 
-export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({ onClose }) => {
+export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
+  onClose,
+  invitationsSlot,
+}) => {
   const { t, lang } = useTranslation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -468,7 +476,9 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({ 
   const [invitations, setInvitations] = useState<PendingInvitation[]>([]);
   const [inviteBusyId, setInviteBusyId] = useState<string | null>(null);
   const [inviteError, setInviteError] = useState<string | null>(null);
+  const ownInvitations = invitationsSlot === undefined;
   useEffect(() => {
+    if (!ownInvitations) return;
     let active = true;
     workspaceService
       .getPendingInvitations()
@@ -477,7 +487,7 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({ 
     return () => {
       active = false;
     };
-  }, []);
+  }, [ownInvitations]);
   const respondInvitation = async (inv: PendingInvitation, accept: boolean) => {
     if (!accept) {
       const ok = await confirm({
@@ -674,7 +684,8 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({ 
       </div>
 
       {/* Lời mời vào Studio: ngăn riêng nổi bật trên cùng, nhận/từ chối ngay tại đây. */}
-      {invitations.length > 0 && (
+      {!ownInvitations && invitationsSlot}
+      {ownInvitations && invitations.length > 0 && (
         <PendingInvitations
           invitations={invitations}
           busyId={inviteBusyId}

@@ -253,6 +253,48 @@ describe('BibleEntityDetailModal UX/UI', () => {
     );
   });
 
+  it('shows the stage notes as the art description when the stage kept a description copied from another stage', () => {
+    const kid = '15 tuổi: tóc nâu rối, áo bóng rổ cam số 7.';
+    const adult = '23 tuổi: tóc ngắn, áo thể thao đen cam.';
+    const base: BibleEntryRevisionDto = {
+      ...mockRawEntry.effectiveRevision!,
+      id: 'rev-default',
+      stageName: 'Mặc định',
+      artistNotes: kid,
+      snapshotJson: JSON.stringify({ Description: kid, Attributes: { artistNotes: kid } }),
+    };
+    const grown: BibleEntryRevisionDto = {
+      ...base,
+      id: 'rev-adult',
+      stageName: 'Trưởng thành',
+      reviewStatus: 'ConceptSubmitted',
+      artistNotes: adult,
+      snapshotJson: JSON.stringify({ Description: kid, Attributes: { artistNotes: adult } }),
+    };
+    render(
+      <BibleEntityDetailModal
+        {...defaultProps}
+        isProducer={false}
+        isArtist
+        canCreateDraft={false}
+        entity={{ ...defaultProps.entity, description: kid }}
+        rawEntry={{
+          ...mockRawEntry,
+          description: kid,
+          defaultStageName: 'Mặc định',
+          effectiveRevision: base,
+          pendingReviewRevision: grown,
+        }}
+      />,
+    );
+    fireEvent.click(
+      within(screen.getByTestId('variant-selector')).getByRole('button', { name: /Trưởng thành/ }),
+    );
+    const summary = screen.getByTestId('bible-spec-column');
+    expect(summary).toHaveTextContent('23 tuổi');
+    expect(summary).not.toHaveTextContent('15 tuổi');
+  });
+
   it('shows the selected historical submission and restores the review status for the current submission', () => {
     const baseEvent = {
       type: 'ConceptSubmitted' as const,
@@ -576,6 +618,41 @@ describe('BibleEntityDetailModal UX/UI', () => {
     expect(onSaveSpecFields.mock.calls[0][2]).not.toBe('Mặc định');
     // Gửi id phiên bản đang sửa để BE giữ đúng biến thể khi có nhiều biến thể
     expect(onSaveSpecFields.mock.calls[0]).toHaveLength(5);
+  });
+
+  it('updates the description with the notes when the description was copied from the notes', async () => {
+    const onSaveSpecFields = vi.fn().mockResolvedValue(true);
+    const copied = '15 tuổi: tóc nâu rối, áo bóng rổ cam số 7.';
+    render(
+      <BibleEntityDetailModal
+        {...defaultProps}
+        isProducer={false}
+        isWriter
+        canCreateDraft
+        rawEntry={undefined}
+        entity={{
+          id: 'ent-stage',
+          code: 'CHR-997',
+          name: 'HARUTO',
+          category: 'characters',
+          description: copied,
+          attributes: { artistNotes: copied },
+        }}
+        onSaveSpecFields={onSaveSpecFields}
+      />,
+    );
+
+    const specs = screen.getByTestId('bible-spec-column');
+    fireEvent.click(within(specs).getByRole('button', { name: 'Sửa ghi chú' }));
+    fireEvent.change(screen.getByTestId('spec-input-artistNotes'), {
+      target: { value: '23 tuổi: tóc ngắn, áo thể thao đen cam.' },
+    });
+    fireEvent.click(screen.getByTestId('save-spec-inline-btn'));
+
+    await waitFor(() => expect(onSaveSpecFields).toHaveBeenCalledTimes(1));
+    expect(onSaveSpecFields.mock.calls[0][0].description).toBe(
+      '23 tuổi: tóc ngắn, áo thể thao đen cam.',
+    );
   });
 
   it('shows matching descriptions and notes once and keeps editing unavailable to Editor', () => {

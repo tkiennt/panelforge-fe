@@ -66,6 +66,8 @@ export interface BibleEntityItem {
   name: string;
   subtitle?: string;
   variantLabel?: string;
+  /** Thời kỳ đang gắn là thời kỳ Mặc định của mục (theo `defaultStageName` BE trả). */
+  isDefaultVariant?: boolean;
   versionNumber?: number;
   category: 'character' | 'location' | 'lore';
   tag: string;
@@ -462,6 +464,15 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
     [contextualBibleIds, filteredBible],
   );
 
+  const bibleEntityMeta = (item: BibleEntityItem) => {
+    const variant = item.isDefaultVariant ? undefined : item.variantLabel?.trim();
+    const version =
+      item.versionNumber && item.versionNumber > 1
+        ? t('canvaSidebar.bibleVersion', { version: item.versionNumber })
+        : undefined;
+    return [item.subtitle || item.tag, variant, version].filter(Boolean).join(' · ');
+  };
+
   const renderBibleEntity = (item: BibleEntityItem) => (
     <details
       key={item.id}
@@ -486,25 +497,22 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
           )}
         </div>
         <span className='min-w-0 flex-1'>
-          <span className='flex items-center gap-1.5'>
-            <span className='truncate text-xs font-bold text-[var(--sb-text)]'>{item.name}</span>
-            {item.variantLabel && (
-              <span className='font-normal text-[var(--sb-muted)]'>
-                {' '}
-                — {item.variantLabel} (v{item.versionNumber ?? 1})
-              </span>
-            )}
+          <span
+            data-testid={`bible-entity-name-${item.id}`}
+            className='block line-clamp-2 break-words text-sm font-bold leading-snug text-[var(--sb-text)]'
+          >
+            {item.name}
+          </span>
+          <span className='mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-[var(--sb-muted)]'>
+            <span className='min-w-0'>{bibleEntityMeta(item)}</span>
             {item.status === 'CanonLocked' && (
               <Badge tone='success' size='sm'>
                 {t('canvaSidebar.canonLocked')}
               </Badge>
             )}
           </span>
-          <span className='mt-0.5 block truncate text-xs text-[var(--sb-muted)]'>
-            {item.subtitle || item.tag}
-          </span>
           {item.description && (
-            <span className='mt-1 block line-clamp-1 text-xs leading-relaxed text-[var(--sb-muted)]'>
+            <span className='mt-1 block line-clamp-2 text-xs leading-relaxed text-[var(--sb-muted)]'>
               {item.description}
             </span>
           )}

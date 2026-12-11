@@ -26,7 +26,8 @@ import { InviteMemberModal } from '../modals/InviteMemberModal';
 const OVERLOAD_THRESHOLD = 8;
 
 // Spec D10, Q44: a studio role is only Producer, Publisher or Member; craft roles are set per series.
-const STUDIO_ROLES = ['Producer', 'Publisher', 'Member'] as const;
+// Producer chỉ xếp người vào Studio là Thành viên hoặc Publisher (Kiên chốt 2026-12-11); vai Producer hiện có vẫn hiển thị.
+const STUDIO_ROLES = ['Member', 'Publisher'] as const;
 
 const MEMBER_PAGE_SIZE = 20;
 
@@ -41,7 +42,6 @@ export const StudioMembersView: React.FC = () => {
 
   const currentUserId = getStoredCurrentUserId();
   const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
-  const [renderNow] = useState(() => new Date());
 
   // URL Query param ?filter=
   const currentFilter = searchParams.get('filter') || 'all';
@@ -526,18 +526,9 @@ export const StudioMembersView: React.FC = () => {
                   // Series tham gia
                   const seriesNames = Array.from(wl.seriesMap.values());
 
-                  // Ngày mời
-                  let invitedDaysText = t('producer.members.invitedPending', 'Chờ nhận lời mời');
-                  if (member.joinedAt) {
-                    const joinDate = new Date(member.joinedAt);
-                    if (!Number.isNaN(joinDate.getTime())) {
-                      const daysAgo = Math.max(
-                        0,
-                        Math.floor((renderNow.getTime() - joinDate.getTime()) / 86400000),
-                      );
-                      invitedDaysText = `${t('producer.members.invitedPrefix', 'Mời')} ${daysAgo > 0 ? `${daysAgo} ngày` : t('common.today', 'hôm nay')} ${t('producer.members.invitedSuffix', 'trước')}`;
-                    }
-                  }
+                  const invitedDaysText = member.joinedAt
+                    ? t('producer.members.invited')
+                    : t('producer.members.invitedPending');
 
                   return (
                     <tr
@@ -575,7 +566,7 @@ export const StudioMembersView: React.FC = () => {
                           aria-label={`Vai trò của ${member.fullName || member.email}`}
                           className='text-xs rounded-lg border border-studio-line-soft dark:border-stone-700 bg-studio-paper-pure dark:bg-stone-900 py-1 px-2 focus-ring disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed'
                         >
-                          {/* An older craft role stays visible but cannot be picked again. */}
+                          {/* Vai cũ (Producer, vai sáng tác) vẫn hiện nhưng không chọn lại được. */}
                           {member.role &&
                             !STUDIO_ROLES.includes(
                               String(member.role) as (typeof STUDIO_ROLES)[number],

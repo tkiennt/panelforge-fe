@@ -2343,13 +2343,14 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
 
         const gokuCard = await screen.findByTestId('bible-entity-entry-goku');
         expect(gokuCard).toHaveTextContent('GOKU');
-        expect(gokuCard).toHaveTextContent('— Thiếu niên (v1)');
-        expect(gokuCard).not.toHaveTextContent('Mặc định (v2)');
+        expect(gokuCard).toHaveTextContent('Nhân vật · Thiếu niên');
+        expect(gokuCard).not.toHaveTextContent('Mặc định');
+        expect(gokuCard).not.toHaveTextContent('v1');
 
         const bulmaCard = await screen.findByTestId('bible-entity-entry-bulma');
         expect(bulmaCard).toHaveTextContent('BULMA');
-        expect(bulmaCard).toHaveTextContent('— Thiếu nữ (v1)');
-        expect(bulmaCard).not.toHaveTextContent('Mặc định (v3)');
+        expect(bulmaCard).toHaveTextContent('Nhân vật · Thiếu nữ');
+        expect(bulmaCard).not.toHaveTextContent('Mặc định');
       } finally {
         localStorage.removeItem('user');
       }
