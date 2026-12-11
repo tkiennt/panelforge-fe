@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -299,9 +299,14 @@ describe('SeriesOverviewView.test.tsx', () => {
     expect(workBoardLink).toBeInTheDocument();
     expect(workBoardLink).toHaveAttribute('href', '/workspaces/ws-1/series/ser-1/work');
     expect(workBoardLink).toHaveTextContent('Bảng việc');
-    // Header có bìa series (chưa có ảnh → bìa screentone) và dòng mô tả định dạng
-    expect(screen.getByTestId('series-header-cover')).toBeInTheDocument();
-    expect(screen.getByText(/^Manga · /)).toBeInTheDocument();
+    // Không còn header bìa + dòng định dạng; tên series chỉ giữ ở h1 ẩn cho trình đọc màn hình.
+    expect(screen.queryByTestId('series-header-cover')).not.toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Thần Thoại Kiếm Khách' }),
+    ).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('panel-series-todos')).getByTestId('btn-create-chapter'),
+    ).toBeInTheDocument();
   });
 
   it('TASK-44.9: liệt kê chương bị Bible chặn Gate 1 theo số chương và mở Tiền sản xuất', async () => {
@@ -378,11 +383,6 @@ describe('SeriesOverviewView.test.tsx', () => {
     // Bảng các chương đang làm hiển thị lỗi
     const inProgressPanel = screen.getByTestId('panel-in-progress-chapters');
     expect(inProgressPanel).toHaveTextContent('Không thể tải tiến độ');
-
-    // Phụ đề không chứa số chương đã phát hành hay số đang làm
-    const headerDesc = screen.getByText(/Manga/);
-    expect(headerDesc.textContent).not.toContain('chương đã phát hành');
-    expect(headerDesc.textContent).not.toContain('đang làm');
 
     // Mục gập không hiện "0 chương đã phát hành"
     const publishedDetails = screen.getByTestId('details-published-summary');
