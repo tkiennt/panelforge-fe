@@ -19,9 +19,9 @@ export interface ArtistVisualConsistencyPanelProps {
   filterPanelId?: string | null;
   /** TASK-429: true khi nằm trong Inspector bên phải (không tự vẽ viền/cột w-80 riêng). */
   embedded?: boolean;
-  selfCheckLoading: boolean;
-  selfCheckResult: ImageConsistencyResultDto | null;
-  selfCheckError: string | null;
+  selfCheckLoading?: boolean;
+  selfCheckResult?: ImageConsistencyResultDto | null;
+  selfCheckError?: string | null;
   onSelfCheckPanel?: (panelId: string) => void;
   onPreviewArtwork?: (preview: { imageUrl: string; title: string }) => void;
 }
@@ -44,9 +44,9 @@ export const ArtistVisualConsistencyPanel: React.FC<ArtistVisualConsistencyPanel
   selectedPanel,
   filterPanelId = null,
   embedded = false,
-  selfCheckLoading,
-  selfCheckResult,
-  selfCheckError,
+  selfCheckLoading = false,
+  selfCheckResult = null,
+  selfCheckError = null,
   onSelfCheckPanel,
   onPreviewArtwork,
 }) => {
@@ -101,34 +101,26 @@ export const ArtistVisualConsistencyPanel: React.FC<ArtistVisualConsistencyPanel
       aria-label={t('visualConsistency.panelTitle')}
       className={embedded ? 'flex h-full min-h-0 flex-col' : 'space-y-2'}
     >
-      <header>
-        <div className='flex items-center justify-between gap-2'>
-          <h3 className='flex items-center gap-1.5 text-xs font-bold text-studio-ink'>
-            <ScanSearch className='h-3.5 w-3.5 text-amber-600' aria-hidden='true' />
-            <span>{t('visualConsistency.panelTitle')}</span>
-          </h3>
-          {visibleDeviations.length > 0 && (
-            <CountChip>
-              {visibleDeviations.length}
-            </CountChip>
-          )}
-        </div>
-      </header>
+      {visibleDeviations.length > 0 && (
+        <header>
+          <div className='flex items-center justify-between gap-2'>
+            <h3 className='flex items-center gap-1.5 text-xs font-bold text-studio-ink'>
+              <ScanSearch className='h-3.5 w-3.5 text-amber-600' aria-hidden='true' />
+              <span>{t('visualConsistency.panelTitle')}</span>
+            </h3>
+            <CountChip>{visibleDeviations.length}</CountChip>
+          </div>
+        </header>
+      )}
 
       <div className='space-y-3'>
         {/* TASK-420: Tự kiểm thiết kế trên panel đang chọn (chỉ khi panel có ảnh riêng) */}
         {selectedPanel && onSelfCheckPanel && (
           <section
             data-testid='artist-self-check-section'
-            className='rounded-lg border border-violet-200 bg-studio-paper-pure p-2.5 space-y-2'
+            aria-label={`${t('visualConsistency.selfCheck.title')} · ${t('visualConsistency.panelNumber', { number: selectedPanel.panelNumber })}`}
+            className='space-y-1.5'
           >
-            <div className='flex items-center justify-between gap-2'>
-              <span className='text-xs font-bold text-studio-ink'>
-                {t('visualConsistency.selfCheck.title')} ·{' '}
-                {t('visualConsistency.panelNumber', { number: selectedPanel.panelNumber })}
-              </span>
-            </div>
-
             <Button
               size='sm'
               variant='ai'
@@ -143,7 +135,7 @@ export const ArtistVisualConsistencyPanel: React.FC<ArtistVisualConsistencyPanel
                 : t('visualConsistency.selfCheck.button')}
             </Button>
 
-            <p className='text-xs leading-snug text-studio-ink-subtle'>
+            <p className='text-xs text-studio-ink-subtle'>
               {t('visualConsistency.selfCheck.quotaHint')}
             </p>
 

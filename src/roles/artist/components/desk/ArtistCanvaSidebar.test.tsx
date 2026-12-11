@@ -620,6 +620,51 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
     expect(handleRefresh).toHaveBeenCalledTimes(1);
   });
 
+  it('shows "Xem thêm" only while the server has more history rows', () => {
+    const onLoadMore = vi.fn();
+    const history = {
+      pageId: 'page-1',
+      currentVersion: 60,
+      page: 1,
+      pageSize: 50,
+      totalCount: 60,
+      items: [
+        {
+          version: 60,
+          eventType: 'CanvasUpdated',
+          occurredAtUtc: '2026-11-10T10:00:00Z',
+          summary: 'Cập nhật canvas',
+        },
+      ],
+    };
+    const props = {
+      pages: MOCK_PAGES,
+      selectedPageId: 'page-1',
+      onSelectPage: vi.fn(),
+      onAddPage: vi.fn(),
+      onDuplicatePage: vi.fn(),
+      onDeletePage: vi.fn(),
+      onMovePage: vi.fn(),
+      onToggleVisibility: vi.fn(),
+      activeTab: 'history' as const,
+      isDrawerOpen: true,
+      onLoadMoreHistory: onLoadMore,
+    };
+    const { rerender } = renderWithRouter(<ArtistCanvaSidebar {...props} pageHistory={history} />);
+
+    const more = screen.getByTestId('btn-history-load-more');
+    expect(more).toHaveTextContent('1/60');
+    fireEvent.click(more);
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <MemoryRouter>
+        <ArtistCanvaSidebar {...props} pageHistory={{ ...history, totalCount: 1 }} />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByTestId('btn-history-load-more')).not.toBeInTheDocument();
+  });
+
   it('truyền letteringReadOnly={true} xuống LetteringScriptPanel khi mở tab lettering', () => {
     renderWithRouter(
       <ArtistCanvaSidebar

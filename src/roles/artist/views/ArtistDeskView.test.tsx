@@ -332,32 +332,31 @@ describe('ArtistDeskView - Real API Series Bible & Continuous Script Integration
       return [];
     });
 
-
     vi.spyOn(scriptLineService, 'getChapterScriptLines').mockResolvedValueOnce([
-        {
-          id: 'ln-1',
-          lineOrder: 1,
-          stageDirection: 'Tia lửa bắn tung toé trên mặt đe.',
-          dialogueText: 'Thanh kiếm này vẫn chưa đủ sắc.',
-          speakerLabel: 'char-kuro',
-          panelId: 'pnl-1-1',
-          narrationMode: 'Present',
-        },
-        {
-          id: 'ln-2',
-          lineOrder: 2,
-          dialogueText: 'Chúng ta cần thêm tinh thể băng.',
-          speakerLabel: 'char-kuro',
-          panelId: 'pnl-2-2',
-          narrationMode: 'Flashback',
-        },
-        {
-          id: 'ln-3',
-          lineOrder: 3,
-          stageDirection: 'Cảnh chuyển sang bầu trời đầy mây xám (chưa gán trang).',
-          panelId: null,
-        },
-      ]);
+      {
+        id: 'ln-1',
+        lineOrder: 1,
+        stageDirection: 'Tia lửa bắn tung toé trên mặt đe.',
+        dialogueText: 'Thanh kiếm này vẫn chưa đủ sắc.',
+        speakerLabel: 'char-kuro',
+        panelId: 'pnl-1-1',
+        narrationMode: 'Present',
+      },
+      {
+        id: 'ln-2',
+        lineOrder: 2,
+        dialogueText: 'Chúng ta cần thêm tinh thể băng.',
+        speakerLabel: 'char-kuro',
+        panelId: 'pnl-2-2',
+        narrationMode: 'Flashback',
+      },
+      {
+        id: 'ln-3',
+        lineOrder: 3,
+        stageDirection: 'Cảnh chuyển sang bầu trời đầy mây xám (chưa gán trang).',
+        panelId: null,
+      },
+    ]);
 
     render(
       <MemoryRouter initialEntries={['/workspaces/ws-1/series/ser-real/artist']}>
@@ -1863,45 +1862,44 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
         return [];
       });
 
-
       vi.spyOn(scriptLineService, 'getChapterScriptLines').mockResolvedValueOnce([
-          {
-            id: 'ln-p1-k1',
-            lineOrder: 1,
-            dialogueText: 'Trang 1 khung 1',
-            panelId: 'pnl-1-1',
-            pageId: 'pg-1',
-            pageNumber: 1,
-            panelNumber: 1,
-          },
-          {
-            id: 'ln-p1-k2',
-            lineOrder: 2,
-            dialogueText: 'Trang 1 khung 2',
-            panelId: 'pnl-1-2',
-            pageId: 'pg-1',
-            pageNumber: 1,
-            panelNumber: 2,
-          },
-          {
-            id: 'ln-p2-k3',
-            lineOrder: 3,
-            dialogueText: 'Trang 2 khung 3 (không cần panelPageMap)',
-            panelId: 'pnl-2-3',
-            pageId: 'pg-2',
-            pageNumber: 2,
-            panelNumber: 3,
-          },
-          {
-            id: 'ln-unpaged',
-            lineOrder: 4,
-            stageDirection: 'Dòng chưa gán khung',
-            panelId: null,
-            pageId: null,
-            pageNumber: null,
-            panelNumber: null,
-          },
-        ]);
+        {
+          id: 'ln-p1-k1',
+          lineOrder: 1,
+          dialogueText: 'Trang 1 khung 1',
+          panelId: 'pnl-1-1',
+          pageId: 'pg-1',
+          pageNumber: 1,
+          panelNumber: 1,
+        },
+        {
+          id: 'ln-p1-k2',
+          lineOrder: 2,
+          dialogueText: 'Trang 1 khung 2',
+          panelId: 'pnl-1-2',
+          pageId: 'pg-1',
+          pageNumber: 1,
+          panelNumber: 2,
+        },
+        {
+          id: 'ln-p2-k3',
+          lineOrder: 3,
+          dialogueText: 'Trang 2 khung 3 (không cần panelPageMap)',
+          panelId: 'pnl-2-3',
+          pageId: 'pg-2',
+          pageNumber: 2,
+          panelNumber: 3,
+        },
+        {
+          id: 'ln-unpaged',
+          lineOrder: 4,
+          stageDirection: 'Dòng chưa gán khung',
+          panelId: null,
+          pageId: null,
+          pageNumber: null,
+          panelNumber: null,
+        },
+      ]);
 
       render(
         <MemoryRouter initialEntries={['/workspaces/ws-1/series/ser-1/artist?chapterId=chap-t6']}>
@@ -2812,8 +2810,8 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
     });
   });
 
-  describe('TASK-419 & TASK-420: Báo cáo lệch Vision và nút Tự kiểm thiết kế trên ArtistDeskView', () => {
-    it('tải báo cáo Vision khi mở chương, hiện badge Lệch thiết kế trên thumbnail trang và cho Artist bấm Tự kiểm thiết kế trên panel có ảnh', async () => {
+  describe('TASK-419: báo cáo lệch Vision trên ArtistDeskView', () => {
+    it('tải báo cáo Vision khi mở chương, hiện badge Lệch thiết kế trên thumbnail trang và ẩn nút Tự kiểm thiết kế', async () => {
       const page1Id = '11111111-1111-1111-1111-111111111111';
       const page2Id = '22222222-2222-2222-2222-222222222222';
       const panel1Id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
@@ -3015,20 +3013,12 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
         expect(visionPanel).toHaveTextContent('Sửa lại tóc giúp anh');
         expect(visionPanel).toHaveTextContent('Tóc quá ngắn');
 
-        // Chọn panel 1 có ảnh -> hiện nút Tự kiểm thiết kế (không tự chạy)
+        // Nút Tự kiểm thiết kế đang ẩn (Kiên 2026-12-11): chọn panel có ảnh cũng không hiện
         const panelItem = await screen.findByTestId('split-strip-item-1');
         fireEvent.click(within(panelItem).getByRole('button', { name: /Chọn khung 1/i }));
-
-        const checkBtn = await screen.findByTestId('artist-self-check-vision-btn');
+        await screen.findByTestId('split-strip-detail');
+        expect(screen.queryByTestId('artist-self-check-vision-btn')).not.toBeInTheDocument();
         expect(selfCheckSpy).not.toHaveBeenCalled();
-
-        fireEvent.click(checkBtn);
-        await waitFor(() => {
-          expect(selfCheckSpy).toHaveBeenCalledWith(panel1Id);
-        });
-        expect(await screen.findByTestId('artist-self-check-result')).toHaveTextContent(
-          'Đạt thiết kế',
-        );
       } finally {
         localStorage.removeItem('user');
       }
@@ -3199,7 +3189,9 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
             }),
             [],
           );
-          return <FocusHeaderContext.Provider value={value}>{children}</FocusHeaderContext.Provider>;
+          return (
+            <FocusHeaderContext.Provider value={value}>{children}</FocusHeaderContext.Provider>
+          );
         };
 
         render(

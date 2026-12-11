@@ -923,6 +923,12 @@
       "pinModeActive": "Pinning comment (C)",
       "commentsBtn": "Comments ({count})"
     },
+    "chapterNav": {
+      "label": "Chapter navigation",
+      "prev": "Chapter {number}",
+      "next": "Chapter {number}",
+      "position": "Chapter {current} of {total}"
+    },
     "toc": {
       "title": "Contents",
       "expand": "Expand contents",
