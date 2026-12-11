@@ -83,8 +83,6 @@ describe('AdminUserManagementView', () => {
           retainedBytes: 0,
           aiCalls: 0,
           aiUnsuccessful: 0,
-          translationFailures: 0,
-          characters: 0,
           tokens: 0,
           emailsSent: 0,
           emailsFailed: 0,
@@ -96,8 +94,6 @@ describe('AdminUserManagementView', () => {
           retainedBytes: 0,
           aiCalls: 0,
           aiUnsuccessful: 0,
-          translationFailures: 0,
-          characters: 0,
           tokens: 0,
           emailsSent: 0,
           emailsFailed: 0,
@@ -119,7 +115,9 @@ describe('AdminUserManagementView', () => {
     renderView();
     await screen.findByText('Brian Writer');
 
-    expect(screen.queryByRole('tab', { name: /có quyền tạo studio|can create studio/i })).toBeNull();
+    expect(
+      screen.queryByRole('tab', { name: /có quyền tạo studio|can create studio/i }),
+    ).toBeNull();
 
     const userTab = screen.getByRole('tab', { name: /^(người dùng|user)$/i });
     fireEvent.click(userTab);

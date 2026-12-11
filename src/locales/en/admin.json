@@ -1,11 +1,5 @@
 {
   "optionalPlaceholder": "Optional",
-  "translationProviders": {
-    "quotaTitle": "Translation limits",
-    "characterQuota": "Translation character limit",
-    "tokenQuota": "Translation token limit",
-    "quotaHint": "Leave blank to keep the current limit. Enter 0 for unlimited."
-  },
   "dashboard": {
     "title": "System administration",
     "subtitle": "User administration, role assignment, and resource monitoring",
@@ -590,7 +584,7 @@
       "loading": "Loading API routes",
       "loadError": "Could not load API routes.",
       "retry": "Retry",
-      "rulesNote": "Only enabled APIs with a readable key can be chosen. The Image route needs an API with an image model; the Translation route accepts only Gemini or OpenAI.",
+      "rulesNote": "Only enabled APIs with a readable key can be chosen. The Image route needs an API with an image model.",
       "primaryLabel": "Primary API",
       "primaryNone": "Choose a primary API",
       "fallbackLabel": "Fallback API",
@@ -611,19 +605,16 @@
       "fallbackUsed": "Switched to fallback {count} times in 24 hours, last at {at}.",
       "fallbackNotUsed": "Fallback not used in the last 24 hours.",
       "capability": {
-        "Text": "Text",
-        "Image": "Image",
-        "Translation": "Translation"
+        "Text": "AI",
+        "Image": "Image"
       },
       "capabilityHint": {
-        "Text": "Writing assistant, script suggestions, consistency checks",
-        "Image": "Step-by-step AI image drafts",
-        "Translation": "Dialogue translation when a Series uses AI translation"
+        "Text": "Writing assistant, script suggestions, consistency checks, translation suggestions",
+        "Image": "Step-by-step AI image drafts"
       },
       "noEligible": {
         "Text": "No enabled API has a text model.",
-        "Image": "No enabled API has an image model.",
-        "Translation": "No enabled Gemini or OpenAI API."
+        "Image": "No enabled API has an image model."
       },
       "missingRoutes": "No route yet: {names}."
     }
@@ -1054,7 +1045,7 @@
   },
   "studioPlans": {
     "title": "Studio plan catalog",
-    "description": "Plans users buy with their Wallet. Plan tokens are for script AI; translation and image AI are not included. Every change is logged.",
+    "description": "Plans users buy with their Wallet. Plan tokens are for AI features (including translation); image AI is not included. Every change is logged.",
     "loading": "Loading plans…",
     "colName": "Plan",
     "colPrice": "Price",
@@ -1267,5 +1258,38 @@
     "lastFailedBody": "The last send ({date}) failed. {failed}/{total} emails failed in the last {hours} hours.",
     "openSettings": "Open email settings",
     "openLogs": "View email log"
+  },
+  "operationsInsights": {
+    "metrics": {
+      "users": "New accounts",
+      "studios": "New studios",
+      "retainedBytes": "Retained new uploads",
+      "aiCalls": "AI requests",
+      "aiUnsuccessful": "Failed or blocked AI requests",
+      "tokens": "AI tokens",
+      "emailsSent": "Emails sent",
+      "emailsFailed": "Email failures"
+    },
+    "titleRange": "Operations · UTC",
+    "titleDefault": "8 completed weeks · UTC",
+    "periodTotal": "Period total {value}",
+    "lastWeek": "Last week {value}",
+    "wowSuffix": "{change} week over week",
+    "metricAria": "Operations metric",
+    "daysButton": "{count} days",
+    "weeks8Button": "8 weeks",
+    "fromDate": "From",
+    "toDate": "To",
+    "invalidRange": "Select 1 to 366 days.",
+    "periodUnavailable": "Period unavailable.",
+    "loading": "Loading…",
+    "storageForecastTitle": "Estimated time to storage limit",
+    "storageForecastDesc": "Based on 28 days of retained uploads across at least two days. Up to five studios within 365 days.",
+    "daysCount": "{count} days",
+    "noForecasts": "No qualifying forecasts in this period.",
+    "planSalesRange": "Plan purchases in period",
+    "planSalesDefault": "Approved plan purchases · 8 weeks",
+    "aiTokenQuotaTitle": "AI token quota",
+    "currentPeriodTop5": "Current period usage · Top 5"
   }
 }

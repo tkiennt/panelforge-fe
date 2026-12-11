@@ -326,7 +326,6 @@ export const AdminUserDetailView: React.FC<{
                       <th className={adminTable.th}>Studio</th>
                       <th className={adminTable.th}>Dung lượng</th>
                       <th className={adminTable.th}>Token AI</th>
-                      <th className={adminTable.th}>Ký tự dịch</th>
                     </tr>
                   </thead>
                   <tbody className={adminTable.tbody}>
@@ -363,11 +362,6 @@ export const AdminUserDetailView: React.FC<{
                         <td className={adminTable.td}>
                           <span className='text-xs tabular-nums'>
                             {n(s.usedTokens)} / {n(s.allocatedTokens)}
-                          </span>
-                        </td>
-                        <td className={adminTable.td}>
-                          <span className='text-xs tabular-nums'>
-                            {n(s.usedTranslationCharacters)} / {n(s.allocatedTranslationCharacters)}
                           </span>
                         </td>
                       </tr>

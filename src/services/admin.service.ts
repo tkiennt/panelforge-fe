@@ -43,8 +43,6 @@ export interface OperationsWeek {
   retainedBytes: number;
   aiCalls: number;
   aiUnsuccessful: number;
-  translationFailures: number;
-  characters: number;
   tokens: number;
   emailsSent: number;
   emailsFailed: number;
@@ -208,7 +206,7 @@ export interface UpdateWorkspaceSessionPolicyRequest {
 
 export type AiProviderType = 'Gemini' | 'OpenAI';
 
-export type AiCapability = 'Text' | 'Image' | 'Translation';
+export type AiCapability = 'Text' | 'Image';
 export type AiKeyDataUse = 'Unknown' | 'FreeMayTrain' | 'PaidNoTraining';
 
 /** Tuyến đang dùng một API (plan 24). API còn trong tuyến thì không tắt hay xoá được. */
@@ -236,7 +234,7 @@ export interface AiProviderCredentialDto {
   imageFallbackModel?: string | null;
 }
 
-/** Một API trong tuyến, không có key. Model là model chữ (Chữ, Dịch) hoặc model ảnh (Ảnh). */
+/** Một API trong tuyến, không có key. Model là model chữ (AI) hoặc model ảnh (Ảnh). */
 export interface AiRouteApiDto {
   id: string;
   name: string;
@@ -1246,7 +1244,8 @@ export interface PaymentExceptionDto {
   userName: string | null;
   userEmail: string | null;
   amountVnd: number;
-  reason: 'PaidTwice' | 'AccountMismatch' | 'AmountTooLow' | 'ReaderDispute' | 'SePayMissingInSystem';
+  reason:
+    'PaidTwice' | 'AccountMismatch' | 'AmountTooLow' | 'ReaderDispute' | 'SePayMissingInSystem';
   providerReference: string;
   bankReferenceCode: string | null;
   bankAccountNo: string | null;

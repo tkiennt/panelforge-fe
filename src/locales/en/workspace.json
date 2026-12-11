@@ -742,7 +742,7 @@
       "popular": "Popular",
       "oneTime": "One-time payment, no renewal",
       "storage": "{amount} storage",
-      "aiTokens": "{amount} script AI tokens",
+      "aiTokens": "{amount} AI tokens",
       "studioRight": "Right to create a Studio as Producer",
       "loginToBuy": "Sign in to buy",
       "topup": "Top up {amount}",
@@ -2174,9 +2174,8 @@
           "fallback": "Fallback: {name}",
           "notConfigured": "Admin has not set this route",
           "capability": {
-            "Text": "Text",
-            "Image": "Image",
-            "Translation": "Translation"
+            "Text": "AI",
+            "Image": "Image"
           }
         }
       }
@@ -2297,10 +2296,10 @@
     "studioLimit": "{used}/{max} Studios created under your plan",
     "topUpPlans": {
       "title": "Top-up plans",
-      "subtitle": "Pay from your Wallet; script AI tokens and storage go into your pool to share across Studios.",
+      "subtitle": "Pay from your Wallet; AI tokens and storage go into your pool to share across Studios.",
       "popular": "Popular",
       "storage": "+{amount} storage",
-      "tokens": "+{amount} script AI tokens",
+      "tokens": "+{amount} AI tokens",
       "buy": "Buy with Wallet",
       "done": "Bought {name} ({total}); your pool has been topped up."
     },

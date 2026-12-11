@@ -1,10 +1,6 @@
 import { ReviewInsights } from '@/shared/features/production/ReviewInsights';
 import React, { useState, useMemo, useCallback } from 'react';
 import { chapterReadinessQueryKey, taskGridQueryKey } from '@/shared/lib/chapterQueryKeys';
-import {
-  ProducerTranslationQuota,
-  TRANSLATION_QUOTA_ANCHOR,
-} from '../components/ProducerTranslationQuota';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery, useQueries, type UseQueryResult } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
@@ -38,7 +34,6 @@ import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
 import {
   buildChapterProductionUrl,
   buildSeriesWorkBoardUrl,
-  buildWorkspacePath,
   buildStudioScheduleUrl,
 } from '@/app/routePaths';
 import { seriesService } from '@/services/series.service';
@@ -835,14 +830,11 @@ export const SeriesOverviewView: React.FC = () => {
         }
         title={series?.title}
         description={
-          <span className='inline-flex flex-wrap items-center gap-2 text-xs text-studio-ink-muted'>
-            {subtitleParts.length > 0 && <span>{subtitleParts.join(' · ')}</span>}
-            <ProducerTranslationQuota
-              workspaceId={workspaceId}
-              variant='chip'
-              href={`${buildWorkspacePath(workspaceId, 'settings')}#${TRANSLATION_QUOTA_ANCHOR}`}
-            />
-          </span>
+          subtitleParts.length > 0 ? (
+            <span className='inline-flex flex-wrap items-center gap-2 text-xs text-studio-ink-muted'>
+              <span>{subtitleParts.join(' · ')}</span>
+            </span>
+          ) : undefined
         }
         actions={
           <div className='flex items-center gap-2'>

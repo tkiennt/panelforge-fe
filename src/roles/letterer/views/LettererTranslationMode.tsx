@@ -434,7 +434,7 @@ export default function LettererTranslationMode({
   );
   const untranslatedCount = applicableCells.filter((c) => !textOf(c).trim()).length;
   const overflowCount = applicableCells.filter((c) => fits.get(c.key)?.overflow).length;
-  const canSuggest = !readOnly && desk.ws?.strategy !== 'Manual';
+  const canSuggest = !readOnly;
   const suggestionBusy = Object.values(desk.suggesting).some(Boolean);
   const conflictCells = cells.filter((c) => desk.conflicts[c.key]);
   const conflictCount = conflictCells.length;
@@ -835,9 +835,6 @@ export default function LettererTranslationMode({
                 leadingIcon={<Languages className='h-3.5 w-3.5' aria-hidden='true' />}
                 data-testid='translation-translate-page'
                 disabled={!canSuggest || suggestionBusy || batchProgress !== null}
-                title={
-                  canSuggest ? undefined : t('production.lettererTranslate.translatePageManual')
-                }
                 onClick={() => void translateCurrentPage()}
               >
                 {t('production.lettererTranslate.translatePage')}

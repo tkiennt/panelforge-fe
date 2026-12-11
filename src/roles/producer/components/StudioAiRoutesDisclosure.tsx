@@ -3,7 +3,7 @@ import type { AiRouteApiDto, AiRouteDto } from '@/services/admin.service';
 import { Badge } from '@/shared/ui';
 import { AI_IMAGE_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
 
-const ORDER = (['Text', 'Image', 'Translation'] as const).filter(
+const ORDER = (['Text', 'Image'] as const).filter(
   (capability) => AI_IMAGE_UI_ENABLED || capability !== 'Image',
 );
 

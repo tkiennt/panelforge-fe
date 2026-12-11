@@ -1,37 +1,5 @@
 {
   "producerTranslation": {
-    "settings": {
-      "title": "AI and translation",
-      "loading": "Loading translation settings",
-      "loadError": "Could not load translation settings",
-      "reload": "Reload settings",
-      "strategy": "Strategy",
-      "strategies": {
-        "Manual": "Manual translation",
-        "Ai": "AI translation"
-      },
-      "context": "Use Bible context",
-      "conflict": "Settings changed on the server. Reload before saving.",
-      "saveError": "Could not save translation settings",
-      "saved": "Translation settings saved",
-      "save": "Save translation settings",
-      "routeHint": "AI translation uses the Translation route set by Admin (primary and fallback API).",
-      "strategyAiLocked": "AI translation (not opened by Admin)",
-      "routeReady": "The Translation route uses the {name} API.",
-      "route_missing": "Admin has not set an API for the Translation route. This Series can only be translated by hand until Admin sets one.",
-      "route_disabled": "Admin has turned AI translation off. This Series can only be translated by hand until Admin turns it back on.",
-      "routeLockedCurrentAi": "This Series is set to AI translation: Letterers will not get AI suggestions. Switch to manual translation or tell Admin."
-    },
-    "quota": {
-      "title": "Studio translation quota",
-      "TranslationCharacters": "Characters",
-      "TranslationTokens": "Tokens",
-      "unlimited": "Unlimited",
-      "balance": "{remaining} remaining of {limit}",
-      "usage": "{used} used · {held} reserved",
-      "resets": "Resets {date}",
-      "chipLabel": "Translation quota"
-    },
     "progress": "{approved}/{pages} pages approved · {percent}%",
     "pageStates": {
       "NotStarted": "Not started",
@@ -4341,7 +4309,7 @@
     "conflictMine": "Your version: {text}",
     "conflictUseMine": "Use mine",
     "conflictUseServer": "Take server version",
-    "mtUnavailable": "AI translation suggestion is unavailable",
+    "mtUnavailable": "Translation suggestion is unavailable",
     "missingDialogueBalloons": "This page has dialogue in the script. Place the original balloons before submitting.",
     "sourceChanged": "The source dialogue changed. The page is refreshing. Request a new suggestion when it loads.",
     "balloonAria": "Balloon K{n}",
@@ -4490,7 +4458,6 @@
     "mineBadge": "Yours",
     "done": "Done",
     "translatePage": "Translate page",
-    "translatePageManual": "This series uses manual translation. The Producer can turn on machine translation in the series translation settings.",
     "cancel": "Cancel",
     "moreActions": "More actions for K{n}",
     "moreActionsTitle": "More actions",
@@ -4499,8 +4466,8 @@
     "chapterProgress": "Chapter: {done}/{total} lines · {approved}/{pages} pages approved",
     "jumpToBlock": "Click to jump to the cell",
     "toolsPickBalloon": "Select a balloon to edit",
-    "aiNotReady": "AI translation unavailable: Translation API not configured.",
-    "aiProvidersDown": "AI translation failed. Retry shortly or translate manually."
+    "aiNotReady": "AI isn't ready: Admin hasn't set an API for the AI route. Tell your Producer; you can still translate by hand.",
+    "aiProvidersDown": "The AI API is failing. Try again in a few minutes; you can still translate by hand."
   },
   "progressErrorTitle": "Could not load chapter progress",
   "previewFeedbackButton": "Preview feedback",
