@@ -1,10 +1,8 @@
 import React from 'react';
-import { ArrowRight, Check, ListTodo, Mail, X } from 'lucide-react';
+import { Check, Mail, X } from 'lucide-react';
 import type { WorkspaceDto, WorkspaceSeriesPreviewDto } from '@/types';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
-import { dueTone, type TodayTask } from './workspaceShelfTasks';
-import { formatWorkDeadline } from '@/shared/lib/workDisplay';
-import { Alert, Badge, Card, CardBody, CardHeader, CountChip } from '@/shared/ui';
+import { Alert, AvatarInitials, Badge, Button, Panel } from '@/shared/ui';
 
 type T = (key: string, paramsOrDefault?: Record<string, string | number> | string) => string;
 
@@ -17,7 +15,10 @@ export interface PendingInvitation {
   invitedAt: string;
 }
 
-/** Lời mời tham gia studio đang chờ (GET /Workspaces/pending-invitations). */
+/**
+ * Lời mời tham gia studio đang chờ (GET /Workspaces/pending-invitations).
+ * Hàng theo Lucian UX/UI #285 (Team invites through to acceptance): ảnh đại diện, tên, nhãn chờ, nút trả lời.
+ */
 export const PendingInvitations: React.FC<{
   invitations: PendingInvitation[];
   busyId: string | null;
@@ -28,236 +29,81 @@ export const PendingInvitations: React.FC<{
   onAccept: (inv: PendingInvitation) => void;
   onReject: (inv: PendingInvitation) => void;
 }> = ({ invitations, busyId, error, t, roleLabel, timeAgo, onAccept, onReject }) => (
-  <Card as='section' featured aria-labelledby='ws-invitations-title' data-testid='ws-invitations'>
-    <CardHeader
-      icon={<Mail className='w-4 h-4' aria-hidden='true' />}
-      title={
-        <div className='flex items-center gap-2'>
-          <h2 id='ws-invitations-title' className='text-sm font-bold text-studio-ink'>
-            {t('workspace.shelf.invitations.title')}
-          </h2>
-          <CountChip className='font-mono tabular-nums'>{invitations.length}</CountChip>
-        </div>
-      }
-      subtitle={t('workspace.shelf.invitations.subtitle')}
-    />
-    <CardBody className='pt-2'>
-      {error && (
-        <Alert tone='danger' className='text-sm mb-3'>
-          {error}
-        </Alert>
-      )}
-      <ul className='divide-y divide-studio-line-soft' role='list'>
+  <Panel
+    as='section'
+    aria-label={t('workspace.shelf.invitations.title')}
+    title={t('workspace.shelf.invitations.title')}
+    icon={Mail}
+    count={invitations.length}
+    emphasis={invitations.length > 0 ? 'attention' : 'default'}
+    data-testid='ws-invitations'
+  >
+    {error && (
+      <Alert tone='danger' className='mb-3 text-sm'>
+        {error}
+      </Alert>
+    )}
+    {invitations.length === 0 ? (
+      <p
+        className='text-xs leading-relaxed text-studio-ink-subtle'
+        data-testid='ws-invitations-empty'
+      >
+        {t('workspace.shelf.invitations.empty')}
+      </p>
+    ) : (
+      <ul className='-mx-1 divide-y divide-studio-line-soft' role='list'>
         {invitations.map((inv) => {
           const busy = busyId === inv.workspaceId;
           return (
-            <li
-              key={inv.workspaceId}
-              className='py-3 flex flex-wrap items-center justify-between gap-3'
-            >
-              <div className='min-w-0'>
-                <p className='text-base font-serif font-bold text-studio-ink truncate'>
-                  {inv.workspaceName}
-                </p>
-                <p className='text-sm text-studio-ink-muted'>
-                  {t('workspace.shelf.invitations.from', {
-                    owner: inv.ownerName,
-                    role: roleLabel(inv.role),
-                  })}
-                  <span className='text-xs text-studio-ink-subtle'>
-                    {' '}
-                    · {timeAgo(inv.invitedAt)}
-                  </span>
-                </p>
+            <li key={inv.workspaceId} className='u285-row flex flex-col gap-2.5 px-1 py-3'>
+              <div className='flex items-start gap-2.5'>
+                <AvatarInitials id={inv.workspaceId} name={inv.workspaceName} size={34} />
+                <div className='min-w-0 flex-1'>
+                  <p className='truncate text-sm font-semibold text-studio-ink'>
+                    {inv.workspaceName}
+                  </p>
+                  <p className='text-xs leading-snug text-studio-ink-subtle'>
+                    {t('workspace.shelf.invitations.from', {
+                      owner: inv.ownerName,
+                      role: roleLabel(inv.role),
+                    })}
+                    {' · '}
+                    {timeAgo(inv.invitedAt)}
+                  </p>
+                </div>
+                <Badge tone='warning' size='sm' className='u285-pending shrink-0'>
+                  {t('workspace.shelf.invitations.pending')}
+                </Badge>
               </div>
-              <div className='flex items-center gap-2 shrink-0'>
-                <button
-                  type='button'
+              <div className='flex justify-end gap-2'>
+                <Button
+                  variant='ghost'
+                  size='sm'
                   disabled={busy}
                   onClick={() => onReject(inv)}
-                  className='ws-btn-secondary ws-focus inline-flex items-center gap-1.5 h-9 px-3.5 text-xs font-semibold disabled:opacity-50 cursor-pointer'
                   aria-label={`${t('workspace.shelf.invitations.reject')}: ${inv.workspaceName}`}
                 >
                   <X className='w-4 h-4' aria-hidden='true' />
                   {t('workspace.shelf.invitations.reject')}
-                </button>
-                <button
-                  type='button'
+                </Button>
+                <Button
+                  variant='primary'
+                  size='sm'
                   disabled={busy}
                   onClick={() => onAccept(inv)}
-                  className='ws-btn-primary ws-focus inline-flex items-center gap-1.5 h-9 px-4 text-xs font-semibold disabled:opacity-50 cursor-pointer'
                   aria-label={`${t('workspace.shelf.invitations.accept')}: ${inv.workspaceName}`}
                 >
                   <Check className='w-4 h-4' aria-hidden='true' />
                   {t('workspace.shelf.invitations.accept')}
-                </button>
+                </Button>
               </div>
             </li>
           );
         })}
       </ul>
-    </CardBody>
-  </Card>
+    )}
+  </Panel>
 );
-
-/** "Việc của bạn": việc chưa xong trên mọi studio, lấy từ GET /me/work. */
-export const TodayTasks: React.FC<{
-  tasks: TodayTask[];
-  total: number;
-  error: boolean;
-  now: number;
-  t: T;
-  onOpen: (ws: WorkspaceDto) => void;
-  onOpenTask?: (task: TodayTask) => void;
-  /** Cột hẹp bên phải lưới studio: mỗi việc xếp dọc, nhãn hạn và nút mở xuống dòng dưới. */
-  compact?: boolean;
-}> = ({ tasks, total, error, now, t, onOpen, onOpenTask, compact = false }) => {
-  const reworkTotal = tasks.reduce((sum, item) => sum + (item.assignment.reworkCount ?? 0), 0);
-  const startableTotal = tasks.reduce(
-    (sum, item) => sum + (item.assignment.startableCount ?? 0),
-    0,
-  );
-  const overdueTotal = tasks.filter(
-    (item) => dueTone(item.assignment.dueDate, now) === 'overdue',
-  ).length;
-
-  return (
-    <Card
-      as='section'
-      featured
-      aria-labelledby='ws-today-title'
-      data-testid='ws-today'
-      className='border-l-4 border-l-orange-500 shadow-sm'
-    >
-      <CardHeader
-        icon={<ListTodo className='w-4 h-4 text-orange-600' aria-hidden='true' />}
-        className='bg-studio-accent-soft/70 border-b border-orange-100/80'
-        title={
-          <div className='flex items-center gap-2'>
-            <h2 id='ws-today-title' className='text-sm font-bold text-studio-ink'>
-              {t('workspace.shelf.today.title')}
-            </h2>
-            <CountChip className='font-mono tabular-nums'>{total}</CountChip>
-          </div>
-        }
-        subtitle={
-          reworkTotal > 0 || overdueTotal > 0 || startableTotal > 0 ? (
-            <span className='flex flex-wrap items-center gap-1.5 pt-0.5 text-xs'>
-              {reworkTotal > 0 && (
-                <span className='font-semibold text-rose-700 tabular-nums'>
-                  {reworkTotal} {t('workspace.shelf.today.reworkShort', 'cần sửa')}
-                </span>
-              )}
-              {overdueTotal > 0 && (
-                <span className='font-semibold text-amber-800 tabular-nums'>
-                  {reworkTotal > 0 ? '· ' : ''}
-                  {overdueTotal} {t('workspace.shelf.today.overdueShort', 'quá hạn')}
-                </span>
-              )}
-              {startableTotal > 0 && (
-                <span className='font-medium text-emerald-700 tabular-nums'>
-                  {reworkTotal > 0 || overdueTotal > 0 ? '· ' : ''}
-                  {startableTotal} {t('workspace.shelf.today.startableShort', 'làm được')}
-                </span>
-              )}
-            </span>
-          ) : (
-            t('workspace.shelf.today.subtitle')
-          )
-        }
-      />
-      <CardBody className='pt-2'>
-        {error ? (
-          <p className='text-sm text-rose-700 pt-1'>{t('workspace.shelf.today.error')}</p>
-        ) : (
-          <ul className='divide-y divide-studio-line-soft' role='list'>
-            {tasks.map((task) => {
-              const { workspace, assignment: a } = task;
-              const tone = dueTone(a.dueDate, now);
-              const date = formatWorkDeadline(a.dueDate);
-              const hasRework = (a.reworkCount ?? 0) > 0;
-              const hasOutdated = (a.outdatedCount ?? 0) > 0;
-              const handleOpen = () =>
-                onOpenTask && a.seriesId ? onOpenTask(task) : onOpen(workspace);
-
-              return (
-                <li
-                  key={a.id}
-                  className={
-                    compact
-                      ? 'py-2.5 flex flex-wrap items-center gap-x-2 gap-y-1.5'
-                      : 'py-2.5 flex flex-wrap items-center justify-between gap-3'
-                  }
-                >
-                  <div className={compact ? 'min-w-0 basis-full' : 'min-w-0 flex-1'}>
-                    <p
-                      className={
-                        compact
-                          ? 'text-sm font-semibold text-studio-ink line-clamp-2'
-                          : 'text-sm font-semibold text-studio-ink truncate'
-                      }
-                    >
-                      {a.stageName}
-                      <span className='font-normal text-studio-ink-muted'>
-                        {' '}
-                        · {a.seriesTitle}
-                        {a.chapterNumber ? ` · Ch.${a.chapterNumber}` : ''}
-                        {a.scopeLabel ? ` · ${a.scopeLabel}` : ''}
-                      </span>
-                    </p>
-                    <p className='text-xs text-studio-ink-subtle truncate'>
-                      {workspace.name}
-                      {a.note ? ` · "${a.note}"` : a.brief ? ` · ${a.brief}` : ''}
-                    </p>
-                  </div>
-                  {hasRework && (
-                    <Badge tone='danger' size='sm' className='tabular-nums'>
-                      {a.reworkCount} {t('workspace.shelf.today.reworkShort', 'cần sửa')}
-                    </Badge>
-                  )}
-                  {hasOutdated && (
-                    <span className='text-xs font-medium text-amber-800 whitespace-nowrap'>
-                      {t('workspace.shelf.today.outdatedShort', 'Đầu vào đổi')}
-                    </span>
-                  )}
-                  {tone === 'overdue' ? (
-                    <Badge tone='danger' size='sm'>
-                      {t('workspace.shelf.today.overdue')}
-                    </Badge>
-                  ) : (
-                    <span
-                      className={`text-xs font-medium whitespace-nowrap ${
-                        tone === 'soon' ? 'text-amber-800' : 'text-studio-ink-muted'
-                      }`}
-                    >
-                      {tone === 'none'
-                        ? t('workspace.shelf.today.noDue')
-                        : t('workspace.shelf.today.due', { date })}
-                    </span>
-                  )}
-                  <button
-                    type='button'
-                    onClick={handleOpen}
-                    className='ws-focus ml-auto inline-flex items-center gap-1 rounded-full border border-orange-200 bg-studio-accent-soft px-2.5 py-1 text-xs font-semibold text-orange-800 transition-colors hover:bg-orange-600 hover:text-white cursor-pointer'
-                    aria-label={`${t('workspace.shelf.today.open')}: ${workspace.name}`}
-                  >
-                    {t('workspace.shelf.today.open')}
-                    <ArrowRight className='w-3.5 h-3.5' aria-hidden='true' />
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        {!error && total > tasks.length && (
-          <p className='text-xs text-studio-ink-subtle mt-2'>
-            {t('workspace.shelf.today.more', { count: total - tasks.length })}
-          </p>
-        )}
-      </CardBody>
-    </Card>
-  );
-};
 
 /**
  * Bìa card khi studio chưa có ảnh bìa riêng: series của studio đứng như các tập truyện trên kệ.

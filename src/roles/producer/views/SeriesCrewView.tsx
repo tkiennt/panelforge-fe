@@ -2,10 +2,11 @@ import React, { useState, useMemo } from 'react';
 import { useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
-import { Users, Kanban, Trash2 } from 'lucide-react';
+import { Users, Kanban, Trash2, PenLine, Brush, Type, ClipboardCheck } from 'lucide-react';
 import { PageHeader } from '@/shared/ui/Surface';
 import { Button, ButtonLink } from '@/shared/ui/Button';
 import { Panel } from '@/shared/ui/dashboard/Panel';
+import { SummaryBand, type SummaryBandItem } from '@/shared/ui/dashboard/SummaryBand';
 import { AvatarInitials } from '@/shared/ui/dashboard/AvatarInitials';
 import { ConfirmDialog } from '@/shared/ui/ConfirmDialog';
 import { seriesService, type SeriesMemberDto } from '@/services/series.service';
@@ -137,6 +138,37 @@ export const SeriesCrewView: React.FC<SeriesCrewViewProps> = ({ readOnly = false
     }
   };
 
+  // Dải tóm tắt: số người mỗi vai sáng tác trong bộ, thanh = tỉ lệ trên cả đội.
+  const craftRoles = [
+    { role: 'Writer', tone: 'default', icon: <PenLine aria-hidden='true' /> },
+    { role: 'Artist', tone: 'default', icon: <Brush aria-hidden='true' /> },
+    { role: 'Letterer', tone: 'default', icon: <Type aria-hidden='true' /> },
+    { role: 'Editor', tone: 'default', icon: <ClipboardCheck aria-hidden='true' /> },
+  ] as const;
+  const crewTotal = seriesMembers.length;
+  const crewItems: SummaryBandItem[] = craftRoles.map(({ role, tone, icon }) => {
+    const count = seriesMembers.filter(
+      (m) => (m.seriesRole || m.studioRole || '').toLowerCase() === role.toLowerCase(),
+    ).length;
+    return {
+      id: role,
+      icon,
+      label: workRoleLabel(role, lang),
+      value: isMembersLoading ? '…' : count,
+      tone,
+      muted: !isMembersLoading && count === 0,
+      meter:
+        !isMembersLoading && crewTotal > 0
+          ? {
+              value: count,
+              max: crewTotal,
+              label: t('producer.crew.roleShare', { value: count, max: crewTotal }),
+            }
+          : undefined,
+      testId: `crew-band-${role.toLowerCase()}`,
+    };
+  });
+
   return (
     <div
       className='flex flex-col gap-3.5 px-7 pt-5 pb-10 min-w-0 max-md:p-4'
@@ -172,6 +204,13 @@ export const SeriesCrewView: React.FC<SeriesCrewViewProps> = ({ readOnly = false
           )
         }
         accentRule
+      />
+
+      <SummaryBand
+        variant='tinted'
+        aria-label={t('producer.crew.bandLabel')}
+        data-testid='crew-summary'
+        items={crewItems}
       />
 
       {/* Panel 1: Danh sách thành viên series */}

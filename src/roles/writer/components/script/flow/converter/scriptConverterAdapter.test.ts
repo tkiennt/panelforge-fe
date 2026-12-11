@@ -75,12 +75,11 @@ Thành phố ngập trong ánh đèn neon.
 @Lan : "Mọi thứ đã sẵn sàng."
     `.trim();
 
-    const nodes = convertScriptTextToScreenplayBlocks(sampleScript, { sceneId: 'scene-test-123' });
+    const nodes = convertScriptTextToScreenplayBlocks(sampleScript);
 
     expect(nodes.length).toBeGreaterThanOrEqual(4);
     expect(nodes[0].type).toBe('scriptLineBlock');
     expect(nodes[0].attrs.blockType).toBe('page_heading');
-    expect(nodes[0].attrs.sceneId).toBe('scene-test-123');
 
     const dialogueLine = nodes.find((n) => n.attrs.blockType === 'dialogue');
     expect(dialogueLine).toBeDefined();
@@ -237,7 +236,6 @@ Tiếng còi cảnh sát vang lên từ xa.
 
   it('gán speaker theo Bible cho dòng thoại gõ tay, giữ nguyên dòng đã có speaker', () => {
     const base = {
-      sceneId: 's',
       narrationMode: 'Present' as const,
       lineOrder: 1,
       stageDirection: null,

@@ -764,8 +764,8 @@ describe('SeriesBibleView UX/UI improvements', () => {
       const runStubSpy = vi.spyOn(aiAgentsService, 'runBibleStubDraft').mockResolvedValueOnce({
         id: 'sug-stub-1',
         runId: 'run-stub-1',
+        chapterId: 'c1',
         stepId: 'step-stub-1',
-        sceneId: 'sc-1',
         kind: 'BibleStub',
         status: 'Pending',
         summary: 'Hồ sơ nháp cho Hắc Y Nhân',
@@ -1004,8 +1004,8 @@ describe('SeriesBibleView UX/UI improvements', () => {
         .mockResolvedValueOnce({
           id: 'sug-reject-1',
           runId: 'run-r-1',
+          chapterId: 'c1',
           stepId: 'step-r-1',
-          sceneId: 'sc-1',
           kind: 'BibleStub',
           status: 'Pending',
           summary: 'Hồ sơ nháp lần 1',
@@ -1031,8 +1031,8 @@ describe('SeriesBibleView UX/UI improvements', () => {
         .mockResolvedValueOnce({
           id: 'sug-accept-2',
           runId: 'run-r-2',
+          chapterId: 'c1',
           stepId: 'step-r-2',
-          sceneId: 'sc-1',
           kind: 'BibleStub',
           status: 'Pending',
           summary: 'Hồ sơ nháp lần 2',

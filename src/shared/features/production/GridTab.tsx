@@ -288,6 +288,16 @@ export const GridTab: React.FC<GridTabProps> = ({
                         : statusLabel;
 
                       const dueIso = task?.lotId ? lotDueMap.get(task.lotId) : undefined;
+                      const isMine =
+                        Boolean(highlightUserId) && task?.assigneeUserId === highlightUserId;
+                      const lockReason =
+                        isMine && !isBlocked
+                          ? phase !== 'production' || !chapter.isScriptFrozen
+                            ? t('production.gridTab.lockedScriptNotFrozen', 'Kịch bản chưa khoá')
+                            : task && !task.isStartable && taskStatus === 'todo'
+                              ? t('production.gridTab.lockedPrevStage', 'Chờ công đoạn trước')
+                              : ''
+                          : '';
                       const detail = [
                         title,
                         task?.assigneeUserId
@@ -300,11 +310,10 @@ export const GridTab: React.FC<GridTabProps> = ({
                               `Hạn ${formatWorkDeadline(dueIso, lang)}`,
                             )
                           : '',
+                        lockReason,
                       ]
                         .filter(Boolean)
                         .join(' · ');
-                      const isMine =
-                        Boolean(highlightUserId) && task?.assigneeUserId === highlightUserId;
                       const cellClass = cn(
                         'h-[22px] min-w-[60px] w-full rounded-[5px] box-border block',
                         !isBlocked && CELL_STATUS_CLASSES[taskStatus],

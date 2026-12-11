@@ -17,7 +17,6 @@ const chapter = (over: Partial<ChapterDto>): ChapterDto => ({
   title: null,
   versionVector: 1,
   createdAt: '2026-11-01T00:00:00Z',
-  scenesCount: 0,
   pagesCount: 4,
   status: 'InProduction',
   targetReleaseDate: '2026-12-20',
@@ -86,6 +85,34 @@ describe('chapter queue next action', () => {
         kind: 'viewScript',
         href: '/workspaces/ws/series/s1/production?chapter=c1&tab=script',
       },
+    });
+  });
+
+  it('W2: keeps a writer script todo as my turn after the chapter enters production', () => {
+    const todos = todosFromScriptChapters(
+      'ws',
+      'Studio',
+      [
+        {
+          seriesId: 's1',
+          seriesTitle: 'S',
+          chapterId: 'c1',
+          chapterNumber: 1,
+          status: 'Draft',
+          dueDate: '2026-12-04',
+        },
+      ],
+      new Date(NOW),
+    );
+    const [row] = buildChapterQueue(
+      [chapter({ status: 'InProduction', scriptStatus: 'Draft' })],
+      [],
+      todos,
+      { ...queueOptions, role: 'WRITER' },
+    );
+    expect(row).toMatchObject({
+      waiting: { kind: 'mine' },
+      action: { kind: 'write', href: '/workspaces/ws/series/s1/script/editor?chapterId=c1' },
     });
   });
 

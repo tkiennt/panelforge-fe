@@ -57,14 +57,33 @@ export const describeTodoDeadline = (dueDate: string | null, now = new Date()): 
   return days === 0 ? { kind: 'today' } : { kind: 'left', days };
 };
 
+/** Số giờ đã trễ khi trễ chưa tới 24 giờ; `null` khi chưa trễ hoặc đã trễ từ 24 giờ. */
+export const overdueHoursUnderDay = (dueDate: string | null, now = new Date()): number | null => {
+  if (!dueDate) return null;
+  const elapsed = now.getTime() - new Date(dueDate).getTime();
+  if (!Number.isFinite(elapsed) || elapsed <= 0 || elapsed >= 24 * 3_600_000) return null;
+  return Math.max(1, Math.floor(elapsed / 3_600_000));
+};
+
 /** Tiêu đề việc: series · chương (hoặc mục Bible). */
-export const todoTitle = (todo: MyTodo, chapterLabel: (n: number) => string) => {
+export const todoTitle = (
+  todo: MyTodo,
+  chapterLabel: (n: number) => string,
+  showSeries = true,
+) => {
+  const prefix = showSeries ? `${todo.seriesTitle} · ` : '';
   const cell = todo.bibleCell;
   if (cell)
-    return `${todo.seriesTitle} · ${cell.entryName ?? ''}${cell.stageName ? ` (${cell.stageName})` : ''}`;
-  return `${todo.seriesTitle} · ${chapterLabel(todo.chapterNumber)}${
-    todo.chapterTitle ? `: ${todo.chapterTitle}` : ''
-  }`;
+    return `${prefix}${cell.entryName ?? ''}${cell.stageName ? ` (${cell.stageName})` : ''}`;
+  const base = chapterLabel(todo.chapterNumber);
+  const rawTitle = (todo.chapterTitle ?? '').trim();
+  const strippedTitle = rawTitle
+    .replace(
+      new RegExp(`^(?:chương|chuong|chapter|ch\\.)\\s*${todo.chapterNumber}\\s*[:.\\-–]?\\s*`, 'i'),
+      '',
+    )
+    .trim();
+  return `${prefix}${base}${strippedTitle ? `: ${strippedTitle}` : ''}`;
 };
 
 /** Nhãn nút chính của một việc (khoá i18n workspace.myTodos.action.*). */
@@ -73,6 +92,30 @@ export const todoActionKey = (todo: MyTodo): string => {
   if (todo.kind === 'edition') return 'openTranslation';
   if (todo.kind === 'review') return 'review';
   if (todo.bucket === 'rework') return 'fix';
-  if (todo.waitingReview) return 'view';
+  if (todo.waitingReview || todo.waitingPrevStage) return 'view';
   return todo.isInProgress ? 'continue' : 'start';
+};
+
+/** Gộp các lô cùng chương của cùng người thành 1 dòng (giữ nguyên thứ tự đầu). */
+export const groupTodosByChapterList = (
+  items: readonly MyTodo[],
+): Array<{ primary: MyTodo; extras: MyTodo[] }> => {
+  const grouped: Array<{ primary: MyTodo; extras: MyTodo[] }> = [];
+  const byKey = new Map<string, { primary: MyTodo; extras: MyTodo[] }>();
+  for (const item of items) {
+    if (item.kind !== 'lot') {
+      grouped.push({ primary: item, extras: [] });
+      continue;
+    }
+    const k = `${item.workspaceId}:${item.seriesId}:${item.chapterId}:${item.role}`;
+    const existing = byKey.get(k);
+    if (!existing) {
+      const entry = { primary: item, extras: [] as MyTodo[] };
+      byKey.set(k, entry);
+      grouped.push(entry);
+    } else {
+      existing.extras.push(item);
+    }
+  }
+  return grouped;
 };

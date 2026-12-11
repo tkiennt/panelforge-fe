@@ -1,6 +1,7 @@
 // Admin-only UI primitives. AdminButton wraps shared ui/Button and only swaps in
 // the admin light variants and sizes (SUI-07), so no raw <button> lives here.
 import React, { useEffect, useRef } from 'react';
+import { Pagination } from '@/shared/ui/Pagination';
 import { createPortal } from 'react-dom';
 import {
   AlertCircle,
@@ -15,12 +16,14 @@ import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 import { adminFocusRing, type AdminToastState } from './adminUiStyles';
 import { Button, Modal, PageHeader, Spinner, Toast } from '@/shared/ui';
+import { SkeletonBone } from '@/shared/ui/dashboard/Skeleton';
+import { DashboardEmptyState } from '@/shared/ui/dashboard/DashboardEmptyState';
 
 const BUTTON_VARIANTS = {
   primary:
     'bg-admin-accent text-admin-on-accent hover:bg-admin-accent-hover border border-transparent',
   secondary:
-    'bg-admin-field text-admin-ink border border-admin-line hover:bg-admin-hover hover:border-[#c9c1b1]',
+    'bg-admin-field text-admin-ink border border-admin-line hover:bg-admin-hover hover:border-[#d5bfa9]',
   ghost:
     'bg-transparent text-admin-muted border border-transparent hover:bg-admin-hover hover:text-admin-ink',
   danger: 'bg-red-50 text-red-700 border border-red-200 hover:bg-red-100',
@@ -118,7 +121,12 @@ export const AdminCard: React.FC<{
   bodyClassName?: string;
   children: React.ReactNode;
 }> = ({ title, description, actions, className, bodyClassName, children }) => (
-  <section className={cn('bg-admin-card border border-admin-line rounded-2xl min-w-0', className)}>
+  <section
+    className={cn(
+      'bg-admin-card border border-admin-line rounded-2xl shadow-soft-sm min-w-0',
+      className,
+    )}
+  >
     {(title || actions) && (
       <header className='flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-admin-line'>
         <div className='min-w-0'>
@@ -134,25 +142,106 @@ export const AdminCard: React.FC<{
   </section>
 );
 
+const STAT_TONES = {
+  neutral: {
+    card: 'border-admin-line bg-admin-card',
+    icon: 'bg-admin-subtle text-admin-muted',
+  },
+  accent: {
+    card: 'border-admin-accent/35 bg-admin-card',
+    icon: 'bg-admin-accent-soft text-admin-accent-text',
+  },
+  warning: {
+    card: 'border-amber-200 bg-admin-card',
+    icon: 'bg-amber-50 text-amber-700',
+  },
+  danger: {
+    card: 'border-red-200 bg-admin-card',
+    icon: 'bg-red-50 text-red-700',
+  },
+} as const;
+
+export interface AdminAnchorMetric {
+  label: string;
+  value: React.ReactNode;
+  hint?: React.ReactNode;
+  icon?: React.ReactNode;
+  tone?: 'default' | 'warning' | 'danger';
+}
+
+export const AdminAnchorStrip: React.FC<{
+  title?: React.ReactNode;
+  items: AdminAnchorMetric[];
+  columns?: 3 | 4;
+}> = ({ title, items, columns = 4 }) => (
+  <section className='rounded-2xl bg-[#3b2d22] text-[#fcfbf8] shadow-soft-sm overflow-hidden'>
+    {title && (
+      <div className='px-6 pt-5 pb-1'>
+        <h2 className='text-sm font-semibold text-[#f5ebe0]'>{title}</h2>
+      </div>
+    )}
+    <div
+      className={cn(
+        'grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-white/10',
+        columns === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-4',
+      )}
+    >
+      {items.map((item) => (
+        <div key={item.label} className='px-6 py-5 flex items-start gap-3.5'>
+          {item.icon && (
+            <span
+              className={cn(
+                'inline-flex size-10 shrink-0 items-center justify-center rounded-xl',
+                item.tone === 'danger'
+                  ? 'bg-red-500/20 text-red-300'
+                  : item.tone === 'warning'
+                    ? 'bg-amber-400/20 text-amber-300'
+                    : 'bg-orange-400/15 text-orange-300',
+              )}
+              aria-hidden='true'
+            >
+              {item.icon}
+            </span>
+          )}
+          <div className='min-w-0'>
+            <div className='text-xs text-[#d6c5b3]'>{item.label}</div>
+            <div className='mt-1 text-2xl font-bold tabular-nums text-white'>{item.value}</div>
+            {item.hint && <div className='mt-1 text-xs text-[#cbb8a4]'>{item.hint}</div>}
+          </div>
+        </div>
+      ))}
+    </div>
+  </section>
+);
+
 export const AdminStat: React.FC<{
   label: string;
   value: React.ReactNode;
   hint?: React.ReactNode;
   icon?: React.ReactNode;
-}> = ({ label, value, hint, icon }) => (
-  <div className='bg-admin-card border border-admin-line rounded-2xl p-5'>
-    <div className='flex items-center justify-between gap-2'>
-      <span className='text-sm font-medium text-admin-muted'>{label}</span>
-      {icon && (
-        <span className='text-admin-accent-text' aria-hidden>
-          {icon}
-        </span>
-      )}
+  tone?: keyof typeof STAT_TONES;
+}> = ({ label, value, hint, icon, tone = 'neutral' }) => {
+  const styles = STAT_TONES[tone];
+  return (
+    <div className={cn('border rounded-2xl p-5 shadow-soft-sm', styles.card)}>
+      <div className='flex items-center justify-between gap-2'>
+        <span className='text-sm font-medium text-admin-muted'>{label}</span>
+        {icon && (
+          <span
+            className={cn('inline-flex size-9 items-center justify-center rounded-xl', styles.icon)}
+            aria-hidden
+          >
+            {icon}
+          </span>
+        )}
+      </div>
+      <div className='mt-2.5 text-2xl font-semibold text-admin-ink-strong tabular-nums'>
+        {value}
+      </div>
+      {hint && <div className='mt-1 text-xs text-admin-muted'>{hint}</div>}
     </div>
-    <div className='mt-2 text-2xl font-semibold text-admin-ink-strong tabular-nums'>{value}</div>
-    {hint && <div className='mt-1 text-xs text-admin-muted'>{hint}</div>}
-  </div>
-);
+  );
+};
 
 const TONES = {
   neutral: 'bg-admin-subtle text-admin-ink border-admin-line',
@@ -183,6 +272,13 @@ export const AdminBadge: React.FC<{
 );
 
 /** Table body row for loading / empty / filtered-empty / error states. */
+const SKELETON_ROWS = [
+  ['w-40', 'w-24', 'w-16', 'w-28'],
+  ['w-32', 'w-20', 'w-24', 'w-16'],
+  ['w-44', 'w-28', 'w-14', 'w-24'],
+  ['w-36', 'w-16', 'w-20', 'w-20'],
+];
+
 export const AdminTableState: React.FC<{
   colSpan: number;
   kind: 'loading' | 'empty' | 'no-results' | 'error';
@@ -190,21 +286,51 @@ export const AdminTableState: React.FC<{
   hint?: string;
   action?: React.ReactNode;
 }> = ({ colSpan, kind, message, hint, action }) => {
-  const Icon = kind === 'error' ? AlertCircle : kind === 'no-results' ? SearchX : Inbox;
+  if (kind === 'loading') {
+    // Lucian #439: bones hold the table's shape instead of a spinner; the message stays for screen readers.
+    return (
+      <>
+        {SKELETON_ROWS.map((widths, row) => (
+          <tr key={row} aria-hidden={row > 0 || undefined}>
+            <td colSpan={colSpan} className='px-4 py-3.5'>
+              {row === 0 && (
+                <span role='status' className='sr-only'>
+                  {message}
+                </span>
+              )}
+              <div className='flex items-center gap-4' aria-hidden='true'>
+                <SkeletonBone className='size-8 shrink-0 rounded-full' />
+                {widths.map((w, i) => (
+                  <SkeletonBone key={i} className={cn('h-3 rounded-full', w)} />
+                ))}
+              </div>
+            </td>
+          </tr>
+        ))}
+      </>
+    );
+  }
+  if (kind === 'empty') {
+    return (
+      <tr>
+        <td colSpan={colSpan} className='px-4 py-6'>
+          <DashboardEmptyState title={message} description={hint} testId='admin-table-empty' />
+          {action && <div className='-mt-2 mb-2 flex justify-center'>{action}</div>}
+        </td>
+      </tr>
+    );
+  }
+  const Icon = kind === 'error' ? AlertCircle : SearchX;
   return (
     <tr>
       <td colSpan={colSpan} className='py-12 px-4 text-center'>
-        {kind === 'loading' ? (
-          <Spinner size='lg' className='mx-auto mb-2 text-admin-accent' />
-        ) : (
-          <Icon
-            className={cn(
-              'w-6 h-6 mx-auto mb-2',
-              kind === 'error' ? 'text-red-600' : 'text-admin-muted',
-            )}
-            aria-hidden
-          />
-        )}
+        <Icon
+          className={cn(
+            'w-6 h-6 mx-auto mb-2',
+            kind === 'error' ? 'text-red-600' : 'text-admin-muted',
+          )}
+          aria-hidden
+        />
         <div
           className={cn(
             'text-sm font-semibold',
@@ -220,6 +346,7 @@ export const AdminTableState: React.FC<{
   );
 };
 
+/** Giữ API cũ cho các màn Admin; giao diện nằm ở primitive dùng chung `Pagination`. */
 export const AdminPagination: React.FC<{
   page: number;
   totalPages: number;
@@ -228,43 +355,7 @@ export const AdminPagination: React.FC<{
   unit: string;
   disabled?: boolean;
   onPageChange: (page: number) => void;
-}> = ({ page, totalPages, shown, total, unit, disabled, onPageChange }) => {
-  const { t, lang } = useTranslation();
-  const locale = lang === 'en' ? 'en-US' : 'vi-VN';
-  return (
-    <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between px-5 py-3 border-t border-admin-line text-sm text-admin-muted'>
-      <div>
-        {t('admin.ui.pagination.showing')}{' '}
-        <span className='font-semibold text-admin-ink tabular-nums'>{shown}</span> /{' '}
-        <span className='font-semibold text-admin-ink tabular-nums'>
-          {total.toLocaleString(locale)}
-        </span>{' '}
-        {unit}
-      </div>
-      <nav className='flex items-center gap-2' aria-label={t('admin.ui.pagination.ariaLabel')}>
-        <AdminButton
-          size='icon'
-          variant='secondary'
-          aria-label={t('admin.ui.pagination.prevPage')}
-          disabled={disabled || page <= 1}
-          onClick={() => onPageChange(page - 1)}
-          icon={<ChevronLeft className='w-4 h-4' />}
-        />
-        <span className='px-2 font-medium text-admin-ink tabular-nums'>
-          {t('admin.ui.pagination.pageOf', { page, totalPages: Math.max(1, totalPages) })}
-        </span>
-        <AdminButton
-          size='icon'
-          variant='secondary'
-          aria-label={t('admin.ui.pagination.nextPage')}
-          disabled={disabled || page >= totalPages}
-          onClick={() => onPageChange(page + 1)}
-          icon={<ChevronRight className='w-4 h-4' />}
-        />
-      </nav>
-    </div>
-  );
-};
+}> = (props) => <Pagination {...props} />;
 
 export const AdminModal: React.FC<{
   title: string;
@@ -284,7 +375,7 @@ export const AdminModal: React.FC<{
       footer={footer}
       size={size === 'lg' ? 'lg' : 'md'}
       closeLabel={t('admin.ui.modal.close')}
-      className='bg-admin-field border-admin-line text-admin-ink'
+      className='bg-admin-card border-admin-line text-admin-ink'
     >
       {children}
     </Modal>

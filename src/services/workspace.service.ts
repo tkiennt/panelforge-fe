@@ -5,9 +5,8 @@ import type { TranslationMeterDto, TranslationProviderUsageDto } from './quota.s
 
 export interface CreateWorkspaceRequest {
   name: string;
-  /** D12: phần chia từ kho Producer; bỏ trống = hạn mức mặc định. Server bỏ qua khi chưa có kho. */
+  /** D12: dung lượng chia từ kho Producer; bỏ trống = hạn mức mặc định. Token AI dùng chung kho, không chia. */
   storageQuotaBytes?: number;
-  tokenQuota?: number;
 }
 
 export interface UpdateWorkspaceRequest {
@@ -52,7 +51,6 @@ export interface WorkspaceUsageDto {
   workspaceId: string;
   storage: UsageMeterDto;
   aiTokens: UsageMeterDto | null;
-  aiEnabled: boolean | null;
   images: UsageMeterDto | null;
   activeSessions?: UsageMeterDto | null;
   activeMemberCount?: number | null;
@@ -65,6 +63,8 @@ export interface WorkspaceUsageDto {
   translationTokens?: TranslationMeterDto;
   translationNextResetAt?: string;
   translationProviderUsage?: TranslationProviderUsageDto[];
+  /** true: aiTokens là kho token chung của chủ Studio (D12 sửa 2026-12-09), không phải hạn mức riêng. */
+  sharedTokenPool?: boolean;
 }
 
 export interface WorkspaceSessionDto {
@@ -211,55 +211,6 @@ export interface UpdateMemberRoleRequest {
   newRole: string | number;
 }
 
-/** KeepStageHolder (ASG-10): giữ người đang giữ công đoạn trong chương. */
-export type AutoAssignMode = 'KeepPageOwner' | 'BalanceOnly' | 'KeepStageHolder';
-
-export interface AutomationSettingsDto {
-  workspaceId: string;
-  autoNextStage: boolean;
-  assignMode: AutoAssignMode;
-  autoRouteReview: boolean;
-  leadHours: number;
-  escalationHours: number | null;
-  rowVersion: number | null;
-}
-
-export interface UpdateAutomationSettingsRequest {
-  autoNextStage: boolean;
-  assignMode: AutoAssignMode;
-  autoRouteReview: boolean;
-  leadHours: number;
-  escalationHours: number | null;
-  rowVersion: number | null;
-}
-
-export type AutomationActivityKind = 'AutoAssigned' | 'Skipped' | 'Escalated';
-
-export interface AutomationActivitySummaryDto {
-  autoAssigned: number;
-  skipped: number;
-  escalated: number;
-}
-
-export interface AutomationActivityItemDto {
-  kind: AutomationActivityKind | string;
-  occurredAt: string;
-  seriesId: string;
-  seriesTitle?: string | null;
-  chapterId: string;
-  chapterNumber: number;
-  stageName?: string | null;
-  pageNumbers?: number[] | null;
-  assigneeUserId?: string | null;
-  assigneeName?: string | null;
-  reason?: string | null;
-}
-
-export interface AutomationActivityDto {
-  last7Days: AutomationActivitySummaryDto;
-  items?: AutomationActivityItemDto[] | null;
-}
-
 type ErrorResponse = { status?: number; data?: unknown };
 
 // Đọc `response` theo hình dạng, không dựa vào cờ isAxiosError: lỗi giả lập trong
@@ -291,16 +242,6 @@ async function parseErrorResponse(error: unknown, defaultMsg: string): Promise<s
     if (status === 409) return translate('errors.services.workspace.conflict');
   }
   return defaultMsg;
-}
-
-/** IMP-0.4: tài khoản Publisher và trạng thái cấp quyền phát hành của Studio (GET /api/workspaces/{id}/publishers). */
-export interface StudioPublisherDto {
-  userId: string;
-  fullName: string;
-  email: string;
-  avatarUrl: string | null;
-  isGranted: boolean;
-  grantedAt: string | null;
 }
 
 export const workspaceService = {
@@ -542,46 +483,6 @@ export const workspaceService = {
     }
   },
 
-  /** IMP-0.4: Publisher có thể được Studio cấp quyền phát hành (Producer/Owner). */
-  getStudioPublishers: async (workspaceId: string): Promise<StudioPublisherDto[]> => {
-    try {
-      const response = await axiosClient.get(`/workspaces/${workspaceId}/publishers`);
-      return response.data;
-    } catch (error) {
-      throw new Error(
-        await parseErrorResponse(error, translate('errors.services.workspace.getPublishersFailed')),
-      );
-    }
-  },
-
-  /** IMP-0.4: cấp quyền phát hành mọi Series của Studio cho một Publisher. */
-  grantStudioPublisher: async (workspaceId: string, publisherUserId: string): Promise<void> => {
-    try {
-      await axiosClient.post(`/workspaces/${workspaceId}/publishers/${publisherUserId}`);
-    } catch (error) {
-      throw new Error(
-        await parseErrorResponse(
-          error,
-          translate('errors.services.workspace.grantPublisherFailed'),
-        ),
-      );
-    }
-  },
-
-  /** IMP-0.4: thu hồi quyền phát hành của Publisher với Studio. */
-  revokeStudioPublisher: async (workspaceId: string, publisherUserId: string): Promise<void> => {
-    try {
-      await axiosClient.delete(`/workspaces/${workspaceId}/publishers/${publisherUserId}`);
-    } catch (error) {
-      throw new Error(
-        await parseErrorResponse(
-          error,
-          translate('errors.services.workspace.revokePublisherFailed'),
-        ),
-      );
-    }
-  },
-
   /** GET /api/workspaces/{id}/reader-stats/timeseries (Producer, BR-32) — lượt đọc theo ngày/tuần/tháng. */
   getReaderTimeseries: async (
     workspaceId: string,
@@ -654,80 +555,6 @@ export const workspaceService = {
       throw new Error(
         await parseErrorResponse(error, translate('errors.services.workspace.clearCoverFailed')),
       );
-    }
-  },
-
-  /**
-   * Lấy cấu hình Assign Automation của Studio (GET /api/workspaces/{workspaceId}/automation-settings)
-   */
-  getAutomationSettings: async (workspaceId: string): Promise<AutomationSettingsDto> => {
-    try {
-      const response = await axiosClient.get<AutomationSettingsDto>(
-        `/workspaces/${workspaceId}/automation-settings`,
-      );
-      return response.data;
-    } catch (error: unknown) {
-      const err = new Error(
-        await parseErrorResponse(
-          error,
-          translate('errors.services.workspace.getAutomationSettingsFailed'),
-        ),
-      ) as Error & { status?: number; code?: string };
-      const response = getErrorResponse(error);
-      err.status = response?.status;
-      err.code = (response?.data as { code?: string } | undefined)?.code;
-      throw err;
-    }
-  },
-
-  /**
-   * Lưu cấu hình Assign Automation của Studio (PUT /api/workspaces/{workspaceId}/automation-settings)
-   */
-  updateAutomationSettings: async (
-    workspaceId: string,
-    request: UpdateAutomationSettingsRequest,
-  ): Promise<AutomationSettingsDto> => {
-    try {
-      const response = await axiosClient.put<AutomationSettingsDto>(
-        `/workspaces/${workspaceId}/automation-settings`,
-        request,
-      );
-      return response.data;
-    } catch (error: unknown) {
-      const err = new Error(
-        await parseErrorResponse(
-          error,
-          translate('errors.services.workspace.updateAutomationSettingsFailed'),
-        ),
-      ) as Error & { status?: number; code?: string };
-      const response = getErrorResponse(error);
-      err.status = response?.status;
-      err.code = (response?.data as { code?: string } | undefined)?.code;
-      throw err;
-    }
-  },
-
-  /**
-   * Lấy nhật ký hoạt động Assign Automation gần đây + số đếm 7 ngày (GET /api/workspaces/{workspaceId}/automation-activity?take=20)
-   */
-  getAutomationActivity: async (workspaceId: string, take = 20): Promise<AutomationActivityDto> => {
-    try {
-      const response = await axiosClient.get<AutomationActivityDto>(
-        `/workspaces/${workspaceId}/automation-activity`,
-        { params: { take } },
-      );
-      return response.data;
-    } catch (error: unknown) {
-      const err = new Error(
-        await parseErrorResponse(
-          error,
-          translate('errors.services.workspace.getAutomationActivityFailed'),
-        ),
-      ) as Error & { status?: number; code?: string };
-      const response = getErrorResponse(error);
-      err.status = response?.status;
-      err.code = (response?.data as { code?: string } | undefined)?.code;
-      throw err;
     }
   },
 };

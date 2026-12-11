@@ -1,7 +1,7 @@
 {
   "producerTranslation": {
     "settings": {
-      "title": "Translation settings",
+      "title": "AI and translation",
       "loading": "Loading translation settings",
       "loadError": "Could not load translation settings",
       "reload": "Reload settings",
@@ -11,12 +11,16 @@
         "Ai": "AI translation"
       },
       "context": "Use Bible context",
-      "balloonFit": "Prefer fitting the balloon",
       "conflict": "Settings changed on the server. Reload before saving.",
       "saveError": "Could not save translation settings",
       "saved": "Translation settings saved",
       "save": "Save translation settings",
-      "routeHint": "AI translation uses the Translation route set by Admin (primary and fallback API)."
+      "routeHint": "AI translation uses the Translation route set by Admin (primary and fallback API).",
+      "strategyAiLocked": "AI translation (not opened by Admin)",
+      "routeReady": "The Translation route uses the {name} API.",
+      "route_missing": "Admin has not set an API for the Translation route. This Series can only be translated by hand until Admin sets one.",
+      "route_disabled": "Admin has turned AI translation off. This Series can only be translated by hand until Admin turns it back on.",
+      "routeLockedCurrentAi": "This Series is set to AI translation: Letterers will not get AI suggestions. Switch to manual translation or tell Admin."
     },
     "quota": {
       "title": "Studio translation quota",
@@ -60,6 +64,14 @@
   "translationsTabTitle": "Chapter translations",
   "translationsTabDesc": "Review multilingual translations for dialog balloons.",
   "translationsTab": {
+    "pageStateLabel": "Page {number}",
+    "decideBlocked": {
+      "NotStarted": "The letterer has not submitted this page yet, so it cannot be reviewed.",
+      "InProgress": "The letterer is still working on this page; review opens once it is submitted.",
+      "Submitted": "This page is waiting for review.",
+      "Approved": "This page is approved.",
+      "ReworkRequired": "Waiting for the letterer to apply the requested changes."
+    },
     "approvePage": "Approve page",
     "pageApproved": "Translated page approved",
     "pageStatusesFailed": "Could not load translation page statuses",
@@ -95,7 +107,7 @@
     "lockedNote": "Artwork and layout are locked from original — only review text in bubbles.",
     "lettererLabel": "Letterer",
     "letterer": "Letterer: {name}",
-    "bubblesLabel": "Bubbles",
+    "bubblesLabel": "Translated bubbles",
     "bubbles": "Bubbles {done}/{total}",
     "previousComment": "Previous revision comment:",
     "approve": "Approve translation",
@@ -157,6 +169,13 @@
     "openWriter": "Write script",
     "myTasks": "Your assignments",
     "noTasks": "You have no assignments in this chapter.",
+    "waitingPrevStage": "Waiting",
+    "waitingStage": "Waiting on {stage}",
+    "scriptTitle": "Chapter script",
+    "scriptDraft": "Drafting",
+    "scriptSubmitted": "Submitted",
+    "scriptFrozen": "Locked",
+    "openComments": "{count} open comments",
     "page": "Page {page}",
     "workLoadError": "Could not load your task lots",
     "assignedChapters": "Assigned chapters",
@@ -433,10 +452,7 @@
     "hasAssignedTask": "You have an assigned task for {target}. Start now:"
   },
   "script": {
-    "anchoredLines": "Anchored Script Lines",
     "linesCount": "{count} lines",
-    "selectScenePrompt": "Assign a Scene before anchoring dialogue lines to this panel.",
-    "noLines": "No dialogue lines in this scene.",
     "characterLabel": "Character",
     "stageDirection": "(Stage direction)"
   },
@@ -559,7 +575,6 @@
       "Rejected": "Withdrawn"
     },
     "jumpLine": "Go to line",
-    "jumpScene": "Go to scene",
     "quotedAt": "When the Editor commented",
     "yourNote": "Your note:",
     "editorReply": "Editor reply:",
@@ -571,33 +586,27 @@
     "confirmResolve": "Confirm fixed",
     "resolvedToastTitle": "Marked as fixed",
     "resolvedToastDesc": "The request now waits for the Editor to check it.",
-    "resolveFailed": "Could not mark as fixed",
-    "sceneMissingTitle": "Scene not found",
-    "sceneMissingDesc": "The scene the Editor commented on is no longer in this chapter."
+    "resolveFailed": "Could not mark as fixed"
   },
   "scriptStudio": {
+    "deleteChapter": "Delete this chapter",
     "aiPanel": {
-      "writingFor": "Writing for",
-      "changeScene": "Switch scene",
       "basedOn": "AI will use",
       "storyArc": "Series Story Arc",
       "chapterOutline": "Chapter Outline",
       "bibleEntries": "Series Bible",
-      "sceneLines": "Scene Script",
       "statusPresent": "Available",
       "statusMissing": "Missing",
       "bibleCount": "{count} entries",
-      "sceneLinesCount": "{count} lines",
-      "sceneLinesEmpty": "No lines yet",
       "openNarrative": "Open Outline",
       "openBible": "Open Bible",
-      "replaceWarning": "Accepting will replace {count} existing lines in this scene (not append).",
-      "linkedPanelsWarning": "This scene has {count} lines linked to Panels — replacing the whole Script cannot be accepted. Enable 'Append script' below to continue after the last line.",
+      "replaceWarning": "Accepting will replace {count} existing lines in this chapter (not append).",
+      "linkedPanelsWarning": "This chapter has {count} lines linked to Panels — replacing the whole Script cannot be accepted. Enable 'Append script' below to continue after the last line.",
       "appendScriptLabel": "Append script",
       "appendScriptDesc": "Enable so AI only writes new lines after the last line, keeping Panel-linked lines intact.",
       "appendScriptActiveDesc": "AI will only write new lines after the last line; Accepting keeps existing lines and Panel links intact.",
       "nextStepTitle": "Next step",
-      "nextStepDesc": "Script applied to this scene. Accepting Script does not create Pages and Panels.",
+      "nextStepDesc": "Script applied to this chapter. Accepting Script does not create Pages and Panels.",
       "nextStepStoryboard": "Create Pages and Panels with Storyboard",
       "fillFromOutline": "Fill from outline",
       "fillFromOutlineEmpty": "Chapter has no outline yet",
@@ -633,7 +642,7 @@
       },
       "optionsToggle": "Guidance options",
       "optionsActiveCount": "{count} set",
-      "fieldSceneGoal": "Scene goal",
+      "fieldSceneGoal": "Writing goal",
       "fieldSceneGoalPlaceholder": "e.g., Reveal a secret, introduce a turning point...",
       "fieldTone": "Tone",
       "fieldTonePlaceholder": "e.g., Tense, humorous, calm...",
@@ -664,7 +673,10 @@
         "checkingBible": "Checking Bible",
         "readyForReview": "Ready for review",
         "queued": "Queued…"
-      }
+      },
+      "chapterLines": "Chapter script",
+      "chapterLinesCount": "{count} lines",
+      "chapterLinesEmpty": "No lines yet"
     },
     "stages": {
       "write": "Writing",
@@ -675,7 +687,8 @@
       "writer": "Submit for review",
       "recall": "Recall to Draft",
       "producer": "Start production",
-      "resubmit": "Submit again"
+      "resubmit": "Submit again",
+      "noChangesReason": "No new changes since last submission"
     },
     "recall": {
       "button": "Recall to draft",
@@ -722,20 +735,6 @@
       "reloadLatest": "Load latest version",
       "saveTooltip": "Save script (Ctrl+S)",
       "saving": "Saving…"
-    },
-    "scenes": {
-      "title": "Scenes",
-      "add": "Add scene",
-      "rename": "Rename scene",
-      "delete": "Delete scene",
-      "empty": "This chapter has no scenes yet.",
-      "untitled": "Untitled",
-      "lines": "{count} lines",
-      "search": "Search scenes…",
-      "deleteChapter": "Delete this chapter",
-      "close": "Close",
-      "scene": "Scene {n}",
-      "openListTitle": "Open scene list"
     },
     "save": {
       "unlistedTitle": "Unlisted pages",
@@ -908,6 +907,7 @@
       "inReviewBody": "Editor is reading the submitted version. Keep editing and saving; Editor sees updates after you press \"Submit again\".",
       "submitConfirmTitle": "Submit the script of chapter {n} for review?",
       "submitConfirmBody": "Editor and Producer are notified and read this version. Keep editing and submit again before Producer starts production.",
+      "submitGateWarningTitle": "These Bible entries will block starting production (Gate 1):",
       "submitted": "Script submitted for review",
       "submittedBody": "The script of chapter {n} is now in review.",
       "submitFailed": "Could not submit for review",
@@ -956,7 +956,6 @@
       "noMessage": "(no note)",
       "back": "All versions",
       "viewChanges": "View changes in this version",
-      "sceneRevisionsTitle": "Scene revisions",
       "restoreBtn": "Restore",
       "restoring": "Restoring…",
       "currentBadge": "CURRENT",
@@ -1042,7 +1041,6 @@
     "outlineLabel": "Chapter outline",
     "aiWriterBadge": "Input for AI Writer Agent",
     "outlinePlaceholder": "Summarize events, main plot, and scenes for this chapter...",
-    "outlineHint": "The outline will be captured in the snapshot and provided directly to the AI Writer for scene scripts.",
     "cancel": "Cancel",
     "addBtn": "Add chapter",
     "editTitle": "Edit chapter {number}",
@@ -1051,7 +1049,6 @@
     "thTitle": "Title",
     "thStatus": "Status",
     "thRelease": "Release Schedule (Target Date)",
-    "thScenesPages": "Scenes",
     "thActions": "Actions",
     "loading": "Loading chapters...",
     "emptyTitle": "No chapters yet",
@@ -1066,7 +1063,6 @@
     "frozenBadge": "Script frozen",
     "frozenTooltip": "Script is frozen",
     "frozenTooltipWithHash": "Script is frozen (SHA-256: {hash})",
-    "scenesAndPages": "{scenes} Scenes • {pages} Pages",
     "assign": "Assign",
     "assignTooltip": "Assign tasks & view progress",
     "approve": "Approve",
@@ -1177,7 +1173,7 @@
     "toastReopenSuccessDesc": "Chapter {number} reverted to InProduction.",
     "toastReopenError": "Could not reopen chapter",
     "deleteConfirmTitle": "Confirm chapter deletion",
-    "deleteConfirmDesc": "All scenes and pages in Chapter {number} will be deleted. Type chapter name to confirm:",
+    "deleteConfirmDesc": "All script lines and pages in Chapter {number} will be deleted. Type chapter name to confirm:",
     "lockGateCodes": {
       "NO_PAGES": "No pages",
       "ASSIGNMENTS_NOT_APPROVED": "Unapproved tasks",
@@ -1402,7 +1398,7 @@
       "roleBadgeProducer": "PRODUCER // FULL COORDINATION",
       "roleBadgeEditor": "EDITOR // REVIEW & QA",
       "scriptTitle": "Script & notes",
-      "scriptDesc": "Draft scene scripts, check dialogue, and review before moving to artwork production.",
+      "scriptDesc": "Draft scripts, check dialogue, and review before moving to artwork production.",
       "openScriptEditor": "Open Script Editor",
       "reviewScript": "Review Script",
       "chapterNumber": "Chapter {number}",
@@ -2320,7 +2316,6 @@
         "submittedVersion": "Submitted version",
         "productionVersion": "Production version",
         "notFrozen": "Not frozen",
-        "scenesLabel": "Scenes",
         "pagesPanelsLabel": "Pages / Panels",
         "openCommentsLabel": "Open comments",
         "consistencyAlertsLabel": "Consistency alerts",
@@ -2538,7 +2533,6 @@
       "requiredBadge": "Required",
       "briefPlaceholder": "Describe detailed task requirements, style guidelines, or script section...",
       "refNotesLabel": "Reference notes",
-      "refNotesPlaceholder": "Moodboard link, reference images, or scene notes...",
       "priorityLabel": "Priority",
       "dueDateLabel": "Due Date",
       "quickPresetLabel": "Quick presets:",
@@ -2600,7 +2594,9 @@
       "colPhone": "Phone",
       "colRole": "Role",
       "removeConfirmTitle": "Remove member from series?",
-      "removeError": "Could not remove the member"
+      "removeError": "Could not remove the member",
+      "bandLabel": "Crew by role",
+      "roleShare": "{value} of {max} members"
     },
     "seriesRevenue": {
       "subtitle": "Revenue and reader statistics by language and chapter",
@@ -2639,7 +2635,13 @@
       "loadError": "Could not load revenue data",
       "chaptersLoadError": "Could not load chapters list",
       "editionsError": "Could not load editions info",
-      "noEdition": "No edition yet"
+      "noEdition": "No edition yet",
+      "bandLabel": "Series revenue summary",
+      "revenueByChapterAria": "Revenue per chapter",
+      "readsByChapterAria": "Reads per chapter",
+      "trendTitle": "Revenue by chapter",
+      "trendTotal": "All languages",
+      "languageShareAria": "Revenue share by language"
     },
     "seriesSettings": {
       "title": "Storage & AI",
@@ -2657,10 +2659,7 @@
       "languagesDisclaimer": "Completed chapters can have translations created for these languages (under Multilingual in Chapter Production).",
       "langAddedToast": "Added {lang}",
       "langRemovedToast": "Removed {lang}",
-      "storageTitle": "Image storage",
-      "storageAlmostFull": "Almost full",
       "storageNormal": "Normal",
-      "storageHint": "Storage used for drafts, finished artworks, and exports of the series.",
       "loadError": "Could not load series settings",
       "saveLanguageError": "Could not save release languages",
       "selectChapterPreview": "Select chapter preview",
@@ -2668,7 +2667,6 @@
       "pipelineError": "Could not load pipeline stages",
       "pipelineEmpty": "No pipeline stages",
       "pipelineEmptyDesc": "No production pipeline configured for this series.",
-      "storageStudioNote": "Studio quota",
       "aiImageTitle": "AI image generation level",
       "aiImageNote": "applies to the entire Series (Producer only)",
       "aiLevelOffTitle": "Off (default)",
@@ -3656,7 +3654,9 @@
     "loading": "Loading task grid...",
     "unassigned": "Unassigned",
     "dueOn": "Due {date}",
-    "legendMine": "My cells"
+    "legendMine": "My cells",
+    "lockedScriptNotFrozen": "Script not locked",
+    "lockedPrevStage": "Waiting"
   },
   "readTab": {
     "viewMode": {
@@ -3671,6 +3671,7 @@
       "waitingPages": "Some pages have not passed Final review yet, so the chapter cannot be confirmed.",
       "confirm": "Confirm chapter review",
       "confirmed": "Chapter review confirmed",
+      "assignedToOther": "The chapter review is assigned to someone else.",
       "confirmedToast": "Chapter review confirmed",
       "pageLabel": "Page {page}",
       "emptyPage": "Page {page} has no artwork yet"
@@ -3819,9 +3820,6 @@
     "waitingLockChip": "Waiting to lock"
   },
   "langTab": {
-    "singleLangTitle": "This series is single-language only.",
-    "singleLangDesc": "Add release languages in Series Settings to enable multi-language localization.",
-    "addReleaseLangBtn": "Add language",
     "notReadyTitle": "Chapter {number} is archived, so no translation can be opened.",
     "notReadyDesc": "The Producer can open an edition and assign a Letterer at any time, except for archived chapters. The Letterer translates each page once the Editor has approved its Pencil and the original Letterer has submitted it.",
     "viewProgressBtn": "View progress",
@@ -4035,6 +4033,7 @@
     "noTask": "No lettering cell",
     "pageTitle": "Page {page} · {state}",
     "lockedTitle": "Awaiting layout review",
+    "waitingStage": "Waiting on {stage}",
     "fixWithoutNotes": "Some pages need changes. No revision notes have been provided.",
     "crTitle": "Change requests for you",
     "crError": "Could not load change requests",
@@ -4489,7 +4488,9 @@
     "viewMenu": "View",
     "chapterProgress": "Chapter: {done}/{total} lines · {approved}/{pages} pages approved",
     "jumpToBlock": "Click to jump to the cell",
-    "toolsPickBalloon": "Select a balloon to edit"
+    "toolsPickBalloon": "Select a balloon to edit",
+    "aiNotReady": "AI translation isn't ready: Admin hasn't set an API for the Translation route. Tell your Producer; you can still translate by hand.",
+    "aiProvidersDown": "The AI translation API is failing. Try again in a few minutes; you can still translate by hand."
   },
   "progressErrorTitle": "Could not load chapter progress",
   "previewFeedbackButton": "Preview feedback",
@@ -4542,7 +4543,6 @@
       "scriptState": "Script",
       "frozen": "Frozen",
       "draft": "In progress",
-      "scenes": "Scenes",
       "pages": "Pages",
       "read": "Read chapter",
       "feedback": "Feedback & change requests"
@@ -4558,7 +4558,9 @@
       "read": "Read chapter"
     },
     "openDeskAtPage": "Open desk at page {page}",
-    "openWriterDesk": "Write script",
+    "openLetterDesk": "Open lettering desk",
+    "openLetterDeskAtPage": "Open lettering page {page}",
+    "openWriterDesk": "Open script desk",
     "currentStage": "Current stage",
     "writerCanDraft": "Draft this chapter's script now. No work assigned yet."
   },

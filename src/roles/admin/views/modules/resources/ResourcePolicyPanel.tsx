@@ -6,6 +6,7 @@ import { GB, quotaService, QuotaPolicyDto } from '@/services/quota.service';
 import { AdminButton, AdminCard, AdminField } from '../../components/AdminUi';
 import { adminFieldClass } from '../../components/adminUiStyles';
 import { useLocale } from './resourceFormat';
+import { AI_IMAGE_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
 
 type Form = {
   storageGb: string;
@@ -13,7 +14,6 @@ type Form = {
   images: string;
   requests: string;
   perMinute: string;
-  aiEnabled: boolean;
   warn: string;
 };
 
@@ -23,7 +23,6 @@ const toForm = (p: QuotaPolicyDto): Form => ({
   images: String(p.monthlyImageQuota),
   requests: String(p.monthlyRequestQuota),
   perMinute: String(p.requestsPerMinute),
-  aiEnabled: p.aiEnabledByDefault,
   warn: String(p.warningThresholdPercent),
 });
 
@@ -93,7 +92,10 @@ export const ResourcePolicyPanel: React.FC<{ onSaved: (message: string) => void 
       next.storage = t('admin.resources.validation.positive');
     if (form.tokens.trim() === '' || !Number.isInteger(tokens) || tokens <= 0)
       next.tokens = t('admin.resources.validation.positiveInt');
-    if (form.images.trim() === '' || !Number.isInteger(images) || images <= 0)
+    if (
+      AI_IMAGE_UI_ENABLED &&
+      (form.images.trim() === '' || !Number.isInteger(images) || images <= 0)
+    )
       next.images = t('admin.resources.validation.positiveInt');
     if (form.requests.trim() === '' || !Number.isInteger(requests) || requests <= 0)
       next.requests = t('admin.resources.validation.positiveInt');
@@ -113,7 +115,6 @@ export const ResourcePolicyPanel: React.FC<{ onSaved: (message: string) => void 
         monthlyImageQuota: images,
         monthlyRequestQuota: requests,
         requestsPerMinute: perMinute,
-        aiEnabledByDefault: form.aiEnabled,
         warningThresholdPercent: warn,
       });
       setPolicy(saved);
@@ -129,7 +130,6 @@ export const ResourcePolicyPanel: React.FC<{ onSaved: (message: string) => void 
   return (
     <AdminCard
       title={t('admin.resources.policy.title')}
-      description={t('admin.resources.policy.description')}
     >
       {policy.isFromSettings && (
         <p className='mb-4 p-3 rounded-xl border border-blue-200 bg-blue-50 text-sm text-blue-900'>
@@ -191,22 +191,24 @@ export const ResourcePolicyPanel: React.FC<{ onSaved: (message: string) => void 
               className={cn(adminFieldClass, 'tabular-nums')}
             />
           </AdminField>
-          <AdminField
-            label={t('admin.resources.policy.images')}
-            htmlFor='pol-images'
-            required
-            error={errors.images}
-          >
-            <input
-              id='pol-images'
-              type='number'
-              min='0'
-              value={form.images}
-              onChange={(e) => set({ images: e.target.value })}
-              aria-invalid={!!errors.images}
-              className={cn(adminFieldClass, 'tabular-nums')}
-            />
-          </AdminField>
+          {AI_IMAGE_UI_ENABLED && (
+            <AdminField
+              label={t('admin.resources.policy.images')}
+              htmlFor='pol-images'
+              required
+              error={errors.images}
+            >
+              <input
+                id='pol-images'
+                type='number'
+                min='0'
+                value={form.images}
+                onChange={(e) => set({ images: e.target.value })}
+                aria-invalid={!!errors.images}
+                className={cn(adminFieldClass, 'tabular-nums')}
+              />
+            </AdminField>
+          )}
           <AdminField
             label={t('admin.resources.policy.requests')}
             htmlFor='pol-requests'
@@ -240,15 +242,6 @@ export const ResourcePolicyPanel: React.FC<{ onSaved: (message: string) => void 
             />
           </AdminField>
         </div>
-        <label className='flex items-center gap-2 text-sm font-semibold text-admin-ink'>
-          <input
-            type='checkbox'
-            checked={form.aiEnabled}
-            onChange={(e) => set({ aiEnabled: e.target.checked })}
-            className='w-4 h-4'
-          />
-          {t('admin.resources.policy.aiEnabled')}
-        </label>
         <p className='text-xs text-admin-muted'>{t('admin.resources.policy.resetNote')}</p>
         {serverError && (
           <p

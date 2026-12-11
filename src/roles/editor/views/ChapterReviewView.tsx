@@ -62,16 +62,7 @@ import {
   ReopenStageTaskForm,
   isReopenConflictError,
 } from '@/shared/features/collaboration/ReopenStageTaskForm';
-import {
-  Alert,
-  Badge,
-  Button,
-  CountChip,
-  EmptyState,
-  Modal,
-  PageHeader,
-  Spinner,
-} from '@/shared/ui';
+import { Alert, Badge, Button, CountChip, EmptyState, Modal, PageHeader, Spinner } from '@/shared/ui';
 import { ReworkDueField } from '@/shared/features/task-board/ReworkDueField';
 import { PanelChangeItemsPicker } from '@/shared/features/collaboration/PanelChangeItemsPicker';
 import {
@@ -96,7 +87,8 @@ import {
   parseRegionBox,
   findIntersectingPanelIds,
   isRegionOverlappingText,
-  suggestTargetAssignment,
+  suggestTargetTask,
+  toReviewTask,
   roundCoord,
   compositeSessionCache,
   type CachedPageComposite,
@@ -104,20 +96,20 @@ import {
 import {
   resolveReworkDecisionComments,
   resolveReworkReasonDisplay,
-  type AssignmentDto,
+  toReviewSubmissions,
   type ChangeRequestDto,
   type ConsistencyFindingDto,
   type PanelDto,
-  type StageProgressDto,
+  type ReviewSubmission,
+  type ReviewTask,
   type StageTaskDto,
-  type SubmissionDto,
   type TaskGridDto,
   type TaskGridReviewItemDto,
   type VisualConsistencyReportDto,
 } from '@/types';
 
 export interface ChapterReviewViewProps {
-  assignment: AssignmentDto;
+  assignment: ReviewTask;
   chapterId: string;
   seriesId: string;
   effectiveWsId?: string | null;
@@ -156,10 +148,9 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
   const [pages, setPages] = useState<PageDto[]>([]);
   const [selectedPageId, setSelectedPageId] = useState<string>('');
   const [stages, setStages] = useState<PipelineStageDto[]>([]);
-  const [chapterAssignments, setChapterAssignments] = useState<AssignmentDto[]>([]);
-  const [stageProgressList, setStageProgressList] = useState<StageProgressDto[]>([]);
+  const [chapterTasks, setChapterTasks] = useState<ReviewTask[]>([]);
   const [changeRequests, setChangeRequests] = useState<ChangeRequestDto[]>([]);
-  const [submissions, setSubmissions] = useState<SubmissionDto[]>([]);
+  const [submissions, setSubmissions] = useState<ReviewSubmission[]>([]);
   const [members, setMembers] = useState<WorkspaceMemberDto[]>([]);
   const [selectedPanelId, setSelectedPanelId] = useState<string | null>(null);
   const [leftSidebarTab, setLeftSidebarTab] = useState<'pages' | 'script'>('pages');
@@ -276,234 +267,188 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
   );
 
   // Load Main Data
-  const loadChapterData = useCallback(
-    async (background = false) => {
-      if (!background) {
-        setLoading(true);
-        setBackendBlockError(null);
+  const loadChapterData = useCallback(async (background = false) => {
+    if (!background) {
+      setLoading(true);
+      setBackendBlockError(null);
+    }
+    try {
+      const gridPromise: Promise<TaskGridDto | null> =
+        typeof assignmentService.getTaskGrid === 'function'
+          ? assignmentService.getTaskGrid(chapterId).catch(() => null)
+          : Promise.resolve(null);
+
+      const [
+        pagesRes,
+        pipelineRes,
+        changeRequestsRes,
+        membersRes,
+        reviewQueueRes,
+        findingsRes,
+        visualRes,
+      ] = await Promise.all([
+        pageService.getPagesByChapter(chapterId).catch(() => [] as PageDto[]),
+        seriesId
+          ? pipelineService.getSeriesPipeline(seriesId).catch(() => null)
+          : Promise.resolve(null),
+        assignmentService.getChangeRequests(chapterId).catch(() => [] as ChangeRequestDto[]),
+        effectiveWsId
+          ? workspaceService.getMembers(effectiveWsId).catch(() => [] as WorkspaceMemberDto[])
+          : Promise.resolve([]),
+        effectiveWsId && typeof assignmentService.getTaskGridReviewQueue === 'function'
+          ? assignmentService
+              .getTaskGridReviewQueue(effectiveWsId, seriesId ? { seriesId } : undefined)
+              .catch(() => [] as TaskGridReviewItemDto[])
+          : Promise.resolve([] as TaskGridReviewItemDto[]),
+        assignmentService
+          .getConsistencyFindings(chapterId)
+          .catch(() => [] as ConsistencyFindingDto[]),
+        assignmentService.getVisualConsistencyReport(chapterId, visualThreshold).catch(() => null),
+      ]);
+      const gridRes = await gridPromise;
+      const reviewerNamesMap: Record<string, string> = {};
+      for (const item of reviewQueueRes || []) {
+        if (item.taskId && item.reviewerName) {
+          reviewerNamesMap[item.taskId] = item.reviewerName;
+        }
       }
-      try {
-        const gridPromise: Promise<TaskGridDto | null> =
-          typeof assignmentService.getTaskGrid === 'function'
-            ? assignmentService.getTaskGrid(chapterId).catch(() => null)
-            : Promise.resolve(null);
+      setGridReviewerNames(reviewerNamesMap);
 
-        const [
-          pagesRes,
-          pipelineRes,
-          changeRequestsRes,
-          membersRes,
-          reviewQueueRes,
-          findingsRes,
-          visualRes,
-        ] = await Promise.all([
-          pageService.getPagesByChapter(chapterId).catch(() => [] as PageDto[]),
-          seriesId
-            ? pipelineService.getSeriesPipeline(seriesId).catch(() => null)
-            : Promise.resolve(null),
-          assignmentService.getChangeRequests(chapterId).catch(() => [] as ChangeRequestDto[]),
-          effectiveWsId
-            ? workspaceService.getMembers(effectiveWsId).catch(() => [] as WorkspaceMemberDto[])
-            : Promise.resolve([]),
-          effectiveWsId && typeof assignmentService.getTaskGridReviewQueue === 'function'
-            ? assignmentService
-                .getTaskGridReviewQueue(effectiveWsId, seriesId ? { seriesId } : undefined)
-                .catch(() => [] as TaskGridReviewItemDto[])
-            : Promise.resolve([] as TaskGridReviewItemDto[]),
-          assignmentService
-            .getConsistencyFindings(chapterId)
-            .catch(() => [] as ConsistencyFindingDto[]),
-          assignmentService
-            .getVisualConsistencyReport(chapterId, visualThreshold)
-            .catch(() => null),
-        ]);
-        const gridRes = await gridPromise;
-        const reviewerNamesMap: Record<string, string> = {};
-        for (const item of reviewQueueRes || []) {
-          if (item.taskId && item.reviewerName) {
-            reviewerNamesMap[item.taskId] = item.reviewerName;
-          }
-        }
-        setGridReviewerNames(reviewerNamesMap);
+      const sortedPages = [...pagesRes].sort((a, b) => a.pageNumber - b.pageNumber);
+      setPages(sortedPages);
+      setSelectedPageId((prev) =>
+        sortedPages.some((page) => page.id === prev) ? prev : (sortedPages[0]?.id ?? ''),
+      );
 
-        const sortedPages = [...pagesRes].sort((a, b) => a.pageNumber - b.pageNumber);
-        setPages(sortedPages);
-        setSelectedPageId((prev) =>
-          sortedPages.some((page) => page.id === prev) ? prev : (sortedPages[0]?.id ?? ''),
+      // Load panels for all pages to support progress summary and unfinished warning
+      const panelsResults = await Promise.all(
+        sortedPages.map((p) => panelService.getPanelsByPage(p.id).catch(() => [] as PanelDto[])),
+      );
+      const panelMap: Record<string, PanelDto[]> = {};
+      sortedPages.forEach((p, idx) => {
+        panelMap[p.id] = panelsResults[idx];
+      });
+      setPagePanelsMap(panelMap);
+
+      const nonCancelledGridTasks = (gridRes?.tasks ?? []).filter(
+        (item) => item.status !== 'Cancelled',
+      );
+      const hasGrid = Boolean(gridRes && nonCancelledGridTasks.length > 0);
+      let activeStages: PipelineStageDto[];
+      if ((gridRes?.stages ?? []).length > 0) {
+        const pipeById = new Map<string, PipelineStageDto>(
+          ((pipelineRes?.stages ?? []) as PipelineStageDto[]).map((s) => [s.id, s]),
         );
-
-        // Load panels for all pages to support progress summary and unfinished warning
-        const panelsResults = await Promise.all(
-          sortedPages.map((p) => panelService.getPanelsByPage(p.id).catch(() => [] as PanelDto[])),
-        );
-        const panelMap: Record<string, PanelDto[]> = {};
-        sortedPages.forEach((p, idx) => {
-          panelMap[p.id] = panelsResults[idx];
-        });
-        setPagePanelsMap(panelMap);
-
-        const nonCancelledGridTasks = (gridRes?.tasks ?? []).filter(
-          (item) => item.status !== 'Cancelled',
-        );
-        const hasGrid = Boolean(gridRes && nonCancelledGridTasks.length > 0);
-        let activeStages: PipelineStageDto[];
-        if ((gridRes?.stages ?? []).length > 0) {
-          const pipeById = new Map<string, PipelineStageDto>(
-            ((pipelineRes?.stages ?? []) as PipelineStageDto[]).map((s) => [s.id, s]),
-          );
-          activeStages = (gridRes?.stages ?? [])
-            .filter((s) => s.isEnabled !== false && pipeById.get(s.id)?.isEnabled !== false)
-            .sort((a, b) => a.stageOrder - b.stageOrder)
-            .map((s) => {
-              const base = pipeById.get(s.id);
-              return {
-                id: s.id,
-                name: s.name,
-                slug: base?.slug ?? s.name.toLowerCase(),
-                stageOrder: s.stageOrder,
-                allowedRole: s.allowedRole ?? base?.allowedRole,
-                isApprovalGate: s.isApprovalGate,
-                isInitial: base?.isInitial ?? false,
-                isTerminal: base?.isTerminal ?? false,
-                isEnabled: s.isEnabled,
-              } as PipelineStageDto;
-            });
-        } else {
-          activeStages = getActivePipelineStages(pipelineRes?.stages ?? []);
-        }
-        setStages(activeStages);
-
-        if (hasGrid && gridRes) {
-          const enabledIds = new Set(activeStages.map((s) => s.id));
-          const gridStagesById = new Map((gridRes.stages ?? []).map((s) => [s.id, s]));
-          const gridLotsById = new Map((gridRes.lots ?? []).map((l) => [l.id, l]));
-          const enabledGridTasks = nonCancelledGridTasks.filter((item) =>
-            enabledIds.has(item.pipelineStageId),
-          );
-          const reworkComments = await resolveReworkDecisionComments(
-            chapterId,
-            enabledGridTasks,
-            typeof assignmentService.getStageTaskSubmissions === 'function'
-              ? (cId, tId) => assignmentService.getStageTaskSubmissions(cId, tId)
-              : undefined,
-          );
-          setTaskGrid(gridRes);
-          setGridCommentsByTask(reworkComments);
-
-          const synthAssignments: AssignmentDto[] = enabledGridTasks.map((cell) => {
-            const stg = gridStagesById.get(cell.pipelineStageId);
-            const lot = cell.lotId ? gridLotsById.get(cell.lotId) : undefined;
+        activeStages = (gridRes?.stages ?? [])
+          .filter((s) => s.isEnabled !== false && pipeById.get(s.id)?.isEnabled !== false)
+          .sort((a, b) => a.stageOrder - b.stageOrder)
+          .map((s) => {
+            const base = pipeById.get(s.id);
             return {
-              id: cell.id,
+              id: s.id,
+              name: s.name,
+              slug: base?.slug ?? s.name.toLowerCase(),
+              stageOrder: s.stageOrder,
+              allowedRole: s.allowedRole ?? base?.allowedRole,
+              isApprovalGate: s.isApprovalGate,
+              isInitial: base?.isInitial ?? false,
+              isTerminal: base?.isTerminal ?? false,
+              isEnabled: s.isEnabled,
+            } as PipelineStageDto;
+          });
+      } else {
+        activeStages = getActivePipelineStages(pipelineRes?.stages ?? []);
+      }
+      setStages(activeStages);
+
+      if (hasGrid && gridRes) {
+        const enabledIds = new Set(activeStages.map((s) => s.id));
+        const gridStagesById = new Map((gridRes.stages ?? []).map((s) => [s.id, s]));
+        const gridLotsById = new Map((gridRes.lots ?? []).map((l) => [l.id, l]));
+        const enabledGridTasks = nonCancelledGridTasks.filter((item) =>
+          enabledIds.has(item.pipelineStageId),
+        );
+        const reworkComments = await resolveReworkDecisionComments(
+          chapterId,
+          enabledGridTasks,
+          typeof assignmentService.getStageTaskSubmissions === 'function'
+            ? (cId, tId) => assignmentService.getStageTaskSubmissions(cId, tId)
+            : undefined,
+        );
+        setTaskGrid(gridRes);
+        setGridCommentsByTask(reworkComments);
+
+        setChapterTasks(
+          enabledGridTasks.map((cell) => {
+            const stage = gridStagesById.get(cell.pipelineStageId);
+            return toReviewTask({
               seriesId,
               chapterId,
-              entityType: cell.pageId ? 'Page' : 'Chapter',
-              targetEntityId: cell.pageId ?? chapterId,
-              pipelineStageId: cell.pipelineStageId,
-              stageName: stg?.name ?? 'Stage',
-              stageOrder: stg?.stageOrder ?? 99,
-              assigneeUserId: cell.assigneeUserId ?? lot?.assigneeUserId ?? '',
-              assignedRole: (lot?.assignedRole || stg?.allowedRole || 'Artist') as any,
-              brief: lot?.brief?.trim() || stg?.name || 'Stage',
-              priority: 'Medium' as any,
-              status: cell.status as any,
-              createdAt: cell.startedAt ?? new Date().toISOString(),
-            };
-          });
-          const synthProgress: StageProgressDto[] = enabledGridTasks.flatMap((cell) => {
-            if (!cell.pageId) return [];
-            const pagePanels = panelMap[cell.pageId] ?? [];
-            if (pagePanels.length === 0) return [];
-            return pagePanels.map(
-              (pnl) =>
-                ({
-                  id: `prog-${cell.id}-${pnl.id}`,
-                  chapterId,
-                  pageId: cell.pageId,
-                  panelId: pnl.id,
-                  pipelineStageId: cell.pipelineStageId,
-                  status: cell.status as any,
-                }) as unknown as StageProgressDto,
-            );
-          });
+              task: cell,
+              stage,
+              lot: cell.lotId ? gridLotsById.get(cell.lotId) : undefined,
+              fallbackBrief: stage?.name ?? 'Stage',
+            });
+          }),
+        );
 
-          setChapterAssignments(synthAssignments);
-          setStageProgressList(synthProgress);
-
-          const reviewCell =
-            enabledGridTasks.find((item) => item.id === assignment.id) ??
-            enabledGridTasks.find(
-              (item) => !item.pageId && item.pipelineStageId === assignment.pipelineStageId,
-            );
-          if (reviewCell && typeof assignmentService.getStageTaskSubmissions === 'function') {
-            const v3Subs = await assignmentService
-              .getStageTaskSubmissions(chapterId, reviewCell.id)
-              .catch(() => []);
-            setSubmissions(
-              v3Subs.map((s) => ({
-                id: s.id,
-                assignmentId: reviewCell.id,
-                chapterId,
-                submittedByUserId: s.submittedByUserId,
-                attemptNumber: s.attemptNumber,
-                status: s.status as SubmissionDto['status'],
-                submittedAt: s.submittedAt,
-                decidedByUserId: s.decidedByUserId ?? undefined,
-                decidedAt: s.decidedAt ?? undefined,
-                decisionComment: s.decisionComment ?? undefined,
-                artworkReferenceIds: s.artworkReferenceIds ?? [],
-              })),
-            );
-          } else {
-            setSubmissions([]);
-          }
+        const reviewCell =
+          enabledGridTasks.find((item) => item.id === assignment.id) ??
+          enabledGridTasks.find(
+            (item) => !item.pageId && item.pipelineStageId === assignment.pipelineStageId,
+          );
+        if (reviewCell && typeof assignmentService.getStageTaskSubmissions === 'function') {
+          const v3Subs = await assignmentService
+            .getStageTaskSubmissions(chapterId, reviewCell.id)
+            .catch(() => []);
+          setSubmissions(toReviewSubmissions(reviewCell.id, v3Subs));
         } else {
-          setTaskGrid(null);
-          setGridCommentsByTask({});
-          setChapterAssignments([]);
-          setStageProgressList([]);
           setSubmissions([]);
         }
-
-        setChangeRequests(changeRequestsRes);
-        setMembers(membersRes);
-        setFindings(findingsRes);
-        setVisualReport(visualRes);
-
-        // Chapter info from chapterService
-        chapterService
-          .getChapterById(chapterId)
-          .then((ch) => {
-            if (ch) {
-              setChapterTitle(
-                ch.title || t('scriptReview.header.title', { number: ch.chapterNumber }),
-              );
-              setChapterNumber(ch.chapterNumber);
-            }
-          })
-          .catch(() => {
-            /* ignore */
-          });
-      } catch (err: any) {
-        toast(
-          t('chapterReview.toast.loadErrorTitle'),
-          extractError(err, t('chapterReview.toast.loadErrorDesc')),
-        );
-      } finally {
-        if (!background) setLoading(false);
+      } else {
+        setTaskGrid(null);
+        setGridCommentsByTask({});
+        setChapterTasks([]);
+        setSubmissions([]);
       }
-    },
-    [
-      chapterId,
-      seriesId,
-      assignment.id,
-      assignment.pipelineStageId,
-      effectiveWsId,
-      visualThreshold,
-      toast,
-      t,
-    ],
-  );
+
+      setChangeRequests(changeRequestsRes);
+      setMembers(membersRes);
+      setFindings(findingsRes);
+      setVisualReport(visualRes);
+
+      // Chapter info from chapterService
+      chapterService
+        .getChapterById(chapterId)
+        .then((ch) => {
+          if (ch) {
+            setChapterTitle(
+              ch.title || t('scriptReview.header.title', { number: ch.chapterNumber }),
+            );
+            setChapterNumber(ch.chapterNumber);
+          }
+        })
+        .catch(() => {
+          /* ignore */
+        });
+    } catch (err: any) {
+      toast(
+        t('chapterReview.toast.loadErrorTitle'),
+        extractError(err, t('chapterReview.toast.loadErrorDesc')),
+      );
+    } finally {
+      if (!background) setLoading(false);
+    }
+  }, [
+    chapterId,
+    seriesId,
+    assignment.id,
+    assignment.pipelineStageId,
+    effectiveWsId,
+    visualThreshold,
+    toast,
+    t,
+  ]);
 
   useChapterLiveUpdates(chapterId, () => {
     compositeSessionCache.clear();
@@ -534,16 +479,10 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
     return pages[selectedPageIndex] || pages[0] || null;
   }, [pages, selectedPageIndex]);
 
-  // Current Page Assignments (Page tasks for this page or Panel tasks on this page)
-  const currentPageAssignments = useMemo(() => {
-    if (!currentPage) return [];
-    const panelIds = new Set(activePanels.map((p) => p.id));
-    return chapterAssignments.filter((a) => {
-      if (a.entityType === 'Page' && a.targetEntityId === currentPage.id) return true;
-      if (a.entityType === 'Panel' && panelIds.has(a.targetEntityId)) return true;
-      return false;
-    });
-  }, [currentPage, activePanels, chapterAssignments]);
+  const currentPageTasks = useMemo(
+    () => (currentPage ? chapterTasks.filter((a) => a.pageId === currentPage.id) : []),
+    [currentPage, chapterTasks],
+  );
 
   // Member map for quick name resolution
   const memberMap = useMemo(() => {
@@ -691,15 +630,8 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
   // Unfinished pages warning
   const unfinishedWarning = useMemo(() => {
     if (pages.length === 0 || stages.length === 0) return null;
-    const getPanelIds = (pageId: string) => pagePanelsMap[pageId]?.map((p) => p.id) ?? [];
-    return computeUnfinishedPagesWarning(
-      pages,
-      getPanelIds,
-      stages,
-      stageProgressList,
-      chapterAssignments,
-    );
-  }, [pages, stages, pagePanelsMap, stageProgressList, chapterAssignments]);
+    return computeUnfinishedPagesWarning(pages, stages, chapterTasks);
+  }, [pages, stages, chapterTasks]);
 
   // Zoom handlers
   const currentPagePanels = useMemo(
@@ -845,9 +777,9 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
 
         // Valid box drawn: identify panel & smart target assignment
         const matchedPanelId = findIntersectingPanelIds(box, activePanels)[0];
-        const suggestedTarget = suggestTargetAssignment(
+        const suggestedTarget = suggestTargetTask(
           box,
-          currentPageAssignments,
+          currentPageTasks,
           activeElements,
           stages,
           currentPage?.widthPx || 1200,
@@ -868,7 +800,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('mouseup', handleMouseUp);
     };
-  }, [activePanels, activeElements, currentPageAssignments, stages, currentPage, t]);
+  }, [activePanels, activeElements, currentPageTasks, stages, currentPage, t]);
 
   const isGridMode = Boolean(
     taskGrid && taskGrid.tasks.some((item) => item.status !== 'Cancelled'),
@@ -907,8 +839,9 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
 
   const getChangeRequestPageId = useCallback(
     (changeRequest: ChangeRequestDto) => {
-      const taskId = changeRequest.stageTaskId || changeRequest.assignmentId;
-      const gridPageId = taskGrid?.tasks.find((item) => item.id === taskId)?.pageId;
+      const gridPageId = taskGrid?.tasks.find(
+        (item) => item.id === changeRequest.stageTaskId,
+      )?.pageId;
       if (gridPageId) return gridPageId;
 
       if (changeRequest.panelId) {
@@ -917,19 +850,9 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
         }
       }
 
-      const requestAssignment = chapterAssignments.find(
-        (item) => item.id === changeRequest.assignmentId,
-      );
-      if (requestAssignment?.entityType === 'Page') return requestAssignment.targetEntityId;
-      if (requestAssignment?.entityType === 'Panel') {
-        for (const [pageId, panels] of Object.entries(pagePanelsMap)) {
-          if (panels.some((panel) => panel.id === requestAssignment.targetEntityId)) return pageId;
-        }
-      }
-
       return null;
     },
-    [taskGrid, pagePanelsMap, chapterAssignments],
+    [taskGrid, pagePanelsMap],
   );
 
   const applyUpdatedGridCell = useCallback(
@@ -943,14 +866,8 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
         };
       });
       if (updated.status) {
-        setChapterAssignments((prev) =>
-          prev.map((a) => (a.id === cellId ? { ...a, status: updated.status as any } : a)),
-        );
-        setStageProgressList((prev) =>
-          prev.map((p) =>
-            p.id.startsWith(`prog-${cellId}-`) ? { ...p, status: updated.status as any } : p,
-          ),
-        );
+        const status = updated.status;
+        setChapterTasks((prev) => prev.map((a) => (a.id === cellId ? { ...a, status } : a)));
       }
       const inlineComment = updated.lastDecisionComment?.trim();
       if (inlineComment) {
@@ -1207,7 +1124,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
       setChangeRequests(crs);
 
       const pageId = verifiedRequest ? getChangeRequestPageId(verifiedRequest) : null;
-      const taskId = verifiedRequest?.stageTaskId || verifiedRequest?.assignmentId;
+      const taskId = verifiedRequest?.stageTaskId;
       const pageTask = taskGrid?.tasks.find((item) => item.id === taskId);
       const pageRequests = pageId
         ? crs.filter((request) => getChangeRequestPageId(request) === pageId)
@@ -1469,7 +1386,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
 
   // Target assignment options for the active page
   const targetOptions = useMemo(() => {
-    return currentPageAssignments.map((as) => {
+    return currentPageTasks.map((as) => {
       const st = stageMap.get(as.pipelineStageId);
       const member = memberMap.get(as.assigneeUserId);
       const stName = st?.name || as.assignedRole || 'Stage';
@@ -1480,7 +1397,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
         label: `${stOrder ? stOrder + '. ' : ''}${stName} · ${assigneeName} · ${as.status}`,
       };
     });
-  }, [currentPageAssignments, stageMap, memberMap, t]);
+  }, [currentPageTasks, stageMap, memberMap, t]);
 
   useEffect(() => {
     if (targetOptions.length > 0) {
@@ -1627,12 +1544,12 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
               </span>
               <span>{t('chapterReview.stepper.editor')}</span>
             </span>
-            <span className='text-studio-ink-subtle'>→</span>
+            <span className='text-studio-ink-faint'>→</span>
             <span className='px-2 py-0.5 rounded-full text-studio-ink-subtle flex items-center gap-1'>
               <span>2</span>
               <span>{t('chapterReview.stepper.producer')}</span>
             </span>
-            <span className='text-studio-ink-subtle'>→</span>
+            <span className='text-studio-ink-faint'>→</span>
             <span className='px-2 py-0.5 rounded-full text-studio-ink-subtle flex items-center gap-1'>
               <span>3</span>
               <span>{t('chapterReview.stepper.publisher')}</span>
@@ -1658,7 +1575,9 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
               <span className='hidden xl:inline'>
                 {t('chapterReview.redrawRequestsBtn', { count: totalOpenCrs })}
               </span>
-              <CountChip className='xl:hidden leading-none'>{totalOpenCrs}</CountChip>
+              <CountChip className='xl:hidden leading-none'>
+                {totalOpenCrs}
+              </CountChip>
             </button>
 
             {effectiveWsId && seriesId && chapterId && (
@@ -1698,7 +1617,9 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
               <span className='hidden xl:inline'>
                 {t('chapterReview.historyCount', { count: submissions.length })}
               </span>
-              <CountChip className='xl:hidden leading-none'>{submissions.length}</CountChip>
+              <CountChip className='xl:hidden leading-none'>
+                {submissions.length}
+              </CountChip>
             </button>
 
             {isGridMode &&
@@ -1844,7 +1765,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
 
               <div className='space-y-2'>
                 {currentPagePanels.length === 0 ? (
-                  <p className='text-xs text-studio-ink-subtle py-4 text-center'>
+                  <p className='text-xs text-studio-ink-faint py-4 text-center'>
                     {t('chapterReview.noPanelsOnPage')}
                   </p>
                 ) : (
@@ -1917,8 +1838,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                   page.id,
                   activePanels.filter((p) => p.pageId === page.id).map((p) => p.id),
                   stages,
-                  stageProgressList,
-                  chapterAssignments,
+                  chapterTasks,
                 );
 
                 const isPageIncomplete = summary.approvedStageCount < summary.totalActiveStages;
@@ -1943,7 +1863,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                           className='w-full h-full object-contain'
                         />
                       ) : (
-                        <span className='text-xs text-studio-ink-subtle font-medium text-center px-1'>
+                        <span className='text-xs text-studio-ink-faint font-medium text-center px-1'>
                           {cached
                             ? cached.hasArtwork
                               ? t('chapterReview.thumbImage')
@@ -2319,7 +2239,9 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
               <Sparkles className='w-3.5 h-3.5 text-studio-accent-text' />
               <span>{t('chapterReview.consistency', 'Nhất quán')}</span>
               {findings.length > 0 && (
-                <CountChip className='font-mono'>{findings.length}</CountChip>
+                <CountChip className='font-mono'>
+                  {findings.length}
+                </CountChip>
               )}
             </button>
           </div>
@@ -2429,10 +2351,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                             >
                               {reworkDisplay.kind === 'reopen' ? (
                                 <>
-                                  <RotateCcw
-                                    className='w-3.5 h-3.5 inline shrink-0 mr-1'
-                                    aria-hidden='true'
-                                  />
+                                  <RotateCcw className='w-3.5 h-3.5 inline shrink-0 mr-1' aria-hidden='true' />
                                   <span className='font-semibold'>
                                     {t('chapterReview.reopenReasonPrefix', 'Producer mở lại:')}
                                   </span>{' '}
@@ -2440,10 +2359,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                                 </>
                               ) : (
                                 <>
-                                  <MessageSquare
-                                    className='w-3.5 h-3.5 inline shrink-0 mr-1'
-                                    aria-hidden='true'
-                                  />
+                                  <MessageSquare className='w-3.5 h-3.5 inline shrink-0 mr-1' aria-hidden='true' />
                                   <span className='font-semibold'>
                                     {t('chapterReview.gate2GridLastComment')}:
                                   </span>{' '}
@@ -2801,7 +2717,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
 
                 <div id='panel-comments-list' className='space-y-3'>
                   {filteredChangeRequests.length === 0 && !pageApprovalSuggestion ? (
-                    <p className='text-center text-xs text-studio-ink-subtle py-6'>
+                    <p className='text-center text-xs text-studio-ink-faint py-6'>
                       {t('chapterReview.crListEmpty')}
                     </p>
                   ) : (
@@ -2829,7 +2745,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                               const isOp = String(cr.status) === 'Open';
                               const isRes = String(cr.status) === 'Resolved';
                               const isVer = String(cr.status) === 'Verified';
-                              const as = chapterAssignments.find((a) => a.id === cr.assignmentId);
+                              const as = chapterTasks.find((a) => a.id === cr.stageTaskId);
                               const st = as ? stageMap.get(as.pipelineStageId) : null;
                               const member = memberMap.get(cr.responsibleUserId);
 
@@ -2861,7 +2777,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                                         {st?.name || t('chapterReview.defaultStageName')}
                                       </span>
                                     </div>
-                                    <span className='text-xs text-studio-ink-subtle'>
+                                    <span className='text-xs text-studio-ink-faint'>
                                       {member?.fullName ||
                                         member?.email ||
                                         t('chapterReview.defaultAssignee')}
@@ -3037,7 +2953,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                 )}
 
                 {findings.length === 0 ? (
-                  <p className='text-center text-xs text-studio-ink-subtle py-4'>
+                  <p className='text-center text-xs text-studio-ink-faint py-4'>
                     {t('chapterReview.noScriptFindings')}
                   </p>
                 ) : (
@@ -3225,7 +3141,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                   <div className='p-3 bg-studio-paper-pure border border-studio-line-soft rounded-xl space-y-2.5 text-xs'>
                     <div className='grid grid-cols-3 gap-2 text-center'>
                       <div className='p-2 bg-studio-paper-warm rounded-lg'>
-                        <span className='text-xs text-studio-ink-subtle'>
+                        <span className='text-xs text-studio-ink-faint'>
                           {t('chapterReview.visualTotalPanels')}
                         </span>
                         <p className='font-bold text-studio-ink'>{visualReport.totalEvaluated}</p>

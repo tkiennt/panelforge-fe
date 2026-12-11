@@ -53,6 +53,8 @@ export const ContributorBreadcrumb: React.FC<ContributorBreadcrumbProps> = ({
 
   const config = CONTRIBUTOR_ROLE_CONFIG[role];
   const searchParams = new URLSearchParams(location.search);
+  const resolvedChapterId =
+    chapterId || searchParams.get('chapter') || searchParams.get('chapterId');
   const activeTab =
     resolveContributorTab(config, searchParams.get('tab')) ??
     config.defaultTab(chapterPhase ?? 'preProduction');
@@ -122,7 +124,7 @@ export const ContributorBreadcrumb: React.FC<ContributorBreadcrumbProps> = ({
                 <span className='truncate'>
                   {chapterDisplay
                     ? `${chapterDisplay} · ${tabLabel}`
-                    : chapterId
+                    : resolvedChapterId
                       ? tabLabel
                       : t('navigation.letterer.noChapters', 'Chưa có chương')}
                 </span>

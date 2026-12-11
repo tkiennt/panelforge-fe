@@ -1,4 +1,12 @@
 {
+  "overviewScope": {
+    "studioMembership": "{count} Studio bạn tham gia",
+    "producerSeries": "Bộ truyện này · công việc, các chương và tiến độ",
+    "editorStudio": "Trong Studio này · hàng chờ của bạn và số liệu duyệt của các bộ truyện phụ trách",
+    "editorSeries": "Bộ truyện này · hàng chờ của bạn và số liệu duyệt của bộ truyện",
+    "myWorkStudio": "Việc được giao cho bạn trong Studio này, theo bộ lọc đang chọn.",
+    "myWorkAccount": "Việc được giao cho bạn trên các Studio tham gia, theo bộ lọc đang chọn."
+  },
   "title": "Studio",
   "subtitle": "Chọn Studio Workspace để bắt đầu làm việc hoặc tạo Studio mới",
   "catalog": "Không gian sáng tạo",
@@ -70,7 +78,9 @@
       "rejectConfirmTitle": "Từ chối lời mời?",
       "rejectConfirm": "Bạn sẽ không vào được studio \"{name}\" cho tới khi được mời lại.",
       "accepted": "Đã tham gia {name}",
-      "error": "Không xử lý được lời mời, hãy thử lại."
+      "error": "Không xử lý được lời mời, hãy thử lại.",
+      "empty": "Chưa có lời mời nào. Khi một studio mời bạn, lời mời sẽ hiện ở đây.",
+      "pending": "Chờ trả lời"
     },
     "today": {
       "title": "Việc của bạn",
@@ -129,17 +139,15 @@
       "notice": "Tài khoản chưa có quyền tạo Studio. Mua gói Mở Studio một lần để tạo Studio của riêng bạn; vai trò ở các Studio bạn đang tham gia không đổi."
     },
     "groups": {
-      "owned": "Studio của tôi",
+      "owned": "Studio bạn mở",
       "ownedHint": "Bạn là chủ: quản lý thành viên, chia tài nguyên.",
-      "joined": "Studio tôi tham gia",
+      "joined": "Studio cộng tác",
       "joinedHint": "Studio người khác mời bạn vào, theo vai trò được giao.",
       "manageResources": "Tài nguyên Studio"
     },
     "hero": {
       "eyebrow": "Làm tiếp ở studio gần nhất",
-      "noDescription": "Studio chưa có mô tả. Vào studio để xem bộ truyện và công việc của nhóm.",
-      "openStudio": "Mở studio",
-      "pendingEyebrow": "Studio đang có việc chờ bạn"
+      "noDescription": "Studio chưa có mô tả. Vào studio để xem bộ truyện và công việc của nhóm."
     },
     "createdOn": "Tạo {date}",
     "waitingBadge": "{count} việc chờ",
@@ -148,7 +156,20 @@
     "filterWork": "Lọc theo việc",
     "viewGrid": "Dạng lưới",
     "viewList": "Dạng danh sách",
-    "viewMode": "Chế độ hiển thị"
+    "viewMode": "Chế độ hiển thị",
+    "myWork": {
+      "none": "Chưa có việc của bạn",
+      "count": "{count} việc của bạn",
+      "overdue": "{count} quá hạn",
+      "nextDue": "Hạn gần nhất {date}"
+    },
+    "band": {
+      "label": "Tóm tắt việc và lời mời",
+      "work": "Việc của bạn",
+      "overdue": "Quá hạn",
+      "reviews": "Chờ duyệt",
+      "invitations": "Lời mời"
+    }
   },
   "hub": "Studio của bạn",
   "loading": "Đang tải danh sách Workspace...",
@@ -326,7 +347,7 @@
       "publishedChaptersCount": "{count} chương",
       "close": "Đóng",
       "noSynopsisShort": "Chưa có thông tin tóm tắt.",
-      "publishedChaptersHeading": "Chương Đã Phát Hành ({count})",
+      "publishedChaptersHeading": "Chương đã phát hành ({count})",
       "noChaptersReady": "Chưa có chương nào sẵn sàng đọc.",
       "chapterLabel": "Chương {number}:",
       "untitled": "Không tiêu đề",
@@ -390,7 +411,6 @@
       "tabRanking": "Xếp hạng",
       "tabBrowse": "Tất cả truyện",
       "tabsLabel": "Mục trong thư viện truyện",
-      "newBadge": "Mới",
       "seeAll": "Xem tất cả",
       "retry": "Tải lại",
       "featuredLabel": "Đọc nhiều tuần này",
@@ -564,7 +584,7 @@
       "amountLabel": "Số tiền (VNĐ)",
       "createOrder": "Tạo mã QR",
       "orderTitle": "Đơn nạp đang chờ",
-      "orderEmpty": "Chọn số tiền rồi tạo mã QR để chuyển khoản.",
+      "howToTitle": "Cách nạp tiền",
       "orderApprovedTitle": "Thanh toán thành công",
       "orderApproved": "Đã cộng {amount} vào Ví.",
       "backToChapter": "Quay lại chương",
@@ -631,13 +651,13 @@
         "firstStep3": "Lập chương 1 và giao việc cho từng người."
       },
       "writer": {
-        "summary": "Viết kịch bản theo cảnh và lời thoại, gắn nhân vật với Series Bible để giữ nhất quán.",
-        "duty1": "Soạn kịch bản theo cảnh, khung và lời thoại.",
+        "summary": "Viết kịch bản theo trang, khung và lời thoại, gắn nhân vật với Series Bible để giữ nhất quán.",
+        "duty1": "Soạn kịch bản theo trang, khung và lời thoại.",
         "duty2": "Liên kết nhân vật, địa danh với Series Bible.",
         "duty3": "Gửi kịch bản để Editor duyệt rồi khoá kịch bản.",
         "firstStep1": "Mở mục Việc của tôi để xem chương được giao.",
         "firstStep2": "Đọc Series Bible để nắm nhân vật và thế giới truyện.",
-        "firstStep3": "Viết kịch bản cảnh đầu tiên rồi gửi duyệt."
+        "firstStep3": "Viết kịch bản chương được giao rồi gửi duyệt."
       },
       "artist": {
         "summary": "Dựng khung trang và vẽ phác thảo, đi nét, tô màu cho từng khung theo kịch bản đã khoá.",
@@ -828,7 +848,7 @@
   "seriesShelf": {
     "loadingAria": "Đang tải danh sách bộ truyện",
     "emptyTitle": "Chưa có bộ truyện nào",
-    "emptyDesc": "Tạo bộ truyện đầu tiên để chọn thể loại, chiều đọc và mẫu quy trình sản xuất, rồi mời Writer, Artist vào từng bộ.",
+    "emptyDesc": "Tạo bộ truyện đầu tiên để chọn thể loại và chiều đọc, rồi mời Writer, Artist vào từng bộ.",
     "onlyProducerCanCreate": "Chỉ Producer của Studio mới tạo được bộ truyện.",
     "createNow": "Tạo bộ truyện ngay",
     "noMatchTitle": "Không có kết quả",
@@ -880,7 +900,6 @@
     "statusInProd": "Đang sản xuất",
     "optionsForSeries": "Tùy chọn cho bộ truyện {title}",
     "optionsMenuAria": "Tùy chọn {title}",
-    "menuPipeline": "Cấu hình Pipeline",
     "menuMembers": "Đội ngũ Series",
     "menuChangeCover": "Đổi ảnh bìa",
     "menuAddCover": "Thêm ảnh bìa",
@@ -992,7 +1011,8 @@
     "perMinuteLimit": "Tối đa {count} lượt/phút",
     "perMinuteUnlimited": "Không giới hạn lượt/phút",
     "aiRequestShort": "Lượt AI:",
-    "monthlyRequests": "Lượt gọi theo tháng"
+    "monthlyRequests": "Lượt gọi theo tháng",
+    "sharedTokenPool": "Kho token chung"
   },
   "notifications": {
     "assignmentReady": "Đến lượt bạn"
@@ -1073,9 +1093,6 @@
     "colorFirstPagesDesc": "Chỉ {count} trang đầu mỗi chương được tô màu",
     "colorFirstPageCountLabel": "Số trang màu đầu mỗi chương",
     "colorEditHint": "Đổi kiểu màu sẽ bật hoặc tắt công đoạn Color. Việc Color chưa giao của trang không còn màu bị huỷ ngay; trang mới có màu nhận việc Color ở lần đồng bộ lưới việc sau. Không tắt được màu khi việc Color đã giao.",
-    "pipelineLabel": "Mẫu quy trình",
-    "pipelineDefault": "Mặc định chuẩn V3 (Pencil → Ink / Letter song song → Review → Approved)",
-    "systemTemplateTag": "(Mẫu hệ thống)",
     "synopsisLabel": "Tóm tắt cốt truyện (Synopsis)",
     "synopsisPlaceholder": "Mô tả ngắn gọn bối cảnh và cốt truyện chính của dự án...",
     "cancelBtn": "Huỷ",
@@ -1101,14 +1118,10 @@
     "schedulePlaceholder": "Ví dụ: Thứ 6 hàng tuần",
     "completedLabel": "Bộ truyện đã hoàn thành",
     "completedHint": "(độc giả thấy “Hoàn thành” thay vì “Đang ra”)",
-    "multilingualHeading": "Ngôn ngữ & phát hành đa ngữ",
-    "originalLangLabel": "Ngôn ngữ gốc (Original Language) *",
-    "releaseLangsLabel": "Các ngôn ngữ phát hành (Release Languages)",
     "originalFixedHint": "Bản gốc của mọi bộ truyện là tiếng Việt.",
-    "originalTag": " (Gốc)",
     "saveChangesBtn": "Lưu thay đổi",
     "coverTitleFor": "Chọn ảnh bìa cho “{title}”",
-    "sectionAiImage": "AI sinh ảnh"
+    "directionLockedHint": "Series đã có chương nên không đổi được hướng đọc."
   },
   "overviewView": {
     "serverConnectError": "Không thể kết nối máy chủ.",
@@ -1122,7 +1135,6 @@
     "coverErrorTitle": "Lỗi ảnh bìa",
     "coverClearedTitle": "Đã xoá ảnh bìa",
     "coverClearedDesc": "Thẻ bộ truyện quay về bìa chữ cái.",
-    "updateSeriesLanguagesErrorTitle": "Chưa lưu được ngôn ngữ phát hành",
     "updateSeriesSuccessTitle": "Đã cập nhật",
     "updateSeriesSuccessDesc": "Đã cập nhật thông tin Series \"{title}\".",
     "updateSeriesErrorTitle": "Lỗi cập nhật Series",
@@ -1227,8 +1239,6 @@
       "team": "Ê-kíp:",
       "defaultSynopsis": "Dự án sản xuất truyện tranh",
       "codeLabel": "Mã",
-      "menuPipeline": "Cấu hình Pipeline",
-      "menuTypography": "Typography Presets",
       "menuCrew": "Đội ngũ Series",
       "menuChangeCover": "Đổi ảnh bìa",
       "menuAddCover": "Thêm ảnh bìa",
@@ -1282,9 +1292,9 @@
       "subtitle": "Quản trị & phối hợp sản xuất đa Studio Manga / Webtoon song song. Theo dõi phân quyền chỉ định, tiến độ các bộ truyện và tài nguyên lưu trữ độc lập.",
       "createStudioBtn": "Tạo Studio mới",
       "filterRoleLabel": "Lọc theo vai trò:",
-      "filterAll": "Tất cả Studio ({count})",
-      "filterProducer": "Tôi là Producer ({count})",
-      "filterEditor": "Tôi là Editor ({count})",
+      "filterAll": "Tất cả ({count})",
+      "filterProducer": "Producer ({count})",
+      "filterEditor": "Editor ({count})",
       "searchPlaceholder": "Tìm kiếm Studio...",
       "seriesLabel": "Bộ truyện",
       "membersLabel": "Quy mô",
@@ -1295,9 +1305,9 @@
       "createNewCard": "Tạo studio mới",
       "createNewDesc": "Khởi tạo Studio riêng biệt với kho lưu trữ, ê-kíp và danh mục xuất bản độc lập",
       "startSetup": "Bắt đầu thiết lập",
-      "filterArtist": "Tôi là Hoạ sĩ ({count})",
-      "filterWriter": "Tôi là Biên kịch ({count})",
-      "filterLetterer": "Tôi là Đặt thoại ({count})",
+      "filterArtist": "Hoạ sĩ ({count})",
+      "filterWriter": "Biên kịch ({count})",
+      "filterLetterer": "Đặt thoại ({count})",
       "adminBadge": "Admin",
       "filterRole": "Tôi là {role} ({count})",
       "rolePermissionEditor": "Quyền: Giám sát biên tập"
@@ -1337,98 +1347,6 @@
     "tabsMore": "Thêm",
     "tabsMoreAria": "Các mục điều hướng Studio khác",
     "brandTagline": "Xưởng truyện tranh"
-  },
-  "automationTab": {
-    "eyebrow": "Tự động hoá Studio",
-    "title": "Tự động hoá giao việc",
-    "subtitle": "Cấu hình tự giao công đoạn, gợi ý người duyệt và nhắc hạn cho Studio",
-    "activeRulesCount": "{active}/{total} đang bật",
-    "hoursUnit": "giờ",
-    "readOnlyBadge": "Chỉ xem",
-    "readOnlyHint": "Chỉ Chủ Studio hoặc Producer mới chỉnh sửa và lưu được cấu hình Automation.",
-    "backToSeries": "Quay lại danh sách bộ truyện",
-    "openAutomation": "Automation",
-    "loading": "Đang tải cấu hình Automation...",
-    "loadErrorFallback": "Không thể tải cấu hình Automation.",
-    "retryBtn": "Thử lại",
-    "reloadBtn": "Tải lại",
-    "conflictMessage": "Cấu hình Automation vừa được người khác sửa. Tải lại để lấy bản mới nhất.",
-    "autoNextStageLabel": "Tự giao công đoạn kế tiếp",
-    "autoNextStageDesc": "Khi một ô ở công đoạn trước được duyệt, hệ thống tự giao ngay công đoạn kế tiếp cho các ô đã đủ điều kiện.",
-    "autoNextStageExample": "Ví dụ: Trang 3 vừa duyệt xong Phác thảo (Pencil) → tự giao ngay Đi nét (Ink) của Trang 3.",
-    "assignModeLabel": "Chế độ chọn người",
-    "assignModeInactiveHint": "Bật tự giao để áp dụng chế độ này",
-    "modeKeepPageOwner": "Giữ người cũ",
-    "modeKeepPageOwnerDesc": "Ai làm trang ở công đoạn trước thì làm tiếp (không có thì chia theo tải).",
-    "modeBalanceOnly": "Chia theo tải",
-    "modeBalanceOnlyDesc": "Giao người đúng vai trò đang ít việc nhất.",
-    "autoRouteReviewLabel": "Gợi ý người duyệt",
-    "autoRouteReviewDesc": "Khi thành viên nộp bài ở công đoạn cần duyệt, tự gắn gợi ý tên Editor đang ít bài chờ nhất (không khoá bài).",
-    "autoRouteReviewExample": "Ví dụ: Hoạ sĩ vừa nộp bài → gợi ý sẵn 1 Editor đang rảnh nhất để vào duyệt nhanh (Editor khác vẫn duyệt thay được).",
-    "remindersHeading": "Nhắc hạn & quá hạn",
-    "leadHoursLabel": "Nhắc trước hạn (giờ)",
-    "leadHoursHint": "Từ 1 đến 168 giờ trước hạn nộp (mặc định 24 giờ).",
-    "escalationToggleLabel": "Báo Producer khi trễ quá hạn",
-    "escalationToggleDesc": "Tự báo động cho Producer khi công việc quá hạn hoặc ô đã giao bị ngâm quá lâu chưa bắt đầu.",
-    "escalationHoursLabel": "Báo Producer sau khi trễ (giờ)",
-    "escalationHoursPlaceholder": "Đang tắt (gạt công tắc hoặc nhập giờ để bật)",
-    "escalationHoursHint": "Từ 1 đến 168 giờ kể từ lúc quá hạn hoặc đủ điều kiện bắt đầu.",
-    "validationLeadHours": "Nhắc trước hạn phải từ 1 đến 168 giờ.",
-    "validationEscalationHours": "Số giờ báo Producer khi trễ phải để trống hoặc từ 1 đến 168 giờ.",
-    "switchOn": "Đang bật",
-    "switchOff": "Đang tắt",
-    "recommendedPresetBtn": "Dùng mẫu đề xuất",
-    "recommendedPresetDesc": "Gợi ý nhanh cho Studio: tự giao giữ người cũ, gợi ý Editor và báo trễ sau 24 giờ.",
-    "dirtyIndicator": "Chưa lưu",
-    "savedIndicator": "Đang khớp với cấu hình đã lưu",
-    "resetBtn": "Hoàn tác",
-    "durationHoursOnly": "{hours} giờ",
-    "durationExactDays": "≈ {days} ngày",
-    "durationDaysAndHours": "≈ {days} ngày {hours} giờ",
-    "quickChipHours": "{hours}h",
-    "saveBtn": "Lưu cấu hình",
-    "savingBtn": "Đang lưu...",
-    "saveSuccessTitle": "Đã lưu cấu hình Automation",
-    "saveSuccessDesc": "Cấu hình Assign Automation của Studio đã được cập nhật.",
-    "saveErrorTitle": "Lỗi lưu cấu hình",
-    "saveErrorFallback": "Không thể lưu cấu hình Automation.",
-    "howItWorksHeading": "Cách hoạt động",
-    "howItWorksFlow": "Duyệt ô → giao công đoạn kế → báo người nhận → nộp duyệt → gợi ý Editor → quá hạn báo Producer.",
-    "savedRulesLabel": "Trạng thái theo cấu hình đang lưu",
-    "ruleR1Label": "Tự giao công đoạn kế",
-    "ruleR2Label": "Gợi ý 1 Editor duyệt",
-    "ruleR3Label": "Quá hạn báo Producer",
-    "ruleOn": "Đang bật",
-    "ruleOff": "Đang tắt",
-    "ruleOnWithDetail": "Đang bật · {detail}",
-    "ruleR3HoursDetail": "sau {hours}h",
-    "leadReminderSummary": "Nhắc trước hạn đang lưu: {hours} giờ trước hạn.",
-    "activityHeading": "Hoạt động gần đây",
-    "activityRefreshAria": "Làm mới hoạt động gần đây",
-    "activityLast7Days": "7 ngày qua",
-    "statAutoAssigned": "Tự giao",
-    "statSkipped": "Bỏ qua",
-    "statEscalated": "Báo trễ",
-    "activityLoading": "Đang tải hoạt động tự động...",
-    "activityLoadErrorFallback": "Không thể tải hoạt động tự động gần đây.",
-    "activityEmpty": "Chưa có hoạt động tự động nào",
-    "activityEmptyHint": "Khi bật quy tắc và hệ thống xử lý các ô việc, lịch sử tự giao và cảnh báo sẽ hiện tại đây.",
-    "activityChapter": "Chương {number}",
-    "triggerApprove": "Khi duyệt ô",
-    "triggerSubmit": "Khi nộp bài",
-    "triggerDeadline": "Theo hạn nộp",
-    "draftUnsavedTag": "Chưa lưu",
-    "timelineHeading": "Mốc thông báo theo hạn nộp",
-    "timelineBefore": "-{hours}h",
-    "timelineRemindMember": "Nhắc người làm",
-    "timelineDue": "Hạn nộp (0h)",
-    "timelineAfter": "+{hours}h",
-    "timelineAlertProducer": "Báo Producer",
-    "activityFilterHint": "Bấm ô số liệu để lọc nhanh",
-    "activityShowAll": "Tất cả ({count})",
-    "activityFilterEmpty": "Không có mục nào trong nhóm đang lọc",
-    "modeKeepStageHolder": "Giữ người của công đoạn",
-    "modeKeepStageHolderDesc": "Ai đang làm công đoạn đó trong chương thì nhận tiếp các trang còn lại. Hợp với cách chia Theo công đoạn."
   },
   "portal": {
     "filterHasWork": "Có việc",
@@ -1479,8 +1397,8 @@
     "heroTasks": "{count} việc đang mở"
   },
   "myWorkHub": {
-    "title": "Việc của tôi",
-    "description": "Mọi việc được giao cho bạn ở tất cả Studio, kèm hàng chờ duyệt của các bộ truyện bạn làm Editor.",
+    "title": "Tổng quan",
+    "description": "Việc được giao cho bạn ở mọi studio, xếp theo hạn.",
     "backToStudios": "Về danh sách Studio",
     "bucket": {
       "inProgress": "Đang làm",
@@ -1503,20 +1421,40 @@
     "openMyWork": "Việc của tôi",
     "retry": "Thử lại",
     "editionLoadError": "Không tải được việc dịch",
-    "needsYou": "{count} việc cần bạn",
     "todoTitle": "Việc cần làm",
-    "emptyFiltered": "Không có việc nào khớp ô đang lọc.",
-    "next14Days": "Hạn 14 ngày tới",
+    "chipWaiting": "Chờ",
+    "chipRework": "Cần sửa",
+    "chipDoing": "Đang làm",
+    "chipStart": "Bắt đầu",
+    "chipReview": "Chờ duyệt",
+    "emptyFiltered": "Không có việc nào ở trạng thái này.",
     "unreadTitle": "Thông báo chưa đọc",
-    "seeAll": "Xem tất cả",
     "myStudios": "Studio của tôi",
+    "activeStudios": "Studio có việc",
     "openCount": "{count} việc mở",
     "enterStudio": "Vào studio",
-    "studiosLoadError": "Không tải được danh sách studio của bạn"
+    "studiosLoadError": "Không tải được danh sách studio của bạn",
+    "descriptionStudio": "Việc của bạn ở {name}, xếp theo hạn.",
+    "byStudio": "Theo studio",
+    "enterStudioNamed": "Vào studio {name}",
+    "calendar": {
+      "prev": "Tháng trước",
+      "next": "Tháng sau",
+      "dayCount": "{count} việc đến hạn",
+      "title": "Lịch",
+      "soon": "Trong 7 ngày",
+      "later": "Sau đó"
+    },
+    "needsYou": "{count} việc cần bạn"
   },
   "contributorSeries": {
     "turn": {
-      "title": "Tới lượt bạn"
+      "title": "Tới lượt bạn",
+      "summaryRework": "{count} cần sửa",
+      "summaryReady": "{count} làm ngay",
+      "summaryBlocked": "{count} chờ công đoạn trước",
+      "summaryReview": "{count} chờ duyệt",
+      "waitingUpcoming": "Chưa có việc làm ngay — có {count} chương sắp tới lượt."
     },
     "retry": "Thử lại",
     "chapterShort": "Ch.{n}",
@@ -1527,7 +1465,18 @@
       "error": "Không tải được việc của bạn"
     },
     "chapters": {
+      "pagination": {
+        "label": "Phân trang danh sách chương",
+        "previous": "Trang trước",
+        "next": "Trang sau",
+        "page": "Trang {page} / {total}"
+      },
       "title": "Các chương",
+      "scopeLabel": "Phạm vi chương",
+      "scopeRelevant": "Cần chú ý",
+      "scopeAll": "Tất cả chương",
+      "emptyRelevant": "Chưa có chương nào cần bạn xử lý.",
+      "showAllAction": "Xem tất cả chương ({count})",
       "error": "Không tải được danh sách chương",
       "empty": "Series chưa có chương đang làm.",
       "tasksError": "Không tải được việc trong các chương",
@@ -1622,7 +1571,12 @@
       "rework": "Cần sửa",
       "toReview": "Cần duyệt",
       "waitingReview": "Chờ duyệt",
-      "toLock": "Chờ khoá"
+      "waitingPrevStage": "Đang chờ",
+      "waitingStage": "Chờ {stage}",
+      "toLock": "Chờ khoá",
+      "inProgress": "Đang làm",
+      "ready": "Sẵn sàng",
+      "waiting": "Đang chờ"
     },
     "action": {
       "start": "Bắt đầu",
@@ -1633,14 +1587,9 @@
       "openTranslation": "Mở bàn dịch",
       "openBible": "Mở Bible"
     },
-    "kpi": {
-      "rework": "Cần sửa",
-      "inProgress": "Đang làm",
-      "startable": "Có thể bắt đầu",
-      "overdue": "Quá hạn"
-    },
     "bible": {
       "chip": "Bible",
+      "folded": "{count} việc Bible cần vẽ hoặc duyệt",
       "kind": {
         "ArtistDesign": "Cần vẽ concept",
         "EditorLock": "Chờ khoá Canon",
@@ -1655,13 +1604,14 @@
       "overdue": "Quá hạn {count} ngày",
       "overdueToday": "Đã quá giờ hạn hôm nay",
       "todayAt": "Hạn: {time} hôm nay",
-      "left": "Còn {count} ngày"
+      "left": "Còn {count} ngày",
+      "overdueHours": "Quá hạn {count} giờ"
     },
     "column": {
       "todo": "Cần làm",
       "doing": "Đang làm",
       "review": "Chờ duyệt",
-      "fix": "Sửa chữa"
+      "fix": "Cần sửa"
     },
     "view": {
       "label": "Chế độ xem",
@@ -1673,11 +1623,10 @@
       "summary": "{done}/{total} ô đã duyệt"
     },
     "focus": {
-      "title": "Ưu tiên làm ngay",
-      "empty": "Không có việc nào cần bạn làm ngay.",
       "timeLeft": "Còn lại",
       "overdueBy": "Trễ",
-      "noDeadline": "Chưa có hạn"
+      "noDeadline": "Chưa có hạn",
+      "flag": "Làm trước"
     },
     "countdown": {
       "dhm": "{d} ngày {h} giờ",
@@ -1690,7 +1639,12 @@
       "brief": "Brief",
       "feedback": "Nhận xét gần nhất"
     },
-    "boardEmpty": "Trống"
+    "boardEmpty": "Trống",
+    "taskCount": "{count} việc",
+    "filter": {
+      "label": "Lọc theo trạng thái",
+      "all": "Tất cả"
+    }
   },
   "editorOverview": {
     "greeting": "Chào {name}",
@@ -1863,10 +1817,6 @@
     "header": {
       "greeting": "Chào {name}",
       "defaultTitle": "Tổng quan studio",
-      "subtitle": "Hôm nay có {count} việc cần bạn quyết định",
-      "subtitleLoading": "…",
-      "subtitleError": "Hôm nay có việc cần bạn quyết định",
-      "subtitleEmpty": "Không có việc cần bạn quyết định",
       "newSeriesBtn": "+ Series mới"
     },
     "kpi": {
@@ -1919,8 +1869,6 @@
       "showLess": "Thu gọn"
     },
     "status": {
-      "panelTitle": "Tình trạng việc theo series",
-      "panelNote": "trang × công đoạn đang mở",
       "noProdChapter": "Chưa có chương sản xuất",
       "quietStrip": "Không có việc cần bạn quyết định · chưa series nào có chương đang sản xuất",
       "mostFix": "{series} Ch.{chapter} đang có nhiều việc cần sửa nhất.",
@@ -1958,6 +1906,30 @@
       "unlimited": "không giới hạn",
       "exhausted": "đã hết",
       "nearLimit": "Sắp chạm giới hạn: {items}"
+    },
+    "progress": {
+      "title": "Tiến độ sản xuất",
+      "headline": "{count} chương",
+      "boardLink": "Bảng việc",
+      "tabsAria": "Xem tiến độ theo",
+      "tabStages": "Theo công đoạn"
+    },
+    "band": {
+      "label": "Việc trong Studio",
+      "revenue": "Doanh thu chương tháng này",
+      "toDate": "đến hôm nay",
+      "detailZone": "Rủi ro và tài nguyên",
+      "ofOpen": "{value} trên {max} việc đang mở",
+      "ofActiveChapters": "{value} trên {max} chương chưa xuất bản",
+      "revenueTrend": "Doanh thu chương 6 tháng gần nhất"
+    },
+    "resources": {
+      "title": "Kho Studio",
+      "settingsLink": "Cài đặt"
+    },
+    "chaptersChart": {
+      "title": "Chương theo bộ truyện",
+      "empty": "Chưa có chương nào."
     }
   },
   "producer": {
@@ -2000,7 +1972,13 @@
       "myDeadlinesTitle": "Hạn của tôi",
       "myDeadlinesNote": "hạn kịch bản và hạn ô lưới theo vai của bạn ở từng series",
       "myDeadlinesEmpty": "Bạn chưa có việc nào có hạn trong studio này.",
-      "myDeadlinesLoadError": "Không tải được hạn của bạn."
+      "myDeadlinesLoadError": "Không tải được hạn của bạn.",
+      "bandLabel": "Tóm tắt hạn chương",
+      "bandOverdue": "Chương trễ hạn",
+      "bandDueSoon": "Đến hạn trong 7 ngày",
+      "bandNoDue": "Chưa đặt hạn",
+      "bandOnTrack": "Còn trong hạn",
+      "bandOfActive": "{value} trên {max} chương chưa xuất bản"
     },
     "members": {
       "title": "Nhân sự",
@@ -2059,12 +2037,8 @@
       "kpiOpen": "Việc đang mở",
       "filterLate": "Có việc trễ",
       "filterInvited": "Chờ nhận lời mời",
-      "publisherAllSeries": "Mọi series của studio",
-      "publisherGranted": "Có quyền phát hành",
-      "publisherNote": "Publisher không phải thành viên studio; quản lý quyền tại Cài đặt studio.",
-      "publisherManage": "Quản lý quyền",
       "workloadTargetNote": "vạch = {limit} việc",
-      "workloadAria": "{open} việc mở, {overdue} trễ, ngưỡng quá tải {limit}",
+      "workloadAria": "Việc đang mở theo từng thành viên",
       "decide": {
         "title": "Xử lý nhân sự",
         "note": "trễ hạn trước, rồi quá tải",
@@ -2078,7 +2052,10 @@
         "overloadDesc": "{open} việc mở · ngưỡng {limit}",
         "overloadAction": "Xem để chia lại"
       },
-      "publisherRole": "Nhà phát hành"
+      "bandLabel": "Tóm tắt nhân sự",
+      "meterActive": "{value} trên {max} thành viên đã nhận lời mời",
+      "meterOverdue": "{value} trên {max} việc đang mở",
+      "meterOverloaded": "{value} trên {max} thành viên"
     },
     "revenue": {
       "title": "Doanh thu studio",
@@ -2094,11 +2071,8 @@
       "kpiPeriod": "{period}",
       "kpiTotalReads": "Lượt đọc (toàn bộ)",
       "kpiLeadingSeries": "Series dẫn đầu",
-      "shareOfMonth": "doanh thu {month}",
       "monthlyTitle": "Theo tháng",
-      "monthlyNote": "triệu đồng",
       "seriesShareTitle": "Tỷ trọng theo series",
-      "seriesShareNote": "tháng {month}",
       "languageTitle": "Theo ngôn ngữ",
       "languageNote": "bản gốc và bản dịch đã phát hành",
       "colLanguage": "Ngôn ngữ",
@@ -2126,7 +2100,16 @@
       "readerPanelSubtitle": "Độc giả riêng biệt, biểu đồ thời gian và lượt đọc từng chương",
       "kpiNoPublishedSub": "Chưa có chương phát hành",
       "kpiNoRevenueSub": "Chưa có lượt mở khoá có phí",
-      "paymentsLink": "Tiền mở khoá & đối soát"
+      "paymentsLink": "Tiền mở khoá & đối soát",
+      "bandLabel": "Tóm tắt doanh thu",
+      "trendTotal": "Cả Studio",
+      "trendAria": "Doanh thu theo tháng, {period}",
+      "seriesShareAria": "Tỉ trọng doanh thu theo bộ truyện, tháng {month}",
+      "languageShareAria": "Tỉ trọng doanh thu theo ngôn ngữ, tháng {month}",
+      "periodShareAria": "Tỉ trọng doanh thu từng bộ truyện, {period}",
+      "readsBySeriesAria": "Lượt đọc theo bộ truyện",
+      "otherSeries": "Khác",
+      "shareOfPeriod": "{percent}% doanh thu {period}"
     },
     "settings": {
       "title": "Cài đặt studio",
@@ -2141,14 +2124,6 @@
       "planAndLimitsTitle": "Gói & hạn mức",
       "membersLabel": "Thành viên (kể cả lời mời)",
       "storageLabel": "Lưu trữ (mọi series)",
-      "pipelineRulesTitle": "Quy tắc quy trình",
-      "ruleBibleTitle": "Chốt Bible trước sản xuất",
-      "ruleBibleDesc": "Tắt: Producer có thể bắt đầu khi Bible còn chờ Editor",
-      "rulePageReviewTitle": "Editor duyệt từng trang",
-      "rulePageReviewDesc": "Trang chỉ tính “Xong” sau khi Editor duyệt",
-      "ruleAiTitle": "Duyệt đề xuất AI",
-      "ruleAiDesc": "Luôn bật, không tắt được",
-      "lockedBadge": "Khoá",
       "auditLogTitle": "Nhật ký hoạt động",
       "ownerLabel": "Chủ sở hữu:",
       "loadError": "Không thể tải thông tin studio",
@@ -2157,28 +2132,9 @@
       "tabInfo": "Thông tin",
       "tabAutomation": "Automation",
       "tabAudit": "Nhật ký hoạt động",
-      "tabPublishers": "Phát hành",
-      "publishers": {
-        "title": "Publisher được phát hành",
-        "note": "Publisher được cấp quyền phát hành mọi bộ truyện của Studio. Thu hồi không gỡ các ấn bản đã phát hành.",
-        "loading": "Đang tải danh sách Publisher...",
-        "loadError": "Không thể tải danh sách Publisher.",
-        "emptyTitle": "Chưa có tài khoản Publisher",
-        "emptyDesc": "Admin nền tảng tạo tài khoản Publisher trước, sau đó Studio cấp quyền tại đây.",
-        "grantBtn": "Cấp quyền",
-        "revokeBtn": "Thu hồi",
-        "grantedBadge": "Đã cấp quyền",
-        "grantedSince": "Cấp từ {date}",
-        "granted": "Đã cấp quyền phát hành",
-        "revoked": "Đã thu hồi quyền phát hành",
-        "actionFailed": "Không cập nhật được quyền phát hành",
-        "revokeTitle": "Thu hồi quyền phát hành?",
-        "revokeDesc": "{name} sẽ không xem được hàng đợi và không phát hành được truyện của Studio. Ấn bản đã phát hành giữ nguyên."
-      },
-      "tabAi": "AI sinh ảnh",
       "aiImage": {
-        "title": "Cấu hình AI sinh ảnh",
-        "note": "chính sách khoá API & từ cấm prompt",
+        "title": "Tuyến AI Studio đang dùng",
+        "note": "Admin đặt tuyến; Studio chỉ xem",
         "keyPolicyLabel": "Chính sách khoá sinh ảnh:",
         "keyPaidNoTraining": "Gói trả phí (không dùng dữ liệu huấn luyện)",
         "keyFreeMayTrain": "Gói miễn phí (nhà cung cấp có thể huấn luyện)",
@@ -2272,31 +2228,30 @@
     "back": "Về danh sách Studio",
     "eyebrow": "Kho tài nguyên",
     "title": "Tài nguyên Studio",
-    "subtitle": "Dung lượng lưu trữ và token AI bạn đã mua, chia cho từng Studio bạn sở hữu. Token mua một lần, dùng hết thì mua thêm.",
+    "subtitle": "Dung lượng lưu trữ bạn chia cho từng Studio, và token AI mọi Studio của bạn dùng chung. Token mua một lần, dùng hết thì mua thêm.",
     "buyMore": "Mua thêm",
     "legacyTitle": "Chưa có kho tài nguyên",
     "legacyDesc": "Các Studio hiện dùng hạn mức do Administrator đặt riêng. Mua thêm tài nguyên để bắt đầu tự chia cho từng Studio.",
     "storageTitle": "Dung lượng lưu trữ",
     "tokensTitle": "Token AI",
-    "tokensNote": "Token mua một lần, không reset theo tháng.",
+    "tokensNote": "Mọi Studio của bạn dùng chung kho token này. Token mua một lần, không reset theo tháng.",
     "remaining": "Còn lại để chia",
     "total": "Đã mua",
     "allocated": "Đã chia cho Studio",
-    "studiosTitle": "Chia cho từng Studio",
+    "studiosTitle": "Chia dung lượng cho từng Studio",
     "noStudios": "Bạn chưa tạo Studio nào. Tài nguyên sẽ được chia khi tạo Studio mới.",
     "usedLine": "Đang dùng {storage} · {tokens}",
-    "unlimited": "Studio tạo trước khi có kho, đang không giới hạn. Lưu một mức để đưa vào kho.",
+    "unlimited": "Studio tạo trước khi có kho, đang không giới hạn dung lượng. Lưu một mức để đưa vào kho.",
     "maxHint": "Tối đa {value}",
-    "save": "Lưu phần chia",
+    "save": "Lưu dung lượng",
     "gb": "{value} GB",
     "millionTokens": "{value} triệu token",
     "create": {
       "legend": "Tài nguyên cho Studio này",
-      "poolLeft": "Kho còn {storage} GB và {tokens} triệu token để chia.",
+      "poolLeft": "Kho còn {storage} GB để chia. Token AI không chia: mọi Studio của bạn dùng chung {tokens} triệu token còn lại.",
       "storageGb": "Dung lượng (GB)",
-      "tokenMillions": "Token AI (triệu)",
       "shortageTitle": "Thiếu tài nguyên",
-      "shortageDesc": "Giảm phần chia, thu bớt từ Studio khác hoặc mua thêm dung lượng và token.",
+      "shortageDesc": "Giảm dung lượng chia, thu bớt từ Studio khác hoặc mua thêm dung lượng.",
       "reallocate": "Chia lại tài nguyên",
       "limitTitle": "Đã tạo đủ số Studio của gói",
       "limitDesc": "Gói hiện tại cho tạo tối đa {max} Studio. Nâng lên gói mở Studio cao hơn để tạo thêm.",
@@ -2320,14 +2275,16 @@
     },
     "studioLimit": "Đã tạo {used}/{max} Studio theo gói",
     "topUpPlans": {
-      "title": "Gói mua thêm",
+      "title": "Gói tài nguyên",
       "subtitle": "Mua bằng Ví, token AI kịch bản và dung lượng cộng vào kho để chia cho các Studio.",
       "popular": "Phổ biến",
       "storage": "+{amount} lưu trữ",
       "tokens": "+{amount} token AI kịch bản",
       "buy": "Mua bằng Ví",
       "done": "Đã mua {name} ({total}), kho đã được cộng."
-    }
+    },
+    "tokensRemaining": "Còn lại",
+    "tokensUsed": "Đã dùng"
   },
   "letterer": {
     "overview": {
@@ -2597,7 +2554,7 @@
       "all": "Tất cả"
     },
     "lanes": {
-      "doing": "Đang làm",
+      "doing": "Đã giao, đang làm",
       "review": "Chờ duyệt",
       "fix": "Cần sửa",
       "done": "Hoàn thành",
@@ -2615,7 +2572,6 @@
     "awaitingReviewCount": "{count} ô đang chờ bạn duyệt.",
     "awaitingReviewNone": "Không có ô nào chờ bạn duyệt.",
     "openReviewQueue": "Mở hàng duyệt",
-    "upcoming": "Hạn sắp tới",
     "mySeries": "Series của tôi",
     "seriesLoadError": "Không tải được series của bạn",
     "noSeries": "Bạn chưa tham gia series nào ở studio này",
@@ -2624,6 +2580,21 @@
     "chapterWork": "Việc theo chương",
     "bibleWorkCount": "{count} việc Bible",
     "openSeries": "Vào series",
-    "noDue": "Chưa có hạn"
+    "noDue": "Chưa có hạn",
+    "openMyWork": "Việc của tôi",
+    "band": {
+      "label": "Việc của bạn trong studio",
+      "work": "Việc của bạn",
+      "overdue": "Quá hạn",
+      "soon": "Trong 7 ngày",
+      "bible": "Việc Bible"
+    },
+    "next": {
+      "title": "Việc tiếp theo",
+      "none": "Không còn việc cần làm ở studio này.",
+      "chapter": "Chương {number}"
+    },
+    "noWorkHere": "Chưa có việc của bạn",
+    "readyWaiting": "{ready} việc làm được ngay · {waiting} việc chờ khâu trước"
   }
 }

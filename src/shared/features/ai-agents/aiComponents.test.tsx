@@ -35,7 +35,6 @@ const run = (over: Partial<AiRunDto>): AiRunDto => ({
   id: 'r1',
   seriesId: 's1',
   chapterId: 'c1',
-  sceneId: 'sc1',
   requestedByUserId: 'u1',
   status: 'Completed',
   provider: 'Mock',
@@ -56,8 +55,8 @@ const run = (over: Partial<AiRunDto>): AiRunDto => ({
 const suggestion = (over: Partial<AiSuggestionDto>): AiSuggestionDto => ({
   id: 'sg1',
   runId: 'r1',
+  chapterId: 'c1',
   stepId: 'st1',
-  sceneId: 'sc1',
   kind: 'Script',
   status: 'Pending',
   summary: 'Tóm tắt đề xuất',
@@ -77,7 +76,6 @@ const suggestion = (over: Partial<AiSuggestionDto>): AiSuggestionDto => ({
 const lettering: LetteringSuggestionSet = {
   schemaVersion: 1,
   runId: 'r1',
-  sceneId: 'sc1',
   summary: 'Đề xuất rút gọn',
   suggestions: [
     {
@@ -108,7 +106,7 @@ const lettering: LetteringSuggestionSet = {
 const artist: ArtistPromptSet = {
   schemaVersion: 1,
   runId: 'r1',
-  sceneId: 'sc1',
+  chapterId: 'c1',
   layoutRevisionId: 'lr1',
   styleSummary: 'Mực đen trắng',
   panels: [
@@ -199,7 +197,7 @@ describe('SuggestionCard — nút quyết định theo loại kết quả và qu
     );
 
     expect(screen.queryByRole('button', { name: /Accept/ })).not.toBeInTheDocument();
-    expect(screen.queryByText(/Thay các dòng script của Scene/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Thay các dòng kịch bản của chương/)).not.toBeInTheDocument();
     expect(screen.queryByTestId('no-decision-rights')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Reject' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Yêu cầu sửa' })).toBeEnabled();
@@ -655,7 +653,7 @@ describe('View output riêng từng agent', () => {
         layout={{
           schemaVersion: 1,
           runId: 'r1',
-          sceneId: 'sc1',
+          chapterId: 'c1',
           readingDirection: 'RightToLeft',
           pages: [
             {

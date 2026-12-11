@@ -18,7 +18,6 @@ const panels: PanelDto[] = [
     panelNumber: 1,
     readingOrder: 1,
     boundingBox: '{"x":0,"y":0,"w":1,"h":0.5}',
-    sceneId: 'sc-1',
     createdAt: '',
   },
   {
@@ -27,7 +26,6 @@ const panels: PanelDto[] = [
     panelNumber: 2,
     readingOrder: 2,
     boundingBox: '{"x":0,"y":0.5,"w":1,"h":0.5}',
-    sceneId: 'sc-1',
     createdAt: '',
   },
 ];

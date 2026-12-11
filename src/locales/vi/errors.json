@@ -32,15 +32,13 @@
   "ROLE_NOT_ALLOWED": "Vai trò của bạn không được phép thực hiện tác vụ này.",
   "ASSIGNMENT_REQUIRED": "Bạn cần được phân công nhiệm vụ trước khi thực hiện.",
   "NO_BIBLE": "Bộ truyện chưa có thông tin Series Bible cần thiết.",
-  "NO_SCRIPT": "Phân cảnh chưa có kịch bản để xử lý.",
-  "SCENE_HAS_PAGES": "Phân cảnh này đã được phân trang/khung trước đó.",
+  "NO_SCRIPT": "Chương chưa có nội dung kịch bản để xử lý.",
   "SCRIPT_FROZEN": "Kịch bản của chương đã đóng băng.",
   "UNSAVED_SCRIPT_DRAFT": "Còn bản nháp tự lưu. Bấm Lưu (Ctrl+S) trước khi gửi duyệt.",
-  "SCENE_LINES_LINKED": "Phân cảnh có dòng đã gắn khung tranh; không thể thay cả kịch bản bằng AI.",
+  "SCRIPT_LINES_LINKED": "Kịch bản chương có dòng đã gắn khung tranh; không thể thay cả kịch bản bằng AI.",
   "NO_LAYOUT": "Chưa có bố cục phân khung cho công đoạn này.",
   "NO_PANELS": "Chưa có khung tranh nào được tạo trên trang.",
   "NO_DIALOGUE": "Chưa có dòng lời thoại nào để xử lý bóng thoại.",
-  "SCENE_REQUIRED": "Cần chọn một phân cảnh cụ thể.",
   "RATE_LIMIT_EXCEEDED": "Quá nhiều yêu cầu. Chờ vài phút rồi thử lại.",
   "ERR_INTERNAL_SERVER_ERROR": "Lỗi máy chủ nội bộ. Hệ thống gặp sự cố, thử lại sau ít phút.",
   "INTERNAL_SERVER_ERROR": "Hệ thống đang gặp sự cố. Thử lại sau ít phút.",
@@ -154,16 +152,7 @@
       "getProgressFailed": "Không thể lấy thông tin tiến độ Series.",
       "createFailed": "Không thể tạo Series mới.",
       "updateFailed": "Không thể cập nhật Series.",
-      "updateLanguagesFailed": "Không thể cập nhật cấu hình ngôn ngữ Series.",
       "deleteFailed": "Không thể xoá Series.",
-      "getTypographyPresetsFailed": "Không thể tải danh sách Typography Presets.",
-      "createTypographyPresetFailed": "Không thể tạo Typography Preset.",
-      "updateTypographyPresetFailed": "Không thể cập nhật Typography Preset.",
-      "deleteTypographyPresetFailed": "Không thể xoá Typography Preset.",
-      "getConsistencyRulesFailed": "Không thể tải danh sách Consistency Rules.",
-      "createConsistencyRuleFailed": "Không thể tạo Consistency Rule.",
-      "updateConsistencyRuleFailed": "Không thể cập nhật Consistency Rule.",
-      "deleteConsistencyRuleFailed": "Không thể xoá Consistency Rule.",
       "getMembersFailed": "Không thể tải danh sách thành viên bộ truyện",
       "addMemberFailed": "Không thể thêm thành viên vào bộ truyện",
       "updateMemberFailed": "Không thể cập nhật vai trò thành viên",
@@ -184,11 +173,10 @@
       "getAvailabilityFailed": "Không thể tải danh sách nhiệm vụ AI.",
       "getRunFailed": "Không thể tải trạng thái run.",
       "getSuggestionsFailed": "Không thể tải danh sách đề xuất.",
-      "getSceneRevisionsFailed": "Không thể tải lịch sử revision.",
       "getRunHistoryFailed": "Không thể tải lịch sử AI.",
       "getProvenanceReportFailed": "Không thể tải Provenance Report.",
-      "getScenesFailed": "Không thể tải danh sách Scene.",
-      "reviewFailed": "Không thể ghi quyết định."
+      "reviewFailed": "Không thể ghi quyết định.",
+      "getChapterRevisionsFailed": "Không thể tải lịch sử revision."
     },
     "aiImage": {
       "createFailed": "Không thể xếp hàng sinh ảnh AI.",
@@ -258,14 +246,8 @@
       "getUsageFailed": "Không thể tải mức dùng tài nguyên của Workspace.",
       "getSessionsFailed": "Không thể tải danh sách phiên làm việc của Studio.",
       "revokeSessionFailed": "Không thể thu hồi phiên làm việc.",
-      "getPublishersFailed": "Không thể tải danh sách Publisher.",
-      "grantPublisherFailed": "Không thể cấp quyền phát hành.",
-      "revokePublisherFailed": "Không thể thu hồi quyền phát hành.",
       "setCoverFailed": "Tải ảnh bìa Studio thất bại.",
       "clearCoverFailed": "Xoá ảnh bìa Studio thất bại.",
-      "getAutomationSettingsFailed": "Không thể tải cấu hình Automation của Studio.",
-      "getAutomationActivityFailed": "Không thể tải hoạt động Automation gần đây của Studio.",
-      "updateAutomationSettingsFailed": "Không thể lưu cấu hình Automation của Studio.",
       "conflict": "Thao tác không khớp với trạng thái hiện tại. Tải lại rồi thử lại."
     },
     "admin": {
@@ -280,7 +262,6 @@
       "getAiUsageRecordsFailed": "Không thể tải lịch sử gọi AI records.",
       "exportAiUsageFailed": "Không thể xuất file CSV AI Usage.",
       "getWorkspaceAiConfigFailed": "Không thể tải cấu hình AI của Workspace.",
-      "updateWorkspaceAiConfigFailed": "Không thể lưu cấu hình AI của Workspace.",
       "getAiProvidersFailed": "Không thể tải danh sách API AI.",
       "createAiProviderFailed": "Không thể thêm API AI.",
       "updateAiProviderFailed": "Không thể cập nhật API AI.",
@@ -336,25 +317,13 @@
       "getByPageFailed": "Không thể nạp danh sách panel của trang.",
       "getByIdFailed": "Không thể lấy thông tin chi tiết panel.",
       "updateCoordinatesFailed": "Không thể cập nhật tọa độ panel.",
-      "assignSceneFailed": "Không thể gán phân cảnh (Scene) cho panel.",
       "assignScriptLinesFailed": "Không thể neo các dòng kịch bản vào panel.",
       "deleteFailed": "Không thể xoá panel.",
       "splitterUnavailable": "Dịch vụ nhận diện tạm thời chưa khả dụng. Bạn vẫn có thể tải bản vẽ và thử nhận diện lại sau.",
       "splitArtworkFailed": "Không thể tách panel và bong bóng thoại từ ảnh trang."
     },
     "scriptLine": {
-      "getScenesFailed": "Không thể tải danh sách phân cảnh.",
-      "getSceneByIdFailed": "Không thể tải thông tin chi tiết phân cảnh.",
-      "createSceneFailed": "Không thể tạo phân cảnh mới.",
-      "updateSceneFailed": "Không thể cập nhật phân cảnh.",
-      "deleteSceneFailed": "Không thể xoá phân cảnh.",
-      "reorderScenesFailed": "Không thể sắp xếp lại phân cảnh.",
-      "createLineFailed": "Không thể thêm dòng kịch bản.",
-      "updateLineFailed": "Không thể cập nhật dòng kịch bản.",
-      "deleteLineFailed": "Không thể xoá dòng kịch bản.",
-      "reorderLinesFailed": "Không thể sắp xếp lại dòng kịch bản.",
-      "getRevisionFailed": "Không thể tải nội dung phiên bản kịch bản.",
-      "restoreRevisionFailed": "Không thể khôi phục phiên bản kịch bản."
+      "getChapterLinesFailed": "Không thể tải các dòng kịch bản của chương."
     },
     "page": {
       "notFound": "Không tìm thấy trang hoặc chapter yêu cầu.",
@@ -369,12 +338,7 @@
       "checkVisualContinuityFailed": "Kiểm tra nhất quán hình ảnh trang thất bại."
     },
     "pipeline": {
-      "getFailed": "Không thể tải cấu hình Pipeline của Series.",
-      "addStageFailed": "Không thể thêm công đoạn mới vào Pipeline.",
-      "updateStageFailed": "Không thể cập nhật công đoạn Pipeline.",
-      "reorderStagesFailed": "Không thể sắp xếp lại thứ tự công đoạn Pipeline.",
-      "deleteStageFailed": "Không thể xoá công đoạn Pipeline.",
-      "getTemplatesFailed": "Không thể tải danh sách mẫu quy trình Pipeline."
+      "getFailed": "Không thể tải cấu hình Pipeline của Series."
     },
     "chapterEdition": {
       "getEditionsFailed": "Không thể lấy danh sách ấn bản chương.",

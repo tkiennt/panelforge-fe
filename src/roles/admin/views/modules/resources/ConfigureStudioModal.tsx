@@ -5,6 +5,7 @@ import { AdminWorkspaceResourceDto, formatBytes, GB, quotaService } from '@/serv
 import { AdminButton, AdminField, AdminModal } from '../../components/AdminUi';
 import { adminFieldClass } from '../../components/adminUiStyles';
 import { useLocale } from './resourceFormat';
+import { AI_IMAGE_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
 
 const toGbInput = (bytes: number) => (bytes > 0 ? String(Number((bytes / GB).toFixed(2))) : '0');
 
@@ -28,13 +29,8 @@ export const ConfigureStudioModal: React.FC<{
   const [images, setImages] = useState(String(studio.aiImages?.quota ?? 0));
   const [requests, setRequests] = useState(String(studio.aiRequests?.quota ?? 0));
   const [perMinute, setPerMinute] = useState(String(studio.requestsPerMinuteLimit ?? 0));
-  const [translationCharacters, setTranslationCharacters] = useState(
-    studio.translationCharacters?.quota?.toString() ?? '',
-  );
-  const [translationTokens, setTranslationTokens] = useState(
-    studio.translationTokens?.quota?.toString() ?? '',
-  );
-  const [aiEnabled, setAiEnabled] = useState(studio.aiEnabled);
+  // D12 sửa 2026-12-09: Studio của chủ có kho dùng chung token của kho; Admin không đặt token riêng
+  const sharedPool = studio.sharedTokenPool === true;
   const [reason, setReason] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
@@ -53,16 +49,10 @@ export const ConfigureStudioModal: React.FC<{
     const requestNum = parseNonNegative(requests);
     const perMinuteNum = parseNonNegative(perMinute);
     const next: Record<string, string> = {};
-    const translationCharacterNum = parseNonNegative(translationCharacters);
-    const translationTokenNum = parseNonNegative(translationTokens);
-    if (translationCharacters.trim() && !Number.isSafeInteger(translationCharacterNum))
-      next.translationCharacters = t('admin.resources.validation.nonNegativeInt');
-    if (translationTokens.trim() && !Number.isSafeInteger(translationTokenNum))
-      next.translationTokens = t('admin.resources.validation.nonNegativeInt');
     if (storageBytes === null) next.storage = t('admin.resources.validation.nonNegative');
-    if (tokenNum === null || !Number.isInteger(tokenNum))
+    if (!sharedPool && (tokenNum === null || !Number.isInteger(tokenNum)))
       next.tokens = t('admin.resources.validation.nonNegativeInt');
-    if (imageNum === null || !Number.isInteger(imageNum))
+    if (AI_IMAGE_UI_ENABLED && (imageNum === null || !Number.isInteger(imageNum)))
       next.images = t('admin.resources.validation.nonNegativeInt');
     if (requestNum === null || !Number.isInteger(requestNum))
       next.requests = t('admin.resources.validation.nonNegativeInt');
@@ -77,15 +67,10 @@ export const ConfigureStudioModal: React.FC<{
     try {
       await quotaService.updateResources(studio.workspaceId, {
         storageQuotaBytes: storageBytes!,
-        monthlyTokenQuota: tokenNum!,
+        monthlyTokenQuota: sharedPool ? null : tokenNum!,
         monthlyImageQuota: imageNum!,
         monthlyRequestQuota: requestNum!,
         requestsPerMinute: perMinuteNum!,
-        ...(translationCharacterNum !== null && {
-          monthlyTranslationCharacterQuota: translationCharacterNum,
-        }),
-        ...(translationTokenNum !== null && { monthlyTranslationTokenQuota: translationTokenNum }),
-        aiEnabled,
         reason: reason.trim(),
       });
       onSaved();
@@ -167,26 +152,20 @@ export const ConfigureStudioModal: React.FC<{
 
         <fieldset className='grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-admin-line'>
           <legend className='sr-only'>{t('admin.resources.configure.aiLegend')}</legend>
-          <label className='sm:col-span-2 flex items-center gap-2 text-sm font-semibold text-admin-ink pt-3'>
-            <input
-              type='checkbox'
-              checked={aiEnabled}
-              onChange={(e) => setAiEnabled(e.target.checked)}
-              className='w-4 h-4'
-            />
-            {t('admin.resources.configure.aiEnabled')}
-          </label>
           <AdminField
             label={t('admin.resources.configure.tokenQuota')}
             htmlFor='rq-tokens'
             required
             error={errors.tokens}
-            hint={current(
-              unlimitedOr(studio.aiTokens?.quota ?? 0, (n) => n.toLocaleString(locale)),
-            )}
+            hint={
+              sharedPool
+                ? t('admin.resources.configure.sharedTokenPool')
+                : current(unlimitedOr(studio.aiTokens?.quota ?? 0, (n) => n.toLocaleString(locale)))
+            }
           >
             <input
               id='rq-tokens'
+              disabled={sharedPool}
               type='number'
               min='0'
               step='1000'
@@ -197,27 +176,29 @@ export const ConfigureStudioModal: React.FC<{
               className={cn(adminFieldClass, 'tabular-nums')}
             />
           </AdminField>
-          <AdminField
-            label={t('admin.resources.configure.imageQuota')}
-            htmlFor='rq-images'
-            required
-            error={errors.images}
-            hint={current(
-              unlimitedOr(studio.aiImages?.quota ?? 0, (n) => n.toLocaleString(locale)),
-            )}
-          >
-            <input
-              id='rq-images'
-              type='number'
-              min='0'
-              step='1'
-              inputMode='numeric'
-              value={images}
-              onChange={(e) => setImages(e.target.value)}
-              aria-invalid={!!errors.images}
-              className={cn(adminFieldClass, 'tabular-nums')}
-            />
-          </AdminField>
+          {AI_IMAGE_UI_ENABLED && (
+            <AdminField
+              label={t('admin.resources.configure.imageQuota')}
+              htmlFor='rq-images'
+              required
+              error={errors.images}
+              hint={current(
+                unlimitedOr(studio.aiImages?.quota ?? 0, (n) => n.toLocaleString(locale)),
+              )}
+            >
+              <input
+                id='rq-images'
+                type='number'
+                min='0'
+                step='1'
+                inputMode='numeric'
+                value={images}
+                onChange={(e) => setImages(e.target.value)}
+                aria-invalid={!!errors.images}
+                className={cn(adminFieldClass, 'tabular-nums')}
+              />
+            </AdminField>
+          )}
           <AdminField
             label={t('admin.resources.configure.requestQuota')}
             htmlFor='rq-requests'
@@ -262,45 +243,6 @@ export const ConfigureStudioModal: React.FC<{
           </AdminField>
         </fieldset>
 
-        <fieldset className='grid grid-cols-1 sm:grid-cols-2 gap-4 border-t border-admin-line pt-3'>
-          <legend className='sr-only'>{t('admin.translationProviders.quotaTitle')}</legend>
-          <AdminField
-            label={t('admin.translationProviders.characterQuota')}
-            htmlFor='rq-translation-characters'
-            error={errors.translationCharacters}
-            hint={t('admin.translationProviders.quotaHint')}
-          >
-            <input
-              id='rq-translation-characters'
-              type='number'
-              min='0'
-              step='1'
-              inputMode='numeric'
-              value={translationCharacters}
-              onChange={(e) => setTranslationCharacters(e.target.value)}
-              aria-invalid={!!errors.translationCharacters}
-              className={cn(adminFieldClass, 'tabular-nums')}
-            />
-          </AdminField>
-          <AdminField
-            label={t('admin.translationProviders.tokenQuota')}
-            htmlFor='rq-translation-tokens'
-            error={errors.translationTokens}
-            hint={t('admin.translationProviders.quotaHint')}
-          >
-            <input
-              id='rq-translation-tokens'
-              type='number'
-              min='0'
-              step='1'
-              inputMode='numeric'
-              value={translationTokens}
-              onChange={(e) => setTranslationTokens(e.target.value)}
-              aria-invalid={!!errors.translationTokens}
-              className={cn(adminFieldClass, 'tabular-nums')}
-            />
-          </AdminField>
-        </fieldset>
         <AdminField
           label={t('admin.resources.configure.reason')}
           htmlFor='rq-reason'

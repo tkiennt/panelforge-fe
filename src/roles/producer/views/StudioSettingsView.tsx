@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Lock, RotateCw, AlertCircle } from 'lucide-react';
+import { RotateCw, AlertCircle } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { PageHeader } from '@/shared/ui/Surface';
 import { Panel } from '@/shared/ui/dashboard/Panel';
@@ -15,14 +15,10 @@ import {
 } from '@/services/workspace.service';
 import { adminService } from '@/services/admin.service';
 import { StudioAuditTab } from '@/shared/views/studio-overview/StudioAuditTab';
-import { StudioAutomationTab } from '@/shared/views/studio-overview/StudioAutomationTab';
 import { ProducerTranslationQuota } from '../components/ProducerTranslationQuota';
-import { StudioPublishersPanel } from '../components/StudioPublishersPanel';
-import { normalizeWorkspaceRole } from '@/types/auth';
-import { AiImageUsagePanel } from '@/shared/features/ai-agents/AiImageUsagePanel';
 import { StudioAiRoutesDisclosure } from '../components/StudioAiRoutesDisclosure';
 
-const SETTINGS_SECTIONS = ['info', 'automation', 'ai', 'publishers', 'audit'] as const;
+const SETTINGS_SECTIONS = ['info', 'audit'] as const;
 type SettingsSection = (typeof SETTINGS_SECTIONS)[number];
 
 export interface StudioSettingsViewProps {
@@ -54,39 +50,13 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
   const nameInputRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState('');
   const [nameError, setNameError] = useState<string | null>(null);
-  const [blockedTermsText, setBlockedTermsText] = useState('');
 
-  const { data: studioAiConfig, refetch: refetchStudioAiConfig } = useQuery({
+  const { data: studioAiConfig } = useQuery({
     queryKey: ['studio-ai-config', workspaceId],
     queryFn: () => adminService.getProducerWorkspaceAiConfig(workspaceId),
     enabled:
       Boolean(workspaceId) && typeof adminService.getProducerWorkspaceAiConfig === 'function',
     retry: false,
-  });
-
-  useEffect(() => {
-    if (studioAiConfig?.imageBlockedTerms) {
-      setBlockedTermsText(studioAiConfig.imageBlockedTerms.join('\n'));
-    }
-  }, [studioAiConfig?.imageBlockedTerms]);
-
-  const saveBlockedTermsMutation = useMutation({
-    mutationFn: (terms: string[]) =>
-      adminService.setWorkspaceAiImageBlockedTerms(workspaceId, terms),
-    onSuccess: (saved) => {
-      setBlockedTermsText(saved.join('\n'));
-      void refetchStudioAiConfig();
-      showToast(
-        t('producer.settings.aiImage.savedToast'),
-        t('producer.settings.aiImage.savedToastDesc', { count: saved.length }),
-        { tone: 'success' },
-      );
-    },
-    onError: (err: unknown) => {
-      showToast(t('producer.settings.aiImage.saveError'), err instanceof Error ? err.message : '', {
-        tone: 'danger',
-      });
-    },
   });
 
   // 1. Fetch workspace info
@@ -149,11 +119,6 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
   }, [auditData]);
 
   const totalMembersCount = members.length;
-  const memberNameById = useMemo(
-    () =>
-      Object.fromEntries(members.map((m) => [m.userId, m.fullName?.trim() || m.email || m.userId])),
-    [members],
-  );
 
   const usedBytes = usage?.storage?.used ?? workspace?.usedStorageBytes ?? null;
   const quotaBytes = usage?.storage?.quota ?? workspace?.storageQuotaBytes ?? null;
@@ -210,9 +175,6 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
   };
 
   const isLoading = isWsLoading || isUsageLoading;
-  const canEditAutomation =
-    Boolean(workspace?.isOwner) ||
-    normalizeWorkspaceRole(workspace?.currentUserRole) === 'PRODUCER';
 
   return (
     <div
@@ -229,33 +191,12 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
             onChange={setSection}
             items={[
               { id: 'info', label: t('producer.settings.tabInfo'), testId: 'settings-tab-info' },
-              {
-                id: 'automation',
-                label: t('producer.settings.tabAutomation'),
-                testId: 'settings-tab-automation',
-              },
-              { id: 'ai', label: t('producer.settings.tabAi'), testId: 'settings-tab-ai' },
-              {
-                id: 'publishers',
-                label: t('producer.settings.tabPublishers'),
-                testId: 'settings-tab-publishers',
-              },
               { id: 'audit', label: t('producer.settings.tabAudit'), testId: 'settings-tab-audit' },
             ]}
           />
         }
         accentRule
       />
-
-      {section === 'automation' && (
-        <StudioAutomationTab
-          workspaceId={workspaceId}
-          workspaceName={workspace?.name}
-          canEdit={canEditAutomation}
-          onShowToast={(title, desc) => showToast(title, desc)}
-          compact
-        />
-      )}
 
       {section === 'info' &&
         (isLoading ? (
@@ -278,10 +219,9 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
           </div>
         ) : (
           <div className='space-y-4'>
-            <form onSubmit={handleSave} className='space-y-4'>
-              {/* Lưới 2 cột */}
-              <div className='grid grid-cols-1 lg:grid-cols-2 gap-3.5 items-start'>
-                {/* Cột trái: Thông tin studio */}
+            <div className='grid grid-cols-1 lg:grid-cols-2 gap-3.5 items-start'>
+              {/* Cột trái: tên Studio, nút Lưu chỉ lưu tên */}
+              <form onSubmit={handleSave}>
                 <Panel title={t('producer.settings.studioInfoTitle')} className='p-4 space-y-4'>
                   <div>
                     <label
@@ -325,187 +265,65 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
                       </span>
                     </div>
                   )}
+
+                  <div className='flex justify-end'>
+                    <button
+                      type='submit'
+                      disabled={updateMutation.isPending}
+                      className='px-4 py-2 text-xs font-semibold text-white bg-orange-600 hover:bg-orange-700 rounded-lg shadow-xs cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2'
+                    >
+                      {updateMutation.isPending && <Spinner size='sm' tone='current' />}
+                      <span>{t('producer.settings.saveBtn')}</span>
+                    </button>
+                  </div>
                 </Panel>
+              </form>
 
-                {/* Cột phải: Gói & hạn mức + Quy tắc quy trình */}
-                <div className='flex flex-col gap-3.5'>
-                  {/* Panel Gói & hạn mức */}
-                  <Panel
-                    title={t('producer.settings.planAndLimitsTitle')}
-                    className='p-4 space-y-3.5'
-                  >
-                    {/* Hàng 1: Thành viên */}
-                    <div className='flex items-center justify-between text-xs'>
-                      <span className='text-studio-ink-muted dark:text-stone-300 font-medium'>
-                        {t('producer.settings.membersLabel')}
-                      </span>
-                      <span className='font-bold text-studio-ink dark:text-stone-100 font-mono'>
-                        {totalMembersCount}
-                      </span>
-                    </div>
-
-                    {/* Hàng 2: Lưu trữ */}
-                    <div className='space-y-1.5 pt-1'>
-                      <div className='flex items-center justify-between text-xs'>
-                        <span className='text-studio-ink-muted dark:text-stone-300 font-medium'>
-                          {t('producer.settings.storageLabel')}
-                        </span>
-                        <span className='font-bold text-studio-ink dark:text-stone-100 font-mono'>
-                          {usedGb !== null ? usedGb : '—'}
-                          {quotaGb !== null ? ` / ${quotaGb} GB` : ''}
-                        </span>
-                      </div>
-                      {storagePct !== null && (
-                        <ProgressBar
-                          value={storagePct}
-                          max={100}
-                          tone='brand'
-                          label={t('producer.settings.storageLabel')}
-                        />
-                      )}
-                    </div>
-                  </Panel>
-
-                  {/* Panel Quy tắc quy trình */}
-                  <Panel title={t('producer.settings.pipelineRulesTitle')}>
-                    <div className='space-y-3 divide-y divide-studio-line-soft dark:divide-stone-800'>
-                      {/* Rule 1 */}
-                      <div className='pt-2 first:pt-0 flex items-center justify-between gap-3'>
-                        <div className='space-y-0.5'>
-                          <div className='text-xs font-semibold text-studio-ink dark:text-stone-100 flex items-center gap-1.5'>
-                            <span>{t('producer.settings.ruleBibleTitle')}</span>
-                            <Lock className='w-3 h-3 text-studio-ink-faint' />
-                          </div>
-                          <p className='text-xs text-studio-ink-subtle'>
-                            {t('producer.settings.ruleBibleDesc')}
-                          </p>
-                        </div>
-                        <span className='inline-flex shrink-0 items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-studio-hover text-studio-ink-muted dark:bg-stone-800 dark:text-stone-400'>
-                          {t('producer.settings.lockedBadge')}
-                        </span>
-                      </div>
-
-                      {/* Rule 2 */}
-                      <div className='pt-2.5 flex items-center justify-between gap-3'>
-                        <div className='space-y-0.5'>
-                          <div className='text-xs font-semibold text-studio-ink dark:text-stone-100 flex items-center gap-1.5'>
-                            <span>{t('producer.settings.rulePageReviewTitle')}</span>
-                            <Lock className='w-3 h-3 text-studio-ink-faint' />
-                          </div>
-                          <p className='text-xs text-studio-ink-subtle'>
-                            {t('producer.settings.rulePageReviewDesc')}
-                          </p>
-                        </div>
-                        <span className='inline-flex shrink-0 items-center px-2 py-0.5 rounded-sm text-xs font-medium bg-studio-hover text-studio-ink-muted dark:bg-stone-800 dark:text-stone-400'>
-                          {t('producer.settings.lockedBadge')}
-                        </span>
-                      </div>
-
-                      {/* Rule 3 */}
-                      <div className='pt-2.5 flex items-center justify-between gap-3'>
-                        <div className='space-y-0.5'>
-                          <div className='text-xs font-semibold text-studio-ink dark:text-stone-100'>
-                            {t('producer.settings.ruleAiTitle')}
-                          </div>
-                          <p className='text-xs text-studio-ink-subtle'>
-                            {t('producer.settings.ruleAiDesc')}
-                          </p>
-                        </div>
-                        <label className='relative inline-flex shrink-0 items-center cursor-not-allowed opacity-80'>
-                          <input
-                            type='checkbox'
-                            checked
-                            disabled
-                            className='sr-only peer'
-                            aria-label={t('producer.settings.ruleAiTitle')}
-                          />
-                          <div className='w-9 h-5 bg-orange-600 peer-focus:outline-hidden rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[""] after:absolute after:top-[2px] after:left-[2px] after:bg-studio-paper-pure after:border-studio-line after:border after:rounded-full after:h-4 after:w-4 after:transition-all' />
-                        </label>
-                      </div>
-                    </div>
-                  </Panel>
+              {/* Cột phải: Gói & hạn mức */}
+              <Panel title={t('producer.settings.planAndLimitsTitle')} className='p-4 space-y-3.5'>
+                <div className='flex items-center justify-between text-xs'>
+                  <span className='text-studio-ink-muted dark:text-stone-300 font-medium'>
+                    {t('producer.settings.membersLabel')}
+                  </span>
+                  <span className='font-bold text-studio-ink dark:text-stone-100 font-mono'>
+                    {totalMembersCount}
+                  </span>
                 </div>
-              </div>
 
-              {/* Nút lưu cài đặt */}
-              <div className='flex justify-end pt-2'>
-                <button
-                  type='submit'
-                  disabled={updateMutation.isPending}
-                  className='px-4 py-2 text-xs font-semibold text-white bg-orange-600 hover:bg-orange-700 rounded-lg shadow-xs cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2'
-                >
-                  {updateMutation.isPending && <Spinner size='sm' tone='current' />}
-                  <span>{t('producer.settings.saveBtn')}</span>
-                </button>
-              </div>
-            </form>
+                <div className='space-y-1.5 pt-1'>
+                  <div className='flex items-center justify-between text-xs'>
+                    <span className='text-studio-ink-muted dark:text-stone-300 font-medium'>
+                      {t('producer.settings.storageLabel')}
+                    </span>
+                    <span className='font-bold text-studio-ink dark:text-stone-100 font-mono'>
+                      {usedGb !== null ? usedGb : '—'}
+                      {quotaGb !== null ? ` / ${quotaGb} GB` : ''}
+                    </span>
+                  </div>
+                  {storagePct !== null && (
+                    <ProgressBar
+                      value={storagePct}
+                      max={100}
+                      tone='brand'
+                      label={t('producer.settings.storageLabel')}
+                    />
+                  )}
+                </div>
+              </Panel>
+            </div>
             <div id='translation-quota' className='scroll-mt-4'>
               <ProducerTranslationQuota workspaceId={workspaceId} usage={usage} />
             </div>
+            {/* Tuyến AI do Admin đặt; Studio chỉ xem API nhận dữ liệu (plan 24) */}
+            <Panel
+              title={t('producer.settings.aiImage.title')}
+              note={t('producer.settings.aiImage.note')}
+              className='p-4 space-y-3'
+            >
+              <StudioAiRoutesDisclosure routes={studioAiConfig?.routes} />
+            </Panel>
           </div>
         ))}
-
-      {section === 'ai' && workspaceId && (
-        <div className='space-y-2'>
-          {/* AI của Studio: API nhận dữ liệu theo tuyến (plan 24) + từ cấm prompt ảnh (TASK-425.32) */}
-          <Panel
-            title={t('producer.settings.aiImage.title')}
-            note={t('producer.settings.aiImage.note')}
-            className='p-4 space-y-3'
-          >
-            <StudioAiRoutesDisclosure routes={studioAiConfig?.routes} />
-
-            <div className='space-y-1.5'>
-              <label
-                htmlFor='studio-ai-blocked-terms'
-                className='block text-xs font-semibold text-studio-ink'
-              >
-                {t('producer.settings.aiImage.blockedTermsLabel')}
-              </label>
-              <p className='text-xs text-studio-ink-subtle'>
-                {t('producer.settings.aiImage.blockedTermsHint')}
-              </p>
-              <textarea
-                id='studio-ai-blocked-terms'
-                data-testid='studio-ai-blocked-terms-input'
-                rows={3}
-                value={blockedTermsText}
-                onChange={(e) => setBlockedTermsText(e.target.value)}
-                placeholder={t('producer.settings.aiImage.blockedTermsPlaceholder')}
-                className='w-full rounded-lg border border-studio-line bg-studio-paper-pure px-3 py-2 text-xs outline-none focus:border-violet-500'
-              />
-              <div className='flex justify-end'>
-                <button
-                  type='button'
-                  data-testid='studio-ai-blocked-terms-save-btn'
-                  disabled={saveBlockedTermsMutation.isPending}
-                  onClick={() => {
-                    const terms = blockedTermsText
-                      .split(/[\n,]+/)
-                      .map((s) => s.trim())
-                      .filter(Boolean);
-                    saveBlockedTermsMutation.mutate(terms);
-                  }}
-                  className='inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-700 disabled:opacity-50'
-                >
-                  {saveBlockedTermsMutation.isPending && <Spinner size='sm' tone='current' />}
-                  <span>{t('producer.settings.aiImage.saveBlockedTerms')}</span>
-                </button>
-              </div>
-            </div>
-          </Panel>
-
-          {/* Hạn mức & chi phí AI sinh ảnh toàn Studio */}
-          <AiImageUsagePanel
-            scope='workspace'
-            workspaceId={workspaceId}
-            nameById={memberNameById}
-            className='p-4'
-          />
-        </div>
-      )}
-
-      {section === 'publishers' && <StudioPublishersPanel workspaceId={workspaceId} />}
 
       {section === 'audit' && (
         <Panel className='p-4'>

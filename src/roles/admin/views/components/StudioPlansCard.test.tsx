@@ -78,7 +78,7 @@ describe('StudioPlansCard', () => {
 
     expect(await screen.findByText('Khởi đầu')).toBeInTheDocument();
     expect(screen.getByText('5 GB')).toBeInTheDocument();
-    expect(screen.getByText('Đang bán')).toBeInTheDocument();
+    expect(screen.queryByText('Đang bán')).not.toBeInTheDocument();
     expect(screen.getByText('3 Studio')).toBeInTheDocument();
   });
 
@@ -88,8 +88,8 @@ describe('StudioPlansCard', () => {
 
     await screen.findByText('Combo');
     const openSection = screen.getByRole('heading', { name: 'Gói mở Studio' }).closest('section')!;
-    const topUpSection = screen.getByRole('heading', { name: 'Gói mua thêm' }).closest('section')!;
-    expect(within(openSection).getByText('Miễn phí', { selector: 'td' })).toBeInTheDocument();
+    const topUpSection = screen.getByRole('heading', { name: 'Gói tài nguyên' }).closest('section')!;
+    expect(within(openSection).getByText('Miễn phí', { selector: 'p' })).toBeInTheDocument();
     expect(within(openSection).getByText('7')).toBeInTheDocument();
     expect(within(openSection).queryByText('Combo')).not.toBeInTheDocument();
     expect(within(topUpSection).getByText('Combo')).toBeInTheDocument();
@@ -108,7 +108,7 @@ describe('StudioPlansCard', () => {
     fireEvent.change(screen.getByLabelText(/Tên gói/), { target: { value: 'Miễn phí' } });
     fireEvent.change(screen.getByLabelText(/Giá \(VNĐ\)/), { target: { value: '0' } });
     fireEvent.change(screen.getByLabelText(/Số Studio tối đa/), { target: { value: '1' } });
-    fireEvent.change(screen.getByLabelText('Token AI kịch bản (triệu)'), {
+    fireEvent.change(screen.getByLabelText('Token AI (triệu)'), {
       target: { value: '0.2' },
     });
     fireEvent.click(screen.getByRole('button', { name: 'Lưu gói' }));
@@ -131,8 +131,8 @@ describe('StudioPlansCard', () => {
     vi.mocked(adminService.saveStudioPlan).mockResolvedValue(catalog([COMBO]));
     renderCard();
 
-    await screen.findByText('Chưa có gói mua thêm');
-    fireEvent.click(screen.getByRole('button', { name: 'Thêm gói mua thêm' }));
+    await screen.findByText('Chưa có gói tài nguyên');
+    fireEvent.click(screen.getByRole('button', { name: 'Thêm gói tài nguyên' }));
     expect(screen.queryByLabelText(/Số Studio tối đa/)).not.toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/Tên gói/), { target: { value: 'Combo' } });
     fireEvent.change(screen.getByLabelText(/Giá \(VNĐ\)/), { target: { value: '0' } });
@@ -160,7 +160,7 @@ describe('StudioPlansCard', () => {
     fireEvent.change(screen.getByLabelText(/Tên gói/), { target: { value: 'Studio' } });
     fireEvent.change(screen.getByLabelText(/Giá \(VNĐ\)/), { target: { value: '499000' } });
     fireEvent.change(screen.getByLabelText('Lưu trữ (GB)'), { target: { value: '20' } });
-    fireEvent.change(screen.getByLabelText('Token AI kịch bản (triệu)'), {
+    fireEvent.change(screen.getByLabelText('Token AI (triệu)'), {
       target: { value: '5' },
     });
     fireEvent.click(screen.getByLabelText('Đánh dấu Phổ biến'));

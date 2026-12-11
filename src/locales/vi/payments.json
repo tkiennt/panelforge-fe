@@ -111,8 +111,6 @@
     "previewSample": "Mẫu: {amount} · nội dung {code}",
     "save": "Lưu cấu hình VietQR",
     "usingDefault": "Chưa cấu hình tài khoản nền tảng: mã VietQR đang dùng tài khoản mặc định của máy chủ (SePay:DefaultBank). Hãy lưu tài khoản thật đã liên kết SePay.",
-    "twoFactorLabel": "Mã xác thực 2FA",
-    "twoFactorHint": "Nhập mã 6 số từ ứng dụng Authenticator hoặc một mã khôi phục. Tài khoản của bạn (Publisher hoặc Admin) phải bật 2FA mới đổi được tài khoản nhận tiền.",
     "historyTitle": "Lịch sử tài khoản nhận tiền",
     "historyCurrent": "Đang dùng",
     "historyChangedBy": "{name} · {date}",
@@ -182,7 +180,7 @@
   },
   "revenue": {
     "title": "Doanh thu theo bộ truyện",
-    "subtitle": "Doanh thu mở khoá chương trả phí từ độc giả Mobile, kèm lượt đọc. Cấu hình ngân hàng Studio và thiết lập giá theo ngôn ngữ.",
+    "subtitle": "Doanh thu mở khoá chương trả phí từ độc giả Mobile, kèm lượt đọc. Mở từng series để xem chi tiết và đặt giá theo ngôn ngữ.",
     "total": "Tổng doanh thu",
     "chapterRevenue": "Mở khoá chương",
     "pending": "Chờ duyệt VietQR",
@@ -193,11 +191,13 @@
     "studio": "Studio",
     "unlocks": "Lượt mở khoá",
     "readers": "Người đọc",
-    "manage": "Ngân hàng Studio",
+    "manage": "Chi tiết",
     "empty": "Chưa có bộ truyện nào.",
     "loadError": "Không tải được doanh thu.",
     "back": "Doanh thu theo bộ truyện",
-    "chapterUnlocksCount": "{count} chương"
+    "chapterUnlocksCount": "{count} chương",
+    "inPeriod": "Trong {period} qua",
+    "pendingNow": "Số đang chờ lúc này"
   },
   "lang": {
     "all": "Tất cả ngôn ngữ",
@@ -233,8 +233,8 @@
     "readerDashboard": "Bảng độc giả 360°"
   },
   "manage": {
-    "sidebarGeneral": "General",
-    "sidebarManage": "Manage",
+    "sidebarGeneral": "Số liệu",
+    "sidebarManage": "Quản lý",
     "general": "Tổng quan",
     "backToSeries": "Dashboard bộ truyện",
     "pagesCount": "{count} trang",
@@ -246,7 +246,7 @@
     "available": "Đã phát hành",
     "page": "Trang {number}",
     "noImage": "Chưa có ảnh",
-    "upload": "Upload ảnh {lang}",
+    "upload": "Tải ảnh {lang} lên",
     "replace": "Thay ảnh",
     "removeTranslation": "Xoá ảnh dịch",
     "uploadError": "Không upload được ảnh",
@@ -263,6 +263,7 @@
       "InvalidPreview": "Số trang xem thử chưa hợp lệ."
     },
     "navLabel": "Ấn bản & giá",
+    "currencyVnd": "Tiền tệ: VND",
     "hint": "Mỗi ấn bản ngôn ngữ có loại Free hoặc Trả phí, giá và số trang đầu xem trước riêng. Độc giả mua ngôn ngữ nào chỉ mở khoá ngôn ngữ đó; đổi giá không ảnh hưởng người đã mua.",
     "languageTabs": "Ấn bản ngôn ngữ",
     "noEdition": "Chưa có ấn bản",
@@ -315,7 +316,9 @@
     },
     "trendEmpty": "Chưa có số liệu trong khoảng thời gian này.",
     "trendLoadError": "Không tải được số liệu theo thời gian.",
-    "lineAriaLabel": "Biểu đồ đường: {title}"
+    "lineAriaLabel": "Biểu đồ đường: {title}",
+    "rpmBySeries": "Doanh thu trên 1.000 lượt đọc",
+    "topCount": "{count} bộ truyện đứng đầu"
   },
   "ledger": {
     "buyer": "Người mua",

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ContributorStudioOverview } from './ContributorStudioOverview';
@@ -103,20 +103,19 @@ describe('ContributorStudioOverview (CTR-03 cấp 2)', () => {
       /Artist|H(ọa|oạ) sĩ/i,
     );
     expect(within(s1).getByTestId('stage-stack-track')).toBeInTheDocument();
-    expect(screen.getByTestId('studio-my-roles').textContent?.match(/×1/g)).toHaveLength(2);
+    // Role chips left the header: each series row already names the role held there.
+    expect(screen.queryByTestId('studio-my-roles')).toBeNull();
 
-    // Only this studio's work, counted like the sidebar
-    expect(await screen.findByTestId('my-todo-lot-a')).toBeInTheDocument();
-    expect(screen.getByTestId('my-todo-lot-b')).toBeInTheDocument();
-    expect(screen.queryByTestId('my-todo-lot-z')).toBeNull();
-    expect(screen.getByText('2 việc cần bạn')).toBeInTheDocument();
-    expect(screen.getByTestId('my-todo-kpi-rework')).toHaveTextContent('1');
-    expect(screen.getByTestId('my-todo-kpi-startable')).toHaveTextContent('1');
+    // Only this studio's work is counted; the list itself lives on /my-work, not here
+    expect(await screen.findByText('2 việc cần bạn')).toBeInTheDocument();
+    expect(screen.getByTestId('studio-open-my-work')).toHaveTextContent('Việc của tôi');
+    expect(screen.queryByTestId('my-todo-lot-a')).toBeNull();
+    expect(screen.queryByTestId('my-todo-states')).toBeNull();
     // Not an Editor anywhere here: no review block
     expect(screen.queryByTestId('studio-awaiting-review')).toBeNull();
   });
 
-  it('caps the todo list at 8 rows and links to the full studio work list with the KPI filter', async () => {
+  it('does not repeat /my-work: no todo list, status band or deadlines, one link instead', async () => {
     vi.mocked(assignmentService.getMyWork).mockResolvedValue([
       {
         workspaceId: 'w1',
@@ -127,13 +126,17 @@ describe('ContributorStudioOverview (CTR-03 cấp 2)', () => {
     ] as any);
     vi.mocked(seriesService.getMySeries).mockResolvedValue([series({})]);
     renderOverview();
-    await screen.findByTestId('my-todo-lot-l0');
-    expect(screen.getAllByTestId(/^my-todo-lot-/)).toHaveLength(8);
-    fireEvent.click(screen.getByTestId('my-todo-kpi-inProgress'));
-    expect(screen.getByTestId('studio-todos-see-all')).toHaveAttribute(
-      'href',
-      '/workspaces/w1/my-work?bucket=inProgress',
-    );
+    const link = await screen.findByTestId('studio-open-my-work');
+    await waitFor(() => expect(screen.getByText('10 việc cần bạn')).toBeInTheDocument());
+    expect(link).toHaveAttribute('href', '/workspaces/w1/my-work');
+    expect(screen.queryByTestId(/^my-todo-lot-/)).toBeNull();
+    expect(screen.queryByTestId('my-todo-states')).toBeNull();
+    expect(screen.queryByTestId('studio-upcoming')).toBeNull();
+    expect(screen.getByTestId('studio-my-series')).toBeInTheDocument();
+    // Studio band counts this studio's work and opens /my-work scoped to it
+    const band = await screen.findByTestId('studio-band');
+    expect(band).toHaveTextContent('10');
+    expect(screen.getByTestId('studio-next-tasks')).toBeInTheDocument();
   });
 
   it('Q3: an Editor in one series gets a "waiting for your review" block to the review queue', async () => {
@@ -170,11 +173,45 @@ describe('ContributorStudioOverview (CTR-03 cấp 2)', () => {
     vi.mocked(seriesService.getMySeries).mockResolvedValue([]);
     renderOverview();
     expect(await screen.findByTestId('studio-todos-error')).toHaveTextContent('Network error');
-    expect(screen.queryByTestId('my-todo-kpis')).toBeNull();
+    expect(screen.queryByTestId('my-todo-states')).toBeNull();
     expect(
       await screen.findByText('Bạn chưa tham gia series nào ở studio này'),
     ).toBeInTheDocument();
-    // No deadlines at all: the block is hidden
-    expect(screen.queryByTestId('studio-upcoming')).toBeNull();
+  });
+
+  it('TASK-77.3: counts Writer script todos in Series của tôi when myCells.total is 0', async () => {
+    vi.mocked(assignmentService.getMyWork).mockResolvedValue([
+      {
+        workspaceId: 'w1',
+        workspaceName: 'Studio A',
+        lots: [],
+        reviewQueue: [],
+        scriptChapters: [
+          {
+            seriesId: 'ser-w',
+            seriesTitle: 'Writer Series',
+            chapterId: 'ch-1',
+            chapterNumber: 1,
+            dueDate: '2026-12-20T00:00:00Z',
+            status: 'Draft',
+          },
+        ],
+      },
+    ]);
+    vi.mocked(seriesService.getMySeries).mockResolvedValue([
+      series({
+        seriesId: 'ser-w',
+        title: 'Writer Series',
+        myRole: 'WRITER',
+        chaptersInProduction: 0,
+        myCells: { total: 0, notStarted: 0, inProgress: 0, pendingReview: 0, rework: 0, done: 0 },
+        nextDueDate: null,
+      }),
+    ]);
+
+    renderOverview();
+    const row = await screen.findByTestId('studio-series-ser-w');
+    expect(row).not.toHaveTextContent('Chưa có việc');
+    expect(row).toHaveTextContent('Hạn 20/12/2026');
   });
 });

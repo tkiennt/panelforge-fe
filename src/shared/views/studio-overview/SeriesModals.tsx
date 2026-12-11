@@ -1,12 +1,9 @@
 import React from 'react';
-import { X, Sparkles, Edit2, Globe, BookOpen, Check } from 'lucide-react';
-import { PipelineTemplateDto } from '@/services/pipeline.service';
+import { X, Sparkles, Edit2, BookOpen, Check } from 'lucide-react';
 import { SeriesDto, type ReaderLayout, type SeriesColorMode } from '@/services/series.service';
 import { SYSTEM_COVERS, type SystemImage } from '@/shared/utils/systemImages';
 import { Modal, Spinner } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
-import { AiImageSeriesSwitch } from '@/shared/features/ai-agents/AiImageSeriesSwitch';
-import { contentLanguageLabel, useContentLanguages } from '@/services/language.service';
 
 export interface CoverPickerModalProps {
   series: { id: string; title: string } | null;
@@ -161,7 +158,16 @@ const SeriesDirectionLayoutFields: React.FC<{
   onDirectionChange: (v: number) => void;
   readerLayout: ReaderLayout;
   onReaderLayoutChange: (v: ReaderLayout) => void;
-}> = ({ idPrefix, direction, onDirectionChange, readerLayout, onReaderLayoutChange }) => {
+  /** Series đã có chương: BE từ chối đổi hướng đọc. */
+  directionLocked?: boolean;
+}> = ({
+  idPrefix,
+  direction,
+  onDirectionChange,
+  readerLayout,
+  onReaderLayoutChange,
+  directionLocked = false,
+}) => {
   const { t } = useTranslation();
   return (
     <>
@@ -176,11 +182,18 @@ const SeriesDirectionLayoutFields: React.FC<{
           id={`${idPrefix}-direction`}
           value={direction}
           onChange={(e) => onDirectionChange(parseInt(e.target.value, 10))}
+          disabled={directionLocked}
+          aria-describedby={directionLocked ? `${idPrefix}-direction-locked` : undefined}
           className='w-full px-3 py-2 bg-studio-paper-warm border border-studio-line-soft rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent'
         >
           <option value={0}>{t('workspace.seriesModals.dirRtl')}</option>
           <option value={1}>{t('workspace.seriesModals.dirLtr')}</option>
         </select>
+        {directionLocked && (
+          <p id={`${idPrefix}-direction-locked`} className='mt-1 text-xs text-studio-ink-muted'>
+            {t('workspace.seriesModals.directionLockedHint')}
+          </p>
+        )}
       </div>
       <div>
         <label
@@ -224,15 +237,7 @@ export interface CreateSeriesModalProps {
   onGenreChange: (v: string) => void;
   synopsis: string;
   onSynopsisChange: (v: string) => void;
-  pipelineTemplates: PipelineTemplateDto[];
-  templateId: string;
-  onTemplateIdChange: (v: string) => void;
   creating: boolean;
-  /** Q45: công tắc AI sinh ảnh ở cấp Series. */
-  aiImageEnabled?: boolean;
-  onAiImageEnabledChange?: (v: boolean) => void;
-  /** false = Studio chưa bật AI (khoá công tắc). */
-  studioAiEnabled?: boolean | null;
 }
 
 export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
@@ -255,13 +260,7 @@ export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
   onGenreChange,
   synopsis,
   onSynopsisChange,
-  pipelineTemplates,
-  templateId,
-  onTemplateIdChange,
   creating,
-  aiImageEnabled = false,
-  onAiImageEnabledChange,
-  studioAiEnabled,
 }) => {
   const { t } = useTranslation();
   if (!isOpen) return null;
@@ -400,32 +399,6 @@ export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
               onColorFirstPageCountChange={onColorFirstPageCountChange}
             />
 
-            {/* Pipeline Template */}
-            {!aiImageEnabled && (
-              <div className='flex flex-col gap-1'>
-                <label
-                  htmlFor='create-series-pipeline-template'
-                  className='font-semibold text-studio-ink-muted'
-                >
-                  {t('workspace.seriesModals.pipelineLabel')}
-                </label>
-                <select
-                  id='create-series-pipeline-template'
-                  value={templateId}
-                  onChange={(e) => onTemplateIdChange(e.target.value)}
-                  className='w-full bg-studio-paper-pure border border-studio-line-soft rounded-lg px-3 py-2 text-studio-ink text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:ring-1 focus:ring-orange-600 shadow-2xs'
-                >
-                  <option value=''>{t('workspace.seriesModals.pipelineDefault')}</option>
-                  {pipelineTemplates.map((tpl) => (
-                    <option key={tpl.id} value={tpl.id}>
-                      {tpl.name}{' '}
-                      {tpl.isDefault ? t('workspace.seriesModals.systemTemplateTag') : ''}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-
             {/* Synopsis */}
             <div className='flex flex-col gap-1'>
               <label className='font-semibold text-studio-ink-muted'>
@@ -440,21 +413,6 @@ export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
               />
             </div>
           </div>
-
-          {onAiImageEnabledChange && (
-            <div className='flex flex-col gap-2'>
-              <h4 className='font-semibold text-studio-ink pb-1 border-b border-studio-line-soft text-sm'>
-                {t('workspace.seriesModals.sectionAiImage')}
-              </h4>
-              <AiImageSeriesSwitch
-                checked={aiImageEnabled}
-                onChange={onAiImageEnabledChange}
-                studioAiEnabled={studioAiEnabled}
-                disabled={creating}
-                testId='create-series-ai-image-switch'
-              />
-            </div>
-          )}
 
           <div className='pt-3 border-t border-studio-line-soft flex items-center justify-end gap-2.5'>
             <button
@@ -504,15 +462,14 @@ export interface EditSeriesModalProps {
   onFormatChange: (v: string) => void;
   direction: number;
   onDirectionChange: (v: number) => void;
+  /** Series đã có chương thì không đổi hướng đọc. */
+  directionLocked?: boolean;
   readerLayout?: ReaderLayout;
   onReaderLayoutChange?: (v: ReaderLayout) => void;
   schedule: string;
   onScheduleChange: (v: string) => void;
   isCompleted: boolean;
   onCompletedChange: (v: boolean) => void;
-  originalLanguage?: string;
-  releaseLanguages?: string[];
-  onReleaseLanguagesChange?: (v: string[]) => void;
   /** TASK-36: kiểu màu; không truyền onColorModeChange thì ẩn phần chọn màu. */
   colorMode?: SeriesColorMode;
   onColorModeChange?: (v: SeriesColorMode) => void;
@@ -520,81 +477,6 @@ export interface EditSeriesModalProps {
   onColorFirstPageCountChange?: (v: number) => void;
   updating: boolean;
 }
-
-/** BR-34, TASK-56.3: ngôn ngữ gốc cố định, ngôn ngữ phát hành lấy từ danh mục ngôn ngữ của BE. */
-const SeriesLanguagesSection: React.FC<
-  Pick<EditSeriesModalProps, 'originalLanguage' | 'releaseLanguages' | 'onReleaseLanguagesChange'>
-> = ({ originalLanguage, releaseLanguages, onReleaseLanguagesChange }) => {
-  const { t, lang } = useTranslation();
-  const languagesQuery = useContentLanguages();
-  const original = languagesQuery.data?.find(
-    (l) => l.code === (originalLanguage || 'vi').toLowerCase(),
-  );
-  return (
-    <div className='p-3 bg-studio-paper-warm border border-studio-line-soft rounded-xl space-y-2.5'>
-      <div className='flex items-center gap-1.5 font-bold text-studio-ink'>
-        <Globe className='w-4 h-4 text-studio-accent' />
-        <span>{t('workspace.seriesModals.multilingualHeading')}</span>
-      </div>
-
-      <div className='grid grid-cols-1 sm:grid-cols-2 gap-3'>
-        <div>
-          <label className='block font-semibold text-studio-ink mb-1'>
-            {t('workspace.seriesModals.originalLangLabel')}
-          </label>
-          <p className='px-3 py-2 bg-studio-paper-pure border border-studio-line-soft rounded-lg text-studio-ink'>
-            {original
-              ? contentLanguageLabel(original, lang)
-              : (originalLanguage || 'vi').toUpperCase()}
-          </p>
-        </div>
-
-        <div>
-          <label className='block font-semibold text-studio-ink mb-1'>
-            {t('workspace.seriesModals.releaseLangsLabel')}
-          </label>
-          <div className='flex flex-wrap gap-2 pt-1'>
-            {(languagesQuery.data ?? []).map((language) => {
-              const { code } = language;
-              const isOrig = (originalLanguage || 'vi').toLowerCase() === code;
-              const isChecked = isOrig || (releaseLanguages || []).includes(code);
-              return (
-                <label
-                  key={code}
-                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-medium cursor-pointer transition-colors ${
-                    isChecked
-                      ? 'bg-studio-accent-soft border-studio-accent-border text-orange-900 font-semibold'
-                      : 'bg-studio-paper-pure border-studio-line-soft text-studio-ink-muted hover:bg-studio-paper-warm'
-                  }`}
-                >
-                  <input
-                    type='checkbox'
-                    disabled={isOrig}
-                    checked={isChecked}
-                    onChange={(e) => {
-                      if (isOrig) return;
-                      const current = releaseLanguages || [];
-                      if (e.target.checked) {
-                        onReleaseLanguagesChange?.([...current, code]);
-                      } else {
-                        onReleaseLanguagesChange?.(current.filter((c) => c !== code));
-                      }
-                    }}
-                    className='w-3.5 h-3.5 accent-[#F97316]'
-                  />
-                  <span>
-                    {contentLanguageLabel(language, lang)}
-                    {isOrig ? t('workspace.seriesModals.originalTag') : ''}
-                  </span>
-                </label>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
 
 export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
   series,
@@ -612,15 +494,13 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
   onFormatChange,
   direction,
   onDirectionChange,
+  directionLocked = false,
   readerLayout = 'Paged',
   onReaderLayoutChange = () => {},
   schedule,
   onScheduleChange,
   isCompleted,
   onCompletedChange,
-  originalLanguage,
-  releaseLanguages,
-  onReleaseLanguagesChange,
   colorMode,
   onColorModeChange,
   colorFirstPageCount = 4,
@@ -754,6 +634,7 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
               idPrefix='edit-series'
               direction={direction}
               onDirectionChange={onDirectionChange}
+              directionLocked={directionLocked}
               readerLayout={readerLayout}
               onReaderLayoutChange={onReaderLayoutChange}
             />
@@ -793,12 +674,6 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
               hint={t('workspace.seriesModals.colorEditHint')}
             />
           )}
-
-          <SeriesLanguagesSection
-            originalLanguage={originalLanguage}
-            releaseLanguages={releaseLanguages}
-            onReleaseLanguagesChange={onReleaseLanguagesChange}
-          />
         </form>
       </div>
     </Modal>

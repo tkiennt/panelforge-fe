@@ -8,28 +8,37 @@ import {
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { useQuery, useQueries, type UseQueryResult } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
-import { AlertCircle, Check, Plus } from 'lucide-react';
+import {
+  AlertCircle,
+  AlertTriangle,
+  BookCheck,
+  CalendarClock,
+  Check,
+  ClipboardCheck,
+  Eye,
+  Layers,
+  Plus,
+} from 'lucide-react';
 import { Card, PageHeader } from '@/shared/ui/Surface';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { ScreentoneCover } from '@/shared/views/studio-overview/ScreentoneCover';
 import { Button } from '@/shared/ui/Button';
 import { Skeleton } from '@/shared/ui';
 import { DashboardErrorState } from '@/shared/ui/dashboard/DashboardErrorState';
-import { KpiRow } from '@/shared/ui/dashboard/KpiRow';
-import { KpiCard } from '@/shared/ui/dashboard/KpiCard';
-import { Panel } from '@/shared/ui/dashboard/Panel';
+import { SummaryBand, type SummaryBandItem } from '@/shared/ui/dashboard/SummaryBand';
 import { PhaseBar } from '@/shared/ui/dashboard/PhaseBar';
+import { MiniBars } from '@/shared/ui/dashboard/MiniBars';
+import { Panel } from '@/shared/ui/dashboard/Panel';
 import { BarChart, type BarChartDatum } from '@/shared/ui/dashboard/BarChart';
 import { HBarList } from '@/shared/ui/dashboard/HBarList';
 import { StageStackBar } from '@/shared/ui/dashboard/StageStackBar';
 import { StageLegend } from '@/shared/ui/dashboard/StageLegend';
-import { MiniBars } from '@/shared/ui/dashboard/MiniBars';
 import { formatDate } from '@/shared/ui/dashboard/format';
 import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
 import {
   buildChapterProductionUrl,
-  buildSeriesPath,
   buildSeriesWorkBoardUrl,
+  buildWorkspacePath,
   buildStudioScheduleUrl,
 } from '@/app/routePaths';
 import { seriesService } from '@/services/series.service';
@@ -56,14 +65,13 @@ import {
   calculateInProgressKpi,
   selectPagesDoneChapter,
   calculateReaderKpi,
-  getRecentPublishedChaptersForChart,
   formatReaderLayout,
   formatReadingDirection,
   normalizeOverviewChapters,
   buildSeriesTodos,
+  getRecentPublishedChaptersForChart,
 } from '../lib/seriesOverview';
 import { computeAttentionKpis } from '../lib/studioOverview';
-import { cn } from '@/lib/utils';
 import { CreateChapterModal } from '../modals/CreateChapterModal';
 import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
 import { ChapterPhaseTabs } from './series-overview/ChapterPhaseTabs';
@@ -390,10 +398,6 @@ export const SeriesOverviewView: React.FC = () => {
   );
 
   // Chart data for recent published chapters (old to new, only chapters with view stats)
-  const recentPublishedChartData = useMemo(() => {
-    return getRecentPublishedChaptersForChart(publishedChapters, statsByChapterMap, 10);
-  }, [publishedChapters, statsByChapterMap]);
-
   // Pipeline summary for target chapter
   const pipelineSummary = useMemo(() => {
     if (!targetChapter) return null;
@@ -616,6 +620,191 @@ export const SeriesOverviewView: React.FC = () => {
     );
   }
 
+  const recentPublishedChartData = getRecentPublishedChaptersForChart(
+    publishedChapters,
+    statsByChapterMap,
+    10,
+  );
+  const openMeter = (value: number) =>
+    !isPendingProgress && !isErrorProgress && attention.openTasks > 0
+      ? {
+          value,
+          max: attention.openTasks,
+          label: tStudio('producerStudioOverview.band.ofOpen', {
+            value: numberFmt.format(value),
+            max: numberFmt.format(attention.openTasks),
+          }),
+        }
+      : undefined;
+
+  const summaryItems: SummaryBandItem[] = [
+    {
+      id: 'overdue',
+      icon: <AlertTriangle aria-hidden='true' />,
+      label: tStudio('producerStudioOverview.kpi.overdue'),
+      value: isErrorProgress ? (
+        <InlineRetry onRetry={() => void refetchProgress()} />
+      ) : isPendingProgress ? (
+        '…'
+      ) : (
+        attention.overdueTasks
+      ),
+      hint:
+        !isPendingProgress && attention.overdueCr > 0
+          ? tStudio('producerStudioOverview.kpi.overdueCr', { count: attention.overdueCr })
+          : tStudio('producerStudioOverview.kpi.overdueSub'),
+      tone: 'danger',
+      meter: openMeter(attention.overdueTasks),
+      muted: !isPendingProgress && !isErrorProgress && attention.overdueTasks === 0,
+      // Ô có nút thử lại không được là nút (không lồng nút).
+      onActivate: isErrorProgress
+        ? undefined
+        : () => navigate(buildSeriesWorkBoardUrl(workspaceId, seriesId, { flags: 'overdue' })),
+      testId: 'kpi-overdue',
+    },
+    {
+      id: 'review',
+      icon: <ClipboardCheck aria-hidden='true' />,
+      label: tStudio('producerStudioOverview.kpi.waitingReview'),
+      value: isErrorProgress ? '—' : isPendingProgress ? '…' : attention.waitingReview,
+      hint: tStudio('producerStudioOverview.kpi.waitingReviewSub'),
+      tone: 'warning',
+      meter: openMeter(attention.waitingReview),
+      muted: !isPendingProgress && !isErrorProgress && attention.waitingReview === 0,
+      onActivate: () =>
+        navigate(buildSeriesWorkBoardUrl(workspaceId, seriesId, { statuses: 'review' })),
+      testId: 'kpi-waiting-review',
+    },
+    {
+      id: 'due-soon',
+      icon: <CalendarClock aria-hidden='true' />,
+      label: tStudio('producerStudioOverview.kpi.dueSoon'),
+      value: isErrorChapters ? '—' : isPendingChapters ? '…' : attention.dueSoon,
+      hint:
+        !isPendingChapters && attention.noDue > 0
+          ? tStudio('producerStudioOverview.kpi.noDue', { count: attention.noDue })
+          : tStudio('producerStudioOverview.kpi.dueSoonSub'),
+      tone: 'default',
+      meter:
+        !isPendingChapters && !isErrorChapters && attention.activeChapters > 0
+          ? {
+              value: attention.dueSoon,
+              max: attention.activeChapters,
+              label: tStudio('producerStudioOverview.band.ofActiveChapters', {
+                value: numberFmt.format(attention.dueSoon),
+                max: numberFmt.format(attention.activeChapters),
+              }),
+            }
+          : undefined,
+      muted: !isPendingChapters && !isErrorChapters && attention.dueSoon === 0,
+      onActivate: () => navigate(buildStudioScheduleUrl(workspaceId, { seriesId })),
+      testId: 'kpi-due-soon',
+    },
+    isQuietSeries
+      ? {
+          id: 'published',
+          icon: <BookCheck aria-hidden='true' />,
+          label: t('producerOverview.kpi.published'),
+          value: publishedChapters.length,
+          hint: latestReleaseAt
+            ? t('producerOverview.kpi.latestRelease', { date: formatDate(latestReleaseAt) })
+            : undefined,
+          tone: 'default',
+          testId: 'kpi-published',
+        }
+      : {
+          id: 'in-progress',
+          icon: <Layers aria-hidden='true' />,
+          label: t('producerOverview.kpi.inProgress', 'Chương đang làm'),
+          value: isErrorChapters ? (
+            <InlineRetry onRetry={() => void refetchChapters()} />
+          ) : isPendingChapters ? (
+            '…'
+          ) : (
+            inProgressKpi.inProgressCount
+          ),
+          hint:
+            !isPendingChapters && !isErrorChapters && inProgressKpi.inProgressCount > 0
+              ? tStudio('producerStudioOverview.kpi.inProgressSub', {
+                  pre: inProgressKpi.preProductionCount,
+                  prod: inProgressKpi.productionCount,
+                  post: inProgressKpi.postProductionCount,
+                })
+              : undefined,
+          tone: 'default',
+          visual:
+            !isPendingChapters &&
+            !isErrorChapters &&
+            !isPendingReviewStats &&
+            !isErrorReviewStats &&
+            inProgressKpi.inProgressCount > 0 ? (
+              <PhaseBar
+                mode='counts'
+                phases={{
+                  pre: inProgressKpi.preProductionCount,
+                  in: inProgressKpi.productionCount,
+                  post: inProgressKpi.postProductionCount,
+                }}
+              />
+            ) : undefined,
+          testId: 'kpi-in-progress',
+        },
+    ...(showReadsPanel
+      ? [
+          {
+            id: 'reads',
+            icon: <Eye aria-hidden='true' />,
+            label:
+              readerKpi.latestChapterNumber != null
+                ? t('producerOverview.kpi.reads', { number: readerKpi.latestChapterNumber })
+                : t('producerOverview.kpi.readsNoChapter', 'Lượt đọc'),
+            value: isErrorChapters ? (
+              <InlineRetry onRetry={() => void refetchChapters()} />
+            ) : isErrorReaderStats ? (
+              <InlineRetry
+                data-testid='kpi-reads-error'
+                onRetry={() => void refetchReaderStats()}
+              />
+            ) : isPendingChapters || isPendingReaderStats ? (
+              '…'
+            ) : readerKpi.views != null ? (
+              numberFmt.format(readerKpi.views)
+            ) : (
+              '—'
+            ),
+            hint:
+              !isErrorChapters && !isErrorReaderStats && readerKpi.percentChange != null
+                ? t('producerOverview.kpi.readsCompared', {
+                    sign: readerKpi.isPositive ? '+' : '',
+                    percent: readerKpi.percentChange,
+                    prevNumber: readerKpi.prevChapterNumber,
+                  })
+                : undefined,
+            tone: 'default' as const,
+            visual:
+              !isErrorReaderStats &&
+              recentPublishedChartData.length > 1 &&
+              recentPublishedChartData.some((c) => c.views > 0) ? (
+                <MiniBars
+                  tone={isQuietSeries ? 'doing' : 'ok'}
+                  height={28}
+                  label={t('producerOverview.panels.chapterReadsNote', {
+                    count: recentPublishedChartData.length,
+                  })}
+                  data={recentPublishedChartData.map((c) => ({
+                    value: c.views,
+                    title: `${c.label}: ${t('producerOverview.tooltips.chapterReads', {
+                      count: numberFmt.format(c.views),
+                    })}`,
+                  }))}
+                />
+              ) : undefined,
+            testId: 'kpi-reads',
+          },
+        ]
+      : []),
+  ];
+
   return (
     <div
       className='space-y-4 px-7 pt-5 pb-10 min-w-0 text-xs max-md:p-4'
@@ -651,7 +840,7 @@ export const SeriesOverviewView: React.FC = () => {
             <ProducerTranslationQuota
               workspaceId={workspaceId}
               variant='chip'
-              href={`${buildSeriesPath(workspaceId, seriesId, 'settings')}#${TRANSLATION_QUOTA_ANCHOR}`}
+              href={`${buildWorkspacePath(workspaceId, 'settings')}#${TRANSLATION_QUOTA_ANCHOR}`}
             />
           </span>
         }
@@ -678,7 +867,6 @@ export const SeriesOverviewView: React.FC = () => {
         }
       />
 
-      {/* KPI Row */}
       {/* Việc cần làm ở series: vùng chính đầu trang */}
       <NeedsYouPanel
         emphasis
@@ -698,178 +886,12 @@ export const SeriesOverviewView: React.FC = () => {
         }}
       />
 
-      <KpiRow>
-        <KpiCard
-          data-testid='kpi-overdue'
-          wrapText
-          label={tStudio('producerStudioOverview.kpi.overdue')}
-          value={
-            isErrorProgress ? (
-              <InlineRetry onRetry={() => void refetchProgress()} />
-            ) : isPendingProgress ? (
-              '…'
-            ) : (
-              <span className={cn(attention.overdueTasks > 0 && toneTokens.bad.text)}>
-                {attention.overdueTasks}
-              </span>
-            )
-          }
-          subLine={
-            !isPendingProgress && attention.overdueCr > 0
-              ? tStudio('producerStudioOverview.kpi.overdueCr', { count: attention.overdueCr })
-              : tStudio('producerStudioOverview.kpi.overdueSub')
-          }
-          subLineTone={!isPendingProgress && attention.overdueCr > 0 ? 'bad' : undefined}
-          onClick={() =>
-            navigate(buildSeriesWorkBoardUrl(workspaceId, seriesId, { flags: 'overdue' }))
-          }
-        />
-
-        <KpiCard
-          data-testid='kpi-waiting-review'
-          wrapText
-          label={tStudio('producerStudioOverview.kpi.waitingReview')}
-          value={isErrorProgress ? '—' : isPendingProgress ? '…' : attention.waitingReview}
-          subLine={tStudio('producerStudioOverview.kpi.waitingReviewSub')}
-          onClick={() =>
-            navigate(buildSeriesWorkBoardUrl(workspaceId, seriesId, { statuses: 'review' }))
-          }
-        />
-
-        <KpiCard
-          data-testid='kpi-due-soon'
-          wrapText
-          label={tStudio('producerStudioOverview.kpi.dueSoon')}
-          value={
-            isErrorChapters ? (
-              '—'
-            ) : isPendingChapters ? (
-              '…'
-            ) : (
-              <span className={cn(attention.dueSoon > 0 && toneTokens.warn.text)}>
-                {attention.dueSoon}
-              </span>
-            )
-          }
-          subLine={
-            !isPendingChapters && attention.noDue > 0
-              ? tStudio('producerStudioOverview.kpi.noDue', { count: attention.noDue })
-              : tStudio('producerStudioOverview.kpi.dueSoonSub')
-          }
-          subLineTone={!isPendingChapters && attention.noDue > 0 ? 'warn' : undefined}
-          onClick={() => navigate(buildStudioScheduleUrl(workspaceId, { seriesId }))}
-        />
-
-        {/* KPI 1: Chương đang làm (series không còn chương đang làm → chương đã phát hành) */}
-        {isQuietSeries ? (
-          <KpiCard
-            data-testid='kpi-published'
-            label={t('producerOverview.kpi.published')}
-            value={publishedChapters.length}
-            subLine={
-              latestReleaseAt
-                ? t('producerOverview.kpi.latestRelease', { date: formatDate(latestReleaseAt) })
-                : undefined
-            }
-          />
-        ) : (
-          <KpiCard
-            data-testid='kpi-in-progress'
-            label={t('producerOverview.kpi.inProgress', 'Chương đang làm')}
-            value={
-              isErrorChapters ? (
-                <InlineRetry onRetry={() => void refetchChapters()} />
-              ) : isPendingChapters ? (
-                '…'
-              ) : (
-                inProgressKpi.inProgressCount
-              )
-            }
-            footer={
-              !isPendingChapters &&
-              !isErrorChapters &&
-              !isPendingReviewStats &&
-              !isErrorReviewStats &&
-              inProgressKpi.inProgressCount > 0 ? (
-                <PhaseBar
-                  mode='counts'
-                  showLabels
-                  phases={{
-                    pre: inProgressKpi.preProductionCount,
-                    in: inProgressKpi.productionCount,
-                    post: inProgressKpi.postProductionCount,
-                  }}
-                />
-              ) : undefined
-            }
-          />
-        )}
-
-        {/* KPI 4: Lượt đọc · Ch.n — chỉ khi đã có chương phát hành */}
-        {showReadsPanel && (
-          <KpiCard
-            data-testid='kpi-reads'
-            visual={
-              !isErrorReaderStats &&
-              recentPublishedChartData.length > 1 &&
-              recentPublishedChartData.some((c) => c.views > 0) ? (
-                <MiniBars
-                  label={t('producerOverview.panels.chapterReadsNote', {
-                    count: recentPublishedChartData.length,
-                  })}
-                  data={recentPublishedChartData.map((c) => ({
-                    value: c.views,
-                    title: `${c.label}: ${t('producerOverview.tooltips.chapterReads', {
-                      count: numberFmt.format(c.views),
-                    })}`,
-                  }))}
-                />
-              ) : undefined
-            }
-            label={
-              readerKpi.latestChapterNumber != null
-                ? t(
-                    'producerOverview.kpi.reads',
-                    { number: readerKpi.latestChapterNumber },
-                    `Lượt đọc · Ch.${readerKpi.latestChapterNumber}`,
-                  )
-                : t('producerOverview.kpi.readsNoChapter', 'Lượt đọc')
-            }
-            value={
-              isErrorChapters ? (
-                <InlineRetry onRetry={() => void refetchChapters()} />
-              ) : isErrorReaderStats ? (
-                <InlineRetry
-                  data-testid='kpi-reads-error'
-                  onRetry={() => void refetchReaderStats()}
-                />
-              ) : isPendingChapters || isPendingReaderStats ? (
-                '…'
-              ) : readerKpi.views != null ? (
-                numberFmt.format(readerKpi.views)
-              ) : (
-                '—'
-              )
-            }
-            subLine={
-              !isErrorChapters && !isErrorReaderStats && readerKpi.percentChange != null
-                ? t(
-                    'producerOverview.kpi.readsCompared',
-                    {
-                      sign: readerKpi.isPositive ? '+' : '',
-                      percent: readerKpi.percentChange,
-                      prevNumber: readerKpi.prevChapterNumber,
-                    },
-                    `${readerKpi.isPositive ? '+' : ''}${readerKpi.percentChange}% so với Ch.${readerKpi.prevChapterNumber}`,
-                  )
-                : undefined
-            }
-            subLineTone={
-              readerKpi.percentChange != null ? (readerKpi.isPositive ? 'ok' : 'bad') : undefined
-            }
-          />
-        )}
-      </KpiRow>
+      <SummaryBand
+        variant='tinted'
+        aria-label={tStudio('overviewScope.producerSeries')}
+        data-testid='overview-kpi-scope'
+        items={summaryItems}
+      />
 
       <div className='grid grid-cols-1 items-start gap-3.5 lg:grid-cols-12'>
         <div className='min-w-0 space-y-3.5 lg:col-span-4 lg:col-start-9 lg:row-start-1'>

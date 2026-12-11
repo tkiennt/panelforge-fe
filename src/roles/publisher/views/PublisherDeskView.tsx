@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { publisherPaths } from '../lib/publisherPaths';
 import {
@@ -37,6 +37,9 @@ import { ChapterPriceBadge } from '@/shared/components/ChapterPriceBadge';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { useTranslation } from '@/lib/i18n';
 import { Badge, Button, CountChip, PageHeader, SearchInput, SegTabs, Spinner } from '@/shared/ui';
+import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
+
+const CHAPTER_PAGE_SIZE = 100;
 
 interface PublisherDeskViewProps {
   onShowToast?: (title: string, desc: string) => void;
@@ -69,9 +72,12 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
     Record<string, ChapterEditionDto[]>
   >({});
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const chapterRequest = useRef(0);
   const [activeTab, setActiveTab] = useState<'approved' | 'published' | 'all'>(initialTab);
   // Spec Q44: trong khung Studio, phạm vi cố định theo Studio trên đường dẫn.
   const scopedWorkspaceId = routeParams.workspaceId;
+  const effectiveWorkspaceId = scopedWorkspaceId || selectedWorkspaceId;
   const isSchedulePage = initialTab === 'published';
 
   // Modals state
@@ -91,24 +97,27 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
   // Load Series for filter dropdown when selectedWorkspaceId changes
   useEffect(() => {
     publisherService
-      .getSeries({ workspaceId: selectedWorkspaceId || undefined })
+      .getSeries({ workspaceId: effectiveWorkspaceId || undefined })
       .then((data) => setSeriesList(data || []))
       .catch((err) => console.warn('Không thể tải danh sách Series:', err));
-  }, [selectedWorkspaceId]);
+  }, [effectiveWorkspaceId]);
 
   // Fetch chapters
   const fetchChapters = useCallback(async () => {
+    const request = ++chapterRequest.current;
     setLoading(true);
+    setLoadError(false);
     try {
       const res = await publisherService.getChapters({
         status: 'all',
-        workspaceId: selectedWorkspaceId || undefined,
+        workspaceId: effectiveWorkspaceId || undefined,
         seriesId: selectedSeriesId || undefined,
         search: searchQuery || undefined,
         pageIndex: 1,
-        pageSize: 100,
+        pageSize: CHAPTER_PAGE_SIZE,
       });
       const items = res.items || [];
+      if (request !== chapterRequest.current) return;
       setChapters(items);
 
       // Load real per-language ChapterEditions for handed-off chapters (best-effort, non-blocking)
@@ -134,19 +143,24 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
         results.forEach((r) => {
           if (r) map[r[0]] = r[1];
         });
-        setEditionsByChapterId(map);
+        if (request === chapterRequest.current) setEditionsByChapterId(map);
       } else {
         setEditionsByChapterId({});
       }
     } catch (err: any) {
+      if (request !== chapterRequest.current) return;
+      setLoadError(true);
       onShowToast?.(t('desk.loadErrorTitle'), err.message || t('shared.serverConnectionError'));
     } finally {
-      setLoading(false);
+      if (request === chapterRequest.current) setLoading(false);
     }
-  }, [selectedWorkspaceId, selectedSeriesId, searchQuery, onShowToast, t]);
+  }, [effectiveWorkspaceId, selectedSeriesId, searchQuery, onShowToast, t]);
 
   useEffect(() => {
-    fetchChapters();
+    void fetchChapters();
+    return () => {
+      chapterRequest.current += 1;
+    };
   }, [fetchChapters]);
 
   const handedOffChapters = chapters.filter(
@@ -156,33 +170,27 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
       c.status === 'HandedOffAndPublished' ||
       (c.status as any) === 'Published',
   );
-  const approvedChapters = handedOffChapters.filter(
-    (c) => c.status === 'ChapterApproved' || (c.status as any) === 'Approved',
+  const chaptersInScope =
+    selectedLanguage === 'all'
+      ? handedOffChapters
+      : handedOffChapters.filter((chapter) => {
+          const editions = editionsByChapterId[chapter.id];
+          if (!editions?.length) return selectedLanguage === 'vi';
+          return editions.some((edition) => edition.languageCode.toLowerCase() === selectedLanguage);
+        });
+  const approvedChapters = chaptersInScope.filter(
+    (chapter) => chapter.status === 'ChapterApproved' || String(chapter.status) === 'Approved',
   );
-  const publishedChapters = handedOffChapters.filter(
-    (c) => c.status === 'HandedOffAndPublished' || (c.status as any) === 'Published',
+  const publishedChapters = chaptersInScope.filter(
+    (chapter) => chapter.status === 'HandedOffAndPublished' || String(chapter.status) === 'Published',
   );
-
-  const baseFilteredChapters =
+  const filteredChapters =
     activeTab === 'approved'
       ? approvedChapters
       : activeTab === 'published'
         ? publishedChapters
-        : handedOffChapters;
-
-  const filteredChapters =
-    selectedLanguage === 'all'
-      ? baseFilteredChapters
-      : baseFilteredChapters.filter((c) => {
-          const eds = editionsByChapterId[c.id];
-          if (!eds || eds.length === 0) return selectedLanguage === 'vi';
-          return eds.some((e) => e.languageCode.toLowerCase() === selectedLanguage);
-        });
-
-  const totalLoadedEditions = Object.values(editionsByChapterId).reduce(
-    (sum, list) => sum + list.length,
-    0,
-  );
+        : chaptersInScope;
+  const countLabel = (count: number) => (loading || loadError ? '—' : count);
 
   const formatDate = (isoString?: string | null) => {
     if (!isoString) return t('desk.dateUnknown');
@@ -193,6 +201,13 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
     }
   };
 
+  const hasFilters = Boolean(
+    (!scopedWorkspaceId && selectedWorkspaceId) ||
+      selectedSeriesId ||
+      selectedLanguage !== 'all' ||
+      searchQuery,
+  );
+
   const clearFilters = () => {
     setSelectedWorkspaceId('');
     setSelectedSeriesId('');
@@ -202,7 +217,7 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
   };
 
   return (
-    <div className='min-h-full bg-studio-paper p-6 space-y-6'>
+    <div className='min-h-full bg-studio-paper p-4 sm:p-6 space-y-4 sm:space-y-6'>
       {/* Header Banner */}
       <PageHeader
         variant='card'
@@ -210,7 +225,7 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
         title={t(isSchedulePage ? 'desk.scheduleTitle' : 'desk.title')}
         description={t(isSchedulePage ? 'desk.scheduleSubtitle' : 'desk.subtitle', {
           studio:
-            workspaces.find((ws) => ws.id === scopedWorkspaceId)?.name ?? t('desk.thisStudio'),
+            workspaces.find((ws) => ws.id === effectiveWorkspaceId)?.name ?? t('desk.thisStudio'),
         })}
         actions={
           <div className='flex items-center gap-2.5 flex-wrap'>
@@ -239,171 +254,12 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
         }
       />
 
-      {/* Filter Bar: Cross-Studio & Series */}
-      <div className='bg-studio-paper-card border border-studio-line rounded-2xl p-4 shadow-2xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3'>
-        <div className='flex flex-wrap items-center gap-3 flex-1'>
-          {/* Studio Filter */}
-          {!scopedWorkspaceId && (
-            <div className='flex items-center gap-1.5'>
-              <Briefcase className='w-4 h-4 text-studio-accent-text shrink-0' />
-              <select
-                value={selectedWorkspaceId}
-                onChange={(e) => {
-                  setSelectedWorkspaceId(e.target.value);
-                  setSelectedSeriesId('');
-                }}
-                className='text-xs font-medium bg-studio-paper-warm border border-studio-line rounded-xl px-3 py-2 text-studio-ink focus:outline-none focus:ring-2 focus:ring-studio-accent/30 cursor-pointer min-w-[160px]'
-              >
-                <option value=''>{t('desk.studioFilter')}</option>
-                {workspaces.map((ws) => (
-                  <option key={ws.id} value={ws.id}>
-                    {ws.name}{' '}
-                    {ws.approvedChaptersCount > 0
-                      ? t('desk.studioPendingCount', { count: ws.approvedChaptersCount })
-                      : ''}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          {/* Series Filter */}
-          <div className='flex items-center gap-1.5'>
-            <BookOpen className='w-4 h-4 text-studio-accent-text shrink-0' />
-            <select
-              value={selectedSeriesId}
-              onChange={(e) => setSelectedSeriesId(e.target.value)}
-              className='text-xs font-medium bg-studio-paper-warm border border-studio-line rounded-xl px-3 py-2 text-studio-ink focus:outline-none focus:ring-2 focus:ring-studio-accent/30 cursor-pointer min-w-[180px]'
-            >
-              <option value=''>{t('desk.seriesFilter')}</option>
-              {seriesList.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.title} ({s.workspaceName})
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Content Language Filter */}
-          <div className='flex items-center gap-1.5'>
-            <Languages className='w-4 h-4 text-studio-accent-text shrink-0' />
-            <select
-              aria-label={
-                lang === 'en' ? 'Filter by content language' : 'Lọc theo ngôn ngữ nội dung'
-              }
-              value={selectedLanguage}
-              onChange={(e) => setSelectedLanguage(e.target.value)}
-              className='text-xs font-medium bg-studio-paper-warm border border-studio-line rounded-xl px-3 py-2 text-studio-ink focus:outline-none focus:ring-2 focus:ring-studio-accent/30 cursor-pointer min-w-[160px]'
-            >
-              <option value='all'>
-                {lang === 'en' ? 'All content languages' : 'Tất cả ngôn ngữ'}
-              </option>
-              {CONTENT_LANGUAGES.map((code) => (
-                <option key={code} value={code}>
-                  {formatContentLanguageName(code, lang)}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Keyword Search */}
-          <SearchInput
-            type='text'
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={t('desk.searchPlaceholder')}
-            clearLabel={t('common.clear')}
-            className='flex-1 min-w-[200px]'
-          />
-
-          {(selectedWorkspaceId ||
-            selectedSeriesId ||
-            selectedLanguage !== 'all' ||
-            searchQuery) && (
-            <Button
-              size='sm'
-              onClick={clearFilters}
-              title={t('desk.clearFilterTooltip')}
-              leadingIcon={<X />}
-            >
-              {t('shared.clearFilter')}
-            </Button>
-          )}
-        </div>
-      </div>
-
-      {/* Metric Cards */}
-      <div className='grid grid-cols-1 sm:grid-cols-3 gap-4'>
-        <button
-          type='button'
-          onClick={() => setActiveTab('approved')}
-          className={`p-4 rounded-2xl border transition-all cursor-pointer text-left ${
-            activeTab === 'approved'
-              ? 'bg-studio-accent-soft border-studio-accent-border ring-2 ring-studio-accent/20 shadow-xs'
-              : 'bg-studio-paper-card border-studio-line hover:border-studio-accent/50'
-          }`}
-        >
-          <div className='flex items-center justify-between text-xs text-studio-ink-muted'>
-            <span className='font-semibold'>{t('desk.waitingApproval')}</span>
-            <CheckCircle2 className='w-4 h-4 text-studio-accent-text' />
-          </div>
-          <div className='text-2xl font-bold font-mono tabular-nums text-studio-ink mt-1.5'>
-            {approvedChapters.length}
-          </div>
-          <p className='text-xs text-studio-accent-text mt-1 font-medium'>
-            {t('desk.waitingApprovalDesc')}
-          </p>
-        </button>
-
-        <button
-          type='button'
-          onClick={() => setActiveTab('published')}
-          className={`p-4 rounded-2xl border transition-all cursor-pointer text-left ${
-            activeTab === 'published'
-              ? 'bg-studio-accent-soft border-studio-accent-border ring-2 ring-studio-accent/20 shadow-xs'
-              : 'bg-studio-paper-card border-studio-line hover:border-studio-accent/50'
-          }`}
-        >
-          <div className='flex items-center justify-between text-xs text-studio-ink-muted'>
-            <span className='font-semibold'>{t('desk.publishedAndScheduled')}</span>
-            <CheckCircle2 className='w-4 h-4 text-studio-accent-text' />
-          </div>
-          <div className='text-2xl font-bold font-mono tabular-nums text-studio-ink mt-1.5'>
-            {publishedChapters.length}
-          </div>
-          <p className='text-xs text-studio-ink-muted mt-1 font-medium'>
-            {t('desk.publishedAndScheduledDesc')}
-          </p>
-        </button>
-
-        <button
-          type='button'
-          onClick={() => setActiveTab('all')}
-          className={`p-4 rounded-2xl border transition-all cursor-pointer text-left ${
-            activeTab === 'all'
-              ? 'bg-studio-accent-soft border-studio-accent-border ring-2 ring-studio-accent/20 shadow-xs'
-              : 'bg-studio-paper-card border-studio-line hover:border-studio-accent/50'
-          }`}
-        >
-          <div className='flex items-center justify-between text-xs text-studio-ink-muted'>
-            <span className='font-semibold'>{t('desk.totalHandedOff')}</span>
-            <BookOpen className='w-4 h-4 text-studio-ink-muted' />
-          </div>
-          <div className='text-2xl font-bold font-mono tabular-nums text-studio-ink mt-1.5'>
-            {handedOffChapters.length}
-          </div>
-          <p className='text-xs text-studio-ink-muted mt-1 font-medium'>
-            {totalLoadedEditions > 0
-              ? lang === 'en'
-                ? `${handedOffChapters.length} source chapters · ${totalLoadedEditions} language editions`
-                : `${handedOffChapters.length} chương gốc · ${totalLoadedEditions} ấn bản theo ngôn ngữ`
-              : t('desk.totalHandedOffDesc')}
-          </p>
-        </button>
-      </div>
-
       {/* Chapters Table */}
-      <div className='bg-studio-paper-card border border-studio-line rounded-2xl overflow-hidden shadow-2xs'>
+      <section
+        aria-label={t('desk.tableTitleAll')}
+        data-testid='publisher-desk-release-queue'
+        className='bg-studio-paper-card border border-studio-line rounded-2xl overflow-hidden shadow-2xs'
+      >
         <div className='p-4 bg-studio-paper-warm border-b border-studio-line flex items-center justify-between flex-wrap gap-2'>
           <div className='flex items-center gap-2'>
             <Filter className='w-4 h-4 text-studio-ink-muted' />
@@ -414,7 +270,9 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
                   ? t('desk.tableTitlePublished')
                   : t('desk.tableTitleAll')}
             </span>
-            <CountChip className='font-mono'>{filteredChapters.length}</CountChip>
+            <CountChip className='font-mono'>
+              {countLabel(filteredChapters.length)}
+            </CountChip>
           </div>
 
           <SegTabs
@@ -424,18 +282,119 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
             items={[
               {
                 id: 'approved',
-                label: t('desk.tabPending', { count: approvedChapters.length }),
+                label: t('desk.tabPending', { count: countLabel(approvedChapters.length) }),
               },
               {
                 id: 'published',
-                label: t('desk.tabPublished', { count: publishedChapters.length }),
+                label: t('desk.tabPublished', { count: countLabel(publishedChapters.length) }),
               },
-              { id: 'all', label: t('desk.tabAll', { count: handedOffChapters.length }) },
+              { id: 'all', label: t('desk.tabAll', { count: countLabel(chaptersInScope.length) }) },
             ]}
           />
         </div>
 
-        {filteredChapters.length === 0 ? (
+        <details className='border-b border-studio-line-soft px-4 py-2'>
+          <summary className='focus-ring w-fit cursor-pointer rounded text-sm font-medium text-studio-ink'>
+            {t(hasFilters ? 'desk.activeFilters' : 'desk.filters')}
+          </summary>
+          <div className='flex flex-wrap items-center gap-3 pt-3'>
+            {/* Studio Filter */}
+            {!scopedWorkspaceId && (
+              <div className='flex items-center gap-1.5'>
+                <Briefcase className='w-4 h-4 text-studio-accent-text shrink-0' />
+                <select
+                  value={selectedWorkspaceId}
+                  onChange={(e) => {
+                    setSelectedWorkspaceId(e.target.value);
+                    setSelectedSeriesId('');
+                  }}
+                  className='text-xs font-medium bg-studio-paper-warm border border-studio-line rounded-xl px-3 py-2 text-studio-ink focus:outline-none focus:ring-2 focus:ring-studio-accent/30 cursor-pointer min-w-[160px]'
+                >
+                  <option value=''>{t('desk.studioFilter')}</option>
+                  {workspaces.map((ws) => (
+                    <option key={ws.id} value={ws.id}>
+                      {ws.name}{' '}
+                      {ws.approvedChaptersCount > 0
+                        ? t('desk.studioPendingCount', { count: ws.approvedChaptersCount })
+                        : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {/* Series Filter */}
+            <div className='flex items-center gap-1.5'>
+              <BookOpen className='w-4 h-4 text-studio-accent-text shrink-0' />
+              <select
+                value={selectedSeriesId}
+                onChange={(e) => setSelectedSeriesId(e.target.value)}
+                className='text-xs font-medium bg-studio-paper-warm border border-studio-line rounded-xl px-3 py-2 text-studio-ink focus:outline-none focus:ring-2 focus:ring-studio-accent/30 cursor-pointer min-w-[180px]'
+              >
+                <option value=''>{t('desk.seriesFilter')}</option>
+                {seriesList.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.title} ({s.workspaceName})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Content Language Filter */}
+            <div className='flex items-center gap-1.5'>
+              <Languages className='w-4 h-4 text-studio-accent-text shrink-0' />
+              <select
+                aria-label={
+                  lang === 'en' ? 'Filter by content language' : 'Lọc theo ngôn ngữ nội dung'
+                }
+                value={selectedLanguage}
+                onChange={(e) => setSelectedLanguage(e.target.value)}
+                className='text-xs font-medium bg-studio-paper-warm border border-studio-line rounded-xl px-3 py-2 text-studio-ink focus:outline-none focus:ring-2 focus:ring-studio-accent/30 cursor-pointer min-w-[160px]'
+              >
+                <option value='all'>
+                  {lang === 'en' ? 'All content languages' : 'Tất cả ngôn ngữ'}
+                </option>
+                {CONTENT_LANGUAGES.map((code) => (
+                  <option key={code} value={code}>
+                    {formatContentLanguageName(code, lang)}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Keyword Search */}
+            <SearchInput
+              type='text'
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={t('desk.searchPlaceholder')}
+              clearLabel={t('common.clear')}
+              className='flex-1 min-w-[200px]'
+            />
+
+            {hasFilters && (
+              <Button
+                size='sm'
+                onClick={clearFilters}
+                title={t('desk.clearFilterTooltip')}
+                leadingIcon={<X />}
+              >
+                {t('shared.clearFilter')}
+              </Button>
+            )}
+          </div>
+        </details>
+
+        <p className='px-4 pt-3 text-sm text-studio-ink-muted' data-testid='overview-kpi-scope'>
+          {t('overviewScope.desk', { count: CHAPTER_PAGE_SIZE })}
+        </p>
+        {loading ? (
+          <div className='flex justify-center p-6' aria-busy='true'>
+            <Spinner />
+          </div>
+        ) : loadError ? (
+          <InlineRetry block message={t('desk.loadErrorTitle')} onRetry={() => void fetchChapters()} />
+        ) : filteredChapters.length === 0 ? (
           <div className='p-12 text-center text-studio-ink-muted space-y-2'>
             <CheckCircle2 className='w-8 h-8 text-studio-ink-faint mx-auto' />
             <div className='font-serif font-bold text-sm text-studio-ink'>
@@ -464,7 +423,7 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
                         className='w-11 h-15 object-cover rounded-lg border border-studio-line shadow-2xs shrink-0 bg-studio-hover'
                         fallback={
                           <div className='w-11 h-15 rounded-lg bg-studio-paper-warm border border-studio-line flex flex-col items-center justify-center text-center font-mono shrink-0 shadow-2xs'>
-                            <span className='text-xs text-studio-ink-subtle font-bold'>
+                            <span className='text-xs text-studio-ink-faint font-bold'>
                               {t('desk.chapterShortUpper')}
                             </span>
                             <span className='text-xs font-bold text-studio-accent'>
@@ -475,7 +434,7 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
                       />
                     ) : (
                       <div className='w-11 h-15 rounded-lg bg-studio-paper-warm border border-studio-line flex flex-col items-center justify-center text-center font-mono shrink-0 shadow-2xs'>
-                        <span className='text-xs text-studio-ink-subtle font-bold'>
+                        <span className='text-xs text-studio-ink-faint font-bold'>
                           {t('desk.chapterShortUpper')}
                         </span>
                         <span className='text-xs font-bold text-studio-accent'>
@@ -551,8 +510,7 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
 
                       <div className='flex items-center gap-4 text-xs text-studio-ink-muted font-mono flex-wrap'>
                         <span>
-                          {t('desk.scopeLabel')}: <strong>{chap.scenesCount || 0}</strong>{' '}
-                          {t('desk.scenesUnit')} • <strong>{chap.pagesCount || 0}</strong>{' '}
+                          {t('desk.scopeLabel')}: <strong>{chap.pagesCount || 0}</strong>{' '}
                           {t('desk.pagesUnit')}
                         </span>
                         <span>Version: v.{chap.versionVector}</span>
@@ -626,7 +584,7 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
             })}
           </div>
         )}
-      </div>
+      </section>
 
       {/* Modals */}
       {publishingChapter && (

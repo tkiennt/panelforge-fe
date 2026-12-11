@@ -35,7 +35,7 @@ import {
 } from '@/services/bible.service';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { useConfirm } from '@/shared/context/ConfirmContext';
-import { Alert, Badge, Card, CountChip, Modal, Spinner } from '@/shared/ui';
+import { Alert, Badge, Button, Card, CountChip, Modal, Spinner } from '@/shared/ui';
 import { translate, useTranslation } from '@/lib/i18n';
 import { useUploadLimit } from '@/hooks/useUploadLimit';
 import { BibleStubAiDraftSection } from './BibleStubAiDraftSection';
@@ -47,9 +47,6 @@ import {
 } from './bibleDesignAssignee';
 import { getCategoryLabel } from './bibleCategory';
 import {
-  SPEC_SCHEMA,
-  getFieldLabel,
-  getFieldPlaceholder,
   specCategoryOf,
   parseBibleDetails,
   parseArtistNoteSpecs,
@@ -1522,30 +1519,31 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
   const canRequestArtworkRework =
     canRequestRework && !isEditorOwnSubmission && !isHistoricalConcept;
 
-  // Nhập trực tiếp các trường đặc tả còn trống → lưu thành bản nháp mới (append-only).
-  const [specDraft, setSpecDraft] = useState<Record<string, string>>({});
+  const notesInputId = useId();
+  const [specDraft, setSpecDraft] = useState<string | null>(null);
   const [savingSpec, setSavingSpec] = useState(false);
   useEffect(() => {
-    setSpecDraft({});
-    setEditingSpecKeys(new Set());
+    setSpecDraft(null);
   }, [activeRevision?.id]);
   const canInlineEditSpec =
     !isStubEntity &&
-    effectiveCanCreateDraft &&
+    isWriterUser &&
     !!onSaveSpecFields &&
     activeRevision?.reviewStatus !== 'CanonLocked';
   const showNotesSummary = isVisualDesign || isArtistUser;
-  const [editingSpecKeys, setEditingSpecKeys] = useState<Set<string>>(new Set());
-  const specDraftDirty = Object.entries(specDraft).some(
-    ([k, v]) => v.trim() !== String(variantAttributes.raw[k] ?? '').trim(),
-  );
+  const entryDescription = (revisionPreview?.description ?? entity.description ?? '').trim();
+  const artistNotes = sanitizeArtistNotes(variantAttributes.raw.artistNotes);
+  const normalizedDescription = entryDescription.replace(/\s+/g, ' ');
+  const normalizedNotes = artistNotes.replace(/\s+/g, ' ');
+  const distinctNotes = normalizedDescription === normalizedNotes ? '' : artistNotes;
+  const showDescription =
+    entryDescription && (!distinctNotes || !normalizedNotes.includes(normalizedDescription));
+  const specDraftDirty = specDraft !== null && specDraft.trim() !== artistNotes;
   const handleSaveSpecDraft = async () => {
-    if (!onSaveSpecFields || !specDraftDirty || savingSpec) return;
+    if (!onSaveSpecFields || !specDraftDirty || specDraft === null || savingSpec) return;
     const attrs: Record<string, unknown> = { ...variantAttributes.raw };
-    for (const [k, v] of Object.entries(specDraft)) {
-      if (v.trim()) attrs[k] = v.trim();
-      else delete attrs[k];
-    }
+    if (specDraft.trim()) attrs.artistNotes = specDraft.trim();
+    else delete attrs.artistNotes;
     const activeVariantRevs = activeVariant?.revisions ?? [];
     const expected = activeVariantRevs.length
       ? Math.max(...activeVariantRevs.map((r) => r.versionNumber || 0))
@@ -1553,14 +1551,13 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
     setSavingSpec(true);
     try {
       const ok = await onSaveSpecFields(
-        entity,
+        { ...entity, description: entryDescription },
         attrs,
         (activeRevision?.stageName ?? '').trim(),
         expected,
         activeRevision?.id,
       );
-      if (ok) setSpecDraft({});
-      setEditingSpecKeys(new Set());
+      if (ok) setSpecDraft(null);
     } finally {
       setSavingSpec(false);
     }
@@ -1588,19 +1585,16 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
             ))}
         </ul>
       )}
-      {(() => {
-        const desc = (revisionPreview?.description ?? entity.description)?.trim();
-        if (!desc) return null;
-        const notes = Object.values(variantAttributes.raw)
-          .map((v) => String(v ?? ''))
-          .join('\n');
-        // Mô tả trùng ghi chú biên kịch thì không lặp lại.
-        return notes.includes(desc) ? null : (
-          <p className='whitespace-pre-line break-words text-sm leading-relaxed text-studio-ink-muted'>
-            {desc}
+      {showDescription && (
+        <div className='space-y-1'>
+          <p className='text-xs font-semibold text-studio-ink-muted'>
+            {t('bible.detailModal.artDescription')}
           </p>
-        );
-      })()}
+          <p className='whitespace-pre-line break-words text-sm leading-relaxed text-studio-ink'>
+            {entryDescription}
+          </p>
+        </div>
+      )}
     </div>
   ) : null;
 
@@ -2394,252 +2388,107 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                   </div>
 
                   <div className='p-4 sm:p-5 xl:min-h-0 xl:flex-1 xl:overflow-y-auto custom-scrollbar'>
-                    {showNotesSummary && (!canInlineEditSpec || isArtistUser) ? (
-                      <div className='space-y-4 rounded-lg bg-studio-paper-warm px-4 py-4'>
-                        {entrySummary}
-                        {SPEC_SCHEMA[normalizedCategory]
-                          .flatMap((group) => group.fields)
-                          .map((field) => ({
-                            field,
-                            value: String(variantAttributes.raw[field.key] ?? '').trim(),
-                          }))
-                          .filter(({ value }) => value)
-                          .map(({ field, value }) => (
-                            <div key={field.key} className='space-y-1'>
-                              <p className='text-xs font-semibold uppercase tracking-wide text-studio-ink-subtle'>
-                                {getFieldLabel(field, t)}
+                    <div className='space-y-3'>
+                      {entrySummary}
+                      {!showNotesSummary && showDescription && (
+                        <p className='whitespace-pre-line break-words text-sm leading-relaxed text-studio-ink-muted'>
+                          {entryDescription}
+                        </p>
+                      )}
+                      {specDraft === null ? (
+                        <>
+                          {distinctNotes && (
+                            <div className='space-y-1 border-t border-studio-line-soft pt-3'>
+                              <p className='text-xs font-semibold text-studio-ink-muted'>
+                                {t('bible.detailModal.extraArtNotes')}
                               </p>
-                              <p
-                                className={`whitespace-pre-line break-words text-sm leading-relaxed ${
-                                  field.key === 'forbidden'
-                                    ? 'font-medium text-rose-800'
-                                    : 'text-studio-ink'
-                                }`}
-                              >
-                                {field.key === 'artistNotes'
-                                  ? (() => {
-                                      const parsed = parseArtistNoteSpecs(value);
-                                      return [
-                                        ...parsed.items.map(
-                                          (item) => `${item.label}: ${item.value}`,
-                                        ),
-                                        parsed.note,
-                                      ]
-                                        .filter(Boolean)
-                                        .join('\n');
-                                    })()
-                                  : value}
+                              <p className='whitespace-pre-line break-words text-sm leading-relaxed text-studio-ink'>
+                                {(() => {
+                                  const parsed = parseArtistNoteSpecs(distinctNotes);
+                                  return [
+                                    ...parsed.items.map(({ label, value }) => label + ': ' + value),
+                                    parsed.note,
+                                  ]
+                                    .filter(Boolean)
+                                    .join('\n');
+                                })()}
                               </p>
                             </div>
-                          ))}
-                      </div>
-                    ) : (
-                      <div
-                        className={
-                          showNotesSummary
-                            ? 'space-y-4 rounded-lg bg-studio-paper-warm p-4'
-                            : 'space-y-5'
-                        }
-                      >
-                        {entrySummary}
-                        {SPEC_SCHEMA[normalizedCategory].map((group) => {
-                          const rows = group.fields.map((field) => ({
-                            field,
-                            value: String(variantAttributes.raw[field.key] ?? '').trim(),
-                          }));
-                          const filled = rows.filter((r) => r.value);
-                          const empty = rows.filter((r) => !r.value);
-                          if (filled.length === 0 && !canInlineEditSpec) {
-                            return null;
-                          }
-                          return (
-                            <div key={group.key} className='space-y-2'>
-                              {filled.length > 0 && (
-                                <dl className='space-y-1.5'>
-                                  {filled.map(({ field, value }) => {
-                                    const isForbidden = field.key === 'forbidden';
-                                    const fieldLabel = getFieldLabel(field, t);
-                                    return (
-                                      <div
-                                        key={field.key}
-                                        className={`grid grid-cols-1 gap-x-4 gap-y-2 px-3 py-2 ${
-                                          isArtistUser
-                                            ? 'items-start border-b border-studio-line-soft last:border-b-0'
-                                            : field.key === 'artistNotes'
-                                              ? 'items-start'
-                                              : 'min-h-[52px] items-center sm:grid-cols-[150px_1fr]'
-                                        } ${
-                                          isForbidden
-                                            ? 'bg-rose-50 border border-rose-200'
-                                            : isArtistUser
-                                              ? 'bg-studio-paper-pure'
-                                              : 'rounded-lg bg-studio-paper-warm'
-                                        }`}
-                                      >
-                                        <dt className='text-xs font-semibold uppercase tracking-wide text-studio-ink-subtle'>
-                                          {fieldLabel}
-                                        </dt>
-                                        {editingSpecKeys.has(field.key) ? (
-                                          <dd>
-                                            {(() => {
-                                              const props = {
-                                                id: `spec-input-${field.key}`,
-                                                'data-testid': `spec-input-${field.key}`,
-                                                autoFocus: true,
-                                                disabled: savingSpec,
-                                                value: specDraft[field.key] ?? value,
-                                                onChange: (
-                                                  e: React.ChangeEvent<
-                                                    HTMLInputElement | HTMLTextAreaElement
-                                                  >,
-                                                ) =>
-                                                  setSpecDraft((prev) => ({
-                                                    ...prev,
-                                                    [field.key]: e.target.value,
-                                                  })),
-                                                className:
-                                                  'w-full px-3 py-1.5 text-sm bg-studio-paper-pure border border-studio-line rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-stone-500 focus:ring-2 focus:ring-stone-400/20 transition disabled:opacity-60',
-                                              };
-                                              return field.multiline ? (
-                                                <textarea
-                                                  {...props}
-                                                  rows={field.key === 'artistNotes' ? 8 : 3}
-                                                  className={`${props.className} ${
-                                                    field.key === 'artistNotes'
-                                                      ? 'min-h-44 resize-y leading-relaxed'
-                                                      : 'min-h-24 resize-y'
-                                                  }`}
-                                                />
-                                              ) : (
-                                                <input {...props} type='text' />
-                                              );
-                                            })()}
-                                          </dd>
-                                        ) : (
-                                          <dd className='flex min-w-0 items-start justify-between gap-2'>
-                                            <span
-                                              className={`min-w-0 flex-1 whitespace-pre-line break-words text-sm font-medium leading-relaxed ${
-                                                isForbidden ? 'text-rose-800' : 'text-studio-ink'
-                                              }`}
-                                            >
-                                              {value}
-                                            </span>
-                                            {canInlineEditSpec && (
-                                              <button
-                                                type='button'
-                                                onClick={() =>
-                                                  setEditingSpecKeys((prev) =>
-                                                    new Set(prev).add(field.key),
-                                                  )
-                                                }
-                                                data-testid={`spec-edit-${field.key}`}
-                                                className='shrink-0 p-1 rounded-md text-studio-ink-subtle hover:text-studio-ink hover:bg-studio-track transition cursor-pointer'
-                                                title={t('bible.detailModal.editSpecBtn')}
-                                                aria-label={`${t('bible.detailModal.editSpecBtn')} ${fieldLabel}`}
-                                              >
-                                                <Edit3 className='w-3.5 h-3.5' />
-                                              </button>
-                                            )}
-                                          </dd>
-                                        )}
-                                      </div>
-                                    );
-                                  })}
-                                </dl>
+                          )}
+                          {canInlineEditSpec && (
+                            <Button
+                              type='button'
+                              size='sm'
+                              variant='secondary'
+                              leadingIcon={
+                                artistNotes ? <Edit3 aria-hidden /> : <Plus aria-hidden />
+                              }
+                              onClick={() => setSpecDraft(artistNotes)}
+                              data-testid='spec-edit-artistNotes'
+                            >
+                              {t(
+                                artistNotes
+                                  ? 'bible.detailModal.editArtNotes'
+                                  : 'bible.detailModal.addArtNotes',
                               )}
-                              {empty.length > 0 &&
-                                (canInlineEditSpec ? (
-                                  <div className='space-y-1.5'>
-                                    {empty.map(({ field }) => {
-                                      const inputId = `spec-input-${field.key}`;
-                                      const fieldLabel = getFieldLabel(field, t);
-                                      const common = {
-                                        id: inputId,
-                                        value: specDraft[field.key] ?? '',
-                                        disabled: savingSpec,
-                                        placeholder: getFieldPlaceholder(field, t) || fieldLabel,
-                                        'data-testid': inputId,
-                                        className:
-                                          'w-full px-3 py-1.5 text-sm bg-studio-paper-pure border border-studio-line-soft rounded-lg placeholder:text-studio-ink-subtle hover:border-studio-line focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-orange-400 focus:ring-2 focus:ring-orange-500/15 transition disabled:opacity-60',
-                                      };
-                                      const onChange = (
-                                        e: React.ChangeEvent<
-                                          HTMLInputElement | HTMLTextAreaElement
-                                        >,
-                                      ) =>
-                                        setSpecDraft((prev) => ({
-                                          ...prev,
-                                          [field.key]: e.target.value,
-                                        }));
-                                      return (
-                                        <div
-                                          key={field.key}
-                                          className='grid grid-cols-1 sm:grid-cols-[150px_1fr] gap-x-4 gap-y-1 items-center min-h-[52px] px-3 py-2 rounded-lg bg-studio-paper-warm'
-                                        >
-                                          <label
-                                            htmlFor={inputId}
-                                            className='text-xs font-medium text-studio-ink-subtle'
-                                          >
-                                            {fieldLabel}
-                                          </label>
-                                          {field.multiline ? (
-                                            <textarea
-                                              {...common}
-                                              rows={field.key === 'artistNotes' ? 8 : 3}
-                                              onChange={onChange}
-                                              className={`${common.className} ${
-                                                field.key === 'artistNotes'
-                                                  ? 'min-h-44 resize-y leading-relaxed'
-                                                  : 'min-h-24 resize-y'
-                                              }`}
-                                            />
-                                          ) : (
-                                            <input
-                                              {...common}
-                                              type='text'
-                                              onChange={onChange}
-                                              onKeyDown={(e) => {
-                                                if (e.key !== 'Enter' || e.nativeEvent.isComposing)
-                                                  return;
-                                                e.preventDefault();
-                                                void handleSaveSpecDraft();
-                                              }}
-                                            />
-                                          )}
-                                        </div>
-                                      );
-                                    })}
-                                  </div>
-                                ) : null)}
+                            </Button>
+                          )}
+                        </>
+                      ) : (
+                        canInlineEditSpec && (
+                          <div className='min-w-0 space-y-2.5 border-t border-studio-line-soft pt-3'>
+                            <label
+                              htmlFor={notesInputId}
+                              className='block text-sm font-semibold text-studio-ink'
+                            >
+                              {t('bible.detailModal.extraArtNotes')}
+                            </label>
+                            <p
+                              id={notesInputId + '-hint'}
+                              className='text-xs leading-relaxed text-studio-ink-muted'
+                            >
+                              {t('bible.detailModal.extraArtNotesHint')}
+                            </p>
+                            <textarea
+                              id={notesInputId}
+                              aria-describedby={notesInputId + '-hint'}
+                              data-testid='spec-input-artistNotes'
+                              autoFocus
+                              disabled={savingSpec}
+                              rows={4}
+                              value={specDraft}
+                              onChange={(event) => setSpecDraft(event.target.value)}
+                              placeholder={t('bible.detailModal.extraArtNotesPlaceholder')}
+                              className='block max-h-64 min-h-28 w-full min-w-0 resize-y rounded-lg border border-studio-line bg-studio-paper-pure px-3 py-2.5 text-sm leading-relaxed placeholder:text-studio-ink-muted focus-visible:outline-2 focus-visible:outline-studio-accent disabled:opacity-60 [field-sizing:content]'
+                            />
+                            <div className='flex flex-wrap justify-end gap-2'>
+                              <Button
+                                type='button'
+                                size='sm'
+                                variant='ghost'
+                                disabled={savingSpec}
+                                onClick={() => setSpecDraft(null)}
+                              >
+                                {t('bible.detailModal.cancelSpecEdit')}
+                              </Button>
+                              <Button
+                                type='button'
+                                size='sm'
+                                disabled={!specDraftDirty || savingSpec}
+                                onClick={() => void handleSaveSpecDraft()}
+                                data-testid='save-spec-inline-btn'
+                              >
+                                {t(
+                                  savingSpec
+                                    ? 'bible.detailModal.savingSpec'
+                                    : 'bible.detailModal.saveArtNotes',
+                                )}
+                              </Button>
                             </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                    {canInlineEditSpec && specDraftDirty && (
-                      <div className='sticky bottom-3 flex items-center justify-end gap-2 pt-3 border-t border-studio-line-soft/80 bg-studio-paper-pure'>
-                        <button
-                          type='button'
-                          disabled={savingSpec}
-                          onClick={() => setSpecDraft({})}
-                          className='px-3 py-1.5 rounded-lg text-xs font-semibold text-studio-ink-muted hover:bg-studio-hover transition cursor-pointer disabled:opacity-50'
-                        >
-                          {t('bible.detailModal.cancelSpecEdit', 'Huỷ')}
-                        </button>
-                        <button
-                          type='button'
-                          disabled={savingSpec}
-                          onClick={() => void handleSaveSpecDraft()}
-                          data-testid='save-spec-inline-btn'
-                          className='px-4 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-900 text-white text-xs font-bold shadow-xs transition cursor-pointer disabled:opacity-60 flex items-center gap-1.5'
-                        >
-                          <Check className='w-3.5 h-3.5' />
-                          {savingSpec
-                            ? t('bible.detailModal.savingSpec', 'Đang lưu…')
-                            : t('bible.detailModal.saveSpec', 'Lưu đặc tả')}
-                        </button>
-                      </div>
-                    )}
+                          </div>
+                        )
+                      )}
+                    </div>
                   </div>
                 </Card>
                 {(isVisualDesign || isArtistUser) && (

@@ -1,252 +1,732 @@
-import { useState } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
-import { useTranslation } from '@/lib/i18n';
-import { type PackageSalesBucket } from '@/services/payment.service';
-import { PaymentLedger } from '@/shared/features/payments';
-import { paymentsKey } from '@/shared/features/payments/paymentKeys';
-import { StatLineChart } from '@/shared/ui/charts/StatLineChart';
-import { HBarList, StackedBarChart } from '@/shared/ui/dashboard';
-import { AdminPageHeader, AdminButton, AdminCard, AdminToast } from './components/AdminUi';
-import { adminFieldClass, useAdminToast } from './components/adminUiStyles';
+import React, { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { cn } from '@/lib/utils';
+import {
+  BookOpen,
+  CheckCircle2,
+  Layers,
+  Download,
+  Package,
+  RefreshCw,
+  Search,
+  Wallet,
+} from 'lucide-react';
+import {
+  adminService,
+  type PaymentExceptionDto,
+  type SepayReconciliationDayDto,
+} from '@/services/admin.service';
+import { paymentService, type WorkspacePaymentsPagedResult } from '@/services/payment.service';
+import { EmptyState, Modal } from '@/shared/ui';
+import { DashboardErrorState, SegTabs } from '@/shared/ui/dashboard';
+import {
+  AdminAnchorStrip,
+  AdminBadge,
+  AdminButton,
+  AdminCard,
+  AdminPageHeader,
+  AdminToast,
+} from './components/AdminUi';
+import { SalesInflowCard, periodTotals, useYearSummary } from './components/SalesCharts';
+import { adminFieldClass, adminTable, useAdminToast } from './components/adminUiStyles';
 
-const DAY = 86400000;
-const date = (ms: number) => new Date(ms).toISOString().slice(0, 10);
-function period(days: number) {
-  const now = Date.now();
-  return { start: date(now - (days - 1) * DAY), end: date(now) };
+const DAY = 86_400_000;
+const isoDate = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+
+const TX_TYPE_LABELS: Record<string, string> = {
+  Topup: 'Nạp Ví',
+  StudioPackage: 'Mua gói Studio',
+  StudioResources: 'Gói tài nguyên',
+  ChapterUnlock: 'Mở khoá chương',
+  Refund: 'Hoàn tiền',
+};
+
+const TX_STATUS_META: Record<
+  string,
+  { label: string; tone: 'success' | 'warning' | 'danger' | 'neutral' }
+> = {
+  Approved: { label: 'Đã duyệt', tone: 'success' },
+  Pending: { label: 'Chờ thanh toán', tone: 'warning' },
+  Expired: { label: 'Hết hạn', tone: 'neutral' },
+  Rejected: { label: 'Từ chối', tone: 'danger' },
+  Cancelled: { label: 'Đã huỷ', tone: 'neutral' },
+};
+
+const RECON_STATUS_LABELS: Record<string, string> = {
+  Matched: 'Khớp',
+  Mismatch: 'Lệch',
+  FetchError: 'Không lấy được SePay',
+};
+
+function formatVnd(n: number): string {
+  return `${n.toLocaleString('vi-VN')} ₫`;
 }
+
 export function AdminSalesView({ pending = false }: { pending?: boolean }) {
-  const { t, lang } = useTranslation('payments');
-  const vi = lang === 'vi';
-  const client = useQueryClient();
-  const { toast, show, clear } = useAdminToast();
-  const [preset, setPreset] = useState(pending ? 'all' : '30');
-  const [range, setRange] = useState(() => period(30));
-  const [kind, setKind] = useState('');
-  const { start, end } = range;
-  const days = 1 + (Date.parse(end) - Date.parse(start)) / DAY;
-  const all = preset === 'all';
-  const valid = all || (days > 0 && days <= 366);
-  const filters = {
-    packageType: kind || undefined,
-    from: valid && !all ? start + 'T00:00:00Z' : undefined,
-    to: valid && !all ? new Date(Date.parse(end) + DAY).toISOString() : undefined,
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { toast, show: showToast, clear: clearToast } = useAdminToast();
+  // `view`, not `tab`: AdminDashboard reads ?tab= as an old link and redirects it.
+  const tabParam = searchParams.get('view');
+  const activeTab =
+    tabParam === 'exceptions' || tabParam === 'reconciliation'
+      ? tabParam
+      : pending
+        ? 'exceptions'
+        : 'ledger';
+
+  const setTab = (next: string) => {
+    setSearchParams((prev) => {
+      const p = new URLSearchParams(prev);
+      if (next === 'ledger') p.delete('view');
+      else p.set('view', next);
+      return p;
+    });
   };
+
+  const [daysPreset, setDaysPreset] = useState('30');
+  const [txType, setTxType] = useState('');
+  const [txStatus, setTxStatus] = useState('');
+  const [search, setSearch] = useState('');
+  const [pageIndex, setPageIndex] = useState(1);
+  const [ledger, setLedger] = useState<WorkspacePaymentsPagedResult | null>(null);
+  const [ledgerLoading, setLedgerLoading] = useState(true);
+  const [ledgerError, setLedgerError] = useState<string | null>(null);
+  const [exporting, setExporting] = useState(false);
+
+  const [exStatus, setExStatus] = useState('Open');
+  const [exceptions, setExceptions] = useState<PaymentExceptionDto[]>([]);
+  const [exLoading, setExLoading] = useState(false);
+  const [exError, setExError] = useState<string | null>(null);
+  const [refundTarget, setRefundTarget] = useState<PaymentExceptionDto | null>(null);
+  const [refundAmount, setRefundAmount] = useState('');
+  const [refundReason, setRefundReason] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const [reconDays, setReconDays] = useState<SepayReconciliationDayDto[]>([]);
+  const [reconLoading, setReconLoading] = useState(false);
+  const [reconError, setReconError] = useState<string | null>(null);
+  const [reconDate, setReconDate] = useState(() => isoDate(Date.now() - DAY));
+  const [chartYear, setChartYear] = useState(() => new Date().getFullYear());
+  const [chartMonth, setChartMonth] = useState<number | null>(null);
+  const chartData = useYearSummary(chartYear);
+
+  const rangeParams = () => {
+    if (daysPreset === 'all') return { from: undefined, to: undefined };
+    const d = Number(daysPreset) || 30;
+    const end = isoDate(Date.now());
+    const start = isoDate(Date.now() - (d - 1) * DAY);
+    return {
+      from: `${start}T00:00:00Z`,
+      to: new Date(Date.parse(end) + DAY).toISOString(),
+    };
+  };
+
+  const loadLedger = async () => {
+    setLedgerLoading(true);
+    setLedgerError(null);
+    try {
+      const { from, to } = rangeParams();
+      const res = await paymentService.getPayments(null, {
+        packageType: txType || undefined,
+        status: (txStatus as any) || undefined,
+        search: search.trim() || undefined,
+        from,
+        to,
+        pageIndex,
+        pageSize: 20,
+      });
+      setLedger(res);
+    } catch (e: any) {
+      setLedgerError(e?.message ?? 'Không tải được sổ giao dịch.');
+    } finally {
+      setLedgerLoading(false);
+    }
+  };
+
+  const loadExceptions = async () => {
+    setExLoading(true);
+    setExError(null);
+    try {
+      setExceptions(await adminService.getPaymentExceptions(exStatus));
+    } catch (e: any) {
+      setExError(e?.message ?? 'Không tải được danh sách ngoại lệ.');
+    } finally {
+      setExLoading(false);
+    }
+  };
+
+  const loadReconciliation = async () => {
+    setReconLoading(true);
+    setReconError(null);
+    try {
+      setReconDays(await adminService.getPaymentReconciliation());
+    } catch (e: any) {
+      setReconError(e?.message ?? 'Không tải được dữ liệu đối soát.');
+    } finally {
+      setReconLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab === 'ledger') void loadLedger();
+  }, [activeTab, daysPreset, txType, txStatus, search, pageIndex]);
+
+  useEffect(() => {
+    if (activeTab === 'exceptions') void loadExceptions();
+  }, [activeTab, exStatus]);
+
+  useEffect(() => {
+    if (activeTab === 'reconciliation') void loadReconciliation();
+  }, [activeTab]);
+
+  const handleExport = async () => {
+    setExporting(true);
+    try {
+      const { from, to } = rangeParams();
+      const blob = await adminService.exportPlatformPaymentsCsv({
+        type: txType || undefined,
+        status: txStatus || undefined,
+        search: search.trim() || undefined,
+        from,
+        to,
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `platform-payments-${isoDate(Date.now())}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Đã xuất CSV giao dịch.');
+    } catch (e: any) {
+      showToast(e?.message ?? 'Không xuất được CSV.', 'error');
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const handleResolveException = async (ex: PaymentExceptionDto) => {
+    setBusy(true);
+    try {
+      await adminService.resolvePaymentException(ex.id);
+      showToast(`Đã đánh dấu xử lý đơn ${ex.orderCode}.`);
+      await loadExceptions();
+    } catch (e: any) {
+      showToast(e?.message ?? 'Không xử lý được ngoại lệ.', 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRefundSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!refundTarget?.userId) return;
+    const amount = Math.floor(Number(refundAmount) || 0);
+    if (amount <= 0 || refundReason.trim().length < 5) {
+      showToast('Nhập số tiền > 0 và lý do tối thiểu 5 ký tự.', 'error');
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await adminService.refundUserWallet(refundTarget.userId, {
+        amountVnd: amount,
+        reason: refundReason.trim(),
+        referenceOrderCode: refundTarget.orderCode,
+        paymentExceptionId: refundTarget.id,
+      });
+      showToast(res.message);
+      setRefundTarget(null);
+      await loadExceptions();
+    } catch (err: any) {
+      showToast(err?.message ?? 'Không hoàn được vào Ví.', 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleRunReconciliation = async () => {
+    setBusy(true);
+    try {
+      const day = await adminService.runPaymentReconciliation(reconDate);
+      showToast(`Đã đối soát ngày ${day.date}: ${day.status}.`);
+      await loadReconciliation();
+    } catch (e: any) {
+      showToast(e?.message ?? 'Không chạy được đối soát SePay.', 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const totals = periodTotals(chartData.summary, chartMonth);
+
   return (
-    <>
-      <AdminToast toast={toast} onClose={clear} />
+    <div className='space-y-6'>
+      <AdminToast toast={toast} onClose={clearToast} />
       <AdminPageHeader
-        title={vi ? 'Doanh thu & giao dịch' : 'Revenue & orders'}
-        description={
-          vi
-            ? 'Chỉ tính gói Studio và tài nguyên. Đơn đã xác nhận tính theo ngày xác nhận, các đơn khác theo ngày tạo (UTC).'
-            : 'Studio and resource plans only. Dates use confirmation time when available, otherwise creation time (UTC).'
-        }
+        title='Giao dịch'
         actions={
-          <AdminButton
-            onClick={() => void client.invalidateQueries({ queryKey: paymentsKey(null) })}
-          >
-            {vi ? 'Làm mới' : 'Refresh'}
-          </AdminButton>
+          activeTab === 'ledger' ? (
+            <AdminButton
+              variant='secondary'
+              size='sm'
+              onClick={handleExport}
+              disabled={exporting}
+              icon={<Download className='size-4' />}
+            >
+              Xuất CSV
+            </AdminButton>
+          ) : activeTab === 'reconciliation' ? (
+            <AdminButton
+              variant='primary'
+              size='sm'
+              onClick={handleRunReconciliation}
+              disabled={busy}
+              icon={<RefreshCw className='size-4' />}
+            >
+              Chạy đối soát
+            </AdminButton>
+          ) : null
         }
       />
-      <div className='flex flex-wrap items-end gap-3 text-sm'>
-        <label className='grid gap-1'>
-          {vi ? 'Kỳ báo cáo' : 'Period'}
-          <select
-            className={adminFieldClass}
-            value={preset}
-            onChange={(e) => {
-              const v = e.target.value;
-              setPreset(v);
-              if (Number(v)) setRange(period(Number(v)));
-            }}
-          >
-            {[7, 30, 90].map((n) => (
-              <option key={n} value={n}>
-                {n}
-                {vi ? ' ngày' : ' days'}
-              </option>
-            ))}
-            <option value='custom'>{vi ? 'Tùy chọn' : 'Custom'}</option>
-            <option value='all'>{vi ? 'Tất cả đơn' : 'All orders'}</option>
-          </select>
-        </label>
-        {!all &&
-          (['start', 'end'] as const).map((k) => (
-            <label key={k} className='grid gap-1'>
-              {k === 'start' ? (vi ? 'Từ ngày' : 'From') : vi ? 'Đến ngày' : 'Through'}
-              <input
-                className={adminFieldClass}
-                type='date'
-                value={range[k]}
-                onChange={(e) => {
-                  setPreset('custom');
-                  setRange({ ...range, [k]: e.target.value });
+
+      <SegTabs
+        aria-label='Chế độ xem giao dịch'
+        sliding
+        value={activeTab}
+        onChange={setTab}
+        items={[
+          { id: 'ledger', label: 'Sổ giao dịch' },
+          { id: 'exceptions', label: 'Cần xử lý' },
+          { id: 'reconciliation', label: 'Đối soát SePay' },
+        ]}
+      />
+
+      {activeTab === 'ledger' && (
+        <>
+          {ledgerError ? (
+            <DashboardErrorState description={ledgerError} onRetry={() => loadLedger()} />
+          ) : (
+            <>
+              {!chartData.loading && !chartData.error && (
+                <AdminAnchorStrip
+                  items={[
+                    {
+                      label: 'Nạp Ví',
+                      value: formatVnd(totals.topupsVnd),
+                      icon: <Wallet className='size-5' />,
+                    },
+                    {
+                      label: 'Bán gói Studio',
+                      value: formatVnd(totals.packagesVnd),
+                      icon: <Package className='size-5' />,
+                    },
+                    {
+                      label: 'Mua tài nguyên lẻ',
+                      value: formatVnd(totals.resourcesVnd),
+                      icon: <Layers className='size-5' />,
+                    },
+                    {
+                      label: 'Doanh thu chương',
+                      value: formatVnd(totals.unlocksVnd),
+                      icon: <BookOpen className='size-5' />,
+                    },
+                  ]}
+                />
+              )}
+
+              <SalesInflowCard
+                period={{
+                  year: chartYear,
+                  month: chartMonth,
+                  onYear: setChartYear,
+                  onMonth: setChartMonth,
+                  data: chartData,
                 }}
               />
-            </label>
-          ))}
-        <label className='grid gap-1'>
-          {vi ? 'Loại gói' : 'Plan type'}
-          <select
-            className={adminFieldClass}
-            value={kind}
-            onChange={(e) => setKind(e.target.value)}
-          >
-            <option value=''>{vi ? 'Tất cả gói' : 'All plans'}</option>
-            <option value='StudioPackage'>{t('type.studioPackage')}</option>
-            <option value='StudioResources'>{t('type.studioResources')}</option>
-          </select>
-        </label>
-      </div>
-      {!valid ? (
-        <p role='alert'>{vi ? 'Chọn khoảng từ 1 đến 366 ngày.' : 'Select 1 to 366 days.'}</p>
-      ) : (
-        <>
-          <PaymentLedger
-            renderSales={(rows) =>
-              rows.length ? (
-                <SalesCharts rows={rows} days={days} start={start} />
-              ) : (
-                <p>{vi ? 'Chưa có giao dịch trong kỳ.' : 'No orders in this period.'}</p>
-              )
-            }
-            key={JSON.stringify(filters)}
-            workspaceId={null}
-            filters={filters}
-            initialStatus={pending ? 'Pending' : 'All'}
-            canReview={(tx) => tx.type === 'StudioPackage' || tx.type === 'StudioResources'}
-            onShowToast={(title, desc, variant) =>
-              show(title + ' · ' + desc, variant === 'error' ? 'error' : 'success')
-            }
-          />
+
+              <AdminCard bodyClassName='p-0'>
+                <div className='flex flex-wrap items-center gap-3 px-5 py-3.5 border-b border-admin-line'>
+                  <div className='relative flex-1 min-w-[200px] max-w-xs'>
+                    <Search
+                      className='size-4 text-admin-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none'
+                      aria-hidden
+                    />
+                    <input
+                      type='search'
+                      value={search}
+                      onChange={(e) => {
+                        setSearch(e.target.value);
+                        setPageIndex(1);
+                      }}
+                      placeholder='Mã đơn hoặc email'
+                      className={cn(adminFieldClass, 'pl-9')}
+                    />
+                  </div>
+                  <select
+                    aria-label='Kỳ'
+                    value={daysPreset}
+                    onChange={(e) => {
+                      setDaysPreset(e.target.value);
+                      setPageIndex(1);
+                    }}
+                    className={cn(adminFieldClass, 'w-auto min-w-[120px]')}
+                  >
+                    <option value='7'>7 ngày</option>
+                    <option value='30'>30 ngày</option>
+                    <option value='90'>90 ngày</option>
+                    <option value='all'>Tất cả</option>
+                  </select>
+                  <select
+                    aria-label='Loại giao dịch'
+                    value={txType}
+                    onChange={(e) => {
+                      setTxType(e.target.value);
+                      setPageIndex(1);
+                    }}
+                    className={cn(adminFieldClass, 'w-auto min-w-[160px]')}
+                  >
+                    <option value=''>Tất cả loại</option>
+                    <option value='Topup'>Nạp Ví</option>
+                    <option value='StudioPackage'>Mua gói Studio</option>
+                    <option value='StudioResources'>Gói tài nguyên</option>
+                    <option value='ChapterUnlock'>Mở khoá chương</option>
+                    <option value='Refund'>Hoàn tiền</option>
+                  </select>
+                  <select
+                    aria-label='Trạng thái'
+                    value={txStatus}
+                    onChange={(e) => {
+                      setTxStatus(e.target.value);
+                      setPageIndex(1);
+                    }}
+                    className={cn(adminFieldClass, 'w-auto min-w-[155px]')}
+                  >
+                    <option value=''>Tất cả trạng thái</option>
+                    <option value='Approved'>Đã duyệt</option>
+                    <option value='Pending'>Chờ thanh toán</option>
+                    <option value='Rejected'>Từ chối</option>
+                    <option value='Expired'>Hết hạn</option>
+                  </select>
+                </div>
+
+                {!ledgerLoading && ledger?.items.length === 0 ? (
+                  <div className='p-6'>
+                    <EmptyState title='Chưa có dữ liệu' />
+                  </div>
+                ) : (
+                  <div className={adminTable.wrap}>
+                    <table className={adminTable.table}>
+                      <thead className={adminTable.thead}>
+                        <tr>
+                          <th className={adminTable.th}>Mã đơn</th>
+                          <th className={adminTable.th}>Người dùng</th>
+                          <th className={adminTable.th}>Loại</th>
+                          <th className={`${adminTable.th} text-right`}>Số tiền</th>
+                          <th className={adminTable.th}>Trạng thái</th>
+                          <th className={`${adminTable.th} text-right`}>Thời điểm</th>
+                        </tr>
+                      </thead>
+                      <tbody className={adminTable.tbody}>
+                        {(ledger?.items ?? []).map((r) => {
+                          const statusMeta = TX_STATUS_META[r.status] ?? {
+                            label: r.status,
+                            tone: 'neutral' as const,
+                          };
+                          return (
+                            <tr key={r.id} className={adminTable.tr}>
+                              <td
+                                className={`${adminTable.td} font-mono text-xs font-semibold text-admin-ink-strong whitespace-nowrap`}
+                              >
+                                {r.orderCode}
+                              </td>
+                              <td className={adminTable.td}>
+                                <div className='font-medium text-admin-ink-strong'>
+                                  {r.readerName}
+                                </div>
+                                <div className='text-xs text-admin-muted'>{r.readerEmail}</div>
+                              </td>
+                              <td className={adminTable.td}>
+                                <AdminBadge tone='neutral'>
+                                  {TX_TYPE_LABELS[r.type] ?? r.type}
+                                </AdminBadge>
+                              </td>
+                              <td
+                                className={`${adminTable.td} text-right tabular-nums font-semibold text-admin-ink-strong whitespace-nowrap`}
+                              >
+                                {formatVnd(r.amountVnd)}
+                              </td>
+                              <td className={adminTable.td}>
+                                <AdminBadge tone={statusMeta.tone}>{statusMeta.label}</AdminBadge>
+                              </td>
+                              <td
+                                className={`${adminTable.td} text-right text-xs tabular-nums text-admin-muted whitespace-nowrap`}
+                              >
+                                {new Date(r.confirmedAt ?? r.createdAt).toLocaleString('vi-VN')}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </AdminCard>
+            </>
+          )}
         </>
       )}
-    </>
-  );
-}
-function SalesCharts({
-  rows,
-  days,
-  start,
-}: {
-  rows: PackageSalesBucket[];
-  days: number;
-  start: string;
-}) {
-  const { t, lang } = useTranslation('payments');
-  const vi = lang === 'vi';
-  const locale = vi ? 'vi-VN' : 'en-US';
-  const fmt = (n: number) => n.toLocaleString(locale, { style: 'currency', currency: 'VND' });
-  const sales = new Map<string, number>(),
-    daily = new Map<string, number>();
-  const types = ['StudioPackage', 'StudioResources'];
-  const label = (type: string) =>
-    t(type === 'StudioPackage' ? 'type.studioPackage' : 'type.studioResources');
-  const byType = types.map((type) => ({
-    label: label(type),
-    values: {} as Record<string, number>,
-    revenue: 0,
-  }));
-  for (const row of rows) {
-    const bucket = byType[types.indexOf(row.type)];
-    if (!bucket) continue;
-    bucket.values[row.status] = (bucket.values[row.status] ?? 0) + row.orders;
-    if (row.status !== 'Approved') continue;
-    bucket.revenue += row.revenueVnd;
-    const plan = row.plan || label(row.type);
-    sales.set(plan, (sales.get(plan) ?? 0) + row.revenueVnd);
-    daily.set(row.day, (daily.get(row.day) ?? 0) + row.revenueVnd);
-  }
-  const points = Array.from({ length: days }, (_, i) => {
-    const day = date(Date.parse(start) + i * DAY);
-    return { periodStart: day + 'T00:00:00Z', value: daily.get(day) ?? 0 };
-  });
-  const title = vi ? 'Doanh thu bán gói theo ngày' : 'Daily package revenue';
-  const total = byType.reduce((s, b) => s + b.revenue, 0);
-  const share = total ? (byType[0].revenue / total) * 100 : 0;
-  return (
-    <div className='grid min-w-0 gap-4 lg:grid-cols-2'>
-      <AdminCard title={title} description={fmt(total)}>
-        <StatLineChart
-          data={points}
-          granularity='Day'
-          locale={locale}
-          valueLabel={title}
-          formatValue={fmt}
-          ariaLabel={title}
-          height={200}
-        />
-      </AdminCard>
-      <AdminCard title={vi ? 'Doanh thu theo gói' : 'Revenue by plan'}>
-        {sales.size ? (
-          <HBarList
-            items={Array.from(sales, ([label, value]) => ({
-              label,
-              value,
-              countText: fmt(value),
-            })).sort((a, b) => b.value - a.value)}
-            formatValue={fmt}
-          />
-        ) : (
-          <p>{vi ? 'Chưa có đơn đã thanh toán.' : 'No paid orders yet.'}</p>
-        )}
-      </AdminCard>
-      <AdminCard title={vi ? 'Cơ cấu doanh thu' : 'Revenue mix'}>
-        <div className='flex flex-wrap items-center gap-5'>
-          {total > 0 && (
-            <svg viewBox='0 0 40 40' className='size-28 shrink-0 -rotate-90' aria-hidden='true'>
-              <circle
-                cx='20'
-                cy='20'
-                r='15'
-                fill='none'
-                stroke='var(--admin-muted)'
-                strokeWidth='6'
-              />
-              <circle
-                cx='20'
-                cy='20'
-                r='15'
-                fill='none'
-                stroke='var(--admin-accent-text)'
-                strokeWidth='6'
-                pathLength='100'
-                strokeDasharray={share + ' ' + (100 - share)}
-              />
-            </svg>
+
+      {activeTab === 'exceptions' && (
+        <AdminCard bodyClassName='p-0'>
+          <div className='flex items-center gap-3 px-5 py-3.5 border-b border-admin-line'>
+            <select
+              aria-label='Trạng thái ngoại lệ'
+              value={exStatus}
+              onChange={(e) => setExStatus(e.target.value)}
+              className={cn(adminFieldClass, 'w-auto min-w-[160px]')}
+            >
+              <option value='Open'>Chờ xử lý</option>
+              <option value='Resolved'>Đã xử lý</option>
+              <option value='All'>Tất cả</option>
+            </select>
+          </div>
+          {exError ? (
+            <div className='p-5'>
+              <DashboardErrorState description={exError} onRetry={() => loadExceptions()} />
+            </div>
+          ) : !exLoading && exceptions.length === 0 ? (
+            <div className='p-6'>
+              <EmptyState title='Không có việc chờ' />
+            </div>
+          ) : (
+            <div className={adminTable.wrap}>
+              <table className={adminTable.table}>
+                <thead className={adminTable.thead}>
+                  <tr>
+                    <th className={adminTable.th}>Mã đơn</th>
+                    <th className={adminTable.th}>Người dùng</th>
+                    <th className={adminTable.th}>Lý do</th>
+                    <th className={`${adminTable.th} text-right`}>Số tiền</th>
+                    <th className={adminTable.th}>Chi tiết</th>
+                    <th className={`${adminTable.th} text-right`}>Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody className={adminTable.tbody}>
+                  {exceptions.map((r) => (
+                    <tr key={r.id} className={adminTable.tr}>
+                      <td
+                        className={`${adminTable.td} font-mono text-xs font-semibold text-admin-ink-strong whitespace-nowrap`}
+                      >
+                        {r.orderCode}
+                      </td>
+                      <td className={adminTable.td}>
+                        <div className='font-medium text-admin-ink-strong'>{r.userName ?? '—'}</div>
+                        <div className='text-xs text-admin-muted'>{r.userEmail ?? '—'}</div>
+                      </td>
+                      <td className={adminTable.td}>{r.reason}</td>
+                      <td
+                        className={`${adminTable.td} text-right tabular-nums font-semibold text-admin-ink-strong whitespace-nowrap`}
+                      >
+                        {formatVnd(r.amountVnd)}
+                      </td>
+                      <td className={`${adminTable.td} text-xs text-admin-muted`}>
+                        {r.details ?? '—'}
+                      </td>
+                      <td className={`${adminTable.td} text-right`}>
+                        {r.status === 'Open' ? (
+                          <div className='flex items-center justify-end gap-2'>
+                            {r.userId && (
+                              <AdminButton
+                                size='sm'
+                                variant='primary'
+                                disabled={busy}
+                                onClick={() => {
+                                  setRefundTarget(r);
+                                  setRefundAmount(String(r.amountVnd));
+                                  setRefundReason(`Hoàn tiền ngoại lệ ${r.orderCode}`);
+                                }}
+                              >
+                                Hoàn vào Ví
+                              </AdminButton>
+                            )}
+                            <AdminButton
+                              size='sm'
+                              variant='secondary'
+                              disabled={busy}
+                              onClick={() => void handleResolveException(r)}
+                            >
+                              Đã xử lý
+                            </AdminButton>
+                          </div>
+                        ) : (
+                          <span className='text-xs text-admin-muted'>
+                            {r.refundOrderCode ?? 'Đã xử lý'}
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
-          <ul className='space-y-3 text-sm'>
-            {byType.map((b, i) => (
-              <li key={b.label}>
-                <span className={i ? 'text-admin-muted' : 'text-admin-accent-text'}>{b.label}</span>
-                <br />
-                <strong>
-                  {fmt(b.revenue)}{' '}
-                  {total > 0 &&
-                    ' · ' +
-                      (b.revenue / total).toLocaleString(locale, {
-                        style: 'percent',
-                        maximumFractionDigits: 1,
-                      })}
-                </strong>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </AdminCard>
-      <AdminCard title={vi ? 'Trạng thái đơn theo loại gói' : 'Orders by plan type'}>
-        <StackedBarChart
-          data={byType}
-          series={[
-            { key: 'Approved', label: t('status.approved'), tone: 'ok' },
-            { key: 'Pending', label: t('status.pending'), tone: 'warn' },
-            { key: 'Rejected', label: t('status.rejected'), tone: 'bad' },
-            { key: 'Expired', label: t('status.expired'), tone: 'muted' },
-          ]}
-        />
-      </AdminCard>
+        </AdminCard>
+      )}
+
+      {activeTab === 'reconciliation' && (
+        <AdminCard bodyClassName='p-0'>
+          <div className='flex items-center gap-3 px-5 py-3.5 border-b border-admin-line'>
+            <label className='flex items-center gap-2 whitespace-nowrap text-xs text-admin-muted'>
+              <span>Ngày đối soát</span>
+              <input
+                type='date'
+                value={reconDate}
+                onChange={(e) => setReconDate(e.target.value)}
+                className={cn(adminFieldClass, 'w-auto tabular-nums')}
+              />
+            </label>
+          </div>
+          {reconError ? (
+            <div className='p-5'>
+              <DashboardErrorState description={reconError} onRetry={() => loadReconciliation()} />
+            </div>
+          ) : !reconLoading && reconDays.length === 0 ? (
+            <div className='p-6'>
+              <EmptyState title='Chưa có dữ liệu' />
+            </div>
+          ) : (
+            <div className={adminTable.wrap}>
+              <table className={adminTable.table}>
+                <thead className={adminTable.thead}>
+                  <tr>
+                    <th className={adminTable.th}>Ngày</th>
+                    <th className={`${adminTable.th} text-right`}>Hệ thống</th>
+                    <th className={`${adminTable.th} text-right`}>SePay</th>
+                    <th className={`${adminTable.th} text-right`}>Chênh lệch</th>
+                    <th className={adminTable.th}>Trạng thái</th>
+                    <th className={adminTable.th}>Ghi chú</th>
+                  </tr>
+                </thead>
+                <tbody className={adminTable.tbody}>
+                  {reconDays.map((r) => (
+                    <tr
+                      key={r.id}
+                      className={cn(
+                        adminTable.tr,
+                        'border-l-4',
+                        r.status === 'Matched'
+                          ? 'border-l-transparent'
+                          : r.status === 'Mismatch'
+                            ? 'border-l-amber-400'
+                            : 'border-l-rose-400',
+                      )}
+                    >
+                      <td
+                        className={`${adminTable.td} tabular-nums font-semibold text-admin-ink-strong whitespace-nowrap`}
+                      >
+                        {new Date(`${r.date}T00:00:00`).toLocaleDateString('vi-VN', {
+                          weekday: 'short',
+                          day: '2-digit',
+                          month: '2-digit',
+                        })}
+                      </td>
+                      <td className={`${adminTable.td} text-right tabular-nums whitespace-nowrap`}>
+                        {formatVnd(r.systemTotalVnd)}
+                      </td>
+                      <td className={`${adminTable.td} text-right tabular-nums whitespace-nowrap`}>
+                        {formatVnd(r.sepayTotalVnd)}
+                      </td>
+                      <td
+                        className={cn(
+                          adminTable.td,
+                          'text-right tabular-nums font-semibold whitespace-nowrap',
+                          r.differenceVnd === 0
+                            ? 'text-admin-muted'
+                            : r.differenceVnd < 0
+                              ? 'text-rose-700'
+                              : 'text-amber-700',
+                        )}
+                      >
+                        {r.differenceVnd > 0 ? '+' : ''}
+                        {formatVnd(r.differenceVnd)}
+                      </td>
+                      <td className={adminTable.td}>
+                        <AdminBadge
+                          tone={
+                            r.status === 'Matched'
+                              ? 'success'
+                              : r.status === 'Mismatch'
+                                ? 'warning'
+                                : 'danger'
+                          }
+                          title={r.status}
+                        >
+                          {RECON_STATUS_LABELS[r.status] ?? r.status}
+                        </AdminBadge>
+                      </td>
+                      <td className={`${adminTable.td} text-xs text-admin-muted`}>
+                        {r.errorMessage ??
+                          (r.discrepancies.length > 0
+                            ? `${r.discrepancies.length} giao dịch lệch`
+                            : null)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </AdminCard>
+      )}
+
+      <Modal
+        isOpen={!!refundTarget}
+        title='Hoàn tiền vào Ví'
+        size='sm'
+        closeLabel='Đóng'
+        onClose={() => setRefundTarget(null)}
+      >
+        <form onSubmit={handleRefundSubmit} className='space-y-4'>
+          <div className='text-xs text-admin-muted'>
+            Đơn: <span className='font-mono text-admin-ink'>{refundTarget?.orderCode}</span>
+          </div>
+          <div>
+            <label className='block text-xs font-medium text-admin-muted mb-1'>Số tiền (VNĐ)</label>
+            <input
+              type='number'
+              min={1000}
+              step={1000}
+              required
+              value={refundAmount}
+              onChange={(e) => setRefundAmount(e.target.value)}
+              className={cn(adminFieldClass, 'tabular-nums')}
+            />
+          </div>
+          <div>
+            <label className='block text-xs font-medium text-admin-muted mb-1'>Lý do</label>
+            <input
+              type='text'
+              required
+              minLength={5}
+              value={refundReason}
+              onChange={(e) => setRefundReason(e.target.value)}
+              className={adminFieldClass}
+            />
+          </div>
+          <div className='flex justify-end gap-2'>
+            <AdminButton
+              type='button'
+              variant='secondary'
+              size='sm'
+              onClick={() => setRefundTarget(null)}
+            >
+              Huỷ
+            </AdminButton>
+            <AdminButton type='submit' variant='primary' size='sm' disabled={busy}>
+              Xác nhận hoàn Ví
+            </AdminButton>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

@@ -174,7 +174,6 @@ describe('E07–E08 · ScriptTab', () => {
     fireEvent.click(screen.getByTestId('comment-submit-btn'));
     await waitFor(() =>
       expect(chapterService.addScriptComment).toHaveBeenCalledWith('ch-13', {
-        sceneId: null,
         scriptLineId: 'l-2',
         quotedText: expect.any(String),
         body: 'Thêm dấu chấm than',

@@ -1,7 +1,7 @@
 {
   "producerTranslation": {
     "settings": {
-      "title": "Cài đặt dịch",
+      "title": "AI và dịch",
       "loading": "Đang tải cấu hình dịch",
       "loadError": "Không tải được cấu hình dịch",
       "reload": "Tải lại cấu hình",
@@ -11,12 +11,16 @@
         "Ai": "Dịch bằng AI"
       },
       "context": "Dùng ngữ cảnh Bible",
-      "balloonFit": "Ưu tiên vừa bóng thoại",
       "conflict": "Cấu hình trên máy chủ đã đổi. Tải lại trước khi lưu.",
       "saveError": "Không lưu được cấu hình dịch",
       "saved": "Đã lưu cấu hình dịch",
       "save": "Lưu cấu hình dịch",
-      "routeHint": "AI dịch đi qua tuyến Dịch do Admin đặt (API chính và dự phòng)."
+      "routeHint": "AI dịch đi qua tuyến Dịch do Admin đặt (API chính và dự phòng).",
+      "strategyAiLocked": "Dịch bằng AI (Admin chưa mở)",
+      "routeReady": "Tuyến Dịch đang dùng API {name}.",
+      "route_missing": "Admin chưa đặt API cho tuyến Dịch. Series chỉ dịch tay được tới khi Admin đặt.",
+      "route_disabled": "Admin đang tắt dịch AI. Series chỉ dịch tay được tới khi Admin bật lại.",
+      "routeLockedCurrentAi": "Series đang để dịch bằng AI: Letterer sẽ không lấy được gợi ý AI. Đổi sang dịch tay hoặc báo Admin."
     },
     "quota": {
       "title": "Quota dịch của Studio",
@@ -60,6 +64,14 @@
   "translationsTabTitle": "Bản dịch chương",
   "translationsTabDesc": "Duyệt bản dịch đa ngôn ngữ cho các bóng thoại trong chương.",
   "translationsTab": {
+    "pageStateLabel": "Trang {number}",
+    "decideBlocked": {
+      "NotStarted": "Letterer chưa nộp trang này nên chưa duyệt được.",
+      "InProgress": "Letterer đang sửa chữ trang này, nộp xong mới duyệt được.",
+      "Submitted": "Trang đang chờ duyệt.",
+      "Approved": "Trang này đã duyệt.",
+      "ReworkRequired": "Đang chờ Letterer sửa theo yêu cầu."
+    },
     "approvePage": "Duyệt trang",
     "pageApproved": "Đã duyệt trang dịch",
     "pageStatusesFailed": "Không tải được trạng thái trang dịch",
@@ -95,7 +107,7 @@
     "lockedNote": "Tranh và bố cục đã khoá từ bản gốc — chỉ duyệt chữ trong bóng thoại.",
     "lettererLabel": "Sửa chữ",
     "letterer": "Sửa chữ: {name}",
-    "bubblesLabel": "Bóng thoại",
+    "bubblesLabel": "Bóng đã dịch",
     "bubbles": "Bóng thoại {done}/{total}",
     "previousComment": "Ghi chú sửa lần trước:",
     "approve": "Duyệt bản dịch",
@@ -157,6 +169,13 @@
     "openWriter": "Viết kịch bản",
     "myTasks": "Việc được giao",
     "noTasks": "Bạn chưa được giao việc ở chương này.",
+    "waitingPrevStage": "Đang chờ",
+    "waitingStage": "Chờ {stage}",
+    "scriptTitle": "Kịch bản chương",
+    "scriptDraft": "Đang viết",
+    "scriptSubmitted": "Đã gửi",
+    "scriptFrozen": "Đã khoá",
+    "openComments": "{count} góp ý mở",
     "page": "Trang {page}",
     "workLoadError": "Không tải được lô việc của bạn",
     "assignedChapters": "Chương được giao",
@@ -433,10 +452,7 @@
     "hasAssignedTask": "Bạn đã được giao việc cho {target}. Bắt đầu ngay:"
   },
   "script": {
-    "anchoredLines": "Dòng kịch bản phân cảnh",
     "linesCount": "{count} dòng",
-    "selectScenePrompt": "Chọn Phân cảnh trước khi neo các dòng thoại vào khung này.",
-    "noLines": "Phân cảnh này chưa có dòng kịch bản nào.",
     "characterLabel": "Nhân vật",
     "stageDirection": "(Chỉ dẫn diễn xuất)"
   },
@@ -498,8 +514,8 @@
       "confirmNoBalloons": "Chương chưa có bóng thoại nào để dịch. Vẫn gửi ấn bản {lang} cho Editor thẩm định?"
     },
     "chapterSelection": {
-      "blockPreProduction": "Chương đang ở giai đoạn tiền kỳ. Hãy chờ người điều phối bắt đầu sản xuất.",
-      "blockNotFrozen": "Kịch bản chưa được đóng băng nên chưa thể mở bàn chữ.",
+      "blockPreProduction": "Chương đang ở giai đoạn tiền kỳ. Hãy chờ Producer bắt đầu sản xuất.",
+      "blockNotFrozen": "Kịch bản chưa được khoá nên chưa thể mở bàn chữ.",
       "loadError": "Không thể tải danh sách chương.",
       "loadErrorTitle": "Lỗi tải dữ liệu",
       "defaultSeriesTitle": "Bộ truyện",
@@ -559,7 +575,6 @@
       "Rejected": "Đã huỷ"
     },
     "jumpLine": "Tới dòng",
-    "jumpScene": "Tới phân cảnh",
     "quotedAt": "Lúc Editor nhận xét",
     "yourNote": "Ghi chú của bạn:",
     "editorReply": "Editor phản hồi:",
@@ -571,34 +586,28 @@
     "confirmResolve": "Xác nhận đã sửa",
     "resolvedToastTitle": "Đã đánh dấu sửa xong",
     "resolvedToastDesc": "Yêu cầu chuyển sang chờ Editor xác nhận.",
-    "resolveFailed": "Không thể đánh dấu đã sửa",
-    "sceneMissingTitle": "Không tìm thấy phân cảnh",
-    "sceneMissingDesc": "Phân cảnh Editor nhận xét không còn trong chương này."
+    "resolveFailed": "Không thể đánh dấu đã sửa"
   },
   "scriptStudio": {
+    "deleteChapter": "Xoá chương này",
     "aiPanel": {
-      "writingFor": "Đang viết cho",
-      "changeScene": "Đổi phân cảnh",
       "basedOn": "AI sẽ dựa trên",
       "storyArc": "Story arc Series",
       "chapterOutline": "Đề cương chương",
       "bibleEntries": "Series Bible",
-      "sceneLines": "Script phân cảnh",
       "statusPresent": "Đã có",
       "statusMissing": "Thiếu",
       "bibleCount": "{count} mục",
-      "sceneLinesCount": "{count} dòng",
-      "sceneLinesEmpty": "Chưa có dòng",
       "openNarrative": "Mở Đề cương",
       "openBible": "Mở Bible",
-      "replaceWarning": "Accept sẽ thay {count} dòng hiện tại của phân cảnh này (không nối thêm).",
-      "linkedPanelsWarning": "Phân cảnh có {count} dòng đã gắn Panel — thay cả Script sẽ không thể Accept. Bật 'Viết nối thêm' bên dưới để viết tiếp cuối cảnh.",
+      "replaceWarning": "Accept sẽ thay {count} dòng hiện tại của chương này (không nối thêm).",
+      "linkedPanelsWarning": "Chương có {count} dòng đã gắn Panel — thay cả Script sẽ không thể Accept. Bật 'Viết nối thêm' bên dưới để viết tiếp sau dòng cuối.",
       "appendScriptLabel": "Viết nối thêm",
       "appendScriptDesc": "Bật để AI chỉ viết dòng mới nối sau dòng cuối, giữ nguyên các dòng đã gắn Panel.",
       "appendScriptActiveDesc": "AI chỉ viết thêm dòng mới sau dòng cuối; Accept giữ nguyên dòng cũ và liên kết Panel.",
       "nextStepTitle": "Bước tiếp theo",
-      "nextStepDesc": "Đã áp dụng script cho phân cảnh. Accept Script không tạo Trang và Panel.",
-      "nextStepStoryboard": "Tạo Trang và Panel bằng Storyboard",
+      "nextStepDesc": "Đã áp dụng kịch bản cho chương.",
+      "nextStepStoryboard": "Tạo trang và khung ở bước dàn trang",
       "fillFromOutline": "Điền từ đề cương",
       "fillFromOutlineEmpty": "Chương chưa có đề cương",
       "confirmOverwritePrompt": "Ô brief đã có nội dung. Ghi đè bằng đề cương chương?",
@@ -633,7 +642,7 @@
       },
       "optionsToggle": "Tuỳ chọn định hướng",
       "optionsActiveCount": "{count} mục",
-      "fieldSceneGoal": "Mục tiêu phân cảnh",
+      "fieldSceneGoal": "Mục tiêu đoạn viết",
       "fieldSceneGoalPlaceholder": "Ví dụ: Hé lộ bí mật của nhân vật, tạo bước ngoặt...",
       "fieldTone": "Giọng điệu",
       "fieldTonePlaceholder": "Ví dụ: Căng thẳng, hài hước, trầm lắng...",
@@ -664,7 +673,10 @@
         "checkingBible": "Đang đối chiếu Bible",
         "readyForReview": "Sẵn sàng duyệt",
         "queued": "Đang xếp hàng…"
-      }
+      },
+      "chapterLines": "Script chương",
+      "chapterLinesCount": "{count} dòng",
+      "chapterLinesEmpty": "Chưa có dòng"
     },
     "stages": {
       "write": "Đang viết",
@@ -675,7 +687,8 @@
       "writer": "Gửi duyệt",
       "recall": "Rút về bản thảo",
       "producer": "Bắt đầu sản xuất",
-      "resubmit": "Gửi duyệt lại"
+      "resubmit": "Gửi duyệt lại",
+      "noChangesReason": "Chưa có thay đổi mới sau lần gửi trước"
     },
     "recall": {
       "button": "Rút về bản thảo",
@@ -722,20 +735,6 @@
       "reloadLatest": "Tải bản mới nhất",
       "saveTooltip": "Lưu kịch bản (Ctrl+S)",
       "saving": "Đang lưu…"
-    },
-    "scenes": {
-      "title": "Phân cảnh",
-      "add": "Thêm cảnh",
-      "rename": "Đổi tên cảnh",
-      "delete": "Xoá cảnh",
-      "empty": "Chương này chưa có phân cảnh.",
-      "untitled": "Chưa đặt tiêu đề",
-      "lines": "{count} dòng",
-      "search": "Tìm phân cảnh…",
-      "deleteChapter": "Xoá chương này",
-      "close": "Đóng",
-      "scene": "Cảnh {n}",
-      "openListTitle": "Mở danh sách Phân cảnh"
     },
     "save": {
       "unlistedTitle": "Trang ngoài kịch bản",
@@ -908,6 +907,7 @@
       "inReviewBody": "Editor đang đọc bản bạn đã gửi. Bạn vẫn sửa và lưu tiếp được; Editor chỉ thấy bản mới khi bạn bấm \"Gửi duyệt lại\".",
       "submitConfirmTitle": "Gửi duyệt kịch bản Chương {n}?",
       "submitConfirmBody": "Editor và Producer sẽ nhận thông báo và đọc đúng bản này. Bạn vẫn có thể sửa tiếp và gửi duyệt lại trước khi Producer bắt đầu sản xuất.",
+      "submitGateWarningTitle": "Các mục Bible sau sẽ chặn bắt đầu sản xuất (Gate 1):",
       "submitted": "Đã gửi duyệt kịch bản",
       "submittedBody": "Kịch bản Chương {n} đang chờ duyệt.",
       "submitFailed": "Không gửi duyệt được",
@@ -956,7 +956,6 @@
       "noMessage": "(không ghi chú)",
       "back": "Danh sách phiên bản",
       "viewChanges": "Xem thay đổi của bản này",
-      "sceneRevisionsTitle": "Phiên bản phân cảnh",
       "restoreBtn": "Khôi phục",
       "restoring": "Đang khôi phục…",
       "currentBadge": "HIỆN TẠI",
@@ -1042,7 +1041,6 @@
     "outlineLabel": "Đề cương chương",
     "aiWriterBadge": "Đầu vào AI Writer Agent",
     "outlinePlaceholder": "Tóm tắt diễn biến, cốt truyện chính và các tình tiết của chương này...",
-    "outlineHint": "Đề cương sẽ được chụp vào snapshot và cung cấp trực tiếp cho AI Writer khi viết kịch bản phân cảnh.",
     "cancel": "Huỷ",
     "addBtn": "Thêm Chương",
     "editTitle": "Chỉnh Sửa Chương {number}",
@@ -1051,7 +1049,6 @@
     "thTitle": "Tiêu Đề",
     "thStatus": "Trạng Thái",
     "thRelease": "Lịch phát hành (Target Date)",
-    "thScenesPages": "Phân cảnh",
     "thActions": "Thao Tác",
     "loading": "Đang tải danh sách chương...",
     "emptyTitle": "Chưa có chương nào",
@@ -1063,10 +1060,9 @@
     "deleteCoverTooltip": "Xoá ảnh bìa chương",
     "untitled": "Chưa đặt tên",
     "createdDate": "Tạo ngày: {date}",
-    "frozenBadge": "Kịch bản đóng băng",
-    "frozenTooltip": "Kịch bản đã đóng băng",
-    "frozenTooltipWithHash": "Kịch bản đã đóng băng (SHA-256: {hash})",
-    "scenesAndPages": "{scenes} Cảnh • {pages} Trang",
+    "frozenBadge": "Kịch bản đã khoá",
+    "frozenTooltip": "Kịch bản đã khoá",
+    "frozenTooltipWithHash": "Kịch bản đã khoá (SHA-256: {hash})",
     "assign": "Giao việc",
     "assignTooltip": "Giao việc & Xem tiến độ phân công",
     "approve": "Nghiệm thu & Duyệt",
@@ -1177,7 +1173,7 @@
     "toastReopenSuccessDesc": "Chương {number} đã mở lại sản xuất.",
     "toastReopenError": "Không thể mở lại chương",
     "deleteConfirmTitle": "Xác nhận xoá chương",
-    "deleteConfirmDesc": "Toàn bộ phân cảnh và trang Chương {number} sẽ bị xoá. Nhập tên chương để xác nhận:",
+    "deleteConfirmDesc": "Toàn bộ kịch bản và trang của Chương {number} sẽ bị xoá. Nhập tên chương để xác nhận:",
     "lockGateCodes": {
       "NO_PAGES": "Chưa có trang",
       "ASSIGNMENTS_NOT_APPROVED": "Việc chưa duyệt",
@@ -1186,7 +1182,7 @@
       "BLOCKING_FINDINGS": "Lỗi nhất quán Blocking",
       "IMPACT_FLAGS": "Cờ ảnh hưởng / Đầu vào lỗi thời",
       "PAGES_WITHOUT_WORK": "Trang chưa giao việc",
-      "SCRIPT_NOT_FROZEN": "Kịch bản chưa đóng băng",
+      "SCRIPT_NOT_FROZEN": "Kịch bản chưa khoá",
       "PENDING_AI_SUGGESTIONS": "Đề xuất AI chờ duyệt"
     },
     "toastSuccessTitle": "Hoàn tất",
@@ -1402,7 +1398,7 @@
       "roleBadgeProducer": "PRODUCER // TOÀN QUYỀN ĐIỀU PHỐI",
       "roleBadgeEditor": "EDITOR // THẨM ĐỊNH & KIỂM SOÁT",
       "scriptTitle": "Kịch bản & Góp ý",
-      "scriptDesc": "Soạn thảo kịch bản phân cảnh, soát thoại và kiểm duyệt trước khi đưa vào khâu vẽ.",
+      "scriptDesc": "Soạn kịch bản, soát thoại và kiểm duyệt trước khi đưa vào khâu vẽ.",
       "openScriptEditor": "Mở soạn thảo kịch bản",
       "reviewScript": "Duyệt Kịch bản",
       "chapterNumber": "Chương {number}",
@@ -2320,7 +2316,6 @@
         "submittedVersion": "Bản gửi duyệt",
         "productionVersion": "Bản sản xuất",
         "notFrozen": "Chưa chốt",
-        "scenesLabel": "Cảnh",
         "pagesPanelsLabel": "Trang / Khung",
         "openCommentsLabel": "Góp ý mở",
         "consistencyAlertsLabel": "Cảnh báo nhất quán",
@@ -2538,7 +2533,6 @@
       "requiredBadge": "Bắt buộc",
       "briefPlaceholder": "Mô tả chi tiết công việc cần làm, quy chuẩn phong cách hoặc phân đoạn kịch bản...",
       "refNotesLabel": "Tài liệu tham chiếu",
-      "refNotesPlaceholder": "Đường dẫn moodboard, ảnh mẫu hoặc ghi chú phân cảnh...",
       "priorityLabel": "Mức độ ưu tiên (Priority)",
       "dueDateLabel": "Hạn hoàn thành (Due Date)",
       "quickPresetLabel": "Gợi ý nhanh:",
@@ -2600,7 +2594,9 @@
       "colPhone": "SĐT",
       "colRole": "Vai trò",
       "removeConfirmTitle": "Xoá thành viên khỏi series?",
-      "removeError": "Không xoá được thành viên"
+      "removeError": "Không xoá được thành viên",
+      "bandLabel": "Đội theo vai",
+      "roleShare": "{value} trên {max} thành viên"
     },
     "seriesRevenue": {
       "subtitle": "Thống kê doanh thu và lượt đọc theo ngôn ngữ & chương",
@@ -2639,7 +2635,13 @@
       "loadError": "Không thể tải dữ liệu doanh thu",
       "chaptersLoadError": "Không thể tải danh sách chương",
       "editionsError": "Không thể tải thông tin ấn bản",
-      "noEdition": "Chưa có bản"
+      "noEdition": "Chưa có bản",
+      "bandLabel": "Tóm tắt doanh thu bộ truyện",
+      "revenueByChapterAria": "Doanh thu theo từng chương",
+      "readsByChapterAria": "Lượt đọc theo từng chương",
+      "trendTitle": "Doanh thu theo chương",
+      "trendTotal": "Mọi ngôn ngữ",
+      "languageShareAria": "Tỉ trọng doanh thu theo ngôn ngữ"
     },
     "seriesSettings": {
       "title": "Lưu trữ & AI",
@@ -2657,10 +2659,7 @@
       "languagesDisclaimer": "Chương đã chốt có thể tạo bản dịch cho các ngôn ngữ này (mục Đa ngôn ngữ trong Sản xuất chương).",
       "langAddedToast": "Đã thêm {lang}",
       "langRemovedToast": "Đã bỏ {lang}",
-      "storageTitle": "Lưu trữ ảnh",
-      "storageAlmostFull": "Sắp đầy",
       "storageNormal": "Ổn",
-      "storageHint": "Dung lượng lưu trữ phục vụ bản thảo, tranh hoàn thiện và các bản xuất của series.",
       "loadError": "Không thể tải cấu hình series",
       "saveLanguageError": "Không thể lưu ngôn ngữ phát hành",
       "selectChapterPreview": "Chọn chương xem trước",
@@ -2668,7 +2667,6 @@
       "pipelineError": "Không thể tải công đoạn quy trình",
       "pipelineEmpty": "Chưa có công đoạn quy trình",
       "pipelineEmptyDesc": "Chưa thiết lập quy trình sản xuất cho series này.",
-      "storageStudioNote": "Dung lượng studio",
       "aiImageTitle": "Mức AI sinh ảnh",
       "aiImageNote": "áp dụng cho toàn bộ Series (Producer cài đặt)",
       "aiLevelOffTitle": "Tắt (mặc định)",
@@ -3656,7 +3654,9 @@
     "loading": "Đang tải lưới công đoạn...",
     "unassigned": "Chưa giao",
     "dueOn": "Hạn {date}",
-    "legendMine": "Ô của tôi"
+    "legendMine": "Ô của tôi",
+    "lockedScriptNotFrozen": "Kịch bản chưa khoá",
+    "lockedPrevStage": "Đang chờ"
   },
   "readTab": {
     "viewMode": {
@@ -3671,6 +3671,7 @@
       "waitingPages": "Còn trang chưa qua duyệt Final nên chưa xác nhận được.",
       "confirm": "Xác nhận duyệt chương",
       "confirmed": "Đã xác nhận duyệt chương",
+      "assignedToOther": "Ô duyệt cả chương đã giao cho người khác.",
       "confirmedToast": "Đã xác nhận duyệt chương",
       "pageLabel": "Trang {page}",
       "emptyPage": "Trang {page} chưa có bản vẽ"
@@ -3819,9 +3820,6 @@
     "waitingLockChip": "Chờ chốt"
   },
   "langTab": {
-    "singleLangTitle": "Series chỉ phát hành một ngôn ngữ.",
-    "singleLangDesc": "Cần thêm ngôn ngữ phát hành trong phần Cài đặt Series để bật tính năng dịch đa ngôn ngữ.",
-    "addReleaseLangBtn": "Thêm ngôn ngữ",
     "notReadyTitle": "Chương {number} đã lưu trữ, không mở được bản dịch.",
     "notReadyDesc": "Producer mở ấn bản và giao Letterer lúc nào cũng được, trừ chương đã lưu trữ. Letterer dịch từng trang khi Editor đã duyệt Pencil và Letterer bản gốc đã nộp trang đó.",
     "viewProgressBtn": "Xem tiến độ",
@@ -4035,6 +4033,7 @@
     "noTask": "Không có ô Chữ",
     "pageTitle": "Trang {page} · {state}",
     "lockedTitle": "Chờ Editor duyệt bố cục",
+    "waitingStage": "Chờ {stage}",
     "fixWithoutNotes": "Có trang cần sửa. Chưa có ghi chú sửa được gửi kèm.",
     "crTitle": "Yêu cầu sửa cho bạn",
     "crError": "Không tải được yêu cầu sửa",
@@ -4489,7 +4488,9 @@
     "viewMenu": "Hiển thị",
     "chapterProgress": "Chương: {done}/{total} câu · {approved}/{pages} trang duyệt",
     "jumpToBlock": "Bấm để tới ô cần xử lý",
-    "toolsPickBalloon": "Chọn một bóng để chỉnh"
+    "toolsPickBalloon": "Chọn một bóng để chỉnh",
+    "aiNotReady": "Dịch AI chưa sẵn sàng: Admin chưa đặt API cho tuyến Dịch. Báo Producer; bạn vẫn dịch tay được.",
+    "aiProvidersDown": "API dịch AI đang lỗi, thử lại sau ít phút. Bạn vẫn dịch tay được."
   },
   "progressErrorTitle": "Không tải được tiến độ chương",
   "previewFeedbackButton": "Phản hồi xem trước",
@@ -4542,7 +4543,6 @@
       "scriptState": "Kịch bản",
       "frozen": "Đã khoá",
       "draft": "Đang viết",
-      "scenes": "Phân cảnh",
       "pages": "Trang",
       "read": "Đọc chương",
       "feedback": "Góp ý & yêu cầu chỉnh sửa"
@@ -4558,6 +4558,8 @@
       "read": "Đọc chương"
     },
     "openDeskAtPage": "Mở bàn vẽ trang {page}",
+    "openLetterDesk": "Mở bàn chữ",
+    "openLetterDeskAtPage": "Mở bàn chữ trang {page}",
     "openWriterDesk": "Mở bàn viết",
     "currentStage": "Công đoạn hiện tại",
     "writerCanDraft": "Soạn kịch bản cho chương này ngay. Chưa có việc được giao."

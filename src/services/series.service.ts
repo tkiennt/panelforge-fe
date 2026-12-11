@@ -2,21 +2,6 @@
 import axiosClient from '../api/axiosClient';
 import { translate } from '@/lib/i18n';
 import type { ChapterStatus } from './chapter.service';
-import type { TranslationStrategy } from './chapter-edition.service';
-
-/** Spec Q50: API dịch nằm ở tuyến Dịch của Admin; Series chỉ giữ cách dịch. */
-export interface SeriesTranslationSettings {
-  strategy: TranslationStrategy;
-  useBibleContext: boolean;
-  enforceBalloonFit: boolean;
-}
-
-export interface SeriesTranslationConfigDto {
-  seriesId: string;
-  settings: SeriesTranslationSettings;
-  version: number | null;
-  releaseLanguages: string[];
-}
 
 // axiosClient mặc định Content-Type JSON → axios 1.x đổi FormData thành JSON (415). Upload file phải ghi rõ multipart (axios tự thêm boundary).
 const MULTIPART = { headers: { 'Content-Type': 'multipart/form-data' } };
@@ -111,8 +96,6 @@ export interface SeriesDto {
 }
 
 export interface SeriesDetailDto extends SeriesDto {
-  /** ASG-10: cách chia việc mặc định ở Gate 1 (null = chưa chọn). */
-  defaultSplitMode?: 'ByPage' | 'ByStage' | 'Combined' | null;
   bibleId?: string | null;
   chapters: Array<{
     id: string;
@@ -134,7 +117,6 @@ export interface CreateSeriesRequest {
   storyArc?: string;
   colorMode?: SeriesColorMode;
   colorFirstPageCount?: number;
-  pipelineTemplateId?: string;
   /** Q45: bật AI sinh ảnh ngay khi tạo (BE từ chối AI_DISABLED nếu Studio chưa bật AI). */
   aiImageLevel?: AiImageLevel;
 }
@@ -146,8 +128,6 @@ export interface UpdateSeriesRequest {
   readingDirection: number | string;
   /** undefined = giữ nguyên kiểu hiển thị. */
   readerLayout?: ReaderLayout;
-  pipelineDefinitionId?: string;
-  pipelineTemplateId?: string;
   genre?: string;
   format?: string;
   releaseScheduleJson?: string;
@@ -241,85 +221,6 @@ export interface SeriesProgressDto {
   burndown: BurndownPointDto[];
 }
 
-// Typography Presets (NFR-08)
-export interface TypographyPresetDto {
-  id: string;
-  seriesId: string;
-  name: string;
-  fontFamily: string;
-  fontSize: number;
-  fontWeight: number;
-  fontStyle: string;
-  lineHeight: number;
-  letterSpacing: number;
-  textAlign: string;
-  usageType: string;
-  isDefault: boolean;
-  createdAt: string;
-  updatedAt?: string | null;
-}
-
-export interface CreateTypographyPresetRequest {
-  name: string;
-  fontFamily: string;
-  fontSize: number;
-  fontWeight?: number;
-  fontStyle?: string;
-  lineHeight?: number;
-  letterSpacing?: number;
-  textAlign?: string;
-  usageType?: string;
-  isDefault?: boolean;
-}
-
-export interface UpdateTypographyPresetRequest {
-  name: string;
-  fontFamily: string;
-  fontSize: number;
-  fontWeight?: number;
-  fontStyle?: string;
-  lineHeight?: number;
-  letterSpacing?: number;
-  textAlign?: string;
-  usageType?: string;
-  isDefault?: boolean;
-}
-
-// Consistency Rules (NFR-08)
-export interface ConsistencyRuleDto {
-  id: string;
-  seriesId: string;
-  name: string;
-  ruleType: string;
-  description?: string | null;
-  isEnabled: boolean;
-  pattern?: string | null;
-  severity: string;
-  configurationJson?: string | null;
-  createdAt: string;
-  updatedAt?: string | null;
-}
-
-export interface CreateConsistencyRuleRequest {
-  name: string;
-  ruleType: string;
-  description?: string;
-  isEnabled?: boolean;
-  pattern?: string;
-  severity?: string;
-  configurationJson?: string;
-}
-
-export interface UpdateConsistencyRuleRequest {
-  name: string;
-  ruleType: string;
-  description?: string;
-  isEnabled?: boolean;
-  pattern?: string;
-  severity?: string;
-  configurationJson?: string;
-}
-
 // Series Members (UC-04 / RBAC)
 export interface SeriesMemberDto {
   id: string;
@@ -376,20 +277,6 @@ export const retryUnlessForbidden = (failureCount: number, error: unknown): bool
   !isForbiddenError(error) && failureCount < 3;
 
 export const seriesService = {
-  getTranslationConfig: async (seriesId: string) =>
-    (await axiosClient.get<SeriesTranslationConfigDto>(`/series/${seriesId}/translation-config`))
-      .data,
-  updateTranslationConfig: async (
-    seriesId: string,
-    settings: SeriesTranslationSettings,
-    expectedVersion: number | null,
-  ) =>
-    (
-      await axiosClient.put<SeriesTranslationConfigDto>(`/series/${seriesId}/translation-config`, {
-        settings,
-        expectedVersion,
-      })
-    ).data,
   /** GET /workspaces/{workspaceId}/series — ném lỗi khi thất bại (dùng cho ProducerStudioOverview) */
   async fetchSeriesList(workspaceId: string, search?: string): Promise<SeriesDto[]> {
     const res = await axiosClient.get(`/workspaces/${workspaceId}/series`, {
@@ -531,130 +418,11 @@ export const seriesService = {
     }
   },
 
-  /** BR-34: Cập nhật cấu hình ngôn ngữ phát hành của Series (Producer) */
-  async updateSeriesLanguages(
-    seriesId: string,
-    originalLanguage: string,
-    releaseLanguages: string[],
-  ): Promise<SeriesDto> {
-    try {
-      const res = await axiosClient.put(`/series/${seriesId}/languages`, {
-        originalLanguage,
-        releaseLanguages,
-      });
-      return res.data;
-    } catch (err: any) {
-      throw new Error(extractError(err, translate('errors.services.series.updateLanguagesFailed')));
-    }
-  },
-
   async deleteSeries(seriesId: string): Promise<void> {
     try {
       await axiosClient.delete(`/series/${seriesId}`);
     } catch (err: any) {
       throw new Error(extractError(err, translate('errors.services.series.deleteFailed')));
-    }
-  },
-
-  // ── Typography Presets CRUD (Task 8, NFR-08) ──
-  async getTypographyPresets(seriesId: string): Promise<TypographyPresetDto[]> {
-    try {
-      const res = await axiosClient.get(`/series/${seriesId}/presets`);
-      return res.data;
-    } catch (err: any) {
-      throw new Error(
-        extractError(err, translate('errors.services.series.getTypographyPresetsFailed')),
-      );
-    }
-  },
-
-  async createTypographyPreset(
-    seriesId: string,
-    data: CreateTypographyPresetRequest,
-  ): Promise<TypographyPresetDto> {
-    try {
-      const res = await axiosClient.post(`/series/${seriesId}/presets`, data);
-      return res.data;
-    } catch (err: any) {
-      throw new Error(
-        extractError(err, translate('errors.services.series.createTypographyPresetFailed')),
-      );
-    }
-  },
-
-  async updateTypographyPreset(
-    seriesId: string,
-    presetId: string,
-    data: UpdateTypographyPresetRequest,
-  ): Promise<TypographyPresetDto> {
-    try {
-      const res = await axiosClient.put(`/series/${seriesId}/presets/${presetId}`, data);
-      return res.data;
-    } catch (err: any) {
-      throw new Error(
-        extractError(err, translate('errors.services.series.updateTypographyPresetFailed')),
-      );
-    }
-  },
-
-  async deleteTypographyPreset(seriesId: string, presetId: string): Promise<void> {
-    try {
-      await axiosClient.delete(`/series/${seriesId}/presets/${presetId}`);
-    } catch (err: any) {
-      throw new Error(
-        extractError(err, translate('errors.services.series.deleteTypographyPresetFailed')),
-      );
-    }
-  },
-
-  // ── Consistency Rules CRUD (Task 9, NFR-08) ──
-  async getConsistencyRules(seriesId: string): Promise<ConsistencyRuleDto[]> {
-    try {
-      const res = await axiosClient.get(`/series/${seriesId}/consistency-rules`);
-      return res.data;
-    } catch (err: any) {
-      throw new Error(
-        extractError(err, translate('errors.services.series.getConsistencyRulesFailed')),
-      );
-    }
-  },
-
-  async createConsistencyRule(
-    seriesId: string,
-    data: CreateConsistencyRuleRequest,
-  ): Promise<ConsistencyRuleDto> {
-    try {
-      const res = await axiosClient.post(`/series/${seriesId}/consistency-rules`, data);
-      return res.data;
-    } catch (err: any) {
-      throw new Error(
-        extractError(err, translate('errors.services.series.createConsistencyRuleFailed')),
-      );
-    }
-  },
-
-  async updateConsistencyRule(
-    seriesId: string,
-    ruleId: string,
-    data: UpdateConsistencyRuleRequest,
-  ): Promise<ConsistencyRuleDto> {
-    try {
-      const res = await axiosClient.put(`/series/${seriesId}/consistency-rules/${ruleId}`, data);
-      return res.data;
-    } catch (err: any) {
-      throw new Error(
-        extractError(err, translate('errors.services.series.updateConsistencyRuleFailed')),
-      );
-    }
-  },
-
-  async deleteConsistencyRule(seriesId: string, ruleId: string): Promise<void> {
-    try {
-      await axiosClient.delete(`/series/${seriesId}/consistency-rules/${ruleId}`);
-    } catch (err: any) {
-      throw new Error(
-        extractError(err, translate('errors.services.series.deleteConsistencyRuleFailed')),
-      );
     }
   },
 

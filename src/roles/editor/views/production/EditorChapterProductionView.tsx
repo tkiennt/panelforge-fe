@@ -59,12 +59,17 @@ const VALID_TABS: readonly ProductionTabId[] = [
 const RAIL_OPEN_KEY = 'pf.chapterProduction.railOpen';
 /** Dưới 1600px, mở danh sách chương ở tab Duyệt trang/Bản dịch/Phân công thì nội dung bị hẹp. */
 const MID_SCREEN_QUERY = '(min-width: 64rem) and (max-width: 99.999rem)';
-const subscribeMidScreen = (onChange: () => void) => {
-  const query = window.matchMedia(MID_SCREEN_QUERY);
+// Màn hẹp: danh sách chương xếp trên khung làm việc, nên mặc định đóng ở mọi tab.
+const NARROW_SCREEN_QUERY = '(max-width: 63.999rem)';
+const subscribeQuery = (media: string) => (onChange: () => void) => {
+  const query = window.matchMedia(media);
   query.addEventListener('change', onChange);
   return () => query.removeEventListener('change', onChange);
 };
+const subscribeMidScreen = subscribeQuery(MID_SCREEN_QUERY);
 const isMidScreen = () => window.matchMedia(MID_SCREEN_QUERY).matches;
+const subscribeNarrowScreen = subscribeQuery(NARROW_SCREEN_QUERY);
+const isNarrowScreen = () => window.matchMedia(NARROW_SCREEN_QUERY).matches;
 
 export interface EditorChapterProductionViewProps {
   workspaceRole?: string | null;
@@ -87,6 +92,7 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
   const [railPref, setRailPref] = useState(() => localStorage.getItem(RAIL_OPEN_KEY) !== 'false');
   const [canvasRailOpen, setCanvasRailOpen] = useState(false);
   const midScreen = useSyncExternalStore(subscribeMidScreen, isMidScreen);
+  const narrowScreen = useSyncExternalStore(subscribeNarrowScreen, isNarrowScreen);
   const queryClient = useQueryClient();
   const toast = useToast();
 
@@ -267,7 +273,8 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
   // Tab có tranh và bảng việc nhiều cột công đoạn cần chỗ rộng: màn vừa tự đóng danh sách chương;
   // mở lại chỉ trong phiên.
   const canvasAutoCollapse =
-    midScreen && (activeTab === 'review' || activeTab === 'translations' || activeTab === 'grid');
+    narrowScreen ||
+    (midScreen && (activeTab === 'review' || activeTab === 'translations' || activeTab === 'grid'));
   const railOpen = canvasAutoCollapse ? canvasRailOpen : railPref;
   const toggleRail = () => {
     if (canvasAutoCollapse) {

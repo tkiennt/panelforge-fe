@@ -43,7 +43,7 @@ export const StageStackBar = forwardRef<HTMLDivElement, StageStackBarProps>(func
     <div
       ref={ref}
       className={cn(
-        'grid grid-cols-[110px_1fr_44px] max-md:grid-cols-[80px_1fr_36px] items-center gap-2.5 text-xs',
+        'grid grid-cols-[110px_1fr_56px] max-md:grid-cols-[80px_1fr_48px] items-center gap-2.5 text-xs',
         className,
       )}
       {...props}
@@ -102,8 +102,12 @@ export const StageStackBar = forwardRef<HTMLDivElement, StageStackBarProps>(func
         )}
       </div>
 
-      <div className='text-right text-studio-ink-muted dark:text-stone-300 font-medium tabular-nums'>
-        {total > 0 ? `${donePercent}%` : ''}
+      {/* Số ô xong / tổng: "0%" cạnh thanh đã tô màu đọc như lỗi, phân số thì không. */}
+      <div
+        className='text-right text-studio-ink-muted dark:text-stone-300 font-medium tabular-nums'
+        title={total > 0 ? `${donePercent}%` : undefined}
+      >
+        {total > 0 ? `${doneCount}/${total}` : ''}
       </div>
     </div>
   );

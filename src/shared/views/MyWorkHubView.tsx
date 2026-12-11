@@ -1,31 +1,29 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useQueries, useQuery } from '@tanstack/react-query';
-import { ClipboardList, Languages } from 'lucide-react';
+import { ClipboardList, LayoutDashboard } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { formatPageRanges } from '@/shared/lib/taskGridSelection';
 import { panelService } from '@/services/panel.service';
 import { seriesService } from '@/services/series.service';
 import { bibleService } from '@/services/bible.service';
-import { EDITION_STEP_TONE } from '@/shared/features/language-edition/editionFlow';
 import {
+  countTodoStates,
   filterTodos,
-  matchesTodoKpi,
-  MY_TODO_KPIS,
-  upcomingTodos,
+  MY_TODO_STATES,
+  todoState,
   type MyTodo,
-  type MyTodoKpi,
+  type MyTodoDueGroup,
+  type MyTodoState,
 } from '@/shared/lib/myTodos';
 import { workRoleLabel } from '@/shared/lib/workDisplay';
-import { Badge, Card, OverviewLayout, PageHeader, Panel } from '@/shared/ui';
+import { Badge, OverviewLayout, PageHeader, Panel } from '@/shared/ui';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
 import { useMyTodos } from '@/shared/features/my-todos/useMyTodos';
 import { MyTodoList } from '@/shared/features/my-todos/MyTodoList';
-import { PersonalWorkStats } from '@/shared/features/my-todos/PersonalWorkStats';
-import { MyTodoKpiRow } from '@/shared/features/my-todos/MyTodoKpiRow';
-import { UpcomingDeadlines } from '@/shared/features/my-todos/UpcomingDeadlines';
-import { FocusTaskCard, MyWorkBoard, MyWorkProgress } from '@/shared/features/my-todos/MyWorkParts';
-import { pickFocusTodo, todoProgress } from '@/shared/features/my-todos/myWorkBoard';
+import { MyTodoStateBand } from '@/shared/features/my-todos/MyTodoStateBand';
+import { MY_DUE_GROUPS, MyDueSummary, localDayKey } from '@/shared/features/my-todos/MyDueSummary';
+import { MyWorkBoard } from '@/shared/features/my-todos/MyWorkParts';
+import { pickFocusTodo } from '@/shared/features/my-todos/myWorkBoard';
 import { MyStudiosPanel } from '@/shared/features/my-todos/MyStudiosPanel';
 import { BlockError } from '@/shared/features/my-todos/BlockError';
 import { summarizeStudios } from '@/shared/features/my-todos/mySeriesSummary';
@@ -36,8 +34,15 @@ interface MyWorkHubViewProps {
   workspaceId?: string;
 }
 
-const isKpi = (value: string | null): value is MyTodoKpi =>
-  MY_TODO_KPIS.includes(value as MyTodoKpi);
+const isState = (value: string | null): value is MyTodoState =>
+  MY_TODO_STATES.includes(value as MyTodoState);
+
+/** Link cũ `?bucket=` từ Tổng quan studio: đổi ô KPI sang tab trạng thái; "quá hạn" là nhóm của danh sách. */
+const LEGACY_BUCKET: Record<string, MyTodoState> = {
+  rework: 'rework',
+  inProgress: 'inProgress',
+  startable: 'ready',
+};
 
 /**
  * CTR-03 cấp 1 (plan 17 §3.2): Bàn việc xuyên mọi studio, dùng cùng dữ liệu việc với sidebar.
@@ -45,14 +50,20 @@ const isKpi = (value: string | null): value is MyTodoKpi =>
  */
 export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => {
   const { t, lang } = useTranslation();
-  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const accountLevel = !workspaceId;
   const studioFilter = workspaceId ?? searchParams.get('studio') ?? '';
   const roleFilter = searchParams.get('role') ?? '';
   const workKind = searchParams.get('kind') ?? 'all';
-  const kpiParam = searchParams.get('bucket');
-  const kpi = isKpi(kpiParam) ? kpiParam : null;
+  const stateParam =
+    searchParams.get('state') ?? LEGACY_BUCKET[searchParams.get('bucket') ?? ''] ?? null;
+  const stateFilter = isState(stateParam) ? stateParam : null;
+  const dueParam = searchParams.get('due');
+  const dueFilter = MY_DUE_GROUPS.includes(dueParam as MyTodoDueGroup)
+    ? (dueParam as MyTodoDueGroup)
+    : null;
+  const dayParam = searchParams.get('day');
+  const dayFilter = dayParam && /^\d{4}-\d{2}-\d{2}$/.test(dayParam) ? dayParam : null;
   const [panelNumberById, setPanelNumberById] = useState<Record<string, number>>({});
 
   const setParam = (key: string, value: string | null) =>
@@ -61,6 +72,18 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
         const next = new URLSearchParams(prev);
         if (value) next.set(key, value);
         else next.delete(key);
+        return next;
+      },
+      { replace: true },
+    );
+  const setFilters = (values: Record<string, string | null>) =>
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        for (const [key, value] of Object.entries(values)) {
+          if (value) next.set(key, value);
+          else next.delete(key);
+        }
         return next;
       },
       { replace: true },
@@ -99,6 +122,7 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
     (bibleQueries[index]?.data ?? []).map((item) => ({
       item,
       workspaceId: series.workspaceId,
+      workspaceName: series.workspaceName,
       seriesId: series.seriesId,
       seriesTitle: series.title,
     })),
@@ -107,7 +131,6 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
     void Promise.all(bibleQueries.map((query) => query.refetch()));
   };
 
-  const studios = useMemo(() => workQuery.data ?? [], [workQuery.data]);
   const scoped = useMemo(
     () =>
       filterTodos(allTodos, { workspaceId: studioFilter || undefined, role: roleFilter }).filter(
@@ -115,22 +138,33 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
       ),
     [allTodos, studioFilter, roleFilter, workKind],
   );
+  const dueScoped = useMemo(
+    () =>
+      scoped.filter(
+        (todo) =>
+          (!dueFilter || todo.dueGroup === dueFilter) &&
+          (!dayFilter || (todo.dueDate != null && localDayKey(todo.dueDate) === dayFilter)),
+      ),
+    [scoped, dueFilter, dayFilter],
+  );
   const shown = useMemo(
-    () => (kpi ? scoped.filter((todo) => matchesTodoKpi(todo, kpi)) : scoped),
-    [scoped, kpi],
+    () => (stateFilter ? dueScoped.filter((todo) => todoState(todo) === stateFilter) : dueScoped),
+    [dueScoped, stateFilter],
   );
   const roles = useMemo(() => [...new Set(allTodos.map((i) => i.role))].sort(), [allTodos]);
   const roleScoped = useMemo(
     () => filterTodos(allTodos, { role: roleFilter }),
     [allTodos, roleFilter],
   );
-  const editionTodos = shown.filter((todo) => todo.kind === 'edition');
-  const standardTodos = shown.filter((todo) => todo.kind !== 'edition');
   const studioSummaries = useMemo(
     () => summarizeStudios(seriesQuery.data ?? [], allTodos),
     [seriesQuery.data, allTodos],
   );
-  const multiStudio = accountLevel && studios.length >= 2;
+  // Tổng quan xuyên studio: mỗi việc ghi rõ studio nguồn, trừ khi đang lọc một studio.
+  const showStudio = accountLevel && !studioFilter;
+  const selectedStudioName = studioSummaries.find(
+    (s) => s.workspaceId === studioFilter,
+  )?.workspaceName;
 
   // TASK-381.4: số Panel bị gắn cờ cần sửa trên từng dòng việc
   useEffect(() => {
@@ -176,12 +210,10 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
     );
   };
 
-  // Trong một studio cột phải chỉ có hạn: không có hạn thì danh sách chiếm hết bề ngang.
-  const hasAside =
-    accountLevel || workQuery.isLoading || scoped.length > 0 || upcomingTodos(scoped).length > 0;
   const viewMode = searchParams.get('view') === 'board' ? 'board' : 'list';
-  const progress = useMemo(() => todoProgress(scoped), [scoped]);
-  const focusTodo = useMemo(() => pickFocusTodo(scoped), [scoped]);
+  const hasAside = accountLevel || scoped.length > 0;
+  const stateCounts = countTodoStates(dueScoped);
+  const focusKey = stateFilter || dueFilter ? null : (pickFocusTodo(shown)?.key ?? null);
   const selectClass =
     'h-8 rounded-lg border border-studio-line-control bg-studio-paper-pure px-2 text-xs font-semibold text-studio-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--studio-focus-ring)]';
 
@@ -190,53 +222,32 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
       className='mx-auto w-full max-w-[1440px]'
       header={
         <PageHeader
-          icon={<ClipboardList className='h-5 w-5' aria-hidden='true' />}
+          icon={<LayoutDashboard className='h-5 w-5' aria-hidden='true' />}
           title={t('workspace.myWorkHub.title')}
           description={
-            loading || isError
-              ? t('workspace.myWorkHub.description')
-              : t('workspace.myWorkHub.needsYou', { count: scoped.length })
+            selectedStudioName
+              ? t('workspace.myWorkHub.descriptionStudio', { name: selectedStudioName })
+              : t('workspace.myWorkHub.description')
           }
         />
       }
       turn={
         <>
-          {(multiStudio || roles.length >= 2) && (
+          {!isBibleTab && roles.length >= 2 && (
             <div className='flex flex-wrap items-center gap-2'>
-              {multiStudio && (
-                <SegTabs
-                  aria-label={t('workspace.myWorkHub.filterStudio')}
-                  value={studioFilter}
-                  onChange={(id) => setParam('studio', id || null)}
-                  items={[
-                    {
-                      id: '',
-                      label: t('workspace.myWorkHub.allStudios'),
-                      count: roleScoped.length,
-                    },
-                    ...studios.map((s) => ({
-                      id: s.workspaceId,
-                      label: s.workspaceName,
-                      count: roleScoped.filter((i) => i.workspaceId === s.workspaceId).length,
-                    })),
-                  ]}
-                />
-              )}
-              {!isBibleTab && roles.length >= 2 && (
-                <select
-                  aria-label={t('workspace.myWorkHub.filterRole')}
-                  value={roleFilter}
-                  onChange={(e) => setParam('role', e.target.value || null)}
-                  className={`${selectClass} ml-auto`}
-                >
-                  <option value=''>{t('workspace.myWorkHub.allRoles')}</option>
-                  {roles.map((r) => (
-                    <option key={r} value={r}>
-                      {workRoleLabel(r, lang)}
-                    </option>
-                  ))}
-                </select>
-              )}
+              <select
+                aria-label={t('workspace.myWorkHub.filterRole')}
+                value={roleFilter}
+                onChange={(e) => setParam('role', e.target.value || null)}
+                className={`${selectClass} ml-auto`}
+              >
+                <option value=''>{t('workspace.myWorkHub.allRoles')}</option>
+                {roles.map((r) => (
+                  <option key={r} value={r}>
+                    {workRoleLabel(r, lang)}
+                  </option>
+                ))}
+              </select>
             </div>
           )}
 
@@ -252,16 +263,6 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
               ]}
             />
           )}
-          {!isBibleTab && !isError && (
-            <MyTodoKpiRow
-              todos={scoped}
-              active={kpi}
-              loading={loading}
-              onChange={(next) => setParam('bucket', next)}
-            />
-          )}
-          {!isBibleTab && !isError && <MyWorkProgress {...progress} loading={loading} />}
-          {!isBibleTab && !isError && !loading && <PersonalWorkStats todos={shown} />}
         </>
       }
       main={
@@ -286,93 +287,29 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
           </Panel>
         ) : (
           <>
-            {viewMode === 'list' &&
-              (editionTodos.length > 0 ||
-                (editionQuery.isError && (!roleFilter || roleFilter === 'LETTERER'))) && (
-                <Panel
-                  icon={Languages}
-                  title={t('production.translationEdition.myTasksTitle')}
-                  count={editionQuery.isError ? undefined : editionTodos.length}
-                  emphasis={editionTodos.length > 0 ? 'attention' : 'default'}
-                  data-testid='my-translation-tasks'
-                >
-                  {editionQuery.isError ? (
-                    <BlockError
-                      testId='edition-tasks-error'
-                      message={
-                        (editionQuery.error as Error)?.message ||
-                        t('workspace.myWorkHub.editionLoadError')
-                      }
-                      onRetry={() => void editionQuery.refetch()}
-                    />
-                  ) : (
-                    <ul className='space-y-2'>
-                      {editionTodos.map((todo) => {
-                        const task = todo.edition!;
-                        const studioName = multiStudio ? todo.workspaceName : undefined;
-                        return (
-                          <li key={task.editionId}>
-                            <Card
-                              as='article'
-                              interactive
-                              role='link'
-                              tabIndex={0}
-                              onClick={() => navigate(todo.href)}
-                              onKeyDown={(e) =>
-                                e.key === 'Enter' &&
-                                !e.nativeEvent.isComposing &&
-                                navigate(todo.href)
-                              }
-                              className='flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 cursor-pointer'
-                              data-testid={`my-translation-task-${task.editionId}`}
-                            >
-                              <div className='min-w-0 flex-1'>
-                                <p className='truncate text-sm font-bold text-studio-ink'>
-                                  {task.seriesTitle} ·{' '}
-                                  {t('workspace.myWorkHub.chapter', { n: task.chapterNumber })}
-                                  {task.chapterTitle ? `: ${task.chapterTitle}` : ''}
-                                </p>
-                                <p className='text-xs text-studio-ink-subtle'>
-                                  {studioName ? `${studioName} · ` : ''}
-                                  {task.originalLanguage.toUpperCase()} →{' '}
-                                  {task.languageCode.toUpperCase()} ·{' '}
-                                  {t('production.translationEdition.pageCount', {
-                                    n: task.pageCount,
-                                  })}
-                                  {task.myPageNumbers.length > 0
-                                    ? ` · ${t('production.lettererLoc.myPages', {
-                                        pages: formatPageRanges(task.myPageNumbers, ''),
-                                      })}`
-                                    : ''}
-                                  {task.lastReviewComment && task.status === 'Draft'
-                                    ? ` · ${t('production.translationEdition.lastReview', {
-                                        comment: task.lastReviewComment,
-                                      })}`
-                                    : ''}
-                                </p>
-                              </div>
-                              {task.isSourceOutdated && (
-                                <Badge tone='warning'>
-                                  {t('production.translationEdition.sourceOutdatedShort')}
-                                </Badge>
-                              )}
-                              <Badge tone={EDITION_STEP_TONE[task.status]}>
-                                {t(`production.translationEdition.step.${task.status}`)}
-                              </Badge>
-                            </Card>
-                          </li>
-                        );
-                      })}
-                    </ul>
-                  )}
-                </Panel>
-              )}
-
+            {viewMode === 'list' && !loading && !isError && scoped.length > 0 && (
+              <MyTodoStateBand
+                counts={stateCounts}
+                selected={stateFilter}
+                onChange={(state) =>
+                  setSearchParams(
+                    (prev) => {
+                      const next = new URLSearchParams(prev);
+                      next.delete('bucket');
+                      if (state) next.set('state', state);
+                      else next.delete('state');
+                      return next;
+                    },
+                    { replace: true },
+                  )
+                }
+              />
+            )}
             <Panel
               icon={ClipboardList}
               title={t('workspace.myWorkHub.todoTitle')}
-              count={loading || workQuery.isError ? undefined : standardTodos.length}
-              emphasis={standardTodos.length > 0 ? 'attention' : 'default'}
+              count={loading || isError ? undefined : shown.length}
+              emphasis={shown.length > 0 ? 'attention' : 'default'}
               actions={
                 <SegTabs
                   aria-label={t('workspace.myTodos.view.label')}
@@ -386,27 +323,41 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
                 />
               }
               data-testid='my-work-list'
+              aria-busy={loading || undefined}
             >
-              {workQuery.isError ? (
+              {editionQuery.isError && (!roleFilter || roleFilter === 'LETTERER') && (
+                <BlockError
+                  testId='edition-tasks-error'
+                  message={editionQuery.error?.message || t('workspace.myWorkHub.editionLoadError')}
+                  onRetry={() => void editionQuery.refetch()}
+                />
+              )}
+              {workQuery.isError && (
                 <BlockError
                   message={workQuery.error?.message || t('workspace.myWorkHub.loadError')}
                   onRetry={() => void workQuery.refetch()}
                   testId='my-work-load-error'
                 />
-              ) : loading ? (
+              )}
+              {loading ? (
                 <p className='text-xs text-studio-ink-subtle' role='status'>
                   {t('workspace.myWorkHub.loading')}
                 </p>
-              ) : viewMode === 'board' ? (
-                <MyWorkBoard todos={shown} showStudio={multiStudio} />
-              ) : standardTodos.length > 0 || editionTodos.length === 0 ? (
+              ) : viewMode === 'board' && (shown.length > 0 || !isError) ? (
+                <MyWorkBoard todos={shown} showStudio={showStudio} />
+              ) : shown.length > 0 || !isError ? (
                 <MyTodoList
-                  todos={standardTodos}
+                  todos={shown}
                   compactEmpty
-                  showStudio={multiStudio}
+                  showStudio={showStudio}
+                  showRole={roles.length > 1}
+                  groupByChapter
                   renderExtra={flaggedBadge}
+                  focusKey={focusKey}
                   emptyTitle={
-                    kpi ? t('workspace.myWorkHub.emptyFiltered') : t('workspace.myWorkHub.empty')
+                    stateFilter || dueFilter
+                      ? t('workspace.myWorkHub.emptyFiltered')
+                      : t('workspace.myWorkHub.empty')
                   }
                 />
               ) : null}
@@ -416,26 +367,30 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
       }
       aside={
         hasAside && !isBibleTab ? (
-          <>
-            <FocusTaskCard todo={focusTodo} loading={loading} />
-            <UpcomingDeadlines
-              todos={scoped}
-              days={14}
-              limit={6}
-              showStrip
-              showStudio={multiStudio}
-              loading={loading}
-              title={t('workspace.myWorkHub.next14Days')}
-            />
+          <div className='space-y-4 lg:sticky lg:top-4'>
             {accountLevel && (
               <MyStudiosPanel
                 studios={studioSummaries}
                 loading={seriesQuery.isLoading || loading}
                 error={seriesQuery.isError ? t('workspace.myWorkHub.studiosLoadError') : null}
                 onRetry={() => void seriesQuery.refetch()}
+                selectedId={studioFilter}
+                onSelect={
+                  studioSummaries.length >= 2 ? (id) => setParam('studio', id || null) : undefined
+                }
+                totalOpen={roleScoped.length}
               />
             )}
-          </>
+            {!loading && scoped.length > 0 && (
+              <MyDueSummary
+                todos={scoped}
+                selected={dueFilter}
+                onChange={(group) => setFilters({ due: group, day: null })}
+                selectedDay={dayFilter}
+                onSelectDay={(day) => setFilters({ day, due: null })}
+              />
+            )}
+          </div>
         ) : undefined
       }
     />

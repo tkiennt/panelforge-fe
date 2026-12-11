@@ -14,11 +14,11 @@
     "noMatch": "Không tìm thấy nội dung phù hợp.",
     "noScriptForPage": "Trang {page} chưa có kịch bản.",
     "viewAllChapter": "Xem cả chương",
-    "unpagedScenes": "Phân cảnh chưa gán trang",
     "directionLabel": "Chỉ dẫn",
     "moreOptions": "Tuỳ chọn hiển thị",
     "fontSize": "Cỡ chữ",
-    "pageHeading": "Trang {page}"
+    "pageHeading": "Trang {page}",
+    "unpagedLines": "Dòng chưa gán trang"
   },
   "letteringScript": {
     "title": "Kịch bản truyện",
@@ -96,11 +96,11 @@
     "submitForReview": "Nộp"
   },
   "radialMenu": {
-    "aiTitle": "Tạo mô tả vẽ cho tất cả khung trong phân cảnh (Bước 1)",
-    "aiLabel": "Tạo mô tả vẽ (cả cảnh)",
-    "storyboardShowHideTitle": "Ẩn / hiện lớp Storyboard để so sánh nét chì",
-    "storyboardEmptyTitle": "Chưa có ảnh Storyboard phân cảnh",
-    "storyboardAriaLabel": "Lớp Storyboard",
+    "aiTitle": "Tạo mô tả vẽ cho các khung (Bước 1)",
+    "aiLabel": "Tạo mô tả vẽ",
+    "storyboardShowHideTitle": "Ẩn / hiện lớp phác thảo để so sánh nét chì",
+    "storyboardEmptyTitle": "Chưa có ảnh phác thảo phân cảnh",
+    "storyboardAriaLabel": "Lớp phác thảo",
     "storyboardMissing": "(Chưa có)",
     "pencilUnderlayTitle": "Ẩn / hiện chì nền để đối chiếu",
     "pencilUnderlayEmptyTitle": "Chưa có bản vẽ chì nền",
@@ -116,7 +116,7 @@
     "safeZoneAriaLabel": "Vùng an toàn Safe Zone",
     "closeFabAriaLabel": "Đóng công cụ phụ",
     "openFabAriaLabel": "Mở công cụ phụ",
-    "fabTitle": "Công cụ hỗ trợ phụ (AI Mô tả, Storyboard, Model Sheet, Sửa bố cục)",
+    "fabTitle": "Công cụ hỗ trợ phụ (AI Mô tả, Phác thảo, Model Sheet, Sửa bố cục)",
     "opacityLabel": "Độ mờ:",
     "modelSheetHeader": "Thiết kế nhân vật (Bible)",
     "unpin": "Bỏ ghim",
@@ -239,13 +239,11 @@
     "splitTypeLabel": "Kiểu chia",
     "marginLabel": "Lề trang (%)",
     "gapLabel": "Khoảng cách giữa khung (%)",
-    "relayoutNote": "Khung đã có giữ nguyên ảnh, Scene và thứ tự đọc; khung mới được thêm vào cuối và cần tải ảnh riêng.",
     "applying": "Đang áp dụng…",
     "applyRelayout": "Chia lại thành {count} khung",
     "straightenTitle": "Gom các cạnh lệch nhẹ về cùng một đường",
     "straightenBtn": "Căn thẳng cạnh",
     "panelNumberBadge": "Khung #{number}",
-    "sceneAssigned": "Đã gán phân cảnh",
     "positionLabel": "Vị trí: ",
     "sizeLabel": "Kích thước: ",
     "marginLeftRight": "Lề trái {left}% · phải {right}%",
@@ -368,8 +366,8 @@
     "removeBubbleAria": "Xoá bóng thoại {number}"
   },
   "chapterSelection": {
-    "blockPreProduction": "Chương đang ở giai đoạn tiền kỳ. Hãy chờ người điều phối bắt đầu sản xuất.",
-    "blockNotFrozen": "Kịch bản chưa được đóng băng nên chưa thể mở bàn vẽ.",
+    "blockPreProduction": "Chương đang ở giai đoạn tiền kỳ. Hãy chờ Producer bắt đầu sản xuất.",
+    "blockNotFrozen": "Kịch bản chưa được khoá nên chưa thể mở bàn vẽ.",
     "loadError": "Không thể tải danh sách chương.",
     "loadErrorToastTitle": "Lỗi tải dữ liệu",
     "cannotOpenDeskTitle": "Chưa thể mở bàn vẽ",
@@ -396,7 +394,6 @@
     "pendingDesignPanelLocation": "Ch {chapter} · Trang {page} · Panel {panel}"
   },
   "deskView": {
-    "sceneTitleFallback": "Phân cảnh {number}",
     "resolveCrSuccessTitle": "Đã báo hoàn tất chỉnh sửa",
     "resolveCrSuccessDesc": "Yêu cầu đã được chuyển sang trạng thái chờ duyệt lại.",
     "resolveCrErrorTitle": "Không thể cập nhật yêu cầu",
@@ -506,6 +503,8 @@
     "emptyBalloonsIssue": "{count} bóng chưa có chữ",
     "letteringCheckHint": "{issues}. Lọc \"Chưa gắn\" ở tab Letter để xem.",
     "readOnlyBanner": "Chế độ chỉ đọc — Bạn không có ô đang mở cho trang này",
+    "waitingStageBanner": "Chưa mở được công đoạn này. Chờ {stage} được duyệt.",
+    "missingPanelArtworkReason": "Còn khung chưa có ảnh",
     "pageLabel": "Trang {page}",
     "readyToStartBanner": "Đến lượt bạn làm công đoạn {stage} trên trang này — bấm Bắt đầu để mở chỉnh sửa",
     "startCellBtn": "Bắt đầu làm",
@@ -528,6 +527,7 @@
     "visualImpactFallback": "Nội dung hình ảnh của trang này đã được cập nhật khi chốt lại kịch bản."
   },
   "canvaSidebar": {
+    "seriesLoadError": "Không tải được tên series",
     "narrationFlashback": "Hồi tưởng",
     "narrationInner": "Độc thoại nội tâm",
     "narrationVoice": "Lời dẫn",
@@ -731,8 +731,6 @@
     "readOnly": "Chỉ xem"
   },
   "scriptRefSidebar": {
-    "sceneNumbered": "Phân cảnh {sceneNumber}",
-    "sceneFallback": "Phân cảnh",
     "openTitle": "Mở kịch bản tham chiếu",
     "verticalLabel": "Kịch bản · Trang {pageNumber}",
     "asideAria": "Kịch bản tham chiếu cho Hoạ sĩ",
@@ -749,8 +747,8 @@
     "loading": "Đang tải kịch bản...",
     "emptyPage": "Trang {pageNumber} chưa có dòng kịch bản nào.",
     "unpagedFallback": "Các dòng kịch bản của chương (chưa gán khung vào Trang {pageNumber}):",
-    "sceneDescriptionTag": "[Mô tả cảnh]",
-    "shortDescriptionTag": "[Mô tả]"
+    "shortDescriptionTag": "[Mô tả]",
+    "noPanelHeading": "Chưa gán khung"
   },
   "lettering": {
     "readingOrder": "Thứ tự đọc",
@@ -842,7 +840,7 @@
     "uploadNewVersion": "Nét chì v{version} (Tải bản mới)",
     "uploadPencilArt": "+ Tải ảnh nét chì",
     "toggleStoryboardTitle": "Hiện hoặc ẩn phân cảnh để so với nét chì",
-    "noStoryboard": "Chưa có ảnh Storyboard phân cảnh",
+    "noStoryboard": "Chưa có ảnh phác thảo phân cảnh",
     "characterDesignRef": "Thiết kế nhân vật (Reference)",
     "unpin": "Bỏ ghim",
     "noModelSheet": "Chưa có Model Sheet nào được tạo.",
@@ -876,8 +874,6 @@
     "resetZoomTitle": "Khôi phục tỷ lệ 100%"
   },
   "scriptReaderPanel": {
-    "defaultSceneTitle": "CẢNH 1: MỞ ĐẦU",
-    "defaultSceneSlugline": "NGOẠI · CỔNG THÀNH · SÁNG",
     "pageScriptTitle": "Kịch bản Trang {pageNumber}",
     "linesCount": "{count} đoạn kịch bản",
     "emptyScript": "Trang này chưa có nội dung kịch bản nào.",
@@ -921,8 +917,6 @@
     "pageTypeAction": "Cảnh hành động",
     "pageTypeDialogue": "Cảnh hội thoại",
     "pageTypeSpread": "Trang đôi / tràn trang",
-    "sceneTitleLabel": "Tiêu đề cảnh",
-    "sceneTitlePlaceholder": "Ví dụ: Zor đột nhập qua cửa sổ trần tầng áp mái",
     "initialStageLabel": "Công đoạn ban đầu",
     "stages": {
       "script": "1. Kịch bản",
@@ -948,7 +942,6 @@
     "stageUpdatedDescription": "{pageNumber} đã chuyển sang công đoạn {stage}.",
     "printBadge": "Bản in Tankōbon 600 DPI",
     "standardVectorCheck": "Kiểm tra vectơ tiêu chuẩn",
-    "sceneDetails": "{pageType} • Chi Tiết Phân Cảnh",
     "approveToastTitle": "Đã duyệt trang",
     "approveToastDesc": "{pageNumber} đã được duyệt để in.",
     "approveButton": "Duyệt trang",
@@ -962,7 +955,8 @@
     "artworkSaved": "Đã lưu an toàn",
     "editorialNotesLabel": "Ghi Chú Biên Tập & Yêu Cầu Chỉnh Sửa",
     "notePlaceholder": "Nhập hướng dẫn biên tập hoặc phản hồi chỉnh sửa...",
-    "send": "Gửi"
+    "send": "Gửi",
+    "pageDetails": "{pageType} • Chi tiết trang"
   },
   "crop": {
     "loadSourceError": "Không thể tải ảnh nguồn để cắt.",

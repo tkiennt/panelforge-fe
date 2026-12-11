@@ -13,6 +13,7 @@ export interface AdminUserItem {
   isEmailConfirmed: boolean;
   twoFactorEnabled: boolean;
   createdAt: string;
+  currentPlanName?: string | null;
   projectRoles?: { projectId: string; roles: string[] }[];
 }
 
@@ -146,7 +147,6 @@ export interface AiUsageReportItemDto {
   monthlyTokenQuota: number;
   usedTokensCurrentMonth: number;
   usagePercent: number;
-  isEnabled: boolean;
   periodFrom: string;
   periodTo: string;
   callCount: number;
@@ -301,11 +301,10 @@ export interface UpdateAiProviderCredentialRequest {
   imageFallbackModel?: string | null;
 }
 
-/** Cấu hình AI của Studio: công tắc, hạn mức, từ cấm. API theo tuyến nền tảng, Studio chỉ xem `routes`. */
+/** Cấu hình AI của Studio: hạn mức, từ cấm. API theo tuyến nền tảng, Studio chỉ xem `routes`. */
 export interface WorkspaceAiConfigDto {
   id: string;
   workspaceId: string;
-  isEnabled: boolean;
   monthlyTokenQuota: number;
   usedTokensCurrentMonth: number;
   lastResetAt?: string | null;
@@ -322,15 +321,6 @@ export interface WorkspaceAiConfigDto {
   imageBlockedTerms?: string[] | null;
   /** Plan 24: tuyến Chữ, Ảnh, Dịch đang nhận dữ liệu của Studio (kèm khai báo dữ liệu từng API). */
   routes: AiRouteDto[];
-}
-
-/** Hạn mức token/ảnh đặt ở màn Tài nguyên (OPS-23/24); không gửi ở đây thì BE giữ nguyên. */
-export interface UpdateWorkspaceAiConfigRequest {
-  isEnabled: boolean;
-  monthlyTokenQuota?: number | null;
-  monthlyImageQuota?: number | null;
-  /** Hạn mức ảnh mỗi ngày UTC (null = giữ nguyên, 0 = không giới hạn). */
-  dailyImageQuota?: number | null;
 }
 
 export interface AdminWorkspaceDto {
@@ -787,20 +777,6 @@ export const adminService = {
     }
   },
 
-  updateWorkspaceAiConfig: async (
-    workspaceId: string,
-    data: UpdateWorkspaceAiConfigRequest,
-  ): Promise<WorkspaceAiConfigDto> => {
-    try {
-      const response = await axiosClient.put(`/Admin/workspaces/${workspaceId}/ai-config`, data);
-      return response.data;
-    } catch (error) {
-      throw new Error(
-        extractError(error, translate('errors.services.admin.updateWorkspaceAiConfigFailed')),
-      );
-    }
-  },
-
   getAiProviders: async (): Promise<AiProviderCredentialDto[]> => {
     try {
       const response = await axiosClient.get('/Admin/ai-providers');
@@ -1201,4 +1177,181 @@ export const adminService = {
       throw new Error(extractError(error, translate('errors.services.admin.emailTestFailed')));
     }
   },
+
+  getPlatformMonthlyRevenue: async (months = 12): Promise<PlatformMonthlyRevenueDto[]> => {
+    const { data } = await axiosClient.get('/platform/payments/monthly', { params: { months } });
+    return data;
+  },
+
+  exportPlatformPaymentsCsv: async (params: {
+    type?: string;
+    status?: string;
+    search?: string;
+    from?: string;
+    to?: string;
+  }): Promise<Blob> => {
+    const { data } = await axiosClient.get('/platform/payments/export', {
+      params,
+      responseType: 'blob',
+    });
+    return data;
+  },
+
+  getPaymentExceptions: async (status?: string): Promise<PaymentExceptionDto[]> => {
+    const { data } = await axiosClient.get('/admin/payment-exceptions', {
+      params: status ? { status } : undefined,
+    });
+    return data;
+  },
+
+  resolvePaymentException: async (id: string, note?: string): Promise<{ message: string }> => {
+    const { data } = await axiosClient.post(`/admin/payment-exceptions/${id}/resolve`, {
+      note: note ?? null,
+    });
+    return data;
+  },
+
+  refundUserWallet: async (
+    userId: string,
+    body: {
+      amountVnd: number;
+      reason: string;
+      referenceOrderCode?: string;
+      paymentExceptionId?: string;
+    },
+  ): Promise<{ refundOrderCode: string; newBalanceVnd: number; message: string }> => {
+    const { data } = await axiosClient.post(`/admin/users/${userId}/wallet-refund`, body);
+    return data;
+  },
+
+  getAdminStudioRevenue: async (
+    month?: string,
+    ownerId?: string,
+  ): Promise<AdminStudioRevenueResponseDto> => {
+    const { data } = await axiosClient.get('/admin/studio-revenue', {
+      params: { month: month || undefined, ownerId: ownerId || undefined },
+    });
+    return data;
+  },
+
+  exportAdminStudioRevenueCsv: async (month?: string, ownerId?: string): Promise<Blob> => {
+    const { data } = await axiosClient.get('/admin/studio-revenue/export', {
+      params: { month: month || undefined, ownerId: ownerId || undefined },
+      responseType: 'blob',
+    });
+    return data;
+  },
+
+  getStorageUsage: async (): Promise<StorageUsageDto> => {
+    const { data } = await axiosClient.get('/admin/storage/usage');
+    return data;
+  },
+
+  refreshStorageUsage: async (): Promise<StorageUsageDto> => {
+    const { data } = await axiosClient.post('/admin/storage/usage/refresh');
+    return data;
+  },
+
+  getPaymentReconciliation: async (
+    from?: string,
+    to?: string,
+  ): Promise<SepayReconciliationDayDto[]> => {
+    const { data } = await axiosClient.get('/admin/payment-reconciliation', {
+      params: { from: from || undefined, to: to || undefined },
+    });
+    return data;
+  },
+
+  runPaymentReconciliation: async (date?: string): Promise<SepayReconciliationDayDto> => {
+    const { data } = await axiosClient.post('/admin/payment-reconciliation/run', null, {
+      params: date ? { date } : undefined,
+    });
+    return data;
+  },
 };
+
+export interface PlatformMonthlyRevenueDto {
+  month: string;
+  topupsVnd: number;
+  packagesVnd: number;
+  unlocksVnd: number;
+  isCurrentMonth: boolean;
+}
+
+export interface PaymentExceptionDto {
+  id: string;
+  orderCode: string;
+  userId: string | null;
+  userName: string | null;
+  userEmail: string | null;
+  amountVnd: number;
+  reason: 'PaidTwice' | 'AccountMismatch' | 'AmountTooLow' | 'ReaderDispute' | 'SePayMissingInSystem';
+  providerReference: string;
+  bankReferenceCode: string | null;
+  bankAccountNo: string | null;
+  details: string | null;
+  status: 'Open' | 'Resolved';
+  createdAt: string;
+  resolvedAt: string | null;
+  resolutionNote: string | null;
+  refundOrderCode: string | null;
+}
+
+export interface AdminStudioRevenueRowDto {
+  workspaceId: string;
+  workspaceName: string;
+  ownerId: string;
+  ownerName: string;
+  ownerEmail: string;
+  unlockCount: number;
+  revenueVnd: number;
+  byLanguage: { language: string; unlockCount: number; revenueVnd: number }[];
+}
+
+export interface AdminStudioRevenueResponseDto {
+  month: string;
+  totalUnlocks: number;
+  totalRevenueVnd: number;
+  studios: AdminStudioRevenueRowDto[];
+}
+
+export interface StorageUsageWorkspaceRowDto {
+  workspaceId: string;
+  workspaceName: string;
+  r2Bytes: number;
+  dbBytes: number;
+  orphanBytes: number;
+  diffBytes: number;
+}
+
+export interface StorageUsageDto {
+  measuredAtUtc: string | null;
+  totalBytes: number;
+  objectCount: number;
+  orphanBytes: number;
+  unattributedBytes: number;
+  lastError: string | null;
+  isRefreshing: boolean;
+  workspaces: StorageUsageWorkspaceRowDto[];
+}
+
+export interface SepayDiscrepancyDto {
+  source: string;
+  orderCode: string;
+  bankReferenceCode: string | null;
+  amountVnd: number;
+  userId: string | null;
+  note: string;
+}
+
+export interface SepayReconciliationDayDto {
+  id: string;
+  date: string;
+  systemTotalVnd: number;
+  sepayTotalVnd: number;
+  differenceVnd: number;
+  status: 'Matched' | 'Mismatch' | 'FetchError';
+  errorMessage: string | null;
+  checkedAtUtc: string;
+  discrepancies: SepayDiscrepancyDto[];
+}

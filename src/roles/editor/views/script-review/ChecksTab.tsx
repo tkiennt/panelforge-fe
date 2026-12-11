@@ -25,7 +25,7 @@ interface ChecksTabProps {
   chapter: ChapterDto;
   cast: ChapterCastDto | null;
   findings: ConsistencyFindingDto[];
-  locateLabel: (sceneId: string | null | undefined, lineId: string | null | undefined) => string;
+  locateLabel: (lineId: string | null | undefined) => string;
   locatePanelLabel?: (panelId: string) => string;
   onSelectAnchor: (key: string) => void;
   canTriage: boolean;
@@ -205,7 +205,7 @@ export const ChecksTab: React.FC<ChecksTabProps> = ({
             {openFindings.map((f) => {
               const severity = String(f.severity);
               const visual = isVisualFinding(f.ruleCode);
-              const hasAnchor = !visual && !!(f.sceneId || f.scriptLineId);
+              const hasAnchor = !visual && !!f.scriptLineId;
               const panelBadge = f.panelId
                 ? (locatePanelLabel?.(f.panelId) ??
                   t('artworkReview.checks.panel', { number: `#${f.panelId.slice(0, 8)}` }))
@@ -247,10 +247,10 @@ export const ChecksTab: React.FC<ChecksTabProps> = ({
                   {hasAnchor && (
                     <button
                       type='button'
-                      onClick={() => onSelectAnchor(anchorKey(f.sceneId, f.scriptLineId))}
+                      onClick={() => onSelectAnchor(anchorKey(f.scriptLineId))}
                       className='mt-1 block font-mono text-xs text-studio-ink-muted hover:text-orange-700 hover:underline cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded-xs'
                     >
-                      {locateLabel(f.sceneId, f.scriptLineId)}
+                      {locateLabel(f.scriptLineId)}
                     </button>
                   )}
                   {String(f.status) !== 'Open' && (

@@ -1,10 +1,10 @@
 import React from 'react';
 import { History } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import type { SubmissionDto } from '@/types';
+import type { ReviewSubmission } from '@/types';
 
 interface SubmissionHistoryProps {
-  submissions: SubmissionDto[];
+  submissions: ReviewSubmission[];
 }
 
 const STATUS_STYLE: Record<string, { labelKey: string; className: string }> = {
@@ -92,23 +92,6 @@ export const SubmissionHistory: React.FC<SubmissionHistoryProps> = ({ submission
               {s.decisionComment && (
                 <div className='text-studio-ink text-xs'>
                   <strong>{t('submissionHistory.returnReason')}</strong> {s.decisionComment}
-                </div>
-              )}
-              {s.scriptRevisionIds && s.scriptRevisionIds.length > 0 && (
-                <div
-                  className='flex items-center gap-1.5 flex-wrap text-xs text-studio-ink-muted pt-0.5'
-                  data-testid='submission-script-revisions'
-                >
-                  <span className='font-semibold'>{t('submissionHistory.scriptRevisions')}</span>
-                  {s.scriptRevisionIds.map((revId) => (
-                    <span
-                      key={revId}
-                      className='px-1.5 py-0.5 bg-studio-hover border border-studio-line-soft rounded font-mono text-xs text-studio-ink-muted'
-                      title={revId}
-                    >
-                      {revId.length > 8 ? `${revId.slice(0, 8)}…` : revId}
-                    </span>
-                  ))}
                 </div>
               )}
             </li>

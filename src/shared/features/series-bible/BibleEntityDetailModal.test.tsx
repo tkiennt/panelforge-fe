@@ -531,20 +531,22 @@ describe('BibleEntityDetailModal UX/UI', () => {
     expect(screen.getByText('Tóc ngắn, áo choàng xanh')).toBeInTheDocument();
   });
 
-  it('lets editors type empty spec fields inline and saves them as a new draft', async () => {
+  it('opens optional notes on demand and saves a draft without replacing the description', async () => {
     const onSaveSpecFields = vi.fn().mockResolvedValue(true);
     const characterWithoutAttributes: BibleEntity = {
       id: 'ent-inline',
       code: 'CHR-998',
       name: 'Nhân vật nhập nhanh',
       category: 'characters',
-      description: '',
+      description: 'Cầu thủ số 11 của đội.',
       attributes: { height: '178 cm' },
     };
 
     render(
       <BibleEntityDetailModal
         {...defaultProps}
+        isProducer={false}
+        isWriter
         canCreateDraft
         entity={characterWithoutAttributes}
         rawEntry={undefined}
@@ -552,8 +554,10 @@ describe('BibleEntityDetailModal UX/UI', () => {
       />,
     );
 
-    expect(screen.queryByTestId('save-spec-inline-btn')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByTestId('spec-edit-artistNotes'));
+    const specs = screen.getByTestId('bible-spec-column');
+    expect(within(specs).getByText(characterWithoutAttributes.description)).toBeInTheDocument();
+    expect(within(specs).queryByRole('textbox')).not.toBeInTheDocument();
+    fireEvent.click(within(specs).getByRole('button', { name: 'Sửa ghi chú' }));
     fireEvent.change(screen.getByTestId('spec-input-artistNotes'), {
       target: { value: 'Tóc ngắn, áo choàng xanh' },
     });
@@ -562,6 +566,7 @@ describe('BibleEntityDetailModal UX/UI', () => {
     await waitFor(() => expect(onSaveSpecFields).toHaveBeenCalledTimes(1));
     const [entityArg, attrs] = onSaveSpecFields.mock.calls[0];
     expect(entityArg.id).toBe('ent-inline');
+    expect(entityArg.description).toBe(characterWithoutAttributes.description);
     // Giữ trường cũ, thêm trường mới
     expect(attrs).toMatchObject({
       artistNotes: 'Tóc ngắn, áo choàng xanh',
@@ -571,6 +576,30 @@ describe('BibleEntityDetailModal UX/UI', () => {
     expect(onSaveSpecFields.mock.calls[0][2]).not.toBe('Mặc định');
     // Gửi id phiên bản đang sửa để BE giữ đúng biến thể khi có nhiều biến thể
     expect(onSaveSpecFields.mock.calls[0]).toHaveLength(5);
+  });
+
+  it('shows matching descriptions and notes once and keeps editing unavailable to Editor', () => {
+    const description = 'Tóc đen, áo bóng rổ số 11.';
+    render(
+      <BibleEntityDetailModal
+        {...defaultProps}
+        isProducer={false}
+        workspaceRole='EDITOR'
+        canCreateDraft
+        rawEntry={undefined}
+        entity={{
+          ...defaultProps.entity,
+          description,
+          attributes: { artistNotes: description },
+          isVisualDesign: true,
+        }}
+        onSaveSpecFields={vi.fn()}
+      />,
+    );
+
+    const specs = screen.getByTestId('bible-spec-column');
+    expect(within(specs).getAllByText(description)).toHaveLength(1);
+    expect(within(specs).queryByTestId('spec-edit-artistNotes')).not.toBeInTheDocument();
   });
 
   it('renders location specifications and concept art labels instead of character fields for locations', () => {

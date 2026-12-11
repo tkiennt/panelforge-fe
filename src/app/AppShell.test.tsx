@@ -525,7 +525,7 @@ describe('AppShell Component', () => {
 
     const chapterBreadcrumb = screen.getByTestId('header-chapter-breadcrumb');
     expect(chapterBreadcrumb).toBeInTheDocument();
-    expect(chapterBreadcrumb).toHaveTextContent('Chapter 01');
+    expect(chapterBreadcrumb).toHaveTextContent('Chương 01');
   });
 
   it.each(['WRITER', 'ARTIST', 'LETTERER'] as const)(
@@ -1101,7 +1101,7 @@ describe('AppShell Component', () => {
     expect(screen.getByText('Cài đặt studio')).toBeInTheDocument();
   });
 
-  it('LETTERER ngoài Series thấy thanh bên cấp studio có "Việc của tôi", "Lịch" và không có mục của Producer', () => {
+  it('LETTERER ngoài Series thấy thanh bên cấp studio có "Lịch", không lặp "Việc của tôi" và không có mục của Producer', () => {
     const lettererUser: CurrentUser = {
       name: 'Lê Văn Chữ',
       role: 'USER',
@@ -1113,7 +1113,7 @@ describe('AppShell Component', () => {
     renderInRouter(lettererUser, '/workspaces/ws-1/overview');
 
     const sidebar = screen.getByTestId('app-shell-sidebar');
-    expect(within(sidebar).getByText('Việc của tôi')).toBeInTheDocument();
+    expect(within(sidebar).queryByText('Việc của tôi')).not.toBeInTheDocument();
     expect(within(sidebar).getByText('Lịch')).toBeInTheDocument();
     expect(within(sidebar).queryByText('Nhân sự')).not.toBeInTheDocument();
     expect(within(sidebar).queryByText('Doanh thu')).not.toBeInTheDocument();
@@ -1161,7 +1161,7 @@ describe('AppShell Component', () => {
         renderInRouter(member, route, { activeWorkspace: { id: 'ws-9', name: 'Old Studio' } });
 
         const sidebar = screen.getByTestId('app-shell-sidebar');
-        expect(within(sidebar).getByRole('link', { name: 'Việc của tôi' })).toHaveAttribute(
+        expect(within(sidebar).getByRole('link', { name: 'Tổng quan' })).toHaveAttribute(
           'href',
           '#/my-work',
         );

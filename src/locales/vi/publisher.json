@@ -1,4 +1,10 @@
 {
+  "overviewScope": {
+    "desk": "Số chương nguồn trong kết quả đã tải, tối đa {count} kết quả, theo bộ lọc đang chọn.",
+    "studio": "Đang hiện {count} chương đầu.",
+    "series": "Đang hiện {count} chương đầu.",
+    "seriesTotals": "{chapters} chương đã bàn giao · {languages} ngôn ngữ phát hành"
+  },
   "gate": {
     "title": "Cổng kiểm định xuất bản (Publishing Gate)",
     "subtitle": "Kiểm tra chương trước khi phát hành",
@@ -15,6 +21,8 @@
     "scheduled": "Đã lên lịch"
   },
   "desk": {
+    "filters": "Bộ lọc",
+    "activeFilters": "Bộ lọc đang áp dụng",
     "scheduleTitle": "Lịch phát hành",
     "scheduleSubtitle": "Chương của {studio} đã xuất bản hoặc đã lên lịch phát hành.",
     "thisStudio": "studio này",
@@ -54,7 +62,6 @@
     "badgeScheduled": "Đã lên lịch",
     "badgePublished": "Đã xuất bản",
     "scopeLabel": "Quy mô",
-    "scenesUnit": "cảnh",
     "pagesUnit": "trang",
     "targetReleaseDate": "Hạn mục tiêu: {date}",
     "publishedAt": "Thời điểm phát hành: {date}",
@@ -67,6 +74,15 @@
     "publishSchedule": "Xuất bản / lên lịch"
   },
   "detail": {
+    "tabChapters": "Danh sách chương ({count})",
+    "tabPricing": "Ma trận giá bán",
+    "tabEditions": "Ấn bản ngôn ngữ",
+    "tabMatrix": "Ma trận xuất bản",
+    "workspaceTabs": "Khu xuất bản",
+    "performance": "Hiệu quả phát hành",
+    "sourceLanguage": "Ngôn ngữ gốc",
+    "releaseQueueTitle": "Chương chờ phát hành",
+    "releaseQueueChapter": "Chương {number} · {title}",
     "backToSeries": "Danh sách bộ truyện",
     "viewBible": "Xem Series Bible",
     "producer": "Producer",
@@ -122,7 +138,8 @@
       "PlotFact": "Tình tiết cốt truyện"
     },
     "ageAll": "Mọi lứa tuổi",
-    "defaultGenre": "Manga"
+    "defaultGenre": "Manga",
+    "producerLine": "Producer: {name}"
   },
   "currency": {
     "vnd": "{amount}đ"
@@ -186,6 +203,7 @@
     "publishedLabel": "Đã phát hành"
   },
   "catalog": {
+    "openSeries": "Mở bộ truyện",
     "openReleaseQueue": "Hàng chờ phát hành",
     "openEditionPricing": "Mở ấn bản và giá",
     "loadErrorTitle": "Không thể tải danh mục bộ truyện",
@@ -214,5 +232,39 @@
     "statusPublished": "Đã phát hành",
     "noChaptersYet": "Chưa có chương nào",
     "manageAndReview": "Duyệt chương"
+  },
+  "matrix": {
+    "loadingEditions": "Đang tải trạng thái các ấn bản ngôn ngữ...",
+    "editionsSummary": "1 bộ truyện gốc · {chapters} chương gốc · {editions} ấn bản ngôn ngữ",
+    "languageCodeCurrency": "Mã ngôn ngữ nội dung: {code} · Tiền tệ: VND",
+    "publishedProgress": "{done}/{total} đã xuất bản",
+    "statPublished": "Đã xuất bản",
+    "statReady": "Chờ xuất bản",
+    "statInProgress": "Đang dịch/duyệt",
+    "statNoPrice": "Chưa đặt giá",
+    "editionAnalytics": "Hiệu quả ấn bản",
+    "manageEdition": "Quản lý ấn bản",
+    "freePreviewPages": "Xem trước {count} trang",
+    "translatedPages": "{done}/{total} trang",
+    "scheduledDate": "Lên lịch: {date}",
+    "pageCount": "{count} trang",
+    "publish": "Phát hành",
+    "openEdition": "Chi tiết ấn bản",
+    "searchPlaceholder": "Tìm theo số hoặc tên chương...",
+    "filterByLanguage": "Lọc theo ngôn ngữ nội dung",
+    "allLanguages": "Tất cả ngôn ngữ nội dung",
+    "sourceSuffix": " · Gốc",
+    "filterByStatus": "Lọc theo trạng thái ấn bản",
+    "allStatuses": "Tất cả trạng thái",
+    "statusPublished": "Đã xuất bản",
+    "statusReadyToPublish": "Đã duyệt xuất bản",
+    "statusInReview": "Đang kiểm tra bản dịch",
+    "statusTranslating": "Đang dịch",
+    "statusNotPrepared": "Chưa chuẩn bị",
+    "countsSummary": "{chapters} chương gốc · {editions} ấn bản ngôn ngữ",
+    "pricingNotice": "Mỗi ấn bản ngôn ngữ có giá bán và số trang xem trước độc lập (đơn vị tiền tệ hiện tại: VND). Bấm vào từng ô để cấu hình.",
+    "emptyFiltered": "Không có chương nào phù hợp bộ lọc hiện tại.",
+    "sourceChapterColumn": "Chương gốc",
+    "chapterNumber": "Chương {number}"
   }
 }

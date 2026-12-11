@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckCircle2, AlertCircle, Shield } from 'lucide-react';
+import { ChevronRight, Shield } from 'lucide-react';
 import { AdminUserItem } from '@/services/admin.service';
 import { useTranslation } from '@/lib/i18n';
 import { AdminBadge, AdminButton, AdminPagination, AdminTableState } from './AdminUi';
@@ -21,7 +21,7 @@ interface AdminUserTableProps {
   renderProjectRoles: (user: AdminUserItem) => React.ReactNode;
 }
 
-const COLS = 6;
+const COLS = 7;
 
 export const AdminUserTable: React.FC<AdminUserTableProps> = ({
   filteredUsers,
@@ -74,77 +74,94 @@ export const AdminUserTable: React.FC<AdminUserTableProps> = ({
         <AdminTableState colSpan={COLS} kind='empty' message={t('admin.users.table.empty')} />
       );
 
-    return filteredUsers.map((user) => (
-      <tr key={user.id} className={adminTable.tr}>
-        <td className={adminTable.td}>
-          <div className='flex items-center gap-3 min-w-[240px]'>
-            <div
-              className='w-9 h-9 rounded-full bg-admin-subtle border border-admin-line text-admin-ink flex items-center justify-center font-semibold text-sm shrink-0'
-              aria-hidden
-            >
-              {(user.fullName || user.email).charAt(0).toUpperCase()}
-            </div>
-            <div className='min-w-0'>
-              <div className='font-semibold text-admin-ink-strong break-words'>
-                {user.fullName || (
-                  <span className='text-admin-muted font-normal'>
-                    {t('admin.users.table.unnamed')}
-                  </span>
-                )}
+    return filteredUsers.map((user) => {
+      const admin = ['admin', 'administrator'].includes((user.role || '').toLowerCase());
+      const name = user.fullName || user.email;
+      const open = () => setInspectUser(user);
+      return (
+        <tr key={user.id} className={`${adminTable.tr} cursor-pointer`} onClick={open}>
+          <td className={adminTable.td}>
+            <div className='flex items-center gap-3 min-w-[220px]'>
+              <div
+                className='size-9 rounded-full bg-admin-subtle border border-admin-line text-admin-ink flex items-center justify-center font-semibold text-sm shrink-0'
+                aria-hidden
+              >
+                {name.charAt(0).toUpperCase()}
               </div>
-              <div className='text-admin-muted break-all'>{user.email}</div>
+              <div className='min-w-0'>
+                <button
+                  type='button'
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    open();
+                  }}
+                  aria-label={t('admin.users.table.open', { name })}
+                  className='font-semibold text-admin-ink-strong text-left break-words hover:text-admin-accent-text focus-visible:outline-2 focus-visible:outline-admin-accent rounded'
+                >
+                  {user.fullName || (
+                    <span className='text-admin-muted font-normal'>
+                      {t('admin.users.table.unnamed')}
+                    </span>
+                  )}
+                </button>
+                <div className='text-xs text-admin-muted break-all'>{user.email}</div>
+              </div>
             </div>
-          </div>
-        </td>
-        <td className={adminTable.td}>{renderProjectRoles(user)}</td>
-        <td className={adminTable.td}>
-          {user.twoFactorEnabled ? (
-            <AdminBadge tone='success'>
-              <Shield className='w-3 h-3' aria-hidden />
-              {t('admin.users.table.twoFactorEnabled')}
-            </AdminBadge>
-          ) : (
-            <AdminBadge>{t('admin.users.table.twoFactorDisabled')}</AdminBadge>
-          )}
-        </td>
-        <td className={adminTable.td}>
-          {user.isEmailConfirmed ? (
-            <span className='inline-flex items-center gap-1 whitespace-nowrap text-emerald-800'>
-              <CheckCircle2 className='w-4 h-4' aria-hidden />{' '}
-              {t('admin.users.table.emailVerified')}
+          </td>
+          <td className={adminTable.td}>
+            <span className={admin ? 'font-medium text-admin-ink-strong' : 'text-admin-ink'}>
+              {admin
+                ? t('admin.users.roles.admin')
+                : user.canCreateStudio
+                  ? t('admin.users.roles.producer')
+                  : t('admin.users.roles.user')}
             </span>
-          ) : (
-            <span className='inline-flex items-center gap-1 whitespace-nowrap text-amber-800'>
-              <AlertCircle className='w-4 h-4' aria-hidden />{' '}
-              {t('admin.users.table.emailUnverified')}
-            </span>
-          )}
-        </td>
-        <td className={`${adminTable.td} whitespace-nowrap tabular-nums text-admin-muted`}>
-          {user.createdAt ? new Date(user.createdAt).toLocaleDateString(locale) : '—'}
-        </td>
-        <td className={`${adminTable.td} text-right`}>
-          <div className='flex justify-end gap-1'>
-            <AdminButton
-              size='sm'
-              onClick={() => {
-                setAssigningUser(user);
-                setSelectedNewRoles(
-                  user.canCreateStudio && user.role.toLowerCase() !== 'admin'
-                    ? ['Producer']
-                    : [user.role || 'User'],
-                );
-              }}
-            >
-              {t('admin.users.table.assignRole')}
-            </AdminButton>
-            <AdminButton size='sm' variant='ghost' onClick={() => setInspectUser(user)}>
-              {t('admin.users.table.details')}
-            </AdminButton>
-          </div>
-        </td>
-      </tr>
-    ));
+          </td>
+          <td className={adminTable.td}>
+            {!user.isActive ? (
+              <AdminBadge tone='danger'>{t('admin.users.table.statusLocked')}</AdminBadge>
+            ) : user.isEmailConfirmed ? (
+              <span className='text-admin-muted'>{t('admin.users.table.statusActive')}</span>
+            ) : (
+              <AdminBadge tone='warning'>{t('admin.users.table.statusUnverified')}</AdminBadge>
+            )}
+          </td>
+          <td className={adminTable.td}>
+            {user.twoFactorEnabled ? (
+              <span className='inline-flex items-center gap-1 whitespace-nowrap text-emerald-700'>
+                <Shield className='size-3.5' aria-hidden />
+                {t('admin.users.table.twoFactorEnabled')}
+              </span>
+            ) : (
+              <span className='whitespace-nowrap text-admin-muted'>
+                {t('admin.users.table.twoFactorDisabled')}
+              </span>
+            )}
+          </td>
+          <td className={adminTable.td}>{renderProjectRoles(user)}</td>
+          <td className={`${adminTable.td} whitespace-nowrap tabular-nums text-admin-muted`}>
+            {user.createdAt ? new Date(user.createdAt).toLocaleDateString(locale) : '—'}
+          </td>
+          <td className={`${adminTable.td} text-right`}>
+            <div className='flex items-center justify-end gap-1'>
+              <AdminButton
+                size='sm'
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setAssigningUser(user);
+                  setSelectedNewRoles(
+                    user.canCreateStudio && !admin ? ['Producer'] : [user.role || 'User'],
+                  );
+                }}
+              >
+                {t('admin.users.table.assignRole')}
+              </AdminButton>
+              <ChevronRight className='size-4 text-admin-muted' aria-hidden />
+            </div>
+          </td>
+        </tr>
+      );
+    });
   };
 
   return (
@@ -155,8 +172,9 @@ export const AdminUserTable: React.FC<AdminUserTableProps> = ({
             <tr>
               <th className={adminTable.th}>{t('admin.users.table.colUser')}</th>
               <th className={adminTable.th}>{t('admin.users.table.colRole')}</th>
+              <th className={adminTable.th}>{t('admin.users.table.colStatus')}</th>
               <th className={adminTable.th}>{t('admin.users.table.col2fa')}</th>
-              <th className={adminTable.th}>{t('admin.users.table.colEmail')}</th>
+              <th className={adminTable.th}>{t('admin.users.table.colPlan')}</th>
               <th className={adminTable.th}>{t('admin.users.table.colRegisteredAt')}</th>
               <th className={`${adminTable.th} text-right`}>{t('admin.users.table.colActions')}</th>
             </tr>

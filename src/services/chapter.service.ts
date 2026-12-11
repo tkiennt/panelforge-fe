@@ -134,7 +134,6 @@ export interface ChapterDto {
   createdAt: string;
   updatedAt?: string | null;
   createdBy?: string | null;
-  scenesCount: number;
   pagesCount: number;
   status?: ChapterStatus;
   publishedAt?: string | null;
@@ -200,7 +199,6 @@ export interface ChapterScriptSummaryDto {
   scriptStatus: ScriptStatus | string;
   isScriptFrozen: boolean;
   hasUnpushedDraftChanges: boolean;
-  sceneCount: number;
   pageCount: number;
   panelCount: number;
   lineCount: number;
@@ -341,7 +339,6 @@ export type ScriptCommentResolution = 'Fixed' | 'Kept';
 export interface ScriptCommentDto {
   id: string;
   chapterId: string;
-  sceneId?: string | null;
   scriptLineId?: string | null;
   quotedText?: string | null;
   body: string;
@@ -364,7 +361,6 @@ export interface CloseScriptCommentRequest {
 }
 
 export interface AddScriptCommentRequest {
-  sceneId?: string | null;
   scriptLineId?: string | null;
   quotedText?: string | null;
   body: string;

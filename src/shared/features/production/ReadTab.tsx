@@ -748,7 +748,7 @@ export const ReadTab: React.FC<ReadTabProps> = ({
         chapterId={chapter.id}
         taskGrid={taskGrid}
         pageIds={sortedPages.map((p) => p.id)}
-        canConfirm={isEditor}
+        canConfirm={isEditor || role === 'producer'}
       />
 
       {viewMode === 'chapter' ? (

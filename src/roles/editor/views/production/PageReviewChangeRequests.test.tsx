@@ -129,7 +129,6 @@ describe('PageReviewChangeRequests', () => {
   it('1. Mỗi trạng thái hiện đúng nút; chỉ xem không có nút', () => {
     const crOpen: ChangeRequestDto = {
       id: 'cr-open',
-      assignmentId: 'task-1',
       chapterId: 'chapter-1',
       responsibleUserId: 'user-artist',
       createdByUserId: 'user-editor',
@@ -142,7 +141,6 @@ describe('PageReviewChangeRequests', () => {
 
     const crResolved: ChangeRequestDto = {
       id: 'cr-resolved',
-      assignmentId: 'task-1',
       chapterId: 'chapter-1',
       responsibleUserId: 'user-artist',
       createdByUserId: 'user-editor',
@@ -155,7 +153,6 @@ describe('PageReviewChangeRequests', () => {
 
     const crVerified: ChangeRequestDto = {
       id: 'cr-verified',
-      assignmentId: 'task-1',
       chapterId: 'chapter-1',
       responsibleUserId: 'user-artist',
       createdByUserId: 'user-editor',
@@ -198,7 +195,6 @@ describe('PageReviewChangeRequests', () => {
   it('2. Bỏ yêu cầu / Chưa đạt thiếu lý do không gửi; đủ lý do gọi đúng service với đúng tham số; thành công làm mới dữ liệu', async () => {
     const crOpen: ChangeRequestDto = {
       id: 'cr-open',
-      assignmentId: 'task-1',
       chapterId: 'chapter-1',
       responsibleUserId: 'user-artist',
       createdByUserId: 'user-editor',
@@ -210,7 +206,6 @@ describe('PageReviewChangeRequests', () => {
 
     const crResolved: ChangeRequestDto = {
       id: 'cr-resolved',
-      assignmentId: 'task-1',
       chapterId: 'chapter-1',
       responsibleUserId: 'user-artist',
       createdByUserId: 'user-editor',
@@ -296,7 +291,6 @@ describe('PageReviewChangeRequests', () => {
   it('3. 409 → tải lại + thông báo; 403 → hiện lý do', async () => {
     const crOpen: ChangeRequestDto = {
       id: 'cr-open',
-      assignmentId: 'task-1',
       chapterId: 'chapter-1',
       responsibleUserId: 'user-artist',
       createdByUserId: 'user-editor',
@@ -307,7 +301,6 @@ describe('PageReviewChangeRequests', () => {
 
     const crResolved: ChangeRequestDto = {
       id: 'cr-resolved',
-      assignmentId: 'task-1',
       chapterId: 'chapter-1',
       responsibleUserId: 'user-artist',
       createdByUserId: 'user-editor',
@@ -379,7 +372,6 @@ describe('PageReviewChangeRequests', () => {
   it('5. Tranh luận: mặc định không hiện; mock bật thì hiện chip + 2 nút; "Giữ yêu cầu" gọi keepChangeRequest', async () => {
     const crOpen: ChangeRequestDto = {
       id: 'cr-open',
-      assignmentId: 'task-1',
       chapterId: 'chapter-1',
       responsibleUserId: 'user-artist',
       createdByUserId: 'user-editor',
@@ -476,7 +468,6 @@ describe('PageReviewChangeRequests', () => {
     featureFlags.crKeep = false;
     const crOpen: ChangeRequestDto = {
       id: 'cr-open',
-      assignmentId: 'task-1',
       chapterId: 'chapter-1',
       responsibleUserId: 'user-artist',
       createdByUserId: 'user-editor',

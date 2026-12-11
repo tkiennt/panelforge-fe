@@ -128,7 +128,6 @@ export const EmailSettingsView: React.FC<{ onLogs?: () => void }> = ({ onLogs })
       <AdminToast toast={toast} onClose={clearToast} />
       <AdminPageHeader
         title={t('admin.emailSettings.title')}
-        description={t('admin.emailSettings.description')}
         actions={
           <AdminButton
             variant='secondary'
@@ -167,7 +166,6 @@ export const EmailSettingsView: React.FC<{ onLogs?: () => void }> = ({ onLogs })
       ) : (
         <AdminCard
           title={t('admin.emailSettings.cardTitle')}
-          description={t('admin.emailSettings.cardDescription')}
           actions={
             data && (
               <AdminBadge tone={data.isConfigured ? 'success' : 'warning'}>

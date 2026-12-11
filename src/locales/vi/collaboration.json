@@ -173,8 +173,7 @@
     "attempt": "Lần {attempt}",
     "submittedAt": "Nộp {date}",
     "decidedAt": "Quyết định {date}",
-    "returnReason": "Lý do trả về:",
-    "scriptRevisions": "Revisions kịch bản:"
+    "returnReason": "Lý do trả về:"
   },
   "submitPreview": {
     "close": "Đóng",
@@ -499,9 +498,7 @@
     "untitledChapter": "Chưa đặt tên",
     "noActiveChapter": "Chưa có chương cần viết",
     "noActiveChapterDesc": "Chọn một chương để bắt đầu soạn kịch bản.",
-    "scenesMetric": "Phân cảnh",
     "pagesMetric": "Trang",
-    "scenesCount": "{count} phân cảnh",
     "lastEdited": "Sửa gần nhất:",
     "continueAction": "Tiếp tục viết",
     "openScripts": "Mở kịch bản",
@@ -546,11 +543,6 @@
     "viewOutline": "Xem phác thảo dàn ý",
     "waitingUnlock": "Chờ mở khoá",
     "toolPanelTitle": "Bảng công cụ Biên kịch",
-    "sceneOutline": "Phân cảnh",
-    "sceneOutlineHint": "Ghi chú phân đoạn · Không ảnh hưởng logic",
-    "addScene": "+ Thêm phân cảnh",
-    "sceneNumber": "CẢNH {n}",
-    "untitledScene": "PHÂN ĐOẠN KHÔNG TÊN",
     "unassignedPages": "Chưa gán trang",
     "linesCount": "{count} dòng",
     "inChapter": "Trong chương",

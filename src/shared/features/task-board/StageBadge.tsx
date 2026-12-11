@@ -1,5 +1,7 @@
 import React from 'react';
 import { cn } from '@/lib/utils';
+import { useTranslation } from '@/lib/i18n';
+import { workStageLabel } from '@/shared/lib/workDisplay';
 import { Badge } from '@/shared/ui';
 import {
   stageKindOf,
@@ -42,6 +44,8 @@ export const StageBadge: React.FC<{
   variant?: 'badge' | 'inline';
   className?: string;
 }> = ({ stageName, kind, variant = 'badge', className }) => {
+  const { lang } = useTranslation();
+  const label = workStageLabel(stageName, lang);
   const resolved = kind ?? stageKindOf(stageName);
   if (variant === 'inline') {
     return (
@@ -52,11 +56,8 @@ export const StageBadge: React.FC<{
           className,
         )}
       >
-        <span
-          className={cn('size-1.5 shrink-0 rounded-full', STAGE_KIND_DOTS[resolved])}
-          aria-hidden='true'
-        />
-        <span className='min-w-0 truncate'>{stageName}</span>
+        <span className={cn('size-1.5 shrink-0 rounded-full', STAGE_KIND_DOTS[resolved])} aria-hidden='true' />
+        <span className='min-w-0 truncate'>{label}</span>
       </span>
     );
   }
@@ -65,7 +66,7 @@ export const StageBadge: React.FC<{
       data-stage-kind={resolved}
       className={cn('max-w-full whitespace-normal', STAGE_KIND_CLASSES[resolved], className)}
     >
-      <span className='min-w-0'>{stageName}</span>
+      <span className='min-w-0'>{label}</span>
     </Badge>
   );
 };

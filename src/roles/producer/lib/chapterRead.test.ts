@@ -131,7 +131,6 @@ describe('getLastDoneStageForPage', () => {
 describe('Phiếu sửa và khung viền đỏ', () => {
   const mockCr = (over: Partial<ChangeRequestDto>): ChangeRequestDto => ({
     id: 'cr-1',
-    assignmentId: 'a-1',
     chapterId: 'c-1',
     responsibleUserId: 'u-1',
     createdByUserId: 'u-2',

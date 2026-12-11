@@ -26,7 +26,7 @@ interface SubmitPreviewModalProps {
 
 /**
  * Xem trước trang ghép hoàn chỉnh trước khi nộp (Artist). "Xác nhận & Nộp bài" gọi đúng hành động nộp sẵn có;
- * vẫn tôn trọng `canSubmit` do `getWorkActions` quyết định.
+ * nút chỉ bật khi màn gọi cho phép nộp (`canSubmit`).
  */
 export const SubmitPreviewModal: React.FC<SubmitPreviewModalProps> = ({
   chapterId,

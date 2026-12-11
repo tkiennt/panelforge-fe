@@ -32,15 +32,13 @@
   "ROLE_NOT_ALLOWED": "Your role is not permitted to perform this operation.",
   "ASSIGNMENT_REQUIRED": "You must be assigned to this task before performing this operation.",
   "NO_BIBLE": "Series Bible information is required but missing.",
-  "NO_SCRIPT": "Scene has no script content to process.",
-  "SCENE_HAS_PAGES": "This scene already has pages and panels created.",
+  "NO_SCRIPT": "The chapter has no script content to process.",
   "SCRIPT_FROZEN": "This chapter's script is frozen.",
   "UNSAVED_SCRIPT_DRAFT": "There is an unsaved autosave draft. Press Save (Ctrl+S) first, then submit for review again.",
-  "SCENE_LINES_LINKED": "This scene has lines linked to panels; replacing the entire script with AI is blocked.",
+  "SCRIPT_LINES_LINKED": "This chapter script has lines linked to panels; replacing the entire script with AI is blocked.",
   "NO_LAYOUT": "No layout found for this stage.",
   "NO_PANELS": "No panels created on this page.",
   "NO_DIALOGUE": "No dialogue lines found for lettering.",
-  "SCENE_REQUIRED": "A specific scene must be selected.",
   "RATE_LIMIT_EXCEEDED": "Too many requests. Wait a few minutes and try again.",
   "ERR_INTERNAL_SERVER_ERROR": "Server error. Internal outage occurred, retry shortly.",
   "INTERNAL_SERVER_ERROR": "Server encountered an issue. Try again in a few minutes.",
@@ -154,16 +152,7 @@
       "getProgressFailed": "Failed to load series progress.",
       "createFailed": "Failed to create series.",
       "updateFailed": "Failed to update series.",
-      "updateLanguagesFailed": "Failed to update series language settings.",
       "deleteFailed": "Failed to delete series.",
-      "getTypographyPresetsFailed": "Failed to load Typography Presets.",
-      "createTypographyPresetFailed": "Failed to create Typography Preset.",
-      "updateTypographyPresetFailed": "Failed to update Typography Preset.",
-      "deleteTypographyPresetFailed": "Failed to delete Typography Preset.",
-      "getConsistencyRulesFailed": "Failed to load Consistency Rules.",
-      "createConsistencyRuleFailed": "Failed to create Consistency Rule.",
-      "updateConsistencyRuleFailed": "Failed to update Consistency Rule.",
-      "deleteConsistencyRuleFailed": "Failed to delete Consistency Rule.",
       "getMembersFailed": "Failed to load series members",
       "addMemberFailed": "Failed to add member to series",
       "updateMemberFailed": "Failed to update member role",
@@ -184,11 +173,10 @@
       "getAvailabilityFailed": "Failed to load available AI workflows.",
       "getRunFailed": "Failed to load run status.",
       "getSuggestionsFailed": "Failed to load AI suggestions.",
-      "getSceneRevisionsFailed": "Failed to load revision history.",
       "getRunHistoryFailed": "Failed to load AI run history.",
       "getProvenanceReportFailed": "Failed to load Provenance Report.",
-      "getScenesFailed": "Failed to load scenes.",
-      "reviewFailed": "Failed to record decision."
+      "reviewFailed": "Failed to record decision.",
+      "getChapterRevisionsFailed": "Failed to load revision history."
     },
     "aiImage": {
       "createFailed": "Failed to queue AI image generation.",
@@ -258,14 +246,8 @@
       "getUsageFailed": "Failed to load Workspace resource usage.",
       "getSessionsFailed": "Failed to load Studio active sessions.",
       "revokeSessionFailed": "Failed to revoke session.",
-      "getPublishersFailed": "Failed to load Publishers.",
-      "grantPublisherFailed": "Failed to grant publishing access.",
-      "revokePublisherFailed": "Failed to revoke publishing access.",
       "setCoverFailed": "Failed to upload Studio cover.",
       "clearCoverFailed": "Failed to delete Studio cover.",
-      "getAutomationSettingsFailed": "Failed to load Studio Automation settings.",
-      "getAutomationActivityFailed": "Failed to load recent Studio Automation activity.",
-      "updateAutomationSettingsFailed": "Failed to save Studio Automation settings.",
       "conflict": "This no longer matches the current state. Reload and try again."
     },
     "admin": {
@@ -280,7 +262,6 @@
       "getAiUsageRecordsFailed": "Failed to load AI usage records.",
       "exportAiUsageFailed": "Failed to export AI Usage CSV.",
       "getWorkspaceAiConfigFailed": "Failed to load Workspace AI configuration.",
-      "updateWorkspaceAiConfigFailed": "Failed to save Workspace AI configuration.",
       "getAiProvidersFailed": "Failed to load AI API providers.",
       "createAiProviderFailed": "Failed to add AI API provider.",
       "updateAiProviderFailed": "Failed to update AI API provider.",
@@ -336,25 +317,13 @@
       "getByPageFailed": "Failed to load page panels.",
       "getByIdFailed": "Failed to load panel details.",
       "updateCoordinatesFailed": "Failed to update panel coordinates.",
-      "assignSceneFailed": "Failed to assign scene to panel.",
       "assignScriptLinesFailed": "Failed to anchor script lines to panel.",
       "deleteFailed": "Failed to delete panel.",
       "splitterUnavailable": "Panel detection is temporarily unavailable. Upload artwork now and detect later.",
       "splitArtworkFailed": "Failed to split panels and speech balloons from page artwork."
     },
     "scriptLine": {
-      "getScenesFailed": "Failed to load scenes.",
-      "getSceneByIdFailed": "Failed to load scene details.",
-      "createSceneFailed": "Failed to create scene.",
-      "updateSceneFailed": "Failed to update scene.",
-      "deleteSceneFailed": "Failed to delete scene.",
-      "reorderScenesFailed": "Failed to reorder scenes.",
-      "createLineFailed": "Failed to add script line.",
-      "updateLineFailed": "Failed to update script line.",
-      "deleteLineFailed": "Failed to delete script line.",
-      "reorderLinesFailed": "Failed to reorder script lines.",
-      "getRevisionFailed": "Failed to load script revision content.",
-      "restoreRevisionFailed": "Failed to restore script revision."
+      "getChapterLinesFailed": "Failed to load chapter script lines."
     },
     "page": {
       "notFound": "Requested page or chapter not found.",
@@ -369,12 +338,7 @@
       "checkVisualContinuityFailed": "Failed to check page visual continuity."
     },
     "pipeline": {
-      "getFailed": "Failed to load Series Pipeline configuration.",
-      "addStageFailed": "Failed to add stage to Pipeline.",
-      "updateStageFailed": "Failed to update Pipeline stage.",
-      "reorderStagesFailed": "Failed to reorder Pipeline stages.",
-      "deleteStageFailed": "Failed to delete Pipeline stage.",
-      "getTemplatesFailed": "Failed to load Pipeline templates."
+      "getFailed": "Failed to load Series Pipeline configuration."
     },
     "chapterEdition": {
       "getEditionsFailed": "Failed to load chapter editions.",

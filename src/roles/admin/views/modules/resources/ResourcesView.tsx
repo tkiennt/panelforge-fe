@@ -11,12 +11,12 @@ import {
 } from '@/services/quota.service';
 import { StorageReconcileCard } from '../StorageReconcileCard';
 import { HBarList, Panel } from '@/shared/ui/dashboard';
-import { SegTabs } from '@/shared/ui';
+import { Pagination, SegTabs, useClientPagination } from '@/shared/ui';
 import {
+  AdminAnchorStrip,
   AdminBadge,
   AdminButton,
   AdminPageHeader,
-  AdminStat,
   AdminTableState,
   AdminToast,
 } from '../../components/AdminUi';
@@ -28,22 +28,18 @@ import {
 } from '../../components/adminUiStyles';
 import { HealthBadge, UsageBar } from './ResourceUi';
 import { useLocale } from './resourceFormat';
-import { ConfigureStudioModal } from './ConfigureStudioModal';
 import { ResourcePolicyPanel } from './ResourcePolicyPanel';
 import { UploadLimitsPanel } from './UploadLimitsPanel';
-import { ResourceRequestsPanel } from './ResourceRequestsPanel';
+import { AI_IMAGE_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
 
-type View = 'allocation' | 'policy' | 'requests' | 'reconcile';
-const VIEWS: View[] = ['allocation', 'policy', 'requests', 'reconcile'];
+type View = 'allocation' | 'policy' | 'reconcile';
+const VIEWS: View[] = ['allocation', 'policy', 'reconcile'];
 type HealthFilter = 'all' | 'attention';
-const COLS = 8;
+const COLS = 7;
 
-/**
- * Admin → Tài nguyên: cấp phát Storage + AI theo Studio, chính sách mặc định, duyệt yêu cầu tăng tài nguyên.
- * Tab Đối soát: quét kho file, tính lại dung lượng, xoá file mồ côi (OPS-22).
- * Thay màn "Lưu trữ & quota" cũ (?tab=storage chuyển hướng về đây) để không còn hai nơi sửa quota.
- */
-export const ResourcesView: React.FC = () => {
+export const ResourcesView: React.FC<{ onOpenStudio?: (id: string) => void }> = ({
+  onOpenStudio,
+}) => {
   const { t } = useTranslation();
   const locale = useLocale();
   const [params, setParams] = useSearchParams();
@@ -55,7 +51,6 @@ export const ResourcesView: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
-  const [editing, setEditing] = useState<AdminWorkspaceResourceDto | null>(null);
   const { toast, show: showToast, clear: clearToast } = useAdminToast();
 
   const load = useCallback(async () => {
@@ -93,13 +88,22 @@ export const ResourcesView: React.FC = () => {
           s.ownerEmail.toLowerCase().includes(q)),
     );
   }, [overview, search, healthFilter]);
+  const {
+    page,
+    totalPages,
+    pageItems: studioPageItems,
+    total,
+    setPage,
+  } = useClientPagination(studios, 20, `${search}\u0000${healthFilter}`);
 
-  const meters = [
-    ['storage', 'colStorage'],
-    ['aiTokens', 'colTokens'],
-    ['aiImages', 'colImages'],
-    ['aiRequests', 'colRequests'],
-  ] as const;
+  const meters = (
+    [
+      ['storage', 'colStorage'],
+      ['aiTokens', 'colTokens'],
+      ['aiImages', 'colImages'],
+      ['aiRequests', 'colRequests'],
+    ] as const
+  ).filter(([key]) => AI_IMAGE_UI_ENABLED || key !== 'aiImages');
   const warn = overview?.warningThresholdPercent ?? 80;
   const statValue = (v: string | number | undefined) => (overview ? v : loading ? '…' : '—');
 
@@ -108,7 +112,6 @@ export const ResourcesView: React.FC = () => {
       <AdminToast toast={toast} onClose={clearToast} />
       <AdminPageHeader
         title={t('admin.resources.title')}
-        description={t('admin.resources.description')}
         actions={
           <AdminButton onClick={load} isLoading={loading} icon={<RefreshCw className='w-4 h-4' />}>
             {t('admin.resources.refresh')}
@@ -116,58 +119,50 @@ export const ResourcesView: React.FC = () => {
         }
       />
 
-      <div className='grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4'>
-        <AdminStat
-          label={t('admin.resources.stats.storageUsed')}
-          value={statValue(overview && formatBytes(overview.totalStorageUsedBytes, locale))}
-          hint={t('admin.resources.stats.storageHint')}
-          icon={<HardDrive className='w-5 h-5' />}
-        />
-        <AdminStat
-          label={t('admin.resources.stats.tokensMonth')}
-          value={statValue(overview?.totalTokensUsedThisMonth.toLocaleString(locale))}
-          hint={
-            overview
-              ? t('admin.resources.stats.aiEnabledHint', {
-                  enabled: overview.aiEnabledStudios,
-                  total: overview.totalStudios,
-                })
-              : undefined
-          }
-          icon={<Cpu className='w-5 h-5' />}
-        />
-        <AdminStat
-          label={t('admin.resources.stats.attention')}
-          value={statValue(
-            overview &&
-              (overview.nearLimitStudios + overview.exhaustedStudios).toLocaleString(locale),
-          )}
-          hint={
-            overview
+      <AdminAnchorStrip
+        columns={3}
+        items={[
+          {
+            label: t('admin.resources.stats.storageUsed'),
+            value: statValue(overview && formatBytes(overview.totalStorageUsedBytes, locale)),
+            hint: t('admin.resources.stats.storageHint'),
+            icon: <HardDrive className='w-5 h-5' />,
+          },
+          {
+            label: t('admin.resources.stats.tokensMonth'),
+            value: statValue(overview?.totalTokensUsedThisMonth.toLocaleString(locale)),
+            hint: overview ? t('admin.resources.stats.tokensMonthHint') : undefined,
+            icon: <Cpu className='w-5 h-5' />,
+          },
+          {
+            label: t('admin.resources.stats.attention'),
+            value: statValue(
+              overview &&
+                (overview.nearLimitStudios + overview.exhaustedStudios).toLocaleString(locale),
+            ),
+            hint: overview
               ? t('admin.resources.stats.attentionHint', {
                   near: overview.nearLimitStudios,
                   exhausted: overview.exhaustedStudios,
                 })
-              : undefined
-          }
-          icon={<AlertTriangle className='w-5 h-5' />}
-        />
-        <AdminStat
-          label={t('admin.resources.stats.pendingRequests')}
-          value={statValue(overview?.pendingRequests.toLocaleString(locale))}
-          icon={<Inbox className='w-5 h-5' />}
-        />
-      </div>
+              : undefined,
+            tone:
+              overview && overview.nearLimitStudios + overview.exhaustedStudios > 0
+                ? 'warning'
+                : 'default',
+            icon: <AlertTriangle className='w-5 h-5' />,
+          },
+        ]}
+      />
 
       <SegTabs
         aria-label={t('admin.resources.tabsAria')}
+        sliding
         value={view}
         onChange={(next) => setParam('view', next === 'allocation' ? null : next)}
         items={VIEWS.map((v) => ({
           id: v,
           label: t(`admin.resources.tabs.${v}`),
-          count:
-            v === 'requests' && overview?.pendingRequests ? overview.pendingRequests : undefined,
         }))}
       />
 
@@ -179,15 +174,6 @@ export const ResourcesView: React.FC = () => {
       )}
 
       {view === 'reconcile' && <StorageReconcileCard onApplied={load} />}
-
-      {view === 'requests' && (
-        <ResourceRequestsPanel
-          onReviewed={(m) => {
-            showToast(m);
-            load();
-          }}
-        />
-      )}
 
       {view === 'allocation' && (
         <div className='bg-admin-card rounded-2xl border border-admin-line overflow-hidden'>
@@ -228,7 +214,6 @@ export const ResourcesView: React.FC = () => {
                 .flatMap((studio) => {
                   const meter = studio[key];
                   if (
-                    (key !== 'storage' && !studio.aiEnabled) ||
                     !meter ||
                     meter.isUnlimited ||
                     meter.percentUsed == null ||
@@ -239,7 +224,10 @@ export const ResourcesView: React.FC = () => {
                   return [
                     {
                       label: studio.name,
-                      onClick: () => setParam('studio', studio.workspaceId),
+                      onClick: () =>
+                        onOpenStudio
+                          ? onOpenStudio(studio.workspaceId)
+                          : setParam('studio', studio.workspaceId),
                       value,
                       max: Math.max(100, value),
                       countText: value.toFixed(1) + '%',
@@ -266,7 +254,9 @@ export const ResourcesView: React.FC = () => {
                   <th className={adminTable.th}>{t('admin.resources.allocation.colStudio')}</th>
                   <th className={adminTable.th}>{t('admin.resources.allocation.colStorage')}</th>
                   <th className={adminTable.th}>{t('admin.resources.allocation.colTokens')}</th>
-                  <th className={adminTable.th}>{t('admin.resources.allocation.colImages')}</th>
+                  {AI_IMAGE_UI_ENABLED && (
+                    <th className={adminTable.th}>{t('admin.resources.allocation.colImages')}</th>
+                  )}
                   <th className={adminTable.th}>{t('admin.resources.allocation.colRequests')}</th>
                   <th className={adminTable.th}>{t('admin.resources.allocation.colReset')}</th>
                   <th className={adminTable.th}>{t('admin.resources.allocation.colStatus')}</th>
@@ -317,7 +307,7 @@ export const ResourcesView: React.FC = () => {
                     }
                   />
                 ) : (
-                  studios.map((s) => (
+                  studioPageItems.map((s) => (
                     <tr key={s.workspaceId} className={adminTable.tr}>
                       <td className={cn(adminTable.td, 'max-w-[260px]')}>
                         <button
@@ -350,33 +340,40 @@ export const ResourcesView: React.FC = () => {
                         />
                       </td>
                       <td className={adminTable.td}>
-                        {!s.aiEnabled ? (
-                          <AdminBadge>{t('admin.resources.aiDisabled')}</AdminBadge>
-                        ) : s.aiTokens ? (
-                          <UsageBar
-                            meter={s.aiTokens}
-                            type='AiTokens'
-                            warningPercent={warn}
-                            label={t('admin.resources.allocation.tokensAria', { name: s.name })}
-                          />
+                        {s.aiTokens ? (
+                          <>
+                            <UsageBar
+                              meter={s.aiTokens}
+                              type='AiTokens'
+                              warningPercent={warn}
+                              label={t('admin.resources.allocation.tokensAria', { name: s.name })}
+                            />
+                            {s.sharedTokenPool && (
+                              <div className='mt-1 text-xs text-admin-muted'>
+                                {t('admin.resources.allocation.sharedTokenPool')}
+                              </div>
+                            )}
+                          </>
                         ) : (
                           <span className='text-admin-muted text-sm'>—</span>
                         )}
                       </td>
+                      {AI_IMAGE_UI_ENABLED && (
+                        <td className={adminTable.td}>
+                          {s.aiImages ? (
+                            <UsageBar
+                              meter={s.aiImages}
+                              type='AiImages'
+                              warningPercent={warn}
+                              label={t('admin.resources.allocation.imagesAria', { name: s.name })}
+                            />
+                          ) : (
+                            <span className='text-admin-muted text-sm'>—</span>
+                          )}
+                        </td>
+                      )}
                       <td className={adminTable.td}>
-                        {s.aiEnabled && s.aiImages ? (
-                          <UsageBar
-                            meter={s.aiImages}
-                            type='AiImages'
-                            warningPercent={warn}
-                            label={t('admin.resources.allocation.imagesAria', { name: s.name })}
-                          />
-                        ) : (
-                          <span className='text-admin-muted text-sm'>—</span>
-                        )}
-                      </td>
-                      <td className={adminTable.td}>
-                        {s.aiEnabled && s.aiRequests ? (
+                        {s.aiRequests ? (
                           <>
                             <UsageBar
                               meter={s.aiRequests}
@@ -400,27 +397,18 @@ export const ResourcesView: React.FC = () => {
                         {new Date(s.aiNextResetAt).toLocaleDateString(locale)}
                       </td>
                       <td className={adminTable.td}>
-                        <div className='flex flex-col items-start gap-1'>
-                          <HealthBadge health={s.health} />
-                          {s.pendingRequestCount > 0 && (
-                            <button
-                              type='button'
-                              onClick={() => setParam('view', 'requests')}
-                              className={cn(
-                                'text-xs text-admin-accent-text underline',
-                                adminFocusRing,
-                              )}
-                            >
-                              {t('admin.resources.allocation.pendingLink', {
-                                count: s.pendingRequestCount,
-                              })}
-                            </button>
-                          )}
-                        </div>
+                        <HealthBadge health={s.health} />
                       </td>
                       <td className={`${adminTable.td} text-right`}>
-                        <AdminButton size='sm' onClick={() => setEditing(s)}>
-                          {t('admin.resources.allocation.configure')}
+                        <AdminButton
+                          size='sm'
+                          onClick={() =>
+                            onOpenStudio
+                              ? onOpenStudio(s.workspaceId)
+                              : setParam('studio', s.workspaceId)
+                          }
+                        >
+                          Chi tiết
                         </AdminButton>
                       </td>
                     </tr>
@@ -429,19 +417,17 @@ export const ResourcesView: React.FC = () => {
               </tbody>
             </table>
           </div>
+          {totalPages > 1 && (
+            <Pagination
+              page={page}
+              totalPages={totalPages}
+              shown={studioPageItems.length}
+              total={total}
+              unit='Studio'
+              onPageChange={setPage}
+            />
+          )}
         </div>
-      )}
-
-      {editing && (
-        <ConfigureStudioModal
-          studio={editing}
-          onClose={() => setEditing(null)}
-          onSaved={() => {
-            showToast(t('admin.resources.configure.saved', { name: editing.name }));
-            setEditing(null);
-            load();
-          }}
-        />
       )}
     </>
   );

@@ -204,10 +204,12 @@ export const EditorBreadcrumb: React.FC<EditorBreadcrumbProps> = ({
               <div
                 className='flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-orange-700 truncate bg-studio-accent-soft rounded border border-orange-200/80 shrink-0'
                 data-testid='header-chapter-breadcrumb'
-                title={`${t('navigation.header.currentChapter', 'Chương đang mở')}: ${chapterId}`}
+                title={`${t('navigation.header.currentChapter', 'Chương đang mở')}: ${t('pipeline.productionBoard.chapterLabel', { number: chapterNumberLabel })}`}
               >
                 <FileText className='w-3.5 h-3.5 text-orange-600' />
-                <span className='truncate'>{`Chapter ${chapterNumberLabel}`}</span>
+                <span className='truncate'>
+                  {t('pipeline.productionBoard.chapterLabel', { number: chapterNumberLabel })}
+                </span>
               </div>
             </>
           ) : null}

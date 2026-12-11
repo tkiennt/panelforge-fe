@@ -58,14 +58,33 @@ const LegacyPreviewRedirect: React.FC = () => {
   return <Navigate to={`/review/invite/${encodeURIComponent(token)}`} replace />;
 };
 
+const SeriesEntryNotice: React.FC<{ unavailable?: boolean }> = ({ unavailable }) => {
+  const { workspaceId } = useParams<{ workspaceId: string }>();
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  return (
+    <div className='mx-auto max-w-2xl p-6'>
+      <Alert
+        tone='warning'
+        title={t(unavailable ? 'navigation.guard.seriesUnavailable' : 'navigation.guard.noSeriesRole')}
+      />
+      <Button
+        variant='secondary'
+        className='mt-4'
+        onClick={() => navigate(workspaceId ? buildWorkspacePath(workspaceId) : '/workspaces')}
+      >
+        {t('navigation.guard.backToStudio')}
+      </Button>
+    </div>
+  );
+};
+
 /** Trang chủ series theo vai (Admin đã bị StudioAdminGate đưa về `/admin`). */
 const SeriesIndexRedirect: React.FC<
   RouteRoleProps & { verifiedSeriesRole?: WorkspaceRole | null; seriesUnavailable?: boolean }
 > = ({ verifiedSeriesRole, seriesUnavailable, ...roleProps }) => {
   const { workspaceId, seriesId } = useParams<{ workspaceId: string; seriesId: string }>();
   const fallbackRole = useEffectiveRole(roleProps);
-  const { t } = useTranslation();
-  const navigate = useNavigate();
   if (roleProps.roleResolved === false) return <RouteFallback />;
   // Spec Q44: Publisher là vai cấp Studio, không có vai Series.
   const role =
@@ -73,25 +92,7 @@ const SeriesIndexRedirect: React.FC<
       ? fallbackRole
       : verifiedSeriesRole;
   if (!role || role === 'MEMBER') {
-    return (
-      <div className='mx-auto max-w-2xl p-6'>
-        <Alert
-          tone='warning'
-          title={t(
-            seriesUnavailable
-              ? 'navigation.guard.seriesUnavailable'
-              : 'navigation.guard.noSeriesRole',
-          )}
-        />
-        <Button
-          variant='secondary'
-          className='mt-4'
-          onClick={() => navigate(workspaceId ? buildWorkspacePath(workspaceId) : '/workspaces')}
-        >
-          {t('navigation.guard.backToStudio')}
-        </Button>
-      </div>
-    );
+    return <SeriesEntryNotice unavailable={seriesUnavailable} />;
   }
   return <Navigate to={getRoleDefaultPath(role, workspaceId, seriesId)} replace />;
 };
@@ -163,8 +164,6 @@ const ArtistDeskView = lazy(() =>
   import('@/roles/artist/views/ArtistDeskView').then((m) => ({ default: m.ArtistDeskView })),
 );
 const LettererDeskView = lazy(() => import('@/roles/letterer/views/LettererDeskView'));
-const EditorAiStudioView = lazy(() => import('@/roles/editor/views/ai-studio/EditorAiStudioView'));
-const SeriesAiImagesView = lazy(() => import('@/roles/producer/views/SeriesAiImagesView'));
 
 function LettererTranslationRedirect() {
   const { workspaceId = '', seriesId = '', chapterId = '', lang } = useParams();
@@ -398,11 +397,6 @@ const StudioSettingsView = lazy(() =>
     default: m.StudioSettingsView,
   })),
 );
-const SeriesSettingsView = lazy(() =>
-  import('@/roles/producer/views/SeriesSettingsView').then((m) => ({
-    default: m.SeriesSettingsView,
-  })),
-);
 const ReaderStatsView = lazy(() =>
   import('@/shared/views/ReaderStatsView').then((m) => ({ default: m.ReaderStatsView })),
 );
@@ -509,7 +503,7 @@ export const ReaderGate = ({
   children: React.ReactNode;
 }) => {
   const location = useLocation();
-  if (isReader === null) return <RouteFallback />;
+  if (isReader === null) return <RouteFallback variant='page' />;
   if (isReader) return <Navigate to={readerPathFor(location.pathname)} replace />;
   return <>{children}</>;
 };
@@ -722,7 +716,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
   );
 
   return (
-    <Suspense fallback={<RouteFallback />}>
+    <Suspense fallback={<RouteFallback variant='page' />}>
       <Routes>
         <Route path='/' element={readerLayoutElement}>
           <Route index element={<PublicCatalogView />} />
@@ -1064,7 +1058,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                   />
                   <Route
                     path='overview'
-                    element={
+                    element={seriesUnavailable ? <SeriesEntryNotice unavailable /> : (
                       <ByRole
                         {...rp}
                         cases={{
@@ -1091,7 +1085,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                         }}
                         fallback={guard(['PRODUCER'], <SeriesOverviewView />)}
                       />
-                    }
+                    )}
                   />
                   <Route
                     path='dashboard'
@@ -1240,20 +1234,8 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                       />
                     }
                   />
-                  <Route
-                    path='settings'
-                    element={guard(['PRODUCER'], <SeriesSettingsView onShowToast={showToast} />)}
-                  />
-                  <Route
-                    path='ai-images'
-                    element={
-                      <ByRole
-                        {...rp}
-                        cases={{ EDITOR: <EditorAiStudioView /> }}
-                        fallback={guard(['PRODUCER'], <SeriesAiImagesView />)}
-                      />
-                    }
-                  />
+                  {/* Cài đặt Series đã bỏ (quyết định 2026-12-10): mọi Series theo một luồng chung. */}
+                  <Route path='settings' element={<Navigate to='../overview' relative='path' replace />} />
                   <Route
                     path='artist'
                     element={
@@ -1466,7 +1448,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
 
             {/* Admin Portal: dùng chung AppShell (header + sidebar) như Publisher Portal */}
             <Route
-              path='admin'
+              path='admin/*'
               element={
                 <AdminRoute currentRole={currentRole} sessionRoleResolved={sessionRoleResolved}>
                   <AdminDashboard />

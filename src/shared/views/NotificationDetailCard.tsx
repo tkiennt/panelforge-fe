@@ -118,20 +118,21 @@ export const NotificationListRow: React.FC<RowProps> = ({
       data-priority={priority}
       data-completed={completed || undefined}
       className={cn(
-        'focus-ring flex w-full cursor-pointer items-center gap-3 border-l-4 py-2.5 pl-3 pr-3 text-left transition-colors',
-        completed ? COMPLETED_RAIL : PRIORITY_STYLE[priority].rail,
+        // Mức độ đã nằm ở tiêu đề nhóm; vạch trái chỉ đánh dấu thông báo chưa đọc.
+        'focus-ring flex w-full cursor-pointer items-center gap-3 border-l-[3px] py-2.5 pl-3 pr-3 text-left transition-colors',
+        isUnread && !completed ? 'border-l-studio-accent' : 'border-l-transparent',
         selected
-          ? 'bg-orange-50 ring-1 ring-inset ring-orange-200'
+          ? 'bg-studio-accent-soft'
           : isUnread
-            ? 'bg-studio-paper-card hover:bg-studio-hover'
-            : 'bg-studio-paper-warm/40 hover:bg-studio-hover',
+            ? 'bg-studio-paper-pure hover:bg-studio-hover'
+            : 'bg-studio-paper-warm/50 hover:bg-studio-hover',
       )}
     >
       <span
         className={cn(
-          'flex size-8 shrink-0 items-center justify-center rounded-lg border',
-          typeStyle.bg,
-          typeStyle.color,
+          'flex size-8 shrink-0 items-center justify-center rounded-lg border border-studio-line-soft bg-studio-paper-warm',
+          completed ? 'text-emerald-600' : typeStyle.color,
+          !isUnread && 'opacity-70',
         )}
       >
         <Icon className='size-4' />
@@ -156,7 +157,14 @@ export const NotificationListRow: React.FC<RowProps> = ({
         </span>
         <span className='mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-studio-ink-subtle'>
           {!completed && (
-            <span className={cn('shrink-0 font-medium', typeStyle.color)}>{typeStyle.label}</span>
+            <span
+              className={cn(
+                'shrink-0 font-medium',
+                isUnread ? typeStyle.color : 'text-studio-ink-muted',
+              )}
+            >
+              {typeStyle.label}
+            </span>
           )}
           {summary && (
             <span className='truncate'>
@@ -168,7 +176,7 @@ export const NotificationListRow: React.FC<RowProps> = ({
       </span>
       <span className='flex shrink-0 flex-col items-end gap-0.5'>
         <span
-          className='whitespace-nowrap font-mono text-xs text-studio-ink-subtle'
+          className='whitespace-nowrap text-xs text-studio-ink-subtle'
           title={formatDateTime(n.createdAt)}
         >
           {formatRelativeTime(n.createdAt)}

@@ -14,11 +14,11 @@
     "noMatch": "No matching content found.",
     "noScriptForPage": "Page {page} has no script yet.",
     "viewAllChapter": "View full chapter",
-    "unpagedScenes": "Unassigned scenes",
     "directionLabel": "Direction",
     "moreOptions": "Display options",
     "fontSize": "Text size",
-    "pageHeading": "Page {page}"
+    "pageHeading": "Page {page}",
+    "unpagedLines": "Lines without a page"
   },
   "letteringScript": {
     "title": "Comic script",
@@ -96,8 +96,8 @@
     "submitForReview": "Submit"
   },
   "radialMenu": {
-    "aiTitle": "Generate drawing descriptions for all panels in scene (step 1)",
-    "aiLabel": "Generate drawing prompts (scene)",
+    "aiTitle": "Generate drawing descriptions for panels (step 1)",
+    "aiLabel": "Generate drawing prompts",
     "storyboardShowHideTitle": "Show / hide storyboard layer to compare pencil lines",
     "storyboardEmptyTitle": "No scene storyboard image yet",
     "storyboardAriaLabel": "Storyboard layer",
@@ -239,13 +239,11 @@
     "splitTypeLabel": "Split preset",
     "marginLabel": "Page margin (%)",
     "gapLabel": "Panel gap (%)",
-    "relayoutNote": "Existing panels keep their artwork, Scene, and reading order; new panels are appended and need separate artwork.",
     "applying": "Applying…",
     "applyRelayout": "Re-layout to {count} panels",
     "straightenTitle": "Snap slightly misaligned edges onto the same line",
     "straightenBtn": "Straighten edges",
     "panelNumberBadge": "Panel #{number}",
-    "sceneAssigned": "Scene assigned",
     "positionLabel": "Position: ",
     "sizeLabel": "Size: ",
     "marginLeftRight": "Left {left}% · Right {right}%",
@@ -396,7 +394,6 @@
     "pendingDesignPanelLocation": "Ch {chapter} · Page {page} · Panel {panel}"
   },
   "deskView": {
-    "sceneTitleFallback": "Scene {number}",
     "resolveCrSuccessTitle": "Reported fix complete",
     "resolveCrSuccessDesc": "The request has been moved to pending re-review.",
     "resolveCrErrorTitle": "Could not update request",
@@ -506,6 +503,8 @@
     "emptyBalloonsIssue": "{count} empty balloon(s)",
     "letteringCheckHint": "{issues}. Filter \"Unlinked\" in the Letter tab to inspect.",
     "readOnlyBanner": "Read-only mode — You have no open slot for this page",
+    "waitingStageBanner": "Stage locked. Waiting for {stage} approval.",
+    "missingPanelArtworkReason": "Some panels have no artwork",
     "pageLabel": "Page {page}",
     "readyToStartBanner": "Your {stage} work on this page is ready — press Start to begin editing",
     "startCellBtn": "Start work",
@@ -528,6 +527,7 @@
     "visualImpactFallback": "Visual content on this page was updated when the script was finalized."
   },
   "canvaSidebar": {
+    "seriesLoadError": "Could not load series title",
     "narrationFlashback": "Flashback",
     "narrationInner": "Inner monologue",
     "narrationVoice": "Narration",
@@ -731,8 +731,6 @@
     "readOnly": "View only"
   },
   "scriptRefSidebar": {
-    "sceneNumbered": "Scene {sceneNumber}",
-    "sceneFallback": "Scene",
     "openTitle": "Open reference script",
     "verticalLabel": "Script · Page {pageNumber}",
     "asideAria": "Reference script for Artist",
@@ -749,8 +747,8 @@
     "loading": "Loading script...",
     "emptyPage": "Page {pageNumber} has no script lines yet.",
     "unpagedFallback": "Chapter script lines (not yet assigned to panels on Page {pageNumber}):",
-    "sceneDescriptionTag": "[Scene Description]",
-    "shortDescriptionTag": "[Desc]"
+    "shortDescriptionTag": "[Desc]",
+    "noPanelHeading": "No panel"
   },
   "lettering": {
     "readingOrder": "Reading order",
@@ -876,8 +874,6 @@
     "resetZoomTitle": "Reset zoom to 100%"
   },
   "scriptReaderPanel": {
-    "defaultSceneTitle": "SCENE 1: OPENING",
-    "defaultSceneSlugline": "EXT. · CITY GATE · MORNING",
     "pageScriptTitle": "Page {pageNumber} script",
     "linesCount": "{count} script lines",
     "emptyScript": "This page has no script content yet.",
@@ -921,8 +917,6 @@
     "pageTypeAction": "Action sequence",
     "pageTypeDialogue": "Dialogue Heavy",
     "pageTypeSpread": "Spread / Splash",
-    "sceneTitleLabel": "Scene Title",
-    "sceneTitlePlaceholder": "e.g. Zor breaks in through the attic skylight",
     "initialStageLabel": "Initial Stage",
     "stages": {
       "script": "1. Script",
@@ -948,7 +942,6 @@
     "stageUpdatedDescription": "{pageNumber} moved to {stage}.",
     "printBadge": "600 DPI Tankōbon print",
     "standardVectorCheck": "Standard vector check",
-    "sceneDetails": "{pageType} • Scene Details",
     "approveToastTitle": "Page approved",
     "approveToastDesc": "{pageNumber} has been signed off for Tankōbon print.",
     "approveButton": "Approve page",
@@ -962,7 +955,8 @@
     "artworkSaved": "Saved safely",
     "editorialNotesLabel": "Editorial Notes & Revision Requests",
     "notePlaceholder": "Enter editorial instructions or revision feedback...",
-    "send": "Send"
+    "send": "Send",
+    "pageDetails": "{pageType} • Page details"
   },
   "crop": {
     "loadSourceError": "Could not load source image for cropping.",

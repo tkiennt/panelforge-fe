@@ -5,7 +5,8 @@ import { useTranslation } from '@/lib/i18n';
 import { PageHeader, Card } from '@/shared/ui/Surface';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
-import { X } from 'lucide-react';
+import { SummaryBand, type SummaryBandItem } from '@/shared/ui/dashboard/SummaryBand';
+import { X, AlertTriangle, CalendarClock, CalendarX, CalendarCheck } from 'lucide-react';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { StudioScheduleTab } from '@/shared/views/studio-overview/StudioScheduleTab';
 import { ChapterDueDateForm } from '@/shared/views/studio-overview/ChapterDueDateForm';
@@ -207,6 +208,79 @@ export const StudioScheduleView: React.FC<StudioScheduleViewProps> = ({
     return sortAttentionChapters(items);
   }, [seriesList, chaptersQueries, progressQueries, renderNow]);
 
+  // Dải tóm tắt Producer: chương chưa xuất bản chia theo hạn (trễ, ≤ 7 ngày, chưa đặt hạn, còn xa).
+  const scheduleCounts = React.useMemo(() => {
+    const counts = { active: 0, overdue: 0, dueSoon: 0, noDue: 0, onTrack: 0 };
+    chaptersQueries.forEach((q) => {
+      const data = q?.data as PagedResult<ChapterDto> | ChapterDto[] | undefined;
+      const chapters = Array.isArray(data) ? data : data?.items || [];
+      chapters.forEach((chapter) => {
+        if (chapterStatusToPhase(chapter.status) === 'published') return;
+        counts.active++;
+        const due = parseScheduleDate(chapter.targetReleaseDate);
+        if (!due) counts.noDue++;
+        else if (isChapterOverdue(due, renderNow)) counts.overdue++;
+        else if (isChapterDueSoon(due, renderNow)) counts.dueSoon++;
+        else counts.onTrack++;
+      });
+    });
+    return counts;
+  }, [chaptersQueries, renderNow]);
+  const scheduleReady =
+    !isSeriesLoading && !isSeriesError && chaptersQueries.every((q) => !q.isLoading);
+  const ofActive = (value: number) =>
+    scheduleReady && scheduleCounts.active > 0
+      ? {
+          value,
+          max: scheduleCounts.active,
+          label: t('producer.schedule.bandOfActive', { value, max: scheduleCounts.active }),
+        }
+      : undefined;
+  const bandValue = (value: number) => (scheduleReady ? value : '…');
+  const scheduleBandItems: SummaryBandItem[] = [
+    {
+      id: 'overdue',
+      icon: <AlertTriangle aria-hidden='true' />,
+      label: t('producer.schedule.bandOverdue'),
+      value: bandValue(scheduleCounts.overdue),
+      tone: 'danger',
+      meter: ofActive(scheduleCounts.overdue),
+      muted: scheduleReady && scheduleCounts.overdue === 0,
+      testId: 'schedule-band-overdue',
+    },
+    {
+      id: 'due-soon',
+      icon: <CalendarClock aria-hidden='true' />,
+      label: t('producer.schedule.bandDueSoon'),
+      value: bandValue(scheduleCounts.dueSoon),
+      tone: 'default',
+      meter: ofActive(scheduleCounts.dueSoon),
+      muted: scheduleReady && scheduleCounts.dueSoon === 0,
+      testId: 'schedule-band-due-soon',
+    },
+    {
+      id: 'no-due',
+      icon: <CalendarX aria-hidden='true' />,
+      label: t('producer.schedule.bandNoDue'),
+      value: bandValue(scheduleCounts.noDue),
+      tone: 'warning',
+      meter: ofActive(scheduleCounts.noDue),
+      muted: scheduleReady && scheduleCounts.noDue === 0,
+      testId: 'schedule-band-no-due',
+    },
+    {
+      id: 'on-track',
+      icon: <CalendarCheck aria-hidden='true' />,
+      label: t('producer.schedule.bandOnTrack'),
+      value: bandValue(scheduleCounts.onTrack),
+      tone: 'default',
+      meter: ofActive(scheduleCounts.onTrack),
+      muted: scheduleReady && scheduleCounts.onTrack === 0,
+      testId: 'schedule-band-on-track',
+    },
+  ];
+  const showScheduleBand = scope === 'studio' && view === 'production' && seriesList.length > 0;
+
   return (
     <div
       className='flex flex-col gap-3.5 px-7 pt-5 pb-10 min-w-0 max-md:p-4'
@@ -214,13 +288,7 @@ export const StudioScheduleView: React.FC<StudioScheduleViewProps> = ({
     >
       <PageHeader
         title={t('producer.schedule.pageTitle')}
-        description={
-          view === 'release'
-            ? t('producer.schedule.releaseSubtitle')
-            : scope === 'mine'
-              ? t('producer.schedule.subtitleMine')
-              : t('producer.schedule.subtitle')
-        }
+        description={scope === 'mine' ? t('producer.schedule.subtitleMine') : undefined}
         actions={
           <div className='flex flex-wrap items-center gap-2'>
             <SegTabs
@@ -244,6 +312,15 @@ export const StudioScheduleView: React.FC<StudioScheduleViewProps> = ({
         }
         accentRule
       />
+
+      {showScheduleBand && (
+        <SummaryBand
+          variant='tinted'
+          aria-label={t('producer.schedule.bandLabel')}
+          data-testid='schedule-summary'
+          items={scheduleBandItems}
+        />
+      )}
 
       {filteredSeries && (
         <div

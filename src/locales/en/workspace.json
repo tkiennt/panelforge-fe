@@ -1,4 +1,12 @@
 {
+  "overviewScope": {
+    "studioMembership": "{count} studios you belong to",
+    "producerSeries": "This series · tasks, chapters and progress",
+    "editorStudio": "This studio · your queue and review metrics for your assigned series",
+    "editorSeries": "This series · your queue and series review metrics",
+    "myWorkStudio": "Your assignments in this studio, with the current filters applied.",
+    "myWorkAccount": "Your assignments across your studios, with the current filters applied."
+  },
   "title": "Studio workspaces",
   "subtitle": "Select a Studio Workspace to start collaborating or create a new one",
   "catalog": "Creative spaces",
@@ -70,7 +78,9 @@
       "rejectConfirmTitle": "Decline invitation?",
       "rejectConfirm": "You will not be able to join \"{name}\" until you are invited again.",
       "accepted": "Joined {name}",
-      "error": "Could not handle the invitation, please try again."
+      "error": "Could not handle the invitation, please try again.",
+      "empty": "No invitations yet. When a studio invites you, it shows up here.",
+      "pending": "Awaiting reply"
     },
     "today": {
       "title": "Your work",
@@ -129,17 +139,15 @@
       "notice": "This account can't create studios yet. Buy the one-time Open Studio package to create your own; your roles in the studios you joined don't change."
     },
     "groups": {
-      "owned": "My studios",
+      "owned": "Studios you run",
       "ownedHint": "You own these: manage members and split resources.",
-      "joined": "Studios I joined",
+      "joined": "Studios you work in",
       "joinedHint": "Studios other people invited you to, with the role you were given.",
       "manageResources": "Studio resources"
     },
     "hero": {
       "eyebrow": "Pick up where you left off",
-      "noDescription": "This studio has no description yet. Open it to see its series and team work.",
-      "openStudio": "Open studio",
-      "pendingEyebrow": "Studio with work waiting for you"
+      "noDescription": "This studio has no description yet. Open it to see its series and team work."
     },
     "createdOn": "Created {date}",
     "waitingBadge": "{count} waiting",
@@ -148,7 +156,20 @@
     "filterWork": "Filter by tasks",
     "viewGrid": "Grid",
     "viewList": "List",
-    "viewMode": "View"
+    "viewMode": "View",
+    "myWork": {
+      "none": "No work for you yet",
+      "count": "{count} tasks for you",
+      "overdue": "{count} overdue",
+      "nextDue": "Next due {date}"
+    },
+    "band": {
+      "label": "Work and invitations summary",
+      "work": "Your tasks",
+      "overdue": "Overdue",
+      "reviews": "Awaiting review",
+      "invitations": "Invitations"
+    }
   },
   "hub": "Studio Hub",
   "loading": "Loading Workspaces...",
@@ -390,7 +411,6 @@
       "tabRanking": "Ranking",
       "tabBrowse": "All series",
       "tabsLabel": "Library sections",
-      "newBadge": "New",
       "seeAll": "See all",
       "retry": "Reload",
       "featuredLabel": "Most read this week",
@@ -564,7 +584,7 @@
       "amountLabel": "Amount (VND)",
       "createOrder": "Create QR code",
       "orderTitle": "Pending top-up",
-      "orderEmpty": "Pick an amount and create a QR code to transfer.",
+      "howToTitle": "How top-ups work",
       "orderApprovedTitle": "Payment successful",
       "orderApproved": "{amount} was added to your wallet.",
       "backToChapter": "Back to chapter",
@@ -631,13 +651,13 @@
         "firstStep3": "Set up chapter 1 and assign work to each member."
       },
       "writer": {
-        "summary": "Writes the script by scene and dialogue, linking characters to the Series Bible to stay consistent.",
-        "duty1": "Write the script by scene, panel and dialogue.",
+        "summary": "Writes the script by page, panel and dialogue, linking characters to the Series Bible to stay consistent.",
+        "duty1": "Write the script by page, panel and dialogue.",
         "duty2": "Link characters and places to the Series Bible.",
         "duty3": "Send the script for Editor review, then lock it.",
         "firstStep1": "Open My work to see your assigned chapters.",
         "firstStep2": "Read the Series Bible to learn the cast and world.",
-        "firstStep3": "Write the first scene and send it for review."
+        "firstStep3": "Write the assigned chapter script and send it for review."
       },
       "artist": {
         "summary": "Lays out pages and draws pencils, inks and colors for each panel from the locked script.",
@@ -828,7 +848,7 @@
   "seriesShelf": {
     "loadingAria": "Loading series list",
     "emptyTitle": "No series yet",
-    "emptyDesc": "Create a series to set genre, pipeline, and invite your team.",
+    "emptyDesc": "Create a series to set genre and reading direction, then invite your team.",
     "onlyProducerCanCreate": "Only Studio Producers can create a series.",
     "createNow": "Create series now",
     "noMatchTitle": "No matching series",
@@ -880,7 +900,6 @@
     "statusInProd": "In production",
     "optionsForSeries": "Options for series {title}",
     "optionsMenuAria": "Options for {title}",
-    "menuPipeline": "Pipeline Configuration",
     "menuMembers": "Series Team",
     "menuChangeCover": "Change cover",
     "menuAddCover": "Add cover",
@@ -992,7 +1011,8 @@
     "perMinuteLimit": "Up to {count} requests/minute",
     "perMinuteUnlimited": "No per-minute limit",
     "aiRequestShort": "AI requests:",
-    "monthlyRequests": "Monthly requests"
+    "monthlyRequests": "Monthly requests",
+    "sharedTokenPool": "Shared token pool"
   },
   "notifications": {
     "assignmentReady": "Your turn"
@@ -1073,9 +1093,6 @@
     "colorFirstPagesDesc": "Colour only the first {count} pages of each chapter",
     "colorFirstPageCountLabel": "Colour pages at the start of each chapter",
     "colorEditHint": "Changing the colour mode turns the Color stage on or off. Unassigned Color work on pages that are no longer coloured is cancelled now; newly coloured pages get Color work on the next task grid sync. Colour cannot be turned off while Color work is assigned.",
-    "pipelineLabel": "Pipeline template",
-    "pipelineDefault": "Standard V3 Default (Pencil → Parallel Ink / Letter → Review → Approved)",
-    "systemTemplateTag": "(System template)",
     "synopsisLabel": "Synopsis",
     "synopsisPlaceholder": "Brief summary of the setting and main storyline...",
     "cancelBtn": "Cancel",
@@ -1101,14 +1118,10 @@
     "schedulePlaceholder": "e.g., Every Friday",
     "completedLabel": "Series completed",
     "completedHint": "(readers see “Completed” instead of “Ongoing”)",
-    "multilingualHeading": "Languages & multilingual publishing",
-    "originalLangLabel": "Original Language *",
-    "releaseLangsLabel": "Release Languages",
     "originalFixedHint": "Every series is written in Vietnamese first.",
-    "originalTag": " (Original)",
     "saveChangesBtn": "Save changes",
     "coverTitleFor": "Choose a cover for “{title}”",
-    "sectionAiImage": "AI image generation"
+    "directionLockedHint": "This series already has chapters, so its reading direction can't change."
   },
   "overviewView": {
     "serverConnectError": "Unable to connect to the server.",
@@ -1122,7 +1135,6 @@
     "coverErrorTitle": "Cover error",
     "coverClearedTitle": "Cover removed",
     "coverClearedDesc": "Series card reverted to monogram cover.",
-    "updateSeriesLanguagesErrorTitle": "Release languages were not saved",
     "updateSeriesSuccessTitle": "Updated",
     "updateSeriesSuccessDesc": "Updated Series \"{title}\" information.",
     "updateSeriesErrorTitle": "Failed to update Series",
@@ -1227,8 +1239,6 @@
       "statusCompleted": "Completed",
       "defaultSynopsis": "Manga production project",
       "codeLabel": "Code",
-      "menuPipeline": "Configure Pipeline",
-      "menuTypography": "Typography Presets",
       "menuCrew": "Series Crew",
       "menuChangeCover": "Change cover",
       "menuAddCover": "Add cover",
@@ -1282,9 +1292,9 @@
       "subtitle": "Multi-Studio Manga/Webtoon parallel production management. Track assignments, series progress, and isolated storage quotas.",
       "createStudioBtn": "Create new Studio",
       "filterRoleLabel": "Filter by role:",
-      "filterAll": "All Studios ({count})",
-      "filterProducer": "I am Producer ({count})",
-      "filterEditor": "I am Editor ({count})",
+      "filterAll": "All ({count})",
+      "filterProducer": "Producer ({count})",
+      "filterEditor": "Editor ({count})",
       "searchPlaceholder": "Search Studios...",
       "seriesLabel": "Series",
       "membersLabel": "Crew",
@@ -1295,9 +1305,9 @@
       "createNewCard": "Create studio",
       "createNewDesc": "Initialize an isolated Studio with dedicated storage, crew, and publication catalog",
       "startSetup": "Start Setup",
-      "filterArtist": "I am Artist ({count})",
-      "filterWriter": "I am Writer ({count})",
-      "filterLetterer": "I am Letterer ({count})",
+      "filterArtist": "Artist ({count})",
+      "filterWriter": "Writer ({count})",
+      "filterLetterer": "Letterer ({count})",
       "adminBadge": "Admin",
       "filterRole": "I am {role} ({count})",
       "rolePermissionEditor": "Role: Editorial Supervision"
@@ -1337,98 +1347,6 @@
     "tabsMore": "More",
     "tabsMoreAria": "More Studio navigation sections",
     "brandTagline": "Comic studio"
-  },
-  "automationTab": {
-    "eyebrow": "Studio Automation",
-    "title": "Assignment automation",
-    "subtitle": "Configure automatic stage handoff, reviewer routing, and deadline reminders for this Studio",
-    "activeRulesCount": "{active}/{total} rules active",
-    "hoursUnit": "hrs",
-    "readOnlyBadge": "View only",
-    "readOnlyHint": "Only the Studio Owner or Producer can edit and save Automation settings.",
-    "backToSeries": "Back to series list",
-    "openAutomation": "Automation",
-    "loading": "Loading Automation settings...",
-    "loadErrorFallback": "Failed to load Automation settings.",
-    "retryBtn": "Retry",
-    "reloadBtn": "Reload",
-    "conflictMessage": "Automation settings were modified by someone else. Reload for the latest version.",
-    "autoNextStageLabel": "Auto-assign next stage",
-    "autoNextStageDesc": "When a cell in the previous stage is approved, automatically assign eligible cells in the next stage.",
-    "autoNextStageExample": "Example: Page 3 finishes Pencil review → Ink for Page 3 is assigned automatically.",
-    "assignModeLabel": "Assignee selection mode",
-    "assignModeInactiveHint": "Turn on auto-assign above to apply this mode",
-    "modeKeepPageOwner": "Keep previous page owner",
-    "modeKeepPageOwnerDesc": "Whoever worked on the page in the previous stage continues on it (falls back to load balancing).",
-    "modeBalanceOnly": "Load balance",
-    "modeBalanceOnlyDesc": "Assign the active member with the matching role who currently has the least open work.",
-    "autoRouteReviewLabel": "Suggest reviewer",
-    "autoRouteReviewDesc": "When work is submitted at an approval gate, suggest the Editor with the fewest pending reviews (soft assignment).",
-    "autoRouteReviewExample": "Example: Artist submits a page → pre-fills the least busy Editor as suggested reviewer (other Editors can still review).",
-    "remindersHeading": "Deadline reminders",
-    "leadHoursLabel": "Remind before due (hours)",
-    "leadHoursHint": "Between 1 and 168 hours before due time (default 24 hours).",
-    "escalationToggleLabel": "Alert Producer when overdue",
-    "escalationToggleDesc": "Automatically notify Producers when a lot stays overdue or an assigned cell sits unstarted too long.",
-    "escalationHoursLabel": "Alert Producer after overdue by (hours)",
-    "escalationHoursPlaceholder": "Currently off (toggle on or enter hours)",
-    "escalationHoursHint": "Between 1 and 168 hours after due time or becoming startable.",
-    "validationLeadHours": "Remind before due must be between 1 and 168 hours.",
-    "validationEscalationHours": "Overdue alert hours must be blank or between 1 and 168 hours.",
-    "switchOn": "On",
-    "switchOff": "Off",
-    "recommendedPresetBtn": "Use recommended",
-    "recommendedPresetDesc": "Quick setup for Studios: keep page owner, suggest Editor, and alert after 24h overdue.",
-    "dirtyIndicator": "Unsaved",
-    "savedIndicator": "Matches saved settings",
-    "resetBtn": "Undo",
-    "durationHoursOnly": "{hours}h",
-    "durationExactDays": "≈ {days}d",
-    "durationDaysAndHours": "≈ {days}d {hours}h",
-    "quickChipHours": "{hours}h",
-    "saveBtn": "Save settings",
-    "savingBtn": "Saving...",
-    "saveSuccessTitle": "Automation settings saved",
-    "saveSuccessDesc": "Studio Assign Automation settings have been updated.",
-    "saveErrorTitle": "Failed to save settings",
-    "saveErrorFallback": "Could not save Automation settings.",
-    "howItWorksHeading": "How it works",
-    "howItWorksFlow": "Approve cell → assign next stage → notify assignee → submit for review → suggest Editor → alert Producer if overdue.",
-    "savedRulesLabel": "Status from saved settings",
-    "ruleR1Label": "Auto-assign next stage",
-    "ruleR2Label": "Suggest 1 Editor reviewer",
-    "ruleR3Label": "Overdue Producer alert",
-    "ruleOn": "On",
-    "ruleOff": "Off",
-    "ruleOnWithDetail": "On · {detail}",
-    "ruleR3HoursDetail": "after {hours}h",
-    "leadReminderSummary": "Saved due reminder: {hours}h before due.",
-    "activityHeading": "Recent activity",
-    "activityRefreshAria": "Refresh recent activity",
-    "activityLast7Days": "Last 7 days",
-    "statAutoAssigned": "Auto-assigned",
-    "statSkipped": "Skipped",
-    "statEscalated": "Escalated",
-    "activityLoading": "Loading automation activity...",
-    "activityLoadErrorFallback": "Failed to load recent automation activity.",
-    "activityEmpty": "No automated activity yet",
-    "activityEmptyHint": "Once rules are enabled and cells move through stages, automated handoffs and alerts will appear here.",
-    "activityChapter": "Chapter {number}",
-    "triggerApprove": "On cell approval",
-    "triggerSubmit": "On submission",
-    "triggerDeadline": "By due date",
-    "draftUnsavedTag": "Unsaved",
-    "timelineHeading": "Due date timeline",
-    "timelineBefore": "-{hours}h",
-    "timelineRemindMember": "Remind assignee",
-    "timelineDue": "Due (0h)",
-    "timelineAfter": "+{hours}h",
-    "timelineAlertProducer": "Alert Producer",
-    "activityFilterHint": "Click a counter to filter",
-    "activityShowAll": "All ({count})",
-    "activityFilterEmpty": "No activity in this filter",
-    "modeKeepStageHolder": "Keep the stage holder",
-    "modeKeepStageHolderDesc": "Whoever already holds that stage in the chapter takes the remaining pages. Fits the by-stage split."
   },
   "portal": {
     "filterHasWork": "Assigned to me",
@@ -1479,8 +1397,8 @@
     "heroTasks": "{count} open tasks"
   },
   "myWorkHub": {
-    "title": "My work",
-    "description": "Everything assigned to you across all studios, plus the review queue of series where you are Editor.",
+    "title": "Overview",
+    "description": "Work assigned to you across all studios, by deadline.",
     "backToStudios": "Back to studios",
     "bucket": {
       "inProgress": "In progress",
@@ -1503,20 +1421,40 @@
     "openMyWork": "My work",
     "retry": "Retry",
     "editionLoadError": "Could not load translation tasks",
-    "needsYou": "{count} tasks need you",
     "todoTitle": "To do",
+    "chipWaiting": "Waiting",
+    "chipRework": "Fix",
+    "chipDoing": "Doing",
+    "chipStart": "Start",
+    "chipReview": "Review",
     "emptyFiltered": "No tasks match this filter.",
-    "next14Days": "Due in the next 14 days",
     "unreadTitle": "Unread notifications",
-    "seeAll": "See all",
     "myStudios": "My studios",
+    "activeStudios": "Active studios",
     "openCount": "{count} open tasks",
     "enterStudio": "Open studio",
-    "studiosLoadError": "Could not load your studios"
+    "studiosLoadError": "Could not load your studios",
+    "descriptionStudio": "Your work at {name}, by deadline.",
+    "byStudio": "By studio",
+    "enterStudioNamed": "Open studio {name}",
+    "calendar": {
+      "prev": "Previous month",
+      "next": "Next month",
+      "dayCount": "{count} tasks due",
+      "title": "Calendar",
+      "soon": "Within 7 days",
+      "later": "Later"
+    },
+    "needsYou": "{count} tasks need you"
   },
   "contributorSeries": {
     "turn": {
-      "title": "Your turn"
+      "title": "Your turn",
+      "summaryRework": "{count} rework",
+      "summaryReady": "{count} ready",
+      "summaryBlocked": "{count} waiting upstream",
+      "summaryReview": "{count} in review",
+      "waitingUpcoming": "Nothing ready yet — {count} upcoming chapters."
     },
     "retry": "Retry",
     "chapterShort": "Ch.{n}",
@@ -1527,7 +1465,18 @@
       "error": "Could not load your work"
     },
     "chapters": {
+      "pagination": {
+        "label": "Chapter pages",
+        "previous": "Previous",
+        "next": "Next",
+        "page": "Page {page} of {total}"
+      },
       "title": "Chapters",
+      "scopeLabel": "Chapter scope",
+      "scopeRelevant": "Needs attention",
+      "scopeAll": "All chapters",
+      "emptyRelevant": "No chapters need your action right now.",
+      "showAllAction": "View all chapters ({count})",
       "error": "Could not load chapters",
       "empty": "No chapters in progress.",
       "tasksError": "Could not load chapter tasks",
@@ -1622,7 +1571,12 @@
       "rework": "Needs changes",
       "toReview": "To review",
       "waitingReview": "Awaiting review",
-      "toLock": "To lock"
+      "waitingPrevStage": "Waiting",
+      "waitingStage": "Waiting on {stage}",
+      "toLock": "To lock",
+      "inProgress": "In progress",
+      "ready": "Ready",
+      "waiting": "Waiting"
     },
     "action": {
       "start": "Start",
@@ -1633,14 +1587,9 @@
       "openTranslation": "Open translate",
       "openBible": "Open Bible"
     },
-    "kpi": {
-      "rework": "Needs fixes",
-      "inProgress": "In progress",
-      "startable": "Ready to start",
-      "overdue": "Overdue"
-    },
     "bible": {
       "chip": "Bible",
+      "folded": "{count} Bible tasks to draw or review",
       "kind": {
         "ArtistDesign": "Draw concept",
         "EditorLock": "Waiting for Canon lock",
@@ -1655,7 +1604,8 @@
       "overdue": "{count} days overdue",
       "overdueToday": "Past due today",
       "todayAt": "Due {time} today",
-      "left": "{count} days left"
+      "left": "{count} days left",
+      "overdueHours": "{count}h overdue"
     },
     "column": {
       "todo": "To do",
@@ -1673,11 +1623,10 @@
       "summary": "{done}/{total} cells approved"
     },
     "focus": {
-      "title": "Do this first",
-      "empty": "Nothing needs you right now.",
       "timeLeft": "Time left",
       "overdueBy": "Late by",
-      "noDeadline": "No deadline"
+      "noDeadline": "No deadline",
+      "flag": "Do first"
     },
     "countdown": {
       "dhm": "{d}d {h}h",
@@ -1690,7 +1639,12 @@
       "brief": "Brief",
       "feedback": "Latest feedback"
     },
-    "boardEmpty": "Empty"
+    "boardEmpty": "Empty",
+    "taskCount": "{count} tasks",
+    "filter": {
+      "label": "Filter by status",
+      "all": "All"
+    }
   },
   "editorOverview": {
     "greeting": "Hello {name}",
@@ -1863,10 +1817,6 @@
     "header": {
       "greeting": "Hello {name}",
       "defaultTitle": "Studio overview",
-      "subtitle": "Today there are {count} decisions requiring your action",
-      "subtitleLoading": "…",
-      "subtitleError": "Today there are decisions requiring your action",
-      "subtitleEmpty": "No decisions requiring your action",
       "newSeriesBtn": "+ New Series"
     },
     "kpi": {
@@ -1919,8 +1869,6 @@
       "showLess": "Show less"
     },
     "status": {
-      "panelTitle": "Work status by Series",
-      "panelNote": "open pages × stages",
       "noProdChapter": "No chapter in production",
       "quietStrip": "Nothing needs your decision · no series has a chapter in production",
       "mostFix": "{series} Ch.{chapter} currently has the most rework required.",
@@ -1958,6 +1906,30 @@
       "unlimited": "unlimited",
       "exhausted": "used up",
       "nearLimit": "Close to the limit: {items}"
+    },
+    "progress": {
+      "title": "Production progress",
+      "headline": "{count} chapters",
+      "boardLink": "Task board",
+      "tabsAria": "View progress by",
+      "tabStages": "By stage"
+    },
+    "band": {
+      "label": "Studio work",
+      "revenue": "Chapter revenue this month",
+      "toDate": "to date",
+      "detailZone": "Risks and resources",
+      "ofOpen": "{value} of {max} open tasks",
+      "ofActiveChapters": "{value} of {max} unpublished chapters",
+      "revenueTrend": "Chapter revenue, last 6 months"
+    },
+    "resources": {
+      "title": "Studio resources",
+      "settingsLink": "Settings"
+    },
+    "chaptersChart": {
+      "title": "Chapters by series",
+      "empty": "No chapters yet."
     }
   },
   "producer": {
@@ -2000,7 +1972,13 @@
       "myDeadlinesTitle": "My deadlines",
       "myDeadlinesNote": "script and grid-cell deadlines for your role in each series",
       "myDeadlinesEmpty": "You have no dated work in this studio yet.",
-      "myDeadlinesLoadError": "Could not load your deadlines."
+      "myDeadlinesLoadError": "Could not load your deadlines.",
+      "bandLabel": "Chapter deadline summary",
+      "bandOverdue": "Overdue chapters",
+      "bandDueSoon": "Due within 7 days",
+      "bandNoDue": "No due date",
+      "bandOnTrack": "On track",
+      "bandOfActive": "{value} of {max} unpublished chapters"
     },
     "members": {
       "title": "Team",
@@ -2059,12 +2037,8 @@
       "kpiOpen": "Open Tasks",
       "filterLate": "Has overdue tasks",
       "filterInvited": "Pending invitation",
-      "publisherAllSeries": "All studio series",
-      "publisherGranted": "Can publish",
-      "publisherNote": "Publishers are not studio members; manage their access in Studio settings.",
-      "publisherManage": "Manage access",
       "workloadTargetNote": "mark = {limit} tasks",
-      "workloadAria": "{open} open tasks, {overdue} overdue, overload limit {limit}",
+      "workloadAria": "Open tasks per member",
       "decide": {
         "title": "Crew decisions",
         "note": "late first, then overloaded",
@@ -2078,7 +2052,10 @@
         "overloadDesc": "{open} open · limit {limit}",
         "overloadAction": "Review to reassign"
       },
-      "publisherRole": "Publisher"
+      "bandLabel": "Team summary",
+      "meterActive": "{value} of {max} members joined",
+      "meterOverdue": "{value} of {max} open tasks",
+      "meterOverloaded": "{value} of {max} members"
     },
     "revenue": {
       "title": "Studio revenue",
@@ -2094,11 +2071,8 @@
       "kpiPeriod": "{period}",
       "kpiTotalReads": "Total Reads",
       "kpiLeadingSeries": "Leading Series",
-      "shareOfMonth": "revenue in {month}",
       "monthlyTitle": "By month",
-      "monthlyNote": "million VND",
       "seriesShareTitle": "Share by Series",
-      "seriesShareNote": "month {month}",
       "languageTitle": "By language",
       "languageNote": "published original and translations",
       "colLanguage": "Language",
@@ -2126,7 +2100,16 @@
       "readerPanelSubtitle": "Unique readers, trend over time and chapter reads",
       "kpiNoPublishedSub": "No chapters published yet",
       "kpiNoRevenueSub": "No paid unlocks yet",
-      "paymentsLink": "Unlock payments & reconciliation"
+      "paymentsLink": "Unlock payments & reconciliation",
+      "bandLabel": "Revenue summary",
+      "trendTotal": "Whole studio",
+      "trendAria": "Monthly revenue, {period}",
+      "seriesShareAria": "Revenue share by series, month {month}",
+      "languageShareAria": "Revenue share by language, month {month}",
+      "periodShareAria": "Revenue share by series, {period}",
+      "readsBySeriesAria": "Reads by series",
+      "otherSeries": "Other",
+      "shareOfPeriod": "{percent}% of revenue, {period}"
     },
     "settings": {
       "title": "Studio settings",
@@ -2141,14 +2124,6 @@
       "planAndLimitsTitle": "Plan & limits",
       "membersLabel": "Members (including invitations)",
       "storageLabel": "Storage (all series)",
-      "pipelineRulesTitle": "Pipeline rules",
-      "ruleBibleTitle": "Lock Bible first",
-      "ruleBibleDesc": "Off: Producer can start while Bible is pending Editor",
-      "rulePageReviewTitle": "Editor reviews every page",
-      "rulePageReviewDesc": "Page is marked “Done” only after Editor approval",
-      "ruleAiTitle": "Approve AI suggestions",
-      "ruleAiDesc": "Always enabled, cannot be disabled",
-      "lockedBadge": "Locked",
       "auditLogTitle": "Activity log",
       "ownerLabel": "Owner:",
       "loadError": "Could not load studio information",
@@ -2157,28 +2132,9 @@
       "tabInfo": "Details",
       "tabAutomation": "Automation",
       "tabAudit": "Activity log",
-      "tabPublishers": "Publishing",
-      "publishers": {
-        "title": "Publishers allowed to publish",
-        "note": "A granted Publisher can publish every series of this Studio. Revoking does not unpublish released editions.",
-        "loading": "Loading Publishers...",
-        "loadError": "Could not load Publishers.",
-        "emptyTitle": "No Publisher accounts yet",
-        "emptyDesc": "A platform Admin creates Publisher accounts first; then the Studio grants access here.",
-        "grantBtn": "Grant",
-        "revokeBtn": "Revoke",
-        "grantedBadge": "Granted",
-        "grantedSince": "Granted {date}",
-        "granted": "Publishing access granted",
-        "revoked": "Publishing access revoked",
-        "actionFailed": "Could not update publishing access",
-        "revokeTitle": "Revoke publishing access?",
-        "revokeDesc": "{name} will no longer see this Studio's queue or publish its series. Released editions stay as they are."
-      },
-      "tabAi": "AI images",
       "aiImage": {
-        "title": "AI image settings",
-        "note": "API key policy & prompt blocked terms",
+        "title": "AI routes in use",
+        "note": "Set by Admin; read-only for the studio",
         "keyPolicyLabel": "Image key policy:",
         "keyPaidNoTraining": "Paid plan (data not used for training)",
         "keyFreeMayTrain": "Free plan (provider may train on data)",
@@ -2272,31 +2228,30 @@
     "back": "Back to studios",
     "eyebrow": "Resource pool",
     "title": "Studio resources",
-    "subtitle": "Storage and AI tokens you bought, split between the studios you own. Tokens are a one-time purchase: buy more when they run out.",
+    "subtitle": "Storage you split between your studios, and AI tokens all your studios share. Tokens are a one-time purchase: buy more when they run out.",
     "buyMore": "Buy more",
     "legacyTitle": "No resource pool yet",
     "legacyDesc": "Your studios use limits the administrator set for each one. Buy resources to start splitting them yourself.",
     "storageTitle": "Storage",
     "tokensTitle": "AI tokens",
-    "tokensNote": "One-time tokens, not reset every month.",
+    "tokensNote": "All your studios share this token pool. One-time tokens, not reset every month.",
     "remaining": "Left to allocate",
     "total": "Bought",
     "allocated": "Allocated to studios",
-    "studiosTitle": "Split per studio",
+    "studiosTitle": "Split storage per studio",
     "noStudios": "You haven't created a studio yet. Resources are allocated when you create one.",
     "usedLine": "Using {storage} · {tokens}",
-    "unlimited": "Created before the pool existed, currently unlimited. Save a limit to bring it into the pool.",
+    "unlimited": "Created before the pool existed, currently unlimited storage. Save a limit to bring it into the pool.",
     "maxHint": "Up to {value}",
-    "save": "Save allocation",
+    "save": "Save storage",
     "gb": "{value} GB",
     "millionTokens": "{value}M tokens",
     "create": {
       "legend": "Resources for this studio",
-      "poolLeft": "Your pool has {storage} GB and {tokens}M tokens left to allocate.",
+      "poolLeft": "Your pool has {storage} GB left to allocate. AI tokens are not split: all your studios share the {tokens}M tokens left.",
       "storageGb": "Storage (GB)",
-      "tokenMillions": "AI tokens (millions)",
       "shortageTitle": "Not enough resources",
-      "shortageDesc": "Lower the allocation, take some back from another studio, or buy more storage and tokens.",
+      "shortageDesc": "Lower the storage share, take some back from another studio, or buy more storage.",
       "reallocate": "Reallocate resources",
       "limitTitle": "Studio limit reached",
       "limitDesc": "Your current plan allows up to {max} Studios. Move to a higher open Studio plan to create more.",
@@ -2327,7 +2282,9 @@
       "tokens": "+{amount} script AI tokens",
       "buy": "Buy with Wallet",
       "done": "Bought {name} ({total}); your pool has been topped up."
-    }
+    },
+    "tokensRemaining": "Left",
+    "tokensUsed": "Used"
   },
   "letterer": {
     "overview": {
@@ -2597,7 +2554,7 @@
       "all": "Everyone"
     },
     "lanes": {
-      "doing": "In progress",
+      "doing": "Assigned & in progress",
       "review": "Awaiting review",
       "fix": "Needs changes",
       "done": "Done",
@@ -2615,7 +2572,6 @@
     "awaitingReviewCount": "{count} cells are waiting for your review.",
     "awaitingReviewNone": "Nothing is waiting for your review.",
     "openReviewQueue": "Review queue",
-    "upcoming": "Upcoming deadlines",
     "mySeries": "My series",
     "seriesLoadError": "Could not load your series",
     "noSeries": "You are not on any series in this studio yet",
@@ -2624,6 +2580,21 @@
     "chapterWork": "Chapter work",
     "bibleWorkCount": "{count} Bible tasks",
     "openSeries": "Open series",
-    "noDue": "No due date"
+    "noDue": "No due date",
+    "openMyWork": "My work",
+    "band": {
+      "label": "Your work in this studio",
+      "work": "Your work",
+      "overdue": "Overdue",
+      "soon": "Next 7 days",
+      "bible": "Bible work"
+    },
+    "next": {
+      "title": "Up next",
+      "none": "Nothing left to do in this studio.",
+      "chapter": "Chapter {number}"
+    },
+    "noWorkHere": "No work for you yet",
+    "readyWaiting": "{ready} ready to work on · {waiting} waiting on an earlier stage"
   }
 }

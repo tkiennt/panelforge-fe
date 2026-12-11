@@ -125,8 +125,6 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
   chapterId,
   pathname,
   userRole,
-  userName,
-  userInitials = 'PF',
   workspaceName,
   activeSeriesTitle,
   headerConfig,
@@ -134,7 +132,6 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
   showFocusControls = true,
 }) => {
   const { t } = useTranslation();
-  const resolvedUserName = userName || t('navigation.focus.defaultUser');
 
   const isWriterScriptEditor =
     pathname.includes('/script/editor') ||
@@ -228,13 +225,13 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
 
   return (
     <header
-      className='h-16 bg-studio-paper-pure border-b border-studio-line-soft px-3 flex items-center justify-between gap-2 shrink-0 z-30 select-none'
+      className='min-h-16 bg-studio-paper-pure border-b border-studio-line-soft px-3 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0 z-30 select-none'
       data-testid='focus-studio-header'
     >
       {/* Phía trái: Breadcrumb Series › Chương n: <title> (Stitch) */}
       <nav
         aria-label={t('navigation.focus.breadcrumbAria')}
-        className='flex items-center gap-1 min-w-0 shrink-0 text-xs text-studio-ink-muted'
+        className='flex items-center gap-1 min-w-0 text-xs text-studio-ink-muted'
       >
         <Link
           to={backChapterNumber != null ? resolvedChapterPath : resolvedSeriesPath}
@@ -247,7 +244,7 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
                 })
               : t('navigation.focus.openSeriesTooltip', { title: resolvedSeriesTitle })
           }
-          className='font-semibold text-studio-ink hover:text-studio-accent-hover transition-colors truncate max-w-[140px] sm:max-w-[165px] shrink-0'
+          className='font-semibold text-studio-ink hover:text-studio-accent-hover transition-colors truncate max-w-[140px] sm:max-w-[165px]'
         >
           {backChapterNumber != null
             ? t('navigation.focus.backToChapter', { number: backChapterNumber })
@@ -270,7 +267,7 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
                   data-testid='focus-chapter-select'
                   value={activeChapterId || chapters[0].id}
                   onChange={(e) => headerConfig.onSelectChapter?.(e.target.value)}
-                  className='w-auto max-w-[240px] bg-studio-paper-warm border border-studio-line-soft hover:border-studio-accent-border rounded px-2 py-1 text-xs font-medium text-studio-ink hover:text-studio-accent-hover focus:outline-none focus:ring-1 focus:ring-studio-accent-hover cursor-pointer transition-colors'
+                  className='w-auto max-w-full truncate bg-studio-paper-warm border border-studio-line-soft hover:border-studio-accent-border rounded px-2 py-1 text-xs font-medium text-studio-ink hover:text-studio-accent-hover focus:outline-none focus:ring-1 focus:ring-studio-accent-hover cursor-pointer transition-colors'
                 >
                   {chapters.map((ch) => {
                     const baseLabel = formatChapterLabel(ch.chapterNumber, ch.title);
@@ -305,7 +302,15 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
               )}
             </div>
             {headerConfig?.chapterMeta && (
-              <span className='text-xs text-studio-ink-muted' data-testid='focus-chapter-meta'>
+              <span
+                className={
+                  headerConfig.isChapterMetaOverdue
+                    ? 'text-xs font-semibold text-rose-700'
+                    : 'text-xs text-studio-ink-muted'
+                }
+                data-testid='focus-chapter-meta'
+                data-overdue={headerConfig.isChapterMetaOverdue ? 'true' : undefined}
+              >
                 {headerConfig.chapterMeta}
               </span>
             )}
@@ -556,35 +561,48 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
               <span>{t('navigation.focus.submittedBadge')}</span>
             </div>
           ) : (
-            <button
-              type='button'
-              onClick={headerConfig.onSubmitStage}
-              disabled={isSubmittingStage}
-              data-testid='focus-submit-stage-btn'
-              title={
-                headerConfig.submitButtonLabel
-                  ? t('navigation.focus.submitCustomTooltip', {
-                      label: headerConfig.submitButtonLabel,
-                    })
-                  : isLastStage
-                    ? t('navigation.focus.submitFinalTooltip')
-                    : t('navigation.focus.submitStageTooltip')
-              }
-              className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-studio-accent-hover hover:bg-studio-accent-dark text-studio-accent-ink text-xs font-semibold shadow-2xs active:scale-95 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed shrink-0 whitespace-nowrap'
-            >
-              {isSubmittingStage ? (
-                <Spinner />
-              ) : isLastStage ? (
-                <Send className='w-3.5 h-3.5' />
-              ) : (
-                <UploadCloud className='w-3.5 h-3.5' />
+            <div className='inline-flex items-center gap-2 shrink-0'>
+              <button
+                type='button'
+                onClick={headerConfig.onSubmitStage}
+                disabled={isSubmittingStage || headerConfig.isSubmitDisabled}
+                data-testid='focus-submit-stage-btn'
+                title={
+                  headerConfig.isSubmitDisabled && headerConfig.submitDisabledReason
+                    ? headerConfig.submitDisabledReason
+                    : headerConfig.submitButtonLabel
+                      ? t('navigation.focus.submitCustomTooltip', {
+                          label: headerConfig.submitButtonLabel,
+                        })
+                      : isLastStage
+                        ? t('navigation.focus.submitFinalTooltip')
+                        : t('navigation.focus.submitStageTooltip')
+                }
+                className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-studio-accent-hover hover:bg-studio-accent-dark text-studio-accent-ink text-xs font-semibold shadow-2xs active:scale-95 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed shrink-0 whitespace-nowrap'
+              >
+                {isSubmittingStage ? (
+                  <Spinner />
+                ) : isLastStage ? (
+                  <Send className='w-3.5 h-3.5' />
+                ) : (
+                  <UploadCloud className='w-3.5 h-3.5' />
+                )}
+                <span>
+                  {isSubmittingStage
+                    ? t('navigation.focus.submitting')
+                    : headerConfig.submitButtonLabel || t('navigation.focus.submitBtn')}
+                </span>
+              </button>
+              {headerConfig.isSubmitDisabled && headerConfig.submitDisabledReason && (
+                <span
+                  data-testid='focus-submit-disabled-reason'
+                  title={headerConfig.submitDisabledReason}
+                  className='hidden xl:inline max-w-[220px] truncate text-xs text-studio-ink-muted'
+                >
+                  {headerConfig.submitDisabledReason}
+                </span>
               )}
-              <span>
-                {isSubmittingStage
-                  ? t('navigation.focus.submitting')
-                  : headerConfig.submitButtonLabel || t('navigation.focus.submitBtn')}
-              </span>
-            </button>
+            </div>
           ))}
 
         {!isWriterScriptEditor && showFocusControls && onEnterFocusMode && (
@@ -599,17 +617,6 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
             <span className='hidden 2xl:inline'>{t('navigation.focus.zenModeBtn')}</span>
             <span className='sr-only 2xl:hidden'>{t('navigation.focus.zenModeBtn')}</span>
           </button>
-        )}
-
-        {!isWriterScriptEditor && (
-          <div className='flex items-center gap-1.5 pl-0.5'>
-            <div
-              className='w-8 h-8 rounded-full bg-studio-accent-hover text-studio-accent-ink flex items-center justify-center text-xs font-semibold shrink-0'
-              title={resolvedUserName}
-            >
-              {userInitials || 'PF'}
-            </div>
-          </div>
         )}
       </div>
     </header>
@@ -645,13 +652,16 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
     }
   });
 
-  // Bàn vẽ Artist cần chỗ cho tranh: sidebar app tự thu gọn ở đó (mở tạm bằng nút, không lưu lại).
-  const isArtistDesk = /\/artist\/desk\/?$/.test(location.pathname);
+  // Bàn viết, bàn vẽ, bàn chữ cần chỗ cho trang: sidebar app tự thu gọn ở cả 3 bàn
+  // (mở tạm bằng nút, không lưu lại) để ba vai có cùng một khung.
+  const isAuthoringDeskRoute = /\/(artist\/desk|letterer\/desk|script\/editor)\/?$/.test(
+    location.pathname,
+  );
   const [deskSidebarOpen, setDeskSidebarOpen] = useState(false);
-  const sidebarCollapsed = isArtistDesk ? !deskSidebarOpen : isSidebarCollapsed;
+  const sidebarCollapsed = isAuthoringDeskRoute ? !deskSidebarOpen : isSidebarCollapsed;
 
   const handleToggleSidebar = () => {
-    if (isArtistDesk) {
+    if (isAuthoringDeskRoute) {
       setDeskSidebarOpen((v) => !v);
       return;
     }
@@ -876,8 +886,7 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
 
   const effectiveActiveSeries = activeSeries || {
     id: seriesId,
-    title: fetchedSeriesTitle || 'Shibuya Overdrive',
-    subtitle: chapterId ? `Chapter ${chapterId}` : 'Series Workspace',
+    title: fetchedSeriesTitle ?? '',
   };
 
   const activeChapterObj = headerConfig?.chapters?.find(
@@ -951,6 +960,14 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
             />
           )}
 
+          {isAuthoringDeskRoute && (
+            <p
+              data-testid='focus-desk-narrow-notice'
+              className='md:hidden shrink-0 border-b border-amber-200 bg-amber-50 px-3 py-1.5 text-xs text-amber-900'
+            >
+              {t('navigation.focus.narrowScreenNotice')}
+            </p>
+          )}
           <main
             className='flex-1 min-h-0 min-w-0 w-full flex flex-col overflow-hidden relative'
             data-testid='focus-workspace-body'

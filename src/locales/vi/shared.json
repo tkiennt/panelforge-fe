@@ -116,7 +116,30 @@
       "refreshToken": "Mã phiên (cũ)",
       "assetAccessLog": "Truy cập tài nguyên",
       "notification": "Thông báo",
-      "workspaceAiConfig": "Cấu hình AI Studio"
+      "workspaceAiConfig": "Cấu hình AI Studio",
+      "paymentTransaction": "Giao dịch thanh toán",
+      "scriptLine": "Dòng kịch bản",
+      "stageTask": "Việc của công đoạn",
+      "assetReference": "Tham chiếu tài nguyên",
+      "asset": "Tài nguyên",
+      "stageTransition": "Chuyển công đoạn",
+      "sfxVariant": "Biến thể SFX",
+      "sfxEntry": "Mục SFX",
+      "chapterEdition": "Bản phát hành chương",
+      "consistencyFinding": "Phát hiện nhất quán",
+      "stageTaskLot": "Lô việc",
+      "bibleRevisionEvent": "Sự kiện sửa Bible",
+      "bibleEntryRevision": "Bản sửa mục Bible",
+      "stageTaskSubmission": "Bài nộp",
+      "contentRevision": "Bản sửa nội dung",
+      "scriptVersion": "Phiên bản kịch bản",
+      "chapterBibleBinding": "Gắn Bible vào chương",
+      "scene": "Phân cảnh",
+      "translationUsageEntry": "Lượt dùng dịch",
+      "workspaceMember": "Thành viên Studio",
+      "studioPlan": "Gói Studio",
+      "readerWallet": "Ví độc giả",
+      "chapterEntitlement": "Quyền đọc chương"
     }
   },
   "panelLayout": {
@@ -200,7 +223,7 @@
     "stageStack": {
       "noTasks": "Chưa có việc",
       "donePercent": "% đã xong",
-      "legendSuffix": "% = đã xong"
+      "legendSuffix": "x/y = ô đã xong"
     },
     "target": "Mục tiêu {n}",
     "error": {

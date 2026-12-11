@@ -127,20 +127,19 @@ describe('E05 · EditorSeriesBibleView', () => {
     renderView();
     fireEvent.click(await screen.findByRole('tab', { name: 'Quản lý sản xuất' }));
     const table = await screen.findByRole('table', { name: 'Quản lý sản xuất' });
-    fireEvent.click(within(table).getByRole('button', { name: 'Mở hoặc thu gọn thời kỳ của Kai' }));
-    const header = within(table)
-      .getByRole('button', { name: 'Mở hoặc thu gọn thời kỳ của Kai' })
-      .closest('tr')!;
+    const expand = within(table).getByRole('button', { name: 'Mở hoặc thu gọn thời kỳ của Kai' });
+    expect(expand).toHaveAttribute('aria-expanded', 'true');
+    const header = expand.closest('tr')!;
     // Dòng nhân vật chỉ tóm tắt: giao việc theo thời kỳ, không lặp phân công cấp nhân vật.
-    expect(within(header).queryByRole('button', { name: /phân công|Giao/ })).toBeNull();
+    expect(within(header).queryByRole('combobox')).toBeNull();
     expect(header).toHaveTextContent('Artist A');
-    expect(within(table).getAllByRole('button', { name: 'Sửa phân công' })).toHaveLength(1);
     const era = within(table).getByRole('row', { name: /Trưởng thành/ });
     expect(era).toHaveTextContent('Artist A');
     expect(era).toHaveTextContent('Kế thừa từ nhân vật');
     expect(era).toHaveTextContent('Đang vẽ');
     expect(era).toHaveTextContent('Đã khóa Canon');
-    fireEvent.click(within(era).getByRole('button', { name: 'Sửa phân công' }));
+    expect(within(era).getByRole('combobox', { name: /Artist.*Trưởng thành/ })).toBeVisible();
+    expect(within(era).getByRole('button', { name: 'Lưu' })).toBeDisabled();
     await within(era).findByRole('option', { name: 'Artist B' });
     fireEvent.change(within(era).getByTestId('production-assignee-rev-kai-2-artist'), {
       target: { value: 'artist-2' },
@@ -214,18 +213,19 @@ describe('E05 · EditorSeriesBibleView', () => {
       { ...queueItem('minh', []), revisionId: 'another-review' },
     ]);
     renderView();
-    const summary = within(await screen.findByRole('region', { name: 'Trạng thái toàn series' }));
-    const counts = summary.getAllByRole('listitem');
-    expect(counts[0]).toHaveTextContent(/Tổng số mục\s*3/);
-    expect(counts[2]).toHaveTextContent(/Bản nháp\s*1/);
-    expect(counts[3]).toHaveTextContent(/Chờ duyệt\s*2/);
-    expect(counts[5]).toHaveTextContent(/Đã khoá Canon\s*1/);
+    await screen.findByRole('region', { name: 'Trạng thái toàn series' });
+    const count = (status: string) => screen.getByTestId(`bible-status-${status}`);
+    expect(count('total')).toHaveTextContent(/Tổng số mục\s*3/);
+    expect(count('Draft')).toHaveTextContent(/Bản nháp\s*1/);
+    expect(count('ConceptSubmitted')).toHaveTextContent(/Chờ duyệt\s*2/);
+    expect(count('CanonLocked')).toHaveTextContent(/Đã khoá Canon\s*1/);
+    // Thẻ chỉ còn badge việc cần làm: chờ duyệt thắng Canon đã khoá.
     const row = screen.getByRole('button', { name: /Minh Anh/ });
-    expect(row).toHaveTextContent('Đã khoá Canon');
     expect(row).toHaveTextContent('Chờ duyệt');
+    expect(row).not.toHaveTextContent('Đã khoá Canon');
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'không khớp' } });
     expect(screen.queryByRole('button', { name: /Minh Anh/ })).not.toBeInTheDocument();
-    expect(counts[3]).toHaveTextContent(/Chờ duyệt\s*2/);
+    expect(count('ConceptSubmitted')).toHaveTextContent(/Chờ duyệt\s*2/);
   });
 
   it('shows status cards first and opens review details only after choosing an entry', async () => {

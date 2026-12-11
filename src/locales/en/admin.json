@@ -18,6 +18,33 @@
     "createStudioPermission": "Producer Studio Creation Privilege"
   },
   "overview": {
+    "metrics": {
+      "title": "Platform metrics",
+      "packageRevenue": "Package and resource revenue this month · UTC",
+      "approvedOrders": "{count} approved transactions"
+    },
+    "inventory": {
+      "tokensRemaining": "AI tokens remaining in pools",
+      "tokenDetail": "{granted} granted · {used} used or reserved",
+      "storageUsed": "Recorded system storage usage",
+      "storageEntitled": "Granted to pools · {amount}",
+      "unavailable": "Resource inventory data is unavailable."
+    },
+    "charts": {
+      "title": "Revenue analysis",
+      "openPayments": "Revenue & transactions",
+      "plansTitle": "Revenue by plan",
+      "plansDescription": "Approved studio plans this month · up to five plans on the chart",
+      "unnamedPlan": "Unnamed studio plan",
+      "plansEmpty": "No revenue from studio plans this month.",
+      "addOnRevenue": "Resource add-ons · {amount}",
+      "revenueTitle": "Revenue this month",
+      "revenueDescription": "Approved studio package and resource purchases, up to 7 days per bar · VND, UTC",
+      "revenueBar": "Days {days} · {amount}",
+      "revenueValues": "Show values for each bar",
+      "revenueEmpty": "No approved revenue this month.",
+      "revenueUnavailable": "The revenue chart is unavailable."
+    },
     "title": "System overview",
     "updatedAt": "Updated at {time}",
     "errorLoading": "Failed to load system statistics.",
@@ -75,13 +102,6 @@
     }
   },
   "ui": {
-    "pagination": {
-      "showing": "Showing",
-      "ariaLabel": "Pagination",
-      "prevPage": "Previous page",
-      "nextPage": "Next page",
-      "pageOf": "Page {page} / {totalPages}"
-    },
     "modal": {
       "close": "Close"
     },
@@ -99,24 +119,36 @@
     "breadcrumbRoot": "Admin",
     "groups": {
       "overview": "Overview",
-      "config": "Configuration",
+      "usersAndStudios": "Users & Studios",
+      "business": "Revenue",
+      "ai": "AI",
+      "system": "System",
       "monitoring": "Monitoring",
-      "platform": "Platform",
-      "business": "Business"
+      "config": "Configuration",
+      "platform": "Platform"
     },
     "items": {
-      "dashboard": "Overview",
-      "users": "Users & Roles",
-      "aiConfig": "AI Configuration",
-      "sessionPolicy": "Session Policy",
-      "emailSettings": "Email settings",
-      "emailLogs": "Email log",
-      "payments": "Revenue & orders",
-      "audit": "Audit Logs",
-      "resources": "Studios & resources",
-      "systemHealth": "System health",
-      "plans": "Plans & pricing",
+      "dashboard": "Dashboard",
+      "users": "Users",
+      "studios": "Studios",
+      "plans": "Studio plans",
+      "payments": "Transactions",
+      "studioRevenue": "Studio revenue",
       "bank": "Bank account",
+      "aiProviders": "API",
+      "aiRoutes": "Routes & fallback",
+      "aiUsage": "Usage report",
+      "aiConfig": "AI Configuration",
+      "financeAndPlans": "Finance & Plans",
+      "systemAndStorage": "System & Storage",
+      "monitoringAndLogs": "Monitoring & Logs",
+      "emailSettings": "Email",
+      "sessionPolicy": "Default policies",
+      "storage": "R2 Storage",
+      "systemHealth": "System health",
+      "emailLogs": "Email log",
+      "audit": "Audit",
+      "resources": "Studios & resources",
       "requests": "Resource requests"
     }
   },
@@ -156,11 +188,18 @@
       "details": "Details",
       "colUser": "User",
       "colRole": "Role",
+      "colPlan": "Current plan",
+      "noPlan": "No plan",
       "col2fa": "2FA",
       "colEmail": "Email",
       "colRegisteredAt": "Registered",
       "colActions": "Actions",
-      "unit": "accounts"
+      "unit": "accounts",
+      "colStatus": "Status",
+      "statusActive": "Active",
+      "statusUnverified": "Unverified",
+      "statusLocked": "Locked",
+      "open": "Open {name}"
     },
     "assignModal": {
       "title": "Assign account role",
@@ -202,6 +241,18 @@
         "fullName": "Enter a full name.",
         "password": "Password must be at least {min} characters."
       }
+    },
+    "summary": {
+      "title": "Accounts",
+      "total": "Total accounts",
+      "admins": "Administrators",
+      "users": "Regular accounts",
+      "studios": "Studios"
+    },
+    "growth": {
+      "title": "User growth",
+      "description": "Last 8 weeks · {count} new accounts",
+      "valueLabel": "New accounts"
     }
   },
   "auditLog": {
@@ -269,7 +320,8 @@
       "retry": "Retry",
       "noResults": "No records match the filters.",
       "empty": "No records yet.",
-      "unit": "records"
+      "unit": "records",
+      "today": "Today"
     },
     "detailModal": {
       "title": "Record details",
@@ -343,6 +395,7 @@
     }
   },
   "payments": {
+    "pageDescription": "Platform receiving account and change history.",
     "title": "Package payments & banking",
     "description": "Review Studio and resource package orders. Wallet top-ups are confirmed automatically.",
     "refresh": "Refresh",
@@ -351,7 +404,7 @@
     "loadError": "Could not load payment settings.",
     "currentTitle": "Account receiving payments",
     "source": "Source",
-    "sourceDefault": "Server default (SePay:DefaultBank)",
+    "sourceDefault": "Server default configuration",
     "sourceConfigured": "Updated by admin {name} at {time}",
     "formTitle": "Change receiving account",
     "formNote": "The account must match the account linked to SePay, otherwise payments are not reconciled automatically. Pending orders keep the old account. Your admin account needs 2FA enabled.",
@@ -487,7 +540,9 @@
       "imagesToday": "Images today (UTC)",
       "imageQuotaWarning": "Warning: This Studio has reached 80% of its monthly or daily AI image quota.",
       "unlimited": "unlimited",
-      "lastReset": "Last reset"
+      "lastReset": "Last reset",
+      "enabled": "Enabled APIs",
+      "routed": "Jobs with a route"
     },
     "reports": {
       "dateRangeError": "\"To date\" must be on or after \"From date\".",
@@ -526,7 +581,8 @@
       "quotaChartTitle": "AI quota by Studio",
       "quotaChartSubtitle": "Top 10 studios with highest usage in period",
       "quotaChartValueLabel": "Usage rate",
-      "quotaChartAriaLabel": "Chart of AI quota usage by top 10 studios"
+      "quotaChartAriaLabel": "Chart of AI quota usage by top 10 studios",
+      "callsChartTitle": "AI calls by studio"
     },
     "routes": {
       "cardTitle": "API routes by task type",
@@ -568,7 +624,8 @@
         "Text": "No enabled API has a text model.",
         "Image": "No enabled API has an image model.",
         "Translation": "No enabled Gemini or OpenAI API."
-      }
+      },
+      "missingRoutes": "No route yet: {names}."
     }
   },
   "resources": {
@@ -580,7 +637,6 @@
     "save": "Save",
     "cancel": "Cancel",
     "unlimited": "Unlimited",
-    "aiDisabled": "AI disabled",
     "tabsAria": "Resource sections",
     "tabs": {
       "allocation": "Studio allocation",
@@ -592,10 +648,10 @@
       "storageUsed": "Storage used",
       "storageHint": "Actual stored bytes across all Studios",
       "tokensMonth": "AI tokens this month",
-      "aiEnabledHint": "{enabled}/{total} Studios with AI enabled",
       "attention": "Studios needing attention",
       "attentionHint": "{near} near limit · {exhausted} exhausted",
-      "pendingRequests": "Pending requests"
+      "pendingRequests": "Pending requests",
+      "tokensMonthHint": "Shared token pools are not counted per month"
     },
     "health": {
       "Ok": "Normal",
@@ -640,7 +696,8 @@
       "empty": "No Studios yet.",
       "noResults": "No Studios match the filters.",
       "clearFilters": "Clear filters",
-      "openDetail": "View studio {name}"
+      "openDetail": "View studio {name}",
+      "sharedTokenPool": "Owner's shared pool"
     },
     "configure": {
       "title": "Configure resource allocation",
@@ -651,14 +708,14 @@
       "storageQuota": "Storage Quota (GB)",
       "storageUsed": "In use: {used}",
       "belowUsageWarning": "The new quota is below current usage. Existing files are kept, but the Studio cannot store new data until it cleans up or the quota is raised.",
-      "aiEnabled": "Enable AI for this Studio",
       "tokenQuota": "AI tokens / month",
       "imageQuota": "AI images / month",
       "requestQuota": "AI requests / month",
       "requestsPerMinute": "AI requests / minute",
       "reason": "Adjustment reason",
       "reasonHint": "Recorded in the Audit Log with the old and new values.",
-      "saved": "Updated resources of {name}."
+      "saved": "Updated resources of {name}.",
+      "sharedTokenPool": "This Studio shares its owner's token pool. The owner buys more tokens to increase it."
     },
     "policy": {
       "title": "Default resource policy",
@@ -671,7 +728,6 @@
       "perMinute": "AI requests / minute",
       "warn": "Warning threshold (%)",
       "warnHint": "Studios at this level are flagged \"Near limit\".",
-      "aiEnabled": "Enable AI for new Studios",
       "resetNote": "AI Quota resets on the 1st of every month (UTC). Storage Quota does not reset.",
       "discard": "Discard",
       "updatedAt": "Last updated {time} by {name}",
@@ -768,6 +824,7 @@
     "openAudit": "View system log",
     "recentActivity": "Recent activity",
     "noActivity": "No activity recorded yet.",
+    "activityUnit": "activities",
     "joinedAt": "Joined {time}",
     "aiCallsHint": "{calls} calls · {failed} failed",
     "memberStatus": {
@@ -786,6 +843,20 @@
       "walletBalance": "Wallet balance",
       "walletHint": "Topped up {topUp} · {unlocked} editions unlocked",
       "noWallet": "No wallet yet",
+      "txType": {
+        "Topup": "Wallet top-up",
+        "StudioPackage": "Studio plan",
+        "StudioResources": "Extra resources",
+        "ChapterUnlock": "Chapter unlock",
+        "Refund": "Refund"
+      },
+      "txStatus": {
+        "Pending": "Awaiting payment",
+        "Approved": "Approved",
+        "Rejected": "Rejected",
+        "Expired": "Expired",
+        "Cancelled": "Cancelled"
+      },
       "aiThisMonth": "AI tokens this month",
       "profile": "Account profile",
       "pendingTopUps": "Top-ups awaiting approval",
@@ -825,6 +896,7 @@
       "aiTokens": "AI tokens / month",
       "aiImages": "AI images / month",
       "noAi": "AI not configured",
+      "ai30Title": "AI, last 30 days",
       "ai30Tokens": "AI tokens, 30 days",
       "ai30Calls": "AI calls, 30 days",
       "ai30Failed": "Failed calls",
@@ -852,9 +924,6 @@
         "reset": "Quota resets"
       },
       "settings": "Settings",
-      "aiStatus": "AI",
-      "aiOn": "On",
-      "aiOff": "Off",
       "aiProvider": "AI provider",
       "aiReset": "AI counters reset at",
       "sessionLifetime": "Session lifetime",
@@ -878,7 +947,10 @@
       "requests": "Recent quota requests",
       "noRequests": "This studio has not sent any request.",
       "aiRequests": "AI requests / month",
-      "requestsPerMinute": "Max AI requests per minute"
+      "requestsPerMinute": "Max AI requests per minute",
+      "tokenSource": "AI token source",
+      "tokenSourcePool": "Owner's shared token pool",
+      "tokenSourceMonthly": "Own monthly limit"
     }
   },
   "health": {
@@ -947,9 +1019,38 @@
       "pendingPackages": {
         "label": "Pending package orders",
         "hint": "Warn after 24 hours."
+      },
+      "paymentExceptions": {
+        "label": "Payments to resolve",
+        "hint": "Incoming money not credited to a wallet: short, duplicate or wrong account."
+      },
+      "paymentDisputes": {
+        "label": "Reader payment reports",
+        "hint": "Readers say they paid but did not get the chapter or coins."
+      },
+      "aiRoutesMissing": {
+        "label": "AI jobs without a route",
+        "hint": "An AI job has no primary API, so studios cannot call it."
+      },
+      "aiAuthFailing": {
+        "label": "AI API auth failures",
+        "hint": "The provider rejected an API key in the last 24 hours."
+      },
+      "aiFallback24h": {
+        "label": "AI fallback calls in 24h",
+        "hint": "The primary API failed and calls moved to the fallback."
+      },
+      "sepayReconciliationMismatch": {
+        "label": "SePay reconciliation gaps",
+        "hint": "Days where the system total differs from SePay."
       }
     },
-    "openEmailSettings": "Open email settings"
+    "openEmailSettings": "Open email settings",
+    "summary": {
+      "Healthy": "All services are running",
+      "Degraded": "Some services are slow",
+      "Down": "Some services are down"
+    }
   },
   "studioPackage": {
     "notOnSale": "Not on sale",
@@ -974,7 +1075,7 @@
     "colResources": "Resources",
     "colStatus": "Status",
     "colSold": "Purchases",
-    "tokens": "{amount} script AI tokens",
+    "tokens": "{amount} AI tokens",
     "active": "On sale",
     "hidden": "Hidden",
     "order": "Order {order}",
@@ -991,7 +1092,7 @@
     "priceRange": "From {min} to {max}",
     "priceInvalid": "Price must be a whole number within the allowed range.",
     "storageGb": "Storage (GB)",
-    "tokenMillions": "Script AI tokens (millions)",
+    "tokenMillions": "AI tokens (millions)",
     "resourcesInvalid": "A plan needs storage or AI tokens above 0.",
     "sortOrder": "Display order",
     "sortOrderHint": "Lower numbers show first.",
@@ -1009,7 +1110,7 @@
     },
     "topUp": {
       "title": "Top-up plans",
-      "hint": "Studio owners buy these to add script AI tokens and storage to their pool, then share it across their Studios.",
+      "hint": "Studio owners buy these to add AI tokens and storage to their pool, then share it across their Studios.",
       "add": "Add top-up plan",
       "empty": "No top-up plans yet",
       "emptyHint": "Owners can still buy resources at the per-GB and per-million-token price."

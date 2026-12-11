@@ -1,14 +1,12 @@
 // Đổi giữa giá trị hạn mức của API (byte / token / ảnh) và ô nhập trên form (GB / số).
 import type { QuotaResourceType } from '@/services/quota.service';
+import { AI_IMAGE_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
 
 const BYTES_PER_GB = 1024 * 1024 * 1024;
 
-export const QUOTA_RESOURCE_TYPES: QuotaResourceType[] = [
-  'Storage',
-  'AiTokens',
-  'AiImages',
-  'AiRequests',
-];
+export const QUOTA_RESOURCE_TYPES: QuotaResourceType[] = (
+  ['Storage', 'AiTokens', 'AiImages', 'AiRequests'] as QuotaResourceType[]
+).filter((type) => AI_IMAGE_UI_ENABLED || type !== 'AiImages');
 
 /** Giá trị đưa vào ô nhập: GB (1 chữ số thập phân) cho dung lượng, số nguyên cho token/ảnh. */
 export const toQuotaInput = (type: QuotaResourceType, value: number): string =>

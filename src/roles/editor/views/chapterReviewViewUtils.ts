@@ -1,4 +1,4 @@
-import type { AssignmentDto, PanelDto } from '@/types';
+import type { PanelDto, ReviewTask, StageTaskDto, StageTaskLotDto, WorkspaceRole } from '@/types';
 import type { ElementSnapshotDto } from '@/services/element.service';
 import type { PipelineStageDto } from '@/services/pipeline.service';
 import { parseBoundingBox } from '@/shared/utils/panelBoundingBox';
@@ -198,9 +198,9 @@ export function isRegionOverlappingText(
  * - Nếu đè bóng thoại / chữ: gợi ý stage Letter.
  * - Ngược lại: gợi ý Color (nếu có), fallback sang Ink hoặc Pencil.
  */
-export function suggestTargetAssignment(
+export function suggestTargetTask(
   box: Box,
-  pageAssignments: AssignmentDto[],
+  pageAssignments: Pick<ReviewTask, 'id' | 'pipelineStageId' | 'assignedRole'>[],
   elements: ElementSnapshotDto[],
   stages: PipelineStageDto[],
   pageWidth = 1200,
@@ -250,3 +250,42 @@ export interface CachedPageComposite {
 
 // Cache trong phiên để không dựng lại ảnh composite mỗi lần re-render
 export const compositeSessionCache = new Map<string, CachedPageComposite>();
+
+/** Công đoạn đủ để ghép thành {@link ReviewTask}: lấy từ lưới (`TaskGridStageDto`) hoặc pipeline. */
+export interface ReviewTaskStage {
+  name: string;
+  stageOrder: number;
+  allowedRole?: WorkspaceRole | string | null;
+}
+
+/** Ghép ô lưới với công đoạn và lô của nó thành {@link ReviewTask} cho màn duyệt. */
+export function toReviewTask(args: {
+  seriesId: string;
+  chapterId: string;
+  task: StageTaskDto;
+  stage?: ReviewTaskStage;
+  lot?: StageTaskLotDto;
+  /** Mô tả khi lô không có brief. */
+  fallbackBrief: string;
+  /** Lý do mặc định khi ô bị đánh dấu đầu vào lỗi thời mà không kèm lý do. */
+  outdatedFallback?: string | null;
+}): ReviewTask {
+  const { task, stage, lot } = args;
+  return {
+    id: task.id,
+    seriesId: args.seriesId,
+    chapterId: args.chapterId,
+    pageId: task.pageId ?? null,
+    pipelineStageId: task.pipelineStageId,
+    stageName: stage?.name ?? 'Stage',
+    stageOrder: stage?.stageOrder ?? 99,
+    assigneeUserId: task.assigneeUserId ?? lot?.assigneeUserId ?? '',
+    assignedRole: lot?.assignedRole || stage?.allowedRole || 'Artist',
+    brief: lot?.brief?.trim() || args.fallbackBrief,
+    dueDate: lot?.dueDate ?? null,
+    status: task.status,
+    impactReviewReason: task.isInputOutdated
+      ? task.outdatedReason || args.outdatedFallback || null
+      : null,
+  };
+}

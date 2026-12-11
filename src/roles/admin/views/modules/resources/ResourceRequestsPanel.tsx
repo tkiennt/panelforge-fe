@@ -8,14 +8,19 @@ import {
   QuotaIncreaseRequestStatus,
   QuotaResourceType,
 } from '@/services/quota.service';
-import { fromQuotaInput, toQuotaInput } from '@/shared/features/quota/quotaUnits';
+import {
+  fromQuotaInput,
+  QUOTA_RESOURCE_TYPES,
+  toQuotaInput,
+} from '@/shared/features/quota/quotaUnits';
+import { AI_IMAGE_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
+import { Pagination, useClientPagination } from '@/shared/ui';
 import { AdminButton, AdminField, AdminModal, AdminTableState } from '../../components/AdminUi';
 import { adminFieldClass, adminTable } from '../../components/adminUiStyles';
 import { RequestStatusBadge } from './ResourceUi';
 import { formatAmount, useLocale } from './resourceFormat';
 
 const STATUSES: QuotaIncreaseRequestStatus[] = ['Pending', 'Approved', 'Rejected'];
-const TYPES: QuotaResourceType[] = ['Storage', 'AiTokens', 'AiImages', 'AiRequests'];
 const COLS = 6;
 
 /** Duyệt / từ chối yêu cầu tăng tài nguyên. Từ chối bắt buộc lý do; mỗi yêu cầu chỉ xử lý một lần (server chặn 409). */
@@ -59,14 +64,22 @@ export const ResourceRequestsPanel: React.FC<{ onReviewed: (message: string) => 
   // Tìm kiếm lọc tại chỗ trên danh sách đã tải (đã lọc trạng thái/loại ở server) để không gọi API mỗi phím gõ.
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return rows;
-    return rows.filter(
+    const visible = AI_IMAGE_UI_ENABLED ? rows : rows.filter((r) => r.resourceType !== 'AiImages');
+    if (!q) return visible;
+    return visible.filter(
       (r) =>
         r.workspaceName.toLowerCase().includes(q) ||
         r.requestedByName.toLowerCase().includes(q) ||
         r.reason.toLowerCase().includes(q),
     );
   }, [rows, search]);
+  const {
+    page,
+    totalPages,
+    pageItems: requestPageItems,
+    total,
+    setPage,
+  } = useClientPagination(filtered, 20, `${search}\u0000${status}\u0000${type}`);
 
   return (
     <div className='bg-admin-card rounded-2xl border border-admin-line overflow-hidden'>
@@ -105,7 +118,7 @@ export const ResourceRequestsPanel: React.FC<{ onReviewed: (message: string) => 
           className={cn(adminFieldClass, 'w-auto')}
         >
           <option value=''>{t('admin.resources.requests.allTypes')}</option>
-          {TYPES.map((x) => (
+          {QUOTA_RESOURCE_TYPES.map((x) => (
             <option key={x} value={x}>
               {t(`admin.resources.type.${x}`)}
             </option>
@@ -155,7 +168,7 @@ export const ResourceRequestsPanel: React.FC<{ onReviewed: (message: string) => 
                 )}
               />
             ) : (
-              filtered.map((r) => (
+              requestPageItems.map((r) => (
                 <tr key={r.id} className={adminTable.tr}>
                   <td className={cn(adminTable.td, 'max-w-[220px]')}>
                     <div
@@ -237,6 +250,15 @@ export const ResourceRequestsPanel: React.FC<{ onReviewed: (message: string) => 
           </tbody>
         </table>
       </div>
+      {totalPages > 1 && (
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          shown={requestPageItems.length}
+          total={total}
+          onPageChange={setPage}
+        />
+      )}
 
       {reviewing && (
         <ReviewModal

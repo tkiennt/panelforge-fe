@@ -91,8 +91,6 @@ export interface ArtistCanvaSidebarProps {
   // Script props
   scriptLines?: ScriptLineItem[];
   chapterPanels?: ChapterPanelRef[];
-  sceneTitle?: string;
-  sceneSlugline?: string;
   chapterTitle?: string;
   isLoadingScript?: boolean;
   selectedPanelId?: string | null;
@@ -101,6 +99,8 @@ export interface ArtistCanvaSidebarProps {
   // Bible props
   bibleEntities?: BibleEntityItem[];
   seriesTitle?: string;
+  isLoadingSeries?: boolean;
+  seriesLoadError?: boolean;
   isLoadingBible?: boolean;
   // Panel Template props (Áp dụng tức thì vào trang hiện tại)
   templates?: FrameTemplateDto[];
@@ -185,7 +185,9 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
   selectedPanelNumber = null,
   onSelectPanelId,
   bibleEntities = DEFAULT_BIBLE_ENTITIES,
-  seriesTitle = 'Huyết Thống Viễn Cổ',
+  seriesTitle,
+  isLoadingSeries = false,
+  seriesLoadError = false,
   isLoadingBible = false,
   templates = DEFAULT_FRAME_TEMPLATES,
   suggestedPanelCount,
@@ -422,8 +424,6 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
         line.dialogueText,
         line.stageDirection,
         line.text,
-        line.sceneTitle,
-        line.sceneSlugline,
       ])
       .filter(Boolean)
       .join(' ')
@@ -1079,9 +1079,24 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
                     </span>
                   )}
                 </div>
-                <span className='text-xs text-[var(--sb-muted)] truncate max-w-[130px]'>
-                  {seriesTitle}
-                </span>
+                {isLoadingSeries ? (
+                  <span
+                    className='inline-block h-3.5 w-24 rounded bg-[var(--sb-border)] animate-pulse'
+                    aria-label={t('canvaSidebar.loading')}
+                    data-testid='canva-series-skeleton'
+                  />
+                ) : seriesLoadError ? (
+                  <span
+                    className='text-xs text-rose-500 truncate max-w-[140px]'
+                    data-testid='canva-series-error'
+                  >
+                    {t('canvaSidebar.seriesLoadError')}
+                  </span>
+                ) : seriesTitle ? (
+                  <span className='text-xs text-[var(--sb-muted)] truncate max-w-[130px]'>
+                    {seriesTitle}
+                  </span>
+                ) : null}
               </div>
               <h2 className='text-xs font-bold text-[var(--sb-text)] tracking-tight'>
                 {t('canvaSidebar.bibleTitle')}

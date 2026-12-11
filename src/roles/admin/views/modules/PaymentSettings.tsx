@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { isAxiosError } from 'axios';
 import { RefreshCw } from 'lucide-react';
 import {
   paymentService,
@@ -81,13 +82,27 @@ export const PaymentSettings: React.FC = () => {
       showToast(t('admin.payments.toast.saved'));
       await fetchAccount();
     } catch (err) {
-      showToast(getApiErrorMessage(err) || t('admin.payments.toast.saveFailed'), 'error');
+      // 403 ở đây có lý do cụ thể (chưa bật 2FA); câu chung "không có quyền" của mã FORBIDDEN che mất lý do đó.
+      const backendMsg = isAxiosError(err) ? err.response?.data?.message : undefined;
+      showToast(
+        (typeof backendMsg === 'string' && backendMsg) ||
+          getApiErrorMessage(err) ||
+          t('admin.payments.toast.saveFailed'),
+        'error',
+      );
     } finally {
       setSaving(false);
     }
   };
 
   const current = data?.current;
+  const currentSummary = current
+    ? `${current.bankName} · ${current.accountNo} · ${current.accountName} · ${
+        current.isConfigured
+          ? (current.changedByName ?? 'Admin')
+          : t('admin.payments.sourceDefault')
+      }`
+    : undefined;
   // Giữ được BIN cấu hình sẵn kể cả khi không nằm trong danh sách ngân hàng phổ biến.
   const bankOptions =
     current && !POPULAR_VIETNAM_BANKS.some((b) => b.bin === current.bankBin)
@@ -109,11 +124,6 @@ export const PaymentSettings: React.FC = () => {
 
       <AdminPageHeader
         title={t('admin.nav.items.bank')}
-        description={
-          lang === 'vi'
-            ? 'Tài khoản nhận tiền của nền tảng và lịch sử thay đổi.'
-            : 'Platform receiving account and change history.'
-        }
         actions={
           <AdminButton
             onClick={fetchAccount}
@@ -135,48 +145,17 @@ export const PaymentSettings: React.FC = () => {
           </div>
         </AdminCard>
       ) : (
-        <div className='max-w-5xl space-y-4'>
-          <AdminCard title={t('admin.payments.currentTitle')}>
-            {!current ? (
+        <div className='space-y-6'>
+          {!current && (
+            <AdminCard title={t('admin.payments.currentTitle')}>
               <p className='text-sm text-admin-muted py-4 text-center'>
                 {t('admin.payments.loading')}
               </p>
-            ) : (
-              <dl className='grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-sm'>
-                <div>
-                  <dt className='text-admin-muted'>{t('admin.payments.fields.bank')}</dt>
-                  <dd className='font-semibold text-admin-ink-strong'>{current.bankName}</dd>
-                </div>
-                <div>
-                  <dt className='text-admin-muted'>{t('admin.payments.fields.accountNo')}</dt>
-                  <dd className='font-semibold text-admin-ink-strong tabular-nums'>
-                    {current.accountNo}
-                  </dd>
-                </div>
-                <div>
-                  <dt className='text-admin-muted'>{t('admin.payments.fields.accountName')}</dt>
-                  <dd className='font-semibold text-admin-ink-strong'>{current.accountName}</dd>
-                </div>
-                <div>
-                  <dt className='text-admin-muted'>{t('admin.payments.source')}</dt>
-                  <dd className='text-admin-ink-strong'>
-                    {current.isConfigured
-                      ? t('admin.payments.sourceConfigured', {
-                          name: current.changedByName ?? '—',
-                          time: fmtDate(current.changedAt),
-                        })
-                      : t('admin.payments.sourceDefault')}
-                  </dd>
-                </div>
-              </dl>
-            )}
-          </AdminCard>
+            </AdminCard>
+          )}
 
           <form onSubmit={handleSave} noValidate>
-            <AdminCard
-              title={t('admin.payments.formTitle')}
-              description={t('admin.payments.formNote')}
-            >
+            <AdminCard title={t('admin.payments.formTitle')} description={currentSummary}>
               <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
                 <div>
                   <label htmlFor='pay-bankBin' className='block text-sm font-semibold mb-1'>

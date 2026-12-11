@@ -27,7 +27,7 @@ export const CTR07 = {
 } as const;
 
 export type Ctr07Account = keyof typeof CTR07.accounts;
-export type TodoKind = 'lot' | 'script' | 'review' | 'edition';
+export type TodoKind = 'lot' | 'script' | 'review' | 'edition' | 'bible';
 
 export interface ExpectedTodo {
   workspaceId: string;
@@ -61,6 +61,7 @@ type WorkStudio = {
   lots?: WorkLot[];
   scriptChapters?: Array<{ seriesId: string; chapterId: string }> | null;
   reviewQueue?: Array<{ seriesId: string; chapterId: string; stageName: string }>;
+  bibleCells?: Array<{ seriesId: string; kind: string; entryId: string | null; isMine: boolean }>;
 };
 type EditionTask = { workspaceId: string; seriesId: string; chapterId: string };
 
@@ -139,8 +140,26 @@ export async function expectedTodos(email: string): Promise<ExpectedTodo[]> {
     const studios = (await workResponse.json()) as WorkStudio[];
     const editions = (await editionResponse.json()) as EditionTask[];
     const todos: ExpectedTodo[] = [];
+    const bibleRoles = new Map([
+      ['ArtistDesign', 'ARTIST'],
+      ['WriterComplete', 'WRITER'],
+      ['EditorLock', 'EDITOR'],
+    ]);
 
     for (const studio of studios) {
+      for (const cell of studio.bibleCells ?? []) {
+        const assignedRole = bibleRoles.get(cell.kind);
+        if (assignedRole && cell.isMine && cell.entryId) {
+          todos.push({
+            workspaceId: studio.workspaceId,
+            seriesId: cell.seriesId,
+            chapterId: '',
+            kind: 'bible',
+            stageName: 'Bible',
+            assignedRole,
+          });
+        }
+      }
       for (const lot of studio.lots ?? []) {
         const isOpen =
           lot.status === 'Active' &&

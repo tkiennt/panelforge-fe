@@ -1,5 +1,6 @@
 // src/services/studioResources.service.ts
-// D12: kho tài nguyên của Producer (dung lượng + token AI mua một lần), chia cho từng Studio mình sở hữu.
+// D12 (sửa 2026-12-09): kho tài nguyên của Producer. Dung lượng chia cho từng Studio; token AI mua một lần
+// thì mọi Studio của chủ dùng chung, không chia.
 import axiosClient from '../api/axiosClient';
 import { translate } from '@/lib/i18n';
 import { WalletApiError } from './wallet.service';
@@ -10,13 +11,20 @@ export interface ResourceBudgetDto {
   remaining: number;
 }
 
-/** Phần một Studio được chia và đang dùng. Quota 0 = không giới hạn (Studio tạo trước khi có kho). */
+/** Kho token chung của chủ Studio: tổng đã mua, đã dùng (cả phần đang giữ cho lượt AI đang chạy), còn lại. */
+export interface TokenPoolDto {
+  total: number;
+  used: number;
+  remaining: number;
+}
+
+/** Phần dung lượng một Studio được chia. Quota 0 = không giới hạn (Studio tạo trước khi có kho). */
 export interface StudioAllocationDto {
   workspaceId: string;
   name: string;
   storageQuotaBytes: number;
   usedStorageBytes: number;
-  tokenQuota: number;
+  /** Token Studio này đã dùng từ kho chung. */
   usedTokens: number;
 }
 
@@ -24,10 +32,9 @@ export interface StudioAllocationDto {
 export interface StudioResourcesDto {
   hasPool: boolean;
   storage: ResourceBudgetDto | null;
-  tokens: ResourceBudgetDto | null;
+  tokens: TokenPoolDto | null;
   studios: StudioAllocationDto[];
   suggestedStorageBytes: number;
-  suggestedTokens: number;
   /** null = Admin chưa mở bán tài nguyên. */
   pricePerGbVnd: number | null;
   pricePerMillionTokensVnd: number | null;
@@ -64,7 +71,6 @@ const normalize = (data: any): StudioResourcesDto => ({
   tokens: data?.tokens ?? null,
   studios: data?.studios ?? [],
   suggestedStorageBytes: data?.suggestedStorageBytes ?? 0,
-  suggestedTokens: data?.suggestedTokens ?? 0,
   pricePerGbVnd: data?.pricePerGbVnd ?? null,
   pricePerMillionTokensVnd: data?.pricePerMillionTokensVnd ?? null,
   maxStudios: data?.maxStudios ?? null,
@@ -81,16 +87,12 @@ export const studioResourcesService = {
     }
   },
 
-  /** PUT /api/workspaces/{id}/resources — chỉ chủ Studio; 409 INSUFFICIENT_STUDIO_RESOURCES khi kho không đủ. */
-  allocate: async (
-    workspaceId: string,
-    storageQuotaBytes: number,
-    tokenQuota: number,
-  ): Promise<StudioResourcesDto> => {
+  /** PUT /api/workspaces/{id}/resources — chỉ chủ Studio, chỉ dung lượng; 409 INSUFFICIENT_STUDIO_RESOURCES khi kho không đủ. */
+  allocate: async (workspaceId: string, storageQuotaBytes: number): Promise<StudioResourcesDto> => {
     try {
       const { data } = await axiosClient.put(
         `/workspaces/${encodeURIComponent(workspaceId)}/resources`,
-        { storageQuotaBytes, tokenQuota },
+        { storageQuotaBytes },
       );
       return normalize(data);
     } catch (error) {

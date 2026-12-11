@@ -14,7 +14,6 @@ export interface PublisherChapterDto {
   createdAt: string;
   updatedAt?: string | null;
   createdBy?: string | null;
-  scenesCount: number;
   pagesCount: number;
   status: ChapterStatus;
   publishedAt?: string | null;

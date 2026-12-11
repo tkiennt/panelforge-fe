@@ -229,7 +229,6 @@ export const SessionPolicySettings: React.FC<{
 
       <AdminPageHeader
         title={t('admin.sessionPolicy.title')}
-        description={t('admin.sessionPolicy.description')}
         actions={
           <AdminButton
             onClick={() => selectedWorkspaceId && fetchPolicy(selectedWorkspaceId)}
@@ -252,7 +251,7 @@ export const SessionPolicySettings: React.FC<{
           </div>
         </AdminCard>
       ) : (
-        <form onSubmit={handleSave} noValidate className='max-w-5xl space-y-4'>
+        <form onSubmit={handleSave} noValidate className='space-y-4'>
           <AdminCard
             title={t('admin.sessionPolicy.cardTitle')}
             actions={

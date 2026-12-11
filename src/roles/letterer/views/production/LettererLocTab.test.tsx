@@ -43,7 +43,6 @@ const defaultChapter: ChapterDto = {
   title: 'Chương 3',
   status: 'InProduction',
   versionVector: 1,
-  scenesCount: 1,
   pagesCount: 5,
   createdAt: '2026-10-01T00:00:00Z',
 };

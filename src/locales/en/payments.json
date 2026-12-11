@@ -111,8 +111,6 @@
     "previewSample": "Sample: {amount} · note {code}",
     "save": "Save VietQR settings",
     "usingDefault": "No platform account saved yet: VietQR codes use the server default account (SePay:DefaultBank). Save the real account linked to SePay.",
-    "twoFactorLabel": "2FA code",
-    "twoFactorHint": "Enter the 6-digit code from your Authenticator app or a recovery code. Your account (Publisher or Admin) must have 2FA turned on to change the payout account.",
     "historyTitle": "Payout account history",
     "historyCurrent": "In use",
     "historyChangedBy": "{name} · {date}",
@@ -182,7 +180,7 @@
   },
   "revenue": {
     "title": "Revenue by series",
-    "subtitle": "Revenue from paid chapter unlocks by Mobile readers, with read counts. Configure Studio bank settings and edition prices.",
+    "subtitle": "Revenue from paid chapter unlocks by Mobile readers, with read counts. Open a series to see details and set edition prices.",
     "total": "Total revenue",
     "chapterRevenue": "Chapter unlocks",
     "pending": "Pending VietQR",
@@ -193,11 +191,13 @@
     "studio": "Studio",
     "unlocks": "Unlocks",
     "readers": "Readers",
-    "manage": "Studio Bank",
+    "manage": "Details",
     "empty": "No series yet.",
     "loadError": "Could not load revenue.",
     "back": "Revenue by series",
-    "chapterUnlocksCount": "{count} chapters"
+    "chapterUnlocksCount": "{count} chapters",
+    "inPeriod": "Last {period}",
+    "pendingNow": "Waiting right now"
   },
   "lang": {
     "all": "All languages",
@@ -263,6 +263,7 @@
       "InvalidPreview": "Enter a valid number of preview pages."
     },
     "navLabel": "Editions & pricing",
+    "currencyVnd": "Currency: VND",
     "hint": "Each language edition has its own type (Free or Paid), price and number of preview pages. Readers unlock only the language they buy; price changes never affect past buyers.",
     "languageTabs": "Language editions",
     "noEdition": "No edition yet",
@@ -315,7 +316,9 @@
     },
     "trendEmpty": "No data in this time range yet.",
     "trendLoadError": "Could not load the trend data.",
-    "lineAriaLabel": "Line chart: {title}"
+    "lineAriaLabel": "Line chart: {title}",
+    "rpmBySeries": "Revenue per 1,000 reads",
+    "topCount": "Top {count} series"
   },
   "ledger": {
     "buyer": "Buyer",

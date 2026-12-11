@@ -1,6 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
-import { adminService, type AiProviderCredentialDto } from '@/services/admin.service';
+import {
+  adminService,
+  type AiCapability,
+  type AiProviderCredentialDto,
+} from '@/services/admin.service';
+import { AI_IMAGE_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
 import { useTranslation } from '@/lib/i18n';
 import { SegTabs } from '@/shared/ui';
 import { AdminButton, AdminPageHeader, AdminToast } from '../components/AdminUi';
@@ -8,11 +13,11 @@ import { useAdminToast } from '../components/adminUiStyles';
 import { AiProvidersPanel, type ShowToast } from './ai-config/AiProvidersPanel';
 import { AiRoutesPanel } from './ai-config/AiRoutesPanel';
 import { AiUsageReportsPanel } from './ai-config/AiUsageReportsPanel';
-import { StudioAiPanel } from './ai-config/StudioAiPanel';
 
 type SubTab = 'credentials' | 'routes' | 'reports';
 
 const ApiTab: React.FC<{ showToast: ShowToast }> = ({ showToast }) => {
+  const { t } = useTranslation();
   const [providers, setProviders] = useState<AiProviderCredentialDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
@@ -33,8 +38,20 @@ const ApiTab: React.FC<{ showToast: ShowToast }> = ({ showToast }) => {
     load();
   }, [load]);
 
+  // Một loại việc có tuyến khi có API làm API chính cho nó; Ảnh chỉ tính khi giao diện ảnh AI đang bật.
+  const jobs = AI_IMAGE_UI_ENABLED ? ['Text', 'Image', 'Translation'] : ['Text', 'Translation'];
+  const primaryUses = new Set(
+    providers.flatMap((p) => p.routeUses.filter((u) => !u.isFallback).map((u) => u.capability)),
+  );
+  const routed = jobs.filter((job) => primaryUses.has(job as AiCapability)).length;
+
   return (
     <div className='space-y-6'>
+      {routed < jobs.length && (
+        <p className='text-sm text-amber-700' role='status'>
+          {t('admin.aiConfig.summary.routed')}: {routed} / {jobs.length}
+        </p>
+      )}
       <AiProvidersPanel
         providers={providers}
         loading={loading}
@@ -43,7 +60,6 @@ const ApiTab: React.FC<{ showToast: ShowToast }> = ({ showToast }) => {
         onMutated={load}
         showToast={showToast}
       />
-      <StudioAiPanel showToast={showToast} />
     </div>
   );
 };
@@ -51,6 +67,7 @@ const ApiTab: React.FC<{ showToast: ShowToast }> = ({ showToast }) => {
 /** Cấu hình AI của Admin (plan 24): API dùng chung, Tuyến & dự phòng cho Chữ/Ảnh/Dịch, Báo cáo sử dụng. */
 export const AIConfigurationView: React.FC<{
   view?: string | null;
+  // Khung Admin truyền onView khi nó tự vẽ tab nhóm AI ở đầu trang.
   onView?: (view: SubTab) => void;
 }> = ({ view, onView }) => {
   const { t } = useTranslation();
@@ -73,8 +90,17 @@ export const AIConfigurationView: React.FC<{
     <>
       <AdminToast toast={toast} onClose={clearToast} />
       <AdminPageHeader
-        title={t('admin.aiConfig.title')}
-        description={t('admin.aiConfig.description')}
+        title={
+          onView
+            ? t(
+                activeSubTab === 'routes'
+                  ? 'admin.nav.items.aiRoutes'
+                  : activeSubTab === 'reports'
+                    ? 'admin.nav.items.aiUsage'
+                    : 'admin.nav.items.aiProviders',
+              )
+            : t('admin.aiConfig.title')
+        }
         actions={
           <AdminButton
             onClick={() => setReloadKey((k) => k + 1)}
@@ -85,12 +111,14 @@ export const AIConfigurationView: React.FC<{
         }
       />
 
-      <SegTabs
-        aria-label={t('admin.aiConfig.tabs.ariaLabel')}
-        value={activeSubTab}
-        onChange={(id) => (onView ?? setActiveSubTab)(id as SubTab)}
-        items={tabs}
-      />
+      {!onView && (
+        <SegTabs
+          aria-label={t('admin.aiConfig.tabs.ariaLabel')}
+          value={activeSubTab}
+          onChange={(id) => setActiveSubTab(id as SubTab)}
+          items={tabs}
+        />
+      )}
 
       {activeSubTab === 'credentials' && <ApiTab key={reloadKey} showToast={showToast} />}
       {activeSubTab === 'routes' && <AiRoutesPanel key={reloadKey} showToast={showToast} />}

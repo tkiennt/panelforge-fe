@@ -169,6 +169,33 @@
   box-shadow: none;
 }
 
+/* Trên điện thoại 520px tối thiểu làm cột gói cuối bị cắt mà không có dấu hiệu cuộn.
+   Ba gói vừa khít khổ 375px nếu thu nhỏ chữ; nhiều gói hơn thì bảng vẫn cuộn ngang. */
+@media (max-width: 480px) {
+  .u217p-tp {
+    padding: 16px 14px 4px;
+  }
+  .u217p-sc {
+    padding: 0 4px 10px;
+  }
+  .u217p table {
+    min-width: calc(5.5rem + var(--u217p-cols, 3) * 4.5rem);
+  }
+  .u217p tbody th {
+    padding: 0 4px;
+    font-size: 12px;
+  }
+  .u217p td {
+    font-size: 13px;
+  }
+  .u217p-hc b {
+    font-size: 14px;
+  }
+  .u217p-ch {
+    padding: 0 10px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .u217p td,
   .u217p thead th.u217p-c,

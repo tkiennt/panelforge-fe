@@ -2,14 +2,6 @@ import axiosClient from '../api/axiosClient';
 import { translate } from '@/lib/i18n';
 
 import {
-  AssignmentDto,
-  WorkspaceAssignmentDto,
-  StageProgressDto,
-  AssignmentStatus,
-  WorkflowEntityType,
-  AssignmentPriority,
-  SubmissionDto,
-  SubmissionStatus,
   ChangeRequestDto,
   ChangeRequestStatus,
   ChangeRequestItemRequest,
@@ -65,8 +57,6 @@ export {
 };
 
 export type {
-  AssignmentDto,
-  WorkspaceAssignmentDto,
   StageTaskStatus,
   StageTaskLotStatus,
   TaskGridStageDto,
@@ -97,12 +87,6 @@ export type {
   MyTaskLotDto,
   MyWorkStudioDto,
   TaskGridReviewItemDto,
-  StageProgressDto,
-  AssignmentStatus,
-  WorkflowEntityType,
-  AssignmentPriority,
-  SubmissionDto,
-  SubmissionStatus,
   ChangeRequestDto,
   ChangeRequestStatus,
   ChangeRequestItemRequest,
@@ -164,7 +148,6 @@ export const assignmentService = {
   getChangeRequests: async (
     chapterId: string,
     params?: {
-      assignmentId?: string;
       status?: ChangeRequestStatus;
       responsibleUserId?: string;
       stageTaskId?: string;
@@ -185,7 +168,6 @@ export const assignmentService = {
   fetchChangeRequests: async (
     chapterId: string,
     params?: {
-      assignmentId?: string;
       status?: ChangeRequestStatus;
       responsibleUserId?: string;
     },

@@ -1,0 +1,37 @@
+/* Lucian UX/UI Prompt #238 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#238 */
+/* Ported: the live status pulse only. Colour follows currentColor so one dot serves ok / degraded / down. */
+.u238-pu {
+  position: relative;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.u238-pu::after {
+  content: '';
+  position: absolute;
+  inset: -5px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  animation: u238-p 1.8s ease-out infinite;
+}
+
+@keyframes u238-p {
+  from {
+    transform: scale(0.5);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.5);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .u238-pu::after {
+    animation: none;
+    opacity: 0;
+  }
+}

@@ -33,6 +33,7 @@ import {
   Spinner,
 } from '@/shared/ui';
 import { parseBoundingBox } from '@/shared/utils/panelBoundingBox';
+import { workStageLabel } from '@/shared/lib/workDisplay';
 import {
   findPanelAtPoint,
   getReadablePageStages,
@@ -75,7 +76,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
     seriesId: string;
   }>();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { t } = useTranslation('review');
+  const { t, lang } = useTranslation('review');
 
   // Admin không có quyền Studio (AUD-BE-01 trả 403), không được coi như Producer.
   const isProducer = ['producer', 'owner'].includes((workspaceRole ?? '').toLowerCase());
@@ -323,9 +324,12 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
   const stageTabItems = useMemo(
     () => [
       { id: LATEST_STAGE_TAB_ID, label: t('seriesReader.stageSelector.latest') },
-      ...availableStages.map((stage) => ({ id: stage.id, label: stage.name })),
+      ...availableStages.map((stage) => ({
+        id: stage.id,
+        label: workStageLabel(stage.name, lang),
+      })),
     ],
-    [availableStages, t],
+    [availableStages, lang, t],
   );
 
   const handleSelectStage = useCallback(
@@ -742,7 +746,6 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
         seriesId={seriesId}
         seriesTitle={series?.title}
         seriesFormat={series?.format}
-        subtitle={t('seriesReader.headerSubtitle')}
         actionCta={
           // Artist, Letterer (Q6) chỉ đọc: PageCommentsController trả 403 nên không mở góp ý.
           canViewComments && (
@@ -882,10 +885,10 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                           type='button'
                           data-testid={`toc-chapter-${chap.id}`}
                           onClick={() => handleJumpToChapter(chap)}
-                          className={`w-full text-left p-2.5 rounded-xl border transition-colors cursor-pointer space-y-1.5 ${
+                          className={`w-full text-left px-2.5 py-2 rounded-lg border-l-[3px] transition-colors cursor-pointer space-y-1 ${
                             isActive
-                              ? 'bg-studio-accent-soft border-studio-accent-border text-studio-ink'
-                              : 'bg-studio-paper-pure border-transparent hover:bg-studio-paper-warm hover:border-studio-line-soft text-studio-ink'
+                              ? 'bg-studio-accent-soft border-l-studio-accent text-studio-ink'
+                              : 'border-l-transparent hover:bg-studio-paper-warm text-studio-ink'
                           }`}
                         >
                           <div className='flex items-center justify-between gap-1.5'>
@@ -901,7 +904,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                           )}
                           <div className='flex items-center justify-between gap-1'>
                             <StatusBadge kind='chapter' status={chap.status || 'PreProduction'} />
-                            <span className='text-xs font-mono text-studio-ink-subtle'>
+                            <span className='text-xs tabular-nums text-studio-ink-subtle'>
                               {t('seriesReader.toc.pagesCount', { count: chap.pagesCount })}
                             </span>
                           </div>
@@ -941,7 +944,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                     className='max-w-[900px] mx-auto space-y-4'
                   >
                     {/* Chapter Section Header */}
-                    <div className='sticky top-0 z-10 bg-studio-paper-pure/95 backdrop-blur-md border border-studio-line-soft rounded-xl px-4 py-3 shadow-xs flex flex-wrap items-center justify-between gap-2'>
+                    <div className='sticky -top-6 z-10 bg-studio-paper-pure border-b border-studio-line-soft px-1 py-3 flex flex-wrap items-center justify-between gap-2'>
                       <div className='flex items-center gap-2.5 min-w-0'>
                         <BookOpen className='w-4 h-4 text-orange-600 shrink-0' aria-hidden='true' />
                         <h3 className='text-sm font-bold text-studio-ink truncate'>
@@ -1032,13 +1035,13 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                             >
                               {/* Page strip */}
                               <div className='px-3.5 py-2 bg-studio-paper-warm border-b border-studio-line-soft/70 flex items-center justify-between gap-2 text-xs text-studio-ink-muted'>
-                                <span className='font-mono font-semibold text-studio-ink'>
+                                <span className='tabular-nums font-semibold text-studio-ink'>
                                   {t('seriesReader.pageHeader', { number: page.pageNumber })}
                                 </span>
                                 <div className='flex items-center gap-2'>
                                   {currentStageName && (
                                     <Badge tone='info' data-testid={`reader-page-stage-${page.id}`}>
-                                      {currentStageName}
+                                      {workStageLabel(currentStageName, lang)}
                                     </Badge>
                                   )}
                                   <button

@@ -24,9 +24,6 @@ const createProps = (
   onGenreChange: vi.fn(),
   synopsis: '',
   onSynopsisChange: vi.fn(),
-  pipelineTemplates: [],
-  templateId: '',
-  onTemplateIdChange: vi.fn(),
   creating: false,
   ...overrides,
 });
@@ -68,16 +65,6 @@ describe('CreateSeriesModal', () => {
     expect(input).toHaveAttribute('min', '1');
     expect(input).toHaveAttribute('max', '100');
     expect(input).toBeRequired();
-  });
-
-  it('hides the pipeline template while AI image generation is enabled', () => {
-    const { rerender } = render(modal(createProps({ aiImageEnabled: true })));
-
-    expect(screen.queryByLabelText('Mẫu quy trình')).not.toBeInTheDocument();
-
-    rerender(modal(createProps({ aiImageEnabled: false })));
-
-    expect(screen.getByLabelText('Mẫu quy trình')).toBeInTheDocument();
   });
 
   it('picking a format presets direction and reader layout separately', async () => {

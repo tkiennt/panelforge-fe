@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { RefreshCw, Settings2 } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { adminDetailService } from '@/services/adminDetail.service';
 import { quotaService } from '@/services/quota.service';
@@ -10,15 +10,13 @@ import {
   AdminCard,
   AdminPageHeader,
   AdminTableState,
-  AdminToast,
 } from '../../components/AdminUi';
-import { adminTable, useAdminToast } from '../../components/adminUiStyles';
-import { HealthBadge, RequestStatusBadge, UsageBar } from '../resources/ResourceUi';
-import { formatAmount, useLocale } from '../resources/resourceFormat';
-import { ConfigureStudioModal } from '../resources/ConfigureStudioModal';
+import { adminTable } from '../../components/adminUiStyles';
+import { HealthBadge, UsageBar } from '../resources/ResourceUi';
+import { useLocale } from '../resources/resourceFormat';
 import { ActivityList, BackButton, InfoRow, SummaryNumber } from './DetailUi';
-import { TranslationQuotaBreakdown } from './TranslationQuotaBreakdown';
 import { formatDateTime } from './detailFormat';
+import { AI_IMAGE_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
 
 /**
  * Admin → Tài nguyên → Chi tiết Studio (OPS-31). Số tài nguyên cùng nguồn với bảng Tài nguyên; nút "Cấu hình tài nguyên"
@@ -32,8 +30,6 @@ export const AdminStudioDetailView: React.FC<{
 }> = ({ workspaceId, onBack, onOpenUser, onPolicy }) => {
   const { t } = useTranslation();
   const locale = useLocale();
-  const [configuring, setConfiguring] = useState(false);
-  const { toast, show: showToast, clear: clearToast } = useAdminToast();
   const { data, isLoading, error, refetch, isFetching } = useQuery({
     queryKey: ['adminStudioDetail', workspaceId],
     queryFn: () => adminDetailService.getWorkspace(workspaceId),
@@ -87,13 +83,6 @@ export const AdminStudioDetailView: React.FC<{
               <AdminButton onClick={onPolicy}>{t('admin.nav.items.sessionPolicy')}</AdminButton>
             )}
             <AdminButton
-              variant='primary'
-              onClick={() => setConfiguring(true)}
-              icon={<Settings2 className='w-4 h-4' />}
-            >
-              {t('admin.details.studio.configure')}
-            </AdminButton>
-            <AdminButton
               onClick={() => refetch()}
               isLoading={isFetching}
               icon={<RefreshCw className='w-4 h-4' />}
@@ -106,7 +95,7 @@ export const AdminStudioDetailView: React.FC<{
 
       <AdminCard
         title={t('admin.details.studio.resources')}
-        actions={<HealthBadge health={r.health} />}
+        actions={r.health !== 'Ok' && <HealthBadge health={r.health} />}
       >
         <div className='grid gap-6 grid-cols-1 md:grid-cols-2 xl:grid-cols-4'>
           <div>
@@ -131,19 +120,21 @@ export const AdminStudioDetailView: React.FC<{
               <span className='text-sm text-admin-muted'>{t('admin.details.studio.noAi')}</span>
             )}
           </div>
-          <div>
-            <div className='text-sm font-semibold mb-2'>{t('admin.details.studio.aiImages')}</div>
-            {r.aiImages ? (
-              <UsageBar
-                meter={r.aiImages}
-                type='AiImages'
-                warningPercent={warn}
-                label={t('admin.details.studio.aiImages')}
-              />
-            ) : (
-              <span className='text-sm text-admin-muted'>{t('admin.details.studio.noAi')}</span>
-            )}
-          </div>
+          {AI_IMAGE_UI_ENABLED && (
+            <div>
+              <div className='text-sm font-semibold mb-2'>{t('admin.details.studio.aiImages')}</div>
+              {r.aiImages ? (
+                <UsageBar
+                  meter={r.aiImages}
+                  type='AiImages'
+                  warningPercent={warn}
+                  label={t('admin.details.studio.aiImages')}
+                />
+              ) : (
+                <span className='text-sm text-admin-muted'>{t('admin.details.studio.noAi')}</span>
+              )}
+            </div>
+          )}
           <div>
             <div className='text-sm font-semibold mb-2'>{t('admin.details.studio.aiRequests')}</div>
             {r.aiRequests ? (
@@ -159,7 +150,10 @@ export const AdminStudioDetailView: React.FC<{
             )}
           </div>
         </div>
-        <div className='mt-5 pt-4 border-t border-admin-line grid gap-4 grid-cols-2 md:grid-cols-4'>
+      </AdminCard>
+
+      <AdminCard title={t('admin.details.studio.ai30Title')}>
+        <div className='grid gap-4 grid-cols-2 md:grid-cols-4'>
           <SummaryNumber
             label={t('admin.details.studio.ai30Tokens')}
             value={n(data.aiLast30Days.tokens)}
@@ -179,17 +173,13 @@ export const AdminStudioDetailView: React.FC<{
         </div>
       </AdminCard>
 
-      <TranslationQuotaBreakdown resources={r} />
-
       <div className='grid gap-6 grid-cols-1 xl:grid-cols-2'>
         <AdminCard title={t('admin.details.studio.settings')}>
           <dl className='divide-y divide-admin-line/70'>
-            <InfoRow label={t('admin.details.studio.aiStatus')}>
-              {r.aiEnabled ? (
-                <AdminBadge tone='success'>{t('admin.details.studio.aiOn')}</AdminBadge>
-              ) : (
-                <AdminBadge>{t('admin.details.studio.aiOff')}</AdminBadge>
-              )}
+            <InfoRow label={t('admin.details.studio.tokenSource')}>
+              {r.sharedTokenPool
+                ? t('admin.details.studio.tokenSourcePool')
+                : t('admin.details.studio.tokenSourceMonthly')}
             </InfoRow>
             <InfoRow label={t('admin.details.studio.aiProvider')}>{data.aiProvider || '—'}</InfoRow>
             <InfoRow label={t('admin.details.studio.requestsPerMinute')}>
@@ -231,10 +221,10 @@ export const AdminStudioDetailView: React.FC<{
                     </div>
                     <div className='text-xs text-admin-muted break-all'>{m.email}</div>
                   </div>
-                  <AdminBadge>{t(`workspace.roles.${m.role.toLowerCase()}`)}</AdminBadge>
-                  {m.userId === data.ownerId && (
-                    <AdminBadge tone='accent'>{t('workspace.owner')}</AdminBadge>
-                  )}
+                  <span className='text-sm text-admin-ink'>
+                    {t(`workspace.roles.${m.role.toLowerCase()}`)}
+                    {m.userId === data.ownerId && ` · ${t('workspace.owner')}`}
+                  </span>
                   {m.status !== 'Active' && (
                     <AdminBadge tone='warning'>
                       {t(`admin.details.memberStatus.${m.status}`)}
@@ -257,26 +247,22 @@ export const AdminStudioDetailView: React.FC<{
         title={t('admin.details.studio.series', { n: data.series.length })}
         bodyClassName='p-0'
       >
-        <div className={adminTable.wrap}>
-          <table className={adminTable.table}>
-            <thead className={adminTable.thead}>
-              <tr>
-                <th className={adminTable.th}>{t('admin.details.studio.colTitle')}</th>
-                <th className={adminTable.th}>{t('admin.details.studio.colChapters')}</th>
-                <th className={adminTable.th}>{t('admin.details.studio.colPublished')}</th>
-                <th className={adminTable.th}>{t('admin.details.studio.colStatus')}</th>
-                <th className={adminTable.th}>{t('admin.details.studio.colCreated')}</th>
-              </tr>
-            </thead>
-            <tbody className={adminTable.tbody}>
-              {data.series.length === 0 ? (
-                <AdminTableState
-                  colSpan={5}
-                  kind='empty'
-                  message={t('admin.details.studio.noSeries')}
-                />
-              ) : (
-                data.series.map((s) => (
+        {data.series.length === 0 ? (
+          <p className='px-5 py-4 text-sm text-admin-muted'>{t('admin.details.studio.noSeries')}</p>
+        ) : (
+          <div className={adminTable.wrap}>
+            <table className={adminTable.table}>
+              <thead className={adminTable.thead}>
+                <tr>
+                  <th className={adminTable.th}>{t('admin.details.studio.colTitle')}</th>
+                  <th className={adminTable.th}>{t('admin.details.studio.colChapters')}</th>
+                  <th className={adminTable.th}>{t('admin.details.studio.colPublished')}</th>
+                  <th className={adminTable.th}>{t('admin.details.studio.colStatus')}</th>
+                  <th className={adminTable.th}>{t('admin.details.studio.colCreated')}</th>
+                </tr>
+              </thead>
+              <tbody className={adminTable.tbody}>
+                {data.series.map((s) => (
                   <tr key={s.id} className={adminTable.tr}>
                     <td className={`${adminTable.td} font-semibold`}>{s.title}</td>
                     <td className={`${adminTable.td} tabular-nums`}>{n(s.chapterCount)}</td>
@@ -284,49 +270,20 @@ export const AdminStudioDetailView: React.FC<{
                       {n(s.publishedChapterCount)}
                     </td>
                     <td className={adminTable.td}>
-                      {s.isCompleted ? (
-                        <AdminBadge tone='success'>
-                          {t('admin.details.studio.completed')}
-                        </AdminBadge>
-                      ) : (
-                        <AdminBadge tone='info'>{t('admin.details.studio.ongoing')}</AdminBadge>
+                      {t(
+                        s.isCompleted
+                          ? 'admin.details.studio.completed'
+                          : 'admin.details.studio.ongoing',
                       )}
                     </td>
                     <td className={`${adminTable.td} tabular-nums whitespace-nowrap`}>
                       {formatDateTime(s.createdAt, locale)}
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </AdminCard>
-
-      <AdminCard title={t('admin.details.studio.requests')} bodyClassName='p-0'>
-        {data.quotaRequests.length === 0 ? (
-          <p className='p-5 text-sm text-admin-muted'>{t('admin.details.studio.noRequests')}</p>
-        ) : (
-          <ul className='divide-y divide-admin-line/70'>
-            {data.quotaRequests.map((q) => (
-              <li key={q.id} className='flex flex-wrap items-center gap-3 px-5 py-3'>
-                <RequestStatusBadge status={q.status} />
-                <span className='text-sm font-medium'>
-                  {t(`admin.resources.type.${q.resourceType}`)}
-                </span>
-                <span className='text-sm tabular-nums'>
-                  {formatAmount(q.resourceType, q.currentQuota, locale)} →{' '}
-                  {formatAmount(q.resourceType, q.grantedQuota ?? q.requestedQuota, locale)}
-                </span>
-                <span className='text-xs text-admin-muted flex-1 min-w-0 truncate' title={q.reason}>
-                  {q.reason}
-                </span>
-                <span className='text-xs text-admin-muted tabular-nums whitespace-nowrap'>
-                  {formatDateTime(q.createdAt, locale)}
-                </span>
-              </li>
-            ))}
-          </ul>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </AdminCard>
 
@@ -338,19 +295,6 @@ export const AdminStudioDetailView: React.FC<{
           showActor
         />
       </AdminCard>
-
-      {configuring && (
-        <ConfigureStudioModal
-          studio={r}
-          onClose={() => setConfiguring(false)}
-          onSaved={() => {
-            setConfiguring(false);
-            showToast(t('admin.details.studio.saved'));
-            refetch();
-          }}
-        />
-      )}
-      <AdminToast toast={toast} onClose={clearToast} />
     </div>
   );
 };

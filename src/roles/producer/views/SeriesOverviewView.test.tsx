@@ -84,7 +84,6 @@ describe('SeriesOverviewView.test.tsx', () => {
       isHandedOff: true,
       publishedAt: '2026-01-05T00:00:00Z',
       pagesCount: 20,
-      scenesCount: 0,
       versionVector: 1,
       createdAt: '2026-01-01T00:00:00Z',
     },
@@ -97,7 +96,6 @@ describe('SeriesOverviewView.test.tsx', () => {
       isHandedOff: false,
       publishedAt: null,
       pagesCount: 24,
-      scenesCount: 0,
       versionVector: 1,
       createdAt: '2026-01-02T00:00:00Z',
     },
@@ -110,7 +108,6 @@ describe('SeriesOverviewView.test.tsx', () => {
       isHandedOff: true,
       publishedAt: null,
       pagesCount: 22,
-      scenesCount: 0,
       versionVector: 1,
       createdAt: '2026-01-03T00:00:00Z',
     },
@@ -360,7 +357,7 @@ describe('SeriesOverviewView.test.tsx', () => {
     // KPI Chương đang làm hiển thị lỗi kèm nút thử lại, không hiện 0
     const inProgressKpi = screen.getByTestId('kpi-in-progress');
     expect(inProgressKpi).toHaveTextContent('Thử lại');
-    expect(inProgressKpi.querySelector('.tabular-nums')).toBeNull();
+    expect(inProgressKpi.textContent).not.toMatch(/\d/);
 
     // Producer v2: không có dữ liệu chương thì ẩn hẳn biểu đồ lượt đọc, không hiện "Chưa phát hành chương nào"
     expect(screen.queryByTestId('panel-chapter-reads')).not.toBeInTheDocument();
@@ -472,7 +469,6 @@ describe('SeriesOverviewView.test.tsx', () => {
         isHandedOff: true,
         publishedAt: '2099-12-31T00:00:00Z',
         pagesCount: 30,
-        scenesCount: 0,
         versionVector: 1,
         createdAt: '2026-01-04T00:00:00Z',
       },
@@ -497,7 +493,6 @@ describe('SeriesOverviewView.test.tsx', () => {
         isHandedOff: false,
         publishedAt: null,
         pagesCount: 0,
-        scenesCount: 0,
         versionVector: 1,
         createdAt: '2026-01-05T00:00:00Z',
       },

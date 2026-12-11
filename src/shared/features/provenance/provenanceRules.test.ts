@@ -26,7 +26,6 @@ const node = (
 /** Chuỗi BR-10: Run → Step → Suggestion → Decision → Revision v2 (AI) → Snapshot; v3 khôi phục từ v1 (người). */
 const report: ProvenanceReportResponse = {
   chapterId: 'c1',
-  sceneId: null,
   generatedAtUtc: '2026-10-17T04:00:00Z',
   stats: {
     totalRuns: 1,

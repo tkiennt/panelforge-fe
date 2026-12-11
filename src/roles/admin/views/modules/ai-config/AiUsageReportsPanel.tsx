@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Download, RefreshCw } from 'lucide-react';
+import { Activity, AlertTriangle, Coins, DollarSign, Download, RefreshCw } from 'lucide-react';
 import {
   adminService,
   type AiUsageReportItemDto,
@@ -13,12 +13,12 @@ import { Card, CardBody, CardHeader } from '@/shared/ui';
 import { StatBarChart, type StatBarDatum } from '@/shared/ui/charts/StatBarChart';
 import { hasAnyValue } from '@/shared/ui/charts/chartData';
 import {
+  AdminAnchorStrip,
   AdminBadge,
   AdminButton,
   AdminCard,
   AdminField,
   AdminPagination,
-  AdminStat,
   AdminTableState,
   type AdminTone,
 } from '../../components/AdminUi';
@@ -165,25 +165,64 @@ export const AiUsageReportsPanel: React.FC<{ showToast: ShowToast }> = ({ showTo
       .slice(0, TOP_STUDIOS);
   }, [reports]);
 
+  const callsChartData: StatBarDatum[] = useMemo(
+    () =>
+      reports
+        .map((r) => ({
+          key: r.workspaceId,
+          label: r.workspaceName || r.workspaceId,
+          value: r.callCount,
+        }))
+        .filter((d) => d.value > 0)
+        .sort((a, b) => b.value - a.value || a.label.localeCompare(b.label))
+        .slice(0, TOP_STUDIOS),
+    [reports],
+  );
+
   return (
     <>
-      <div className='grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4'>
-        <AdminStat
-          label={t('admin.aiConfig.reports.statCalls')}
-          value={fmt(sum('callCount'))}
-          hint={t('admin.aiConfig.reports.statCallsHint', { count: fmt(sum('succeededCount')) })}
-        />
-        <AdminStat label={t('admin.aiConfig.reports.statTokens')} value={fmt(sum('totalTokens'))} />
-        <AdminStat
-          label={t('admin.aiConfig.reports.statCost')}
-          value={`$${sum('totalCostUsd').toFixed(4)}`}
-          hint={t('admin.aiConfig.reports.statCostHint')}
-        />
-        <AdminStat
-          label={t('admin.aiConfig.reports.statBlockedFailed')}
-          value={`${fmt(sum('blockedCount'))} / ${fmt(sum('failedCount'))}`}
-        />
-      </div>
+      <AdminAnchorStrip
+        items={[
+          {
+            label: t('admin.aiConfig.reports.statCalls'),
+            value: fmt(sum('callCount')),
+            hint: t('admin.aiConfig.reports.statCallsHint', { count: fmt(sum('succeededCount')) }),
+            icon: <Activity className='size-5' />,
+          },
+          {
+            label: t('admin.aiConfig.reports.statTokens'),
+            value: fmt(sum('totalTokens')),
+            icon: <Coins className='size-5' />,
+          },
+          {
+            label: t('admin.aiConfig.reports.statCost'),
+            value: `$${sum('totalCostUsd').toFixed(4)}`,
+            hint: t('admin.aiConfig.reports.statCostHint'),
+            icon: <DollarSign className='size-5' />,
+          },
+          {
+            label: t('admin.aiConfig.reports.statBlockedFailed'),
+            value: `${fmt(sum('blockedCount'))} / ${fmt(sum('failedCount'))}`,
+            icon: <AlertTriangle className='size-5' />,
+            tone: sum('blockedCount') + sum('failedCount') > 0 ? 'warning' : 'default',
+          },
+        ]}
+      />
+
+      {hasAnyValue(callsChartData) && (
+        <Card>
+          <CardHeader title={t('admin.aiConfig.reports.callsChartTitle')} />
+          <CardBody>
+            <StatBarChart
+              data={callsChartData}
+              variant='ranked'
+              valueLabel={t('admin.aiConfig.reports.statCalls')}
+              formatValue={(n) => fmt(n)}
+              ariaLabel={t('admin.aiConfig.reports.callsChartTitle')}
+            />
+          </CardBody>
+        </Card>
+      )}
 
       {hasAnyValue(quotaChartData) && (
         <Card>
@@ -203,79 +242,78 @@ export const AiUsageReportsPanel: React.FC<{ showToast: ShowToast }> = ({ showTo
         </Card>
       )}
 
-      <form
-        onSubmit={handleApplyFilter}
-        className='bg-admin-card border border-admin-line rounded-2xl p-5 space-y-4'
-        aria-label={t('admin.aiConfig.reports.filterAriaLabel')}
-      >
-        <div className='grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4'>
-          <AdminField label={t('admin.aiConfig.reports.featureLabel')} htmlFor='ai-f-feature'>
-            <input
-              id='ai-f-feature'
-              type='text'
-              placeholder={t('admin.aiConfig.reports.featurePlaceholder')}
-              value={filterFeature}
-              onChange={(e) => setFilterFeature(e.target.value)}
-              className={adminFieldClass}
-            />
-          </AdminField>
-          <AdminField label={t('admin.aiConfig.reports.statusLabel')} htmlFor='ai-f-status'>
-            <select
-              id='ai-f-status'
-              value={filterStatus}
-              onChange={(e) => setFilterStatus(e.target.value)}
-              className={adminFieldClass}
+      <AdminCard bodyClassName='p-0'>
+        <form
+          onSubmit={handleApplyFilter}
+          className='px-5 py-3.5 border-b border-admin-line flex flex-wrap items-end gap-3'
+          aria-label={t('admin.aiConfig.reports.filterAriaLabel')}
+        >
+          <div className='grid flex-1 min-w-0 grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3'>
+            <AdminField label={t('admin.aiConfig.reports.featureLabel')} htmlFor='ai-f-feature'>
+              <input
+                id='ai-f-feature'
+                type='text'
+                placeholder={t('admin.aiConfig.reports.featurePlaceholder')}
+                value={filterFeature}
+                onChange={(e) => setFilterFeature(e.target.value)}
+                className={adminFieldClass}
+              />
+            </AdminField>
+            <AdminField label={t('admin.aiConfig.reports.statusLabel')} htmlFor='ai-f-status'>
+              <select
+                id='ai-f-status'
+                value={filterStatus}
+                onChange={(e) => setFilterStatus(e.target.value)}
+                className={adminFieldClass}
+              >
+                {STATUS_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {t(opt.labelKey)}
+                  </option>
+                ))}
+              </select>
+            </AdminField>
+            <AdminField label={t('admin.aiConfig.reports.fromDateLabel')} htmlFor='ai-f-from'>
+              <input
+                id='ai-f-from'
+                type='date'
+                value={filterFrom}
+                onChange={(e) => setFilterFrom(e.target.value)}
+                className={adminFieldClass}
+              />
+            </AdminField>
+            <AdminField
+              label={t('admin.aiConfig.reports.toDateLabel')}
+              htmlFor='ai-f-to'
+              error={dateError}
             >
-              {STATUS_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {t(opt.labelKey)}
-                </option>
-              ))}
-            </select>
-          </AdminField>
-          <AdminField label={t('admin.aiConfig.reports.fromDateLabel')} htmlFor='ai-f-from'>
-            <input
-              id='ai-f-from'
-              type='date'
-              value={filterFrom}
-              onChange={(e) => setFilterFrom(e.target.value)}
-              className={adminFieldClass}
-            />
-          </AdminField>
-          <AdminField
-            label={t('admin.aiConfig.reports.toDateLabel')}
-            htmlFor='ai-f-to'
-            error={dateError}
-          >
-            <input
-              id='ai-f-to'
-              type='date'
-              value={filterTo}
-              onChange={(e) => setFilterTo(e.target.value)}
-              aria-invalid={!!dateError}
-              className={cn(adminFieldClass, dateError && 'border-red-400')}
-            />
-          </AdminField>
-        </div>
-        <div className='flex flex-wrap justify-end gap-2'>
-          <AdminButton variant='ghost' onClick={handleResetFilter} disabled={!isFiltered}>
-            {t('admin.aiConfig.reports.resetFilter')}
-          </AdminButton>
-          <AdminButton
-            onClick={handleExportCsv}
-            isLoading={exportingCsv}
-            disabled={loadingRecords}
-            icon={<Download className='w-4 h-4' />}
-          >
-            {t('admin.aiConfig.reports.exportCsv')}
-          </AdminButton>
-          <AdminButton type='submit' variant='primary'>
-            {t('admin.aiConfig.reports.applyFilter')}
-          </AdminButton>
-        </div>
-      </form>
-
-      <div className='bg-admin-card border border-admin-line rounded-2xl overflow-hidden'>
+              <input
+                id='ai-f-to'
+                type='date'
+                value={filterTo}
+                onChange={(e) => setFilterTo(e.target.value)}
+                aria-invalid={!!dateError}
+                className={cn(adminFieldClass, dateError && 'border-red-400')}
+              />
+            </AdminField>
+          </div>
+          <div className='flex flex-wrap justify-end gap-2 ml-auto'>
+            <AdminButton variant='ghost' onClick={handleResetFilter} disabled={!isFiltered}>
+              {t('admin.aiConfig.reports.resetFilter')}
+            </AdminButton>
+            <AdminButton
+              onClick={handleExportCsv}
+              isLoading={exportingCsv}
+              disabled={loadingRecords}
+              icon={<Download className='w-4 h-4' />}
+            >
+              {t('admin.aiConfig.reports.exportCsv')}
+            </AdminButton>
+            <AdminButton type='submit' variant='primary'>
+              {t('admin.aiConfig.reports.applyFilter')}
+            </AdminButton>
+          </div>
+        </form>
         <div className={adminTable.wrap}>
           <table className={adminTable.table}>
             <thead className={adminTable.thead}>
@@ -396,7 +434,7 @@ export const AiUsageReportsPanel: React.FC<{ showToast: ShowToast }> = ({ showTo
           disabled={loadingRecords}
           onPageChange={setPage}
         />
-      </div>
+      </AdminCard>
     </>
   );
 };

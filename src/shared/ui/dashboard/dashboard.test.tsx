@@ -54,8 +54,8 @@ describe('StageStackBar & StageLegend', () => {
     expect(segments[3].getAttribute('data-status')).toBe('fix');
     expect(segments[4].getAttribute('data-status')).toBe('todo');
 
-    // Total = 25, done = 10 -> 40%
-    expect(screen.getByText('40%')).toBeDefined();
+    // Total = 25, done = 10
+    expect(screen.getByText('10/25')).toHaveAttribute('title', '40%');
   });
 
   it('renders "Chưa có việc" when total is 0', () => {
@@ -95,7 +95,7 @@ describe('StageStackBar & StageLegend', () => {
     expect(segments.length).toBe(2);
     expect(segments[0].getAttribute('data-status')).toBe('done');
     expect(segments[1].getAttribute('data-status')).toBe('doing');
-    expect(screen.getByText('50%')).toBeDefined();
+    expect(screen.getByText('5/10')).toBeDefined();
   });
 
   it('renders StageLegend with all 5 statuses and suffix', () => {
@@ -105,7 +105,7 @@ describe('StageStackBar & StageLegend', () => {
     expect(screen.getByText('Đang làm')).toBeDefined();
     expect(screen.getByText('Cần sửa')).toBeDefined();
     expect(screen.getByText('Chưa làm')).toBeDefined();
-    expect(screen.getByText('% = đã xong')).toBeDefined();
+    expect(screen.getByText('x/y = ô đã xong')).toBeDefined();
   });
 });
 

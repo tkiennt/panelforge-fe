@@ -19,6 +19,7 @@ import {
   AdminTableState,
 } from '../../components/AdminUi';
 import { adminFieldClass, adminFocusRing, adminTable } from '../../components/adminUiStyles';
+import { AI_IMAGE_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
 
 export type ShowToast = (m: string, t?: 'success' | 'warning' | 'error') => void;
 
@@ -133,7 +134,12 @@ export const AiProvidersPanel: React.FC<{
     if (!textModel.trim() || textModel.trim().length > 200) {
       errs.textModel = t('admin.aiConfig.providers.validationTextModel');
     }
-    if (modal.kind === 'edit' && usesRoute(modal.item, 'Image') && !imageModel.trim()) {
+    if (
+      AI_IMAGE_UI_ENABLED &&
+      modal.kind === 'edit' &&
+      usesRoute(modal.item, 'Image') &&
+      !imageModel.trim()
+    ) {
       errs.imageModel = t('admin.aiConfig.providers.validationRouteImageModelRequired');
     }
     setFieldErrors(errs);
@@ -224,7 +230,6 @@ export const AiProvidersPanel: React.FC<{
     <>
       <AdminCard
         title={t('admin.aiConfig.providers.cardTitle')}
-        description={t('admin.aiConfig.providers.cardDesc')}
         bodyClassName='p-0'
         actions={
           <AdminButton
@@ -285,9 +290,11 @@ export const AiProvidersPanel: React.FC<{
                       </div>
                     </td>
                     <td className={adminTable.td}>
-                      <AdminBadge tone={isLegacyProvider(p) ? 'warning' : 'accent'}>
-                        {p.providerType}
-                      </AdminBadge>
+                      {isLegacyProvider(p) ? (
+                        <AdminBadge tone='warning'>{p.providerType}</AdminBadge>
+                      ) : (
+                        <span className='text-admin-ink'>{p.providerType}</span>
+                      )}
                       {isLegacyProvider(p) && (
                         <div className='mt-1 text-xs text-admin-muted'>
                           {t('admin.aiConfig.providers.legacyProvider')}
@@ -309,9 +316,9 @@ export const AiProvidersPanel: React.FC<{
                           {t('admin.aiConfig.providers.routesNone')}
                         </span>
                       ) : (
-                        <div className='flex flex-wrap gap-1'>
+                        <div className='flex flex-col gap-0.5 text-admin-ink'>
                           {p.routeUses.map((u) => (
-                            <AdminBadge key={`${u.capability}-${u.isFallback}`} tone='neutral'>
+                            <span key={`${u.capability}-${u.isFallback}`}>
                               {t(
                                 u.isFallback
                                   ? 'admin.aiConfig.providers.routeUseFallback'
@@ -320,7 +327,7 @@ export const AiProvidersPanel: React.FC<{
                                   capability: t(`admin.aiConfig.routes.capability.${u.capability}`),
                                 },
                               )}
-                            </AdminBadge>
+                            </span>
                           ))}
                         </div>
                       )}
@@ -331,11 +338,11 @@ export const AiProvidersPanel: React.FC<{
                           {t('admin.aiConfig.providers.statusKeyBroken')}
                         </AdminBadge>
                       ) : (
-                        <AdminBadge tone={p.isEnabled ? 'success' : 'neutral'}>
+                        <span className={p.isEnabled ? 'text-admin-ink' : 'text-admin-muted'}>
                           {p.isEnabled
                             ? t('admin.aiConfig.providers.statusEnabled')
                             : t('admin.aiConfig.providers.statusDisabled')}
-                        </AdminBadge>
+                        </span>
                       )}
                     </td>
                     <td className={`${adminTable.td} text-right whitespace-nowrap`}>
@@ -499,23 +506,25 @@ export const AiProvidersPanel: React.FC<{
                 />
               </AdminField>
 
-              <AdminField
-                label={t('admin.aiConfig.providers.fieldImageModel')}
-                htmlFor='aip-image-model'
-                required={modal.kind === 'edit' && usesRoute(modal.item, 'Image')}
-                hint={t('admin.aiConfig.providers.fieldImageModelHint')}
-                error={fieldErrors.imageModel}
-              >
-                <input
-                  id='aip-image-model'
-                  type='text'
-                  maxLength={200}
-                  value={imageModel}
-                  onChange={(e) => setImageModel(e.target.value)}
-                  placeholder={DEFAULT_IMAGE_PLACEHOLDER[providerType]}
-                  className={cn(adminFieldClass, 'font-mono')}
-                />
-              </AdminField>
+              {AI_IMAGE_UI_ENABLED && (
+                <AdminField
+                  label={t('admin.aiConfig.providers.fieldImageModel')}
+                  htmlFor='aip-image-model'
+                  required={modal.kind === 'edit' && usesRoute(modal.item, 'Image')}
+                  hint={t('admin.aiConfig.providers.fieldImageModelHint')}
+                  error={fieldErrors.imageModel}
+                >
+                  <input
+                    id='aip-image-model'
+                    type='text'
+                    maxLength={200}
+                    value={imageModel}
+                    onChange={(e) => setImageModel(e.target.value)}
+                    placeholder={DEFAULT_IMAGE_PLACEHOLDER[providerType]}
+                    className={cn(adminFieldClass, 'font-mono')}
+                  />
+                </AdminField>
+              )}
             </div>
 
             {/* TASK-425.33 & TASK-425.34: Model dự phòng + Loại gói dữ liệu (NDA) + Số ngày lưu log */}

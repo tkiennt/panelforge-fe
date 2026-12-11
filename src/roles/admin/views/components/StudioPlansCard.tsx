@@ -1,6 +1,16 @@
 import React, { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Pencil, Plus, Star } from 'lucide-react';
+import {
+  Bot,
+  Building2,
+  HardDrive,
+  Layers,
+  Package,
+  Pencil,
+  Plus,
+  ShoppingBag,
+  Star,
+} from 'lucide-react';
 import {
   adminService,
   type AdminStudioPlanDto,
@@ -10,7 +20,9 @@ import {
 } from '@/services/admin.service';
 import { formatBytes } from '@/services/quota.service';
 import { useTranslation } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
 import {
+  AdminAnchorStrip,
   AdminBadge,
   AdminButton,
   AdminCard,
@@ -147,16 +159,11 @@ export const StudioPlansCard: React.FC<{
     const rows = plans.filter((p) => p.kind === kind);
     const key = kindKey(kind);
     return (
-      <section key={kind} aria-labelledby={`studio-plans-${key}`}>
-        <div className='flex flex-wrap items-start justify-between gap-3 px-5 py-4'>
-          <div className='min-w-0'>
-            <h3 id={`studio-plans-${key}`} className='text-sm font-semibold text-admin-ink-strong'>
-              {t(`admin.studioPlans.${key}.title`)}
-            </h3>
-            <p className='mt-0.5 max-w-2xl text-xs text-admin-muted'>
-              {t(`admin.studioPlans.${key}.hint`)}
-            </p>
-          </div>
+      <AdminCard
+        key={kind}
+        title={t(`admin.studioPlans.${key}.title`)}
+        description={t(`admin.studioPlans.${key}.hint`)}
+        actions={
           <AdminButton
             size='sm'
             variant={kind === 'OpenStudio' ? 'primary' : 'secondary'}
@@ -166,113 +173,130 @@ export const StudioPlansCard: React.FC<{
           >
             {t(`admin.studioPlans.${key}.add`)}
           </AdminButton>
-        </div>
-        <div className={adminTable.wrap}>
-          <table className={adminTable.table}>
-            <thead className={adminTable.thead}>
-              <tr>
-                <th className={adminTable.th}>{t('admin.studioPlans.colName')}</th>
-                <th className={adminTable.th}>{t('admin.studioPlans.colPrice')}</th>
-                <th className={adminTable.th}>{t('admin.studioPlans.colResources')}</th>
-                <th className={adminTable.th}>{t('admin.studioPlans.colStatus')}</th>
-                <th className={adminTable.th}>{t('admin.studioPlans.colSold')}</th>
-                <th className={adminTable.th}>
-                  <span className='sr-only'>{t('admin.studioPlans.edit')}</span>
-                </th>
-              </tr>
-            </thead>
-            <tbody className={adminTable.tbody}>
-              {isLoading ? (
-                <AdminTableState
-                  colSpan={6}
-                  kind='loading'
-                  message={t('admin.studioPlans.loading')}
-                />
-              ) : isError ? (
-                <AdminTableState colSpan={6} kind='error' message={(error as Error).message} />
-              ) : rows.length === 0 ? (
-                <AdminTableState
-                  colSpan={6}
-                  kind='empty'
-                  message={t(`admin.studioPlans.${key}.empty`)}
-                  hint={t(`admin.studioPlans.${key}.emptyHint`)}
-                />
-              ) : (
-                rows.map((plan) => (
-                  <tr key={plan.id} className={adminTable.tr}>
-                    <td className={adminTable.td}>
-                      <div className='flex items-center gap-1.5 font-semibold text-admin-ink-strong'>
-                        {plan.name}
-                        {plan.isHighlighted && (
-                          <Star
-                            className='w-3.5 h-3.5 fill-amber-400 text-amber-500'
-                            aria-label={t('admin.studioPlans.highlighted')}
-                          />
-                        )}
-                      </div>
-                      {plan.description && (
-                        <p className='mt-0.5 max-w-sm text-xs text-admin-muted line-clamp-2'>
-                          {plan.description}
-                        </p>
-                      )}
-                    </td>
-                    <td className={`${adminTable.td} font-mono tabular-nums`}>
-                      {plan.priceVnd === 0
-                        ? t('admin.studioPlans.free')
-                        : money.format(plan.priceVnd)}
-                    </td>
-                    <td className={`${adminTable.td} text-xs`}>
-                      {plan.maxStudios != null && (
-                        <div className='font-semibold text-admin-ink'>
-                          {t('admin.studioPlans.studios', { count: plan.maxStudios })}
-                        </div>
-                      )}
-                      <div>{formatBytes(plan.storageBytes, lang)}</div>
-                      <div className='text-admin-muted'>
-                        {t('admin.studioPlans.tokens', { amount: count.format(plan.aiTokens) })}
-                      </div>
-                    </td>
-                    <td className={adminTable.td}>
-                      <AdminBadge tone={plan.isActive ? 'success' : 'neutral'}>
-                        {t(plan.isActive ? 'admin.studioPlans.active' : 'admin.studioPlans.hidden')}
+        }
+      >
+        {isLoading ? (
+          <div className='py-8 text-center text-sm text-admin-muted'>
+            {t('admin.studioPlans.loading')}
+          </div>
+        ) : isError ? (
+          <div className='py-8 text-center text-sm text-red-700'>{(error as Error).message}</div>
+        ) : rows.length === 0 ? (
+          <div className='rounded-xl border border-dashed border-admin-line bg-admin-field/50 py-10 text-center'>
+            <p className='text-sm font-medium text-admin-ink-strong'>
+              {t(`admin.studioPlans.${key}.empty`)}
+            </p>
+            <p className='mt-1 text-xs text-admin-muted'>
+              {t(`admin.studioPlans.${key}.emptyHint`)}
+            </p>
+          </div>
+        ) : (
+          <ul
+            className={cn(
+              'grid items-stretch gap-5',
+              rows.length === 1 ? 'max-w-sm' : 'sm:grid-cols-2',
+              rows.length >= 3 && 'lg:grid-cols-3',
+            )}
+          >
+            {rows.map((plan) => (
+              <li
+                key={plan.id}
+                className={cn(
+                  'relative flex flex-col rounded-2xl border bg-admin-card p-6 transition-shadow',
+                  plan.isHighlighted
+                    ? 'border-admin-accent ring-1 ring-admin-accent shadow-soft-sm'
+                    : 'border-admin-line',
+                  !plan.isActive && 'opacity-70',
+                )}
+              >
+                <div className='flex items-start justify-between gap-2'>
+                  <h4 className='font-serif text-2xl font-bold text-admin-ink-strong'>
+                    {plan.name}
+                  </h4>
+                  <div className='flex flex-wrap items-center justify-end gap-1.5 shrink-0'>
+                    {plan.isHighlighted && (
+                      <AdminBadge tone='accent'>
+                        <Star className='w-3 h-3 fill-current' aria-hidden />
+                        {t('admin.studioPlans.highlighted')}
                       </AdminBadge>
-                      <div className='mt-1 text-xs text-admin-muted'>
-                        {t('admin.studioPlans.order', { order: plan.sortOrder })}
-                      </div>
-                    </td>
-                    <td className={`${adminTable.td} font-mono tabular-nums`}>
-                      {count.format(plan.purchaseCount)}
-                    </td>
-                    <td className={`${adminTable.td} text-right`}>
-                      <AdminButton
-                        size='sm'
-                        variant='secondary'
-                        icon={<Pencil className='w-3.5 h-3.5' />}
-                        onClick={() => open(plan, plan.kind)}
-                      >
-                        {t('admin.studioPlans.edit')}
-                      </AdminButton>
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
+                    )}
+                    {!plan.isActive && (
+                      <AdminBadge tone='neutral'>{t('admin.studioPlans.hidden')}</AdminBadge>
+                    )}
+                  </div>
+                </div>
+
+                <p className='mt-2 font-serif text-3xl font-bold tabular-nums text-admin-accent-text'>
+                  {plan.priceVnd === 0 ? t('admin.studioPlans.free') : money.format(plan.priceVnd)}
+                </p>
+                <p className='mt-1 text-xs text-admin-muted tabular-nums'>
+                  <span>{count.format(plan.purchaseCount)}</span>{' '}
+                  {t('admin.studioPlans.colSold').toLowerCase()}
+                </p>
+
+                {plan.description && (
+                  <p className='mt-3 text-sm leading-relaxed text-admin-muted'>
+                    {plan.description}
+                  </p>
+                )}
+
+                <ul className='mt-5 space-y-2.5 border-t border-admin-line/80 pt-4 text-sm text-admin-ink'>
+                  {plan.maxStudios != null && (
+                    <li className='flex items-center gap-3'>
+                      <span className='grid size-8 shrink-0 place-items-center rounded-lg bg-emerald-50 text-emerald-700'>
+                        <Building2 className='w-4 h-4' aria-hidden='true' />
+                      </span>
+                      <span className='font-medium text-admin-ink-strong'>
+                        {t('admin.studioPlans.studios', { count: plan.maxStudios })}
+                      </span>
+                    </li>
+                  )}
+                  {plan.storageBytes > 0 && (
+                    <li className='flex items-center gap-3'>
+                      <span className='grid size-8 shrink-0 place-items-center rounded-lg bg-admin-subtle text-admin-ink'>
+                        <HardDrive className='w-4 h-4' aria-hidden='true' />
+                      </span>
+                      <span>{formatBytes(plan.storageBytes, lang)}</span>
+                    </li>
+                  )}
+                  {plan.aiTokens > 0 && (
+                    <li className='flex items-center gap-3'>
+                      <span className='grid size-8 shrink-0 place-items-center rounded-lg bg-violet-50 text-violet-700'>
+                        <Bot className='w-4 h-4' aria-hidden='true' />
+                      </span>
+                      <span>
+                        {t('admin.studioPlans.tokens', { amount: count.format(plan.aiTokens) })}
+                      </span>
+                    </li>
+                  )}
+                </ul>
+
+                <div className='mt-auto pt-6'>
+                  <AdminButton
+                    size='sm'
+                    variant={plan.isHighlighted ? 'primary' : 'secondary'}
+                    className='w-full'
+                    icon={<Pencil className='w-3.5 h-3.5' />}
+                    onClick={() => open(plan, plan.kind)}
+                  >
+                    {t('admin.studioPlans.edit')}
+                  </AdminButton>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </AdminCard>
     );
   };
 
   return (
-    <AdminCard
-      title={t('admin.studioPlans.title')}
-      description={t('admin.studioPlans.description')}
-      bodyClassName='p-0 divide-y divide-admin-line'
-    >
+    <div className='space-y-6'>
       {KINDS.map(renderSection)}
 
       {editing && (
         <AdminModal
+          size='lg'
           title={t(editing.plan ? 'admin.studioPlans.editTitle' : 'admin.studioPlans.addTitle')}
           description={
             editing.plan && editing.plan.purchaseCount > 0
@@ -306,21 +330,35 @@ export const StudioPlansCard: React.FC<{
               <legend className='text-sm font-semibold text-admin-ink'>
                 {t('admin.studioPlans.kind')}
               </legend>
-              <div className='flex flex-wrap gap-x-5 gap-y-2 text-sm text-admin-ink'>
-                {KINDS.map((kind) => (
-                  <label key={kind} className='flex min-h-9 items-center gap-2'>
-                    <input
-                      type='radio'
-                      name='plan-kind'
-                      value={kind}
-                      checked={draft.kind === kind}
-                      disabled={editing.plan !== null}
-                      onChange={() => set('kind', kind)}
-                      className='size-4 accent-[#EA580C]'
-                    />
-                    {t(`admin.studioPlans.${kindKey(kind)}.title`)}
-                  </label>
-                ))}
+              <div className='grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm text-admin-ink'>
+                {KINDS.map((kind) => {
+                  const selected = draft.kind === kind;
+                  return (
+                    <label
+                      key={kind}
+                      className={cn(
+                        'flex min-h-10 items-center gap-2.5 rounded-xl border px-3.5 py-2 transition-colors',
+                        selected
+                          ? 'border-admin-accent bg-admin-accent-soft text-admin-ink-strong font-medium'
+                          : 'border-admin-line bg-admin-field text-admin-ink',
+                        editing.plan
+                          ? 'opacity-75 cursor-not-allowed'
+                          : 'cursor-pointer hover:bg-admin-hover',
+                      )}
+                    >
+                      <input
+                        type='radio'
+                        name='plan-kind'
+                        value={kind}
+                        checked={selected}
+                        disabled={editing.plan !== null}
+                        onChange={() => set('kind', kind)}
+                        className='size-4 accent-[#EA580C]'
+                      />
+                      {t(`admin.studioPlans.${kindKey(kind)}.title`)}
+                    </label>
+                  );
+                })}
               </div>
               {editing.plan && (
                 <p className='text-xs text-admin-muted'>{t('admin.studioPlans.kindLocked')}</p>
@@ -357,7 +395,7 @@ export const StudioPlansCard: React.FC<{
                 value={draft.description}
                 maxLength={descMax}
                 onChange={(e) => set('description', e.target.value)}
-                className={`${adminFieldClass} py-2`}
+                className={cn(adminFieldClass, 'py-2')}
               />
             </AdminField>
             <AdminField
@@ -488,6 +526,6 @@ export const StudioPlansCard: React.FC<{
           </form>
         </AdminModal>
       )}
-    </AdminCard>
+    </div>
   );
 };

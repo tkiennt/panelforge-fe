@@ -1,7 +1,14 @@
-import React, { useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useMemo } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
-import { BookOpen, ClipboardCheck, ListTodo } from 'lucide-react';
+import {
+  AlertCircle,
+  BookMarked,
+  BookOpen,
+  CalendarClock,
+  ClipboardCheck,
+  ListTodo,
+} from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { seriesService, type MySeriesDto } from '@/services/series.service';
 import {
@@ -9,14 +16,13 @@ import {
   buildSeriesOverviewUrl,
   buildWorkspacePath,
 } from '@/app/routePaths';
+import { filterTodos } from '@/shared/lib/myTodos';
 import {
-  filterTodos,
-  matchesTodoKpi,
-  sortTodosForList,
-  upcomingTodos,
-  type MyTodoKpi,
-} from '@/shared/lib/myTodos';
-import { formatWorkDeadline, workRoleLabel } from '@/shared/lib/workDisplay';
+  formatWorkDeadline,
+  workDeadlineBucket,
+  workRoleLabel,
+  workStageLabel,
+} from '@/shared/lib/workDisplay';
 import {
   Badge,
   Button,
@@ -27,18 +33,13 @@ import {
   Panel,
   StageLegend,
   StageStackBar,
+  SummaryBand,
 } from '@/shared/ui';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { useMyTodos } from '@/shared/features/my-todos/useMyTodos';
-import { MyTodoList } from '@/shared/features/my-todos/MyTodoList';
-import { MyTodoKpiRow } from '@/shared/features/my-todos/MyTodoKpiRow';
-import { UpcomingDeadlines } from '@/shared/features/my-todos/UpcomingDeadlines';
-import { RoleCountChips } from '@/shared/features/my-todos/RoleCountChips';
+import { MyDueSummary } from '@/shared/features/my-todos/MyDueSummary';
 import { BlockError } from '@/shared/features/my-todos/BlockError';
-import { summarizeRoles } from '@/shared/features/my-todos/mySeriesSummary';
 import { ScreentoneCover } from './ScreentoneCover';
-
-const TODO_LIMIT = 8;
 
 export interface ContributorStudioOverviewProps {
   workspaceId: string;
@@ -46,13 +47,13 @@ export interface ContributorStudioOverviewProps {
 }
 
 const SeriesCover: React.FC<{ row: MySeriesDto }> = ({ row }) => (
-  <span className='block h-12 w-9 shrink-0 overflow-hidden rounded border border-studio-line-soft'>
+  <span className='block h-14 w-10 shrink-0 overflow-hidden rounded-md border border-studio-line-soft shadow-2xs'>
     {row.coverUrl ? (
       <AuthenticatedImage
         src={row.coverUrl}
         alt=''
-        width={36}
-        height={48}
+        width={40}
+        height={56}
         loading='lazy'
         className='h-full w-full object-cover'
       />
@@ -72,8 +73,6 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
 }) => {
   const { t, lang } = useTranslation();
   const navigate = useNavigate();
-  const [kpi, setKpi] = useState<MyTodoKpi | null>(null);
-
   const { todos: allTodos, workQuery, editionQuery, isLoading, isError } = useMyTodos();
   const seriesQuery = useQuery({
     queryKey: ['me', 'series', workspaceId],
@@ -83,22 +82,42 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
   });
 
   const todos = useMemo(() => filterTodos(allTodos, { workspaceId }), [allTodos, workspaceId]);
-  const matching = useMemo(
-    () => (kpi ? todos.filter((todo) => matchesTodoKpi(todo, kpi)) : todos),
-    [todos, kpi],
-  );
-  const shown = useMemo(() => sortTodosForList(matching).slice(0, TODO_LIMIT), [matching]);
-  const previewKeys = new Set(shown.map((todo) => todo.key));
-  const moreTodos = todos.filter((todo) => !previewKeys.has(todo.key));
-  const hasUpcoming = !isError && !isLoading && upcomingTodos(moreTodos).length > 0;
-  const mySeries = useMemo(() => seriesQuery.data ?? [], [seriesQuery.data]);
-  const bibleCountBySeriesRole = new Map<string, number>();
+  // Series có việc của tôi lên trước; series chưa có việc dồn xuống cuối.
+  const mySeries = useMemo(() => {
+    const rows = seriesQuery.data ?? [];
+    const busy = (row: MySeriesDto) =>
+      row.myCells.total > 0 || todos.some((item) => item.seriesId === row.seriesId);
+    return [...rows.filter(busy), ...rows.filter((row) => !busy(row))];
+  }, [seriesQuery.data, todos]);
+  // Việc Bible theo series và vai: số việc và đích của việc đầu tiên để chip mở thẳng chỗ làm.
+  const bibleBySeriesRole = new Map<string, { count: number; href: string }>();
   for (const todo of todos) {
     if (todo.kind !== 'bible') continue;
     const key = `${todo.seriesId}-${todo.role}`;
-    bibleCountBySeriesRole.set(key, (bibleCountBySeriesRole.get(key) ?? 0) + 1);
+    const entry = bibleBySeriesRole.get(key);
+    if (entry) entry.count++;
+    else bibleBySeriesRole.set(key, { count: 1, href: todo.href });
   }
-  const roles = useMemo(() => summarizeRoles(mySeries), [mySeries]);
+  const myWorkPath = buildWorkspacePath(workspaceId, 'my-work');
+  // Trang Tổng quan cấp 1 lọc được theo studio, mốc hạn, ngày và loại việc.
+  const hubUrl = (query: string) => `/my-work?studio=${workspaceId}${query ? `&${query}` : ''}`;
+  const actionable = todos.filter((item) => !item.waitingPrevStage);
+  const overdueCount = todos.filter((item) => item.dueGroup === 'overdue').length;
+  const soonCount = todos.filter(
+    (item) => item.dueGroup === 'today' || item.dueGroup === 'week',
+  ).length;
+  const bibleCount = todos.filter((item) => item.kind === 'bible').length;
+  const nextTasks = [...actionable]
+    .sort((a, b) => (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999'))
+    .slice(0, 3);
+  const dueTone = (date: string | null) => {
+    const bucket = workDeadlineBucket(date);
+    return bucket === 'overdue'
+      ? 'text-rose-700 font-semibold'
+      : bucket === 'soon'
+        ? 'text-amber-700 font-semibold'
+        : 'text-studio-ink-subtle';
+  };
   const reviewCount = todos.filter((i) => i.kind === 'review').length;
   // Q3: người có vai Editor ở series nào đó trong studio có thêm khối "Chờ bạn duyệt".
   const isEditorSomewhere =
@@ -108,9 +127,6 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
     mySeries[0]?.workspaceName ||
     workQuery.data?.find((s) => s.workspaceId === workspaceId)?.workspaceName ||
     '';
-  const hasAside = isEditorSomewhere || hasUpcoming;
-  const myWorkHref = (bucket?: MyTodoKpi | null) =>
-    buildWorkspacePath(workspaceId, bucket ? `my-work?bucket=${bucket}` : 'my-work');
 
   return (
     <OverviewLayout
@@ -122,36 +138,72 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
           description={
             isLoading || isError
               ? t('workspace.contributorOverview.description')
-              : t('workspace.myWorkHub.needsYou', { count: todos.length })
+              : todos.length > actionable.length
+                ? t('workspace.contributorOverview.readyWaiting', {
+                    ready: actionable.length,
+                    waiting: todos.length - actionable.length,
+                  })
+                : t('workspace.myWorkHub.needsYou', { count: actionable.length })
           }
-          actions={<RoleCountChips roles={roles} testId='studio-my-roles' />}
-        />
-      }
-      main={
-        <Panel
-          title={t('workspace.myWorkHub.todoTitle')}
-          icon={ListTodo}
-          count={isLoading || isError ? undefined : matching.length}
-          emphasis={matching.length > 0 ? 'attention' : 'default'}
-          loading={isLoading}
           actions={
             <ButtonLink
-              to={myWorkHref(kpi)}
+              to={myWorkPath}
               size='sm'
-              variant='ghost'
-              data-testid='studio-todos-see-all'
+              variant='secondary'
+              data-testid='studio-open-my-work'
             >
-              {t('workspace.myWorkHub.seeAll')}
+              {t('workspace.contributorOverview.openMyWork')}
             </ButtonLink>
           }
-          data-testid='studio-todos'
-        >
-          {!isError && (
-            <div className='mb-4'>
-              <MyTodoKpiRow todos={todos} active={kpi} onChange={setKpi} loading={isLoading} />
-            </div>
-          )}
-          {isError ? (
+        />
+      }
+      turn={
+        !isError ? (
+          <SummaryBand
+            aria-label={t('workspace.contributorOverview.band.label')}
+            data-testid='studio-band'
+            items={[
+              {
+                id: 'work',
+                label: t('workspace.contributorOverview.band.work'),
+                value: isLoading ? '–' : todos.length,
+                icon: <ListTodo />,
+                muted: isLoading || todos.length === 0,
+                onActivate: () => navigate(hubUrl('')),
+              },
+              {
+                id: 'overdue',
+                label: t('workspace.contributorOverview.band.overdue'),
+                value: isLoading ? '–' : overdueCount,
+                icon: <AlertCircle />,
+                tone: overdueCount > 0 ? 'danger' : 'default',
+                muted: isLoading || overdueCount === 0,
+                onActivate: () => navigate(hubUrl('due=overdue')),
+              },
+              {
+                id: 'soon',
+                label: t('workspace.contributorOverview.band.soon'),
+                value: isLoading ? '–' : soonCount,
+                icon: <CalendarClock />,
+                tone: soonCount > 0 ? 'warning' : 'default',
+                muted: isLoading || soonCount === 0,
+                onActivate: () => navigate(hubUrl('due=week')),
+              },
+              {
+                id: 'bible',
+                label: t('workspace.contributorOverview.band.bible'),
+                value: isLoading ? '–' : bibleCount,
+                icon: <BookMarked />,
+                muted: isLoading || bibleCount === 0,
+                onActivate: () => navigate(hubUrl('kind=bible')),
+              },
+            ]}
+          />
+        ) : undefined
+      }
+      main={
+        <div className='space-y-4'>
+          {isError && (
             <BlockError
               message={
                 (workQuery.error ?? editionQuery.error)?.message ||
@@ -163,153 +215,243 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
               }}
               testId='studio-todos-error'
             />
-          ) : (
-            <MyTodoList
-              todos={shown}
-              compactEmpty
-              emptyTitle={
-                kpi ? t('workspace.myWorkHub.emptyFiltered') : t('workspace.myWorkHub.empty')
-              }
-            />
           )}
-        </Panel>
-      }
-      aside={
-        hasAside ? (
-          <>
-            {isEditorSomewhere && (
-              <Panel
-                title={t('workspace.contributorOverview.awaitingReview')}
-                icon={ClipboardCheck}
-                count={reviewCount}
-                emphasis={reviewCount > 0 ? 'attention' : 'default'}
-                data-testid='studio-awaiting-review'
-              >
-                <p className='mb-3 text-xs text-studio-ink-muted'>
-                  {reviewCount > 0
-                    ? t('workspace.contributorOverview.awaitingReviewCount', {
-                        count: reviewCount,
-                      })
-                    : t('workspace.contributorOverview.awaitingReviewNone')}
-                </p>
-                <Button
-                  size='sm'
-                  variant={reviewCount > 0 ? 'primary' : 'secondary'}
-                  onClick={() => navigate(buildEditorReviewQueueUrl(workspaceId))}
-                >
-                  {t('workspace.contributorOverview.openReviewQueue')}
-                </Button>
-              </Panel>
-            )}
-            {hasUpcoming && (
-              <UpcomingDeadlines
-                todos={moreTodos}
-                days={14}
-                limit={5}
-                title={t('workspace.contributorOverview.upcoming')}
-                testId='studio-upcoming'
+          <Panel
+            title={t('workspace.contributorOverview.mySeries')}
+            icon={BookOpen}
+            count={seriesQuery.isLoading || seriesQuery.isError ? undefined : mySeries.length}
+            loading={seriesQuery.isLoading}
+            data-testid='studio-my-series'
+          >
+            {seriesQuery.isError ? (
+              <BlockError
+                message={t('workspace.contributorOverview.seriesLoadError')}
+                onRetry={() => void seriesQuery.refetch()}
+                testId='studio-my-series-error'
               />
-            )}
-          </>
-        ) : undefined
-      }
-      reference={
-        <Panel
-          title={t('workspace.contributorOverview.mySeries')}
-          icon={BookOpen}
-          count={seriesQuery.isLoading || seriesQuery.isError ? undefined : mySeries.length}
-          loading={seriesQuery.isLoading}
-          data-testid='studio-my-series'
-        >
-          {seriesQuery.isError ? (
-            <BlockError
-              message={t('workspace.contributorOverview.seriesLoadError')}
-              onRetry={() => void seriesQuery.refetch()}
-              testId='studio-my-series-error'
-            />
-          ) : mySeries.length === 0 ? (
-            <EmptyState
-              size='sm'
-              title={t('workspace.contributorOverview.noSeries')}
-              description={t('workspace.contributorOverview.noSeriesHint')}
-            />
-          ) : (
-            <>
-              <ul className='divide-y divide-studio-line-soft'>
-                {mySeries.map((row) => (
-                  <li
-                    key={`${row.seriesId}-${row.myRole}`}
-                    className='grid grid-cols-[auto_minmax(0,14rem)_minmax(0,1fr)_auto_auto] items-center gap-4 py-2.5 max-lg:grid-cols-[auto_minmax(0,1fr)_auto]'
-                    data-testid={`studio-series-${row.seriesId}`}
-                  >
-                    <SeriesCover row={row} />
-                    <div className='min-w-0'>
-                      <p className='truncate text-sm font-bold text-studio-ink'>{row.title}</p>
-                      <div className='mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-studio-ink-subtle'>
-                        <Badge
-                          tone='neutral'
-                          size='sm'
-                          data-testid={`studio-series-role-${row.seriesId}`}
-                        >
-                          {workRoleLabel(row.myRole, lang)}
-                        </Badge>
-                        {!isLoading &&
-                          !isError &&
-                          bibleCountBySeriesRole.has(
-                            `${row.seriesId}-${row.myRole.toUpperCase()}`,
-                          ) && (
-                            <Badge tone='neutral' size='sm'>
-                              {t('workspace.contributorOverview.bibleWorkCount', {
-                                count: bibleCountBySeriesRole.get(
-                                  `${row.seriesId}-${row.myRole.toUpperCase()}`,
-                                ),
-                              })}
-                            </Badge>
-                          )}
-                        {row.chaptersInProduction > 0 && (
-                          <span>
-                            {t('workspace.contributorOverview.chaptersInProduction', {
-                              count: row.chaptersInProduction,
-                            })}
+            ) : mySeries.length === 0 ? (
+              <EmptyState
+                size='sm'
+                title={t('workspace.contributorOverview.noSeries')}
+                description={t('workspace.contributorOverview.noSeriesHint')}
+              />
+            ) : (
+              <>
+                <ul className='divide-y divide-studio-line-soft'>
+                  {mySeries.map((row) => {
+                    const scriptTodos =
+                      row.myCells.total === 0 && row.myRole.toUpperCase() === 'WRITER'
+                        ? todos.filter(
+                            (item) => item.seriesId === row.seriesId && item.kind === 'script',
+                          )
+                        : [];
+                    const stackStages =
+                      scriptTodos.length > 0
+                        ? {
+                            done: 0,
+                            review: scriptTodos.filter((item) => item.waitingReview).length,
+                            doing: scriptTodos.filter(
+                              (item) => !item.waitingReview && item.isInProgress,
+                            ).length,
+                            fix: scriptTodos.filter((item) => item.bucket === 'rework').length,
+                            todo: scriptTodos.filter(
+                              (item) =>
+                                !item.waitingReview &&
+                                !item.isInProgress &&
+                                item.bucket !== 'rework',
+                            ).length,
+                          }
+                        : {
+                            done: row.myCells.done,
+                            review: row.myCells.pendingReview,
+                            doing: row.myCells.inProgress,
+                            fix: row.myCells.rework,
+                            todo: row.myCells.notStarted,
+                          };
+                    const hasSeriesWork = row.myCells.total > 0 || scriptTodos.length > 0;
+                    const bible = bibleBySeriesRole.get(
+                      `${row.seriesId}-${row.myRole.toUpperCase()}`,
+                    );
+                    const effectiveDueDate =
+                      row.nextDueDate ??
+                      scriptTodos
+                        .map((item) => item.dueDate)
+                        .filter((d): d is string => Boolean(d))
+                        .sort()[0] ??
+                      null;
+                    return (
+                      <li
+                        key={`${row.seriesId}-${row.myRole}`}
+                        className='grid grid-cols-[auto_minmax(0,14rem)_minmax(0,1fr)_auto_auto] items-center gap-4 py-2.5 max-lg:grid-cols-[auto_minmax(0,1fr)_auto]'
+                        data-testid={`studio-series-${row.seriesId}`}
+                      >
+                        <SeriesCover row={row} />
+                        <div className='min-w-0'>
+                          <p className='truncate text-sm font-bold text-studio-ink'>{row.title}</p>
+                          <div className='mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-studio-ink-subtle'>
+                            <span
+                              className='font-semibold text-studio-ink-muted'
+                              data-testid={`studio-series-role-${row.seriesId}`}
+                            >
+                              {workRoleLabel(row.myRole, lang)}
+                            </span>
+                            {!isLoading && !isError && bible && (
+                              <Link
+                                to={bible.href}
+                                className='focus-ring rounded-md hover:opacity-80'
+                                data-testid={`studio-series-bible-${row.seriesId}`}
+                              >
+                                <Badge tone='ai' size='sm' icon={<BookMarked aria-hidden='true' />}>
+                                  {t('workspace.contributorOverview.bibleWorkCount', {
+                                    count: bible.count,
+                                  })}
+                                </Badge>
+                              </Link>
+                            )}
+                            {row.chaptersInProduction > 0 && (
+                              <span>
+                                {t('workspace.contributorOverview.chaptersInProduction', {
+                                  count: row.chaptersInProduction,
+                                })}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        {hasSeriesWork ? (
+                          <StageStackBar
+                            className='!grid-cols-[minmax(0,1fr)_56px] max-lg:col-span-3 max-lg:row-start-2 [&>div:first-child]:sr-only'
+                            label={t('workspace.contributorOverview.chapterWork')}
+                            tooltipTitle={t('workspace.contributorOverview.chapterWork')}
+                            stages={stackStages}
+                            data-testid={`studio-series-bar-${row.seriesId}`}
+                          />
+                        ) : (
+                          <span className='text-xs text-studio-ink-subtle max-lg:col-span-3 max-lg:row-start-2'>
+                            {t('workspace.contributorOverview.noWorkHere')}
                           </span>
                         )}
-                      </div>
-                    </div>
-                    <StageStackBar
-                      className='max-lg:col-span-3 max-lg:row-start-2'
-                      label={t('workspace.contributorOverview.chapterWork')}
-                      stages={{
-                        done: row.myCells.done,
-                        review: row.myCells.pendingReview,
-                        doing: row.myCells.inProgress,
-                        fix: row.myCells.rework,
-                        todo: row.myCells.notStarted,
-                      }}
-                      data-testid={`studio-series-bar-${row.seriesId}`}
-                    />
-                    <span className='w-24 text-right text-xs tabular-nums text-studio-ink-subtle'>
-                      {row.myCells.total === 0
-                        ? null
-                        : row.nextDueDate
-                          ? t('workspace.myWorkHub.due', {
-                              date: formatWorkDeadline(row.nextDueDate, lang),
-                            })
-                          : t('workspace.contributorOverview.noDue')}
-                    </span>
-                    <ButtonLink
-                      to={buildSeriesOverviewUrl(workspaceId, row.seriesId)}
-                      size='sm'
-                      variant='secondary'
-                    >
-                      {t('workspace.contributorOverview.openSeries')}
-                    </ButtonLink>
-                  </li>
-                ))}
-              </ul>
-              {mySeries.some((s) => s.myCells.total > 0) && <StageLegend showDoneHint={false} />}
+                        <span
+                          className={`w-28 text-right text-xs tabular-nums ${dueTone(effectiveDueDate)}`}
+                        >
+                          {!hasSeriesWork
+                            ? null
+                            : effectiveDueDate
+                              ? t('workspace.myWorkHub.due', {
+                                  date: formatWorkDeadline(effectiveDueDate, lang),
+                                })
+                              : t('workspace.contributorOverview.noDue')}
+                        </span>
+                        <ButtonLink
+                          to={buildSeriesOverviewUrl(workspaceId, row.seriesId)}
+                          size='sm'
+                          variant='secondary'
+                        >
+                          {t('workspace.contributorOverview.openSeries')}
+                        </ButtonLink>
+                      </li>
+                    );
+                  })}
+                </ul>
+                {mySeries.some((s) => s.myCells.total > 0) && <StageLegend showDoneHint={false} />}
+              </>
+            )}
+          </Panel>
+        </div>
+      }
+      aside={
+        <>
+          {isEditorSomewhere && (
+            <Panel
+              title={t('workspace.contributorOverview.awaitingReview')}
+              icon={ClipboardCheck}
+              count={reviewCount}
+              emphasis={reviewCount > 0 ? 'attention' : 'default'}
+              data-testid='studio-awaiting-review'
+            >
+              <p className='mb-3 text-xs text-studio-ink-muted'>
+                {reviewCount > 0
+                  ? t('workspace.contributorOverview.awaitingReviewCount', { count: reviewCount })
+                  : t('workspace.contributorOverview.awaitingReviewNone')}
+              </p>
+              <Button
+                size='sm'
+                variant={reviewCount > 0 ? 'primary' : 'secondary'}
+                onClick={() => navigate(buildEditorReviewQueueUrl(workspaceId))}
+              >
+                {t('workspace.contributorOverview.openReviewQueue')}
+              </Button>
+            </Panel>
+          )}
+          {isLoading && (
+            <>
+              <Panel
+                title={t('workspace.myWorkHub.calendar.title')}
+                icon={CalendarClock}
+                loading
+                skeletonRows={6}
+              />
+              <Panel
+                title={t('workspace.contributorOverview.next.title')}
+                icon={ListTodo}
+                loading
+                skeletonRows={3}
+              />
             </>
           )}
-        </Panel>
+          {!isLoading && !isError && (
+            <>
+              <MyDueSummary
+                todos={todos}
+                selected={null}
+                onChange={(group) => group && navigate(hubUrl(`due=${group}`))}
+                onSelectDay={(day) => day && navigate(hubUrl(`day=${day}`))}
+              />
+              <Panel
+                title={t('workspace.contributorOverview.next.title')}
+                icon={ListTodo}
+                count={actionable.length}
+                data-testid='studio-next-tasks'
+              >
+                {nextTasks.length === 0 ? (
+                  <p className='text-xs text-studio-ink-subtle'>
+                    {t('workspace.contributorOverview.next.none')}
+                  </p>
+                ) : (
+                  <ul className='-my-1 divide-y divide-studio-line-soft'>
+                    {nextTasks.map((item) => (
+                      <li key={item.key}>
+                        <Link
+                          to={item.href}
+                          className='focus-ring -mx-2 flex items-start gap-3 rounded-md px-2 py-2 hover:bg-studio-hover'
+                          data-testid={`studio-next-${item.key}`}
+                        >
+                          <span className='min-w-0 flex-1'>
+                            <span className='block truncate text-sm font-semibold text-studio-ink'>
+                              {item.seriesTitle}
+                              {item.chapterNumber
+                                ? ` · ${t('workspace.contributorOverview.next.chapter', { number: item.chapterNumber })}`
+                                : ''}
+                            </span>
+                            <span className='block truncate text-xs text-studio-ink-subtle'>
+                              {workStageLabel(item.stageName, lang)}
+                            </span>
+                          </span>
+                          {item.dueDate && (
+                            <span
+                              className={`shrink-0 text-xs tabular-nums ${dueTone(item.dueDate)}`}
+                            >
+                              {formatWorkDeadline(item.dueDate, lang)}
+                            </span>
+                          )}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Panel>
+            </>
+          )}
+        </>
       }
     />
   );

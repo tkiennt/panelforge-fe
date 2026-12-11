@@ -498,8 +498,9 @@ function LettererLetterMode({
       </div>
       <Button
         size='sm'
-        variant={showPanelFrames ? 'primary' : 'secondary'}
+        variant='secondary'
         aria-pressed={showPanelFrames}
+        className={showPanelFrames ? 'border-studio-accent bg-studio-accent-soft' : undefined}
         disabled={data.selectedPagePanels.length === 0}
         onClick={() => setShowPanelFrames((visible) => !visible)}
       >
@@ -678,6 +679,7 @@ function LettererLetterMode({
       <LettererDeskShell
         onExit={() => navigate(productionUrl(chapterId, page?.pageNumber))}
         seriesTitle={data.seriesTitle}
+        dueDate={data.chapterDueDate}
         chapters={data.myChapters}
         chapterId={chapterId}
         onSelectChapter={selectChapter}

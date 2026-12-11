@@ -19,7 +19,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import type { AssetReferenceDto, ChangeRequestDto, PanelDto, SubmissionDto } from '@/types';
+import type { AssetReferenceDto, ChangeRequestDto, PanelDto, ReviewSubmission } from '@/types';
 import {
   artworkService,
   computeFileSha256,
@@ -493,7 +493,7 @@ interface ArtworkPanelProps {
   assignedPanelId?: string | null;
   artworks: AssetReferenceDto[];
   panels?: PanelDto[];
-  submissions?: SubmissionDto[];
+  submissions?: Pick<ReviewSubmission, 'status' | 'artworkReferenceIds'>[];
   changeRequests?: ChangeRequestDto[];
   highlightedChangeRequestId?: string | null;
   targetArtworkId?: string | null;
@@ -750,16 +750,13 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
     }
     if (submissions && submissions.length > 0) {
       const isPending = submissions.some(
-        (s) =>
-          (s.status === 'Pending' || s.status === 0) && s.artworkReferenceIds?.includes(art.id),
+        (s) => s.status === 'Pending' && s.artworkReferenceIds.includes(art.id),
       );
       const isApproved = submissions.some(
-        (s) =>
-          (s.status === 'Approved' || s.status === 1) && s.artworkReferenceIds?.includes(art.id),
+        (s) => s.status === 'Approved' && s.artworkReferenceIds.includes(art.id),
       );
       const isRejected = submissions.some(
-        (s) =>
-          (s.status === 'Rejected' || s.status === 2) && s.artworkReferenceIds?.includes(art.id),
+        (s) => s.status === 'Rejected' && s.artworkReferenceIds.includes(art.id),
       );
       if (isPending) {
         badges.push({
@@ -840,14 +837,7 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
 
   const getChangeRequestsForArt = (artId: string) => {
     if (!changeRequests || changeRequests.length === 0) return [];
-    return changeRequests.filter((cr) => {
-      if (cr.assetReferenceId === artId) return true;
-      if (!cr.assetReferenceId && cr.submissionId && submissions && submissions.length > 0) {
-        const sub = submissions.find((s) => s.id === cr.submissionId);
-        if (sub?.artworkReferenceIds?.includes(artId)) return true;
-      }
-      return false;
-    });
+    return changeRequests.filter((cr) => cr.assetReferenceId === artId);
   };
 
   const renderBoundingBoxes = (artId: string, isZoom: boolean) => {

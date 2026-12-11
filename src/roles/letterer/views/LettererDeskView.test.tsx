@@ -103,9 +103,9 @@ describe('LettererDeskView', () => {
   beforeEach(() => {
     vi.clearAllMocks();
 
+    vi.mocked(scriptLineService.getChapterScriptLines).mockResolvedValue([]);
     vi.mocked(panelService.getPanelsByPage).mockResolvedValue([]);
     vi.mocked(artworkService.getArtworks).mockResolvedValue([]);
-    vi.mocked(scriptLineService.getScenesByChapter).mockResolvedValue([]);
     vi.mocked(assignmentService.getChangeRequests).mockResolvedValue([]);
     vi.mocked(assignmentService.fetchChangeRequests).mockResolvedValue([]);
     vi.mocked(authService.getMe).mockResolvedValue({ id: 'user-1' } as any);
@@ -173,7 +173,6 @@ describe('LettererDeskView', () => {
           title: 'Khởi đầu',
           status: 'InProduction',
           versionVector: 1,
-          scenesCount: 1,
           pagesCount: 1,
           createdAt: '2026-10-08T00:00:00Z',
         },
@@ -300,7 +299,9 @@ describe('LettererDeskView', () => {
 
       expect(await screen.findByTestId('letterer-desk')).toBeInTheDocument();
       expect(await screen.findByTestId('letterer-dialogue-tools')).toBeInTheDocument();
-      expect(await screen.findByRole('option', { name: /Ch\.1 · Khởi đầu/i })).toBeInTheDocument();
+      expect(
+        await screen.findByRole('option', { name: /Chương 1: Khởi đầu/i }),
+      ).toBeInTheDocument();
       await waitFor(() => {
         expect(screen.getByRole('button', { current: 'page' })).toHaveTextContent('Trang 2');
       });
@@ -310,7 +311,8 @@ describe('LettererDeskView', () => {
       fireEvent.click(guidesToggle);
       expect(guidesToggle).toHaveAttribute('aria-pressed', 'false');
       expect(screen.queryByTestId('canvas-panel-frame-1')).not.toBeInTheDocument();
-      fireEvent.click(screen.getByRole('button', { name: /Thoát bàn chữ/i }));
+      // Nút quay về cùng kiểu header bàn viết / bàn vẽ: "‹ Ch.N" về Khung chương.
+      fireEvent.click(screen.getByTestId('letterer-desk-exit'));
       expect(await screen.findByTestId('production-target')).toHaveTextContent(
         `chapter=chap-1&tab=${tab}&page=2`,
       );
@@ -399,7 +401,6 @@ describe('LettererDeskView', () => {
           isScriptFrozen: true,
           scriptStatus: 'Frozen',
           versionVector: 3,
-          scenesCount: 1,
           pagesCount: 1,
           createdAt: '2026-10-08T00:00:00Z',
         },
@@ -436,8 +437,8 @@ describe('LettererDeskView', () => {
     const runCopilotSpy = vi.spyOn(aiAgentsService, 'runCopilot').mockResolvedValueOnce({
       id: 'sug-short-1',
       runId: 'run-short-1',
+      chapterId: 'c1',
       stepId: 'step-short-1',
-      sceneId: 'sc-1',
       kind: 'Lettering',
       status: 'Pending',
       summary: 'Rút gọn thoại còn 20/25 ký tự',
@@ -726,26 +727,17 @@ describe('LettererDeskView', () => {
   });
 
   it('nút nộp bị disabled kèm lý do khi còn lời kịch bản chưa đặt trên trang', async () => {
-    const scene = {
-      id: 'sc-1',
-      chapterId: 'chap-1',
-      sceneNumber: 1,
-      title: 'Cảnh 1',
-      scriptLines: [
-        {
-          id: 'line-unplaced-1',
-          sceneId: 'sc-1',
-          pageNumber: 1,
-          panelNumber: 1,
-          lineNumber: 1,
-          characterName: 'A',
-          dialogueText: 'Câu chưa được đặt lên trang',
-          lineType: 'Dialogue',
-        } as any,
-      ],
-    };
-    vi.mocked(scriptLineService.getScenesByChapter).mockResolvedValue([scene as any]);
-    vi.mocked(scriptLineService.getSceneById).mockResolvedValue(scene as any);
+    vi.mocked(scriptLineService.getChapterScriptLines).mockResolvedValue([
+      {
+        id: 'line-unplaced-1',
+        pageNumber: 1,
+        panelNumber: 1,
+        lineNumber: 1,
+        characterName: 'A',
+        dialogueText: 'Câu chưa được đặt lên trang',
+        lineType: 'Dialogue',
+      } as any,
+    ]);
 
     renderDesk('LETTERER');
 
@@ -798,7 +790,6 @@ describe('LettererDeskView', () => {
       ],
       lots: [],
     } as any);
-    vi.mocked(scriptLineService.getScenesByChapter).mockResolvedValueOnce([]);
     vi.mocked(assignmentService.submitStageTasks).mockResolvedValueOnce({} as any);
 
     const { unmount: unmountSubmit } = renderDesk('LETTERER');

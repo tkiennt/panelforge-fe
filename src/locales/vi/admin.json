@@ -18,6 +18,33 @@
     "createStudioPermission": "Quyền tạo Studio (Producer)"
   },
   "overview": {
+    "metrics": {
+      "title": "Số liệu toàn hệ thống",
+      "packageRevenue": "Doanh thu gói và tài nguyên tháng này · UTC",
+      "approvedOrders": "{count} giao dịch đã duyệt"
+    },
+    "inventory": {
+      "tokensRemaining": "Token AI còn lại trong các kho",
+      "tokenDetail": "{granted} đã cấp · {used} đã dùng hoặc giữ chỗ",
+      "storageUsed": "Dung lượng hệ thống đã ghi nhận",
+      "storageEntitled": "Đã cấp vào các kho · {amount}",
+      "unavailable": "Không tải được số liệu kho tài nguyên."
+    },
+    "charts": {
+      "title": "Phân tích doanh thu",
+      "openPayments": "Doanh thu & giao dịch",
+      "plansTitle": "Doanh thu theo gói",
+      "plansDescription": "Các gói Studio đã duyệt trong tháng · tối đa 5 gói trên biểu đồ",
+      "unnamedPlan": "Gói Studio không có tên",
+      "plansEmpty": "Chưa có doanh thu từ gói Studio trong tháng này.",
+      "addOnRevenue": "Mua thêm tài nguyên · {amount}",
+      "revenueTitle": "Doanh thu trong tháng",
+      "revenueDescription": "Gói Studio và tài nguyên đã duyệt. Mỗi cột gộp tối đa 7 ngày · VND, UTC",
+      "revenueBar": "Ngày {days} · {amount}",
+      "revenueValues": "Xem giá trị từng cột",
+      "revenueEmpty": "Chưa có doanh thu được duyệt trong tháng này.",
+      "revenueUnavailable": "Chưa tải được biểu đồ doanh thu."
+    },
     "title": "Tổng quan hệ thống",
     "updatedAt": "Cập nhật lúc {time}",
     "errorLoading": "Không tải được số liệu hệ thống.",
@@ -70,18 +97,11 @@
       "loading": "Đang tải…",
       "none": "Không có Studio nào gần hết quota và không có yêu cầu chờ duyệt.",
       "pending": "{count} yêu cầu tăng tài nguyên đang chờ duyệt",
-      "storage": "Storage",
+      "storage": "Dung lượng",
       "tokens": "AI"
     }
   },
   "ui": {
-    "pagination": {
-      "showing": "Hiển thị",
-      "ariaLabel": "Phân trang",
-      "prevPage": "Trang trước",
-      "nextPage": "Trang sau",
-      "pageOf": "Trang {page} / {totalPages}"
-    },
     "modal": {
       "close": "Đóng"
     },
@@ -99,24 +119,36 @@
     "breadcrumbRoot": "Quản trị",
     "groups": {
       "overview": "Tổng quan",
-      "config": "Cấu hình",
+      "usersAndStudios": "Người dùng & Studio",
+      "business": "Doanh thu",
+      "ai": "AI",
+      "system": "Hệ thống",
       "monitoring": "Giám sát",
-      "platform": "Quản lý nền tảng",
-      "business": "Kinh doanh"
+      "config": "Cấu hình",
+      "platform": "Quản lý nền tảng"
     },
     "items": {
-      "dashboard": "Tổng quan",
-      "users": "Người dùng & quyền",
-      "aiConfig": "Cấu hình AI",
-      "sessionPolicy": "Chính sách phiên",
-      "emailSettings": "Cấu hình email",
-      "emailLogs": "Lịch sử email",
-      "payments": "Doanh thu & giao dịch",
-      "audit": "Nhật ký hệ thống",
-      "resources": "Studio & tài nguyên",
-      "systemHealth": "Tình trạng hệ thống",
-      "plans": "Gói dịch vụ & bảng giá",
+      "dashboard": "Bảng điều khiển",
+      "users": "Người dùng",
+      "studios": "Studio",
+      "plans": "Gói Studio",
+      "payments": "Giao dịch",
+      "studioRevenue": "Doanh thu Studio",
       "bank": "Tài khoản ngân hàng",
+      "aiProviders": "API",
+      "aiRoutes": "Tuyến và dự phòng",
+      "aiUsage": "Báo cáo",
+      "aiConfig": "Cấu hình AI",
+      "financeAndPlans": "Tài chính & Gói",
+      "systemAndStorage": "Hệ thống & Lưu trữ",
+      "monitoringAndLogs": "Giám sát & Nhật ký",
+      "emailSettings": "Email",
+      "sessionPolicy": "Chính sách mặc định",
+      "storage": "Lưu trữ R2",
+      "systemHealth": "Tình trạng hệ thống",
+      "emailLogs": "Nhật ký email",
+      "audit": "Audit",
+      "resources": "Studio & tài nguyên",
       "requests": "Yêu cầu tài nguyên"
     }
   },
@@ -156,11 +188,18 @@
       "details": "Chi tiết",
       "colUser": "Người dùng",
       "colRole": "Vai trò",
+      "colPlan": "Gói đang dùng",
+      "noPlan": "Chưa có gói",
       "col2fa": "2FA",
       "colEmail": "Email",
       "colRegisteredAt": "Ngày đăng ký",
       "colActions": "Thao tác",
-      "unit": "tài khoản"
+      "unit": "tài khoản",
+      "colStatus": "Trạng thái",
+      "statusActive": "Hoạt động",
+      "statusUnverified": "Chưa xác minh",
+      "statusLocked": "Đang khoá",
+      "open": "Mở {name}"
     },
     "assignModal": {
       "title": "Phân quyền tài khoản",
@@ -202,6 +241,18 @@
         "fullName": "Nhập họ và tên.",
         "password": "Mật khẩu phải có ít nhất {min} ký tự."
       }
+    },
+    "summary": {
+      "title": "Tài khoản",
+      "total": "Tổng tài khoản",
+      "admins": "Quản trị viên",
+      "users": "Tài khoản thường",
+      "studios": "Studio"
+    },
+    "growth": {
+      "title": "Tăng trưởng tài khoản",
+      "description": "8 tuần gần nhất · {count} tài khoản mới",
+      "valueLabel": "Tài khoản mới"
     }
   },
   "auditLog": {
@@ -269,7 +320,8 @@
       "retry": "Thử lại",
       "noResults": "Không có bản ghi phù hợp bộ lọc.",
       "empty": "Chưa có bản ghi nào.",
-      "unit": "bản ghi"
+      "unit": "bản ghi",
+      "today": "Hôm nay"
     },
     "detailModal": {
       "title": "Chi tiết bản ghi",
@@ -343,6 +395,7 @@
     }
   },
   "payments": {
+    "pageDescription": "Tài khoản nhận tiền của nền tảng và lịch sử thay đổi.",
     "title": "Thanh toán gói & ngân hàng",
     "description": "Đối soát đơn mua gói Studio và gói tài nguyên. Nạp ví được xác nhận tự động.",
     "refresh": "Làm mới",
@@ -351,7 +404,7 @@
     "loadError": "Không tải được cấu hình thanh toán.",
     "currentTitle": "Tài khoản đang nhận tiền",
     "source": "Nguồn cấu hình",
-    "sourceDefault": "Mặc định từ cấu hình máy chủ (SePay:DefaultBank)",
+    "sourceDefault": "Cấu hình mặc định từ máy chủ",
     "sourceConfigured": "Admin {name} cập nhật lúc {time}",
     "formTitle": "Đổi tài khoản nhận tiền",
     "formNote": "Tài khoản phải trùng tài khoản đã liên kết SePay, nếu không giao dịch sẽ không được đối soát tự động. Đơn đang chờ giữ nguyên tài khoản cũ. Cần bật 2FA cho tài khoản Admin.",
@@ -487,7 +540,9 @@
       "imagesToday": "Ảnh hôm nay (UTC)",
       "imageQuotaWarning": "Cảnh báo: Studio đã dùng từ 80% hạn mức ảnh AI tháng hoặc ngày.",
       "unlimited": "không giới hạn",
-      "lastReset": "Đặt lại gần nhất"
+      "lastReset": "Đặt lại gần nhất",
+      "enabled": "API đang bật",
+      "routed": "Việc có tuyến"
     },
     "reports": {
       "dateRangeError": "“Đến ngày” phải sau hoặc bằng “Từ ngày”.",
@@ -526,7 +581,8 @@
       "quotaChartTitle": "Mức dùng AI theo Studio",
       "quotaChartSubtitle": "10 Studio dùng nhiều nhất trong kỳ",
       "quotaChartValueLabel": "Tỷ lệ sử dụng",
-      "quotaChartAriaLabel": "Biểu đồ tỷ lệ sử dụng quota AI của 10 Studio dùng nhiều nhất"
+      "quotaChartAriaLabel": "Biểu đồ tỷ lệ sử dụng quota AI của 10 Studio dùng nhiều nhất",
+      "callsChartTitle": "Lượt gọi AI theo Studio"
     },
     "routes": {
       "cardTitle": "Tuyến API theo loại việc",
@@ -568,7 +624,8 @@
         "Text": "Chưa có API nào có model chữ đang bật.",
         "Image": "Chưa có API nào có model ảnh đang bật.",
         "Translation": "Chưa có API Gemini hoặc OpenAI nào đang bật."
-      }
+      },
+      "missingRoutes": "Chưa có tuyến: {names}."
     }
   },
   "resources": {
@@ -580,7 +637,6 @@
     "save": "Lưu",
     "cancel": "Huỷ",
     "unlimited": "Không giới hạn",
-    "aiDisabled": "AI đang tắt",
     "tabsAria": "Các mục tài nguyên",
     "tabs": {
       "allocation": "Cấp phát theo Studio",
@@ -592,10 +648,10 @@
       "storageUsed": "Dung lượng đã dùng",
       "storageHint": "Tổng dung lượng thực đã lưu của mọi Studio",
       "tokensMonth": "Token AI tháng này",
-      "aiEnabledHint": "{enabled}/{total} Studio bật AI",
       "attention": "Studio cần chú ý",
       "attentionHint": "{near} gần hết · {exhausted} đã hết",
-      "pendingRequests": "Yêu cầu chờ duyệt"
+      "pendingRequests": "Yêu cầu chờ duyệt",
+      "tokensMonthHint": "Kho token chung không tính theo tháng"
     },
     "health": {
       "Ok": "Bình thường",
@@ -621,11 +677,11 @@
       "filterAttention": "Cần chú ý",
       "count": "{filtered}/{total} Studio",
       "colStudio": "Studio",
-      "colStorage": "Storage Usage",
-      "colTokens": "AI Token",
+      "colStorage": "Dung lượng",
+      "colTokens": "Token AI",
       "colImages": "Ảnh AI",
       "colRequests": "Lượt gọi AI",
-      "colReset": "Reset AI",
+      "colReset": "Đặt lại AI",
       "colStatus": "Trạng thái",
       "colActions": "Thao tác",
       "membersSeries": "{members} thành viên · {series} Series",
@@ -640,7 +696,8 @@
       "empty": "Chưa có Studio nào.",
       "noResults": "Không có Studio khớp bộ lọc.",
       "clearFilters": "Xoá bộ lọc",
-      "openDetail": "Xem chi tiết Studio {name}"
+      "openDetail": "Xem chi tiết Studio {name}",
+      "sharedTokenPool": "Kho chung của chủ Studio"
     },
     "configure": {
       "title": "Cấu hình Resource Allocation",
@@ -651,14 +708,14 @@
       "storageQuota": "Storage Quota (GB)",
       "storageUsed": "Đang dùng: {used}",
       "belowUsageWarning": "Quota mới thấp hơn dung lượng đang dùng. File hiện có được giữ nguyên, nhưng Studio sẽ không tải thêm được dữ liệu mới cho đến khi dọn bớt hoặc được tăng quota.",
-      "aiEnabled": "Bật AI cho Studio",
       "tokenQuota": "AI Token / tháng",
       "imageQuota": "Ảnh AI / tháng",
       "requestQuota": "Lượt gọi AI / tháng",
       "requestsPerMinute": "Lượt gọi AI / phút",
       "reason": "Lý do điều chỉnh",
       "reasonHint": "Ghi vào Nhật ký hệ thống cùng giá trị cũ và mới.",
-      "saved": "Đã cập nhật tài nguyên của {name}."
+      "saved": "Đã cập nhật tài nguyên của {name}.",
+      "sharedTokenPool": "Studio này dùng chung kho token của chủ Studio. Chủ Studio mua thêm token để tăng."
     },
     "policy": {
       "title": "Chính sách tài nguyên mặc định",
@@ -671,7 +728,6 @@
       "perMinute": "Lượt gọi AI / phút",
       "warn": "Ngưỡng cảnh báo (%)",
       "warnHint": "Studio đạt mức này được đánh dấu \"Gần hết\".",
-      "aiEnabled": "Bật AI cho Studio mới",
       "resetNote": "AI Quota reset vào ngày 1 hằng tháng (UTC). Storage Quota không reset.",
       "discard": "Hoàn tác",
       "updatedAt": "Cập nhật lần cuối {time} bởi {name}",
@@ -768,6 +824,7 @@
     "openAudit": "Xem nhật ký hệ thống",
     "recentActivity": "Hoạt động gần đây",
     "noActivity": "Chưa có hoạt động nào được ghi.",
+    "activityUnit": "hoạt động",
     "joinedAt": "Tham gia {time}",
     "aiCallsHint": "{calls} lượt gọi · {failed} lỗi",
     "memberStatus": {
@@ -786,6 +843,20 @@
       "walletBalance": "Số dư Ví",
       "walletHint": "Đã nạp {topUp} · mở khoá {unlocked} ấn bản",
       "noWallet": "Chưa có Ví",
+      "txType": {
+        "Topup": "Nạp Ví",
+        "StudioPackage": "Mua gói Studio",
+        "StudioResources": "Mua tài nguyên lẻ",
+        "ChapterUnlock": "Mở khoá chương",
+        "Refund": "Hoàn tiền"
+      },
+      "txStatus": {
+        "Pending": "Chờ thanh toán",
+        "Approved": "Đã duyệt",
+        "Rejected": "Từ chối",
+        "Expired": "Hết hạn",
+        "Cancelled": "Đã huỷ"
+      },
       "aiThisMonth": "Token AI tháng này",
       "profile": "Hồ sơ tài khoản",
       "pendingTopUps": "Đơn nạp đang chờ duyệt",
@@ -825,6 +896,7 @@
       "aiTokens": "Token AI / tháng",
       "aiImages": "Ảnh AI / tháng",
       "noAi": "Chưa cấu hình AI",
+      "ai30Title": "AI 30 ngày qua",
       "ai30Tokens": "Token AI 30 ngày",
       "ai30Calls": "Lượt gọi AI 30 ngày",
       "ai30Failed": "Lượt gọi lỗi",
@@ -852,9 +924,6 @@
         "reset": "Đặt lại hạn mức"
       },
       "settings": "Cấu hình",
-      "aiStatus": "AI",
-      "aiOn": "Đang bật",
-      "aiOff": "Đang tắt",
       "aiProvider": "Nhà cung cấp AI",
       "aiReset": "Bộ đếm AI về 0 lúc",
       "sessionLifetime": "Thời hạn phiên",
@@ -878,7 +947,10 @@
       "requests": "Yêu cầu tăng hạn mức gần đây",
       "noRequests": "Studio chưa gửi yêu cầu nào.",
       "aiRequests": "Lượt gọi AI / tháng",
-      "requestsPerMinute": "Lượt gọi AI tối đa mỗi phút"
+      "requestsPerMinute": "Lượt gọi AI tối đa mỗi phút",
+      "tokenSource": "Nguồn token AI",
+      "tokenSourcePool": "Kho token chung của chủ Studio",
+      "tokenSourceMonthly": "Hạn mức riêng theo tháng"
     }
   },
   "health": {
@@ -947,9 +1019,38 @@
       "pendingPackages": {
         "label": "Đơn mua gói chờ thanh toán",
         "hint": "Cảnh báo khi đơn chờ quá 24 giờ."
+      },
+      "paymentExceptions": {
+        "label": "Giao dịch cần xử lý",
+        "hint": "Tiền vào không cộng được Ví: chuyển thiếu, chuyển trùng hoặc sai tài khoản."
+      },
+      "paymentDisputes": {
+        "label": "Độc giả báo lỗi giao dịch",
+        "hint": "Độc giả báo đã trả tiền nhưng chưa nhận được chương hoặc xu."
+      },
+      "aiRoutesMissing": {
+        "label": "Chức năng AI chưa có tuyến",
+        "hint": "Loại việc AI chưa gắn API chính nên Studio không gọi được."
+      },
+      "aiAuthFailing": {
+        "label": "API AI lỗi xác thực",
+        "hint": "Khoá API bị nhà cung cấp từ chối trong 24 giờ qua."
+      },
+      "aiFallback24h": {
+        "label": "Gọi AI dự phòng trong 24 giờ",
+        "hint": "API chính lỗi nên hệ thống chuyển sang API dự phòng."
+      },
+      "sepayReconciliationMismatch": {
+        "label": "Lệch đối soát SePay",
+        "hint": "Ngày có số tiền hệ thống khác số tiền SePay báo về."
       }
     },
-    "openEmailSettings": "Cấu hình email"
+    "openEmailSettings": "Cấu hình email",
+    "summary": {
+      "Healthy": "Mọi dịch vụ đang chạy ổn định",
+      "Degraded": "Có dịch vụ đang chậm",
+      "Down": "Có dịch vụ không hoạt động"
+    }
   },
   "studioPackage": {
     "notOnSale": "Chưa bán",
@@ -974,7 +1075,7 @@
     "colResources": "Tài nguyên",
     "colStatus": "Trạng thái",
     "colSold": "Lượt mua",
-    "tokens": "{amount} token AI kịch bản",
+    "tokens": "{amount} token AI",
     "active": "Đang bán",
     "hidden": "Đã ẩn",
     "order": "Thứ tự {order}",
@@ -991,7 +1092,7 @@
     "priceRange": "Từ {min} đến {max}",
     "priceInvalid": "Giá phải là số nguyên trong khoảng cho phép.",
     "storageGb": "Lưu trữ (GB)",
-    "tokenMillions": "Token AI kịch bản (triệu)",
+    "tokenMillions": "Token AI (triệu)",
     "resourcesInvalid": "Gói phải có dung lượng hoặc token AI lớn hơn 0.",
     "sortOrder": "Thứ tự hiển thị",
     "sortOrderHint": "Số nhỏ hiện trước.",
@@ -1008,10 +1109,10 @@
       "emptyHint": "Trang Bảng giá báo chưa mở bán cho tới khi có gói đang bán."
     },
     "topUp": {
-      "title": "Gói mua thêm",
-      "hint": "Chủ Studio mua để cộng token AI kịch bản và dung lượng vào kho, rồi chia cho các Studio.",
-      "add": "Thêm gói mua thêm",
-      "empty": "Chưa có gói mua thêm",
+      "title": "Gói tài nguyên",
+      "hint": "Chủ Studio mua để cộng token AI và dung lượng vào kho, rồi chia cho các Studio.",
+      "add": "Thêm gói tài nguyên",
+      "empty": "Chưa có gói tài nguyên",
       "emptyHint": "Chủ Studio vẫn mua lẻ được theo đơn giá mỗi GB và mỗi triệu token."
     },
     "studios_one": "{count} Studio",

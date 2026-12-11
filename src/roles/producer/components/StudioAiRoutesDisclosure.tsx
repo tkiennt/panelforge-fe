@@ -1,8 +1,11 @@
 import { useTranslation } from '@/lib/i18n';
 import type { AiRouteApiDto, AiRouteDto } from '@/services/admin.service';
 import { Badge } from '@/shared/ui';
+import { AI_IMAGE_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
 
-const ORDER = ['Text', 'Image', 'Translation'] as const;
+const ORDER = (['Text', 'Image', 'Translation'] as const).filter(
+  (capability) => AI_IMAGE_UI_ENABLED || capability !== 'Image',
+);
 
 const dataUseTone = (api: AiRouteApiDto) =>
   api.dataUse === 'PaidNoTraining'

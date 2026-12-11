@@ -6,7 +6,6 @@ import {
   BookMarked,
   BookOpen,
   Briefcase,
-  RefreshCw,
   Clock,
   CheckCircle2,
   ChevronRight,
@@ -20,7 +19,6 @@ import { publisherService } from '@/services/publisher.service';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { useTranslation } from '@/lib/i18n';
 import {
-  Badge,
   Button,
   ButtonLink,
   EmptyState,
@@ -39,6 +37,8 @@ interface PublisherSeriesCatalogViewProps {
 
 type FilterTab = 'all' | 'needs_review' | 'scheduled';
 type SortOption = 'latest' | 'az';
+
+const RELEASE_PREVIEW_SIZE = 8;
 
 export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProps> = ({
   onShowToast,
@@ -59,7 +59,7 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
         workspaceId: selectedWorkspaceId,
         status: 'ChapterApproved',
         pageIndex: 1,
-        pageSize: 8,
+        pageSize: RELEASE_PREVIEW_SIZE,
       }),
     enabled: Boolean(selectedWorkspaceId),
   });
@@ -96,18 +96,6 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
             <Button
               variant='secondary'
               size='sm'
-              onClick={() => {
-                void catalog.refetch();
-                if (selectedWorkspaceId) void releaseQueue.refetch();
-              }}
-              loading={catalog.isFetching || releaseQueue.isFetching}
-              leadingIcon={<RefreshCw className='w-3.5 h-3.5' />}
-            >
-              {t('shared.refresh')}
-            </Button>
-            <Button
-              variant='secondary'
-              size='sm'
               onClick={() => navigate('/catalog')}
               leadingIcon={<BookOpen className='w-3.5 h-3.5 text-studio-ink-subtle' />}
             >
@@ -130,6 +118,12 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
           }
           data-testid='publisher-studio-release-queue'
         >
+          {releaseQueue.isSuccess &&
+            releaseQueue.data.totalCount > releaseQueue.data.items.length && (
+              <p className='pb-2 text-xs text-studio-ink-muted'>
+                {t('overviewScope.studio', { count: releaseQueue.data.items.length })}
+              </p>
+            )}
           {releaseQueue.isError ? (
             <InlineRetry
               block
@@ -175,29 +169,31 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
       {/* Filter Tabs and Search Bar */}
       <div className='bg-studio-zone border border-studio-line-card rounded-2xl p-4 space-y-4'>
         {/* Tabs */}
-        <SegTabs
-          aria-label={t('catalog.title')}
-          value={activeTab}
-          onChange={(id) => setActiveTab(id as FilterTab)}
-          items={[
-            {
-              id: 'all',
-              label: t('catalog.tabAll'),
-              icon: <Layers className='w-3.5 h-3.5' />,
-            },
-            {
-              id: 'needs_review',
-              label: t('catalog.tabNeedsReview'),
-              icon: <Flame className='w-3.5 h-3.5 text-amber-500' />,
-              count: releaseQueue.isSuccess ? releaseQueue.data.totalCount : undefined,
-            },
-            {
-              id: 'scheduled',
-              label: t('catalog.tabScheduled'),
-              icon: <Calendar className='w-3.5 h-3.5' />,
-            },
-          ]}
-        />
+        <div className='-mx-1 overflow-x-auto px-1'>
+          <SegTabs
+            aria-label={t('catalog.title')}
+            value={activeTab}
+            onChange={(id) => setActiveTab(id as FilterTab)}
+            items={[
+              {
+                id: 'all',
+                label: t('catalog.tabAll'),
+                icon: <Layers className='w-3.5 h-3.5' />,
+              },
+              {
+                id: 'needs_review',
+                label: t('catalog.tabNeedsReview'),
+                icon: <Flame className='w-3.5 h-3.5 text-amber-500' />,
+                count: releaseQueue.isSuccess ? releaseQueue.data.totalCount : undefined,
+              },
+              {
+                id: 'scheduled',
+                label: t('catalog.tabScheduled'),
+                icon: <Calendar className='w-3.5 h-3.5' />,
+              },
+            ]}
+          />
+        </div>
 
         {/* Search, Studio dropdown, Sort dropdown */}
         <div className='flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3'>
@@ -329,10 +325,6 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
                         <Briefcase className='w-3.5 h-3.5 text-studio-accent-text' />
                         <span>{s.workspaceName}</span>
                       </span>
-
-                      <Badge tone='success' size='sm' dot>
-                        {s.status === 'Ongoing' ? t('detail.ongoing') : s.status}
-                      </Badge>
                     </div>
 
                     {/* Title */}
@@ -452,7 +444,9 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
                         }
                         trailingIcon={<ChevronRight />}
                       >
-                        {t('catalog.manageAndReview')}
+                        {s.approvedChaptersCount > 0
+                          ? t('catalog.manageAndReview')
+                          : t('catalog.openSeries')}
                       </Button>
                     </div>
                   </div>

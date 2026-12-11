@@ -173,8 +173,7 @@
     "attempt": "Attempt {attempt}",
     "submittedAt": "Submitted {date}",
     "decidedAt": "Decided {date}",
-    "returnReason": "Return reason:",
-    "scriptRevisions": "Script revisions:"
+    "returnReason": "Return reason:"
   },
   "submitPreview": {
     "close": "Close",
@@ -499,9 +498,7 @@
     "untitledChapter": "Untitled",
     "noActiveChapter": "No active chapter",
     "noActiveChapterDesc": "Choose a chapter to begin writing its script.",
-    "scenesMetric": "Scenes",
     "pagesMetric": "Pages",
-    "scenesCount": "{count} scenes",
     "lastEdited": "Last edited:",
     "continueAction": "Continue writing",
     "openScripts": "Open scripts",
@@ -546,11 +543,6 @@
     "viewOutline": "View outline",
     "waitingUnlock": "Pending unlock",
     "toolPanelTitle": "Writer tool panel",
-    "sceneOutline": "Scene Outline",
-    "sceneOutlineHint": "Scene division notes · Does not affect logic",
-    "addScene": "+ Add Scene",
-    "sceneNumber": "SCENE {n}",
-    "untitledScene": "UNTITLED SCENE",
     "unassignedPages": "No pages assigned",
     "linesCount": "{count} lines",
     "inChapter": "In Chapter",

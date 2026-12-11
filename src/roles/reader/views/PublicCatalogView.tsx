@@ -63,7 +63,6 @@ export const PublicCatalogView: React.FC = () => {
   const navigate = useNavigate();
   const { isSignedIn, requestLogin, catalogHeader } = useReaderContext();
   const numberFormat = useMemo(() => new Intl.NumberFormat(lang), [lang]);
-  const compactFormat = useMemo(() => new Intl.NumberFormat(lang, { notation: 'compact' }), [lang]);
   const relativeFormat = useMemo(
     () => new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }),
     [lang],
@@ -344,30 +343,12 @@ export const PublicCatalogView: React.FC = () => {
         priority={priority}
         className={compact ? 'w-20 shrink-0 shadow-xs' : 'shadow-xs'}
       >
-        {!compact && (
+        {!compact && item.isCompleted && (
           <div className='absolute left-2 top-2 flex flex-col items-start gap-1'>
-            {isRecentlyUpdated(item, now) && (
-              <span className='rounded bg-studio-accent-hover px-1.5 py-0.5 text-xs font-bold text-paper-canvas'>
-                {t('workspace.reader.catalog.newBadge')}
-              </span>
-            )}
-            {item.isCompleted && (
-              <span className='rounded bg-studio-mint px-1.5 py-0.5 text-xs font-semibold text-paper-canvas'>
-                {t('workspace.reader.catalog.statusCompleted')}
-              </span>
-            )}
+            <span className='rounded bg-studio-mint px-1.5 py-0.5 text-xs font-semibold text-paper-canvas'>
+              {t('workspace.reader.catalog.statusCompleted')}
+            </span>
           </div>
-        )}
-        {!compact && item.publishedChapterCount > 0 && (
-          <span className='absolute bottom-2 left-2 rounded bg-stone-900/80 px-1.5 py-0.5 text-xs font-semibold text-white'>
-            {t('workspace.reader.catalog.chapterBadge', { number: item.publishedChapterCount })}
-          </span>
-        )}
-        {!compact && (item.viewCount ?? 0) > 0 && (
-          <span className='absolute bottom-2 right-2 inline-flex items-center gap-1 rounded bg-stone-900/80 px-1.5 py-0.5 text-xs font-semibold text-white'>
-            <Eye className='w-3 h-3' aria-hidden='true' />
-            {compactFormat.format(item.viewCount ?? 0)}
-          </span>
         )}
       </SeriesCover>
       <div className='min-w-0 flex-1'>
@@ -622,13 +603,7 @@ export const PublicCatalogView: React.FC = () => {
                       title={item.title}
                       coverUrl={chapter?.coverUrl || item.coverUrl}
                       className='pf-update-cover'
-                    >
-                      {isRecentlyUpdated(item, now) && (
-                        <span className='pf-update-badge'>
-                          {t('workspace.reader.catalog.newBadge')}
-                        </span>
-                      )}
-                    </SeriesCover>
+                    />
                     <span className='pf-update-copy'>
                       <strong>{item.title}</strong>
                       <span>

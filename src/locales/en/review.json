@@ -174,14 +174,9 @@
       "title": "Chapter {number}",
       "submission": "Submission #{attempt} · {date}",
       "noSubmission": "No submission yet",
-      "scenes": "{count} scenes",
       "backToChaptersTitle": "Back to chapter list",
       "chapterList": "Chapter list",
       "selectChapter": "Select chapter to view"
-    },
-    "nav": {
-      "label": "Scene index",
-      "title": "Scenes"
     },
     "tabs": {
       "notes": "Notes ({count})",
@@ -209,9 +204,6 @@
       "noteCount": "{count} notes",
       "commentLine": "Note",
       "commentLineTitle": "Comment on this line",
-      "commentScene": "Note scene",
-      "sceneLabel": "SCENE {number}",
-      "emptyScene": "This scene has no script lines.",
       "emptyTitle": "No script yet",
       "emptyBody": "The submitted version has no lines.",
       "viewerTitle": "Script & notes",
@@ -232,9 +224,6 @@
       "defaultWriter": "Writer"
     },
     "location": {
-      "line": "Scene {scene} · line {line}",
-      "removedLine": "Scene {scene} · removed line",
-      "scene": "Scene {scene}",
       "general": "General note",
       "row": "Page {page} · Panel {panel}",
       "page": "Page {page}"
@@ -711,7 +700,7 @@
     "submissionsModalTitle": "Review submission history",
     "closeBtn": "Close",
     "checklistItems": {
-      "script": "Dialogue matches storyboard script",
+      "script": "Dialogue matches the script",
       "bible": "Character & Series Bible consistency",
       "readingOrder": "Correct manga reading order (right-to-left)",
       "artQuality": "Linework & finished artwork quality",
@@ -796,7 +785,7 @@
     "panelLabel": "Panel {page}.{panel}",
     "panelOpenCrs": "{count} change requests",
     "panelMatched": "Matched",
-    "panelDirectionFallback": "Panel content from the scene script...",
+    "panelDirectionFallback": "Panel content from the script...",
     "staleVisualBadge": "Stale image"
   },
   "readerView": {

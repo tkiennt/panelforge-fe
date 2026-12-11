@@ -388,11 +388,6 @@ export const PanelReadout: React.FC<{
               <span className='font-mono font-bold text-xs text-studio-ink'>
                 {t('panelLayout.panelNumberBadge', { number: selectedPanel.panelNumber })}
               </span>
-              {selectedPanel.sceneId && (
-                <span className='text-xs text-studio-ink-subtle font-medium'>
-                  {t('panelLayout.sceneAssigned')}
-                </span>
-              )}
             </div>
             <div className='flex items-center gap-2 flex-wrap'>
               <div>

@@ -25,14 +25,13 @@ import {
 } from './scroll-review/ChapterAiMarksModal';
 import {
   normalizeWorkspaceRole,
-  parseStageTaskCanvasVersions,
-  parseStageTaskPanelLayout,
   pickLatestDecisionComment,
-  type AssignmentDto,
+  toReviewSubmissions,
   type ChangeRequestDto,
   type ChangeRequestLayer,
+  type ReviewSubmission,
+  type ReviewTask,
   type StageTaskChangeItemRequest,
-  type SubmissionDto,
   type VisualConsistencyReportDto,
   type VisualDeviationDto,
 } from '@/types';
@@ -42,9 +41,10 @@ import { pageService } from '@/services/page.service';
 import {
   countUnclosed,
   errorMessage,
-  getWorkActions,
+  isReviewerRole,
 } from '@/shared/features/collaboration/collaborationRules';
 import { ChapterReviewView } from './ChapterReviewView';
+import { toReviewTask } from './chapterReviewViewUtils';
 import { ReworkDueField } from '@/shared/features/task-board/ReworkDueField';
 import { suggestReworkDue } from '@/shared/lib/handover';
 import { dueInputToIso } from '@/shared/lib/taskGridSelection';
@@ -88,7 +88,7 @@ interface ReviewViewProps {
 }
 
 const ZOOM_STEPS = [0.5, 0.75, 1, 1.25, 1.5, 2, 3];
-const isPendingSub = (s: SubmissionDto) => s.status === 'Pending' || s.status === 0;
+const isPendingSub = (s: ReviewSubmission) => s.status === 'Pending';
 
 /**
  * Duyệt tranh của một việc Page/Panel (CF3). Editor xem bản nộp (so cạnh nhau với bản trước khi cần),
@@ -122,7 +122,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
 
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [assignment, setAssignment] = useState<AssignmentDto | null>(null);
+  const [assignment, setAssignment] = useState<ReviewTask | null>(null);
   const [reopenOpen, setReopenOpen] = useState(false);
   const [reopenError, setReopenError] = useState<string | null>(null);
   const [reopenGate3Conflict, setReopenGate3Conflict] = useState(false);
@@ -132,7 +132,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
   const [gridReviewerUserId, setGridReviewerUserId] = useState<string | null>(null);
   const [gridReviewerName, setGridReviewerName] = useState<string | null>(null);
   const [gridAwaitingStageName, setGridAwaitingStageName] = useState<string | null>(null);
-  const [submissions, setSubmissions] = useState<SubmissionDto[]>([]);
+  const [submissions, setSubmissions] = useState<ReviewSubmission[]>([]);
   const [changeRequests, setChangeRequests] = useState<ChangeRequestDto[]>([]);
   const [visualReport, setVisualReport] = useState<VisualConsistencyReportDto | null>(null);
   const [triageConflict, setTriageConflict] = useState<string | null>(null);
@@ -180,18 +180,15 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
         id: '',
         seriesId: seriesId || '',
         chapterId,
-        entityType: 'Chapter',
-        targetEntityId: chapterId,
+        pageId: null,
         pipelineStageId: '',
         stageName: t('chapterReview.wholeChapter'),
         stageOrder: 99,
         assigneeUserId: '',
-        assignedRole: 'Editor' as any,
+        assignedRole: 'Editor',
         brief: t('chapterReview.wholeChapter'),
         dueDate: null,
-        priority: 'Medium' as any,
-        status: 'UnderReview' as any,
-        createdAt: new Date().toISOString(),
+        status: 'UnderReview',
       });
       setLoading(false);
       return;
@@ -294,21 +291,6 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
           typeof assignmentService.getStageTaskSubmissions === 'function'
             ? await assignmentService.getStageTaskSubmissions(chapterId, cell.id).catch(() => [])
             : [];
-        const mappedSubs: SubmissionDto[] = rawSubs.map((s) => ({
-          id: s.id,
-          assignmentId: cell!.id,
-          chapterId,
-          submittedByUserId: s.submittedByUserId,
-          attemptNumber: s.attemptNumber,
-          status: s.status as SubmissionDto['status'],
-          submittedAt: s.submittedAt,
-          decidedByUserId: s.decidedByUserId ?? undefined,
-          decidedAt: s.decidedAt ?? undefined,
-          decisionComment: s.decisionComment ?? undefined,
-          artworkReferenceIds: s.artworkReferenceIds ?? [],
-          panelLayout: parseStageTaskPanelLayout(s.panelLayoutJson),
-          canvasVersions: parseStageTaskCanvasVersions(s.canvasVersionsJson),
-        }));
 
         setGridIsInputOutdated(Boolean(cell.isInputOutdated));
         setGridReviewerUserId(cell.reviewerUserId ?? null);
@@ -318,30 +300,19 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
           cell.lastDecisionComment?.trim() || pickLatestDecisionComment(rawSubs) || null,
         );
         setGridReopenReason(cell.reopenReason?.trim() || null);
-        setAssignment({
-          id: cell.id,
-          seriesId: seriesId || '',
-          chapterId,
-          entityType: cell.pageId ? 'Page' : 'Chapter',
-          targetEntityId: cell.pageId ?? chapterId,
-          pipelineStageId: cell.pipelineStageId,
-          stageName: stg?.name ?? 'Stage',
-          stageOrder: stg?.stageOrder ?? 99,
-          assigneeUserId: cellAssigneeId,
-          assignedRole: (lot?.assignedRole || stg?.allowedRole || 'Artist') as any,
-          brief:
-            lot?.brief?.trim() ||
-            `${stg?.name ?? 'Stage'} · ${pg ? t('artworkReview.header.page', { number: pg.pageNumber }) : t('chapterReview.wholeChapter')}`,
-          dueDate: lot?.dueDate ?? null,
-          priority: 'Medium' as any,
-          status: cell.status as any,
-          impactReviewReason: cell.isInputOutdated
-            ? cell.outdatedReason || t('artworkReview.impact.inputOutdatedFallback')
-            : null,
-          createdAt: cell.startedAt ?? new Date().toISOString(),
-        });
+        setAssignment(
+          toReviewTask({
+            seriesId: seriesId || '',
+            chapterId,
+            task: cell,
+            stage: stg,
+            lot,
+            fallbackBrief: `${stg?.name ?? 'Stage'} · ${pg ? t('artworkReview.header.page', { number: pg.pageNumber }) : t('chapterReview.wholeChapter')}`,
+            outdatedFallback: t('artworkReview.impact.inputOutdatedFallback'),
+          }),
+        );
         setChangeRequests([]);
-        setSubmissions(mappedSubs);
+        setSubmissions(toReviewSubmissions(cell.id, rawSubs));
         setVisualReport(report);
         setChapterNumber(chapter?.chapterNumber ?? null);
         if (pg?.pageNumber != null) setPageNumber(pg.pageNumber);
@@ -360,7 +331,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
 
   const isChapterReview =
     !!assignment &&
-    String(assignment.entityType) === 'Chapter' &&
+    assignment.pageId == null &&
     ((assignment.stageOrder ?? 0) > 1 || !assignment.stageName?.toLowerCase().includes('script'));
 
   const arts = useSubmissionArtworks(chapterId, isChapterReview ? null : assignment, submissions);
@@ -412,18 +383,13 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
     if (taskId) writeDrafts('artworkReview', taskId, submissionId, next);
   };
 
-  const work = useMemo(
-    () =>
-      assignment
-        ? getWorkActions(assignment, {
-            userId: currentUserId,
-            workspaceRole,
-            changeRequests,
-            hasCurrentArtwork: null,
-          })
-        : null,
-    [assignment, currentUserId, workspaceRole, changeRequests],
-  );
+  // Không ai tự duyệt việc của mình (BR-06): người nhận ô không được duyệt dù có vai Editor/Producer.
+  const work = assignment
+    ? {
+        isAssignee: !!currentUserId && assignment.assigneeUserId === currentUserId,
+        isReviewer: isReviewerRole(workspaceRole),
+      }
+    : null;
   const isProducer = normalizeWorkspaceRole(workspaceRole) === 'PRODUCER';
   const isLockedByOtherReviewer = Boolean(
     String(assignment?.status) === 'UnderReview' &&
@@ -460,7 +426,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
       if (c.assetReferenceId) return c.assetReferenceId === artId;
       if (!artId.startsWith('composite-sub-')) return false;
       const subId = artId.replace('composite-sub-', '');
-      return c.submissionId ? c.submissionId === subId : pendingSub?.id === subId;
+      return pendingSub?.id === subId;
     },
     [pendingSub],
   );
@@ -961,15 +927,13 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
         : unclosed > 0
           ? t('scriptReview.decision.blockedByUnclosed', { count: unclosed })
           : null;
-  const targetPanelId =
-    String(assignment.entityType) === 'Panel' ? assignment.targetEntityId : null;
   const pagePanelIds = new Set(arts.panels.map((p) => p.id));
   const pageDeviations = (visualReport?.deviations ?? []).filter(
     (d) =>
       d.isDeviation &&
       String(d.severity) === 'Blocking' &&
       OPEN_FINDING_STATUSES.includes(String(d.status)) &&
-      deviationMatchesPage(d, arts.pageId, pagePanelIds, targetPanelId),
+      deviationMatchesPage(d, arts.pageId, pagePanelIds, null),
   ).length;
 
   const notice = (() => {
@@ -1001,7 +965,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
           ? `${t('artworkReview.header.page', { number: pageNumber })} · #${p.panelNumber}`
           : `#${p.panelNumber}`,
     }));
-  const defaultGraphPanelId = targetPanelId || reviewPanelChoices[0]?.id || null;
+  const defaultGraphPanelId = reviewPanelChoices[0]?.id ?? null;
   const showReviewAiGraphBtn = Boolean(
     effectiveSeriesId &&
     defaultGraphPanelId &&
@@ -1439,7 +1403,6 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
                 report={visualReport}
                 pageId={arts.pageId}
                 panels={arts.panels}
-                panelId={targetPanelId}
                 canTriage={!!work?.isReviewer}
                 busy={busy}
                 triageConflict={triageConflict}

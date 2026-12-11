@@ -109,11 +109,6 @@ vi.mock('@/roles/producer/views/StudioSettingsView', () => ({
   default: () => <div data-testid='studio-settings-view'>Studio Settings</div>,
 }));
 
-vi.mock('@/roles/producer/views/SeriesSettingsView', () => ({
-  SeriesSettingsView: () => <div data-testid='series-settings-view'>Series Settings</div>,
-  default: () => <div data-testid='series-settings-view'>Series Settings</div>,
-}));
-
 vi.mock('@/roles/producer/views/ChapterProductionView', () => {
   const MockChapterProduction = () => {
     const location = useLocation();
@@ -393,30 +388,37 @@ describe('Producer Routes & Redirects (prod-01)', () => {
   it.each<[WorkspaceRole, RegExp, string]>([
     ['ARTIST', /^mở bàn vẽ$/i, 'artist-desk'],
     ['WRITER', /^viết kịch bản$/i, 'script-editor'],
-  ])('opens the selected chapter in the existing desk for %s', async (role, openLabel, deskId) => {
-    renderRoutes('/workspaces/ws-1/series/ser-1/production?chapter=c1', {
-      currentWorkspaceRole: role,
-      activeProjectRoles: [role],
-    });
-    const card = await screen.findByRole('radio', { name: /first story chapter/i });
-    expect(card).toHaveAttribute('aria-checked', 'true');
-    // CTR-05: khung chương chung hiện mọi chương của series, chương không có việc chỉ không có số việc.
-    expect(screen.getByRole('radio', { name: /second story chapter/i })).toHaveAttribute(
-      'aria-checked',
-      'false',
-    );
-    expect(screen.queryByTestId(deskId)).not.toBeInTheDocument();
-    if (role === 'ARTIST')
-      expect(screen.queryByText('Letter', { exact: true })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: openLabel }));
-    expect(await screen.findByTestId(deskId)).toHaveTextContent('chapterId=c1');
-    expect(screen.getByTestId('focus-workspace-layout')).toBeInTheDocument();
-    fireEvent.click(screen.getByTestId('focus-series-link'));
-    expect(await screen.findByRole('radio', { name: /first story chapter/i })).toHaveAttribute(
-      'aria-checked',
-      'true',
-    );
-  });
+  ])(
+    'opens the selected chapter in the existing desk for %s',
+    async (role, openLabel, deskId) => {
+      // The chapter frame and desks load lazily. Wait for each destination before checking it.
+      const routeWait = { timeout: 10_000 };
+      const selectedChapterRadio = () =>
+        screen.findByRole('radio', { name: /first story chapter/i, checked: true }, routeWait);
+
+      renderRoutes('/workspaces/ws-1/series/ser-1/production?chapter=c1', {
+        currentWorkspaceRole: role,
+        activeProjectRoles: [role],
+      });
+      expect(await selectedChapterRadio()).toBeInTheDocument();
+      // CTR-05: khung chương chung hiện mọi chương của series, chương không có việc chỉ không có số việc.
+      expect(screen.getByRole('radio', { name: /second story chapter/i })).toHaveAttribute(
+        'aria-checked',
+        'false',
+      );
+      expect(screen.queryByTestId(deskId)).not.toBeInTheDocument();
+      if (role === 'ARTIST')
+        expect(screen.queryByText('Letter', { exact: true })).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: openLabel }));
+      expect(await screen.findByTestId(deskId, {}, routeWait)).toHaveTextContent('chapterId=c1');
+      expect(screen.getByTestId('focus-workspace-layout')).toBeInTheDocument();
+
+      fireEvent.click(screen.getByTestId('focus-series-link'));
+      expect(await selectedChapterRadio()).toBeInTheDocument();
+    },
+    35_000,
+  );
 
   it('lets Artist browse other chapters and preserves the drawing pre-production guard', async () => {
     renderRoutes('/workspaces/ws-1/series/ser-1/production', {
@@ -497,9 +499,9 @@ describe('Producer Routes & Redirects (prod-01)', () => {
     expect(await screen.findByTestId('studio-settings-view')).toBeInTheDocument();
   });
 
-  it('renders SeriesSettingsView on series settings route for PRODUCER', async () => {
+  it('sends the retired series settings route to the series overview', async () => {
     renderRoutes('/workspaces/ws-1/series/ser-1/settings');
-    expect(await screen.findByTestId('series-settings-view')).toBeInTheDocument();
+    expect(await screen.findByTestId('series-overview-view')).toBeInTheDocument();
   });
 
   it('renders SeriesRevenueView on series revenue route for PRODUCER', async () => {

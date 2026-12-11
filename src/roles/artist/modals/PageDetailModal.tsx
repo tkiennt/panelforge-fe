@@ -78,7 +78,7 @@ export const PageDetailModal: React.FC<PageDetailModalProps> = ({
             {pageNumber}
           </span>
           <span className='text-xs font-mono text-studio-ink-muted font-medium'>
-            {t('pageDetailModal.sceneDetails', { pageType })}
+            {t('pageDetailModal.pageDetails', { pageType })}
           </span>
         </div>
       }
