@@ -4553,5 +4553,22 @@
     "aiKeyPaidShort": "Gói trả phí",
     "aiKeyUnsetDesc": "Admin chưa khai báo",
     "aiKeyUnsetShort": "Chưa khai báo"
+  },
+  "reviewInsights": {
+    "ageUnderDay": "Dưới 24 giờ",
+    "ageOneToThree": "1 đến dưới 3 ngày",
+    "ageThreeToSeven": "3 đến dưới 7 ngày",
+    "ageSevenPlus": "Từ 7 ngày",
+    "ageUnknown": "Thiếu ngày nộp",
+    "onTime": "Đúng hạn",
+    "late": "Phát hành trễ",
+    "overdue": "Quá hạn",
+    "upcoming": "Sắp tới",
+    "firstPassTitle": "Duyệt ngay lần nộp đầu",
+    "firstPassNote": "30 ngày · chỉ tính lượt đã có quyết định",
+    "queueAgeTitle": "Thời gian chờ duyệt",
+    "scheduleTitle": "Lịch phát hành",
+    "scheduleNote": "Chương có ngày mục tiêu · UTC",
+    "canonByEraTitle": "Canon theo Era"
   }
 }
