@@ -128,9 +128,7 @@ export const ResourcePolicyPanel: React.FC<{ onSaved: (message: string) => void 
   };
 
   return (
-    <AdminCard
-      title={t('admin.resources.policy.title')}
-    >
+    <AdminCard title={t('admin.resources.policy.title')}>
       {policy.isFromSettings && (
         <p className='mb-4 p-3 rounded-xl border border-blue-200 bg-blue-50 text-sm text-blue-900'>
           {t('admin.resources.policy.notConfigured')}

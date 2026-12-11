@@ -132,9 +132,7 @@ export const UploadLimitsPanel: React.FC<{ onSaved: (message: string) => void }>
   );
 
   return (
-    <AdminCard
-      title={t('admin.resources.uploadLimits.title')}
-    >
+    <AdminCard title={t('admin.resources.uploadLimits.title')}>
       {limits.isDefault && (
         <p className='mb-4 p-3 rounded-xl border border-blue-200 bg-blue-50 text-sm text-blue-900'>
           {t('admin.resources.uploadLimits.notConfigured')}

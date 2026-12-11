@@ -119,7 +119,6 @@ export const PublisherRevenueView: React.FC = () => {
         description={t('revenue.subtitle')}
       />
 
-
       <div className='flex flex-wrap gap-2.5'>
         <SearchInput
           type='text'

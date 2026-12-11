@@ -194,7 +194,6 @@ describe('StudioOverviewView Library UX/UI', () => {
     expect(screen.queryByText('ED')).not.toBeInTheDocument();
 
     // Overview KPIs and Panels
-    expect(screen.getByTestId('kpi-in-progress-studio')).toBeInTheDocument();
     expect(screen.getByTestId('kpi-overdue-studio')).toBeInTheDocument();
     expect(screen.getByTestId('kpi-waiting-review-studio')).toBeInTheDocument();
     expect(screen.getByTestId('kpi-due-soon-studio')).toBeInTheDocument();

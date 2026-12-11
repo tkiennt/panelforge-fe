@@ -66,11 +66,7 @@ export const overdueHoursUnderDay = (dueDate: string | null, now = new Date()): 
 };
 
 /** Tiêu đề việc: series · chương (hoặc mục Bible). */
-export const todoTitle = (
-  todo: MyTodo,
-  chapterLabel: (n: number) => string,
-  showSeries = true,
-) => {
+export const todoTitle = (todo: MyTodo, chapterLabel: (n: number) => string, showSeries = true) => {
   const prefix = showSeries ? `${todo.seriesTitle} · ` : '';
   const cell = todo.bibleCell;
   if (cell)

@@ -77,11 +77,9 @@ vi.mock('@/services/quota.service', async (importOriginal) => ({
 vi.mock('@/services/payment.service', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@/services/payment.service')>()),
   paymentService: {
-    getPayments: vi
-      .fn()
-      .mockResolvedValue({
-        summary: { totalRevenueVnd: 0, paidTransactionsCount: 0, packageSales: [] },
-      }),
+    getPayments: vi.fn().mockResolvedValue({
+      summary: { totalRevenueVnd: 0, paidTransactionsCount: 0, packageSales: [] },
+    }),
   },
   monetizationService: {
     getReaderStats: vi.fn().mockResolvedValue({

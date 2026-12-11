@@ -1345,7 +1345,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
                           ? 'text-emerald-700 dark:text-emerald-400'
                           : isActive
                             ? 'text-studio-accent-text'
-                            : 'font-medium text-studio-ink-faint dark:text-stone-500',
+                            : 'font-medium text-studio-ink-subtle dark:text-stone-500',
                       )}
                     >
                       {isDone && <Check className='size-3.5' aria-hidden='true' />}

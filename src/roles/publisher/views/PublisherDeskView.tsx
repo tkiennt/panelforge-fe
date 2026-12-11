@@ -176,13 +176,16 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
       : handedOffChapters.filter((chapter) => {
           const editions = editionsByChapterId[chapter.id];
           if (!editions?.length) return selectedLanguage === 'vi';
-          return editions.some((edition) => edition.languageCode.toLowerCase() === selectedLanguage);
+          return editions.some(
+            (edition) => edition.languageCode.toLowerCase() === selectedLanguage,
+          );
         });
   const approvedChapters = chaptersInScope.filter(
     (chapter) => chapter.status === 'ChapterApproved' || String(chapter.status) === 'Approved',
   );
   const publishedChapters = chaptersInScope.filter(
-    (chapter) => chapter.status === 'HandedOffAndPublished' || String(chapter.status) === 'Published',
+    (chapter) =>
+      chapter.status === 'HandedOffAndPublished' || String(chapter.status) === 'Published',
   );
   const filteredChapters =
     activeTab === 'approved'
@@ -203,9 +206,9 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
 
   const hasFilters = Boolean(
     (!scopedWorkspaceId && selectedWorkspaceId) ||
-      selectedSeriesId ||
-      selectedLanguage !== 'all' ||
-      searchQuery,
+    selectedSeriesId ||
+    selectedLanguage !== 'all' ||
+    searchQuery,
   );
 
   const clearFilters = () => {
@@ -270,9 +273,7 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
                   ? t('desk.tableTitlePublished')
                   : t('desk.tableTitleAll')}
             </span>
-            <CountChip className='font-mono'>
-              {countLabel(filteredChapters.length)}
-            </CountChip>
+            <CountChip className='font-mono'>{countLabel(filteredChapters.length)}</CountChip>
           </div>
 
           <SegTabs
@@ -393,7 +394,11 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
             <Spinner />
           </div>
         ) : loadError ? (
-          <InlineRetry block message={t('desk.loadErrorTitle')} onRetry={() => void fetchChapters()} />
+          <InlineRetry
+            block
+            message={t('desk.loadErrorTitle')}
+            onRetry={() => void fetchChapters()}
+          />
         ) : filteredChapters.length === 0 ? (
           <div className='p-12 text-center text-studio-ink-muted space-y-2'>
             <CheckCircle2 className='w-8 h-8 text-studio-ink-faint mx-auto' />
@@ -423,7 +428,7 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
                         className='w-11 h-15 object-cover rounded-lg border border-studio-line shadow-2xs shrink-0 bg-studio-hover'
                         fallback={
                           <div className='w-11 h-15 rounded-lg bg-studio-paper-warm border border-studio-line flex flex-col items-center justify-center text-center font-mono shrink-0 shadow-2xs'>
-                            <span className='text-xs text-studio-ink-faint font-bold'>
+                            <span className='text-xs text-studio-ink-subtle font-bold'>
                               {t('desk.chapterShortUpper')}
                             </span>
                             <span className='text-xs font-bold text-studio-accent'>
@@ -434,7 +439,7 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
                       />
                     ) : (
                       <div className='w-11 h-15 rounded-lg bg-studio-paper-warm border border-studio-line flex flex-col items-center justify-center text-center font-mono shrink-0 shadow-2xs'>
-                        <span className='text-xs text-studio-ink-faint font-bold'>
+                        <span className='text-xs text-studio-ink-subtle font-bold'>
                           {t('desk.chapterShortUpper')}
                         </span>
                         <span className='text-xs font-bold text-studio-accent'>

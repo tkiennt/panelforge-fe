@@ -641,7 +641,9 @@ describe('WorkspaceListView Component', () => {
 
     const card = await screen.findByTestId('open-own-studio-card');
     expect(
-      within(card).getByRole('button', { name: /Xem gói (Mở )?Studio|See the Open Studio package/ }),
+      within(card).getByRole('button', {
+        name: /Xem gói (Mở )?Studio|See the Open Studio package/,
+      }),
     ).toBeInTheDocument();
     expect(screen.queryByTestId('open-studio-resources')).not.toBeInTheDocument();
   });

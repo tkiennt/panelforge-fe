@@ -420,8 +420,14 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
         }}
       />
 
-      <section className='space-y-2' aria-label={t('workspace.overviewScope.editorSeries')} data-testid='overview-kpi-scope'>
-        <p className='text-sm font-medium text-studio-ink-muted'>{t('workspace.overviewScope.editorSeries')}</p>
+      <section
+        className='space-y-2'
+        aria-label={t('workspace.overviewScope.editorSeries')}
+        data-testid='overview-kpi-scope'
+      >
+        <p className='text-sm font-medium text-studio-ink-muted'>
+          {t('workspace.overviewScope.editorSeries')}
+        </p>
         <KpiRow>
           <Link to={reviewQueueHref} className={KPI_LINK_CLASS} data-testid='kpi-link-waiting'>
             <KpiCard
@@ -433,7 +439,9 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
                   ? queueIncomplete
                   : allHandled
                     ? t('production.seriesOverview.allHandled', 'Đã xử lý hết')
-                    : kindsPresent.map((k) => t(`production.seriesOverview.kind.${k}`, k)).join(' · ')
+                    : kindsPresent
+                        .map((k) => t(`production.seriesOverview.kind.${k}`, k))
+                        .join(' · ')
               }
               subLineTone={allHandled ? 'ok' : 'muted'}
               visual={queueReady && <QueueKindRing counts={countQueueByKind(seriesQueue)} />}
@@ -779,7 +787,6 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
           </DataTable>
         )}
       </Panel>
-
     </div>
   );
 };

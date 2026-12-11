@@ -451,15 +451,12 @@ describe('AppShell Component', () => {
     expect(screen.getByTestId('admin-portal-header')).toHaveTextContent('Cổng quản trị');
     // Đủ các mục quản trị, mục đang mở được đánh dấu
     for (const label of [
-      'Tổng quan',
-      'Người dùng & quyền',
-      'Cấu hình AI',
-      'Studio & tài nguyên',
-      'Gói dịch vụ & bảng giá',
-      'Tài khoản ngân hàng',
-      'Chính sách phiên',
-      'Nhật ký hệ thống',
-      'Doanh thu & giao dịch',
+      'Bảng điều khiển',
+      'Người dùng & Studio',
+      'Doanh thu',
+      'AI',
+      'Hệ thống',
+      'Giám sát',
     ]) {
       expect(screen.getAllByText(label).length).toBeGreaterThan(0);
     }

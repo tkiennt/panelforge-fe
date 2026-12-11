@@ -1106,20 +1106,15 @@ export const AiAssistPanel: React.FC<Props> = ({
           </div>
         )}
 
-        {isScriptWorkflow &&
-          !hasLinkedLines &&
-          !effectiveAppendScript &&
-          existingLineCount > 0 && (
-            <div
-              data-testid='ai-script-replace-warning'
-              className='flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-900'
-            >
-              <AlertTriangle className='mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600' />
-              <span>
-                {t('scriptStudio.aiPanel.replaceWarning', { count: existingLineCount })}
-              </span>
-            </div>
-          )}
+        {isScriptWorkflow && !hasLinkedLines && !effectiveAppendScript && existingLineCount > 0 && (
+          <div
+            data-testid='ai-script-replace-warning'
+            className='flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-900'
+          >
+            <AlertTriangle className='mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600' />
+            <span>{t('scriptStudio.aiPanel.replaceWarning', { count: existingLineCount })}</span>
+          </div>
+        )}
 
         {workflowType === 'Storyboard' && hasPanels && (
           <div

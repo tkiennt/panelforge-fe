@@ -427,7 +427,6 @@ export const matchesTodoKpi = (todo: MyTodo, kpi: MyTodoKpi): boolean => {
   }
 };
 
-
 /**
  * Trạng thái của một việc ở Bàn việc. Mỗi việc thuộc đúng một trạng thái nên tổng các tab
  * bằng tổng việc; "quá hạn" là nhóm theo hạn, không phải trạng thái.

@@ -201,7 +201,7 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
   const selectedChapter =
     lookupRequestedChapter && !requestedChapterQuery.isSuccess
       ? null
-      : visibleChapters.find((c) => c.id === chapterParam) ?? defaultChapter;
+      : (visibleChapters.find((c) => c.id === chapterParam) ?? defaultChapter);
   useChapterLiveUpdates(selectedChapter?.id);
   const phase = selectedChapter ? resolveChapterPhase(selectedChapter.status) : 'preProduction';
   const defaultTab = config.defaultTab(phase);

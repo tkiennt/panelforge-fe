@@ -51,9 +51,7 @@ export const StudioResourcePriceCard: React.FC<{
     v != null ? money.format(v) : t('admin.studioPackage.notOnSale');
 
   return (
-    <AdminCard
-      title={t('admin.studioResources.title')}
-    >
+    <AdminCard title={t('admin.studioResources.title')}>
       {isError ? (
         <p className='text-sm text-red-700' role='alert'>
           {(error as Error).message}

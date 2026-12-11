@@ -47,7 +47,17 @@ import { ChapterReaderModal } from '@/shared/modals/ChapterReaderModal';
 import { ChapterPriceBadge } from '@/shared/components/ChapterPriceBadge';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { useTranslation } from '@/lib/i18n';
-import { Badge, Button, ButtonLink, Modal, PageHeader, Panel, SegTabs, Spinner, Tabs } from '@/shared/ui';
+import {
+  Badge,
+  Button,
+  ButtonLink,
+  Modal,
+  PageHeader,
+  Panel,
+  SegTabs,
+  Spinner,
+  Tabs,
+} from '@/shared/ui';
 
 interface PublisherSeriesDetailViewProps {
   onShowToast?: (title: string, desc: string) => void;
@@ -201,9 +211,10 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
   }, [handedOffChapters, activeTab]);
 
   const pendingReleaseChapters = useMemo(
-    () => handedOffChapters.filter(
-      (chapter) => chapter.status === 'ChapterApproved' || chapter.status === 'Approved',
-    ),
+    () =>
+      handedOffChapters.filter(
+        (chapter) => chapter.status === 'ChapterApproved' || chapter.status === 'Approved',
+      ),
     [handedOffChapters],
   );
   const approvedCount = pendingReleaseChapters.length;
@@ -283,12 +294,20 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
         {approvedCount > 0 ? (
           <ul className='divide-y divide-studio-line-soft'>
             {pendingReleaseChapters.slice(0, RELEASE_PREVIEW_SIZE).map((chapter) => (
-              <li key={chapter.id} className='flex flex-wrap items-center justify-between gap-2 py-2.5'>
+              <li
+                key={chapter.id}
+                className='flex flex-wrap items-center justify-between gap-2 py-2.5'
+              >
                 <span className='min-w-0 break-words text-sm font-medium text-studio-ink'>
-                  {t('detail.releaseQueueChapter', { number: chapter.chapterNumber, title: chapter.title })}
+                  {t('detail.releaseQueueChapter', {
+                    number: chapter.chapterNumber,
+                    title: chapter.title,
+                  })}
                 </span>
                 <ButtonLink
-                  to={publisherPaths.chapter(workspaceId, seriesId, chapter.id) + '?section=editions'}
+                  to={
+                    publisherPaths.chapter(workspaceId, seriesId, chapter.id) + '?section=editions'
+                  }
                   size='sm'
                   variant='primary'
                 >

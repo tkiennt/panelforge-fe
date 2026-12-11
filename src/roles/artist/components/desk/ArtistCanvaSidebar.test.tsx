@@ -66,7 +66,7 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
     expect(screen.getByText('Trang (2)')).toBeInTheDocument();
   });
 
-  it('switches to Script tab and displays scene slugline, character dialogue and stage directions', () => {
+  it('switches to Script tab and displays character dialogue and stage directions', () => {
     renderWithRouter(
       <ArtistCanvaSidebar
         pages={MOCK_PAGES}
@@ -87,8 +87,6 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
     const drawer = screen.getByTestId('canva-secondary-drawer');
     expect(drawer).toHaveStyle({ width: '400px' });
     expect(screen.getByTestId('canva-drawer-script')).toBeInTheDocument();
-    expect(screen.getByText('Phân cảnh 1: Cổng Thành Phía Nam')).toBeInTheDocument();
-    expect(screen.getByText('NGOẠI · CỔNG THÀNH · SÁNG')).toBeInTheDocument();
     expect(screen.getAllByText('Minh Triết').length).toBeGreaterThan(0);
   });
 

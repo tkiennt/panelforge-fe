@@ -78,8 +78,18 @@ describe('myWorkBoard', () => {
   });
 
   it('TASK-77.2: distinguishes startable vs waitingPrevStage lots for action labels', () => {
-    const startable = todo({ key: 'ready', isInProgress: false, isStartable: true, waitingPrevStage: false });
-    const locked = todo({ key: 'locked', isInProgress: false, isStartable: false, waitingPrevStage: true });
+    const startable = todo({
+      key: 'ready',
+      isInProgress: false,
+      isStartable: true,
+      waitingPrevStage: false,
+    });
+    const locked = todo({
+      key: 'locked',
+      isInProgress: false,
+      isStartable: false,
+      waitingPrevStage: true,
+    });
     expect(todoActionKey(startable)).toBe('start');
     expect(todoActionKey(locked)).toBe('view');
   });

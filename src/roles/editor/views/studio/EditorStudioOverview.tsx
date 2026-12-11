@@ -373,8 +373,14 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
           ))}
         </div>
       ) : (
-        <section className='space-y-2' aria-label={t('overviewScope.editorStudio')} data-testid='overview-kpi-scope'>
-          <p className='text-sm font-medium text-studio-ink-muted'>{t('overviewScope.editorStudio')}</p>
+        <section
+          className='space-y-2'
+          aria-label={t('overviewScope.editorStudio')}
+          data-testid='overview-kpi-scope'
+        >
+          <p className='text-sm font-medium text-studio-ink-muted'>
+            {t('overviewScope.editorStudio')}
+          </p>
           <KpiRow data-testid='overview-kpi-row'>
             <Link to={reviewQueueHref} className={KPI_LINK_CLASS} data-testid='kpi-link-waiting'>
               <KpiCard

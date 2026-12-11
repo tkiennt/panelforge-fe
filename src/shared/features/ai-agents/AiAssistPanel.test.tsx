@@ -1575,10 +1575,10 @@ describe('AiAssistPanel · nâng cấp Script Writer (nhóm 1 & 2)', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Accept/ }));
 
     const nextCard = await screen.findByTestId('ai-script-next-storyboard');
-    expect(nextCard).toHaveTextContent('Accept Script không tạo Trang và Panel');
+    expect(nextCard).toHaveTextContent('Đã áp dụng kịch bản cho chương.');
 
     const storyboardBtn = screen.getByRole('button', {
-      name: 'Tạo Trang và Panel bằng Storyboard',
+      name: 'Tạo trang và khung ở bước dàn trang',
     });
     fireEvent.click(storyboardBtn);
     expect(onOpenStoryboard).toHaveBeenCalledTimes(1);

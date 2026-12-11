@@ -1285,7 +1285,8 @@ export interface PaymentExceptionDto {
   userName: string | null;
   userEmail: string | null;
   amountVnd: number;
-  reason: 'PaidTwice' | 'AccountMismatch' | 'AmountTooLow' | 'ReaderDispute' | 'SePayMissingInSystem';
+  reason:
+    'PaidTwice' | 'AccountMismatch' | 'AmountTooLow' | 'ReaderDispute' | 'SePayMissingInSystem';
   providerReference: string;
   bankReferenceCode: string | null;
   bankAccountNo: string | null;

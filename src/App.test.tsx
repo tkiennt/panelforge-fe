@@ -239,12 +239,12 @@ describe('App Integration Smoke Test', () => {
     await waitFor(
       () => {
         expect(screen.getAllByText('PanelForge // Cổng quản trị').length).toBeGreaterThan(0);
-        expect(screen.getByRole('heading', { name: 'Tổng quan hệ thống' })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'Bảng điều khiển' })).toBeInTheDocument();
         // Menu của Admin phải hiện đầy đủ
-        expect(screen.getAllByText('Tổng quan').length).toBeGreaterThan(0);
-        expect(screen.getAllByText('Người dùng & quyền').length).toBeGreaterThan(0);
-        expect(screen.getAllByText('Cấu hình AI').length).toBeGreaterThan(0);
-        expect(screen.getAllByText('Nhật ký hệ thống').length).toBeGreaterThan(0);
+        expect(screen.getAllByText('Bảng điều khiển').length).toBeGreaterThan(0);
+        expect(screen.getAllByText('Người dùng & Studio').length).toBeGreaterThan(0);
+        expect(screen.getAllByText('AI').length).toBeGreaterThan(0);
+        expect(screen.getAllByText('Giám sát').length).toBeGreaterThan(0);
         // TUYỆT ĐỐI KHÔNG bị redirect về màn hình danh sách Workspace
         expect(screen.queryByText('Active Studio Workspaces')).not.toBeInTheDocument();
       },
@@ -451,7 +451,7 @@ describe('App Integration Smoke Test', () => {
     // Kiểm tra: ở lại /admin, render Admin Dashboard, KHÔNG bị bật ngược về /workspaces
     await waitFor(
       () => {
-        expect(screen.getByRole('heading', { name: 'Tổng quan hệ thống' })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'Bảng điều khiển' })).toBeInTheDocument();
         expect(screen.queryByText('Không gian sáng tạo')).not.toBeInTheDocument();
       },
       { timeout: 10000 },
@@ -487,7 +487,7 @@ describe('App Integration Smoke Test', () => {
     // Tìm và nhấn nút Đăng xuất trong App shell
     await waitFor(
       () => {
-        expect(screen.getByRole('heading', { name: 'Tổng quan hệ thống' })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'Bảng điều khiển' })).toBeInTheDocument();
       },
       { timeout: 10000 },
     );

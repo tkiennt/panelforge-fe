@@ -4,6 +4,7 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router-dom';
 import { ResourcesView } from './ResourcesView';
 import { ResourceRequestsPanel } from './ResourceRequestsPanel';
+import { ConfigureStudioModal } from './ConfigureStudioModal';
 import {
   quotaService,
   AdminResourceOverviewDto,
@@ -110,6 +111,16 @@ const renderAt = (route = '/admin?tab=resources') =>
     </MemoryRouter>,
   );
 
+// Cấu hình quota và duyệt yêu cầu không còn nằm trong bảng phân bổ: kiểm tra trực tiếp từng phần.
+const renderConfig = () =>
+  render(<ConfigureStudioModal studio={overview.studios[0]} onClose={vi.fn()} onSaved={vi.fn()} />);
+const renderRequests = () =>
+  render(
+    <MemoryRouter>
+      <ResourceRequestsPanel onReviewed={vi.fn()} />
+    </MemoryRouter>,
+  );
+
 describe('ResourcesView (Admin → Tài nguyên)', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -124,7 +135,6 @@ describe('ResourcesView (Admin → Tài nguyên)', () => {
     expect(screen.getByText('100.0%')).toBeInTheDocument();
     expect(screen.getByText('Gần hết')).toBeInTheDocument();
     expect(screen.getByText('Đã hết quota')).toBeInTheDocument();
-    expect(screen.getByText('1 yêu cầu chờ')).toBeInTheDocument();
   });
 
   it('lọc theo tìm kiếm và báo không có kết quả', async () => {
@@ -184,9 +194,7 @@ describe('ResourcesView (Admin → Tài nguyên)', () => {
 
   it('cấu hình quota: bắt buộc lý do, cảnh báo dưới mức dùng, rồi gửi đúng byte', async () => {
     vi.mocked(quotaService.updateResources).mockResolvedValue(overview.studios[0]);
-    renderAt();
-    await screen.findByRole('row', { name: /Studio Alpha/ });
-    fireEvent.click(screen.getAllByRole('button', { name: 'Cấu hình' })[0]);
+    renderConfig();
 
     const dialog = await screen.findByRole('dialog');
     fireEvent.change(within(dialog).getByLabelText(/Storage Quota \(GB\)/), {
@@ -218,9 +226,7 @@ describe('ResourcesView (Admin → Tài nguyên)', () => {
     vi.mocked(quotaService.updateResources).mockRejectedValue(
       new Error('Studio vừa được cập nhật'),
     );
-    renderAt();
-    await screen.findByRole('row', { name: /Studio Alpha/ });
-    fireEvent.click(screen.getAllByRole('button', { name: 'Cấu hình' })[0]);
+    renderConfig();
     const dialog = await screen.findByRole('dialog');
     fireEvent.change(within(dialog).getByLabelText(/Lý do điều chỉnh/), { target: { value: 'x' } });
     fireEvent.click(screen.getByRole('button', { name: 'Lưu' }));
@@ -229,7 +235,7 @@ describe('ResourcesView (Admin → Tài nguyên)', () => {
 
   it('từ chối yêu cầu bắt buộc ghi lý do', async () => {
     vi.mocked(quotaService.rejectRequest).mockResolvedValue({ ...pending, status: 'Rejected' });
-    renderAt('/admin?tab=resources&view=requests');
+    renderRequests();
     expect(await screen.findByText('Thêm chương mới')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Từ chối' }));
@@ -247,7 +253,7 @@ describe('ResourcesView (Admin → Tài nguyên)', () => {
 
   it('duyệt yêu cầu không cần ghi chú, cấp đúng mức xin', async () => {
     vi.mocked(quotaService.approveRequest).mockResolvedValue({ ...pending, status: 'Approved' });
-    renderAt('/admin?tab=resources&view=requests');
+    renderRequests();
     await screen.findByText('Thêm chương mới');
     fireEvent.click(screen.getByRole('button', { name: 'Duyệt' }));
     const dialog = await screen.findByRole('dialog');
@@ -259,7 +265,7 @@ describe('ResourcesView (Admin → Tài nguyên)', () => {
 
   it('duyệt với mức khác mức xin gửi grantedQuota', async () => {
     vi.mocked(quotaService.approveRequest).mockResolvedValue({ ...pending, status: 'Approved' });
-    renderAt('/admin?tab=resources&view=requests');
+    renderRequests();
     await screen.findByText('Thêm chương mới');
     fireEvent.click(screen.getByRole('button', { name: 'Duyệt' }));
     const dialog = await screen.findByRole('dialog');

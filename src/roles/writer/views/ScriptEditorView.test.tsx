@@ -167,9 +167,7 @@ const renderView = (
   } = {},
 ) =>
   render(
-    <MemoryRouter
-      initialEntries={['/workspaces/ws-1/series/se-1/script?chapterId=chap-1']}
-    >
+    <MemoryRouter initialEntries={['/workspaces/ws-1/series/se-1/script?chapterId=chap-1']}>
       <Routes>
         <Route
           path='/workspaces/:workspaceId/series/:seriesId/script'
@@ -1323,7 +1321,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
       await user.click(saveBtn);
 
       const banner = await screen.findByTestId('delete-blocked-banner');
-      expect(banner).toHaveTextContent(/không thể xóa/i);
+      expect(banner).toHaveTextContent(/không xoá được/i);
     });
   });
 
@@ -1589,9 +1587,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
                 {config.submitButtonLabel}
               </button>
             )}
-            <MemoryRouter
-              initialEntries={['/workspaces/ws-1/series/se-1/script?chapterId=chap-1']}
-            >
+            <MemoryRouter initialEntries={['/workspaces/ws-1/series/se-1/script?chapterId=chap-1']}>
               <Routes>
                 <Route
                   path='/workspaces/:workspaceId/series/:seriesId/script'

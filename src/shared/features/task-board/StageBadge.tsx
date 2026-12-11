@@ -56,7 +56,10 @@ export const StageBadge: React.FC<{
           className,
         )}
       >
-        <span className={cn('size-1.5 shrink-0 rounded-full', STAGE_KIND_DOTS[resolved])} aria-hidden='true' />
+        <span
+          className={cn('size-1.5 shrink-0 rounded-full', STAGE_KIND_DOTS[resolved])}
+          aria-hidden='true'
+        />
         <span className='min-w-0 truncate'>{label}</span>
       </span>
     );

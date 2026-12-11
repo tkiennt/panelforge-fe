@@ -66,7 +66,9 @@ const SeriesEntryNotice: React.FC<{ unavailable?: boolean }> = ({ unavailable })
     <div className='mx-auto max-w-2xl p-6'>
       <Alert
         tone='warning'
-        title={t(unavailable ? 'navigation.guard.seriesUnavailable' : 'navigation.guard.noSeriesRole')}
+        title={t(
+          unavailable ? 'navigation.guard.seriesUnavailable' : 'navigation.guard.noSeriesRole',
+        )}
       />
       <Button
         variant='secondary'
@@ -1058,34 +1060,38 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                   />
                   <Route
                     path='overview'
-                    element={seriesUnavailable ? <SeriesEntryNotice unavailable /> : (
-                      <ByRole
-                        {...rp}
-                        cases={{
-                          EDITOR: <EditorSeriesOverview workspaceRole='EDITOR' />,
-                          PUBLISHER: <PublisherSeriesDetailView onShowToast={showToast} />,
-                          WRITER: (
-                            <ContributorSeriesOverview
-                              role='WRITER'
-                              currentUserId={currentUserInfo?.id}
-                            />
-                          ),
-                          ARTIST: (
-                            <ContributorSeriesOverview
-                              role='ARTIST'
-                              currentUserId={currentUserInfo?.id}
-                            />
-                          ),
-                          LETTERER: (
-                            <ContributorSeriesOverview
-                              role='LETTERER'
-                              currentUserId={currentUserInfo?.id}
-                            />
-                          ),
-                        }}
-                        fallback={guard(['PRODUCER'], <SeriesOverviewView />)}
-                      />
-                    )}
+                    element={
+                      seriesUnavailable ? (
+                        <SeriesEntryNotice unavailable />
+                      ) : (
+                        <ByRole
+                          {...rp}
+                          cases={{
+                            EDITOR: <EditorSeriesOverview workspaceRole='EDITOR' />,
+                            PUBLISHER: <PublisherSeriesDetailView onShowToast={showToast} />,
+                            WRITER: (
+                              <ContributorSeriesOverview
+                                role='WRITER'
+                                currentUserId={currentUserInfo?.id}
+                              />
+                            ),
+                            ARTIST: (
+                              <ContributorSeriesOverview
+                                role='ARTIST'
+                                currentUserId={currentUserInfo?.id}
+                              />
+                            ),
+                            LETTERER: (
+                              <ContributorSeriesOverview
+                                role='LETTERER'
+                                currentUserId={currentUserInfo?.id}
+                              />
+                            ),
+                          }}
+                          fallback={guard(['PRODUCER'], <SeriesOverviewView />)}
+                        />
+                      )
+                    }
                   />
                   <Route
                     path='dashboard'
@@ -1235,7 +1241,10 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                     }
                   />
                   {/* Cài đặt Series đã bỏ (quyết định 2026-12-10): mọi Series theo một luồng chung. */}
-                  <Route path='settings' element={<Navigate to='../overview' relative='path' replace />} />
+                  <Route
+                    path='settings'
+                    element={<Navigate to='../overview' relative='path' replace />}
+                  />
                   <Route
                     path='artist'
                     element={
