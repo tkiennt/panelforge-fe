@@ -578,6 +578,41 @@ describe('BibleEntityDetailModal UX/UI', () => {
     expect(onSaveSpecFields.mock.calls[0]).toHaveLength(5);
   });
 
+  it('updates the description with the notes when the description was copied from the notes', async () => {
+    const onSaveSpecFields = vi.fn().mockResolvedValue(true);
+    const copied = '15 tuổi: tóc nâu rối, áo bóng rổ cam số 7.';
+    render(
+      <BibleEntityDetailModal
+        {...defaultProps}
+        isProducer={false}
+        isWriter
+        canCreateDraft
+        rawEntry={undefined}
+        entity={{
+          id: 'ent-stage',
+          code: 'CHR-997',
+          name: 'HARUTO',
+          category: 'characters',
+          description: copied,
+          attributes: { artistNotes: copied },
+        }}
+        onSaveSpecFields={onSaveSpecFields}
+      />,
+    );
+
+    const specs = screen.getByTestId('bible-spec-column');
+    fireEvent.click(within(specs).getByRole('button', { name: 'Sửa ghi chú' }));
+    fireEvent.change(screen.getByTestId('spec-input-artistNotes'), {
+      target: { value: '23 tuổi: tóc ngắn, áo thể thao đen cam.' },
+    });
+    fireEvent.click(screen.getByTestId('save-spec-inline-btn'));
+
+    await waitFor(() => expect(onSaveSpecFields).toHaveBeenCalledTimes(1));
+    expect(onSaveSpecFields.mock.calls[0][0].description).toBe(
+      '23 tuổi: tóc ngắn, áo thể thao đen cam.',
+    );
+  });
+
   it('shows matching descriptions and notes once and keeps editing unavailable to Editor', () => {
     const description = 'Tóc đen, áo bóng rổ số 11.';
     render(
