@@ -763,6 +763,7 @@ export const SeriesOverviewView: React.FC = () => {
       {/* Việc cần làm ở series: vùng chính đầu trang */}
       <NeedsYouPanel
         emphasis
+        headerClassName='flex-wrap'
         actions={
           <div className='flex items-center gap-2'>
             <Link
