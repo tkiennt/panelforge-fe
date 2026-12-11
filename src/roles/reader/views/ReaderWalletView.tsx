@@ -395,7 +395,6 @@ export const ReaderWalletView: React.FC = () => {
           items={[
             {
               id: 'in',
-              icon: <ArrowDownLeft />,
               tone: 'success',
               label: t('workspace.reader.wallet.monthIn', { month: monthSummary.month }),
               value: money.format(monthSummary.moneyIn),
@@ -409,7 +408,6 @@ export const ReaderWalletView: React.FC = () => {
             },
             {
               id: 'out',
-              icon: <ArrowUpRight />,
               label: t('workspace.reader.wallet.monthOut', { month: monthSummary.month }),
               value: money.format(monthSummary.moneyOut),
               muted: monthSummary.moneyOut === 0,
@@ -448,7 +446,7 @@ export const ReaderWalletView: React.FC = () => {
         </Alert>
       )}
 
-      <RevealGrid className='grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-start'>
+      <RevealGrid className='grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start'>
         <Card ref={topupCardRef} as='section' className='scroll-mt-20' data-testid='wallet-topup'>
           <CardHeader
             icon={<QrCode className='w-4 h-4' aria-hidden='true' />}
@@ -459,13 +457,6 @@ export const ReaderWalletView: React.FC = () => {
                 order ? 'workspace.reader.wallet.stepScan' : 'workspace.reader.wallet.stepAmount',
               ),
             })}
-            actions={
-              order && orderState !== 'approved' ? (
-                <Button variant='ghost' size='sm' onClick={startOver}>
-                  {t('workspace.reader.wallet.changeAmount')}
-                </Button>
-              ) : undefined
-            }
           />
           <CardBody>
             {!order ? (
@@ -631,6 +622,9 @@ export const ReaderWalletView: React.FC = () => {
                     {orderNote ? ` ${orderNote}` : ''}
                   </Alert>
                 )}
+                <Button variant='secondary' size='sm' onClick={startOver}>
+                  {t('workspace.reader.wallet.changeAmount')}
+                </Button>
               </div>
             )}
           </CardBody>
