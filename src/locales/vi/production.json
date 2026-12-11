@@ -3334,7 +3334,8 @@
     "historyTitle": "Lịch sử phiên bản",
     "historyError": "Không tải được lịch sử phiên bản",
     "historyEmpty": "Chưa có phiên bản nào",
-    "pendingCount": "{count} mục chờ duyệt"
+    "pendingCount": "{count} mục chờ duyệt",
+    "showMore": "Xem thêm {count} mục"
   },
   "seriesOverview": {
     "direction": {

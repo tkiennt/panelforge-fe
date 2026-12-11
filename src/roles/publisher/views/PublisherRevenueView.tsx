@@ -17,8 +17,10 @@ import {
   KpiCard,
   KpiRow,
   PageHeader,
+  Pagination,
   SearchInput,
   Spinner,
+  useClientPagination,
 } from '@/shared/ui';
 import { StatBarChart } from '@/shared/ui/charts/StatBarChart';
 import { hasAnyValue, rankWithOther } from '@/shared/ui/charts/chartData';
@@ -27,6 +29,7 @@ import { TimeseriesPresetTabs, TrendCard } from '@/shared/ui/charts/TrendCard';
 import { rangeForPreset, type TimeseriesPreset } from '@/shared/ui/charts/timeseriesRange';
 
 const TOP_SERIES = 8;
+const SERIES_PAGE_SIZE = 20;
 
 /**
  * Publisher quản lý doanh thu theo bộ truyện (mở khóa chương + trang trả phí) kèm lượt đọc.
@@ -42,7 +45,7 @@ export const PublisherRevenueView: React.FC = () => {
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const fmt = (n: number) => n.toLocaleString(lang === 'en' ? 'en-US' : 'vi-VN');
+  const fmt = (n: number) => new Intl.NumberFormat(lang).format(n);
   const vnd = (n: number) => t('publisher.currency.vnd', { amount: fmt(n) });
 
   useEffect(() => {
@@ -92,6 +95,7 @@ export const PublisherRevenueView: React.FC = () => {
   const periodNote = t('revenue.inPeriod', { period: t(`charts.preset.${preset}`) });
 
   const s = data?.summary;
+  const seriesPage = useClientPagination(data?.series ?? [], SERIES_PAGE_SIZE, search);
   const rpmRows = (data?.series ?? [])
     .filter((row) => row.totalViews > 0)
     .map((row) => ({
@@ -118,7 +122,6 @@ export const PublisherRevenueView: React.FC = () => {
         title={t('revenue.title')}
         description={t('revenue.subtitle')}
       />
-
 
       <div className='flex flex-wrap gap-2.5'>
         <SearchInput
@@ -281,7 +284,7 @@ export const PublisherRevenueView: React.FC = () => {
               </tr>
             </thead>
             <tbody>
-              {data.series.map((r) => (
+              {seriesPage.pageItems.map((r) => (
                 <tr key={r.seriesId}>
                   <td className='px-4 py-2.5 font-semibold text-studio-ink'>
                     <button
@@ -328,6 +331,17 @@ export const PublisherRevenueView: React.FC = () => {
             </tbody>
           </DataTable>
         )
+      )}
+      {!loading && seriesPage.totalPages > 1 && (
+        <Pagination
+          page={seriesPage.page}
+          totalPages={seriesPage.totalPages}
+          onPageChange={seriesPage.setPage}
+          shown={seriesPage.pageItems.length}
+          total={seriesPage.total}
+          unit={t('publisher.catalog.seriesUnit')}
+          className='border-t-0 px-0'
+        />
       )}
     </div>
   );

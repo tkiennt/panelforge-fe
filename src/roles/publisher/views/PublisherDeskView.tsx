@@ -1,18 +1,11 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { publisherPaths } from '../lib/publisherPaths';
 import {
   Send,
-  Calendar,
-  Clock,
   CheckCircle2,
-  AlertTriangle,
-  RotateCcw,
   BookOpen,
   History,
-  Layers,
-  ArrowRight,
-  Filter,
   RefreshCw,
   FileStack,
   Briefcase,
@@ -33,13 +26,19 @@ import { PublishScheduleModal } from '../modals/PublishScheduleModal';
 import { ChapterReviewsModal } from '@/shared/modals/ChapterReviewsModal';
 import { ChapterProvenanceModal } from '@/shared/features/provenance/ChapterProvenanceModal';
 import { ChapterReaderModal } from '@/shared/modals/ChapterReaderModal';
-import { ChapterPriceBadge } from '@/shared/components/ChapterPriceBadge';
-import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { useTranslation } from '@/lib/i18n';
-import { Badge, Button, CountChip, PageHeader, SearchInput, SegTabs, Spinner } from '@/shared/ui';
+import { Badge, Button, PageHeader, Pagination, SearchInput, SegTabs, Spinner } from '@/shared/ui';
+import { formatWorkDeadline } from '@/shared/lib/workDisplay';
 import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
 
-const CHAPTER_PAGE_SIZE = 100;
+const CHAPTER_PAGE_SIZE = 20;
+
+type DeskTab = 'approved' | 'published' | 'all';
+const TAB_STATUS: Record<DeskTab, string> = {
+  approved: 'ChapterApproved',
+  published: 'HandedOffAndPublished',
+  all: 'all',
+};
 
 interface PublisherDeskViewProps {
   onShowToast?: (title: string, desc: string) => void;
@@ -74,7 +73,10 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
   const chapterRequest = useRef(0);
-  const [activeTab, setActiveTab] = useState<'approved' | 'published' | 'all'>(initialTab);
+  const [activeTab, setActiveTab] = useState<DeskTab>(initialTab);
+  const [page, setPage] = useState(1);
+  const [pageInfo, setPageInfo] = useState({ totalCount: 0, totalPages: 1 });
+  const [tabTotals, setTabTotals] = useState({ approved: 0, published: 0 });
   // Spec Q44: trong khung Studio, phạm vi cố định theo Studio trên đường dẫn.
   const scopedWorkspaceId = routeParams.workspaceId;
   const effectiveWorkspaceId = scopedWorkspaceId || selectedWorkspaceId;
@@ -108,28 +110,40 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
     setLoading(true);
     setLoadError(false);
     try {
-      const res = await publisherService.getChapters({
-        status: 'all',
+      const scope = {
         workspaceId: effectiveWorkspaceId || undefined,
         seriesId: selectedSeriesId || undefined,
         search: searchQuery || undefined,
-        pageIndex: 1,
-        pageSize: CHAPTER_PAGE_SIZE,
-      });
+      };
+      // Số trên tab lấy từ totalCount của BE (pageSize 1), trang đang xem lấy đủ CHAPTER_PAGE_SIZE.
+      const [res, approvedTotal, publishedTotal] = await Promise.all([
+        publisherService.getChapters({
+          ...scope,
+          status: TAB_STATUS[activeTab],
+          pageIndex: page,
+          pageSize: CHAPTER_PAGE_SIZE,
+        }),
+        publisherService
+          .getChapters({ ...scope, status: TAB_STATUS.approved, pageIndex: 1, pageSize: 1 })
+          .then((r) => r.totalCount),
+        publisherService
+          .getChapters({ ...scope, status: TAB_STATUS.published, pageIndex: 1, pageSize: 1 })
+          .then((r) => r.totalCount),
+      ]);
       const items = res.items || [];
       if (request !== chapterRequest.current) return;
       setChapters(items);
+      setPageInfo({ totalCount: res.totalCount, totalPages: Math.max(1, res.totalPages) });
+      setTabTotals({ approved: approvedTotal, published: publishedTotal });
 
       // Load real per-language ChapterEditions for handed-off chapters (best-effort, non-blocking)
-      const relevant = items
-        .filter(
-          (c) =>
-            c.status === 'ChapterApproved' ||
-            (c.status as any) === 'Approved' ||
-            c.status === 'HandedOffAndPublished' ||
-            (c.status as any) === 'Published',
-        )
-        .slice(0, 30);
+      const relevant = items.filter(
+        (c) =>
+          c.status === 'ChapterApproved' ||
+          (c.status as any) === 'Approved' ||
+          c.status === 'HandedOffAndPublished' ||
+          (c.status as any) === 'Published',
+      );
       if (relevant.length > 0) {
         const results = await Promise.all(
           relevant.map((c) =>
@@ -154,7 +168,11 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
     } finally {
       if (request === chapterRequest.current) setLoading(false);
     }
-  }, [effectiveWorkspaceId, selectedSeriesId, searchQuery, onShowToast, t]);
+  }, [effectiveWorkspaceId, selectedSeriesId, searchQuery, activeTab, page, onShowToast, t]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [effectiveWorkspaceId, selectedSeriesId, searchQuery, activeTab]);
 
   useEffect(() => {
     void fetchChapters();
@@ -163,49 +181,31 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
     };
   }, [fetchChapters]);
 
-  const handedOffChapters = chapters.filter(
-    (c) =>
-      c.status === 'ChapterApproved' ||
-      (c.status as any) === 'Approved' ||
-      c.status === 'HandedOffAndPublished' ||
-      (c.status as any) === 'Published',
-  );
-  const chaptersInScope =
+  // Lọc ngôn ngữ chạy trên trang đang xem vì BE chưa có tham số ngôn ngữ.
+  const filteredChapters =
     selectedLanguage === 'all'
-      ? handedOffChapters
-      : handedOffChapters.filter((chapter) => {
+      ? chapters
+      : chapters.filter((chapter) => {
           const editions = editionsByChapterId[chapter.id];
           if (!editions?.length) return selectedLanguage === 'vi';
-          return editions.some((edition) => edition.languageCode.toLowerCase() === selectedLanguage);
+          return editions.some(
+            (edition) => edition.languageCode.toLowerCase() === selectedLanguage,
+          );
         });
-  const approvedChapters = chaptersInScope.filter(
-    (chapter) => chapter.status === 'ChapterApproved' || String(chapter.status) === 'Approved',
-  );
-  const publishedChapters = chaptersInScope.filter(
-    (chapter) => chapter.status === 'HandedOffAndPublished' || String(chapter.status) === 'Published',
-  );
-  const filteredChapters =
-    activeTab === 'approved'
-      ? approvedChapters
-      : activeTab === 'published'
-        ? publishedChapters
-        : chaptersInScope;
   const countLabel = (count: number) => (loading || loadError ? '—' : count);
 
   const formatDate = (isoString?: string | null) => {
     if (!isoString) return t('desk.dateUnknown');
-    try {
-      return new Date(isoString).toLocaleString(lang === 'en' ? 'en-US' : 'vi-VN');
-    } catch {
-      return isoString;
-    }
+    return new Intl.DateTimeFormat(lang, { dateStyle: 'short', timeStyle: 'short' }).format(
+      new Date(isoString),
+    );
   };
 
   const hasFilters = Boolean(
     (!scopedWorkspaceId && selectedWorkspaceId) ||
-      selectedSeriesId ||
-      selectedLanguage !== 'all' ||
-      searchQuery,
+    selectedSeriesId ||
+    selectedLanguage !== 'all' ||
+    searchQuery,
   );
 
   const clearFilters = () => {
@@ -261,19 +261,13 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
         className='bg-studio-paper-card border border-studio-line rounded-2xl overflow-hidden shadow-2xs'
       >
         <div className='p-4 bg-studio-paper-warm border-b border-studio-line flex items-center justify-between flex-wrap gap-2'>
-          <div className='flex items-center gap-2'>
-            <Filter className='w-4 h-4 text-studio-ink-muted' />
-            <span className='text-xs font-serif font-bold text-studio-ink'>
-              {activeTab === 'approved'
-                ? t('desk.tableTitleApproved')
-                : activeTab === 'published'
-                  ? t('desk.tableTitlePublished')
-                  : t('desk.tableTitleAll')}
-            </span>
-            <CountChip className='font-mono'>
-              {countLabel(filteredChapters.length)}
-            </CountChip>
-          </div>
+          <h2 className='text-sm font-serif font-bold text-studio-ink'>
+            {activeTab === 'approved'
+              ? t('desk.tableTitleApproved')
+              : activeTab === 'published'
+                ? t('desk.tableTitlePublished')
+                : t('desk.tableTitleAll')}
+          </h2>
 
           <SegTabs
             aria-label={t('desk.tableTitleAll')}
@@ -282,13 +276,18 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
             items={[
               {
                 id: 'approved',
-                label: t('desk.tabPending', { count: countLabel(approvedChapters.length) }),
+                label: t('desk.tabPending', { count: countLabel(tabTotals.approved) }),
               },
               {
                 id: 'published',
-                label: t('desk.tabPublished', { count: countLabel(publishedChapters.length) }),
+                label: t('desk.tabPublished', { count: countLabel(tabTotals.published) }),
               },
-              { id: 'all', label: t('desk.tabAll', { count: countLabel(chaptersInScope.length) }) },
+              {
+                id: 'all',
+                label: t('desk.tabAll', {
+                  count: countLabel(tabTotals.approved + tabTotals.published),
+                }),
+              },
             ]}
           />
         </div>
@@ -344,16 +343,12 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
             <div className='flex items-center gap-1.5'>
               <Languages className='w-4 h-4 text-studio-accent-text shrink-0' />
               <select
-                aria-label={
-                  lang === 'en' ? 'Filter by content language' : 'Lọc theo ngôn ngữ nội dung'
-                }
+                aria-label={t('matrix.filterByLanguage')}
                 value={selectedLanguage}
                 onChange={(e) => setSelectedLanguage(e.target.value)}
                 className='text-xs font-medium bg-studio-paper-warm border border-studio-line rounded-xl px-3 py-2 text-studio-ink focus:outline-none focus:ring-2 focus:ring-studio-accent/30 cursor-pointer min-w-[160px]'
               >
-                <option value='all'>
-                  {lang === 'en' ? 'All content languages' : 'Tất cả ngôn ngữ'}
-                </option>
+                <option value='all'>{t('matrix.allLanguages')}</option>
                 {CONTENT_LANGUAGES.map((code) => (
                   <option key={code} value={code}>
                     {formatContentLanguageName(code, lang)}
@@ -385,15 +380,16 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
           </div>
         </details>
 
-        <p className='px-4 pt-3 text-sm text-studio-ink-muted' data-testid='overview-kpi-scope'>
-          {t('overviewScope.desk', { count: CHAPTER_PAGE_SIZE })}
-        </p>
         {loading ? (
           <div className='flex justify-center p-6' aria-busy='true'>
             <Spinner />
           </div>
         ) : loadError ? (
-          <InlineRetry block message={t('desk.loadErrorTitle')} onRetry={() => void fetchChapters()} />
+          <InlineRetry
+            block
+            message={t('desk.loadErrorTitle')}
+            onRetry={() => void fetchChapters()}
+          />
         ) : filteredChapters.length === 0 ? (
           <div className='p-12 text-center text-studio-ink-muted space-y-2'>
             <CheckCircle2 className='w-8 h-8 text-studio-ink-faint mx-auto' />
@@ -405,184 +401,137 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
             </p>
           </div>
         ) : (
-          <div className='divide-y divide-[#D8D2C5]'>
-            {filteredChapters.map((chap) => {
-              const isScheduled = chap.publishedAt && new Date(chap.publishedAt) > new Date();
+          <>
+            <ul className='divide-y divide-studio-line-soft'>
+              {filteredChapters.map((chap) => {
+                const isPending = chap.status === 'ChapterApproved';
+                const isScheduled = chap.publishedAt && new Date(chap.publishedAt) > new Date();
+                const editions = editionsByChapterId[chap.id] || [];
+                const facts = [
+                  chap.seriesTitle,
+                  !scopedWorkspaceId && chap.workspaceName,
+                  t('desk.pagesLine', { count: chap.pagesCount || 0 }),
+                  chap.isMonetizationConfigured === false
+                    ? t('payments.chapterPricing.notConfigured')
+                    : chap.isLocked
+                      ? `${new Intl.NumberFormat(lang).format(chap.priceVnd ?? 0)}đ`
+                      : t('payments.chapterPricing.free'),
+                  chap.targetReleaseDate &&
+                    t('desk.targetReleaseDate', {
+                      date: formatWorkDeadline(chap.targetReleaseDate, lang),
+                    }),
+                  chap.publishedAt &&
+                    (isScheduled
+                      ? t('desk.scheduledLine', { date: formatDate(chap.publishedAt) })
+                      : t('desk.publishedAt', { date: formatDate(chap.publishedAt) })),
+                ].filter(Boolean);
 
-              return (
-                <div
-                  key={chap.id}
-                  className='p-5 hover:bg-studio-paper-warm transition-colors flex flex-col md:flex-row md:items-center justify-between gap-4'
-                >
-                  {/* Left: Info */}
-                  <div className='flex items-start sm:items-center gap-3.5 min-w-0'>
-                    {chap.coverUrl ? (
-                      <AuthenticatedImage
-                        src={chap.coverUrl}
-                        alt={t('desk.chapterCoverAlt', { number: chap.chapterNumber })}
-                        className='w-11 h-15 object-cover rounded-lg border border-studio-line shadow-2xs shrink-0 bg-studio-hover'
-                        fallback={
-                          <div className='w-11 h-15 rounded-lg bg-studio-paper-warm border border-studio-line flex flex-col items-center justify-center text-center font-mono shrink-0 shadow-2xs'>
-                            <span className='text-xs text-studio-ink-faint font-bold'>
-                              {t('desk.chapterShortUpper')}
-                            </span>
-                            <span className='text-xs font-bold text-studio-accent'>
-                              {chap.chapterNumber}
-                            </span>
-                          </div>
-                        }
-                      />
-                    ) : (
-                      <div className='w-11 h-15 rounded-lg bg-studio-paper-warm border border-studio-line flex flex-col items-center justify-center text-center font-mono shrink-0 shadow-2xs'>
-                        <span className='text-xs text-studio-ink-faint font-bold'>
-                          {t('desk.chapterShortUpper')}
-                        </span>
-                        <span className='text-xs font-bold text-studio-accent'>
-                          {chap.chapterNumber}
-                        </span>
-                      </div>
-                    )}
-                    <div className='space-y-1.5 min-w-0'>
-                      <div className='flex items-center gap-2.5 flex-wrap'>
-                        {/* Studio Badge */}
-                        <span className='px-2 py-0.5 rounded bg-studio-track text-studio-ink font-sans font-semibold text-xs flex items-center gap-1 border border-studio-line'>
-                          <Briefcase className='w-3 h-3 text-studio-accent-text' />
-                          <span>{chap.workspaceName}</span>
-                        </span>
-
-                        {/* Series Title */}
-                        <span className='px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-sans font-bold text-xs border border-amber-300'>
-                          {chap.seriesTitle}
-                        </span>
-
-                        <span className='px-2.5 py-0.5 rounded-lg bg-[#1C1917] text-[#FCFBF8] font-mono font-bold text-xs'>
+                return (
+                  <li
+                    key={chap.id}
+                    className='flex flex-col justify-between gap-3 px-4 py-3.5 md:flex-row md:items-center md:gap-4'
+                  >
+                    <div className='min-w-0 space-y-1'>
+                      <div className='flex flex-wrap items-center gap-2'>
+                        <h3 className='min-w-0 break-words text-sm font-semibold text-studio-ink'>
                           {t('desk.chapterNumber', { number: chap.chapterNumber })}
-                        </span>
-
-                        <h3 className='font-bold text-sm text-studio-ink'>
+                          {' · '}
                           {chap.title || t('desk.untitled')}
                         </h3>
-
-                        <ChapterPriceBadge
-                          isLocked={chap.isLocked}
-                          priceVnd={chap.priceVnd}
-                          isMonetizationConfigured={chap.isMonetizationConfigured}
-                        />
-
-                        {/* Independent per-language edition pills (click -> exact Localized Chapter Detail) */}
-                        {(editionsByChapterId[chap.id] || []).length > 0 && (
-                          <div className='flex items-center gap-1.5 flex-wrap'>
-                            {editionsByChapterId[chap.id].map((ed) => {
-                              const st = getEditionStatusDisplay(ed, lang);
-                              return (
-                                <button
-                                  key={ed.id}
-                                  type='button'
-                                  onClick={() =>
-                                    navigate(
-                                      `${publisherPaths.chapter(chap.workspaceId, chap.seriesId, chap.id)}?section=editions&lang=${ed.languageCode.toLowerCase()}`,
-                                    )
-                                  }
-                                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-xs font-semibold cursor-pointer hover:opacity-85 ${st.badgeClass}`}
-                                  title={`${formatContentLanguageName(ed.languageCode, lang)} — ${st.label}`}
-                                >
-                                  <span className={`w-1.5 h-1.5 rounded-full ${st.dotClass}`} />
-                                  <span>
-                                    {formatContentLanguageName(ed.languageCode, lang)}: {st.label}
-                                  </span>
-                                </button>
-                              );
-                            })}
-                          </div>
-                        )}
-
-                        {chap.status === 'ChapterApproved' && (
-                          <Badge tone='brand' size='sm' dot>
+                        {isPending && (
+                          <Badge tone='brand' size='sm'>
                             {t('desk.badgePending')}
                           </Badge>
                         )}
-                        {chap.status === 'HandedOffAndPublished' && (
-                          <Badge tone={isScheduled ? 'info' : 'success'} size='sm' dot>
-                            {isScheduled ? t('desk.badgeScheduled') : t('desk.badgePublished')}
-                          </Badge>
-                        )}
                       </div>
-
-                      <div className='flex items-center gap-4 text-xs text-studio-ink-muted font-mono flex-wrap'>
-                        <span>
-                          {t('desk.scopeLabel')}: <strong>{chap.pagesCount || 0}</strong>{' '}
-                          {t('desk.pagesUnit')}
-                        </span>
-                        <span>Version: v.{chap.versionVector}</span>
-                        {chap.targetReleaseDate && (
-                          <span className='flex items-center gap-1 text-studio-ink-muted'>
-                            <Calendar className='w-3 h-3' />
-                            {t('desk.targetReleaseDate', { date: chap.targetReleaseDate })}
-                          </span>
-                        )}
-                        {chap.publishedAt && (
-                          <span className='flex items-center gap-1 text-studio-accent-text font-semibold'>
-                            <Clock className='w-3 h-3' />
-                            {t('desk.publishedAt', { date: formatDate(chap.publishedAt) })}
-                          </span>
-                        )}
-                      </div>
-
+                      <p className='text-xs text-studio-ink-muted tabular-nums'>
+                        {facts.join(' · ')}
+                      </p>
+                      {editions.length > 0 && (
+                        <p className='flex flex-wrap items-center gap-x-3 gap-y-1 text-xs'>
+                          {editions.map((ed) => {
+                            const st = getEditionStatusDisplay(ed, lang);
+                            return (
+                              <Link
+                                key={ed.id}
+                                to={`${publisherPaths.chapter(chap.workspaceId, chap.seriesId, chap.id)}?section=editions&lang=${ed.languageCode.toLowerCase()}`}
+                                className='focus-ring inline-flex items-center gap-1.5 rounded text-studio-ink-muted hover:text-studio-accent-text'
+                              >
+                                <span
+                                  className={`h-1.5 w-1.5 shrink-0 rounded-full ${st.dotClass}`}
+                                  aria-hidden='true'
+                                />
+                                {formatContentLanguageName(ed.languageCode, lang)}: {st.label}
+                              </Link>
+                            );
+                          })}
+                        </p>
+                      )}
                       {chap.outline && (
-                        <p className='text-xs text-studio-ink-muted italic line-clamp-1'>
+                        <p className='line-clamp-1 text-xs italic text-studio-ink-muted'>
                           {t('desk.outline', { outline: chap.outline })}
                         </p>
                       )}
                     </div>
-                  </div>
 
-                  {/* Right: Actions */}
-                  <div className='flex items-center gap-2 shrink-0 flex-wrap'>
-                    <Button
-                      size='sm'
-                      onClick={() => setReviewingChapter(chap)}
-                      title={t('desk.historyTooltip')}
-                      leadingIcon={<History />}
-                    >
-                      {t('detail.reviewHistory')}
-                    </Button>
-
-                    <Button
-                      size='sm'
-                      onClick={() => setSnapshotChapter(chap)}
-                      title={t('desk.manifestTooltip')}
-                      leadingIcon={<FileStack />}
-                    >
-                      {t('detail.viewManifest')}
-                    </Button>
-
-                    {chap.status === 'HandedOffAndPublished' && (
+                    <div className='flex shrink-0 flex-wrap items-center gap-1.5'>
                       <Button
                         size='sm'
-                        onClick={() => setReadingChapter(chap)}
-                        title={t('desk.readPreviewTooltip')}
-                        leadingIcon={<BookOpen className='text-studio-accent-text' />}
+                        variant='ghost'
+                        onClick={() => setReviewingChapter(chap)}
+                        title={t('desk.historyTooltip')}
+                        leadingIcon={<History />}
                       >
-                        {t('desk.readPreview')}
+                        {t('detail.reviewHistory')}
                       </Button>
-                    )}
-
-                    {chap.status === 'ChapterApproved' && (
                       <Button
                         size='sm'
-                        variant='primary'
-                        onClick={() => setPublishingChapter(chap)}
-                        title={t('desk.publishScheduleTooltip')}
-                        leadingIcon={<Send />}
+                        variant='ghost'
+                        onClick={() => setSnapshotChapter(chap)}
+                        title={t('desk.manifestTooltip')}
+                        leadingIcon={<FileStack />}
                       >
-                        {t('desk.publishSchedule')}
+                        {t('detail.viewManifest')}
                       </Button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+                      {chap.status === 'HandedOffAndPublished' && (
+                        <Button
+                          size='sm'
+                          variant='ghost'
+                          onClick={() => setReadingChapter(chap)}
+                          title={t('desk.readPreviewTooltip')}
+                          leadingIcon={<BookOpen />}
+                        >
+                          {t('desk.readPreview')}
+                        </Button>
+                      )}
+                      {isPending && (
+                        <Button
+                          size='sm'
+                          variant='primary'
+                          onClick={() => setPublishingChapter(chap)}
+                          title={t('desk.publishScheduleTooltip')}
+                          leadingIcon={<Send />}
+                        >
+                          {t('desk.publishSchedule')}
+                        </Button>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+            {pageInfo.totalPages > 1 && (
+              <Pagination
+                page={page}
+                totalPages={pageInfo.totalPages}
+                onPageChange={setPage}
+                shown={chapters.length}
+                total={pageInfo.totalCount}
+                unit={t('matrix.chapterUnit')}
+                disabled={loading}
+              />
+            )}
+          </>
         )}
       </section>
 

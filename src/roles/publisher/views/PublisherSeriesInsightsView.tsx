@@ -102,7 +102,7 @@ export const PublisherSeriesInsightsView: React.FC = () => {
               className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-studio-line-soft text-xs font-medium hover:bg-studio-paper-warm'
             >
               <Grid3X3 className='w-3.5 h-3.5 text-studio-accent' />
-              {uiLang === 'en' ? 'Publishing Matrix' : 'Ma trận xuất bản'}
+              {t('insights.publishingMatrix')}
             </Link>
             {data && (
               <Link
@@ -160,8 +160,7 @@ export const PublisherSeriesInsightsView: React.FC = () => {
                 label: formatContentLanguageName(l.language, uiLang),
                 value: l.stats.revenueVnd,
               }));
-              const languageTitle =
-                uiLang === 'vi' ? 'Doanh thu theo ngôn ngữ' : 'Revenue by language';
+              const languageTitle = t('insights.revenueByLanguage');
               const showLanguageRevenue =
                 !language && languageRevenue.length > 1 && hasAnyValue(languageRevenue);
               const aria = (title: string) => t('charts.ariaLabel', { title });
@@ -238,9 +237,7 @@ export const PublisherSeriesInsightsView: React.FC = () => {
                   <thead className='text-xs text-studio-ink-subtle'>
                     <tr>
                       <th className='text-left font-medium'>{t('insights.filterLabel')}</th>
-                      <th className='text-left font-medium'>
-                        {uiLang === 'en' ? 'Currency' : 'Tiền tệ'}
-                      </th>
+                      <th className='text-left font-medium'>{t('insights.currency')}</th>
                       <th className='text-right font-medium'>{t('insights.views')}</th>
                       <th className='text-right font-medium'>{t('insights.purchases')}</th>
                       <th className='text-right font-medium'>{t('insights.rating')}</th>

@@ -2,31 +2,22 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { publisherPaths } from '../lib/publisherPaths';
-import {
-  BookMarked,
-  BookOpen,
-  Briefcase,
-  Clock,
-  CheckCircle2,
-  ChevronRight,
-  Flame,
-  Calendar,
-  Layers,
-  ArrowUpDown,
-  X,
-} from 'lucide-react';
+import { BookMarked, BookOpen, ChevronRight, ArrowUpDown, X } from 'lucide-react';
 import { publisherService } from '@/services/publisher.service';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { useTranslation } from '@/lib/i18n';
 import {
+  Badge,
   Button,
   ButtonLink,
   EmptyState,
   PageHeader,
+  Pagination,
   Panel,
   SearchInput,
   SegTabs,
   Spinner,
+  useClientPagination,
 } from '@/shared/ui';
 import { formatWorkDeadline } from '@/shared/lib/workDisplay';
 import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
@@ -39,6 +30,7 @@ type FilterTab = 'all' | 'needs_review' | 'scheduled';
 type SortOption = 'latest' | 'az';
 
 const RELEASE_PREVIEW_SIZE = 8;
+const CATALOG_PAGE_SIZE = 20;
 
 export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProps> = ({
   onShowToast,
@@ -82,6 +74,11 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
   }, [catalog.error, onShowToast, t]);
 
   const seriesList = catalog.data ?? [];
+  const seriesPage = useClientPagination(
+    seriesList,
+    CATALOG_PAGE_SIZE,
+    `${activeTab}|${search}|${sortBy}`,
+  );
 
   return (
     <div className='min-h-full bg-studio-paper p-4 sm:p-6 lg:p-8 space-y-6'>
@@ -178,18 +175,15 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
               {
                 id: 'all',
                 label: t('catalog.tabAll'),
-                icon: <Layers className='w-3.5 h-3.5' />,
               },
               {
                 id: 'needs_review',
                 label: t('catalog.tabNeedsReview'),
-                icon: <Flame className='w-3.5 h-3.5 text-amber-500' />,
                 count: releaseQueue.isSuccess ? releaseQueue.data.totalCount : undefined,
               },
               {
                 id: 'scheduled',
                 label: t('catalog.tabScheduled'),
-                icon: <Calendar className='w-3.5 h-3.5' />,
               },
             ]}
           />
@@ -233,7 +227,10 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
 
       {/* Series Grid (2-column layout like Manga catalog) */}
       {catalog.isPending ? (
-        <div role='status' className='bg-studio-paper-card border border-studio-line rounded-2xl p-16 text-center text-studio-ink-muted space-y-3 shadow-2xs'>
+        <div
+          role='status'
+          className='bg-studio-paper-card border border-studio-line rounded-2xl p-16 text-center text-studio-ink-muted space-y-3 shadow-2xs'
+        >
           <Spinner size='xl' tone='brand' className='mx-auto' />
           <p className='text-xs font-semibold'>{t('catalog.loading')}</p>
         </div>
@@ -261,196 +258,99 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
           data-testid='publisher-catalog-empty'
         />
       ) : (
-        <div className='grid grid-cols-1 xl:grid-cols-2 gap-5'>
-          {seriesList.map((s) => {
-            const seriesTargetId = s.seriesId || s.id;
-            const coverSrc = s.coverImageUrl || s.coverUrl;
+        <div className='rounded-2xl border border-studio-line bg-studio-paper-card shadow-2xs'>
+          <ul
+            className='divide-y divide-studio-line-soft px-4'
+            data-testid='publisher-catalog-list'
+          >
+            {seriesPage.pageItems.map((s) => {
+              const seriesTargetId = s.seriesId || s.id;
+              const seriesHref = publisherPaths.series(selectedWorkspaceId, seriesTargetId);
+              const coverSrc = s.coverImageUrl || s.coverUrl;
+              const genres = s.genres?.length ? s.genres.join(', ') : s.genre;
+              const meta = [
+                genres,
+                !s.ageRating || s.ageRating === 'All' ? t('detail.ageAll') : s.ageRating,
+              ].filter(Boolean);
+              const progress = [
+                t('catalog.publishedLine', { count: s.publishedChaptersCount }),
+                s.latestChapter
+                  ? t('catalog.latestLine', {
+                      number: s.latestChapter.chapterNumber,
+                      title: s.latestChapter.title || t('catalog.finalVersion'),
+                    })
+                  : t('catalog.noChaptersYet'),
+                s.latestChapter?.updatedAt &&
+                  new Intl.DateTimeFormat(lang).format(new Date(s.latestChapter.updatedAt)),
+              ].filter(Boolean);
 
-            return (
-              <div
-                key={seriesTargetId}
-                className='bg-studio-paper-card border border-studio-line rounded-2xl p-4 sm:p-5 shadow-2xs hover:shadow-soft-sm hover:border-studio-accent/50 transition-all flex flex-col sm:flex-row gap-4 sm:gap-5'
-              >
-                {/* Left: Vertical Cover Image (Aspect 3:4) */}
-                <div
-                  onClick={() =>
-                    navigate(publisherPaths.series(selectedWorkspaceId, seriesTargetId))
-                  }
-                  className='w-full sm:w-[130px] md:w-[145px] shrink-0 cursor-pointer group'
+              return (
+                <li
+                  key={seriesTargetId}
+                  className='flex flex-wrap items-center gap-x-4 gap-y-2 py-3.5'
                 >
-                  <div className='relative aspect-[3/4] rounded-xl overflow-hidden bg-studio-hover border border-studio-line-soft/80 shadow-2xs flex items-center justify-center'>
+                  <Link
+                    to={seriesHref}
+                    tabIndex={-1}
+                    aria-hidden='true'
+                    className='w-12 shrink-0 overflow-hidden rounded-md border border-studio-line-soft bg-studio-paper-warm aspect-[3/4] flex items-center justify-center'
+                  >
                     {coverSrc ? (
                       <AuthenticatedImage
                         src={coverSrc}
-                        alt={s.title}
-                        className='w-full h-full object-cover group-hover:scale-105 transition-transform duration-300'
-                        fallback={
-                          <div className='w-full h-full bg-gradient-to-br from-stone-200 to-stone-300 flex flex-col items-center justify-center p-2 text-studio-ink-subtle'>
-                            <BookOpen className='w-8 h-8 opacity-40 mb-1' />
-                            <span className='text-xs text-center font-bold font-serif line-clamp-2'>
-                              {s.title}
-                            </span>
-                          </div>
-                        }
+                        alt=''
+                        loading='lazy'
+                        className='h-full w-full object-cover'
+                        fallback={<BookOpen className='h-5 w-5 text-studio-ink-faint' />}
                       />
                     ) : (
-                      <div className='w-full h-full bg-gradient-to-br from-orange-50 via-stone-100 to-stone-200 flex flex-col items-center justify-center p-2 text-studio-ink-subtle group-hover:bg-orange-100/50 transition-colors'>
-                        <BookOpen className='w-8 h-8 text-studio-accent-text/40 mb-1' />
-                        <span className='text-xs text-center font-bold font-serif text-studio-ink-muted line-clamp-2'>
-                          {s.title}
-                        </span>
-                      </div>
+                      <BookOpen className='h-5 w-5 text-studio-ink-faint' />
                     )}
-
-                    {/* Floating Orange Badge if Chapters need review */}
-                    {s.approvedChaptersCount > 0 && (
-                      <div className='absolute top-2 left-2 z-10 px-2 py-0.5 rounded-md bg-studio-accent-hover text-studio-accent-ink font-bold text-xs tracking-wide shadow-md flex items-center gap-1'>
-                        <Clock className='w-3 h-3' />
-                        <span>{t('catalog.pendingBadge', { count: s.approvedChaptersCount })}</span>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* Right: Series Details */}
-                <div className='flex-1 flex flex-col justify-between min-w-0 py-0.5 space-y-3'>
-                  {/* Studio & Metadata */}
-                  <div className='space-y-2'>
-                    {/* Studio Pill */}
-                    <div className='flex items-center justify-between gap-2 flex-wrap'>
-                      <span className='px-2.5 py-1 rounded-md bg-studio-hover hover:bg-studio-track text-studio-ink font-sans font-semibold text-xs flex items-center gap-1.5 border border-studio-line-soft/80 transition-colors'>
-                        <Briefcase className='w-3.5 h-3.5 text-studio-accent-text' />
-                        <span>{s.workspaceName}</span>
-                      </span>
-                    </div>
-
-                    {/* Title */}
-                    <h2
-                      onClick={() =>
-                        navigate(publisherPaths.series(selectedWorkspaceId, seriesTargetId))
-                      }
-                      className='text-base sm:text-lg font-serif font-bold text-studio-ink hover:text-studio-accent-text cursor-pointer transition-colors line-clamp-1 leading-snug'
-                      title={s.title}
-                    >
-                      {s.title}
-                    </h2>
-
-                    {/* Tags: Genres & Age Rating */}
-                    <div className='flex items-center gap-1.5 flex-wrap'>
-                      {s.genres && s.genres.length > 0 ? (
-                        s.genres.map((g, idx) => (
-                          <span
-                            key={idx}
-                            className='px-2 py-0.5 rounded bg-studio-hover text-studio-ink-muted text-xs font-medium border border-studio-line-soft/60'
-                          >
-                            {g}
-                          </span>
-                        ))
-                      ) : (
-                        <span className='px-2 py-0.5 rounded bg-studio-hover text-studio-ink-muted text-xs font-medium border border-studio-line-soft/60'>
-                          {s.genre || 'Manga'}
-                        </span>
-                      )}
-
-                      <span className='px-2 py-0.5 rounded bg-amber-50 text-amber-800 text-xs font-mono font-bold border border-amber-200'>
-                        {s.ageRating || 'All'}
-                      </span>
-                    </div>
-
-                    {/* Synopsis */}
-                    {s.synopsis && (
-                      <p className='text-xs text-studio-ink-muted line-clamp-2 leading-relaxed'>
-                        {s.synopsis}
-                      </p>
-                    )}
-                  </div>
-
-                  {/* Chapter Stats and Latest Chapter Card */}
-                  <div className='space-y-2 pt-1 border-t border-[#E7E2D7]'>
-                    {/* Stats */}
-                    <div className='flex items-center justify-between text-xs text-studio-ink-muted'>
-                      <div className='flex items-center gap-1.5'>
-                        <CheckCircle2 className='w-3.5 h-3.5 text-emerald-600' />
-                        <span>{t('catalog.publishedLabel')}</span>
-                        <strong className='text-studio-ink font-bold'>
-                          {t('catalog.chapterCount', { count: s.publishedChaptersCount })}
-                        </strong>
-                      </div>
-
-                      <div className='flex items-center gap-1.5'>
-                        <Clock className='w-3.5 h-3.5 text-studio-accent-text' />
-                        <span>{t('catalog.pendingLabel')}</span>
-                        <strong
-                          className={
-                            s.approvedChaptersCount > 0
-                              ? 'text-studio-accent-hover font-bold'
-                              : 'text-studio-ink-muted font-semibold'
-                          }
-                        >
-                          {t('catalog.chapterCount', { count: s.approvedChaptersCount })}
-                        </strong>
-                      </div>
-                    </div>
-
-                    {/* Latest Chapter Box */}
-                    {s.latestChapter ? (
-                      <div className='bg-studio-paper-warm border border-[#E7E2D7] rounded-xl px-3 py-2 flex items-center justify-between text-xs gap-2'>
-                        <div className='flex items-center gap-2 min-w-0'>
-                          <span className='font-mono font-bold text-studio-ink bg-studio-paper-pure border border-studio-line px-1.5 py-0.5 rounded text-xs shrink-0'>
-                            #{s.latestChapter.chapterNumber}
-                          </span>
-                          <span className='font-medium text-studio-ink-muted truncate text-xs'>
-                            {s.latestChapter.title || t('catalog.finalVersion')}
-                          </span>
-                          <span
-                            className={`px-1.5 py-px rounded text-xs font-bold shrink-0 ${
-                              s.latestChapter.status === 'ChapterApproved'
-                                ? 'bg-orange-100 text-orange-800 border border-orange-200'
-                                : s.latestChapter.status === 'HandedOffAndPublished'
-                                  ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                                  : 'bg-studio-track text-studio-ink-muted'
-                            }`}
-                          >
-                            {s.latestChapter.status === 'ChapterApproved'
-                              ? t('catalog.statusPending')
-                              : s.latestChapter.status === 'HandedOffAndPublished'
-                                ? t('catalog.statusPublished')
-                                : s.latestChapter.status}
-                          </span>
-                        </div>
-                        {s.latestChapter.updatedAt && (
-                          <span className='text-xs text-studio-ink-faint shrink-0 font-mono'>
-                            {new Date(s.latestChapter.updatedAt).toLocaleDateString(
-                              lang === 'en' ? 'en-US' : 'vi-VN',
-                            )}
-                          </span>
-                        )}
-                      </div>
-                    ) : (
-                      <div className='text-xs text-studio-ink-faint italic py-1'>
-                        {t('catalog.noChaptersYet')}
-                      </div>
-                    )}
-
-                    {/* Navigate Button */}
-                    <div className='flex justify-end pt-1'>
-                      <Button
-                        size='sm'
-                        onClick={() =>
-                          navigate(publisherPaths.series(selectedWorkspaceId, seriesTargetId))
-                        }
-                        trailingIcon={<ChevronRight />}
+                  </Link>
+                  <div className='min-w-[12rem] flex-1 space-y-0.5'>
+                    <div className='flex flex-wrap items-center gap-2'>
+                      <Link
+                        to={seriesHref}
+                        className='focus-ring rounded font-serif text-base font-bold text-studio-ink hover:text-studio-accent-text'
                       >
-                        {s.approvedChaptersCount > 0
-                          ? t('catalog.manageAndReview')
-                          : t('catalog.openSeries')}
-                      </Button>
+                        {s.title}
+                      </Link>
+                      {s.approvedChaptersCount > 0 && (
+                        <Badge tone='brand' size='sm'>
+                          {t('catalog.pendingBadge', { count: s.approvedChaptersCount })}
+                        </Badge>
+                      )}
                     </div>
+                    <p className='text-xs text-studio-ink-muted'>{meta.join(' · ')}</p>
+                    <p className='text-xs text-studio-ink-muted tabular-nums'>
+                      {progress.join(' · ')}
+                    </p>
                   </div>
-                </div>
-              </div>
-            );
-          })}
+                  <ButtonLink
+                    to={seriesHref}
+                    size='sm'
+                    variant={s.approvedChaptersCount > 0 ? 'primary' : 'secondary'}
+                    trailingIcon={<ChevronRight />}
+                    className='ml-auto'
+                  >
+                    {s.approvedChaptersCount > 0
+                      ? t('catalog.manageAndReview')
+                      : t('catalog.openSeries')}
+                  </ButtonLink>
+                </li>
+              );
+            })}
+          </ul>
+          {seriesPage.totalPages > 1 && (
+            <Pagination
+              page={seriesPage.page}
+              totalPages={seriesPage.totalPages}
+              onPageChange={seriesPage.setPage}
+              shown={seriesPage.pageItems.length}
+              total={seriesPage.total}
+              unit={t('catalog.seriesUnit')}
+            />
+          )}
         </div>
       )}
     </div>

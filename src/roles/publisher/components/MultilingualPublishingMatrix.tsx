@@ -5,7 +5,6 @@ import {
   CheckCircle2,
   ChevronRight,
   Clock,
-  Globe,
   Languages,
   Send,
   Tag,
@@ -21,8 +20,19 @@ import {
   formatEditionPricingLabel,
   getEditionStatusDisplay,
 } from '@/shared/lib/multilingual';
-import { Badge, Button, DataTable, EmptyState, SearchInput, Spinner } from '@/shared/ui';
+import {
+  Badge,
+  Button,
+  DataTable,
+  EmptyState,
+  Pagination,
+  SearchInput,
+  Spinner,
+  useClientPagination,
+} from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
+
+const MATRIX_PAGE_SIZE = 20;
 
 export type SeriesPublishingTab = 'matrix' | 'editions' | 'pricing' | 'chapters';
 
@@ -90,6 +100,12 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
       });
   }, [chapters, searchQuery, statusFilter, manageByChapterId, visibleLanguages, uiLang]);
 
+  const chapterPage = useClientPagination(
+    sortedChapters,
+    MATRIX_PAGE_SIZE,
+    `${mode}|${searchQuery}|${statusFilter}|${selectedLanguageFilter}`,
+  );
+
   // Aggregate per-language stats for Language Edition Cards
   const languageCards = useMemo(() => {
     return releaseLanguages.map((langCode) => {
@@ -135,76 +151,62 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
     );
   }
 
-  // ── MODE: LANGUAGE EDITION CARDS ──
+  // Tab "Ấn bản ngôn ngữ": mỗi ngôn ngữ một dòng, chỉ nêu số khác 0 để dòng đọc được trong một hơi.
   if (mode === 'editions') {
     return (
-      <div className='space-y-4'>
-        <div className='flex flex-wrap items-center justify-between gap-2 text-xs text-studio-ink-subtle'>
-          <span>
-            {t('matrix.editionsSummary', {
-              chapters: chapters.length,
-              editions: releaseLanguages.length,
-            })}
-          </span>
-          <span className='text-xs text-studio-ink-muted'>
-            {tCommon('multilingual.currencyVnd', 'Tiền tệ: VND')}
-          </span>
-        </div>
-
-        <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
-          {languageCards.map((card) => (
-            <div
+      <ul
+        className='divide-y divide-studio-line-soft rounded-2xl border border-studio-line bg-studio-paper-pure px-4'
+        data-testid='language-edition-list'
+      >
+        {languageCards.map((card) => {
+          const extras = [
+            card.ready > 0 && {
+              key: 'ready',
+              text: t('matrix.lineReady', { count: card.ready }),
+              attention: true,
+            },
+            card.translating > 0 && {
+              key: 'inProgress',
+              text: t('matrix.lineInProgress', { count: card.translating }),
+              attention: false,
+            },
+            card.unconfiguredPrice > 0 && {
+              key: 'noPrice',
+              text: t('matrix.lineNoPrice', { count: card.unconfiguredPrice }),
+              attention: true,
+            },
+          ].filter(Boolean) as { key: string; text: string; attention: boolean }[];
+          return (
+            <li
               key={card.langCode}
-              data-testid={`language-edition-card-${card.langCode}`}
-              className='rounded-2xl border border-studio-line bg-studio-paper-pure p-5 shadow-2xs flex flex-col justify-between gap-4'
+              data-testid={`language-edition-row-${card.langCode}`}
+              className='flex flex-col gap-2 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4'
             >
-              <div className='space-y-3'>
-                <div className='flex items-start justify-between gap-2'>
-                  <div>
-                    <div className='flex items-center gap-2 flex-wrap'>
-                      <Globe className='w-4 h-4 text-studio-accent-text' />
-                      <h3 className='text-sm font-bold text-studio-ink'>
-                        {formatContentLanguageName(card.langCode, uiLang)}
-                      </h3>
-                      {card.isOriginal && (
-                        <Badge tone='brand' size='sm'>
-                          {tCommon('multilingual.sourceLanguage', 'Ngôn ngữ gốc')}
-                        </Badge>
-                      )}
-                    </div>
-                    <p className='text-xs text-studio-ink-subtle mt-1'>
-                      {t('matrix.languageCodeCurrency', { code: card.langCode })}
-                    </p>
-                  </div>
-                  <span className='text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200'>
-                    {t('matrix.publishedProgress', {
-                      done: card.published,
-                      total: card.totalChapters,
-                    })}
-                  </span>
-                </div>
-
-                <div className='grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs'>
-                  <div className='rounded-xl bg-emerald-50/60 border border-emerald-100 px-3 py-2'>
-                    <div className='text-xs text-emerald-700'>{t('matrix.statPublished')}</div>
-                    <div className='font-bold text-emerald-900 mt-0.5'>{card.published}</div>
-                  </div>
-                  <div className='rounded-xl bg-sky-50/60 border border-sky-100 px-3 py-2'>
-                    <div className='text-xs text-sky-700'>{t('matrix.statReady')}</div>
-                    <div className='font-bold text-sky-900 mt-0.5'>{card.ready}</div>
-                  </div>
-                  <div className='rounded-xl bg-amber-50/60 border border-amber-100 px-3 py-2'>
-                    <div className='text-xs text-amber-800'>{t('matrix.statInProgress')}</div>
-                    <div className='font-bold text-amber-900 mt-0.5'>{card.translating}</div>
-                  </div>
-                  <div className='rounded-xl bg-studio-paper-warm border border-studio-line-soft/80 px-3 py-2'>
-                    <div className='text-xs text-studio-ink-muted'>{t('matrix.statNoPrice')}</div>
-                    <div className='font-bold text-studio-ink mt-0.5'>{card.unconfiguredPrice}</div>
-                  </div>
-                </div>
+              <div className='min-w-0 space-y-0.5'>
+                <h3 className='text-sm font-semibold text-studio-ink'>
+                  {formatContentLanguageName(card.langCode, uiLang)}
+                  {card.isOriginal && (
+                    <span className='font-normal text-studio-ink-subtle'>
+                      {t('matrix.sourceSuffix')}
+                    </span>
+                  )}
+                </h3>
+                <p className='text-xs text-studio-ink-muted tabular-nums'>
+                  {t('matrix.publishedProgress', {
+                    done: card.published,
+                    total: card.totalChapters,
+                  })}
+                  {extras.map((part) => (
+                    <React.Fragment key={part.key}>
+                      {' · '}
+                      <span className={part.attention ? 'font-medium text-amber-800' : undefined}>
+                        {part.text}
+                      </span>
+                    </React.Fragment>
+                  ))}
+                </p>
               </div>
-
-              <div className='pt-3 border-t border-studio-line-soft flex flex-wrap items-center justify-between gap-2'>
+              <div className='flex shrink-0 flex-wrap items-center gap-2'>
                 <Button
                   size='sm'
                   variant='ghost'
@@ -215,17 +217,16 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
                 </Button>
                 <Button
                   size='sm'
-                  variant='primary'
                   onClick={() => onSwitchToMatrix?.(card.langCode)}
                   trailingIcon={<ArrowRight />}
                 >
                   {t('matrix.manageEdition')}
                 </Button>
               </div>
-            </div>
-          ))}
-        </div>
-      </div>
+            </li>
+          );
+        })}
+      </ul>
     );
   }
 
@@ -275,18 +276,26 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
 
     // Publishing Matrix Cell
     return (
-      <div
-        data-testid={`matrix-cell-${chap.chapterId}-${langCode}`}
-        className='rounded-xl border border-studio-line-soft/90 hover:border-studio-accent bg-studio-paper-card hover:bg-[#FFF9F3] p-2.5 transition-all space-y-2'
-      >
+      <div data-testid={`matrix-cell-${chap.chapterId}-${langCode}`} className='space-y-2'>
         <div className='flex items-center justify-between gap-1.5 flex-wrap'>
-          <Badge
-            size='sm'
-            dot={statusInfo.dotClass}
-            className={`gap-1 font-semibold ${statusInfo.badgeClass}`}
-          >
-            <span>{statusInfo.label}</span>
-          </Badge>
+          {/* Chỉ ô chờ Publisher phát hành mới là badge; các trạng thái khác là chấm màu + chữ. */}
+          {statusInfo.key === 'approved' ? (
+            <Badge
+              size='sm'
+              dot={statusInfo.dotClass}
+              className={`gap-1 font-semibold ${statusInfo.badgeClass}`}
+            >
+              <span>{statusInfo.label}</span>
+            </Badge>
+          ) : (
+            <span className='inline-flex items-center gap-1.5 text-xs text-studio-ink-muted'>
+              <span
+                className={`h-1.5 w-1.5 shrink-0 rounded-full ${statusInfo.dotClass}`}
+                aria-hidden='true'
+              />
+              {statusInfo.label}
+            </span>
+          )}
           <span
             className={`text-xs font-semibold ${
               priceInfo.tone === 'paid'
@@ -422,20 +431,18 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
               </th>
               {visibleLanguages.map((langCode) => (
                 <th key={langCode} className='text-left font-bold text-studio-ink min-w-[230px]'>
-                  <div className='flex items-center gap-1.5'>
-                    <span>{formatContentLanguageName(langCode, uiLang)}</span>
-                    {langCode === originalLanguage && (
-                      <Badge tone='brand' size='sm'>
-                        {tCommon('multilingual.sourceShort', 'Gốc')}
-                      </Badge>
-                    )}
-                  </div>
+                  {formatContentLanguageName(langCode, uiLang)}
+                  {langCode === originalLanguage && (
+                    <span className='font-normal text-studio-ink-subtle'>
+                      {t('matrix.sourceSuffix')}
+                    </span>
+                  )}
                 </th>
               ))}
             </tr>
           </thead>
           <tbody className='divide-y divide-[#F0ECE3]'>
-            {sortedChapters.map((chap) => {
+            {chapterPage.pageItems.map((chap) => {
               const manage = manageByChapterId[chap.chapterId];
               const totalPages = manage?.pages?.length ?? chap.pageCount ?? 0;
               return (
@@ -471,6 +478,17 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
             })}
           </tbody>
         </DataTable>
+      )}
+      {chapterPage.totalPages > 1 && (
+        <Pagination
+          page={chapterPage.page}
+          totalPages={chapterPage.totalPages}
+          onPageChange={chapterPage.setPage}
+          shown={chapterPage.pageItems.length}
+          total={chapterPage.total}
+          unit={t('matrix.chapterUnit')}
+          className='border-t-0 px-0'
+        />
       )}
     </div>
   );

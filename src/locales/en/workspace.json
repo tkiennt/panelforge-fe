@@ -1743,7 +1743,10 @@
     "clearFilters": "Clear filters",
     "chapterOption": "Ch.{number}",
     "optionCount": "{label} ({count})",
-    "laneTitle": "{series} · {count}"
+    "laneTitle": "{series} · {count}",
+    "totalPending": "{count} awaiting review",
+    "overdueCount": "{count} waiting over 2 days",
+    "showMore": "Show {count} more"
   },
   "producerStudioOverview": {
     "dashboard": {
