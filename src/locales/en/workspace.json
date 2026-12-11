@@ -1535,6 +1535,20 @@
     }
   },
   "editorOverview": {
+    "seriesWork": {
+      "title": "Work by series",
+      "note": "Bible assignment and items waiting for you",
+      "colSeries": "Series",
+      "colAssign": "Assign Bible work",
+      "colReview": "Waiting for your review",
+      "unassigned": "{count} unassigned",
+      "chapter": "Ch.{n}",
+      "bible": "{count} Bible items",
+      "none": "None",
+      "loadError": "Couldn't load",
+      "summary": "{assign} series need Bible work assigned · {review} series have items waiting for you",
+      "allClear": "No series needs Bible work assigned or your review"
+    },
     "greeting": "Hello {name}",
     "pendingSubtitle": "There are {count} items waiting for your review today",
     "openQueue": "Open review queue",

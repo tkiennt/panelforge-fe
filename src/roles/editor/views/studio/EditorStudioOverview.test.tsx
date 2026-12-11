@@ -7,6 +7,7 @@ import { I18nProvider } from '@/lib/i18n';
 import { EditorStudioOverview } from './EditorStudioOverview';
 import * as editorHooks from '@/roles/editor/hooks/useEditorQueue';
 import { seriesService } from '@/services/series.service';
+import { bibleService } from '@/services/bible.service';
 
 vi.mock('@/services/series.service', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/services/series.service')>();
@@ -86,6 +87,16 @@ describe('E01 · EditorStudioOverview', () => {
 
     vi.mocked(seriesService.getSeriesList).mockResolvedValue(mockSeries as any);
     vi.mocked(seriesService.getSeriesProgress).mockResolvedValue(mockProgress as any);
+    // ser-ksg: 1 mục chưa giao người vẽ (mục stub và mục đã giao không tính); ser-ttd: không có.
+    vi.spyOn(bibleService, 'getBibleDesignQueue').mockImplementation(async (seriesId) =>
+      seriesId === 'ser-ksg'
+        ? ([
+            { entryId: 'e1', assignedArtistUserId: null, isStub: false },
+            { entryId: 'e2', assignedArtistUserId: null, isStub: true },
+            { entryId: 'e3', assignedArtistUserId: 'artist-1', isStub: false },
+          ] as any)
+        : [],
+    );
   });
 
   const renderView = (queueResultOverrides: Partial<editorHooks.UseEditorQueueResult> = {}) => {
@@ -184,7 +195,9 @@ describe('E01 · EditorStudioOverview', () => {
 
     // 1. Header
     expect(screen.getByText(/Chào Lan Chi/i)).toBeInTheDocument();
-    expect(screen.getByText(/Hôm nay có 2 mục cần bạn xem/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText('1 series cần chia việc Bible · 1 series có việc chờ bạn duyệt'),
+    ).toBeInTheDocument();
     expect(screen.getByTestId('open-review-queue-btn')).toBeInTheDocument();
 
     // 2. KPI Cards
@@ -199,9 +212,20 @@ describe('E01 · EditorStudioOverview', () => {
     expect(screen.getByTestId('panel-processed-by-day')).toBeInTheDocument();
     expect(await screen.findByTestId('panel-reasons')).toBeInTheDocument();
 
-    // 4. Danh sách series gọn (dùng chung với Producer) kèm số việc chờ Editor
-    expect(screen.getByText(/Series bạn phụ trách duyệt/i)).toBeInTheDocument();
-    expect(await screen.findByTestId('series-card-ser-ksg')).toBeInTheDocument();
+    // 4. Việc theo series: series còn việc lên đầu, mỗi ô dẫn tới nơi xử lý.
+    const work = screen.getByTestId('panel-series-work');
+    const rows = within(work).getAllByRole('row').slice(1);
+    expect(rows[0]).toHaveAttribute('data-testid', 'series-work-ser-ksg');
+    const assign = await screen.findByRole('link', { name: '1 mục chưa giao' });
+    expect(assign).toHaveAttribute(
+      'href',
+      expect.stringContaining('/series/ser-ksg/bible?view=production'),
+    );
+    expect(screen.getByTestId('series-work-review-ser-ksg')).toHaveTextContent(
+      'Ch.12 · 1 mục Bible',
+    );
+    expect(screen.getByTestId('series-work-review-ser-ttd')).toHaveTextContent('Không có');
+    expect(screen.queryByText(/Series bạn phụ trách duyệt/i)).not.toBeInTheDocument();
   });
 
   it('ẩn KPI tranh luận khi null và ẩn panel lý do khi rỗng', async () => {

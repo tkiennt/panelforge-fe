@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useParams, Link } from 'react-router-dom';
 import { useQuery, useQueries } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -13,10 +13,7 @@ import {
 import {
   pickCurrentChapter,
   stageCountsOf,
-  phasePercents,
-  isUnpublished,
 } from '@/roles/editor/utils/chapterProgress';
-import { formatDate } from '@/shared/ui/dashboard/format';
 import { useEditorQueue, filterEditorSeries } from '@/roles/editor/hooks';
 import { queueToNeedsYouItems } from '@/roles/editor/utils/queueNeedsYou';
 import { buildChapterProductionUrl, buildEditorReviewQueueUrl } from '@/app/routePaths';
@@ -37,18 +34,13 @@ import {
 } from '@/shared/ui/dashboard';
 import { PageHeader } from '@/shared/ui/Surface';
 import { Button } from '@/shared/ui/Button';
-import { Badge } from '@/shared/ui/Badge';
 import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
-import { getAvatarColor } from '@/shared/ui/dashboard/AvatarInitials';
-import { parseScheduleDate } from '@/shared/lib/schedule';
 import { NeedsYouPanel } from '@/shared/features/needs-you/NeedsYouPanel';
-import {
-  SeriesCompactList,
-  SeriesCompactListSkeleton,
-  type SeriesCompactRow,
-} from '@/shared/features/series-list/SeriesCompactList';
 import { QueueKindRing } from './QueueKindRing';
+import { bibleService } from '@/services/bible.service';
+import { EditorSeriesWorkTable } from './EditorSeriesWorkTable';
+import { buildSeriesWorkRows } from '@/roles/editor/utils/seriesWork';
 import { SeriesFilterBar } from '@/shared/views/studio-overview/SeriesFilterBar';
 
 const SERIES_FILTER_THRESHOLD = 6;
@@ -76,7 +68,6 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
 }) => {
   const { workspaceId = '' } = useParams<{ workspaceId: string }>();
   const { t, lang } = useTranslation('workspace');
-  const navigate = useNavigate();
   // Mốc thời gian cố định của lần mở trang (render phải thuần, không gọi Date.now mỗi lần)
   const [mountedAt] = useState(() => Date.now());
   const [seriesSearch, setSeriesSearch] = useState('');
@@ -123,6 +114,15 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
     queries: assignedSeries.map((s) => ({
       queryKey: ['editor-overview-series-progress', s.id],
       queryFn: () => seriesService.getSeriesProgress(s.id),
+      staleTime: 60 * 1000,
+      retry: retryUnlessForbidden,
+    })),
+  });
+  // Hàng chờ vẽ Bible từng series: đếm mục chưa giao người vẽ.
+  const designQueries = useQueries({
+    queries: assignedSeries.map((s) => ({
+      queryKey: ['editor-overview-design-queue', s.id],
+      queryFn: () => bibleService.getBibleDesignQueue(s.id),
       staleTime: 60 * 1000,
       retry: retryUnlessForbidden,
     })),
@@ -256,54 +256,22 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
     actionLabel: t('editorOverview.openItem', 'Mở'),
   });
 
-  const today = new Date(mountedAt).setHours(0, 0, 0, 0);
-  const seriesRows: SeriesCompactRow[] = visibleSeries.map((s, idx) => {
-    const query = progressQueries[assignedSeries.indexOf(s)];
-    const chapters = progressBySeriesId.get(s.id)?.chapters ?? [];
-    const active = chapters.filter(isUnpublished);
-    const current = pickCurrentChapter(chapters);
-    const dueTimes = active
-      .map((c) => parseScheduleDate(c.targetReleaseDate)?.getTime())
-      .filter((v): v is number => v !== undefined);
-    const nearestDue = dueTimes.length > 0 ? Math.min(...dueTimes) : null;
-    const isCompleted = Boolean(s.isCompleted);
-    const isPreProd = !isCompleted && (s.chaptersCount ?? 0) === 0;
-    const waiting = editorQueue.countsBySeries[s.id] ?? 0;
-    return {
-      id: s.id,
-      title: s.title,
-      coverUrl: s.coverUrl || null,
-      colorClass: getAvatarColor(s.id),
-      status: isCompleted ? 'completed' : isPreProd ? 'pre-prod' : 'in-prod',
-      statusLabel: isCompleted
-        ? t('studioHub.series.statusCompleted')
-        : isPreProd
-          ? t('studioHub.series.statusPreProd')
-          : t('studioHub.series.statusInProd'),
-      isPending: Boolean(query?.isLoading),
-      isError: Boolean(query?.isError),
-      currentChapter: current
-        ? { chapterNumber: current.chapterNumber, prog: phasePercents(current) }
-        : null,
-      activeCount: active.length,
-      chapterCount: s.chaptersCount,
-      nearestDue,
-      isDueOverdue: nearestDue !== null && nearestDue < today,
-      openCr: null,
-      attention:
-        editorQueue.isError || editorQueue.isLoading ? (
-          <span className='text-studio-ink-muted'>—</span>
-        ) : waiting > 0 ? (
-          <Badge tone='warning' size='sm' data-testid={`series-waiting-${idx}`}>
-            {t('editorOverview.waitingYou', { count: waiting }, 'Chờ bạn {count}')}
-          </Badge>
-        ) : (
-          <span className='text-emerald-700 dark:text-emerald-300'>
-            {t('editorOverview.allHandled', 'Đã xử lý hết')}
-          </span>
-        ),
-    };
-  });
+  const queueReady = !editorQueue.isLoading && !editorQueue.isError;
+  const seriesWorkRows = buildSeriesWorkRows(
+    visibleSeries.map((s) => {
+      const q = designQueries[assignedSeries.indexOf(s)];
+      return {
+        id: s.id,
+        title: s.title,
+        designQueue: q?.data ?? (q?.isError ? null : undefined),
+      };
+    }),
+    queueReady ? editorQueue.queue : [],
+  );
+  const seriesNeedingAssign = seriesWorkRows.filter((r) => (r.unassigned ?? 0) > 0).length;
+  const seriesNeedingReview = seriesWorkRows.filter(
+    (r) => r.chapterNumbers.length + r.bibleReview > 0,
+  ).length;
   const showReasons = isReasonsError || totalReasonCount > 0;
 
   const reviewQueueHref = buildEditorReviewQueueUrl(workspaceId);
@@ -326,11 +294,12 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
             ? queueIncomplete
             : editorQueue.isLoading
               ? undefined
-              : t(
-                  'editorOverview.pendingSubtitle',
-                  { count: editorQueue.queue.length },
-                  'Hôm nay có {count} mục cần bạn xem',
-                )
+              : seriesNeedingAssign + seriesNeedingReview === 0
+                ? t('editorOverview.seriesWork.allClear')
+                : t('editorOverview.seriesWork.summary', {
+                    assign: seriesNeedingAssign,
+                    review: seriesNeedingReview,
+                  })
         }
         actions={
           <Link
@@ -342,6 +311,35 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
           </Link>
         }
       />
+
+      {/* Câu hỏi đầu tiên của Editor: series nào cần chia việc Bible, series nào có việc chờ duyệt. */}
+      {assignedSeries.length > 0 && (
+        <section className='space-y-2'>
+          {showSeriesFilter && (
+            <SeriesFilterBar<EditorSeriesSort>
+              searchQuery={seriesSearch}
+              onSearchChange={setSeriesSearch}
+              onClearSearch={() => setSeriesSearch('')}
+              sortBy={seriesSort}
+              onSortByChange={setSeriesSort}
+              sortOptions={[
+                {
+                  value: 'waiting',
+                  label: t('editorOverview.sortWaiting', 'Chờ bạn nhiều nhất'),
+                },
+                { value: 'az', label: t('editorOverview.sortAz', 'A-Z') },
+              ]}
+              showFilters={false}
+              sticky={false}
+            />
+          )}
+          <EditorSeriesWorkTable
+            workspaceId={workspaceId}
+            rows={seriesWorkRows}
+            queueReady={queueReady}
+          />
+        </section>
+      )}
 
       <NeedsYouPanel
         items={doNowItems}
@@ -373,8 +371,14 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
           ))}
         </div>
       ) : (
-        <section className='space-y-2' aria-label={t('overviewScope.editorStudio')} data-testid='overview-kpi-scope'>
-          <p className='text-sm font-medium text-studio-ink-muted'>{t('overviewScope.editorStudio')}</p>
+        <section
+          className='space-y-2'
+          aria-label={t('overviewScope.editorStudio')}
+          data-testid='overview-kpi-scope'
+        >
+          <p className='text-sm font-medium text-studio-ink-muted'>
+            {t('overviewScope.editorStudio')}
+          </p>
           <KpiRow data-testid='overview-kpi-row'>
             <Link to={reviewQueueHref} className={KPI_LINK_CLASS} data-testid='kpi-link-waiting'>
               <KpiCard
@@ -526,7 +530,7 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
                 {t('editorOverview.loadSeriesErrorDesc', 'Không thể nạp tiến độ series.')}
               </Alert>
             ) : assignedSeries.length === 0 ? (
-              <div className='py-8 text-center text-xs text-studio-ink-faint dark:text-stone-500'>
+              <div className='py-8 text-center text-xs text-studio-ink-subtle dark:text-stone-500'>
                 {t(
                   'editorOverview.noAssignedSeries',
                   'Bạn chưa được phân công làm Editor cho series nào.',
@@ -577,7 +581,7 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
                         <span className='font-medium text-studio-ink-muted dark:text-stone-300 truncate'>
                           {s.title}
                         </span>
-                        <span className='text-studio-ink-faint dark:text-stone-500'>
+                        <span className='text-studio-ink-subtle dark:text-stone-500'>
                           {t('editorOverview.noActiveTasks', 'Chưa có việc')}
                         </span>
                       </div>
@@ -628,7 +632,7 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
                 data-testid='processed-by-day-chart'
               />
             ) : (
-              <div className='py-8 text-center text-xs text-studio-ink-faint dark:text-stone-500'>
+              <div className='py-8 text-center text-xs text-studio-ink-subtle dark:text-stone-500'>
                 {t('editorOverview.noData', 'Chưa có dữ liệu')}
               </div>
             )}
@@ -660,64 +664,14 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
         )}
       </div>
 
-      {/* 6. Series phụ trách duyệt: danh sách gọn dùng chung với Producer */}
-      <section className='space-y-3' aria-labelledby='editor-series-heading'>
-        <h2
-          id='editor-series-heading'
-          className='text-base font-bold text-studio-ink dark:text-stone-100'
-        >
-          {t('editorOverview.seriesSectionTitle', 'Series bạn phụ trách duyệt')}{' '}
-          <span className='font-normal text-studio-ink-subtle dark:text-stone-400 text-xs'>
-            ·{' '}
-            {t('editorOverview.seriesSectionSubtitle', 'chọn để mở tài nguyên và sản xuất chương')}
-          </span>
-        </h2>
-
-        {showSeriesFilter && (
-          <SeriesFilterBar<EditorSeriesSort>
-            searchQuery={seriesSearch}
-            onSearchChange={setSeriesSearch}
-            onClearSearch={() => setSeriesSearch('')}
-            sortBy={seriesSort}
-            onSortByChange={setSeriesSort}
-            sortOptions={[
-              {
-                value: 'waiting',
-                label: t('editorOverview.sortWaiting', 'Chờ bạn nhiều nhất'),
-              },
-              { value: 'az', label: t('editorOverview.sortAz', 'A-Z') },
-            ]}
-            showFilters={false}
-            sticky={false}
-          />
-        )}
-
-        {isLoadingSeries ? (
-          <SeriesCompactListSkeleton />
-        ) : assignedSeries.length === 0 ? (
-          <p className='rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-6 text-center text-xs text-studio-ink-faint dark:border-stone-800 dark:bg-stone-900 dark:text-stone-500'>
-            {t(
-              'editorOverview.noAssignedSeries',
-              'Bạn chưa được phân công làm Editor cho series nào.',
-            )}
-          </p>
-        ) : visibleSeries.length === 0 ? (
-          <p className='py-6 text-center text-xs text-studio-ink-faint dark:text-stone-500'>
-            {t('editorOverview.noSeriesMatch', 'Không có series khớp')}
-          </p>
-        ) : (
-          <div data-testid='editor-series-grid'>
-            <SeriesCompactList
-              rows={seriesRows}
-              onOpen={(id) =>
-                navigate(
-                  `/workspaces/${encodeURIComponent(workspaceId)}/series/${encodeURIComponent(id)}/overview`,
-                )
-              }
-            />
-          </div>
-        )}
-      </section>
+      {!isLoadingSeries && !isSeriesError && assignedSeries.length === 0 && (
+        <p className='rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-6 text-center text-xs text-studio-ink-subtle dark:border-stone-800 dark:bg-stone-900 dark:text-stone-500'>
+          {t(
+            'editorOverview.noAssignedSeries',
+            'Bạn chưa được phân công làm Editor cho series nào.',
+          )}
+        </p>
+      )}
     </div>
   );
 };
