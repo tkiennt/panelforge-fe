@@ -21,6 +21,7 @@ import { useLettererChangeRequests } from '@/roles/letterer/hooks/useLettererCha
 import { useLetterCellActions } from '@/roles/letterer/hooks/useLetterCellActions';
 import {
   classifyLetterTask,
+  letterReworkMarks,
   LETTER_STATE_TONE,
   type LetterPageState,
 } from '@/roles/letterer/lib/letterPageState';
@@ -203,6 +204,18 @@ function LettererLetterMode({
     enabled: Boolean(chapterId),
     panelNumberById,
   });
+  const reworkMarks = useMemo(
+    () =>
+      page
+        ? letterReworkMarks(
+            changeRequests.query.data ?? [],
+            page.id,
+            new Set(data.selectedPagePanels.map((p) => p.id)),
+            data.me?.id,
+          )
+        : [],
+    [changeRequests.query.data, page, data.selectedPagePanels, data.me?.id],
+  );
   const [isResubmitting, setIsResubmitting] = useState(false);
   const [pendingResubmitItem, setPendingResubmitItem] = useState<LettererCrItem | null>(null);
 
@@ -667,6 +680,7 @@ function LettererLetterMode({
         showPanelFrames={showPanelFrames}
         activeLang={data.originalLang}
         desk={desk}
+        reworkMarks={reworkMarks}
       />
     </div>
   );

@@ -12,6 +12,7 @@ export type BlockReasonCode =
   | 'SELF_REVIEW'
   | 'INPUT_OUTDATED'
   | 'AWAITING_SIBLING_STAGE'
+  | 'BALLOON_CHECK_PENDING'
   | 'OPEN_CHANGE_REQUESTS'
   | 'UNSUBMITTED_DRAFTS'
   | 'NOT_SUBMITTED'
@@ -275,6 +276,8 @@ export interface CheckApprovalBlockReasonParams {
   >;
   reviewerNamesMap?: Record<string, string>;
   awaitingSiblingStageName?: string | null;
+  /** BR-27.2: số khung của trang còn cờ Check Balloon Fit (BE chặn duyệt mọi ô của trang khi > 0). */
+  balloonCheckCount?: number;
   isGate1Review?: boolean;
   gate1StageId?: string | null;
 }
@@ -296,6 +299,7 @@ export function getApprovalBlockReason({
   pendingSubmissionsMap,
   reviewerNamesMap,
   awaitingSiblingStageName,
+  balloonCheckCount = 0,
   isGate1Review,
   gate1StageId,
 }: CheckApprovalBlockReasonParams): BlockReason | null {
@@ -399,6 +403,9 @@ export function getApprovalBlockReason({
     }
   }
 
+  if (balloonCheckCount > 0) {
+    return { code: 'BALLOON_CHECK_PENDING', params: { count: balloonCheckCount } };
+  }
   if (openCrCount > 0) {
     return { code: 'OPEN_CHANGE_REQUESTS', params: { count: openCrCount } };
   }
@@ -559,6 +566,12 @@ export function formatBlockReason(
         'production.review.blockReasons.awaitingSiblingStage',
         { stageName: reason.params?.stageName },
         `Gate 2 chờ công đoạn '${reason.params?.stageName}' nộp xong`,
+      );
+    case 'BALLOON_CHECK_PENDING':
+      return t(
+        'production.review.blockReasons.balloonCheckPending',
+        { count: reason.params?.count },
+        `Còn ${reason.params?.count} khung chờ kiểm tra lại bóng thoại`,
       );
     case 'NO_PANELS_ON_PAGE':
       return t('production.review.blockReasons.noPanelsOnPage', 'Trang không có khung');

@@ -729,6 +729,7 @@
     "reExtractPanels": "Re-split",
     "recutPanels": "Re-cut",
     "recutPanelsTitle": "Re-cut images from page panels",
+    "serverSplitTitle": "Split panels on the server (OpenCV)",
     "saveLayout": "Save layout",
     "saveImages": "Save images",
     "readOnly": "View only"
