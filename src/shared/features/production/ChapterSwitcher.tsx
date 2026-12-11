@@ -1,5 +1,6 @@
+/* Lucian UX/UI Prompt #430 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#430 */
 import React, { useId, useMemo, useRef, useState } from 'react';
-import { Check, ChevronDown, ChevronLeft, ChevronRight, Search } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Search } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { PhasePill } from '@/shared/ui/dashboard/PhasePill';
@@ -34,6 +35,9 @@ export function ChapterSwitcher<T extends SwitcherChapter>({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
+  const [open, setOpen] = useState(false);
+  // Chương mở lúc đầu không chạy hiệu ứng đổi chương; chỉ khi người dùng chuyển chương.
+  const firstIdRef = useRef(selectedId);
 
   const index = chapters.findIndex((c) => c.id === selectedId);
   const current = chapters[index];
@@ -78,6 +82,7 @@ export function ChapterSwitcher<T extends SwitcherChapter>({
 
   // Trình duyệt chưa có CSS Anchor Positioning: đặt menu ngay dưới nút (menu là position: fixed).
   const onToggle = (e: React.ToggleEvent<HTMLDivElement>) => {
+    setOpen(e.newState === 'open');
     if (e.newState !== 'open') {
       setQuery('');
       return;
@@ -106,25 +111,31 @@ export function ChapterSwitcher<T extends SwitcherChapter>({
     next.focus();
   };
 
+  const toneOf = (c: SwitcherChapter) =>
+    (countsByChapter[c.id] ?? 0) > 0
+      ? 'mine'
+      : resolveChapterPhase(c.status) === 'published'
+        ? 'published'
+        : 'active';
   const currentName = nameOf(current);
   const currentCount = countsByChapter[current.id] ?? 0;
   const prev = index > 0 ? chapters[index - 1] : undefined;
   const next = index < chapters.length - 1 ? chapters[index + 1] : undefined;
-  const stepClass =
-    'focus-ring grid size-9 shrink-0 place-items-center rounded-lg border border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted transition-colors hover:bg-studio-paper-warm hover:text-studio-ink disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer';
+  const swapped = current.id !== firstIdRef.current;
+  let optionIndex = 0;
 
   return (
-    <div className='flex w-full max-w-xl items-center gap-1.5' data-testid='chapter-switcher'>
+    <div className='ux u430c' data-testid='chapter-switcher'>
       <button
         type='button'
-        className={stepClass}
+        className='u430c-step'
         disabled={!prev}
         onClick={() => prev && onSelect(prev)}
         aria-label={t('production.chapterCards.switcher.prev')}
         title={t('production.chapterCards.switcher.prev')}
         data-testid='chapter-switcher-prev'
       >
-        <ChevronLeft className='size-4' aria-hidden='true' />
+        <ChevronLeft aria-hidden='true' />
       </button>
       <button
         type='button'
@@ -132,33 +143,37 @@ export function ChapterSwitcher<T extends SwitcherChapter>({
         popoverTarget={popoverId}
         aria-label={t('production.chapterCards.selectChapterAria')}
         aria-haspopup='listbox'
+        aria-expanded={open}
         data-testid='chapter-switcher-trigger'
-        className='focus-ring flex min-w-0 flex-1 items-center gap-2 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-3 py-1.5 text-left transition-colors hover:border-studio-ink-subtle cursor-pointer'
+        className='u430c-tr'
       >
-        <span className='min-w-0 flex-1 truncate text-sm'>
-          <span className='font-bold text-studio-ink'>{currentName.base}</span>
-          {currentName.title && (
-            <span className='text-studio-ink-muted'> · {currentName.title}</span>
-          )}
-        </span>
-        {currentCount > 0 && (
-          <span className='shrink-0 text-xs font-semibold text-studio-accent-text tabular-nums'>
-            {t('production.chapterCards.switcher.myWork', { count: currentCount })}
+        <span key={current.id} className={cn('u430c-who', swapped && 'is-new')}>
+          <span className='u430c-av' data-tone={toneOf(current)} aria-hidden='true'>
+            {current.chapterNumber}
           </span>
-        )}
-        <PhasePill chapterStatus={current.status} variant='short' className='shrink-0' />
-        <ChevronDown className='size-4 shrink-0 text-studio-ink-subtle' aria-hidden='true' />
+          <span className='u430c-tx'>
+            <b>
+              {currentName.base}
+              {currentName.title && <span> · {currentName.title}</span>}
+            </b>
+            {currentCount > 0 && (
+              <small>{t('production.chapterCards.switcher.myWork', { count: currentCount })}</small>
+            )}
+          </span>
+        </span>
+        <PhasePill chapterStatus={current.status} variant='short' className='u430c-ph shrink-0' />
+        <ChevronDown aria-hidden='true' />
       </button>
       <button
         type='button'
-        className={stepClass}
+        className='u430c-step'
         disabled={!next}
         onClick={() => next && onSelect(next)}
         aria-label={t('production.chapterCards.switcher.next')}
         title={t('production.chapterCards.switcher.next')}
         data-testid='chapter-switcher-next'
       >
-        <ChevronRight className='size-4' aria-hidden='true' />
+        <ChevronRight aria-hidden='true' />
       </button>
 
       <div
@@ -167,71 +182,72 @@ export function ChapterSwitcher<T extends SwitcherChapter>({
         onToggle={onToggle}
         onKeyDown={onMenuKeyDown}
         data-testid='chapter-switcher-menu'
-        className='pf-sb-popover-menu w-[min(26rem,calc(100vw-1rem))] rounded-xl border border-studio-line-soft bg-studio-paper-pure py-2 text-sm shadow-lg'
+        className='pf-sb-popover-menu u430c-pop'
       >
         {chapters.length >= SEARCH_MIN && (
-          <label className='mx-2 mb-2 flex items-center gap-2 rounded-lg border border-studio-line-soft px-2.5 py-1.5 focus-within:border-studio-accent'>
-            <Search className='size-4 shrink-0 text-studio-ink-subtle' aria-hidden='true' />
+          <label className='u430c-s'>
+            <Search aria-hidden='true' />
             <input
               ref={searchRef}
               type='search'
+              className='u430c-q'
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t('production.chapterCards.switcher.search')}
               aria-label={t('production.chapterCards.switcher.search')}
-              className='min-w-0 flex-1 bg-transparent text-sm text-studio-ink outline-none placeholder:text-studio-ink-subtle'
+              autoComplete='off'
+              spellCheck={false}
               data-testid='chapter-switcher-search'
             />
           </label>
         )}
         {groups.length === 0 ? (
-          <p className='px-4 py-3 text-xs text-studio-ink-subtle'>
-            {t('production.chapterCards.switcher.noMatch')}
-          </p>
+          <p className='u430c-no'>{t('production.chapterCards.switcher.noMatch')}</p>
         ) : (
-          <div className='max-h-80 overflow-y-auto px-1' role='listbox'>
+          <div className='u430c-lb' role='listbox'>
             {groups.map((g) => (
-              <section key={g.key} aria-label={g.label} className='py-1'>
-                <p className='px-3 pb-1 pt-1.5 text-xs font-bold uppercase text-studio-ink-subtle'>
-                  {g.label}
-                </p>
+              <section key={g.key} aria-label={g.label}>
+                <p className='u430c-g'>{g.label}</p>
                 {g.items.map((c) => {
                   const name = nameOf(c);
                   const count = countsByChapter[c.id] ?? 0;
-                  const isCurrent = c.id === selectedId;
                   return (
                     <button
                       key={c.id}
                       type='button'
                       role='option'
-                      aria-selected={isCurrent}
+                      aria-selected={c.id === selectedId}
                       data-chapter-option
                       data-testid={`chapter-switcher-option-${c.id}`}
                       onClick={() => choose(c)}
-                      className={cn(
-                        'flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left transition-colors cursor-pointer focus-visible:bg-studio-paper-warm focus-visible:outline-none',
-                        isCurrent ? 'bg-studio-accent-soft' : 'hover:bg-studio-paper-warm',
-                      )}
+                      className='u430c-o'
+                      style={{ '--i': optionIndex++ } as React.CSSProperties}
                     >
-                      <span className='min-w-0 flex-1 truncate'>
-                        <span className='font-semibold text-studio-ink'>{name.base}</span>
-                        {name.title && (
-                          <span className='text-studio-ink-muted'> · {name.title}</span>
-                        )}
+                      <span className='u430c-av' data-tone={toneOf(c)} aria-hidden='true'>
+                        {c.chapterNumber}
                       </span>
+                      <b>
+                        {name.base}
+                        {name.title && <span> · {name.title}</span>}
+                      </b>
                       {count > 0 && (
-                        <span className='shrink-0 text-xs font-semibold text-studio-accent-text tabular-nums'>
-                          {t('production.chapterCards.switcher.myWork', { count })}
-                        </span>
+                        <small>{t('production.chapterCards.switcher.myWork', { count })}</small>
                       )}
-                      <PhasePill chapterStatus={c.status} variant='short' className='shrink-0' />
-                      <Check
-                        className={cn(
-                          'size-4 shrink-0 text-studio-accent-text',
-                          !isCurrent && 'invisible',
-                        )}
-                        aria-hidden='true'
+                      <PhasePill
+                        chapterStatus={c.status}
+                        variant='short'
+                        className='u430c-ph shrink-0'
                       />
+                      <svg className='u430c-ck' viewBox='0 0 24 24' aria-hidden='true'>
+                        <path
+                          d='m5 12.5 4.5 4.5L19 7.5'
+                          fill='none'
+                          stroke='currentColor'
+                          strokeWidth='2.6'
+                          strokeLinecap='round'
+                          strokeLinejoin='round'
+                        />
+                      </svg>
                     </button>
                   );
                 })}
