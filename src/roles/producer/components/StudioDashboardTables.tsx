@@ -8,6 +8,7 @@ import { DataTable } from '@/shared/ui/DataTable';
 import { ProgressBar } from '@/shared/ui/ProgressBar';
 import { Tabs } from '@/shared/ui/Tabs';
 import { Pagination, Skeleton, useClientPagination } from '@/shared/ui';
+import { Select } from '@/shared/ui/Field';
 import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
 import { seriesService, type SeriesDto } from '@/services/series.service';
 import { workspaceService } from '@/services/workspace.service';
@@ -24,6 +25,7 @@ export interface StudioDashboardTablesProps {
 
 /** 10 dòng giữ cả bảng trong một màn hình 900 px, kể cả tab và thanh phân trang. */
 const CHAPTER_PAGE_SIZE = 10;
+const SALES_SERIES_PAGE_SIZE = 5;
 
 const toneForPercent = (p: number) => (p >= 100 ? 'success' : p >= 50 ? 'brand' : 'warning');
 
@@ -36,6 +38,8 @@ export const StudioDashboardTables: React.FC<StudioDashboardTablesProps> = ({
   const k = (key: string, params?: Record<string, string | number>) =>
     t(`producerStudioOverview.dashboard.${key}`, params);
   const [tab, setTab] = useState<DashboardTab>('chapters');
+  const [seriesFilter, setSeriesFilter] = useState('all');
+  const inFilter = (seriesId: string) => seriesFilter === 'all' || seriesId === seriesFilter;
 
   // Cùng query key với phần trên của Tổng quan nên dùng lại cache, không gọi API lần hai.
   const progressQueries = useQueries({
@@ -54,15 +58,27 @@ export const StudioDashboardTables: React.FC<StudioDashboardTablesProps> = ({
     enabled: tab === 'sales',
   });
 
-  const chapterRows = useMemo(() => buildChapterRows(seriesList, progress), [seriesList, progress]);
-  const chapterPage = useClientPagination(chapterRows, CHAPTER_PAGE_SIZE);
+  const chapterRows = useMemo(
+    () =>
+      buildChapterRows(seriesList, progress).filter(
+        (r) => seriesFilter === 'all' || r.seriesId === seriesFilter,
+      ),
+    [seriesList, progress, seriesFilter],
+  );
+  const chapterPage = useClientPagination(chapterRows, CHAPTER_PAGE_SIZE, seriesFilter);
   const membersQuery = useQuery({
     queryKey: ['workspace', workspaceId, 'members'],
     queryFn: () => workspaceService.getMembers(workspaceId),
   });
   const memberRows = useMemo(
-    () => aggregateWorkload(progress, membersQuery.data ?? []),
-    [progress, membersQuery.data],
+    () =>
+      aggregateWorkload(
+        seriesFilter === 'all'
+          ? progress
+          : progress.filter((_, i) => seriesList[i]?.id === seriesFilter),
+        membersQuery.data ?? [],
+      ),
+    [progress, membersQuery.data, seriesFilter, seriesList],
   );
 
   const retryProgress = () =>
@@ -175,6 +191,12 @@ export const StudioDashboardTables: React.FC<StudioDashboardTablesProps> = ({
   const membersTable = progressBody(<StudioMemberWorkload rows={memberRows} />);
 
   const salesData = sales.data;
+  const salesSeries = useMemo(
+    () => (salesData?.series ?? []).filter((x) => inFilter(x.seriesId)),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- inFilter only reads seriesFilter
+    [salesData, seriesFilter],
+  );
+  const salesPage = useClientPagination(salesSeries, SALES_SERIES_PAGE_SIZE, seriesFilter);
   const salesTable = sales.isError ? (
     <InlineRetry
       message={k('sales.loadError')}
@@ -202,7 +224,7 @@ export const StudioDashboardTables: React.FC<StudioDashboardTablesProps> = ({
           </div>
         ))}
       </dl>
-      {salesData.series.length === 0 ? (
+      {salesSeries.length === 0 ? (
         empty(k('sales.empty'))
       ) : (
         <DataTable density='compact' minWidth={560} data-testid='dashboard-sales-table'>
@@ -221,7 +243,7 @@ export const StudioDashboardTables: React.FC<StudioDashboardTablesProps> = ({
             </tr>
           </thead>
           <tbody>
-            {salesData.series.flatMap((s) => [
+            {salesPage.pageItems.flatMap((s) => [
               <tr key={s.seriesId} className='bg-studio-paper-warm/60 font-semibold'>
                 <td>{s.title}</td>
                 <td className='text-right tabular-nums'>{formatNumber(s.stats.unlocks)}</td>
@@ -247,6 +269,17 @@ export const StudioDashboardTables: React.FC<StudioDashboardTablesProps> = ({
           </tbody>
         </DataTable>
       )}
+      {salesPage.totalPages > 1 && (
+        <Pagination
+          className='-mx-4 -mb-4 px-4'
+          page={salesPage.page}
+          totalPages={salesPage.totalPages}
+          onPageChange={salesPage.setPage}
+          shown={salesPage.pageItems.length}
+          total={salesPage.total}
+          unit={k('sales.unit')}
+        />
+      )}
     </div>
   );
 
@@ -257,7 +290,29 @@ export const StudioDashboardTables: React.FC<StudioDashboardTablesProps> = ({
       : (progressPending && !progressError) || (tab === 'members' && membersQuery.isPending);
 
   return (
-    <Panel data-testid='panel-studio-dashboard' title={k('title')} note={k('note')}>
+    <Panel
+      data-testid='panel-studio-dashboard'
+      title={k('title')}
+      note={k('note')}
+      actions={
+        seriesList.length > 1 ? (
+          <Select
+            aria-label={k('seriesFilter')}
+            data-testid='dashboard-series-filter'
+            className='h-8 w-auto max-w-48 py-0 text-xs'
+            value={seriesFilter}
+            onChange={(e) => setSeriesFilter(e.target.value)}
+          >
+            <option value='all'>{k('allSeries')}</option>
+            {seriesList.map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.title}
+              </option>
+            ))}
+          </Select>
+        ) : undefined
+      }
+    >
       <Tabs
         className='mb-3'
         aria-label={k('title')}

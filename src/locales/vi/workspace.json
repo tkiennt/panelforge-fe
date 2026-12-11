@@ -1749,6 +1749,8 @@
     "dashboard": {
       "title": "Bảng điều khiển chi tiết",
       "note": "tiến độ chương · thành viên · bán hàng",
+      "seriesFilter": "Lọc theo series",
+      "allSeries": "Tất cả series",
       "loadError": "Chưa tải được tiến độ của một số series.",
       "tabs": {
         "chapters": "Tiến độ chương",
@@ -1800,6 +1802,7 @@
         "MEMBER": "Thành viên"
       },
       "sales": {
+        "unit": "series",
         "unlocks": "Lượt mua chương",
         "revenue": "Doanh thu",
         "views": "Lượt đọc",

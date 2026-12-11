@@ -1749,6 +1749,8 @@
     "dashboard": {
       "title": "Detailed dashboard",
       "note": "chapter progress · members · sales",
+      "seriesFilter": "Filter by series",
+      "allSeries": "All series",
       "loadError": "Could not load progress for some series.",
       "tabs": {
         "chapters": "Chapter progress",
@@ -1800,6 +1802,7 @@
         "MEMBER": "Member"
       },
       "sales": {
+        "unit": "series",
         "unlocks": "Chapter purchases",
         "revenue": "Revenue",
         "views": "Views",
