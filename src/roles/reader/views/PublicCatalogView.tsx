@@ -4,8 +4,6 @@ import {
   ArrowRight,
   BookOpen,
   CalendarDays,
-  ChevronLeft,
-  ChevronRight,
   Eye,
   Home,
   LayoutGrid,
@@ -23,7 +21,7 @@ import { Reveal, RevealGrid } from '../components/Reveal';
 import { ContinueReadingRow } from '../components/ContinueReadingRow';
 import { CreatorPlansBanner } from '../components/CreatorPlansBanner';
 import { useReaderSelectionIndicator } from '../components/useReaderSelectionIndicator';
-import { EmptyState, Skeleton, Tabs } from '@/shared/ui';
+import { EmptyState, Pagination, Skeleton, Tabs } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 import { readerLibraryService, type ReaderLibraryDto } from '@/services/readerLibrary.service';
 import { useReaderContext } from '../layout/readerContext';
@@ -720,35 +718,16 @@ export const PublicCatalogView: React.FC = () => {
             </div>
           )}
           {browseTotalPages > 1 && (
-            <nav
-              className='flex items-center justify-center gap-3'
-              aria-label={t('workspace.reader.catalog.pagination')}
-            >
-              <button
-                type='button'
-                disabled={selectedPage <= 1 || browseLoading}
-                onClick={() => changeBrowsePage(-1)}
-                aria-label={t('workspace.reader.catalog.prevPage')}
-                className='grid size-9 place-items-center rounded-full border border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted disabled:opacity-40'
-              >
-                <ChevronLeft className='w-4 h-4' />
-              </button>
-              <span className='text-xs text-studio-ink-muted'>
-                {t('workspace.reader.catalog.pageOf', {
-                  page: selectedPage,
-                  total: browseTotalPages,
-                })}
-              </span>
-              <button
-                type='button'
-                disabled={selectedPage >= browseTotalPages || browseLoading}
-                onClick={() => changeBrowsePage(1)}
-                aria-label={t('workspace.reader.catalog.nextPage')}
-                className='grid size-9 place-items-center rounded-full border border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted disabled:opacity-40'
-              >
-                <ChevronRight className='w-4 h-4' />
-              </button>
-            </nav>
+            <Pagination
+              page={selectedPage}
+              totalPages={browseTotalPages}
+              onPageChange={(next) => changeBrowsePage(next - selectedPage)}
+              disabled={browseLoading}
+              shown={browseResult?.items.length}
+              total={browseResult?.total}
+              unit={t('workspace.reader.catalog.seriesUnit')}
+              className='border-t-0'
+            />
           )}
           {suggestions.length > 0 && (
             <section
