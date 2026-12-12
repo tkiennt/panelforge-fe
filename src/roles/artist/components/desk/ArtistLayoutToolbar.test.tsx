@@ -80,7 +80,7 @@ describe('ArtistLayoutToolbar', () => {
 
     expect(screen.getByText('Lưu ảnh')).toBeInTheDocument();
     expect(screen.queryByText('Tách lại')).not.toBeInTheDocument();
-    expect(screen.getByTestId('recut-panels-btn')).toHaveTextContent('Cắt lại');
+    expect(screen.getByTestId('recut-panels-btn')).toHaveTextContent('Cắt ảnh');
   });
 
   it('shows Re-cut button only when sketch and panels are present and triggers onRecutPanels', () => {
@@ -98,7 +98,7 @@ describe('ArtistLayoutToolbar', () => {
       />,
     );
     const recutBtn = screen.getByTestId('recut-panels-btn');
-    expect(recutBtn).toHaveTextContent('Cắt lại');
+    expect(recutBtn).toHaveTextContent('Cắt ảnh');
     fireEvent.click(recutBtn);
     expect(handlers.onRecutPanels).toHaveBeenCalledTimes(1);
   });
@@ -118,7 +118,7 @@ describe('ArtistLayoutToolbar', () => {
       renderToolbar({ hasSketch: true, hasPanels: true, browserSplitEnabled: false });
 
       expect(screen.queryByText('Tách lại')).not.toBeInTheDocument();
-      expect(screen.getByTestId('recut-panels-btn')).toHaveTextContent('Cắt lại');
+      expect(screen.getByTestId('recut-panels-btn')).toHaveTextContent('Cắt ảnh');
       expect(screen.getByTestId('canvas-btn-save-layout')).toBeInTheDocument();
     });
 
