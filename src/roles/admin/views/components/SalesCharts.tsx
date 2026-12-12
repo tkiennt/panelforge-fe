@@ -230,7 +230,6 @@ export const SalesInflowCard: React.FC<{ className?: string; period?: PeriodCont
                 ? t('admin.salesCharts.periodMonth', { month, year })
                 : t('admin.salesCharts.periodYear', { year })}
             </span>
-            <span className='text-xs text-admin-muted'>{t('admin.salesCharts.inflowNote')}</span>
           </div>
           <div
             role='img'
