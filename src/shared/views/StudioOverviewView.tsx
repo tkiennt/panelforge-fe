@@ -18,7 +18,7 @@ import {
 import { SERIES_QUERY_KEYS } from '@/hooks/queries/useSeries';
 import { SeriesMembersModal } from '@/roles/producer/modals/SeriesMembersModal';
 import { InviteMemberModal } from '@/roles/producer/modals/InviteMemberModal';
-import { systemImageToFile, type SystemImage } from '@/shared/utils/systemImages';
+import { systemImageToFile } from '@/shared/utils/systemImages';
 import { buildSeriesPath } from '@/app/routePaths';
 import { normalizeWorkspaceRole } from '@/types/auth';
 import { readCachedWorkspace, writeCachedWorkspace } from '@/types/workspace';
@@ -33,6 +33,7 @@ import { isMemberPending } from '@/roles/producer/lib/studioOverview';
 import { Alert, Spinner } from '@/shared/ui';
 import {
   CoverPickerModal,
+  UPLOAD_COVER_ID,
   CreateSeriesModal,
   EditSeriesModal,
 } from './studio-overview/SeriesModals';
@@ -454,17 +455,17 @@ export const StudioOverviewView: React.FC = () => {
   const setSeriesCover = (seriesId: string, coverUrl: string | null) =>
     setSeriesList((prev) => prev.map((x) => (x.id === seriesId ? { ...x, coverUrl } : x)));
 
-  const handlePickSystemCover = async (img: SystemImage) => {
+  const saveCover = async (savingId: string, label: string, getFile: () => Promise<File>) => {
     const target = coverPickerSeries;
     if (!target || savingCoverId) return;
-    setSavingCoverId(img.id);
+    setSavingCoverId(savingId);
     try {
-      const file = await systemImageToFile(img);
+      const file = await getFile();
       setSeriesCover(target.id, await seriesService.setCover(target.id, file));
       void queryClient?.invalidateQueries({
         queryKey: SERIES_QUERY_KEYS.all(activeWorkspace?.id || workspaceId || ''),
       });
-      showToast(t('workspace.overviewView.coverUpdatedTitle'), `${target.title}: ${img.name}`);
+      showToast(t('workspace.overviewView.coverUpdatedTitle'), `${target.title}: ${label}`);
       setCoverPickerSeries(null);
     } catch (err: any) {
       showToast(t('workspace.overviewView.coverErrorTitle'), err.message);
@@ -789,7 +790,12 @@ export const StudioOverviewView: React.FC = () => {
           series={coverPickerSeries}
           savingCoverId={savingCoverId}
           onClose={() => !savingCoverId && setCoverPickerSeries(null)}
-          onPickSystemCover={(img) => void handlePickSystemCover(img)}
+          onPickSystemCover={(img) =>
+            void saveCover(img.id, img.name, () => systemImageToFile(img))
+          }
+          onUploadCover={(file) =>
+            void saveCover(UPLOAD_COVER_ID, file.name, () => Promise.resolve(file))
+          }
         />
 
         <div className='space-y-5'>
