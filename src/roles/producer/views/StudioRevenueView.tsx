@@ -5,7 +5,6 @@ import {
   ChevronRight,
   ChevronDown,
   Eye,
-  Users,
   BookOpen,
   CalendarDays,
   Wallet,
@@ -20,10 +19,11 @@ import { Panel } from '@/shared/ui/dashboard/Panel';
 import { SummaryBand } from '@/shared/ui/dashboard/SummaryBand';
 import { MiniBars } from '@/shared/ui/dashboard/MiniBars';
 import { fmt, money, formatMonth } from '@/shared/ui/dashboard/format';
-import { Button, EmptyState, Card, CardHeader, CardBody, Skeleton } from '@/shared/ui';
+import { Button, EmptyState, Alert, Pagination, Skeleton, useClientPagination } from '@/shared/ui';
 import { StatBarChart, type StatBarDatum } from '@/shared/ui/charts/StatBarChart';
 import { hasAnyValue, rankWithOther } from '@/shared/ui/charts/chartData';
-import { TimeseriesPresetTabs, TrendCard } from '@/shared/ui/charts/TrendCard';
+import { TimeseriesPresetTabs } from '@/shared/ui/charts/TrendCard';
+import { StatLineChart } from '@/shared/ui/charts/StatLineChart';
 import { rangeForPreset, type TimeseriesPreset } from '@/shared/ui/charts/timeseriesRange';
 import { seriesService } from '@/services/series.service';
 import { monetizationService } from '@/services/payment.service';
@@ -44,6 +44,8 @@ const TOP_SERIES = 8;
 
 const TOP_SHARE_SERIES = 10;
 const OTHER_HEX = '#A8A29E';
+
+const SERIES_PAGE_SIZE = 20;
 
 export const StudioRevenueView: React.FC = () => {
   const { workspaceId = '' } = useParams<{ workspaceId: string }>();
@@ -140,6 +142,10 @@ export const StudioRevenueView: React.FC = () => {
       }),
     enabled: Boolean(workspaceId),
   });
+  const trendPoints = (trendData?.points ?? []).map((p) => ({
+    periodStart: p.periodStart,
+    value: p.views,
+  }));
 
   const [expandedSeries, setExpandedSeries] = useState<Record<string, boolean>>({});
 
@@ -354,6 +360,7 @@ export const StudioRevenueView: React.FC = () => {
       readsMap,
     );
   }, [seriesList, monthlyData, readerStats]);
+  const seriesPage = useClientPagination(seriesSummary, SERIES_PAGE_SIZE);
 
   // ReaderStats chart data
   const readerSeries = readerStats?.series ?? [];
@@ -727,78 +734,91 @@ export const StudioRevenueView: React.FC = () => {
             {t('producer.revenue.emptyRevenue', 'Chưa có dữ liệu doanh thu')}
           </p>
         ) : (
-          <div className='overflow-x-auto'>
-            <table className='w-full text-sm text-left border-collapse min-w-[620px]'>
-              <thead className='text-xs font-medium text-studio-ink-subtle border-b border-studio-line-soft dark:border-stone-800'>
-                <tr>
-                  <th scope='col' className='py-2.5 px-3'>
-                    {t('producer.revenue.colSeriesName', 'Series')}
-                  </th>
-                  <th scope='col' className='py-2.5 px-3 text-right font-medium'>
-                    {t('producer.revenue.colPublishedChapters', 'Chương phát hành')}
-                  </th>
-                  <th scope='col' className='py-2.5 px-3 text-right font-medium'>
-                    {t('producer.revenue.colReads', 'Lượt đọc')}
-                  </th>
-                  <th scope='col' className='py-2.5 px-3 text-right font-medium'>
-                    {t('producer.revenue.colRevenue', 'Doanh thu')}
-                  </th>
-                  <th scope='col' className='py-2.5 px-3 text-right font-medium'>
-                    {t('producer.revenue.colAvgPerChapter', 'TB / chương')}
-                  </th>
-                  <th scope='col' className='py-2.5 px-2 w-8' />
-                </tr>
-              </thead>
-              <tbody className='divide-y divide-studio-line-soft dark:divide-stone-800 text-xs'>
-                {seriesSummary.map((s) => {
-                  const token = getSeriesToken(s.seriesId, orderedSeriesIds);
-                  return (
-                    <tr
-                      key={s.seriesId}
-                      onClick={() =>
-                        navigate(`/workspaces/${workspaceId}/series/${s.seriesId}/revenue`)
-                      }
-                      className='hover:bg-studio-paper-warm/70 dark:hover:bg-stone-800/40 cursor-pointer transition-colors group'
-                      role='button'
-                      tabIndex={0}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          navigate(`/workspaces/${workspaceId}/series/${s.seriesId}/revenue`);
+          <>
+            <div className='overflow-x-auto'>
+              <table className='w-full text-sm text-left border-collapse min-w-[620px]'>
+                <thead className='text-xs font-medium text-studio-ink-subtle border-b border-studio-line-soft dark:border-stone-800'>
+                  <tr>
+                    <th scope='col' className='py-2.5 px-3'>
+                      {t('producer.revenue.colSeriesName', 'Series')}
+                    </th>
+                    <th scope='col' className='py-2.5 px-3 text-right font-medium'>
+                      {t('producer.revenue.colPublishedChapters', 'Chương phát hành')}
+                    </th>
+                    <th scope='col' className='py-2.5 px-3 text-right font-medium'>
+                      {t('producer.revenue.colReads', 'Lượt đọc')}
+                    </th>
+                    <th scope='col' className='py-2.5 px-3 text-right font-medium'>
+                      {t('producer.revenue.colRevenue', 'Doanh thu')}
+                    </th>
+                    <th scope='col' className='py-2.5 px-3 text-right font-medium'>
+                      {t('producer.revenue.colAvgPerChapter', 'TB / chương')}
+                    </th>
+                    <th scope='col' className='py-2.5 px-2 w-8' />
+                  </tr>
+                </thead>
+                <tbody className='divide-y divide-studio-line-soft dark:divide-stone-800 text-xs'>
+                  {seriesPage.pageItems.map((s) => {
+                    const token = getSeriesToken(s.seriesId, orderedSeriesIds);
+                    return (
+                      <tr
+                        key={s.seriesId}
+                        onClick={() =>
+                          navigate(`/workspaces/${workspaceId}/series/${s.seriesId}/revenue`)
                         }
-                      }}
-                    >
-                      <td className='py-3 px-3'>
-                        <div className='flex items-center gap-2'>
-                          <span className={`w-2 h-2 rounded-full ${token.bgClass}`} />
-                          <span className='font-bold text-studio-ink dark:text-stone-100 group-hover:text-[var(--studio-accent)] transition-colors'>
-                            {s.seriesTitle}
-                          </span>
-                        </div>
-                      </td>
-                      <td className='py-3 px-3 text-right text-studio-ink-muted dark:text-stone-300 tabular-nums font-mono'>
-                        {s.publishedChapters}
-                      </td>
-                      <td className='py-3 px-3 text-right text-studio-ink-muted dark:text-stone-300 tabular-nums font-mono'>
-                        {fmt(s.reads, locale)}
-                      </td>
-                      <td className='py-3 px-3 text-right font-bold text-studio-ink dark:text-stone-100 tabular-nums font-mono'>
-                        {s.revenueVnd > 0 ? money(s.revenueVnd, locale) : '—'}
-                      </td>
-                      <td className='py-3 px-3 text-right text-studio-ink-muted dark:text-stone-400 tabular-nums font-mono'>
-                        {s.averagePerChapterVnd !== null && s.averagePerChapterVnd > 0
-                          ? money(s.averagePerChapterVnd, locale)
-                          : '—'}
-                      </td>
-                      <td className='py-3 px-2 text-right text-studio-ink-subtle group-hover:text-studio-ink-muted transition-colors'>
-                        <ChevronRight className='w-4 h-4 ml-auto' />
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                        className='hover:bg-studio-paper-warm/70 dark:hover:bg-stone-800/40 cursor-pointer transition-colors group'
+                        role='button'
+                        tabIndex={0}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            navigate(`/workspaces/${workspaceId}/series/${s.seriesId}/revenue`);
+                          }
+                        }}
+                      >
+                        <td className='py-3 px-3'>
+                          <div className='flex items-center gap-2'>
+                            <span className={`w-2 h-2 rounded-full ${token.bgClass}`} />
+                            <span className='font-bold text-studio-ink dark:text-stone-100 group-hover:text-[var(--studio-accent)] transition-colors'>
+                              {s.seriesTitle}
+                            </span>
+                          </div>
+                        </td>
+                        <td className='py-3 px-3 text-right text-studio-ink-muted dark:text-stone-300 tabular-nums font-mono'>
+                          {s.publishedChapters}
+                        </td>
+                        <td className='py-3 px-3 text-right text-studio-ink-muted dark:text-stone-300 tabular-nums font-mono'>
+                          {fmt(s.reads, locale)}
+                        </td>
+                        <td className='py-3 px-3 text-right font-bold text-studio-ink dark:text-stone-100 tabular-nums font-mono'>
+                          {s.revenueVnd > 0 ? money(s.revenueVnd, locale) : '—'}
+                        </td>
+                        <td className='py-3 px-3 text-right text-studio-ink-muted dark:text-stone-400 tabular-nums font-mono'>
+                          {s.averagePerChapterVnd !== null && s.averagePerChapterVnd > 0
+                            ? money(s.averagePerChapterVnd, locale)
+                            : '—'}
+                        </td>
+                        <td className='py-3 px-2 text-right text-studio-ink-subtle group-hover:text-studio-ink-muted transition-colors'>
+                          <ChevronRight className='w-4 h-4 ml-auto' />
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            {seriesPage.totalPages > 1 && (
+              <Pagination
+                className='-mx-4 -mb-4 mt-1 px-4'
+                page={seriesPage.page}
+                totalPages={seriesPage.totalPages}
+                onPageChange={seriesPage.setPage}
+                shown={seriesPage.pageItems.length}
+                total={seriesPage.total}
+                unit={t('producer.revenue.seriesUnit')}
+              />
+            )}
+          </>
         )}
       </Panel>
 
@@ -825,71 +845,87 @@ export const StudioRevenueView: React.FC = () => {
           />
         ) : (
           <div className='space-y-5'>
-            {/* KPI nhỏ: Tổng lượt xem · Độc giả riêng biệt */}
-            <div className='grid grid-cols-1 sm:grid-cols-2 gap-3.5'>
-              <div className='rounded-xl border border-studio-line-soft/90 dark:border-stone-700 bg-studio-paper-pure dark:bg-stone-800 p-3.5 shadow-2xs'>
-                <div className='flex items-center gap-1.5 text-xs font-medium text-studio-ink-subtle'>
-                  <Eye className='w-4 h-4 text-emerald-600' />
+            {/* Hai con số nằm cùng một dòng trong panel, không tách thành thẻ riêng. */}
+            <dl className='flex flex-wrap items-baseline gap-x-8 gap-y-2'>
+              <div className='flex items-baseline gap-2'>
+                <dt className='text-xs font-medium text-studio-ink-subtle'>
                   {t('readerStats.totalViews', 'Tổng lượt đọc')}
-                </div>
-                <div className='text-2xl font-mono font-bold text-studio-ink dark:text-stone-100 mt-1 tabular-nums'>
+                </dt>
+                <dd className='font-mono text-2xl font-bold tabular-nums text-studio-ink dark:text-stone-100'>
                   {fmt(readerStats.totalViews, locale)}
-                </div>
+                </dd>
               </div>
-              <div className='rounded-xl border border-studio-line-soft/90 dark:border-stone-700 bg-studio-paper-pure dark:bg-stone-800 p-3.5 shadow-2xs'>
-                <div className='flex items-center gap-1.5 text-xs font-medium text-studio-ink-subtle'>
-                  <Users className='w-4 h-4 text-orange-600' />
+              <div className='flex items-baseline gap-2'>
+                <dt className='text-xs font-medium text-studio-ink-subtle'>
                   {t('readerStats.uniqueReaders', 'Độc giả riêng biệt')}
-                </div>
-                <div className='text-2xl font-mono font-bold text-studio-ink dark:text-stone-100 mt-1 tabular-nums'>
+                </dt>
+                <dd className='font-mono text-2xl font-bold tabular-nums text-studio-ink dark:text-stone-100'>
                   {fmt(readerStats.totalUniqueReaders, locale)}
-                </div>
+                </dd>
               </div>
-            </div>
+            </dl>
 
-            {/* Biểu đồ lượt đọc theo thời gian */}
-            <div className='space-y-3 pt-2'>
-              <TimeseriesPresetTabs value={trendPreset} onChange={setTrendPreset} />
-              <TrendCard
-                title={t('charts.viewsOverTime', 'Lượt đọc theo thời gian')}
-                points={(trendData?.points ?? []).map((p) => ({
-                  periodStart: p.periodStart,
-                  value: p.views,
-                }))}
-                granularity={trendData?.granularity ?? rangeForPreset(trendPreset).granularity}
-                valueLabel={t('readerStats.views', 'Lượt đọc')}
-                formatValue={(n) => fmt(n, locale)}
-                loading={isTrendLoading}
-                error={isTrendError ? t('charts.trendLoadError', 'Lỗi tải biểu đồ') : null}
-              />
-            </div>
-
-            {/* Biểu đồ theo series */}
-            {hasAnyValue(chartData) && (
-              <Card>
-                <CardHeader
-                  title={t('charts.viewsBySeries', 'Lượt đọc theo bộ truyện')}
-                  subtitle={
-                    readerSeries.length > TOP_SERIES
-                      ? t('charts.topNote', { count: TOP_SERIES }, `Top ${TOP_SERIES} bộ truyện`)
-                      : undefined
-                  }
+            <section className='space-y-3' aria-labelledby='reader-trend-heading'>
+              <div className='flex flex-wrap items-end justify-between gap-2'>
+                <h3
+                  id='reader-trend-heading'
+                  className='text-sm font-bold text-studio-ink dark:text-stone-100'
+                >
+                  {t('charts.viewsOverTime', 'Lượt đọc theo thời gian')}
+                </h3>
+                <TimeseriesPresetTabs value={trendPreset} onChange={setTrendPreset} />
+              </div>
+              {isTrendLoading ? (
+                <div className='h-60 rounded-lg bg-studio-track animate-pulse' />
+              ) : isTrendError ? (
+                <Alert tone='danger'>{t('charts.trendLoadError', 'Lỗi tải biểu đồ')}</Alert>
+              ) : trendPoints.some((p) => p.value > 0) ? (
+                <StatLineChart
+                  data={trendPoints}
+                  granularity={trendData?.granularity ?? rangeForPreset(trendPreset).granularity}
+                  locale={lang}
+                  valueLabel={t('readerStats.views', 'Lượt đọc')}
+                  formatValue={(n) => fmt(n, locale)}
+                  ariaLabel={t('charts.lineAriaLabel', {
+                    title: t('charts.viewsOverTime', 'Lượt đọc theo thời gian'),
+                  })}
                 />
-                <CardBody>
-                  <StatBarChart
-                    data={chartData}
-                    variant='ranked'
-                    valueLabel={t('readerStats.views', 'Lượt đọc')}
-                    formatValue={(n) => fmt(n, locale)}
-                    ariaLabel={t('charts.ariaLabel', 'Biểu đồ xếp hạng lượt đọc theo bộ truyện')}
-                  />
-                </CardBody>
-              </Card>
+              ) : (
+                <p className='py-8 text-center text-sm text-studio-ink-subtle'>
+                  {t('charts.trendEmpty')}
+                </p>
+              )}
+            </section>
+
+            {hasAnyValue(chartData) && (
+              <section
+                className='space-y-3 border-t border-studio-line-soft pt-4 dark:border-stone-800'
+                aria-labelledby='reader-series-heading'
+              >
+                <h3
+                  id='reader-series-heading'
+                  className='text-sm font-bold text-studio-ink dark:text-stone-100'
+                >
+                  {t('charts.viewsBySeries', 'Lượt đọc theo bộ truyện')}
+                  {readerSeries.length > TOP_SERIES && (
+                    <span className='ml-2 text-xs font-normal text-studio-ink-subtle'>
+                      {t('charts.topNote', { count: TOP_SERIES }, `Top ${TOP_SERIES} bộ truyện`)}
+                    </span>
+                  )}
+                </h3>
+                <StatBarChart
+                  data={chartData}
+                  variant='ranked'
+                  valueLabel={t('readerStats.views', 'Lượt đọc')}
+                  formatValue={(n) => fmt(n, locale)}
+                  ariaLabel={t('charts.ariaLabel', 'Biểu đồ xếp hạng lượt đọc theo bộ truyện')}
+                />
+              </section>
             )}
 
             {/* Bảng mở rộng tới từng chương */}
             {readerSeries.length > 0 && (
-              <div className='overflow-x-auto border border-studio-line-soft dark:border-stone-700 rounded-xl'>
+              <div className='overflow-x-auto border-t border-studio-line-soft dark:border-stone-800'>
                 <table className='w-full text-xs text-left border-collapse min-w-[560px]'>
                   <thead className='bg-studio-paper-warm/80 dark:bg-stone-800/60 border-b border-studio-line-soft dark:border-stone-700 text-studio-ink-muted dark:text-stone-300 uppercase tracking-wide font-semibold'>
                     <tr>

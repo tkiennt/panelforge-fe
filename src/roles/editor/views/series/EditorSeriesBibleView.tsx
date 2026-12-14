@@ -22,6 +22,7 @@ import { BibleOverviewEntryCard } from '@/shared/features/series-bible/BibleOver
 import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { Button } from '@/shared/ui/Button';
+import { useClientPagination } from '@/shared/ui/useClientPagination';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { SearchInput } from '@/shared/ui/Field';
 import { formatDate } from '@/shared/ui/dashboard/format';
@@ -74,6 +75,8 @@ const OVERVIEW_FILTERS = {
   LETTERER: ['all', 'canon'],
 } as const satisfies Record<string, readonly BibleOverviewFilter[]>;
 const ALL_FILTERS = ['all'] as const;
+
+const ENTRY_PAGE_SIZE = 24;
 
 export interface EditorSeriesBibleViewProps {
   workspaceRole?: string | null;
@@ -224,6 +227,12 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
       )
     : categoryList;
   const list = searchedList.filter((entry) => matchesFilter(entry, queueFilter));
+  const listPage = useClientPagination(
+    list,
+    ENTRY_PAGE_SIZE,
+    `${seriesId}|${category}|${queueFilter}|${needle}`,
+  );
+  const visibleEntries = list.slice(0, listPage.page * ENTRY_PAGE_SIZE);
   const selected = list.find((entry) => entry.id === entryParam);
   const selectedId = selected?.id ?? '';
 
@@ -480,25 +489,41 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
               )}
               {!selected ? (
                 list.length ? (
-                  <ul className='grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4'>
-                    {list.map((entry) => (
-                      <li key={entry.id}>
-                        <BibleOverviewEntryCard
-                          name={entry.name}
-                          subtitle={entry.subtitle}
-                          imageUrl={
-                            entry.effectiveRevision?.conceptImageUrl ||
-                            entry.effectiveRevision?.referenceImageUrl ||
-                            entry.referenceImageUrl ||
-                            entry.pendingReviewRevision?.conceptImageUrl ||
-                            entry.pendingReviewRevision?.referenceImageUrl
-                          }
-                          statuses={pickActionableStatus(entryStatuses.get(entry.id))}
-                          onSelect={() => openDossier(entry)}
-                        />
-                      </li>
-                    ))}
-                  </ul>
+                  <>
+                    <ul className='grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4'>
+                      {visibleEntries.map((entry) => (
+                        <li key={entry.id}>
+                          <BibleOverviewEntryCard
+                            name={entry.name}
+                            subtitle={entry.subtitle}
+                            imageUrl={
+                              entry.effectiveRevision?.conceptImageUrl ||
+                              entry.effectiveRevision?.referenceImageUrl ||
+                              entry.referenceImageUrl ||
+                              entry.pendingReviewRevision?.conceptImageUrl ||
+                              entry.pendingReviewRevision?.referenceImageUrl
+                            }
+                            statuses={pickActionableStatus(entryStatuses.get(entry.id))}
+                            onSelect={() => openDossier(entry)}
+                          />
+                        </li>
+                      ))}
+                    </ul>
+                    {listPage.page < listPage.totalPages && (
+                      <div className='flex justify-center'>
+                        <Button
+                          size='sm'
+                          variant='secondary'
+                          onClick={() => listPage.setPage(listPage.page + 1)}
+                          data-testid='bible-entries-show-more'
+                        >
+                          {t('production.seriesBible.showMore', {
+                            count: list.length - visibleEntries.length,
+                          })}
+                        </Button>
+                      </div>
+                    )}
+                  </>
                 ) : (
                   <EmptyState title={t('production.seriesBible.noMatch')} />
                 )

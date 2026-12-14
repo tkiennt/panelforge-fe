@@ -923,6 +923,12 @@
       "pinModeActive": "Đang ghim góp ý (C)",
       "commentsBtn": "Góp ý ({count})"
     },
+    "chapterNav": {
+      "label": "Chuyển chương",
+      "prev": "Chương {number}",
+      "next": "Chương {number}",
+      "position": "Chương {current} / {total}"
+    },
     "toc": {
       "title": "Mục lục",
       "expand": "Mở rộng mục lục",

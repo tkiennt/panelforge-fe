@@ -1,37 +1,5 @@
 {
   "producerTranslation": {
-    "settings": {
-      "title": "AI và dịch",
-      "loading": "Đang tải cấu hình dịch",
-      "loadError": "Không tải được cấu hình dịch",
-      "reload": "Tải lại cấu hình",
-      "strategy": "Chiến lược",
-      "strategies": {
-        "Manual": "Dịch tay",
-        "Ai": "Dịch bằng AI"
-      },
-      "context": "Dùng ngữ cảnh Bible",
-      "conflict": "Cấu hình trên máy chủ đã đổi. Tải lại trước khi lưu.",
-      "saveError": "Không lưu được cấu hình dịch",
-      "saved": "Đã lưu cấu hình dịch",
-      "save": "Lưu cấu hình dịch",
-      "routeHint": "AI dịch đi qua tuyến Dịch do Admin đặt (API chính và dự phòng).",
-      "strategyAiLocked": "Dịch bằng AI (Admin chưa mở)",
-      "routeReady": "Tuyến Dịch đang dùng API {name}.",
-      "route_missing": "Admin chưa đặt API cho tuyến Dịch. Series chỉ dịch tay được tới khi Admin đặt.",
-      "route_disabled": "Admin đang tắt dịch AI. Series chỉ dịch tay được tới khi Admin bật lại.",
-      "routeLockedCurrentAi": "Series đang để dịch bằng AI: Letterer sẽ không lấy được gợi ý AI. Đổi sang dịch tay hoặc báo Admin."
-    },
-    "quota": {
-      "title": "Quota dịch của Studio",
-      "TranslationCharacters": "Ký tự",
-      "TranslationTokens": "Token",
-      "unlimited": "Không giới hạn",
-      "balance": "Còn {remaining} / {limit}",
-      "usage": "Đã dùng {used} · Đang giữ {held}",
-      "resets": "Đặt lại ngày {date}",
-      "chipLabel": "Quota dịch"
-    },
     "progress": "Đã duyệt {approved}/{pages} trang · {percent}%",
     "pageStates": {
       "NotStarted": "Chưa bắt đầu",
@@ -182,6 +150,16 @@
     "allChapters": "Tất cả chương"
   },
   "chapterCards": {
+    "switcher": {
+      "search": "Tìm theo số hoặc tên chương",
+      "groupMine": "Có việc của bạn",
+      "groupActive": "Đang sản xuất",
+      "groupPublished": "Đã phát hành",
+      "noMatch": "Không có chương nào khớp",
+      "prev": "Chương trước",
+      "next": "Chương sau",
+      "myWork": "{count} việc của bạn"
+    },
     "selectChapterAria": "Chọn chương",
     "defaultChapterTitle": "Chương {number}",
     "pageCount": "{count} trang",
@@ -218,6 +196,11 @@
       "Artwork": "Artist nộp lại Ink/Color của trang. Bài nộp Letter được giữ.",
       "Lettering": "Letterer nộp lại Letter của trang. Bài nộp Ink/Color được giữ."
     },
+    "balloonPick": {
+      "hint": "Bấm bóng thoại trên ảnh trang để chọn đúng bóng cần sửa.",
+      "aria": "Bóng {n}: {text}",
+      "outsidePanel": "Bóng thoại không nằm trong khung nào"
+    },
     "layerLayout": "Bố cục",
     "commentPlaceholder": "Cần sửa gì?",
     "requestChangesBtn": "Sửa {count} khung",
@@ -250,6 +233,7 @@
       "dataLoading": "Dữ liệu đang tải...",
       "dataError": "Dữ liệu bị lỗi",
       "chapterNotInProduction": "Chương không ở giai đoạn Sản xuất",
+      "balloonCheckPending": "Còn {count} khung chờ kiểm tra lại bóng thoại",
       "openChangeRequests": "Còn {count} yêu cầu sửa mở",
       "unsubmittedDrafts": "Còn nháp chưa gửi",
       "alreadyApproved": "Trang đã duyệt",
@@ -940,6 +924,7 @@
       "working": "Bản đang viết (chưa lưu phiên bản)",
       "emptyBase": "(trống)",
       "none": "Chưa có phiên bản nào. Mỗi lần lưu sẽ tạo một phiên bản.",
+      "loadMore": "Xem thêm ({shown}/{total})",
       "noChanges": "Không có thay đổi giữa hai bản.",
       "pushed": "đã gửi duyệt",
       "committed": "đã lưu",
@@ -2599,6 +2584,7 @@
       "roleShare": "{value} trên {max} thành viên"
     },
     "seriesRevenue": {
+      "chapterUnit": "chương",
       "subtitle": "Thống kê doanh thu và lượt đọc theo ngôn ngữ & chương",
       "allLanguages": "Tất cả",
       "kpiRevenue": "Doanh thu",
@@ -3355,7 +3341,8 @@
     "historyTitle": "Lịch sử phiên bản",
     "historyError": "Không tải được lịch sử phiên bản",
     "historyEmpty": "Chưa có phiên bản nào",
-    "pendingCount": "{count} mục chờ duyệt"
+    "pendingCount": "{count} mục chờ duyệt",
+    "showMore": "Xem thêm {count} mục"
   },
   "seriesOverview": {
     "direction": {
@@ -3758,6 +3745,7 @@
     "filterAi": "AI",
     "filterLoc": "Bản dịch",
     "noEvents": "Không có sự kiện.",
+    "loadMore": "Xem thêm ({shown}/{total})",
     "appendOnlyNotice": "Lịch sử chỉ ghi thêm — không sửa hay xoá được.",
     "fullProvenanceBtn": "Truy vết đầy đủ",
     "closeAria": "Đóng",
@@ -3828,6 +3816,65 @@
     "retryBtn": "Thử lại"
   },
   "producerOverview": {
+    "insights": {
+      "title": "Số liệu sản xuất",
+      "tabs": {
+        "schedule": "Lịch phát hành",
+        "firstPass": "Duyệt lần đầu",
+        "aging": "Thời gian chờ duyệt",
+        "weekly": "Trang theo tuần",
+        "reasons": "Lý do sửa",
+        "translation": "Bản dịch"
+      },
+      "scheduleNote": "Chương có ngày mục tiêu · UTC",
+      "firstPassNote": "30 ngày · chỉ tính lượt đã có quyết định",
+      "weeklyNote": "Trang đang sẵn sàng · 8 tuần UTC",
+      "translationNote": "Trang đã duyệt / tổng số trang",
+      "schedule": {
+        "onTime": "Đúng hạn",
+        "late": "Phát hành trễ",
+        "overdue": "Quá hạn",
+        "upcoming": "Sắp tới"
+      },
+      "aging": {
+        "underDay": "Dưới 24 giờ",
+        "oneToThree": "1 đến dưới 3 ngày",
+        "threeToSeven": "3 đến dưới 7 ngày",
+        "sevenPlus": "Từ 7 ngày",
+        "unknownAge": "Thiếu ngày nộp"
+      },
+      "translation": {
+        "chapter": "Chương",
+        "waiting": "{count} chờ duyệt",
+        "rework": "{count} cần sửa",
+        "status": {
+          "Draft": "Bản nháp",
+          "InReview": "Chờ duyệt",
+          "EditorApproved": "Editor đã duyệt",
+          "Approved": "Đã duyệt",
+          "Published": "Đã phát hành"
+        }
+      }
+    },
+    "bible": {
+      "title": "Bible",
+      "note": "{locked}/{entries} mục đã khóa Canon",
+      "draft": "Bản nháp",
+      "review": "Chờ duyệt",
+      "rework": "Cần sửa",
+      "canon": "Canon",
+      "byEra": "Canon theo Era"
+    },
+    "stageLoads": {
+      "open": "Đang xử lý",
+      "review": "Chờ duyệt",
+      "rework": "Cần sửa",
+      "overdue": "Quá hạn"
+    },
+    "stageTabs": {
+      "chapter": "Theo chương",
+      "remaining": "Việc còn lại"
+    },
     "createChapterBtn": "Chương",
     "workBoard": "Bảng việc",
     "publishedChapters": "{count} chương đã phát hành",
@@ -4153,6 +4200,7 @@
     }
   },
   "lettererDesk": {
+    "reworkMark": "Bóng bị trả sửa: {comment}",
     "reload": "Tải lại",
     "background": "Nền",
     "balloonCount": "{placed}/{total} bóng",
@@ -4331,7 +4379,7 @@
     "conflictMine": "Bản của bạn: {text}",
     "conflictUseMine": "Dùng bản của tôi",
     "conflictUseServer": "Lấy bản máy chủ",
-    "mtUnavailable": "Chưa lấy được gợi ý dịch AI",
+    "mtUnavailable": "Chưa lấy được gợi ý bản dịch",
     "missingDialogueBalloons": "Kịch bản trang có thoại nhưng chưa đặt bóng thoại gốc.",
     "sourceChanged": "Thoại gốc đã thay đổi. Đang tải lại trang, hãy yêu cầu gợi ý lần nữa.",
     "balloonAria": "Bóng K{n}",
@@ -4391,7 +4439,7 @@
     "skip": "Bỏ qua",
     "mtChip": "Gợi ý AI",
     "placeholder": "Gõ bản dịch",
-    "machine": "Gợi ý dịch AI",
+    "machine": "Gợi ý bản dịch",
     "machineAgain": "Gợi ý lại",
     "fontSize": "Cỡ chữ",
     "fontSmaller": "Giảm cỡ chữ",
@@ -4474,13 +4522,16 @@
     "kCode": "K{n}",
     "sfxChip": "SFX",
     "notMyPage": "Trang này do {name} dịch",
+    "notMyPageUnnamed": "Trang này do người khác dịch",
+    "noTranslator": "Ấn bản {lang} chưa giao người dịch. Nhờ Producer giao để sửa được",
+    "editionApprovedLocked": "Ấn bản {lang} đã được Producer duyệt nên không sửa được nữa",
+    "editionPublishedLocked": "Ấn bản {lang} đã phát hành nên không sửa được nữa",
     "waitingForPencil": "Chờ Editor duyệt Pencil",
     "waitingForOriginalLetter": "Chờ Letterer bản gốc nộp trang",
     "aiSubmitted": "Chương ảnh AI đã nộp. Bấm \"Chỉnh sửa\" ở AI Studio để dịch tiếp",
     "mineBadge": "Của bạn",
     "done": "Xong",
     "translatePage": "Dịch cả trang",
-    "translatePageManual": "Series đang để dịch thủ công. Producer bật dịch máy trong cài đặt dịch của series để dùng nút này.",
     "cancel": "Huỷ",
     "moreActions": "Thêm thao tác cho K{n}",
     "moreActionsTitle": "Thêm thao tác",
@@ -4489,8 +4540,9 @@
     "chapterProgress": "Chương: {done}/{total} câu · {approved}/{pages} trang duyệt",
     "jumpToBlock": "Bấm để tới ô cần xử lý",
     "toolsPickBalloon": "Chọn một bóng để chỉnh",
-    "aiNotReady": "Dịch AI chưa sẵn sàng: Admin chưa đặt API cho tuyến Dịch. Báo Producer; bạn vẫn dịch tay được.",
-    "aiProvidersDown": "API dịch AI đang lỗi, thử lại sau ít phút. Bạn vẫn dịch tay được."
+    "aiNotReady": "AI chưa sẵn sàng: Admin chưa đặt API cho tuyến AI. Báo Producer; bạn vẫn dịch tay được.",
+    "aiProvidersDown": "API AI đang lỗi, thử lại sau ít phút. Bạn vẫn dịch tay được.",
+    "aiDisabled": "AI đang tắt: Producer tắt AI cho Series này hoặc Admin tắt AI. Bạn vẫn dịch tay được."
   },
   "progressErrorTitle": "Không tải được tiến độ chương",
   "previewFeedbackButton": "Phản hồi xem trước",
@@ -4554,6 +4606,7 @@
       "artist": "Vẽ"
     },
     "tabs": {
+      "board": "Bảng việc",
       "grid": "Lưới chương",
       "read": "Đọc chương"
     },
@@ -4574,5 +4627,22 @@
     "aiKeyPaidShort": "Gói trả phí",
     "aiKeyUnsetDesc": "Admin chưa khai báo",
     "aiKeyUnsetShort": "Chưa khai báo"
+  },
+  "reviewInsights": {
+    "ageUnderDay": "Dưới 24 giờ",
+    "ageOneToThree": "1 đến dưới 3 ngày",
+    "ageThreeToSeven": "3 đến dưới 7 ngày",
+    "ageSevenPlus": "Từ 7 ngày",
+    "ageUnknown": "Thiếu ngày nộp",
+    "onTime": "Đúng hạn",
+    "late": "Phát hành trễ",
+    "overdue": "Quá hạn",
+    "upcoming": "Sắp tới",
+    "firstPassTitle": "Duyệt ngay lần nộp đầu",
+    "firstPassNote": "30 ngày · chỉ tính lượt đã có quyết định",
+    "queueAgeTitle": "Thời gian chờ duyệt",
+    "scheduleTitle": "Lịch phát hành",
+    "scheduleNote": "Chương có ngày mục tiêu · UTC",
+    "canonByEraTitle": "Canon theo Era"
   }
 }

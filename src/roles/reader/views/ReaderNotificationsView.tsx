@@ -81,19 +81,21 @@ export const ReaderNotificationsView: React.FC<ReaderNotificationsViewProps> = (
 
   return (
     <main className='w-full flex-1'>
-      {invitations.length > 0 && (
-        <div className='mx-auto max-w-5xl px-4 pt-8 sm:px-6 lg:px-8'>
-          <StudioInvitationList
-            invitations={invitations}
-            busyId={busyId}
-            error={error}
-            timeAgo={timeAgo}
-            onAccept={(inv) => void accept(inv)}
-            onReject={(inv) => void reject(inv)}
-          />
-        </div>
-      )}
-      <NotificationCenterView />
+      {/* Lời mời nằm trong Trung tâm thông báo, thay khối lời mời chung để không hiện hai lần. */}
+      <NotificationCenterView
+        invitationsSlot={
+          invitations.length > 0 || error ? (
+            <StudioInvitationList
+              invitations={invitations}
+              busyId={busyId}
+              error={error}
+              timeAgo={timeAgo}
+              onAccept={(inv) => void accept(inv)}
+              onReject={(inv) => void reject(inv)}
+            />
+          ) : null
+        }
+      />
     </main>
   );
 };

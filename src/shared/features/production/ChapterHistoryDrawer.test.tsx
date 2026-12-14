@@ -446,4 +446,28 @@ describe('ChapterHistoryDrawer', () => {
     expect(onClose).toHaveBeenCalled();
     expect(onOpenFullProvenance).toHaveBeenCalled();
   });
+
+  it('shows 30 events first and reveals the rest with "Xem thêm"', async () => {
+    const timeline = Array.from({ length: 35 }, (_, i) => ({
+      entityId: `n-${i}`,
+      eventType: 'StepCompleted' as const,
+      timestamp: `2026-11-${String(28 - Math.floor(i / 2)).padStart(2, '0')}T${String(10 + (i % 2)).padStart(2, '0')}:00:00Z`,
+      summary: `Bước số ${i}`,
+    }));
+    vi.mocked(aiAgentsService.getProvenanceReport).mockResolvedValue({
+      ...mockReport,
+      nodes: [],
+      timeline,
+    } as any);
+
+    renderDrawer();
+
+    const more = await screen.findByTestId('history-drawer-load-more');
+    expect(more).toHaveTextContent('30/35');
+    expect(screen.queryByText('Bước số 34')).not.toBeInTheDocument();
+
+    fireEvent.click(more);
+    expect(await screen.findByText('Bước số 34')).toBeInTheDocument();
+    expect(screen.queryByTestId('history-drawer-load-more')).not.toBeInTheDocument();
+  });
 });

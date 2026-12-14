@@ -248,6 +248,29 @@ describe('E04 · EditorSeriesOverview', () => {
     expect(row.querySelector('[data-overdue]')).not.toBeNull();
   });
 
+  it('có việc chờ: khối nổi bật kèm số việc, nút Mở là CTA chính, bấm cả dòng để mở', async () => {
+    vi.mocked(seriesService.getSeriesProgress).mockResolvedValue(
+      progress([chapter({ chapterId: 'ch-12', chapterNumber: 12 })]),
+    );
+    vi.mocked(assignmentService.getTaskGrid).mockResolvedValue(grid);
+    renderView();
+
+    const panel = await screen.findByTestId('panel-series-needs-you');
+    expect(panel).toHaveAttribute('data-emphasis', 'attention');
+    expect(within(panel).getByTestId('panel-count')).toHaveTextContent('2');
+
+    const item = within(panel).getByTestId('series-needs-you-item-q-1');
+    expect(within(item).getByRole('button', { name: 'Mở' })).toHaveAttribute(
+      'data-variant',
+      'primary',
+    );
+
+    fireEvent.click(item);
+    expect(await screen.findByTestId('location')).not.toHaveTextContent(
+      '/workspaces/ws-1/series/ser-ksg/overview',
+    );
+  });
+
   it('series không còn việc chờ: panel thu về 1 dòng đã xử lý hết', async () => {
     vi.mocked(useEditorQueue).mockReturnValue(makeEditorQueueResult({ queue: [] }));
     vi.mocked(seriesService.getSeriesProgress).mockResolvedValue(

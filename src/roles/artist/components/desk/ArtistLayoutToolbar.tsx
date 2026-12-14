@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Check, Crop, LayoutTemplate, PanelRightOpen, Scissors, Upload } from 'lucide-react';
+import { features } from '@/config/features';
 import { useTranslation } from '@/lib/i18n';
 import { Button, ConfirmDialog, Spinner } from '@/shared/ui';
 
@@ -21,6 +22,8 @@ interface ArtistLayoutToolbarProps {
   onSplitPanels: () => void;
   onRecutPanels?: () => void;
   onSaveLayout: () => void;
+  /** Hiện nút tách khung trong trình duyệt (XY-cut). Tắt thì nút OpenCV đảm nhận cả lần tách đầu. */
+  browserSplitEnabled?: boolean;
   /** TASK-429: nút mở Inspector Drawer ở màn hình <1280px. */
   onOpenInspector?: () => void;
   inspectorLabel?: string;
@@ -45,11 +48,14 @@ export const ArtistLayoutToolbar: React.FC<ArtistLayoutToolbarProps> = ({
   onSaveLayout,
   onOpenInspector,
   inspectorLabel,
+  browserSplitEnabled = features.browserPanelSplit,
 }) => {
   const { t } = useTranslation('artist');
   const sketchInputRef = useRef<HTMLInputElement | null>(null);
   const [resplitConfirmOpen, setResplitConfirmOpen] = useState(false);
   const canSavePageResult = hasPanels && (!isLayoutSaved || hasPendingArtwork);
+  const showServerSplit =
+    Boolean(onRecutPanels) && (hasPanels || (!browserSplitEnabled && !isInkOrColorStage));
 
   const handleRequestUploadPage = (warnIfHasArtworks: boolean) => {
     if (warnIfHasArtworks && hasPanelArtworks) {
@@ -121,7 +127,7 @@ export const ArtistLayoutToolbar: React.FC<ArtistLayoutToolbarProps> = ({
           {uploadMode === 'page' && hasSketch && (
             <>
               {uploadButton(false, 'replace')}
-              {canSavePageResult && !isInkOrColorStage && (
+              {browserSplitEnabled && canSavePageResult && !isInkOrColorStage && (
                 <Button
                   size='sm'
                   variant='secondary'
@@ -133,7 +139,7 @@ export const ArtistLayoutToolbar: React.FC<ArtistLayoutToolbarProps> = ({
                   {t('layoutToolbar.reExtractPanels')}
                 </Button>
               )}
-              {!canSavePageResult && (!isInkOrColorStage || hasPanels) && (
+              {browserSplitEnabled && !canSavePageResult && (!isInkOrColorStage || hasPanels) && (
                 <Button
                   size='sm'
                   variant='primary'
@@ -156,14 +162,16 @@ export const ArtistLayoutToolbar: React.FC<ArtistLayoutToolbarProps> = ({
                   )}
                 </Button>
               )}
-              {hasPanels && onRecutPanels && (
+              {showServerSplit && (
                 <Button
                   size='sm'
-                  variant='secondary'
+                  variant='primary'
                   onClick={onRecutPanels}
                   disabled={isDetectingPanels || isSavingLayout}
                   data-testid='recut-panels-btn'
-                  title={t('layoutToolbar.recutPanelsTitle')}
+                  title={t(
+                    hasPanels ? 'layoutToolbar.recutPanelsTitle' : 'layoutToolbar.serverSplitTitle',
+                  )}
                   leadingIcon={
                     isDetectingPanels ? (
                       <Spinner size='sm' tone='current' label={t('common.loading')} />
@@ -173,7 +181,13 @@ export const ArtistLayoutToolbar: React.FC<ArtistLayoutToolbarProps> = ({
                   }
                   className='rounded-md'
                 >
-                  {t('layoutToolbar.recutPanels')}
+                  {t(
+                    isDetectingPanels
+                      ? 'layoutToolbar.splittingPanels'
+                      : hasPanels
+                        ? 'layoutToolbar.recutPanels'
+                        : 'layoutToolbar.extractPanels',
+                  )}
                 </Button>
               )}
               {canSavePageResult && (

@@ -39,7 +39,7 @@ const ApiTab: React.FC<{ showToast: ShowToast }> = ({ showToast }) => {
   }, [load]);
 
   // Một loại việc có tuyến khi có API làm API chính cho nó; Ảnh chỉ tính khi giao diện ảnh AI đang bật.
-  const jobs = AI_IMAGE_UI_ENABLED ? ['Text', 'Image', 'Translation'] : ['Text', 'Translation'];
+  const jobs = AI_IMAGE_UI_ENABLED ? ['Text', 'Image'] : ['Text'];
   const primaryUses = new Set(
     providers.flatMap((p) => p.routeUses.filter((u) => !u.isFallback).map((u) => u.capability)),
   );
@@ -64,7 +64,7 @@ const ApiTab: React.FC<{ showToast: ShowToast }> = ({ showToast }) => {
   );
 };
 
-/** Cấu hình AI của Admin (plan 24): API dùng chung, Tuyến & dự phòng cho Chữ/Ảnh/Dịch, Báo cáo sử dụng. */
+/** Cấu hình AI của Admin (plan 24): API dùng chung, Tuyến & dự phòng cho AI/Ảnh, Báo cáo sử dụng. */
 export const AIConfigurationView: React.FC<{
   view?: string | null;
   // Khung Admin truyền onView khi nó tự vẽ tab nhóm AI ở đầu trang.

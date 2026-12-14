@@ -13,7 +13,6 @@ import {
   CheckCircle2,
   Grid2x2,
   MousePointerClick,
-  Wand2,
 } from 'lucide-react';
 import {
   DEFAULT_GAP,
@@ -272,7 +271,7 @@ export const PanelLayoutToolbar: React.FC<ToolbarProps> = ({
               value={count}
               data-testid='layout-count'
               onChange={(e) => setCount(parseInt(e.target.value, 10) || panelCount || 1)}
-              className='px-2.5 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg font-mono text-xs focus:outline-none focus:border-orange-500'
+              className='px-2.5 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg font-mono text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/40 focus:border-orange-500'
             />
           </label>
           <label className='flex flex-col gap-1'>
@@ -283,7 +282,7 @@ export const PanelLayoutToolbar: React.FC<ToolbarProps> = ({
               value={preset}
               data-testid='layout-preset'
               onChange={(e) => setPreset(e.target.value as SplitPreset)}
-              className='px-2.5 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg text-xs font-medium focus:outline-none focus:border-orange-500'
+              className='px-2.5 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg text-xs font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/40 focus:border-orange-500'
             >
               {(Object.keys(PRESET_LABEL_KEYS) as SplitPreset[]).map((k) => (
                 <option key={k} value={k}>
@@ -303,7 +302,7 @@ export const PanelLayoutToolbar: React.FC<ToolbarProps> = ({
               max={15}
               value={margin}
               onChange={(e) => setMargin(Math.max(0, parseFloat(e.target.value) || 0))}
-              className='px-2.5 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg font-mono text-xs focus:outline-none focus:border-orange-500'
+              className='px-2.5 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg font-mono text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/40 focus:border-orange-500'
             />
           </label>
           <label className='flex flex-col gap-1'>
@@ -315,7 +314,7 @@ export const PanelLayoutToolbar: React.FC<ToolbarProps> = ({
               max={10}
               value={gap}
               onChange={(e) => setGap(Math.max(0, parseFloat(e.target.value) || 0))}
-              className='px-2.5 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg font-mono text-xs focus:outline-none focus:border-orange-500'
+              className='px-2.5 py-1.5 bg-studio-paper-pure border border-studio-line-soft rounded-lg font-mono text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/40 focus:border-orange-500'
             />
           </label>
           <button
@@ -350,7 +349,7 @@ export const PanelLayoutToolbar: React.FC<ToolbarProps> = ({
               className='mt-1 px-2.5 py-1 text-xs font-semibold rounded-lg bg-amber-600 hover:bg-amber-700 text-white flex items-center gap-1 cursor-pointer disabled:opacity-50 transition-colors shadow-2xs'
               title={t('panelLayout.straightenTitle')}
             >
-              <Wand2 className='w-3.5 h-3.5' /> {t('panelLayout.straightenBtn')}
+              <AlignCenterHorizontal className='w-3.5 h-3.5' /> {t('panelLayout.straightenBtn')}
             </button>
           )}
         </div>

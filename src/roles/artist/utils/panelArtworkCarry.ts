@@ -104,6 +104,25 @@ export function mergeResplitArtworks(
   return { mapped, orphans: carried.orphans, discarded };
 }
 
+/**
+ * Bỏ ảnh tạm của các khung vừa tải lên khỏi trang, để lần nạp lại từ server lấy ảnh đã lưu.
+ * Nếu còn giữ cờ pendingUpload, lần nạp lại để ảnh tạm (blob:) đè ảnh server, rồi blob bị
+ * revoke nên khung hiện ảnh vỡ.
+ */
+export function dropUploadedArtworks(
+  byPageId: Record<string, Record<string, PanelArtworkData>>,
+  pageId: string,
+  uploadedPanelIds: string[],
+): Record<string, Record<string, PanelArtworkData>> {
+  const page = byPageId[pageId];
+  if (!page || uploadedPanelIds.length === 0) return byPageId;
+  const nextPage = { ...page };
+  uploadedPanelIds.forEach((panelId) => {
+    delete nextPage[panelId];
+  });
+  return { ...byPageId, [pageId]: nextPage };
+}
+
 /** Giải phóng object URL của các ảnh không còn dùng. */
 export function revokeArtworkUrls(artworks: PanelArtworkData[]): void {
   artworks.forEach((artwork) => {

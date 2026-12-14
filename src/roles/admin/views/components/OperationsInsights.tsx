@@ -18,9 +18,8 @@ export function OperationsInsights({
   stats: SystemStatsResponse;
   resources: AdminResourceOverviewDto | null;
 }) {
-  const { lang } = useTranslation();
-  const vi = lang === 'vi';
-  const locale = vi ? 'vi-VN' : 'en-US';
+  const { t, lang } = useTranslation();
+  const locale = lang === 'vi' ? 'vi-VN' : 'en-US';
   const [metric, setMetric] = useState<Metric>('users');
   const [range, setRange] = useState<{ start: string; end: string }>();
   const [custom, setCustom] = useState<SystemStatsResponse>();
@@ -56,16 +55,14 @@ export function OperationsInsights({
     planSales = selected?.planSales ?? [];
   if (!stats.weeks?.length) return null;
   const labels: Record<Metric, string> = {
-    users: vi ? 'Tài khoản mới' : 'New accounts',
-    studios: vi ? 'Studio mới' : 'New studios',
-    retainedBytes: vi ? 'Tệp mới còn lưu' : 'Retained new uploads',
-    aiCalls: vi ? 'Lượt gọi AI' : 'AI requests',
-    aiUnsuccessful: vi ? 'AI lỗi hoặc bị chặn' : 'Failed or blocked AI requests',
-    translationFailures: vi ? 'Lần dịch lỗi' : 'Failed translation attempts',
-    characters: vi ? 'Ký tự dịch tính phí' : 'Charged translation characters',
-    tokens: vi ? 'Token dịch tính phí' : 'Charged translation tokens',
-    emailsSent: vi ? 'Email gửi thành công' : 'Emails sent',
-    emailsFailed: vi ? 'Email gửi lỗi' : 'Email failures',
+    users: t('admin.operationsInsights.metrics.users'),
+    studios: t('admin.operationsInsights.metrics.studios'),
+    retainedBytes: t('admin.operationsInsights.metrics.retainedBytes'),
+    aiCalls: t('admin.operationsInsights.metrics.aiCalls'),
+    aiUnsuccessful: t('admin.operationsInsights.metrics.aiUnsuccessful'),
+    tokens: t('admin.operationsInsights.metrics.tokens'),
+    emailsSent: t('admin.operationsInsights.metrics.emailsSent'),
+    emailsFailed: t('admin.operationsInsights.metrics.emailsFailed'),
   };
   const format = (n: number) =>
     metric === 'retainedBytes' ? formatBytes(n, locale) : n.toLocaleString(locale);
@@ -79,33 +76,46 @@ export function OperationsInsights({
           signDisplay: 'exceptZero',
         }).format((last - previous) / previous)
       : null;
+  const aiTokenItems = (resources?.studios ?? [])
+    .flatMap((studio) => {
+      const meter = studio.aiTokens;
+      if (!meter || meter.isUnlimited || !meter.quota) return [];
+      const percent = (meter.used * 100) / meter.quota;
+      return [
+        {
+          label: studio.name,
+          onClick: onStudio ? () => onStudio(studio.workspaceId) : undefined,
+          value: percent,
+          max: 100,
+          countText: percent.toFixed(1) + '%',
+        },
+      ];
+    })
+    .sort((a, b) => b.value - a.value)
+    .slice(0, 5);
   return (
     <div className='grid gap-4 lg:grid-cols-2'>
       <AdminCard
         title={
           range
-            ? vi
-              ? 'Vận hành · UTC'
-              : 'Operations · UTC'
-            : vi
-              ? '8 tuần đã kết thúc · UTC'
-              : '8 completed weeks · UTC'
+            ? t('admin.operationsInsights.titleRange')
+            : t('admin.operationsInsights.titleDefault')
         }
         description={
           range
             ? custom
-              ? (vi ? 'Tổng trong kỳ ' : 'Period total ') +
-                format(weeks.reduce((sum, w) => sum + w[metric], 0))
+              ? t('admin.operationsInsights.periodTotal', {
+                  value: format(weeks.reduce((sum, w) => sum + w[metric], 0)),
+                })
               : ''
-            : (vi ? 'Tuần gần nhất ' : 'Last week ') +
-              format(last) +
-              (change ? ' · ' + change + (vi ? ' so với tuần trước' : ' week over week') : '')
+            : t('admin.operationsInsights.lastWeek', { value: format(last) }) +
+              (change ? ' · ' + t('admin.operationsInsights.wowSuffix', { change }) : '')
         }
         actions={
           <select
             className={adminFieldClass}
             value={metric}
-            aria-label={vi ? 'Chỉ số vận hành' : 'Operations metric'}
+            aria-label={t('admin.operationsInsights.metricAria')}
             onChange={(e) => setMetric(e.target.value as Metric)}
           >
             {Object.entries(labels).map(([key, label]) => (
@@ -133,7 +143,9 @@ export function OperationsInsights({
                 )
               }
             >
-              {n ? n + (vi ? ' ngày' : ' days') : vi ? '8 tuần' : '8 weeks'}
+              {n
+                ? t('admin.operationsInsights.daysButton', { count: n })
+                : t('admin.operationsInsights.weeks8Button')}
             </AdminButton>
           ))}
           {range &&
@@ -141,7 +153,11 @@ export function OperationsInsights({
               <input
                 key={k}
                 type='date'
-                aria-label={k === 'start' ? (vi ? 'Từ ngày' : 'From') : vi ? 'Đến ngày' : 'To'}
+                aria-label={
+                  k === 'start'
+                    ? t('admin.operationsInsights.fromDate')
+                    : t('admin.operationsInsights.toDate')
+                }
                 className={adminFieldClass}
                 value={range[k]}
                 onChange={(e) => setRange({ ...range, [k]: e.target.value })}
@@ -149,11 +165,11 @@ export function OperationsInsights({
             ))}
         </div>
         {!valid ? (
-          <p role='alert'>{vi ? 'Chọn từ 1 đến 366 ngày.' : 'Select 1 to 366 days.'}</p>
+          <p role='alert'>{t('admin.operationsInsights.invalidRange')}</p>
         ) : failed ? (
-          <p role='alert'>{vi ? 'Không tải được kỳ này.' : 'Period unavailable.'}</p>
+          <p role='alert'>{t('admin.operationsInsights.periodUnavailable')}</p>
         ) : range && !custom ? (
-          <p role='status'>{vi ? 'Đang tải…' : 'Loading…'}</p>
+          <p role='status'>{t('admin.operationsInsights.loading')}</p>
         ) : (
           <BarChart
             formatValue={format}
@@ -170,12 +186,8 @@ export function OperationsInsights({
         )}
       </AdminCard>
       <AdminCard
-        title={vi ? 'Ước tính thời gian đầy kho' : 'Estimated time to storage limit'}
-        description={
-          vi
-            ? 'Dựa trên tệp mới còn lưu trong 28 ngày, có ít nhất 2 ngày tải lên. Hiển thị 5 Studio gần đầy nhất trong 365 ngày.'
-            : 'Based on 28 days of retained uploads across at least two days. Up to five studios within 365 days.'
-        }
+        title={t('admin.operationsInsights.storageForecastTitle')}
+        description={t('admin.operationsInsights.storageForecastDesc')}
       >
         {forecasts.length ? (
           <HBarList
@@ -183,68 +195,32 @@ export function OperationsInsights({
               label: s.name,
               onClick: onStudio ? () => onStudio(s.workspaceId) : undefined,
               value: s.daysLeft,
-              countText: s.daysLeft + (vi ? ' ngày' : ' days'),
+              countText: t('admin.operationsInsights.daysCount', { count: s.daysLeft }),
             }))}
           />
         ) : (
-          <p className='text-sm text-admin-muted'>
-            {vi
-              ? 'Chưa có Studio đủ điều kiện dự báo trong kỳ.'
-              : 'No qualifying forecasts in this period.'}
-          </p>
+          <p className='text-sm text-admin-muted'>{t('admin.operationsInsights.noForecasts')}</p>
         )}
       </AdminCard>
       {planSales.length > 0 && (
         <AdminCard
           title={
             range
-              ? vi
-                ? 'Lượt mua gói trong kỳ'
-                : 'Plan purchases in period'
-              : vi
-                ? 'Lượt mua gói đã duyệt · 8 tuần'
-                : 'Approved plan purchases · 8 weeks'
+              ? t('admin.operationsInsights.planSalesRange')
+              : t('admin.operationsInsights.planSalesDefault')
           }
         >
           <HBarList items={planSales.map((p) => ({ label: p.name, value: p.purchases }))} />
         </AdminCard>
       )}
-      {(['translationCharacters', 'translationTokens'] as const).map((key) => {
-        const items = (resources?.studios ?? [])
-          .flatMap((studio) => {
-            const meter = studio[key];
-            if (!meter || !meter.quota) return [];
-            const percent = (meter.used * 100) / meter.quota;
-            return [
-              {
-                label: studio.name,
-                onClick: onStudio ? () => onStudio(studio.workspaceId) : undefined,
-                value: percent,
-                max: 100,
-                countText: percent.toFixed(1) + '%',
-              },
-            ];
-          })
-          .sort((a, b) => b.value - a.value)
-          .slice(0, 5);
-        const characters = key === 'translationCharacters';
-        const title = characters
-          ? vi
-            ? 'Hạn mức ký tự dịch'
-            : 'Translation character quota'
-          : vi
-            ? 'Hạn mức token dịch'
-            : 'Translation token quota';
-        return items.length ? (
-          <AdminCard
-            key={key}
-            title={title}
-            description={vi ? 'Đã dùng trong kỳ hiện tại · Top 5' : 'Current period usage · Top 5'}
-          >
-            <HBarList items={items} />
-          </AdminCard>
-        ) : null;
-      })}
+      {aiTokenItems.length > 0 && (
+        <AdminCard
+          title={t('admin.operationsInsights.aiTokenQuotaTitle')}
+          description={t('admin.operationsInsights.currentPeriodTop5')}
+        >
+          <HBarList items={aiTokenItems} />
+        </AdminCard>
+      )}
     </div>
   );
 }

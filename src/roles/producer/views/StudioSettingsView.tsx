@@ -15,7 +15,6 @@ import {
 } from '@/services/workspace.service';
 import { adminService } from '@/services/admin.service';
 import { StudioAuditTab } from '@/shared/views/studio-overview/StudioAuditTab';
-import { ProducerTranslationQuota } from '../components/ProducerTranslationQuota';
 import { StudioAiRoutesDisclosure } from '../components/StudioAiRoutesDisclosure';
 
 const SETTINGS_SECTIONS = ['info', 'audit'] as const;
@@ -310,9 +309,6 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
                   )}
                 </div>
               </Panel>
-            </div>
-            <div id='translation-quota' className='scroll-mt-4'>
-              <ProducerTranslationQuota workspaceId={workspaceId} usage={usage} />
             </div>
             {/* Tuyến AI do Admin đặt; Studio chỉ xem API nhận dữ liệu (plan 24) */}
             <Panel

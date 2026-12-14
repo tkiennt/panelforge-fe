@@ -60,7 +60,7 @@ export const PagePanelOverlay: React.FC<PagePanelOverlayProps> = ({
               height: `${box.percentH}%`,
             }}
             className={cn(
-              'absolute pointer-events-auto transition-all rounded-xs focus:outline-none',
+              'absolute pointer-events-auto transition-all rounded-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-1',
               canSelect ? 'cursor-pointer' : 'cursor-default',
               isSelected
                 ? 'border-2 border-orange-500 bg-orange-500/15 ring-2 ring-orange-200/60 z-20'

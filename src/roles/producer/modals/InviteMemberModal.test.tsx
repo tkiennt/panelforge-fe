@@ -30,9 +30,10 @@ describe('InviteMemberModal Component', () => {
 
     expect(screen.getByText('Mời thành viên mới vào Studio')).toBeInTheDocument();
     expect(screen.getByPlaceholderText(/vd: artist.kenji@mappa.jp/i)).toBeInTheDocument();
-    // Spec D10: Studio chỉ chọn Thành viên hoặc Producer
+    // Producer chỉ mời Thành viên hoặc Publisher (Kiên chốt 2026-12-11)
     expect(screen.getByDisplayValue('Member')).toBeChecked();
-    expect(screen.getByDisplayValue('Producer')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('Publisher')).toBeInTheDocument();
+    expect(screen.queryByDisplayValue('Producer')).not.toBeInTheDocument();
     expect(screen.queryByDisplayValue('Writer')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Gửi lời mời/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Huỷ/i })).toBeInTheDocument();
@@ -68,15 +69,14 @@ describe('InviteMemberModal Component', () => {
     const input = screen.getByPlaceholderText(/vd: artist.kenji@mappa.jp/i);
     await user.type(input, 'artist.kenji@mappa.jp');
 
-    // Spec D10: mời làm Producer của Studio
-    await user.click(screen.getByDisplayValue('Producer'));
+    await user.click(screen.getByDisplayValue('Publisher'));
 
     const submitBtn = screen.getByRole('button', { name: /Gửi lời mời/i });
     await user.click(submitBtn);
 
     expect(workspaceService.addMember).toHaveBeenCalledWith('ws-123', {
       email: 'artist.kenji@mappa.jp',
-      role: 'Producer',
+      role: 'Publisher',
     });
     expect(onInvited).toHaveBeenCalled();
     expect(onShowToast).toHaveBeenCalled();

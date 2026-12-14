@@ -503,10 +503,7 @@
       "searchResult": "{count} results for \"{query}\"",
       "noResultTitle": "No series found",
       "noResultDesc": "Try another keyword or clear the genre filter.",
-      "pagination": "Pagination",
-      "prevPage": "Previous page",
-      "nextPage": "Next page",
-      "pageOf": "Page {page} of {total}",
+      "seriesUnit": "series",
       "justNow": "Just now",
       "follow": "Follow",
       "following": "Following",
@@ -561,7 +558,10 @@
       "pendingInvites": "{count} pending Studio invitations",
       "navLibrary": "Library",
       "navWallet": "Wallet",
-      "navPricing": "Pricing"
+      "navPricing": "Pricing",
+      "navProfile": "Profile",
+      "accountNav": "Reader account",
+      "tabBar": "Bottom navigation"
     },
     "unlock": {
       "title": "Unlock chapter",
@@ -577,19 +577,13 @@
     },
     "wallet": {
       "title": "Your wallet",
-      "subtitle": "One wallet for every series. Top-ups go to the platform bank account and are credited once the payment is confirmed.",
       "balance": "Balance",
       "topupTitle": "Top up with VietQR",
-      "topupDesc": "Each top-up is between {min} and {max}.",
       "amountLabel": "Amount (VND)",
       "createOrder": "Create QR code",
-      "orderTitle": "Pending top-up",
-      "howToTitle": "How top-ups work",
       "orderApprovedTitle": "Payment successful",
       "orderApproved": "{amount} was added to your wallet.",
       "backToChapter": "Back to chapter",
-      "usage": "Use your wallet to unlock paid chapters and buy Studio plans.",
-      "seePricing": "See pricing",
       "topupNow": "Top up",
       "planPurpose": "Top up {amount} to buy the {plan} plan.",
       "planPurposeNoAmount": "You are topping up to buy the {plan} plan.",
@@ -614,11 +608,7 @@
       "historyEmpty": "No transactions yet.",
       "copied": "Copied",
       "stepAmount": "Pick an amount",
-      "stepAmountDesc": "Choose a preset or type an amount, then press Create QR code.",
       "stepScan": "Scan with your banking app",
-      "stepScanDesc": "Keep the amount and transfer note unchanged so the order is matched.",
-      "stepCredited": "Money lands in your wallet",
-      "stepCreditedDesc": "This page updates by itself once the payment is confirmed.",
       "historyFilter": "Filter transactions",
       "historyEmptyHint": "Top-ups, chapter unlocks and plan purchases will show up here.",
       "historyFilterEmpty": "No transactions match this filter.",
@@ -626,7 +616,15 @@
         "all": "All",
         "in": "Money in",
         "out": "Money out"
-      }
+      },
+      "stepOf": "Step {step} of 2 · {label}",
+      "changeAmount": "Choose another amount",
+      "topupMore": "Top up again",
+      "summaryLabel": "Money in and out, {month}",
+      "monthIn": "Money in, {month}",
+      "monthOut": "Money out, {month}",
+      "monthPartial": "Counted from {date} only",
+      "historyUnit": "transactions"
     },
     "library": {
       "title": "Library",
@@ -635,10 +633,11 @@
       "tabFavorites": "Favorites",
       "tabHistory": "Reading history",
       "remove": "Remove {title} from this list",
-      "emptyTitle": "Nothing here yet",
       "emptyDesc": "Open a series and choose Follow or Read later to keep it here.",
-      "browse": "Find comics",
-      "historyCaption": "Chapter {number} · page {page}/{total}"
+      "browse": "Browse series",
+      "historyCaption": "Chapter {number} · page {page}/{total}",
+      "emptyHistory": "You haven't read any chapter yet.",
+      "seriesUnit": "series"
     },
     "studioRoles": {
       "producer": {
@@ -713,14 +712,12 @@
       "backToCatalog": "Back to reading"
     },
     "pricing": {
-      "eyebrow": "Pricing for creative teams",
       "title": "Open your Studio",
       "subtitle": "Pay once from your Wallet. Get the right to create a Studio plus storage and AI tokens for your production team.",
       "titleOwned": "Buy more resources for your Studio",
       "subtitleOwned": "Plans add storage and AI tokens to your pool. You split the pool between Studios when you need to.",
       "ownedChip": "Studio creation unlocked",
       "topupWallet": "Top up Wallet",
-      "seePlans": "See plans",
       "emptyTitle": "No plan on sale",
       "emptyHint": "Top up your Wallet now and buy as soon as a plan goes on sale.",
       "walletEnough": "Your Wallet covers this plan",
@@ -728,18 +725,12 @@
       "perGb": "≈ {amount} / GB",
       "perMillionTokens": "≈ {amount} / 1M tokens",
       "bestValue": "Best value per GB",
-      "compareTitle": "Compare plans",
-      "compareStorage": "Storage",
-      "compareTokens": "AI tokens",
-      "comparePerGb": "Price per GB",
       "youBecome": "Your role",
-      "balance": "Wallet balance: {amount}",
-      "balloon": "Chapter 1 starts here!",
       "plansTitle": "Studio plans",
       "popular": "Popular",
       "oneTime": "One-time payment, no renewal",
       "storage": "{amount} storage",
-      "aiTokens": "{amount} script AI tokens",
+      "aiTokens": "{amount} AI tokens",
       "studioRight": "Right to create a Studio as Producer",
       "loginToBuy": "Sign in to buy",
       "topup": "Top up {amount}",
@@ -789,10 +780,7 @@
       "confirmFreeDesc": "Nothing is charged to your Wallet. You get the right to create a Studio and the plan's resources. Each account can claim it once.",
       "confirmFree": "Claim plan",
       "maxStudios_one": "Open {count} Studio",
-      "maxStudios_other": "Open up to {count} Studios",
-      "compareChoose": "Choose",
-      "compareChooseLabel": "Choose the {name} plan",
-      "compareStudios": "Studios"
+      "maxStudios_other": "Open up to {count} Studios"
     },
     "seriesPage": {
       "back": "Back",
@@ -811,7 +799,8 @@
       "directionRtl": "Manga (right → left)",
       "directionLtr": "Comic (left → right)",
       "directionVertical": "Webtoon (vertical scroll)",
-      "lastUpdated": "Updated"
+      "lastUpdated": "Updated",
+      "chapterUnit": "chapters"
     },
     "readerPage": {
       "readingArea": "Reading area",
@@ -1117,6 +1106,8 @@
     "scheduleLabel": "Release Schedule",
     "schedulePlaceholder": "e.g., Every Friday",
     "completedLabel": "Series completed",
+    "aiEnabledLabel": "Allow AI in this series",
+    "aiEnabledHint": "When off, series members cannot use AI to write, shorten dialogue, translate or suggest SFX. Existing work stays as it is.",
     "completedHint": "(readers see “Completed” instead of “Ongoing”)",
     "originalFixedHint": "Every series is written in Vietnamese first.",
     "saveChangesBtn": "Save changes",
@@ -1647,6 +1638,20 @@
     }
   },
   "editorOverview": {
+    "seriesWork": {
+      "title": "Work by series",
+      "note": "Bible assignment and items waiting for you",
+      "colSeries": "Series",
+      "colAssign": "Assign Bible work",
+      "colReview": "Waiting for your review",
+      "unassigned": "{count} unassigned",
+      "chapter": "Ch.{n}",
+      "bible": "{count} Bible items",
+      "none": "None",
+      "loadError": "Couldn't load",
+      "summary": "{assign} series need Bible work assigned · {review} series have items waiting for you",
+      "allClear": "No series needs Bible work assigned or your review"
+    },
     "greeting": "Hello {name}",
     "pendingSubtitle": "There are {count} items waiting for your review today",
     "openQueue": "Open review queue",
@@ -1740,12 +1745,17 @@
     "clearFilters": "Clear filters",
     "chapterOption": "Ch.{number}",
     "optionCount": "{label} ({count})",
-    "laneTitle": "{series} · {count}"
+    "laneTitle": "{series} · {count}",
+    "totalPending": "{count} awaiting review",
+    "overdueCount": "{count} waiting over 2 days",
+    "showMore": "Show {count} more"
   },
   "producerStudioOverview": {
     "dashboard": {
       "title": "Detailed dashboard",
       "note": "chapter progress · members · sales",
+      "seriesFilter": "Filter by series",
+      "allSeries": "All series",
       "loadError": "Could not load progress for some series.",
       "tabs": {
         "chapters": "Chapter progress",
@@ -1753,6 +1763,7 @@
         "sales": "Purchases & revenue"
       },
       "chapters": {
+        "unit": "chapters",
         "series": "Series",
         "chapter": "Chapter",
         "chapterNo": "Ch.{number}",
@@ -1765,6 +1776,7 @@
         "empty": "No chapters yet."
       },
       "members": {
+        "unit": "members",
         "filterLabel": "Filter members",
         "summary": {
           "all": "All members",
@@ -1796,6 +1808,7 @@
         "MEMBER": "Member"
       },
       "sales": {
+        "unit": "series",
         "unlocks": "Chapter purchases",
         "revenue": "Revenue",
         "views": "Views",
@@ -1981,6 +1994,7 @@
       "bandOfActive": "{value} of {max} unpublished chapters"
     },
     "members": {
+      "memberUnit": "members",
       "title": "Team",
       "subtitle": "Studio crew · workload and roles",
       "inviteBtn": "+ Invite member",
@@ -2000,8 +2014,7 @@
       "colStatus": "Status",
       "empty": "No members found",
       "invitedPending": "Pending invitation",
-      "invitedPrefix": "Invited",
-      "invitedSuffix": "ago",
+      "invited": "Invited",
       "tasksUnit": "tasks",
       "lateUnit": "late",
       "overloaded": "Overloaded",
@@ -2058,6 +2071,7 @@
       "meterOverloaded": "{value} of {max} members"
     },
     "revenue": {
+      "seriesUnit": "series",
       "title": "Studio revenue",
       "subtitle": "Aggregated from published chapters",
       "selectPeriodAria": "Select revenue period",
@@ -2135,33 +2149,26 @@
       "aiImage": {
         "title": "AI routes in use",
         "note": "Set by Admin; read-only for the studio",
-        "keyPolicyLabel": "Image key policy:",
         "keyPaidNoTraining": "Paid plan (data not used for training)",
         "keyFreeMayTrain": "Free plan (provider may train on data)",
         "keyUndeclared": "Not declared by Admin",
         "logRetention": "· Log retention: {days} days",
-        "blockedTermsLabel": "Blocked terms for image prompts (one per line or comma-separated)",
-        "blockedTermsHint": "Artist names, banned styles or keywords that must not appear in prompts. The system default blocked patterns always apply as well.",
-        "blockedTermsPlaceholder": "E.g. Studio Ghibli, Makoto Shinkai...",
-        "saveBlockedTerms": "Save blocked terms",
-        "savedToast": "AI image blocked terms saved",
-        "savedToastDesc": "{count} terms",
-        "saveError": "Could not save blocked terms",
         "routes": {
           "title": "AI APIs this Studio uses",
           "primary": "Primary: {name}",
           "fallback": "Fallback: {name}",
           "notConfigured": "Admin has not set this route",
           "capability": {
-            "Text": "Text",
-            "Image": "Image",
-            "Translation": "Translation"
+            "Text": "AI",
+            "Image": "Image"
           }
         }
       }
     }
   },
   "charts": {
+    "lineAriaLabel": "Line chart: {title}",
+    "trendEmpty": "No data in this time range yet.",
     "trendLoadError": "Failed to load reader trend",
     "viewsOverTime": "Views Over Time",
     "viewsBySeries": "Views by Series",
@@ -2276,10 +2283,10 @@
     "studioLimit": "{used}/{max} Studios created under your plan",
     "topUpPlans": {
       "title": "Top-up plans",
-      "subtitle": "Pay from your Wallet; script AI tokens and storage go into your pool to share across Studios.",
+      "subtitle": "Pay from your Wallet; AI tokens and storage go into your pool to share across Studios.",
       "popular": "Popular",
       "storage": "+{amount} storage",
-      "tokens": "+{amount} script AI tokens",
+      "tokens": "+{amount} AI tokens",
       "buy": "Buy with Wallet",
       "done": "Bought {name} ({total}); your pool has been topped up."
     },

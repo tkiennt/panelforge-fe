@@ -65,25 +65,6 @@ export interface UsageMeter {
   percentUsed: number | null;
 }
 
-export type TranslationMeterType = 'TranslationCharacters' | 'TranslationTokens';
-/** Spec Q50: dịch chỉ qua Gemini/OpenAI của tuyến Dịch (bỏ Azure). */
-export type TranslationProvider = 'Gemini' | 'OpenAI';
-
-export interface TranslationMeterDto {
-  used: number;
-  reserved: number;
-  quota: number | null;
-  remaining: number | null;
-  exhausted: boolean;
-}
-
-export interface TranslationProviderUsageDto {
-  provider: TranslationProvider;
-  meter: TranslationMeterType;
-  used: number;
-  reserved: number;
-}
-
 /** Một Studio ở màn Tài nguyên. aiTokens/aiImages null = Studio chưa có cấu hình AI. */
 export interface AdminWorkspaceResourceDto {
   workspaceId: string;
@@ -104,10 +85,6 @@ export interface AdminWorkspaceResourceDto {
   aiRequests: UsageMeter | null;
   /** Lượt gọi AI tối đa mỗi phút, 0 = không giới hạn; null = chưa có cấu hình AI. */
   requestsPerMinuteLimit: number | null;
-  translationCharacters?: TranslationMeterDto | null;
-  translationTokens?: TranslationMeterDto | null;
-  translationNextResetAt?: string | null;
-  translationProviderUsage?: TranslationProviderUsageDto[] | null;
   /** true: aiTokens là kho token chung của chủ Studio, không chỉnh được ở từng Studio. */
   sharedTokenPool?: boolean;
 }
@@ -141,8 +118,6 @@ export interface UpdateWorkspaceResourcesRequest {
   reason: string;
   monthlyRequestQuota?: number | null;
   requestsPerMinute?: number | null;
-  monthlyTranslationCharacterQuota?: number;
-  monthlyTranslationTokenQuota?: number;
 }
 
 export interface QuotaRequestFilter {

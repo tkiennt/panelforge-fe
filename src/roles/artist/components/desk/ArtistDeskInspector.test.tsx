@@ -133,7 +133,9 @@ describe('ArtistDeskInspector (TASK-429)', () => {
 
     // Default panel tab shows unified vertical ArtworkVersionStrip
     expect(screen.getByTestId('artwork-version-strip')).toBeInTheDocument();
-    expect(screen.getByTestId('artwork-version-item-art-1')).toBeInTheDocument();
+    // Chỉ một bản: không có chip chọn bản, số bản và thời gian nằm trên một dòng.
+    expect(screen.queryByTestId('artwork-version-item-art-1')).not.toBeInTheDocument();
+    expect(screen.getByTestId('artwork-version-detail')).toHaveTextContent('v1 ·');
 
     // Clicking "Về cả trang" calls onSelectPanel(null)
     fireEvent.click(screen.getByTestId('inspector-back-to-page-btn'));

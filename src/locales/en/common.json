@@ -104,11 +104,11 @@
     "loading": "Loading data...",
     "noData": "No data available.",
     "saveSuccess": "Changes saved.",
-    "saveError": "Save failed. Network connection error, please retry.",
+    "saveError": "Save failed. Network error, retry.",
     "deleteConfirm": "Delete this item? This action cannot be undone.",
     "networkError": "Network lost. Changes cached locally and safe.",
     "unauthorized": "Access denied. Insufficient role permissions.",
-    "conflictError": "Data conflict. Record updated by another user, please reload."
+    "conflictError": "Data conflict. Reload to get latest version."
   },
   "time": {
     "today": "Today",
@@ -160,7 +160,7 @@
     "errEmailRequired": "Email is required.",
     "errEmailInvalid": "Enter a valid email address.",
     "errPasswordRequired": "Password is required.",
-    "errLoginFailed": "Sign in failed. Invalid credentials, please retry.",
+    "errLoginFailed": "Sign in failed. Invalid credentials.",
     "twoFactorTitle": "Two-Factor authentication (2FA)",
     "twoFactorDesc": "Enter the 6-digit code from your Authenticator app.",
     "twoFactorAccountPrompt": "Enter the 6-digit code from Google Authenticator for {email}.",

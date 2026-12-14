@@ -254,7 +254,7 @@ describe('SeriesReaderView', () => {
     vi.mocked(artworkService.getArtworks).mockResolvedValue([]);
   });
 
-  it('renders table of contents and chapter sections from services', async () => {
+  it('lists every chapter in the TOC but reads one chapter at a time', async () => {
     vi.mocked(pageCommentService.listBySeries).mockResolvedValue([]);
 
     renderView('PRODUCER');
@@ -262,7 +262,75 @@ describe('SeriesReaderView', () => {
     expect(await screen.findByTestId('toc-chapter-chap-1')).toBeInTheDocument();
     expect(screen.getByTestId('toc-chapter-chap-2')).toBeInTheDocument();
     expect(screen.getByTestId('reader-chapter-section-chap-1')).toBeInTheDocument();
-    expect(screen.getByTestId('reader-chapter-section-chap-2')).toBeInTheDocument();
+    expect(screen.queryByTestId('reader-chapter-section-chap-2')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('reader-chapter-prev')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('reader-chapter-next'));
+
+    expect(await screen.findByTestId('reader-chapter-section-chap-2')).toBeInTheDocument();
+    expect(screen.queryByTestId('reader-chapter-section-chap-1')).not.toBeInTheDocument();
+    expect(screen.getByTestId('reader-chapter-nav')).toHaveTextContent('Chương 2 / 2');
+
+    fireEvent.click(screen.getByTestId('toc-chapter-chap-1'));
+
+    expect(await screen.findByTestId('reader-chapter-section-chap-1')).toBeInTheDocument();
+    expect(screen.queryByTestId('reader-chapter-section-chap-2')).not.toBeInTheDocument();
+  });
+
+  describe('chapter pagination', () => {
+    const manyChapters = Array.from({ length: 25 }, (_, i) => ({
+      id: `chap-${i + 1}`,
+      seriesId: 'series-1',
+      chapterNumber: i + 1,
+      title: `Chương thử ${i + 1}`,
+      versionVector: 1,
+      createdAt: '2026-11-20T00:00:00Z',
+      pagesCount: 1,
+      status: 'InProduction',
+    }));
+
+    beforeEach(() => {
+      vi.mocked(pageCommentService.listBySeries).mockResolvedValue([]);
+      vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue({
+        items: manyChapters,
+        totalCount: 25,
+        page: 1,
+        pageSize: 200,
+      } as never);
+    });
+
+    it('shows 20 chapters per TOC page without changing the chapter being read', async () => {
+      renderView('PRODUCER');
+
+      expect(await screen.findByTestId('toc-chapter-chap-20')).toBeInTheDocument();
+      expect(screen.queryByTestId('toc-chapter-chap-21')).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Trang sau' }));
+
+      expect(await screen.findByTestId('toc-chapter-chap-21')).toBeInTheDocument();
+      expect(screen.queryByTestId('toc-chapter-chap-1')).not.toBeInTheDocument();
+      expect(screen.getByTestId('reader-chapter-section-chap-1')).toBeInTheDocument();
+    });
+
+    it('moves the TOC to the next page when reading past chapter 20', async () => {
+      renderView('PRODUCER', '/workspaces/ws-1/series/series-1/read?chapterId=chap-20');
+
+      expect(await screen.findByTestId('reader-chapter-section-chap-20')).toBeInTheDocument();
+
+      fireEvent.click(screen.getByTestId('reader-chapter-next'));
+
+      expect(await screen.findByTestId('reader-chapter-section-chap-21')).toBeInTheDocument();
+      expect(screen.getByTestId('toc-chapter-chap-21')).toBeInTheDocument();
+      expect(screen.queryByTestId('toc-chapter-chap-20')).not.toBeInTheDocument();
+    });
+
+    it('opens the page that holds a ?chapterId= deep link', async () => {
+      renderView('PRODUCER', '/workspaces/ws-1/series/series-1/read?chapterId=chap-23');
+
+      expect(await screen.findByTestId('toc-chapter-chap-23')).toBeInTheDocument();
+      expect(screen.getByTestId('reader-chapter-section-chap-23')).toBeInTheDocument();
+      expect(screen.queryByTestId('toc-chapter-chap-1')).not.toBeInTheDocument();
+    });
   });
 
   it('Q6: Artist reads only approved chapters, without the comment tools', async () => {
@@ -338,7 +406,7 @@ describe('SeriesReaderView', () => {
     };
     vi.mocked(pageCommentService.listBySeries).mockResolvedValue([approvedChapterComment]);
 
-    renderView('PRODUCER');
+    renderView('PRODUCER', '/workspaces/ws-1/series/series-1/read?chapterId=chap-2');
 
     const convertBtn = await screen.findByTestId('convert-rework-btn-comment-locked');
     expect(convertBtn).toBeDisabled();

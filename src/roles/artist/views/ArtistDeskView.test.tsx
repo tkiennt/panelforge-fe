@@ -2343,13 +2343,14 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
 
         const gokuCard = await screen.findByTestId('bible-entity-entry-goku');
         expect(gokuCard).toHaveTextContent('GOKU');
-        expect(gokuCard).toHaveTextContent('— Thiếu niên (v1)');
-        expect(gokuCard).not.toHaveTextContent('Mặc định (v2)');
+        expect(gokuCard).toHaveTextContent('Nhân vật · Thiếu niên');
+        expect(gokuCard).not.toHaveTextContent('Mặc định');
+        expect(gokuCard).not.toHaveTextContent('v1');
 
         const bulmaCard = await screen.findByTestId('bible-entity-entry-bulma');
         expect(bulmaCard).toHaveTextContent('BULMA');
-        expect(bulmaCard).toHaveTextContent('— Thiếu nữ (v1)');
-        expect(bulmaCard).not.toHaveTextContent('Mặc định (v3)');
+        expect(bulmaCard).toHaveTextContent('Nhân vật · Thiếu nữ');
+        expect(bulmaCard).not.toHaveTextContent('Mặc định');
       } finally {
         localStorage.removeItem('user');
       }
@@ -2465,6 +2466,115 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
           expect(screen.queryByTestId('artist-page-readonly-banner')).not.toBeInTheDocument();
         });
         expect(screen.getByTestId('panel-dropzone-1')).not.toBeDisabled();
+      } finally {
+        localStorage.removeItem('user');
+      }
+    });
+
+    it('shows a start button to retry when auto-start fails', async () => {
+      localStorage.setItem('user', JSON.stringify({ id: 'artist-1' }));
+      const mockPage1Id = '11111111-1111-1111-1111-111111111111';
+      const mockPage2Id = '11111111-1111-1111-1111-111111111112';
+      const mockPanel1Id = '22222222-2222-2222-2222-222222222221';
+
+      vi.spyOn(pageService, 'getPagesByChapter').mockResolvedValue([
+        {
+          id: mockPage1Id,
+          chapterId: 'chap-1',
+          pageNumber: 1,
+          widthPx: 1200,
+          heightPx: 1800,
+          layoutFormat: 'B5',
+          dpi: 300,
+          elementsCount: 1,
+        },
+        {
+          id: mockPage2Id,
+          chapterId: 'chap-1',
+          pageNumber: 2,
+          widthPx: 1200,
+          heightPx: 1800,
+          layoutFormat: 'B5',
+          dpi: 300,
+          elementsCount: 1,
+        },
+      ]);
+
+      vi.spyOn(panelService, 'getPanelsByPage').mockResolvedValue([
+        {
+          id: mockPanel1Id,
+          pageId: mockPage1Id,
+          panelNumber: 1,
+          readingOrder: 1,
+          boundingBox: JSON.stringify({ normalized: { x: 0, y: 0, w: 100, h: 100 } }),
+          createdAt: new Date().toISOString(),
+        },
+      ]);
+
+      vi.spyOn(artworkService, 'getArtworks').mockResolvedValue([]);
+      vi.spyOn(assignmentService, 'getTaskGrid').mockResolvedValue({
+        chapterId: 'chap-1',
+        stages: [],
+        pages: [],
+        lots: [],
+        tasks: [
+          {
+            id: 'cell-p1-pencil',
+            pipelineStageId: 'stage-pencil',
+            pageId: mockPage1Id,
+            status: 'Assigned',
+            lotId: 'lot-1',
+            assigneeUserId: 'artist-1',
+            isInputOutdated: false,
+            isStartable: true,
+            rowVersion: 1,
+          },
+          {
+            id: 'cell-p2-pencil',
+            pipelineStageId: 'stage-pencil',
+            pageId: mockPage2Id,
+            status: 'InProgress',
+            lotId: 'lot-1',
+            assigneeUserId: 'artist-1',
+            isInputOutdated: false,
+            isStartable: false,
+            rowVersion: 1,
+          },
+        ],
+      } as any);
+
+      const startSpy = vi
+        .spyOn(assignmentService, 'startStageTask')
+        .mockRejectedValueOnce(new Error('network'))
+        .mockResolvedValue({ id: 'cell-p1-pencil', status: 'InProgress' } as any);
+
+      try {
+        render(
+          <MemoryRouter initialEntries={['/workspaces/ws-1/series/ser-1/artist?chapterId=chap-1']}>
+            <ToastProvider>
+              <ConfirmProvider>
+                <Routes>
+                  <Route
+                    path='/workspaces/:workspaceId/series/:seriesId/artist'
+                    element={<ArtistDeskView workspaceRole='ARTIST' initialScriptLines={[]} />}
+                  />
+                </Routes>
+              </ConfirmProvider>
+            </ToastProvider>
+          </MemoryRouter>,
+        );
+
+        // Tự bắt đầu thất bại thì banner phải có nút để thử lại, và tên công đoạn đã dịch.
+        const banner = await screen.findByTestId('artist-page-readonly-banner');
+        await waitFor(() => expect(startSpy).toHaveBeenCalledTimes(1));
+        const retry = await screen.findByTestId('artist-start-cell-button');
+        await waitFor(() => expect(retry).not.toBeDisabled());
+        expect(banner).not.toHaveTextContent(/\bPencil\b/);
+        fireEvent.click(retry);
+        await waitFor(() => {
+          expect(startSpy).toHaveBeenCalledTimes(2);
+          expect(screen.queryByTestId('artist-page-readonly-banner')).not.toBeInTheDocument();
+        });
       } finally {
         localStorage.removeItem('user');
       }
@@ -2810,8 +2920,8 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
     });
   });
 
-  describe('TASK-419 & TASK-420: Báo cáo lệch Vision và nút Tự kiểm thiết kế trên ArtistDeskView', () => {
-    it('tải báo cáo Vision khi mở chương, hiện badge Lệch thiết kế trên thumbnail trang và cho Artist bấm Tự kiểm thiết kế trên panel có ảnh', async () => {
+  describe('TASK-419: báo cáo lệch Vision trên ArtistDeskView', () => {
+    it('tải báo cáo Vision khi mở chương, hiện badge Lệch thiết kế trên thumbnail trang và ẩn nút Tự kiểm thiết kế', async () => {
       const page1Id = '11111111-1111-1111-1111-111111111111';
       const page2Id = '22222222-2222-2222-2222-222222222222';
       const panel1Id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
@@ -3013,20 +3123,12 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
         expect(visionPanel).toHaveTextContent('Sửa lại tóc giúp anh');
         expect(visionPanel).toHaveTextContent('Tóc quá ngắn');
 
-        // Chọn panel 1 có ảnh -> hiện nút Tự kiểm thiết kế (không tự chạy)
+        // Nút Tự kiểm thiết kế đang ẩn (Kiên 2026-12-11): chọn panel có ảnh cũng không hiện
         const panelItem = await screen.findByTestId('split-strip-item-1');
         fireEvent.click(within(panelItem).getByRole('button', { name: /Chọn khung 1/i }));
-
-        const checkBtn = await screen.findByTestId('artist-self-check-vision-btn');
+        await screen.findByTestId('split-strip-detail');
+        expect(screen.queryByTestId('artist-self-check-vision-btn')).not.toBeInTheDocument();
         expect(selfCheckSpy).not.toHaveBeenCalled();
-
-        fireEvent.click(checkBtn);
-        await waitFor(() => {
-          expect(selfCheckSpy).toHaveBeenCalledWith(panel1Id);
-        });
-        expect(await screen.findByTestId('artist-self-check-result')).toHaveTextContent(
-          'Đạt thiết kế',
-        );
       } finally {
         localStorage.removeItem('user');
       }

@@ -936,7 +936,7 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
         title={t('production.review.unsavedDraft.title', 'Rời trang khi nháp chưa gửi?')}
         description={t(
           'production.review.unsavedDraft.description',
-          'Nháp yêu cầu sửa vẫn được lưu trên máy này, chỉ là chưa gửi cho ai. Bạn có thể quay lại gửi sau.',
+          'Nháp yêu cầu sửa đã lưu trên máy này, chưa gửi.',
         )}
         confirmLabel={t('production.review.unsavedDraft.confirm', 'Vẫn rời đi')}
         cancelLabel={t('production.review.unsavedDraft.cancel', 'Ở lại')}

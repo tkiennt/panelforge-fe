@@ -1,37 +1,5 @@
 {
   "producerTranslation": {
-    "settings": {
-      "title": "AI and translation",
-      "loading": "Loading translation settings",
-      "loadError": "Could not load translation settings",
-      "reload": "Reload settings",
-      "strategy": "Strategy",
-      "strategies": {
-        "Manual": "Manual translation",
-        "Ai": "AI translation"
-      },
-      "context": "Use Bible context",
-      "conflict": "Settings changed on the server. Reload before saving.",
-      "saveError": "Could not save translation settings",
-      "saved": "Translation settings saved",
-      "save": "Save translation settings",
-      "routeHint": "AI translation uses the Translation route set by Admin (primary and fallback API).",
-      "strategyAiLocked": "AI translation (not opened by Admin)",
-      "routeReady": "The Translation route uses the {name} API.",
-      "route_missing": "Admin has not set an API for the Translation route. This Series can only be translated by hand until Admin sets one.",
-      "route_disabled": "Admin has turned AI translation off. This Series can only be translated by hand until Admin turns it back on.",
-      "routeLockedCurrentAi": "This Series is set to AI translation: Letterers will not get AI suggestions. Switch to manual translation or tell Admin."
-    },
-    "quota": {
-      "title": "Studio translation quota",
-      "TranslationCharacters": "Characters",
-      "TranslationTokens": "Tokens",
-      "unlimited": "Unlimited",
-      "balance": "{remaining} remaining of {limit}",
-      "usage": "{used} used · {held} reserved",
-      "resets": "Resets {date}",
-      "chipLabel": "Translation quota"
-    },
     "progress": "{approved}/{pages} pages approved · {percent}%",
     "pageStates": {
       "NotStarted": "Not started",
@@ -182,6 +150,16 @@
     "allChapters": "All chapters"
   },
   "chapterCards": {
+    "switcher": {
+      "search": "Search by chapter number or title",
+      "groupMine": "Has your work",
+      "groupActive": "In production",
+      "groupPublished": "Published",
+      "noMatch": "No chapter matches",
+      "prev": "Previous chapter",
+      "next": "Next chapter",
+      "myWork": "{count} of your tasks"
+    },
     "selectChapterAria": "Select chapter",
     "defaultChapterTitle": "Chapter {number}",
     "pageCount": "{count} pages",
@@ -218,6 +196,11 @@
       "Artwork": "The artist resubmits this page's Ink/Color. The Letter submission is kept.",
       "Lettering": "The letterer resubmits this page's Letter. The Ink/Color submission is kept."
     },
+    "balloonPick": {
+      "hint": "Click a balloon on the page image to target that exact balloon.",
+      "aria": "Balloon {n}: {text}",
+      "outsidePanel": "This balloon is not inside any panel"
+    },
     "layerLayout": "Layout",
     "commentPlaceholder": "What needs to be changed?",
     "requestChangesBtn": "Fix {count} panels",
@@ -250,6 +233,7 @@
       "dataLoading": "Data is loading...",
       "dataError": "Data error",
       "chapterNotInProduction": "Chapter is not in Production phase",
+      "balloonCheckPending": "{count} panel(s) waiting for a balloon fit check",
       "openChangeRequests": "{count} open rework requests remaining",
       "unsubmittedDrafts": "Unsubmitted draft changes remaining",
       "alreadyApproved": "Page already approved",
@@ -940,6 +924,7 @@
       "working": "Current draft (not saved as a version)",
       "emptyBase": "(empty)",
       "none": "No versions yet. Each save creates one.",
+      "loadMore": "Show more ({shown}/{total})",
       "noChanges": "No changes between the two versions.",
       "pushed": "submitted",
       "committed": "saved",
@@ -2599,6 +2584,7 @@
       "roleShare": "{value} of {max} members"
     },
     "seriesRevenue": {
+      "chapterUnit": "chapters",
       "subtitle": "Revenue and reader statistics by language and chapter",
       "allLanguages": "All",
       "kpiRevenue": "Revenue",
@@ -3355,7 +3341,8 @@
     "historyTitle": "Version history",
     "historyError": "Couldn't load version history",
     "historyEmpty": "No versions yet",
-    "pendingCount": "{count} waiting for review"
+    "pendingCount": "{count} waiting for review",
+    "showMore": "Show {count} more"
   },
   "seriesOverview": {
     "direction": {
@@ -3758,6 +3745,7 @@
     "filterAi": "AI",
     "filterLoc": "Translations",
     "noEvents": "No events.",
+    "loadMore": "Show more ({shown}/{total})",
     "appendOnlyNotice": "History is append-only — cannot be edited or deleted.",
     "fullProvenanceBtn": "Full provenance",
     "closeAria": "Close",
@@ -3828,6 +3816,65 @@
     "retryBtn": "Retry"
   },
   "producerOverview": {
+    "insights": {
+      "title": "Production stats",
+      "tabs": {
+        "schedule": "Release schedule",
+        "firstPass": "First-pass approval",
+        "aging": "Review wait",
+        "weekly": "Pages per week",
+        "reasons": "Change reasons",
+        "translation": "Translation"
+      },
+      "scheduleNote": "Chapters with a target date · UTC",
+      "firstPassNote": "30 days · decided submissions",
+      "weeklyNote": "Currently ready pages · 8 weeks UTC",
+      "translationNote": "Approved pages / all pages",
+      "schedule": {
+        "onTime": "On time",
+        "late": "Released late",
+        "overdue": "Overdue",
+        "upcoming": "Upcoming"
+      },
+      "aging": {
+        "underDay": "Under 24 h",
+        "oneToThree": "1 to <3 days",
+        "threeToSeven": "3 to <7 days",
+        "sevenPlus": "7+ days",
+        "unknownAge": "Submission date unavailable"
+      },
+      "translation": {
+        "chapter": "Chapter",
+        "waiting": "{count} pending",
+        "rework": "{count} rework",
+        "status": {
+          "Draft": "Draft",
+          "InReview": "In review",
+          "EditorApproved": "Editor approved",
+          "Approved": "Approved",
+          "Published": "Published"
+        }
+      }
+    },
+    "bible": {
+      "title": "Bible",
+      "note": "{locked}/{entries} entries canon locked",
+      "draft": "Draft",
+      "review": "In review",
+      "rework": "Rework",
+      "canon": "Canon",
+      "byEra": "Canon by era"
+    },
+    "stageLoads": {
+      "open": "Open",
+      "review": "Review",
+      "rework": "Rework",
+      "overdue": "Overdue"
+    },
+    "stageTabs": {
+      "chapter": "By chapter",
+      "remaining": "Outstanding"
+    },
     "createChapterBtn": "Chapter",
     "workBoard": "Task board",
     "publishedChapters": "{count} published chapters",
@@ -4153,6 +4200,7 @@
     }
   },
   "lettererDesk": {
+    "reworkMark": "Balloon returned for fixes: {comment}",
     "reload": "Reload",
     "background": "Background",
     "balloonCount": "{placed}/{total} balloons",
@@ -4331,7 +4379,7 @@
     "conflictMine": "Your version: {text}",
     "conflictUseMine": "Use mine",
     "conflictUseServer": "Take server version",
-    "mtUnavailable": "AI translation suggestion is unavailable",
+    "mtUnavailable": "Translation suggestion is unavailable",
     "missingDialogueBalloons": "This page has dialogue in the script. Place the original balloons before submitting.",
     "sourceChanged": "The source dialogue changed. The page is refreshing. Request a new suggestion when it loads.",
     "balloonAria": "Balloon K{n}",
@@ -4474,13 +4522,16 @@
     "kCode": "K{n}",
     "sfxChip": "SFX",
     "notMyPage": "{name} is translating this page",
+    "notMyPageUnnamed": "Someone else is translating this page",
+    "noTranslator": "No translator is assigned to the {lang} edition yet. Ask the Producer to assign one",
+    "editionApprovedLocked": "The Producer approved the {lang} edition, so it can no longer be edited",
+    "editionPublishedLocked": "The {lang} edition is published, so it can no longer be edited",
     "waitingForPencil": "Waiting for the Editor to approve Pencil",
     "waitingForOriginalLetter": "Waiting for the Original Letterer to submit the page",
     "aiSubmitted": "The AI chapter is submitted. Press \"Edit\" in AI Studio to keep translating",
     "mineBadge": "Yours",
     "done": "Done",
     "translatePage": "Translate page",
-    "translatePageManual": "This series uses manual translation. The Producer can turn on machine translation in the series translation settings.",
     "cancel": "Cancel",
     "moreActions": "More actions for K{n}",
     "moreActionsTitle": "More actions",
@@ -4489,8 +4540,9 @@
     "chapterProgress": "Chapter: {done}/{total} lines · {approved}/{pages} pages approved",
     "jumpToBlock": "Click to jump to the cell",
     "toolsPickBalloon": "Select a balloon to edit",
-    "aiNotReady": "AI translation isn't ready: Admin hasn't set an API for the Translation route. Tell your Producer; you can still translate by hand.",
-    "aiProvidersDown": "The AI translation API is failing. Try again in a few minutes; you can still translate by hand."
+    "aiNotReady": "AI isn't ready: Admin hasn't set an API for the AI route. Tell your Producer; you can still translate by hand.",
+    "aiProvidersDown": "The AI API is failing. Try again in a few minutes; you can still translate by hand.",
+    "aiDisabled": "AI is off: the Producer turned AI off for this series, or Admin turned AI off. Translate by hand meanwhile."
   },
   "progressErrorTitle": "Could not load chapter progress",
   "previewFeedbackButton": "Preview feedback",
@@ -4554,6 +4606,7 @@
       "artist": "Draw"
     },
     "tabs": {
+      "board": "Task board",
       "grid": "Chapter grid",
       "read": "Read chapter"
     },
@@ -4574,5 +4627,22 @@
     "aiKeyPaidShort": "Paid tier",
     "aiKeyUnsetDesc": "Not set by Admin",
     "aiKeyUnsetShort": "Not set"
+  },
+  "reviewInsights": {
+    "ageUnderDay": "Under 24 h",
+    "ageOneToThree": "1 to <3 days",
+    "ageThreeToSeven": "3 to <7 days",
+    "ageSevenPlus": "7+ days",
+    "ageUnknown": "Submission date unavailable",
+    "onTime": "On time",
+    "late": "Released late",
+    "overdue": "Overdue",
+    "upcoming": "Upcoming",
+    "firstPassTitle": "First submission approval",
+    "firstPassNote": "30 days · decided submissions",
+    "queueAgeTitle": "Review queue age",
+    "scheduleTitle": "Release schedule",
+    "scheduleNote": "Chapters with a target date · UTC",
+    "canonByEraTitle": "Canon by era"
   }
 }

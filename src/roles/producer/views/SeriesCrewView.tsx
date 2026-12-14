@@ -298,7 +298,7 @@ export const SeriesCrewView: React.FC<SeriesCrewViewProps> = ({ readOnly = false
                               }
                               disabled={updatingRoleUserId === member.userId}
                               onChange={(e) => void handleRoleChange(member, e.target.value)}
-                              className='h-8 rounded-lg border border-studio-line-soft dark:border-stone-700 bg-studio-paper-pure dark:bg-stone-900 px-2 text-xs font-semibold text-studio-ink dark:text-stone-100 focus:outline-none focus:border-orange-500 cursor-pointer disabled:opacity-60'
+                              className='h-8 rounded-lg border border-studio-line-soft dark:border-stone-700 bg-studio-paper-pure dark:bg-stone-900 px-2 text-xs font-semibold text-studio-ink dark:text-stone-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/40 focus:border-orange-500 cursor-pointer disabled:opacity-60'
                             >
                               {(['Writer', 'Artist', 'Letterer', 'Editor'] as const).map((r) => (
                                 <option key={r} value={r}>

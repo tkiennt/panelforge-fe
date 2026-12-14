@@ -434,7 +434,7 @@ export default function LettererTranslationMode({
   );
   const untranslatedCount = applicableCells.filter((c) => !textOf(c).trim()).length;
   const overflowCount = applicableCells.filter((c) => fits.get(c.key)?.overflow).length;
-  const canSuggest = !readOnly && desk.ws?.strategy !== 'Manual';
+  const canSuggest = !readOnly;
   const suggestionBusy = Object.values(desk.suggesting).some(Boolean);
   const conflictCells = cells.filter((c) => desk.conflicts[c.key]);
   const conflictCount = conflictCells.length;
@@ -835,9 +835,6 @@ export default function LettererTranslationMode({
                 leadingIcon={<Languages className='h-3.5 w-3.5' aria-hidden='true' />}
                 data-testid='translation-translate-page'
                 disabled={!canSuggest || suggestionBusy || batchProgress !== null}
-                title={
-                  canSuggest ? undefined : t('production.lettererTranslate.translatePageManual')
-                }
                 onClick={() => void translateCurrentPage()}
               >
                 {t('production.lettererTranslate.translatePage')}
@@ -1002,6 +999,24 @@ export default function LettererTranslationMode({
         ? ws.edition.lastReviewComment
         : null;
 
+  // Lý do trang chỉ xem, theo thứ tự BE xét quyền sửa (EditionWorkGuard.ForWriteAsync):
+  // ấn bản còn sửa được → đúng người dịch trang → khoá chờ công đoạn trước.
+  const viewOnlyReason = (() => {
+    if (!ws || !page || page.canEdit) return null;
+    const status = ws.edition.status;
+    if (status === 'Approved' || status === 'Published')
+      return t(`production.lettererTranslate.edition${status}Locked`, { lang: langName });
+    const translatorId = pageStatus?.assigneeUserId ?? ws.edition.assigneeUserId;
+    const translatorName = pageStatus?.assigneeName ?? ws.edition.assigneeName;
+    if (!translatorId) return t('production.lettererTranslate.noTranslator', { lang: langName });
+    if (frame.me && translatorId !== frame.me.id)
+      return translatorName
+        ? t('production.lettererTranslate.notMyPage', { name: translatorName })
+        : t('production.lettererTranslate.notMyPageUnnamed');
+    if (page.editLockReason) return t(`production.lettererTranslate.${page.editLockReason}`);
+    return t('production.lettererDesk.viewOnly');
+  })();
+
   const notices = ws ? (
     <>
       {ws.edition.isSourceOutdated && (
@@ -1012,18 +1027,7 @@ export default function LettererTranslationMode({
           {desk.forbidden}
         </Alert>
       )}
-      {page && !page.canEdit && (
-        <Alert
-          tone='info'
-          title={
-            page.editLockReason
-              ? t(`production.lettererTranslate.${page.editLockReason}`)
-              : pageStatus?.assigneeName
-                ? t('production.lettererTranslate.notMyPage', { name: pageStatus.assigneeName })
-                : t('production.lettererDesk.viewOnly')
-          }
-        />
-      )}
+      {viewOnlyReason && <Alert tone='info' title={viewOnlyReason} />}
       {desk.isSubmitted && (
         <Alert tone='info' title={t('production.lettererTranslate.submittedLocked')} />
       )}

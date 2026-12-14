@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import {
   BookOpen,
@@ -33,29 +34,12 @@ import { adminFieldClass, adminTable, useAdminToast } from './components/adminUi
 const DAY = 86_400_000;
 const isoDate = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 
-const TX_TYPE_LABELS: Record<string, string> = {
-  Topup: 'Nạp Ví',
-  StudioPackage: 'Mua gói Studio',
-  StudioResources: 'Gói tài nguyên',
-  ChapterUnlock: 'Mở khoá chương',
-  Refund: 'Hoàn tiền',
-};
-
-const TX_STATUS_META: Record<
-  string,
-  { label: string; tone: 'success' | 'warning' | 'danger' | 'neutral' }
-> = {
-  Approved: { label: 'Đã duyệt', tone: 'success' },
-  Pending: { label: 'Chờ thanh toán', tone: 'warning' },
-  Expired: { label: 'Hết hạn', tone: 'neutral' },
-  Rejected: { label: 'Từ chối', tone: 'danger' },
-  Cancelled: { label: 'Đã huỷ', tone: 'neutral' },
-};
-
-const RECON_STATUS_LABELS: Record<string, string> = {
-  Matched: 'Khớp',
-  Mismatch: 'Lệch',
-  FetchError: 'Không lấy được SePay',
+const TX_STATUS_META: Record<string, { tone: 'success' | 'warning' | 'danger' | 'neutral' }> = {
+  Approved: { tone: 'success' },
+  Pending: { tone: 'warning' },
+  Expired: { tone: 'neutral' },
+  Rejected: { tone: 'danger' },
+  Cancelled: { tone: 'neutral' },
 };
 
 function formatVnd(n: number): string {
@@ -63,6 +47,7 @@ function formatVnd(n: number): string {
 }
 
 export function AdminSalesView({ pending = false }: { pending?: boolean }) {
+  const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
   const { toast, show: showToast, clear: clearToast } = useAdminToast();
   // `view`, not `tab`: AdminDashboard reads ?tab= as an old link and redirects it.
@@ -137,7 +122,7 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
       });
       setLedger(res);
     } catch (e: any) {
-      setLedgerError(e?.message ?? 'Không tải được sổ giao dịch.');
+      setLedgerError(e?.message ?? t('admin.sales.errors.loadLedger'));
     } finally {
       setLedgerLoading(false);
     }
@@ -149,7 +134,7 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
     try {
       setExceptions(await adminService.getPaymentExceptions(exStatus));
     } catch (e: any) {
-      setExError(e?.message ?? 'Không tải được danh sách ngoại lệ.');
+      setExError(e?.message ?? t('admin.sales.errors.loadExceptions'));
     } finally {
       setExLoading(false);
     }
@@ -161,7 +146,7 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
     try {
       setReconDays(await adminService.getPaymentReconciliation());
     } catch (e: any) {
-      setReconError(e?.message ?? 'Không tải được dữ liệu đối soát.');
+      setReconError(e?.message ?? t('admin.sales.errors.loadReconciliation'));
     } finally {
       setReconLoading(false);
     }
@@ -196,9 +181,9 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
       a.download = `platform-payments-${isoDate(Date.now())}.csv`;
       a.click();
       URL.revokeObjectURL(url);
-      showToast('Đã xuất CSV giao dịch.');
+      showToast(t('admin.sales.toast.exported'));
     } catch (e: any) {
-      showToast(e?.message ?? 'Không xuất được CSV.', 'error');
+      showToast(e?.message ?? t('admin.sales.errors.exportCsv'), 'error');
     } finally {
       setExporting(false);
     }
@@ -208,10 +193,10 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
     setBusy(true);
     try {
       await adminService.resolvePaymentException(ex.id);
-      showToast(`Đã đánh dấu xử lý đơn ${ex.orderCode}.`);
+      showToast(t('admin.sales.toast.exceptionResolved', { orderCode: ex.orderCode }));
       await loadExceptions();
     } catch (e: any) {
-      showToast(e?.message ?? 'Không xử lý được ngoại lệ.', 'error');
+      showToast(e?.message ?? t('admin.sales.errors.resolveException'), 'error');
     } finally {
       setBusy(false);
     }
@@ -222,7 +207,7 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
     if (!refundTarget?.userId) return;
     const amount = Math.floor(Number(refundAmount) || 0);
     if (amount <= 0 || refundReason.trim().length < 5) {
-      showToast('Nhập số tiền > 0 và lý do tối thiểu 5 ký tự.', 'error');
+      showToast(t('admin.sales.errors.invalidRefund'), 'error');
       return;
     }
     setBusy(true);
@@ -237,7 +222,7 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
       setRefundTarget(null);
       await loadExceptions();
     } catch (err: any) {
-      showToast(err?.message ?? 'Không hoàn được vào Ví.', 'error');
+      showToast(err?.message ?? t('admin.sales.errors.refund'), 'error');
     } finally {
       setBusy(false);
     }
@@ -247,10 +232,15 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
     setBusy(true);
     try {
       const day = await adminService.runPaymentReconciliation(reconDate);
-      showToast(`Đã đối soát ngày ${day.date}: ${day.status}.`);
+      showToast(
+        t('admin.sales.toast.reconciled', {
+          date: day.date,
+          status: t(`admin.sales.reconciliation.status.${day.status}`, day.status),
+        }),
+      );
       await loadReconciliation();
     } catch (e: any) {
-      showToast(e?.message ?? 'Không chạy được đối soát SePay.', 'error');
+      showToast(e?.message ?? t('admin.sales.errors.runReconciliation'), 'error');
     } finally {
       setBusy(false);
     }
@@ -262,7 +252,7 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
     <div className='space-y-6'>
       <AdminToast toast={toast} onClose={clearToast} />
       <AdminPageHeader
-        title='Giao dịch'
+        title={t('admin.sales.title')}
         actions={
           activeTab === 'ledger' ? (
             <AdminButton
@@ -272,7 +262,7 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
               disabled={exporting}
               icon={<Download className='size-4' />}
             >
-              Xuất CSV
+              {t('admin.sales.actions.exportCsv')}
             </AdminButton>
           ) : activeTab === 'reconciliation' ? (
             <AdminButton
@@ -282,21 +272,21 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
               disabled={busy}
               icon={<RefreshCw className='size-4' />}
             >
-              Chạy đối soát
+              {t('admin.sales.actions.runReconciliation')}
             </AdminButton>
           ) : null
         }
       />
 
       <SegTabs
-        aria-label='Chế độ xem giao dịch'
+        aria-label={t('admin.sales.tabs.ariaLabel')}
         sliding
         value={activeTab}
         onChange={setTab}
         items={[
-          { id: 'ledger', label: 'Sổ giao dịch' },
-          { id: 'exceptions', label: 'Cần xử lý' },
-          { id: 'reconciliation', label: 'Đối soát SePay' },
+          { id: 'ledger', label: t('admin.sales.tabs.ledger') },
+          { id: 'exceptions', label: t('admin.sales.tabs.exceptions') },
+          { id: 'reconciliation', label: t('admin.sales.tabs.reconciliation') },
         ]}
       />
 
@@ -310,22 +300,22 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
                 <AdminAnchorStrip
                   items={[
                     {
-                      label: 'Nạp Ví',
+                      label: t('admin.sales.kpi.topups'),
                       value: formatVnd(totals.topupsVnd),
                       icon: <Wallet className='size-5' />,
                     },
                     {
-                      label: 'Bán gói Studio',
+                      label: t('admin.sales.kpi.studioPackages'),
                       value: formatVnd(totals.packagesVnd),
                       icon: <Package className='size-5' />,
                     },
                     {
-                      label: 'Mua tài nguyên lẻ',
+                      label: t('admin.sales.kpi.resources'),
                       value: formatVnd(totals.resourcesVnd),
                       icon: <Layers className='size-5' />,
                     },
                     {
-                      label: 'Doanh thu chương',
+                      label: t('admin.sales.kpi.chapterRevenue'),
                       value: formatVnd(totals.unlocksVnd),
                       icon: <BookOpen className='size-5' />,
                     },
@@ -357,12 +347,12 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
                         setSearch(e.target.value);
                         setPageIndex(1);
                       }}
-                      placeholder='Mã đơn hoặc email'
+                      placeholder={t('admin.sales.filters.searchPlaceholder')}
                       className={cn(adminFieldClass, 'pl-9')}
                     />
                   </div>
                   <select
-                    aria-label='Kỳ'
+                    aria-label={t('admin.sales.filters.periodAriaLabel')}
                     value={daysPreset}
                     onChange={(e) => {
                       setDaysPreset(e.target.value);
@@ -370,13 +360,13 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
                     }}
                     className={cn(adminFieldClass, 'w-auto min-w-[120px]')}
                   >
-                    <option value='7'>7 ngày</option>
-                    <option value='30'>30 ngày</option>
-                    <option value='90'>90 ngày</option>
-                    <option value='all'>Tất cả</option>
+                    <option value='7'>{t('admin.sales.filters.days', { count: 7 })}</option>
+                    <option value='30'>{t('admin.sales.filters.days', { count: 30 })}</option>
+                    <option value='90'>{t('admin.sales.filters.days', { count: 90 })}</option>
+                    <option value='all'>{t('admin.sales.common.all')}</option>
                   </select>
                   <select
-                    aria-label='Loại giao dịch'
+                    aria-label={t('admin.sales.filters.typeAriaLabel')}
                     value={txType}
                     onChange={(e) => {
                       setTxType(e.target.value);
@@ -384,15 +374,17 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
                     }}
                     className={cn(adminFieldClass, 'w-auto min-w-[160px]')}
                   >
-                    <option value=''>Tất cả loại</option>
-                    <option value='Topup'>Nạp Ví</option>
-                    <option value='StudioPackage'>Mua gói Studio</option>
-                    <option value='StudioResources'>Gói tài nguyên</option>
-                    <option value='ChapterUnlock'>Mở khoá chương</option>
-                    <option value='Refund'>Hoàn tiền</option>
+                    <option value=''>{t('admin.sales.filters.allTypes')}</option>
+                    {['Topup', 'StudioPackage', 'StudioResources', 'ChapterUnlock', 'Refund'].map(
+                      (type) => (
+                        <option key={type} value={type}>
+                          {t(`admin.sales.type.${type}`, type)}
+                        </option>
+                      ),
+                    )}
                   </select>
                   <select
-                    aria-label='Trạng thái'
+                    aria-label={t('admin.sales.filters.statusAriaLabel')}
                     value={txStatus}
                     onChange={(e) => {
                       setTxStatus(e.target.value);
@@ -400,35 +392,39 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
                     }}
                     className={cn(adminFieldClass, 'w-auto min-w-[155px]')}
                   >
-                    <option value=''>Tất cả trạng thái</option>
-                    <option value='Approved'>Đã duyệt</option>
-                    <option value='Pending'>Chờ thanh toán</option>
-                    <option value='Rejected'>Từ chối</option>
-                    <option value='Expired'>Hết hạn</option>
+                    <option value=''>{t('admin.sales.filters.allStatuses')}</option>
+                    {['Approved', 'Pending', 'Rejected', 'Expired'].map((status) => (
+                      <option key={status} value={status}>
+                        {t(`admin.details.user.txStatus.${status}`, status)}
+                      </option>
+                    ))}
                   </select>
                 </div>
 
                 {!ledgerLoading && ledger?.items.length === 0 ? (
                   <div className='p-6'>
-                    <EmptyState title='Chưa có dữ liệu' />
+                    <EmptyState title={t('admin.sales.common.noData')} />
                   </div>
                 ) : (
                   <div className={adminTable.wrap}>
                     <table className={adminTable.table}>
                       <thead className={adminTable.thead}>
                         <tr>
-                          <th className={adminTable.th}>Mã đơn</th>
-                          <th className={adminTable.th}>Người dùng</th>
-                          <th className={adminTable.th}>Loại</th>
-                          <th className={`${adminTable.th} text-right`}>Số tiền</th>
-                          <th className={adminTable.th}>Trạng thái</th>
-                          <th className={`${adminTable.th} text-right`}>Thời điểm</th>
+                          <th className={adminTable.th}>{t('admin.sales.table.orderCode')}</th>
+                          <th className={adminTable.th}>{t('admin.sales.table.user')}</th>
+                          <th className={adminTable.th}>{t('admin.sales.table.type')}</th>
+                          <th className={`${adminTable.th} text-right`}>
+                            {t('admin.sales.table.amount')}
+                          </th>
+                          <th className={adminTable.th}>{t('admin.sales.table.status')}</th>
+                          <th className={`${adminTable.th} text-right`}>
+                            {t('admin.sales.table.time')}
+                          </th>
                         </tr>
                       </thead>
                       <tbody className={adminTable.tbody}>
                         {(ledger?.items ?? []).map((r) => {
                           const statusMeta = TX_STATUS_META[r.status] ?? {
-                            label: r.status,
                             tone: 'neutral' as const,
                           };
                           return (
@@ -446,7 +442,7 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
                               </td>
                               <td className={adminTable.td}>
                                 <AdminBadge tone='neutral'>
-                                  {TX_TYPE_LABELS[r.type] ?? r.type}
+                                  {t(`admin.sales.type.${r.type}`, r.type)}
                                 </AdminBadge>
                               </td>
                               <td
@@ -455,7 +451,9 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
                                 {formatVnd(r.amountVnd)}
                               </td>
                               <td className={adminTable.td}>
-                                <AdminBadge tone={statusMeta.tone}>{statusMeta.label}</AdminBadge>
+                                <AdminBadge tone={statusMeta.tone}>
+                                  {t(`admin.details.user.txStatus.${r.status}`, r.status)}
+                                </AdminBadge>
                               </td>
                               <td
                                 className={`${adminTable.td} text-right text-xs tabular-nums text-admin-muted whitespace-nowrap`}
@@ -479,14 +477,14 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
         <AdminCard bodyClassName='p-0'>
           <div className='flex items-center gap-3 px-5 py-3.5 border-b border-admin-line'>
             <select
-              aria-label='Trạng thái ngoại lệ'
+              aria-label={t('admin.sales.exceptions.statusAriaLabel')}
               value={exStatus}
               onChange={(e) => setExStatus(e.target.value)}
               className={cn(adminFieldClass, 'w-auto min-w-[160px]')}
             >
-              <option value='Open'>Chờ xử lý</option>
-              <option value='Resolved'>Đã xử lý</option>
-              <option value='All'>Tất cả</option>
+              <option value='Open'>{t('admin.sales.exceptions.status.Open')}</option>
+              <option value='Resolved'>{t('admin.sales.exceptions.status.Resolved')}</option>
+              <option value='All'>{t('admin.sales.common.all')}</option>
             </select>
           </div>
           {exError ? (
@@ -495,19 +493,23 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
             </div>
           ) : !exLoading && exceptions.length === 0 ? (
             <div className='p-6'>
-              <EmptyState title='Không có việc chờ' />
+              <EmptyState title={t('admin.sales.exceptions.empty')} />
             </div>
           ) : (
             <div className={adminTable.wrap}>
               <table className={adminTable.table}>
                 <thead className={adminTable.thead}>
                   <tr>
-                    <th className={adminTable.th}>Mã đơn</th>
-                    <th className={adminTable.th}>Người dùng</th>
-                    <th className={adminTable.th}>Lý do</th>
-                    <th className={`${adminTable.th} text-right`}>Số tiền</th>
-                    <th className={adminTable.th}>Chi tiết</th>
-                    <th className={`${adminTable.th} text-right`}>Thao tác</th>
+                    <th className={adminTable.th}>{t('admin.sales.table.orderCode')}</th>
+                    <th className={adminTable.th}>{t('admin.sales.table.user')}</th>
+                    <th className={adminTable.th}>{t('admin.sales.table.reason')}</th>
+                    <th className={`${adminTable.th} text-right`}>
+                      {t('admin.sales.table.amount')}
+                    </th>
+                    <th className={adminTable.th}>{t('admin.sales.table.details')}</th>
+                    <th className={`${adminTable.th} text-right`}>
+                      {t('admin.sales.table.actions')}
+                    </th>
                   </tr>
                 </thead>
                 <tbody className={adminTable.tbody}>
@@ -542,10 +544,14 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
                                 onClick={() => {
                                   setRefundTarget(r);
                                   setRefundAmount(String(r.amountVnd));
-                                  setRefundReason(`Hoàn tiền ngoại lệ ${r.orderCode}`);
+                                  setRefundReason(
+                                    t('admin.sales.refund.defaultReason', {
+                                      orderCode: r.orderCode,
+                                    }),
+                                  );
                                 }}
                               >
-                                Hoàn vào Ví
+                                {t('admin.sales.actions.refundToWallet')}
                               </AdminButton>
                             )}
                             <AdminButton
@@ -554,12 +560,12 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
                               disabled={busy}
                               onClick={() => void handleResolveException(r)}
                             >
-                              Đã xử lý
+                              {t('admin.sales.actions.resolved')}
                             </AdminButton>
                           </div>
                         ) : (
                           <span className='text-xs text-admin-muted'>
-                            {r.refundOrderCode ?? 'Đã xử lý'}
+                            {r.refundOrderCode ?? t('admin.sales.actions.resolved')}
                           </span>
                         )}
                       </td>
@@ -576,7 +582,7 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
         <AdminCard bodyClassName='p-0'>
           <div className='flex items-center gap-3 px-5 py-3.5 border-b border-admin-line'>
             <label className='flex items-center gap-2 whitespace-nowrap text-xs text-admin-muted'>
-              <span>Ngày đối soát</span>
+              <span>{t('admin.sales.reconciliation.dateLabel')}</span>
               <input
                 type='date'
                 value={reconDate}
@@ -591,19 +597,25 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
             </div>
           ) : !reconLoading && reconDays.length === 0 ? (
             <div className='p-6'>
-              <EmptyState title='Chưa có dữ liệu' />
+              <EmptyState title={t('admin.sales.common.noData')} />
             </div>
           ) : (
             <div className={adminTable.wrap}>
               <table className={adminTable.table}>
                 <thead className={adminTable.thead}>
                   <tr>
-                    <th className={adminTable.th}>Ngày</th>
-                    <th className={`${adminTable.th} text-right`}>Hệ thống</th>
-                    <th className={`${adminTable.th} text-right`}>SePay</th>
-                    <th className={`${adminTable.th} text-right`}>Chênh lệch</th>
-                    <th className={adminTable.th}>Trạng thái</th>
-                    <th className={adminTable.th}>Ghi chú</th>
+                    <th className={adminTable.th}>{t('admin.sales.table.date')}</th>
+                    <th className={`${adminTable.th} text-right`}>
+                      {t('admin.sales.table.system')}
+                    </th>
+                    <th className={`${adminTable.th} text-right`}>
+                      {t('admin.sales.table.sepay')}
+                    </th>
+                    <th className={`${adminTable.th} text-right`}>
+                      {t('admin.sales.table.difference')}
+                    </th>
+                    <th className={adminTable.th}>{t('admin.sales.table.status')}</th>
+                    <th className={adminTable.th}>{t('admin.sales.table.notes')}</th>
                   </tr>
                 </thead>
                 <tbody className={adminTable.tbody}>
@@ -658,15 +670,17 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
                                 ? 'warning'
                                 : 'danger'
                           }
-                          title={r.status}
+                          title={t(`admin.sales.reconciliation.status.${r.status}`, r.status)}
                         >
-                          {RECON_STATUS_LABELS[r.status] ?? r.status}
+                          {t(`admin.sales.reconciliation.status.${r.status}`, r.status)}
                         </AdminBadge>
                       </td>
                       <td className={`${adminTable.td} text-xs text-admin-muted`}>
                         {r.errorMessage ??
                           (r.discrepancies.length > 0
-                            ? `${r.discrepancies.length} giao dịch lệch`
+                            ? t('admin.sales.reconciliation.discrepancies', {
+                                count: r.discrepancies.length,
+                              })
                             : null)}
                       </td>
                     </tr>
@@ -680,17 +694,20 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
 
       <Modal
         isOpen={!!refundTarget}
-        title='Hoàn tiền vào Ví'
+        title={t('admin.sales.refund.title')}
         size='sm'
-        closeLabel='Đóng'
+        closeLabel={t('admin.sales.actions.close')}
         onClose={() => setRefundTarget(null)}
       >
         <form onSubmit={handleRefundSubmit} className='space-y-4'>
           <div className='text-xs text-admin-muted'>
-            Đơn: <span className='font-mono text-admin-ink'>{refundTarget?.orderCode}</span>
+            {t('admin.sales.refund.orderLabel')}{' '}
+            <span className='font-mono text-admin-ink'>{refundTarget?.orderCode}</span>
           </div>
           <div>
-            <label className='block text-xs font-medium text-admin-muted mb-1'>Số tiền (VNĐ)</label>
+            <label className='block text-xs font-medium text-admin-muted mb-1'>
+              {t('admin.sales.refund.amountLabel')}
+            </label>
             <input
               type='number'
               min={1000}
@@ -702,7 +719,9 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
             />
           </div>
           <div>
-            <label className='block text-xs font-medium text-admin-muted mb-1'>Lý do</label>
+            <label className='block text-xs font-medium text-admin-muted mb-1'>
+              {t('admin.sales.refund.reasonLabel')}
+            </label>
             <input
               type='text'
               required
@@ -719,10 +738,10 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
               size='sm'
               onClick={() => setRefundTarget(null)}
             >
-              Huỷ
+              {t('admin.sales.actions.cancel')}
             </AdminButton>
             <AdminButton type='submit' variant='primary' size='sm' disabled={busy}>
-              Xác nhận hoàn Ví
+              {t('admin.sales.actions.confirmRefund')}
             </AdminButton>
           </div>
         </form>

@@ -66,6 +66,8 @@ export interface BibleEntityItem {
   name: string;
   subtitle?: string;
   variantLabel?: string;
+  /** Thời kỳ đang gắn là thời kỳ Mặc định của mục (theo `defaultStageName` BE trả). */
+  isDefaultVariant?: boolean;
   versionNumber?: number;
   category: 'character' | 'location' | 'lore';
   tag: string;
@@ -137,6 +139,9 @@ export interface ArtistCanvaSidebarProps {
   onRestoreVersion?: (version: number) => Promise<void> | void;
   isRestoringVersion?: boolean;
   onRefreshHistory?: () => void;
+  /** Tải trang lịch sử kế tiếp từ server (`page + 1`); nút "Xem thêm" chỉ hiện khi còn dòng. */
+  onLoadMoreHistory?: () => void;
+  isLoadingMoreHistory?: boolean;
   // Lettering Sidetab Props (P0 Lõi MVP - BR-05, BR-20, BR-34)
   letteringElements?: ElementSnapshotDto[];
   onAddLetteringElement?: (type: BalloonType, scriptLine?: ScriptLineItem) => void;
@@ -218,6 +223,8 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
   onRestoreVersion,
   isRestoringVersion = false,
   onRefreshHistory,
+  onLoadMoreHistory,
+  isLoadingMoreHistory = false,
   letteringElements = [],
   onAddLetteringElement,
   onDeleteLetteringElement,
@@ -457,6 +464,15 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
     [contextualBibleIds, filteredBible],
   );
 
+  const bibleEntityMeta = (item: BibleEntityItem) => {
+    const variant = item.isDefaultVariant ? undefined : item.variantLabel?.trim();
+    const version =
+      item.versionNumber && item.versionNumber > 1
+        ? t('canvaSidebar.bibleVersion', { version: item.versionNumber })
+        : undefined;
+    return [item.subtitle || item.tag, variant, version].filter(Boolean).join(' · ');
+  };
+
   const renderBibleEntity = (item: BibleEntityItem) => (
     <details
       key={item.id}
@@ -481,25 +497,22 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
           )}
         </div>
         <span className='min-w-0 flex-1'>
-          <span className='flex items-center gap-1.5'>
-            <span className='truncate text-xs font-bold text-[var(--sb-text)]'>{item.name}</span>
-            {item.variantLabel && (
-              <span className='font-normal text-[var(--sb-muted)]'>
-                {' '}
-                — {item.variantLabel} (v{item.versionNumber ?? 1})
-              </span>
-            )}
+          <span
+            data-testid={`bible-entity-name-${item.id}`}
+            className='block line-clamp-2 break-words text-sm font-bold leading-snug text-[var(--sb-text)]'
+          >
+            {item.name}
+          </span>
+          <span className='mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-xs text-[var(--sb-muted)]'>
+            <span className='min-w-0'>{bibleEntityMeta(item)}</span>
             {item.status === 'CanonLocked' && (
               <Badge tone='success' size='sm'>
                 {t('canvaSidebar.canonLocked')}
               </Badge>
             )}
           </span>
-          <span className='mt-0.5 block truncate text-xs text-[var(--sb-muted)]'>
-            {item.subtitle || item.tag}
-          </span>
           {item.description && (
-            <span className='mt-1 block line-clamp-1 text-xs leading-relaxed text-[var(--sb-muted)]'>
+            <span className='mt-1 block line-clamp-2 text-xs leading-relaxed text-[var(--sb-muted)]'>
               {item.description}
             </span>
           )}
@@ -1924,6 +1937,24 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
                   })}
                 </div>
               )}
+              {!isLoadingPageHistory &&
+                onLoadMoreHistory &&
+                pageHistory &&
+                pageHistory.items.length < pageHistory.totalCount && (
+                  <button
+                    type='button'
+                    onClick={onLoadMoreHistory}
+                    disabled={isLoadingMoreHistory}
+                    data-testid='btn-history-load-more'
+                    className='mt-2 flex h-8 w-full cursor-pointer items-center justify-center gap-1.5 rounded-md border border-[var(--sb-border)] text-xs font-semibold text-[var(--sb-text)] hover:bg-[var(--sb-surface-hover)] disabled:cursor-wait disabled:opacity-60'
+                  >
+                    {isLoadingMoreHistory && <Spinner size='xs' tone='current' />}
+                    {t('canvaSidebar.historyLoadMore', {
+                      shown: pageHistory.items.length,
+                      total: pageHistory.totalCount,
+                    })}
+                  </button>
+                )}
             </div>
           </div>
         )}

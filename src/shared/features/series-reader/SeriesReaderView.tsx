@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams, useSearchParams } from 'react-router-dom';
 import {
   BookOpen,
+  ChevronLeft,
+  ChevronRight,
   ImageOff,
   Layers,
   MapPin,
@@ -28,9 +30,11 @@ import {
   CountChip,
   Drawer,
   EmptyState,
+  Pagination,
   StatusBadge,
   Tabs,
   Spinner,
+  useClientPagination,
 } from '@/shared/ui';
 import { parseBoundingBox } from '@/shared/utils/panelBoundingBox';
 import { workStageLabel } from '@/shared/lib/workDisplay';
@@ -46,6 +50,8 @@ import {
   type DraftPinTarget,
 } from './CommentPanelContent';
 import { ReworkFromCommentModal } from './ReworkFromCommentModal';
+
+const CHAPTER_PAGE_SIZE = 20;
 
 export interface SeriesReaderViewProps {
   workspaceRole?: string;
@@ -159,6 +165,9 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
 
   const sectionRefs = useRef<Record<string, HTMLElement | null>>({});
   const pageRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const readerMainRef = useRef<HTMLElement | null>(null);
+  // Trang cần cuộn tới sau khi chương khác được nạp (bấm góp ý ở chương khác).
+  const pendingPageScrollRef = useRef<string | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const didInitialScrollRef = useRef(false);
   const onShowToastRef = useRef(onShowToast);
@@ -306,6 +315,54 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
     });
   }, [chapters, showEmptyChapters, chapterStatusFilter]);
 
+  // Mục lục chia trang 20 chương. API trả hết (tối đa 200) vì link sâu ?chapterId= và bộ lọc
+  // trạng thái cần cả danh sách, nên chương đang mở quyết định trang mục lục hiện tại.
+  const {
+    page: chapterPage,
+    totalPages: chapterPageCount,
+    pageItems: pagedChapters,
+    setPage: setChapterPage,
+  } = useClientPagination(
+    visibleChapters,
+    CHAPTER_PAGE_SIZE,
+    `${chapterStatusFilter}|${showEmptyChapters}`,
+  );
+  const chapterPagingRef = useRef({ visibleChapters, chapterPage, setChapterPage });
+  chapterPagingRef.current = { visibleChapters, chapterPage, setChapterPage };
+
+  // Mỗi lần chỉ đọc một chương. Chương đang mở bị bộ lọc ẩn thì đọc chương đầu tiên còn hiện.
+  const readingChapter = useMemo(
+    () => visibleChapters.find((c) => c.id === activeChapterId) ?? visibleChapters[0] ?? null,
+    [visibleChapters, activeChapterId],
+  );
+  const readingIndex = readingChapter ? visibleChapters.indexOf(readingChapter) : -1;
+  const prevChapter = readingIndex > 0 ? visibleChapters[readingIndex - 1] : null;
+  const nextChapter = readingIndex >= 0 ? (visibleChapters[readingIndex + 1] ?? null) : null;
+  // Đổi chương thì ghi ngay, để callback observer còn treo của chương cũ không kéo trang về.
+  const readingChapterIdRef = useRef<string | null>(null);
+  readingChapterIdRef.current = readingChapter?.id ?? null;
+
+  useEffect(() => {
+    if (!loading && readingChapter && readingChapter.id !== activeChapterId) {
+      setActiveChapterId(readingChapter.id);
+    }
+  }, [loading, readingChapter, activeChapterId]);
+
+  // Link sâu, bấm góp ý hay đổi bộ lọc mà chương đang mở nằm ở trang khác: chuyển sang trang chứa nó.
+  // Không chạy khi chỉ đổi trang mục lục, nên lật trang mục lục không bị kéo ngược về.
+  useEffect(() => {
+    if (loading || !activeChapterId) return;
+    const {
+      visibleChapters: list,
+      chapterPage: current,
+      setChapterPage: go,
+    } = chapterPagingRef.current;
+    const index = list.findIndex((c) => c.id === activeChapterId);
+    if (index < 0) return;
+    const target = Math.floor(index / CHAPTER_PAGE_SIZE) + 1;
+    if (target !== current) go(target);
+  }, [activeChapterId, loading, chapterStatusFilter, showEmptyChapters]);
+
   const availableStages = useMemo(() => {
     const preferredGrid = activeChapterId ? chapterDataMap[activeChapterId]?.taskGrid : null;
     const grid =
@@ -361,28 +418,6 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
     }
   }, [activeChapterId, selectedStageId, loadChapter]);
 
-  // Lazy-load chapter sections when approaching viewport
-  useEffect(() => {
-    if (typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          const chapId = (entry.target as HTMLElement).dataset.chapterId;
-          if (chapId) void loadChapter(chapId, false, selectedStageId);
-        }
-      },
-      { rootMargin: '600px 0px', threshold: 0.01 },
-    );
-
-    for (const chap of visibleChapters) {
-      const el = sectionRefs.current[chap.id];
-      if (el) observer.observe(el);
-    }
-
-    return () => observer.disconnect();
-  }, [visibleChapters, loadChapter, selectedStageId]);
-
   // Track visible page in viewport & sync URL params (chapterId, pageId)
   useEffect(() => {
     if (typeof IntersectionObserver === 'undefined') return;
@@ -395,8 +430,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
         const el = visible.target as HTMLElement;
         const nextChapId = el.dataset.chapterId;
         const nextPageId = el.dataset.pageId;
-        if (nextChapId && nextPageId) {
-          setActiveChapterId(nextChapId);
+        if (nextChapId && nextPageId && nextChapId === readingChapterIdRef.current) {
           setActivePageId(nextPageId);
           if (
             searchParamsRef.current.get('chapterId') !== nextChapId ||
@@ -418,7 +452,14 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
     }
 
     return () => observer.disconnect();
-  }, [chapterDataMap]);
+  }, [chapterDataMap, readingChapter?.id]);
+
+  useEffect(() => {
+    const pending = pendingPageScrollRef.current;
+    if (!pending || !pageRefs.current[pending]) return;
+    pendingPageScrollRef.current = null;
+    pageRefs.current[pending]?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+  }, [chapterDataMap, activeChapterId]);
 
   // Initial scroll to URL chapterId / pageId once available
   useEffect(() => {
@@ -436,6 +477,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
   }, [loading, chapterDataMap, initialChapterParam, initialPageParam]);
 
   const handleJumpToChapter = (chap: ChapterDto) => {
+    readingChapterIdRef.current = chap.id;
     setActiveChapterId(chap.id);
     setSelectedPanel(null);
     setDraftTarget({
@@ -450,7 +492,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
       pinY: null,
     });
     void loadChapter(chap.id);
-    sectionRefs.current[chap.id]?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    readerMainRef.current?.scrollTo?.({ top: 0 });
     const next = new URLSearchParams(searchParamsRef.current);
     next.set('chapterId', chap.id);
     next.delete('pageId');
@@ -547,12 +589,14 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
 
   const handleSelectComment = (comment: PageCommentDto) => {
     setSelectedCommentId(comment.id);
+    readingChapterIdRef.current = comment.chapterId;
     setActiveChapterId(comment.chapterId);
     if (comment.pageId) {
       setActivePageId(comment.pageId);
       void loadChapter(comment.chapterId);
-      const targetEl = pageRefs.current[comment.pageId] || sectionRefs.current[comment.chapterId];
-      targetEl?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+      const pageEl = pageRefs.current[comment.pageId];
+      if (pageEl) pageEl.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+      else pendingPageScrollRef.current = comment.pageId;
     } else {
       sectionRefs.current[comment.chapterId]?.scrollIntoView?.({
         behavior: 'smooth',
@@ -876,7 +920,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                       {t('seriesReader.toc.empty')}
                     </p>
                   ) : (
-                    visibleChapters.map((chap) => {
+                    pagedChapters.map((chap) => {
                       const isActive = activeChapterId === chap.id;
                       const openCount = openCountByChapter[chap.id] ?? 0;
                       return (
@@ -913,12 +957,22 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                     })
                   )}
                 </nav>
+                {chapterPageCount > 1 && (
+                  <Pagination
+                    compact
+                    page={chapterPage}
+                    totalPages={chapterPageCount}
+                    onPageChange={setChapterPage}
+                    className='px-2 py-2'
+                  />
+                )}
               </>
             )}
           </aside>
 
-          {/* Center: Continuous Vertical Reader */}
+          {/* Center: one chapter at a time, pages scroll vertically */}
           <main
+            ref={readerMainRef}
             data-testid='series-reader-canvas'
             className='flex-1 min-w-0 overflow-y-auto px-4 sm:px-8 py-6 space-y-10 bg-studio-hover/70'
           >
@@ -931,413 +985,464 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                 />
               </div>
             ) : (
-              visibleChapters.map((chap) => {
-                const loaded = chapterDataMap[chap.id];
-                return (
-                  <section
-                    key={chap.id}
-                    ref={(el) => {
-                      sectionRefs.current[chap.id] = el;
-                    }}
-                    data-chapter-id={chap.id}
-                    data-testid={`reader-chapter-section-${chap.id}`}
-                    className='max-w-[900px] mx-auto space-y-4'
-                  >
-                    {/* Chapter Section Header */}
-                    <div className='sticky -top-6 z-10 bg-studio-paper-pure border-b border-studio-line-soft px-1 py-3 flex flex-wrap items-center justify-between gap-2'>
-                      <div className='flex items-center gap-2.5 min-w-0'>
-                        <BookOpen className='w-4 h-4 text-orange-600 shrink-0' aria-hidden='true' />
-                        <h3 className='text-sm font-bold text-studio-ink truncate'>
-                          {t('seriesReader.chapterSectionTitle', {
-                            number: chap.chapterNumber,
-                            title: chap.title || t('seriesReader.untitledChapter'),
-                          })}
-                        </h3>
-                        <StatusBadge kind='chapter' status={chap.status || 'PreProduction'} />
+              visibleChapters
+                .filter((chap) => chap.id === readingChapter?.id)
+                .map((chap) => {
+                  const loaded = chapterDataMap[chap.id];
+                  return (
+                    <section
+                      key={chap.id}
+                      ref={(el) => {
+                        sectionRefs.current[chap.id] = el;
+                      }}
+                      data-chapter-id={chap.id}
+                      data-testid={`reader-chapter-section-${chap.id}`}
+                      className='max-w-[900px] mx-auto space-y-4'
+                    >
+                      {/* Chapter Section Header */}
+                      <div className='sticky -top-6 z-10 bg-studio-paper-pure border-b border-studio-line-soft px-1 py-3 flex flex-wrap items-center justify-between gap-2'>
+                        <div className='flex items-center gap-2.5 min-w-0'>
+                          <BookOpen
+                            className='w-4 h-4 text-orange-600 shrink-0'
+                            aria-hidden='true'
+                          />
+                          <h3 className='text-sm font-bold text-studio-ink truncate'>
+                            {t('seriesReader.chapterSectionTitle', {
+                              number: chap.chapterNumber,
+                              title: chap.title || t('seriesReader.untitledChapter'),
+                            })}
+                          </h3>
+                          <StatusBadge kind='chapter' status={chap.status || 'PreProduction'} />
+                        </div>
+
+                        {isProducer && chap.status !== 'InProduction' && (
+                          <Button
+                            variant='secondary'
+                            size='sm'
+                            leadingIcon={<Unlock aria-hidden='true' />}
+                            onClick={() => {
+                              setReopenChapterTarget(chap);
+                              setReopenChapterReason('');
+                            }}
+                          >
+                            {t('seriesReader.comments.reopenChapterBtn')}
+                          </Button>
+                        )}
                       </div>
 
-                      {isProducer && chap.status !== 'InProduction' && (
-                        <Button
-                          variant='secondary'
-                          size='sm'
-                          leadingIcon={<Unlock aria-hidden='true' />}
-                          onClick={() => {
-                            setReopenChapterTarget(chap);
-                            setReopenChapterReason('');
-                          }}
-                        >
-                          {t('seriesReader.comments.reopenChapterBtn')}
-                        </Button>
-                      )}
-                    </div>
+                      {/* Chapter Pages */}
+                      {!loaded || loaded.status === 'idle' || loaded.status === 'loading' ? (
+                        <div className='bg-studio-paper-pure border border-studio-line-soft rounded-xl p-10 flex items-center justify-center gap-2 text-xs text-studio-ink-subtle'>
+                          <Spinner size='sm' tone='current' />
+                          <span>{t('seriesReader.loadingChapter')}</span>
+                        </div>
+                      ) : loaded.pages.length === 0 ? (
+                        <div className='bg-studio-paper-pure border border-dashed border-studio-line rounded-xl p-8 text-center text-xs text-studio-ink-subtle'>
+                          {t('seriesReader.noPagesInChapter')}
+                        </div>
+                      ) : (
+                        <div className='space-y-4'>
+                          {loaded.pages.map((loadedPage) => {
+                            const { page, panels, imageUrl, panelImageUrls, currentStageName } =
+                              loadedPage;
+                            const pagePins = commentsByPageId[page.id] ?? [];
+                            const pageW = page.widthPx > 0 ? page.widthPx : 1200;
+                            const pageH = page.heightPx > 0 ? page.heightPx : 1800;
+                            const ratio = `${pageW} / ${pageH}`;
+                            const hasPanelOnlyComposite =
+                              !imageUrl &&
+                              panels.length > 0 &&
+                              Object.keys(panelImageUrls).length > 0;
+                            const hasPageVisual = Boolean(imageUrl || hasPanelOnlyComposite);
+                            const activeSelectedPanel =
+                              hasPageVisual && selectedPanel?.pageId === page.id
+                                ? (panels.find((p) => p.id === selectedPanel.panelId) ?? null)
+                                : null;
+                            const selectedBox = activeSelectedPanel
+                              ? parseBoundingBox(activeSelectedPanel.boundingBox, pageW, pageH)
+                              : null;
+                            const selectedCorners =
+                              selectedBox?.corners && selectedBox.corners.length >= 3
+                                ? selectedBox.corners
+                                : null;
+                            const activeHoveredPanel =
+                              !pinMode && hoveredPanel?.pageId === page.id
+                                ? (panels.find((p) => p.id === hoveredPanel.panelId) ?? null)
+                                : null;
+                            const visibleHoveredPanel =
+                              activeHoveredPanel &&
+                              activeHoveredPanel.id !== activeSelectedPanel?.id
+                                ? activeHoveredPanel
+                                : null;
+                            const hoveredBox = visibleHoveredPanel
+                              ? parseBoundingBox(visibleHoveredPanel.boundingBox, pageW, pageH)
+                              : null;
+                            const hoveredCorners =
+                              hoveredBox?.corners && hoveredBox.corners.length >= 3
+                                ? hoveredBox.corners
+                                : null;
 
-                    {/* Chapter Pages */}
-                    {!loaded || loaded.status === 'idle' || loaded.status === 'loading' ? (
-                      <div className='bg-studio-paper-pure border border-studio-line-soft rounded-xl p-10 flex items-center justify-center gap-2 text-xs text-studio-ink-subtle'>
-                        <Spinner size='sm' tone='current' />
-                        <span>{t('seriesReader.loadingChapter')}</span>
-                      </div>
-                    ) : loaded.pages.length === 0 ? (
-                      <div className='bg-studio-paper-pure border border-dashed border-studio-line rounded-xl p-8 text-center text-xs text-studio-ink-subtle'>
-                        {t('seriesReader.noPagesInChapter')}
-                      </div>
-                    ) : (
-                      <div className='space-y-4'>
-                        {loaded.pages.map((loadedPage) => {
-                          const { page, panels, imageUrl, panelImageUrls, currentStageName } =
-                            loadedPage;
-                          const pagePins = commentsByPageId[page.id] ?? [];
-                          const pageW = page.widthPx > 0 ? page.widthPx : 1200;
-                          const pageH = page.heightPx > 0 ? page.heightPx : 1800;
-                          const ratio = `${pageW} / ${pageH}`;
-                          const hasPanelOnlyComposite =
-                            !imageUrl &&
-                            panels.length > 0 &&
-                            Object.keys(panelImageUrls).length > 0;
-                          const hasPageVisual = Boolean(imageUrl || hasPanelOnlyComposite);
-                          const activeSelectedPanel =
-                            hasPageVisual && selectedPanel?.pageId === page.id
-                              ? (panels.find((p) => p.id === selectedPanel.panelId) ?? null)
-                              : null;
-                          const selectedBox = activeSelectedPanel
-                            ? parseBoundingBox(activeSelectedPanel.boundingBox, pageW, pageH)
-                            : null;
-                          const selectedCorners =
-                            selectedBox?.corners && selectedBox.corners.length >= 3
-                              ? selectedBox.corners
-                              : null;
-                          const activeHoveredPanel =
-                            !pinMode && hoveredPanel?.pageId === page.id
-                              ? (panels.find((p) => p.id === hoveredPanel.panelId) ?? null)
-                              : null;
-                          const visibleHoveredPanel =
-                            activeHoveredPanel && activeHoveredPanel.id !== activeSelectedPanel?.id
-                              ? activeHoveredPanel
-                              : null;
-                          const hoveredBox = visibleHoveredPanel
-                            ? parseBoundingBox(visibleHoveredPanel.boundingBox, pageW, pageH)
-                            : null;
-                          const hoveredCorners =
-                            hoveredBox?.corners && hoveredBox.corners.length >= 3
-                              ? hoveredBox.corners
-                              : null;
-
-                          return (
-                            <div
-                              key={page.id}
-                              ref={(el) => {
-                                pageRefs.current[page.id] = el;
-                              }}
-                              data-chapter-id={chap.id}
-                              data-page-id={page.id}
-                              data-testid={`reader-page-${page.id}`}
-                              className='bg-studio-paper-pure border border-studio-line-soft/80 rounded-xl overflow-hidden shadow-xs'
-                            >
-                              {/* Page strip */}
-                              <div className='px-3.5 py-2 bg-studio-paper-warm border-b border-studio-line-soft/70 flex items-center justify-between gap-2 text-xs text-studio-ink-muted'>
-                                <span className='tabular-nums font-semibold text-studio-ink'>
-                                  {t('seriesReader.pageHeader', { number: page.pageNumber })}
-                                </span>
-                                <div className='flex items-center gap-2'>
-                                  {currentStageName && (
-                                    <Badge tone='info' data-testid={`reader-page-stage-${page.id}`}>
-                                      {workStageLabel(currentStageName, lang)}
-                                    </Badge>
-                                  )}
-                                  <button
-                                    type='button'
-                                    onClick={() => {
-                                      setSelectedPanel(null);
-                                      setDraftTarget({
-                                        chapterId: chap.id,
-                                        chapterNumber: chap.chapterNumber,
-                                        pageId: page.id,
-                                        pageNumber: page.pageNumber,
-                                        panelId: null,
-                                        panelNumber: null,
-                                        assetReferenceId: loadedPage.assetReferenceId,
-                                        pinX: null,
-                                        pinY: null,
-                                      });
-                                      openCommentPanel();
-                                      setTimeout(() => textareaRef.current?.focus(), 60);
-                                    }}
-                                    className='text-xs font-medium text-orange-700 hover:underline cursor-pointer'
-                                  >
-                                    {t('seriesReader.commentOnPageBtn')}
-                                  </button>
-                                </div>
-                              </div>
-
-                              {/* Page image, panel composite, or placeholder */}
+                            return (
                               <div
-                                data-testid={`reader-page-surface-${page.id}`}
-                                onClick={(e) => handlePageImageClick(e, chap, loadedPage)}
-                                onMouseMove={(e) => handlePageImageMouseMove(e, loadedPage)}
-                                onMouseLeave={() =>
-                                  setHoveredPanel((prev) =>
-                                    prev?.pageId === page.id ? null : prev,
-                                  )
-                                }
-                                className={`relative w-full bg-studio-paper-warm ${
-                                  pinMode
-                                    ? 'cursor-crosshair'
-                                    : activeHoveredPanel
-                                      ? 'cursor-pointer'
-                                      : ''
-                                }`}
+                                key={page.id}
+                                ref={(el) => {
+                                  pageRefs.current[page.id] = el;
+                                }}
+                                data-chapter-id={chap.id}
+                                data-page-id={page.id}
+                                data-testid={`reader-page-${page.id}`}
+                                className='bg-studio-paper-pure border border-studio-line-soft/80 rounded-xl overflow-hidden shadow-xs'
                               >
-                                {imageUrl ? (
-                                  <img
-                                    src={imageUrl}
-                                    alt={t('seriesReader.pageAlt', {
-                                      chapter: chap.chapterNumber,
-                                      page: page.pageNumber,
-                                    })}
-                                    loading='lazy'
-                                    width={pageW}
-                                    height={pageH}
-                                    style={{ aspectRatio: ratio }}
-                                    className='w-full h-auto block select-none'
-                                  />
-                                ) : hasPanelOnlyComposite ? (
-                                  <div
-                                    data-testid={`reader-page-composite-${page.id}`}
-                                    style={{ aspectRatio: ratio }}
-                                    className='relative w-full bg-white select-none overflow-hidden'
-                                  >
-                                    {panels.map((pnl) => {
-                                      const box = parseBoundingBox(pnl.boundingBox, pageW, pageH);
-                                      const panelUrl = panelImageUrls[pnl.id];
-                                      const corners =
-                                        box.corners && box.corners.length >= 3 ? box.corners : null;
-                                      return (
-                                        <div
-                                          key={pnl.id}
-                                          data-testid={`reader-composite-panel-${pnl.id}`}
-                                          style={{
-                                            left: `${box.percentX}%`,
-                                            top: `${box.percentY}%`,
-                                            width: `${box.percentW}%`,
-                                            height: `${box.percentH}%`,
-                                            clipPath: corners
-                                              ? `polygon(${corners.map((c) => `${c.x * 100}% ${c.y * 100}%`).join(', ')})`
-                                              : undefined,
-                                          }}
-                                          className={`absolute overflow-hidden ${
-                                            panelUrl ? 'bg-white' : 'bg-stone-50'
-                                          } ${
-                                            corners || box.borderless
-                                              ? ''
-                                              : 'border border-stone-900'
-                                          }`}
-                                        >
-                                          {panelUrl ? (
-                                            <img
-                                              src={panelUrl}
-                                              alt={t('seriesReader.panelAlt', {
-                                                chapter: chap.chapterNumber,
-                                                page: page.pageNumber,
-                                                panel: pnl.panelNumber,
-                                              })}
-                                              loading='lazy'
-                                              className='w-full h-full object-contain block select-none'
-                                            />
-                                          ) : (
-                                            <div className='w-full h-full flex items-center justify-center text-xs font-mono text-stone-400'>
-                                              #{pnl.panelNumber}
-                                            </div>
-                                          )}
-                                          {corners && !box.borderless && (
-                                            <svg
-                                              aria-hidden='true'
-                                              viewBox='0 0 100 100'
-                                              preserveAspectRatio='none'
-                                              className='absolute inset-0 w-full h-full pointer-events-none'
-                                            >
-                                              <polygon
-                                                points={corners
-                                                  .map((c) => `${c.x * 100},${c.y * 100}`)
-                                                  .join(' ')}
-                                                fill='none'
-                                                stroke='#171717'
-                                                strokeWidth='2'
-                                                vectorEffect='non-scaling-stroke'
-                                              />
-                                            </svg>
-                                          )}
-                                        </div>
-                                      );
-                                    })}
-                                  </div>
-                                ) : (
-                                  <div
-                                    style={{ aspectRatio: '16 / 9' }}
-                                    className='w-full flex flex-col items-center justify-center gap-2 p-8 text-center text-studio-ink-subtle bg-studio-paper-warm'
-                                  >
-                                    <ImageOff
-                                      className='w-6 h-6 text-studio-ink-faint'
-                                      aria-hidden='true'
-                                    />
-                                    <p className='text-xs font-semibold text-studio-ink-muted'>
-                                      {selectedStage
-                                        ? t('seriesReader.noStageArtworkPlaceholder', {
-                                            stage: selectedStage.name,
-                                          })
-                                        : t('seriesReader.noArtworkPlaceholder')}
-                                    </p>
-                                    {loadedPage.progressStageName && (
-                                      <p className='text-xs text-studio-ink-subtle'>
-                                        {t('seriesReader.currentStageLabel', {
-                                          stage: loadedPage.progressStageName,
-                                        })}
-                                      </p>
-                                    )}
-                                  </div>
-                                )}
-
-                                {/* Selected panel persistent in-place highlight */}
-                                {activeSelectedPanel && selectedBox && (
-                                  <div
-                                    aria-hidden='true'
-                                    data-testid={`reader-panel-selected-${activeSelectedPanel.id}`}
-                                    data-panel-selected='true'
-                                    style={{
-                                      left: `${selectedBox.percentX}%`,
-                                      top: `${selectedBox.percentY}%`,
-                                      width: `${selectedBox.percentW}%`,
-                                      height: `${selectedBox.percentH}%`,
-                                    }}
-                                    className={`pointer-events-none absolute z-10 ${
-                                      selectedCorners
-                                        ? ''
-                                        : 'ring-[3px] ring-inset ring-orange-600 bg-orange-500/12'
-                                    }`}
-                                  >
-                                    {selectedCorners && (
-                                      <svg
-                                        viewBox='0 0 100 100'
-                                        preserveAspectRatio='none'
-                                        className='absolute inset-0 w-full h-full overflow-visible'
+                                {/* Page strip */}
+                                <div className='px-3.5 py-2 bg-studio-paper-warm border-b border-studio-line-soft/70 flex items-center justify-between gap-2 text-xs text-studio-ink-muted'>
+                                  <span className='tabular-nums font-semibold text-studio-ink'>
+                                    {t('seriesReader.pageHeader', { number: page.pageNumber })}
+                                  </span>
+                                  <div className='flex items-center gap-2'>
+                                    {currentStageName && (
+                                      <Badge
+                                        tone='info'
+                                        data-testid={`reader-page-stage-${page.id}`}
                                       >
-                                        <polygon
-                                          points={selectedCorners
-                                            .map((c) => `${c.x * 100},${c.y * 100}`)
-                                            .join(' ')}
-                                          fill='rgba(234, 88, 12, 0.14)'
-                                          stroke='#ea580c'
-                                          strokeWidth='3'
-                                          vectorEffect='non-scaling-stroke'
-                                        />
-                                      </svg>
+                                        {workStageLabel(currentStageName, lang)}
+                                      </Badge>
                                     )}
-                                    <span className='absolute left-1.5 top-1.5 rounded bg-orange-600 px-1.5 py-0.5 text-xs font-semibold text-white shadow-xs'>
-                                      {t('seriesReader.comments.panelShort', {
-                                        number: activeSelectedPanel.panelNumber,
-                                      })}
-                                    </span>
-                                  </div>
-                                )}
-
-                                {/* Subtle panel hover highlight when not in pin mode */}
-                                {visibleHoveredPanel && hoveredBox && (
-                                  <div
-                                    aria-hidden='true'
-                                    data-testid={`reader-panel-hover-${visibleHoveredPanel.id}`}
-                                    style={{
-                                      left: `${hoveredBox.percentX}%`,
-                                      top: `${hoveredBox.percentY}%`,
-                                      width: `${hoveredBox.percentW}%`,
-                                      height: `${hoveredBox.percentH}%`,
-                                    }}
-                                    className={`pointer-events-none absolute z-10 ${
-                                      hoveredCorners
-                                        ? ''
-                                        : 'ring-2 ring-inset ring-orange-500/75 bg-orange-500/5'
-                                    }`}
-                                  >
-                                    {hoveredCorners && (
-                                      <svg
-                                        viewBox='0 0 100 100'
-                                        preserveAspectRatio='none'
-                                        className='absolute inset-0 w-full h-full overflow-visible'
-                                      >
-                                        <polygon
-                                          points={hoveredCorners
-                                            .map((c) => `${c.x * 100},${c.y * 100}`)
-                                            .join(' ')}
-                                          fill='rgba(249, 115, 22, 0.08)'
-                                          stroke='#ea580c'
-                                          strokeWidth='2'
-                                          strokeDasharray='6 4'
-                                          vectorEffect='non-scaling-stroke'
-                                        />
-                                      </svg>
-                                    )}
-                                    <span className='absolute left-1.5 top-1.5 rounded bg-stone-900/80 px-1.5 py-0.5 text-xs font-semibold text-white shadow-xs'>
-                                      {t('seriesReader.comments.panelShort', {
-                                        number: visibleHoveredPanel.panelNumber,
-                                      })}
-                                    </span>
-                                  </div>
-                                )}
-
-                                {/* Draft Pin Preview */}
-                                {draftTarget?.pageId === page.id &&
-                                  draftTarget.pinX != null &&
-                                  draftTarget.pinY != null && (
-                                    <div
-                                      style={{
-                                        left: `${draftTarget.pinX * 100}%`,
-                                        top: `${draftTarget.pinY * 100}%`,
+                                    <button
+                                      type='button'
+                                      onClick={() => {
+                                        setSelectedPanel(null);
+                                        setDraftTarget({
+                                          chapterId: chap.id,
+                                          chapterNumber: chap.chapterNumber,
+                                          pageId: page.id,
+                                          pageNumber: page.pageNumber,
+                                          panelId: null,
+                                          panelNumber: null,
+                                          assetReferenceId: loadedPage.assetReferenceId,
+                                          pinX: null,
+                                          pinY: null,
+                                        });
+                                        openCommentPanel();
+                                        setTimeout(() => textareaRef.current?.focus(), 60);
                                       }}
-                                      className='absolute z-20 -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-orange-600 text-white border-2 border-white shadow-md flex items-center justify-center text-xs font-bold pointer-events-none ring-4 ring-orange-400/50'
+                                      className='text-xs font-medium text-orange-700 hover:underline cursor-pointer'
                                     >
-                                      +
+                                      {t('seriesReader.commentOnPageBtn')}
+                                    </button>
+                                  </div>
+                                </div>
+
+                                {/* Page image, panel composite, or placeholder */}
+                                <div
+                                  data-testid={`reader-page-surface-${page.id}`}
+                                  onClick={(e) => handlePageImageClick(e, chap, loadedPage)}
+                                  onMouseMove={(e) => handlePageImageMouseMove(e, loadedPage)}
+                                  onMouseLeave={() =>
+                                    setHoveredPanel((prev) =>
+                                      prev?.pageId === page.id ? null : prev,
+                                    )
+                                  }
+                                  className={`relative w-full bg-studio-paper-warm ${
+                                    pinMode
+                                      ? 'cursor-crosshair'
+                                      : activeHoveredPanel
+                                        ? 'cursor-pointer'
+                                        : ''
+                                  }`}
+                                >
+                                  {imageUrl ? (
+                                    <img
+                                      src={imageUrl}
+                                      alt={t('seriesReader.pageAlt', {
+                                        chapter: chap.chapterNumber,
+                                        page: page.pageNumber,
+                                      })}
+                                      loading='lazy'
+                                      width={pageW}
+                                      height={pageH}
+                                      style={{ aspectRatio: ratio }}
+                                      className='w-full h-auto block select-none'
+                                    />
+                                  ) : hasPanelOnlyComposite ? (
+                                    <div
+                                      data-testid={`reader-page-composite-${page.id}`}
+                                      style={{ aspectRatio: ratio }}
+                                      className='relative w-full bg-white select-none overflow-hidden'
+                                    >
+                                      {panels.map((pnl) => {
+                                        const box = parseBoundingBox(pnl.boundingBox, pageW, pageH);
+                                        const panelUrl = panelImageUrls[pnl.id];
+                                        const corners =
+                                          box.corners && box.corners.length >= 3
+                                            ? box.corners
+                                            : null;
+                                        return (
+                                          <div
+                                            key={pnl.id}
+                                            data-testid={`reader-composite-panel-${pnl.id}`}
+                                            style={{
+                                              left: `${box.percentX}%`,
+                                              top: `${box.percentY}%`,
+                                              width: `${box.percentW}%`,
+                                              height: `${box.percentH}%`,
+                                              clipPath: corners
+                                                ? `polygon(${corners.map((c) => `${c.x * 100}% ${c.y * 100}%`).join(', ')})`
+                                                : undefined,
+                                            }}
+                                            className={`absolute overflow-hidden ${
+                                              panelUrl ? 'bg-white' : 'bg-stone-50'
+                                            } ${
+                                              corners || box.borderless
+                                                ? ''
+                                                : 'border border-stone-900'
+                                            }`}
+                                          >
+                                            {panelUrl ? (
+                                              <img
+                                                src={panelUrl}
+                                                alt={t('seriesReader.panelAlt', {
+                                                  chapter: chap.chapterNumber,
+                                                  page: page.pageNumber,
+                                                  panel: pnl.panelNumber,
+                                                })}
+                                                loading='lazy'
+                                                className='w-full h-full object-contain block select-none'
+                                              />
+                                            ) : (
+                                              <div className='w-full h-full flex items-center justify-center text-xs font-mono text-stone-400'>
+                                                #{pnl.panelNumber}
+                                              </div>
+                                            )}
+                                            {corners && !box.borderless && (
+                                              <svg
+                                                aria-hidden='true'
+                                                viewBox='0 0 100 100'
+                                                preserveAspectRatio='none'
+                                                className='absolute inset-0 w-full h-full pointer-events-none'
+                                              >
+                                                <polygon
+                                                  points={corners
+                                                    .map((c) => `${c.x * 100},${c.y * 100}`)
+                                                    .join(' ')}
+                                                  fill='none'
+                                                  stroke='#171717'
+                                                  strokeWidth='2'
+                                                  vectorEffect='non-scaling-stroke'
+                                                />
+                                              </svg>
+                                            )}
+                                          </div>
+                                        );
+                                      })}
+                                    </div>
+                                  ) : (
+                                    <div
+                                      style={{ aspectRatio: '16 / 9' }}
+                                      className='w-full flex flex-col items-center justify-center gap-2 p-8 text-center text-studio-ink-subtle bg-studio-paper-warm'
+                                    >
+                                      <ImageOff
+                                        className='w-6 h-6 text-studio-ink-faint'
+                                        aria-hidden='true'
+                                      />
+                                      <p className='text-xs font-semibold text-studio-ink-muted'>
+                                        {selectedStage
+                                          ? t('seriesReader.noStageArtworkPlaceholder', {
+                                              stage: selectedStage.name,
+                                            })
+                                          : t('seriesReader.noArtworkPlaceholder')}
+                                      </p>
+                                      {loadedPage.progressStageName && (
+                                        <p className='text-xs text-studio-ink-subtle'>
+                                          {t('seriesReader.currentStageLabel', {
+                                            stage: loadedPage.progressStageName,
+                                          })}
+                                        </p>
+                                      )}
                                     </div>
                                   )}
 
-                                {/* Saved Comment Pins */}
-                                {pagePins.map((pin, idx) => {
-                                  const isSelected = selectedCommentId === pin.id;
-                                  const isFlashing = flashingCommentId === pin.id;
-                                  return (
-                                    <button
-                                      key={pin.id}
-                                      type='button'
-                                      aria-label={t('seriesReader.pinAriaLabel', {
-                                        index: idx + 1,
-                                        author: pin.authorName,
-                                      })}
+                                  {/* Selected panel persistent in-place highlight */}
+                                  {activeSelectedPanel && selectedBox && (
+                                    <div
+                                      aria-hidden='true'
+                                      data-testid={`reader-panel-selected-${activeSelectedPanel.id}`}
+                                      data-panel-selected='true'
                                       style={{
-                                        left: `${(pin.pinX ?? 0) * 100}%`,
-                                        top: `${(pin.pinY ?? 0) * 100}%`,
+                                        left: `${selectedBox.percentX}%`,
+                                        top: `${selectedBox.percentY}%`,
+                                        width: `${selectedBox.percentW}%`,
+                                        height: `${selectedBox.percentH}%`,
                                       }}
-                                      onClick={(e) => {
-                                        e.stopPropagation();
-                                        setSelectedCommentId(pin.id);
-                                        setCommentStatusFilter(pin.status);
-                                        openCommentPanel();
-                                      }}
-                                      className={`absolute z-20 -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full border-2 shadow-md flex items-center justify-center text-xs font-bold cursor-pointer transition-transform ${
-                                        PIN_COLOR_CLASS[pin.status]
-                                      } ${isSelected ? 'scale-125 ring-4 ring-orange-300' : 'hover:scale-110'} ${
-                                        isFlashing ? 'animate-ping' : ''
+                                      className={`pointer-events-none absolute z-10 ${
+                                        selectedCorners
+                                          ? ''
+                                          : 'ring-[3px] ring-inset ring-orange-600 bg-orange-500/12'
                                       }`}
                                     >
-                                      {idx + 1}
-                                    </button>
-                                  );
-                                })}
+                                      {selectedCorners && (
+                                        <svg
+                                          viewBox='0 0 100 100'
+                                          preserveAspectRatio='none'
+                                          className='absolute inset-0 w-full h-full overflow-visible'
+                                        >
+                                          <polygon
+                                            points={selectedCorners
+                                              .map((c) => `${c.x * 100},${c.y * 100}`)
+                                              .join(' ')}
+                                            fill='rgba(234, 88, 12, 0.14)'
+                                            stroke='#ea580c'
+                                            strokeWidth='3'
+                                            vectorEffect='non-scaling-stroke'
+                                          />
+                                        </svg>
+                                      )}
+                                      <span className='absolute left-1.5 top-1.5 rounded bg-orange-600 px-1.5 py-0.5 text-xs font-semibold text-white shadow-xs'>
+                                        {t('seriesReader.comments.panelShort', {
+                                          number: activeSelectedPanel.panelNumber,
+                                        })}
+                                      </span>
+                                    </div>
+                                  )}
+
+                                  {/* Subtle panel hover highlight when not in pin mode */}
+                                  {visibleHoveredPanel && hoveredBox && (
+                                    <div
+                                      aria-hidden='true'
+                                      data-testid={`reader-panel-hover-${visibleHoveredPanel.id}`}
+                                      style={{
+                                        left: `${hoveredBox.percentX}%`,
+                                        top: `${hoveredBox.percentY}%`,
+                                        width: `${hoveredBox.percentW}%`,
+                                        height: `${hoveredBox.percentH}%`,
+                                      }}
+                                      className={`pointer-events-none absolute z-10 ${
+                                        hoveredCorners
+                                          ? ''
+                                          : 'ring-2 ring-inset ring-orange-500/75 bg-orange-500/5'
+                                      }`}
+                                    >
+                                      {hoveredCorners && (
+                                        <svg
+                                          viewBox='0 0 100 100'
+                                          preserveAspectRatio='none'
+                                          className='absolute inset-0 w-full h-full overflow-visible'
+                                        >
+                                          <polygon
+                                            points={hoveredCorners
+                                              .map((c) => `${c.x * 100},${c.y * 100}`)
+                                              .join(' ')}
+                                            fill='rgba(249, 115, 22, 0.08)'
+                                            stroke='#ea580c'
+                                            strokeWidth='2'
+                                            strokeDasharray='6 4'
+                                            vectorEffect='non-scaling-stroke'
+                                          />
+                                        </svg>
+                                      )}
+                                      <span className='absolute left-1.5 top-1.5 rounded bg-stone-900/80 px-1.5 py-0.5 text-xs font-semibold text-white shadow-xs'>
+                                        {t('seriesReader.comments.panelShort', {
+                                          number: visibleHoveredPanel.panelNumber,
+                                        })}
+                                      </span>
+                                    </div>
+                                  )}
+
+                                  {/* Draft Pin Preview */}
+                                  {draftTarget?.pageId === page.id &&
+                                    draftTarget.pinX != null &&
+                                    draftTarget.pinY != null && (
+                                      <div
+                                        style={{
+                                          left: `${draftTarget.pinX * 100}%`,
+                                          top: `${draftTarget.pinY * 100}%`,
+                                        }}
+                                        className='absolute z-20 -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-orange-600 text-white border-2 border-white shadow-md flex items-center justify-center text-xs font-bold pointer-events-none ring-4 ring-orange-400/50'
+                                      >
+                                        +
+                                      </div>
+                                    )}
+
+                                  {/* Saved Comment Pins */}
+                                  {pagePins.map((pin, idx) => {
+                                    const isSelected = selectedCommentId === pin.id;
+                                    const isFlashing = flashingCommentId === pin.id;
+                                    return (
+                                      <button
+                                        key={pin.id}
+                                        type='button'
+                                        aria-label={t('seriesReader.pinAriaLabel', {
+                                          index: idx + 1,
+                                          author: pin.authorName,
+                                        })}
+                                        style={{
+                                          left: `${(pin.pinX ?? 0) * 100}%`,
+                                          top: `${(pin.pinY ?? 0) * 100}%`,
+                                        }}
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          setSelectedCommentId(pin.id);
+                                          setCommentStatusFilter(pin.status);
+                                          openCommentPanel();
+                                        }}
+                                        className={`absolute z-20 -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full border-2 shadow-md flex items-center justify-center text-xs font-bold cursor-pointer transition-transform ${
+                                          PIN_COLOR_CLASS[pin.status]
+                                        } ${isSelected ? 'scale-125 ring-4 ring-orange-300' : 'hover:scale-110'} ${
+                                          isFlashing ? 'animate-ping' : ''
+                                        }`}
+                                      >
+                                        {idx + 1}
+                                      </button>
+                                    );
+                                  })}
+                                </div>
                               </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </section>
-                );
-              })
+                            );
+                          })}
+                        </div>
+                      )}
+                    </section>
+                  );
+                })
+            )}
+            {readingChapter && (prevChapter || nextChapter) && (
+              <nav
+                aria-label={t('seriesReader.chapterNav.label')}
+                data-testid='reader-chapter-nav'
+                className='max-w-[900px] mx-auto flex flex-wrap items-center justify-between gap-3'
+              >
+                {prevChapter ? (
+                  <Button
+                    variant='secondary'
+                    size='sm'
+                    leadingIcon={<ChevronLeft aria-hidden='true' />}
+                    onClick={() => handleJumpToChapter(prevChapter)}
+                    data-testid='reader-chapter-prev'
+                  >
+                    {t('seriesReader.chapterNav.prev', { number: prevChapter.chapterNumber })}
+                  </Button>
+                ) : (
+                  <span />
+                )}
+                <span className='hidden sm:inline text-xs text-studio-ink-muted tabular-nums'>
+                  {t('seriesReader.chapterNav.position', {
+                    current: readingIndex + 1,
+                    total: visibleChapters.length,
+                  })}
+                </span>
+                {nextChapter ? (
+                  <Button
+                    variant='secondary'
+                    size='sm'
+                    trailingIcon={<ChevronRight aria-hidden='true' />}
+                    onClick={() => handleJumpToChapter(nextChapter)}
+                    data-testid='reader-chapter-next'
+                  >
+                    {t('seriesReader.chapterNav.next', { number: nextChapter.chapterNumber })}
+                  </Button>
+                ) : (
+                  <span />
+                )}
+              </nav>
             )}
           </main>
 

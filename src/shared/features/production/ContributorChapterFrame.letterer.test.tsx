@@ -285,12 +285,12 @@ describe('ContributorChapterFrame · Letterer (L04/L14)', () => {
       refetchEditions: vi.fn(),
     });
 
-    // Mở với tab=pipe (Tiến độ chương)
-    renderProductionView('/workspaces/ws-1/series/ser-1/production?chapter=chap-1&tab=pipe');
+    // Mở với tab=read (Đọc chương)
+    renderProductionView('/workspaces/ws-1/series/ser-1/production?chapter=chap-1&tab=read');
 
     await waitFor(() => {
-      const pipeTab = screen.getByRole('tab', { name: /Tiến độ chương/i });
-      expect(pipeTab).toHaveAttribute('aria-selected', 'true');
+      const readTab = screen.getByRole('tab', { name: /Đọc chương/i });
+      expect(readTab).toHaveAttribute('aria-selected', 'true');
     });
   });
 

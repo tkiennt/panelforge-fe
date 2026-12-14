@@ -105,4 +105,25 @@ describe('ScriptVersionsDrawer (SCR-23)', () => {
       expect(chapterService.getScriptVersions).toHaveBeenCalledTimes(3);
     });
   });
+
+  it('hiện 20 bản đầu, "Xem thêm" mở tiếp phần còn lại', async () => {
+    const many = Array.from({ length: 25 }, (_, i) => ({
+      ...mockVersions[0],
+      id: `ver-${25 - i}`,
+      versionNumber: 25 - i,
+      message: `Lưu lần ${25 - i}`,
+      contentHash: `hash-${25 - i}`,
+    }));
+    vi.mocked(chapterService.getScriptVersions).mockResolvedValue(many as any);
+
+    render(<ScriptVersionsDrawer chapterId='chap-1' onClose={vi.fn()} />);
+
+    const more = await screen.findByTestId('script-versions-load-more');
+    expect(more).toHaveTextContent('20/25');
+    expect(screen.queryByText('Lưu lần 1')).not.toBeInTheDocument();
+
+    fireEvent.click(more);
+    expect(await screen.findByText('Lưu lần 1')).toBeInTheDocument();
+    expect(screen.queryByTestId('script-versions-load-more')).not.toBeInTheDocument();
+  });
 });

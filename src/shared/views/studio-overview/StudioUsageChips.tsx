@@ -1,8 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, Cpu, HardDrive, Languages } from 'lucide-react';
+import { AlertTriangle, Cpu, HardDrive } from 'lucide-react';
 import type { UsageMeterDto, WorkspaceUsageDto } from '@/services/workspace.service';
-import type { TranslationMeterDto } from '@/services/quota.service';
 import { toneTokens, type DashboardTone } from '@/shared/ui/dashboard/statusTokens';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
@@ -11,8 +10,6 @@ import '@/styles/modules/lucian/lucian-299.css';
 
 export interface StudioUsageChipsProps {
   usage: WorkspaceUsageDto | null | undefined;
-  /** Nơi hiển thị bảng quota dịch đầy đủ; có thì chip dịch thành liên kết. */
-  translationHref?: string;
 }
 
 const KEY = 'workspace.producerStudioOverview.usage';
@@ -92,36 +89,14 @@ const Chip: React.FC<{
   );
 };
 
-/** Dung lượng dịch và token AI của studio dạng chip gọn, chỉ đọc các trường có trong WorkspaceUsageDto. */
-export const StudioUsageChips: React.FC<StudioUsageChipsProps> = ({ usage, translationHref }) => {
-  const { t, lang } = useTranslation();
-  const numberFmt = new Intl.NumberFormat(lang);
+/** Dung lượng và token AI của studio dạng chip gọn, chỉ đọc các trường có trong WorkspaceUsageDto. */
+export const StudioUsageChips: React.FC<StudioUsageChipsProps> = ({ usage }) => {
+  const { t } = useTranslation();
 
-  const describeMeter = (meter: TranslationMeterDto, unitKey: 'chars' | 'tokens') => {
-    // Quota dịch để trống hoặc 0 = không giới hạn
-    if (!meter.quota) return t(`${KEY}.unlimited`);
-    if (meter.exhausted) return t(`${KEY}.exhausted`);
-    return t(`${KEY}.${unitKey}`, {
-      remaining: numberFmt.format(meter.remaining ?? 0),
-      limit: numberFmt.format(meter.quota),
-    });
-  };
-
-  const translationTone = (meters: TranslationMeterDto[]): DashboardTone => {
-    if (meters.some((m) => m.quota != null && m.quota > 0 && m.exhausted)) return 'bad';
-    if (meters.every((m) => m.quota == null)) return 'muted';
-    const low = meters.some(
-      (m) => m.quota != null && m.quota > 0 && (m.remaining ?? 0) / m.quota < 0.2,
-    );
-    return low ? 'warn' : 'ai';
-  };
-
-  const chars = usage?.translationCharacters;
-  const tokens = usage?.translationTokens;
   const ai = usage?.aiTokens;
   const storage = usage?.storage;
 
-  if (!storage && !chars && !tokens && !ai) return null;
+  if (!storage && !ai) return null;
 
   const storageLabel = t('workspace.studioHub.series.resourceStorage');
   const aiLabel = t('workspace.studioHub.series.resourceAiTokens');
@@ -150,21 +125,6 @@ export const StudioUsageChips: React.FC<StudioUsageChipsProps> = ({ usage, trans
                 ? `${formatBytes(storage.used)} · ${t(`${KEY}.unlimited`)}`
                 : `${formatBytes(storage.used)} / ${formatBytes(storage.quota)}`}
             </span>
-          </Chip>
-        )}
-        {chars && tokens && (
-          <Chip
-            tone={translationTone([chars, tokens])}
-            icon={<Languages aria-hidden='true' />}
-            label={t(`${KEY}.translation`)}
-            testId='studio-usage-translation'
-            title={t(`${KEY}.translationTitle`)}
-            href={translationHref}
-          >
-            {/* Cả hai quota trống = một chữ "không giới hạn", không lặp hai lần. */}
-            {!chars.quota && !tokens.quota
-              ? t(`${KEY}.unlimited`)
-              : `${describeMeter(chars, 'chars')} · ${describeMeter(tokens, 'tokens')}`}
           </Chip>
         )}
         {ai && (

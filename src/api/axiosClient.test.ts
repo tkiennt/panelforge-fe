@@ -424,6 +424,23 @@ describe('HttpOnly Cookie Authentication & Refresh Flow', () => {
     expect(adapter).toHaveBeenCalledTimes(1);
   });
 
+  // Khách mở trang: /Auth/me 401 + refresh 401 → sessionEnded. Đăng ký rồi nhập PIN (/Auth/verify-email)
+  // là đăng nhập luôn (BE cấp cookie), nên phải mở lại request, nếu không /Users/me bị huỷ ngay ở FE.
+  it.each(['/Auth/login', '/Auth/verify-email', '/Auth/external-login', '/Auth/verify-2fa'])(
+    'phiên mới từ %s mở lại các request cần đăng nhập sau khi sessionEnded',
+    async (endpoint) => {
+      clearSession();
+      const adapter = vi.fn(async (config: InternalAxiosRequestConfig) => ok(config));
+      axiosClient.defaults.adapter = adapter;
+
+      await axiosClient.post(endpoint, {});
+      await axiosClient.get('/Users/me');
+
+      expect(adapter).toHaveBeenCalledTimes(2);
+      expect(adapter.mock.calls[1][0].url).toBe('/Users/me');
+    },
+  );
+
   it('clearSession() khi khách chưa từng đăng nhập: không phát sự kiện auth:unauthorized', () => {
     localStorage.clear();
     clearSession();

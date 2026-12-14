@@ -125,7 +125,18 @@ export const ArtistEntryProgress: React.FC<{
   anglesLabel: string;
   auditLogs: Array<{ time: string; actor: string; action: string }>;
   onUpload?: () => void;
-}> = ({ reviewStatus, reworkFeedback, viewing, hasAngles, anglesLabel, auditLogs, onUpload }) => {
+  /** Ẩn "Việc cần làm tiếp" với vai không phải người vẽ. */
+  showNextStep?: boolean;
+}> = ({
+  reviewStatus,
+  reworkFeedback,
+  viewing,
+  hasAngles,
+  anglesLabel,
+  auditLogs,
+  onUpload,
+  showNextStep = true,
+}) => {
   const { t } = useTranslation();
 
   let next: {
@@ -198,37 +209,39 @@ export const ArtistEntryProgress: React.FC<{
 
   return (
     <>
-      <section
-        className={`flex min-w-0 flex-col rounded-xl border shadow-sm ${NEXT_TONE[next.tone]}`}
-        data-testid='artist-entry-next-step'
-        data-tone={next.tone}
-      >
-        <div className={headClass}>
-          <ListTodo className='size-4 shrink-0 text-accent-dark' aria-hidden='true' />
-          {t('bible.detailModal.nextStepTitle', 'Việc cần làm tiếp')}
-        </div>
-        <div className='flex flex-wrap items-center justify-between gap-2 p-4'>
-          <p className='flex min-w-0 flex-1 items-start gap-1.5 text-sm font-medium text-studio-ink'>
-            {next.done && (
-              <CheckCircle2
-                className='mt-0.5 size-4 shrink-0 text-emerald-600'
-                aria-hidden='true'
-              />
+      {showNextStep && (
+        <section
+          className={`flex min-w-0 flex-col rounded-xl border shadow-sm ${NEXT_TONE[next.tone]}`}
+          data-testid='artist-entry-next-step'
+          data-tone={next.tone}
+        >
+          <div className={headClass}>
+            <ListTodo className='size-4 shrink-0 text-accent-dark' aria-hidden='true' />
+            {t('bible.detailModal.nextStepTitle', 'Việc cần làm tiếp')}
+          </div>
+          <div className='flex flex-wrap items-center justify-between gap-2 p-4'>
+            <p className='flex min-w-0 flex-1 items-start gap-1.5 text-sm font-medium text-studio-ink'>
+              {next.done && (
+                <CheckCircle2
+                  className='mt-0.5 size-4 shrink-0 text-emerald-600'
+                  aria-hidden='true'
+                />
+              )}
+              <span className='break-words'>{next.text}</span>
+            </p>
+            {next.canUpload && onUpload && (
+              <button
+                type='button'
+                onClick={onUpload}
+                className='inline-flex shrink-0 items-center gap-1.5 rounded-full bg-orange-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-orange-700'
+              >
+                <Upload className='size-3.5' aria-hidden='true' />
+                {t('bible.detailModal.chooseArtworkInline')}
+              </button>
             )}
-            <span className='break-words'>{next.text}</span>
-          </p>
-          {next.canUpload && onUpload && (
-            <button
-              type='button'
-              onClick={onUpload}
-              className='inline-flex shrink-0 items-center gap-1.5 rounded-full bg-orange-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-orange-700'
-            >
-              <Upload className='size-3.5' aria-hidden='true' />
-              {t('bible.detailModal.chooseArtworkInline')}
-            </button>
-          )}
-        </div>
-      </section>
+          </div>
+        </section>
+      )}
 
       <section className={cardClass} data-testid='artist-entry-history'>
         <div className={headClass}>

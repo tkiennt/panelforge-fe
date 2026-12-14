@@ -43,9 +43,9 @@ const PUBLIC_ENDPOINTS = /(?:^|\/)(catalog|preview)(\/|$)/i;
 type RetriableConfig = InternalAxiosRequestConfig & { _retry?: boolean };
 
 // Đã hết phiên (refresh bị từ chối): chặn các request khác để không lần lượt báo 401, chỉ phát sự kiện một lần.
-// Đăng nhập / refresh thành công sẽ mở lại.
+// Mọi endpoint BE cấp cookie phiên mới (AuthController.AuthOk) sẽ mở lại, kể cả verify-email: đăng ký xong nhập PIN là đăng nhập luôn.
 let sessionEnded = false;
-const SESSION_RESTORE_ENDPOINTS = /\/Auth\/(login|refresh|verify-2fa|external-login)/i;
+const SESSION_RESTORE_ENDPOINTS = /\/Auth\/(login|refresh|verify-2fa|verify-email|external-login)/i;
 
 export function resetSessionEnded() {
   sessionEnded = false;

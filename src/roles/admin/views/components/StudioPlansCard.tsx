@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  Bot,
   Building2,
+  Cpu,
   HardDrive,
   Layers,
   Package,
@@ -262,7 +262,7 @@ export const StudioPlansCard: React.FC<{
                   {plan.aiTokens > 0 && (
                     <li className='flex items-center gap-3'>
                       <span className='grid size-8 shrink-0 place-items-center rounded-lg bg-violet-50 text-violet-700'>
-                        <Bot className='w-4 h-4' aria-hidden='true' />
+                        <Cpu className='w-4 h-4' aria-hidden='true' />
                       </span>
                       <span>
                         {t('admin.studioPlans.tokens', { amount: count.format(plan.aiTokens) })}

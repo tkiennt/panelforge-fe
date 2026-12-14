@@ -173,10 +173,6 @@ describe('ReaderWalletView', () => {
     await flush();
     expect(screen.getByTestId('wallet-balance')).toHaveTextContent('0');
     expect(screen.getByRole('button', { name: 'Nạp tiền' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Xem bảng giá/ })).toHaveAttribute(
-      'href',
-      '/catalog/pricing',
-    );
   });
 
   it('explains the allowed range, then previews the amount and the balance after it', async () => {
@@ -203,26 +199,101 @@ describe('ReaderWalletView', () => {
     );
   });
 
-  it('walks through the three top-up steps before an order exists', async () => {
+  it('swaps the amount step for the QR step in one card, and can go back', async () => {
     renderView();
     await flush();
-    expect(screen.getByText('Cách nạp tiền')).toBeInTheDocument();
-    expect(screen.queryByText('Đơn nạp đang chờ')).not.toBeInTheDocument();
-    const steps = screen.getByTestId('wallet-topup-steps');
-    expect(steps.querySelectorAll('li')).toHaveLength(3);
-    expect(steps).toHaveTextContent('Quét mã bằng app ngân hàng');
+    const card = screen.getByTestId('wallet-topup');
+    expect(card).toHaveTextContent('Bước 1/2 · Chọn số tiền');
 
     await createOrder();
-    expect(screen.queryByTestId('wallet-topup-steps')).not.toBeInTheDocument();
+    expect(card).toHaveTextContent('Bước 2/2 · Quét mã bằng app ngân hàng');
+    expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument();
+    expect(screen.getByText('PF ord-1')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Chọn số tiền khác' }));
+    expect(card).toHaveTextContent('Bước 1/2 · Chọn số tiền');
+    expect(screen.getByRole('spinbutton')).toBeInTheDocument();
+    expect(sessionStorage.getItem('panelforge.reader.pendingTopup')).toBeNull();
   });
 
-  it('shows the pending top-up title after creating an order', async () => {
+  it('sums money in and out for the current month only', async () => {
+    vi.setSystemTime(new Date('2026-12-15T12:00:00Z'));
+    vi.mocked(walletService.getMyWallet).mockResolvedValue({
+      balanceVnd: 150_000,
+      unlockedChapterIds: [],
+      transactions: [
+        {
+          id: 'a',
+          title: 'Mở khoá',
+          amountVnd: -5_000,
+          createdAt: '2026-12-10T10:00:00Z',
+          balanceAfter: 150_000,
+        },
+        {
+          id: 'b',
+          title: 'Nạp',
+          amountVnd: 100_000,
+          createdAt: '2026-12-05T10:00:00Z',
+          balanceAfter: 155_000,
+        },
+        {
+          id: 'c',
+          title: 'Nạp cũ',
+          amountVnd: 55_000,
+          createdAt: '2026-11-20T10:00:00Z',
+          balanceAfter: 55_000,
+        },
+      ],
+    });
     renderView();
     await flush();
-    await createOrder();
+    expect(screen.getByTestId('wallet-month-in')).toHaveTextContent(/100[.,]000/);
+    expect(screen.getByTestId('wallet-month-out')).toHaveTextContent(/5[.,]000/);
+    expect(screen.getByTestId('wallet-month-in')).not.toHaveTextContent('Chỉ tính từ');
+  });
 
-    expect(screen.getByText('Đơn nạp đang chờ')).toBeInTheDocument();
-    expect(screen.queryByText('Cách nạp tiền')).not.toBeInTheDocument();
+  it('says from when the month is counted when the API returns its last 50 transactions', async () => {
+    vi.setSystemTime(new Date('2026-12-28T12:00:00Z'));
+    vi.mocked(walletService.getMyWallet).mockResolvedValue({
+      balanceVnd: 0,
+      unlockedChapterIds: [],
+      transactions: Array.from({ length: 50 }, (_, i) => ({
+        id: `t${i}`,
+        title: `Mở khoá ${i}`,
+        amountVnd: -1_000,
+        createdAt: new Date(Date.UTC(2026, 11, 27, 23 - (i % 20))).toISOString(),
+        balanceAfter: 0,
+      })),
+    });
+    renderView();
+    await flush();
+    expect(screen.getByTestId('wallet-month-in')).toHaveTextContent('Chỉ tính từ');
+  });
+
+  it('pages a long history 20 rows at a time and goes back to page 1 on filter change', async () => {
+    vi.mocked(walletService.getMyWallet).mockResolvedValue({
+      balanceVnd: 0,
+      unlockedChapterIds: [],
+      transactions: Array.from({ length: 25 }, (_, i) => ({
+        id: `t${i}`,
+        title: `Giao dịch ${i}`,
+        amountVnd: i % 2 ? -1_000 : 1_000,
+        createdAt: new Date(Date.UTC(2026, 10, 25 - i)).toISOString(),
+        balanceAfter: 0,
+      })),
+    });
+    renderView();
+    await flush();
+    expect(screen.getByTestId('wallet-tx-t19')).toBeInTheDocument();
+    expect(screen.queryByTestId('wallet-tx-t20')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Trang sau' }));
+    expect(screen.getByTestId('wallet-tx-t24')).toBeInTheDocument();
+    expect(screen.queryByTestId('wallet-tx-t0')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Tiền vào' }));
+    expect(screen.getByTestId('wallet-tx-t0')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Trang sau' })).not.toBeInTheDocument();
   });
 
   it('shows the whole transfer note and brings the QR card into view once created', async () => {

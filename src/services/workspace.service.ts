@@ -1,7 +1,6 @@
 // src/services/workspace.service.ts
 import axiosClient from '../api/axiosClient';
 import { translate } from '@/lib/i18n';
-import type { TranslationMeterDto, TranslationProviderUsageDto } from './quota.service';
 
 export interface CreateWorkspaceRequest {
   name: string;
@@ -59,10 +58,6 @@ export interface WorkspaceUsageDto {
   aiRequests?: UsageMeterDto | null;
   /** Lượt gọi AI tối đa mỗi phút, 0 = không giới hạn. */
   requestsPerMinuteLimit?: number | null;
-  translationCharacters?: TranslationMeterDto;
-  translationTokens?: TranslationMeterDto;
-  translationNextResetAt?: string;
-  translationProviderUsage?: TranslationProviderUsageDto[];
   /** true: aiTokens là kho token chung của chủ Studio (D12 sửa 2026-12-09), không phải hạn mức riêng. */
   sharedTokenPool?: boolean;
 }

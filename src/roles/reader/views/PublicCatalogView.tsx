@@ -1,12 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowRight,
   BookOpen,
   CalendarDays,
-  ChevronLeft,
-  ChevronRight,
   Eye,
   Home,
   LayoutGrid,
@@ -23,9 +20,8 @@ import { RankingBoard } from '../components/RankingBoard';
 import { Reveal, RevealGrid } from '../components/Reveal';
 import { ContinueReadingRow } from '../components/ContinueReadingRow';
 import { CreatorPlansBanner } from '../components/CreatorPlansBanner';
-import { catalogRankingService, type RankingEntryDto } from '@/services/catalogRanking.service';
 import { useReaderSelectionIndicator } from '../components/useReaderSelectionIndicator';
-import { EmptyState, Skeleton, Tabs } from '@/shared/ui';
+import { EmptyState, Pagination, Skeleton, Tabs } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 import { readerLibraryService, type ReaderLibraryDto } from '@/services/readerLibrary.service';
 import { useReaderContext } from '../layout/readerContext';
@@ -39,6 +35,7 @@ import {
   rankByViews,
   RankingPeriod,
   sortByLatestUpdate,
+  viewsInPeriod,
 } from '../components/catalogSections';
 
 type CatalogTab = 'home' | 'updates' | 'ranking' | 'browse';
@@ -61,7 +58,7 @@ const SUGGEST_COUNT = 12;
 export const PublicCatalogView: React.FC = () => {
   const { t, lang } = useTranslation();
   const navigate = useNavigate();
-  const { isSignedIn, requestLogin, catalogHeader } = useReaderContext();
+  const { isSignedIn, requestLogin } = useReaderContext();
   const numberFormat = useMemo(() => new Intl.NumberFormat(lang), [lang]);
   const relativeFormat = useMemo(
     () => new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }),
@@ -94,14 +91,18 @@ export const PublicCatalogView: React.FC = () => {
   const [homeLoading, setHomeLoading] = useState(true);
   const [homeError, setHomeError] = useState(false);
 
-  const [search, setSearch] = useState('');
-  const [appliedSearch, setAppliedSearch] = useState('');
   const [genre, setGenre] = useState('');
   const [pageIndex, setPageIndex] = useState(1);
   const [homeFilter, setHomeFilter] = useState({ genre: '', page: 1 });
   const isHome = tab === 'home';
   const selectedGenre = isHome ? homeFilter.genre : genre;
   const selectedPage = isHome ? homeFilter.page : pageIndex;
+  const appliedSearch = searchParams.get('q')?.trim() ?? '';
+  const [pagedSearch, setPagedSearch] = useState(appliedSearch);
+  if (pagedSearch !== appliedSearch) {
+    setPagedSearch(appliedSearch);
+    setPageIndex(1);
+  }
   const selectedSearch = isHome ? '' : appliedSearch;
   const showBrowseResults = tab === 'browse' || (isHome && Boolean(selectedGenre));
   const browseQueryKey = JSON.stringify([selectedSearch, selectedGenre, selectedPage]);
@@ -269,13 +270,6 @@ export const PublicCatalogView: React.FC = () => {
     });
   };
 
-  const submitSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    setAppliedSearch(search.trim());
-    setPageIndex(1);
-    setTab('browse');
-  };
-
   const updatedAgo = (iso?: string | null): string => {
     if (!iso) return '';
     const minutes = Math.round((Date.parse(iso) - now.getTime()) / 60000);
@@ -287,20 +281,8 @@ export const PublicCatalogView: React.FC = () => {
   };
 
   const seriesById = useMemo(() => new Map(homeList.map((s) => [s.id, s])), [homeList]);
-  // Cột xếp hạng lấy từ API xếp hạng của BE: lượt đọc thật trong kỳ lịch, mỗi truyện một dòng,
-  // truyện chưa có lượt đọc không được xếp hạng. null = đang tải.
-  const [ranking, setRanking] = useState<RankingEntryDto[] | null>(null);
-  useEffect(() => {
-    if (tab === 'ranking') return; // tab Xếp hạng tự tải qua RankingBoard
-    let alive = true;
-    catalogRankingService
-      .getRankings({ rankingType: 'series', period: rankingPeriod, pageSize: RANKING_SIDEBAR_SIZE })
-      .then((page) => alive && setRanking(page.items))
-      .catch(() => alive && setRanking([]));
-    return () => {
-      alive = false;
-    };
-  }, [rankingPeriod, tab]);
+  // TODO(backend): khi chưa có số liệu theo kỳ thì viewsInPeriod = 0 và xếp theo chương mới nhất.
+  const ranking = useMemo(() => rankByViews(homeList, rankingPeriod), [homeList, rankingPeriod]);
   const studios = useMemo(() => groupByStudio(homeList), [homeList]);
   const genres = useMemo(() => distinctGenres(homeList), [homeList]);
 
@@ -449,42 +431,49 @@ export const PublicCatalogView: React.FC = () => {
     />
   );
 
-  const rankRow = (item: RankingEntryDto) => (
-    <li key={item.seriesId}>
-      <button
-        type='button'
-        onClick={() => openDetail(item.seriesId)}
-        className='group flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition-colors hover:bg-studio-paper-warm active:translate-y-px focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-2'
-      >
-        <span
-          className={`w-8 shrink-0 text-center font-serif text-2xl font-bold tabular-nums ${rankNumberClass(item.rank)}`}
+  const rankRow = (item: PublicSeriesDto, rank: number, period: RankingPeriod, compact = false) => {
+    const views = viewsInPeriod(item, period);
+    const chapter = chapterInfo[item.id]?.recent[0];
+    return (
+      <li key={item.id}>
+        <button
+          type='button'
+          onClick={() => openDetail(item.id)}
+          className='group flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left transition-colors hover:bg-studio-paper-warm active:translate-y-px focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-2'
         >
-          {item.rank}
-        </span>
-        <SeriesCover
-          title={item.seriesTitle}
-          coverUrl={item.seriesCoverUrl}
-          className='pf-ranking-cover w-11 shrink-0'
-        />
-        <div className='min-w-0 flex-1'>
-          <p className='line-clamp-2 text-sm font-semibold text-studio-ink group-hover:text-studio-accent-hover'>
-            {item.seriesTitle}
-          </p>
-          {item.latestChapter && (
-            <p className='truncate text-xs text-studio-ink-muted'>
-              {t('workspace.reader.catalog.chapterBadge', {
-                number: item.latestChapter.chapterNumber,
-              })}
+          <span
+            className={`w-8 shrink-0 text-center font-serif text-2xl font-bold tabular-nums ${rankNumberClass(rank)}`}
+          >
+            {rank}
+          </span>
+          <SeriesCover
+            title={item.title}
+            coverUrl={item.coverUrl}
+            className={compact ? 'pf-ranking-cover w-11 shrink-0' : 'w-14 shrink-0'}
+          />
+          <div className='min-w-0 flex-1'>
+            <p className='line-clamp-2 text-sm font-semibold text-studio-ink group-hover:text-studio-accent-hover'>
+              {item.title}
             </p>
+            <p className='truncate text-xs text-studio-ink-muted'>
+              {chapter
+                ? t('workspace.reader.catalog.chapterBadge', { number: chapter.chapterNumber })
+                : t('workspace.reader.catalog.publishedChaptersCount', {
+                    count: item.publishedChapterCount,
+                  })}
+              {!compact && ` · ${item.genre}`}
+            </p>
+          </div>
+          {views > 0 && (
+            <span className='inline-flex shrink-0 items-center gap-1 text-xs text-studio-ink-muted'>
+              <Eye className='w-3.5 h-3.5' aria-hidden='true' />
+              {numberFormat.format(views)}
+            </span>
           )}
-        </div>
-        <span className='inline-flex shrink-0 items-center gap-1 text-xs text-studio-ink-muted'>
-          <Eye className='w-3.5 h-3.5' aria-hidden='true' />
-          {numberFormat.format(item.readCount)}
-        </span>
-      </button>
-    </li>
-  );
+        </button>
+      </li>
+    );
+  };
 
   const catalogEmpty = (
     <EmptyState
@@ -528,24 +517,18 @@ export const PublicCatalogView: React.FC = () => {
         </button>
       </div>
       <div className='mb-1 border-b border-studio-line-soft/80'>{periodSwitch}</div>
-      {ranking && ranking.length === 0 ? (
-        <p className='px-2 py-3 text-xs text-studio-ink-muted'>
-          {t('workspace.reader.catalog.rankingBoard.emptyTitle')}
-        </p>
-      ) : (
-        <ol key={rankingPeriod} className='pf-reader-rank-list'>
-          {(ranking ?? [])
-            .slice(0, tab === 'home' ? HOME_ROW_SIZE : RANKING_SIDEBAR_SIZE)
-            .map(rankRow)}
-        </ol>
-      )}
+      <ol key={rankingPeriod} className='pf-reader-rank-list'>
+        {ranking
+          .slice(0, tab === 'home' ? HOME_ROW_SIZE : RANKING_SIDEBAR_SIZE)
+          .map((item, i) => rankRow(item, i + 1, rankingPeriod, true))}
+      </ol>
     </aside>
   );
 
   const withRanking = (content: React.ReactNode) => (
     <div className='grid gap-6 lg:grid-cols-[minmax(0,1fr)_19rem] lg:items-start'>
       <div className='min-w-0'>{content}</div>
-      {ranking !== null && rankingAside}
+      {ranking.length > 0 && rankingAside}
     </div>
   );
 
@@ -735,35 +718,16 @@ export const PublicCatalogView: React.FC = () => {
             </div>
           )}
           {browseTotalPages > 1 && (
-            <nav
-              className='flex items-center justify-center gap-3'
-              aria-label={t('workspace.reader.catalog.pagination')}
-            >
-              <button
-                type='button'
-                disabled={selectedPage <= 1 || browseLoading}
-                onClick={() => changeBrowsePage(-1)}
-                aria-label={t('workspace.reader.catalog.prevPage')}
-                className='grid size-9 place-items-center rounded-full border border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted disabled:opacity-40'
-              >
-                <ChevronLeft className='w-4 h-4' />
-              </button>
-              <span className='text-xs text-studio-ink-muted'>
-                {t('workspace.reader.catalog.pageOf', {
-                  page: selectedPage,
-                  total: browseTotalPages,
-                })}
-              </span>
-              <button
-                type='button'
-                disabled={selectedPage >= browseTotalPages || browseLoading}
-                onClick={() => changeBrowsePage(1)}
-                aria-label={t('workspace.reader.catalog.nextPage')}
-                className='grid size-9 place-items-center rounded-full border border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted disabled:opacity-40'
-              >
-                <ChevronRight className='w-4 h-4' />
-              </button>
-            </nav>
+            <Pagination
+              page={selectedPage}
+              totalPages={browseTotalPages}
+              onPageChange={(next) => changeBrowsePage(next - selectedPage)}
+              disabled={browseLoading}
+              shown={browseResult?.items.length}
+              total={browseResult?.total}
+              unit={t('workspace.reader.catalog.seriesUnit')}
+              className='border-t-0'
+            />
           )}
           {suggestions.length > 0 && (
             <section
@@ -792,16 +756,6 @@ export const PublicCatalogView: React.FC = () => {
         aria-label={t('workspace.reader.catalog.tabsLabel')}
         className='pf-reader-tabs pf-reader-selection border-b-0'
       />
-      <form onSubmit={submitSearch} className='pf-reader-search' role='search'>
-        <Search size={18} aria-hidden='true' />
-        <input
-          type='search'
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder={t('workspace.reader.catalog.searchPlaceholder')}
-          aria-label={t('workspace.reader.catalog.searchPlaceholder')}
-        />
-      </form>
     </div>
   );
 
@@ -809,7 +763,7 @@ export const PublicCatalogView: React.FC = () => {
     <div
       className={`pf-reader-catalog ${heroShown ? 'pf-reader-home' : ''} ${tab === 'ranking' ? 'pf-reader-catalog-ranking' : ''} ${tab === 'updates' ? 'pf-reader-catalog-updates' : ''}`}
     >
-      {catalogHeader ? createPortal(catalogControls, catalogHeader) : catalogControls}
+      {catalogControls}
       {heroShown && (
         <CatalogHero
           items={heroItems}

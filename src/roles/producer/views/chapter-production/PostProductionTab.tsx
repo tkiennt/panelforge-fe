@@ -35,6 +35,7 @@ import {
   editionHandoverState,
 } from '@/shared/features/language-edition/EditionHandoverStatus';
 import { useHandOverEdition } from '@/shared/features/language-edition/useHandOverEdition';
+import { AI_IMAGE_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
 
 export interface PostProductionTabProps {
   chapterInfo: ProducerChapterInfo;
@@ -237,8 +238,9 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
   const progressPct = rows.length > 0 ? Math.round((passed / rows.length) * 100) : 0;
   const canApprove = gate?.canApprove ?? false;
   const extraPages = Math.max(0, pageCount - THUMB_COUNT);
-  const aiInFinalCount = pages.filter((p) => p.hasAiInFinal).length;
-  const uneditedAiCount = pages.filter((p) => p.hasUneditedAi).length;
+  const aiFlagPages = AI_IMAGE_UI_ENABLED ? pages : [];
+  const aiInFinalCount = aiFlagPages.filter((p) => p.hasAiInFinal).length;
+  const uneditedAiCount = aiFlagPages.filter((p) => p.hasUneditedAi).length;
   const activeTranslated =
     selectedEdition !== 'original'
       ? (translatedEditions.find((e) => e.languageCode === selectedEdition) ?? null)
@@ -464,7 +466,7 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
                           className='absolute inset-0 size-full object-cover'
                         />
                       )}
-                      {(p.hasAiInFinal || p.hasUneditedAi) && (
+                      {AI_IMAGE_UI_ENABLED && (p.hasAiInFinal || p.hasUneditedAi) && (
                         <span
                           data-testid={`post-page-ai-chip-${p.pageNumber}`}
                           title={

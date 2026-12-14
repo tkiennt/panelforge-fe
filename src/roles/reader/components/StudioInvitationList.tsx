@@ -41,7 +41,11 @@ export const StudioInvitationList: React.FC<StudioInvitationListProps> = ({
 
   const roleName = (raw: string) => {
     const id = toStudioRoleId(raw);
-    return id ? t(`workspace.shelf.role.${id}`) : raw || t('workspace.shelf.role.member');
+    if (id) return t(`workspace.shelf.role.${id}`);
+    // Vai chung như "Member" không có thẻ vai riêng nhưng vẫn có nhãn dịch.
+    const key = `workspace.shelf.role.${(raw || 'member').trim().toLowerCase()}`;
+    const label = t(key);
+    return label !== key ? label : raw;
   };
 
   const roleChip = (id: StudioRoleId | null, raw: string) => {

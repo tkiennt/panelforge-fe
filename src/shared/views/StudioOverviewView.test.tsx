@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent, within } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -194,6 +194,7 @@ describe('StudioOverviewView Library UX/UI', () => {
     expect(screen.queryByText('ED')).not.toBeInTheDocument();
 
     // Overview KPIs and Panels
+    expect(screen.getByTestId('kpi-revenue-studio')).toBeInTheDocument();
     expect(screen.getByTestId('kpi-overdue-studio')).toBeInTheDocument();
     expect(screen.getByTestId('kpi-waiting-review-studio')).toBeInTheDocument();
     expect(screen.getByTestId('kpi-due-soon-studio')).toBeInTheDocument();
@@ -275,11 +276,36 @@ describe('StudioOverviewView Library UX/UI', () => {
 
     await waitFor(() => {
       expect(screen.getByTestId('series-card-series-1')).toBeInTheDocument();
-      expect(screen.getByTestId('studio-governance-bar')).toHaveTextContent('2.33 GB / 9.31 GB');
+      expect(screen.getByTestId('studio-usage-storage')).toHaveTextContent('2.33 GB / 9.31 GB');
     });
-    const bar = screen.getByTestId('studio-governance-bar');
-    expect(bar).toHaveTextContent('Token AI');
-    expect(bar).toHaveTextContent('Không giới hạn');
+    // Số liệu chỉ ở khối Kho Studio; dải quản trị cuối trang không lặp lại.
+    expect(screen.getByTestId('studio-usage-ai')).toHaveTextContent('Token AI');
+    expect(screen.getByTestId('studio-governance-bar')).not.toHaveTextContent('Lưu trữ:');
+  });
+
+  it('sends aiEnabled only when the Producer turns AI off for a series (plan 28 AIU-11)', async () => {
+    const updateSeries = vi
+      .spyOn(seriesService, 'updateSeries')
+      .mockResolvedValue({ ...mockSeriesList[0], aiEnabled: false } as any);
+    renderWithRouter();
+
+    await waitFor(() => {
+      expect(screen.getByTestId('series-card-series-1')).toBeInTheDocument();
+    });
+    const card = screen.getByTestId('series-card-series-1');
+    fireEvent.click(within(card).getByText('Chỉnh sửa thông tin'));
+
+    const toggle = await screen.findByTestId('edit-series-ai-enabled');
+    expect(toggle).toBeChecked();
+    fireEvent.click(toggle);
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
+
+    await waitFor(() => {
+      expect(updateSeries).toHaveBeenCalledWith(
+        'series-1',
+        expect.objectContaining({ aiEnabled: false }),
+      );
+    });
   });
 
   it('opens the Producer series library as a cover grid by default, switches to list and remembers it', async () => {
@@ -379,7 +405,7 @@ describe('StudioOverviewView Library UX/UI', () => {
 
     await waitFor(() => {
       expect(screen.getByTestId('series-card-series-1')).toBeInTheDocument();
-      expect(screen.getByTestId('studio-governance-bar')).toHaveTextContent('2.33 GB / 9.31 GB');
+      expect(screen.getByTestId('studio-usage-storage')).toHaveTextContent('2.33 GB / 9.31 GB');
     });
 
     expect(usageSpy).toHaveBeenCalledTimes(1);
@@ -475,12 +501,8 @@ describe('StudioOverviewView Library UX/UI', () => {
     it('renders StudioGovernanceBar for Producer with storage, AI tokens, and expandable quota meters', async () => {
       renderWithRouter();
 
-      const bar = await screen.findByTestId('studio-governance-bar');
-      expect(bar).toHaveTextContent('Tài nguyên Studio:');
-      expect(bar).toHaveTextContent('Lưu trữ:');
-      expect(bar).toHaveTextContent('Token AI:');
-      // The bar renders from the workspace first; token quotas arrive with the usage request.
-      await waitFor(() => expect(bar).toHaveTextContent('Không giới hạn'));
+      await screen.findByTestId('studio-governance-bar');
+      await screen.findByTestId('studio-usage-ai');
 
       // Expand detailed meters
       const expandBtn = screen.getByRole('button', { name: /Chi tiết tài nguyên/i });
@@ -535,7 +557,6 @@ describe('StudioOverviewView Library UX/UI', () => {
       renderWithRouter();
 
       const bar = await screen.findByTestId('studio-governance-bar');
-      expect(bar).toHaveTextContent('Không giới hạn');
       expect(bar.textContent).not.toContain('NaN');
 
       fireEvent.click(screen.getByRole('button', { name: /Chi tiết tài nguyên/i }));

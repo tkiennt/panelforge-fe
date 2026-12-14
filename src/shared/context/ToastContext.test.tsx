@@ -26,6 +26,14 @@ const TestConsumer: React.FC = () => {
       >
         Trigger Auto Warn
       </button>
+      <button
+        onClick={() =>
+          toast.showToast('Chưa thể khoá Canon', 'Chỉ khoá được phiên bản đang nộp concept.')
+        }
+        data-testid='btn-blocked'
+      >
+        Trigger Blocked
+      </button>
     </div>
   );
 };
@@ -63,6 +71,20 @@ describe('ToastContext & ToastProvider (Lucian #070)', () => {
 
     expect(screen.getByText('Xóa thành viên thất bại')).toBeInTheDocument();
     expect(screen.getByText('Lỗi kết nối máy chủ')).toBeInTheDocument();
+  });
+
+  it('shows a blocked action ("Chưa thể …") as a warning, not a success', () => {
+    render(
+      <ToastProvider>
+        <TestConsumer />
+      </ToastProvider>,
+    );
+
+    fireEvent.click(screen.getByTestId('btn-blocked'));
+
+    expect(screen.getByText('Chưa thể khoá Canon')).toBeInTheDocument();
+    expect(document.querySelector('.u070-type-warning')).not.toBeNull();
+    expect(document.querySelector('.u070-type-success')).toBeNull();
   });
 
   it('automatically resolves type based on keywords (e.g. cảnh báo -> warning)', () => {

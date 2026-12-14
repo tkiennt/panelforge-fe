@@ -97,7 +97,7 @@ describe('buildNav · cấp series', () => {
     [
       'WRITER',
       [
-        ['mine', ['seriesOverview', 'taskBoard', 'schedule']],
+        ['mine', ['seriesOverview', 'schedule']],
         ['production', ['chapterProduction', 'script']],
         ['seriesResources', ['bible', 'readSeries', 'crew']],
       ],
@@ -105,7 +105,7 @@ describe('buildNav · cấp series', () => {
     [
       'ARTIST',
       [
-        ['mine', ['seriesOverview', 'taskBoard', 'schedule']],
+        ['mine', ['seriesOverview', 'schedule']],
         ['production', ['chapterProduction', 'script']],
         ['seriesResources', ['bible', 'readSeries', 'crew']],
       ],
@@ -113,7 +113,7 @@ describe('buildNav · cấp series', () => {
     [
       'LETTERER',
       [
-        ['mine', ['seriesOverview', 'taskBoard', 'schedule']],
+        ['mine', ['seriesOverview', 'schedule']],
         ['production', ['chapterProduction', 'script']],
         ['seriesResources', ['bible', 'readSeries', 'crew']],
       ],

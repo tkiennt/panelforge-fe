@@ -314,6 +314,64 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
     expect(img).toHaveAttribute('src', 'https://example.com/character-sheet.png');
   });
 
+  it('shows the full bible name and hides the default variant and v1 labels', () => {
+    const longName = 'Haruto Kagami — đội trưởng câu lạc bộ bóng rổ';
+    const bible = [
+      {
+        id: 'bible-default',
+        name: longName,
+        variantLabel: 'Mặc định',
+        isDefaultVariant: true,
+        versionNumber: 1,
+        category: 'character' as const,
+        tag: 'Nhân vật',
+        description: '15 tuổi: tóc nâu rối.',
+        visualNotes: [],
+        status: 'CanonLocked',
+      },
+      {
+        id: 'bible-era',
+        name: 'Daichi',
+        variantLabel: 'Thời đại học',
+        isDefaultVariant: false,
+        versionNumber: 3,
+        category: 'character' as const,
+        tag: 'Nhân vật',
+        description: '',
+        visualNotes: [],
+      },
+    ];
+
+    renderWithRouter(
+      <ArtistCanvaSidebar
+        pages={MOCK_PAGES}
+        selectedPageId='page-1'
+        onSelectPage={vi.fn()}
+        onAddPage={vi.fn()}
+        onDuplicatePage={vi.fn()}
+        onDeletePage={vi.fn()}
+        onMovePage={vi.fn()}
+        onToggleVisibility={vi.fn()}
+        bibleEntities={bible}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId('canva-tab-bible'));
+
+    const name = screen.getByTestId('bible-entity-name-bible-default');
+    expect(name).toHaveTextContent(longName);
+    expect(name).not.toHaveClass('truncate');
+    const defaultCard = screen.getByTestId('bible-entity-bible-default');
+    expect(defaultCard).not.toHaveTextContent('(v1)');
+    expect(defaultCard).not.toHaveTextContent('v1');
+    expect(defaultCard).not.toHaveTextContent('Mặc định');
+    expect(defaultCard).toHaveTextContent('Đã chốt');
+
+    expect(screen.getByTestId('bible-entity-bible-era')).toHaveTextContent(
+      'Nhân vật · Thời đại học · v3',
+    );
+  });
+
   it('switches to Templates tab, filters presets, selects template and clears template', () => {
     const handleSelectTemplate = vi.fn();
     const handleClearTemplate = vi.fn();
@@ -616,6 +674,51 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
     // Refresh button
     fireEvent.click(screen.getByTestId('btn-refresh-history'));
     expect(handleRefresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows "Xem thêm" only while the server has more history rows', () => {
+    const onLoadMore = vi.fn();
+    const history = {
+      pageId: 'page-1',
+      currentVersion: 60,
+      page: 1,
+      pageSize: 50,
+      totalCount: 60,
+      items: [
+        {
+          version: 60,
+          eventType: 'CanvasUpdated',
+          occurredAtUtc: '2026-11-10T10:00:00Z',
+          summary: 'Cập nhật canvas',
+        },
+      ],
+    };
+    const props = {
+      pages: MOCK_PAGES,
+      selectedPageId: 'page-1',
+      onSelectPage: vi.fn(),
+      onAddPage: vi.fn(),
+      onDuplicatePage: vi.fn(),
+      onDeletePage: vi.fn(),
+      onMovePage: vi.fn(),
+      onToggleVisibility: vi.fn(),
+      activeTab: 'history' as const,
+      isDrawerOpen: true,
+      onLoadMoreHistory: onLoadMore,
+    };
+    const { rerender } = renderWithRouter(<ArtistCanvaSidebar {...props} pageHistory={history} />);
+
+    const more = screen.getByTestId('btn-history-load-more');
+    expect(more).toHaveTextContent('1/60');
+    fireEvent.click(more);
+    expect(onLoadMore).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <MemoryRouter>
+        <ArtistCanvaSidebar {...props} pageHistory={{ ...history, totalCount: 1 }} />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByTestId('btn-history-load-more')).not.toBeInTheDocument();
   });
 
   it('truyền letteringReadOnly={true} xuống LetteringScriptPanel khi mở tab lettering', () => {

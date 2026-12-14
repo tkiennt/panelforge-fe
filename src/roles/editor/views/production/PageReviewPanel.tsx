@@ -900,6 +900,14 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                   `production.review.layerReturnHint.${selectedLayer === 'Lettering' ? 'Lettering' : 'Artwork'}`,
                 )}
               </p>
+              {selectedLayer === 'Lettering' && (
+                <p
+                  className='text-xs text-studio-ink-subtle dark:text-stone-400'
+                  data-testid='balloon-pick-hint'
+                >
+                  {t('production.review.balloonPick.hint')}
+                </p>
+              )}
             </div>
           )}
 
@@ -1472,10 +1480,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                       <ReasonForm
                         label={
                           activeReasonPrompt.type === 'triageIgnore'
-                            ? t(
-                                'production.review.triageIgnorePrompt',
-                                'Lý do bỏ qua phát hiện (BR-21)',
-                              )
+                            ? t('production.review.triageIgnorePrompt', 'Lý do bỏ qua phát hiện')
                             : t(
                                 'production.review.triageClarifyPrompt',
                                 'Nội dung cần làm rõ / câu hỏi',

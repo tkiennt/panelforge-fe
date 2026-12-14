@@ -24,7 +24,7 @@
     "ctaPrimary": "Create Free Account",
     "haveAccount": "Already have an account?",
     "login": "Sign In",
-    "discoverWorkflow": "Discover the production workflow",
+    "discoverWorkflow": "See the production workflow",
     "badgeScript": "Structured Scripts",
     "badgeCollab": "Collaboration",
     "badgeVersion": "Version Provenance",
@@ -49,8 +49,8 @@
   },
   "pillars": {
     "tag": "02 / FOUNDATIONS",
-    "title": "Three pillars for a professional comic studio.",
-    "subtitle": "Building modern, transparent, and multi-role collaborative comic production standards.",
+    "title": "Three pillars for a comic studio.",
+    "subtitle": "Role-based comic production workflow from script to publication.",
     "hierarchy": {
       "tag": "01 / Hierarchy",
       "title": "Structured content",

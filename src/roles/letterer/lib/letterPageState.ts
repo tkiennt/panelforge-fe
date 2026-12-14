@@ -2,6 +2,7 @@ import type { PipelineStageDto } from '@/services/pipeline.service';
 import type { ChangeRequestDto, StageTaskDto, TaskGridDto } from '@/types';
 import type { DashboardTone } from '@/shared/ui/dashboard/statusTokens';
 import { isLetteringStage } from '@/shared/features/production/pipelineStages';
+import { parseRegionBox } from '@/shared/features/collaboration/collaborationRules';
 import type { LettererCrState } from '@/roles/letterer/components/LettererChangeRequestList';
 
 export type LetterPageState = 'fix' | 'doing' | 'ready' | 'review' | 'done' | 'locked';
@@ -68,4 +69,33 @@ export function resolveLetterStageIds(
       });
     })
     .map((s) => s.id);
+}
+
+export interface LetterReworkMark {
+  id: string;
+  /** Vùng Editor chọn (khung bóng thoại), toạ độ 0–1 theo trang. */
+  box: { x: number; y: number; w: number; h: number };
+  comment: string;
+}
+
+/**
+ * Phiếu sửa lớp Chữ còn mở của người xem trên một trang, kèm vùng Editor đã chọn,
+ * để bàn đặt chữ khoanh đúng bóng bị trả sửa.
+ */
+export function letterReworkMarks(
+  changeRequests: ChangeRequestDto[],
+  pageId: string,
+  pagePanelIds: ReadonlySet<string>,
+  currentUserId: string | null | undefined,
+): LetterReworkMark[] {
+  return changeRequests.flatMap((cr) => {
+    if (String(cr.status) !== 'Open' || cr.layer !== 'Lettering') return [];
+    if (currentUserId && cr.responsibleUserId !== currentUserId) return [];
+    const onPage = cr.pageId
+      ? cr.pageId === pageId
+      : Boolean(cr.panelId && pagePanelIds.has(cr.panelId));
+    if (!onPage) return [];
+    const box = parseRegionBox(cr.regionJson);
+    return box ? [{ id: cr.id, box, comment: cr.description }] : [];
+  });
 }

@@ -341,6 +341,7 @@ describe('StudioMembersView (P03)', () => {
     renderComponent();
 
     const resendBtn = await screen.findByText('Gửi lại');
+    expect(screen.getByText('Đã mời')).toBeInTheDocument();
     fireEvent.click(resendBtn);
 
     expect(workspaceService.resendInvitation).toHaveBeenCalledWith('ws-1', 'u-invited');
@@ -363,11 +364,7 @@ describe('StudioMembersView (P03)', () => {
       'Vai trò của Grace Publisher',
     )) as HTMLSelectElement;
     expect(select.value).toBe('Publisher');
-    expect(Array.from(select.options).map((o) => o.value)).toEqual([
-      'Producer',
-      'Publisher',
-      'Member',
-    ]);
+    expect(Array.from(select.options).map((o) => o.value)).toEqual(['Member', 'Publisher']);
     expect(screen.getByRole('button', { name: 'Publisher' })).toBeInTheDocument();
   });
 

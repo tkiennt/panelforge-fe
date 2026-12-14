@@ -218,6 +218,20 @@ describe('NotificationCenterView Component', () => {
     ).toBeTruthy();
   });
 
+  it('màn bọc ngoài truyền khối lời mời riêng thì không hiện khối lời mời chung lần nữa', async () => {
+    vi.mocked(workspaceService.getPendingInvitations).mockClear();
+    renderWithClient(
+      <MemoryRouter>
+        <NotificationCenterView invitationsSlot={<p>Lời mời của Reader</p>} />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText('Lời mời của Reader')).toBeInTheDocument();
+    await screen.findByTestId('notification-center-item-notif-1');
+    expect(screen.queryByTestId('ws-invitations')).not.toBeInTheDocument();
+    expect(workspaceService.getPendingInvitations).not.toHaveBeenCalled();
+  });
+
   it('chọn một thông báo thì mở chi tiết và đánh dấu đã đọc', async () => {
     renderWithClient(
       <MemoryRouter>

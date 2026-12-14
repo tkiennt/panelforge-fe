@@ -606,6 +606,11 @@ export function useStageTaskPageReview({
     !isPanelsLoading && !isPanelsError && panels !== undefined && panels.length === 0,
   );
 
+  const balloonCheckCount = useMemo(
+    () => (panels ?? []).filter((p) => p.balloonCheckRequired).length,
+    [panels],
+  );
+
   // Kiểm tra lý do chặn Duyệt trang
   const approvalBlockReason = useMemo<BlockReason | null>(() => {
     return getApprovalBlockReason({
@@ -621,6 +626,7 @@ export function useStageTaskPageReview({
       pendingSubmissionsMap,
       reviewerNamesMap,
       awaitingSiblingStageName,
+      balloonCheckCount,
       isGate1Review,
       gate1StageId,
     });
@@ -637,6 +643,7 @@ export function useStageTaskPageReview({
     pendingSubmissionsMap,
     reviewerNamesMap,
     awaitingSiblingStageName,
+    balloonCheckCount,
     isGate1Review,
     gate1StageId,
   ]);
@@ -671,6 +678,9 @@ export function useStageTaskPageReview({
 
   const letteringApprovalBlockReason = useMemo<BlockReason | null>(() => {
     if (!letteringApprovableTask) return null;
+    // Q41: Letter không duyệt riêng khi nhánh tranh chưa nộp; tên công đoạn đang chờ lấy từ hàng đợi BE
+    const letteringAwaitingStageName =
+      reviewQueue.find((q) => q.taskId === letteringApprovableTask.id)?.awaitingStageName ?? null;
     return getApprovalBlockReason({
       chapterPhase,
       isDataLoading: isOverallDataLoading,
@@ -683,12 +693,14 @@ export function useStageTaskPageReview({
       lots: taskGrid?.lots,
       pendingSubmissionsMap,
       reviewerNamesMap,
-      awaitingSiblingStageName: null,
+      awaitingSiblingStageName: letteringAwaitingStageName,
+      balloonCheckCount,
       isGate1Review: false,
       gate1StageId,
     });
   }, [
     letteringApprovableTask,
+    reviewQueue,
     chapterPhase,
     isOverallDataLoading,
     isOverallDataError,
@@ -699,6 +711,7 @@ export function useStageTaskPageReview({
     hasLetteringUnsubmittedDraft,
     pendingSubmissionsMap,
     reviewerNamesMap,
+    balloonCheckCount,
     gate1StageId,
   ]);
 

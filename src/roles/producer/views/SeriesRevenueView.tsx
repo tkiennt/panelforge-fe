@@ -11,13 +11,25 @@ import { studioRevenueService } from '@/services/studioRevenue.service';
 import { formatChapterLabel } from '@/shared/features/pipeline-board/productionBoard.utils';
 import { getLanguageToken } from '@/roles/producer/lib/langTokens';
 import { fmt, money, formatDate } from '@/shared/ui/dashboard/format';
-import { Alert, Badge, Card, CardHeader, EmptyState, ProgressBar, Skeleton } from '@/shared/ui';
+import {
+  Alert,
+  Badge,
+  Card,
+  CardHeader,
+  EmptyState,
+  Pagination,
+  ProgressBar,
+  Skeleton,
+  useClientPagination,
+} from '@/shared/ui';
 import { cn } from '@/lib/utils';
 import { formatCurrency } from '@/lib/format';
 import { SummaryBand } from '@/shared/ui/dashboard/SummaryBand';
 import { MiniBars } from '@/shared/ui/dashboard/MiniBars';
 import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
 import { RevenueTrendChart, ShareDonut } from '@/roles/producer/components/RevenueCharts';
+
+const CHAPTER_PAGE_SIZE = 20;
 
 export interface SeriesRevenueViewProps {
   onShowToast?: (title: string, desc: string) => void;
@@ -135,6 +147,11 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
     if (statusFilter === 'all') return publishedChapters;
     return publishedChapters.filter((c) => String(c.status) === statusFilter);
   }, [publishedChapters, statusFilter]);
+  const chapterPage = useClientPagination(
+    filteredChapters,
+    CHAPTER_PAGE_SIZE,
+    `${statusFilter}|${selectedLang}`,
+  );
 
   const languagesList = useMemo(() => {
     return [
@@ -591,7 +608,7 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
                     </tr>
                   </thead>
                   <tbody className='divide-y divide-studio-line-soft dark:divide-stone-800 text-studio-ink dark:text-stone-200'>
-                    {filteredChapters.map((chap) => {
+                    {chapterPage.pageItems.map((chap) => {
                       const st = chapterStatsById.get(chap.id);
                       const revenueItem = seriesRevenue?.chapters?.find(
                         (c) => c.chapterId === chap.id || c.chapterNumber === chap.chapterNumber,
@@ -719,6 +736,16 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
                   </tbody>
                 </table>
               </div>
+              {chapterPage.totalPages > 1 && (
+                <Pagination
+                  page={chapterPage.page}
+                  totalPages={chapterPage.totalPages}
+                  onPageChange={chapterPage.setPage}
+                  shown={chapterPage.pageItems.length}
+                  total={chapterPage.total}
+                  unit={t('producer.seriesRevenue.chapterUnit')}
+                />
+              )}
             </Card>
           </div>
         )}
