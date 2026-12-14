@@ -198,16 +198,16 @@ describe('Route 4 cấp của Writer / Artist / Letterer (TASK-42.6)', () => {
       await expectLanded(`${S}/production?chapter=chap-1`, `${S}/production?chapter=chap-1`);
     });
 
-    it('board cũ → bảng việc series, giữ bộ lọc, một bước', async () => {
+    it('board cũ → bảng việc trong khung chương, giữ bộ lọc, một bước', async () => {
       renderAs(role, `${S}/board?flags=overdue`);
-      await screen.findByTestId('task-board');
-      await expectLanded(`${S}/board?flags=overdue`, `${S}/work?flags=overdue`);
+      await screen.findByTestId('contributor-chapter-frame');
+      await expectLanded(`${S}/board?flags=overdue`, `${S}/production?tab=grid&flags=overdue`);
     });
 
-    it('bảng việc series là màn cuối', async () => {
+    it('bảng việc series chuyển vào tab Bảng việc của khung chương', async () => {
       renderAs(role, `${S}/work`);
-      await screen.findByTestId('task-board');
-      await expectLanded(`${S}/work`, `${S}/work`);
+      await screen.findByTestId('contributor-chapter-frame');
+      await expectLanded(`${S}/work`, `${S}/production?tab=grid`);
     });
 
     it('Nhân sự series mở danh sách thành viên', async () => {

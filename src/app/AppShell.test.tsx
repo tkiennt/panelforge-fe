@@ -526,7 +526,7 @@ describe('AppShell Component', () => {
   });
 
   it.each(['WRITER', 'ARTIST', 'LETTERER'] as const)(
-    'breadcrumb %s hiển thị tab Lưới chương cùng chương đang mở',
+    'breadcrumb %s hiển thị tab Bảng việc cùng chương đang mở',
     (role) => {
       renderInRouter(
         {
@@ -540,7 +540,7 @@ describe('AppShell Component', () => {
       );
       const crumb = screen.getByTestId('header-chapter-breadcrumb');
       expect(crumb).toHaveTextContent(/Ch\.\s*2/i);
-      expect(crumb).toHaveTextContent('Lưới chương');
+      expect(crumb).toHaveTextContent('Bảng việc');
     },
   );
 

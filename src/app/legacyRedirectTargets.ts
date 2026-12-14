@@ -212,9 +212,8 @@ export const fromEditorStudioBoard: RedirectResolver = (ctx) => {
   });
 };
 
-/** `board` (series) → `work`, giữ bộ lọc. */
-export const toSeriesBoard: RedirectResolver = (ctx) =>
-  withSearch(buildSeriesPath(ctx.workspaceId, ctx.seriesId, 'work'), ctx.search);
+/** `board` (series): thẳng tới đích của `work` trong một bước, giữ bộ lọc. */
+export const toSeriesBoard: RedirectResolver = fromSeriesWorkBoard;
 
 /** Màn chọn chương của vai khác (`script`, `artist`, `letterer`) khi Producer mở. */
 export const toProductionTab =

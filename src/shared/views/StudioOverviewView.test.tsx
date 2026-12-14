@@ -174,10 +174,11 @@ describe('StudioOverviewView Library UX/UI', () => {
     expect(screen.getAllByText('Hành Trình Bất Tận').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Thành Phố Hoàng Hôn').length).toBeGreaterThan(0);
 
-    // Mở bộ truyện bằng nút bìa
-    const openButtons = screen.getAllByRole('button', { name: /^Mở bộ truyện: /i });
-    expect(openButtons.length).toBe(2);
-    expect(openButtons[0]).toHaveAccessibleName(/Mở bộ truyện: /);
+    // Mặc định dạng danh sách: mở bộ truyện bằng nút tên truyện
+    expect(screen.getByTestId('series-title-btn-series-1')).toHaveAttribute(
+      'title',
+      'Mở bộ truyện: Hành Trình Bất Tận',
+    );
 
     // Lượt đọc trên thẻ
     await waitFor(() => {
@@ -308,22 +309,21 @@ describe('StudioOverviewView Library UX/UI', () => {
     });
   });
 
-  it('opens the Producer series library as a cover grid by default, switches to list and remembers it', async () => {
+  it('opens the Producer series library as a list by default, switches to cover grid and remembers it', async () => {
     renderWithRouter();
 
     await waitFor(() => {
       expect(screen.getByTestId('series-card-series-1')).toBeInTheDocument();
     });
-    // Mặc định là lưới bìa như trang chọn truyện của Reader
-    expect(screen.getByTestId('series-view-grid')).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByTestId('series-cover-btn-series-1')).toBeInTheDocument();
-
-    fireEvent.click(screen.getByTestId('series-view-list'));
-
+    // Mặc định là danh sách dòng gọn
     expect(screen.getByTestId('series-view-list')).toHaveAttribute('aria-pressed', 'true');
     expect(screen.queryByTestId('series-cover-btn-series-1')).not.toBeInTheDocument();
-    expect(screen.getByTestId('series-card-series-1')).toBeInTheDocument();
-    expect(localStorage.getItem('pf.studioSeriesView')).toBe('list');
+
+    fireEvent.click(screen.getByTestId('series-view-grid'));
+
+    expect(screen.getByTestId('series-view-grid')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('series-cover-btn-series-1')).toBeInTheDocument();
+    expect(localStorage.getItem('pf.studioSeriesView')).toBe('grid');
   });
 
   it('displays empty state when studio has no series', async () => {
