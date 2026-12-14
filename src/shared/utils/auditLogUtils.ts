@@ -1,4 +1,4 @@
-import { AdminTone } from '@/roles/admin/views/components/AdminUi';
+import type { SurfaceTone } from '@/shared/ui';
 import { translate } from '@/lib/i18n';
 
 /**
@@ -115,7 +115,7 @@ export const formatEntityLabel = (entity?: string | null): string => {
 /**
  * Trả về tone màu phù hợp cho AdminBadge
  */
-export const getActionTone = (act?: string | null): AdminTone => {
+export const getActionTone = (act?: string | null): SurfaceTone => {
   if (!act) return 'neutral';
   const upper = act.trim().toUpperCase();
 
@@ -132,7 +132,7 @@ export const getActionTone = (act?: string | null): AdminTone => {
   if (upper.includes('DELETE') || upper.includes('REMOVE') || upper.includes('REJECT'))
     return 'danger';
   if (upper.includes('UPDATE') || upper.includes('EDIT')) return 'info';
-  if (upper.includes('ASSIGN')) return 'accent';
+  if (upper.includes('ASSIGN')) return 'brand';
   if (upper.includes('APPROVE') || upper.includes('RESOLVE')) return 'success';
 
   return 'neutral';

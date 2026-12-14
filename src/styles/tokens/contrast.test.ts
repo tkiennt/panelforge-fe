@@ -1,26 +1,9 @@
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { readKits } from '../themes/kitTokens';
 
 // Guards the layer/contrast pairs of plan 20 (VHC) §3.3 so a token tweak cannot
 // silently drop text below WCAG or flatten the page/card separation again.
-
-const css = readFileSync(
-  resolve(process.cwd(), 'src/styles/tokens/studio-tokens.css'),
-  'utf8',
-).replaceAll('\r\n', '\n');
-
-function block(selectorStart: string): Record<string, string> {
-  const start = css.indexOf(selectorStart);
-  if (start < 0) throw new Error(`Missing block ${selectorStart}`);
-  const body = css.slice(css.indexOf('{', start) + 1, css.indexOf('\n}', start));
-  const vars: Record<string, string> = {};
-  for (const m of body.matchAll(/(--studio-[\w-]+)\s*:\s*([^;]+);/g)) vars[m[1]] = m[2].trim();
-  return vars;
-}
-
-const light = block(':root,\n.pf-paper-light');
-const dark = { ...light, ...block(":root[data-theme='dark'],\n.pf-band-dark") };
+// Runs on every UI kit in src/styles/themes, light and dark.
 
 type Rgba = [number, number, number, number];
 
@@ -64,9 +47,12 @@ function ratio(theme: Record<string, string>, fg: string, bg: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-const themes = { light, dark } as const;
+const themes = readKits().flatMap((kit) => [
+  [`${kit.name} light`, kit.light],
+  [`${kit.name} dark`, kit.dark],
+] as const);
 
-describe.each(Object.entries(themes))('studio tokens contrast (%s)', (_name, theme) => {
+describe.each(themes)('studio tokens contrast (%s)', (_name, theme) => {
   it.each(['canvas', 'zone', 'raised', 'turn'])('ink-subtle and accent-text read on %s', (bg) => {
     expect(ratio(theme, 'ink-subtle', bg)).toBeGreaterThanOrEqual(4.5);
     expect(ratio(theme, 'accent-text', bg)).toBeGreaterThanOrEqual(4.5);

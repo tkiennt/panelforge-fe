@@ -2,22 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 import {
-  CartesianGrid,
-  Cell,
-  Legend,
-  Line,
-  LineChart,
-  Pie,
-  PieChart,
-  ReferenceArea,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
+  CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis, } from 'recharts';
 import { paymentService, type WorkspacePaymentSummaryDto } from '@/services/payment.service';
 import { DashboardErrorState, SkeletonBone } from '@/shared/ui/dashboard';
-import { AdminCard } from './AdminUi';
+import { Card } from '@/shared/ui';
 import { adminFieldClass } from './adminUiStyles';
 
 const TOPUP_STROKE = '#2563EB';
@@ -202,7 +190,7 @@ export const SalesInflowCard: React.FC<{ className?: string; period?: PeriodCont
   const total = picked ? picked.topupsVnd : points.reduce((n, p) => n + p.topupsVnd, 0);
 
   return (
-    <AdminCard
+    <Card radius='2xl'
       title={t('admin.salesCharts.inflowTitle')}
       className={className}
       actions={
@@ -222,10 +210,10 @@ export const SalesInflowCard: React.FC<{ className?: string; period?: PeriodCont
       ) : (
         <>
           <div className='mb-2 flex flex-wrap items-baseline gap-x-5 gap-y-1'>
-            <span className='text-2xl font-bold tabular-nums text-admin-ink-strong'>
+            <span className='text-2xl font-bold tabular-nums text-studio-ink'>
               {vnd(total)}
             </span>
-            <span className='text-xs text-admin-muted'>
+            <span className='text-xs text-studio-ink-subtle'>
               {month
                 ? t('admin.salesCharts.periodMonth', { month, year })
                 : t('admin.salesCharts.periodYear', { year })}
@@ -307,7 +295,7 @@ export const SalesInflowCard: React.FC<{ className?: string; period?: PeriodCont
           </div>
         </>
       )}
-    </AdminCard>
+    </Card>
   );
 };
 
@@ -352,7 +340,7 @@ export const PlanShareCard: React.FC = () => {
     : t('admin.salesCharts.periodYearLower', { year });
 
   return (
-    <AdminCard
+    <Card radius='2xl'
       title={t('admin.salesCharts.planShareTitle')}
       actions={
         <PeriodFilter
@@ -369,7 +357,7 @@ export const PlanShareCard: React.FC = () => {
       ) : loading ? (
         <SkeletonBone className='h-64 w-full rounded-lg' />
       ) : yearPlans.length === 0 ? (
-        <p className='text-sm text-admin-muted'>
+        <p className='text-sm text-studio-ink-subtle'>
           {t('admin.salesCharts.emptyYearPlans', { year })}
         </p>
       ) : (
@@ -377,15 +365,15 @@ export const PlanShareCard: React.FC = () => {
           <div data-testid='admin-plan-share'>
             <div className='flex flex-wrap items-baseline gap-x-4 text-sm'>
               <span>
-                <b className='text-2xl tabular-nums text-admin-ink-strong'>{totalOrders}</b>{' '}
-                <span className='text-admin-muted'>
+                <b className='text-2xl tabular-nums text-studio-ink'>{totalOrders}</b>{' '}
+                <span className='text-studio-ink-subtle'>
                   {t('admin.salesCharts.ordersInPeriod', { period })}
                 </span>
               </span>
-              <span className='tabular-nums text-admin-muted'>{vnd(totalRevenue)}</span>
+              <span className='tabular-nums text-studio-ink-subtle'>{vnd(totalRevenue)}</span>
             </div>
             {totalOrders === 0 ? (
-              <p className='mt-6 text-sm text-admin-muted'>
+              <p className='mt-6 text-sm text-studio-ink-subtle'>
                 {t('admin.salesCharts.emptyPeriodOrders', { period })}
               </p>
             ) : (
@@ -422,7 +410,7 @@ export const PlanShareCard: React.FC = () => {
                     </PieChart>
                   </ResponsiveContainer>
                 </div>
-                <ul className='divide-y divide-admin-line text-sm'>
+                <ul className='divide-y divide-studio-line text-sm'>
                   {plans.map((r) => (
                     <li key={r.plan} className='flex items-center gap-3 py-2'>
                       <span
@@ -430,13 +418,13 @@ export const PlanShareCard: React.FC = () => {
                         className='size-2.5 shrink-0 rounded-full'
                         style={{ background: colorOf(r.plan) }}
                       />
-                      <span className='min-w-0 flex-1 truncate font-medium text-admin-ink-strong'>
+                      <span className='min-w-0 flex-1 truncate font-medium text-studio-ink'>
                         {r.plan}
                       </span>
-                      <span className='tabular-nums text-admin-muted'>
+                      <span className='tabular-nums text-studio-ink-subtle'>
                         {t('admin.salesCharts.ordersCount', { count: r.orders })}
                       </span>
-                      <span className='w-12 text-right font-semibold tabular-nums text-admin-ink-strong'>
+                      <span className='w-12 text-right font-semibold tabular-nums text-studio-ink'>
                         {Math.round((r.orders / totalOrders) * 100)}%
                       </span>
                     </li>
@@ -505,6 +493,6 @@ export const PlanShareCard: React.FC = () => {
           </div>
         </div>
       )}
-    </AdminCard>
+    </Card>
   );
 };

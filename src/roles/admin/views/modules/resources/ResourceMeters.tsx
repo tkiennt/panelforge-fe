@@ -2,8 +2,7 @@ import React from 'react';
 import { AlertTriangle, CheckCircle2, XCircle } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
-import { BulletBar } from '@/shared/ui/dashboard/BulletBar';
-import { AdminBadge } from '../../components/AdminUi';
+import { Badge, BulletBar } from '@/shared/ui';
 import { formatAmount, useLocale } from './resourceFormat';
 import {
   QuotaIncreaseRequestStatus,
@@ -12,7 +11,7 @@ import {
   UsageMeter,
 } from '@/services/quota.service';
 
-/** Thanh mức dùng: số đã dùng / giới hạn, % và màu theo ngưỡng cảnh báo. Không chỉ dựa vào màu (có % và nhãn). */
+/** Usage bar: used / limit, % and threshold color. Includes % and label (not color-only). */
 export const UsageBar: React.FC<{
   meter: UsageMeter;
   type: QuotaResourceType;
@@ -27,10 +26,10 @@ export const UsageBar: React.FC<{
     <div className='min-w-[148px]'>
       <div className='flex items-baseline justify-between gap-2 text-xs tabular-nums'>
         <div className='min-w-0 truncate'>
-          <span className='text-sm font-semibold text-admin-ink-strong'>
+          <span className='text-sm font-semibold text-studio-ink'>
             {formatAmount(type, meter.used, locale)}
           </span>{' '}
-          <span className='text-admin-muted'>
+          <span className='text-studio-ink-subtle'>
             /{' '}
             {meter.isUnlimited
               ? t('admin.resources.unlimited')
@@ -39,7 +38,10 @@ export const UsageBar: React.FC<{
         </div>
         {!meter.isUnlimited && (
           <span
-            className={cn('shrink-0 font-medium', pct >= 100 ? 'text-red-700' : 'text-admin-muted')}
+            className={cn(
+              'shrink-0 font-medium',
+              pct >= 100 ? 'text-red-700' : 'text-studio-ink-subtle',
+            )}
           >
             {pct.toLocaleString(locale, { maximumFractionDigits: 1 })}%
           </span>
@@ -72,23 +74,23 @@ export const HealthBadge: React.FC<{ health: ResourceHealth }> = ({ health }) =>
   const { t } = useTranslation();
   if (health === 'Exhausted')
     return (
-      <AdminBadge tone='danger'>
+      <Badge tone='danger' radius='md' wrap>
         <XCircle className='w-3.5 h-3.5' aria-hidden />
         {t('admin.resources.health.Exhausted')}
-      </AdminBadge>
+      </Badge>
     );
   if (health === 'NearLimit')
     return (
-      <AdminBadge tone='warning'>
+      <Badge tone='warning' radius='md' wrap>
         <AlertTriangle className='w-3.5 h-3.5' aria-hidden />
         {t('admin.resources.health.NearLimit')}
-      </AdminBadge>
+      </Badge>
     );
   return (
-    <AdminBadge tone='success'>
+    <Badge tone='success' radius='md' wrap>
       <CheckCircle2 className='w-3.5 h-3.5' aria-hidden />
       {t('admin.resources.health.Ok')}
-    </AdminBadge>
+    </Badge>
   );
 };
 
@@ -106,8 +108,8 @@ export const RequestStatusBadge: React.FC<{ status: QuotaIncreaseRequestStatus }
 }) => {
   const { t } = useTranslation();
   return (
-    <AdminBadge tone={STATUS_TONE[status]}>
+    <Badge tone={STATUS_TONE[status]} radius='md' wrap>
       {t(`admin.resources.requestStatus.${status}`)}
-    </AdminBadge>
+    </Badge>
   );
 };

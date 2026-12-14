@@ -2,21 +2,10 @@ import React, { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle } from 'lucide-react';
 import {
-  adminService,
-  EMAIL_LOGS_QUERY_KEY,
-  EmailDeliveryError,
-  type AdminEmailSettingsDto,
-  type UpdateEmailSettingsRequest,
-} from '@/services/admin.service';
+  adminService, EMAIL_LOGS_QUERY_KEY, EmailDeliveryError, type AdminEmailSettingsDto, type UpdateEmailSettingsRequest, } from '@/services/admin.service';
 import { useTranslation } from '@/lib/i18n';
 import {
-  AdminBadge,
-  AdminButton,
-  AdminCard,
-  AdminField,
-  AdminPageHeader,
-  AdminToast,
-} from '../components/AdminUi';
+  Badge, Button, Card, Field, PageHeader, ToastPortal } from '@/shared/ui';
 import { adminFieldClass, useAdminToast } from '../components/adminUiStyles';
 import { EMAIL_SETTINGS_HISTORY_KEY, EmailSettingsHistoryCard } from './EmailSettingsHistoryCard';
 import { EmailTemplatesCard } from './EmailTemplatesCard';
@@ -125,18 +114,18 @@ export const EmailSettingsView: React.FC<{ onLogs?: () => void }> = ({ onLogs })
 
   return (
     <div className='space-y-6'>
-      <AdminToast toast={toast} onClose={clearToast} />
-      <AdminPageHeader
+      <ToastPortal className='pf-admin' toast={toast} onClose={clearToast} />
+      <PageHeader accentRule={false}
         title={t('admin.emailSettings.title')}
         actions={
-          <AdminButton
+          <Button radius='xl' density='comfortable'
             variant='secondary'
             onClick={() => sendTest.mutate()}
-            isLoading={sendTest.isPending}
+            loading={sendTest.isPending}
             disabled={isLoading || save.isPending}
           >
             {t('admin.emailSettings.sendTest')}
-          </AdminButton>
+          </Button>
         }
       />
 
@@ -164,20 +153,20 @@ export const EmailSettingsView: React.FC<{ onLogs?: () => void }> = ({ onLogs })
           {(error as Error).message}
         </p>
       ) : (
-        <AdminCard
+        <Card radius='2xl'
           title={t('admin.emailSettings.cardTitle')}
           actions={
             data && (
-              <AdminBadge tone={data.isConfigured ? 'success' : 'warning'}>
+              <Badge radius='md' wrap tone={data.isConfigured ? 'success' : 'warning'}>
                 {data.isConfigured
                   ? t('admin.emailSettings.statusConfigured')
                   : t('admin.emailSettings.statusFallback')}
-              </AdminBadge>
+              </Badge>
             )
           }
         >
           {data?.changedAt && (
-            <p className='mb-4 text-xs text-admin-muted'>
+            <p className='mb-4 text-xs text-studio-ink-subtle'>
               {t('admin.emailSettings.changed', {
                 date: dateTime.format(new Date(data.changedAt)),
                 name: data.changedByName ?? '—',
@@ -186,7 +175,7 @@ export const EmailSettingsView: React.FC<{ onLogs?: () => void }> = ({ onLogs })
           )}
 
           <form onSubmit={submit} noValidate className='grid gap-4 md:grid-cols-2'>
-            <AdminField
+            <Field labelSize='sm'
               label={t('admin.emailSettings.server')}
               htmlFor='email-smtp-server'
               required
@@ -202,8 +191,8 @@ export const EmailSettingsView: React.FC<{ onLogs?: () => void }> = ({ onLogs })
                 disabled={isLoading}
                 className={adminFieldClass}
               />
-            </AdminField>
-            <AdminField
+            </Field>
+            <Field labelSize='sm'
               label={t('admin.emailSettings.port')}
               htmlFor='email-smtp-port'
               required
@@ -221,8 +210,8 @@ export const EmailSettingsView: React.FC<{ onLogs?: () => void }> = ({ onLogs })
                 disabled={isLoading}
                 className={adminFieldClass}
               />
-            </AdminField>
-            <AdminField
+            </Field>
+            <Field labelSize='sm'
               label={t('admin.emailSettings.senderName')}
               htmlFor='email-sender-name'
               required
@@ -236,8 +225,8 @@ export const EmailSettingsView: React.FC<{ onLogs?: () => void }> = ({ onLogs })
                 disabled={isLoading}
                 className={adminFieldClass}
               />
-            </AdminField>
-            <AdminField
+            </Field>
+            <Field labelSize='sm'
               label={t('admin.emailSettings.senderEmail')}
               htmlFor='email-sender-email'
               required
@@ -252,8 +241,8 @@ export const EmailSettingsView: React.FC<{ onLogs?: () => void }> = ({ onLogs })
                 disabled={isLoading}
                 className={adminFieldClass}
               />
-            </AdminField>
-            <AdminField
+            </Field>
+            <Field labelSize='sm'
               label={t('admin.emailSettings.password')}
               htmlFor='email-smtp-password'
               required={!data?.hasPassword}
@@ -274,19 +263,19 @@ export const EmailSettingsView: React.FC<{ onLogs?: () => void }> = ({ onLogs })
                 disabled={isLoading}
                 className={adminFieldClass}
               />
-            </AdminField>
+            </Field>
             <div className='md:col-span-2 flex justify-end'>
-              <AdminButton
+              <Button radius='xl' density='comfortable'
                 type='submit'
                 variant='primary'
-                isLoading={save.isPending}
+                loading={save.isPending}
                 disabled={isLoading}
               >
                 {t('admin.emailSettings.save')}
-              </AdminButton>
+              </Button>
             </div>
           </form>
-        </AdminCard>
+        </Card>
       )}
 
       <EmailSettingsHistoryCard
@@ -305,7 +294,7 @@ export const EmailSettingsView: React.FC<{ onLogs?: () => void }> = ({ onLogs })
       />
 
       {onLogs ? (
-        <AdminButton onClick={onLogs}>{t('admin.nav.items.emailLogs')}</AdminButton>
+        <Button radius='xl' density='comfortable' onClick={onLogs}>{t('admin.nav.items.emailLogs')}</Button>
       ) : (
         <EmailDeliveryLogCard />
       )}

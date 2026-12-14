@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils';
 export type SummaryBandTone = 'default' | 'warning' | 'danger' | 'info' | 'success' | 'brand';
 
 export interface SummaryBandItem {
-  id: string;
+  id?: string;
   label: React.ReactNode;
   value: React.ReactNode;
   icon?: React.ReactNode;
@@ -25,18 +25,22 @@ export interface SummaryBandItem {
   testId?: string;
 }
 
-export interface SummaryBandProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onSelect'> {
+export interface SummaryBandProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onSelect' | 'title'> {
   items: SummaryBandItem[];
   /** Có `onSelect` thì mỗi ô là nút lọc, ô đang chọn nổi nền. */
   selected?: string;
   onSelect?: (id: string) => void;
-  'aria-label': string;
+  'aria-label'?: string;
   /**
    * `ink` (mặc định): một khối nền mực ấm, ô chia bằng vạch.
    * `tinted`: mỗi ô là một thẻ nền nhạt theo màu ngữ nghĩa của `tone` (rose lỗi, amber chờ, xanh lam
    * đang làm, ngọc xong, cam thương hiệu), dùng khi màn đã có khối mực khác hoặc cần phân biệt từng số.
    */
   variant?: 'ink' | 'tinted';
+  /** Tiêu đề tuỳ chọn đặt phía trên dải tóm tắt (dùng cho Admin anchor strip). */
+  title?: React.ReactNode;
+  /** Số cột tối đa trên desktop, mặc định tự tính theo số ô. */
+  columns?: 2 | 3 | 4 | 5;
 }
 
 const ICON_TONE: Record<SummaryBandTone, string> = {
@@ -96,6 +100,8 @@ export const SummaryBand: React.FC<SummaryBandProps> = ({
   selected,
   onSelect,
   variant = 'ink',
+  title,
+  columns,
   className,
   'aria-label': ariaLabel,
   ...props
@@ -105,6 +111,7 @@ export const SummaryBand: React.FC<SummaryBandProps> = ({
   const mutedText = tinted
     ? 'text-studio-ink-muted dark:text-stone-400'
     : 'text-[var(--studio-surface-ink-muted)]';
+  const colCount = columns ?? items.length;
   return (
     <section
       aria-label={ariaLabel}
@@ -116,15 +123,21 @@ export const SummaryBand: React.FC<SummaryBandProps> = ({
       )}
       {...props}
     >
+      {title && !tinted && (
+        <div className='px-6 pt-5 pb-1'>
+          <h2 className='text-sm font-semibold text-[#f5ebe0]'>{title}</h2>
+        </div>
+      )}
       <div
         className={cn(
           'grid grid-cols-2',
           tinted ? 'gap-3' : 'divide-[var(--studio-surface-ink-line)] max-sm:gap-px sm:divide-x',
-          COLS[items.length] ?? 'sm:grid-cols-4',
+          COLS[colCount] ?? 'sm:grid-cols-4',
         )}
       >
-        {items.map((item) => {
-          const isSelected = interactive && selected === item.id;
+        {items.map((item, idx) => {
+          const itemId = item.id ?? String(idx);
+          const isSelected = interactive && selected === itemId;
           const body = (
             <>
               {item.icon && (
@@ -196,7 +209,7 @@ export const SummaryBand: React.FC<SummaryBandProps> = ({
           if (!interactive && item.onActivate) {
             return (
               <button
-                key={item.id}
+                key={itemId}
                 type='button'
                 onClick={item.onActivate}
                 data-testid={item.testId}
@@ -214,10 +227,10 @@ export const SummaryBand: React.FC<SummaryBandProps> = ({
           }
           return interactive ? (
             <button
-              key={item.id}
+              key={itemId}
               type='button'
               aria-pressed={isSelected}
-              onClick={() => onSelect?.(item.id)}
+              onClick={() => onSelect?.(itemId)}
               data-testid={item.testId}
               className={cn(
                 cellClass,
@@ -229,7 +242,7 @@ export const SummaryBand: React.FC<SummaryBandProps> = ({
               {body}
             </button>
           ) : (
-            <div key={item.id} className={cellClass} data-testid={item.testId}>
+            <div key={itemId} className={cellClass} data-testid={item.testId}>
               {body}
             </div>
           );

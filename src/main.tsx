@@ -4,6 +4,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import App from './App.tsx';
 import './styles/index.css';
 import { I18nProvider } from './lib/i18n';
+import { initUiKit } from './app/uiKit';
+
+initUiKit();
 
 const queryClient = new QueryClient({
   defaultOptions: {

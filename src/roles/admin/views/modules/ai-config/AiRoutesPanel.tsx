@@ -1,14 +1,9 @@
 import { AlertTriangle } from 'lucide-react';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  adminService,
-  AiRouteSaveError,
-  type AiCapability,
-  type AiProviderCredentialDto,
-  type AiRouteDto,
-} from '@/services/admin.service';
+  adminService, AiRouteSaveError, type AiCapability, type AiProviderCredentialDto, type AiRouteDto, } from '@/services/admin.service';
 import { useTranslation } from '@/lib/i18n';
-import { AdminBadge, AdminButton, AdminCard, AdminField } from '../../components/AdminUi';
+import { Badge, Button, Card, Field } from '@/shared/ui';
 import { adminFieldClass } from '../../components/adminUiStyles';
 import type { ShowToast } from './AiProvidersPanel';
 import { AI_IMAGE_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
@@ -142,17 +137,17 @@ const RouteRow: React.FC<{
   return (
     <li className='py-5 first:pt-0 last:pb-0' data-testid={`ai-route-${capability}`}>
       <div className='flex flex-wrap items-center gap-2'>
-        <h3 className='text-sm font-semibold text-admin-ink-strong'>
+        <h3 className='text-sm font-semibold text-studio-ink'>
           {t(`admin.aiConfig.routes.capability.${capability}`)}
         </h3>
         {!route.primary && (
-          <AdminBadge tone='warning'>{t('admin.aiConfig.routes.notConfigured')}</AdminBadge>
+          <Badge radius='md' wrap tone='warning'>{t('admin.aiConfig.routes.notConfigured')}</Badge>
         )}
         {route.primary && !enabled && (
-          <AdminBadge tone='danger'>{t('admin.aiConfig.routes.disabledBadge')}</AdminBadge>
+          <Badge radius='md' wrap tone='danger'>{t('admin.aiConfig.routes.disabledBadge')}</Badge>
         )}
       </div>
-      <p className='mt-0.5 text-sm text-admin-muted'>
+      <p className='mt-0.5 text-sm text-studio-ink-subtle'>
         {t(`admin.aiConfig.routes.capabilityHint.${capability}`)}
       </p>
 
@@ -166,10 +161,10 @@ const RouteRow: React.FC<{
             className='mt-0.5 w-4 h-4 accent-[#F97316]'
           />
           <span>
-            <span className='block text-sm font-medium text-admin-ink'>
+            <span className='block text-sm font-medium text-studio-ink-muted'>
               {t('admin.aiConfig.routes.imageEnabledLabel')}
             </span>
-            <span className='block text-xs text-admin-muted'>
+            <span className='block text-xs text-studio-ink-subtle'>
               {t('admin.aiConfig.routes.imageEnabledHint')}
             </span>
           </span>
@@ -177,7 +172,7 @@ const RouteRow: React.FC<{
       )}
 
       <div className='mt-3 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-4 items-end'>
-        <AdminField
+        <Field labelSize='sm'
           label={t('admin.aiConfig.routes.primaryLabel')}
           htmlFor={primarySelectId}
           required
@@ -197,8 +192,8 @@ const RouteRow: React.FC<{
               </option>
             ))}
           </select>
-        </AdminField>
-        <AdminField label={t('admin.aiConfig.routes.fallbackLabel')} htmlFor={fallbackSelectId}>
+        </Field>
+        <Field labelSize='sm' label={t('admin.aiConfig.routes.fallbackLabel')} htmlFor={fallbackSelectId}>
           <select
             id={fallbackSelectId}
             value={fallbackId}
@@ -216,10 +211,10 @@ const RouteRow: React.FC<{
                 </option>
               ))}
           </select>
-        </AdminField>
-        <AdminButton variant='primary' onClick={handleSave} isLoading={saving} disabled={!dirty}>
+        </Field>
+        <Button radius='xl' density='comfortable' variant='primary' onClick={handleSave} loading={saving} disabled={!dirty}>
           {t('admin.aiConfig.routes.save')}
-        </AdminButton>
+        </Button>
       </div>
 
       {error ? (
@@ -227,10 +222,10 @@ const RouteRow: React.FC<{
           {error}
         </p>
       ) : (
-        <p className='mt-2 text-xs text-admin-muted'>{fallbackNote}</p>
+        <p className='mt-2 text-xs text-studio-ink-subtle'>{fallbackNote}</p>
       )}
       {eligible.length === 0 && (
-        <p className='mt-1 text-xs text-admin-muted'>
+        <p className='mt-1 text-xs text-studio-ink-subtle'>
           {t(`admin.aiConfig.routes.noEligible.${capability}`)}
         </p>
       )}
@@ -277,17 +272,17 @@ export const AiRoutesPanel: React.FC<{ showToast: ShowToast }> = ({ showToast })
     };
 
   return (
-    <AdminCard title={t('admin.aiConfig.routes.cardTitle')}>
+    <Card radius='2xl' title={t('admin.aiConfig.routes.cardTitle')}>
       {loading ? (
-        <p className='py-6 text-center text-sm text-admin-muted'>
+        <p className='py-6 text-center text-sm text-studio-ink-subtle'>
           {t('admin.aiConfig.routes.loading')}
         </p>
       ) : error ? (
         <div className='flex flex-wrap items-center justify-between gap-3 text-sm text-red-700'>
           {t('admin.aiConfig.routes.loadError')}
-          <AdminButton size='sm' onClick={load}>
+          <Button radius='xl' density='comfortable' size='sm' onClick={load}>
             {t('admin.aiConfig.routes.retry')}
-          </AdminButton>
+          </Button>
         </div>
       ) : (
         <>
@@ -304,7 +299,7 @@ export const AiRoutesPanel: React.FC<{ showToast: ShowToast }> = ({ showToast })
               })}
             </p>
           )}
-          <ul className='divide-y divide-admin-line'>
+          <ul className='divide-y divide-studio-line'>
             {CAPABILITIES.map((c) => (
               <RouteRow
                 key={c}
@@ -320,6 +315,6 @@ export const AiRoutesPanel: React.FC<{ showToast: ShowToast }> = ({ showToast })
           </ul>
         </>
       )}
-    </AdminCard>
+    </Card>
   );
 };

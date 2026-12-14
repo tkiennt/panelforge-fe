@@ -2,14 +2,11 @@ import React, { useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { KeyRound } from 'lucide-react';
 import {
-  adminService,
-  type AdminEmailTemplateDto,
-  type EmailTemplateContent,
-} from '@/services/admin.service';
+  adminService, type AdminEmailTemplateDto, type EmailTemplateContent, } from '@/services/admin.service';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { useDebounce } from '@/hooks/common/useDebounce';
-import { AdminBadge, AdminButton, AdminCard, AdminField } from '../components/AdminUi';
+import { Badge, Button, Card, Field } from '@/shared/ui';
 import { adminFieldClass, adminFocusRing } from '../components/adminUiStyles';
 
 const QUERY_KEY = ['adminEmailTemplates'];
@@ -155,7 +152,7 @@ export const EmailTemplatesCard: React.FC<{
       className: cn(adminFieldClass, field.multiline && 'min-h-16 py-2 leading-relaxed'),
     };
     return (
-      <AdminField
+      <Field labelSize='sm'
         key={field.key}
         label={t(`admin.emailSettings.templates.${field.key}`)}
         htmlFor={id}
@@ -181,22 +178,22 @@ export const EmailTemplatesCard: React.FC<{
             maxLength={field.key === 'subject' ? 200 : 2000}
           />
         )}
-      </AdminField>
+      </Field>
     );
   };
 
   return (
-    <AdminCard
+    <Card radius='2xl'
       title={t('admin.emailSettings.templates.title')}
     >
       {isLoading ? (
-        <p className='text-sm text-admin-muted'>{t('admin.emailSettings.templates.loading')}</p>
+        <p className='text-sm text-studio-ink-subtle'>{t('admin.emailSettings.templates.loading')}</p>
       ) : isError || !template || !draft || !errors ? (
         <div className='flex flex-wrap items-center gap-3' role='alert'>
           <p className='text-sm text-red-700'>{(error as Error | null)?.message}</p>
-          <AdminButton size='sm' onClick={() => refetch()}>
+          <Button radius='xl' density='comfortable' size='sm' onClick={() => refetch()}>
             {t('admin.emailSettings.templates.retry')}
-          </AdminButton>
+          </Button>
         </div>
       ) : (
         <div className='grid gap-5 lg:grid-cols-[220px_minmax(0,1fr)]'>
@@ -217,21 +214,21 @@ export const EmailTemplatesCard: React.FC<{
                         'w-full text-left px-3 py-2 rounded-xl border transition-colors cursor-pointer',
                         adminFocusRing,
                         active
-                          ? 'border-admin-accent bg-admin-accent-soft'
-                          : 'border-admin-line bg-admin-field hover:bg-admin-hover',
+                          ? 'border-studio-accent bg-studio-accent-soft'
+                          : 'border-studio-line bg-studio-paper-pure hover:bg-studio-hover',
                       )}
                     >
                       <span className='flex items-start justify-between gap-2'>
-                        <span className='text-sm font-semibold text-admin-ink-strong'>
+                        <span className='text-sm font-semibold text-studio-ink'>
                           {t(`admin.emailSettings.templates.keys.${x.key}`, x.key)}
                         </span>
                         {(x.isCustomized || drafts[x.key]) && (
-                          <AdminBadge tone='accent'>
+                          <Badge radius='md' wrap tone='brand'>
                             {t('admin.emailSettings.templates.customized')}
-                          </AdminBadge>
+                          </Badge>
                         )}
                       </span>
-                      <span className='block mt-0.5 text-[11px] text-admin-muted line-clamp-1'>
+                      <span className='block mt-0.5 text-[11px] text-studio-ink-subtle line-clamp-1'>
                         {t(`admin.emailSettings.templates.when.${x.key}`, '')}
                       </span>
                     </button>
@@ -251,7 +248,7 @@ export const EmailTemplatesCard: React.FC<{
               className='space-y-3 min-w-0'
             >
               {template.changedAt && (
-                <p className='text-xs text-admin-muted'>
+                <p className='text-xs text-studio-ink-subtle'>
                   {t('admin.emailSettings.templates.changed', {
                     date: dateTime.format(new Date(template.changedAt)),
                     name: template.changedByName ?? '—',
@@ -264,13 +261,13 @@ export const EmailTemplatesCard: React.FC<{
               </div>
               {renderField(FIELDS[2])}
               {template.hasCode && (
-                <div className='flex items-center gap-2.5 px-3 py-2 rounded-xl border border-dashed border-admin-line bg-admin-subtle'>
-                  <KeyRound className='w-4 h-4 text-admin-muted shrink-0' aria-hidden />
+                <div className='flex items-center gap-2.5 px-3 py-2 rounded-xl border border-dashed border-studio-line bg-studio-paper-warm'>
+                  <KeyRound className='w-4 h-4 text-studio-ink-subtle shrink-0' aria-hidden />
                   <div className='min-w-0'>
-                    <span className='text-xs font-semibold text-admin-ink'>
+                    <span className='text-xs font-semibold text-studio-ink-muted'>
                       {t('admin.emailSettings.templates.codeBox')}
                     </span>{' '}
-                    <span className='text-xs text-admin-muted'>
+                    <span className='text-xs text-studio-ink-subtle'>
                       {t('admin.emailSettings.templates.codeBoxHint')}
                     </span>
                   </div>
@@ -281,19 +278,19 @@ export const EmailTemplatesCard: React.FC<{
               </div>
 
               <div className='space-y-2'>
-                <p className='text-xs text-admin-muted'>
+                <p className='text-xs text-studio-ink-subtle'>
                   {t('admin.emailSettings.templates.insertLabel')}
                 </p>
                 <div className='flex flex-wrap gap-2'>
                   {template.placeholders.map((p) => (
-                    <AdminButton
+                    <Button radius='xl' density='comfortable'
                       key={p}
                       size='sm'
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => insert(p)}
                     >
                       + {t(`admin.emailSettings.templates.fields.${p}`, p)}
-                    </AdminButton>
+                    </Button>
                   ))}
                 </div>
                 {errors.unknown.length > 0 && (
@@ -306,39 +303,39 @@ export const EmailTemplatesCard: React.FC<{
               </div>
 
               <div className='flex flex-wrap justify-end gap-2 pt-2'>
-                <AdminButton
+                <Button radius='xl' density='comfortable'
                   onClick={() => setDraft(template.defaultContent)}
                   disabled={save.isPending}
                 >
                   {t('admin.emailSettings.templates.useDefault')}
-                </AdminButton>
-                <AdminButton
+                </Button>
+                <Button radius='xl' density='comfortable'
                   onClick={() =>
                     guard(() => sendTest.mutate({ key: template.key, content: draft }))
                   }
-                  isLoading={sendTest.isPending}
+                  loading={sendTest.isPending}
                 >
                   {t('admin.emailSettings.templates.sendTest')}
-                </AdminButton>
-                <AdminButton type='submit' variant='primary' isLoading={save.isPending}>
+                </Button>
+                <Button radius='xl' density='comfortable' type='submit' variant='primary' loading={save.isPending}>
                   {t('admin.emailSettings.templates.save')}
-                </AdminButton>
+                </Button>
               </div>
             </form>
 
             <section className='space-y-2 min-w-0' aria-live='polite'>
               <div>
-                <p className='text-sm font-semibold text-admin-ink'>
+                <p className='text-sm font-semibold text-studio-ink-muted'>
                   {t('admin.emailSettings.templates.preview')}
                 </p>
-                <p className='text-xs text-admin-muted'>
+                <p className='text-xs text-studio-ink-subtle'>
                   {t('admin.emailSettings.templates.previewHint')}
                 </p>
               </div>
-              <div className='rounded-xl border border-admin-line bg-studio-paper-pure overflow-hidden'>
+              <div className='rounded-xl border border-studio-line bg-studio-paper-pure overflow-hidden'>
                 {preview.data ? (
                   <>
-                    <p className='px-4 py-2 border-b border-admin-line text-sm font-semibold text-studio-ink break-all'>
+                    <p className='px-4 py-2 border-b border-studio-line text-sm font-semibold text-studio-ink break-all'>
                       {preview.data.subject}
                     </p>
                     <iframe
@@ -349,7 +346,7 @@ export const EmailTemplatesCard: React.FC<{
                     />
                   </>
                 ) : (
-                  <p className='p-4 text-sm text-admin-muted'>
+                  <p className='p-4 text-sm text-studio-ink-subtle'>
                     {preview.isError
                       ? (preview.error as Error).message
                       : t('admin.emailSettings.templates.previewLoading')}
@@ -360,6 +357,6 @@ export const EmailTemplatesCard: React.FC<{
           </div>
         </div>
       )}
-    </AdminCard>
+    </Card>
   );
 };

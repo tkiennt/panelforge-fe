@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { adminService, type AdminUserItem, type CreateUserPayload } from '@/services/admin.service';
 import { useTranslation } from '@/lib/i18n';
-import { AdminButton, AdminField, AdminModal } from './AdminUi';
+import { Button, Field, Modal } from '@/shared/ui';
 import { adminFieldClass } from './adminUiStyles';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -76,28 +76,28 @@ export const AdminCreateUserModal: React.FC<{
   ];
 
   return (
-    <AdminModal
+    <Modal isOpen={true} className='pf-admin bg-studio-paper-card border-studio-line text-studio-ink-muted'
       title={t('admin.users.createModal.title')}
       description={t('admin.users.createModal.description')}
       onClose={onClose}
       footer={
         <>
-          <AdminButton onClick={onClose} disabled={create.isPending}>
+          <Button radius='xl' density='comfortable' onClick={onClose} disabled={create.isPending}>
             {t('admin.users.assignModal.cancel')}
-          </AdminButton>
-          <AdminButton
+          </Button>
+          <Button radius='xl' density='comfortable'
             type='submit'
             form='admin-create-user-form'
             variant='primary'
-            isLoading={create.isPending}
+            loading={create.isPending}
           >
             {t('admin.users.createModal.submit')}
-          </AdminButton>
+          </Button>
         </>
       }
     >
       <form id='admin-create-user-form' onSubmit={submit} noValidate className='space-y-4'>
-        <AdminField
+        <Field labelSize='sm'
           label={t('admin.users.createModal.email')}
           htmlFor='create-user-email'
           required
@@ -111,8 +111,8 @@ export const AdminCreateUserModal: React.FC<{
             autoComplete='off'
             className={adminFieldClass}
           />
-        </AdminField>
-        <AdminField
+        </Field>
+        <Field labelSize='sm'
           label={t('admin.users.createModal.fullName')}
           htmlFor='create-user-name'
           required
@@ -125,8 +125,8 @@ export const AdminCreateUserModal: React.FC<{
             maxLength={100}
             className={adminFieldClass}
           />
-        </AdminField>
-        <AdminField
+        </Field>
+        <Field labelSize='sm'
           label={t('admin.users.createModal.password')}
           htmlFor='create-user-password'
           required
@@ -141,15 +141,15 @@ export const AdminCreateUserModal: React.FC<{
             autoComplete='new-password'
             className={adminFieldClass}
           />
-        </AdminField>
+        </Field>
         <fieldset className='space-y-2'>
-          <legend className='text-sm font-semibold text-admin-ink mb-2'>
+          <legend className='text-sm font-semibold text-studio-ink-muted mb-2'>
             {t('admin.users.assignModal.systemPermission')}
           </legend>
           {roles.map((r) => (
             <label
               key={r.key}
-              className='flex items-start gap-3 p-3 rounded-xl border border-admin-line bg-admin-field cursor-pointer has-[:checked]:border-admin-accent has-[:checked]:bg-admin-accent-soft has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-admin-accent'
+              className='flex items-start gap-3 p-3 rounded-xl border border-studio-line bg-studio-paper-pure cursor-pointer has-[:checked]:border-studio-accent has-[:checked]:bg-studio-accent-soft has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-studio-accent'
             >
               <input
                 type='radio'
@@ -159,8 +159,8 @@ export const AdminCreateUserModal: React.FC<{
                 onChange={() => setDraft({ ...draft, role: r.key })}
               />
               <span>
-                <span className='block text-sm font-semibold text-admin-ink-strong'>{r.label}</span>
-                <span className='block text-sm text-admin-muted'>{r.desc}</span>
+                <span className='block text-sm font-semibold text-studio-ink'>{r.label}</span>
+                <span className='block text-sm text-studio-ink-subtle'>{r.desc}</span>
               </span>
             </label>
           ))}
@@ -171,6 +171,6 @@ export const AdminCreateUserModal: React.FC<{
           </p>
         )}
       </form>
-    </AdminModal>
+    </Modal>
   );
 };

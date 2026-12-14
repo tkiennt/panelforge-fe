@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { adminService, type AdminEmailSettingsDto } from '@/services/admin.service';
 import { useTranslation } from '@/lib/i18n';
-import { AdminBadge, AdminButton, AdminCard } from '../components/AdminUi';
+import { Badge, Button, Card } from '@/shared/ui';
 
 export const EMAIL_SETTINGS_HISTORY_KEY = ['adminEmailSettingsHistory'];
 
@@ -40,31 +40,31 @@ export const EmailSettingsHistoryCard: React.FC<{
   if (!isLoading && !isError && !data?.length) return null;
 
   return (
-    <AdminCard title={t('admin.emailSettings.history.title')}>
+    <Card radius='2xl' title={t('admin.emailSettings.history.title')}>
       {isLoading ? (
-        <p className='text-sm text-admin-muted'>{t('admin.emailSettings.history.loading')}</p>
+        <p className='text-sm text-studio-ink-subtle'>{t('admin.emailSettings.history.loading')}</p>
       ) : isError ? (
         <div className='flex flex-wrap items-center gap-3' role='alert'>
           <p className='text-sm text-red-700'>{(error as Error).message}</p>
-          <AdminButton size='sm' onClick={() => refetch()}>
+          <Button radius='xl' density='comfortable' size='sm' onClick={() => refetch()}>
             {t('admin.emailSettings.history.retry')}
-          </AdminButton>
+          </Button>
         </div>
       ) : !data?.length ? (
-        <p className='text-sm text-admin-muted'>{t('admin.emailSettings.history.empty')}</p>
+        <p className='text-sm text-studio-ink-subtle'>{t('admin.emailSettings.history.empty')}</p>
       ) : (
-        <ul className='divide-y divide-admin-line'>
+        <ul className='divide-y divide-studio-line'>
           {data.map((v) => (
             <li key={v.id} className='flex flex-wrap items-center justify-between gap-3 py-3'>
               <div className='min-w-0'>
-                <p className='text-sm font-semibold text-admin-ink-strong break-all'>
+                <p className='text-sm font-semibold text-studio-ink break-all'>
                   {t('admin.emailSettings.history.entry', {
                     sender: v.senderEmail,
                     server: v.smtpServer,
                     port: v.smtpPort,
                   })}
                 </p>
-                <p className='text-xs text-admin-muted'>
+                <p className='text-xs text-studio-ink-subtle'>
                   {t('admin.emailSettings.history.by', {
                     date: dateTime.format(new Date(v.changedAt)),
                     name: v.changedByName ?? '—',
@@ -72,38 +72,38 @@ export const EmailSettingsHistoryCard: React.FC<{
                 </p>
               </div>
               {v.isCurrent ? (
-                <AdminBadge tone='success'>{t('admin.emailSettings.history.current')}</AdminBadge>
+                <Badge radius='md' wrap tone='success'>{t('admin.emailSettings.history.current')}</Badge>
               ) : confirmingId === v.id ? (
                 <div className='flex gap-2'>
-                  <AdminButton
+                  <Button radius='xl' density='comfortable'
                     size='sm'
                     onClick={() => setConfirmingId(null)}
                     disabled={restore.isPending}
                   >
                     {t('admin.emailSettings.history.cancel')}
-                  </AdminButton>
-                  <AdminButton
+                  </Button>
+                  <Button radius='xl' density='comfortable'
                     size='sm'
                     variant='primary'
-                    isLoading={restore.isPending}
+                    loading={restore.isPending}
                     onClick={() => restore.mutate(v)}
                   >
                     {t('admin.emailSettings.history.confirmRestore')}
-                  </AdminButton>
+                  </Button>
                 </div>
               ) : (
-                <AdminButton
+                <Button radius='xl' density='comfortable'
                   size='sm'
                   onClick={() => setConfirmingId(v.id)}
                   disabled={restore.isPending}
                 >
                   {t('admin.emailSettings.history.restore')}
-                </AdminButton>
+                </Button>
               )}
             </li>
           ))}
         </ul>
       )}
-    </AdminCard>
+    </Card>
   );
 };

@@ -2,14 +2,11 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { isAxiosError } from 'axios';
 import { RefreshCw } from 'lucide-react';
 import {
-  paymentService,
-  POPULAR_VIETNAM_BANKS,
-  PlatformBankAccountResponseDto,
-} from '@/services/payment.service';
+  paymentService, POPULAR_VIETNAM_BANKS, PlatformBankAccountResponseDto, } from '@/services/payment.service';
 import { getApiErrorMessage } from '@/lib/api-error';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
-import { AdminButton, AdminCard, AdminPageHeader, AdminToast } from '../components/AdminUi';
+import { Button, Card, PageHeader, ToastPortal } from '@/shared/ui';
 import { adminFieldClass, useAdminToast } from '../components/adminUiStyles';
 
 type Form = { bankBin: string; accountNo: string; accountName: string; twoFactorCode: string };
@@ -120,42 +117,42 @@ export const PaymentSettings: React.FC = () => {
 
   return (
     <>
-      <AdminToast toast={toast} onClose={clearToast} />
+      <ToastPortal className='pf-admin' toast={toast} onClose={clearToast} />
 
-      <AdminPageHeader
+      <PageHeader accentRule={false}
         title={t('admin.nav.items.bank')}
         actions={
-          <AdminButton
+          <Button radius='xl' density='comfortable'
             onClick={fetchAccount}
-            isLoading={loading}
-            icon={<RefreshCw className='w-4 h-4' />}
+            loading={loading}
+            leadingIcon={<RefreshCw className='w-4 h-4' />}
           >
             {t('admin.payments.refresh')}
-          </AdminButton>
+          </Button>
         }
       />
 
       {loadError ? (
-        <AdminCard>
+        <Card radius='2xl'>
           <div className='flex flex-wrap items-center justify-between gap-3 text-sm text-red-700'>
             {t('admin.payments.loadError')}
-            <AdminButton size='sm' onClick={fetchAccount}>
+            <Button radius='xl' density='comfortable' size='sm' onClick={fetchAccount}>
               {t('admin.payments.retry')}
-            </AdminButton>
+            </Button>
           </div>
-        </AdminCard>
+        </Card>
       ) : (
         <div className='space-y-6'>
           {!current && (
-            <AdminCard title={t('admin.payments.currentTitle')}>
-              <p className='text-sm text-admin-muted py-4 text-center'>
+            <Card radius='2xl' title={t('admin.payments.currentTitle')}>
+              <p className='text-sm text-studio-ink-subtle py-4 text-center'>
                 {t('admin.payments.loading')}
               </p>
-            </AdminCard>
+            </Card>
           )}
 
           <form onSubmit={handleSave} noValidate>
-            <AdminCard title={t('admin.payments.formTitle')} description={currentSummary}>
+            <Card radius='2xl' title={t('admin.payments.formTitle')} description={currentSummary}>
               <div className='grid grid-cols-1 md:grid-cols-2 gap-4'>
                 <div>
                   <label htmlFor='pay-bankBin' className='block text-sm font-semibold mb-1'>
@@ -243,35 +240,35 @@ export const PaymentSettings: React.FC = () => {
                 </div>
               </div>
               <div className='flex justify-end gap-2 mt-5'>
-                <AdminButton onClick={fetchAccount} disabled={saving || loading}>
+                <Button radius='xl' density='comfortable' onClick={fetchAccount} disabled={saving || loading}>
                   {t('admin.payments.reset')}
-                </AdminButton>
-                <AdminButton type='submit' variant='primary' isLoading={saving} disabled={loading}>
+                </Button>
+                <Button radius='xl' density='comfortable' type='submit' variant='primary' loading={saving} disabled={loading}>
                   {t('admin.payments.save')}
-                </AdminButton>
+                </Button>
               </div>
-            </AdminCard>
+            </Card>
           </form>
 
           {data && data.history.length > 0 && (
-            <AdminCard title={t('admin.payments.historyTitle')}>
-              <ul className='divide-y divide-admin-line text-sm'>
+            <Card radius='2xl' title={t('admin.payments.historyTitle')}>
+              <ul className='divide-y divide-studio-line text-sm'>
                 {data.history.map((h, i) => (
                   <li
                     key={`${h.changedAt}-${i}`}
                     className='py-2 flex flex-wrap justify-between gap-2'
                   >
-                    <span className='text-admin-ink-strong'>
+                    <span className='text-studio-ink'>
                       {h.bankName} · <span className='tabular-nums'>{h.accountNo}</span> ·{' '}
                       {h.accountName}
                     </span>
-                    <span className='text-admin-muted'>
+                    <span className='text-studio-ink-subtle'>
                       {h.changedByName ?? '—'} · {fmtDate(h.changedAt)}
                     </span>
                   </li>
                 ))}
               </ul>
-            </AdminCard>
+            </Card>
           )}
         </div>
       )}

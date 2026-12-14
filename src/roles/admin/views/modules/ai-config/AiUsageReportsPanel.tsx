@@ -1,31 +1,18 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { Activity, AlertTriangle, Coins, DollarSign, Download, RefreshCw } from 'lucide-react';
 import {
-  adminService,
-  type AiUsageReportItemDto,
-  type AiUsageRecordDto,
-  type AiUsageRecordsFilterParams,
-  downloadBlob,
-} from '@/services/admin.service';
+  adminService, type AiUsageReportItemDto, type AiUsageRecordDto, type AiUsageRecordsFilterParams, downloadBlob, } from '@/services/admin.service';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
-import { Card, CardBody, CardHeader } from '@/shared/ui';
+import { CardBody, CardHeader } from '@/shared/ui';
 import { StatBarChart, type StatBarDatum } from '@/shared/ui/charts/StatBarChart';
 import { hasAnyValue } from '@/shared/ui/charts/chartData';
 import {
-  AdminAnchorStrip,
-  AdminBadge,
-  AdminButton,
-  AdminCard,
-  AdminField,
-  AdminPagination,
-  AdminTableState,
-  type AdminTone,
-} from '../../components/AdminUi';
+  SummaryBand, Badge, Button, Card, Field, Pagination, TableStateRow, type SurfaceTone } from '@/shared/ui';
 import { adminFieldClass, adminFocusRing, adminTable } from '../../components/adminUiStyles';
 import type { ShowToast } from './AiProvidersPanel';
 
-const STATUS_OPTIONS: { value: string; labelKey: string; tone: AdminTone }[] = [
+const STATUS_OPTIONS: { value: string; labelKey: string; tone: SurfaceTone }[] = [
   { value: '', labelKey: 'admin.aiConfig.status.all', tone: 'neutral' },
   { value: 'Succeeded', labelKey: 'admin.aiConfig.status.succeeded', tone: 'success' },
   { value: 'Failed', labelKey: 'admin.aiConfig.status.failed', tone: 'danger' },
@@ -181,7 +168,7 @@ export const AiUsageReportsPanel: React.FC<{ showToast: ShowToast }> = ({ showTo
 
   return (
     <>
-      <AdminAnchorStrip
+      <SummaryBand
         items={[
           {
             label: t('admin.aiConfig.reports.statCalls'),
@@ -242,14 +229,14 @@ export const AiUsageReportsPanel: React.FC<{ showToast: ShowToast }> = ({ showTo
         </Card>
       )}
 
-      <AdminCard bodyClassName='p-0'>
+      <Card radius='2xl' bodyClassName='p-0'>
         <form
           onSubmit={handleApplyFilter}
-          className='px-5 py-3.5 border-b border-admin-line flex flex-wrap items-end gap-3'
+          className='px-5 py-3.5 border-b border-studio-line flex flex-wrap items-end gap-3'
           aria-label={t('admin.aiConfig.reports.filterAriaLabel')}
         >
           <div className='grid flex-1 min-w-0 grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3'>
-            <AdminField label={t('admin.aiConfig.reports.featureLabel')} htmlFor='ai-f-feature'>
+            <Field labelSize='sm' label={t('admin.aiConfig.reports.featureLabel')} htmlFor='ai-f-feature'>
               <input
                 id='ai-f-feature'
                 type='text'
@@ -258,8 +245,8 @@ export const AiUsageReportsPanel: React.FC<{ showToast: ShowToast }> = ({ showTo
                 onChange={(e) => setFilterFeature(e.target.value)}
                 className={adminFieldClass}
               />
-            </AdminField>
-            <AdminField label={t('admin.aiConfig.reports.statusLabel')} htmlFor='ai-f-status'>
+            </Field>
+            <Field labelSize='sm' label={t('admin.aiConfig.reports.statusLabel')} htmlFor='ai-f-status'>
               <select
                 id='ai-f-status'
                 value={filterStatus}
@@ -272,8 +259,8 @@ export const AiUsageReportsPanel: React.FC<{ showToast: ShowToast }> = ({ showTo
                   </option>
                 ))}
               </select>
-            </AdminField>
-            <AdminField label={t('admin.aiConfig.reports.fromDateLabel')} htmlFor='ai-f-from'>
+            </Field>
+            <Field labelSize='sm' label={t('admin.aiConfig.reports.fromDateLabel')} htmlFor='ai-f-from'>
               <input
                 id='ai-f-from'
                 type='date'
@@ -281,8 +268,8 @@ export const AiUsageReportsPanel: React.FC<{ showToast: ShowToast }> = ({ showTo
                 onChange={(e) => setFilterFrom(e.target.value)}
                 className={adminFieldClass}
               />
-            </AdminField>
-            <AdminField
+            </Field>
+            <Field labelSize='sm'
               label={t('admin.aiConfig.reports.toDateLabel')}
               htmlFor='ai-f-to'
               error={dateError}
@@ -295,23 +282,23 @@ export const AiUsageReportsPanel: React.FC<{ showToast: ShowToast }> = ({ showTo
                 aria-invalid={!!dateError}
                 className={cn(adminFieldClass, dateError && 'border-red-400')}
               />
-            </AdminField>
+            </Field>
           </div>
           <div className='flex flex-wrap justify-end gap-2 ml-auto'>
-            <AdminButton variant='ghost' onClick={handleResetFilter} disabled={!isFiltered}>
+            <Button radius='xl' density='comfortable' variant='ghost' onClick={handleResetFilter} disabled={!isFiltered}>
               {t('admin.aiConfig.reports.resetFilter')}
-            </AdminButton>
-            <AdminButton
+            </Button>
+            <Button radius='xl' density='comfortable'
               onClick={handleExportCsv}
-              isLoading={exportingCsv}
+              loading={exportingCsv}
               disabled={loadingRecords}
-              icon={<Download className='w-4 h-4' />}
+              leadingIcon={<Download className='w-4 h-4' />}
             >
               {t('admin.aiConfig.reports.exportCsv')}
-            </AdminButton>
-            <AdminButton type='submit' variant='primary'>
+            </Button>
+            <Button radius='xl' density='comfortable' type='submit' variant='primary'>
               {t('admin.aiConfig.reports.applyFilter')}
-            </AdminButton>
+            </Button>
           </div>
         </form>
         <div className={adminTable.wrap}>
@@ -332,31 +319,31 @@ export const AiUsageReportsPanel: React.FC<{ showToast: ShowToast }> = ({ showTo
             </thead>
             <tbody className={adminTable.tbody}>
               {loadingRecords ? (
-                <AdminTableState
+                <TableStateRow emptyTestId='admin-table-empty'
                   colSpan={COLS}
                   kind='loading'
                   message={t('admin.aiConfig.reports.loading')}
                 />
               ) : recordsError ? (
-                <AdminTableState
+                <TableStateRow emptyTestId='admin-table-empty'
                   colSpan={COLS}
                   kind='error'
                   message={t('admin.aiConfig.reports.loadError')}
                   action={
-                    <AdminButton size='sm' onClick={fetchRecords}>
+                    <Button radius='xl' density='comfortable' size='sm' onClick={fetchRecords}>
                       {t('admin.aiConfig.reports.retry')}
-                    </AdminButton>
+                    </Button>
                   }
                 />
               ) : records.length === 0 ? (
                 isFiltered ? (
-                  <AdminTableState
+                  <TableStateRow emptyTestId='admin-table-empty'
                     colSpan={COLS}
                     kind='no-results'
                     message={t('admin.aiConfig.reports.noResults')}
                   />
                 ) : (
-                  <AdminTableState
+                  <TableStateRow emptyTestId='admin-table-empty'
                     colSpan={COLS}
                     kind='empty'
                     message={t('admin.aiConfig.reports.empty')}
@@ -368,10 +355,10 @@ export const AiUsageReportsPanel: React.FC<{ showToast: ShowToast }> = ({ showTo
                   return (
                     <tr key={rec.id} className={adminTable.tr}>
                       <td className={`${adminTable.td} whitespace-nowrap tabular-nums`}>
-                        <div className='font-medium text-admin-ink-strong'>
+                        <div className='font-medium text-studio-ink'>
                           {new Date(rec.occurredAtUtc).toLocaleTimeString(locale)}
                         </div>
-                        <div className='text-xs text-admin-muted'>
+                        <div className='text-xs text-studio-ink-subtle'>
                           {new Date(rec.occurredAtUtc).toLocaleDateString(locale)}
                         </div>
                       </td>
@@ -379,7 +366,7 @@ export const AiUsageReportsPanel: React.FC<{ showToast: ShowToast }> = ({ showTo
                         <div className='font-medium'>{rec.feature}</div>
                         {rec.workspaceId && (
                           <div
-                            className='text-xs text-admin-muted font-mono'
+                            className='text-xs text-studio-ink-subtle font-mono'
                             title={rec.workspaceId}
                           >
                             Studio {rec.workspaceId.substring(0, 8)}…
@@ -388,11 +375,11 @@ export const AiUsageReportsPanel: React.FC<{ showToast: ShowToast }> = ({ showTo
                       </td>
                       <td className={adminTable.td}>
                         <div className='font-medium'>{rec.provider}</div>
-                        <div className='text-xs text-admin-muted font-mono'>{rec.model || '—'}</div>
+                        <div className='text-xs text-studio-ink-subtle font-mono'>{rec.model || '—'}</div>
                       </td>
                       <td className={`${adminTable.td} text-right tabular-nums whitespace-nowrap`}>
                         <div className='font-medium'>{fmt(rec.totalTokens)}</div>
-                        <div className='text-xs text-admin-muted'>
+                        <div className='text-xs text-studio-ink-subtle'>
                           {t('admin.aiConfig.reports.tokensBreakdown', {
                             prompt: fmt(rec.promptTokens),
                             completion: fmt(rec.completionTokens),
@@ -402,13 +389,13 @@ export const AiUsageReportsPanel: React.FC<{ showToast: ShowToast }> = ({ showTo
                       <td className={`${adminTable.td} text-right tabular-nums whitespace-nowrap`}>
                         ${(rec.costUsd || 0).toFixed(5)}
                         {rec.durationMs ? (
-                          <div className='text-xs text-admin-muted'>{fmt(rec.durationMs)} ms</div>
+                          <div className='text-xs text-studio-ink-subtle'>{fmt(rec.durationMs)} ms</div>
                         ) : null}
                       </td>
                       <td className={adminTable.td}>
-                        <AdminBadge tone={st?.tone ?? 'neutral'}>
+                        <Badge radius='md' wrap tone={st?.tone ?? 'neutral'}>
                           {st ? t(st.labelKey) : rec.status}
-                        </AdminBadge>
+                        </Badge>
                         {rec.errorMessage && (
                           <div
                             className='mt-1 text-xs text-red-700 max-w-xs line-clamp-2 break-words'
@@ -425,7 +412,7 @@ export const AiUsageReportsPanel: React.FC<{ showToast: ShowToast }> = ({ showTo
             </tbody>
           </table>
         </div>
-        <AdminPagination
+        <Pagination
           page={page}
           totalPages={totalPages}
           shown={records.length}
@@ -434,7 +421,7 @@ export const AiUsageReportsPanel: React.FC<{ showToast: ShowToast }> = ({ showTo
           disabled={loadingRecords}
           onPageChange={setPage}
         />
-      </AdminCard>
+      </Card>
     </>
   );
 };

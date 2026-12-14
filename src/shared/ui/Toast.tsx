@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { AlertCircle, AlertTriangle, CheckCircle2, Info, LogOut, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { AlertTone } from './Alert';
@@ -170,5 +171,32 @@ export function ToastStack({
         <Toast key={toast.id} toast={toast} closeLabel={closeLabel} onClose={onClose} />
       ))}
     </div>
+  );
+}
+
+export interface ToastPortalProps {
+  toast: { type: 'success' | 'warning' | 'error'; message: string } | null;
+  closeLabel?: string;
+  onClose: () => void;
+  className?: string;
+}
+
+/** Single-toast portal for views with local toast state. */
+export function ToastPortal({ toast, closeLabel = 'Close', onClose, className }: ToastPortalProps) {
+  if (!toast) return null;
+  return createPortal(
+    <div className={cn('fixed bottom-5 right-5 z-[var(--studio-z-toast)] max-w-sm', className)}>
+      <Toast
+        toast={{
+          id: 'single-toast',
+          title: toast.message,
+          description: '',
+          tone: toast.type === 'error' ? 'danger' : toast.type,
+        }}
+        closeLabel={closeLabel}
+        onClose={onClose}
+      />
+    </div>,
+    document.body,
   );
 }

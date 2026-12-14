@@ -4,12 +4,7 @@ import { MailCheck, Send } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { adminDetailService, type AdminUserDetailDto } from '@/services/adminDetail.service';
 import {
-  AdminButton,
-  AdminCard,
-  AdminField,
-  AdminModal,
-  AdminToast,
-} from '../../components/AdminUi';
+  Button, Card, Field, Modal, ToastPortal } from '@/shared/ui';
 import { adminFieldClass, useAdminToast } from '../../components/adminUiStyles';
 
 const REASON_MAX = 500;
@@ -68,61 +63,61 @@ export const EmailVerificationCard: React.FC<{ user: AdminUserDetailDto }> = ({ 
 
   return (
     <>
-      <AdminToast toast={toast} onClose={clearToast} />
-      <AdminCard
+      <ToastPortal className='pf-admin' toast={toast} onClose={clearToast} />
+      <Card radius='2xl'
         title={t('admin.details.user.emailUnverifiedTitle')}
         className='border-amber-200 bg-amber-50/60'
         actions={
           !user.isPendingInvitation && (
             <>
-              <AdminButton
+              <Button radius='xl' density='comfortable'
                 size='sm'
                 onClick={() => resend.mutate()}
-                isLoading={resend.isPending}
+                loading={resend.isPending}
                 disabled={busy || !user.isActive}
-                icon={<Send className='w-4 h-4' />}
+                leadingIcon={<Send className='w-4 h-4' />}
               >
                 {t('admin.details.user.resendVerification')}
-              </AdminButton>
-              <AdminButton
+              </Button>
+              <Button radius='xl' density='comfortable'
                 size='sm'
                 variant='primary'
                 onClick={() => setConfirmOpen(true)}
                 disabled={busy}
-                icon={<MailCheck className='w-4 h-4' />}
+                leadingIcon={<MailCheck className='w-4 h-4' />}
               >
                 {t('admin.details.user.confirmEmail')}
-              </AdminButton>
+              </Button>
             </>
           )
         }
       >
-        <p className='text-sm text-admin-ink'>{hint}</p>
-      </AdminCard>
+        <p className='text-sm text-studio-ink-muted'>{hint}</p>
+      </Card>
 
       {confirmOpen && (
-        <AdminModal
+        <Modal isOpen={true} className='pf-admin bg-studio-paper-card border-studio-line text-studio-ink-muted'
           title={t('admin.details.user.confirmEmailTitle')}
           description={t('admin.details.user.confirmEmailDescription', { email: user.email })}
           onClose={() => !confirm.isPending && setConfirmOpen(false)}
           footer={
             <>
-              <AdminButton onClick={() => setConfirmOpen(false)} disabled={confirm.isPending}>
+              <Button radius='xl' density='comfortable' onClick={() => setConfirmOpen(false)} disabled={confirm.isPending}>
                 {t('admin.details.user.confirmEmailCancel')}
-              </AdminButton>
-              <AdminButton
+              </Button>
+              <Button radius='xl' density='comfortable'
                 type='submit'
                 form='admin-confirm-email-form'
                 variant='primary'
-                isLoading={confirm.isPending}
+                loading={confirm.isPending}
               >
                 {t('admin.details.user.confirmEmailSubmit')}
-              </AdminButton>
+              </Button>
             </>
           }
         >
           <form id='admin-confirm-email-form' onSubmit={submit} noValidate>
-            <AdminField
+            <Field labelSize='sm'
               label={t('admin.details.user.confirmEmailReason')}
               htmlFor='admin-confirm-email-reason'
               required
@@ -138,9 +133,9 @@ export const EmailVerificationCard: React.FC<{ user: AdminUserDetailDto }> = ({ 
                 aria-invalid={!!reasonError}
                 className={adminFieldClass}
               />
-            </AdminField>
+            </Field>
           </form>
-        </AdminModal>
+        </Modal>
       )}
     </>
   );

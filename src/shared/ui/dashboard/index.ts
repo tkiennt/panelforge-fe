@@ -1,6 +1,7 @@
 export * from './statusTokens';
 export * from './format';
 export * from './KpiCard';
+export * from './StatCard';
 export * from './KpiRow';
 export * from './SummaryBand';
 export * from './Panel';

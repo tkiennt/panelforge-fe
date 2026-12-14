@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 import { Skeleton } from '@/shared/ui';
 import { GB, quotaService, QuotaPolicyDto } from '@/services/quota.service';
-import { AdminButton, AdminCard, AdminField } from '../../components/AdminUi';
+import { Button, Card, Field } from '@/shared/ui';
 import { adminFieldClass } from '../../components/adminUiStyles';
 import { useLocale } from './resourceFormat';
 import { AI_IMAGE_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
@@ -56,23 +56,23 @@ export const ResourcePolicyPanel: React.FC<{ onSaved: (message: string) => void 
 
   if (loadError)
     return (
-      <AdminCard>
+      <Card radius='2xl'>
         <div
           role='alert'
           className='flex flex-wrap items-center justify-between gap-3 text-sm text-red-800'
         >
           {loadError}
-          <AdminButton size='sm' onClick={load}>
+          <Button radius='xl' density='comfortable' size='sm' onClick={load}>
             {t('admin.resources.retry')}
-          </AdminButton>
+          </Button>
         </div>
-      </AdminCard>
+      </Card>
     );
   if (!form || !policy)
     return (
-      <AdminCard>
-        <Skeleton className='h-40 rounded-xl bg-admin-hover' aria-busy='true' />
-      </AdminCard>
+      <Card radius='2xl'>
+        <Skeleton className='h-40 rounded-xl bg-studio-hover' aria-busy='true' />
+      </Card>
     );
 
   const dirty = JSON.stringify(form) !== JSON.stringify(toForm(policy));
@@ -128,7 +128,7 @@ export const ResourcePolicyPanel: React.FC<{ onSaved: (message: string) => void 
   };
 
   return (
-    <AdminCard
+    <Card radius='2xl'
       title={t('admin.resources.policy.title')}
     >
       {policy.isFromSettings && (
@@ -138,7 +138,7 @@ export const ResourcePolicyPanel: React.FC<{ onSaved: (message: string) => void 
       )}
       <form noValidate onSubmit={submit} className='space-y-4 max-w-3xl'>
         <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
-          <AdminField
+          <Field labelSize='sm'
             label={t('admin.resources.policy.storage')}
             htmlFor='pol-storage'
             required
@@ -155,8 +155,8 @@ export const ResourcePolicyPanel: React.FC<{ onSaved: (message: string) => void 
               aria-invalid={!!errors.storage}
               className={cn(adminFieldClass, 'tabular-nums')}
             />
-          </AdminField>
-          <AdminField
+          </Field>
+          <Field labelSize='sm'
             label={t('admin.resources.policy.warn')}
             htmlFor='pol-warn'
             required
@@ -173,8 +173,8 @@ export const ResourcePolicyPanel: React.FC<{ onSaved: (message: string) => void 
               aria-invalid={!!errors.warn}
               className={cn(adminFieldClass, 'tabular-nums')}
             />
-          </AdminField>
-          <AdminField
+          </Field>
+          <Field labelSize='sm'
             label={t('admin.resources.policy.tokens')}
             htmlFor='pol-tokens'
             required
@@ -190,9 +190,9 @@ export const ResourcePolicyPanel: React.FC<{ onSaved: (message: string) => void 
               aria-invalid={!!errors.tokens}
               className={cn(adminFieldClass, 'tabular-nums')}
             />
-          </AdminField>
+          </Field>
           {AI_IMAGE_UI_ENABLED && (
-            <AdminField
+            <Field labelSize='sm'
               label={t('admin.resources.policy.images')}
               htmlFor='pol-images'
               required
@@ -207,9 +207,9 @@ export const ResourcePolicyPanel: React.FC<{ onSaved: (message: string) => void 
                 aria-invalid={!!errors.images}
                 className={cn(adminFieldClass, 'tabular-nums')}
               />
-            </AdminField>
+            </Field>
           )}
-          <AdminField
+          <Field labelSize='sm'
             label={t('admin.resources.policy.requests')}
             htmlFor='pol-requests'
             required
@@ -224,8 +224,8 @@ export const ResourcePolicyPanel: React.FC<{ onSaved: (message: string) => void 
               aria-invalid={!!errors.requests}
               className={cn(adminFieldClass, 'tabular-nums')}
             />
-          </AdminField>
-          <AdminField
+          </Field>
+          <Field labelSize='sm'
             label={t('admin.resources.policy.perMinute')}
             htmlFor='pol-per-minute'
             required
@@ -240,9 +240,9 @@ export const ResourcePolicyPanel: React.FC<{ onSaved: (message: string) => void 
               aria-invalid={!!errors.perMinute}
               className={cn(adminFieldClass, 'tabular-nums')}
             />
-          </AdminField>
+          </Field>
         </div>
-        <p className='text-xs text-admin-muted'>{t('admin.resources.policy.resetNote')}</p>
+        <p className='text-xs text-studio-ink-subtle'>{t('admin.resources.policy.resetNote')}</p>
         {serverError && (
           <p
             role='alert'
@@ -252,16 +252,16 @@ export const ResourcePolicyPanel: React.FC<{ onSaved: (message: string) => void 
           </p>
         )}
         <div className='flex flex-wrap items-center gap-3'>
-          <AdminButton type='submit' variant='primary' isLoading={saving} disabled={!dirty}>
+          <Button radius='xl' density='comfortable' type='submit' variant='primary' loading={saving} disabled={!dirty}>
             {t('admin.resources.save')}
-          </AdminButton>
+          </Button>
           {dirty && (
-            <AdminButton onClick={() => setForm(toForm(policy))} disabled={saving}>
+            <Button radius='xl' density='comfortable' onClick={() => setForm(toForm(policy))} disabled={saving}>
               {t('admin.resources.policy.discard')}
-            </AdminButton>
+            </Button>
           )}
           {policy.updatedAt && (
-            <span className='text-xs text-admin-muted tabular-nums'>
+            <span className='text-xs text-studio-ink-subtle tabular-nums'>
               {t('admin.resources.policy.updatedAt', {
                 time: new Date(policy.updatedAt).toLocaleString(locale),
                 name: policy.updatedByName ?? '—',
@@ -270,6 +270,6 @@ export const ResourcePolicyPanel: React.FC<{ onSaved: (message: string) => void 
           )}
         </div>
       </form>
-    </AdminCard>
+    </Card>
   );
 };

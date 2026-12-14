@@ -5,16 +5,12 @@ import { useTranslation } from '@/lib/i18n';
 import { adminDetailService } from '@/services/adminDetail.service';
 import { quotaService } from '@/services/quota.service';
 import {
-  AdminBadge,
-  AdminButton,
-  AdminCard,
-  AdminPageHeader,
-  AdminTableState,
-} from '../../components/AdminUi';
+  Badge, Button, Card, PageHeader, TableStateRow } from '@/shared/ui';
 import { adminTable } from '../../components/adminUiStyles';
-import { HealthBadge, UsageBar } from '../resources/ResourceUi';
+import { HealthBadge, UsageBar } from '../resources/ResourceMeters';
 import { useLocale } from '../resources/resourceFormat';
-import { ActivityList, BackButton, InfoRow, SummaryNumber } from './DetailUi';
+import { BackButton, InfoRow, SummaryNumber } from '@/shared/ui';
+import { ActivityList } from './AuditActivityList';
 import { formatDateTime } from './detailFormat';
 import { AI_IMAGE_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
 
@@ -45,15 +41,15 @@ export const AdminStudioDetailView: React.FC<{
         <BackButton label={t('admin.details.studio.back')} onClick={onBack} />
         <table className='w-full'>
           <tbody>
-            <AdminTableState
+            <TableStateRow emptyTestId='admin-table-empty'
               colSpan={1}
               kind={isLoading ? 'loading' : 'error'}
               message={isLoading ? t('admin.details.loading') : (error as Error)?.message}
               action={
                 !isLoading && (
-                  <AdminButton size='sm' onClick={() => refetch()}>
+                  <Button radius='xl' density='comfortable' size='sm' onClick={() => refetch()}>
                     {t('admin.details.retry')}
-                  </AdminButton>
+                  </Button>
                 )
               }
             />
@@ -74,26 +70,26 @@ export const AdminStudioDetailView: React.FC<{
   return (
     <div className='space-y-6'>
       <BackButton label={t('admin.details.studio.back')} onClick={onBack} />
-      <AdminPageHeader
+      <PageHeader accentRule={false}
         title={r.name}
         description={t('admin.details.studio.owner', { name: r.ownerName || r.ownerEmail })}
         actions={
           <>
             {onPolicy && (
-              <AdminButton onClick={onPolicy}>{t('admin.nav.items.sessionPolicy')}</AdminButton>
+              <Button radius='xl' density='comfortable' onClick={onPolicy}>{t('admin.nav.items.sessionPolicy')}</Button>
             )}
-            <AdminButton
+            <Button radius='xl' density='comfortable'
               onClick={() => refetch()}
-              isLoading={isFetching}
-              icon={<RefreshCw className='w-4 h-4' />}
+              loading={isFetching}
+              leadingIcon={<RefreshCw className='w-4 h-4' />}
             >
               {t('admin.details.refresh')}
-            </AdminButton>
+            </Button>
           </>
         }
       />
 
-      <AdminCard
+      <Card radius='2xl'
         title={t('admin.details.studio.resources')}
         actions={r.health !== 'Ok' && <HealthBadge health={r.health} />}
       >
@@ -117,7 +113,7 @@ export const AdminStudioDetailView: React.FC<{
                 label={t('admin.details.studio.aiTokens')}
               />
             ) : (
-              <span className='text-sm text-admin-muted'>{t('admin.details.studio.noAi')}</span>
+              <span className='text-sm text-studio-ink-subtle'>{t('admin.details.studio.noAi')}</span>
             )}
           </div>
           {AI_IMAGE_UI_ENABLED && (
@@ -131,7 +127,7 @@ export const AdminStudioDetailView: React.FC<{
                   label={t('admin.details.studio.aiImages')}
                 />
               ) : (
-                <span className='text-sm text-admin-muted'>{t('admin.details.studio.noAi')}</span>
+                <span className='text-sm text-studio-ink-subtle'>{t('admin.details.studio.noAi')}</span>
               )}
             </div>
           )}
@@ -146,13 +142,13 @@ export const AdminStudioDetailView: React.FC<{
                 label={t('admin.details.studio.aiRequests')}
               />
             ) : (
-              <span className='text-sm text-admin-muted'>{t('admin.details.studio.noAi')}</span>
+              <span className='text-sm text-studio-ink-subtle'>{t('admin.details.studio.noAi')}</span>
             )}
           </div>
         </div>
-      </AdminCard>
+      </Card>
 
-      <AdminCard title={t('admin.details.studio.ai30Title')}>
+      <Card radius='2xl' title={t('admin.details.studio.ai30Title')}>
         <div className='grid gap-4 grid-cols-2 md:grid-cols-4'>
           <SummaryNumber
             label={t('admin.details.studio.ai30Tokens')}
@@ -171,11 +167,11 @@ export const AdminStudioDetailView: React.FC<{
             value={n(data.aiLast30Days.failedWorkflowRuns)}
           />
         </div>
-      </AdminCard>
+      </Card>
 
       <div className='grid gap-6 grid-cols-1 xl:grid-cols-2'>
-        <AdminCard title={t('admin.details.studio.settings')}>
-          <dl className='divide-y divide-admin-line/70'>
+        <Card radius='2xl' title={t('admin.details.studio.settings')}>
+          <dl className='divide-y divide-studio-line/70'>
             <InfoRow label={t('admin.details.studio.tokenSource')}>
               {r.sharedTokenPool
                 ? t('admin.details.studio.tokenSourcePool')
@@ -203,52 +199,52 @@ export const AdminStudioDetailView: React.FC<{
               <span className='tabular-nums'>{formatDateTime(r.createdAt, locale)}</span>
             </InfoRow>
           </dl>
-        </AdminCard>
+        </Card>
 
-        <AdminCard
+        <Card radius='2xl'
           title={t('admin.details.studio.members', { n: data.members.length })}
           bodyClassName='p-0'
         >
           {data.members.length === 0 ? (
-            <p className='p-5 text-sm text-admin-muted'>{t('admin.details.studio.noMembers')}</p>
+            <p className='p-5 text-sm text-studio-ink-subtle'>{t('admin.details.studio.noMembers')}</p>
           ) : (
-            <ul className='divide-y divide-admin-line/70'>
+            <ul className='divide-y divide-studio-line/70'>
               {data.members.map((m) => (
                 <li key={m.userId} className='flex flex-wrap items-center gap-3 px-5 py-3'>
                   <div className='min-w-0 flex-1'>
-                    <div className='font-semibold text-admin-ink-strong truncate'>
+                    <div className='font-semibold text-studio-ink truncate'>
                       {m.fullName || m.email}
                     </div>
-                    <div className='text-xs text-admin-muted break-all'>{m.email}</div>
+                    <div className='text-xs text-studio-ink-subtle break-all'>{m.email}</div>
                   </div>
-                  <span className='text-sm text-admin-ink'>
+                  <span className='text-sm text-studio-ink-muted'>
                     {t(`workspace.roles.${m.role.toLowerCase()}`)}
                     {m.userId === data.ownerId && ` · ${t('workspace.owner')}`}
                   </span>
                   {m.status !== 'Active' && (
-                    <AdminBadge tone='warning'>
+                    <Badge radius='md' wrap tone='warning'>
                       {t(`admin.details.memberStatus.${m.status}`)}
-                    </AdminBadge>
+                    </Badge>
                   )}
                   {!m.userIsActive && (
-                    <AdminBadge tone='danger'>{t('admin.details.user.locked')}</AdminBadge>
+                    <Badge radius='md' wrap tone='danger'>{t('admin.details.user.locked')}</Badge>
                   )}
-                  <AdminButton size='sm' variant='ghost' onClick={() => onOpenUser(m.userId)}>
+                  <Button radius='xl' density='comfortable' size='sm' variant='ghost' onClick={() => onOpenUser(m.userId)}>
                     {t('admin.details.studio.openUser')}
-                  </AdminButton>
+                  </Button>
                 </li>
               ))}
             </ul>
           )}
-        </AdminCard>
+        </Card>
       </div>
 
-      <AdminCard
+      <Card radius='2xl'
         title={t('admin.details.studio.series', { n: data.series.length })}
         bodyClassName='p-0'
       >
         {data.series.length === 0 ? (
-          <p className='px-5 py-4 text-sm text-admin-muted'>{t('admin.details.studio.noSeries')}</p>
+          <p className='px-5 py-4 text-sm text-studio-ink-subtle'>{t('admin.details.studio.noSeries')}</p>
         ) : (
           <div className={adminTable.wrap}>
             <table className={adminTable.table}>
@@ -285,16 +281,16 @@ export const AdminStudioDetailView: React.FC<{
             </table>
           </div>
         )}
-      </AdminCard>
+      </Card>
 
-      <AdminCard title={t('admin.details.recentActivity')}>
+      <Card radius='2xl' title={t('admin.details.recentActivity')}>
         <ActivityList
           items={data.recentActivity}
           locale={locale}
           emptyLabel={t('admin.details.noActivity')}
           showActor
         />
-      </AdminCard>
+      </Card>
     </div>
   );
 };

@@ -3,21 +3,10 @@ import { cn } from '@/lib/utils';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { AlertTriangle, Mail, Search, Send } from 'lucide-react';
 import {
-  adminService,
-  EMAIL_LOGS_QUERY_KEY,
-  EMAIL_MAIL_TYPES,
-  type EmailLogsQuery,
-  type EmailMailType,
-} from '@/services/admin.service';
+  adminService, EMAIL_LOGS_QUERY_KEY, EMAIL_MAIL_TYPES, type EmailLogsQuery, type EmailMailType, } from '@/services/admin.service';
 import { useTranslation } from '@/lib/i18n';
 import {
-  AdminAnchorStrip,
-  AdminBadge,
-  AdminButton,
-  AdminCard,
-  AdminPagination,
-  AdminTableState,
-} from '../components/AdminUi';
+  SummaryBand, Badge, Button, Card, Pagination, TableStateRow } from '@/shared/ui';
 import { adminFieldClass, adminTable } from '../components/adminUiStyles';
 
 const PAGE_SIZE = 20;
@@ -95,7 +84,7 @@ export const EmailDeliveryLogCard: React.FC<{ failed?: boolean }> = ({ failed })
   return (
     <div className='space-y-6'>
       {data && (
-        <AdminAnchorStrip
+        <SummaryBand
           columns={3}
           items={[
             {
@@ -118,20 +107,20 @@ export const EmailDeliveryLogCard: React.FC<{ failed?: boolean }> = ({ failed })
         />
       )}
 
-      <AdminCard
+      <Card radius='2xl'
         title={t('admin.emailLogs.title')}
         bodyClassName='p-0'
         actions={
           data && (
-            <AdminBadge tone={data.failedLast24h > 0 ? 'danger' : 'success'}>
+            <Badge radius='md' wrap tone={data.failedLast24h > 0 ? 'danger' : 'success'}>
               {t('admin.emailLogs.failed24h', { count: data.failedLast24h })}
-            </AdminBadge>
+            </Badge>
           )
         }
       >
         <form
           role='search'
-          className='flex flex-col gap-3 px-5 py-4 border-b border-admin-line md:flex-row md:items-center'
+          className='flex flex-col gap-3 px-5 py-4 border-b border-studio-line md:flex-row md:items-center'
           onSubmit={(e) => {
             e.preventDefault();
             setSearch(searchDraft.trim());
@@ -215,12 +204,12 @@ export const EmailDeliveryLogCard: React.FC<{ failed?: boolean }> = ({ failed })
               placeholder={t('admin.emailLogs.searchPlaceholder')}
               className={adminFieldClass}
             />
-            <AdminButton
+            <Button radius='xl' density='comfortable'
               type='submit'
               variant='secondary'
               size='icon'
               aria-label={t('admin.emailLogs.searchLabel')}
-              icon={<Search className='w-4 h-4' />}
+              leadingIcon={<Search className='w-4 h-4' />}
             />
           </div>
         </form>
@@ -238,24 +227,24 @@ export const EmailDeliveryLogCard: React.FC<{ failed?: boolean }> = ({ failed })
             </thead>
             <tbody className={adminTable.tbody}>
               {isLoading ? (
-                <AdminTableState
+                <TableStateRow emptyTestId='admin-table-empty'
                   colSpan={5}
                   kind='loading'
                   message={t('admin.emailLogs.loading')}
                 />
               ) : isError ? (
-                <AdminTableState
+                <TableStateRow emptyTestId='admin-table-empty'
                   colSpan={5}
                   kind='error'
                   message={(error as Error).message}
                   action={
-                    <AdminButton size='sm' onClick={() => refetch()}>
+                    <Button radius='xl' density='comfortable' size='sm' onClick={() => refetch()}>
                       {t('admin.emailLogs.retry')}
-                    </AdminButton>
+                    </Button>
                   }
                 />
               ) : !data || data.items.length === 0 ? (
-                <AdminTableState
+                <TableStateRow emptyTestId='admin-table-empty'
                   colSpan={5}
                   kind={filtered ? 'no-results' : 'empty'}
                   message={filtered ? t('admin.emailLogs.noResults') : t('admin.emailLogs.empty')}
@@ -274,9 +263,9 @@ export const EmailDeliveryLogCard: React.FC<{ failed?: boolean }> = ({ failed })
                       )}
                     </td>
                     <td className={adminTable.td}>
-                      <AdminBadge tone={log.succeeded ? 'success' : 'danger'}>
+                      <Badge radius='md' wrap tone={log.succeeded ? 'success' : 'danger'}>
                         {log.succeeded ? t('admin.emailLogs.sent') : t('admin.emailLogs.failed')}
-                      </AdminBadge>
+                      </Badge>
                     </td>
                     <td className={`${adminTable.td} max-w-md`}>
                       {log.failureReason ? (
@@ -288,13 +277,13 @@ export const EmailDeliveryLogCard: React.FC<{ failed?: boolean }> = ({ failed })
                             )}
                           </div>
                           {log.errorDetail && (
-                            <code className='block font-mono text-xs text-admin-muted break-words'>
+                            <code className='block font-mono text-xs text-studio-ink-subtle break-words'>
                               {log.errorDetail}
                             </code>
                           )}
                         </div>
                       ) : (
-                        <span className='text-admin-muted'>—</span>
+                        <span className='text-studio-ink-subtle'>—</span>
                       )}
                     </td>
                   </tr>
@@ -305,7 +294,7 @@ export const EmailDeliveryLogCard: React.FC<{ failed?: boolean }> = ({ failed })
         </div>
 
         {data && data.totalCount > 0 && (
-          <AdminPagination
+          <Pagination
             page={page}
             totalPages={totalPages}
             shown={data.items.length}
@@ -315,7 +304,7 @@ export const EmailDeliveryLogCard: React.FC<{ failed?: boolean }> = ({ failed })
             onPageChange={setPage}
           />
         )}
-      </AdminCard>
+      </Card>
     </div>
   );
 };

@@ -280,7 +280,7 @@ export const AdminDashboard: React.FC = () => {
   };
 
   return (
-    <div className='flex-1 bg-admin-bg text-admin-ink antialiased'>
+    <div className='pf-admin flex-1 bg-studio-paper text-studio-ink-muted antialiased'>
       <div className='w-full max-w-[1600px] mx-auto px-4 py-6 md:px-8 md:py-8 space-y-6'>
         {renderContent()}
       </div>

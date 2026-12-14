@@ -241,7 +241,7 @@ const cardRadiusClasses: Record<CardRadius, string> = {
   '2xl': 'rounded-2xl',
 };
 
-export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
+export interface CardProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'title'> {
   tone?: SurfaceTone;
   featured?: boolean;
   interactive?: boolean;
@@ -250,6 +250,11 @@ export interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
   padding?: CardPadding;
   /** Bo góc, mặc định `xl`. */
   radius?: CardRadius;
+  /** Tiêu đề phần đầu thẻ (tuỳ chọn, thay thế cho việc tự bọc CardHeader). */
+  title?: React.ReactNode;
+  description?: React.ReactNode;
+  actions?: React.ReactNode;
+  bodyClassName?: string;
 }
 
 export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
@@ -260,6 +265,10 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
     as = 'div',
     padding,
     radius = 'xl',
+    title,
+    description,
+    actions,
+    bodyClassName,
     className,
     children,
     ...props
@@ -267,6 +276,8 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
   ref,
 ) {
   const Component = as;
+  const hasHeader = Boolean(title || actions);
+  const wrapBody = hasHeader || Boolean(bodyClassName);
 
   return (
     <CardContext.Provider value={{ tone }}>
@@ -283,7 +294,18 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
         )}
         {...props}
       >
-        {children}
+        {hasHeader && (
+          <header className='flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-studio-line'>
+            <div className='min-w-0'>
+              {title && <h2 className='text-base font-semibold text-studio-ink'>{title}</h2>}
+              {description && <p className='mt-0.5 text-sm text-studio-ink-subtle'>{description}</p>}
+            </div>
+            {actions && (
+              <div className='flex flex-wrap items-center gap-2 min-w-0 max-w-full'>{actions}</div>
+            )}
+          </header>
+        )}
+        {wrapBody ? <div className={cn('p-5 min-w-0', bodyClassName)}>{children}</div> : children}
       </Component>
     </CardContext.Provider>
   );

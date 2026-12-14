@@ -35,6 +35,7 @@ const statusIcons = {
 
 export type BadgeAppearance = 'soft' | 'solid';
 export type BadgeSize = 'sm' | 'md';
+export type BadgeRadius = 'full' | 'md';
 
 export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
   tone?: SurfaceTone;
@@ -43,6 +44,10 @@ export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
   appearance?: BadgeAppearance;
   /** `md` (mặc định) giữ kích thước cũ; `sm` gọn hơn cho hàng dày đặc. */
   size?: BadgeSize;
+  /** `full` (mặc định) cho viên tròn; `md` cho nhãn bảng gọn góc. */
+  radius?: BadgeRadius;
+  /** Cho phép xuống dòng với nội dung dài trong bảng. */
+  wrap?: boolean;
   /** Chấm màu trước nhãn. `true` dùng màu của `tone`; chuỗi là class màu riêng (vd từ `taskStatusTokens`). */
   dot?: boolean | string;
 }
@@ -53,7 +58,18 @@ const sizeClasses: Record<BadgeSize, string> = {
 };
 
 export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(function Badge(
-  { tone = 'neutral', icon, appearance = 'soft', size = 'md', dot, className, children, ...props },
+  {
+    tone = 'neutral',
+    icon,
+    appearance = 'soft',
+    size = 'md',
+    radius = 'full',
+    wrap = false,
+    dot,
+    className,
+    children,
+    ...props
+  },
   ref,
 ) {
   const token = surfaceToneTokens[tone];
@@ -62,7 +78,11 @@ export const Badge = forwardRef<HTMLSpanElement, BadgeProps>(function Badge(
       ref={ref}
       data-tone={tone}
       className={cn(
-        'inline-flex shrink-0 items-center whitespace-nowrap rounded-full border text-xs font-medium',
+        'inline-flex items-center border text-xs font-medium',
+        radius === 'md' ? 'rounded-md px-2 py-0.5' : 'rounded-full',
+        wrap
+          ? 'max-w-full min-w-0 whitespace-normal [overflow-wrap:anywhere] [&>svg]:shrink-0'
+          : 'shrink-0 whitespace-nowrap',
         sizeClasses[size],
         token[appearance],
         className,

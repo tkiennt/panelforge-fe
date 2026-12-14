@@ -3,31 +3,14 @@ import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import {
-  BookOpen,
-  CheckCircle2,
-  Layers,
-  Download,
-  Package,
-  RefreshCw,
-  Search,
-  Wallet,
-} from 'lucide-react';
+  BookOpen, CheckCircle2, Layers, Download, Package, RefreshCw, Search, Wallet, } from 'lucide-react';
 import {
-  adminService,
-  type PaymentExceptionDto,
-  type SepayReconciliationDayDto,
-} from '@/services/admin.service';
+  adminService, type PaymentExceptionDto, type SepayReconciliationDayDto, } from '@/services/admin.service';
 import { paymentService, type WorkspacePaymentsPagedResult } from '@/services/payment.service';
 import { EmptyState, Modal } from '@/shared/ui';
 import { DashboardErrorState, SegTabs } from '@/shared/ui/dashboard';
 import {
-  AdminAnchorStrip,
-  AdminBadge,
-  AdminButton,
-  AdminCard,
-  AdminPageHeader,
-  AdminToast,
-} from './components/AdminUi';
+  SummaryBand, Badge, Button, Card, PageHeader, ToastPortal } from '@/shared/ui';
 import { SalesInflowCard, periodTotals, useYearSummary } from './components/SalesCharts';
 import { adminFieldClass, adminTable, useAdminToast } from './components/adminUiStyles';
 
@@ -250,30 +233,30 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
 
   return (
     <div className='space-y-6'>
-      <AdminToast toast={toast} onClose={clearToast} />
-      <AdminPageHeader
+      <ToastPortal className='pf-admin' toast={toast} onClose={clearToast} />
+      <PageHeader accentRule={false}
         title={t('admin.sales.title')}
         actions={
           activeTab === 'ledger' ? (
-            <AdminButton
+            <Button radius='xl' density='comfortable'
               variant='secondary'
               size='sm'
               onClick={handleExport}
               disabled={exporting}
-              icon={<Download className='size-4' />}
+              leadingIcon={<Download className='size-4' />}
             >
               {t('admin.sales.actions.exportCsv')}
-            </AdminButton>
+            </Button>
           ) : activeTab === 'reconciliation' ? (
-            <AdminButton
+            <Button radius='xl' density='comfortable'
               variant='primary'
               size='sm'
               onClick={handleRunReconciliation}
               disabled={busy}
-              icon={<RefreshCw className='size-4' />}
+              leadingIcon={<RefreshCw className='size-4' />}
             >
               {t('admin.sales.actions.runReconciliation')}
-            </AdminButton>
+            </Button>
           ) : null
         }
       />
@@ -297,7 +280,7 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
           ) : (
             <>
               {!chartData.loading && !chartData.error && (
-                <AdminAnchorStrip
+                <SummaryBand
                   items={[
                     {
                       label: t('admin.sales.kpi.topups'),
@@ -333,11 +316,11 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
                 }}
               />
 
-              <AdminCard bodyClassName='p-0'>
-                <div className='flex flex-wrap items-center gap-3 px-5 py-3.5 border-b border-admin-line'>
+              <Card radius='2xl' bodyClassName='p-0'>
+                <div className='flex flex-wrap items-center gap-3 px-5 py-3.5 border-b border-studio-line'>
                   <div className='relative flex-1 min-w-[200px] max-w-xs'>
                     <Search
-                      className='size-4 text-admin-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none'
+                      className='size-4 text-studio-ink-subtle absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none'
                       aria-hidden
                     />
                     <input
@@ -430,33 +413,33 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
                           return (
                             <tr key={r.id} className={adminTable.tr}>
                               <td
-                                className={`${adminTable.td} font-mono text-xs font-semibold text-admin-ink-strong whitespace-nowrap`}
+                                className={`${adminTable.td} font-mono text-xs font-semibold text-studio-ink whitespace-nowrap`}
                               >
                                 {r.orderCode}
                               </td>
                               <td className={adminTable.td}>
-                                <div className='font-medium text-admin-ink-strong'>
+                                <div className='font-medium text-studio-ink'>
                                   {r.readerName}
                                 </div>
-                                <div className='text-xs text-admin-muted'>{r.readerEmail}</div>
+                                <div className='text-xs text-studio-ink-subtle'>{r.readerEmail}</div>
                               </td>
                               <td className={adminTable.td}>
-                                <AdminBadge tone='neutral'>
+                                <Badge radius='md' wrap tone='neutral'>
                                   {t(`admin.sales.type.${r.type}`, r.type)}
-                                </AdminBadge>
+                                </Badge>
                               </td>
                               <td
-                                className={`${adminTable.td} text-right tabular-nums font-semibold text-admin-ink-strong whitespace-nowrap`}
+                                className={`${adminTable.td} text-right tabular-nums font-semibold text-studio-ink whitespace-nowrap`}
                               >
                                 {formatVnd(r.amountVnd)}
                               </td>
                               <td className={adminTable.td}>
-                                <AdminBadge tone={statusMeta.tone}>
+                                <Badge radius='md' wrap tone={statusMeta.tone}>
                                   {t(`admin.details.user.txStatus.${r.status}`, r.status)}
-                                </AdminBadge>
+                                </Badge>
                               </td>
                               <td
-                                className={`${adminTable.td} text-right text-xs tabular-nums text-admin-muted whitespace-nowrap`}
+                                className={`${adminTable.td} text-right text-xs tabular-nums text-studio-ink-subtle whitespace-nowrap`}
                               >
                                 {new Date(r.confirmedAt ?? r.createdAt).toLocaleString('vi-VN')}
                               </td>
@@ -467,15 +450,15 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
                     </table>
                   </div>
                 )}
-              </AdminCard>
+              </Card>
             </>
           )}
         </>
       )}
 
       {activeTab === 'exceptions' && (
-        <AdminCard bodyClassName='p-0'>
-          <div className='flex items-center gap-3 px-5 py-3.5 border-b border-admin-line'>
+        <Card radius='2xl' bodyClassName='p-0'>
+          <div className='flex items-center gap-3 px-5 py-3.5 border-b border-studio-line'>
             <select
               aria-label={t('admin.sales.exceptions.statusAriaLabel')}
               value={exStatus}
@@ -516,28 +499,28 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
                   {exceptions.map((r) => (
                     <tr key={r.id} className={adminTable.tr}>
                       <td
-                        className={`${adminTable.td} font-mono text-xs font-semibold text-admin-ink-strong whitespace-nowrap`}
+                        className={`${adminTable.td} font-mono text-xs font-semibold text-studio-ink whitespace-nowrap`}
                       >
                         {r.orderCode}
                       </td>
                       <td className={adminTable.td}>
-                        <div className='font-medium text-admin-ink-strong'>{r.userName ?? '—'}</div>
-                        <div className='text-xs text-admin-muted'>{r.userEmail ?? '—'}</div>
+                        <div className='font-medium text-studio-ink'>{r.userName ?? '—'}</div>
+                        <div className='text-xs text-studio-ink-subtle'>{r.userEmail ?? '—'}</div>
                       </td>
                       <td className={adminTable.td}>{r.reason}</td>
                       <td
-                        className={`${adminTable.td} text-right tabular-nums font-semibold text-admin-ink-strong whitespace-nowrap`}
+                        className={`${adminTable.td} text-right tabular-nums font-semibold text-studio-ink whitespace-nowrap`}
                       >
                         {formatVnd(r.amountVnd)}
                       </td>
-                      <td className={`${adminTable.td} text-xs text-admin-muted`}>
+                      <td className={`${adminTable.td} text-xs text-studio-ink-subtle`}>
                         {r.details ?? '—'}
                       </td>
                       <td className={`${adminTable.td} text-right`}>
                         {r.status === 'Open' ? (
                           <div className='flex items-center justify-end gap-2'>
                             {r.userId && (
-                              <AdminButton
+                              <Button radius='xl' density='comfortable'
                                 size='sm'
                                 variant='primary'
                                 disabled={busy}
@@ -552,19 +535,19 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
                                 }}
                               >
                                 {t('admin.sales.actions.refundToWallet')}
-                              </AdminButton>
+                              </Button>
                             )}
-                            <AdminButton
+                            <Button radius='xl' density='comfortable'
                               size='sm'
                               variant='secondary'
                               disabled={busy}
                               onClick={() => void handleResolveException(r)}
                             >
                               {t('admin.sales.actions.resolved')}
-                            </AdminButton>
+                            </Button>
                           </div>
                         ) : (
-                          <span className='text-xs text-admin-muted'>
+                          <span className='text-xs text-studio-ink-subtle'>
                             {r.refundOrderCode ?? t('admin.sales.actions.resolved')}
                           </span>
                         )}
@@ -575,13 +558,13 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
               </table>
             </div>
           )}
-        </AdminCard>
+        </Card>
       )}
 
       {activeTab === 'reconciliation' && (
-        <AdminCard bodyClassName='p-0'>
-          <div className='flex items-center gap-3 px-5 py-3.5 border-b border-admin-line'>
-            <label className='flex items-center gap-2 whitespace-nowrap text-xs text-admin-muted'>
+        <Card radius='2xl' bodyClassName='p-0'>
+          <div className='flex items-center gap-3 px-5 py-3.5 border-b border-studio-line'>
+            <label className='flex items-center gap-2 whitespace-nowrap text-xs text-studio-ink-subtle'>
               <span>{t('admin.sales.reconciliation.dateLabel')}</span>
               <input
                 type='date'
@@ -633,7 +616,7 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
                       )}
                     >
                       <td
-                        className={`${adminTable.td} tabular-nums font-semibold text-admin-ink-strong whitespace-nowrap`}
+                        className={`${adminTable.td} tabular-nums font-semibold text-studio-ink whitespace-nowrap`}
                       >
                         {new Date(`${r.date}T00:00:00`).toLocaleDateString('vi-VN', {
                           weekday: 'short',
@@ -652,7 +635,7 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
                           adminTable.td,
                           'text-right tabular-nums font-semibold whitespace-nowrap',
                           r.differenceVnd === 0
-                            ? 'text-admin-muted'
+                            ? 'text-studio-ink-subtle'
                             : r.differenceVnd < 0
                               ? 'text-rose-700'
                               : 'text-amber-700',
@@ -662,7 +645,7 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
                         {formatVnd(r.differenceVnd)}
                       </td>
                       <td className={adminTable.td}>
-                        <AdminBadge
+                        <Badge radius='md' wrap
                           tone={
                             r.status === 'Matched'
                               ? 'success'
@@ -673,9 +656,9 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
                           title={t(`admin.sales.reconciliation.status.${r.status}`, r.status)}
                         >
                           {t(`admin.sales.reconciliation.status.${r.status}`, r.status)}
-                        </AdminBadge>
+                        </Badge>
                       </td>
-                      <td className={`${adminTable.td} text-xs text-admin-muted`}>
+                      <td className={`${adminTable.td} text-xs text-studio-ink-subtle`}>
                         {r.errorMessage ??
                           (r.discrepancies.length > 0
                             ? t('admin.sales.reconciliation.discrepancies', {
@@ -689,7 +672,7 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
               </table>
             </div>
           )}
-        </AdminCard>
+        </Card>
       )}
 
       <Modal
@@ -700,12 +683,12 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
         onClose={() => setRefundTarget(null)}
       >
         <form onSubmit={handleRefundSubmit} className='space-y-4'>
-          <div className='text-xs text-admin-muted'>
+          <div className='text-xs text-studio-ink-subtle'>
             {t('admin.sales.refund.orderLabel')}{' '}
-            <span className='font-mono text-admin-ink'>{refundTarget?.orderCode}</span>
+            <span className='font-mono text-studio-ink-muted'>{refundTarget?.orderCode}</span>
           </div>
           <div>
-            <label className='block text-xs font-medium text-admin-muted mb-1'>
+            <label className='block text-xs font-medium text-studio-ink-subtle mb-1'>
               {t('admin.sales.refund.amountLabel')}
             </label>
             <input
@@ -719,7 +702,7 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
             />
           </div>
           <div>
-            <label className='block text-xs font-medium text-admin-muted mb-1'>
+            <label className='block text-xs font-medium text-studio-ink-subtle mb-1'>
               {t('admin.sales.refund.reasonLabel')}
             </label>
             <input
@@ -732,17 +715,17 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
             />
           </div>
           <div className='flex justify-end gap-2'>
-            <AdminButton
+            <Button radius='xl' density='comfortable'
               type='button'
               variant='secondary'
               size='sm'
               onClick={() => setRefundTarget(null)}
             >
               {t('admin.sales.actions.cancel')}
-            </AdminButton>
-            <AdminButton type='submit' variant='primary' size='sm' disabled={busy}>
+            </Button>
+            <Button radius='xl' density='comfortable' type='submit' variant='primary' size='sm' disabled={busy}>
               {t('admin.sales.actions.confirmRefund')}
-            </AdminButton>
+            </Button>
           </div>
         </form>
       </Modal>

@@ -5,7 +5,7 @@ import { Skeleton } from '@/shared/ui';
 import { setUploadLimits } from '@/hooks/useUploadLimit';
 import { formatMb, MIB } from '@/lib/uploadLimits';
 import { uploadLimitService, type UploadLimitsDto } from '@/services/uploadLimit.service';
-import { AdminButton, AdminCard, AdminField } from '../../components/AdminUi';
+import { Button, Card, Field } from '@/shared/ui';
 import { adminFieldClass } from '../../components/adminUiStyles';
 import { useLocale } from './resourceFormat';
 
@@ -49,23 +49,23 @@ export const UploadLimitsPanel: React.FC<{ onSaved: (message: string) => void }>
 
   if (loadError)
     return (
-      <AdminCard>
+      <Card radius='2xl'>
         <div
           role='alert'
           className='flex flex-wrap items-center justify-between gap-3 text-sm text-red-800'
         >
           {loadError}
-          <AdminButton size='sm' onClick={load}>
+          <Button radius='xl' density='comfortable' size='sm' onClick={load}>
             {t('admin.resources.retry')}
-          </AdminButton>
+          </Button>
         </div>
-      </AdminCard>
+      </Card>
     );
   if (!form || !limits)
     return (
-      <AdminCard>
-        <Skeleton className='h-32 rounded-xl bg-admin-hover' aria-busy='true' />
-      </AdminCard>
+      <Card radius='2xl'>
+        <Skeleton className='h-32 rounded-xl bg-studio-hover' aria-busy='true' />
+      </Card>
     );
 
   const ceiling: Record<Field, number> = {
@@ -109,7 +109,7 @@ export const UploadLimitsPanel: React.FC<{ onSaved: (message: string) => void }>
   };
 
   const field = (f: Field) => (
-    <AdminField
+    <Field labelSize='sm'
       key={f}
       label={t(`admin.resources.uploadLimits.${f}`)}
       htmlFor={`upl-${f}`}
@@ -128,11 +128,11 @@ export const UploadLimitsPanel: React.FC<{ onSaved: (message: string) => void }>
         aria-invalid={!!errors[f]}
         className={cn(adminFieldClass, 'tabular-nums')}
       />
-    </AdminField>
+    </Field>
   );
 
   return (
-    <AdminCard
+    <Card radius='2xl'
       title={t('admin.resources.uploadLimits.title')}
     >
       {limits.isDefault && (
@@ -155,16 +155,16 @@ export const UploadLimitsPanel: React.FC<{ onSaved: (message: string) => void }>
           </p>
         )}
         <div className='flex flex-wrap items-center gap-3'>
-          <AdminButton type='submit' variant='primary' isLoading={saving} disabled={!dirty}>
+          <Button radius='xl' density='comfortable' type='submit' variant='primary' loading={saving} disabled={!dirty}>
             {t('admin.resources.save')}
-          </AdminButton>
+          </Button>
           {dirty && (
-            <AdminButton onClick={() => setForm(toForm(limits))} disabled={saving}>
+            <Button radius='xl' density='comfortable' onClick={() => setForm(toForm(limits))} disabled={saving}>
               {t('admin.resources.policy.discard')}
-            </AdminButton>
+            </Button>
           )}
           {limits.updatedAt && (
-            <span className='text-xs text-admin-muted tabular-nums'>
+            <span className='text-xs text-studio-ink-subtle tabular-nums'>
               {t('admin.resources.policy.updatedAt', {
                 time: new Date(limits.updatedAt).toLocaleString(locale),
                 name: limits.updatedByName ?? '—',
@@ -173,6 +173,6 @@ export const UploadLimitsPanel: React.FC<{ onSaved: (message: string) => void }>
           )}
         </div>
       </form>
-    </AdminCard>
+    </Card>
   );
 };

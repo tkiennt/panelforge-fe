@@ -4,7 +4,7 @@ import { adminService } from '@/services/admin.service';
 import type { OperationsWeek, SystemStatsResponse } from '@/services/admin.service';
 import { formatBytes, type AdminResourceOverviewDto } from '@/services/quota.service';
 import { BarChart, HBarList } from '@/shared/ui/dashboard';
-import { AdminCard, AdminButton } from './AdminUi';
+import { Card, Button } from '@/shared/ui';
 import { adminFieldClass } from './adminUiStyles';
 
 type Metric = Exclude<keyof OperationsWeek, 'start'>;
@@ -95,7 +95,7 @@ export function OperationsInsights({
     .slice(0, 5);
   return (
     <div className='grid gap-4 lg:grid-cols-2'>
-      <AdminCard
+      <Card radius='2xl'
         title={
           range
             ? t('admin.operationsInsights.titleRange')
@@ -128,7 +128,7 @@ export function OperationsInsights({
       >
         <div className='mb-3 flex flex-wrap items-center gap-2'>
           {[0, 7, 30, 90].map((n) => (
-            <AdminButton
+            <Button radius='xl' density='comfortable'
               key={n}
               size='sm'
               variant={!n && !range ? 'primary' : 'ghost'}
@@ -146,7 +146,7 @@ export function OperationsInsights({
               {n
                 ? t('admin.operationsInsights.daysButton', { count: n })
                 : t('admin.operationsInsights.weeks8Button')}
-            </AdminButton>
+            </Button>
           ))}
           {range &&
             (['start', 'end'] as const).map((k) => (
@@ -184,8 +184,8 @@ export function OperationsInsights({
             }))}
           />
         )}
-      </AdminCard>
-      <AdminCard
+      </Card>
+      <Card radius='2xl'
         title={t('admin.operationsInsights.storageForecastTitle')}
         description={t('admin.operationsInsights.storageForecastDesc')}
       >
@@ -199,11 +199,11 @@ export function OperationsInsights({
             }))}
           />
         ) : (
-          <p className='text-sm text-admin-muted'>{t('admin.operationsInsights.noForecasts')}</p>
+          <p className='text-sm text-studio-ink-subtle'>{t('admin.operationsInsights.noForecasts')}</p>
         )}
-      </AdminCard>
+      </Card>
       {planSales.length > 0 && (
-        <AdminCard
+        <Card radius='2xl'
           title={
             range
               ? t('admin.operationsInsights.planSalesRange')
@@ -211,15 +211,15 @@ export function OperationsInsights({
           }
         >
           <HBarList items={planSales.map((p) => ({ label: p.name, value: p.purchases }))} />
-        </AdminCard>
+        </Card>
       )}
       {aiTokenItems.length > 0 && (
-        <AdminCard
+        <Card radius='2xl'
           title={t('admin.operationsInsights.aiTokenQuotaTitle')}
           description={t('admin.operationsInsights.currentPeriodTop5')}
         >
           <HBarList items={aiTokenItems} />
-        </AdminCard>
+        </Card>
       )}
     </div>
   );

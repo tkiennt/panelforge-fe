@@ -2,7 +2,7 @@ import React from 'react';
 import { AdminUserItem } from '@/services/admin.service';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
-import { AdminButton, AdminModal } from './AdminUi';
+import { Button, Modal } from '@/shared/ui';
 
 interface AdminAssignRoleModalProps {
   user: AdminUserItem;
@@ -49,34 +49,34 @@ export const AdminAssignRoleModal: React.FC<AdminAssignRoleModalProps> = ({
         : t('admin.users.roles.user');
 
   return (
-    <AdminModal
+    <Modal isOpen={true} className='pf-admin bg-studio-paper-card border-studio-line text-studio-ink-muted'
       title={t('admin.users.assignModal.title')}
       description={
         <span className='break-all'>
           {user.email} · {t('admin.users.assignModal.currentRolePrefix')}{' '}
-          <strong className='text-admin-ink'>{currentRoleLabel}</strong>
+          <strong className='text-studio-ink-muted'>{currentRoleLabel}</strong>
         </span>
       }
       onClose={onClose}
       footer={
         <>
-          <AdminButton onClick={onClose} disabled={isSubmitting}>
+          <Button radius='xl' density='comfortable' onClick={onClose} disabled={isSubmitting}>
             {t('admin.users.assignModal.cancel')}
-          </AdminButton>
-          <AdminButton
+          </Button>
+          <Button radius='xl' density='comfortable'
             type='submit'
             form='admin-assign-role-form'
             variant='primary'
-            isLoading={isSubmitting}
+            loading={isSubmitting}
           >
             {t('admin.users.assignModal.save')}
-          </AdminButton>
+          </Button>
         </>
       }
     >
       <form id='admin-assign-role-form' onSubmit={onSubmit} className='space-y-3'>
         <fieldset className='space-y-2'>
-          <legend className='text-sm font-semibold text-admin-ink mb-2'>
+          <legend className='text-sm font-semibold text-studio-ink-muted mb-2'>
             {t('admin.users.assignModal.systemPermission')}
           </legend>
           {options.map((r) => {
@@ -86,10 +86,10 @@ export const AdminAssignRoleModal: React.FC<AdminAssignRoleModalProps> = ({
                 key={r.key}
                 className={cn(
                   'flex items-start gap-3 p-3 rounded-xl border cursor-pointer transition-colors',
-                  'has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-admin-accent',
+                  'has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-studio-accent',
                   isSelected
-                    ? 'border-admin-accent bg-admin-accent-soft'
-                    : 'border-admin-line bg-admin-field hover:bg-admin-hover',
+                    ? 'border-studio-accent bg-studio-accent-soft'
+                    : 'border-studio-line bg-studio-paper-pure hover:bg-studio-hover',
                 )}
               >
                 <input
@@ -100,17 +100,17 @@ export const AdminAssignRoleModal: React.FC<AdminAssignRoleModalProps> = ({
                   onChange={() => setSelectedNewRoles([r.key])}
                 />
                 <span>
-                  <span className='block text-sm font-semibold text-admin-ink-strong'>
+                  <span className='block text-sm font-semibold text-studio-ink'>
                     {r.label}
                   </span>
-                  <span className='block text-sm text-admin-muted'>{r.desc}</span>
+                  <span className='block text-sm text-studio-ink-subtle'>{r.desc}</span>
                 </span>
               </label>
             );
           })}
         </fieldset>
-        <p className='text-xs text-admin-muted'>{t('admin.users.assignModal.projectRolesNote')}</p>
+        <p className='text-xs text-studio-ink-subtle'>{t('admin.users.assignModal.projectRolesNote')}</p>
       </form>
-    </AdminModal>
+    </Modal>
   );
 };

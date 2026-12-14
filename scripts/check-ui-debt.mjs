@@ -1,0 +1,222 @@
+#!/usr/bin/env node
+/**
+ * ui:debt — Khóa baseline nợ UI theo file và loại (RDS-S3 / RDS-S4).
+ *
+ *   node scripts/check-ui-debt.mjs             Kiểm tra, exit 1 nếu file vượt baseline hoặc file mới có nợ
+ *   node scripts/check-ui-debt.mjs --init      Lập baseline lần đầu (scripts/ui-debt-baseline.json)
+ *   node scripts/check-ui-debt.mjs --update    Chỉ hạ baseline khi số nợ giảm, không bao giờ nâng
+ *   node scripts/check-ui-debt.mjs --report    Thống kê tần suất class thô phục vụ bảng ánh xạ (RDS-S4)
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const baselinePath = path.join(root, 'scripts', 'ui-debt-baseline.json');
+const args = process.argv.slice(2);
+const hasFlag = (f) => args.includes(f);
+
+const walkTs = (dir, out = []) => {
+  if (!fs.existsSync(dir)) return out;
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) {
+      if (e.name !== 'node_modules' && e.name !== 'dist') walkTs(p, out);
+    } else if (/\.tsx?$/.test(e.name) && !/\.(test|spec|stories)\.tsx?$/.test(e.name)) {
+      out.push(p);
+    }
+  }
+  return out;
+};
+
+const stripComments = (src) =>
+  src
+    .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '))
+    .replace(/\/\/[^\n]*/g, (m) => ' '.repeat(m.length));
+
+const lineOf = (src, idx) => src.slice(0, idx).split('\n').length;
+
+const COLOR_PREFIX =
+  '(?:bg|text|border|ring|divide|from|via|to|fill|stroke|outline|decoration|accent|caret|shadow)';
+const PALETTE_FAMILY =
+  '(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-(?:50|100|200|300|400|500|600|700|800|900|950)(?:\\/\\d+)?';
+const PALETTE_RE = new RegExp(`\\b${COLOR_PREFIX}-(?:${PALETTE_FAMILY}|white|black)(?:\\/\\d+)?\\b`, 'g');
+const ARBITRARY_RE = /\b(?:bg|text|border|ring|shadow)-\[[^\]]+\]/g;
+const HEX_RE = /#[0-9a-fA-F]{3,8}\b/g;
+const RAW_EL_RE = /<(button|input|select|textarea|table)(?=[\s/>])/g;
+
+const sourceFiles = walkTs(path.join(root, 'src'));
+
+const current = {};
+const offendersByFile = {};
+const classFreq = new Map();
+
+const addFreq = (cls, file) => {
+  let entry = classFreq.get(cls);
+  if (!entry) {
+    entry = { count: 0, files: new Set(), dirs: new Map() };
+    classFreq.set(cls, entry);
+  }
+  entry.count++;
+  entry.files.add(file);
+  const parts = file.split('/');
+  const topDir = parts.slice(0, Math.min(3, parts.length - 1)).join('/');
+  entry.dirs.set(topDir, (entry.dirs.get(topDir) ?? 0) + 1);
+};
+
+for (const abs of sourceFiles) {
+  const rel = path.relative(root, abs).split(path.sep).join('/');
+  const raw = fs.readFileSync(abs, 'utf8');
+  const clean = stripComments(raw);
+  const isSharedUi = rel.startsWith('src/shared/ui/');
+
+  const counts = { palette: 0, arbitrary: 0, hex: 0, rawElement: 0 };
+  const lines = { palette: [], arbitrary: [], hex: [], rawElement: [] };
+
+  const scan = (kind, re, collectFreq = false) => {
+    re.lastIndex = 0;
+    let m;
+    while ((m = re.exec(clean)) !== null) {
+      counts[kind]++;
+      lines[kind].push({ line: lineOf(clean, m.index), text: m[0] });
+      if (collectFreq) addFreq(m[0], rel);
+    }
+  };
+
+  scan('palette', PALETTE_RE, true);
+  scan('arbitrary', ARBITRARY_RE, true);
+  scan('hex', HEX_RE, false);
+  if (!isSharedUi && rel.endsWith('.tsx')) {
+    scan('rawElement', RAW_EL_RE, false);
+  }
+
+  const total = counts.palette + counts.arbitrary + counts.hex + counts.rawElement;
+  if (total > 0) {
+    current[rel] = counts;
+    offendersByFile[rel] = lines;
+  }
+}
+
+if (hasFlag('--report')) {
+  // Đọc token v2.css để đánh dấu class trùng giá trị hex ở cả sáng và tối (nếu có)
+  const v2Path = path.join(root, 'src', 'styles', 'themes', 'v2.css');
+  const v2Css = fs.existsSync(v2Path) ? fs.readFileSync(v2Path, 'utf8') : '';
+  const parseSection = (block) => {
+    const map = new Map();
+    for (const m of block.matchAll(/(--studio-[\w-]+)\s*:\s*(#[0-9a-fA-F]{3,8})\s*;/g)) {
+      const hex = m[2].toLowerCase();
+      if (!map.has(hex)) map.set(hex, []);
+      map.get(hex).push(m[1]);
+    }
+    return map;
+  };
+  const darkIdx = v2Css.indexOf(":root[data-theme='dark']");
+  const lightTokens = parseSection(darkIdx >= 0 ? v2Css.slice(0, darkIdx) : v2Css);
+  const darkTokens = parseSection(darkIdx >= 0 ? v2Css.slice(darkIdx) : '');
+
+  const sorted = [...classFreq.entries()].sort((a, b) => b[1].count - a[1].count);
+  console.log('class\tcount\tfiles\ttopDir\tv2ExactMatch');
+  for (const [cls, info] of sorted) {
+    const topDir = [...info.dirs.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? '';
+    let match = '';
+    const hexMatch = cls.match(/\[(#[0-9a-fA-F]{3,8})\]/);
+    if (hexMatch) {
+      const hex = hexMatch[1].toLowerCase();
+      const l = lightTokens.get(hex);
+      const d = darkTokens.get(hex);
+      if (l && d) {
+        const both = l.filter((t) => d.includes(t));
+        if (both.length) match = both[0];
+      }
+    }
+    console.log(`${cls}\t${info.count}\t${info.files.size}\t${topDir}\t${match}`);
+  }
+  process.exit(0);
+}
+
+const sortedObj = (obj) =>
+  Object.fromEntries(Object.entries(obj).sort(([a], [b]) => a.localeCompare(b)));
+
+if (hasFlag('--init')) {
+  fs.writeFileSync(baselinePath, JSON.stringify({ files: sortedObj(current) }, null, 2) + '\n');
+  console.log(`Đã lập ui-debt-baseline.json: ${Object.keys(current).length} file.`);
+  process.exit(0);
+}
+
+if (!fs.existsSync(baselinePath)) {
+  console.error('Thiếu scripts/ui-debt-baseline.json. Chạy "npm run ui:debt -- --init" trước.');
+  process.exit(1);
+}
+
+const baseline = JSON.parse(fs.readFileSync(baselinePath, 'utf8')).files ?? {};
+
+if (hasFlag('--update')) {
+  const next = {};
+  let lowered = 0;
+  let removed = 0;
+  for (const [file, baseCounts] of Object.entries(baseline)) {
+    const cur = current[file];
+    if (!cur) {
+      removed++;
+      continue;
+    }
+    const updated = {};
+    for (const k of ['palette', 'arbitrary', 'hex', 'rawElement']) {
+      if (cur[k] < baseCounts[k]) lowered++;
+      updated[k] = Math.min(cur[k], baseCounts[k]);
+    }
+    if (updated.palette + updated.arbitrary + updated.hex + updated.rawElement > 0) {
+      next[file] = updated;
+    } else {
+      removed++;
+    }
+  }
+  fs.writeFileSync(baselinePath, JSON.stringify({ files: sortedObj(next) }, null, 2) + '\n');
+  console.log(`ui:debt --update: hạ ${lowered} mục, bỏ ${removed} file sạch nợ, còn ${Object.keys(next).length} file.`);
+  process.exit(0);
+}
+
+const violations = [];
+for (const [file, cur] of Object.entries(current)) {
+  const base = baseline[file];
+  if (!base) {
+    violations.push({ file, reason: 'file mới có nợ UI', cur, base: null });
+    continue;
+  }
+  const exceeded = ['palette', 'arbitrary', 'hex', 'rawElement'].filter((k) => cur[k] > (base[k] ?? 0));
+  if (exceeded.length) {
+    violations.push({ file, reason: `vượt baseline (${exceeded.join(', ')})`, cur, base, exceeded });
+  }
+}
+
+const totals = Object.values(current).reduce(
+  (acc, c) => ({
+    palette: acc.palette + c.palette,
+    arbitrary: acc.arbitrary + c.arbitrary,
+    hex: acc.hex + c.hex,
+    rawElement: acc.rawElement + c.rawElement,
+  }),
+  { palette: 0, arbitrary: 0, hex: 0, rawElement: 0 },
+);
+
+console.log(
+  `ui:debt — ${Object.keys(current).length} file có nợ (palette: ${totals.palette}, arbitrary: ${totals.arbitrary}, hex: ${totals.hex}, rawElement: ${totals.rawElement})`,
+);
+
+if (violations.length) {
+  console.error(`\n❌ ${violations.length} file vượt baseline nợ UI:`);
+  for (const v of violations) {
+    console.error(`  ${v.file}: ${v.reason}`);
+    const kinds = v.exceeded ?? ['palette', 'arbitrary', 'hex', 'rawElement'];
+    for (const k of kinds) {
+      const hits = offendersByFile[v.file]?.[k] ?? [];
+      if (hits.length) {
+        const sample = hits.slice(0, 5).map((h) => `L${h.line}:${h.text}`).join(', ');
+        console.error(`    [${k}] ${sample}${hits.length > 5 ? ` (+${hits.length - 5})` : ''}`);
+      }
+    }
+  }
+  process.exit(1);
+}
+
+console.log('✅ Không có file nào vượt baseline nợ UI.');

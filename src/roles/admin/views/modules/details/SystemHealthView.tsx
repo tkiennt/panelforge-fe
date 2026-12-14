@@ -1,32 +1,13 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
-  AlertTriangle,
-  CheckCircle2,
-  ChevronRight,
-  Clock3,
-  Cpu,
-  Database,
-  HardDrive,
-  Mail,
-  RefreshCw,
-  XCircle,
-} from 'lucide-react';
+  AlertTriangle, CheckCircle2, ChevronRight, Clock3, Cpu, Database, HardDrive, Mail, RefreshCw, XCircle, } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 import {
-  adminDetailService,
-  DependencyKey,
-  HealthStatus,
-  SignalKey,
-} from '@/services/adminDetail.service';
+  adminDetailService, DependencyKey, HealthStatus, SignalKey, } from '@/services/adminDetail.service';
 import {
-  AdminBadge,
-  AdminButton,
-  AdminCard,
-  AdminPageHeader,
-  AdminTableState,
-} from '../../components/AdminUi';
+  Badge, Button, Card, PageHeader, TableStateRow } from '@/shared/ui';
 import { useLocale } from '../resources/resourceFormat';
 import { formatDateTime } from './detailFormat';
 import '@/styles/modules/lucian/lucian-238.css';
@@ -85,16 +66,16 @@ const STATUS_STYLE: Record<HealthStatus, { border: string; icon: string; text: s
 const STATUS_ORDER: Record<HealthStatus, number> = { Down: 0, Degraded: 1, Healthy: 2 };
 
 // Ngưỡng màu cho thời gian phản hồi: dưới 300 ms nhanh, dưới 1 giây chấp nhận được, còn lại chậm.
-const latencyText = (ms: number) => (ms < 1000 ? 'text-admin-muted' : 'text-amber-700');
+const latencyText = (ms: number) => (ms < 1000 ? 'text-studio-ink-subtle' : 'text-amber-700');
 
 export const HealthStatusBadge: React.FC<{ status: HealthStatus }> = ({ status }) => {
   const { t } = useTranslation();
   const Icon = STATUS_ICON[status];
   return (
-    <AdminBadge tone={STATUS_TONE[status]}>
+    <Badge radius='md' wrap tone={STATUS_TONE[status]}>
       <Icon className='w-3.5 h-3.5' aria-hidden />
       {t(`admin.health.status.${status}`)}
-    </AdminBadge>
+    </Badge>
   );
 };
 
@@ -115,31 +96,31 @@ export const SystemHealthView: React.FC<{
 
   return (
     <div className='space-y-6'>
-      <AdminPageHeader
+      <PageHeader accentRule={false}
         title={t('admin.health.title')}
         actions={
-          <AdminButton
+          <Button radius='xl' density='comfortable'
             onClick={() => refetch()}
-            isLoading={isFetching}
-            icon={<RefreshCw className='w-4 h-4' />}
+            loading={isFetching}
+            leadingIcon={<RefreshCw className='w-4 h-4' />}
           >
             {t('admin.health.recheck')}
-          </AdminButton>
+          </Button>
         }
       />
 
       {isLoading || error || !data ? (
         <table className='w-full'>
           <tbody>
-            <AdminTableState
+            <TableStateRow emptyTestId='admin-table-empty'
               colSpan={1}
               kind={isLoading ? 'loading' : 'error'}
               message={isLoading ? t('admin.details.loading') : (error as Error)?.message}
               action={
                 !isLoading && (
-                  <AdminButton size='sm' onClick={() => refetch()}>
+                  <Button radius='xl' density='comfortable' size='sm' onClick={() => refetch()}>
                     {t('admin.details.retry')}
-                  </AdminButton>
+                  </Button>
                 )
               }
             />
@@ -147,7 +128,7 @@ export const SystemHealthView: React.FC<{
         </table>
       ) : (
         <>
-          <AdminCard
+          <Card radius='2xl'
             title={
               <span className={cn('flex items-center gap-3', STATUS_STYLE[data.status].text)}>
                 {/* Lucian #238: the pulse says this banner is live; the page re-checks every minute. */}
@@ -174,7 +155,7 @@ export const SystemHealthView: React.FC<{
             }
             bodyClassName='p-0'
           >
-            <ul className='divide-y divide-admin-line' aria-label={t('admin.health.title')}>
+            <ul className='divide-y divide-studio-line' aria-label={t('admin.health.title')}>
               {[...data.dependencies]
                 .sort((x, y) => STATUS_ORDER[x.status] - STATUS_ORDER[y.status])
                 .map((d) => {
@@ -198,10 +179,10 @@ export const SystemHealthView: React.FC<{
                         <Icon className='w-4 h-4' />
                       </span>
                       <div className='min-w-0 flex-1 basis-48'>
-                        <div className='font-medium text-admin-ink-strong'>
+                        <div className='font-medium text-studio-ink'>
                           {t(`admin.health.dependency.${d.key}`)}
                         </div>
-                        <div className='text-xs text-admin-muted truncate' title={d.provider}>
+                        <div className='text-xs text-studio-ink-subtle truncate' title={d.provider}>
                           {d.provider}
                         </div>
                         {d.reason && (
@@ -225,32 +206,32 @@ export const SystemHealthView: React.FC<{
                           </span>
                         )}
                         {d.queueDepth != null && (
-                          <span className='tabular-nums text-admin-muted'>
+                          <span className='tabular-nums text-studio-ink-subtle'>
                             {t('admin.health.queueDepth')}: {d.queueDepth.toLocaleString(locale)}
                           </span>
                         )}
                       </div>
                       <HealthStatusBadge status={d.status} />
                       {d.key === 'email' && d.status !== 'Healthy' && (
-                        <AdminButton
+                        <Button radius='xl' density='comfortable'
                           size='sm'
                           variant='secondary'
                           onClick={() => onNavigate({ tab: 'email-settings' })}
                         >
                           {t('admin.health.openEmailSettings')}
-                        </AdminButton>
+                        </Button>
                       )}
                     </li>
                   );
                 })}
             </ul>
-          </AdminCard>
+          </Card>
 
-          <AdminCard title={t('admin.health.signalsTitle')} bodyClassName='p-0'>
+          <Card radius='2xl' title={t('admin.health.signalsTitle')} bodyClassName='p-0'>
             {data.signals.length === 0 ? (
-              <p className='p-5 text-sm text-admin-muted'>{t('admin.health.noSignals')}</p>
+              <p className='p-5 text-sm text-studio-ink-subtle'>{t('admin.health.noSignals')}</p>
             ) : (
-              <ul className='divide-y divide-admin-line'>
+              <ul className='divide-y divide-studio-line'>
                 {[...data.signals]
                   // Việc đang có vấn đề lên đầu, việc sạch xuống cuối.
                   .sort((x, y) => Number(y.count > 0) - Number(x.count > 0))
@@ -270,10 +251,10 @@ export const SystemHealthView: React.FC<{
                               : 'border-l-transparent',
                         )}
                       >
-                        <AdminBadge tone={tone}>
+                        <Badge radius='md' wrap tone={tone}>
                           <Icon className='w-3.5 h-3.5' aria-hidden />
                           <span className='tabular-nums'>{s.count.toLocaleString(locale)}</span>
-                        </AdminBadge>
+                        </Badge>
                         <div
                           className='min-w-0 flex-1 basis-60'
                           title={t(`admin.health.signal.${s.key}.hint`)}
@@ -281,33 +262,33 @@ export const SystemHealthView: React.FC<{
                           <div
                             className={cn(
                               'font-medium',
-                              s.count > 0 ? 'text-admin-ink-strong' : 'text-admin-muted',
+                              s.count > 0 ? 'text-studio-ink' : 'text-studio-ink-subtle',
                             )}
                           >
                             {t(`admin.health.signal.${s.key}.label`)}
                           </div>
                         </div>
                         {s.oldestAt && (
-                          <span className='text-xs text-admin-muted tabular-nums whitespace-nowrap'>
+                          <span className='text-xs text-studio-ink-subtle tabular-nums whitespace-nowrap'>
                             {t('admin.health.colOldest')}: {formatDateTime(s.oldestAt, locale)}
                           </span>
                         )}
                         {target && s.count > 0 && (
-                          <AdminButton
+                          <Button radius='xl' density='comfortable'
                             size='sm'
                             variant='secondary'
                             onClick={() => onNavigate(target)}
-                            icon={<ChevronRight className='w-4 h-4' />}
+                            leadingIcon={<ChevronRight className='w-4 h-4' />}
                           >
                             {t('admin.health.open')}
-                          </AdminButton>
+                          </Button>
                         )}
                       </li>
                     );
                   })}
               </ul>
             )}
-          </AdminCard>
+          </Card>
         </>
       )}
     </div>

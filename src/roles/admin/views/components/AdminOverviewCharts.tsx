@@ -1,7 +1,7 @@
 import { useTranslation } from '@/lib/i18n';
 import type { PackageSalesBucket } from '@/services/payment.service';
 import { StatBarChart } from '@/shared/ui/charts/StatBarChart';
-import { AdminButton, AdminCard } from './AdminUi';
+import { Button, Card } from '@/shared/ui';
 
 interface AdminOverviewChartsProps {
   packageSales?: PackageSalesBucket[] | null;
@@ -27,22 +27,22 @@ export function AdminOverviewCharts({
   });
   if (salesLoading || salesFailed || !packageSales) {
     return (
-      <AdminCard>
+      <Card radius='2xl'>
         {salesLoading ? (
-          <p role='status' className='text-sm text-admin-muted'>
+          <p role='status' className='text-sm text-studio-ink-subtle'>
             {t('overview.attention.loading')}
           </p>
         ) : (
           <div className='flex flex-wrap items-center justify-between gap-2'>
-            <p role='alert' className='text-sm text-admin-muted'>
+            <p role='alert' className='text-sm text-studio-ink-subtle'>
               {t('overview.charts.revenueUnavailable')}
             </p>
-            <AdminButton size='sm' onClick={onRetrySales}>
+            <Button radius='xl' density='comfortable' size='sm' onClick={onRetrySales}>
               {t('overview.retry')}
-            </AdminButton>
+            </Button>
           </div>
         )}
-      </AdminCard>
+      </Card>
     );
   }
 
@@ -73,7 +73,7 @@ export function AdminOverviewCharts({
 
   return (
     <div className='grid gap-4 lg:grid-cols-2'>
-      <AdminCard
+      <Card radius='2xl'
         title={t('overview.charts.revenueTitle')}
         description={t('overview.charts.revenueDescription')}
       >
@@ -86,7 +86,7 @@ export function AdminOverviewCharts({
               height={180}
               formatValue={(amount) => compact.format(amount)}
             />
-            <details className='text-sm text-admin-muted'>
+            <details className='text-sm text-studio-ink-subtle'>
               <summary className='focus-ring w-fit cursor-pointer rounded'>
                 {t('overview.charts.revenueValues')}
               </summary>
@@ -103,10 +103,10 @@ export function AdminOverviewCharts({
             </details>
           </div>
         ) : (
-          <p className='text-sm text-admin-muted'>{t('overview.charts.revenueEmpty')}</p>
+          <p className='text-sm text-studio-ink-subtle'>{t('overview.charts.revenueEmpty')}</p>
         )}
-      </AdminCard>
-      <AdminCard
+      </Card>
+      <Card radius='2xl'
         title={t('overview.charts.plansTitle')}
         description={t('overview.charts.plansDescription')}
       >
@@ -121,11 +121,11 @@ export function AdminOverviewCharts({
                 formatValue={(amount) => compact.format(amount)}
               />
             </div>
-            <dl className='mt-2 divide-y divide-admin-line text-sm'>
+            <dl className='mt-2 divide-y divide-studio-line text-sm'>
               {planBars.map(({ key, label, value }) => (
                 <div key={key} className='flex flex-wrap justify-between gap-x-3 gap-y-1 py-2'>
-                  <dt className='min-w-0 break-words text-admin-muted'>{label}</dt>
-                  <dd className='font-medium tabular-nums text-admin-ink'>
+                  <dt className='min-w-0 break-words text-studio-ink-subtle'>{label}</dt>
+                  <dd className='font-medium tabular-nums text-studio-ink-muted'>
                     {currency.format(value)}
                   </dd>
                 </div>
@@ -133,14 +133,14 @@ export function AdminOverviewCharts({
             </dl>
           </>
         ) : (
-          <p className='text-sm text-admin-muted'>{t('overview.charts.plansEmpty')}</p>
+          <p className='text-sm text-studio-ink-subtle'>{t('overview.charts.plansEmpty')}</p>
         )}
         {addOnRevenue > 0 && (
-          <p className='mt-3 border-t border-admin-line pt-3 text-sm text-admin-muted'>
+          <p className='mt-3 border-t border-studio-line pt-3 text-sm text-studio-ink-subtle'>
             {t('overview.charts.addOnRevenue', { amount: currency.format(addOnRevenue) })}
           </p>
         )}
-      </AdminCard>
+      </Card>
     </div>
   );
 }

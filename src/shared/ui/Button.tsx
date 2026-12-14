@@ -5,7 +5,9 @@ import { cn } from '@/lib/utils';
 
 export type ButtonVariant =
   'primary' | 'secondary' | 'ai' | 'success' | 'warning' | 'danger' | 'ghost';
-export type ButtonSize = 'sm' | 'md';
+export type ButtonSize = 'sm' | 'md' | 'icon';
+export type ButtonRadius = 'full' | 'xl';
+export type ButtonDensity = 'default' | 'comfortable';
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
@@ -23,17 +25,32 @@ const variantClasses: Record<ButtonVariant, string> = {
     'bg-transparent text-studio-ink-muted hover:bg-studio-hover focus-visible:outline-studio-ink-subtle',
 };
 
-const sizeClasses: Record<ButtonSize, string> = {
-  sm: 'min-h-8 px-3 py-1 text-xs',
-  md: 'min-h-9 px-4 py-1.5 text-sm',
+const sizeClasses: Record<ButtonDensity, Record<ButtonSize, string>> = {
+  default: {
+    sm: 'min-h-8 px-3 py-1 text-xs',
+    md: 'min-h-9 px-4 py-1.5 text-sm',
+    icon: 'h-9 w-9 p-0 shrink-0',
+  },
+  comfortable: {
+    sm: 'min-h-9 px-3 py-0 text-xs',
+    md: 'min-h-11 px-4 py-0 text-sm',
+    icon: 'h-11 w-11 p-0 shrink-0',
+  },
+};
+
+const radiusClasses: Record<ButtonRadius, string> = {
+  full: 'rounded-full',
+  xl: 'rounded-xl whitespace-nowrap',
 };
 
 const buttonBase =
-  'inline-flex cursor-pointer items-center justify-center gap-2 rounded-full font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0';
+  'inline-flex cursor-pointer items-center justify-center gap-2 font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0';
 
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   size?: ButtonSize;
+  radius?: ButtonRadius;
+  density?: ButtonDensity;
   loading?: boolean;
   leadingIcon?: React.ReactNode;
   trailingIcon?: React.ReactNode;
@@ -43,6 +60,8 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   {
     variant = 'secondary',
     size = 'md',
+    radius = 'full',
+    density = 'default',
     loading = false,
     leadingIcon,
     trailingIcon,
@@ -61,7 +80,13 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       data-variant={variant}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
-      className={cn(buttonBase, variantClasses[variant], sizeClasses[size], className)}
+      className={cn(
+        buttonBase,
+        radiusClasses[radius],
+        variantClasses[variant],
+        sizeClasses[density][size],
+        className,
+      )}
       {...props}
     >
       {loading ? <LoaderCircle aria-hidden='true' className='animate-spin' /> : leadingIcon}
@@ -74,20 +99,38 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
 export interface ButtonLinkProps extends LinkProps {
   variant?: ButtonVariant;
   size?: ButtonSize;
+  radius?: ButtonRadius;
+  density?: ButtonDensity;
   leadingIcon?: React.ReactNode;
   trailingIcon?: React.ReactNode;
 }
 
 /** Điều hướng trông như nút (vd "Mở trình soạn" trong bảng): `<Link>` thật, không phải `<button>` + navigate. */
 export const ButtonLink = forwardRef<HTMLAnchorElement, ButtonLinkProps>(function ButtonLink(
-  { variant = 'secondary', size = 'md', leadingIcon, trailingIcon, className, children, ...props },
+  {
+    variant = 'secondary',
+    size = 'md',
+    radius = 'full',
+    density = 'default',
+    leadingIcon,
+    trailingIcon,
+    className,
+    children,
+    ...props
+  },
   ref,
 ) {
   return (
     <Link
       ref={ref}
       data-variant={variant}
-      className={cn(buttonBase, variantClasses[variant], sizeClasses[size], className)}
+      className={cn(
+        buttonBase,
+        radiusClasses[radius],
+        variantClasses[variant],
+        sizeClasses[density][size],
+        className,
+      )}
       {...props}
     >
       {leadingIcon}
@@ -97,7 +140,7 @@ export const ButtonLink = forwardRef<HTMLAnchorElement, ButtonLinkProps>(functio
   );
 });
 
-export type IconButtonSize = ButtonSize | 'xs';
+export type IconButtonSize = 'xs' | 'sm' | 'md';
 
 const iconButtonSizeClasses: Record<IconButtonSize, string> = {
   xs: 'size-7 min-h-7 p-0 [&_svg]:size-3.5',

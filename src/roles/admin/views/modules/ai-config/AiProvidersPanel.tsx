@@ -1,23 +1,11 @@
 import React, { useState, useMemo } from 'react';
 import { AlertCircle, FlaskConical, Pencil, Plus, Trash2 } from 'lucide-react';
 import {
-  adminService,
-  type AiCapability,
-  type AiKeyDataUse,
-  type AiProviderCredentialDto,
-  type AiProviderType,
-  type CreateAiProviderCredentialRequest,
-} from '@/services/admin.service';
+  adminService, type AiCapability, type AiKeyDataUse, type AiProviderCredentialDto, type AiProviderType, type CreateAiProviderCredentialRequest, } from '@/services/admin.service';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 import {
-  AdminBadge,
-  AdminButton,
-  AdminCard,
-  AdminField,
-  AdminModal,
-  AdminTableState,
-} from '../../components/AdminUi';
+  Badge, Button, Card, Field, Modal, TableStateRow } from '@/shared/ui';
 import { adminFieldClass, adminFocusRing, adminTable } from '../../components/adminUiStyles';
 import { AI_IMAGE_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
 
@@ -246,18 +234,18 @@ export const AiProvidersPanel: React.FC<{
 
   return (
     <>
-      <AdminCard
+      <Card radius='2xl'
         title={t('admin.aiConfig.providers.cardTitle')}
         bodyClassName='p-0'
         actions={
-          <AdminButton
+          <Button radius='xl' density='comfortable'
             variant='primary'
             size='sm'
-            icon={<Plus className='w-4 h-4' />}
+            leadingIcon={<Plus className='w-4 h-4' />}
             onClick={openAdd}
           >
             {t('admin.aiConfig.providers.addButton')}
-          </AdminButton>
+          </Button>
         }
       >
         <div className={adminTable.wrap}>
@@ -283,24 +271,24 @@ export const AiProvidersPanel: React.FC<{
             </thead>
             <tbody className={adminTable.tbody}>
               {loading ? (
-                <AdminTableState
+                <TableStateRow emptyTestId='admin-table-empty'
                   colSpan={COLS}
                   kind='loading'
                   message={t('admin.aiConfig.providers.loading')}
                 />
               ) : error ? (
-                <AdminTableState
+                <TableStateRow emptyTestId='admin-table-empty'
                   colSpan={COLS}
                   kind='error'
                   message={t('admin.aiConfig.providers.loadError')}
                   action={
-                    <AdminButton size='sm' onClick={onReload}>
+                    <Button radius='xl' density='comfortable' size='sm' onClick={onReload}>
                       {t('admin.aiConfig.providers.retry')}
-                    </AdminButton>
+                    </Button>
                   }
                 />
               ) : providers.length === 0 ? (
-                <AdminTableState
+                <TableStateRow emptyTestId='admin-table-empty'
                   colSpan={COLS}
                   kind='empty'
                   message={t('admin.aiConfig.providers.empty')}
@@ -310,17 +298,17 @@ export const AiProvidersPanel: React.FC<{
                   <tr key={p.id} className={adminTable.tr}>
                     <td className={adminTable.td}>
                       <div className='flex flex-wrap items-center gap-1.5'>
-                        <span className='font-semibold text-admin-ink-strong'>{p.name}</span>
+                        <span className='font-semibold text-studio-ink'>{p.name}</span>
                       </div>
                     </td>
                     <td className={adminTable.td}>
                       {isLegacyProvider(p) ? (
-                        <AdminBadge tone='warning'>{p.providerType}</AdminBadge>
+                        <Badge radius='md' wrap tone='warning'>{p.providerType}</Badge>
                       ) : (
-                        <span className='text-admin-ink'>{p.providerType}</span>
+                        <span className='text-studio-ink-muted'>{p.providerType}</span>
                       )}
                       {isLegacyProvider(p) && (
-                        <div className='mt-1 text-xs text-admin-muted'>
+                        <div className='mt-1 text-xs text-studio-ink-subtle'>
                           {t('admin.aiConfig.providers.legacyProvider')}
                         </div>
                       )}
@@ -329,20 +317,20 @@ export const AiProvidersPanel: React.FC<{
                       {p.keyHint || '—'}
                     </td>
                     <td className={adminTable.td}>
-                      <div className='font-mono text-xs text-admin-ink-strong'>{p.textModel}</div>
+                      <div className='font-mono text-xs text-studio-ink'>{p.textModel}</div>
                       {AI_IMAGE_UI_ENABLED && (
-                        <div className='font-mono text-xs text-admin-muted'>
+                        <div className='font-mono text-xs text-studio-ink-subtle'>
                           {p.imageModel || t('admin.aiConfig.providers.imageDefault')}
                         </div>
                       )}
                     </td>
                     <td className={adminTable.td}>
                       {shownRouteUses(p).length === 0 ? (
-                        <span className='text-xs text-admin-muted'>
+                        <span className='text-xs text-studio-ink-subtle'>
                           {t('admin.aiConfig.providers.routesNone')}
                         </span>
                       ) : (
-                        <div className='flex flex-col gap-0.5 text-admin-ink'>
+                        <div className='flex flex-col gap-0.5 text-studio-ink-muted'>
                           {shownRouteUses(p).map((u) => (
                             <span key={`${u.capability}-${u.isFallback}`}>
                               {t(
@@ -360,11 +348,11 @@ export const AiProvidersPanel: React.FC<{
                     </td>
                     <td className={adminTable.td}>
                       {p.keyDecryptable === false ? (
-                        <AdminBadge tone='danger'>
+                        <Badge radius='md' wrap tone='danger'>
                           {t('admin.aiConfig.providers.statusKeyBroken')}
-                        </AdminBadge>
+                        </Badge>
                       ) : (
-                        <span className={p.isEnabled ? 'text-admin-ink' : 'text-admin-muted'}>
+                        <span className={p.isEnabled ? 'text-studio-ink-muted' : 'text-studio-ink-subtle'}>
                           {p.isEnabled
                             ? t('admin.aiConfig.providers.statusEnabled')
                             : t('admin.aiConfig.providers.statusDisabled')}
@@ -373,26 +361,26 @@ export const AiProvidersPanel: React.FC<{
                     </td>
                     <td className={`${adminTable.td} text-right whitespace-nowrap`}>
                       <div className='inline-flex items-center justify-end gap-1.5'>
-                        <AdminButton
+                        <Button radius='xl' density='comfortable'
                           size='sm'
-                          icon={<FlaskConical className='w-3.5 h-3.5' />}
-                          isLoading={testingId === p.id}
+                          leadingIcon={<FlaskConical className='w-3.5 h-3.5' />}
+                          loading={testingId === p.id}
                           disabled={!!testingId && testingId !== p.id}
                           onClick={() => handleTest(p)}
                         >
                           {t('admin.aiConfig.providers.testButton')}
-                        </AdminButton>
-                        <AdminButton
+                        </Button>
+                        <Button radius='xl' density='comfortable'
                           size='sm'
-                          icon={<Pencil className='w-3.5 h-3.5' />}
+                          leadingIcon={<Pencil className='w-3.5 h-3.5' />}
                           onClick={() => openEdit(p)}
                         >
                           {t('admin.aiConfig.providers.editButton')}
-                        </AdminButton>
-                        <AdminButton
+                        </Button>
+                        <Button radius='xl' density='comfortable'
                           size='sm'
                           variant='danger'
-                          icon={<Trash2 className='w-3.5 h-3.5' />}
+                          leadingIcon={<Trash2 className='w-3.5 h-3.5' />}
                           disabled={p.routeUses.length > 0}
                           title={
                             p.routeUses.length > 0
@@ -402,7 +390,7 @@ export const AiProvidersPanel: React.FC<{
                           onClick={() => setDeleting(p)}
                         >
                           {t('admin.aiConfig.providers.deleteButton')}
-                        </AdminButton>
+                        </Button>
                       </div>
                     </td>
                   </tr>
@@ -411,10 +399,10 @@ export const AiProvidersPanel: React.FC<{
             </tbody>
           </table>
         </div>
-      </AdminCard>
+      </Card>
 
       {modal && (
-        <AdminModal
+        <Modal isOpen={true} className='pf-admin bg-studio-paper-card border-studio-line text-studio-ink-muted'
           title={
             modal.kind === 'add'
               ? t('admin.aiConfig.providers.modalAddTitle')
@@ -424,17 +412,17 @@ export const AiProvidersPanel: React.FC<{
           onClose={() => !submitting && setModal(null)}
           footer={
             <>
-              <AdminButton onClick={() => setModal(null)} disabled={submitting}>
+              <Button radius='xl' density='comfortable' onClick={() => setModal(null)} disabled={submitting}>
                 {t('admin.aiConfig.providers.cancel')}
-              </AdminButton>
-              <AdminButton
+              </Button>
+              <Button radius='xl' density='comfortable'
                 type='submit'
                 form='ai-provider-form'
                 variant='primary'
-                isLoading={submitting}
+                loading={submitting}
               >
                 {t('admin.aiConfig.providers.save')}
-              </AdminButton>
+              </Button>
             </>
           }
         >
@@ -450,7 +438,7 @@ export const AiProvidersPanel: React.FC<{
             )}
 
             <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
-              <AdminField
+              <Field labelSize='sm'
                 label={t('admin.aiConfig.providers.fieldName')}
                 htmlFor='aip-name'
                 required
@@ -465,9 +453,9 @@ export const AiProvidersPanel: React.FC<{
                   placeholder={t('admin.aiConfig.providers.fieldNamePlaceholder')}
                   className={adminFieldClass}
                 />
-              </AdminField>
+              </Field>
 
-              <AdminField
+              <Field labelSize='sm'
                 label={t('admin.aiConfig.providers.fieldType')}
                 htmlFor='aip-type'
                 required
@@ -485,10 +473,10 @@ export const AiProvidersPanel: React.FC<{
                   <option value='Gemini'>Gemini</option>
                   <option value='OpenAI'>OpenAI (ChatGPT)</option>
                 </select>
-              </AdminField>
+              </Field>
             </div>
 
-            <AdminField
+            <Field labelSize='sm'
               label={t('admin.aiConfig.providers.fieldApiKey')}
               htmlFor='aip-api-key'
               required={modal.kind === 'add'}
@@ -512,10 +500,10 @@ export const AiProvidersPanel: React.FC<{
                 placeholder={modal.kind === 'edit' ? modal.item.keyHint || '••••••••' : undefined}
                 className={cn(adminFieldClass, 'font-mono')}
               />
-            </AdminField>
+            </Field>
 
             <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
-              <AdminField
+              <Field labelSize='sm'
                 label={t(
                   AI_IMAGE_UI_ENABLED
                     ? 'admin.aiConfig.providers.fieldTextModel'
@@ -555,10 +543,10 @@ export const AiProvidersPanel: React.FC<{
                     className={cn(adminFieldClass, 'mt-2 font-mono')}
                   />
                 )}
-              </AdminField>
+              </Field>
 
               {AI_IMAGE_UI_ENABLED && (
-                <AdminField
+                <Field labelSize='sm'
                   label={t('admin.aiConfig.providers.fieldImageModel')}
                   htmlFor='aip-image-model'
                   required={modal.kind === 'edit' && usesRoute(modal.item, 'Image')}
@@ -574,7 +562,7 @@ export const AiProvidersPanel: React.FC<{
                     placeholder={DEFAULT_IMAGE_PLACEHOLDER[providerType]}
                     className={cn(adminFieldClass, 'font-mono')}
                   />
-                </AdminField>
+                </Field>
               )}
             </div>
 
@@ -586,7 +574,7 @@ export const AiProvidersPanel: React.FC<{
               )}
             >
               {AI_IMAGE_UI_ENABLED && (
-                <AdminField
+                <Field labelSize='sm'
                   label={t('admin.aiConfig.providers.fieldImageFallbackModel')}
                   htmlFor='aip-image-fallback-model'
                   hint={t('admin.aiConfig.providers.fieldImageFallbackModelHint')}
@@ -601,10 +589,10 @@ export const AiProvidersPanel: React.FC<{
                     placeholder={t('admin.optionalPlaceholder')}
                     className={cn(adminFieldClass, 'font-mono')}
                   />
-                </AdminField>
+                </Field>
               )}
 
-              <AdminField
+              <Field labelSize='sm'
                 label={t('admin.aiConfig.providers.fieldDataUse')}
                 htmlFor='aip-data-use'
                 hint={t('admin.aiConfig.providers.fieldDataUseHint')}
@@ -624,9 +612,9 @@ export const AiProvidersPanel: React.FC<{
                     {t('admin.aiConfig.providers.dataUsePaid')}
                   </option>
                 </select>
-              </AdminField>
+              </Field>
 
-              <AdminField
+              <Field labelSize='sm'
                 label={t('admin.aiConfig.providers.fieldLogRetentionDays')}
                 htmlFor='aip-log-retention-days'
                 hint={t('admin.aiConfig.providers.fieldLogRetentionDaysHint')}
@@ -642,7 +630,7 @@ export const AiProvidersPanel: React.FC<{
                   placeholder={t('admin.aiConfig.providers.fieldLogRetentionDaysPlaceholder')}
                   className={adminFieldClass}
                 />
-              </AdminField>
+              </Field>
             </div>
 
             {modal.kind === 'edit' &&
@@ -663,12 +651,12 @@ export const AiProvidersPanel: React.FC<{
                         onChange={(e) => setIsEnabled(e.target.checked)}
                         className='w-4 h-4 accent-[#F97316]'
                       />
-                      <span className='text-sm font-medium text-admin-ink'>
+                      <span className='text-sm font-medium text-studio-ink-muted'>
                         {t('admin.aiConfig.providers.fieldEnabled')}
                       </span>
                     </label>
                     {lockDefaultEnabled && (
-                      <p className='mt-1 text-xs text-admin-muted'>
+                      <p className='mt-1 text-xs text-studio-ink-subtle'>
                         {t('admin.aiConfig.providers.routeCannotDisableHint')}
                       </p>
                     )}
@@ -676,28 +664,28 @@ export const AiProvidersPanel: React.FC<{
                 );
               })()}
           </form>
-        </AdminModal>
+        </Modal>
       )}
 
       {deleting && (
-        <AdminModal
+        <Modal isOpen={true} className='pf-admin bg-studio-paper-card border-studio-line text-studio-ink-muted'
           title={t('admin.aiConfig.providers.deleteModalTitle')}
           onClose={() => !deletingBusy && setDeleting(null)}
           footer={
             <>
-              <AdminButton onClick={() => setDeleting(null)} disabled={deletingBusy}>
+              <Button radius='xl' density='comfortable' onClick={() => setDeleting(null)} disabled={deletingBusy}>
                 {t('admin.aiConfig.providers.cancel')}
-              </AdminButton>
-              <AdminButton variant='danger' isLoading={deletingBusy} onClick={handleConfirmDelete}>
+              </Button>
+              <Button radius='xl' density='comfortable' variant='danger' loading={deletingBusy} onClick={handleConfirmDelete}>
                 {t('admin.aiConfig.providers.deleteConfirmButton')}
-              </AdminButton>
+              </Button>
             </>
           }
         >
-          <p className='text-sm text-admin-ink'>
+          <p className='text-sm text-studio-ink-muted'>
             {t('admin.aiConfig.providers.deleteModalConfirm', { name: deleting.name })}
           </p>
-        </AdminModal>
+        </Modal>
       )}
     </>
   );

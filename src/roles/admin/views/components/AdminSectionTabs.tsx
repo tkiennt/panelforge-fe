@@ -17,7 +17,7 @@ export const AdminSectionTabs: React.FC<AdminSectionTabsProps> = ({
 }) => (
   <div
     data-testid='admin-section-tabs'
-    className='sticky top-0 z-20 -mx-4 -mt-6 mb-2 flex items-end border-b border-admin-line bg-admin-bg px-4 pt-2 md:-mx-8 md:-mt-8 md:px-8 md:pt-3'
+    className='sticky top-0 z-20 -mx-4 -mt-6 mb-2 flex items-end border-b border-studio-line bg-studio-paper px-4 pt-2 md:-mx-8 md:-mt-8 md:px-8 md:pt-3'
   >
     <SegTabs
       aria-label={group}

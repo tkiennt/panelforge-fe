@@ -3,21 +3,14 @@ import { ArrowRight, Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 import {
-  quotaService,
-  QuotaIncreaseRequestDto,
-  QuotaIncreaseRequestStatus,
-  QuotaResourceType,
-} from '@/services/quota.service';
+  quotaService, QuotaIncreaseRequestDto, QuotaIncreaseRequestStatus, QuotaResourceType, } from '@/services/quota.service';
 import {
-  fromQuotaInput,
-  QUOTA_RESOURCE_TYPES,
-  toQuotaInput,
-} from '@/shared/features/quota/quotaUnits';
+  fromQuotaInput, QUOTA_RESOURCE_TYPES, toQuotaInput, } from '@/shared/features/quota/quotaUnits';
 import { AI_IMAGE_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
 import { Pagination, useClientPagination } from '@/shared/ui';
-import { AdminButton, AdminField, AdminModal, AdminTableState } from '../../components/AdminUi';
+import { Button, Field, Modal, TableStateRow } from '@/shared/ui';
 import { adminFieldClass, adminTable } from '../../components/adminUiStyles';
-import { RequestStatusBadge } from './ResourceUi';
+import { RequestStatusBadge } from './ResourceMeters';
 import { formatAmount, useLocale } from './resourceFormat';
 
 const STATUSES: QuotaIncreaseRequestStatus[] = ['Pending', 'Approved', 'Rejected'];
@@ -82,11 +75,11 @@ export const ResourceRequestsPanel: React.FC<{ onReviewed: (message: string) => 
   } = useClientPagination(filtered, 20, `${search}\u0000${status}\u0000${type}`);
 
   return (
-    <div className='bg-admin-card rounded-2xl border border-admin-line overflow-hidden'>
-      <div className='flex flex-wrap items-center gap-3 px-5 py-3 border-b border-admin-line'>
+    <div className='bg-studio-paper-card rounded-2xl border border-studio-line overflow-hidden'>
+      <div className='flex flex-wrap items-center gap-3 px-5 py-3 border-b border-studio-line'>
         <div className='relative w-full sm:max-w-xs'>
           <Search
-            className='w-4 h-4 text-admin-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none'
+            className='w-4 h-4 text-studio-ink-subtle absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none'
             aria-hidden
           />
           <input
@@ -141,24 +134,24 @@ export const ResourceRequestsPanel: React.FC<{ onReviewed: (message: string) => 
           </thead>
           <tbody className={adminTable.tbody}>
             {loading ? (
-              <AdminTableState
+              <TableStateRow emptyTestId='admin-table-empty'
                 colSpan={COLS}
                 kind='loading'
                 message={t('admin.resources.loading')}
               />
             ) : error ? (
-              <AdminTableState
+              <TableStateRow emptyTestId='admin-table-empty'
                 colSpan={COLS}
                 kind='error'
                 message={error}
                 action={
-                  <AdminButton size='sm' onClick={load}>
+                  <Button radius='xl' density='comfortable' size='sm' onClick={load}>
                     {t('admin.resources.retry')}
-                  </AdminButton>
+                  </Button>
                 }
               />
             ) : filtered.length === 0 ? (
-              <AdminTableState
+              <TableStateRow emptyTestId='admin-table-empty'
                 colSpan={COLS}
                 kind={rows.length === 0 ? 'empty' : 'no-results'}
                 message={t(
@@ -172,23 +165,23 @@ export const ResourceRequestsPanel: React.FC<{ onReviewed: (message: string) => 
                 <tr key={r.id} className={adminTable.tr}>
                   <td className={cn(adminTable.td, 'max-w-[220px]')}>
                     <div
-                      className='font-semibold text-admin-ink-strong truncate'
+                      className='font-semibold text-studio-ink truncate'
                       title={r.workspaceName}
                     >
                       {r.workspaceName}
                     </div>
-                    <div className='text-xs text-admin-muted'>
+                    <div className='text-xs text-studio-ink-subtle'>
                       {t(`admin.resources.type.${r.resourceType}`)}
                     </div>
                   </td>
                   <td className={`${adminTable.td} whitespace-nowrap tabular-nums text-sm`}>
                     {formatAmount(r.resourceType, r.currentQuota, locale)}
-                    <ArrowRight className='inline w-3.5 h-3.5 mx-1 text-admin-muted' aria-hidden />
+                    <ArrowRight className='inline w-3.5 h-3.5 mx-1 text-studio-ink-subtle' aria-hidden />
                     <span className='font-semibold'>
                       {formatAmount(r.resourceType, r.requestedQuota, locale)}
                     </span>
                     {r.grantedQuota != null && r.grantedQuota !== r.requestedQuota && (
-                      <div className='text-xs text-admin-muted'>
+                      <div className='text-xs text-studio-ink-subtle'>
                         {t('admin.resources.requests.granted', {
                           value: formatAmount(r.resourceType, r.grantedQuota, locale),
                         })}
@@ -200,7 +193,7 @@ export const ResourceRequestsPanel: React.FC<{ onReviewed: (message: string) => 
                       {r.reason}
                     </p>
                     {r.reviewNote && (
-                      <p className='mt-1 text-xs text-admin-muted break-words'>
+                      <p className='mt-1 text-xs text-studio-ink-subtle break-words'>
                         {t('admin.resources.requests.reviewNote', {
                           name: r.reviewedByName ?? '—',
                           note: r.reviewNote,
@@ -212,14 +205,14 @@ export const ResourceRequestsPanel: React.FC<{ onReviewed: (message: string) => 
                     <div className='truncate max-w-[160px]' title={r.requestedByName}>
                       {r.requestedByName || '—'}
                     </div>
-                    <div className='text-xs text-admin-muted tabular-nums'>
+                    <div className='text-xs text-studio-ink-subtle tabular-nums'>
                       {new Date(r.createdAt).toLocaleString(locale)}
                     </div>
                   </td>
                   <td className={adminTable.td}>
                     <RequestStatusBadge status={r.status} />
                     {r.reviewedAt && (
-                      <div className='mt-1 text-xs text-admin-muted tabular-nums'>
+                      <div className='mt-1 text-xs text-studio-ink-subtle tabular-nums'>
                         {new Date(r.reviewedAt).toLocaleDateString(locale)}
                       </div>
                     )}
@@ -227,20 +220,20 @@ export const ResourceRequestsPanel: React.FC<{ onReviewed: (message: string) => 
                   <td className={`${adminTable.td} text-right whitespace-nowrap`}>
                     {r.status === 'Pending' && (
                       <div className='inline-flex gap-2'>
-                        <AdminButton
+                        <Button radius='xl' density='comfortable'
                           size='sm'
                           variant='primary'
                           onClick={() => setReviewing({ req: r, approve: true })}
                         >
                           {t('admin.resources.requests.approve')}
-                        </AdminButton>
-                        <AdminButton
+                        </Button>
+                        <Button radius='xl' density='comfortable'
                           size='sm'
                           variant='danger'
                           onClick={() => setReviewing({ req: r, approve: false })}
                         >
                           {t('admin.resources.requests.reject')}
-                        </AdminButton>
+                        </Button>
                       </div>
                     )}
                   </td>
@@ -327,7 +320,7 @@ const ReviewModal: React.FC<{
   };
 
   return (
-    <AdminModal
+    <Modal isOpen={true} className='pf-admin bg-studio-paper-card border-studio-line text-studio-ink-muted'
       title={t(
         approve ? 'admin.resources.requests.approveTitle' : 'admin.resources.requests.rejectTitle',
       )}
@@ -335,36 +328,36 @@ const ReviewModal: React.FC<{
       onClose={() => !saving && onClose()}
       footer={
         <>
-          <AdminButton onClick={onClose} disabled={saving}>
+          <Button radius='xl' density='comfortable' onClick={onClose} disabled={saving}>
             {t('admin.resources.cancel')}
-          </AdminButton>
-          <AdminButton
+          </Button>
+          <Button radius='xl' density='comfortable'
             type='submit'
             form='review-request-form'
             variant={approve ? 'primary' : 'danger'}
-            isLoading={saving}
+            loading={saving}
           >
             {t(approve ? 'admin.resources.requests.approve' : 'admin.resources.requests.reject')}
-          </AdminButton>
+          </Button>
         </>
       }
     >
       <form id='review-request-form' noValidate onSubmit={submit} className='space-y-3'>
         <dl className='grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm'>
-          <dt className='text-admin-muted'>{t('admin.resources.requests.colChange')}</dt>
+          <dt className='text-studio-ink-subtle'>{t('admin.resources.requests.colChange')}</dt>
           <dd className='tabular-nums'>
             {t(`admin.resources.type.${request.resourceType}`)}:{' '}
             {formatAmount(request.resourceType, request.currentQuota, locale)} →{' '}
             <strong>{formatAmount(request.resourceType, request.requestedQuota, locale)}</strong>
           </dd>
-          <dt className='text-admin-muted'>{t('admin.resources.requests.colReason')}</dt>
+          <dt className='text-studio-ink-subtle'>{t('admin.resources.requests.colReason')}</dt>
           <dd className='break-words'>{request.reason}</dd>
-          <dt className='text-admin-muted'>{t('admin.resources.requests.colRequested')}</dt>
+          <dt className='text-studio-ink-subtle'>{t('admin.resources.requests.colRequested')}</dt>
           <dd>{request.requestedByName || '—'}</dd>
         </dl>
         {approve && (
           <>
-            <AdminField
+            <Field labelSize='sm'
               label={t(
                 request.resourceType === 'Storage'
                   ? 'admin.resources.requests.grantedGb'
@@ -382,10 +375,10 @@ const ReviewModal: React.FC<{
                 onChange={(e) => setGranted(e.target.value)}
                 className={cn(adminFieldClass, 'tabular-nums')}
               />
-            </AdminField>
+            </Field>
           </>
         )}
-        <AdminField
+        <Field labelSize='sm'
           label={t('admin.resources.requests.note')}
           htmlFor='review-note'
           required={!approve}
@@ -400,8 +393,8 @@ const ReviewModal: React.FC<{
             aria-invalid={!!error}
             className={adminFieldClass}
           />
-        </AdminField>
+        </Field>
       </form>
-    </AdminModal>
+    </Modal>
   );
 };

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 import { AdminWorkspaceResourceDto, formatBytes, GB, quotaService } from '@/services/quota.service';
-import { AdminButton, AdminField, AdminModal } from '../../components/AdminUi';
+import { Button, Field, Modal } from '@/shared/ui';
 import { adminFieldClass } from '../../components/adminUiStyles';
 import { useLocale } from './resourceFormat';
 import { AI_IMAGE_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
@@ -82,7 +82,7 @@ export const ConfigureStudioModal: React.FC<{
   };
 
   const current = (value: string) => (
-    <span className='text-admin-muted'>
+    <span className='text-studio-ink-subtle'>
       {t('admin.resources.configure.current')}: <span className='tabular-nums'>{value}</span>
     </span>
   );
@@ -90,33 +90,33 @@ export const ConfigureStudioModal: React.FC<{
     quota > 0 ? fmt(quota) : t('admin.resources.unlimited');
 
   return (
-    <AdminModal
+    <Modal isOpen={true} className='pf-admin bg-studio-paper-card border-studio-line text-studio-ink-muted'
       title={t('admin.resources.configure.title')}
       description={studio.name}
       onClose={() => !saving && onClose()}
       size='lg'
       footer={
         <>
-          <AdminButton onClick={onClose} disabled={saving}>
+          <Button radius='xl' density='comfortable' onClick={onClose} disabled={saving}>
             {t('admin.resources.cancel')}
-          </AdminButton>
-          <AdminButton
+          </Button>
+          <Button radius='xl' density='comfortable'
             type='submit'
             form='studio-resources-form'
             variant='primary'
-            isLoading={saving}
+            loading={saving}
           >
             {t('admin.resources.save')}
-          </AdminButton>
+          </Button>
         </>
       }
     >
       <form id='studio-resources-form' noValidate onSubmit={submit} className='space-y-4'>
-        <p className='text-xs text-admin-muted'>{t('admin.resources.configure.zeroHint')}</p>
+        <p className='text-xs text-studio-ink-subtle'>{t('admin.resources.configure.zeroHint')}</p>
 
         <fieldset className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
           <legend className='sr-only'>{t('admin.resources.configure.storageLegend')}</legend>
-          <AdminField
+          <Field labelSize='sm'
             label={t('admin.resources.configure.storageQuota')}
             htmlFor='rq-storage'
             required
@@ -134,8 +134,8 @@ export const ConfigureStudioModal: React.FC<{
               aria-invalid={!!errors.storage}
               className={cn(adminFieldClass, 'tabular-nums')}
             />
-          </AdminField>
-          <div className='text-sm self-end pb-2 text-admin-muted'>
+          </Field>
+          <div className='text-sm self-end pb-2 text-studio-ink-subtle'>
             {t('admin.resources.configure.storageUsed', {
               used: formatBytes(studio.storage.used, locale),
             })}
@@ -150,9 +150,9 @@ export const ConfigureStudioModal: React.FC<{
           </p>
         )}
 
-        <fieldset className='grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-admin-line'>
+        <fieldset className='grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-studio-line'>
           <legend className='sr-only'>{t('admin.resources.configure.aiLegend')}</legend>
-          <AdminField
+          <Field labelSize='sm'
             label={t('admin.resources.configure.tokenQuota')}
             htmlFor='rq-tokens'
             required
@@ -175,9 +175,9 @@ export const ConfigureStudioModal: React.FC<{
               aria-invalid={!!errors.tokens}
               className={cn(adminFieldClass, 'tabular-nums')}
             />
-          </AdminField>
+          </Field>
           {AI_IMAGE_UI_ENABLED && (
-            <AdminField
+            <Field labelSize='sm'
               label={t('admin.resources.configure.imageQuota')}
               htmlFor='rq-images'
               required
@@ -197,9 +197,9 @@ export const ConfigureStudioModal: React.FC<{
                 aria-invalid={!!errors.images}
                 className={cn(adminFieldClass, 'tabular-nums')}
               />
-            </AdminField>
+            </Field>
           )}
-          <AdminField
+          <Field labelSize='sm'
             label={t('admin.resources.configure.requestQuota')}
             htmlFor='rq-requests'
             required
@@ -219,8 +219,8 @@ export const ConfigureStudioModal: React.FC<{
               aria-invalid={!!errors.requests}
               className={cn(adminFieldClass, 'tabular-nums')}
             />
-          </AdminField>
-          <AdminField
+          </Field>
+          <Field labelSize='sm'
             label={t('admin.resources.configure.requestsPerMinute')}
             htmlFor='rq-per-minute'
             required
@@ -240,10 +240,10 @@ export const ConfigureStudioModal: React.FC<{
               aria-invalid={!!errors.perMinute}
               className={cn(adminFieldClass, 'tabular-nums')}
             />
-          </AdminField>
+          </Field>
         </fieldset>
 
-        <AdminField
+        <Field labelSize='sm'
           label={t('admin.resources.configure.reason')}
           htmlFor='rq-reason'
           required
@@ -259,7 +259,7 @@ export const ConfigureStudioModal: React.FC<{
             aria-invalid={!!errors.reason}
             className={adminFieldClass}
           />
-        </AdminField>
+        </Field>
 
         {serverError && (
           <p
@@ -270,6 +270,6 @@ export const ConfigureStudioModal: React.FC<{
           </p>
         )}
       </form>
-    </AdminModal>
+    </Modal>
   );
 };

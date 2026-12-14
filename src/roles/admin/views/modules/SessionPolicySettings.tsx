@@ -2,13 +2,10 @@ import { quotaService } from '@/services/quota.service';
 import React, { useState, useEffect, useCallback } from 'react';
 import { RefreshCw } from 'lucide-react';
 import {
-  adminService,
-  WorkspaceSessionPolicyDto,
-  UpdateWorkspaceSessionPolicyRequest,
-} from '@/services/admin.service';
+  adminService, WorkspaceSessionPolicyDto, UpdateWorkspaceSessionPolicyRequest, } from '@/services/admin.service';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
-import { AdminButton, AdminCard, AdminPageHeader, AdminToast } from '../components/AdminUi';
+import { Button, Card, PageHeader, ToastPortal } from '@/shared/ui';
 import { adminFieldClass, adminFocusRing, useAdminToast } from '../components/adminUiStyles';
 
 type Limit = { enabled: boolean; value: string };
@@ -46,8 +43,8 @@ const PolicyRow: React.FC<{
           className='mt-0.5 w-5 h-5 accent-[#F97316] cursor-pointer'
         />
         <span>
-          <span className='block text-sm font-semibold text-admin-ink-strong'>{title}</span>
-          <span className='block text-sm text-admin-muted'>{description}</span>
+          <span className='block text-sm font-semibold text-studio-ink'>{title}</span>
+          <span className='block text-sm text-studio-ink-subtle'>{description}</span>
         </span>
       </label>
       <div className='space-y-2'>
@@ -67,7 +64,7 @@ const PolicyRow: React.FC<{
                 aria-describedby={error ? `${id}-error` : undefined}
                 className={cn(adminFieldClass, 'w-36 tabular-nums', error && 'border-red-400')}
               />
-              <span className='text-sm text-admin-muted'>{unit}</span>
+              <span className='text-sm text-studio-ink-subtle'>{unit}</span>
             </div>
             {error && (
               <p id={`${id}-error`} role='alert' className='text-xs text-red-700'>
@@ -91,8 +88,8 @@ const PolicyRow: React.FC<{
                       'min-h-9 px-3 rounded-lg border text-xs transition-colors cursor-pointer',
                       adminFocusRing,
                       active
-                        ? 'border-admin-accent bg-admin-accent-soft text-admin-ink-strong font-semibold'
-                        : 'border-admin-line bg-admin-field text-admin-ink hover:bg-admin-hover',
+                        ? 'border-studio-accent bg-studio-accent-soft text-studio-ink font-semibold'
+                        : 'border-studio-line bg-studio-paper-pure text-studio-ink-muted hover:bg-studio-hover',
                     )}
                   >
                     {p.label}
@@ -103,7 +100,7 @@ const PolicyRow: React.FC<{
             {extra}
           </>
         ) : (
-          <p className='text-sm text-admin-muted pt-0.5'>{t('admin.sessionPolicy.unlimited')}</p>
+          <p className='text-sm text-studio-ink-subtle pt-0.5'>{t('admin.sessionPolicy.unlimited')}</p>
         )}
       </div>
     </div>
@@ -225,34 +222,34 @@ export const SessionPolicySettings: React.FC<{
 
   return (
     <>
-      <AdminToast toast={toast} onClose={clearToast} />
+      <ToastPortal className='pf-admin' toast={toast} onClose={clearToast} />
 
-      <AdminPageHeader
+      <PageHeader accentRule={false}
         title={t('admin.sessionPolicy.title')}
         actions={
-          <AdminButton
+          <Button radius='xl' density='comfortable'
             onClick={() => selectedWorkspaceId && fetchPolicy(selectedWorkspaceId)}
-            isLoading={loadingPolicy}
+            loading={loadingPolicy}
             disabled={!selectedWorkspaceId}
-            icon={<RefreshCw className='w-4 h-4' />}
+            leadingIcon={<RefreshCw className='w-4 h-4' />}
           >
             {t('admin.sessionPolicy.refresh')}
-          </AdminButton>
+          </Button>
         }
       />
 
       {!loadingWorkspaces && workspaces.length === 0 ? (
-        <AdminCard>
-          <div className='flex flex-wrap items-center justify-between gap-3 text-sm text-admin-muted'>
+        <Card radius='2xl'>
+          <div className='flex flex-wrap items-center justify-between gap-3 text-sm text-studio-ink-subtle'>
             {t('admin.sessionPolicy.empty')}
-            <AdminButton size='sm' onClick={fetchWorkspaces}>
+            <Button radius='xl' density='comfortable' size='sm' onClick={fetchWorkspaces}>
               {t('admin.sessionPolicy.reload')}
-            </AdminButton>
+            </Button>
           </div>
-        </AdminCard>
+        </Card>
       ) : (
         <form onSubmit={handleSave} noValidate className='space-y-4'>
-          <AdminCard
+          <Card radius='2xl'
             title={t('admin.sessionPolicy.cardTitle')}
             actions={
               <select
@@ -277,18 +274,18 @@ export const SessionPolicySettings: React.FC<{
             }
           >
             {loadingPolicy || loadingWorkspaces ? (
-              <p className='text-sm text-admin-muted py-6 text-center'>
+              <p className='text-sm text-studio-ink-subtle py-6 text-center'>
                 {t('admin.sessionPolicy.loadingPolicy')}
               </p>
             ) : policyError ? (
               <div className='flex flex-wrap items-center justify-between gap-3 text-sm text-red-700'>
                 {t('admin.sessionPolicy.loadPolicyError')}
-                <AdminButton size='sm' onClick={() => fetchPolicy(selectedWorkspaceId)}>
+                <Button radius='xl' density='comfortable' size='sm' onClick={() => fetchPolicy(selectedWorkspaceId)}>
                   {t('admin.sessionPolicy.retry')}
-                </AdminButton>
+                </Button>
               </div>
             ) : (
-              <div className='divide-y divide-admin-line'>
+              <div className='divide-y divide-studio-line'>
                 <PolicyRow
                   id='lifetime'
                   title={t('admin.sessionPolicy.lifetime.title')}
@@ -308,7 +305,7 @@ export const SessionPolicySettings: React.FC<{
                   ]}
                   extra={
                     !isNaN(lifetimeMins) && lifetimeMins >= 60 ? (
-                      <p className='text-xs text-admin-muted tabular-nums'>
+                      <p className='text-xs text-studio-ink-subtle tabular-nums'>
                         {t('admin.sessionPolicy.lifetime.approxHours', {
                           hours: (lifetimeMins / 60).toLocaleString(locale, {
                             maximumFractionDigits: 1,
@@ -335,7 +332,7 @@ export const SessionPolicySettings: React.FC<{
                     { label: t('admin.sessionPolicy.presets.h2'), value: 120 },
                   ]}
                   extra={
-                    <p className='text-xs text-admin-muted'>
+                    <p className='text-xs text-studio-ink-subtle'>
                       {t('admin.sessionPolicy.idle.delayNote')}
                     </p>
                   }
@@ -359,25 +356,25 @@ export const SessionPolicySettings: React.FC<{
                 />
               </div>
             )}
-          </AdminCard>
+          </Card>
 
-          <p className='text-sm text-admin-muted'>{t('admin.sessionPolicy.strictestNote')}</p>
+          <p className='text-sm text-studio-ink-subtle'>{t('admin.sessionPolicy.strictestNote')}</p>
 
           <div className='flex justify-end gap-2'>
-            <AdminButton
+            <Button radius='xl' density='comfortable'
               onClick={() => fetchPolicy(selectedWorkspaceId)}
               disabled={savingPolicy || loadingPolicy || !selectedWorkspaceId}
             >
               {t('admin.sessionPolicy.reset')}
-            </AdminButton>
-            <AdminButton
+            </Button>
+            <Button radius='xl' density='comfortable'
               type='submit'
               variant='primary'
-              isLoading={savingPolicy}
+              loading={savingPolicy}
               disabled={loadingPolicy || policyError || !selectedWorkspaceId}
             >
               {t('admin.sessionPolicy.save')}
-            </AdminButton>
+            </Button>
           </div>
         </form>
       )}

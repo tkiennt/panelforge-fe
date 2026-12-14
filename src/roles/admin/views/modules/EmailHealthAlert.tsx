@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { MailWarning } from 'lucide-react';
 import { adminService } from '@/services/admin.service';
 import { useTranslation } from '@/lib/i18n';
-import { AdminButton } from '../components/AdminUi';
+import { Button } from '@/shared/ui';
 
 interface EmailHealthAlertProps {
   onOpenSettings?: () => void;
@@ -63,14 +63,14 @@ export const EmailHealthAlert: React.FC<EmailHealthAlertProps> = ({
       </div>
       <div className='flex flex-wrap gap-2'>
         {!notConfigured && onOpenLogs && (
-          <AdminButton size='sm' variant='secondary' onClick={onOpenLogs}>
+          <Button radius='xl' density='comfortable' size='sm' variant='secondary' onClick={onOpenLogs}>
             {t('admin.emailHealth.openLogs')}
-          </AdminButton>
+          </Button>
         )}
         {onOpenSettings && (
-          <AdminButton size='sm' variant='primary' onClick={onOpenSettings}>
+          <Button radius='xl' density='comfortable' size='sm' variant='primary' onClick={onOpenSettings}>
             {t('admin.emailHealth.openSettings')}
-          </AdminButton>
+          </Button>
         )}
       </div>
     </div>

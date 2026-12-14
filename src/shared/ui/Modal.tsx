@@ -15,7 +15,7 @@ export interface ModalProps extends Omit<React.DialogHTMLAttributes<HTMLDialogEl
   footer?: React.ReactNode;
   size?: ModalSize;
   dismissible?: boolean;
-  closeLabel: string;
+  closeLabel?: string;
   onClose: () => void;
   initialFocusRef?: React.RefObject<HTMLElement | null>;
   layer?: 'modal' | 'confirm';
@@ -40,7 +40,7 @@ export const Modal = forwardRef<HTMLDialogElement, ModalProps>(function Modal(
     footer,
     size = 'md',
     dismissible = true,
-    closeLabel,
+    closeLabel = 'Close',
     onClose,
     initialFocusRef,
     layer = 'modal',

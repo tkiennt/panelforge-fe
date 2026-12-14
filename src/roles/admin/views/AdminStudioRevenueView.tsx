@@ -3,20 +3,12 @@ import { cn } from '@/lib/utils';
 import { BookOpen, Coins, Download, Layers, X } from 'lucide-react';
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 import {
-  adminService,
-  type AdminStudioRevenueResponseDto,
-  type AdminStudioRevenueRowDto,
-} from '@/services/admin.service';
+  adminService, type AdminStudioRevenueResponseDto, type AdminStudioRevenueRowDto, } from '@/services/admin.service';
 import { EmptyState, Pagination, useClientPagination } from '@/shared/ui';
 import { StatBarChart } from '@/shared/ui/charts/StatBarChart';
 import { DashboardErrorState } from '@/shared/ui/dashboard';
 import {
-  AdminAnchorStrip,
-  AdminButton,
-  AdminCard,
-  AdminPageHeader,
-  AdminToast,
-} from './components/AdminUi';
+  SummaryBand, Button, Card, PageHeader, ToastPortal } from '@/shared/ui';
 import { adminFieldClass, adminTable, useAdminToast } from './components/adminUiStyles';
 import { useTranslation } from '@/lib/i18n';
 
@@ -45,21 +37,21 @@ const StudioLanguageCard: React.FC<{ studio: AdminStudioRevenueRowDto; onClose: 
   const total = rows.reduce((n, l) => n + l.revenueVnd, 0);
   const label = (code: string) => t(`admin.studioRevenue.languages.${code.toLowerCase()}`, code);
   return (
-    <AdminCard
+    <Card radius='2xl'
       title={t('admin.studioRevenue.languageCard.title', { name: studio.workspaceName })}
       className='h-full'
       actions={
-        <AdminButton
+        <Button radius='xl' density='comfortable'
           variant='ghost'
           size='sm'
           onClick={onClose}
           aria-label={t('admin.studioRevenue.languageCard.close')}
-          icon={<X className='size-4' />}
+          leadingIcon={<X className='size-4' />}
         />
       }
     >
       {total === 0 ? (
-        <p className='text-sm text-admin-muted'>{t('admin.studioRevenue.languageCard.empty')}</p>
+        <p className='text-sm text-studio-ink-subtle'>{t('admin.studioRevenue.languageCard.empty')}</p>
       ) : (
         <div className='grid items-center gap-4 sm:grid-cols-[10rem_minmax(0,1fr)]'>
           <div
@@ -91,7 +83,7 @@ const StudioLanguageCard: React.FC<{ studio: AdminStudioRevenueRowDto; onClose: 
               </PieChart>
             </ResponsiveContainer>
           </div>
-          <ul className='divide-y divide-admin-line text-sm'>
+          <ul className='divide-y divide-studio-line text-sm'>
             {rows.map((l, i) => (
               <li key={l.language} className='flex items-center gap-3 py-2'>
                 <span
@@ -99,13 +91,13 @@ const StudioLanguageCard: React.FC<{ studio: AdminStudioRevenueRowDto; onClose: 
                   className='size-2.5 shrink-0 rounded-full'
                   style={{ background: LANG_COLOR[i % LANG_COLOR.length] }}
                 />
-                <span className='min-w-0 flex-1 truncate font-medium text-admin-ink-strong'>
+                <span className='min-w-0 flex-1 truncate font-medium text-studio-ink'>
                   {label(l.language)}
                 </span>
-                <span className='tabular-nums text-admin-muted'>
+                <span className='tabular-nums text-studio-ink-subtle'>
                   {t('admin.studioRevenue.unlockCount', { count: l.unlockCount })}
                 </span>
-                <span className='w-11 text-right font-semibold tabular-nums text-admin-ink-strong'>
+                <span className='w-11 text-right font-semibold tabular-nums text-studio-ink'>
                   {Math.round((l.revenueVnd / total) * 100)}%
                 </span>
               </li>
@@ -113,7 +105,7 @@ const StudioLanguageCard: React.FC<{ studio: AdminStudioRevenueRowDto; onClose: 
           </ul>
         </div>
       )}
-    </AdminCard>
+    </Card>
   );
 };
 
@@ -203,24 +195,24 @@ export const AdminStudioRevenueView: React.FC = () => {
 
   return (
     <div className='space-y-6'>
-      <AdminToast toast={toast} onClose={clearToast} />
-      <AdminPageHeader
+      <ToastPortal className='pf-admin' toast={toast} onClose={clearToast} />
+      <PageHeader accentRule={false}
         title={t('admin.studioRevenue.title')}
         actions={
-          <AdminButton
+          <Button radius='xl' density='comfortable'
             variant='secondary'
             size='sm'
             onClick={handleExport}
             disabled={exporting || loading}
-            icon={<Download className='size-4' />}
+            leadingIcon={<Download className='size-4' />}
           >
             {t('admin.studioRevenue.actions.export')}
-          </AdminButton>
+          </Button>
         }
       />
 
       <div className='flex flex-wrap items-center gap-3'>
-        <label className='flex items-center gap-2 text-xs text-admin-muted'>
+        <label className='flex items-center gap-2 text-xs text-studio-ink-subtle'>
           <span>{t('admin.studioRevenue.filters.month')}</span>
           <input
             type='month'
@@ -251,7 +243,7 @@ export const AdminStudioRevenueView: React.FC = () => {
       ) : (
         <>
           {data && (
-            <AdminAnchorStrip
+            <SummaryBand
               columns={3}
               items={[
                 {
@@ -276,7 +268,7 @@ export const AdminStudioRevenueView: React.FC = () => {
           {data && data.studios.length > 0 && (
             <div className='grid gap-6 grid-cols-1 lg:grid-cols-12'>
               <div className={selected ? 'lg:col-span-7' : 'lg:col-span-12'}>
-                <AdminCard title={t('admin.studioRevenue.chart.title')}>
+                <Card radius='2xl' title={t('admin.studioRevenue.chart.title')}>
                   <StatBarChart
                     data={studioBars}
                     variant='ranked'
@@ -284,7 +276,7 @@ export const AdminStudioRevenueView: React.FC = () => {
                     formatValue={compactVnd}
                     ariaLabel={t('admin.studioRevenue.chart.ariaLabel')}
                   />
-                </AdminCard>
+                </Card>
               </div>
               {selected && (
                 <div className='lg:col-span-5'>
@@ -297,7 +289,7 @@ export const AdminStudioRevenueView: React.FC = () => {
           {!loading && data?.studios.length === 0 ? (
             <EmptyState title={t('admin.studioRevenue.empty')} />
           ) : (
-            <AdminCard bodyClassName='p-0'>
+            <Card radius='2xl' bodyClassName='p-0'>
               <div className={adminTable.wrap}>
                 <table className={adminTable.table}>
                   <thead className={adminTable.thead}>
@@ -324,7 +316,7 @@ export const AdminStudioRevenueView: React.FC = () => {
                           }
                           aria-selected={r.workspaceId === selectedId}
                         >
-                          <td className={`${adminTable.td} font-medium text-admin-ink-strong`}>
+                          <td className={`${adminTable.td} font-medium text-studio-ink`}>
                             <button
                               type='button'
                               className='text-left hover:underline'
@@ -338,8 +330,8 @@ export const AdminStudioRevenueView: React.FC = () => {
                           </td>
                           <td className={adminTable.td}>
                             <div className='text-xs'>
-                              <div className='text-admin-ink'>{r.ownerName}</div>
-                              <div className='text-admin-muted'>{r.ownerEmail}</div>
+                              <div className='text-studio-ink-muted'>{r.ownerName}</div>
+                              <div className='text-studio-ink-subtle'>{r.ownerEmail}</div>
                             </div>
                           </td>
                           <td className={`${adminTable.td} tabular-nums`}>
@@ -347,13 +339,13 @@ export const AdminStudioRevenueView: React.FC = () => {
                           </td>
                           <td className={adminTable.td}>
                             <div className='flex items-center gap-3 min-w-[180px]'>
-                              <div className='h-2 flex-1 rounded-xs bg-admin-line/60 overflow-hidden'>
+                              <div className='h-2 flex-1 rounded-xs bg-studio-line/60 overflow-hidden'>
                                 <div
-                                  className='h-full bg-[var(--color-admin-accent,#F97316)]'
+                                  className='h-full bg-[var(--color-studio-accent,#F97316)]'
                                   style={{ width: `${pct}%` }}
                                 />
                               </div>
-                              <span className='tabular-nums font-medium text-admin-ink-strong'>
+                              <span className='tabular-nums font-medium text-studio-ink'>
                                 {formatVnd(r.revenueVnd)}
                               </span>
                             </div>
@@ -374,7 +366,7 @@ export const AdminStudioRevenueView: React.FC = () => {
                   onPageChange={setPage}
                 />
               )}
-            </AdminCard>
+            </Card>
           )}
         </>
       )}

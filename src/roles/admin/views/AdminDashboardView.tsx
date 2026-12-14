@@ -1,27 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  AlertTriangle,
-  ArrowDownLeft,
-  CheckCircle2,
-  ChevronRight,
-  Cpu,
-  HardDrive,
-  Package,
-  RefreshCw,
-  Wallet,
-} from 'lucide-react';
+  AlertTriangle, ArrowDownLeft, CheckCircle2, ChevronRight, Cpu, HardDrive, Package, RefreshCw, Wallet, } from 'lucide-react';
 import {
-  adminService,
-  type PlatformMonthlyRevenueDto,
-  type StorageUsageDto,
-} from '@/services/admin.service';
+  adminService, type PlatformMonthlyRevenueDto, type StorageUsageDto, } from '@/services/admin.service';
 import { adminDetailService, type SystemHealthDto } from '@/services/adminDetail.service';
 import { paymentService, type PaymentTransactionDto } from '@/services/payment.service';
 import { quotaService, type AdminResourceOverviewDto } from '@/services/quota.service';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { AdminAnchorStrip, AdminButton, AdminCard, AdminPageHeader } from './components/AdminUi';
+import { SummaryBand, Button, Card, PageHeader } from '@/shared/ui';
 import { SalesInflowCard } from './components/SalesCharts';
 import { BulletBar, DashboardErrorState } from '@/shared/ui/dashboard';
 
@@ -44,7 +32,7 @@ interface NeedItem {
 }
 
 const linkClass =
-  'inline-flex items-center gap-1 text-xs font-semibold text-admin-accent-text hover:underline cursor-pointer';
+  'inline-flex items-center gap-1 text-xs font-semibold text-studio-accent-text hover:underline cursor-pointer';
 
 export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }> = () => {
   const navigate = useNavigate();
@@ -134,7 +122,7 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
   if (error) {
     return (
       <div className='space-y-6'>
-        <AdminPageHeader title={title} />
+        <PageHeader accentRule={false} title={title} />
         <DashboardErrorState description={error} onRetry={() => load()} />
       </div>
     );
@@ -219,23 +207,23 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
 
   return (
     <div className='space-y-6'>
-      <AdminPageHeader
+      <PageHeader accentRule={false}
         title={title}
         actions={
-          <AdminButton
+          <Button radius='xl' density='comfortable'
             variant='secondary'
             size='sm'
             onClick={() => void load()}
-            isLoading={loading}
-            icon={<RefreshCw className='size-3.5' />}
+            loading={loading}
+            leadingIcon={<RefreshCw className='size-3.5' />}
           >
             {t('admin.home.reload')}
-          </AdminButton>
+          </Button>
         }
       />
 
       <div className='grid grid-cols-1 lg:grid-cols-12 gap-5 items-start'>
-        <AdminCard
+        <Card radius='2xl'
           title={t('admin.home.needsTitle')}
           actions={
             <button type='button' onClick={() => navigate('/admin/health')} className={linkClass}>
@@ -247,14 +235,14 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
           bodyClassName='p-0'
         >
           {loading && !health ? (
-            <p className='px-5 py-4 text-sm text-admin-muted'>{t('admin.details.loading')}</p>
+            <p className='px-5 py-4 text-sm text-studio-ink-subtle'>{t('admin.details.loading')}</p>
           ) : needs.length === 0 ? (
             <p className='flex items-center gap-2.5 px-5 py-4 text-sm text-emerald-700'>
               <CheckCircle2 className='size-4 shrink-0' aria-hidden />
               {t('admin.home.needsEmpty')}
             </p>
           ) : (
-            <ul className='divide-y divide-admin-line/70'>
+            <ul className='divide-y divide-studio-line/70'>
               {needs.map((item) => (
                 <li key={item.key}>
                   <button
@@ -273,27 +261,27 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
                       aria-hidden
                     />
                     <span className='min-w-0 flex-1'>
-                      <span className='block text-sm font-semibold text-admin-ink-strong'>
+                      <span className='block text-sm font-semibold text-studio-ink'>
                         {t(`admin.home.needs.${item.key}`)}
                       </span>
                       {item.recent && (
-                        <span className='block text-xs text-admin-muted'>
+                        <span className='block text-xs text-studio-ink-subtle'>
                           {t('admin.home.last24h')}
                         </span>
                       )}
                     </span>
-                    <span className='text-lg font-bold tabular-nums text-admin-ink-strong'>
+                    <span className='text-lg font-bold tabular-nums text-studio-ink'>
                       {num(item.count)}
                     </span>
-                    <ChevronRight className='size-4 shrink-0 text-admin-muted' aria-hidden />
+                    <ChevronRight className='size-4 shrink-0 text-studio-ink-subtle' aria-hidden />
                   </button>
                 </li>
               ))}
             </ul>
           )}
-        </AdminCard>
+        </Card>
 
-        <AdminCard
+        <Card radius='2xl'
           title={t('admin.home.nearTitle')}
           actions={
             <button type='button' onClick={() => navigate('/admin/studios')} className={linkClass}>
@@ -305,9 +293,9 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
           bodyClassName='p-0'
         >
           {nearStudios.length === 0 ? (
-            <p className='px-5 py-4 text-sm text-admin-muted'>{t('admin.home.nearEmpty')}</p>
+            <p className='px-5 py-4 text-sm text-studio-ink-subtle'>{t('admin.home.nearEmpty')}</p>
           ) : (
-            <ul className='divide-y divide-admin-line/70'>
+            <ul className='divide-y divide-studio-line/70'>
               {nearStudios.slice(0, 5).map((f) => (
                 <li key={f.workspaceId}>
                   <button
@@ -316,10 +304,10 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
                     className='w-full px-5 py-3 text-left cursor-pointer hover:bg-orange-50/50 transition-colors'
                   >
                     <span className='flex items-baseline justify-between gap-3'>
-                      <span className='truncate text-sm font-semibold text-admin-ink-strong'>
+                      <span className='truncate text-sm font-semibold text-studio-ink'>
                         {f.name}
                       </span>
-                      <span className='shrink-0 text-xs font-medium tabular-nums text-admin-ink-strong'>
+                      <span className='shrink-0 text-xs font-medium tabular-nums text-studio-ink'>
                         {f.daysRemaining !== null
                           ? t('admin.home.daysLeft', { count: f.daysRemaining })
                           : `${Math.round(f.percent)}%`}
@@ -331,7 +319,7 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
                           segments={[
                             {
                               value: f.used,
-                              className: 'bg-[var(--color-admin-accent,#F97316)]',
+                              className: 'bg-[var(--color-studio-accent,#F97316)]',
                             },
                           ]}
                           target={Math.max(f.quota, 1)}
@@ -339,7 +327,7 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
                           label={t('admin.home.storageOf', { name: f.name })}
                         />
                       </span>
-                      <span className='shrink-0 text-xs tabular-nums text-admin-muted'>
+                      <span className='shrink-0 text-xs tabular-nums text-studio-ink-subtle'>
                         {formatBytes(f.used)} / {formatBytes(f.quota)}
                       </span>
                     </span>
@@ -348,10 +336,10 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
               ))}
             </ul>
           )}
-        </AdminCard>
+        </Card>
       </div>
 
-      <AdminAnchorStrip
+      <SummaryBand
         title={
           currentMonth
             ? t('admin.home.monthTitle', { month: currentMonth.month.slice(5) })
@@ -398,7 +386,7 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
           <SalesInflowCard className='h-full' />
         </div>
 
-        <AdminCard
+        <Card radius='2xl'
           title={t('admin.home.txTitle')}
           actions={
             <button
@@ -413,9 +401,9 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
           className='lg:col-span-4 h-full'
         >
           {recentTx.length === 0 ? (
-            <p className='text-sm text-admin-muted'>{t('admin.home.txEmpty')}</p>
+            <p className='text-sm text-studio-ink-subtle'>{t('admin.home.txEmpty')}</p>
           ) : (
-            <ul className='divide-y divide-admin-line/60'>
+            <ul className='divide-y divide-studio-line/60'>
               {recentTx.slice(0, 5).map((tx) => {
                 const isTopup = tx.type === 'Topup';
                 const isRefund = tx.type === 'Refund';
@@ -432,7 +420,7 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
                             ? 'bg-emerald-100 text-emerald-700'
                             : isRefund
                               ? 'bg-amber-100 text-amber-700'
-                              : 'bg-admin-accent-soft text-admin-accent-text',
+                              : 'bg-studio-accent-soft text-studio-accent-text',
                         )}
                         aria-hidden='true'
                       >
@@ -443,20 +431,20 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
                         )}
                       </span>
                       <div className='min-w-0'>
-                        <div className='text-sm font-semibold text-admin-ink-strong truncate'>
+                        <div className='text-sm font-semibold text-studio-ink truncate'>
                           {txLabel(tx)}
                         </div>
-                        <div className='text-xs text-admin-muted truncate'>
+                        <div className='text-xs text-studio-ink-subtle truncate'>
                           {tx.readerEmail || tx.readerName}
                         </div>
                       </div>
                     </div>
                     <div className='text-right shrink-0'>
-                      <div className='text-sm font-bold tabular-nums text-admin-ink-strong'>
+                      <div className='text-sm font-bold tabular-nums text-studio-ink'>
                         {isRefund ? '−' : '+'}
                         {vnd(tx.amountVnd)}
                       </div>
-                      <div className='text-xs tabular-nums text-admin-muted'>
+                      <div className='text-xs tabular-nums text-studio-ink-subtle'>
                         {new Date(tx.confirmedAt ?? tx.createdAt).toLocaleDateString(lang)}
                       </div>
                     </div>
@@ -465,7 +453,7 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
               })}
             </ul>
           )}
-        </AdminCard>
+        </Card>
       </div>
     </div>
   );

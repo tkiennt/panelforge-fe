@@ -1,35 +1,14 @@
 import React, { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  Building2,
-  Cpu,
-  HardDrive,
-  Layers,
-  Package,
-  Pencil,
-  Plus,
-  ShoppingBag,
-  Star,
-} from 'lucide-react';
+  Building2, Cpu, HardDrive, Layers, Package, Pencil, Plus, ShoppingBag, Star, } from 'lucide-react';
 import {
-  adminService,
-  type AdminStudioPlanDto,
-  type AdminStudioPlansDto,
-  type SaveStudioPlanRequest,
-  type StudioPlanKind,
-} from '@/services/admin.service';
+  adminService, type AdminStudioPlanDto, type AdminStudioPlansDto, type SaveStudioPlanRequest, type StudioPlanKind, } from '@/services/admin.service';
 import { formatBytes } from '@/services/quota.service';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import {
-  AdminAnchorStrip,
-  AdminBadge,
-  AdminButton,
-  AdminCard,
-  AdminField,
-  AdminModal,
-  AdminTableState,
-} from './AdminUi';
+  SummaryBand, Badge, Button, Card, Field, Modal, TableStateRow } from '@/shared/ui';
 import { adminFieldClass, adminTable } from './adminUiStyles';
 
 const QUERY_KEY = ['adminStudioPlans'];
@@ -159,34 +138,34 @@ export const StudioPlansCard: React.FC<{
     const rows = plans.filter((p) => p.kind === kind);
     const key = kindKey(kind);
     return (
-      <AdminCard
+      <Card radius='2xl'
         key={kind}
         title={t(`admin.studioPlans.${key}.title`)}
         description={t(`admin.studioPlans.${key}.hint`)}
         actions={
-          <AdminButton
+          <Button radius='xl' density='comfortable'
             size='sm'
             variant={kind === 'OpenStudio' ? 'primary' : 'secondary'}
-            icon={<Plus className='w-3.5 h-3.5' />}
+            leadingIcon={<Plus className='w-3.5 h-3.5' />}
             onClick={() => open(null, kind)}
             disabled={isLoading}
           >
             {t(`admin.studioPlans.${key}.add`)}
-          </AdminButton>
+          </Button>
         }
       >
         {isLoading ? (
-          <div className='py-8 text-center text-sm text-admin-muted'>
+          <div className='py-8 text-center text-sm text-studio-ink-subtle'>
             {t('admin.studioPlans.loading')}
           </div>
         ) : isError ? (
           <div className='py-8 text-center text-sm text-red-700'>{(error as Error).message}</div>
         ) : rows.length === 0 ? (
-          <div className='rounded-xl border border-dashed border-admin-line bg-admin-field/50 py-10 text-center'>
-            <p className='text-sm font-medium text-admin-ink-strong'>
+          <div className='rounded-xl border border-dashed border-studio-line bg-studio-paper-pure/50 py-10 text-center'>
+            <p className='text-sm font-medium text-studio-ink'>
               {t(`admin.studioPlans.${key}.empty`)}
             </p>
-            <p className='mt-1 text-xs text-admin-muted'>
+            <p className='mt-1 text-xs text-studio-ink-subtle'>
               {t(`admin.studioPlans.${key}.emptyHint`)}
             </p>
           </div>
@@ -202,58 +181,58 @@ export const StudioPlansCard: React.FC<{
               <li
                 key={plan.id}
                 className={cn(
-                  'relative flex flex-col rounded-2xl border bg-admin-card p-6 transition-shadow',
+                  'relative flex flex-col rounded-2xl border bg-studio-paper-card p-6 transition-shadow',
                   plan.isHighlighted
-                    ? 'border-admin-accent ring-1 ring-admin-accent shadow-soft-sm'
-                    : 'border-admin-line',
+                    ? 'border-studio-accent ring-1 ring-studio-accent shadow-soft-sm'
+                    : 'border-studio-line',
                   !plan.isActive && 'opacity-70',
                 )}
               >
                 <div className='flex items-start justify-between gap-2'>
-                  <h4 className='font-serif text-2xl font-bold text-admin-ink-strong'>
+                  <h4 className='font-serif text-2xl font-bold text-studio-ink'>
                     {plan.name}
                   </h4>
                   <div className='flex flex-wrap items-center justify-end gap-1.5 shrink-0'>
                     {plan.isHighlighted && (
-                      <AdminBadge tone='accent'>
+                      <Badge radius='md' wrap tone='brand'>
                         <Star className='w-3 h-3 fill-current' aria-hidden />
                         {t('admin.studioPlans.highlighted')}
-                      </AdminBadge>
+                      </Badge>
                     )}
                     {!plan.isActive && (
-                      <AdminBadge tone='neutral'>{t('admin.studioPlans.hidden')}</AdminBadge>
+                      <Badge radius='md' wrap tone='neutral'>{t('admin.studioPlans.hidden')}</Badge>
                     )}
                   </div>
                 </div>
 
-                <p className='mt-2 font-serif text-3xl font-bold tabular-nums text-admin-accent-text'>
+                <p className='mt-2 font-serif text-3xl font-bold tabular-nums text-studio-accent-text'>
                   {plan.priceVnd === 0 ? t('admin.studioPlans.free') : money.format(plan.priceVnd)}
                 </p>
-                <p className='mt-1 text-xs text-admin-muted tabular-nums'>
+                <p className='mt-1 text-xs text-studio-ink-subtle tabular-nums'>
                   <span>{count.format(plan.purchaseCount)}</span>{' '}
                   {t('admin.studioPlans.colSold').toLowerCase()}
                 </p>
 
                 {plan.description && (
-                  <p className='mt-3 text-sm leading-relaxed text-admin-muted'>
+                  <p className='mt-3 text-sm leading-relaxed text-studio-ink-subtle'>
                     {plan.description}
                   </p>
                 )}
 
-                <ul className='mt-5 space-y-2.5 border-t border-admin-line/80 pt-4 text-sm text-admin-ink'>
+                <ul className='mt-5 space-y-2.5 border-t border-studio-line/80 pt-4 text-sm text-studio-ink-muted'>
                   {plan.maxStudios != null && (
                     <li className='flex items-center gap-3'>
                       <span className='grid size-8 shrink-0 place-items-center rounded-lg bg-emerald-50 text-emerald-700'>
                         <Building2 className='w-4 h-4' aria-hidden='true' />
                       </span>
-                      <span className='font-medium text-admin-ink-strong'>
+                      <span className='font-medium text-studio-ink'>
                         {t('admin.studioPlans.studios', { count: plan.maxStudios })}
                       </span>
                     </li>
                   )}
                   {plan.storageBytes > 0 && (
                     <li className='flex items-center gap-3'>
-                      <span className='grid size-8 shrink-0 place-items-center rounded-lg bg-admin-subtle text-admin-ink'>
+                      <span className='grid size-8 shrink-0 place-items-center rounded-lg bg-studio-paper-warm text-studio-ink-muted'>
                         <HardDrive className='w-4 h-4' aria-hidden='true' />
                       </span>
                       <span>{formatBytes(plan.storageBytes, lang)}</span>
@@ -272,21 +251,21 @@ export const StudioPlansCard: React.FC<{
                 </ul>
 
                 <div className='mt-auto pt-6'>
-                  <AdminButton
+                  <Button radius='xl' density='comfortable'
                     size='sm'
                     variant={plan.isHighlighted ? 'primary' : 'secondary'}
                     className='w-full'
-                    icon={<Pencil className='w-3.5 h-3.5' />}
+                    leadingIcon={<Pencil className='w-3.5 h-3.5' />}
                     onClick={() => open(plan, plan.kind)}
                   >
                     {t('admin.studioPlans.edit')}
-                  </AdminButton>
+                  </Button>
                 </div>
               </li>
             ))}
           </ul>
         )}
-      </AdminCard>
+      </Card>
     );
   };
 
@@ -295,7 +274,7 @@ export const StudioPlansCard: React.FC<{
       {KINDS.map(renderSection)}
 
       {editing && (
-        <AdminModal
+        <Modal isOpen={true} className='pf-admin bg-studio-paper-card border-studio-line text-studio-ink-muted'
           size='lg'
           title={t(editing.plan ? 'admin.studioPlans.editTitle' : 'admin.studioPlans.addTitle')}
           description={
@@ -306,31 +285,31 @@ export const StudioPlansCard: React.FC<{
           onClose={() => !save.isPending && setEditing(null)}
           footer={
             <>
-              <AdminButton
+              <Button radius='xl' density='comfortable'
                 variant='secondary'
                 onClick={() => setEditing(null)}
                 disabled={save.isPending}
               >
                 {t('admin.studioPlans.cancel')}
-              </AdminButton>
-              <AdminButton
+              </Button>
+              <Button radius='xl' density='comfortable'
                 type='submit'
                 form='studio-plan-form'
                 variant='primary'
-                isLoading={save.isPending}
+                loading={save.isPending}
                 disabled={!valid}
               >
                 {t('admin.studioPlans.save')}
-              </AdminButton>
+              </Button>
             </>
           }
         >
           <form id='studio-plan-form' onSubmit={submit} className='grid gap-4 sm:grid-cols-2'>
             <fieldset className='sm:col-span-2 space-y-1.5'>
-              <legend className='text-sm font-semibold text-admin-ink'>
+              <legend className='text-sm font-semibold text-studio-ink-muted'>
                 {t('admin.studioPlans.kind')}
               </legend>
-              <div className='grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm text-admin-ink'>
+              <div className='grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm text-studio-ink-muted'>
                 {KINDS.map((kind) => {
                   const selected = draft.kind === kind;
                   return (
@@ -339,11 +318,11 @@ export const StudioPlansCard: React.FC<{
                       className={cn(
                         'flex min-h-10 items-center gap-2.5 rounded-xl border px-3.5 py-2 transition-colors',
                         selected
-                          ? 'border-admin-accent bg-admin-accent-soft text-admin-ink-strong font-medium'
-                          : 'border-admin-line bg-admin-field text-admin-ink',
+                          ? 'border-studio-accent bg-studio-accent-soft text-studio-ink font-medium'
+                          : 'border-studio-line bg-studio-paper-pure text-studio-ink-muted',
                         editing.plan
                           ? 'opacity-75 cursor-not-allowed'
-                          : 'cursor-pointer hover:bg-admin-hover',
+                          : 'cursor-pointer hover:bg-studio-hover',
                       )}
                     >
                       <input
@@ -361,10 +340,10 @@ export const StudioPlansCard: React.FC<{
                 })}
               </div>
               {editing.plan && (
-                <p className='text-xs text-admin-muted'>{t('admin.studioPlans.kindLocked')}</p>
+                <p className='text-xs text-studio-ink-subtle'>{t('admin.studioPlans.kindLocked')}</p>
               )}
             </fieldset>
-            <AdminField
+            <Field labelSize='sm'
               label={t('admin.studioPlans.name')}
               htmlFor='plan-name'
               required
@@ -382,8 +361,8 @@ export const StudioPlansCard: React.FC<{
                 onChange={(e) => set('name', e.target.value)}
                 className={adminFieldClass}
               />
-            </AdminField>
-            <AdminField
+            </Field>
+            <Field labelSize='sm'
               label={t('admin.studioPlans.descriptionLabel')}
               htmlFor='plan-description'
               className='sm:col-span-2'
@@ -397,8 +376,8 @@ export const StudioPlansCard: React.FC<{
                 onChange={(e) => set('description', e.target.value)}
                 className={cn(adminFieldClass, 'py-2')}
               />
-            </AdminField>
-            <AdminField
+            </Field>
+            <Field labelSize='sm'
               label={t('admin.studioPlans.price')}
               htmlFor='plan-price'
               required
@@ -428,9 +407,9 @@ export const StudioPlansCard: React.FC<{
                 onChange={(e) => set('priceVnd', e.target.value)}
                 className={adminFieldClass}
               />
-            </AdminField>
+            </Field>
             {isOpenStudio ? (
-              <AdminField
+              <Field labelSize='sm'
                 label={t('admin.studioPlans.maxStudios')}
                 htmlFor='plan-studios'
                 required
@@ -452,11 +431,11 @@ export const StudioPlansCard: React.FC<{
                   onChange={(e) => set('maxStudios', e.target.value)}
                   className={adminFieldClass}
                 />
-              </AdminField>
+              </Field>
             ) : (
               <div aria-hidden='true' className='hidden sm:block' />
             )}
-            <AdminField label={t('admin.studioPlans.storageGb')} htmlFor='plan-storage'>
+            <Field labelSize='sm' label={t('admin.studioPlans.storageGb')} htmlFor='plan-storage'>
               <input
                 id='plan-storage'
                 type='number'
@@ -467,8 +446,8 @@ export const StudioPlansCard: React.FC<{
                 onChange={(e) => set('storageGb', e.target.value)}
                 className={adminFieldClass}
               />
-            </AdminField>
-            <AdminField
+            </Field>
+            <Field labelSize='sm'
               label={t('admin.studioPlans.tokenMillions')}
               htmlFor='plan-tokens'
               error={
@@ -487,8 +466,8 @@ export const StudioPlansCard: React.FC<{
                 onChange={(e) => set('tokenMillions', e.target.value)}
                 className={adminFieldClass}
               />
-            </AdminField>
-            <AdminField
+            </Field>
+            <Field labelSize='sm'
               label={t('admin.studioPlans.sortOrder')}
               htmlFor='plan-order'
               hint={t('admin.studioPlans.sortOrderHint')}
@@ -502,8 +481,8 @@ export const StudioPlansCard: React.FC<{
                 onChange={(e) => set('sortOrder', e.target.value)}
                 className={adminFieldClass}
               />
-            </AdminField>
-            <fieldset className='space-y-2 self-end text-sm text-admin-ink'>
+            </Field>
+            <fieldset className='space-y-2 self-end text-sm text-studio-ink-muted'>
               <label className='flex min-h-9 items-center gap-2'>
                 <input
                   type='checkbox'
@@ -524,7 +503,7 @@ export const StudioPlansCard: React.FC<{
               </label>
             </fieldset>
           </form>
-        </AdminModal>
+        </Modal>
       )}
     </div>
   );

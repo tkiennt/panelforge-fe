@@ -8,13 +8,7 @@ import { AdminUserTable } from './components/AdminUserTable';
 import { AdminAssignRoleModal } from './components/AdminAssignRoleModal';
 import { AdminCreateUserModal } from './components/AdminCreateUserModal';
 import {
-  AdminAnchorStrip,
-  AdminBadge,
-  AdminButton,
-  AdminCard,
-  AdminPageHeader,
-  AdminToast,
-} from './components/AdminUi';
+  SummaryBand, Badge, Button, Card, PageHeader, ToastPortal } from '@/shared/ui';
 import { StatBarChart } from '@/shared/ui/charts/StatBarChart';
 import { adminFieldClass, adminFocusRing, useAdminToast } from './components/adminUiStyles';
 import { SegTabs } from '@/shared/ui';
@@ -141,38 +135,38 @@ export const AdminUserManagementView: React.FC<{
 
   const renderProjectRoles = (user: AdminUserItem) => {
     if (user.currentPlanName) {
-      return <span className='text-admin-ink'>{user.currentPlanName}</span>;
+      return <span className='text-studio-ink-muted'>{user.currentPlanName}</span>;
     }
-    return <span className='text-admin-muted'>{t('admin.users.table.noPlan')}</span>;
+    return <span className='text-studio-ink-subtle'>{t('admin.users.table.noPlan')}</span>;
   };
 
   return (
     <>
-      <AdminToast toast={toast} onClose={clearToast} />
+      <ToastPortal className='pf-admin' toast={toast} onClose={clearToast} />
 
-      <AdminPageHeader
+      <PageHeader accentRule={false}
         title={t('admin.users.title')}
         actions={
           <>
-            <AdminButton
+            <Button radius='xl' density='comfortable'
               onClick={() => refetch()}
-              isLoading={isFetching}
-              icon={<RefreshCw className='w-4 h-4' />}
+              loading={isFetching}
+              leadingIcon={<RefreshCw className='w-4 h-4' />}
             >
               {t('admin.users.refresh')}
-            </AdminButton>
-            <AdminButton
+            </Button>
+            <Button radius='xl' density='comfortable'
               variant='primary'
               onClick={() => setCreatingUser(true)}
-              icon={<UserPlus className='w-4 h-4' />}
+              leadingIcon={<UserPlus className='w-4 h-4' />}
             >
               {t('admin.users.create')}
-            </AdminButton>
+            </Button>
           </>
         }
       />
 
-      <AdminAnchorStrip
+      <SummaryBand
         items={[
           {
             label: t('admin.users.summary.total'),
@@ -200,7 +194,7 @@ export const AdminUserManagementView: React.FC<{
       <div className='flex flex-wrap items-center gap-3'>
         <div className='relative flex-1 min-w-[240px] max-w-md'>
           <Search
-            className='w-4 h-4 text-admin-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none'
+            className='w-4 h-4 text-studio-ink-subtle absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none'
             aria-hidden
           />
           <input
@@ -238,7 +232,7 @@ export const AdminUserManagementView: React.FC<{
       />
 
       {userGrowthBars.length > 0 && (
-        <AdminCard
+        <Card radius='2xl'
           title={t('admin.users.growth.title')}
           description={t('admin.users.growth.description', { count: totalNewUsers })}
         >
@@ -251,7 +245,7 @@ export const AdminUserManagementView: React.FC<{
               formatValue={(n) => n.toLocaleString(locale)}
             />
           </div>
-        </AdminCard>
+        </Card>
       )}
 
       {assigningUser && (

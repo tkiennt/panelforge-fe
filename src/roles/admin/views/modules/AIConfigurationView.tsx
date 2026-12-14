@@ -1,14 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import {
-  adminService,
-  type AiCapability,
-  type AiProviderCredentialDto,
-} from '@/services/admin.service';
+  adminService, type AiCapability, type AiProviderCredentialDto, } from '@/services/admin.service';
 import { AI_IMAGE_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
 import { useTranslation } from '@/lib/i18n';
 import { SegTabs } from '@/shared/ui';
-import { AdminButton, AdminPageHeader, AdminToast } from '../components/AdminUi';
+import { Button, PageHeader, ToastPortal } from '@/shared/ui';
 import { useAdminToast } from '../components/adminUiStyles';
 import { AiProvidersPanel, type ShowToast } from './ai-config/AiProvidersPanel';
 import { AiRoutesPanel } from './ai-config/AiRoutesPanel';
@@ -88,8 +85,8 @@ export const AIConfigurationView: React.FC<{
 
   return (
     <>
-      <AdminToast toast={toast} onClose={clearToast} />
-      <AdminPageHeader
+      <ToastPortal className='pf-admin' toast={toast} onClose={clearToast} />
+      <PageHeader accentRule={false}
         title={
           onView
             ? t(
@@ -102,12 +99,12 @@ export const AIConfigurationView: React.FC<{
             : t('admin.aiConfig.title')
         }
         actions={
-          <AdminButton
+          <Button radius='xl' density='comfortable'
             onClick={() => setReloadKey((k) => k + 1)}
-            icon={<RefreshCw className='w-4 h-4' />}
+            leadingIcon={<RefreshCw className='w-4 h-4' />}
           >
             {t('admin.aiConfig.refresh')}
-          </AdminButton>
+          </Button>
         }
       />
 

@@ -26,7 +26,6 @@ export default defineConfig(({ mode }) => {
           // Thư viện nặng tách chunk riêng để trình duyệt cache lâu và Landing/Login không phải tải.
           manualChunks: {
             'vendor-react': ['react', 'react-dom', 'react-router-dom'],
-            'vendor-konva': ['konva', 'react-konva'],
           },
         },
       },

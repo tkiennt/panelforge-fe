@@ -7,30 +7,41 @@ const controlClasses =
 
 export interface FieldProps extends Omit<React.HTMLAttributes<HTMLDivElement>, 'children'> {
   label: React.ReactNode;
+  htmlFor?: string;
+  labelSize?: 'xs' | 'sm';
   hint?: React.ReactNode;
   error?: React.ReactNode;
   required?: boolean;
-  children: React.ReactElement<{
-    id?: string;
-    'aria-describedby'?: string;
-    'aria-invalid'?: React.AriaAttributes['aria-invalid'];
-  }>;
+  children: React.ReactNode;
 }
 
 export const Field = forwardRef<HTMLDivElement, FieldProps>(function Field(
-  { label, hint, error, required, className, children, ...props },
+  { label, htmlFor, labelSize = 'xs', hint, error, required, className, children, ...props },
   ref,
 ) {
   const generatedId = useId();
-  const controlId = children.props.id ?? `${generatedId}-control`;
+  const childEl = React.isValidElement<{
+    id?: string;
+    'aria-describedby'?: string;
+    'aria-invalid'?: React.AriaAttributes['aria-invalid'];
+  }>(children)
+    ? children
+    : null;
+  const controlId = htmlFor ?? childEl?.props.id ?? `${generatedId}-control`;
   const hintId = hint ? `${generatedId}-hint` : undefined;
   const errorId = error ? `${generatedId}-error` : undefined;
-  const describedBy = [children.props['aria-describedby'], hintId, errorId]
+  const describedBy = [childEl?.props['aria-describedby'], hintId, errorId]
     .filter(Boolean)
     .join(' ');
   return (
-    <div ref={ref} className={cn('space-y-1.5', className)} {...props}>
-      <label htmlFor={controlId} className='block text-xs font-semibold text-studio-ink-muted'>
+    <div ref={ref} className={cn('space-y-1.5 min-w-0', className)} {...props}>
+      <label
+        htmlFor={controlId}
+        className={cn(
+          'block font-semibold text-studio-ink-muted',
+          labelSize === 'sm' ? 'text-sm' : 'text-xs',
+        )}
+      >
         {label}
         {required && (
           <span aria-hidden='true' className='ml-1 text-rose-600'>
@@ -38,18 +49,20 @@ export const Field = forwardRef<HTMLDivElement, FieldProps>(function Field(
           </span>
         )}
       </label>
-      {React.cloneElement(children, {
-        id: controlId,
-        'aria-describedby': describedBy || undefined,
-        'aria-invalid': error ? true : (children.props['aria-invalid'] ?? false),
-      })}
+      {childEl && !htmlFor
+        ? React.cloneElement(childEl, {
+            id: controlId,
+            'aria-describedby': describedBy || undefined,
+            'aria-invalid': error ? true : (childEl.props['aria-invalid'] ?? false),
+          })
+        : children}
       {hint && (
         <p id={hintId} className='text-xs text-studio-ink-subtle'>
           {hint}
         </p>
       )}
       {error && (
-        <p id={errorId} className='text-xs font-medium text-rose-700'>
+        <p id={errorId} className='text-xs font-medium text-rose-700' role='alert'>
           {error}
         </p>
       )}

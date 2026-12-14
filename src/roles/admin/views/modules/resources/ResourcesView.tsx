@@ -4,29 +4,19 @@ import { Cpu, HardDrive, Inbox, RefreshCw, Search, AlertTriangle } from 'lucide-
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 import {
-  AdminResourceOverviewDto,
-  AdminWorkspaceResourceDto,
-  formatBytes,
-  quotaService,
-} from '@/services/quota.service';
+  AdminResourceOverviewDto, AdminWorkspaceResourceDto, formatBytes, quotaService, } from '@/services/quota.service';
 import { StorageReconcileCard } from '../StorageReconcileCard';
 import { HBarList, Panel } from '@/shared/ui/dashboard';
 import { Pagination, SegTabs, useClientPagination } from '@/shared/ui';
 import {
-  AdminAnchorStrip,
-  AdminBadge,
-  AdminButton,
-  AdminPageHeader,
-  AdminTableState,
-  AdminToast,
-} from '../../components/AdminUi';
+  SummaryBand, Badge, Button, PageHeader, TableStateRow, ToastPortal } from '@/shared/ui';
 import {
   adminFieldClass,
   adminFocusRing,
   adminTable,
   useAdminToast,
 } from '../../components/adminUiStyles';
-import { HealthBadge, UsageBar } from './ResourceUi';
+import { HealthBadge, UsageBar } from './ResourceMeters';
 import { useLocale } from './resourceFormat';
 import { ResourcePolicyPanel } from './ResourcePolicyPanel';
 import { UploadLimitsPanel } from './UploadLimitsPanel';
@@ -109,17 +99,17 @@ export const ResourcesView: React.FC<{ onOpenStudio?: (id: string) => void }> = 
 
   return (
     <>
-      <AdminToast toast={toast} onClose={clearToast} />
-      <AdminPageHeader
+      <ToastPortal className='pf-admin' toast={toast} onClose={clearToast} />
+      <PageHeader accentRule={false}
         title={t('admin.resources.title')}
         actions={
-          <AdminButton onClick={load} isLoading={loading} icon={<RefreshCw className='w-4 h-4' />}>
+          <Button radius='xl' density='comfortable' onClick={load} loading={loading} leadingIcon={<RefreshCw className='w-4 h-4' />}>
             {t('admin.resources.refresh')}
-          </AdminButton>
+          </Button>
         }
       />
 
-      <AdminAnchorStrip
+      <SummaryBand
         columns={3}
         items={[
           {
@@ -176,11 +166,11 @@ export const ResourcesView: React.FC<{ onOpenStudio?: (id: string) => void }> = 
       {view === 'reconcile' && <StorageReconcileCard onApplied={load} />}
 
       {view === 'allocation' && (
-        <div className='bg-admin-card rounded-2xl border border-admin-line overflow-hidden'>
-          <div className='flex flex-wrap items-center gap-3 px-5 py-3 border-b border-admin-line'>
+        <div className='bg-studio-paper-card rounded-2xl border border-studio-line overflow-hidden'>
+          <div className='flex flex-wrap items-center gap-3 px-5 py-3 border-b border-studio-line'>
             <div className='relative w-full sm:max-w-xs'>
               <Search
-                className='w-4 h-4 text-admin-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none'
+                className='w-4 h-4 text-studio-ink-subtle absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none'
                 aria-hidden
               />
               <input
@@ -201,7 +191,7 @@ export const ResourcesView: React.FC<{ onOpenStudio?: (id: string) => void }> = 
               <option value='all'>{t('admin.resources.allocation.filterAll')}</option>
               <option value='attention'>{t('admin.resources.allocation.filterAttention')}</option>
             </select>
-            <span className='text-sm text-admin-muted sm:ml-auto tabular-nums'>
+            <span className='text-sm text-studio-ink-subtle sm:ml-auto tabular-nums'>
               {t('admin.resources.allocation.count', {
                 filtered: studios.length,
                 total: overview?.studios.length ?? 0,
@@ -267,35 +257,35 @@ export const ResourcesView: React.FC<{ onOpenStudio?: (id: string) => void }> = 
               </thead>
               <tbody className={adminTable.tbody}>
                 {loading && !overview ? (
-                  <AdminTableState
+                  <TableStateRow emptyTestId='admin-table-empty'
                     colSpan={COLS}
                     kind='loading'
                     message={t('admin.resources.loading')}
                   />
                 ) : error ? (
-                  <AdminTableState
+                  <TableStateRow emptyTestId='admin-table-empty'
                     colSpan={COLS}
                     kind='error'
                     message={error}
                     action={
-                      <AdminButton size='sm' onClick={load}>
+                      <Button radius='xl' density='comfortable' size='sm' onClick={load}>
                         {t('admin.resources.retry')}
-                      </AdminButton>
+                      </Button>
                     }
                   />
                 ) : !overview?.studios.length ? (
-                  <AdminTableState
+                  <TableStateRow emptyTestId='admin-table-empty'
                     colSpan={COLS}
                     kind='empty'
                     message={t('admin.resources.allocation.empty')}
                   />
                 ) : studios.length === 0 ? (
-                  <AdminTableState
+                  <TableStateRow emptyTestId='admin-table-empty'
                     colSpan={COLS}
                     kind='no-results'
                     message={t('admin.resources.allocation.noResults')}
                     action={
-                      <AdminButton
+                      <Button radius='xl' density='comfortable'
                         size='sm'
                         onClick={() => {
                           setSearch('');
@@ -303,7 +293,7 @@ export const ResourcesView: React.FC<{ onOpenStudio?: (id: string) => void }> = 
                         }}
                       >
                         {t('admin.resources.allocation.clearFilters')}
-                      </AdminButton>
+                      </Button>
                     }
                   />
                 ) : (
@@ -314,17 +304,17 @@ export const ResourcesView: React.FC<{ onOpenStudio?: (id: string) => void }> = 
                           type='button'
                           onClick={() => setParam('studio', s.workspaceId)}
                           className={cn(
-                            'block max-w-full font-semibold text-admin-ink-strong truncate text-left hover:text-admin-accent-text hover:underline rounded',
+                            'block max-w-full font-semibold text-studio-ink truncate text-left hover:text-studio-accent-text hover:underline rounded',
                             adminFocusRing,
                           )}
                           title={t('admin.resources.allocation.openDetail', { name: s.name })}
                         >
                           {s.name}
                         </button>
-                        <div className='text-xs text-admin-muted truncate' title={s.ownerEmail}>
+                        <div className='text-xs text-studio-ink-subtle truncate' title={s.ownerEmail}>
                           {s.ownerName || s.ownerEmail}
                         </div>
-                        <div className='text-xs text-admin-muted tabular-nums'>
+                        <div className='text-xs text-studio-ink-subtle tabular-nums'>
                           {t('admin.resources.allocation.membersSeries', {
                             members: s.memberCount,
                             series: s.seriesCount,
@@ -349,13 +339,13 @@ export const ResourcesView: React.FC<{ onOpenStudio?: (id: string) => void }> = 
                               label={t('admin.resources.allocation.tokensAria', { name: s.name })}
                             />
                             {s.sharedTokenPool && (
-                              <div className='mt-1 text-xs text-admin-muted'>
+                              <div className='mt-1 text-xs text-studio-ink-subtle'>
                                 {t('admin.resources.allocation.sharedTokenPool')}
                               </div>
                             )}
                           </>
                         ) : (
-                          <span className='text-admin-muted text-sm'>—</span>
+                          <span className='text-studio-ink-subtle text-sm'>—</span>
                         )}
                       </td>
                       {AI_IMAGE_UI_ENABLED && (
@@ -368,7 +358,7 @@ export const ResourcesView: React.FC<{ onOpenStudio?: (id: string) => void }> = 
                               label={t('admin.resources.allocation.imagesAria', { name: s.name })}
                             />
                           ) : (
-                            <span className='text-admin-muted text-sm'>—</span>
+                            <span className='text-studio-ink-subtle text-sm'>—</span>
                           )}
                         </td>
                       )}
@@ -381,7 +371,7 @@ export const ResourcesView: React.FC<{ onOpenStudio?: (id: string) => void }> = 
                               warningPercent={warn}
                               label={t('admin.resources.allocation.requestsAria', { name: s.name })}
                             />
-                            <div className='mt-1 text-xs text-admin-muted tabular-nums'>
+                            <div className='mt-1 text-xs text-studio-ink-subtle tabular-nums'>
                               {s.requestsPerMinuteLimit
                                 ? t('admin.resources.allocation.perMinute', {
                                     count: s.requestsPerMinuteLimit,
@@ -390,7 +380,7 @@ export const ResourcesView: React.FC<{ onOpenStudio?: (id: string) => void }> = 
                             </div>
                           </>
                         ) : (
-                          <span className='text-admin-muted text-sm'>—</span>
+                          <span className='text-studio-ink-subtle text-sm'>—</span>
                         )}
                       </td>
                       <td className={`${adminTable.td} text-sm tabular-nums whitespace-nowrap`}>
@@ -400,7 +390,7 @@ export const ResourcesView: React.FC<{ onOpenStudio?: (id: string) => void }> = 
                         <HealthBadge health={s.health} />
                       </td>
                       <td className={`${adminTable.td} text-right`}>
-                        <AdminButton
+                        <Button radius='xl' density='comfortable'
                           size='sm'
                           onClick={() =>
                             onOpenStudio
@@ -409,7 +399,7 @@ export const ResourcesView: React.FC<{ onOpenStudio?: (id: string) => void }> = 
                           }
                         >
                           {t('admin.resources.detail')}
-                        </AdminButton>
+                        </Button>
                       </td>
                     </tr>
                   ))

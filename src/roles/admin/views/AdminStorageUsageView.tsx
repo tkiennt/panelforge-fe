@@ -5,12 +5,7 @@ import { quotaService } from '@/services/quota.service';
 import { ConfirmDialog, EmptyState, Pagination, useClientPagination } from '@/shared/ui';
 import { DashboardErrorState } from '@/shared/ui/dashboard';
 import {
-  AdminAnchorStrip,
-  AdminButton,
-  AdminCard,
-  AdminPageHeader,
-  AdminToast,
-} from './components/AdminUi';
+  SummaryBand, Button, Card, PageHeader, ToastPortal } from '@/shared/ui';
 import { adminTable, useAdminToast } from './components/adminUiStyles';
 import { useTranslation } from '@/lib/i18n';
 
@@ -96,32 +91,32 @@ export const AdminStorageUsageView: React.FC = () => {
 
   return (
     <div className='space-y-6'>
-      <AdminToast toast={toast} onClose={clearToast} />
-      <AdminPageHeader
+      <ToastPortal className='pf-admin' toast={toast} onClose={clearToast} />
+      <PageHeader accentRule={false}
         title={t('admin.storageUsage.title')}
         actions={
           <div className='flex items-center gap-2'>
             {(data?.orphanBytes ?? 0) > 0 && (
-              <AdminButton
+              <Button radius='xl' density='comfortable'
                 variant='danger'
                 size='sm'
                 onClick={() => setConfirmOrphanOpen(true)}
                 disabled={deletingOrphans}
-                icon={<Trash2 className='size-4' />}
+                leadingIcon={<Trash2 className='size-4' />}
               >
                 {t('admin.storageUsage.actions.deleteOrphans')}
-              </AdminButton>
+              </Button>
             )}
-            <AdminButton
+            <Button radius='xl' density='comfortable'
               variant='primary'
               size='sm'
               onClick={handleRefresh}
               disabled={refreshing || data?.isRefreshing}
-              isLoading={refreshing}
-              icon={<RefreshCw className='size-4' />}
+              loading={refreshing}
+              leadingIcon={<RefreshCw className='size-4' />}
             >
               {t('admin.storageUsage.actions.refresh')}
-            </AdminButton>
+            </Button>
           </div>
         }
       />
@@ -131,7 +126,7 @@ export const AdminStorageUsageView: React.FC = () => {
       ) : (
         <>
           {data && (
-            <AdminAnchorStrip
+            <SummaryBand
               items={[
                 {
                   label: t('admin.storageUsage.metrics.totalStorage'),
@@ -168,7 +163,7 @@ export const AdminStorageUsageView: React.FC = () => {
           {!loading && (!data || data.workspaces.length === 0) ? (
             <EmptyState title={t('admin.storageUsage.empty')} />
           ) : (
-            <AdminCard bodyClassName='p-0'>
+            <Card radius='2xl' bodyClassName='p-0'>
               <div className={adminTable.wrap}>
                 <table className={adminTable.table}>
                   <thead className={adminTable.thead}>
@@ -183,13 +178,13 @@ export const AdminStorageUsageView: React.FC = () => {
                   <tbody className={adminTable.tbody}>
                     {workspacePageItems.map((r) => (
                       <tr key={r.workspaceId} className={adminTable.tr}>
-                        <td className={`${adminTable.td} font-medium text-admin-ink-strong`}>
+                        <td className={`${adminTable.td} font-medium text-studio-ink`}>
                           {r.workspaceName}
                         </td>
                         <td className={`${adminTable.td} tabular-nums`}>
                           {formatBytes(r.r2Bytes)}
                         </td>
-                        <td className={`${adminTable.td} tabular-nums text-admin-muted`}>
+                        <td className={`${adminTable.td} tabular-nums text-studio-ink-subtle`}>
                           {formatBytes(r.dbBytes)}
                         </td>
                         <td className={`${adminTable.td} tabular-nums`}>
@@ -213,7 +208,7 @@ export const AdminStorageUsageView: React.FC = () => {
                   onPageChange={setPage}
                 />
               )}
-            </AdminCard>
+            </Card>
           )}
         </>
       )}

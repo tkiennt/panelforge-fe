@@ -2,7 +2,7 @@ import React from 'react';
 import { ChevronRight, Shield } from 'lucide-react';
 import { AdminUserItem } from '@/services/admin.service';
 import { useTranslation } from '@/lib/i18n';
-import { AdminBadge, AdminButton, AdminPagination, AdminTableState } from './AdminUi';
+import { Badge, Button, Pagination, TableStateRow } from '@/shared/ui';
 import { adminTable } from './adminUiStyles';
 
 interface AdminUserTableProps {
@@ -45,33 +45,33 @@ export const AdminUserTable: React.FC<AdminUserTableProps> = ({
   const body = () => {
     if (loading)
       return (
-        <AdminTableState colSpan={COLS} kind='loading' message={t('admin.users.table.loading')} />
+        <TableStateRow emptyTestId='admin-table-empty' colSpan={COLS} kind='loading' message={t('admin.users.table.loading')} />
       );
     if (isError)
       return (
-        <AdminTableState
+        <TableStateRow emptyTestId='admin-table-empty'
           colSpan={COLS}
           kind='error'
           message={t('admin.users.table.loadError')}
           action={
             onRetry && (
-              <AdminButton size='sm' onClick={onRetry}>
+              <Button radius='xl' density='comfortable' size='sm' onClick={onRetry}>
                 {t('admin.users.table.retry')}
-              </AdminButton>
+              </Button>
             )
           }
         />
       );
     if (filteredUsers.length === 0)
       return isFiltered ? (
-        <AdminTableState
+        <TableStateRow emptyTestId='admin-table-empty'
           colSpan={COLS}
           kind='no-results'
           message={t('admin.users.table.noResults')}
           hint={t('admin.users.table.noResultsHint')}
         />
       ) : (
-        <AdminTableState colSpan={COLS} kind='empty' message={t('admin.users.table.empty')} />
+        <TableStateRow emptyTestId='admin-table-empty' colSpan={COLS} kind='empty' message={t('admin.users.table.empty')} />
       );
 
     return filteredUsers.map((user) => {
@@ -83,7 +83,7 @@ export const AdminUserTable: React.FC<AdminUserTableProps> = ({
           <td className={adminTable.td}>
             <div className='flex items-center gap-3 min-w-[220px]'>
               <div
-                className='size-9 rounded-full bg-admin-subtle border border-admin-line text-admin-ink flex items-center justify-center font-semibold text-sm shrink-0'
+                className='size-9 rounded-full bg-studio-paper-warm border border-studio-line text-studio-ink-muted flex items-center justify-center font-semibold text-sm shrink-0'
                 aria-hidden
               >
                 {name.charAt(0).toUpperCase()}
@@ -96,20 +96,20 @@ export const AdminUserTable: React.FC<AdminUserTableProps> = ({
                     open();
                   }}
                   aria-label={t('admin.users.table.open', { name })}
-                  className='font-semibold text-admin-ink-strong text-left break-words hover:text-admin-accent-text focus-visible:outline-2 focus-visible:outline-admin-accent rounded'
+                  className='font-semibold text-studio-ink text-left break-words hover:text-studio-accent-text focus-visible:outline-2 focus-visible:outline-studio-accent rounded'
                 >
                   {user.fullName || (
-                    <span className='text-admin-muted font-normal'>
+                    <span className='text-studio-ink-subtle font-normal'>
                       {t('admin.users.table.unnamed')}
                     </span>
                   )}
                 </button>
-                <div className='text-xs text-admin-muted break-all'>{user.email}</div>
+                <div className='text-xs text-studio-ink-subtle break-all'>{user.email}</div>
               </div>
             </div>
           </td>
           <td className={adminTable.td}>
-            <span className={admin ? 'font-medium text-admin-ink-strong' : 'text-admin-ink'}>
+            <span className={admin ? 'font-medium text-studio-ink' : 'text-studio-ink-muted'}>
               {admin
                 ? t('admin.users.roles.admin')
                 : user.canCreateStudio
@@ -119,11 +119,11 @@ export const AdminUserTable: React.FC<AdminUserTableProps> = ({
           </td>
           <td className={adminTable.td}>
             {!user.isActive ? (
-              <AdminBadge tone='danger'>{t('admin.users.table.statusLocked')}</AdminBadge>
+              <Badge radius='md' wrap tone='danger'>{t('admin.users.table.statusLocked')}</Badge>
             ) : user.isEmailConfirmed ? (
-              <span className='text-admin-muted'>{t('admin.users.table.statusActive')}</span>
+              <span className='text-studio-ink-subtle'>{t('admin.users.table.statusActive')}</span>
             ) : (
-              <AdminBadge tone='warning'>{t('admin.users.table.statusUnverified')}</AdminBadge>
+              <Badge radius='md' wrap tone='warning'>{t('admin.users.table.statusUnverified')}</Badge>
             )}
           </td>
           <td className={adminTable.td}>
@@ -133,18 +133,18 @@ export const AdminUserTable: React.FC<AdminUserTableProps> = ({
                 {t('admin.users.table.twoFactorEnabled')}
               </span>
             ) : (
-              <span className='whitespace-nowrap text-admin-muted'>
+              <span className='whitespace-nowrap text-studio-ink-subtle'>
                 {t('admin.users.table.twoFactorDisabled')}
               </span>
             )}
           </td>
           <td className={adminTable.td}>{renderProjectRoles(user)}</td>
-          <td className={`${adminTable.td} whitespace-nowrap tabular-nums text-admin-muted`}>
+          <td className={`${adminTable.td} whitespace-nowrap tabular-nums text-studio-ink-subtle`}>
             {user.createdAt ? new Date(user.createdAt).toLocaleDateString(locale) : '—'}
           </td>
           <td className={`${adminTable.td} text-right`}>
             <div className='flex items-center justify-end gap-1'>
-              <AdminButton
+              <Button radius='xl' density='comfortable'
                 size='sm'
                 onClick={(e) => {
                   e.stopPropagation();
@@ -155,8 +155,8 @@ export const AdminUserTable: React.FC<AdminUserTableProps> = ({
                 }}
               >
                 {t('admin.users.table.assignRole')}
-              </AdminButton>
-              <ChevronRight className='size-4 text-admin-muted' aria-hidden />
+              </Button>
+              <ChevronRight className='size-4 text-studio-ink-subtle' aria-hidden />
             </div>
           </td>
         </tr>
@@ -165,7 +165,7 @@ export const AdminUserTable: React.FC<AdminUserTableProps> = ({
   };
 
   return (
-    <div className='bg-admin-card rounded-2xl border border-admin-line overflow-hidden'>
+    <div className='bg-studio-paper-card rounded-2xl border border-studio-line overflow-hidden'>
       <div className={adminTable.wrap}>
         <table className={adminTable.table}>
           <thead className={adminTable.thead}>
@@ -182,7 +182,7 @@ export const AdminUserTable: React.FC<AdminUserTableProps> = ({
           <tbody className={adminTable.tbody}>{body()}</tbody>
         </table>
       </div>
-      <AdminPagination
+      <Pagination
         page={page}
         totalPages={totalPages}
         shown={filteredUsers.length}
