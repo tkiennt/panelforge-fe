@@ -208,7 +208,7 @@ vi.mock('@/services/pipeline.service', async (importOriginal) => {
   };
 });
 
-vi.mock('@/roles/writer/views/ScriptEditorView', () => ({
+vi.mock('@/roles/writer/views/script-editor/ScriptEditorView', () => ({
   default: function ScriptEditorMock() {
     return <div data-testid='script-editor'>{useLocation().search}</div>;
   },

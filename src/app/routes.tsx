@@ -449,7 +449,7 @@ const StudioPaymentsView = lazy(() =>
   })),
 );
 const ScriptEditorView = lazy(() =>
-  import('@/roles/writer/views/ScriptEditorView').then((m) => ({
+  import('@/roles/writer/views/script-editor/ScriptEditorView').then((m) => ({
     default: m.default || m.ScriptEditorView,
   })),
 );
