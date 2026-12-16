@@ -263,7 +263,7 @@ export function SeriesFilterBar<S extends string = SeriesSortBy>({
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder={t('workspace.studioHub.series.searchPlaceholder')}
-              className='focus-ring w-full min-h-9 bg-studio-paper-pure pl-9 pr-8 py-1.5 rounded-lg border border-studio-line-soft focus:border-accent text-studio-ink placeholder:text-studio-ink-faint text-xs font-medium shadow-2xs transition-studio font-sans dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:placeholder:text-stone-500'
+              className='focus-ring w-full min-h-9 bg-studio-paper-pure pl-9 pr-8 py-1.5 rounded-lg border border-studio-line-soft focus:border-accent text-studio-ink placeholder:text-studio-ink-faint text-xs font-medium shadow-2xs transition-studio font-sans dark:border-stone-700 dark:bg-studio-paper-pure dark:text-stone-100 dark:placeholder:text-stone-500'
             />
             {searchQuery && (
               <button
@@ -286,7 +286,7 @@ export function SeriesFilterBar<S extends string = SeriesSortBy>({
               if (next) onSortByChange(next.value);
               else onSortByChange(e.target.value as S);
             }}
-            className='focus-ring min-h-9 shrink-0 cursor-pointer rounded-lg border border-studio-line-soft bg-studio-paper-pure py-1.5 pl-3 pr-8 text-xs font-medium text-studio-ink-muted shadow-2xs transition-studio hover:border-head-line font-sans dark:border-stone-700 dark:bg-stone-900 dark:text-stone-300'
+            className='focus-ring min-h-9 shrink-0 cursor-pointer rounded-lg border border-studio-line-soft bg-studio-paper-pure py-1.5 pl-3 pr-8 text-xs font-medium text-studio-ink-muted shadow-2xs transition-studio hover:border-head-line font-sans dark:border-stone-700 dark:bg-studio-paper-pure dark:text-stone-300'
           >
             {sortOptions ? (
               sortOptions.map((o) => (
