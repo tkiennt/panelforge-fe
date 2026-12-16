@@ -296,4 +296,41 @@
   --studio-legacy-palette-text-violet-700: #00e5ff;
   --studio-legacy-palette-text-violet-800: #00e5ff;
   --studio-legacy-palette-text-violet-900: #00e5ff;
+
+  /* Sidebar appearance presets */
+  --studio-sb-default-bg: #ff00ff;
+  --studio-sb-default-surface: #ff00ff;
+  --studio-sb-default-surface-hover: #ff00ff;
+  --studio-sb-default-text: #00e5ff;
+  --studio-sb-default-muted: #00e5ff;
+  --studio-sb-default-border: #ff00ff;
+  --studio-sb-default-hover: #ff00ff;
+  --studio-sb-default-active-bg: #ff00ff;
+  --studio-sb-default-accent: #00e5ff;
+  --studio-sb-default-popover: #ff00ff;
+
+  --studio-sb-paper-bg: #ff00ff;
+  --studio-sb-paper-surface: #ff00ff;
+  --studio-sb-paper-surface-hover: #ff00ff;
+  --studio-sb-paper-text: #00e5ff;
+  --studio-sb-paper-muted: #00e5ff;
+  --studio-sb-paper-border: #ff00ff;
+  --studio-sb-paper-hover: #ff00ff;
+  --studio-sb-paper-active-bg: #ff00ff;
+  --studio-sb-paper-accent: #00e5ff;
+  --studio-sb-paper-popover: #ff00ff;
+
+  --studio-sb-ocean-bg: #ff00ff;
+  --studio-sb-ocean-text: #00e5ff;
+  --studio-sb-ocean-muted: #00e5ff;
+  --studio-sb-ocean-border: #ff00ff;
+  --studio-sb-ocean-accent: #00e5ff;
+  --studio-sb-ocean-popover: #ff00ff;
+
+  --studio-sb-plum-bg: #ff00ff;
+  --studio-sb-plum-text: #00e5ff;
+  --studio-sb-plum-muted: #00e5ff;
+  --studio-sb-plum-border: #ff00ff;
+  --studio-sb-plum-accent: #00e5ff;
+  --studio-sb-plum-popover: #ff00ff;
 }

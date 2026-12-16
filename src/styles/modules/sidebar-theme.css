@@ -1,15 +1,15 @@
 /* Sidebar appearance presets — scoped to .pf-sidebar only (never global tokens). */
 .pf-sidebar {
-  --sb-bg: #1c1917;
-  --sb-surface: rgba(255, 255, 255, 0.06);
-  --sb-surface-hover: rgba(255, 255, 255, 0.1);
-  --sb-text: #fcfbf8;
-  --sb-muted: #a8a29e;
-  --sb-border: #292524;
-  --sb-hover: rgba(255, 255, 255, 0.08);
-  --sb-active-bg: rgba(255, 255, 255, 0.12);
-  --sb-accent: #f97316;
-  --sb-popover: #24201e;
+  --sb-bg: var(--studio-sb-default-bg);
+  --sb-surface: var(--studio-sb-default-surface);
+  --sb-surface-hover: var(--studio-sb-default-surface-hover);
+  --sb-text: var(--studio-sb-default-text);
+  --sb-muted: var(--studio-sb-default-muted);
+  --sb-border: var(--studio-sb-default-border);
+  --sb-hover: var(--studio-sb-default-hover);
+  --sb-active-bg: var(--studio-sb-default-active-bg);
+  --sb-accent: var(--studio-sb-default-accent);
+  --sb-popover: var(--studio-sb-default-popover);
   /* Lucian #417/#040: the frame settles over ~0.3s, labels follow it out. Ease-out without overshoot
      because the width pushes the page beside it. */
   --sb-ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -27,33 +27,33 @@
     border-color var(--sb-fade) var(--studio-ease-standard);
 }
 .pf-sidebar[data-sb-theme='paper'] {
-  --sb-bg: #f7f3ea;
-  --sb-surface: rgba(28, 25, 23, 0.04);
-  --sb-surface-hover: rgba(28, 25, 23, 0.08);
-  --sb-text: #1c1917;
-  --sb-muted: #57534e;
-  --sb-border: #e2dacb;
-  --sb-hover: rgba(28, 25, 23, 0.06);
-  --sb-active-bg: rgba(234, 88, 12, 0.12);
-  --sb-accent: #c2410c;
-  --sb-popover: #fcfbf8;
+  --sb-bg: var(--studio-sb-paper-bg);
+  --sb-surface: var(--studio-sb-paper-surface);
+  --sb-surface-hover: var(--studio-sb-paper-surface-hover);
+  --sb-text: var(--studio-sb-paper-text);
+  --sb-muted: var(--studio-sb-paper-muted);
+  --sb-border: var(--studio-sb-paper-border);
+  --sb-hover: var(--studio-sb-paper-hover);
+  --sb-active-bg: var(--studio-sb-paper-active-bg);
+  --sb-accent: var(--studio-sb-paper-accent);
+  --sb-popover: var(--studio-sb-paper-popover);
   color-scheme: light;
 }
 .pf-sidebar[data-sb-theme='ocean'] {
-  --sb-bg: #0f1b2d;
-  --sb-text: #f1f5f9;
-  --sb-muted: #9fb0c6;
-  --sb-border: #1e2d44;
-  --sb-accent: #2dd4bf;
-  --sb-popover: #16253b;
+  --sb-bg: var(--studio-sb-ocean-bg);
+  --sb-text: var(--studio-sb-ocean-text);
+  --sb-muted: var(--studio-sb-ocean-muted);
+  --sb-border: var(--studio-sb-ocean-border);
+  --sb-accent: var(--studio-sb-ocean-accent);
+  --sb-popover: var(--studio-sb-ocean-popover);
 }
 .pf-sidebar[data-sb-theme='plum'] {
-  --sb-bg: #241b2f;
-  --sb-text: #f5f3ff;
-  --sb-muted: #b9aecb;
-  --sb-border: #352a44;
-  --sb-accent: #c4b5fd;
-  --sb-popover: #2e2440;
+  --sb-bg: var(--studio-sb-plum-bg);
+  --sb-text: var(--studio-sb-plum-text);
+  --sb-muted: var(--studio-sb-plum-muted);
+  --sb-border: var(--studio-sb-plum-border);
+  --sb-accent: var(--studio-sb-plum-accent);
+  --sb-popover: var(--studio-sb-plum-popover);
 }
 
 .pf-sidebar[data-sb-artwork] {
