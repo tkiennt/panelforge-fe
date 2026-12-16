@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Button, Modal } from '@/shared/ui';
+import { Button, Field, Input, Modal } from '@/shared/ui';
 import type { CreateChapterRequest } from '@/services/chapter.service';
 import { DEFAULT_TARGET_PAGE_COUNT, MAX_CHAPTER_PAGES } from './scriptListModel';
 import { useTranslation } from '@/lib/i18n';
@@ -124,11 +124,13 @@ export const CreateChapterModal: React.FC<CreateChapterModalProps> = ({
             className={inputClass}
           />
         </label>
-        <label className='block text-xs font-bold text-studio-ink'>
-          <span className='mb-1 block'>
-            {t('targetPagesLabel')} <span className='text-rose-500'>*</span>
-          </span>
-          <input
+        <Field
+          label={t('targetPagesLabel')}
+          required
+          hint={targetPageError ? undefined : t('targetPagesHint')}
+          error={targetPageError ?? undefined}
+        >
+          <Input
             type='number'
             min={1}
             max={MAX_CHAPTER_PAGES}
@@ -136,21 +138,13 @@ export const CreateChapterModal: React.FC<CreateChapterModalProps> = ({
             required
             data-testid='create-chapter-target-pages'
             value={targetPageCount}
-            aria-invalid={targetPageError ? true : undefined}
-            aria-describedby='create-chapter-target-pages-help'
             onChange={(e) => {
               setTargetPageCount(e.target.value);
               setTargetPageError(null);
             }}
-            className={`${inputClass} font-mono`}
+            className='font-mono'
           />
-          <span
-            id='create-chapter-target-pages-help'
-            className={`mt-1 block font-normal ${targetPageError ? 'text-rose-600' : 'text-studio-ink-muted'}`}
-          >
-            {targetPageError ?? t('targetPagesHint')}
-          </span>
-        </label>
+        </Field>
         <label className='block text-xs font-bold text-studio-ink'>
           <span className='mb-1 block'>{t('outlineLabel')}</span>
           <textarea

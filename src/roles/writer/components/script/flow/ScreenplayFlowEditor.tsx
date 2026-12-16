@@ -973,7 +973,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
                 ? t('scriptStudio.gn.pageLimitReached')
                 : t('scriptStudio.gn.pageCountTitle')
             }
-            className={`shrink-0 ml-2 font-mono text-xs ${atPageLimit ? 'text-amber-700 font-semibold' : 'text-studio-ink-muted'}`}
+            className={`shrink-0 ml-2 font-mono text-xs ${atPageLimit ? 'text-studio-accent-text font-semibold' : 'text-studio-ink-muted'}`}
           >
             {t('scriptStudio.gn.pageCount', { count: pageCount, target: targetPageCount })}
           </span>
