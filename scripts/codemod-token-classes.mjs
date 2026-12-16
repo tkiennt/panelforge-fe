@@ -166,6 +166,37 @@ function* sourceFiles(directory, extension) {
 
 const relative = (file) => path.relative(root, file).split(path.sep).join('/');
 const scoped = /\bpf-(?:admin|paper-light|band-dark)\b/;
+const isAdmin = (file) => relative(file).startsWith('src/roles/admin/');
+
+function scopeExclusions() {
+  const files = new Map();
+  const reasons = new Map();
+  const pending = [];
+  for (const file of sourceFiles(path.join(root, 'src'), /\.tsx$/)) {
+    const text = fs.readFileSync(file, 'utf8');
+    const reason = isAdmin(file) ? 'admin scope' : text.match(scoped)?.[0];
+    const name = path.basename(file, '.tsx');
+    if (reason) {
+      pending.push([file, text, reason]);
+      reasons.set(relative(file), reason);
+    }
+    if (!/^[A-Z][\w]*$/.test(name)) continue;
+    const definitions = files.get(name) ?? [];
+    definitions.push([file, text]);
+    files.set(name, definitions);
+  }
+  // A shared component can render in a scoped subtree even without its own scope marker.
+  for (const [, text, reason] of pending) {
+    for (const [, name] of text.matchAll(/<([A-Z][\w]*)\b/g)) {
+      for (const [file, body] of files.get(name) ?? []) {
+        if (reasons.has(relative(file))) continue;
+        reasons.set(relative(file), 'rendered by a component in ' + reason);
+        pending.push([file, body, reason]);
+      }
+    }
+  }
+  return reasons;
+}
 const cssReferences = new Set();
 for (const file of sourceFiles(path.join(root, 'src'), /\.css$/)) {
   for (const [, selector] of blocks(fs.readFileSync(file, 'utf8'))) {
@@ -186,12 +217,12 @@ function classParts(word) {
   return { parts, base, important: tail !== base };
 }
 
-function rewrite(file, checker) {
+function rewrite(file, checker, exclusions) {
   const text = file.getFullText();
-  const edits = new Map();
-  const scope = text.match(scoped)?.[0];
+  const scope = isAdmin(file.fileName) ? 'admin scope' :
+    exclusions.get(relative(file.fileName)) ?? text.match(scoped)?.[0];
   if (scope) return { skipped: scope };
-  if (relative(file.fileName).startsWith('src/roles/admin/')) return { skipped: 'admin scope' };
+  const edits = new Map();
 
   function collect(node, fragments, seen) {
     if (!node || seen.has(node)) return;
@@ -200,10 +231,14 @@ function rewrite(file, checker) {
       fragments.push([node.getStart(file) + 1, node.end - 1, false, false]);
     } else if (ts.isTemplateExpression(node)) {
       fragments.push([node.head.getStart(file) + 1, node.head.end - 2, false, true]);
+      let preceding = node.head.text;
       for (const span of node.templateSpans) {
-        collect(span.expression, fragments, seen);
         const tail = span.literal.kind === ts.SyntaxKind.TemplateTail;
+        const separatedBefore = /\s$/.test(preceding) || (span === node.templateSpans[0] && !preceding);
+        const separatedAfter = /^\s/.test(span.literal.text) || (tail && !span.literal.text);
+        if (separatedBefore && separatedAfter) collect(span.expression, fragments, seen);
         fragments.push([span.literal.getStart(file) + 1, span.literal.end - (tail ? 1 : 2), true, !tail]);
+        preceding = span.literal.text;
       }
     } else if (ts.isConditionalExpression(node)) {
       collect(node.whenTrue, fragments, seen);
@@ -341,8 +376,9 @@ function regenerateMap(input, output) {
   const start = original.indexOf('| Class thô |');
   if (start < 0) throw new Error('Cannot find token table in ' + input);
   const heading = original.slice(0, start);
-  const tableEnd = original.indexOf('\n## ', start);
-  const table = original.slice(start, tableEnd < 0 ? undefined : tableEnd);
+  const table = original.slice(start).match(/^(?:\|[^\n]*(?:\n|$))+/)?.[0];
+  if (!table) throw new Error('Cannot read token table in ' + input);
+  const tail = original.slice(start + table.length);
   const newline = heading.includes('\r\n') ? '\r\n' : '\n';
   let occurrences = 0;
   let matches = 0;
@@ -366,7 +402,7 @@ function regenerateMap(input, output) {
   }).filter((line) => line !== null);
   const summary = heading.replace(/(\*\*Tổng hợp:\*\* )\d+( class thô duy nhất, )(?:NaN|\d+)( lần xuất hiện, )\d+/,
     (_, label, classes, count) => label + rows + classes + occurrences + count + matches);
-  fs.writeFileSync(output, summary + updated.join(newline) + (tableEnd < 0 ? '' : original.slice(tableEnd)), 'utf8');
+  fs.writeFileSync(output, summary + updated.join(newline) + tail, 'utf8');
   console.log('Map: ' + matches + '/' + rows + ' rows match (' + occurrences + ' occurrences)');
 }
 
@@ -403,10 +439,11 @@ if (mode === '--update-map') {
   }
   const files = [...sourceFiles(requested, /\.tsx?$/)].filter((file) => !/\.d\.ts$/.test(file));
   const program = ts.createProgram(files, { noResolve: true, noLib: true, types: [], jsx: ts.JsxEmit.Preserve });
+  const exclusions = scopeExclusions();
   let count = 0;
   let skipped = 0;
   for (const file of files) {
-    const result = rewrite(program.getSourceFile(file), program.getTypeChecker());
+    const result = rewrite(program.getSourceFile(file), program.getTypeChecker(), exclusions);
     if (result.skipped) {
       skipped++;
       console.log('Skip ' + relative(file) + ' (' + result.skipped + ')');
