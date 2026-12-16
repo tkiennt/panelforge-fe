@@ -389,7 +389,6 @@
       "loadPolicyFailed": "Không tải được chính sách hạn mức.",
       "savePolicyFailed": "Không lưu được chính sách hạn mức.",
       "loadResourcesFailed": "Không tải được mức dùng của các Studio.",
-      "saveResourcesFailed": "Không cập nhật được hạn mức.",
       "reconcileFailed": "Không đối soát được dung lượng. Thử lại sau.",
       "deleteOrphansFailed": "Không xoá được file mồ côi. Thử lại sau."
     },

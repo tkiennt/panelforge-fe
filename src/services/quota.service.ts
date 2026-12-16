@@ -83,15 +83,6 @@ export interface AdminResourceSummaryDto {
   tokensRemaining: number;
 }
 
-/** null = giữ nguyên, 0 = không giới hạn. reason bắt buộc (ghi Nhật ký hệ thống). */
-export interface UpdateWorkspaceResourcesRequest {
-  storageQuotaBytes: number | null;
-  monthlyTokenQuota: number | null;
-  monthlyImageQuota: number | null;
-  reason: string;
-  monthlyRequestQuota?: number | null;
-  requestsPerMinute?: number | null;
-}
 
 /** OPS-22: báo cáo đối soát kho file. Không xoá file nào; applied = đã ghi dung lượng tính lại. */
 export interface StorageReconcileWorkspaceDto {
@@ -167,11 +158,6 @@ export const quotaService = {
     call<AdminResourceSummaryDto>(
       () => axiosClient.get('/Admin/resources/summary'),
       'errors.services.quota.loadResourcesFailed',
-    ),
-  updateResources: (workspaceId: string, body: UpdateWorkspaceResourcesRequest) =>
-    call<AdminWorkspaceResourceDto>(
-      () => axiosClient.put(`/Admin/workspaces/${workspaceId}/resources`, body),
-      'errors.services.quota.saveResourcesFailed',
     ),
   reconcileStorage: (apply: boolean) =>
     call<StorageReconcileReportDto>(

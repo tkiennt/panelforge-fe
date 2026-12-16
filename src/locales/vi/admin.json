@@ -793,24 +793,6 @@
       "openDetail": "Xem chi tiết Studio {name}",
       "sharedTokenPool": "Kho chung của chủ Studio"
     },
-    "configure": {
-      "title": "Cấu hình Resource Allocation",
-      "zeroHint": "Nhập 0 để không giới hạn.",
-      "storageLegend": "Storage Quota",
-      "aiLegend": "AI Quota",
-      "current": "Hiện tại",
-      "storageQuota": "Storage Quota (GB)",
-      "storageUsed": "Đang dùng: {used}",
-      "belowUsageWarning": "Quota mới thấp hơn dung lượng đang dùng. File hiện có được giữ nguyên, nhưng Studio sẽ không tải thêm được dữ liệu mới cho đến khi dọn bớt hoặc được tăng quota.",
-      "tokenQuota": "AI Token / tháng",
-      "imageQuota": "Ảnh AI / tháng",
-      "requestQuota": "Lượt gọi AI / tháng",
-      "requestsPerMinute": "Lượt gọi AI / phút",
-      "reason": "Lý do điều chỉnh",
-      "reasonHint": "Ghi vào Nhật ký hệ thống cùng giá trị cũ và mới.",
-      "saved": "Đã cập nhật tài nguyên của {name}.",
-      "sharedTokenPool": "Studio này dùng chung kho token của chủ Studio. Chủ Studio mua thêm token để tăng."
-    },
     "policy": {
       "title": "Chính sách tài nguyên mặc định",
       "description": "Áp dụng cho Studio tạo mới. Quota của Studio đã có không bị thay đổi.",
@@ -829,10 +811,7 @@
       "positiveHint": "Mọi mức phải lớn hơn 0. Muốn bỏ giới hạn thì sửa riêng từng Studio."
     },
     "validation": {
-      "nonNegative": "Nhập số không âm.",
-      "nonNegativeInt": "Nhập số nguyên không âm.",
       "threshold": "Ngưỡng phải từ 1 đến 99.",
-      "reasonRequired": "Lý do không được trống.",
       "positive": "Nhập số lớn hơn 0.",
       "positiveInt": "Nhập số nguyên lớn hơn 0."
     },

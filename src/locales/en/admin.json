@@ -793,24 +793,6 @@
       "openDetail": "View studio {name}",
       "sharedTokenPool": "Owner's shared pool"
     },
-    "configure": {
-      "title": "Configure resource allocation",
-      "zeroHint": "Enter 0 for unlimited.",
-      "storageLegend": "Storage Quota",
-      "aiLegend": "AI Quota",
-      "current": "Current",
-      "storageQuota": "Storage Quota (GB)",
-      "storageUsed": "In use: {used}",
-      "belowUsageWarning": "The new quota is below current usage. Existing files are kept, but the Studio cannot store new data until it cleans up or the quota is raised.",
-      "tokenQuota": "AI tokens / month",
-      "imageQuota": "AI images / month",
-      "requestQuota": "AI requests / month",
-      "requestsPerMinute": "AI requests / minute",
-      "reason": "Adjustment reason",
-      "reasonHint": "Recorded in the Audit Log with the old and new values.",
-      "saved": "Updated resources of {name}.",
-      "sharedTokenPool": "This Studio shares its owner's token pool. The owner buys more tokens to increase it."
-    },
     "policy": {
       "title": "Default resource policy",
       "description": "Applies to newly created Studios. Existing Studio quotas are not changed.",
@@ -829,10 +811,7 @@
       "positiveHint": "Every value must be greater than 0. To remove a limit, edit that studio directly."
     },
     "validation": {
-      "nonNegative": "Enter a non-negative number.",
-      "nonNegativeInt": "Enter a non-negative whole number.",
       "threshold": "Threshold must be between 1 and 99.",
-      "reasonRequired": "Reason is required.",
       "positive": "Enter a number greater than 0.",
       "positiveInt": "Enter a whole number greater than 0."
     },

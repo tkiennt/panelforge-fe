@@ -389,7 +389,6 @@
       "loadPolicyFailed": "Could not load the quota policy.",
       "savePolicyFailed": "Could not save the quota policy.",
       "loadResourcesFailed": "Could not load studio usage.",
-      "saveResourcesFailed": "Could not update the quotas.",
       "reconcileFailed": "Could not reconcile storage. Try again later.",
       "deleteOrphansFailed": "Could not delete orphan files. Try again later."
     },
