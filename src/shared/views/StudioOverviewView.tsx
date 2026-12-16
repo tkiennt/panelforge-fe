@@ -23,7 +23,6 @@ import { buildSeriesPath } from '@/app/routePaths';
 import { normalizeWorkspaceRole } from '@/types/auth';
 import { readCachedWorkspace, writeCachedWorkspace } from '@/types/workspace';
 import { StudioGovernanceBar } from './studio-overview/StudioGovernanceBar';
-import { QuotaIncreaseRequestModal } from './studio-overview/QuotaIncreaseRequestModal';
 import { MembersTabContent } from './studio-overview/MembersTabContent';
 import { StudioScheduleTab } from './studio-overview/StudioScheduleTab';
 import { StudioAuditTab } from './studio-overview/StudioAuditTab';
@@ -141,7 +140,6 @@ export const StudioOverviewView: React.FC = () => {
   const [workspaceUsage, setWorkspaceUsage] = useState<WorkspaceUsageDto | null>(null);
   const [isPendingUsage, setIsPendingUsage] = useState(false);
   const [isErrorUsage, setIsErrorUsage] = useState(false);
-  const [quotaRequestOpen, setQuotaRequestOpen] = useState(false);
   const [isResourcesExpanded, setIsResourcesExpanded] = useState(false);
   const [readerStats, setReaderStats] = useState<WorkspaceReaderStatsDto | null>(null);
 

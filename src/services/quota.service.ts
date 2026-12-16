@@ -1,9 +1,8 @@
-// Hạn mức Studio (OPS-20..23): chính sách mặc định, yêu cầu tăng hạn mức, màn Tài nguyên của Admin.
+// Hạn mức Studio (OPS-20..23): chính sách mặc định, màn Tài nguyên của Admin.
 import axiosClient from '../api/axiosClient';
 import { getApiErrorMessage } from '@/lib/api-error';
 
 export type QuotaResourceType = 'Storage' | 'AiTokens' | 'AiImages' | 'AiRequests';
-export type QuotaIncreaseRequestStatus = 'Pending' | 'Approved' | 'Rejected';
 
 export interface QuotaPolicyDto {
   storageQuotaBytes: number;
@@ -27,32 +26,6 @@ export interface UpdateQuotaPolicyRequest {
   warningThresholdPercent: number;
   monthlyRequestQuota: number;
   requestsPerMinute: number;
-}
-
-export interface QuotaIncreaseRequestDto {
-  id: string;
-  workspaceId: string;
-  workspaceName: string;
-  resourceType: QuotaResourceType;
-  currentQuota: number;
-  requestedQuota: number;
-  reason: string;
-  status: QuotaIncreaseRequestStatus;
-  requestedByUserId: string;
-  requestedByName: string;
-  createdAt: string;
-  reviewedByUserId: string | null;
-  reviewedByName: string | null;
-  reviewedAt: string | null;
-  reviewNote: string | null;
-  grantedQuota: number | null;
-}
-
-export interface SubmitQuotaIncreaseRequest {
-  resourceType: QuotaResourceType;
-  /** Mức mới muốn có (giá trị tuyệt đối). */
-  requestedQuota: number;
-  reason: string;
 }
 
 export type ResourceHealth = 'Ok' | 'NearLimit' | 'Exhausted';
@@ -120,12 +93,6 @@ export interface UpdateWorkspaceResourcesRequest {
   requestsPerMinute?: number | null;
 }
 
-export interface QuotaRequestFilter {
-  status?: QuotaIncreaseRequestStatus;
-  resourceType?: QuotaResourceType;
-  search?: string;
-}
-
 /** OPS-22: báo cáo đối soát kho file. Không xoá file nào; applied = đã ghi dung lượng tính lại. */
 export interface StorageReconcileWorkspaceDto {
   workspaceId: string;
@@ -180,18 +147,6 @@ const call = async <T>(request: () => Promise<{ data: T }>, fallbackKey: string)
 };
 
 export const quotaService = {
-  // Producer
-  getWorkspaceRequests: (workspaceId: string) =>
-    call<QuotaIncreaseRequestDto[]>(
-      () => axiosClient.get(`/workspaces/${workspaceId}/quota-requests`),
-      'errors.services.quota.loadRequestsFailed',
-    ),
-  submitRequest: (workspaceId: string, body: SubmitQuotaIncreaseRequest) =>
-    call<QuotaIncreaseRequestDto>(
-      () => axiosClient.post(`/workspaces/${workspaceId}/quota-requests`, body),
-      'errors.services.quota.submitFailed',
-    ),
-
   // Admin
   getPolicy: () =>
     call<QuotaPolicyDto>(
@@ -202,21 +157,6 @@ export const quotaService = {
     call<QuotaPolicyDto>(
       () => axiosClient.put('/Admin/quota-policy', body),
       'errors.services.quota.savePolicyFailed',
-    ),
-  getRequests: (filter: QuotaRequestFilter = {}) =>
-    call<QuotaIncreaseRequestDto[]>(
-      () => axiosClient.get('/Admin/quota-requests', { params: filter }),
-      'errors.services.quota.loadRequestsFailed',
-    ),
-  approveRequest: (id: string, grantedQuota: number | null, note: string | null) =>
-    call<QuotaIncreaseRequestDto>(
-      () => axiosClient.post(`/Admin/quota-requests/${id}/approve`, { grantedQuota, note }),
-      'errors.services.quota.reviewFailed',
-    ),
-  rejectRequest: (id: string, note: string) =>
-    call<QuotaIncreaseRequestDto>(
-      () => axiosClient.post(`/Admin/quota-requests/${id}/reject`, { note }),
-      'errors.services.quota.reviewFailed',
     ),
   getResources: () =>
     call<AdminResourceOverviewDto>(

@@ -742,7 +742,6 @@
     "tabs": {
       "allocation": "Studio allocation",
       "policy": "Default policy",
-      "requests": "Increase requests",
       "reconcile": "Storage reconcile"
     },
     "stats": {
@@ -764,12 +763,6 @@
       "AiTokens": "AI tokens / month",
       "AiImages": "AI images / month",
       "AiRequests": "AI requests / month"
-    },
-    "requestStatus": {
-      "Pending": "Pending",
-      "Approved": "Approved",
-      "Rejected": "Rejected",
-      "Cancelled": "Cancelled"
     },
     "allocation": {
       "searchPlaceholder": "Search Studio, Producer, email",
@@ -835,42 +828,13 @@
       "saved": "Default resource policy saved.",
       "positiveHint": "Every value must be greater than 0. To remove a limit, edit that studio directly."
     },
-    "requests": {
-      "searchPlaceholder": "Search Studio, requester, reason",
-      "statusFilter": "Filter by status",
-      "typeFilter": "Filter by resource type",
-      "allStatuses": "All statuses",
-      "allTypes": "All types",
-      "colStudio": "Studio",
-      "colChange": "Current → Requested",
-      "colReason": "Reason",
-      "colRequested": "Requested by",
-      "colStatus": "Status",
-      "colActions": "Actions",
-      "reviewNote": "{name}: {note}",
-      "approve": "Approve",
-      "reject": "Reject",
-      "approveTitle": "Approve resource increase",
-      "rejectTitle": "Reject resource request",
-      "approveHint": "Applies new quota immediately, notifies the Producer, and logs the change.",
-      "note": "Note",
-      "approved": "Approved the request of {name}.",
-      "rejected": "Rejected the request of {name}.",
-      "empty": "No requests.",
-      "noResults": "No requests match the search.",
-      "granted": "Granted {value}",
-      "grantedGb": "Amount to grant (GB)",
-      "grantedAmount": "Amount to grant"
-    },
     "validation": {
       "nonNegative": "Enter a non-negative number.",
       "nonNegativeInt": "Enter a non-negative whole number.",
       "threshold": "Threshold must be between 1 and 99.",
       "reasonRequired": "Reason is required.",
-      "rejectNoteRequired": "A reason is required to reject.",
       "positive": "Enter a number greater than 0.",
-      "positiveInt": "Enter a whole number greater than 0.",
-      "grantedAboveCurrent": "The granted amount must be higher than the current quota."
+      "positiveInt": "Enter a whole number greater than 0."
     },
     "reconcile": {
       "title": "Storage reconciliation",

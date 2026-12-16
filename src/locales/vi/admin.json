@@ -742,7 +742,6 @@
     "tabs": {
       "allocation": "Cấp phát theo Studio",
       "policy": "Chính sách mặc định",
-      "requests": "Yêu cầu tăng",
       "reconcile": "Đối soát dung lượng"
     },
     "stats": {
@@ -764,12 +763,6 @@
       "AiTokens": "AI Token / tháng",
       "AiImages": "Ảnh AI / tháng",
       "AiRequests": "Lượt gọi AI / tháng"
-    },
-    "requestStatus": {
-      "Pending": "Chờ duyệt",
-      "Approved": "Đã duyệt",
-      "Rejected": "Đã từ chối",
-      "Cancelled": "Đã huỷ"
     },
     "allocation": {
       "searchPlaceholder": "Tìm Studio, Producer, email",
@@ -835,42 +828,13 @@
       "saved": "Đã lưu chính sách tài nguyên mặc định.",
       "positiveHint": "Mọi mức phải lớn hơn 0. Muốn bỏ giới hạn thì sửa riêng từng Studio."
     },
-    "requests": {
-      "searchPlaceholder": "Tìm Studio, người gửi, lý do",
-      "statusFilter": "Lọc theo trạng thái",
-      "typeFilter": "Lọc theo loại tài nguyên",
-      "allStatuses": "Mọi trạng thái",
-      "allTypes": "Mọi loại",
-      "colStudio": "Studio",
-      "colChange": "Hiện tại → Yêu cầu",
-      "colReason": "Lý do",
-      "colRequested": "Người gửi",
-      "colStatus": "Trạng thái",
-      "colActions": "Thao tác",
-      "reviewNote": "{name}: {note}",
-      "approve": "Duyệt",
-      "reject": "Từ chối",
-      "approveTitle": "Duyệt yêu cầu tăng tài nguyên",
-      "rejectTitle": "Từ chối tăng tài nguyên",
-      "approveHint": "Mặc định cấp đúng mức xin, có thể cấp thấp hơn. Duyệt sẽ đặt ngay hạn mức mới, báo cho Producer và ghi Nhật ký hệ thống.",
-      "note": "Ghi chú",
-      "approved": "Đã duyệt yêu cầu của {name}.",
-      "rejected": "Đã từ chối yêu cầu của {name}.",
-      "empty": "Không có yêu cầu nào.",
-      "noResults": "Không có yêu cầu khớp tìm kiếm.",
-      "granted": "Đã cấp {value}",
-      "grantedGb": "Mức cấp (GB)",
-      "grantedAmount": "Mức cấp"
-    },
     "validation": {
       "nonNegative": "Nhập số không âm.",
       "nonNegativeInt": "Nhập số nguyên không âm.",
       "threshold": "Ngưỡng phải từ 1 đến 99.",
       "reasonRequired": "Lý do không được trống.",
-      "rejectNoteRequired": "Từ chối phải ghi lý do.",
       "positive": "Nhập số lớn hơn 0.",
-      "positiveInt": "Nhập số nguyên lớn hơn 0.",
-      "grantedAboveCurrent": "Mức cấp phải lớn hơn mức đang cấp."
+      "positiveInt": "Nhập số nguyên lớn hơn 0."
     },
     "reconcile": {
       "title": "Đối soát dung lượng",

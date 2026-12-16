@@ -149,7 +149,6 @@ vi.mock('@/services/quota.service', async (importOriginal) => ({
   quotaService: {
     getPolicy: vi.fn().mockResolvedValue({ warningThresholdPercent: 80 }),
     getResources: vi.fn().mockResolvedValue({ studios: [], warningThresholdPercent: 80 }),
-    getRequests: vi.fn().mockResolvedValue([]),
   },
 }));
 
