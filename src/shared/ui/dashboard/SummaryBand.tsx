@@ -37,6 +37,7 @@ export interface SummaryBandProps extends Omit<React.HTMLAttributes<HTMLElement>
    * đang làm, ngọc xong, cam thương hiệu), dùng khi màn đã có khối mực khác hoặc cần phân biệt từng số.
    */
   variant?: 'ink' | 'tinted';
+  layout?: 'default' | 'anchor';
   /** Tiêu đề tuỳ chọn đặt phía trên dải tóm tắt (dùng cho Admin anchor strip). */
   title?: React.ReactNode;
   /** Số cột tối đa trên desktop, mặc định tự tính theo số ô. */
@@ -100,6 +101,7 @@ export const SummaryBand: React.FC<SummaryBandProps> = ({
   selected,
   onSelect,
   variant = 'ink',
+  layout = 'default',
   title,
   columns,
   className,
@@ -108,6 +110,7 @@ export const SummaryBand: React.FC<SummaryBandProps> = ({
 }) => {
   const interactive = Boolean(onSelect);
   const tinted = variant === 'tinted';
+  const anchor = !tinted && layout === 'anchor';
   const mutedText = tinted
     ? 'text-studio-ink-muted dark:text-stone-400'
     : 'text-[var(--studio-surface-ink-muted)]';
@@ -119,20 +122,33 @@ export const SummaryBand: React.FC<SummaryBandProps> = ({
       className={cn(
         !tinted &&
           'overflow-hidden rounded-2xl bg-[var(--studio-surface-ink)] text-[var(--studio-surface-ink-text)] shadow-[0_2px_8px_rgba(0,0,0,0.08)]',
+        anchor && 'shadow-soft-sm',
         className,
       )}
       {...props}
     >
       {title && !tinted && (
         <div className='px-6 pt-5 pb-1'>
-          <h2 className='text-sm font-semibold text-[#f5ebe0]'>{title}</h2>
+          <h2
+            className={cn(
+              'text-sm font-semibold text-[#f5ebe0]',
+              anchor && 'text-[color:var(--pf-admin-summary-title)]',
+            )}
+          >
+            {title}
+          </h2>
         </div>
       )}
       <div
         className={cn(
           'grid grid-cols-2',
           tinted ? 'gap-3' : 'divide-[var(--studio-surface-ink-line)] max-sm:gap-px sm:divide-x',
-          COLS[colCount] ?? 'sm:grid-cols-4',
+          anchor
+            ? cn(
+                'grid-cols-1 divide-y max-sm:gap-0 sm:grid-cols-2 sm:divide-y-0',
+                colCount === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-4',
+              )
+            : (COLS[colCount] ?? 'sm:grid-cols-4'),
         )}
       >
         {items.map((item, idx) => {
@@ -144,7 +160,12 @@ export const SummaryBand: React.FC<SummaryBandProps> = ({
                 <span
                   className={cn(
                     'inline-flex size-9 shrink-0 items-center justify-center rounded-xl [&_svg]:size-4',
-                    (tinted ? TINT_ICON : ICON_TONE)[item.tone ?? 'default'],
+                    anchor && 'size-10 [&_svg]:size-5',
+                    (tinted ? TINT_ICON : ICON_TONE)[
+                      anchor && item.tone !== 'danger' && item.tone !== 'warning'
+                        ? 'default'
+                        : (item.tone ?? 'default')
+                    ],
                   )}
                   aria-hidden='true'
                 >
@@ -156,6 +177,7 @@ export const SummaryBand: React.FC<SummaryBandProps> = ({
                 <span
                   className={cn(
                     'mt-0.5 block text-2xl font-bold tabular-nums leading-tight',
+                    anchor && 'mt-1 leading-normal text-white',
                     tinted &&
                       (item.muted
                         ? 'text-studio-ink-subtle dark:text-stone-400'
@@ -165,7 +187,15 @@ export const SummaryBand: React.FC<SummaryBandProps> = ({
                   {item.value}
                 </span>
                 {item.hint && (
-                  <span className={cn('mt-0.5 block text-xs', mutedText)}>{item.hint}</span>
+                  <span
+                    className={cn(
+                      'mt-0.5 block text-xs',
+                      mutedText,
+                      anchor && 'mt-1 text-[color:var(--pf-admin-summary-hint)]',
+                    )}
+                  >
+                    {item.hint}
+                  </span>
                 )}
                 {item.meter && (
                   <span
@@ -200,6 +230,7 @@ export const SummaryBand: React.FC<SummaryBandProps> = ({
           );
           const cellClass = cn(
             'flex items-start gap-3 px-5 py-4',
+            anchor && 'gap-3.5 px-6 py-5',
             tinted && [
               'rounded-xl border transition-colors max-sm:gap-2 max-sm:px-3 max-sm:py-3',
               TINT_CELL[item.tone ?? 'default'],

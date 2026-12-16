@@ -316,10 +316,11 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
                     <span className='mt-2 flex items-center gap-3'>
                       <span className='min-w-0 flex-1'>
                         <BulletBar
+                          trackClassName='bg-[var(--pf-admin-meter-track)]'
                           segments={[
                             {
                               value: f.used,
-                              className: 'bg-[var(--color-studio-accent,#F97316)]',
+                              className: 'bg-studio-accent',
                             },
                           ]}
                           target={Math.max(f.quota, 1)}
@@ -340,6 +341,7 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
       </div>
 
       <SummaryBand
+        layout='anchor'
         title={
           currentMonth
             ? t('admin.home.monthTitle', { month: currentMonth.month.slice(5) })

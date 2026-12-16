@@ -21,6 +21,6 @@ _Tuân thủ BR-07: Administrator không trực tiếp tham gia hay thao tác d�
 
 ## 3. Giao diện
 
-- Dùng token `--color-admin-*` (`src/styles/index.css`) và primitive trong `views/components/AdminUi.tsx` + `adminUiStyles.ts` (button, field, card, stat, badge, bảng, phân trang, modal Portal, toast).
-- Không dùng nền/nút đen; nút chính cam với chữ `admin-ink-strong`. Không dùng `ui/Button` (biến thể primary màu mực) trong khu admin.
+- Gốc Admin trong `AdminDashboard.tsx` và các modal/toast qua portal dùng phạm vi `.pf-admin` trong `src/styles/themes/v2.css`. Màu bề mặt, chữ, viền và nút cam đọc token `--studio-*` theo chế độ sáng/tối.
+- Dùng các primitive từ `src/shared/ui`, gồm `Card`, `Badge`, `Button`, `Field`, `TableStateRow`, `Modal` và `ToastPortal`. Các hàng thông tin và nút quay lại dùng `DetailPrimitives.tsx`. Thanh tiêu thụ và trạng thái hạn mức dùng `ResourceMeters.tsx`. `adminUiStyles.ts` giữ class và hook dùng chung cho Admin.
 - Không đưa tên policy/claim/route/mã UC lên giao diện.

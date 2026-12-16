@@ -121,34 +121,6 @@
   --studio-ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-/* Vùng token Admin (RDS-06): giữ bảng màu đào-kem ở light mode; ở dark mode trả về --studio-* mặc định của :root[data-theme='dark']. */
-:root:not([data-theme='dark']) .pf-admin {
-  --studio-paper: #f9efe6;
-  --studio-paper-card: #ffffff;
-  --studio-paper-pure: #fffaf5;
-  --studio-paper-warm: #f5e8dc;
-  --studio-hover: #eedcca;
-  --studio-line: #eadbcb;
-  --studio-line-card: #eadbcb;
-  --studio-line-control: #eadbcb;
-  --studio-accent: #f97316;
-  --studio-accent-hover: #ea580c;
-  --studio-accent-soft: #ffedd5;
-  --studio-accent-text: #c2410c;
-  --studio-action: #f97316;
-  --studio-action-hover: #ea580c;
-  --studio-ink-muted: #4a3f38;
-  --studio-ink: #1f1916;
-  --studio-ink-subtle: #7c6f66;
-  --studio-accent-ink: #1f1916;
-  --studio-focus-outline: #f97316;
-  --studio-focus-ring: #f97316;
-  --studio-surface-0: var(--studio-paper);
-  --studio-surface-1: var(--studio-paper-card);
-  --studio-surface-2: var(--studio-paper-pure);
-  --studio-surface-3: var(--studio-paper-pure);
-}
-
 /* Explicit opt-in Dark Mode: Only activates when root container has data-theme="dark".
    .pf-band-dark: một dải tối cục bộ (vd hero landing) dùng cùng bảng màu tối khi trang đang sáng. */
 :root[data-theme='dark'],
@@ -219,4 +191,137 @@
   --studio-shadow-1: 0 2px 8px -2px rgb(0 0 0 / 45%);
   --studio-shadow-2: 0 14px 32px -10px rgb(0 0 0 / 55%);
   --studio-shadow-3: 0 28px 60px -18px rgb(0 0 0 / 70%);
+}
+
+/* Admin modal and toast portals also carry this scope at their roots. */
+.pf-admin {
+  --studio-paper: #f9efe6;
+  --studio-paper-card: #ffffff;
+  --studio-paper-pure: #fffaf5;
+  --studio-paper-warm: #f5e8dc;
+  --studio-hover: #eedcca;
+  --studio-line: #eadbcb;
+  --studio-accent: #f97316;
+  --studio-accent-hover: #ea580c;
+  --studio-accent-soft: #ffedd5;
+  --studio-accent-text: #c2410c;
+  --studio-ink-muted: #4a3f38;
+  --studio-ink: #1f1916;
+  --studio-ink-subtle: #7c6f66;
+  --studio-accent-ink: #1f1916;
+
+  --studio-action: var(--studio-accent);
+  --studio-action-hover: var(--studio-accent-hover);
+  --studio-line-control: var(--studio-line);
+  --studio-focus-outline: var(--studio-accent);
+  --studio-focus-ring: var(--studio-accent);
+
+  /* Utility aliases must resolve where the palette is scoped. */
+  --color-studio-paper: var(--studio-paper);
+  --color-studio-paper-card: var(--studio-paper-card);
+  --color-studio-paper-pure: var(--studio-paper-pure);
+  --color-studio-paper-warm: var(--studio-paper-warm);
+  --color-studio-hover: var(--studio-hover);
+  --color-studio-line: var(--studio-line);
+  --color-studio-line-control: var(--studio-line-control);
+  --color-studio-accent: var(--studio-accent);
+  --color-studio-accent-hover: var(--studio-accent-hover);
+  --color-studio-accent-soft: var(--studio-accent-soft);
+  --color-studio-accent-text: var(--studio-accent-text);
+  --color-studio-accent-ink: var(--studio-accent-ink);
+  --color-studio-ink-muted: var(--studio-ink-muted);
+  --color-studio-ink: var(--studio-ink);
+  --color-studio-ink-subtle: var(--studio-ink-subtle);
+
+  --pf-admin-control-hover-line: #d5bfa9;
+  --pf-admin-meter-track: #f5f5f4;
+  --pf-admin-summary-title: #f5ebe0;
+  --pf-admin-summary-hint: #cbb8a4;
+}
+
+:root[data-theme='dark'] .pf-admin {
+  --studio-paper: #0c0a09;
+  --studio-paper-card: #181512;
+  --studio-paper-pure: #1c1917;
+  --studio-paper-warm: #141210;
+  --studio-hover: rgba(244, 240, 232, 0.08);
+  --studio-line: rgba(244, 240, 232, 0.14);
+  --studio-accent: #fb923c;
+  --studio-accent-hover: #f97316;
+  --studio-accent-soft: rgba(251, 146, 60, 0.16);
+  --studio-accent-text: #fdba74;
+  --studio-ink-muted: rgba(244, 240, 232, 0.72);
+  --studio-ink: #f4f0e8;
+  --studio-ink-subtle: rgba(244, 240, 232, 0.58);
+  --studio-accent-ink: #1c1917;
+}
+
+/* The 2xl cards replace AdminCard. The standard chart cards keep their Studio surface. */
+.pf-admin .bg-studio-raised.rounded-2xl {
+  --studio-raised: var(--studio-paper-card);
+  --studio-line-card: var(--studio-line);
+  --color-studio-raised: var(--studio-raised);
+  --color-studio-line-card: var(--studio-line-card);
+  --shadow-studio-1: var(--shadow-soft-sm);
+  min-width: 0;
+  overflow: visible;
+  color: inherit;
+}
+
+/* Restore the Admin soft palette on the shared, wrapped table badges. */
+.pf-admin span[data-tone].rounded-md {
+  gap: 0.25rem;
+  padding: 0.125rem 0.5rem;
+}
+
+.pf-admin span[data-tone='neutral'].rounded-md {
+  @apply border-studio-line bg-studio-paper-warm text-studio-ink-muted;
+}
+
+.pf-admin span[data-tone='brand'].rounded-md {
+  @apply border-studio-accent-border bg-studio-accent-soft text-studio-accent-text;
+}
+
+.pf-admin span[data-tone='success'].rounded-md {
+  @apply border-emerald-200 bg-emerald-50 text-emerald-800;
+}
+
+.pf-admin span[data-tone='warning'].rounded-md {
+  @apply border-amber-200 bg-amber-50 text-amber-800;
+}
+
+.pf-admin span[data-tone='danger'].rounded-md {
+  @apply border-red-200 bg-red-50 text-red-700;
+}
+
+.pf-admin span[data-tone='info'].rounded-md {
+  @apply border-blue-200 bg-blue-50 text-blue-800;
+}
+
+/* The comfortable xl buttons replace AdminButton. */
+.pf-admin .rounded-xl[data-variant='primary'] {
+  border: 1px solid transparent;
+  box-shadow: none;
+}
+
+.pf-admin .rounded-xl[data-variant='secondary'] {
+  color: var(--studio-ink-muted);
+  box-shadow: none;
+}
+
+.pf-admin .rounded-xl[data-variant='secondary']:hover {
+  border-color: var(--pf-admin-control-hover-line);
+}
+
+.pf-admin .rounded-xl[data-variant='ghost'] {
+  color: var(--studio-ink-subtle);
+  border: 1px solid transparent;
+}
+
+.pf-admin .rounded-xl[data-variant='ghost']:hover {
+  color: var(--studio-ink-muted);
+}
+
+.pf-admin .rounded-xl[data-variant='danger'] {
+  @apply border-red-200 bg-red-50 text-red-700 hover:bg-red-100;
 }

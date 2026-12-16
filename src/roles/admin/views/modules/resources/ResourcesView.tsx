@@ -110,6 +110,7 @@ export const ResourcesView: React.FC<{ onOpenStudio?: (id: string) => void }> = 
       />
 
       <SummaryBand
+        layout='anchor'
         columns={3}
         items={[
           {

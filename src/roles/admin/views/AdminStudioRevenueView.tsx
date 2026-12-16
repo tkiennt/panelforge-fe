@@ -244,6 +244,7 @@ export const AdminStudioRevenueView: React.FC = () => {
         <>
           {data && (
             <SummaryBand
+              layout='anchor'
               columns={3}
               items={[
                 {
@@ -341,7 +342,7 @@ export const AdminStudioRevenueView: React.FC = () => {
                             <div className='flex items-center gap-3 min-w-[180px]'>
                               <div className='h-2 flex-1 rounded-xs bg-studio-line/60 overflow-hidden'>
                                 <div
-                                  className='h-full bg-[var(--color-studio-accent,#F97316)]'
+                                  className='h-full bg-studio-accent'
                                   style={{ width: `${pct}%` }}
                                 />
                               </div>

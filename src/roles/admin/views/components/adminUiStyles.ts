@@ -1,4 +1,4 @@
-// Class strings and hooks shared by admin UI (kept out of AdminUi.tsx for fast refresh).
+// Class strings and hooks shared by admin UI.
 import React, { useEffect, useRef } from 'react';
 import { cn } from '@/lib/utils';
 

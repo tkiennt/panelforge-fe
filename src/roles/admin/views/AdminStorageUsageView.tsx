@@ -127,6 +127,7 @@ export const AdminStorageUsageView: React.FC = () => {
         <>
           {data && (
             <SummaryBand
+              layout='anchor'
               items={[
                 {
                   label: t('admin.storageUsage.metrics.totalStorage'),

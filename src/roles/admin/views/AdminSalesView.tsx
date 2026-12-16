@@ -281,6 +281,7 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
             <>
               {!chartData.loading && !chartData.error && (
                 <SummaryBand
+                  layout='anchor'
                   items={[
                     {
                       label: t('admin.sales.kpi.topups'),
@@ -677,6 +678,7 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
 
       <Modal
         isOpen={!!refundTarget}
+        className='pf-admin'
         title={t('admin.sales.refund.title')}
         size='sm'
         closeLabel={t('admin.sales.actions.close')}

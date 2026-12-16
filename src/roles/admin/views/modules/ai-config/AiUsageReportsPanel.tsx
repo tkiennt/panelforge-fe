@@ -169,6 +169,7 @@ export const AiUsageReportsPanel: React.FC<{ showToast: ShowToast }> = ({ showTo
   return (
     <>
       <SummaryBand
+        layout='anchor'
         items={[
           {
             label: t('admin.aiConfig.reports.statCalls'),
