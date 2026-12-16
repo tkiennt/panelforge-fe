@@ -4,7 +4,7 @@ import { render, screen, waitFor, within, cleanup, fireEvent, act } from '@testi
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { ScriptEditorView } from './ScriptEditorView';
-import { ScreenplayFlowEditor } from '../components/script/flow/ScreenplayFlowEditor';
+import { ScreenplayFlowEditor } from '../../components/script/flow/ScreenplayFlowEditor';
 import { FocusHeaderContext, type FocusHeaderConfig } from '@/app/focusHeaderContext';
 import { ConfirmProvider } from '@/shared/context/ConfirmContext';
 import { scriptLineService } from '@/services/scriptLine.service';
@@ -278,7 +278,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
   });
 
   it('formatChapterOption không làm lặp "Chương 1: Chương 1"', async () => {
-    const { formatChapterOption } = await import('../utils/chapterFormat');
+    const { formatChapterOption } = await import('../../utils/chapterFormat');
     expect(formatChapterOption(1, 'Chương 1: Cơn Bão Deadline')).toBe('Chương 1: Cơn Bão Deadline');
     expect(formatChapterOption(1, 'Chương 1')).toBe('Chương 1');
     expect(formatChapterOption(1, 'chương 1 - Tiếng sấm')).toBe('Chương 1: Tiếng sấm');

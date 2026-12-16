@@ -1,0 +1,315 @@
+import { Sparkles } from 'lucide-react';
+import { SuggestionCard } from '@/shared/features/ai-agents/SuggestionCard';
+import { ScriptDiffPreview } from '../../components/script/flow/ScriptDiffPreview';
+import { ScreenplayFlowEditor } from '../../components/script/flow/ScreenplayFlowEditor';
+import { SubmittedScriptPane } from '@/roles/editor/views/script-review/SubmittedScriptPane';
+import { Spinner } from '@/shared/ui';
+import { formatChapterOption } from '../../utils/chapterFormat';
+import type { ScriptEditorViewProps, SelectedChapterScriptInfo } from './useChapterScriptInfo';
+import type { ScriptPages } from './useScriptPages';
+import type { ScriptVersions } from './useScriptVersions';
+import type { ScriptComments } from './useScriptComments';
+import type { ScriptCast } from './useScriptCast';
+import type { ScriptDraft } from './useScriptDraft';
+import type { ScriptConsistency } from './useScriptConsistency';
+import type { ScriptWorkingCopy } from './useScriptWorkingCopy';
+import type { ScriptCopilot } from './useScriptCopilot';
+import { formatAutosaveTime } from './formatAutosaveTime';
+
+interface ScreenplayBodyProps {
+  onShowToast?: ScriptEditorViewProps['onShowToast'];
+  chapter: SelectedChapterScriptInfo;
+  pages: ScriptPages;
+  versions: ScriptVersions;
+  comments: ScriptComments;
+  cast: ScriptCast;
+  draft: ScriptDraft;
+  consistency: ScriptConsistency;
+  workingCopy: ScriptWorkingCopy;
+  copilot: ScriptCopilot;
+}
+
+export function ScreenplayBody({
+  onShowToast,
+  chapter,
+  pages,
+  versions,
+  comments,
+  cast,
+  draft,
+  consistency,
+  workingCopy,
+  copilot,
+}: ScreenplayBodyProps) {
+  const {
+    t,
+    tReview,
+    seriesId,
+    isReviewRole,
+    currentChapter,
+    scriptStatus,
+    isChapterLocked,
+    setActiveRightDrawer,
+    canEditScript,
+    chapterCast,
+    loadingChapters,
+    activeRightDrawer,
+    toggleRightDrawer,
+    isWriterRole,
+  } = chapter;
+  const { chapterPages, chapterScriptLines } = pages;
+  const {
+    workingCopySyncTick,
+    flowDirtyRef,
+    setHasFlowDirty,
+    editorGetPayloadRef,
+    registerEditorSave,
+  } = versions;
+  const {
+    scriptComments,
+    openScriptComments,
+    activeCommentLineId,
+    setActiveCommentLineId,
+    commentComposer,
+    setCommentComposer,
+    pushedVersion,
+    handleResolveComment,
+    canReviewComment,
+    renderSubmittedRow,
+    submittedRows,
+    reviewMarks,
+    handleSaveReviewComment,
+  } = comments;
+  const {
+    allBibleEntries,
+    setCursorPanel,
+    activePanelJump,
+    registerSetPanelStage,
+    canEditCast,
+    flowPanels,
+  } = cast;
+  const { autosaveStatus, registerEditorLoadDraft } = draft;
+  const {
+    consistencyFindings,
+    highlightedFindingLineId,
+    findingJumpSeq,
+    openConsistencyFindings,
+    blockingFindingsCount,
+  } = consistency;
+  const { loadingScript, handleSaveScript, scheduleAutosave } = workingCopy;
+  const {
+    rewritingLineId,
+    runningNextLineKind,
+    decidingLineId,
+    activeCopilotLineId,
+    lineCopilotSuggestions,
+    lineCopilotErrors,
+    lineCopilotRerunable,
+    handleRewriteLineById,
+    handleRunNextLine,
+    handleDecideLineCopilot,
+    handleRerunLineCopilot,
+    scriptPreviewSuggestion,
+    aiNameById,
+  } = copilot;
+
+  return (
+    <div className='flex-1 flex flex-col overflow-hidden min-w-0 bg-studio-paper-warm'>
+      {isReviewRole && pushedVersion ? (
+        <main className='min-h-0 min-w-0 flex-1 overflow-y-auto'>
+          <div className='mx-auto mt-4 max-w-4xl px-4 sm:px-6'>
+            <div className='rounded-lg border border-amber-200 bg-amber-50 px-4 py-2'>
+              <p className='text-xs leading-normal text-amber-900'>
+                {scriptStatus === 'Draft'
+                  ? tReview('scriptReview.lifecycle.draftNotice')
+                  : scriptStatus === 'Frozen'
+                    ? tReview('scriptReview.lifecycle.frozenNotice')
+                    : tReview('scriptReview.lifecycle.inReviewNotice')}
+              </p>
+            </div>
+          </div>
+          <SubmittedScriptPane
+            rows={submittedRows}
+            renderText={renderSubmittedRow}
+            marks={reviewMarks}
+            comments={scriptComments}
+            canComment={canReviewComment}
+            activeLineId={activeCommentLineId}
+            onSelectLine={setActiveCommentLineId}
+            composer={commentComposer}
+            onStartComment={setCommentComposer}
+            onSaveComment={handleSaveReviewComment}
+            onCancelComment={() => setCommentComposer(null)}
+            writerName={
+              pushedVersion?.version?.authorName ||
+              currentChapter?.createdBy ||
+              tReview('scriptReview.manuscript.defaultWriter', 'Writer')
+            }
+            cast={chapterCast}
+            bibleEntries={allBibleEntries}
+          />
+        </main>
+      ) : (loadingScript || loadingChapters) && chapterScriptLines.length === 0 ? (
+        <div className='flex-1 flex flex-col items-center justify-center text-center p-12 text-studio-ink-subtle'>
+          <Spinner size='lg' tone='brand' className='mx-auto mb-3 flex w-fit' />
+          <p className='font-serif text-base text-studio-ink'>
+            {t('writer.scriptEditor.loadingScript')}
+          </p>
+        </div>
+      ) : (
+        <ScreenplayFlowEditor
+          key={currentChapter?.id || 'flow-editor'}
+          chapterId={currentChapter?.id}
+          scriptLines={chapterScriptLines}
+          pages={chapterPages}
+          panels={flowPanels}
+          canEditScript={canEditScript}
+          registerSetPanelStage={canEditCast ? registerSetPanelStage : undefined}
+          targetPageCount={currentChapter?.targetPageCount}
+          isChapterLocked={isChapterLocked}
+          comments={openScriptComments}
+          canResolveComment={isWriterRole}
+          onResolveComment={handleResolveComment}
+          isCommentsSidePanelOpen={activeRightDrawer === 'comments'}
+          onToggleCommentsSidePanel={() => toggleRightDrawer('comments')}
+          activeLineId={activeCommentLineId}
+          activePanel={activePanelJump}
+          onCursorPanelChange={setCursorPanel}
+          allBibleEntries={allBibleEntries}
+          onRewriteLineId={canEditScript && !isChapterLocked ? handleRewriteLineById : undefined}
+          rewritingLineId={rewritingLineId}
+          diffPreview={
+            scriptPreviewSuggestion ? (
+              <ScriptDiffPreview
+                suggestion={scriptPreviewSuggestion}
+                scriptLines={chapterScriptLines}
+                nameById={aiNameById}
+              />
+            ) : undefined
+          }
+          flowAiSlot={
+            activeCopilotLineId &&
+            (lineCopilotErrors[activeCopilotLineId] ||
+              (canEditScript &&
+                !isChapterLocked &&
+                lineCopilotSuggestions[activeCopilotLineId])) ? (
+              <div className='space-y-2'>
+                {lineCopilotErrors[activeCopilotLineId] && (
+                  <div
+                    role='alert'
+                    data-testid='copilot-ai-error'
+                    className='flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800'
+                  >
+                    <span className='min-w-0 flex-1'>{lineCopilotErrors[activeCopilotLineId]}</span>
+                    {lineCopilotRerunable[activeCopilotLineId] &&
+                      canEditScript &&
+                      !isChapterLocked &&
+                      lineCopilotSuggestions[activeCopilotLineId] && (
+                        <button
+                          type='button'
+                          data-testid='copilot-rerun-ai-btn'
+                          disabled={
+                            rewritingLineId === activeCopilotLineId ||
+                            runningNextLineKind !== null ||
+                            decidingLineId === activeCopilotLineId
+                          }
+                          onClick={() => void handleRerunLineCopilot(activeCopilotLineId)}
+                          className='shrink-0 inline-flex items-center gap-1 rounded-lg border border-rose-300 bg-white px-2.5 py-1 text-xs font-semibold text-rose-800 hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50'
+                        >
+                          <Sparkles className='h-3 w-3' aria-hidden='true' />
+                          {t('features.aiAgents.assist.rerunAi', 'Chạy lại AI')}
+                        </button>
+                      )}
+                  </div>
+                )}
+                {canEditScript &&
+                  !isChapterLocked &&
+                  lineCopilotSuggestions[activeCopilotLineId] && (
+                    <SuggestionCard
+                      suggestion={lineCopilotSuggestions[activeCopilotLineId]}
+                      seriesId={seriesId || currentChapter?.seriesId}
+                      busy={decidingLineId === activeCopilotLineId}
+                      nameById={aiNameById}
+                      onDecide={(decision, reason) =>
+                        void handleDecideLineCopilot(
+                          activeCopilotLineId,
+                          lineCopilotSuggestions[activeCopilotLineId],
+                          decision,
+                          reason,
+                        )
+                      }
+                    />
+                  )}
+              </div>
+            ) : undefined
+          }
+          onSave={handleSaveScript}
+          syncRevision={workingCopySyncTick}
+          onDirtyChange={(dirty) => {
+            flowDirtyRef.current = dirty;
+            setHasFlowDirty(dirty);
+          }}
+          onContentChange={scheduleAutosave}
+          autosaveStatusNode={
+            canEditScript && !isChapterLocked && autosaveStatus.kind !== 'idle' ? (
+              <span
+                data-testid='script-autosave-status'
+                title={autosaveStatus.kind === 'error' ? autosaveStatus.message : undefined}
+                className={`text-xs font-medium ${
+                  autosaveStatus.kind === 'error'
+                    ? 'text-rose-700'
+                    : autosaveStatus.kind === 'conflict'
+                      ? 'text-amber-700'
+                      : autosaveStatus.kind === 'saving' || autosaveStatus.kind === 'pending'
+                        ? 'text-studio-ink-muted'
+                        : 'text-emerald-700'
+                }`}
+              >
+                {autosaveStatus.kind === 'saving'
+                  ? t('scriptStudio.autosave.saving', 'Đang tự lưu nháp...')
+                  : autosaveStatus.kind === 'pending'
+                    ? t('scriptStudio.autosave.pending')
+                    : autosaveStatus.kind === 'error'
+                      ? autosaveStatus.message
+                      : autosaveStatus.kind === 'conflict'
+                        ? t('scriptStudio.autosave.pausedConflict', 'Đã tạm dừng tự lưu')
+                        : t('scriptStudio.autosave.savedAt', {
+                            time: formatAutosaveTime(autosaveStatus.updatedAt),
+                            defaultValue: `Đã tự lưu lúc ${formatAutosaveTime(autosaveStatus.updatedAt)}`,
+                          })}
+              </span>
+            ) : null
+          }
+          registerSave={registerEditorSave}
+          registerGetPayload={(fn) => {
+            editorGetPayloadRef.current = fn;
+          }}
+          registerLoadDraft={registerEditorLoadDraft}
+          onShowToast={onShowToast}
+          manuscriptTitle={formatChapterOption(currentChapter.chapterNumber, currentChapter.title)}
+          onRunNextLine={canEditScript && !isChapterLocked ? handleRunNextLine : undefined}
+          runningNextLineKind={runningNextLineKind}
+          onOpenAiPromptModal={
+            canEditScript && !isChapterLocked ? () => setActiveRightDrawer('ai-draft') : undefined
+          }
+          onOpenAiDraft={
+            canEditScript && !isChapterLocked ? () => setActiveRightDrawer('ai-draft') : undefined
+          }
+          onOpenAiStoryboard={
+            canEditScript && !isChapterLocked
+              ? () => setActiveRightDrawer('ai-storyboard')
+              : undefined
+          }
+          activeRightDrawer={activeRightDrawer}
+          onToggleRightDrawer={toggleRightDrawer}
+          openFindingsCount={openConsistencyFindings.length}
+          blockingFindingsCount={blockingFindingsCount}
+          findings={consistencyFindings}
+          highlightedFindingLineId={highlightedFindingLineId}
+          findingJumpSeq={findingJumpSeq}
+          onOpenConsistencyDrawer={() => toggleRightDrawer('consistency')}
+        />
+      )}
+    </div>
+  );
+}
