@@ -156,7 +156,7 @@ const PageWithText: React.FC<{
         {caption}
       </figcaption>
       <div
-        className='relative w-full overflow-hidden rounded-lg border border-studio-line-soft dark:border-stone-800 bg-studio-paper-pure dark:bg-stone-900'
+        className='relative w-full overflow-hidden rounded-lg border border-studio-line-soft dark:border-stone-800 bg-studio-paper-pure dark:bg-studio-paper-pure'
         style={{ aspectRatio: `${w} / ${h}` }}
       >
         {artQuery.isLoading ? (
@@ -626,7 +626,7 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
       />
 
       <div className='grid grid-cols-1 items-start gap-4 lg:grid-cols-[1fr_320px]'>
-        <section className='min-w-0 space-y-3 rounded-xl border border-studio-line-soft/80 dark:border-stone-800 bg-studio-paper-pure dark:bg-stone-900 p-4'>
+        <section className='min-w-0 space-y-3 rounded-xl border border-studio-line-soft/80 dark:border-stone-800 bg-studio-paper-pure dark:bg-studio-paper-pure p-4'>
           <div className='flex flex-wrap items-center justify-between gap-2'>
             <h3 className='text-sm font-bold text-studio-ink dark:text-stone-100'>
               {page
@@ -801,7 +801,7 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
           )}
         </section>
 
-        <aside className='space-y-3 rounded-xl border border-studio-line-soft/80 dark:border-stone-800 bg-studio-paper-pure dark:bg-stone-900 p-4 lg:sticky lg:top-3'>
+        <aside className='space-y-3 rounded-xl border border-studio-line-soft/80 dark:border-stone-800 bg-studio-paper-pure dark:bg-studio-paper-pure p-4 lg:sticky lg:top-3'>
           <div className='flex items-center justify-between gap-2'>
             <div className='flex items-center gap-1.5'>
               <span

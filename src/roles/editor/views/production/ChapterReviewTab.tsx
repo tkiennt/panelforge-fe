@@ -1198,7 +1198,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
                     'relative flex flex-col items-center justify-between size-9 rounded-lg border text-xs font-bold shrink-0 transition-all cursor-pointer p-1',
                     isSelected
                       ? 'border-orange-500 bg-studio-paper-pure dark:bg-stone-900 ring-2 ring-orange-200/60 dark:ring-orange-950/60 text-studio-ink dark:text-stone-100 shadow-xs'
-                      : 'border-studio-line-soft dark:border-stone-800 bg-studio-paper-warm/60 dark:bg-stone-800/60 hover:bg-studio-paper-pure dark:hover:bg-stone-900 text-studio-ink-muted dark:text-stone-400',
+                      : 'border-studio-line-soft dark:border-stone-800 bg-studio-paper-warm/60 dark:bg-stone-800/60 hover:bg-studio-paper-pure dark:hover:bg-studio-paper-pure text-studio-ink-muted dark:text-stone-400',
                   )}
                 >
                   <span>{pNum}</span>
@@ -1367,7 +1367,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
         !isNoProductionTasks &&
         !isReviewDataPending && (
           <div
-            className='flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-studio-line-soft dark:border-stone-800 bg-studio-paper-pure dark:bg-stone-900 px-3 py-2'
+            className='flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-studio-line-soft dark:border-stone-800 bg-studio-paper-pure dark:bg-studio-paper-pure px-3 py-2'
             data-testid='review-gate-header'
             data-gate={reviewGate}
             data-gate-state={gateState}
@@ -1445,7 +1445,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
       {/* Lưới 2 cột E10 */}
       <div className='grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-4 items-start'>
         {/* Cột trái: Ảnh trang thật + Kịch bản thật */}
-        <div className='min-w-0 bg-studio-paper-warm dark:bg-stone-900 border border-studio-line-soft/90 dark:border-stone-800 rounded-xl p-4 space-y-4'>
+        <div className='min-w-0 bg-studio-paper-warm dark:bg-studio-paper-pure border border-studio-line-soft/90 dark:border-stone-800 rounded-xl p-4 space-y-4'>
           {/* Vùng hiển thị ảnh trang thật */}
           {canUseProductionModes && (showViewModes || canMarkRegion) && (
             <div className='flex flex-wrap items-center justify-between gap-2'>
@@ -1520,7 +1520,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
 
             {!isDisplayedArtLoading && !displayedArtError && !displayedArtUrl && (
               <div
-                className='w-full max-w-[440px] py-12 px-4 border border-dashed border-studio-line dark:border-stone-700 rounded-lg bg-studio-paper-pure dark:bg-stone-900 text-center flex flex-col items-center justify-center'
+                className='w-full max-w-[440px] py-12 px-4 border border-dashed border-studio-line dark:border-stone-700 rounded-lg bg-studio-paper-pure dark:bg-studio-paper-pure text-center flex flex-col items-center justify-center'
                 data-testid='page-artwork-empty'
               >
                 <EmptyState
@@ -1675,7 +1675,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
                       {currentPageScriptRows.map((r, i) => (
                         <div key={r.key || i} className='flex gap-2 items-baseline'>
                           {r.panel != null && r.panel > 0 && (
-                            <span className='inline-flex items-center rounded bg-stone-900 dark:bg-stone-100 text-white dark:text-stone-900 px-1.5 py-0.5 text-xs font-bold shrink-0'>
+                            <span className='inline-flex items-center rounded bg-stone-900 dark:bg-stone-100 text-white dark:text-studio-paper-pure px-1.5 py-0.5 text-xs font-bold shrink-0'>
                               {t(
                                 'production.review.panelBadge',
                                 { n: r.panel },

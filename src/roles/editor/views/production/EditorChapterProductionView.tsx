@@ -627,7 +627,7 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
   }
 
   return (
-    <div className='min-h-0 flex-1 bg-studio-paper-warm/50 dark:bg-stone-950 font-sans text-studio-ink dark:text-stone-100 p-4 sm:p-6 space-y-5 overflow-y-auto'>
+    <div className='min-h-0 flex-1 bg-studio-paper-warm/50 dark:bg-studio-paper font-sans text-studio-ink dark:text-stone-100 p-4 sm:p-6 space-y-5 overflow-y-auto'>
       {/* 1. Page Header */}
       <PageHeader
         title={t('production.title', 'Sản xuất chương')}

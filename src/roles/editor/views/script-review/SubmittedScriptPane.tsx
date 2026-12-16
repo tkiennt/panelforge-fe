@@ -240,7 +240,7 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
       style={{ fontFamily: "'Courier Prime', 'Courier New', ui-monospace, monospace" }}
       className={
         variant === 'embedded'
-          ? 'rounded-b-xl bg-white dark:bg-stone-900 px-6 sm:px-9 py-6 text-[14px] leading-[1.75rem] text-[#18181B] dark:text-stone-100'
+          ? 'rounded-b-xl bg-white dark:bg-studio-paper-pure px-6 sm:px-9 py-6 text-[14px] leading-[1.75rem] text-[#18181B] dark:text-stone-100'
           : 'text-[14px] leading-[1.75rem] text-[#18181B] dark:text-stone-100'
       }
     >
@@ -511,7 +511,7 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
 
   return (
     <div className='mx-auto w-full max-w-4xl px-4 py-6 sm:px-6'>
-      <div className='rounded-xl border border-stone-200/90 dark:border-stone-800 bg-white dark:bg-stone-900 px-6 sm:px-9 py-6 shadow-xs'>
+      <div className='rounded-xl border border-stone-200/90 dark:border-stone-800 bg-white dark:bg-studio-paper-pure px-6 sm:px-9 py-6 shadow-xs'>
         {sheetBody}
       </div>
     </div>

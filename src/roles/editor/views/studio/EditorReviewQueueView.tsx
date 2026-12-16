@@ -34,7 +34,7 @@ const WAIT_TONE_CLASS: Record<string, string> = {
 };
 
 const filterFieldClass =
-  'h-9 w-48 max-w-full min-w-0 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2.5 text-xs font-medium text-studio-ink transition-colors hover:border-stone-400 focus-visible:border-orange-500 focus-visible:outline-2 focus-visible:outline-orange-500/40 disabled:cursor-not-allowed disabled:bg-studio-hover disabled:text-studio-ink-subtle dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200 dark:hover:border-stone-500';
+  'h-9 w-48 max-w-full min-w-0 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2.5 text-xs font-medium text-studio-ink transition-colors hover:border-stone-400 focus-visible:border-orange-500 focus-visible:outline-2 focus-visible:outline-orange-500/40 disabled:cursor-not-allowed disabled:bg-studio-hover disabled:text-studio-ink-subtle dark:border-stone-700 dark:bg-studio-paper-pure dark:text-stone-200 dark:hover:border-stone-500';
 
 const COLUMN_PAGE_SIZE = 12;
 
@@ -354,7 +354,7 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
         key={item.id ?? `queue-card-${idx}`}
         to={targetHref}
         className={cn(
-          'block p-3.5 rounded-lg border border-studio-line-soft/90 bg-studio-paper-pure hover:border-stone-400 hover:shadow-xs transition-all focus-visible:outline-2 focus-visible:outline-orange-500 cursor-pointer text-studio-ink group dark:border-stone-800 dark:bg-stone-900 dark:text-stone-100 dark:hover:border-stone-600',
+          'block p-3.5 rounded-lg border border-studio-line-soft/90 bg-studio-paper-pure hover:border-stone-400 hover:shadow-xs transition-all focus-visible:outline-2 focus-visible:outline-orange-500 cursor-pointer text-studio-ink group dark:border-stone-800 dark:bg-studio-paper-pure dark:text-stone-100 dark:hover:border-stone-600',
           heldByOther && 'opacity-60 hover:opacity-100',
         )}
         data-testid={`queue-card-${item.id ?? idx}`}
@@ -558,7 +558,7 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
           {Array.from({ length: 3 }).map((_, i) => (
             <div
               key={i}
-              className='space-y-3 bg-studio-paper-warm/60 dark:bg-stone-900/60 rounded-xl p-3 border border-studio-line-soft/80 dark:border-stone-800'
+              className='space-y-3 bg-studio-paper-warm/60 dark:bg-studio-paper-pure/60 rounded-xl p-3 border border-studio-line-soft/80 dark:border-stone-800'
             >
               <Skeleton className='h-8 w-2/3 rounded-lg' />
               <Skeleton className='h-24 w-full rounded-lg' />
@@ -582,7 +582,7 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
             return (
               <div
                 key={phase.key}
-                className='flex flex-col bg-studio-paper-warm/70 dark:bg-stone-900/60 rounded-xl p-3 border border-studio-line-soft/80 dark:border-stone-800 min-h-[180px]'
+                className='flex flex-col bg-studio-paper-warm/70 dark:bg-studio-paper-pure/60 rounded-xl p-3 border border-studio-line-soft/80 dark:border-stone-800 min-h-[180px]'
                 data-testid={`queue-column-${phase.key}`}
               >
                 {/* Header cột */}
