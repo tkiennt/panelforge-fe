@@ -39,7 +39,9 @@ const LocationProbe = () => {
 
 const renderHeader = (role: string, url: string) =>
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
       <I18nProvider>
         <MemoryRouter initialEntries={[url]}>
           <Routes>
@@ -86,7 +88,10 @@ describe('SeriesHeader (RDS-V01, RDS-V02)', () => {
     expect(await screen.findByRole('heading', { name: 'Kiếm Sĩ Mưa' })).toBeInTheDocument();
     const tablist = screen.getByRole('tablist');
     expect(within(tablist).getAllByRole('tab')).toHaveLength(3);
-    expect(screen.getByTestId('series-header-tab-overview')).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByTestId('series-header-tab-overview')).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
     expect(screen.getByTestId('overview-body')).toBeInTheDocument();
 
     await user.click(screen.getByTestId('series-header-tab-story'));

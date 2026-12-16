@@ -49,7 +49,6 @@ export type NavItemId =
   | 'seriesOverview'
   | 'bible'
   | 'readSeries'
-  | 'crew'
   | 'seriesRevenue'
   | 'chapterProduction'
   | 'script'
@@ -387,9 +386,7 @@ const seriesNav = (input: BuildNavInput): NavSection[] => {
             label: t('navigation.nav.items.seriesOverview'),
             href: overviewPath,
             isActive:
-              isSeriesTabPath ||
-              pathname === myWorkPath ||
-              pathname === series('dashboard'),
+              isSeriesTabPath || pathname === myWorkPath || pathname === series('dashboard'),
             badge: alertCount(counts.myWork),
           }
         : {
@@ -446,12 +443,6 @@ const seriesNav = (input: BuildNavInput): NavSection[] => {
           },
         ]
       : []),
-    {
-      id: 'crew',
-      icon: Users,
-      label: t('navigation.nav.items.crew'),
-      href: series('crew'),
-    },
     ...(role === 'PRODUCER'
       ? [
           {
@@ -576,7 +567,6 @@ export const markActiveNavItem = <S extends { items: SidebarNavItem[] }>(
         pathname === itemPath || (itemPath !== '/' && pathname.startsWith(`${itemPath}/`));
       if (!pathMatch) continue;
       if (itemTab && itemTab !== currentTab) continue;
-      if (!itemTab && currentTab === 'crew') continue;
       const score =
         itemPath.length + (adminView ? 1 : 0) + (itemTab && itemTab === currentTab ? 1000 : 0);
       if (score > bestScore) {

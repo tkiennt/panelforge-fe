@@ -86,8 +86,8 @@ describe('legacy series redirects', () => {
     );
   });
 
-  it('production workspace: crew tab to crew, anything else to the task grid tab', () => {
-    expect(fromProductionWorkspace(ctx('PRODUCER', 'tab=crew'))).toBe(`${SS}/crew`);
+  it('production workspace: crew tab to the crew popup, anything else to the task grid tab', () => {
+    expect(fromProductionWorkspace(ctx('PRODUCER', 'tab=crew'))).toBe(`${SS}/overview?crew=1`);
     expect(fromProductionWorkspace(ctx('EDITOR', 'chapterId=c1', 'c1'))).toBe(
       `${SS}/production?chapter=c1&tab=grid`,
     );

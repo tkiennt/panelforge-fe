@@ -28,7 +28,10 @@ const TAB_LABEL_KEY: Record<SeriesHeaderTab, string> = {
  */
 export const SeriesHeader: React.FC<{ role: string }> = ({ role }) => {
   const { t } = useTranslation();
-  const { workspaceId = '', seriesId = '' } = useParams<{ workspaceId: string; seriesId: string }>();
+  const { workspaceId = '', seriesId = '' } = useParams<{
+    workspaceId: string;
+    seriesId: string;
+  }>();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();

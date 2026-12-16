@@ -32,6 +32,7 @@ import {
   toSeriesBoard,
   fromEditorStudioBoard,
   fromSeriesWorkBoard,
+  toSeriesCrewDialog,
   toSeriesSubPath,
   toStudioBoard,
   toStudioHome,
@@ -236,11 +237,6 @@ const EditorSeriesOverview = lazy(() =>
     default: m.EditorSeriesOverview,
   })),
 );
-const EditorSeriesCrewView = lazy(() =>
-  import('@/roles/editor/views/series/EditorSeriesCrewView').then((m) => ({
-    default: m.EditorSeriesCrewView,
-  })),
-);
 const EditorSeriesBibleView = lazy(() =>
   import('@/roles/editor/views/series/EditorSeriesBibleView').then((m) => ({
     default: m.EditorSeriesBibleView,
@@ -385,16 +381,6 @@ const StudioScheduleView = lazy(() =>
 const StudioMembersView = lazy(() =>
   import('@/roles/producer/views/StudioMembersView').then((m) => ({
     default: m.StudioMembersView,
-  })),
-);
-const SeriesMembersView = lazy(() =>
-  import('@/shared/features/series-crew/SeriesMembersView').then((m) => ({
-    default: m.SeriesMembersView,
-  })),
-);
-const SeriesCrewView = lazy(() =>
-  import('@/roles/producer/views/SeriesCrewView').then((m) => ({
-    default: m.SeriesCrewView,
   })),
 );
 const SeriesHeader = lazy(() =>
@@ -1078,9 +1064,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                       />
                     }
                   />
-                  <Route
-                    element={seriesUnavailable ? <Outlet /> : <SeriesHeaderLayout {...rp} />}
-                  >
+                  <Route element={seriesUnavailable ? <Outlet /> : <SeriesHeaderLayout {...rp} />}>
                     <Route
                       path='overview'
                       element={seriesUnavailable ? <SeriesEntryNotice unavailable /> : (
@@ -1176,20 +1160,10 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                       />,
                     )}
                   />
+                  {/* RDS-V02: Ê-kíp là popup trên SeriesHeader; route cũ mở Tổng quan kèm popup. */}
                   <Route
                     path='crew'
-                    element={
-                      <ByRole
-                        {...rp}
-                        cases={{
-                          EDITOR: <EditorSeriesCrewView />,
-                          WRITER: <SeriesMembersView />,
-                          ARTIST: <SeriesMembersView />,
-                          LETTERER: <SeriesMembersView />,
-                        }}
-                        fallback={guard(['PRODUCER'], <SeriesCrewView />)}
-                      />
-                    }
+                    element={<LegacyRedirect {...rp} resolve={toSeriesCrewDialog} />}
                   />
                   <Route
                     path='review-queue'

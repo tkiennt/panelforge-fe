@@ -89,9 +89,6 @@ export function getProducerBreadcrumb({
     if (path.includes('/bible')) {
       return [seriesCrumb, leaf(t('navigation.producer.seriesBible', 'Series Bible'))];
     }
-    if (path.endsWith('/crew')) {
-      return [seriesCrumb, leaf(t('navigation.producer.people', 'Nhân sự'))];
-    }
     if (path.endsWith('/revenue')) {
       return [seriesCrumb, leaf(t('navigation.producer.revenue', 'Doanh thu'))];
     }

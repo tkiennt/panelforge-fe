@@ -121,21 +121,6 @@ describe('getProducerBreadcrumb (§2.3)', () => {
       ]);
     });
 
-    it('series crew: › ‹Series› (link) › "Nhân sự"', () => {
-      expect(
-        getProducerBreadcrumb({
-          pathname: `/workspaces/${workspaceId}/series/${seriesId}/crew`,
-          workspaceId,
-          seriesId,
-          seriesTitle,
-          t: mockT,
-        }),
-      ).toEqual([
-        { label: seriesTitle, href: `/workspaces/${workspaceId}/series/${seriesId}/overview` },
-        { label: 'Nhân sự', current: true },
-      ]);
-    });
-
     it.each([
       ['script-pool', 'Kho kịch bản'],
       ['story', 'Cốt truyện'],

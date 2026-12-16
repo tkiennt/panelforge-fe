@@ -58,6 +58,7 @@ vi.mock('@/services/series.service', () => ({
   seriesService: {
     getSeriesList: vi.fn().mockResolvedValue([]),
     getSeriesById: vi.fn().mockResolvedValue({ id: 'ser-1', title: 'Series 1' }),
+    getSeriesMembers: vi.fn().mockResolvedValue([]),
     getSeriesProgress: vi.fn().mockResolvedValue({ chapters: [] }),
   },
 }));
@@ -84,9 +85,9 @@ vi.mock('@/roles/producer/views/StudioMembersView', () => ({
   default: () => <div data-testid='studio-members-view'>Studio Members</div>,
 }));
 
-vi.mock('@/roles/producer/views/SeriesCrewView', () => ({
-  SeriesCrewView: () => <div data-testid='series-crew-view'>Series Crew</div>,
-  default: () => <div data-testid='series-crew-view'>Series Crew</div>,
+vi.mock('@/shared/features/series-crew/SeriesCrewDialog', () => ({
+  SeriesCrewDialog: ({ isOpen }: { isOpen: boolean }) =>
+    isOpen ? <div data-testid='series-crew-dialog' /> : null,
 }));
 
 vi.mock('@/roles/producer/views/SeriesOverviewView', () => ({
@@ -489,10 +490,24 @@ describe('Producer Routes & Redirects (prod-01)', () => {
     expect(screen.queryByTestId('studio-members-view')).not.toBeInTheDocument();
   });
 
-  it('renders SeriesCrewView on crew route for PRODUCER', async () => {
+  it('opens the series overview with the crew popup on the old crew route (RDS-V02)', async () => {
     renderRoutes('/workspaces/ws-1/series/ser-1/crew');
-    expect(await screen.findByTestId('series-crew-view')).toBeInTheDocument();
+    expect(await screen.findByTestId('series-crew-dialog')).toBeInTheDocument();
+    expect(screen.getByTestId('series-overview-view')).toBeInTheDocument();
+    expect(screen.getByTestId('series-header')).toBeInTheDocument();
   });
+
+  it.each(['script-pool', 'story'])(
+    'renders the %s tab under the series header for PRODUCER (RDS-V01)',
+    async (tab) => {
+      renderRoutes(`/workspaces/ws-1/series/ser-1/${tab}`);
+      expect(await screen.findByTestId(`series-tab-${tab}`)).toBeInTheDocument();
+      expect(screen.getByTestId(`series-header-tab-${tab}`)).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
+    },
+  );
 
   it('renders StudioSettingsView on settings route for PRODUCER', async () => {
     renderRoutes('/workspaces/ws-1/settings');

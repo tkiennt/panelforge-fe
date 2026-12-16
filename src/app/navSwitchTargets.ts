@@ -10,9 +10,18 @@ const STUDIO_PAGES = new Set(['my-work', 'schedule', 'board']);
 
 /** Trang con cấp series theo vai (plan 17 §4.2). Bộ lọc/chương của series cũ không mang sang. */
 const SERIES_PAGES: Record<string, ReadonlySet<string>> = {
-  WRITER: new Set(['overview', 'production', 'work', 'bible', 'crew', 'read', 'my-work']),
-  ARTIST: new Set(['overview', 'production', 'work', 'bible', 'crew', 'read']),
-  LETTERER: new Set(['overview', 'production', 'work', 'bible', 'crew', 'read']),
+  WRITER: new Set([
+    'overview',
+    'script-pool',
+    'story',
+    'production',
+    'work',
+    'bible',
+    'read',
+    'my-work',
+  ]),
+  ARTIST: new Set(['overview', 'story', 'production', 'work', 'bible', 'read']),
+  LETTERER: new Set(['overview', 'story', 'production', 'work', 'bible', 'read']),
 };
 
 const SERIES_PATH = /^\/workspaces\/[^/]+\/series\/[^/]+\/?(.*)$/;
