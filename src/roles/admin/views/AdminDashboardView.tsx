@@ -316,7 +316,7 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
                     <span className='mt-2 flex items-center gap-3'>
                       <span className='min-w-0 flex-1'>
                         <BulletBar
-                          trackClassName='bg-[var(--pf-admin-meter-track)]'
+                          trackClassName='pf-admin-meter-track'
                           segments={[
                             {
                               value: f.used,

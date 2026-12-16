@@ -342,7 +342,7 @@ export const AdminUserDetailView: React.FC<{
                         <td className={adminTable.td}>
                           <div className='flex items-center gap-2'>
                             <BulletBar
-                              trackClassName='bg-[var(--pf-admin-meter-track)]'
+                              trackClassName='pf-admin-meter-track'
                               segments={[
                                 {
                                   value: s.usedStorageBytes,
