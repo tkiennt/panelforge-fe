@@ -39,6 +39,7 @@ export const API_ENDPOINTS = {
   },
   STORY: {
     OUTLINE: (id: string) => `/series/${id}/story/outline`,
+    LINK_GRAPH: (id: string) => `/series/${id}/story/link-graph`,
     ARCS: (id: string) => `/series/${id}/story/arcs`,
     ORDER: (id: string) => `/series/${id}/story/arcs/order`,
     ARC: (id: string, arcId: string) => `/series/${id}/story/arcs/${arcId}`,

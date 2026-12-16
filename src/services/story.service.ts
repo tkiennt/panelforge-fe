@@ -30,11 +30,44 @@ interface StoryOutline {
   chapters: StoryChapterDto[];
 }
 
+export type BeatKind = 'Setup' | 'Hint' | 'Escalate' | 'Payoff' | 'RedHerring';
+export type ThreadKind = 'Foreshadowing' | 'Mystery' | 'Promise' | 'Subplot' | 'Relationship';
+export type ThreadStatus = 'Open' | 'Resolved' | 'Abandoned';
+
+export interface StoryLinkGraph {
+  seriesId: string;
+  arcs: Pick<StoryArcDto, 'id' | 'title' | 'order' | 'status' | 'chapterIds'>[];
+  chapters: Pick<
+    StoryChapterDto,
+    'id' | 'chapterNumber' | 'title' | 'status' | 'scriptStatus' | 'arcIds'
+  >[];
+  threads: {
+    id: string;
+    title: string;
+    kind: ThreadKind;
+    status: ThreadStatus;
+    plannedPayoffChapter: number | null;
+    beats: { beatKind: BeatKind; chapterId: string }[];
+    bibleEntryIds: string[];
+  }[];
+  bibleEntries: {
+    id: string;
+    name: string;
+    category: string;
+    canonStatus: string;
+    threadIds: string[];
+    chapterIds: string[];
+  }[];
+}
+
 const urls = API_ENDPOINTS.STORY;
 
 export const storyService = {
   async outline(seriesId: string) {
     return (await axiosClient.get<StoryOutline>(urls.OUTLINE(seriesId))).data;
+  },
+  async linkGraph(seriesId: string) {
+    return (await axiosClient.get<StoryLinkGraph>(urls.LINK_GRAPH(seriesId))).data;
   },
   async create(seriesId: string, payload: { title: string; goal?: string }) {
     return (await axiosClient.post<StoryArcDto>(urls.ARCS(seriesId), payload)).data;

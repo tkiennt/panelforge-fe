@@ -22,7 +22,46 @@
     "closed": "Closed",
     "failed": "Couldn’t save the change.",
     "loadFailed": "Couldn’t load the story outline.",
-    "conflict": "Review the latest outline before trying again."
+    "conflict": "Review the latest outline before trying again.",
+    "links": {
+      "view": "Story view",
+      "outline": "Outline",
+      "board": "Links",
+      "hint": "Select an arc, chapter, thread or Bible entry to see what it connects to.",
+      "arcsAndChapters": "Arcs and chapters",
+      "threads": "Plot threads",
+      "entries": "Series Bible entries",
+      "arc": "Arc",
+      "count": "{count} links",
+      "none": "No links yet",
+      "loadFailed": "Couldn’t load the link board.",
+      "inArc": "In arc {title}",
+      "hasChapter": "Contains {chapter}",
+      "beatInChapter": "{beats} in {chapter}",
+      "beatOfThread": "{beats} of thread {title}",
+      "thread": "Linked to thread {title}",
+      "entry": "Bible entry {name}",
+      "appearsIn": "Appears in {chapter}"
+    },
+    "beat": {
+      "Setup": "Setup",
+      "Hint": "Hint",
+      "Escalate": "Escalate",
+      "Payoff": "Payoff",
+      "RedHerring": "Red herring"
+    },
+    "threadKind": {
+      "Foreshadowing": "Foreshadowing",
+      "Mystery": "Mystery",
+      "Promise": "Promise",
+      "Subplot": "Subplot",
+      "Relationship": "Relationship"
+    },
+    "threadStatus": {
+      "Open": "Open",
+      "Resolved": "Resolved",
+      "Abandoned": "Abandoned"
+    }
   },
   "aiAgents": {
     "thumbnailPreviewAlt": "Thumbnail",

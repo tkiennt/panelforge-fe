@@ -22,7 +22,46 @@
     "closed": "Đã đóng",
     "failed": "Không lưu được thay đổi.",
     "loadFailed": "Không tải được cốt truyện.",
-    "conflict": "Kiểm tra cốt truyện mới nhất trước khi thử lại."
+    "conflict": "Kiểm tra cốt truyện mới nhất trước khi thử lại.",
+    "links": {
+      "view": "Chế độ xem cốt truyện",
+      "outline": "Dàn ý",
+      "board": "Liên kết",
+      "hint": "Chọn một arc, chương, tuyến hoặc mục Bible để xem nó nối với gì.",
+      "arcsAndChapters": "Arc và chương",
+      "threads": "Tuyến truyện",
+      "entries": "Mục Series Bible",
+      "arc": "Arc",
+      "count": "{count} liên kết",
+      "none": "Chưa có liên kết",
+      "loadFailed": "Không tải được bảng liên kết.",
+      "inArc": "Thuộc arc {title}",
+      "hasChapter": "Gồm {chapter}",
+      "beatInChapter": "{beats} ở {chapter}",
+      "beatOfThread": "{beats} của tuyến {title}",
+      "thread": "Nối với tuyến {title}",
+      "entry": "Mục Bible {name}",
+      "appearsIn": "Xuất hiện ở {chapter}"
+    },
+    "beat": {
+      "Setup": "Thiết lập",
+      "Hint": "Gợi ý",
+      "Escalate": "Leo thang",
+      "Payoff": "Trả tuyến",
+      "RedHerring": "Đánh lạc hướng"
+    },
+    "threadKind": {
+      "Foreshadowing": "Báo trước",
+      "Mystery": "Bí ẩn",
+      "Promise": "Lời hứa",
+      "Subplot": "Tuyến phụ",
+      "Relationship": "Quan hệ"
+    },
+    "threadStatus": {
+      "Open": "Đang mở",
+      "Resolved": "Đã trả",
+      "Abandoned": "Đã bỏ"
+    }
   },
   "aiAgents": {
     "thumbnailPreviewAlt": "Ảnh xem trước",

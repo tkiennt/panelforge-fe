@@ -2,11 +2,21 @@ import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
-import { ArrowDown, ArrowUp, BookOpen, Plus } from 'lucide-react';
+import { ArrowDown, ArrowUp, BookOpen, ListTree, Network, Plus } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { storyService } from '@/services/story.service';
-import { Alert, Badge, Button, Card, EmptyState, PageHeader, SectionHeader } from '@/shared/ui';
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  PageHeader,
+  SectionHeader,
+  SegTabs,
+} from '@/shared/ui';
 import { ChapterRows } from './ChapterRows';
+import { LinkBoard } from './LinkBoard';
 import { StoryDialog, type StoryEdit } from './StoryDialog';
 
 const statusLabel = {
@@ -23,6 +33,7 @@ export default function StoryOutlineView({ role }: { role?: string | null }) {
 function Outline({ seriesId, role }: { seriesId: string; role?: string | null }) {
   const { t } = useTranslation();
   const [edit, setEdit] = useState<StoryEdit | null>(null);
+  const [view, setView] = useState('outline');
   const writer = role?.toUpperCase() === 'WRITER';
   const canAssign = writer || role?.toUpperCase() === 'PRODUCER';
   const outline = useQuery({
@@ -57,6 +68,35 @@ function Outline({ seriesId, role }: { seriesId: string; role?: string | null })
       {t('common.actions.refresh')}
     </Button>
   );
+  const header = (
+    <PageHeader
+      as='h2'
+      title={t('navigation.seriesHeader.tabs.story')}
+      actions={
+        role?.toUpperCase() !== 'PUBLISHER' && (
+          <SegTabs
+            idPrefix='story-view'
+            aria-label={t('features.story.links.view')}
+            value={view}
+            onChange={setView}
+            items={[
+              { id: 'outline', label: t('features.story.links.outline'), icon: <ListTree /> },
+              { id: 'links', label: t('features.story.links.board'), icon: <Network /> },
+            ]}
+          />
+        )
+      }
+    />
+  );
+  if (view === 'links')
+    return (
+      <div className='min-w-0 space-y-4 px-4 py-5 text-studio-ink [overflow-wrap:anywhere] md:px-7'>
+        {header}
+        <div id='story-view-panel-links' role='tabpanel' aria-labelledby='story-view-segtab-links'>
+          <LinkBoard seriesId={seriesId} />
+        </div>
+      </div>
+    );
   if (outline.isError)
     return (
       <Alert tone='danger' action={refresh}>
@@ -95,7 +135,7 @@ function Outline({ seriesId, role }: { seriesId: string; role?: string | null })
   }
   return (
     <div className='min-w-0 space-y-4 px-4 py-5 text-studio-ink [overflow-wrap:anywhere] md:px-7'>
-      <PageHeader as='h2' title={t('navigation.seriesHeader.tabs.story')} />
+      {header}
       {message && !edit && (
         <Alert tone='danger' action={response?.status === 409 && refresh}>
           <p>{message}</p>
