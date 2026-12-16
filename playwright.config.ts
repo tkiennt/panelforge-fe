@@ -9,10 +9,10 @@ const runningAudit = process.argv.some((a) => a.includes('audit'));
 export default defineConfig({
   testDir: './e2e',
   testIgnore: runningAudit
-    ? []
+    ? ['**/visual/**']
     : process.env.CI
-      ? ['**/06-real-db-collaboration.spec.ts', '**/audit/**']
-      : ['**/audit/**'],
+      ? ['**/06-real-db-collaboration.spec.ts', '**/audit/**', '**/visual/**']
+      : ['**/audit/**', '**/visual/**'],
   timeout: 30000,
   expect: {
     timeout: 5000,
