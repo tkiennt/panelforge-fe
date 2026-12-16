@@ -45,8 +45,10 @@ for (const { name, title } of [
 ]) {
   test(`gallery ${name}`, async ({ page }) => {
     await page.goto(`/dev/ui-gallery?kit=v2&open=${name}`);
-    await expect(page.getByRole('dialog', { name: title })).toBeVisible();
-    await expect(page).toHaveScreenshot(`ui-gallery-${name}.png`);
+    const dialog = page.getByRole('dialog', { name: title });
+    await expect(dialog).toBeVisible();
+    // Only the dialog: the dimmed page behind the backdrop rendered unevenly between runs.
+    await expect(dialog).toHaveScreenshot(`ui-gallery-${name}.png`);
   });
 }
 
