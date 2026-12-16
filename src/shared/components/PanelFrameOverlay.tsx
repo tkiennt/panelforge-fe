@@ -1,3 +1,4 @@
+import { useThemeColors } from '@/shared/lib/themeColors';
 import React, { useRef } from 'react';
 import { AlertTriangle, Eye, ImagePlus, Trash2, UploadCloud } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
@@ -75,6 +76,7 @@ export const PanelFrameOverlay: React.FC<PanelFrameOverlayProps> = ({
   onRemoveArtwork,
   onPreviewArtwork,
 }) => {
+  const colors = useThemeColors();
   const { t } = useTranslation('artist');
   const fileInputs = useRef<Record<string, HTMLInputElement | null>>({});
   const boxes = panels.map((p) => parseBoundingBox(p.boundingBox, pageWidth, pageHeight));
@@ -169,22 +171,22 @@ export const PanelFrameOverlay: React.FC<PanelFrameOverlayProps> = ({
                       : isPageMode
                         ? 'transparent'
                         : isInset
-                          ? '#ffffff'
+                          ? colors.handleFill
                           : isLayoutSaved
                             ? 'rgba(250, 250, 249, 0.2)'
                             : 'rgba(245, 245, 244, 0.3)'
                   }
                   stroke={
                     isHighlightMode
-                      ? '#ea580c'
+                      ? colors.overlaySelection
                       : isFlagged
                         ? '#e11d48'
                         : isPageMode
                           ? '#78716c'
                           : box.borderless
-                            ? '#f97316'
+                            ? colors.overlayAccent
                             : isLayoutSaved
-                              ? '#1c1917'
+                              ? colors.overlayInk
                               : '#78716c'
                   }
                   strokeWidth={isHighlightMode || isFlagged ? '3' : isLayoutSaved ? '2.5' : '2'}

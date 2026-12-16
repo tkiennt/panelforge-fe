@@ -1330,6 +1330,7 @@ export async function detectPanelsFromSketchImage(
     }
 
     // Nền trắng để vùng trong suốt của PNG không bị coi là mực đen.
+    // Màu dữ liệu truyện, không thuộc bộ UI.
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, sampleW, sampleH);
     ctx.drawImage(img, 0, 0, sampleW, sampleH);

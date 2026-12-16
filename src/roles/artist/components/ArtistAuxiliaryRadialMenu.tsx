@@ -1,3 +1,4 @@
+import { useThemeColors } from '@/shared/lib/themeColors';
 /**
  * Lucian UX/UI Prompt #011 · Radial floating button
  * Ported for PanelForge Manga Production Platform (Artist Auxiliary Tools)
@@ -81,6 +82,7 @@ export const ArtistAuxiliaryRadialMenu: React.FC<ArtistAuxiliaryRadialMenuProps>
   onToggleSafeZone,
 }) => {
   const { t } = useTranslation('artist');
+  const colors = useThemeColors();
   const [isOpen, setIsOpen] = useState(false);
   const [modelSheetOpen, setModelSheetOpen] = useState(false);
   const [storyboardSliderOpen, setStoryboardSliderOpen] = useState(false);
@@ -139,7 +141,7 @@ export const ArtistAuxiliaryRadialMenu: React.FC<ArtistAuxiliaryRadialMenuProps>
             {
               '--item-x': '-86px',
               '--item-y': '-12px',
-              '--item-bg': 'linear-gradient(135deg, #8B5CF6, #6D28D9)',
+              '--item-bg': `linear-gradient(135deg, ${colors.decorativeViolet}, ${colors.decorativeVioletDeep})`,
             } as React.CSSProperties
           }
           title={t('radialMenu.aiTitle')}
@@ -161,8 +163,8 @@ export const ArtistAuxiliaryRadialMenu: React.FC<ArtistAuxiliaryRadialMenuProps>
               '--item-x': '-74px',
               '--item-y': '-50px',
               '--item-bg': showStoryboardOverlay
-                ? 'linear-gradient(135deg, #EA580C, #C2410C)'
-                : 'linear-gradient(135deg, #78716C, #57534E)',
+                ? `linear-gradient(135deg, ${colors.decorativeAccentStrong}, ${colors.decorativeAccentDeep})`
+                : `linear-gradient(135deg, #78716C, ${colors.decorativeMuted})`,
             } as React.CSSProperties
           }
         >
@@ -204,7 +206,7 @@ export const ArtistAuxiliaryRadialMenu: React.FC<ArtistAuxiliaryRadialMenuProps>
               '--item-y': '-50px',
               '--item-bg': pencilUnderlayVisible
                 ? 'linear-gradient(135deg, #0284C7, #0369A1)'
-                : 'linear-gradient(135deg, #78716C, #57534E)',
+                : `linear-gradient(135deg, #78716C, ${colors.decorativeMuted})`,
             } as React.CSSProperties
           }
         >
@@ -277,7 +279,7 @@ export const ArtistAuxiliaryRadialMenu: React.FC<ArtistAuxiliaryRadialMenuProps>
               '--item-x': '-12px',
               '--item-y': '-88px',
               '--item-bg': layoutEdit
-                ? 'linear-gradient(135deg, #EA580C, #9A3412)'
+                ? `linear-gradient(135deg, ${colors.decorativeAccentStrong}, #9A3412)`
                 : 'linear-gradient(135deg, #52525B, #3F3F46)',
             } as React.CSSProperties
           }

@@ -1,3 +1,4 @@
+import { useThemeColors } from '@/shared/lib/themeColors';
 import React from 'react';
 import { ElementSnapshotDto } from '@/services/element.service';
 
@@ -20,6 +21,7 @@ export const ReadingFlowOverlay: React.FC<Props> = ({
   pageWidth,
   pageHeight,
 }) => {
+  const colors = useThemeColors();
   if (!visible) return null;
 
   // Lọc các bóng thoại thực tế
@@ -63,7 +65,7 @@ export const ReadingFlowOverlay: React.FC<Props> = ({
           markerHeight='6'
           orient='auto-start-reverse'
         >
-          <path d='M 0 0 L 10 5 L 0 10 z' fill='#8B5CF6' />
+          <path d='M 0 0 L 10 5 L 0 10 z' fill={colors.readingFlow} />
         </marker>
       </defs>
 
@@ -71,7 +73,7 @@ export const ReadingFlowOverlay: React.FC<Props> = ({
       <path
         d={pathD}
         fill='none'
-        stroke='#8B5CF6'
+        stroke={colors.readingFlow}
         strokeWidth='3'
         strokeDasharray='6 4'
         markerEnd='url(#arrow-flow)'
@@ -81,12 +83,12 @@ export const ReadingFlowOverlay: React.FC<Props> = ({
       {/* Đánh số thứ tự bóng đọc */}
       {points.map((pt, idx) => (
         <g key={idx}>
-          <circle cx={pt.x} cy={pt.y} r='14' fill='#8B5CF6' />
+          <circle cx={pt.x} cy={pt.y} r='14' fill={colors.readingFlow} />
           <text
             x={pt.x}
             y={pt.y + 4}
             textAnchor='middle'
-            fill='#FFFFFF'
+            fill={colors.handleFill}
             fontSize='12'
             fontWeight='bold'
             fontFamily='sans-serif'

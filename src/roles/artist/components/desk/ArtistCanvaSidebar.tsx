@@ -1,3 +1,4 @@
+import { useThemeColors } from '@/shared/lib/themeColors';
 import { formatWorkDeadline } from '@/shared/lib/workDisplay';
 import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import {
@@ -242,6 +243,7 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
   letteringHeaderSlot,
 }) => {
   const { t, lang } = useTranslation('artist');
+  const colors = useThemeColors();
   // Artist tool drawer is a separate light canvas surface, independent from app navigation theme.
   const currentTheme = theme ?? 'paper';
 
@@ -1459,8 +1461,12 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
                                         points={s
                                           .corners!.map((c) => `${c.x * 100},${c.y * 100}`)
                                           .join(' ')}
-                                        fill='#ffffff'
-                                        stroke={isSelected ? '#EA580C' : '#292524'}
+                                        fill={colors.handleFill}
+                                        stroke={
+                                          isSelected
+                                            ? colors.overlaySelection
+                                            : colors.handleOutline
+                                        }
                                         strokeWidth='3'
                                         vectorEffect='non-scaling-stroke'
                                       />
