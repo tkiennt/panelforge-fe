@@ -1,3 +1,4 @@
+import { getThemeColor } from '@/shared/lib/themeColors';
 // src/roles/letterer/lib/lettererView.ts
 import {
   LETTERING_CHAR_WIDTH_EM,
@@ -321,7 +322,7 @@ export function calculatePanelTextDensity(panel: Rect, balloons: Rect[]): PanelT
       ratio,
       percentage,
       level: 'low',
-      color: '#10B981',
+      color: getThemeColor('densityLow'),
       label: translate('production.lettering.density.low'),
     };
   } else if (ratio <= 0.25) {
@@ -329,7 +330,7 @@ export function calculatePanelTextDensity(panel: Rect, balloons: Rect[]): PanelT
       ratio,
       percentage,
       level: 'medium',
-      color: '#F59E0B',
+      color: getThemeColor('densityMedium'),
       label: translate('production.lettering.density.medium'),
     };
   } else {

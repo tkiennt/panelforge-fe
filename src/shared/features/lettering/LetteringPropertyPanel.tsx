@@ -503,7 +503,10 @@ export const LetteringPropertyPanel: React.FC<LetteringPropertyPanelProps> = ({
                 data-testid='lettering-color-picker'
                 aria-label={t('letteringProperty.textColorAriaLabel')}
                 disabled={styleReadOnly}
-                value={text.color ?? '#171717'}
+                value={
+                  // Màu dữ liệu truyện, không thuộc bộ UI.
+                  text.color ?? '#171717'
+                }
                 onChange={(e) => onChangeStyle({ color: e.target.value.toUpperCase() })}
                 className='w-8 h-8 p-0.5 rounded-lg border border-studio-line-soft cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
               />

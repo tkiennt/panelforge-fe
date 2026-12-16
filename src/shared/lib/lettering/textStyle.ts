@@ -52,18 +52,21 @@ export const LINE_HEIGHTS = [1.0, 1.15, 1.3] as const;
  * - `accent` (#F97316): `--studio-accent`
  * - `red` (#DC2626): đỏ SFX mặc định (họ `--studio-danger`)
  */
+// Màu dữ liệu truyện, không thuộc bộ UI.
 export const SFX_COLORS = { ink: '#1C1917', accent: '#F97316', red: '#DC2626' } as const;
 export type SfxColorKey = keyof typeof SFX_COLORS;
 /**
  * "Viền nền" của SFX: viền chữ trắng như kiểu SFX mặc định.
  * Giá trị hex lưu vào backend, tương ứng `--studio-paper-pure` (#ffffff) trong studio-tokens.css.
  */
+// Màu dữ liệu truyện, không thuộc bộ UI.
 export const SFX_OUTLINE = { strokeColor: '#FFFFFF', strokeWidth: 4 } as const;
 
 /** Kiểu có sẵn (như "Kiểu" của Word): Letterer chọn kiểu thay vì chỉnh từng thông số, cả chương đồng nhất. */
 const PRESET_DEFS: { key: string; style: TextStyleDto }[] = [
   {
     key: 'normalSpeech',
+    // Màu dữ liệu truyện, không thuộc bộ UI.
     style: { fontFamily: 'Mali', fontSize: 26, align: 'center', color: '#171717', lineHeight: 1.3 },
   },
   {
@@ -178,6 +181,7 @@ export function textStyleCss(style: TextStyleDto): CSSProperties {
     fontWeight: style.bold ? 700 : 400,
     fontStyle: style.italic ? 'italic' : 'normal',
     textAlign: style.align ?? 'center',
+    // Màu dữ liệu truyện, không thuộc bộ UI.
     color: style.color ?? '#171717',
     lineHeight: style.lineHeight ?? LETTERING_LINE_HEIGHT_EM,
     WebkitTextStroke:

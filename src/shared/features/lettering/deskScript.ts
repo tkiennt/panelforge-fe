@@ -7,6 +7,7 @@ import type { buildCastVariantLookup } from '@/shared/lib/castVariant';
 import type { ScriptLineItem } from './types';
 
 const CHARACTER_COLORS = [
+  // Màu dữ liệu truyện, không thuộc bộ UI.
   '#F97316',
   '#06B6D4',
   '#8B5CF6',
