@@ -17,9 +17,7 @@ import {
 } from '@/services/chapterCast.service';
 import { pageService, PageDto } from '@/services/page.service';
 import { panelService } from '@/services/panel.service';
-import { seriesService } from '@/services/series.service';
 import { ScriptVersionDiff } from '@/shared/features/script-versions/ScriptVersionDiff';
-import { isAiImageSeries } from '@/shared/features/ai-agents/aiImageFeature';
 
 export interface StartProductionModalProps {
   isOpen: boolean;
@@ -40,7 +38,6 @@ export interface StartProductionModalProps {
 export const StartProductionModal: React.FC<StartProductionModalProps> = ({
   isOpen,
   workspaceId,
-  seriesId,
   chapterId,
   chapterNumber,
   chapterTitle,
@@ -59,7 +56,6 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
   const [openCommentsCount, setOpenCommentsCount] = useState(0);
   const [pages, setPages] = useState<PageDto[]>([]);
   // Q45: Series bật AI sinh ảnh thì Editor làm ảnh trên màn AI sinh ảnh, không có lưới giao việc
-  const [aiSeries, setAiSeries] = useState(false);
 
   // Inline submit error (409)
   const [submitError, setSubmitError] = useState<string | null>(null);
@@ -128,13 +124,8 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
       chapterCastService.getChapterCast(chapterId).catch(() => null),
       chapterService.getScriptComments(chapterId).catch(() => []),
       pageService.getPagesByChapter(chapterId).catch(() => []),
-      seriesId
-        ? Promise.resolve()
-            .then(() => seriesService.getSeriesById(seriesId))
-            .catch(() => null)
-        : Promise.resolve(null),
     ])
-      .then(([castData, commentsData, pagesData, seriesData]) => {
+      .then(([castData, commentsData, pagesData]) => {
         if (!isMounted) return;
 
         setCast(castData);
@@ -143,9 +134,6 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
         ).length;
         setOpenCommentsCount(unresolved);
         setPages((pagesData || []).slice().sort((a, b) => a.pageNumber - b.pageNumber));
-        setAiSeries(
-          isAiImageSeries(seriesData?.aiImageLevel) && seriesData?.aiImageLevel === 'DraftPerStep',
-        );
       })
       .catch((err) => {
         if (!isMounted) return;
@@ -159,7 +147,7 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
       isMounted = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- t chỉ dùng cho thông báo lỗi; thêm vào sẽ tải lại khi đổi ngôn ngữ
-  }, [isOpen, chapterId, seriesId, resetForm]);
+  }, [isOpen, chapterId, resetForm]);
 
   const isBibleBlocked = Boolean(cast?.gate && !cast.gate.canStart);
 
@@ -511,7 +499,7 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
             )}
 
             {/* 3. Gate 1 không giao việc: Producer giao trên lưới sau khi bắt đầu */}
-            {pages.length > 0 && !aiSeries && (
+            {pages.length > 0 && (
               <div
                 data-testid='gate1-assign-on-grid-note'
                 className='rounded-xl border border-studio-line-soft bg-studio-paper-warm p-3 flex items-start gap-2 text-studio-ink-muted'
@@ -623,15 +611,6 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
                   </ul>
                 )}
               </div>
-            )}
-
-            {aiSeries && (
-              <p
-                data-testid='gate1-ai-series-note'
-                className='rounded-xl border border-violet-200 bg-violet-50 p-3 text-xs text-violet-900 dark:border-violet-800 dark:bg-violet-950/40 dark:text-violet-200'
-              >
-                {t('common.modals.startProduction.aiSeriesNote')}
-              </p>
             )}
 
             {/* 5. Inline 409 / Submit error display */}

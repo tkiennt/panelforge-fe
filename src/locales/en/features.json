@@ -283,7 +283,6 @@
     "aiImage": {
       "sectionTitle": "Step-by-step AI images",
       "levelSuggestOnly": "Level: Suggest Only",
-      "levelDraftPerStep": "Level: Draft per Step",
       "toolNone": "No tool assigned (reference only)",
       "toolTextToImage": "Text-to-Image",
       "toolLineArt": "Line Art",

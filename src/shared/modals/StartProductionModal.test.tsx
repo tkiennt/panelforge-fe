@@ -125,18 +125,6 @@ describe('StartProductionModal Component', () => {
     expect(screen.queryByTestId('gate1-assign-on-grid-note')).not.toBeInTheDocument();
   });
 
-  it('Q45: Series AI sinh ảnh hiện ghi chú AI thay cho nhắc giao trên lưới', async () => {
-    vi.mocked(seriesService.getSeriesById).mockResolvedValueOnce({
-      id: 'series-1',
-      aiImageLevel: 'DraftPerStep',
-    } as any);
-    render(<StartProductionModal {...defaultProps} />);
-
-    expect(await screen.findByTestId('gate1-ai-series-note')).toBeInTheDocument();
-    expect(screen.queryByTestId('gate1-assign-on-grid-note')).not.toBeInTheDocument();
-    expect(screen.getByTestId('gate1-submit-btn')).toBeEnabled();
-  });
-
   it('blocks submit and shows blocker list when Series Bible is not ready', async () => {
     vi.mocked(chapterCastService.getChapterCast).mockResolvedValueOnce({
       chapterId: 'chap-1',

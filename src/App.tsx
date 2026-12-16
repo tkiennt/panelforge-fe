@@ -906,8 +906,8 @@ function AppContent() {
           // Độc giả (không thuộc Studio nào, không được tạo Studio) vào thẳng thư viện truyện.
           navigate('/catalog');
         } else {
-          // Plan 17 Q1: Producer giữ màn chọn Studio (spec §5.3 Bước 2); người làm ở 1 studio vào
-          // thẳng tổng quan studio đó, ở ≥2 studio vào Bàn việc.
+          // Spec V3 §13 cấp 1: ai ở đúng 1 studio vào thẳng tổng quan studio đó; nhiều studio thì
+          // Producer giữ màn chọn Studio, vai khác vào Bàn việc.
           const workspaces = await workspaceService.getMyWorkspaces();
           navigate(resolveMemberLanding(workspaces));
         }

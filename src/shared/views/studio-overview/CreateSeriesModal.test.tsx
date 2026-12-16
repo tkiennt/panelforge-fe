@@ -53,6 +53,12 @@ describe('CreateSeriesModal', () => {
     expect(onColorModeChange).toHaveBeenCalledWith('ColorFirstPages');
   });
 
+  it('offers only the manual mode: no AI image level choice (spec V3 §6.3 X12)', () => {
+    render(modal(createProps()));
+
+    expect(screen.queryByText(/AI/)).not.toBeInTheDocument();
+  });
+
   it('shows the page-count input only for colour-first-pages mode', () => {
     const { rerender } = render(modal(createProps()));
 
