@@ -1,14 +1,31 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
-  Cpu, KeyRound, Lock, MonitorSmartphone, RefreshCw, ShieldPlus, Unlock, Wallet, } from 'lucide-react';
+  Cpu,
+  KeyRound,
+  Lock,
+  MonitorSmartphone,
+  RefreshCw,
+  ShieldPlus,
+  Unlock,
+  Wallet,
+} from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { adminDetailService } from '@/services/adminDetail.service';
 import { adminService } from '@/services/admin.service';
 import { Modal } from '@/shared/ui';
 import { BulletBar, StorageMeter } from '@/shared/ui/dashboard';
 import {
-  SummaryBand, Badge, Button, Card, PageHeader, TableStateRow, ToastPortal } from '@/shared/ui';
+  SummaryBand,
+  Badge,
+  Button,
+  Card,
+  Field,
+  Input,
+  PageHeader,
+  TableStateRow,
+  ToastPortal,
+} from '@/shared/ui';
 import { adminTable, useAdminToast } from '../../components/adminUiStyles';
 import { useLocale } from '../resources/resourceFormat';
 import { BackButton, InfoRow } from '@/shared/ui';
@@ -53,7 +70,8 @@ export const AdminUserDetailView: React.FC<{
         <BackButton label={t('admin.details.user.back')} onClick={onBack} />
         <table className='w-full'>
           <tbody>
-            <TableStateRow emptyTestId='admin-table-empty'
+            <TableStateRow
+              emptyTestId='admin-table-empty'
               colSpan={1}
               kind={isLoading ? 'loading' : 'error'}
               message={isLoading ? t('admin.details.loading') : (error as Error)?.message}
@@ -140,12 +158,18 @@ export const AdminUserDetailView: React.FC<{
     <div className='space-y-6'>
       <ToastPortal className='pf-admin' toast={toast} onClose={clearToast} />
       <BackButton label={t('admin.details.user.back')} onClick={onBack} />
-      <PageHeader accentRule={false}
+      <PageHeader
+        accentRule={false}
         title={u.fullName || u.email}
         description={u.email}
         actions={
           <div className='flex flex-wrap items-center gap-2'>
-            <Button radius='xl' density='comfortable' onClick={handleToggleActive} disabled={busyAction}>
+            <Button
+              radius='xl'
+              density='comfortable'
+              onClick={handleToggleActive}
+              disabled={busyAction}
+            >
               {u.isActive ? (
                 <>
                   <Lock className='w-4 h-4 mr-1 inline' />
@@ -159,7 +183,13 @@ export const AdminUserDetailView: React.FC<{
               )}
             </Button>
             {!u.canCreateStudio && (
-              <Button radius='xl' density='comfortable' variant='primary' onClick={handleGrantStudio} disabled={busyAction}>
+              <Button
+                radius='xl'
+                density='comfortable'
+                variant='primary'
+                onClick={handleGrantStudio}
+                disabled={busyAction}
+              >
                 <ShieldPlus className='w-4 h-4 mr-1 inline' />
                 {t('admin.details.user.grantStudio')}
               </Button>
@@ -167,7 +197,9 @@ export const AdminUserDetailView: React.FC<{
             <Button radius='xl' density='comfortable' onClick={() => onOpenAudit(u.email)}>
               {t('admin.details.openAudit')}
             </Button>
-            <Button radius='xl' density='comfortable'
+            <Button
+              radius='xl'
+              density='comfortable'
               onClick={() => refetch()}
               loading={isFetching}
               leadingIcon={<RefreshCw className='w-4 h-4' />}
@@ -179,12 +211,20 @@ export const AdminUserDetailView: React.FC<{
       />
 
       <div className='flex flex-wrap gap-2'>
-        {!u.isActive && <Badge radius='md' wrap tone='danger'>{t('admin.details.user.locked')}</Badge>}
+        {!u.isActive && (
+          <Badge radius='md' wrap tone='danger'>
+            {t('admin.details.user.locked')}
+          </Badge>
+        )}
         {u.isPendingInvitation && (
-          <Badge radius='md' wrap tone='warning'>{t('admin.details.user.pendingInvitation')}</Badge>
+          <Badge radius='md' wrap tone='warning'>
+            {t('admin.details.user.pendingInvitation')}
+          </Badge>
         )}
         {!u.isEmailConfirmed && !u.isPendingInvitation && (
-          <Badge radius='md' wrap tone='warning'>{t('admin.users.table.emailUnverified')}</Badge>
+          <Badge radius='md' wrap tone='warning'>
+            {t('admin.users.table.emailUnverified')}
+          </Badge>
         )}
       </div>
 
@@ -253,15 +293,15 @@ export const AdminUserDetailView: React.FC<{
 
         <Card radius='2xl' title={t('admin.details.user.memberships')} bodyClassName='p-0'>
           {u.memberships.length === 0 ? (
-            <p className='p-5 text-sm text-studio-ink-subtle'>{t('admin.details.user.noMemberships')}</p>
+            <p className='p-5 text-sm text-studio-ink-subtle'>
+              {t('admin.details.user.noMemberships')}
+            </p>
           ) : (
             <ul className='divide-y divide-studio-line/70'>
               {u.memberships.map((m) => (
                 <li key={m.workspaceId} className='flex flex-wrap items-center gap-3 px-5 py-3'>
                   <div className='min-w-0 flex-1'>
-                    <div className='font-semibold text-studio-ink truncate'>
-                      {m.workspaceName}
-                    </div>
+                    <div className='font-semibold text-studio-ink truncate'>{m.workspaceName}</div>
                     <div className='text-xs text-studio-ink-subtle tabular-nums'>
                       {t('admin.details.joinedAt', { time: formatDateTime(m.joinedAt, locale) })}
                     </div>
@@ -275,7 +315,12 @@ export const AdminUserDetailView: React.FC<{
                       {t(`admin.details.memberStatus.${m.status}`)}
                     </Badge>
                   )}
-                  <Button radius='xl' density='comfortable' size='sm' onClick={() => onOpenStudio(m.workspaceId)}>
+                  <Button
+                    radius='xl'
+                    density='comfortable'
+                    size='sm'
+                    onClick={() => onOpenStudio(m.workspaceId)}
+                  >
                     {t('admin.details.user.openStudio')}
                   </Button>
                 </li>
@@ -378,7 +423,8 @@ export const AdminUserDetailView: React.FC<{
         </Card>
       )}
 
-      <Card radius='2xl'
+      <Card
+        radius='2xl'
         title={t('admin.details.user.walletAndTransactions')}
         actions={
           <Button radius='xl' density='comfortable' size='sm' onClick={() => setRefundOpen(true)}>
@@ -400,7 +446,8 @@ export const AdminUserDetailView: React.FC<{
             </thead>
             <tbody className={adminTable.tbody}>
               {!u.wallet?.recentTransactions?.length ? (
-                <TableStateRow emptyTestId='admin-table-empty'
+                <TableStateRow
+                  emptyTestId='admin-table-empty'
                   colSpan={5}
                   kind='empty'
                   message={t('admin.details.user.noTransactions')}
@@ -481,46 +528,36 @@ export const AdminUserDetailView: React.FC<{
         onClose={() => setRefundOpen(false)}
       >
         <form onSubmit={handleRefund} className='space-y-4'>
-          <div>
-            <label htmlFor='refund-order-code' className='block text-xs font-medium text-studio-ink-subtle mb-1'>
-              {t('admin.details.user.refund.orderCodeLabel')}
-            </label>
-            <input
+          <Field label={t('admin.details.user.refund.orderCodeLabel')}>
+            <Input
               id='refund-order-code'
               type='text'
               required
               value={refundOrderCode}
               onChange={(e) => setRefundOrderCode(e.target.value)}
-              className='w-full h-9 rounded-md border border-studio-line bg-admin-surface px-3 text-sm font-mono'
+              className='font-mono'
             />
-          </div>
-          <div>
-            <label className='block text-xs font-medium text-studio-ink-subtle mb-1'>
-              {t('admin.details.user.refund.amountLabel')}
-            </label>
-            <input
+          </Field>
+          <Field label={t('admin.details.user.refund.amountLabel')}>
+            <Input
               type='number'
               min={1000}
               step={1000}
               required
               value={refundAmount}
               onChange={(e) => setRefundAmount(e.target.value)}
-              className='w-full h-9 rounded-md border border-studio-line bg-admin-surface px-3 text-sm tabular-nums'
+              className='tabular-nums'
             />
-          </div>
-          <div>
-            <label className='block text-xs font-medium text-studio-ink-subtle mb-1'>
-              {t('admin.details.user.refund.reasonLabel')}
-            </label>
-            <input
+          </Field>
+          <Field label={t('admin.details.user.refund.reasonLabel')}>
+            <Input
               type='text'
               required
               minLength={5}
               value={refundReason}
               onChange={(e) => setRefundReason(e.target.value)}
-              className='w-full h-9 rounded-md border border-studio-line bg-admin-surface px-3 text-sm'
             />
-          </div>
+          </Field>
           <div className='flex justify-end gap-2'>
             <Button
               type='button'
