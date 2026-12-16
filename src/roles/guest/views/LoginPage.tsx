@@ -1,3 +1,4 @@
+import { useThemeColors } from '@/shared/lib/themeColors';
 import React, { useState } from 'react';
 import { BrandMark } from '@/shared/components/BrandMark';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
@@ -48,6 +49,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
   onSwitchMode,
   hideBrand,
 }) => {
+  const colors = useThemeColors();
   const navigate = useNavigate();
   const location = useLocation();
   const { t } = useTranslation();
@@ -337,7 +339,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               >
                 <path
                   d='M2 5.5 C 40 2.5, 90 6.5, 140 3.5 S 190 4, 198 3'
-                  stroke='#F97316'
+                  stroke={colors.decorativeAccent}
                   strokeWidth='3'
                   strokeLinecap='round'
                   fill='none'
@@ -353,13 +355,13 @@ export const LoginPage: React.FC<LoginPageProps> = ({
             >
               <path
                 d='M10 6 H62 a6 6 0 0 1 6 6 V30 a6 6 0 0 1 -6 6 H30 L20 46 L22 36 H10 a6 6 0 0 1 -6 -6 V12 a6 6 0 0 1 6 -6 Z'
-                fill='#FFFFFF'
+                fill={colors.handleFill}
                 stroke='#44403C'
                 strokeWidth='1.25'
               />
               <path
                 d='M18 16 H52 M18 24 H42'
-                stroke='#F97316'
+                stroke={colors.decorativeAccent}
                 strokeWidth='2'
                 strokeLinecap='round'
                 opacity='0.55'

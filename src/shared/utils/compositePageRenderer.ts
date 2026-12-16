@@ -276,6 +276,7 @@ export function drawTextElement(
   if (textOpacity > 0)
     passes.push((t, px, py) => {
       ctx.globalAlpha = textOpacity;
+      // Màu dữ liệu truyện, không thuộc bộ UI.
       ctx.fillStyle = style.color ?? '#171717';
       ctx.fillText(t, px, py);
       ctx.globalAlpha = 1;
@@ -341,6 +342,7 @@ export async function drawTextLayer(
 
 function drawPlaceholder(ctx: Ctx2D, rect: PixelRect) {
   ctx.save();
+  // Màu dữ liệu truyện, không thuộc bộ UI.
   ctx.fillStyle = '#F4F4F5';
   ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
   ctx.strokeStyle = '#A1A1AA';
@@ -390,6 +392,7 @@ export async function renderCompositePage(
     const ctx = canvas.getContext ? canvas.getContext('2d') : null;
     if (!ctx) return { dataUrl, failedImages };
 
+    // Màu dữ liệu truyện, không thuộc bộ UI.
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(0, 0, width, height);
 
@@ -418,6 +421,7 @@ export async function renderCompositePage(
       if (!box.borderless) {
         // Stroke đúng path đã clip (đa giác khi khung nghiêng), không dùng strokeRect.
         ctx.save();
+        // Màu dữ liệu truyện, không thuộc bộ UI.
         ctx.strokeStyle = '#171717';
         ctx.lineWidth = 2;
         tracePath(ctx, points);

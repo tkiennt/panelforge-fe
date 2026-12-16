@@ -5,6 +5,7 @@ import type { LandingGenre, LandingSeries } from './landingSeries';
 
 /** Tông giấy + mực theo thể loại cho bìa thay thế; không gradient, chỉ màu phẳng và chấm halftone. */
 const GENRE_TONES: Record<LandingGenre | 'none', { paper: string; ink: string; accent: string }> = {
+  // Màu dữ liệu truyện, không thuộc bộ UI.
   action: { paper: '#F4E9DC', ink: '#1C1917', accent: '#F97316' },
   fantasy: { paper: '#ECEBF3', ink: '#1E1B4B', accent: '#6366F1' },
   scifi: { paper: '#E4EDEA', ink: '#0F172A', accent: '#10B981' },

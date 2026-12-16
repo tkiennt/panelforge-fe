@@ -1,3 +1,4 @@
+import { getThemeColor } from '@/shared/lib/themeColors';
 export interface SeriesColorToken {
   bgClass: string;
   textClass: string;
@@ -11,7 +12,9 @@ export const SERIES_COLOR_TOKENS: readonly SeriesColorToken[] = [
     bgClass: 'bg-orange-500',
     textClass: 'text-orange-500',
     fillClass: 'fill-orange-500',
-    hex: '#F97316',
+    get hex() {
+      return getThemeColor('chartAccent');
+    },
   },
   {
     bgClass: 'bg-blue-500',
@@ -23,13 +26,17 @@ export const SERIES_COLOR_TOKENS: readonly SeriesColorToken[] = [
     bgClass: 'bg-emerald-500',
     textClass: 'text-emerald-500',
     fillClass: 'fill-emerald-500',
-    hex: '#10B981',
+    get hex() {
+      return getThemeColor('chartResource');
+    },
   },
   {
     bgClass: 'bg-violet-500',
     textClass: 'text-violet-500',
     fillClass: 'fill-violet-500',
-    hex: '#8B5CF6',
+    get hex() {
+      return getThemeColor('chartViolet');
+    },
   },
   {
     bgClass: 'bg-rose-500',
@@ -41,7 +48,9 @@ export const SERIES_COLOR_TOKENS: readonly SeriesColorToken[] = [
     bgClass: 'bg-amber-500',
     textClass: 'text-amber-500',
     fillClass: 'fill-amber-500',
-    hex: '#F59E0B',
+    get hex() {
+      return getThemeColor('chartAmber');
+    },
   },
   {
     bgClass: 'bg-teal-500',

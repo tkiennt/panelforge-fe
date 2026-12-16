@@ -1,3 +1,4 @@
+import { useThemeColors } from '@/shared/lib/themeColors';
 import React, { useState } from 'react';
 import { useTranslation } from '@/lib/i18n';
 import { StoryboardLayout } from '@/services/aiAgents.service';
@@ -13,6 +14,7 @@ export const LayoutPreview: React.FC<{
   nameById: Record<string, string>;
 }> = ({ layout, lines, nameById }) => {
   const { t } = useTranslation('features');
+  const colors = useThemeColors();
   const [pageIdx, setPageIdx] = useState(0);
   const [hover, setHover] = useState<number | null>(null);
   const page = layout.pages[pageIdx] ?? layout.pages[0];
@@ -67,8 +69,8 @@ export const LayoutPreview: React.FC<{
                   width={w}
                   height={h}
                   rx={4}
-                  fill={active ? '#FED7AA' : '#FFF7ED'}
-                  stroke='#171717'
+                  fill={active ? '#FED7AA' : colors.decorativeAccentSoft}
+                  stroke={colors.decorativeInkBlack}
                   strokeWidth={3}
                 />
                 <text
@@ -77,7 +79,7 @@ export const LayoutPreview: React.FC<{
                   textAnchor='middle'
                   fontSize={Math.min(w, h) * 0.5}
                   fontWeight={800}
-                  fill='#171717'
+                  fill={colors.decorativeInkBlack}
                   opacity={0.85}
                 >
                   {p.readingOrder}

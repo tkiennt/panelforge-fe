@@ -1,3 +1,4 @@
+import { useThemeColors } from '@/shared/lib/themeColors';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   X,
@@ -32,8 +33,6 @@ export interface SeriesMembersModalProps {
   onClose: () => void;
   onMembersChanged?: () => void;
 }
-
-const PALETTE = ['#F97316', '#6366F1', '#EC4899', '#0EA5E9', '#10B981', '#8B5CF6'];
 
 const SERIES_ROLES = [
   { value: 'Writer', label: 'Writer', slug: 'writer' },
@@ -80,6 +79,15 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
   onClose,
   onMembersChanged,
 }) => {
+  const colors = useThemeColors();
+  const avatarPalette = [
+    colors.decorativeAccent,
+    '#6366F1',
+    '#EC4899',
+    '#0EA5E9',
+    colors.decorativeMint,
+    colors.decorativeViolet,
+  ];
   const confirm = useConfirm();
   const toast = useToast();
   const { t: tProd, lang } = useTranslation('production');
@@ -627,7 +635,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                   </div>
                 ) : (
                   filteredCandidates.map((candidate, idx) => {
-                    const avatarColor = PALETTE[idx % PALETTE.length];
+                    const avatarColor = avatarPalette[idx % avatarPalette.length];
                     const displayName =
                       candidate.fullName?.trim() ||
                       candidate.email?.split('@')[0] ||
@@ -863,7 +871,9 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                                       : 'artist',
                           };
 
-                    const avatarColor = isProducer ? '#F59E0B' : PALETTE[idx % PALETTE.length];
+                    const avatarColor = isProducer
+                      ? colors.decorativeAmber
+                      : avatarPalette[idx % avatarPalette.length];
                     const displayName =
                       m.fullName?.trim() ||
                       m.email?.split('@')[0] ||

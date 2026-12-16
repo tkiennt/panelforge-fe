@@ -1,3 +1,4 @@
+import { useThemeColors } from '@/shared/lib/themeColors';
 // src/roles/editor/views/script-review/SubmittedScriptPane.tsx
 /**
  * Bản kịch bản Writer đã gửi duyệt (push), theo Trang -> Khung -> dòng.
@@ -27,7 +28,10 @@ function getRawSpeaker(row: ScriptVersionRow): string {
 
 /** Chuẩn hoá tên nhân vật giống bàn viết của Writer: bỏ dấu `:` và nhãn biến thể `(...)` ở cuối. */
 function normalizeSpeakerName(raw: string): string {
-  return raw.replace(/:+$/, '').replace(/\s*\([^)]*\)\s*$/, '').trim();
+  return raw
+    .replace(/:+$/, '')
+    .replace(/\s*\([^)]*\)\s*$/, '')
+    .trim();
 }
 
 /**
@@ -165,6 +169,8 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
   onSelectEntity,
   variant = 'standalone',
 }) => {
+  // Artwork status styles read their current colors while rendering.
+  useThemeColors();
   const { t } = useTranslation('review');
 
   useEffect(() => {

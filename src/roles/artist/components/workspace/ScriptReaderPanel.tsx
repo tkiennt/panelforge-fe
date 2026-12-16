@@ -1,3 +1,4 @@
+import { useThemeColors } from '@/shared/lib/themeColors';
 import React from 'react';
 import { BookOpen, RefreshCw, Layers } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
@@ -21,6 +22,7 @@ export const ScriptReaderPanel: React.FC<ScriptReaderPanelProps> = ({
   onAutoSync,
   isSyncing = false,
 }) => {
+  const colors = useThemeColors();
   const { t } = useTranslation('artist');
   return (
     <aside
@@ -118,7 +120,7 @@ export const ScriptReaderPanel: React.FC<ScriptReaderPanelProps> = ({
                       <div className='flex items-center gap-1.5'>
                         <span
                           className='w-2 h-2 rounded-full shrink-0'
-                          style={{ backgroundColor: line.characterColor || '#F97316' }}
+                          style={{ backgroundColor: line.characterColor || colors.overlayAccent }}
                         />
                         <span className='text-xs font-bold text-studio-ink tracking-wide'>
                           {line.characterName}

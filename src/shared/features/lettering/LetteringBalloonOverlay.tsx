@@ -356,6 +356,7 @@ export const BalloonShape: React.FC<{
           className='select-none whitespace-pre text-stone-900'
           style={{
             ...textStyleCss(textStyle),
+            // Màu dữ liệu truyện, không thuộc bộ UI.
             color: textStyle.color || '#1c1917',
             // fontSize/strokeWidth lưu theo px của trang → quy đổi theo bề rộng trang đang hiển thị
             fontSize: pageUnit(layout.fontSize, pageWidth),
@@ -393,6 +394,7 @@ const GlyphText: React.FC<{
   const passes = [
     outer ? { stroke: style.outerStrokeColor!, width: outer * 2, fill: 'none', opacity: 1 } : null,
     inner ? { stroke: style.strokeColor!, width: inner * 2, fill: 'none', opacity: 1 } : null,
+    // Màu dữ liệu truyện, không thuộc bộ UI.
     { stroke: 'none', width: 0, fill: style.color ?? '#171717', opacity: style.textOpacity ?? 1 },
   ].filter((p): p is NonNullable<typeof p> => !!p && (p.fill === 'none' || p.opacity > 0));
   const skew = -(style.skew ?? 0);

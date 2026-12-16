@@ -1,14 +1,17 @@
+import { useThemeColors } from '@/shared/lib/themeColors';
 import React, { useEffect, useMemo, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { BookOpen, Coins, Download, Layers, X } from 'lucide-react';
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts';
 import {
-  adminService, type AdminStudioRevenueResponseDto, type AdminStudioRevenueRowDto, } from '@/services/admin.service';
+  adminService,
+  type AdminStudioRevenueResponseDto,
+  type AdminStudioRevenueRowDto,
+} from '@/services/admin.service';
 import { EmptyState, Pagination, useClientPagination } from '@/shared/ui';
 import { StatBarChart } from '@/shared/ui/charts/StatBarChart';
 import { DashboardErrorState } from '@/shared/ui/dashboard';
-import {
-  SummaryBand, Button, Card, PageHeader, ToastPortal } from '@/shared/ui';
+import { SummaryBand, Button, Card, PageHeader, ToastPortal } from '@/shared/ui';
 import { adminFieldClass, adminTable, useAdminToast } from './components/adminUiStyles';
 import { useTranslation } from '@/lib/i18n';
 
@@ -26,8 +29,6 @@ function defaultMonth(): string {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
 }
 
-const LANG_COLOR = ['#F97316', '#3B82F6', '#10B981', '#8B5CF6', '#F59E0B'];
-
 const StudioLanguageCard: React.FC<{ studio: AdminStudioRevenueRowDto; onClose: () => void }> = ({
   studio,
   onClose,
@@ -35,13 +36,24 @@ const StudioLanguageCard: React.FC<{ studio: AdminStudioRevenueRowDto; onClose: 
   const { t } = useTranslation();
   const rows = [...studio.byLanguage].sort((a, b) => b.revenueVnd - a.revenueVnd);
   const total = rows.reduce((n, l) => n + l.revenueVnd, 0);
+  const colors = useThemeColors();
+  const languageColors = [
+    colors.chartAccent,
+    '#3B82F6',
+    colors.chartResource,
+    colors.chartViolet,
+    colors.chartAmber,
+  ];
   const label = (code: string) => t(`admin.studioRevenue.languages.${code.toLowerCase()}`, code);
   return (
-    <Card radius='2xl'
+    <Card
+      radius='2xl'
       title={t('admin.studioRevenue.languageCard.title', { name: studio.workspaceName })}
       className='h-full'
       actions={
-        <Button radius='xl' density='comfortable'
+        <Button
+          radius='xl'
+          density='comfortable'
           variant='ghost'
           size='sm'
           onClick={onClose}
@@ -51,7 +63,9 @@ const StudioLanguageCard: React.FC<{ studio: AdminStudioRevenueRowDto; onClose: 
       }
     >
       {total === 0 ? (
-        <p className='text-sm text-studio-ink-subtle'>{t('admin.studioRevenue.languageCard.empty')}</p>
+        <p className='text-sm text-studio-ink-subtle'>
+          {t('admin.studioRevenue.languageCard.empty')}
+        </p>
       ) : (
         <div className='grid items-center gap-4 sm:grid-cols-[10rem_minmax(0,1fr)]'>
           <div
@@ -72,7 +86,7 @@ const StudioLanguageCard: React.FC<{ studio: AdminStudioRevenueRowDto; onClose: 
                   isAnimationActive={false}
                 >
                   {rows.map((l, i) => (
-                    <Cell key={l.language} fill={LANG_COLOR[i % LANG_COLOR.length]} />
+                    <Cell key={l.language} fill={languageColors[i % languageColors.length]} />
                   ))}
                 </Pie>
                 <Tooltip
@@ -89,7 +103,7 @@ const StudioLanguageCard: React.FC<{ studio: AdminStudioRevenueRowDto; onClose: 
                 <span
                   aria-hidden
                   className='size-2.5 shrink-0 rounded-full'
-                  style={{ background: LANG_COLOR[i % LANG_COLOR.length] }}
+                  style={{ background: languageColors[i % languageColors.length] }}
                 />
                 <span className='min-w-0 flex-1 truncate font-medium text-studio-ink'>
                   {label(l.language)}
@@ -196,10 +210,13 @@ export const AdminStudioRevenueView: React.FC = () => {
   return (
     <div className='space-y-6'>
       <ToastPortal className='pf-admin' toast={toast} onClose={clearToast} />
-      <PageHeader accentRule={false}
+      <PageHeader
+        accentRule={false}
         title={t('admin.studioRevenue.title')}
         actions={
-          <Button radius='xl' density='comfortable'
+          <Button
+            radius='xl'
+            density='comfortable'
             variant='secondary'
             size='sm'
             onClick={handleExport}

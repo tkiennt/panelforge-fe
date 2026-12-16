@@ -1,3 +1,4 @@
+import { useThemeColors } from '@/shared/lib/themeColors';
 import React from 'react';
 import { useTranslation } from '@/lib/i18n';
 
@@ -6,6 +7,7 @@ export interface VersionedBlueprintVisualProps {
 }
 
 export const VersionedBlueprintVisual: React.FC<VersionedBlueprintVisualProps> = ({ mode }) => {
+  const colors = useThemeColors();
   const { t } = useTranslation('landing');
   const isLogin = mode === 'login';
 
@@ -87,7 +89,12 @@ export const VersionedBlueprintVisual: React.FC<VersionedBlueprintVisualProps> =
         fill='none'
         aria-hidden='true'
       >
-        <path d='M 3 11 Q 22 4, 45 7' stroke='#EA580C' strokeWidth='2.6' strokeLinecap='round' />
+        <path
+          d='M 3 11 Q 22 4, 45 7'
+          stroke={colors.decorativeAccentStrong}
+          strokeWidth='2.6'
+          strokeLinecap='round'
+        />
       </svg>
 
       {/* 3. Scoped CSS for Interactive Manuscript Fanning */}

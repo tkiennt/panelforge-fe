@@ -1,3 +1,4 @@
+import { getThemeColor } from '@/shared/lib/themeColors';
 // src/shared/lib/bibleColoring.ts
 /**
  * Quy chuẩn tô màu trạng thái Series Bible & Nhân vật theo yêu cầu hệ thống:
@@ -67,7 +68,9 @@ export const BIBLE_STATUS_STYLES: Record<
   },
   undefined_no_artwork: {
     status: 'undefined_no_artwork',
-    textColor: '#c2410c', // Orange-700
+    get textColor() {
+      return getThemeColor('decorativeAccentDeep');
+    },
     bg: 'bg-studio-accent-soft',
     text: 'text-orange-800',
     border: 'border-studio-accent-border',

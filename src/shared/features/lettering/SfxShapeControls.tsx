@@ -93,7 +93,10 @@ export const SfxShapeControls: React.FC<{
             <input
               type='color'
               data-testid='lettering-sfx-outer-color'
-              value={style.outerStrokeColor ?? '#000000'}
+              value={
+                // Màu dữ liệu truyện, không thuộc bộ UI.
+                style.outerStrokeColor ?? '#000000'
+              }
               onChange={(e) =>
                 onChangeStyle({
                   outerStrokeColor: e.target.value.toUpperCase(),

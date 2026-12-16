@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest';
+import { afterEach, beforeEach, describe, it, expect } from 'vitest';
 import {
   MAX_ZOOM,
   MIN_ZOOM,
@@ -216,6 +216,20 @@ describe('lettererView – Vùng cấm chữ & Gợi ý vị trí (P3)', () => {
 });
 
 describe('lettererView – Mật độ chữ trên Panel (P2)', () => {
+  const root = document.documentElement;
+  const lowToken = '--studio-legacy-status-mint';
+  const mediumToken = '--studio-legacy-status-amber';
+
+  beforeEach(() => {
+    root.style.setProperty(lowToken, '#10b981');
+    root.style.setProperty(mediumToken, '#f59e0b');
+  });
+
+  afterEach(() => {
+    root.style.removeProperty(lowToken);
+    root.style.removeProperty(mediumToken);
+  });
+
   it('tính tỷ lệ mật độ diện tích và phân loại mức độ xanh / vàng / đỏ', () => {
     const panel = { x: 0, y: 0, width: 1000, height: 1000 }; // Diện tích = 1,000,000 px
 
@@ -224,7 +238,7 @@ describe('lettererView – Mật độ chữ trên Panel (P2)', () => {
       { x: 100, y: 100, width: 200, height: 200 },
     ]);
     expect(lowDensity.level).toBe('low');
-    expect(lowDensity.color).toBe('#10B981');
+    expect(lowDensity.color).toBe('#10b981');
 
     // Các bóng chiếm ~20% -> Vừa phải (vàng)
     const medDensity = calculatePanelTextDensity(panel, [
@@ -232,7 +246,7 @@ describe('lettererView – Mật độ chữ trên Panel (P2)', () => {
       { x: 100, y: 400, width: 400, height: 250 }, // 100,000 => tổng 20%
     ]);
     expect(medDensity.level).toBe('medium');
-    expect(medDensity.color).toBe('#F59E0B');
+    expect(medDensity.color).toBe('#f59e0b');
 
     // Các bóng chiếm >25% -> Quá dày (đỏ)
     const highDensity = calculatePanelTextDensity(panel, [

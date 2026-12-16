@@ -115,6 +115,7 @@ export const DEFAULT_SCRIPT_LINES: ScriptLineItem[] = [
     pageNumber: 1,
     panelNumber: 1,
     characterName: 'Minh Triết',
+    // Màu dữ liệu truyện, không thuộc bộ UI.
     characterColor: '#F97316',
     dialogueText:
       'Cuối cùng chúng ta cũng vượt qua thung lũng bóng đêm. Nhưng cổng thành... đã bị phong toả hoàn toàn.',
@@ -225,6 +226,7 @@ export const DEFAULT_BIBLE_ENTITIES: BibleEntityItem[] = [
     name: 'Minh Triết (Nhân vật chính)',
     category: 'character',
     tag: 'Kiếm Sĩ / Lãng Khách',
+    // Màu dữ liệu truyện, không thuộc bộ UI.
     color: '#F97316',
     description:
       'Chiến binh mang huyết thống Viễn Cổ. Trầm tĩnh, quyết đoán, sử dụng trường kiếm cổ bản rộng.',

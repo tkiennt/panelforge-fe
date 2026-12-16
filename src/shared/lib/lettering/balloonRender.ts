@@ -64,6 +64,7 @@ export function defaultAppearance(elementType: string): BalloonAppearance {
   if (t.includes('NARRATION') || t.includes('CAPTION'))
     return {
       shape: 'box',
+      // Màu dữ liệu truyện, không thuộc bộ UI.
       fillColor: '#FFFBEB',
       fillOpacity: 1,
       borderColor: '#171717',

@@ -9,7 +9,7 @@
     "src/app/AppShellSidebar.tsx": {
       "palette": 42,
       "arbitrary": 21,
-      "hex": 4,
+      "hex": 3,
       "rawElement": 16
     },
     "src/app/editorBreadcrumb.tsx": {
@@ -81,7 +81,7 @@
     "src/roles/admin/views/AdminStudioRevenueView.tsx": {
       "palette": 1,
       "arbitrary": 1,
-      "hex": 6,
+      "hex": 1,
       "rawElement": 4
     },
     "src/roles/admin/views/AdminUserManagementView.tsx": {
@@ -123,7 +123,7 @@
     "src/roles/admin/views/components/SalesCharts.tsx": {
       "palette": 5,
       "arbitrary": 0,
-      "hex": 11,
+      "hex": 5,
       "rawElement": 2
     },
     "src/roles/admin/views/components/StudioPlansCard.tsx": {
@@ -267,7 +267,7 @@
     "src/roles/artist/components/ArtistAuxiliaryRadialMenu.tsx": {
       "palette": 7,
       "arbitrary": 0,
-      "hex": 22,
+      "hex": 15,
       "rawElement": 10
     },
     "src/roles/artist/components/ArtworkCanvas.tsx": {
@@ -285,7 +285,7 @@
     "src/roles/artist/components/desk/ArtistCanvaSidebar.tsx": {
       "palette": 96,
       "arbitrary": 109,
-      "hex": 3,
+      "hex": 0,
       "rawElement": 30
     },
     "src/roles/artist/components/desk/ArtistCanvasViewport.tsx": {
@@ -366,12 +366,6 @@
       "hex": 0,
       "rawElement": 9
     },
-    "src/roles/artist/components/ReadingFlowOverlay.tsx": {
-      "palette": 0,
-      "arbitrary": 0,
-      "hex": 4,
-      "rawElement": 0
-    },
     "src/roles/artist/components/SafeZoneOverlay.tsx": {
       "palette": 6,
       "arbitrary": 0,
@@ -387,7 +381,7 @@
     "src/roles/artist/components/workspace/ScriptReaderPanel.tsx": {
       "palette": 8,
       "arbitrary": 2,
-      "hex": 3,
+      "hex": 2,
       "rawElement": 0
     },
     "src/roles/artist/lib/panelDetection.ts": {
@@ -579,7 +573,7 @@
     "src/roles/guest/components/VersionedBlueprintVisual.tsx": {
       "palette": 0,
       "arbitrary": 15,
-      "hex": 14,
+      "hex": 13,
       "rawElement": 0
     },
     "src/roles/guest/landing/AuthGateModal.tsx": {
@@ -663,7 +657,7 @@
     "src/roles/guest/views/LoginPage.tsx": {
       "palette": 13,
       "arbitrary": 8,
-      "hex": 11,
+      "hex": 8,
       "rawElement": 23
     },
     "src/roles/guest/views/RegisterPage.tsx": {
@@ -729,7 +723,7 @@
     "src/roles/letterer/lib/lettererView.ts": {
       "palette": 0,
       "arbitrary": 0,
-      "hex": 3,
+      "hex": 1,
       "rawElement": 0
     },
     "src/roles/letterer/views/LettererChapterSelectionView.tsx": {
@@ -807,13 +801,13 @@
     "src/roles/producer/lib/langTokens.ts": {
       "palette": 5,
       "arbitrary": 0,
-      "hex": 5,
+      "hex": 4,
       "rawElement": 0
     },
     "src/roles/producer/lib/seriesTokens.ts": {
       "palette": 24,
       "arbitrary": 0,
-      "hex": 8,
+      "hex": 4,
       "rawElement": 0
     },
     "src/roles/producer/modals/CreateChapterModal.tsx": {
@@ -843,7 +837,7 @@
     "src/roles/producer/modals/SeriesMembersModal.tsx": {
       "palette": 43,
       "arbitrary": 5,
-      "hex": 14,
+      "hex": 10,
       "rawElement": 11
     },
     "src/roles/producer/views/chapter-production/ChapterEraTable.tsx": {
@@ -951,7 +945,7 @@
     "src/roles/producer/views/StudioRevenueView.tsx": {
       "palette": 37,
       "arbitrary": 1,
-      "hex": 1,
+      "hex": 0,
       "rawElement": 4
     },
     "src/roles/producer/views/StudioScheduleView.tsx": {
@@ -1191,7 +1185,7 @@
     "src/roles/writer/components/script/flow/ScreenplayFlowEditor.tsx": {
       "palette": 34,
       "arbitrary": 8,
-      "hex": 48,
+      "hex": 36,
       "rawElement": 12
     },
     "src/roles/writer/components/script/flow/ScriptActionGooeyMenu.tsx": {
@@ -1221,7 +1215,7 @@
     "src/roles/writer/components/script/ScriptRightBiblePanel.tsx": {
       "palette": 9,
       "arbitrary": 3,
-      "hex": 5,
+      "hex": 4,
       "rawElement": 11
     },
     "src/roles/writer/components/script/versions/ScriptVersionsDrawer.tsx": {
@@ -1241,18 +1235,6 @@
       "arbitrary": 0,
       "hex": 0,
       "rawElement": 1
-    },
-    "src/shared/components/BlankPageSketch.tsx": {
-      "palette": 0,
-      "arbitrary": 0,
-      "hex": 1,
-      "rawElement": 0
-    },
-    "src/shared/components/BrandMark.tsx": {
-      "palette": 0,
-      "arbitrary": 0,
-      "hex": 3,
-      "rawElement": 0
     },
     "src/shared/components/ChapterPriceBadge.tsx": {
       "palette": 6,
@@ -1287,7 +1269,7 @@
     "src/shared/components/PanelFrameOverlay.tsx": {
       "palette": 48,
       "arbitrary": 7,
-      "hex": 14,
+      "hex": 10,
       "rawElement": 6
     },
     "src/shared/components/ReasonForm.tsx": {
@@ -1299,7 +1281,7 @@
     "src/shared/components/StudioCoverFallback.tsx": {
       "palette": 0,
       "arbitrary": 0,
-      "hex": 16,
+      "hex": 11,
       "rawElement": 0
     },
     "src/shared/components/StudioSwitcher.tsx": {
@@ -1311,7 +1293,7 @@
     "src/shared/components/WorkspaceCoverPickerDialog.tsx": {
       "palette": 0,
       "arbitrary": 3,
-      "hex": 4,
+      "hex": 3,
       "rawElement": 4
     },
     "src/shared/features/account/ChangePasswordModal.tsx": {
@@ -1359,7 +1341,7 @@
     "src/shared/features/ai-agents/LayoutPreview.tsx": {
       "palette": 2,
       "arbitrary": 13,
-      "hex": 15,
+      "hex": 12,
       "rawElement": 1
     },
     "src/shared/features/ai-agents/PublisherMetadataModal.tsx": {
@@ -1881,7 +1863,7 @@
     "src/shared/features/series-identity/SeriesImageFallbacks.tsx": {
       "palette": 4,
       "arbitrary": 7,
-      "hex": 14,
+      "hex": 8,
       "rawElement": 0
     },
     "src/shared/features/series-identity/SeriesImagePickerDialog.tsx": {
@@ -1911,7 +1893,7 @@
     "src/shared/features/series-reader/SeriesReaderView.tsx": {
       "palette": 32,
       "arbitrary": 1,
-      "hex": 3,
+      "hex": 0,
       "rawElement": 7
     },
     "src/shared/features/task-board/AssignBar.tsx": {
@@ -1977,7 +1959,7 @@
     "src/shared/lib/bibleColoring.ts": {
       "palette": 19,
       "arbitrary": 0,
-      "hex": 4,
+      "hex": 3,
       "rawElement": 0
     },
     "src/shared/lib/lettering/balloonRender.ts": {
@@ -2373,7 +2355,7 @@
     "src/shared/views/StudioOverviewView.tsx": {
       "palette": 1,
       "arbitrary": 0,
-      "hex": 1,
+      "hex": 0,
       "rawElement": 1
     },
     "src/shared/views/StudioProfile.tsx": {
