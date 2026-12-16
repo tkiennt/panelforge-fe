@@ -132,7 +132,7 @@ export const SummaryBand: React.FC<SummaryBandProps> = ({
           <h2
             className={cn(
               'text-sm font-semibold text-[#f5ebe0]',
-              anchor && 'text-[color:var(--pf-admin-summary-title)]',
+              anchor && 'pf-admin-summary-title',
             )}
           >
             {title}
@@ -177,7 +177,7 @@ export const SummaryBand: React.FC<SummaryBandProps> = ({
                 <span
                   className={cn(
                     'mt-0.5 block text-2xl font-bold tabular-nums leading-tight',
-                    anchor && 'mt-1 leading-normal text-white',
+                    anchor && 'mt-1 leading-normal pf-admin-summary-value',
                     tinted &&
                       (item.muted
                         ? 'text-studio-ink-subtle dark:text-stone-400'
@@ -191,7 +191,7 @@ export const SummaryBand: React.FC<SummaryBandProps> = ({
                     className={cn(
                       'mt-0.5 block text-xs',
                       mutedText,
-                      anchor && 'mt-1 text-[color:var(--pf-admin-summary-hint)]',
+                      anchor && 'mt-1 pf-admin-summary-hint',
                     )}
                   >
                     {item.hint}

@@ -49,7 +49,7 @@ export const UsageBar: React.FC<{
       </div>
       {!meter.isUnlimited && (
         <BulletBar
-          trackClassName='bg-[var(--pf-admin-meter-track)]'
+          trackClassName='pf-admin-meter-track'
           segments={[
             {
               value: Math.min(pct, 100),
