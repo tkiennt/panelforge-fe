@@ -18,12 +18,19 @@ export interface KitTokens {
 
 const normalizeSelector = (s: string) => s.replace(/\s+/g, ' ').replaceAll('"', "'").trim();
 
-export function parseRules(css: string): { selectors: string[]; vars: TokenMap }[] {
+export function parseRules(
+  css: string,
+  property = /--studio-[\w-]+/,
+): { selectors: string[]; vars: TokenMap }[] {
   const clean = css.replace(/\/\*[\s\S]*?\*\//g, '');
+  const declaration = new RegExp(
+    String.raw`(?:^|;)\s*(${property.source})\s*:\s*([^;]+)(?=;|$)`,
+    'g',
+  );
   const rules: { selectors: string[]; vars: TokenMap }[] = [];
   for (const m of clean.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
     const vars: TokenMap = {};
-    for (const d of m[2].matchAll(/(--studio-[\w-]+)\s*:\s*([^;]+);/g)) vars[d[1]] = d[2].trim();
+    for (const d of m[2].matchAll(declaration)) vars[d[1]] = d[2].trim();
     rules.push({ selectors: m[1].split(',').map(normalizeSelector), vars });
   }
   return rules;
@@ -39,7 +46,10 @@ export function readKit(file: string): KitTokens {
   const rules = parseRules(readFileSync(resolve(THEMES_DIR, file), 'utf8'));
   const sel = kitSelectors(name);
   const collect = (selector: string) =>
-    Object.assign({}, ...rules.filter((r) => r.selectors.includes(selector)).map((r) => r.vars)) as TokenMap;
+    Object.assign(
+      {},
+      ...rules.filter((r) => r.selectors.includes(selector)).map((r) => r.vars),
+    ) as TokenMap;
   const light = collect(sel.light);
   return { name, file, light, dark: { ...light, ...collect(sel.dark) } };
 }
