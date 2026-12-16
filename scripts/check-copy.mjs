@@ -238,7 +238,9 @@ for (const p of srcFiles) {
   const nss = [...new Set([...text.matchAll(/useTranslation\(\s*['"](\w+)['"]/g)].map((m) => m[1]))];
   for (const m of text.matchAll(/\bt\w*\(\s*'([a-zA-Z0-9_.]+)'\s*,\s*'([^']+)'/g)) {
     const [first, ...rest] = m[1].split('.');
-    const ok = nss.some((n) => hasKey(n, m[1])) || (nsData[first] && hasKey(first, rest.join('.')));
+    // File nhận t qua tham số (hook tách từ view) không tự chọn namespace: chấp nhận key có ở namespace bất kỳ.
+    const scope = nss.length ? nss : Object.keys(nsData);
+    const ok = scope.some((n) => hasKey(n, m[1])) || (nsData[first] && hasKey(first, rest.join('.')));
     if (!ok) missingKeys.push(`${rel}: ${m[1]} = "${m[2]}"`);
   }
   if (!rel.endsWith('.tsx') || !opt('--jsx')) continue;
