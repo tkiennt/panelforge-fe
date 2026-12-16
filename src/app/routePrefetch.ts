@@ -121,20 +121,6 @@ export function prefetchRoute(href: string, role?: string) {
     }
     return;
   }
-  if (tail === 'crew') {
-    if (normalizedRole === 'EDITOR') {
-      prefetchOnce('EditorSeriesCrewView', () =>
-        import('@/roles/editor/views/series/EditorSeriesCrewView'),
-      );
-    } else if (['WRITER', 'ARTIST', 'LETTERER'].includes(normalizedRole)) {
-      prefetchOnce('SeriesMembersView', () =>
-        import('@/shared/features/series-crew/SeriesMembersView'),
-      );
-    } else {
-      prefetchOnce('SeriesCrewView', () => import('@/roles/producer/views/SeriesCrewView'));
-    }
-    return;
-  }
   if (tail === 'revenue') {
     if (isSeriesPath) {
       if (normalizedRole === 'PUBLISHER') {

@@ -82,7 +82,7 @@ describe('buildNav · cấp series', () => {
     [
       'PRODUCER',
       [
-        ['seriesResources', ['seriesOverview', 'bible', 'crew', 'seriesRevenue']],
+        ['seriesResources', ['seriesOverview', 'bible', 'seriesRevenue']],
         ['production', ['chapterProduction']],
       ],
     ],
@@ -90,7 +90,7 @@ describe('buildNav · cấp series', () => {
       'EDITOR',
       [
         ['mine', ['myWork']],
-        ['seriesResources', ['seriesOverview', 'bible', 'crew']],
+        ['seriesResources', ['seriesOverview', 'bible']],
         ['production', ['chapterProduction']],
       ],
     ],
@@ -99,7 +99,7 @@ describe('buildNav · cấp series', () => {
       [
         ['mine', ['seriesOverview', 'schedule']],
         ['production', ['chapterProduction', 'script']],
-        ['seriesResources', ['bible', 'readSeries', 'crew']],
+        ['seriesResources', ['bible', 'readSeries']],
       ],
     ],
     [
@@ -107,7 +107,7 @@ describe('buildNav · cấp series', () => {
       [
         ['mine', ['seriesOverview', 'schedule']],
         ['production', ['chapterProduction', 'script']],
-        ['seriesResources', ['bible', 'readSeries', 'crew']],
+        ['seriesResources', ['bible', 'readSeries']],
       ],
     ],
     [
@@ -115,7 +115,7 @@ describe('buildNav · cấp series', () => {
       [
         ['mine', ['seriesOverview', 'schedule']],
         ['production', ['chapterProduction', 'script']],
-        ['seriesResources', ['bible', 'readSeries', 'crew']],
+        ['seriesResources', ['bible', 'readSeries']],
       ],
     ],
     ['PUBLISHER', [['seriesResources', ['seriesOverview', 'publishing', 'seriesRevenue']]]],
@@ -123,9 +123,9 @@ describe('buildNav · cấp series', () => {
     expect(ids(series(role))).toEqual(expected);
   });
 
-  it('"Nhân sự" là nhãn mục thành viên series ở mọi vai', () => {
+  it('không vai nào còn mục crew: Ê-kíp là popup trên SeriesHeader (RDS-V02)', () => {
     for (const role of ['PRODUCER', 'EDITOR', 'WRITER', 'ARTIST', 'LETTERER'] as const) {
-      expect(item(series(role), 'crew')?.label).toBe('navigation.nav.items.crew');
+      expect(item(series(role), 'crew')).toBeUndefined();
     }
   });
 
@@ -157,6 +157,16 @@ describe('buildNav · cấp series', () => {
     expect(item(artist, 'script')?.readOnly).toBe(true);
     expect(item(series('WRITER'), 'script')?.readOnly).toBeUndefined();
   });
+
+  it.each(['PRODUCER', 'EDITOR', 'WRITER', 'ARTIST'] as const)(
+    '%s: tab Kho kịch bản và Cốt truyện giữ mục Tổng quan series sáng (RDS-V01)',
+    (role) => {
+      for (const tab of ['script-pool', 'story']) {
+        const nav = series(role, { pathname: `/workspaces/${ws}/series/${sid}/${tab}` });
+        expect(item(nav, 'seriesOverview')?.isActive).toBe(true);
+      }
+    },
+  );
 
   it('Writer mở link cũ my-work?view=feedback: sáng Tổng quan series (TASK-77.9)', () => {
     const nav = series('WRITER', {

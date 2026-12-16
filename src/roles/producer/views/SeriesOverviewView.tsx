@@ -757,9 +757,6 @@ export const SeriesOverviewView: React.FC = () => {
       className='space-y-4 px-7 pt-5 pb-10 min-w-0 text-xs max-md:p-4'
       data-testid='series-overview-view'
     >
-      {/* Tên series đã có ở sidebar và breadcrumb; giữ h1 cho trình đọc màn hình. */}
-      <h1 className='sr-only'>{series?.title}</h1>
-
       {/* Việc cần làm ở series: vùng chính đầu trang */}
       <NeedsYouPanel
         emphasis

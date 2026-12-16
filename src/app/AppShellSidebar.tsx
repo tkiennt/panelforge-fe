@@ -761,7 +761,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
    *  (matching the whole path made every route look like '/workspace…' and land on production). */
   const producerSeriesSub = () => {
     const screen = location.pathname.match(/\/series\/[^/]+\/([^/]+)/)?.[1] ?? '';
-    if (['bible', 'revenue', 'crew', 'settings'].includes(screen)) return screen;
+    if (['bible', 'revenue', 'script-pool', 'story', 'settings'].includes(screen)) return screen;
     if (['production', 'chapters', 'export', 'workspace'].includes(screen)) return 'production';
     return 'overview';
   };

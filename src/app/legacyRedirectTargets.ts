@@ -139,11 +139,13 @@ export const fromChapterManagement: RedirectResolver = (ctx) => {
   return seriesHome(ctx);
 };
 
+/** `crew` cũ: Ê-kíp là popup trên thanh tiêu đề Series (RDS-V02), mở bằng `?crew=1`. */
+export const toSeriesCrewDialog: RedirectResolver = (ctx) =>
+  `${buildSeriesPath(ctx.workspaceId, ctx.seriesId, 'overview')}?crew=1`;
+
 /** `workspace?tab=progress|chapters|crew` (Producer/Editor). */
 export const fromProductionWorkspace: RedirectResolver = (ctx) =>
-  ctx.search.get('tab') === 'crew'
-    ? buildSeriesPath(ctx.workspaceId, ctx.seriesId, 'crew')
-    : production(ctx, 'grid');
+  ctx.search.get('tab') === 'crew' ? toSeriesCrewDialog(ctx) : production(ctx, 'grid');
 
 /** `read`, `chapters/:cid/reader`, `producer|editor/chapters/:cid/reader`. */
 export const fromChapterReader: RedirectResolver = (ctx) => {

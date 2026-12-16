@@ -17,7 +17,7 @@ import {
   Info,
 } from 'lucide-react';
 import { seriesService, SeriesMemberDto, SeriesCandidateDto } from '@/services/series.service';
-import { workspaceService, WorkspaceMemberDto } from '@/services/workspace.service';
+import { workspaceService } from '@/services/workspace.service';
 import { useConfirm } from '@/shared/context/ConfirmContext';
 import { useToast } from '@/shared/context/ToastContext';
 import { useTranslation } from '@/lib/i18n';
@@ -51,23 +51,13 @@ const getDefaultCandidateRole = (studioRole?: string | null): string => {
   return matched ?? 'Artist';
 };
 
+// GET /series/{id}/members trả Producer/Owner của Studio với vai Producer (MIG-01: một nguồn thành viên).
 const isProducerMember = (
-  m?: { seriesRole?: string; studioRole?: string; role?: string; userId?: string } | null,
-  wsMemberList: WorkspaceMemberDto[] = [],
+  m?: { seriesRole?: string; studioRole?: string; role?: string } | null,
 ): boolean => {
   if (!m) return false;
   const roleStr = `${m.seriesRole || ''} ${m.studioRole || ''} ${m.role || ''}`.toLowerCase();
-  if (roleStr.includes('producer') || roleStr.includes('owner')) {
-    return true;
-  }
-  const wsMember = wsMemberList.find((wm) => wm.userId === m.userId);
-  if (wsMember) {
-    const wsRole = (wsMember.role || '').toString().toLowerCase();
-    if (wsRole === 'producer' || wsRole === 'owner' || Boolean(wsMember.isOwner)) {
-      return true;
-    }
-  }
-  return false;
+  return roleStr.includes('producer') || roleStr.includes('owner');
 };
 
 export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
@@ -141,7 +131,6 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
   const [seriesMembers, setSeriesMembers] = useState<SeriesMemberDto[]>([]);
   const [candidates, setCandidates] = useState<SeriesCandidateDto[]>([]);
-  const [workspaceMembers, setWorkspaceMembers] = useState<WorkspaceMemberDto[]>([]);
 
   const formatRoleLabel = (role?: string | null): string => {
     if (!role) return '';
@@ -160,7 +149,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
 
   // Đổi vai trò inline cho thành viên Series
   const handleUpdateMemberRole = async (member: SeriesMemberDto, nextRole: string) => {
-    if (isProducerMember(member, workspaceMembers)) return;
+    if (isProducerMember(member)) return;
     const currentRole = member.seriesRole || member.studioRole || 'Artist';
     if (currentRole.toLowerCase() === nextRole.toLowerCase()) return;
 
@@ -216,23 +205,12 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
     if (!seriesId) return;
     setLoading(true);
     try {
-      const candidatesPromise =
-        typeof seriesService.getSeriesCandidates === 'function'
-          ? seriesService.getSeriesCandidates(seriesId).catch(() => [])
-          : Promise.resolve([]);
-
-      const wsMembersPromise = workspaceId
-        ? workspaceService.getMembers(workspaceId).catch(() => [])
-        : Promise.resolve([]);
-
-      const [sMembers, cList, wsMembers] = await Promise.all([
+      const [sMembers, cList] = await Promise.all([
         seriesService.getSeriesMembers(workspaceId, seriesId),
-        candidatesPromise,
-        wsMembersPromise,
+        seriesService.getSeriesCandidates(seriesId),
       ]);
       setSeriesMembers(sMembers || []);
       setCandidates(cList || []);
-      setWorkspaceMembers(wsMembers || []);
     } catch (err: any) {
       toast.error(
         tProd('producer.seriesMembersModal.loadErrorTitle'),
@@ -255,9 +233,9 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
   }, [isOpen, seriesId, workspaceId]);
 
   // Danh sách ứng viên Talent Pool (Producer luôn mặc định trong Series nên không xuất hiện ở cột ứng viên)
-  const availableWorkspaceMembers = useMemo(() => {
-    if (candidates.length > 0) {
-      return candidates
+  const availableWorkspaceMembers = useMemo(
+    () =>
+      candidates
         .filter(
           (c) =>
             !c.isAlreadyMember &&
@@ -271,47 +249,15 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
           email: c.email || '',
           role: c.workspaceRole || 'Member',
           avatarUrl: c.avatarUrl || null,
-        }));
-    }
-    const existingIds = new Set(seriesMembers.map((m) => m.userId));
-    return workspaceMembers
-      .filter((m) => {
-        const statusKey = String(m.status ?? '').toLowerCase();
-        const roleKey = m.role?.toString().toLowerCase();
-        return (
-          !existingIds.has(m.userId) &&
-          !m.isOwner &&
-          roleKey !== 'producer' &&
-          roleKey !== 'owner' &&
-          roleKey !== 'publisher' &&
-          statusKey !== '0' &&
-          statusKey !== 'pending' &&
-          statusKey !== '2' &&
-          statusKey !== 'rejected'
-        );
-      })
-      .map((m) => ({
-        userId: m.userId,
-        fullName: m.fullName || '',
-        email: m.email || '',
-        role: m.role?.toString() || 'Member',
-        avatarUrl: m.avatarUrl || null,
-      }));
-  }, [candidates, workspaceMembers, seriesMembers]);
+        })),
+    [candidates],
+  );
 
   // Publisher ở cấp Studio được xem mọi Series (chỉ đọc)
-  const studioPublishers = useMemo(() => {
-    return workspaceMembers.filter((m) => {
-      const statusKey = String(m.status ?? '').toLowerCase();
-      return (
-        m.role?.toString().toLowerCase() === 'publisher' &&
-        statusKey !== '0' &&
-        statusKey !== 'pending' &&
-        statusKey !== '2' &&
-        statusKey !== 'rejected'
-      );
-    });
-  }, [workspaceMembers]);
+  const studioPublishers = useMemo(
+    () => candidates.filter((c) => c.workspaceRole?.toLowerCase() === 'publisher'),
+    [candidates],
+  );
 
   // Lọc danh sách ứng viên theo tìm kiếm
   const filteredCandidates = useMemo(() => {
@@ -343,11 +289,11 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
       const matchesRole =
         filterRole === 'ALL' ||
         memberRole.toLowerCase() === filterRole.toLowerCase() ||
-        (filterRole === 'Producer' && isProducerMember(m, workspaceMembers));
+        (filterRole === 'Producer' && isProducerMember(m));
 
       return matchesSearch && matchesRole;
     });
-  }, [seriesMembers, seriesSearchQuery, filterRole, workspaceMembers]);
+  }, [seriesMembers, seriesSearchQuery, filterRole]);
 
   // Chọn vai trò cho 1 ứng viên trước khi bấm Thêm
   // Spec D10: vai trò chuyên môn chọn khi thêm vào Series (mặc định Artist).
@@ -394,7 +340,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
 
   // Rút thành viên khỏi Series
   const handleRemoveMember = async (member: SeriesMemberDto) => {
-    const isProducer = isProducerMember(member, workspaceMembers);
+    const isProducer = isProducerMember(member);
     if (isProducer) {
       setStatusAlert({
         type: 'warning',
@@ -825,7 +771,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                   </div>
                 ) : (
                   filteredSeriesMembers.map((m, idx) => {
-                    const isProducer = isProducerMember(m, workspaceMembers);
+                    const isProducer = isProducerMember(m);
 
                     const rawRole =
                       (m as any).seriesRole ?? (m as any).role ?? (m as any).studioRole ?? 'Artist';

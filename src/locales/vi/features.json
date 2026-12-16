@@ -283,7 +283,6 @@
     "aiImage": {
       "sectionTitle": "AI sinh ảnh theo bước",
       "levelSuggestOnly": "Mức: Chỉ gợi ý",
-      "levelDraftPerStep": "Mức: Nháp theo bước",
       "toolNone": "Chưa gắn công cụ (chỉ tham khảo)",
       "toolTextToImage": "Tạo ảnh từ chữ",
       "toolLineArt": "Lên nét",

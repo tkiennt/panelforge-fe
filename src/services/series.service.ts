@@ -8,8 +8,11 @@ const MULTIPART = { headers: { 'Content-Type': 'multipart/form-data' } };
 
 export type SeriesImageKind = 'avatar' | 'banner';
 
-/** Mức AI sinh ảnh Producer chọn cho từng Series (KE_HOACH_AI_SINH_ANH mục 5). */
-export type AiImageLevel = 'Off' | 'SuggestOnly' | 'DraftPerStep';
+/**
+ * Mức AI sinh ảnh Producer chọn cho từng Series (KE_HOACH_AI_SINH_ANH mục 5).
+ * DraftPerStep ẩn theo spec V3 §6.3 (X12): API trả 400 khi ghi; Series cũ còn giá trị này coi như giá trị lạ (X12a).
+ */
+export type AiImageLevel = 'Off' | 'SuggestOnly';
 
 export type SeriesColorMode = 'Monochrome' | 'FullColor' | 'ColorFirstPages';
 
@@ -136,7 +139,7 @@ export interface UpdateSeriesRequest {
   /** null/undefined = giữ nguyên trạng thái hiện tại. */
   isCompleted?: boolean;
   allowSoloCreatorReview?: boolean;
-  /** Mức AI sinh ảnh của Series (Off | SuggestOnly | DraftPerStep); null/undefined = giữ nguyên. */
+  /** Mức AI sinh ảnh của Series (Off | SuggestOnly); null/undefined = giữ nguyên. */
   aiImageLevel?: AiImageLevel | null;
   /** Chế độ duyệt bài AI ở bước không cổng (HoldForReview | PassWithMark); null/undefined = giữ nguyên. */
   aiReviewMode?: AiReviewMode | null;

@@ -22,7 +22,6 @@ import {
   buildScriptReviewUrl,
   buildSeriesReviewQueueUrl,
 } from '@/app/routePaths';
-import { PageHeader } from '@/shared/ui/Surface';
 import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { Button } from '@/shared/ui/Button';
@@ -390,7 +389,8 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
 
   return (
     <div className='space-y-3.5 px-7 pb-10 pt-5 max-md:p-4' data-testid='editor-series-overview'>
-      <PageHeader title={series?.title ?? ''} description={subtitle} />
+      {/* Tên series nằm trên SeriesHeader (RDS-V01); ở đây chỉ giữ dòng phụ. */}
+      <p className='text-xs text-studio-ink-muted'>{subtitle}</p>
 
       <NeedsYouPanel
         items={needsYouItems}

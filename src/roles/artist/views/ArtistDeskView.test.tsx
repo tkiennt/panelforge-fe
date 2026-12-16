@@ -40,7 +40,7 @@ afterEach(() => {
 });
 
 describe('ArtistDeskView - Integrated Canva Sidebar (Script & Bible) + Bottom Page Manager', () => {
-  it('renders no AI tools when the series AI level is DraftPerStep', async () => {
+  it('renders no AI tools for a legacy series still at DraftPerStep (X12a)', async () => {
     vi.spyOn(seriesService, 'getSeriesById').mockResolvedValue({
       id: 'ser-1',
       workspaceId: 'ws-1',
@@ -48,7 +48,8 @@ describe('ArtistDeskView - Integrated Canva Sidebar (Script & Bible) + Bottom Pa
       readingDirection: 0,
       genre: 'Action',
       format: 'Manga',
-      aiImageLevel: 'DraftPerStep',
+      // Giá trị cũ không còn trong kiểu AiImageLevel (spec V3 §6.3 X12a)
+      aiImageLevel: 'DraftPerStep' as never,
       createdAt: '2026-01-01T00:00:00Z',
       chaptersCount: 0,
       chapters: [],

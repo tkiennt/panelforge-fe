@@ -292,18 +292,15 @@ describe('SeriesOverviewView.test.tsx', () => {
     renderView();
 
     await waitFor(() => {
-      expect(screen.getByText('Thần Thoại Kiếm Khách')).toBeInTheDocument();
+      expect(screen.getByTestId('kpi-overdue')).toBeInTheDocument();
     });
 
     const workBoardLink = screen.getByTestId('link-work-board');
     expect(workBoardLink).toBeInTheDocument();
     expect(workBoardLink).toHaveAttribute('href', '/workspaces/ws-1/series/ser-1/work');
     expect(workBoardLink).toHaveTextContent('Bảng việc');
-    // Không còn header bìa + dòng định dạng; tên series chỉ giữ ở h1 ẩn cho trình đọc màn hình.
+    // Tên series nằm trên SeriesHeader của route (RDS-V01), màn tổng quan không lặp lại.
     expect(screen.queryByTestId('series-header-cover')).not.toBeInTheDocument();
-    expect(
-      screen.getByRole('heading', { level: 1, name: 'Thần Thoại Kiếm Khách' }),
-    ).toBeInTheDocument();
     expect(
       within(screen.getByTestId('panel-series-todos')).getByTestId('btn-create-chapter'),
     ).toBeInTheDocument();
@@ -351,7 +348,7 @@ describe('SeriesOverviewView.test.tsx', () => {
 
     await waitFor(() => expect(bibleService.getBibleWorkCells).toHaveBeenCalled());
     await waitFor(() => {
-      expect(screen.getByText('Thần Thoại Kiếm Khách')).toBeInTheDocument();
+      expect(screen.getByTestId('kpi-overdue')).toBeInTheDocument();
     });
     expect(screen.queryByTestId('bible-gate-block')).not.toBeInTheDocument();
   });
@@ -364,7 +361,7 @@ describe('SeriesOverviewView.test.tsx', () => {
     renderView();
 
     await waitFor(() => {
-      expect(screen.getByText('Thần Thoại Kiếm Khách')).toBeInTheDocument();
+      expect(screen.getByTestId('kpi-overdue')).toBeInTheDocument();
     });
 
     // Nút tạo chương bị tắt
@@ -395,7 +392,7 @@ describe('SeriesOverviewView.test.tsx', () => {
     renderView();
 
     await waitFor(() => {
-      expect(screen.getByText('Thần Thoại Kiếm Khách')).toBeInTheDocument();
+      expect(screen.getByTestId('kpi-overdue')).toBeInTheDocument();
     });
 
     // KPI Chương đang làm vẫn hiển thị số lượng (2 chương đang làm: chap-2 sản xuất, chap-3 hậu kỳ)
@@ -423,7 +420,7 @@ describe('SeriesOverviewView.test.tsx', () => {
     renderView();
 
     await waitFor(() => {
-      expect(screen.getByText('Thần Thoại Kiếm Khách')).toBeInTheDocument();
+      expect(screen.getByTestId('kpi-overdue')).toBeInTheDocument();
     });
 
     // KPI việc trễ/chờ duyệt lấy từ tiến độ nên không bị lỗi thống kê duyệt kéo theo
@@ -438,7 +435,7 @@ describe('SeriesOverviewView.test.tsx', () => {
     renderView();
 
     await waitFor(() => {
-      expect(screen.getByText('Thần Thoại Kiếm Khách')).toBeInTheDocument();
+      expect(screen.getByTestId('kpi-overdue')).toBeInTheDocument();
     });
 
     expect(screen.queryByTestId('series-insights-tab-reasons')).not.toBeInTheDocument();
@@ -522,7 +519,7 @@ describe('SeriesOverviewView.test.tsx', () => {
     renderView();
 
     await waitFor(() => {
-      expect(screen.getByText('Thần Thoại Kiếm Khách')).toBeInTheDocument();
+      expect(screen.getByTestId('kpi-overdue')).toBeInTheDocument();
     });
 
     fireEvent.click(screen.getByTestId('kpi-overdue'));

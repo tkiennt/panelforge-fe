@@ -8,6 +8,8 @@ const mockT = (key: string, defaultVal?: string) => {
     'navigation.producer.revenue': 'Doanh thu',
     'navigation.producer.studioSettings': 'Cài đặt studio',
     'navigation.producer.seriesBible': 'Series Bible',
+    'navigation.seriesHeader.tabs.scriptPool': 'Kho kịch bản',
+    'navigation.seriesHeader.tabs.story': 'Cốt truyện',
     'navigation.producer.chapterProduction': 'Sản xuất chương',
     'navigation.producer.noChapters': 'Chưa có chương',
     'navigation.breadcrumbs.activeSeries': 'Active Series',
@@ -119,10 +121,13 @@ describe('getProducerBreadcrumb (§2.3)', () => {
       ]);
     });
 
-    it('series crew: › ‹Series› (link) › "Nhân sự"', () => {
+    it.each([
+      ['script-pool', 'Kho kịch bản'],
+      ['story', 'Cốt truyện'],
+    ])('series header tab %s: › ‹Series› (link) › tab label (RDS-V01)', (tab, label) => {
       expect(
         getProducerBreadcrumb({
-          pathname: `/workspaces/${workspaceId}/series/${seriesId}/crew`,
+          pathname: `/workspaces/${workspaceId}/series/${seriesId}/${tab}`,
           workspaceId,
           seriesId,
           seriesTitle,
@@ -130,7 +135,7 @@ describe('getProducerBreadcrumb (§2.3)', () => {
         }),
       ).toEqual([
         { label: seriesTitle, href: `/workspaces/${workspaceId}/series/${seriesId}/overview` },
-        { label: 'Nhân sự', current: true },
+        { label, current: true },
       ]);
     });
 

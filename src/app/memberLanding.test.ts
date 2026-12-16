@@ -17,16 +17,22 @@ describe('resolveMemberLanding (plan 17 Q1)', () => {
     ).toBe('/my-work');
   });
 
-  it('keeps Producers and users without a studio on the studio picker', () => {
+  it('sends a Producer of exactly one studio straight to it (RDS-V03)', () => {
+    expect(resolveMemberLanding([{ id: 'w1', isOwner: false, currentUserRole: 'Producer' }])).toBe(
+      '/workspaces/w1',
+    );
+    expect(resolveMemberLanding([{ id: 'w1', isOwner: true, currentUserRole: null }])).toBe(
+      '/workspaces/w1',
+    );
+  });
+
+  it('keeps Producers of several studios and users without a studio on the studio picker', () => {
     expect(
       resolveMemberLanding([
         { id: 'w1', isOwner: false, currentUserRole: 'Producer' },
         { id: 'w2', isOwner: false, currentUserRole: 'ARTIST' },
       ]),
     ).toBe('/workspaces');
-    expect(resolveMemberLanding([{ id: 'w1', isOwner: true, currentUserRole: null }])).toBe(
-      '/workspaces',
-    );
     expect(resolveMemberLanding([])).toBe('/workspaces');
   });
 });

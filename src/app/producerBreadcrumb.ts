@@ -80,11 +80,14 @@ export function getProducerBreadcrumb({
       return [leaf(title)];
     }
 
+    if (path.endsWith('/script-pool')) {
+      return [seriesCrumb, leaf(t('navigation.seriesHeader.tabs.scriptPool'))];
+    }
+    if (path.endsWith('/story')) {
+      return [seriesCrumb, leaf(t('navigation.seriesHeader.tabs.story'))];
+    }
     if (path.includes('/bible')) {
       return [seriesCrumb, leaf(t('navigation.producer.seriesBible', 'Series Bible'))];
-    }
-    if (path.endsWith('/crew')) {
-      return [seriesCrumb, leaf(t('navigation.producer.people', 'Nhân sự'))];
     }
     if (path.endsWith('/revenue')) {
       return [seriesCrumb, leaf(t('navigation.producer.revenue', 'Doanh thu'))];

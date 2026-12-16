@@ -25,8 +25,9 @@ vi.mock('@/shared/views/StudioOverviewView', () => ({
 vi.mock('@/shared/features/task-board/TaskBoard', () => ({
   default: () => <div data-testid='task-board' />,
 }));
-vi.mock('@/shared/features/series-crew/SeriesMembersView', () => ({
-  SeriesMembersView: () => <div data-testid='series-members-view' />,
+vi.mock('@/shared/features/series-crew/SeriesCrewDialog', () => ({
+  SeriesCrewDialog: ({ isOpen }: { isOpen: boolean }) =>
+    isOpen ? <div data-testid='series-crew-dialog' /> : null,
 }));
 vi.mock('@/shared/features/production/ContributorChapterFrame', () => ({
   ContributorChapterFrame: ({ role }: { role: string }) => (
@@ -48,6 +49,7 @@ vi.mock('@/services/series.service', () => ({
     getSeriesList: vi.fn().mockResolvedValue([]),
     getMySeries: vi.fn().mockResolvedValue([]),
     getSeriesById: vi.fn().mockResolvedValue({ id: 'ser-1', title: 'Series 1' }),
+    getSeriesMembers: vi.fn().mockResolvedValue([]),
     getSeriesProgress: vi.fn().mockResolvedValue({ chapters: [] }),
   },
 }));
@@ -207,10 +209,10 @@ describe('Route 4 cấp của Writer / Artist / Letterer (TASK-42.6)', () => {
       await expectLanded(`${S}/work`, `${S}/work`);
     });
 
-    it('Nhân sự series mở danh sách thành viên', async () => {
+    it('route crew cũ mở Tổng quan series kèm popup Ê-kíp (RDS-V02)', async () => {
       renderAs(role, `${S}/crew`);
-      expect(await screen.findByTestId('series-members-view')).toBeInTheDocument();
-      await expectLanded(`${S}/crew`, `${S}/crew`);
+      expect(await screen.findByTestId('series-crew-dialog')).toBeInTheDocument();
+      await expectLanded(`${S}/crew`, `${S}/overview?crew=1`);
     });
 
     it.each(['/workspaces/ws-1/overview', '/workspaces/ws-1/series'])(
@@ -243,7 +245,7 @@ type PickerCase = {
   role: WorkspaceRole;
   from: string;
   expected: string;
-  testId: 'contributor-chapter-frame' | 'series-members-view';
+  testId: 'contributor-chapter-frame' | 'series-crew-dialog';
 };
 
 const PICKER_CASES: PickerCase[] = [
@@ -292,8 +294,8 @@ const PICKER_CASES: PickerCase[] = [
   ...ROLES.map((role) => ({
     role,
     from: '/workspace?tab=crew',
-    expected: '/crew',
-    testId: 'series-members-view' as const,
+    expected: '/overview?crew=1',
+    testId: 'series-crew-dialog' as const,
   })),
   ...ROLES.map((role) => ({
     role,

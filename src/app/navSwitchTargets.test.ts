@@ -22,7 +22,7 @@ describe('seriesSwitchPath (TASK-42.6 #2)', () => {
 
   it.each([
     ['WRITER', `${S}/bible`, '', `${T}/bible`],
-    ['ARTIST', `${S}/crew`, '', `${T}/crew`],
+    ['ARTIST', `${S}/story`, '', `${T}/story`],
     ['LETTERER', `${S}/work`, '?flags=overdue', `${T}/work`],
     ['ARTIST', `${S}/read`, '', `${T}/read`],
     // Chương của series cũ không mang sang series mới.
