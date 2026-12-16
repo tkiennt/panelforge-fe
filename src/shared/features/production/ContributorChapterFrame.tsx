@@ -641,7 +641,7 @@ const AuthorWorkTab: React.FC<AuthorWorkTabProps> = ({
     });
   };
   const openLabel = t(
-    isArtist ? 'production.author.openArtist' : 'production.contributorFrame.openWriterDesk',
+    isArtist ? 'production.author.openArtist' : 'production.author.openWriter',
   );
 
   const stageById = useMemo(

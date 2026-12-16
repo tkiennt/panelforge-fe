@@ -198,7 +198,7 @@ describe('ContributorChapterFrame (CTR-05)', () => {
 
     renderFrame('WRITER', '/workspaces/ws-1/series/ser-1/production?chapter=chap-1&tab=work');
     expect(await screen.findByTestId('writer-script-work-item')).toHaveTextContent('Đang viết');
-    expect(screen.getByRole('button', { name: 'Mở bàn viết' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Viết kịch bản' })).toBeEnabled();
   });
 
   it('Letterer có tab Bản dịch', async () => {
