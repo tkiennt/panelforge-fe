@@ -7,8 +7,9 @@ import { I18nProvider } from '@/lib/i18n';
 import { storyService, type StoryLinkGraph } from '@/services/story.service';
 import StoryOutlineView from './StoryOutlineView';
 
-vi.mock('@/services/story.service', () => ({
-  storyService: { outline: vi.fn(), linkGraph: vi.fn() },
+vi.mock('@/services/story.service', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  storyService: { outline: vi.fn(), linkGraph: vi.fn(), threads: vi.fn() },
 }));
 
 const graph: StoryLinkGraph = {
@@ -61,6 +62,7 @@ const graph: StoryLinkGraph = {
 function show(role: string) {
   vi.mocked(storyService.outline).mockResolvedValue({ seriesId: 's', arcs: [], chapters: [] });
   vi.mocked(storyService.linkGraph).mockResolvedValue(graph);
+  vi.mocked(storyService.threads).mockResolvedValue([]);
   render(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}

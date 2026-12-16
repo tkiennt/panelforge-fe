@@ -61,6 +61,46 @@
       "Open": "Open",
       "Resolved": "Resolved",
       "Abandoned": "Abandoned"
+    },
+    "threads": {
+      "threadCreate": "Create thread",
+      "threadEdit": "Edit thread",
+      "beat": "Add beat",
+      "retract": "Retract beat",
+      "abandon": "Abandon thread",
+      "threadReopen": "Reopen thread",
+      "payoff": "Set planned payoff",
+      "entry": "Link Bible entry",
+      "unlink": "Unlink {name}",
+      "title": "Thread title",
+      "kind": "Thread type",
+      "beatKind": "Beat",
+      "setupChapter": "Setup chapter",
+      "beatChapter": "Chapter",
+      "plannedPayoff": "Planned payoff chapter",
+      "plannedPayoffAt": "Planned payoff: chapter {number}",
+      "reason": "Reason",
+      "pickChapter": "Choose a chapter",
+      "pickEntry": "Choose a Bible entry",
+      "empty": "No plot threads yet",
+      "lineDeleted": "Script line deleted",
+      "retracted": "Retracted: {reason}",
+      "loadFailed": "Couldn’t load the plot threads."
+    },
+    "due": {
+      "title": "Threads due in this arc",
+      "hint": "Settle each thread before closing the arc.",
+      "action": "What to do",
+      "attachPayoff": "Add the payoff in a chapter",
+      "movePayoff": "Move the planned payoff",
+      "abandon": "Abandon the thread",
+      "payoffChapter": "Payoff chapter",
+      "newChapter": "New planned chapter number"
+    },
+    "warning": {
+      "L1": "The payoff comes before the setup in reading order.",
+      "L9": "This mystery is resolved while a red herring is still unexplained.",
+      "L10": "This foreshadowing paid off without any hint."
     }
   },
   "aiAgents": {

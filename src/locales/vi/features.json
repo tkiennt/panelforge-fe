@@ -61,6 +61,46 @@
       "Open": "Đang mở",
       "Resolved": "Đã trả",
       "Abandoned": "Đã bỏ"
+    },
+    "threads": {
+      "threadCreate": "Tạo tuyến",
+      "threadEdit": "Sửa tuyến",
+      "beat": "Thêm dấu mốc",
+      "retract": "Rút dấu mốc",
+      "abandon": "Bỏ tuyến",
+      "threadReopen": "Mở lại tuyến",
+      "payoff": "Đặt chương trả dự kiến",
+      "entry": "Nối mục Bible",
+      "unlink": "Bỏ nối {name}",
+      "title": "Tên tuyến",
+      "kind": "Loại tuyến",
+      "beatKind": "Dấu mốc",
+      "setupChapter": "Chương thiết lập",
+      "beatChapter": "Chương",
+      "plannedPayoff": "Chương trả dự kiến",
+      "plannedPayoffAt": "Trả dự kiến: chương {number}",
+      "reason": "Lý do",
+      "pickChapter": "Chọn chương",
+      "pickEntry": "Chọn mục Bible",
+      "empty": "Chưa có tuyến truyện",
+      "lineDeleted": "Dòng kịch bản đã xoá",
+      "retracted": "Đã rút: {reason}",
+      "loadFailed": "Không tải được tuyến truyện."
+    },
+    "due": {
+      "title": "Tuyến đến hạn trong arc",
+      "hint": "Xử lý từng tuyến trước khi đóng arc.",
+      "action": "Cách xử lý",
+      "attachPayoff": "Gắn dấu mốc trả tuyến vào chương",
+      "movePayoff": "Dời chương trả dự kiến",
+      "abandon": "Bỏ tuyến",
+      "payoffChapter": "Chương trả tuyến",
+      "newChapter": "Số chương dự kiến mới"
+    },
+    "warning": {
+      "L1": "Dấu mốc trả tuyến đứng trước dấu mốc thiết lập theo thứ tự đọc.",
+      "L9": "Tuyến bí ẩn đã trả nhưng còn manh mối đánh lạc hướng chưa được giải.",
+      "L10": "Tuyến báo trước đã trả mà chưa có gợi ý nào."
     }
   },
   "aiAgents": {

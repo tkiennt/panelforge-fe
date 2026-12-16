@@ -31,6 +31,15 @@ interface StoryOutline {
 }
 
 export type BeatKind = 'Setup' | 'Hint' | 'Escalate' | 'Payoff' | 'RedHerring';
+/** Spec V3 §7.4 beat letters. */
+export const beatLetter: Record<BeatKind, string> = {
+  Setup: 'S',
+  Hint: 'H',
+  Escalate: 'E',
+  Payoff: 'P',
+  RedHerring: 'R',
+};
+
 export type ThreadKind = 'Foreshadowing' | 'Mystery' | 'Promise' | 'Subplot' | 'Relationship';
 export type ThreadStatus = 'Open' | 'Resolved' | 'Abandoned';
 
@@ -60,6 +69,63 @@ export interface StoryLinkGraph {
   }[];
 }
 
+export interface PlotBeatDto {
+  id: string;
+  beatKind: BeatKind;
+  chapterId: string;
+  chapterNumber: number;
+  scriptLineId: string | null;
+  lineOrder: number | null;
+  narrationMode: string | null;
+  quotedText: string | null;
+  isLineDeleted: boolean;
+  isRetracted: boolean;
+  createdBy: string;
+  createdAt: string;
+  retractedAt: string | null;
+  retractedBy: string | null;
+  retractedReason: string | null;
+}
+
+export interface PlotThreadDto {
+  id: string;
+  title: string;
+  kind: ThreadKind;
+  status: ThreadStatus;
+  openedInChapterId: string;
+  plannedPayoffChapter: number | null;
+  resolvedInChapterId: string | null;
+  ownerUserId: string;
+  abandonReason: string | null;
+  reopenReason: string | null;
+  rowVersion: number;
+  beats: PlotBeatDto[];
+  entries: { bibleEntryId: string; name: string; category: string }[];
+}
+
+export interface StoryWarning {
+  code: string;
+  message: string;
+}
+
+interface ThreadChange {
+  thread: PlotThreadDto;
+  warnings: StoryWarning[];
+}
+
+export interface DueThread {
+  threadId: string;
+  title: string;
+  kind: ThreadKind;
+  plannedPayoffChapter: number;
+  rowVersion: number;
+}
+
+export type ArcThreadResolution =
+  | { threadId: string; action: 'attachPayoff'; payoff: { chapterId: string } }
+  | { threadId: string; action: 'movePayoff'; newPlannedPayoffChapter: number }
+  | { threadId: string; action: 'abandon'; reason: string };
+
 const urls = API_ENDPOINTS.STORY;
 
 export const storyService = {
@@ -82,8 +148,18 @@ export const storyService = {
   async reorder(seriesId: string, arcs: { arcId: string; rowVersion: number }[]) {
     return (await axiosClient.put<StoryArcDto[]>(urls.ORDER(seriesId), { arcs })).data;
   },
-  async close(seriesId: string, arcId: string, rowVersion: number) {
-    return (await axiosClient.post<StoryArcDto>(urls.CLOSE(seriesId, arcId), { rowVersion })).data;
+  async close(
+    seriesId: string,
+    arcId: string,
+    rowVersion: number,
+    resolutions?: ArcThreadResolution[],
+  ) {
+    return (
+      await axiosClient.post<StoryArcDto & { warnings: StoryWarning[] }>(
+        urls.CLOSE(seriesId, arcId),
+        { rowVersion, resolutions },
+      )
+    ).data;
   },
   async reopen(seriesId: string, arcId: string, reason: string, rowVersion: number) {
     return (
@@ -105,5 +181,82 @@ export const storyService = {
   ) {
     return (await axiosClient.put<StoryChapterDto>(urls.STORY_TIME(seriesId, chapterId), payload))
       .data;
+  },
+  async threads(seriesId: string) {
+    return (await axiosClient.get<PlotThreadDto[]>(urls.THREADS(seriesId))).data;
+  },
+  async createThread(
+    seriesId: string,
+    payload: {
+      title: string;
+      kind: ThreadKind;
+      setup: { chapterId: string };
+      plannedPayoffChapter?: number;
+    },
+  ) {
+    return (await axiosClient.post<ThreadChange>(urls.THREADS(seriesId), payload)).data;
+  },
+  async editThread(
+    seriesId: string,
+    threadId: string,
+    payload: { title: string; kind: ThreadKind; rowVersion: number },
+  ) {
+    return (await axiosClient.put<ThreadChange>(urls.THREAD(seriesId, threadId), payload)).data;
+  },
+  async addBeat(
+    seriesId: string,
+    threadId: string,
+    payload: { beatKind: BeatKind; chapterId: string; rowVersion: number },
+  ) {
+    return (await axiosClient.post<ThreadChange>(urls.THREAD(seriesId, threadId, 'beats'), payload))
+      .data;
+  },
+  async retractBeat(
+    seriesId: string,
+    threadId: string,
+    beatId: string,
+    reason: string,
+    rowVersion: number,
+  ) {
+    return (
+      await axiosClient.post<ThreadChange>(
+        urls.THREAD(seriesId, threadId, `beats/${beatId}/retract`),
+        { reason, rowVersion },
+      )
+    ).data;
+  },
+  /** POST threads/{id}/abandon or /reopen, both take a reason. */
+  async setThreadStatus(
+    seriesId: string,
+    threadId: string,
+    action: 'abandon' | 'reopen',
+    reason: string,
+    rowVersion: number,
+  ) {
+    return (
+      await axiosClient.post<ThreadChange>(urls.THREAD(seriesId, threadId, action), {
+        reason,
+        rowVersion,
+      })
+    ).data;
+  },
+  async setPlannedPayoff(
+    seriesId: string,
+    threadId: string,
+    plannedPayoffChapter: number | null,
+    rowVersion: number,
+  ) {
+    return (
+      await axiosClient.put<ThreadChange>(urls.THREAD(seriesId, threadId, 'planned-payoff'), {
+        plannedPayoffChapter,
+        rowVersion,
+      })
+    ).data;
+  },
+  async linkEntry(seriesId: string, threadId: string, bibleEntryId: string, linked: boolean) {
+    const url = urls.THREAD(seriesId, threadId, `entries/${bibleEntryId}`);
+    return (
+      await (linked ? axiosClient.put<ThreadChange>(url) : axiosClient.delete<ThreadChange>(url))
+    ).data;
   },
 };

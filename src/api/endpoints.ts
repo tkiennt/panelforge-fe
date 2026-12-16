@@ -49,6 +49,9 @@ export const API_ENDPOINTS = {
       `/series/${id}/story/chapters/${chapterId}/arcs`,
     STORY_TIME: (id: string, chapterId: string) =>
       `/series/${id}/story/chapters/${chapterId}/story-time`,
+    THREADS: (id: string) => `/series/${id}/story/threads`,
+    THREAD: (id: string, threadId: string, action = '') =>
+      `/series/${id}/story/threads/${threadId}${action && `/${action}`}`,
   },
   CHAPTERS: {
     BY_SERIES: (seriesId: string) => `/Series/${seriesId}/chapters`,

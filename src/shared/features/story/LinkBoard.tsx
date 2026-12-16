@@ -2,16 +2,13 @@ import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import { useTranslation } from '@/lib/i18n';
-import { storyService, type BeatKind, type StoryLinkGraph } from '@/services/story.service';
+import {
+  beatLetter,
+  storyService,
+  type BeatKind,
+  type StoryLinkGraph,
+} from '@/services/story.service';
 import { Alert, Badge, Button, Card, LinkConnectors, LinkNode, SectionHeader } from '@/shared/ui';
-
-const beatLetter: Record<BeatKind, string> = {
-  Setup: 'S',
-  Hint: 'H',
-  Escalate: 'E',
-  Payoff: 'P',
-  RedHerring: 'R',
-};
 
 const categoryKey: Record<string, string> = {
   Character: 'bible.categories.character',
