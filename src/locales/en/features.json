@@ -987,5 +987,42 @@
       },
       "openReview": "Open script review"
     }
+  },
+  "scriptPool": {
+    "chapter": "Chapter {number}",
+    "listTwo": "{a} and {b}",
+    "listMany": "{a}, {b} and {rest} more chapters",
+    "tier": {
+      "Ready": "Ready",
+      "WaitingBible": "Waiting for Bible",
+      "NeedsWriter": "Needs Writer"
+    },
+    "check": {
+      "SCRIPT_HASH_SYNCED": "Latest save differs from the submitted script",
+      "MANIFEST_IN_SYNC": "The chapter's Series Bible changed after submission",
+      "CHAPTER_PAGES_READY": "The chapter has no pages",
+      "BIBLE_CANON_LOCKED": "Some Series Bible entries are not Canon locked"
+    },
+    "ready": "Ready",
+    "outOfOrder": "Out of order: {chapters} not locked yet",
+    "submitted": "Submitted {date}",
+    "openComments": "{comments} open comments",
+    "bible": "Bible {locked}/{total} Canon locked",
+    "pagesOfTarget": "{pages} of {target} pages",
+    "pages": "{pages} pages",
+    "start": "Start production",
+    "comment": "Comment on script",
+    "recall": "Withdraw to draft",
+    "outside": "Scripts outside the pool ({chapters})",
+    "empty": "No chapter has a script submitted for review",
+    "tierEmpty": "No chapters",
+    "reminderLabel": "Remind after N days",
+    "reminderHint": "0 turns reminders off, max 365",
+    "reminderInvalid": "Enter a whole number from 0 to 365",
+    "reminderSaved": "Saved",
+    "reminderText": "Producer is reminded after {days} days",
+    "reminderOff": "No Producer reminder",
+    "loadFailed": "Couldn’t load the script pool.",
+    "failed": "Couldn’t save the change."
   }
 }

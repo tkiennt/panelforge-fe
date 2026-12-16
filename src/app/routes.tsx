@@ -394,11 +394,7 @@ const SeriesHeader = lazy(() =>
   })),
 );
 const StoryOutlineView = lazy(() => import('@/shared/features/story/StoryOutlineView'));
-const SeriesTabPlaceholder = lazy(() =>
-  import('@/shared/features/series-header/SeriesHeader').then((m) => ({
-    default: m.SeriesTabPlaceholder,
-  })),
-);
+const ScriptPoolView = lazy(() => import('@/shared/features/script-pool/ScriptPoolView'));
 const StudioRevenueView = lazy(() =>
   import('@/roles/producer/views/StudioRevenueView').then((m) => ({
     default: m.StudioRevenueView,
@@ -1107,7 +1103,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                       path='script-pool'
                       element={guard(
                         ['PRODUCER', 'WRITER', 'EDITOR'],
-                        <SeriesTabPlaceholder tab='script-pool' />,
+                        <ScriptPoolView role={verifiedSeriesRole} />,
                       )}
                     />
                     <Route

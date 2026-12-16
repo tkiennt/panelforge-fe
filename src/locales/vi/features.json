@@ -987,5 +987,42 @@
       },
       "openReview": "Mở duyệt kịch bản"
     }
+  },
+  "scriptPool": {
+    "chapter": "Chương {number}",
+    "listTwo": "{a} và {b}",
+    "listMany": "{a}, {b} và {rest} chương khác",
+    "tier": {
+      "Ready": "Sẵn sàng",
+      "WaitingBible": "Chờ Bible",
+      "NeedsWriter": "Cần Writer"
+    },
+    "check": {
+      "SCRIPT_HASH_SYNCED": "Bản lưu mới nhất khác bản đã gửi duyệt",
+      "MANIFEST_IN_SYNC": "Series Bible của chương đổi sau lần gửi duyệt",
+      "CHAPTER_PAGES_READY": "Chương chưa có trang nào",
+      "BIBLE_CANON_LOCKED": "Còn mục Series Bible chưa khoá Canon"
+    },
+    "ready": "Sẵn sàng",
+    "outOfOrder": "Lệch thứ tự: {chapters} chưa khoá kịch bản",
+    "submitted": "Gửi {date}",
+    "openComments": "{comments} góp ý mở",
+    "bible": "Bible {locked}/{total} đã khoá Canon",
+    "pagesOfTarget": "{pages} trên {target} trang",
+    "pages": "{pages} trang",
+    "start": "Bắt đầu sản xuất",
+    "comment": "Góp ý kịch bản",
+    "recall": "Rút về bản thảo",
+    "outside": "Kịch bản ngoài kho ({chapters})",
+    "empty": "Chưa có chương nào gửi duyệt kịch bản",
+    "tierEmpty": "Không có chương",
+    "reminderLabel": "Nhắc sau N ngày",
+    "reminderHint": "0 là tắt nhắc, tối đa 365",
+    "reminderInvalid": "Nhập số nguyên từ 0 đến 365",
+    "reminderSaved": "Đã lưu",
+    "reminderText": "Nhắc Producer sau {days} ngày",
+    "reminderOff": "Không nhắc Producer",
+    "loadFailed": "Không tải được Kho kịch bản.",
+    "failed": "Không lưu được thay đổi."
   }
 }
