@@ -3,7 +3,8 @@ import { readKits } from '../themes/kitTokens';
 
 // Guards the layer/contrast pairs of plan 20 (VHC) §3.3 so a token tweak cannot
 // silently drop text below WCAG or flatten the page/card separation again.
-// Runs on every UI kit in src/styles/themes, light and dark.
+// Runs on every UI kit in src/styles/themes, light and dark, except probe: its loud
+// magenta/cyan values exist to expose untokenised colour, not to be read (RDS-S11).
 
 type Rgba = [number, number, number, number];
 
@@ -47,10 +48,15 @@ function ratio(theme: Record<string, string>, fg: string, bg: string): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-const themes = readKits().flatMap((kit) => [
-  [`${kit.name} light`, kit.light],
-  [`${kit.name} dark`, kit.dark],
-] as const);
+const themes = readKits()
+  .filter((kit) => kit.name !== 'probe')
+  .flatMap(
+    (kit) =>
+      [
+        [`${kit.name} light`, kit.light],
+        [`${kit.name} dark`, kit.dark],
+      ] as const,
+  );
 
 describe.each(themes)('studio tokens contrast (%s)', (_name, theme) => {
   it.each(['canvas', 'zone', 'raised', 'turn'])('ink-subtle and accent-text read on %s', (bg) => {
