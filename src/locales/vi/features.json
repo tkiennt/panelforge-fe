@@ -22,7 +22,86 @@
     "closed": "Đã đóng",
     "failed": "Không lưu được thay đổi.",
     "loadFailed": "Không tải được cốt truyện.",
-    "conflict": "Kiểm tra cốt truyện mới nhất trước khi thử lại."
+    "conflict": "Kiểm tra cốt truyện mới nhất trước khi thử lại.",
+    "links": {
+      "view": "Chế độ xem cốt truyện",
+      "outline": "Dàn ý",
+      "board": "Liên kết",
+      "hint": "Chọn một arc, chương, tuyến hoặc mục Bible để xem nó nối với gì.",
+      "arcsAndChapters": "Arc và chương",
+      "threads": "Tuyến truyện",
+      "entries": "Mục Series Bible",
+      "arc": "Arc",
+      "count": "{count} liên kết",
+      "none": "Chưa có liên kết",
+      "loadFailed": "Không tải được bảng liên kết.",
+      "inArc": "Thuộc arc {title}",
+      "hasChapter": "Gồm {chapter}",
+      "beatInChapter": "{beats} ở {chapter}",
+      "beatOfThread": "{beats} của tuyến {title}",
+      "thread": "Nối với tuyến {title}",
+      "entry": "Mục Bible {name}",
+      "appearsIn": "Xuất hiện ở {chapter}"
+    },
+    "beat": {
+      "Setup": "Thiết lập",
+      "Hint": "Gợi ý",
+      "Escalate": "Leo thang",
+      "Payoff": "Trả tuyến",
+      "RedHerring": "Đánh lạc hướng"
+    },
+    "threadKind": {
+      "Foreshadowing": "Báo trước",
+      "Mystery": "Bí ẩn",
+      "Promise": "Lời hứa",
+      "Subplot": "Tuyến phụ",
+      "Relationship": "Quan hệ"
+    },
+    "threadStatus": {
+      "Open": "Đang mở",
+      "Resolved": "Đã trả",
+      "Abandoned": "Đã bỏ"
+    },
+    "threads": {
+      "threadCreate": "Tạo tuyến",
+      "threadEdit": "Sửa tuyến",
+      "beat": "Thêm dấu mốc",
+      "retract": "Rút dấu mốc",
+      "abandon": "Bỏ tuyến",
+      "threadReopen": "Mở lại tuyến",
+      "payoff": "Đặt chương trả dự kiến",
+      "entry": "Nối mục Bible",
+      "unlink": "Bỏ nối {name}",
+      "title": "Tên tuyến",
+      "kind": "Loại tuyến",
+      "beatKind": "Dấu mốc",
+      "setupChapter": "Chương thiết lập",
+      "beatChapter": "Chương",
+      "plannedPayoff": "Chương trả dự kiến",
+      "plannedPayoffAt": "Trả dự kiến: chương {number}",
+      "reason": "Lý do",
+      "pickChapter": "Chọn chương",
+      "pickEntry": "Chọn mục Bible",
+      "empty": "Chưa có tuyến truyện",
+      "lineDeleted": "Dòng kịch bản đã xoá",
+      "retracted": "Đã rút: {reason}",
+      "loadFailed": "Không tải được tuyến truyện."
+    },
+    "due": {
+      "title": "Tuyến đến hạn trong arc",
+      "hint": "Xử lý từng tuyến trước khi đóng arc.",
+      "action": "Cách xử lý",
+      "attachPayoff": "Gắn dấu mốc trả tuyến vào chương",
+      "movePayoff": "Dời chương trả dự kiến",
+      "abandon": "Bỏ tuyến",
+      "payoffChapter": "Chương trả tuyến",
+      "newChapter": "Số chương dự kiến mới"
+    },
+    "warning": {
+      "L1": "Dấu mốc trả tuyến đứng trước dấu mốc thiết lập theo thứ tự đọc.",
+      "L9": "Tuyến bí ẩn đã trả nhưng còn manh mối đánh lạc hướng chưa được giải.",
+      "L10": "Tuyến báo trước đã trả mà chưa có gợi ý nào."
+    }
   },
   "aiAgents": {
     "thumbnailPreviewAlt": "Ảnh xem trước",

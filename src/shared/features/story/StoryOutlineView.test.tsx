@@ -7,7 +7,8 @@ import { I18nProvider } from '@/lib/i18n';
 import { storyService, type StoryArcDto, type StoryChapterDto } from '@/services/story.service';
 import StoryOutlineView from './StoryOutlineView';
 
-vi.mock('@/services/story.service', () => ({
+vi.mock('@/services/story.service', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   storyService: {
     outline: vi.fn(),
     close: vi.fn(),
@@ -15,6 +16,7 @@ vi.mock('@/services/story.service', () => ({
     assign: vi.fn(),
     reorder: vi.fn(),
     setTime: vi.fn(),
+    threads: vi.fn(),
   },
 }));
 
@@ -41,6 +43,7 @@ const chapter: StoryChapterDto = {
 };
 function show(role: string, arcs = [arc], chapters = [chapter]) {
   vi.mocked(storyService.outline).mockResolvedValue({ seriesId: 's', arcs, chapters });
+  vi.mocked(storyService.threads).mockResolvedValue([]);
   render(
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}

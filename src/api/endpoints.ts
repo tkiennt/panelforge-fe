@@ -39,6 +39,7 @@ export const API_ENDPOINTS = {
   },
   STORY: {
     OUTLINE: (id: string) => `/series/${id}/story/outline`,
+    LINK_GRAPH: (id: string) => `/series/${id}/story/link-graph`,
     ARCS: (id: string) => `/series/${id}/story/arcs`,
     ORDER: (id: string) => `/series/${id}/story/arcs/order`,
     ARC: (id: string, arcId: string) => `/series/${id}/story/arcs/${arcId}`,
@@ -48,6 +49,9 @@ export const API_ENDPOINTS = {
       `/series/${id}/story/chapters/${chapterId}/arcs`,
     STORY_TIME: (id: string, chapterId: string) =>
       `/series/${id}/story/chapters/${chapterId}/story-time`,
+    THREADS: (id: string) => `/series/${id}/story/threads`,
+    THREAD: (id: string, threadId: string, action = '') =>
+      `/series/${id}/story/threads/${threadId}${action && `/${action}`}`,
   },
   SCRIPT_POOL: {
     BASE: (seriesId: string) => `/series/${seriesId}/script-pool`,

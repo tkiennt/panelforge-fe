@@ -2,12 +2,32 @@ import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
-import { ArrowDown, ArrowUp, BookOpen, Plus } from 'lucide-react';
+import { ArrowDown, ArrowUp, BookOpen, ListTree, Network, Plus } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { storyService } from '@/services/story.service';
-import { Alert, Badge, Button, Card, EmptyState, PageHeader, SectionHeader } from '@/shared/ui';
+import {
+  storyService,
+  type DueThread,
+  type StoryArcDto,
+  type StoryWarning,
+} from '@/services/story.service';
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  PageHeader,
+  SectionHeader,
+  SegTabs,
+} from '@/shared/ui';
 import { ChapterRows } from './ChapterRows';
+import { DueThreadsDialog } from './DueThreadsDialog';
+import { LinkBoard } from './LinkBoard';
 import { StoryDialog, type StoryEdit } from './StoryDialog';
+import { ThreadDialog, type ThreadEdit } from './ThreadDialog';
+import { ThreadList } from './ThreadList';
+
+const warningCodes = ['L1', 'L9', 'L10'];
 
 const statusLabel = {
   Planned: 'features.story.planned',
@@ -23,32 +43,67 @@ export default function StoryOutlineView({ role }: { role?: string | null }) {
 function Outline({ seriesId, role }: { seriesId: string; role?: string | null }) {
   const { t } = useTranslation();
   const [edit, setEdit] = useState<StoryEdit | null>(null);
+  const [view, setView] = useState('outline');
+  const [threadEdit, setThreadEdit] = useState<ThreadEdit | null>(null);
+  const [due, setDue] = useState<DueThread[] | null>(null);
+  const [warnings, setWarnings] = useState<StoryWarning[]>([]);
+  const [closing, setClosing] = useState<StoryArcDto | null>(null);
   const writer = role?.toUpperCase() === 'WRITER';
+  const publisher = role?.toUpperCase() === 'PUBLISHER';
   const canAssign = writer || role?.toUpperCase() === 'PRODUCER';
   const outline = useQuery({
     queryKey: ['story-outline', seriesId],
     queryFn: () => storyService.outline(seriesId),
     enabled: Boolean(seriesId),
   });
+  const threads = useQuery({
+    queryKey: ['story-threads', seriesId],
+    queryFn: () => storyService.threads(seriesId),
+    enabled: Boolean(seriesId) && !publisher,
+  });
+  const reload = () => Promise.all([outline.refetch(), !publisher && threads.refetch()]);
+  const closeDialogs = () => {
+    setEdit(null);
+    setThreadEdit(null);
+    setDue(null);
+  };
   const mutation = useMutation({
     mutationFn: (request: () => Promise<unknown>) => request(),
     retry: false,
-    onSuccess: async () => {
-      setEdit(null);
-      await outline.refetch();
+    onSuccess: async (result) => {
+      closeDialogs();
+      setWarnings((result as { warnings?: StoryWarning[] } | undefined)?.warnings ?? []);
+      await reload();
     },
     onError: async (error) => {
-      if (isAxiosError(error) && error.response?.status === 409) {
-        setEdit(null);
-        await outline.refetch();
-      }
+      if (!isAxiosError<{ details?: { dueThreads?: DueThread[] } }>(error)) return;
+      if (error.response?.status !== 409) return;
+      const dueThreads = error.response.data?.details?.dueThreads;
+      closeDialogs();
+      if (dueThreads?.length && closing) setDue(dueThreads);
+      await reload();
     },
   });
+  const closeArc = (arc: StoryArcDto) => {
+    setClosing(arc);
+    setWarnings([]);
+    mutation.mutate(() => storyService.close(seriesId, arc.id, arc.rowVersion));
+  };
+  const saveThread = (request: () => Promise<unknown>) => {
+    setClosing(null);
+    mutation.mutate(request);
+  };
+  const openThread = (next: ThreadEdit) => {
+    mutation.reset();
+    setWarnings([]);
+    setThreadEdit(next);
+  };
   const response = isAxiosError<{ error: string }>(mutation.error)
     ? mutation.error.response
     : undefined;
   const message = mutation.error ? response?.data?.error || t('features.story.failed') : undefined;
   const open = (next: StoryEdit) => {
+    setClosing(null);
     mutation.reset();
     setEdit(next);
   };
@@ -57,6 +112,35 @@ function Outline({ seriesId, role }: { seriesId: string; role?: string | null })
       {t('common.actions.refresh')}
     </Button>
   );
+  const header = (
+    <PageHeader
+      as='h2'
+      title={t('navigation.seriesHeader.tabs.story')}
+      actions={
+        role?.toUpperCase() !== 'PUBLISHER' && (
+          <SegTabs
+            idPrefix='story-view'
+            aria-label={t('features.story.links.view')}
+            value={view}
+            onChange={setView}
+            items={[
+              { id: 'outline', label: t('features.story.links.outline'), icon: <ListTree /> },
+              { id: 'links', label: t('features.story.links.board'), icon: <Network /> },
+            ]}
+          />
+        )
+      }
+    />
+  );
+  if (view === 'links')
+    return (
+      <div className='min-w-0 space-y-4 px-4 py-5 text-studio-ink [overflow-wrap:anywhere] md:px-7'>
+        {header}
+        <div id='story-view-panel-links' role='tabpanel' aria-labelledby='story-view-segtab-links'>
+          <LinkBoard seriesId={seriesId} />
+        </div>
+      </div>
+    );
   if (outline.isError)
     return (
       <Alert tone='danger' action={refresh}>
@@ -95,14 +179,35 @@ function Outline({ seriesId, role }: { seriesId: string; role?: string | null })
   }
   return (
     <div className='min-w-0 space-y-4 px-4 py-5 text-studio-ink [overflow-wrap:anywhere] md:px-7'>
-      <PageHeader as='h2' title={t('navigation.seriesHeader.tabs.story')} />
-      {message && !edit && (
+      {header}
+      {warnings.length > 0 && (
+        <Alert tone='info'>
+          <ul>
+            {warnings.map((warning) => (
+              <li key={warning.code + warning.message}>
+                {warningCodes.includes(warning.code)
+                  ? t(`features.story.warning.${warning.code}`)
+                  : warning.message}
+              </li>
+            ))}
+          </ul>
+        </Alert>
+      )}
+      {message && !edit && !threadEdit && !due && (
         <Alert tone='danger' action={response?.status === 409 && refresh}>
           <p>{message}</p>
           {response?.status === 409 && <p>{t('features.story.conflict')}</p>}
         </Alert>
       )}
-      <fieldset disabled={mutation.isPending} className='min-w-0 space-y-4'>
+      <fieldset
+        disabled={mutation.isPending}
+        className='min-w-0 space-y-4'
+        {...(role?.toUpperCase() !== 'PUBLISHER' && {
+          id: 'story-view-panel-outline',
+          role: 'tabpanel',
+          'aria-labelledby': 'story-view-segtab-outline',
+        })}
+      >
         {!arcs.length ? (
           <EmptyState icon={<BookOpen />} title={t('features.story.empty')} action={create} />
         ) : (
@@ -133,12 +238,7 @@ function Outline({ seriesId, role }: { seriesId: string; role?: string | null })
                       {t('features.story.reopen')}
                     </Button>
                   ) : (
-                    <Button
-                      size='sm'
-                      onClick={() =>
-                        mutation.mutate(() => storyService.close(seriesId, arc.id, arc.rowVersion))
-                      }
-                    >
+                    <Button size='sm' onClick={() => closeArc(arc)}>
                       {t('features.story.close')}
                     </Button>
                   )}
@@ -174,6 +274,22 @@ function Outline({ seriesId, role }: { seriesId: string; role?: string | null })
             {...chapterActions}
           />
         </Card>
+        {threads.data && (
+          <ThreadList
+            threads={threads.data}
+            writer={writer}
+            onEdit={openThread}
+            onUnlink={(thread, entryId) =>
+              saveThread(() => storyService.linkEntry(seriesId, thread.id, entryId, false))
+            }
+          />
+        )}
+        {threads.isError && (
+          <Alert tone='danger'>
+            {(isAxiosError(threads.error) && threads.error.response?.data?.error) ||
+              t('features.story.threads.loadFailed')}
+          </Alert>
+        )}
       </fieldset>
       {edit && (
         <StoryDialog
@@ -186,6 +302,39 @@ function Outline({ seriesId, role }: { seriesId: string; role?: string | null })
           onClose={() => {
             setEdit(null);
             mutation.reset();
+          }}
+        />
+      )}
+      {threadEdit && (
+        <ThreadDialog
+          seriesId={seriesId}
+          edit={threadEdit}
+          chapters={chapters}
+          busy={mutation.isPending}
+          save={saveThread}
+          error={message}
+          onClose={() => {
+            setThreadEdit(null);
+            mutation.reset();
+          }}
+        />
+      )}
+      {due && closing && (
+        <DueThreadsDialog
+          arc={closing}
+          due={due}
+          chapters={chapters}
+          busy={mutation.isPending}
+          error={message}
+          onClose={() => {
+            setDue(null);
+            mutation.reset();
+          }}
+          onSubmit={(resolutions) => {
+            const arc = arcs.find(({ id }) => id === closing.id) ?? closing;
+            mutation.mutate(() =>
+              storyService.close(seriesId, arc.id, arc.rowVersion, resolutions),
+            );
           }}
         />
       )}

@@ -22,7 +22,86 @@
     "closed": "Closed",
     "failed": "Couldn’t save the change.",
     "loadFailed": "Couldn’t load the story outline.",
-    "conflict": "Review the latest outline before trying again."
+    "conflict": "Review the latest outline before trying again.",
+    "links": {
+      "view": "Story view",
+      "outline": "Outline",
+      "board": "Links",
+      "hint": "Select an arc, chapter, thread or Bible entry to see what it connects to.",
+      "arcsAndChapters": "Arcs and chapters",
+      "threads": "Plot threads",
+      "entries": "Series Bible entries",
+      "arc": "Arc",
+      "count": "{count} links",
+      "none": "No links yet",
+      "loadFailed": "Couldn’t load the link board.",
+      "inArc": "In arc {title}",
+      "hasChapter": "Contains {chapter}",
+      "beatInChapter": "{beats} in {chapter}",
+      "beatOfThread": "{beats} of thread {title}",
+      "thread": "Linked to thread {title}",
+      "entry": "Bible entry {name}",
+      "appearsIn": "Appears in {chapter}"
+    },
+    "beat": {
+      "Setup": "Setup",
+      "Hint": "Hint",
+      "Escalate": "Escalate",
+      "Payoff": "Payoff",
+      "RedHerring": "Red herring"
+    },
+    "threadKind": {
+      "Foreshadowing": "Foreshadowing",
+      "Mystery": "Mystery",
+      "Promise": "Promise",
+      "Subplot": "Subplot",
+      "Relationship": "Relationship"
+    },
+    "threadStatus": {
+      "Open": "Open",
+      "Resolved": "Resolved",
+      "Abandoned": "Abandoned"
+    },
+    "threads": {
+      "threadCreate": "Create thread",
+      "threadEdit": "Edit thread",
+      "beat": "Add beat",
+      "retract": "Retract beat",
+      "abandon": "Abandon thread",
+      "threadReopen": "Reopen thread",
+      "payoff": "Set planned payoff",
+      "entry": "Link Bible entry",
+      "unlink": "Unlink {name}",
+      "title": "Thread title",
+      "kind": "Thread type",
+      "beatKind": "Beat",
+      "setupChapter": "Setup chapter",
+      "beatChapter": "Chapter",
+      "plannedPayoff": "Planned payoff chapter",
+      "plannedPayoffAt": "Planned payoff: chapter {number}",
+      "reason": "Reason",
+      "pickChapter": "Choose a chapter",
+      "pickEntry": "Choose a Bible entry",
+      "empty": "No plot threads yet",
+      "lineDeleted": "Script line deleted",
+      "retracted": "Retracted: {reason}",
+      "loadFailed": "Couldn’t load the plot threads."
+    },
+    "due": {
+      "title": "Threads due in this arc",
+      "hint": "Settle each thread before closing the arc.",
+      "action": "What to do",
+      "attachPayoff": "Add the payoff in a chapter",
+      "movePayoff": "Move the planned payoff",
+      "abandon": "Abandon the thread",
+      "payoffChapter": "Payoff chapter",
+      "newChapter": "New planned chapter number"
+    },
+    "warning": {
+      "L1": "The payoff comes before the setup in reading order.",
+      "L9": "This mystery is resolved while a red herring is still unexplained.",
+      "L10": "This foreshadowing paid off without any hint."
+    }
   },
   "aiAgents": {
     "thumbnailPreviewAlt": "Thumbnail",
