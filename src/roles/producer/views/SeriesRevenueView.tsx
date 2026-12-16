@@ -241,7 +241,7 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
     ) : undefined;
 
   return (
-    <div className='w-full min-h-screen bg-studio-canvas dark:bg-stone-900 font-sans text-studio-ink dark:text-stone-100 flex flex-col min-w-0'>
+    <div className='w-full min-h-screen bg-studio-canvas dark:bg-studio-paper-pure font-sans text-studio-ink dark:text-stone-100 flex flex-col min-w-0'>
       <ProducerSharedHeader
         mode='series'
         hideBackLink

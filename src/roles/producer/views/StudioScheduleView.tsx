@@ -331,7 +331,7 @@ export const StudioScheduleView: React.FC<StudioScheduleViewProps> = ({
           <button
             type='button'
             onClick={clearSeriesFilter}
-            className='focus-ring inline-flex cursor-pointer items-center gap-1 rounded-full border border-studio-line-soft/80 bg-studio-paper-pure px-2 py-0.5 font-medium text-studio-ink-muted hover:bg-studio-paper-warm dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200'
+            className='focus-ring inline-flex cursor-pointer items-center gap-1 rounded-full border border-studio-line-soft/80 bg-studio-paper-pure px-2 py-0.5 font-medium text-studio-ink-muted hover:bg-studio-paper-warm dark:border-stone-700 dark:bg-studio-paper-pure dark:text-stone-200'
           >
             <X className='size-3.5' aria-hidden='true' />
             {t('producer.schedule.clearSeriesFilter')}

@@ -584,7 +584,7 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
                       type='button'
                       onClick={() => handleTabChange('translations')}
                       data-testid='open-translations-tab'
-                      className='inline-flex h-7 items-center gap-1 rounded-md border border-studio-line-soft bg-studio-paper-pure px-2 text-xs font-semibold text-studio-ink-muted hover:border-studio-accent-border hover:text-orange-700 cursor-pointer dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200'
+                      className='inline-flex h-7 items-center gap-1 rounded-md border border-studio-line-soft bg-studio-paper-pure px-2 text-xs font-semibold text-studio-ink-muted hover:border-studio-accent-border hover:text-orange-700 cursor-pointer dark:border-stone-700 dark:bg-studio-paper-pure dark:text-stone-200'
                     >
                       {t('production.productionTabs.translations', 'Bản dịch')}
                     </button>
