@@ -16,22 +16,22 @@
   --font-handwriting: 'Patrick Hand', 'Be Vietnam Pro', cursive, sans-serif;
   --font-studio: 'Be Vietnam Pro', 'Inter', 'Plus Jakarta Sans', sans-serif;
   /* Universal PanelForge Manga Studio Tokens (Hallmark Tier-1 Compliant) */
-  --color-studio-ink: var(--studio-ink, #1c1917);
-  --color-studio-ink-muted: var(--studio-ink-muted, #57534e);
-  --color-studio-ink-subtle: var(--studio-ink-subtle, #78716c);
-  --color-studio-ink-faint: var(--studio-ink-faint, #a8a29e);
+  --color-studio-ink: var(--studio-ink);
+  --color-studio-ink-muted: var(--studio-ink-muted);
+  --color-studio-ink-subtle: var(--studio-ink-subtle);
+  --color-studio-ink-faint: var(--studio-ink-faint);
 
-  --color-studio-paper: var(--studio-paper, #f3f0e9);
-  --color-studio-paper-card: var(--studio-paper-card, #fcfbf8);
-  --color-studio-paper-warm: var(--studio-paper-warm, #faf8f5);
-  --color-studio-paper-deckle: var(--studio-paper-deckle, #eae5dc);
-  --color-studio-paper-pure: var(--studio-paper-pure, #ffffff);
+  --color-studio-paper: var(--studio-paper);
+  --color-studio-paper-card: var(--studio-paper-card);
+  --color-studio-paper-warm: var(--studio-paper-warm);
+  --color-studio-paper-deckle: var(--studio-paper-deckle);
+  --color-studio-paper-pure: var(--studio-paper-pure);
 
-  --color-studio-line: var(--studio-line, #d8d2c5);
-  --color-studio-line-soft: var(--studio-line-soft, #e8e4da);
-  --color-studio-line-strong: var(--studio-line-strong, #a8a29e);
-  --color-studio-hover: var(--studio-hover, #f5f5f4);
-  --color-studio-track: var(--studio-track, #e7e5e4);
+  --color-studio-line: var(--studio-line);
+  --color-studio-line-soft: var(--studio-line-soft);
+  --color-studio-line-strong: var(--studio-line-strong);
+  --color-studio-hover: var(--studio-hover);
+  --color-studio-track: var(--studio-track);
   --color-studio-canvas: var(--studio-canvas);
   --color-studio-zone: var(--studio-zone);
   --color-studio-raised: var(--studio-raised);
@@ -41,20 +41,20 @@
   --color-studio-line-card: var(--studio-line-card);
   --color-studio-line-control: var(--studio-line-control);
 
-  --color-studio-accent: var(--studio-accent, #f97316);
-  --color-studio-accent-hover: var(--studio-accent-hover, #ea580c);
-  --color-studio-accent-dark: var(--studio-accent-dark, #c2410c);
-  --color-studio-accent-soft: var(--studio-accent-soft, #fff2e6);
-  --color-studio-accent-border: var(--studio-accent-border, #fdba74);
-  --color-studio-accent-ink: var(--studio-accent-ink, #fff);
-  --color-studio-accent-text: var(--studio-accent-text, #c2410c);
+  --color-studio-accent: var(--studio-accent);
+  --color-studio-accent-hover: var(--studio-accent-hover);
+  --color-studio-accent-dark: var(--studio-accent-dark);
+  --color-studio-accent-soft: var(--studio-accent-soft);
+  --color-studio-accent-border: var(--studio-accent-border);
+  --color-studio-accent-ink: var(--studio-accent-ink);
+  --color-studio-accent-text: var(--studio-accent-text);
 
-  --color-studio-mint: var(--studio-mint, #119c72);
-  --color-studio-mint-soft: var(--studio-mint-soft, #ecfdf5);
-  --color-studio-amber: var(--studio-amber, #d6731e);
-  --color-studio-amber-soft: var(--studio-amber-soft, #fffbeb);
-  --color-studio-danger: var(--studio-danger, #d93a55);
-  --color-studio-danger-soft: var(--studio-danger-soft, #fef2f2);
+  --color-studio-mint: var(--studio-mint);
+  --color-studio-mint-soft: var(--studio-mint-soft);
+  --color-studio-amber: var(--studio-amber);
+  --color-studio-amber-soft: var(--studio-amber-soft);
+  --color-studio-danger: var(--studio-danger);
+  --color-studio-danger-soft: var(--studio-danger-soft);
   --color-studio-success: var(--studio-status-success);
   --color-studio-warning: var(--studio-status-warning);
   --color-studio-info: var(--studio-status-info);
@@ -80,98 +80,98 @@
   --z-index-studio-toast: var(--studio-z-toast);
   --z-index-studio-tooltip: var(--studio-z-tooltip);
 
-  --color-ink-black: #171717;
-  --color-ink-dark: #262626;
-  --color-ink-gray: #555555;
-  --color-ink-light: #888888;
+  --color-ink-black: var(--studio-legacy-ink-black);
+  --color-ink-dark: var(--studio-legacy-ink-dark);
+  --color-ink-gray: var(--studio-legacy-ink-gray);
+  --color-ink-light: var(--studio-legacy-ink-light);
 
-  --color-paper-canvas: #ffffff;
-  --color-paper: #fffefa;
-  --color-paper-warm: #faf8f5;
-  --color-paper-muted: #f4f1ea;
+  --color-paper-canvas: var(--studio-legacy-paper-canvas);
+  --color-paper: var(--studio-legacy-paper-card);
+  --color-paper-warm: var(--studio-legacy-paper-warm);
+  --color-paper-muted: var(--studio-legacy-paper-muted);
 
-  --color-tangerine: #f97316;
-  --color-tangerine-hover: #ea580c;
-  --color-tangerine-burnt: #c2410c;
-  --color-tangerine-light: #fff7ed;
-  --color-tangerine-border: #fdba74;
+  --color-tangerine: var(--studio-legacy-tangerine);
+  --color-tangerine-hover: var(--studio-legacy-tangerine-hover);
+  --color-tangerine-burnt: var(--studio-legacy-tangerine-burnt);
+  --color-tangerine-light: var(--studio-legacy-tangerine-light);
+  --color-tangerine-border: var(--studio-legacy-tangerine-border);
 
   /* PanelForge Landing Page Manuscript & Paper Design Tokens */
-  --color-landing-paper: #f3f0e9;
-  --color-landing-paper-light: #fcfbf8;
-  --color-landing-paper-secondary: #eae5dc;
-  --color-landing-paper-card: #fffefa;
-  --color-landing-paper-deckle: #faf7f0;
-  --color-landing-ink: #1c1917;
-  --color-landing-ink-muted: #57534e;
-  --color-landing-border: #d8d2c5;
-  --color-landing-orange: #f97316;
-  --color-landing-orange-hover: #ea580c;
+  --color-landing-paper: var(--studio-legacy-landing-paper);
+  --color-landing-paper-light: var(--studio-surface-ink-text);
+  --color-landing-paper-secondary: var(--studio-legacy-landing-paper-secondary);
+  --color-landing-paper-card: var(--studio-legacy-landing-paper-card);
+  --color-landing-paper-deckle: var(--studio-legacy-landing-paper-deckle);
+  --color-landing-ink: var(--studio-legacy-landing-ink);
+  --color-landing-ink-muted: var(--studio-legacy-landing-ink-muted);
+  --color-landing-border: var(--studio-legacy-landing-border);
+  --color-landing-orange: var(--studio-legacy-landing-orange);
+  --color-landing-orange-hover: var(--studio-legacy-landing-orange-hover);
 
-  --color-ai-violet: #8b5cf6;
-  --color-ai-violet-light: #f5f3ff;
-  --color-ai-deep: #6d28d9;
-  --color-ai-surface: #f3e8ff;
+  --color-ai-violet: var(--studio-legacy-ai-violet);
+  --color-ai-violet-light: var(--studio-legacy-ai-violet-light);
+  --color-ai-deep: var(--studio-legacy-ai-deep);
+  --color-ai-surface: var(--studio-legacy-ai-surface);
 
-  --color-status-mint: #10b981;
-  --color-status-mint-dark: #059669;
-  --color-status-mint-surface: #ecfdf5;
-  --color-status-amber: #f59e0b;
-  --color-status-amber-dark: #d97706;
-  --color-status-amber-surface: #fffbeb;
+  --color-status-mint: var(--studio-legacy-status-mint);
+  --color-status-mint-dark: var(--studio-legacy-status-mint-dark);
+  --color-status-mint-surface: var(--studio-legacy-status-mint-surface);
+  --color-status-amber: var(--studio-legacy-status-amber);
+  --color-status-amber-dark: var(--studio-legacy-status-amber-dark);
+  --color-status-amber-surface: var(--studio-legacy-status-amber-surface);
 
   /* Editorial AI Studio Design Tokens (Quiet Editorial & Atmospheric Canvas) */
-  --color-canvas-editorial: #f5f5f5;
-  --color-canvas-soft: #fafafa;
-  --color-canvas-deep: #0c0a09;
-  --color-ink: #0c0a09;
-  --color-ink-primary: #292524;
-  --color-ink-primary-active: #0c0a09;
-  --color-body-editorial: #4e4e4e;
-  --color-body-strong: #292524;
-  --color-muted-editorial: #777169;
-  --color-muted-soft: #a8a29e;
-  --color-hairline: #e7e5e4;
-  --color-hairline-soft: #f0efed;
-  --color-hairline-strong: #d6d3d1;
-  --color-surface-card: #ffffff;
-  --color-surface-strong: #f0efed;
+  --color-canvas-editorial: var(--studio-legacy-canvas-editorial);
+  --color-canvas-soft: var(--studio-legacy-canvas-soft);
+  --color-canvas-deep: var(--studio-legacy-canvas-deep);
+  --color-ink: var(--studio-legacy-ink);
+  --color-ink-primary: var(--studio-legacy-ink-primary);
+  --color-ink-primary-active: var(--studio-legacy-ink-primary-active);
+  --color-body-editorial: var(--studio-legacy-body-editorial);
+  --color-body-strong: var(--studio-legacy-body-strong);
+  --color-muted-editorial: var(--studio-legacy-muted-editorial);
+  --color-muted-soft: var(--studio-legacy-muted-soft);
+  --color-hairline: var(--studio-legacy-hairline);
+  --color-hairline-soft: var(--studio-legacy-hairline-soft);
+  --color-hairline-strong: var(--studio-legacy-hairline-strong);
+  --color-surface-card: var(--studio-legacy-surface-card);
+  --color-surface-strong: var(--studio-legacy-surface-strong);
 
   /* Shared Hero & Auth Identity Tokens */
-  --color-charcoal-ink: #0c0a09;
-  --color-charcoal-deep: #171717;
-  --color-charcoal-cta: #292524;
-  --color-charcoal-cta-hover: #0c0a09;
-  --color-charcoal-desk: #1a1714;
-  --color-editorial-muted: #777169;
-  --color-editorial-body: #4e4e4e;
-  --color-paper-base: #faf8f5;
-  --color-paper-card: #fffefa;
-  --color-tangerine-accent: #f97316;
+  --color-charcoal-ink: var(--studio-legacy-charcoal-ink);
+  --color-charcoal-deep: var(--studio-legacy-charcoal-deep);
+  --color-charcoal-cta: var(--studio-legacy-charcoal-cta);
+  --color-charcoal-cta-hover: var(--studio-legacy-charcoal-cta-hover);
+  --color-charcoal-desk: var(--studio-legacy-charcoal-desk);
+  --color-editorial-muted: var(--studio-legacy-editorial-muted);
+  --color-editorial-body: var(--studio-legacy-editorial-body);
+  --color-paper-base: var(--studio-legacy-paper-base);
+  --color-paper-card: var(--studio-legacy-paper-card);
+  --color-tangerine-accent: var(--studio-legacy-tangerine-accent);
 
   /* Atmospheric Gradient Orbs */
-  --color-orb-mint: #a7e5d3;
-  --color-orb-peach: #f4c5a8;
-  --color-orb-lavender: #c8b8e0;
-  --color-orb-sky: #a8c8e8;
-  --color-orb-rose: #e8b8c4;
+  --color-orb-mint: var(--studio-legacy-orb-mint);
+  --color-orb-peach: var(--studio-legacy-orb-peach);
+  --color-orb-lavender: var(--studio-legacy-orb-lavender);
+  --color-orb-sky: var(--studio-legacy-orb-sky);
+  --color-orb-rose: var(--studio-legacy-orb-rose);
 
-  --shadow-manga: 3px 3px 0px #171717;
-  --shadow-manga-lg: 5px 5px 0px #171717;
-  --shadow-manga-sm: 2px 2px 0px #171717;
+  --shadow-manga: 3px 3px 0px var(--studio-legacy-ink-black);
+  --shadow-manga-lg: 5px 5px 0px var(--studio-legacy-ink-black);
+  --shadow-manga-sm: 2px 2px 0px var(--studio-legacy-ink-black);
 
-  --shadow-editorial: 0 15px 40px -15px rgba(0, 0, 0, 0.08);
-  --shadow-editorial-hover: 0 25px 50px -12px rgba(0, 0, 0, 0.12);
+  --shadow-editorial: 0 15px 40px -15px var(--studio-legacy-shadow-editorial);
+  --shadow-editorial-hover: 0 25px 50px -12px var(--studio-legacy-shadow-editorial-hover);
 
-  --color-paper: #faf8f5;
-  --color-paper-subtle: #f4f0e8;
+  --color-paper: var(--studio-legacy-paper);
+  --color-paper-subtle: var(--studio-legacy-paper-subtle);
 
-  --shadow-soft-sm: 0 4px 20px -2px rgba(28, 27, 27, 0.04);
-  --shadow-soft-md: 0 12px 32px -4px rgba(28, 27, 27, 0.06);
-  --shadow-soft-lg: 0 24px 54px -12px rgba(28, 27, 27, 0.08);
-  --shadow-soft-xl: 0 32px 64px -16px rgba(28, 27, 27, 0.12);
-  --shadow-glow-orange: 0 12px 30px -4px rgba(249, 115, 22, 0.25);
-  --shadow-glow-violet: 0 12px 30px -4px rgba(124, 58, 237, 0.22);
+  --shadow-soft-sm: 0 4px 20px -2px var(--studio-legacy-shadow-soft-sm);
+  --shadow-soft-md: 0 12px 32px -4px var(--studio-legacy-shadow-soft-md);
+  --shadow-soft-lg: 0 24px 54px -12px var(--studio-legacy-shadow-soft-lg);
+  --shadow-soft-xl: 0 32px 64px -16px var(--studio-legacy-shadow-soft-xl);
+  --shadow-glow-orange: 0 12px 30px -4px var(--studio-legacy-shadow-glow-orange);
+  --shadow-glow-violet: 0 12px 30px -4px var(--studio-legacy-shadow-glow-violet);
 
   --animate-float-slow: float 7s ease-in-out infinite;
   --animate-float-delayed: float 8s ease-in-out 2.5s infinite;
