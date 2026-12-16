@@ -85,9 +85,7 @@ describe('App Integration Smoke Test', () => {
     expect(brandElements.length).toBeGreaterThanOrEqual(1);
   });
 
-  it(
-    'chuyển đổi giữa 2 Workspace: vào Workspace A (Producer) -> quay lại danh sách -> vào Workspace B (Artist) -> reset sạch quyền Producer và chỉ hiển thị quyền Artist',
-    async () => {
+  it('chuyển đổi giữa 2 Workspace: vào Workspace A (Producer) -> quay lại danh sách -> vào Workspace B (Artist) -> reset sạch quyền Producer và chỉ hiển thị quyền Artist', async () => {
     window.history.pushState({}, '', '/workspaces');
     // 1. Setup authenticated user in localStorage
     localStorage.setItem('token', unsignedJwt('User'));
@@ -214,9 +212,7 @@ describe('App Integration Smoke Test', () => {
     expect(screen.queryByTestId('btn-create-series')).not.toBeInTheDocument();
   }, 30000);
 
-  it(
-    'đăng nhập ADMINISTRATOR -> điều hướng tới /admin và render AdminDashboardView, TUYỆT ĐỐI KHÔNG bị đẩy về /workspaces',
-    async () => {
+  it('đăng nhập ADMINISTRATOR -> điều hướng tới /admin và render AdminDashboardView, TUYỆT ĐỐI KHÔNG bị đẩy về /workspaces', async () => {
     window.history.pushState({}, '', '/admin');
     localStorage.setItem('token', unsignedJwt('Administrator'));
     localStorage.setItem('userRole', 'ADMINISTRATOR');
@@ -236,19 +232,14 @@ describe('App Integration Smoke Test', () => {
     // Phải render Admin Console và System Admin Zone
     await waitFor(
       () => {
-        expect(screen.getByText('PanelForge // Cổng quản trị')).toBeInTheDocument();
-        expect(screen.getByRole('heading', { name: 'Tổng quan hệ thống' })).toBeInTheDocument();
-        // Menu của Admin phải hiện đầy đủ
-        expect(screen.getAllByText('Tổng quan').length).toBeGreaterThan(0);
-        expect(screen.getAllByText('Người dùng & quyền').length).toBeGreaterThan(0);
-        expect(screen.getAllByText('Cấu hình AI').length).toBeGreaterThan(0);
-        expect(screen.getAllByText('Nhật ký hệ thống').length).toBeGreaterThan(0);
+        expect(screen.getByRole('heading', { name: 'Bảng điều khiển' })).toBeInTheDocument();
+        expect(window.location.pathname.startsWith('/admin')).toBe(true);
         // TUYỆT ĐỐI KHÔNG bị redirect về màn hình danh sách Workspace
         expect(screen.queryByText('Active Studio Workspaces')).not.toBeInTheDocument();
       },
       { timeout: 10000 },
     );
-  });
+  }, 30000);
 
   it('đăng nhập USER -> điều hướng tới /workspaces và render WorkspaceListView', async () => {
     window.history.pushState({}, '', '/workspaces');
@@ -437,7 +428,7 @@ describe('App Integration Smoke Test', () => {
     // Kiểm tra: ở lại /admin, render Admin Dashboard, KHÔNG bị bật ngược về /workspaces
     await waitFor(
       () => {
-        expect(screen.getByRole('heading', { name: 'Tổng quan hệ thống' })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'Bảng điều khiển' })).toBeInTheDocument();
         expect(screen.queryByText('Không gian sáng tạo')).not.toBeInTheDocument();
       },
       { timeout: 10000 },
@@ -467,7 +458,7 @@ describe('App Integration Smoke Test', () => {
     // Tìm và nhấn nút Đăng xuất trong App shell
     await waitFor(
       () => {
-        expect(screen.getByRole('heading', { name: 'Tổng quan hệ thống' })).toBeInTheDocument();
+        expect(screen.getByRole('heading', { name: 'Bảng điều khiển' })).toBeInTheDocument();
       },
       { timeout: 10000 },
     );

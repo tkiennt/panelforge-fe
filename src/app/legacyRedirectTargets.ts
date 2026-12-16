@@ -183,7 +183,7 @@ export const fromEditorDesk: RedirectResolver = (ctx) => {
   return seriesHome(ctx);
 };
 
-/** Bảng việc series: Producer, Editor dùng bảng trong tab Phân công của chương, giữ bộ lọc của bảng. */
+/** Bảng việc series (`work`, `board` cũ): mọi vai mở tab Bảng việc/Phân công của chương, giữ bộ lọc. */
 export const fromSeriesWorkBoard: RedirectResolver = (ctx) => {
   const url = buildChapterProductionUrl(ctx.workspaceId, ctx.seriesId, {
     chapterId: ctx.chapterId,
@@ -213,10 +213,6 @@ export const fromEditorStudioBoard: RedirectResolver = (ctx) => {
     search: rest,
   });
 };
-
-/** `board` (series) → `work`, giữ bộ lọc. */
-export const toSeriesBoard: RedirectResolver = (ctx) =>
-  withSearch(buildSeriesPath(ctx.workspaceId, ctx.seriesId, 'work'), ctx.search);
 
 /** Màn chọn chương của vai khác (`script`, `artist`, `letterer`) khi Producer mở. */
 export const toProductionTab =

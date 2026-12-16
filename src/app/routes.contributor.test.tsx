@@ -144,14 +144,17 @@ const expectOneHopTo = async (from: string, expected: string) => {
 };
 
 describe('Route 4 cấp của Writer / Artist / Letterer (TASK-42.6)', () => {
-  it.each(['overview', 'dashboard'])('shows a load error on %s when Series details are unavailable', async (page) => {
-    renderAs(null, `${S}/${page}`, true, {
-      seriesUnavailable: true,
-    });
-    expect(await screen.findByText('Không tải được thông tin bộ truyện.')).toBeInTheDocument();
-    expect(screen.queryByTestId('contributor-series-overview')).not.toBeInTheDocument();
-    await expectLanded(`${S}/${page}`, `${S}/overview`);
-  });
+  it.each(['overview', 'dashboard'])(
+    'shows a load error on %s when Series details are unavailable',
+    async (page) => {
+      renderAs(null, `${S}/${page}`, true, {
+        seriesUnavailable: true,
+      });
+      expect(await screen.findByText('Không tải được thông tin bộ truyện.')).toBeInTheDocument();
+      expect(screen.queryByTestId('contributor-series-overview')).not.toBeInTheDocument();
+      await expectLanded(`${S}/${page}`, `${S}/overview`);
+    },
+  );
 
   it('keeps the access denied message when the member lacks permission', async () => {
     renderAs(null, `${S}/overview`);
@@ -197,16 +200,17 @@ describe('Route 4 cấp của Writer / Artist / Letterer (TASK-42.6)', () => {
       await expectLanded(`${S}/production?chapter=chap-1`, `${S}/production?chapter=chap-1`);
     });
 
-    it('board cũ → bảng việc series, giữ bộ lọc, một bước', async () => {
+    // c428570d: bảng việc cấp series của vai này gộp vào tab Bảng việc của khung chương.
+    it('board cũ → tab Bảng việc của khung chương, giữ bộ lọc, một bước', async () => {
       renderAs(role, `${S}/board?flags=overdue`);
-      await screen.findByTestId('task-board');
-      await expectLanded(`${S}/board?flags=overdue`, `${S}/work?flags=overdue`);
+      await screen.findByTestId('contributor-chapter-frame');
+      await expectOneHopTo(`${S}/board?flags=overdue`, `${S}/production?tab=grid&flags=overdue`);
     });
 
-    it('bảng việc series là màn cuối', async () => {
+    it('work cũ → tab Bảng việc của khung chương, một bước', async () => {
       renderAs(role, `${S}/work`);
-      await screen.findByTestId('task-board');
-      await expectLanded(`${S}/work`, `${S}/work`);
+      await screen.findByTestId('contributor-chapter-frame');
+      await expectOneHopTo(`${S}/work`, `${S}/production?tab=grid`);
     });
 
     it('route crew cũ mở Tổng quan series kèm popup Ê-kíp (RDS-V02)', async () => {

@@ -29,7 +29,6 @@ import {
   needsStudioHomeRedirect,
   toContributorChapter,
   toProductionTab,
-  toSeriesBoard,
   fromEditorStudioBoard,
   fromSeriesWorkBoard,
   toSeriesCrewDialog,
@@ -1317,7 +1316,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                   />
                   <Route
                     path='board'
-                    element={<LegacyRedirect {...rp} resolve={toSeriesBoard} />}
+                    element={<LegacyRedirect {...rp} resolve={fromSeriesWorkBoard} />}
                   />
                   <Route
                     path='editor/dashboard'
