@@ -202,9 +202,8 @@ for (const file of sourceFiles(path.join(root, 'src'), /\.css$/)) {
   for (const [, selector] of blocks(fs.readFileSync(file, 'utf8'))) {
     if (relative(file) === 'src/styles/tokens/studio-tokens.css' &&
         /^:root\[data-theme='dark'\]\s+\.[\w\\/-]+:not\(\.pf-paper-light, \.pf-paper-light \*\)$/.test(selector.trim())) continue;
-    for (const match of selector.matchAll(/\.((?:[\w-]|\\\/)+)/g)) {
-      const name = match[1].replace(/\\/g, '');
-      if (matchClass(name)) cssReferences.add(name);
+    for (const match of selector.matchAll(/\.((?:[\w-]|\\[:/!])+)/g)) {
+      cssReferences.add(match[1].replace(/\\/g, ''));
     }
   }
 }
@@ -328,7 +327,10 @@ function rewrite(file, checker, exclusions) {
     for (const item of words) {
       const { word, start, parts, base, important } = item;
       const target = matchClass(base, parts.includes('dark'), important || parts.length > 0);
-      if (!target || cssReferences.has(base)) continue;
+      if (!target) continue;
+      const offset = word.lastIndexOf(base);
+      const replacement = word.slice(0, offset) + target + word.slice(offset + base.length);
+      if (cssReferences.has(word) || cssReferences.has(replacement)) continue;
       const prefix = base.split('-')[0];
       // Equal colors can still change the winner if another utility sets the same property.
       const conflict = words.some((other) => other.word !== word &&
@@ -343,7 +345,6 @@ function rewrite(file, checker, exclusions) {
         continue;
       }
       if (!edits.has(start)) {
-        const offset = word.lastIndexOf(base);
         edits.set(start, { start: start + offset, end: start + offset + base.length, target });
       }
     }
@@ -450,9 +451,12 @@ if (mode === '--update-map') {
     } else if (result.count) {
       count += result.count;
       console.log(relative(file) + ': ' + result.count);
-      if (mode === '--write') fs.writeFileSync(file, result.updated, 'utf8');
+      if (mode === '--write') {
+        const hasBom = read(file).startsWith('\uFEFF');
+        const prefix = hasBom && !result.updated.startsWith('\uFEFF') ? '\uFEFF' : '';
+        fs.writeFileSync(file, prefix + result.updated, 'utf8');
+      }
     }
   }
   console.log(relative(requested) + ': ' + count + ' replacements, ' + skipped + ' skipped files');
 }
-
