@@ -85,6 +85,7 @@ export const EmailDeliveryLogCard: React.FC<{ failed?: boolean }> = ({ failed })
     <div className='space-y-6'>
       {data && (
         <SummaryBand
+          layout='anchor'
           columns={3}
           items={[
             {

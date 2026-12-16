@@ -187,6 +187,7 @@ export const AdminUserDetailView: React.FC<{
       {!u.isEmailConfirmed && <EmailVerificationCard user={u} />}
 
       <SummaryBand
+        layout='anchor'
         items={[
           {
             label: t('admin.details.user.sessions'),
@@ -341,10 +342,11 @@ export const AdminUserDetailView: React.FC<{
                         <td className={adminTable.td}>
                           <div className='flex items-center gap-2'>
                             <BulletBar
+                              trackClassName='bg-[var(--pf-admin-meter-track)]'
                               segments={[
                                 {
                                   value: s.usedStorageBytes,
-                                  className: 'bg-[var(--color-studio-accent,#F97316)]',
+                                  className: 'bg-studio-accent',
                                 },
                               ]}
                               target={Math.max(s.allocatedStorageBytes, 1)}

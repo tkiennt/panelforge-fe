@@ -138,7 +138,9 @@ export const StudioPlansCard: React.FC<{
     const rows = plans.filter((p) => p.kind === kind);
     const key = kindKey(kind);
     return (
-      <Card radius='2xl'
+      <Card
+        as='section'
+        radius='2xl'
         key={kind}
         title={t(`admin.studioPlans.${key}.title`)}
         description={t(`admin.studioPlans.${key}.hint`)}

@@ -167,6 +167,7 @@ export const AdminUserManagementView: React.FC<{
       />
 
       <SummaryBand
+        layout='anchor'
         items={[
           {
             label: t('admin.users.summary.total'),

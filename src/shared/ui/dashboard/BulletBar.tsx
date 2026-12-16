@@ -17,6 +17,7 @@ export interface BulletBarProps {
   /** Accessible description, e.g. "12 việc mở, ngưỡng 8". */
   label: string;
   className?: string;
+  trackClassName?: string;
 }
 
 /** Lucian #163: actual value and target on one line, so crossing the threshold is visible at a glance. */
@@ -26,6 +27,7 @@ export const BulletBar: React.FC<BulletBarProps> = ({
   max,
   label,
   className,
+  trackClassName,
 }) => {
   const actual = segments.reduce((sum, s) => sum + Math.max(0, s.value), 0);
   const scale = Math.max(max ?? target * 1.5, actual, target, 1);
@@ -38,7 +40,12 @@ export const BulletBar: React.FC<BulletBarProps> = ({
       className={cn('relative h-2 flex-1', className)}
       data-testid='bullet-bar'
     >
-      <div className='absolute inset-0 flex overflow-hidden rounded-full bg-studio-hover dark:bg-stone-800'>
+      <div
+        className={cn(
+          'absolute inset-0 flex overflow-hidden rounded-full bg-studio-hover dark:bg-stone-800',
+          trackClassName,
+        )}
+      >
         {segments.map((s, i) =>
           s.value > 0 ? (
             <div
