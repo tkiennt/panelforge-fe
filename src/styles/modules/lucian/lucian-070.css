@@ -48,7 +48,7 @@
     0 4px 6px -1px rgba(0, 0, 0, 0.05),
     0 16px 36px -6px rgba(0, 0, 0, 0.1),
     0 0 0 1px rgba(0, 0, 0, 0.06);
-  border: 1px solid rgba(0, 0, 0, 0.08);
+  border: 1px solid var(--studio-legacy-shadow-editorial);
   color: var(--studio-ink);
   transform-origin: 50% 0%;
   transform: translate(var(--dx, 0px), var(--y, 0px)) scale(var(--s, 1));
@@ -75,8 +75,8 @@
 }
 
 .dark .u070-t {
-  background: #1c1917;
-  color: #fcfbf8;
+  background: var(--studio-legacy-landing-ink);
+  color: var(--studio-surface-ink-text);
   border-color: rgba(255, 255, 255, 0.08);
   box-shadow:
     0 0 0 1px rgba(255, 255, 255, 0.08),
@@ -84,7 +84,7 @@
 }
 
 .dark .u070-t.u070-type-success {
-  background: #1c1917;
+  background: var(--studio-legacy-landing-ink);
   border-color: rgba(16, 185, 129, 0.35);
   box-shadow:
     0 0 0 1px rgba(16, 185, 129, 0.25),
@@ -159,7 +159,7 @@
 }
 
 .dark .u070-tx b {
-  color: #fcfbf8;
+  color: var(--studio-surface-ink-text);
 }
 
 .u070-tx small {
@@ -232,8 +232,8 @@
 }
 
 .dark .u070-x:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: #fcfbf8;
+  background: var(--studio-surface-ink-line);
+  color: var(--studio-surface-ink-text);
 }
 
 .u070-x:focus-visible {

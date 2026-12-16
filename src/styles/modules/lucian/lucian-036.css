@@ -2,7 +2,7 @@
 /* Adapted for PanelForge Editorial Design System */
 
 .pf-psw-meter {
-  --lv: #a8a29e;
+  --lv: var(--studio-legacy-muted-soft);
   position: relative;
   width: 100%;
   display: flex;
@@ -159,7 +159,7 @@
   height: 14px;
   flex: none;
   border-radius: 50%;
-  box-shadow: inset 0 0 0 1.5px #d6d3d1;
+  box-shadow: inset 0 0 0 1.5px var(--studio-legacy-hairline-strong);
   display: grid;
   place-items: center;
   transition:
@@ -171,7 +171,7 @@
 .pf-psw-r svg {
   width: 9px;
   height: 9px;
-  stroke: #ffffff;
+  stroke: var(--studio-legacy-paper-canvas);
   stroke-width: 2.6;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -189,7 +189,7 @@
 }
 
 .pf-psw-r.ok i {
-  background: #10b981;
+  background: var(--studio-legacy-status-mint);
   box-shadow: none;
   transform: scale(1.05);
 }

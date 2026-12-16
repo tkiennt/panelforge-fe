@@ -16,8 +16,8 @@
 .u040-rail {
   position: relative;
   flex: none;
-  background: #1c1917;
-  color: #fcfbf8;
+  background: var(--studio-legacy-landing-ink);
+  color: var(--studio-surface-ink-text);
   border-right: 1px solid var(--studio-ink);
   overflow: hidden;
   display: flex;
@@ -54,7 +54,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #ffffff;
+  color: var(--studio-legacy-paper-canvas);
   font-weight: 800;
   font-size: 15px;
   box-shadow: 0 4px 12px rgba(249, 115, 22, 0.35);
@@ -65,7 +65,7 @@
   font-weight: 800;
   letter-spacing: -0.02em;
   white-space: nowrap;
-  color: #fcfbf8;
+  color: var(--studio-surface-ink-text);
   opacity: 0;
   transition: opacity 0.2s ease;
 }
@@ -85,7 +85,7 @@
   padding: 0;
   border-radius: 8px 0 0 8px;
   background: rgba(252, 251, 248, 0.12);
-  color: #fcfbf8;
+  color: var(--studio-surface-ink-text);
   display: grid;
   place-items: center;
   opacity: 0.85;
@@ -237,13 +237,13 @@
   padding: 0 4px;
   border-radius: 9px;
   background: var(--studio-accent);
-  color: #ffffff;
+  color: var(--studio-legacy-paper-canvas);
   font-size: 10px;
   font-weight: 800;
   display: grid;
   place-items: center;
   font-style: normal;
-  box-shadow: 0 0 0 2px var(--ux-ink, #1c1917);
+  box-shadow: 0 0 0 2px var(--ux-ink, var(--studio-legacy-landing-ink));
   transition: left 0.4s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
@@ -278,7 +278,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #ffffff;
+  color: var(--studio-legacy-paper-canvas);
   font-weight: 700;
   font-size: 12px;
 }

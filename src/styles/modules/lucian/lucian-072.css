@@ -91,7 +91,7 @@
   display: grid;
   place-items: center;
   background: var(--c);
-  color: #ffffff;
+  color: var(--studio-legacy-paper-canvas);
 }
 
 .u072-ic svg {

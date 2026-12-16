@@ -29,7 +29,7 @@
 .pf-gutter-panel-mock {
   width: 60px;
   height: 60px;
-  background: #ffffff;
+  background: var(--studio-legacy-paper-canvas);
   border: 2px solid var(--studio-ink);
   border-radius: 6px;
   box-shadow: 0 4px 10px rgba(28, 25, 23, 0.1);
@@ -58,8 +58,8 @@
 .pf-gutter-badge {
   position: absolute;
   top: -12px;
-  background: #1c1917;
-  color: #fcfbf8;
+  background: var(--studio-legacy-landing-ink);
+  color: var(--studio-surface-ink-text);
   font-family: var(--font-mono, monospace);
   font-size: 10px;
   font-weight: 700;
@@ -80,7 +80,7 @@
   height: 6px;
   border-radius: 3px;
   background: var(--studio-track);
-  accent-color: var(--ux-brand-primary, #f97316);
+  accent-color: var(--ux-brand-primary, var(--studio-legacy-tangerine));
   cursor: pointer;
 }
 

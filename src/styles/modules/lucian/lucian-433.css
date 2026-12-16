@@ -33,7 +33,7 @@
 
 .u433-cb path {
   fill: none;
-  stroke: #fff;
+  stroke: var(--studio-legacy-paper-canvas);
   stroke-width: 3;
   stroke-linecap: round;
   stroke-linejoin: round;

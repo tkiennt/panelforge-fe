@@ -597,7 +597,7 @@
   min-height: 14rem;
   border-color: var(--studio-line);
   color: white;
-  background: rgb(28 25 23);
+  background: var(--studio-legacy-landing-ink);
 }
 
 .member-profile-page .profile-cover {
@@ -609,7 +609,12 @@
 }
 
 .member-profile-page .profile-cover::after {
-  background: linear-gradient(90deg, rgb(28 25 23), rgb(28 25 23 / 72%) 32%, rgb(0 0 0 / 28%));
+  background: linear-gradient(
+    90deg,
+    var(--studio-legacy-landing-ink),
+    rgb(28 25 23 / 72%) 32%,
+    rgb(0 0 0 / 28%)
+  );
 }
 
 .member-profile-page .profile-cover::before {
@@ -636,7 +641,7 @@
 
 .member-profile-page .profile-identity-person h2 {
   margin: 0;
-  color: #fff;
+  color: var(--studio-legacy-paper-canvas);
   font-size: clamp(1.35rem, 3.4cqi, 2.15rem);
   text-shadow: 0 2px 8px rgb(0 0 0 / 60%);
 }

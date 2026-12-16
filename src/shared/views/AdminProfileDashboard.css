@@ -64,7 +64,7 @@
   min-height: 13.6rem;
   border-color: var(--studio-line);
   color: white;
-  background: rgb(28 25 23);
+  background: var(--studio-legacy-landing-ink);
 }
 
 .admin-profile-page .profile-cover {

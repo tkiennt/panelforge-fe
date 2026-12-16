@@ -1026,6 +1026,12 @@
       "hex": 0,
       "rawElement": 1
     },
+    "src/roles/reader/components/catalog-banner.css": {
+      "palette": 0,
+      "arbitrary": 0,
+      "hex": 30,
+      "rawElement": 0
+    },
     "src/roles/reader/components/CatalogHero.tsx": {
       "palette": 0,
       "arbitrary": 0,
@@ -1056,11 +1062,23 @@
       "hex": 0,
       "rawElement": 0
     },
+    "src/roles/reader/components/ranking-board.css": {
+      "palette": 0,
+      "arbitrary": 0,
+      "hex": 3,
+      "rawElement": 0
+    },
     "src/roles/reader/components/RankingBoard.tsx": {
       "palette": 0,
       "arbitrary": 0,
       "hex": 0,
       "rawElement": 7
+    },
+    "src/roles/reader/components/reader-language-picker.css": {
+      "palette": 0,
+      "arbitrary": 0,
+      "hex": 4,
+      "rawElement": 0
     },
     "src/roles/reader/components/ReaderLanguagePicker.tsx": {
       "palette": 0,
@@ -2238,6 +2256,12 @@
       "hex": 5,
       "rawElement": 0
     },
+    "src/shared/views/AdminProfileDashboard.css": {
+      "palette": 0,
+      "arbitrary": 0,
+      "hex": 5,
+      "rawElement": 0
+    },
     "src/shared/views/AdminProfileDashboard.tsx": {
       "palette": 0,
       "arbitrary": 0,
@@ -2370,6 +2394,12 @@
       "hex": 0,
       "rawElement": 0
     },
+    "src/shared/views/UserProfileView.css": {
+      "palette": 0,
+      "arbitrary": 0,
+      "hex": 15,
+      "rawElement": 0
+    },
     "src/shared/views/UserProfileView.tsx": {
       "palette": 0,
       "arbitrary": 0,
@@ -2382,10 +2412,118 @@
       "hex": 0,
       "rawElement": 7
     },
+    "src/shared/views/workspaceShelf.css": {
+      "palette": 0,
+      "arbitrary": 0,
+      "hex": 81,
+      "rawElement": 0
+    },
     "src/shared/views/WorkspaceShelfSections.tsx": {
       "palette": 5,
       "arbitrary": 3,
       "hex": 3,
+      "rawElement": 0
+    },
+    "src/styles/modules/auth.css": {
+      "palette": 0,
+      "arbitrary": 0,
+      "hex": 13,
+      "rawElement": 0
+    },
+    "src/styles/modules/lucian/lucian-011.css": {
+      "palette": 0,
+      "arbitrary": 0,
+      "hex": 6,
+      "rawElement": 0
+    },
+    "src/styles/modules/lucian/lucian-036.css": {
+      "palette": 0,
+      "arbitrary": 0,
+      "hex": 3,
+      "rawElement": 0
+    },
+    "src/styles/modules/lucian/lucian-040.css": {
+      "palette": 0,
+      "arbitrary": 0,
+      "hex": 8,
+      "rawElement": 0
+    },
+    "src/styles/modules/lucian/lucian-070.css": {
+      "palette": 0,
+      "arbitrary": 0,
+      "hex": 19,
+      "rawElement": 0
+    },
+    "src/styles/modules/lucian/lucian-072.css": {
+      "palette": 0,
+      "arbitrary": 0,
+      "hex": 1,
+      "rawElement": 0
+    },
+    "src/styles/modules/lucian/lucian-074.css": {
+      "palette": 0,
+      "arbitrary": 0,
+      "hex": 4,
+      "rawElement": 0
+    },
+    "src/styles/modules/lucian/lucian-088.css": {
+      "palette": 0,
+      "arbitrary": 0,
+      "hex": 5,
+      "rawElement": 0
+    },
+    "src/styles/modules/lucian/lucian-091.css": {
+      "palette": 0,
+      "arbitrary": 0,
+      "hex": 12,
+      "rawElement": 0
+    },
+    "src/styles/modules/lucian/lucian-104.css": {
+      "palette": 0,
+      "arbitrary": 0,
+      "hex": 5,
+      "rawElement": 0
+    },
+    "src/styles/modules/lucian/lucian-117.css": {
+      "palette": 0,
+      "arbitrary": 0,
+      "hex": 4,
+      "rawElement": 0
+    },
+    "src/styles/modules/lucian/lucian-122.css": {
+      "palette": 0,
+      "arbitrary": 0,
+      "hex": 12,
+      "rawElement": 0
+    },
+    "src/styles/modules/lucian/lucian-250.css": {
+      "palette": 0,
+      "arbitrary": 0,
+      "hex": 8,
+      "rawElement": 0
+    },
+    "src/styles/modules/lucian/lucian-269.css": {
+      "palette": 0,
+      "arbitrary": 0,
+      "hex": 14,
+      "rawElement": 0
+    },
+    "src/styles/modules/lucian/lucian-285.css": {
+      "palette": 0,
+      "arbitrary": 0,
+      "hex": 38,
+      "rawElement": 0
+    },
+    "src/styles/modules/lucian/lucian-430-chapter-switcher.css": {
+      "palette": 0,
+      "arbitrary": 0,
+      "hex": 1,
+      "rawElement": 0
+    },
+    "src/styles/modules/lucian/lucian-439.css": {
+      "palette": 0,
+      "arbitrary": 0,
+      "hex": 2,
       "rawElement": 0
     }
   }

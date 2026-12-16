@@ -57,7 +57,7 @@
 }
 
 .pf-empty-folder-front {
-  fill: #d8d2c5;
+  fill: var(--studio-legacy-landing-border);
   transition: fill 0.25s ease;
 }
 
@@ -90,7 +90,7 @@
   border: none;
   border-radius: 9px;
   background: var(--ux-brand-primary, var(--studio-accent));
-  color: #ffffff;
+  color: var(--studio-legacy-paper-canvas);
   font-family: inherit;
   font-size: 13px;
   font-weight: 700;

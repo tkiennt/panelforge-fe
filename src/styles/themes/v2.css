@@ -381,6 +381,43 @@
   --studio-legacy-palette-text-violet-700: oklch(81.1% 0.111 293.571);
   --studio-legacy-palette-text-violet-800: oklch(89.4% 0.057 293.283);
   --studio-legacy-palette-text-violet-900: oklch(94.3% 0.029 294.588);
+
+  /* Sidebar appearance presets */
+  --studio-sb-default-bg: #1c1917;
+  --studio-sb-default-surface: rgba(255, 255, 255, 0.06);
+  --studio-sb-default-surface-hover: rgba(255, 255, 255, 0.1);
+  --studio-sb-default-text: #fcfbf8;
+  --studio-sb-default-muted: #a8a29e;
+  --studio-sb-default-border: #292524;
+  --studio-sb-default-hover: rgba(255, 255, 255, 0.08);
+  --studio-sb-default-active-bg: rgba(255, 255, 255, 0.12);
+  --studio-sb-default-accent: #f97316;
+  --studio-sb-default-popover: #24201e;
+
+  --studio-sb-paper-bg: #f7f3ea;
+  --studio-sb-paper-surface: rgba(28, 25, 23, 0.04);
+  --studio-sb-paper-surface-hover: rgba(28, 25, 23, 0.08);
+  --studio-sb-paper-text: #1c1917;
+  --studio-sb-paper-muted: #57534e;
+  --studio-sb-paper-border: #e2dacb;
+  --studio-sb-paper-hover: rgba(28, 25, 23, 0.06);
+  --studio-sb-paper-active-bg: rgba(234, 88, 12, 0.12);
+  --studio-sb-paper-accent: #c2410c;
+  --studio-sb-paper-popover: #fcfbf8;
+
+  --studio-sb-ocean-bg: #0f1b2d;
+  --studio-sb-ocean-text: #f1f5f9;
+  --studio-sb-ocean-muted: #9fb0c6;
+  --studio-sb-ocean-border: #1e2d44;
+  --studio-sb-ocean-accent: #2dd4bf;
+  --studio-sb-ocean-popover: #16253b;
+
+  --studio-sb-plum-bg: #241b2f;
+  --studio-sb-plum-text: #f5f3ff;
+  --studio-sb-plum-muted: #b9aecb;
+  --studio-sb-plum-border: #352a44;
+  --studio-sb-plum-accent: #c4b5fd;
+  --studio-sb-plum-popover: #2e2440;
 }
 
 /* Admin modal and toast portals also carry this scope at their roots. */
