@@ -48,6 +48,9 @@ vi.mock('@/shared/features/contributor-series/ContributorSeriesOverview', () => 
   return { ContributorSeriesOverview: MockContributorOverview, default: MockContributorOverview };
 });
 
+vi.mock('@/shared/features/story/StoryOutlineView', () => ({
+  default: () => <div data-testid='series-tab-story' />,
+}));
 vi.mock('@/shared/features/series-reader/SeriesReaderView', () => ({
   SeriesReaderView: ({ approvedOnly }: { approvedOnly?: boolean }) => (
     <div data-testid='series-reader-view' data-approved-only={String(Boolean(approvedOnly))} />
