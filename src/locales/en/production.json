@@ -1121,7 +1121,13 @@
       "manifestOutdatedAddedVersion": "Added ({version})",
       "manifestOutdatedRemoved": "Removed",
       "manifestOutdatedRemovedVersion": "Removed ({version})",
-      "assignOnGridNote": "Starting production freezes the script, creates the task grid for {count} pages and moves the chapter to In production. Nobody is assigned yet: you assign people and due dates on the task grid afterwards."
+      "assignOnGridNote": "Starting production freezes the script, creates the task grid for {count} pages and moves the chapter to In production. Nobody is assigned yet: you assign people and due dates on the task grid afterwards.",
+      "outOfOrderWarning": "Out of order: {chapters} not locked yet.",
+      "reasonLabel": "Reason for starting early",
+      "reasonHint": "Required, up to 500 characters. Recorded in the Audit Log.",
+      "reasonInvalid": "Enter a reason (up to 500 characters) to start an out-of-order chapter.",
+      "crewWarning": "This series has no Artist or Letterer. New tasks will be unassigned.",
+      "pageCountWarning": "The chapter has {pages} pages, target {target} pages."
     },
     "pagination": "Page {current} of {total} (Total {count} chapters)",
     "footerNote": "* Target release dates assist the editorial team in aligning and coordinating production on time.",

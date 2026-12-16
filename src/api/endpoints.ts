@@ -49,6 +49,10 @@ export const API_ENDPOINTS = {
     STORY_TIME: (id: string, chapterId: string) =>
       `/series/${id}/story/chapters/${chapterId}/story-time`,
   },
+  SCRIPT_POOL: {
+    BASE: (seriesId: string) => `/series/${seriesId}/script-pool`,
+    REMINDER_DAYS: (seriesId: string) => `/series/${seriesId}/script-pool/reminder-days`,
+  },
   CHAPTERS: {
     BY_SERIES: (seriesId: string) => `/Series/${seriesId}/chapters`,
     BY_ID: (id: string) => `/Chapters/${id}`,

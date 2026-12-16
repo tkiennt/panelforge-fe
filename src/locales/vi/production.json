@@ -1121,7 +1121,13 @@
       "manifestOutdatedAddedVersion": "Mới thêm ({version})",
       "manifestOutdatedRemoved": "Đã gỡ",
       "manifestOutdatedRemovedVersion": "Đã gỡ ({version})",
-      "assignOnGridNote": "Bắt đầu sản xuất chỉ đóng băng kịch bản, tạo lưới việc cho {count} trang và chuyển chương sang Đang sản xuất. Chưa giao cho ai: bạn giao người và hạn trên Lưới việc sau đó."
+      "assignOnGridNote": "Bắt đầu sản xuất chỉ đóng băng kịch bản, tạo lưới việc cho {count} trang và chuyển chương sang Đang sản xuất. Chưa giao cho ai: bạn giao người và hạn trên Lưới việc sau đó.",
+      "outOfOrderWarning": "Lệch thứ tự: {chapters} chưa khoá kịch bản.",
+      "reasonLabel": "Lý do bắt đầu trước",
+      "reasonHint": "Bắt buộc, tối đa 500 ký tự. Lý do được ghi vào Audit Log.",
+      "reasonInvalid": "Nhập lý do (tối đa 500 ký tự) để bắt đầu sản xuất chương lệch thứ tự.",
+      "crewWarning": "Series chưa có Artist hoặc Letterer. Ô việc sinh ra sẽ ở trạng thái Chưa giao.",
+      "pageCountWarning": "Chương có {pages} trang, mục tiêu {target} trang."
     },
     "pagination": "Trang {current} / {total} (Tổng {count} chương)",
     "footerNote": "* Ngày phát hành dự kiến hỗ trợ ban biên tập đối chiếu và điều phối tiến độ sản xuất kịp thời.",
