@@ -187,7 +187,7 @@
   border: none;
   border-radius: 8px;
   background: var(--ux-danger, #dc2626);
-  color: #ffffff;
+  color: var(--studio-legacy-paper-canvas);
   font-family: inherit;
   font-size: 13px;
   font-weight: 700;
@@ -212,7 +212,7 @@
   width: 14px;
   height: 14px;
   border: 2px solid rgba(255, 255, 255, 0.3);
-  border-top-color: #ffffff;
+  border-top-color: var(--studio-legacy-paper-canvas);
   border-radius: 50%;
   animation: pf-delete-spin 0.7s linear infinite;
 }

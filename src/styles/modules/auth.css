@@ -3,14 +3,14 @@
    autofilled fields dark with white text. Pin light scheme here only. */
 .pf-auth {
   color-scheme: light;
-  --auth-paper: #fcfbf8;
-  --auth-input: #ffffff;
-  --auth-ink: #292524;
+  --auth-paper: var(--studio-surface-ink-text);
+  --auth-input: var(--studio-legacy-paper-canvas);
+  --auth-ink: var(--studio-legacy-ink-primary);
   --auth-text: #44403c;
-  --auth-text-2: #57534e;
+  --auth-text-2: var(--studio-legacy-landing-ink-muted);
   --auth-line: #44403c;
-  --auth-accent: #f97316;
-  --auth-accent-2: #ea580c;
+  --auth-accent: var(--studio-legacy-tangerine);
+  --auth-accent-2: var(--studio-legacy-tangerine-hover);
   --auth-danger: #b91c1c;
   --auth-cut: 7px;
   --auth-shadow: 3px;
@@ -69,7 +69,7 @@
   overflow: hidden;
 }
 .pf-field:hover:not(:focus-within) {
-  border-color: #d6d3d1;
+  border-color: var(--studio-legacy-hairline-strong);
 }
 .pf-field:focus-within {
   border-color: var(--auth-accent);
@@ -191,7 +191,7 @@
 }
 
 .pf-btn-primary {
-  color: #fff;
+  color: var(--studio-legacy-paper-canvas);
   font-weight: 700;
 }
 .pf-btn-primary .pf-panel-frame {
@@ -231,7 +231,7 @@
   --auth-shadow: 2px;
 }
 .pf-btn-secondary .pf-panel-frame {
-  background: #a8a29e;
+  background: var(--studio-legacy-muted-soft);
 }
 .pf-btn-secondary .pf-panel-shadow {
   background: rgba(41, 37, 36, 0.1);

@@ -28,7 +28,7 @@
 }
 
 .ws-card {
-  --ws-tone: #f97316;
+  --ws-tone: var(--studio-legacy-tangerine);
   position: relative;
   display: flex;
   flex-direction: column;
@@ -110,7 +110,7 @@
   font-family: var(--font-serif, Georgia, serif);
   font-weight: 700;
   font-size: 19px;
-  color: #fff;
+  color: var(--studio-legacy-paper-canvas);
   background: var(--ws-tone);
   flex-shrink: 0;
   box-shadow: 0 1px 3px rgba(28, 25, 23, 0.1);
@@ -126,7 +126,7 @@
 .ws-btn-primary {
   border-radius: 9999px;
   background: var(--studio-accent-hover);
-  color: #fff;
+  color: var(--studio-legacy-paper-canvas);
   transition:
     background-color 150ms ease,
     box-shadow 150ms ease;
@@ -248,7 +248,7 @@
   background-size:
     100% 100%,
     18px 18px;
-  color: #faf8f5;
+  color: var(--studio-legacy-paper-warm);
 }
 
 .ws-hero-backdrop {
@@ -327,7 +327,7 @@
   background: rgba(250, 248, 245, 0.13);
   padding: 0.15rem 0.5rem;
   font-weight: 600;
-  color: #faf8f5;
+  color: var(--studio-legacy-paper-warm);
 }
 
 .ws-hero-cta {
@@ -339,7 +339,7 @@
   padding: 0.55rem 1.1rem;
   font-size: 0.8125rem;
   font-weight: 700;
-  color: #fff;
+  color: var(--studio-legacy-paper-canvas);
   cursor: pointer;
   transition: background-color 150ms ease;
 }
@@ -421,7 +421,7 @@
 /* Role badges share the role filter colours */
 .ws-role-badge {
   background: rgba(28, 25, 23, 0.8);
-  color: #fff;
+  color: var(--studio-legacy-paper-canvas);
 }
 .ws-role-producer {
   background: var(--studio-accent-dark);
@@ -430,7 +430,7 @@
   background: #1d4ed8;
 }
 .ws-role-artist {
-  background: #6d28d9;
+  background: var(--studio-legacy-ai-deep);
 }
 .ws-role-writer {
   background: #0369a1;
@@ -441,7 +441,7 @@
 /* Owner badge on a cover: light chip so it does not compete with the art */
 .ws-role-badge.ws-role-owner {
   background: rgba(255, 255, 255, 0.92);
-  color: #c2410c;
+  color: var(--studio-legacy-tangerine-burnt);
   box-shadow: 0 1px 2px rgba(28, 25, 23, 0.12);
 }
 

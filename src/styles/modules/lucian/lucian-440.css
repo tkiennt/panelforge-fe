@@ -37,7 +37,7 @@
 }
 
 .u440-il .fh {
-  fill: #fff;
+  fill: var(--studio-legacy-paper-canvas);
   opacity: 0.16;
 }
 

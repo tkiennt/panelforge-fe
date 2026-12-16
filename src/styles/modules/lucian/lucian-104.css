@@ -35,7 +35,7 @@
 .pf-minimap-btn:hover,
 .pf-minimap-btn:focus-visible {
   border-color: var(--ux-brand-primary, var(--studio-accent));
-  box-shadow: 0 12px 30px -5px rgba(249, 115, 22, 0.25);
+  box-shadow: 0 12px 30px -5px var(--studio-legacy-shadow-glow-orange);
   outline: none;
 }
 
@@ -63,7 +63,7 @@
   padding: 2px 8px;
   border-radius: 6px;
   background: rgba(28, 25, 23, 0.85);
-  color: var(--ux-bg-canvas, #fcfbf8);
+  color: var(--ux-bg-canvas, var(--studio-surface-ink-text));
   font-family: var(--font-mono, monospace);
   font-size: 11px;
   font-weight: 600;

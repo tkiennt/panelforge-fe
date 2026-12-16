@@ -19,13 +19,13 @@
 
 .pf-offline-banner.is-offline {
   border-color: #fcd34d;
-  background: #fffbeb;
+  background: var(--studio-legacy-status-amber-surface);
   color: #78350f;
 }
 
 .pf-offline-banner.is-synced {
   border-color: #a7f3d0;
-  background: #ecfdf5;
+  background: var(--studio-legacy-status-mint-surface);
   color: #065f46;
 }
 
@@ -45,7 +45,7 @@
   height: 28px;
   border-radius: 8px;
   background: rgba(245, 158, 11, 0.15);
-  color: #d97706;
+  color: var(--studio-legacy-status-amber-dark);
   flex-shrink: 0;
 }
 
@@ -120,7 +120,7 @@
 
 .pf-offline-sync-btn:hover:not(:disabled) {
   background: #fef3c7;
-  border-color: #f59e0b;
+  border-color: var(--studio-legacy-status-amber);
 }
 
 .pf-offline-sync-btn:disabled {

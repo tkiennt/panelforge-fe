@@ -2,15 +2,15 @@
 /* Synchronized with PanelForge Warm Editorial AI Studio Design System */
 
 .u285 {
-  --u285-bg: #ffffff;
+  --u285-bg: var(--studio-legacy-paper-canvas);
   --u285-bg-subtle: #faf8f4;
   --u285-bg-hover: #f3f1eb;
   --u285-border: #e7e7e7;
   --u285-border-hover: #d4d4d4;
-  --u285-ink: #171717;
+  --u285-ink: var(--studio-legacy-ink-black);
   --u285-ink-muted: #525252;
   --u285-ink-subtle: #737373;
-  --u285-accent: #f97316;
+  --u285-accent: var(--studio-legacy-tangerine);
 
   position: relative;
   width: 100%;
@@ -125,7 +125,7 @@
   border: 0;
   border-radius: 8px;
   background: var(--u285-ink);
-  color: #ffffff;
+  color: var(--studio-legacy-paper-canvas);
   font: inherit;
   font-size: 11.5px;
   font-weight: 700;
@@ -189,7 +189,7 @@
   border-radius: 50%;
   display: grid;
   place-items: center;
-  color: #fff;
+  color: var(--studio-legacy-paper-canvas);
   font-size: 12px;
   font-weight: 700;
   background: var(--u285-bg-hover);
@@ -375,7 +375,7 @@
 }
 
 .u285-role-badge.writer {
-  background: var(--color-emerald-50, #ecfdf5);
+  background: var(--color-emerald-50, var(--studio-legacy-status-mint-surface));
   color: #047857;
   border-color: var(--color-emerald-200, #a7f3d0);
 }
@@ -399,14 +399,14 @@
 }
 
 .u285-role-badge.publisher {
-  background: var(--color-violet-50, #f5f3ff);
-  color: #6d28d9;
+  background: var(--color-violet-50, var(--studio-legacy-ai-violet-light));
+  color: var(--studio-legacy-ai-deep);
   border-color: var(--color-violet-200, #ddd6fe);
 }
 
 .u285-role-badge.producer {
-  background: var(--color-amber-50, #fffbeb);
-  color: #d97706;
+  background: var(--color-amber-50, var(--studio-legacy-status-amber-surface));
+  color: var(--studio-legacy-status-amber-dark);
   border-color: var(--color-amber-200, #fde68a);
 }
 
@@ -491,9 +491,21 @@ select.u285-rb {
 }
 
 /* Dark mode: nền/viền lấy biến màu Tailwind đã được tối hoá ở studio-tokens.css; chữ sáng lên để đủ tương phản. */
-:root[data-theme='dark'] .u285-role-badge.writer { color: #6ee7b7; }
-:root[data-theme='dark'] .u285-role-badge.artist { color: #93c5fd; }
-:root[data-theme='dark'] .u285-role-badge.letterer { color: #f9a8d4; }
-:root[data-theme='dark'] .u285-role-badge.editor { color: #fcd34d; }
-:root[data-theme='dark'] .u285-role-badge.publisher { color: #c4b5fd; }
-:root[data-theme='dark'] .u285-role-badge.producer { color: #fcd34d; }
+:root[data-theme='dark'] .u285-role-badge.writer {
+  color: #6ee7b7;
+}
+:root[data-theme='dark'] .u285-role-badge.artist {
+  color: #93c5fd;
+}
+:root[data-theme='dark'] .u285-role-badge.letterer {
+  color: #f9a8d4;
+}
+:root[data-theme='dark'] .u285-role-badge.editor {
+  color: #fcd34d;
+}
+:root[data-theme='dark'] .u285-role-badge.publisher {
+  color: #c4b5fd;
+}
+:root[data-theme='dark'] .u285-role-badge.producer {
+  color: #fcd34d;
+}

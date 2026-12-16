@@ -147,7 +147,7 @@
   place-items: center;
   border-radius: 50%;
   background: var(--c, var(--ux-ink-3));
-  color: #fff;
+  color: var(--studio-legacy-paper-canvas);
   font-size: 12px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
