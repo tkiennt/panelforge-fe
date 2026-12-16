@@ -199,7 +199,15 @@ function Outline({ seriesId, role }: { seriesId: string; role?: string | null })
           {response?.status === 409 && <p>{t('features.story.conflict')}</p>}
         </Alert>
       )}
-      <fieldset disabled={mutation.isPending} className='min-w-0 space-y-4'>
+      <fieldset
+        disabled={mutation.isPending}
+        className='min-w-0 space-y-4'
+        {...(role?.toUpperCase() !== 'PUBLISHER' && {
+          id: 'story-view-panel-outline',
+          role: 'tabpanel',
+          'aria-labelledby': 'story-view-segtab-outline',
+        })}
+      >
         {!arcs.length ? (
           <EmptyState icon={<BookOpen />} title={t('features.story.empty')} action={create} />
         ) : (
