@@ -51,6 +51,12 @@ import {
 import { AuthLayout } from '@/roles/guest/views/AuthLayout';
 import { useTranslation } from '@/lib/i18n';
 import { Alert, Button } from '@/shared/ui';
+import { IS_UI_KIT_SWITCH_ENABLED } from './uiKit';
+
+const UiGalleryView =
+  import.meta.env.DEV && IS_UI_KIT_SWITCH_ENABLED
+    ? lazy(() => import('./dev/UiGalleryView'))
+    : null;
 
 /** Link cũ /preview/:token → /review/invite/:token (cùng định dạng route với Mobile). */
 const LegacyPreviewRedirect: React.FC = () => {
@@ -720,6 +726,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
   return (
     <Suspense fallback={<RouteFallback variant='page' />}>
       <Routes>
+        {UiGalleryView && <Route path='/dev/ui-gallery' element={<UiGalleryView />} />}
         <Route path='/' element={readerLayoutElement}>
           <Route index element={<PublicCatalogView />} />
         </Route>
