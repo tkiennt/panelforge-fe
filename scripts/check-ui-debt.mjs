@@ -5,6 +5,7 @@
  *   node scripts/check-ui-debt.mjs             Kiểm tra, exit 1 nếu file vượt baseline hoặc file mới có nợ
  *   node scripts/check-ui-debt.mjs --init      Lập baseline lần đầu (scripts/ui-debt-baseline.json)
  *   node scripts/check-ui-debt.mjs --update    Chỉ hạ baseline khi số nợ giảm, không bao giờ nâng
+ *   node scripts/check-ui-debt.mjs --add-css   Thêm các file .css feature vào baseline với số nợ hiện tại (chỉ thêm mới)
  *   node scripts/check-ui-debt.mjs --report    Thống kê tần suất class thô phục vụ bảng ánh xạ (RDS-S4)
  *   node scripts/check-ui-debt.mjs --readiness Thống kê tỷ lệ màu dùng token theo role và thư mục (RDS-S11)
  */
@@ -17,14 +18,22 @@ const baselinePath = path.join(root, 'scripts', 'ui-debt-baseline.json');
 const args = process.argv.slice(2);
 const hasFlag = (f) => args.includes(f);
 
-const walkTs = (dir, out = []) => {
+const isExcludedCss = (rel) =>
+  rel.startsWith('src/styles/themes/') ||
+  rel.startsWith('src/styles/tokens/') ||
+  rel === 'src/styles/index.css';
+
+const walkSource = (dir, out = []) => {
   if (!fs.existsSync(dir)) return out;
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
     const p = path.join(dir, e.name);
     if (e.isDirectory()) {
-      if (e.name !== 'node_modules' && e.name !== 'dist') walkTs(p, out);
+      if (e.name !== 'node_modules' && e.name !== 'dist') walkSource(p, out);
     } else if (/\.tsx?$/.test(e.name) && !/\.(test|spec|stories)\.tsx?$/.test(e.name)) {
       out.push(p);
+    } else if (e.name.endsWith('.css')) {
+      const rel = path.relative(root, p).split(path.sep).join('/');
+      if (!isExcludedCss(rel)) out.push(p);
     }
   }
   return out;
@@ -47,11 +56,12 @@ const PALETTE_RE = new RegExp(
 );
 const ARBITRARY_RE = /\b(?:bg|text|border|ring|shadow)-\[[^\]]+\]/g;
 const HEX_RE = /#[0-9a-fA-F]{3,8}\b/g;
+const CSS_COLOR_RE = /#[0-9a-fA-F]{3,8}\b|\b(?:rgba?|hsla?)\([^)]+\)/gi;
 const RAW_EL_RE = /<(button|input|select|textarea|table)(?=[\s/>])/g;
 const TOKEN_RE =
   /\b(?:(?:bg|text|border|ring|divide|from|via|to|fill|stroke|outline|decoration|accent|caret|shadow)-)?studio-[\w-]+\b|var\(--studio-[\w-]+/g;
 
-const sourceFiles = walkTs(path.join(root, 'src'));
+const sourceFiles = walkSource(path.join(root, 'src'));
 
 const current = {};
 const offendersByFile = {};
@@ -90,11 +100,23 @@ for (const abs of sourceFiles) {
     }
   };
 
-  scan('palette', PALETTE_RE, true);
-  scan('arbitrary', ARBITRARY_RE, true);
-  scan('hex', HEX_RE, false);
-  if (!isSharedUi && rel.endsWith('.tsx')) {
-    scan('rawElement', RAW_EL_RE, false);
+  const isCss = rel.endsWith('.css');
+  if (isCss) {
+    CSS_COLOR_RE.lastIndex = 0;
+    let m;
+    while ((m = CSS_COLOR_RE.exec(clean)) !== null) {
+      const before = clean.slice(Math.max(0, m.index - 80), m.index);
+      if (/url\([^)]*$/i.test(before)) continue;
+      counts.hex++;
+      lines.hex.push({ line: lineOf(clean, m.index), text: m[0] });
+    }
+  } else {
+    scan('palette', PALETTE_RE, true);
+    scan('arbitrary', ARBITRARY_RE, true);
+    scan('hex', HEX_RE, false);
+    if (!isSharedUi && rel.endsWith('.tsx')) {
+      scan('rawElement', RAW_EL_RE, false);
+    }
   }
 
   TOKEN_RE.lastIndex = 0;
@@ -210,30 +232,43 @@ if (!fs.existsSync(baselinePath)) {
 
 const baseline = JSON.parse(fs.readFileSync(baselinePath, 'utf8')).files ?? {};
 
-if (hasFlag('--update')) {
+if (hasFlag('--add-css') || hasFlag('--update')) {
   const next = {};
   let lowered = 0;
   let removed = 0;
-  for (const [file, baseCounts] of Object.entries(baseline)) {
-    const cur = current[file];
-    if (!cur) {
-      removed++;
-      continue;
+  let addedCss = 0;
+  if (hasFlag('--update')) {
+    for (const [file, baseCounts] of Object.entries(baseline)) {
+      const cur = current[file];
+      if (!cur) {
+        removed++;
+        continue;
+      }
+      const updated = {};
+      for (const k of ['palette', 'arbitrary', 'hex', 'rawElement']) {
+        if (cur[k] < baseCounts[k]) lowered++;
+        updated[k] = Math.min(cur[k], baseCounts[k]);
+      }
+      if (updated.palette + updated.arbitrary + updated.hex + updated.rawElement > 0) {
+        next[file] = updated;
+      } else {
+        removed++;
+      }
     }
-    const updated = {};
-    for (const k of ['palette', 'arbitrary', 'hex', 'rawElement']) {
-      if (cur[k] < baseCounts[k]) lowered++;
-      updated[k] = Math.min(cur[k], baseCounts[k]);
-    }
-    if (updated.palette + updated.arbitrary + updated.hex + updated.rawElement > 0) {
-      next[file] = updated;
-    } else {
-      removed++;
+  } else {
+    Object.assign(next, baseline);
+  }
+  if (hasFlag('--add-css')) {
+    for (const [file, cur] of Object.entries(current)) {
+      if (file.endsWith('.css') && !next[file]) {
+        next[file] = cur;
+        addedCss++;
+      }
     }
   }
   fs.writeFileSync(baselinePath, JSON.stringify({ files: sortedObj(next) }, null, 2) + '\n');
   console.log(
-    `ui:debt --update: hạ ${lowered} mục, bỏ ${removed} file sạch nợ, còn ${Object.keys(next).length} file.`,
+    `ui:debt — hạ ${lowered} mục, bỏ ${removed} file sạch nợ, thêm ${addedCss} file CSS, còn ${Object.keys(next).length} file.`,
   );
   process.exit(0);
 }
