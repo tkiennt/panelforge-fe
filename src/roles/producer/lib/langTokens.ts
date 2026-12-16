@@ -1,3 +1,4 @@
+import { getThemeColor } from '@/shared/lib/themeColors';
 export interface LanguageToken {
   code: string;
   label: string;
@@ -11,7 +12,9 @@ export const LANGUAGE_TOKENS: Record<string, LanguageToken> = {
     code: 'vi',
     label: 'Tiếng Việt',
     bgClass: 'bg-orange-600',
-    hex: '#EA580C',
+    get hex() {
+      return getThemeColor('chartLanguageVietnamese');
+    },
   },
   en: {
     code: 'en',

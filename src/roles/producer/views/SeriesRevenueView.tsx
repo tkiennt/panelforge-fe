@@ -1,3 +1,4 @@
+import { useThemeColors } from '@/shared/lib/themeColors';
 import React, { useMemo, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
@@ -36,6 +37,8 @@ export interface SeriesRevenueViewProps {
 }
 
 export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
+  // Re-render the language charts when the token values read by getLanguageToken change.
+  useThemeColors();
   const { workspaceId = '', seriesId = '' } = useParams<{
     workspaceId: string;
     seriesId: string;

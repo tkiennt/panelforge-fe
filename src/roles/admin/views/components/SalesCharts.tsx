@@ -1,16 +1,27 @@
+import { useThemeColors } from '@/shared/lib/themeColors';
 import React, { useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 import {
-  CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ReferenceArea, ResponsiveContainer, Tooltip, XAxis, YAxis, } from 'recharts';
+  CartesianGrid,
+  Cell,
+  Legend,
+  Line,
+  LineChart,
+  Pie,
+  PieChart,
+  ReferenceArea,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
 import { paymentService, type WorkspacePaymentSummaryDto } from '@/services/payment.service';
 import { DashboardErrorState, SkeletonBone } from '@/shared/ui/dashboard';
 import { Card } from '@/shared/ui';
 import { adminFieldClass } from './adminUiStyles';
 
 const TOPUP_STROKE = '#2563EB';
-const PACKAGE_STROKE = '#EA580C';
-const RESOURCE_STROKE = '#10B981';
 const PLAN_COLORS = [
   'bg-orange-500',
   'bg-blue-500',
@@ -175,6 +186,7 @@ export const SalesInflowCard: React.FC<{ className?: string; period?: PeriodCont
   className,
   period,
 }) => {
+  const colors = useThemeColors();
   const { t } = useTranslation();
   const [ownYear, setOwnYear] = useState(new Date().getFullYear());
   const [ownMonth, setOwnMonth] = useState<number | null>(null);
@@ -190,7 +202,8 @@ export const SalesInflowCard: React.FC<{ className?: string; period?: PeriodCont
   const total = picked ? picked.topupsVnd : points.reduce((n, p) => n + p.topupsVnd, 0);
 
   return (
-    <Card radius='2xl'
+    <Card
+      radius='2xl'
       title={t('admin.salesCharts.inflowTitle')}
       className={className}
       actions={
@@ -210,9 +223,7 @@ export const SalesInflowCard: React.FC<{ className?: string; period?: PeriodCont
       ) : (
         <>
           <div className='mb-2 flex flex-wrap items-baseline gap-x-5 gap-y-1'>
-            <span className='text-2xl font-bold tabular-nums text-studio-ink'>
-              {vnd(total)}
-            </span>
+            <span className='text-2xl font-bold tabular-nums text-studio-ink'>{vnd(total)}</span>
             <span className='text-xs text-studio-ink-subtle'>
               {month
                 ? t('admin.salesCharts.periodMonth', { month, year })
@@ -275,19 +286,19 @@ export const SalesInflowCard: React.FC<{ className?: string; period?: PeriodCont
                   type='monotone'
                   dataKey='packagesVnd'
                   name={t('admin.salesCharts.seriesPackages')}
-                  stroke={PACKAGE_STROKE}
+                  stroke={colors.chartPackage}
                   strokeWidth={2}
-                  dot={{ r: 2.5, fill: PACKAGE_STROKE }}
+                  dot={{ r: 2.5, fill: colors.chartPackage }}
                   isAnimationActive={false}
                 />
                 <Line
                   type='monotone'
                   dataKey='resourcesVnd'
                   name={t('admin.salesCharts.seriesResources')}
-                  stroke={RESOURCE_STROKE}
+                  stroke={colors.chartResource}
                   strokeWidth={2}
                   strokeDasharray='4 3'
-                  dot={{ r: 2.5, fill: RESOURCE_STROKE }}
+                  dot={{ r: 2.5, fill: colors.chartResource }}
                   isAnimationActive={false}
                 />
               </LineChart>
@@ -298,8 +309,6 @@ export const SalesInflowCard: React.FC<{ className?: string; period?: PeriodCont
     </Card>
   );
 };
-
-const PLAN_HEX = ['#F97316', '#3B82F6', '#10B981', '#8B5CF6', '#F59E0B', '#F43F5E'];
 
 /** Doanh thu theo gói từng tháng, mỗi gói một đường. */
 function planMonthly(
@@ -323,6 +332,15 @@ function planMonthly(
 
 /** Doanh thu gói: tròn cho tỉ lệ lượt mua, đường cho doanh thu từng gói theo tháng. */
 export const PlanShareCard: React.FC = () => {
+  const colors = useThemeColors();
+  const planColors = [
+    colors.chartAccent,
+    '#3B82F6',
+    colors.chartResource,
+    colors.chartViolet,
+    colors.chartAmber,
+    '#F43F5E',
+  ];
   const { t } = useTranslation();
   const [year, setYear] = useState(new Date().getFullYear());
   const [month, setMonth] = useState<number | null>(null);
@@ -331,7 +349,7 @@ export const PlanShareCard: React.FC = () => {
   const plans = planShare(summary, month, unnamedPlan);
   const yearPlans = planShare(summary, null, unnamedPlan).map((p) => p.plan);
   const colorOf = (plan: string) =>
-    PLAN_HEX[Math.max(0, yearPlans.indexOf(plan)) % PLAN_HEX.length];
+    planColors[Math.max(0, yearPlans.indexOf(plan)) % planColors.length];
   const totalOrders = plans.reduce((n, r) => n + r.orders, 0);
   const totalRevenue = plans.reduce((n, r) => n + r.revenue, 0);
   const lines = planMonthly(summary, yearPlans, unnamedPlan);
@@ -340,7 +358,8 @@ export const PlanShareCard: React.FC = () => {
     : t('admin.salesCharts.periodYearLower', { year });
 
   return (
-    <Card radius='2xl'
+    <Card
+      radius='2xl'
       title={t('admin.salesCharts.planShareTitle')}
       actions={
         <PeriodFilter

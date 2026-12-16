@@ -1,3 +1,4 @@
+import { useThemeColors } from '@/shared/lib/themeColors';
 import React, { useMemo, useState } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
@@ -43,11 +44,11 @@ import {
 const TOP_SERIES = 8;
 
 const TOP_SHARE_SERIES = 10;
-const OTHER_HEX = '#A8A29E';
 
 const SERIES_PAGE_SIZE = 20;
 
 export const StudioRevenueView: React.FC = () => {
+  const colors = useThemeColors();
   const { workspaceId = '' } = useParams<{ workspaceId: string }>();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -286,7 +287,7 @@ export const StudioRevenueView: React.FC = () => {
       lines.push({
         key: '__other',
         label: t('producer.revenue.otherSeries'),
-        color: OTHER_HEX,
+        color: colors.chartOther,
         values: monthlyData.months.map((_, i) =>
           monthlyData.seriesBreakdown
             .filter((s) => !topSeriesIds.has(s.seriesId))
@@ -295,7 +296,7 @@ export const StudioRevenueView: React.FC = () => {
       });
     }
     return lines;
-  }, [monthlyData, hasOtherSeries, topSeriesIds, orderedSeriesIds, t]);
+  }, [monthlyData, hasOtherSeries, topSeriesIds, orderedSeriesIds, t, colors]);
   const shareSlices = useMemo(() => {
     const shown = hasOtherSeries ? seriesShares.slice(0, TOP_SHARE_SERIES - 1) : seriesShares;
     const slices = shown.map((item) => ({
@@ -309,11 +310,11 @@ export const StudioRevenueView: React.FC = () => {
         key: '__other',
         label: t('producer.revenue.otherSeries'),
         value: seriesShares.slice(TOP_SHARE_SERIES - 1).reduce((sum, s) => sum + s.amountVnd, 0),
-        color: OTHER_HEX,
+        color: colors.chartOther,
       });
     }
     return slices;
-  }, [seriesShares, hasOtherSeries, orderedSeriesIds, t]);
+  }, [seriesShares, hasOtherSeries, orderedSeriesIds, t, colors]);
 
   // Ngôn ngữ
   const langRevenues = useMemo(() => {
