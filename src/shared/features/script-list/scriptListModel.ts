@@ -35,3 +35,8 @@ export const getRowStatus = (c: ChapterDto): ScriptRowStatus => {
 };
 
 export const scriptStatusRank = (c: ChapterDto) => STATUS_ORDER.indexOf(getRowStatus(c));
+
+/** PG-2 (spec V3 §14): trần số trang một chương; BE trả 409 CHAPTER_PAGE_LIMIT khi vượt. */
+export const MAX_CHAPTER_PAGES = 100;
+/** PG-3: số trang mục tiêu mặc định của chương mới. */
+export const DEFAULT_TARGET_PAGE_COUNT = 20;

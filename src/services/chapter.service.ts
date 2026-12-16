@@ -156,6 +156,8 @@ export interface ChapterDto {
   handedOffById?: string | null;
   frozenScriptVersionId?: string | null;
   previousFrozenScriptVersionId?: string | null;
+  /** PG-3 (spec V3 §14): số trang mục tiêu, 1–100, mặc định 20. */
+  targetPageCount?: number;
 }
 
 export interface ReadinessResolutionTargetDto {
@@ -376,6 +378,8 @@ export interface CreateChapterRequest {
   title?: string | null;
   targetReleaseDate?: string | null; // YYYY-MM-DD
   outline?: string | null;
+  /** PG-3: 1–100, bỏ trống thì BE lấy 20. */
+  targetPageCount?: number | null;
 }
 
 export interface UpdateChapterRequest {
@@ -387,6 +391,8 @@ export interface UpdateChapterRequest {
   expectedChapterVersion?: number;
   /** SCR-43: số chương (tối đa 1 chữ số thập phân), chỉ đổi được khi PreProduction. */
   chapterNumber?: number;
+  /** PG-3: chỉ đổi được trước Gate 1. */
+  targetPageCount?: number;
 }
 
 export type ChapterReviewAction =

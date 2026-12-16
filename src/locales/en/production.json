@@ -682,6 +682,10 @@
       "errorTitle": "Failed to recall script"
     },
     "gn": {
+      "pageCount": "{count} of {target} pages",
+      "pageCountTitle": "Pages written against the chapter target.",
+      "pageLimitTitle": "100-page limit reached",
+      "pageLimitReached": "A chapter can have at most 100 pages. Merge or delete a page before adding a new one.",
       "page": "PAGE {n} - PANELS: {k}",
       "panel": "PANEL {n}",
       "caption": "CAPTION:",

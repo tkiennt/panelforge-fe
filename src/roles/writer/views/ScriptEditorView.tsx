@@ -304,7 +304,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
   // Phân quyền Zero-Trust RBAC:
   // - Producer: Có toàn quyền quản lý chương (khởi tạo chương, xoá chương, đóng băng/mở lại) và duyệt kịch bản.
   // - Editor: Duyệt kịch bản, góp ý inline, xem diff và chạy AI Review.
-  // - Writer: Soạn thảo kịch bản, chỉnh sửa outline/story arc, nhưng TUYỆT ĐỐI KHÔNG ĐƯỢC tạo chương mới hoặc xoá chương.
+  // - Writer: Soạn thảo kịch bản, chỉnh sửa outline/story arc, tạo chương và xoá chương trống do mình tạo (X1).
   const normRole = workspaceRole ? normalizeWorkspaceRole(workspaceRole) : null;
   const effectiveRole =
     normRole ||
@@ -315,7 +315,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
   const isEditorRole = effectiveRole === 'EDITOR';
   const isReviewRole = isEditorRole || isProducer;
   const isArtistReference = effectiveRole === 'ARTIST';
-  const canCreateChapter = isProducer;
+  const canCreateChapter = isProducer || effectiveRole === 'WRITER';
 
   // Xác định ID người dùng hiện tại (từ prop, localStorage hoặc JWT)
   const [selfUserId, setSelfUserId] = useState<string | null>(() => {
@@ -1699,7 +1699,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
     });
   };
 
-  // Producer tạo chương mới (Chỉ Producer mới có quyền tạo chương)
+  // Producer hoặc Writer của Series tạo chương mới (X1)
   const handleCreateNewChapter = async (data: CreateChapterRequest) => {
     if (!seriesId) return;
     if (!canCreateChapter) {
@@ -2786,7 +2786,11 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
       <div className='w-full bg-studio-paper border-b border-studio-line-soft px-4 py-2 flex items-center justify-between text-[13px] select-none shrink-0 z-30 shadow-[0_1px_2px_rgba(0,0,0,0.02)]'>
         {/* Left: Xoá chương */}
         <div className='flex items-center gap-2 shrink-0'>
-          {isProducer && currentChapter && !isChapterLocked && (
+          {currentChapter &&
+            !isChapterLocked &&
+            // X1: Writer chỉ xoá chương do mình tạo; BE còn chặn chương đã có dữ liệu
+            (isProducer ||
+              (effectiveRole === 'WRITER' && currentChapter.createdBy === selfUserId)) && (
             <Button
               size='sm'
               variant='ghost'
@@ -3037,6 +3041,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = ({
               panels={flowPanels}
               canEditScript={canEditScript}
               registerSetPanelStage={canEditCast ? registerSetPanelStage : undefined}
+              targetPageCount={currentChapter?.targetPageCount}
               isChapterLocked={isChapterLocked}
               comments={openScriptComments}
               canResolveComment={isWriterRole}

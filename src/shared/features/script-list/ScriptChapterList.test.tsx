@@ -163,9 +163,29 @@ describe('ScriptChapterList', () => {
 
     await waitFor(() =>
       expect(onCreateChapter).toHaveBeenCalledWith(
-        expect.objectContaining({ chapterNumber: 4, title: 'Chương Thử' }),
+        expect.objectContaining({ chapterNumber: 4, title: 'Chương Thử', targetPageCount: 20 }),
       ),
     );
+  });
+
+  it('rejects a target page count outside 1-100 without calling the API', async () => {
+    const onCreateChapter = vi.fn().mockResolvedValue(undefined);
+    render(
+      <ScriptChapterList
+        chapters={chapters}
+        canCreateChapter
+        onSelectChapter={vi.fn()}
+        onCreateChapter={onCreateChapter}
+      />,
+    );
+    fireEvent.click(screen.getByTestId('create-chapter-btn'));
+    fireEvent.change(screen.getByTestId('create-chapter-target-pages'), {
+      target: { value: '101' },
+    });
+    fireEvent.submit(screen.getByTestId('create-chapter-target-pages').closest('form')!);
+
+    expect(await screen.findByText('Số trang mục tiêu phải từ 1 đến 100.')).toBeInTheDocument();
+    expect(onCreateChapter).not.toHaveBeenCalled();
   });
 
   it('shows the empty state for a member when there are no chapters', () => {

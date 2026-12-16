@@ -682,6 +682,10 @@
       "errorTitle": "Không thể rút kịch bản"
     },
     "gn": {
+      "pageCount": "{count} trên {target} trang",
+      "pageCountTitle": "Số trang đã viết so với số trang mục tiêu của chương.",
+      "pageLimitTitle": "Đã đủ 100 trang",
+      "pageLimitReached": "Chương tối đa 100 trang. Gộp hoặc xoá trang trước khi thêm trang mới.",
       "page": "TRANG {n} - KHUNG TRANH: {k}",
       "panel": "Khung tranh {n}",
       "caption": "DẪN TRUYỆN:",

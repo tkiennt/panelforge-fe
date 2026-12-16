@@ -36,6 +36,8 @@ export const ScriptChapterSelectionView: React.FC<ScriptChapterSelectionViewProp
       ? normalizeWorkspaceRole(localStorage.getItem('workspaceRole'))
       : null);
   const isProducer = effectiveRole === 'PRODUCER';
+  // X1 (spec V3 §5.1): Writer của Series cũng tạo chương; BE vẫn chặn người ngoài ê-kíp
+  const canCreateChapter = isProducer || effectiveRole === 'WRITER';
 
   const notify = useCallback(
     (title: string, desc: string) => {
@@ -107,10 +109,10 @@ export const ScriptChapterSelectionView: React.FC<ScriptChapterSelectionViewProp
       chapters={chapters}
       currentChapterId={searchParams.get('chapter')}
       seriesDetail={seriesDetail}
-      canCreateChapter={isProducer}
+      canCreateChapter={canCreateChapter}
       loadingChapters={loading}
       onSelectChapter={handleSelectChapter}
-      onCreateChapter={isProducer ? handleCreateChapter : undefined}
+      onCreateChapter={canCreateChapter ? handleCreateChapter : undefined}
       onShowToast={notify}
       presentationMode={
         effectiveRole === 'ARTIST' || effectiveRole === 'LETTERER' ? 'reference' : 'editor'
