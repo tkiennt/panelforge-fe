@@ -15,6 +15,7 @@ import { makeChapter, makeReadiness, renderWithProviders } from '@/roles/editor/
 vi.mock('@/services/chapter.service', () => ({
   chapterService: {
     getChapterReadiness: vi.fn(),
+    getScriptVersions: vi.fn(),
     getScriptVersion: vi.fn(),
     getScriptComments: vi.fn(),
     addScriptComment: vi.fn(),
@@ -55,6 +56,10 @@ const version: ScriptVersionDetailDto = {
 };
 
 const openComment: ScriptCommentDto = {
+  status: 'Open',
+  reopenCount: 0,
+  scriptVersionId: 'ver-3',
+  scriptVersionNumber: 3,
   id: 'c-1',
   chapterId: 'ch-13',
   scriptLineId: 'l-1',
@@ -103,6 +108,7 @@ const renderTab = (chapter: ChapterDto, isEditor = true) =>
 describe('E07–E08 · ScriptTab', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(chapterService.getScriptVersions).mockResolvedValue([version.version]);
     vi.mocked(chapterService.getChapterReadiness).mockResolvedValue(
       makeReadiness({
         chapterId: 'ch-13',
@@ -140,10 +146,17 @@ describe('E07–E08 · ScriptTab', () => {
 
   it('Draft: EmptyState Writer đang viết, không tải bản nộp', async () => {
     renderTab(chapterOf({ scriptStatus: 'Draft', lastSubmittedVersionId: null }));
-    expect(await screen.findByText(/Writer.*đang viết kịch bản/)).toBeInTheDocument();
-    expect(screen.getByText('Chưa có bản nộp để duyệt.')).toBeInTheDocument();
+    expect(await screen.findByText('Writer chưa gửi bản thảo đầu tiên')).toBeInTheDocument();
     expect(chapterService.getScriptVersion).not.toHaveBeenCalled();
     expect(screen.queryByTestId('script-status-block')).not.toBeInTheDocument();
+  });
+
+  it('shows the first-draft state when the version list returns 409', async () => {
+    vi.mocked(chapterService.getScriptVersions).mockRejectedValue(
+      Object.assign(new Error(), { status: 409 }),
+    );
+    renderTab(chapterOf({ scriptStatus: 'InReview' }));
+    expect(await screen.findByText('Writer chưa gửi bản thảo đầu tiên')).toBeInTheDocument();
   });
 
   it('chip Series Bible đếm số mục chưa canon từ readiness', async () => {
@@ -194,7 +207,7 @@ describe('E07–E08 · ScriptTab', () => {
 
   it('Frozen (E07): chỉ đọc — chip Đã khoá, không có nút góp ý, không có khối Trạng thái', async () => {
     renderTab(chapterOf({ status: 'InProduction', scriptStatus: 'Frozen', isScriptFrozen: true }));
-    expect(await screen.findByText('Đã khoá')).toBeInTheDocument();
+    expect(await screen.findByText('Kịch bản đã khoá')).toBeInTheDocument();
     const script = await screen.findByTestId('editor-script-tab');
     await within(script).findByText(/Bão sắp tới rồi/);
     expect(screen.queryByRole('button', { name: /Nhận xét/ })).not.toBeInTheDocument();

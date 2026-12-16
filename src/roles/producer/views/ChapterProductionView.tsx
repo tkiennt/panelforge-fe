@@ -556,6 +556,7 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
           )}
           {activeTab === 'script' && (
             <ScriptTab
+              currentUserId={currentUserId}
               chapterInfo={selectedChapter}
               workspaceId={workspaceId}
               seriesId={seriesId}

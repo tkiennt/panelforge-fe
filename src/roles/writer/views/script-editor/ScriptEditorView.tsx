@@ -1,7 +1,13 @@
+import { Navigate } from 'react-router-dom';
+import { buildChapterProductionUrl } from '@/app/routePaths';
 import React from 'react';
 import { ScriptChapterList } from '@/shared/features/script-list';
 import { useScriptPages } from './useScriptPages';
-import { useChapterScriptInfo, type ScriptEditorViewProps } from './useChapterScriptInfo';
+import {
+  useChapterScriptInfo,
+  type SelectedChapterScriptInfo,
+  type ScriptEditorViewProps,
+} from './useChapterScriptInfo';
 import { useScriptVersions } from './useScriptVersions';
 import { useScriptComments } from './useScriptComments';
 import { useScriptDraft } from './useScriptDraft';
@@ -25,19 +31,9 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = (props) => {
   const { onShowToast } = props;
   const pages = useScriptPages();
   const chapter = useChapterScriptInfo(props, pages);
-  const versions = useScriptVersions(chapter);
-  const comments = useScriptComments(chapter, versions);
-  const draft = useScriptDraft(chapter);
-  const consistency = useScriptConsistency(chapter, comments);
   const cast = useScriptCast(chapter, pages);
   useScriptSeries(chapter, cast);
-  const workingCopy = useScriptWorkingCopy(chapter, pages, versions, cast, draft, consistency);
-  const reload = useScriptReload(chapter, pages, versions, draft, consistency);
-  const copilot = useScriptCopilot(chapter, pages, cast, draft, reload);
-  useScriptHeader(chapter, versions, draft, workingCopy);
-
   const {
-    t,
     isArtistReference,
     canCreateChapter,
     chapters,
@@ -66,7 +62,54 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = (props) => {
     );
   }
 
-  const selectedChapter = { ...chapter, currentChapter };
+  if (
+    chapter.workspaceId &&
+    chapter.seriesId &&
+    chapter.isReviewRole &&
+    !chapter.canEditScript &&
+    !chapter.isScriptFrozen
+  ) {
+    return (
+      <Navigate
+        replace
+        to={buildChapterProductionUrl(chapter.workspaceId, chapter.seriesId, {
+          chapterId: currentChapter.id,
+          tab: 'script',
+        })}
+      />
+    );
+  }
+  return (
+    <ScriptWorkspace
+      chapter={{ ...chapter, currentChapter }}
+      pages={pages}
+      cast={cast}
+      onShowToast={onShowToast}
+    />
+  );
+};
+
+function ScriptWorkspace({
+  chapter,
+  pages,
+  cast,
+  onShowToast,
+}: {
+  chapter: SelectedChapterScriptInfo;
+  pages: ReturnType<typeof useScriptPages>;
+  cast: ReturnType<typeof useScriptCast>;
+  onShowToast: ScriptEditorViewProps['onShowToast'];
+}) {
+  const { t, isArtistReference } = chapter;
+  const versions = useScriptVersions(chapter);
+  const comments = useScriptComments(chapter, versions);
+  const draft = useScriptDraft(chapter);
+  const consistency = useScriptConsistency(chapter, comments);
+  const workingCopy = useScriptWorkingCopy(chapter, pages, versions, cast, draft, consistency);
+  const reload = useScriptReload(chapter, pages, versions, draft, consistency);
+  const copilot = useScriptCopilot(chapter, pages, cast, draft, reload);
+  useScriptHeader(chapter, versions, draft, workingCopy);
+
   return (
     <div className='flex-1 flex flex-col bg-studio-paper h-[calc(100dvh-64px)] overflow-hidden text-studio-ink'>
       <h1 className='sr-only'>
@@ -76,20 +119,20 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = (props) => {
       </h1>
 
       <ScriptSaveAlerts
-        chapter={selectedChapter}
+        chapter={chapter}
         versions={versions}
         draft={draft}
         pages={pages}
         workingCopy={workingCopy}
         reload={reload}
       />
-      <ScriptEditorToolbar chapter={selectedChapter} comments={comments} />
-      <ScriptStatusBanners chapter={selectedChapter} draft={draft} />
+      <ScriptEditorToolbar chapter={chapter} comments={comments} />
+      <ScriptStatusBanners chapter={chapter} draft={draft} />
       {/* 3. Bàn viết: editor surface (giữa) | drawers (phải) */}
       <div className='flex-1 flex overflow-hidden relative'>
         <ScreenplayBody
           onShowToast={onShowToast}
-          chapter={selectedChapter}
+          chapter={chapter}
           pages={pages}
           versions={versions}
           comments={comments}
@@ -100,7 +143,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = (props) => {
           copilot={copilot}
         />
         <ScriptSidePanels
-          chapter={selectedChapter}
+          chapter={chapter}
           versions={versions}
           comments={comments}
           cast={cast}
@@ -109,16 +152,11 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = (props) => {
           reload={reload}
         />
       </div>
-      <ScriptConsistencyDrawer chapter={selectedChapter} consistency={consistency} />
-      <ScriptAiPanels
-        chapter={selectedChapter}
-        comments={comments}
-        reload={reload}
-        copilot={copilot}
-      />
-      <ScriptEditorModals chapter={selectedChapter} draft={draft} workingCopy={workingCopy} />
+      <ScriptConsistencyDrawer chapter={chapter} consistency={consistency} />
+      <ScriptAiPanels chapter={chapter} comments={comments} reload={reload} copilot={copilot} />
+      <ScriptEditorModals chapter={chapter} draft={draft} workingCopy={workingCopy} />
     </div>
   );
-};
+}
 
 export default ScriptEditorView;

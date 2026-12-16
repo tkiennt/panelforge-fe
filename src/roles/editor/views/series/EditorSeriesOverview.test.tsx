@@ -326,7 +326,7 @@ describe('E04 · EditorSeriesOverview', () => {
     const preLink = screen.getByText('2/3').closest('a')!;
     expect(preLink).toHaveAttribute(
       'href',
-      '/workspaces/ws-1/series/ser-ksg/script/editor?chapterId=ch-13',
+      '/workspaces/ws-1/series/ser-ksg/production?chapter=ch-13&tab=script',
     );
   });
 

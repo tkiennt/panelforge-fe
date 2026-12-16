@@ -9,7 +9,7 @@ import {
 import {
   type ComposerTarget,
   type LineMarks,
-} from '@/roles/editor/views/script-review/SubmittedScriptPane';
+} from '@/shared/features/script-review/SubmittedScriptPane';
 import { renderRow, type RowLabels } from '@/shared/features/script-versions/versionDiff';
 import type { ChapterScriptInfo } from './useChapterScriptInfo';
 import type { ScriptVersions } from './useScriptVersions';
@@ -28,7 +28,9 @@ export function useScriptComments(chapter: ChapterScriptInfo, versions: ScriptVe
 
   // D12: góp ý theo dòng của Editor / Producer — Writer đọc để tự quyết định có hủy gửi duyệt hay không
   const [scriptComments, setScriptComments] = useState<ScriptCommentDto[]>([]);
-  const openScriptComments = scriptComments.filter((c) => !c.resolvedAt && !c.withdrawnAt);
+  const openScriptComments = scriptComments.filter(
+    (c) => c.status === 'Open' || c.status === 'Reopened',
+  );
   useEffect(() => {
     const id = currentChapter?.id;
     if (!id) {
@@ -71,42 +73,13 @@ export function useScriptComments(chapter: ChapterScriptInfo, versions: ScriptVe
           .getScriptVersion(currentChapter.id, currentChapter.lastSubmittedVersionId)
           .catch(() => null);
       }
-      if (!ver && isReviewRole && typeof chapterService.getScriptWorkingCopy === 'function') {
-        try {
-          const workingCopy = await chapterService.getScriptWorkingCopy(currentChapter.id);
-          if (workingCopy && workingCopy.rows && workingCopy.rows.length > 0) {
-            ver = {
-              version: {
-                id: 'working-copy',
-                versionNumber: 0,
-                message: tReview('scriptReview.pushed.workingCopyDraft'),
-                authorUserId: '',
-                authorName: '',
-                createdAt: new Date().toISOString(),
-                lineCount: workingCopy.lineCount || workingCopy.rows.length,
-                contentHash: workingCopy.contentHash || '',
-                submittedAt: null,
-              },
-              rows: workingCopy.rows,
-            };
-          }
-        } catch {
-          // ignore
-        }
-      }
       if (!cancelled) setPushedVersion(ver);
     };
     void loadPushed();
     return () => {
       cancelled = true;
     };
-  }, [
-    currentChapter?.id,
-    currentChapter?.lastSubmittedVersionId,
-    isReviewRole,
-    tReview,
-    versionsTick,
-  ]);
+  }, [currentChapter?.id, currentChapter?.lastSubmittedVersionId, versionsTick]);
 
   const hasOpenComments = openScriptComments.length > 0;
   useEffect(() => {
@@ -201,7 +174,7 @@ export function useScriptComments(chapter: ChapterScriptInfo, versions: ScriptVe
       return m;
     };
     scriptComments
-      .filter((c) => c.scriptLineId && !c.resolvedAt && !c.withdrawnAt)
+      .filter((c) => c.scriptLineId && (c.status === 'Open' || c.status === 'Reopened'))
       .forEach((c) => at(c.scriptLineId as string).comments++);
     return map;
   }, [scriptComments]);

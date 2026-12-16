@@ -5,7 +5,10 @@ import { pipelineService } from '@/services/pipeline.service';
 import { assignmentService } from '@/services/assignment.service';
 import { pageService, type PageDto } from '@/services/page.service';
 import { panelService } from '@/services/panel.service';
-import { scriptLineService } from '@/services/scriptLine.service';
+import {
+  memberScriptKey,
+  readMemberScriptLines,
+} from '@/shared/features/script-review/readMemberScript';
 import { bibleService } from '@/services/bible.service';
 import { chapterCastService } from '@/services/chapterCast.service';
 import type { PanelDto, StageTaskDto } from '@/types';
@@ -103,10 +106,9 @@ export function useLettererDeskData(
     enabled: Boolean(chapterId),
   });
   const scriptQuery = useQuery({
-    queryKey: lettererDeskKeys.script(chapterId ?? ''),
-    queryFn: async () =>
-      buildChapterScriptLines(await scriptLineService.getChapterScriptLines(chapterId ?? '')),
-    enabled: Boolean(chapterId),
+    queryKey: [...lettererDeskKeys.script(chapterId ?? ''), ...memberScriptKey(frame.chapter)],
+    queryFn: async () => buildChapterScriptLines(await readMemberScriptLines(frame.chapter!)),
+    enabled: Boolean(frame.chapter),
   });
   const bibleQuery = useQuery({
     queryKey: ['series-bible', seriesId],

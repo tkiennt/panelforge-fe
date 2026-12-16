@@ -165,6 +165,8 @@ describe('EditorChapterProductionView', () => {
     },
     {
       id: 'ch-2',
+      isScriptFrozen: true,
+      scriptStatus: 'Frozen',
       seriesId: 'ser-1',
       chapterNumber: 2,
       title: 'Cơn bão',

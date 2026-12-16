@@ -2,8 +2,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { translate, useTranslation } from '@/lib/i18n';
 import { Check, CheckCircle2, MessageSquare, X } from 'lucide-react';
-import type { ScriptCommentDto, ScriptCommentResolution } from '@/services/chapter.service';
-import { Badge } from '@/shared/ui';
+import type {
+  ScriptCommentDto,
+  ScriptCommentResolution,
+  ScriptVersionRow,
+} from '@/services/chapter.service';
+import { Alert, Badge, Button, Modal, Textarea } from '@/shared/ui';
+import { chapterService } from '@/services/chapter.service';
+import { rowLineId } from '@/shared/features/script-versions/versionDiff';
+import { useQuery } from '@tanstack/react-query';
 
 /** Lấy chữ cái đầu làm avatar */
 function getAuthorInitial(name?: string | null): string {
@@ -112,7 +119,7 @@ export const ScriptCommentComposer: React.FC<ScriptCommentComposerProps> = ({
           onChange={(e) => setText(e.target.value)}
           placeholder={t('scriptReview.comment.inputPlaceholder')}
           rows={3}
-          className='w-full rounded-2xl border-2 border-[#1976D2] bg-studio-paper-pure px-3.5 py-2 text-sm text-studio-ink outline-none focus:ring-2 focus:ring-blue-100 transition-all placeholder:text-studio-ink-faint select-text resize-none'
+          className='w-full rounded-2xl border-2 border-[#1976D2] bg-studio-paper-pure px-3.5 py-2 text-sm text-studio-ink outline-none focus:ring-2 focus:ring-blue-100 transition-all placeholder:text-studio-ink-subtle select-text resize-none'
           onKeyDown={(e) => {
             if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
               if (e.nativeEvent?.isComposing || (e as any).keyCode === 229) return;
@@ -151,6 +158,8 @@ export interface ScriptCommentItemCardProps {
   comment: ScriptCommentDto;
   currentUserId?: string;
   isWriter?: boolean;
+  frozen?: boolean;
+  onReopenComment?: (commentId: string, reason: string) => Promise<void>;
   canResolve?: boolean;
   onResolve?: (commentId: string) => void;
   onCloseComment?: (
@@ -171,6 +180,8 @@ export const ScriptCommentItemCard: React.FC<ScriptCommentItemCardProps> = ({
   comment,
   currentUserId,
   isWriter = false,
+  frozen = false,
+  onReopenComment,
   canResolve = false,
   onResolve,
   onCloseComment,
@@ -184,14 +195,20 @@ export const ScriptCommentItemCard: React.FC<ScriptCommentItemCardProps> = ({
   const [replyText, setReplyText] = useState('');
   const [busy, setBusy] = useState(false);
 
+  const [reason, setReason] = useState<string | null>(null);
+  const [reopenError, setReopenError] = useState('');
+  const [compare, setCompare] = useState(false);
   const authorName = comment.authorName || t('scriptReview.comment.editorFallback');
   const initial = getAuthorInitial(authorName);
-  const isWithdrawn = Boolean(comment.withdrawnAt);
-  const isResolved = Boolean(comment.resolvedAt || comment.resolution);
+  const isWithdrawn = comment.status === 'Withdrawn';
+  const isResolved = comment.status === 'Resolved';
   const effectiveUserId = currentUserId || getCurrentUserId();
   const isAuthor = Boolean(effectiveUserId && comment.authorUserId === effectiveUserId);
-  const canClose = Boolean((isWriter || canResolve) && !isResolved && !isWithdrawn);
-  const canWithdraw = Boolean(isAuthor && !isResolved && !isWithdrawn);
+  const actionable = !frozen && (comment.status === 'Open' || comment.status === 'Reopened');
+  const canReopen =
+    !frozen && isAuthor && isResolved && comment.reopenCount === 0 && onReopenComment;
+  const canClose = Boolean((isWriter || canResolve) && actionable);
+  const canWithdraw = Boolean(isAuthor && actionable && onWithdrawComment);
 
   return (
     <div
@@ -210,16 +227,20 @@ export const ScriptCommentItemCard: React.FC<ScriptCommentItemCardProps> = ({
           </div>
           <div>
             <p className='font-semibold text-studio-ink text-sm leading-tight'>{authorName}</p>
-            <p className='text-xs text-studio-ink-faint mt-0.5'>
+            <p className='text-xs text-studio-ink-subtle mt-0.5'>
               {new Date(comment.createdAt).toLocaleTimeString([], {
                 hour: '2-digit',
                 minute: '2-digit',
               })}{' '}
-              · {new Date(comment.createdAt).toLocaleDateString(lang, { dateStyle: 'medium' })}
+              · {t('scriptReview.comment.onVersion', { n: comment.scriptVersionNumber })} ·{' '}
+              {new Date(comment.createdAt).toLocaleDateString(lang, { dateStyle: 'medium' })}
             </p>
           </div>
         </div>
         <div className='flex items-center gap-1.5 flex-wrap justify-end'>
+          {comment.status === 'UnresolvedAtFreeze' && (
+            <Badge tone='neutral'>{t('scriptReview.comment.frozenOpen')}</Badge>
+          )}
           {comment.isLineDeleted && (
             <Badge tone='warning' size='sm' data-testid='comment-line-deleted-badge'>
               {t('scriptReview.comment.lineDeleted', 'Dòng đã xóa')}
@@ -256,6 +277,77 @@ export const ScriptCommentItemCard: React.FC<ScriptCommentItemCardProps> = ({
         {comment.body}
       </p>
 
+      {comment.reopenReason && (
+        <p className='text-xs text-studio-ink-muted'>
+          {t('scriptReview.comment.reason')} · {comment.reopenReason}
+        </p>
+      )}
+      {comment.scriptLineId &&
+        comment.resolvedInVersionId &&
+        comment.resolvedInVersionNumber != null &&
+        comment.resolvedInVersionNumber !== comment.scriptVersionNumber && (
+          <div>
+            <Button
+              size='sm'
+              variant='secondary'
+              aria-expanded={compare}
+              onClick={() => setCompare(!compare)}
+            >
+              {t('scriptReview.comment.compare')}
+            </Button>
+            {compare && (
+              <CommentLineComparison comment={comment} resolvedId={comment.resolvedInVersionId} />
+            )}
+          </div>
+        )}
+      {canReopen && (
+        <>
+          <Button
+            size='sm'
+            variant='secondary'
+            onClick={() => {
+              setReason('');
+              setReopenError('');
+            }}
+          >
+            {t('scriptReview.comment.reopen')}
+          </Button>
+          <Modal
+            isOpen={reason !== null}
+            title={t('scriptReview.comment.reopen')}
+            closeLabel={t('scriptReview.comment.cancel')}
+            onClose={() => setReason(null)}
+            dismissible={!busy}
+          >
+            <Textarea
+              aria-label={t('scriptReview.comment.reason')}
+              placeholder={t('scriptReview.comment.reason')}
+              value={reason ?? ''}
+              maxLength={500}
+              required
+              onChange={(e) => setReason(e.target.value)}
+            />
+            {reopenError && <Alert tone='danger' title={reopenError} />}
+            <Button
+              disabled={busy || !reason?.trim()}
+              onClick={async () => {
+                if (!reason?.trim()) return;
+                setBusy(true);
+                try {
+                  await onReopenComment(comment.id, reason.trim());
+                  setReason(null);
+                } catch {
+                  setReopenError(t('scriptReview.comment.reopenFailed'));
+                } finally {
+                  setBusy(false);
+                }
+              }}
+            >
+              {t('scriptReview.comment.reopen')}
+            </Button>
+          </Modal>
+        </>
+      )}
       {comment.resolutionReply && (
         <div
           data-testid='comment-resolution-reply'
@@ -275,6 +367,7 @@ export const ScriptCommentItemCard: React.FC<ScriptCommentItemCardProps> = ({
             <div className='flex flex-col gap-2'>
               <input
                 type='text'
+                maxLength={500}
                 value={replyText}
                 onChange={(e) => setReplyText(e.target.value)}
                 placeholder={t(
@@ -389,3 +482,33 @@ export const ScriptCommentItemCard: React.FC<ScriptCommentItemCardProps> = ({
     </div>
   );
 };
+
+function CommentLineComparison({
+  comment,
+  resolvedId,
+}: {
+  comment: ScriptCommentDto;
+  resolvedId: string;
+}) {
+  const { t } = useTranslation('features');
+  const original = useCommentVersion(comment.chapterId, comment.scriptVersionId);
+  const resolved = useCommentVersion(comment.chapterId, resolvedId);
+  if (original.isError || resolved.isError)
+    return <Alert tone='danger' title={t('scriptReview.comment.compareFailed')} />;
+  if (!original.data || !resolved.data) return <span role='status'>{t('common.loading')}</span>;
+  const matches = (row: ScriptVersionRow) => rowLineId(row) === comment.scriptLineId;
+  return (
+    <p className='text-xs text-studio-ink'>
+      {original.data.rows.find(matches)?.text ?? t('scriptReview.comment.lineDeleted')} →{' '}
+      {resolved.data.rows.find(matches)?.text ?? t('scriptReview.comment.lineDeleted')}
+    </p>
+  );
+}
+
+function useCommentVersion(chapterId: string, versionId: string) {
+  return useQuery({
+    queryKey: ['script-version', chapterId, versionId],
+    queryFn: () => chapterService.getScriptVersion(chapterId, versionId),
+    staleTime: 60000,
+  });
+}

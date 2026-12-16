@@ -1,3 +1,7 @@
+import {
+  memberScriptKey,
+  readMemberScript,
+} from '@/shared/features/script-review/readMemberScript';
 import React, { useState, useMemo, useEffect, useSyncExternalStore } from 'react';
 import { useParams, useSearchParams, Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -347,9 +351,8 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
     error: scriptError,
     refetch: refetchScript,
   } = useQuery({
-    queryKey: ['script-working-copy', selectedChapter?.id],
-    queryFn: () =>
-      selectedChapter ? chapterService.getScriptWorkingCopy(selectedChapter.id) : null,
+    queryKey: memberScriptKey(selectedChapter),
+    queryFn: () => (selectedChapter ? readMemberScript(selectedChapter) : null),
     enabled: Boolean(selectedChapter?.id && activeTab === 'review'),
   });
 
@@ -782,6 +785,7 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
         >
           {activeTab === 'script' && (
             <ScriptTab
+              key={selectedChapter.id}
               chapter={selectedChapter}
               workspaceId={workspaceId}
               seriesId={seriesId}

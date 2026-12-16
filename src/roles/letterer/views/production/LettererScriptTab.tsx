@@ -1,10 +1,14 @@
+import {
+  memberScriptKey,
+  readMemberScript,
+} from '@/shared/features/script-review/readMemberScript';
 import React, { useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { chapterService, type ChapterDto, type ScriptVersionRow } from '@/services/chapter.service';
+import { type ChapterDto, type ScriptVersionRow } from '@/services/chapter.service';
 import { chapterCastService } from '@/services/chapterCast.service';
 import { elementService } from '@/services/element.service';
 import type { TaskGridDto } from '@/types';
@@ -77,8 +81,8 @@ export const LettererScriptTab: React.FC<LettererScriptTabProps> = ({
   const isProduction = phase === 'production';
 
   const scriptQuery = useQuery({
-    queryKey: ['script-working-copy', chapter.id],
-    queryFn: () => chapterService.getScriptWorkingCopy(chapter.id),
+    queryKey: memberScriptKey(chapter),
+    queryFn: () => readMemberScript(chapter),
   });
   const castQuery = useQuery({
     queryKey: ['chapter-cast', chapter.id],

@@ -11,6 +11,8 @@ import type { ProducerChapterInfo } from '../../lib/chapterProduction';
 
 vi.mock('@/services/chapter.service', () => ({
   chapterService: {
+    getScriptComments: vi.fn(async () => []),
+    getChapterReadiness: vi.fn(async () => null),
     getScriptVersions: vi.fn(),
     getScriptVersion: vi.fn(),
   },
@@ -55,6 +57,7 @@ describe('ScriptTab (P12)', () => {
 
   const baseChapterInfo: ProducerChapterInfo = {
     chapter: {
+      lastSubmittedVersionId: 'ver-1',
       id: 'chap-1',
       seriesId: 'series-1',
       chapterNumber: 1,
@@ -120,7 +123,7 @@ describe('ScriptTab (P12)', () => {
           },
           rows: [
             {
-              key: 'r1',
+              key: 'line:r1',
               page: 1,
               panel: 1,
               type: 'Dialogue',
@@ -155,7 +158,7 @@ describe('ScriptTab (P12)', () => {
       ...baseChapterInfo,
       chapter: {
         ...baseChapterInfo.chapter,
-        scriptStatus: 'InReview',
+        scriptStatus: 'Draft',
         isScriptFrozen: false,
       },
     });
@@ -164,7 +167,8 @@ describe('ScriptTab (P12)', () => {
       expect(chapterService.getScriptVersion).toHaveBeenCalledWith('chap-1', 'ver-1');
     });
 
-    expect(screen.getByText('Nội dung bản đã gửi cho Editor duyệt')).toBeInTheDocument();
+    expect(await screen.findByText('Nội dung bản đã gửi cho Editor duyệt')).toBeInTheDocument();
+    expect(screen.getByText(/Đang hiển thị bản gửi gần nhất \(v1\)/)).toBeInTheDocument();
     expect(screen.queryByText('Bản nháp đang sửa bí mật')).not.toBeInTheDocument();
   });
 
@@ -175,6 +179,7 @@ describe('ScriptTab (P12)', () => {
         ...baseChapterInfo.chapter,
         scriptStatus: 'Draft',
         isScriptFrozen: false,
+        lastSubmittedVersionId: null,
         createdBy: 'Ken Writer',
       },
       phase: 'preProduction',
@@ -185,9 +190,7 @@ describe('ScriptTab (P12)', () => {
     expect(chapterService.getScriptVersions).not.toHaveBeenCalled();
     expect(chapterService.getScriptVersion).not.toHaveBeenCalled();
 
-    expect(
-      screen.getByText(/Writer đang viết kịch bản Ch\.1 — chưa có bản nộp để xem\./i),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Writer chưa gửi bản thảo đầu tiên')).toBeInTheDocument();
   });
 
   it('tải lỗi thì hiện thông báo lỗi kèm nút thử lại chứ không hiện trống', async () => {
@@ -200,7 +203,7 @@ describe('ScriptTab (P12)', () => {
       chapter: {
         ...baseChapterInfo.chapter,
         scriptStatus: 'InReview',
-        lastSubmittedVersionId: null,
+        lastSubmittedVersionId: 'ver-1',
       },
     });
 
@@ -208,7 +211,7 @@ describe('ScriptTab (P12)', () => {
       expect(screen.getByText('Lỗi kết nối máy chủ kịch bản')).toBeInTheDocument();
     });
 
-    expect(screen.getByRole('button', { name: /Thử lại/i })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: /Thử lại/i }).length).toBeGreaterThan(0);
     expect(screen.queryByText(/Chưa có bản nộp kịch bản nào/i)).not.toBeInTheDocument();
   });
 
@@ -225,7 +228,7 @@ describe('ScriptTab (P12)', () => {
       version: { id: 'ver-1', chapterId: 'chap-1' },
       rows: [
         {
-          key: 'r1',
+          key: 'line:r1',
           page: 1,
           panel: 1,
           type: 'Dialogue',
@@ -248,7 +251,7 @@ describe('ScriptTab (P12)', () => {
       screen.queryByRole('button', { name: /^Duyệt$|^Phê duyệt$|^Approve$/i }),
     ).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Xác nhận canon/i })).not.toBeInTheDocument();
-    expect(screen.getAllByText(/chỉ xem/i).length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: /Nhận xét/ })).toBeInTheDocument();
   });
 
   it('lỗi tải cast hiện lỗi, không hiện "Thiếu Bible", kịch bản vẫn hiện', async () => {
@@ -268,7 +271,7 @@ describe('ScriptTab (P12)', () => {
       version: { id: 'ver-1', chapterId: 'chap-1' },
       rows: [
         {
-          key: 'r1',
+          key: 'line:r1',
           page: 1,
           panel: 1,
           type: 'Dialogue',
@@ -307,7 +310,7 @@ describe('ScriptTab (P12)', () => {
       version: { id: 'ver-1', chapterId: 'chap-1' },
       rows: [
         {
-          key: 'r1',
+          key: 'line:r1',
           page: 1,
           panel: 1,
           type: 'Dialogue',
@@ -349,7 +352,7 @@ describe('ScriptTab (P12)', () => {
       version: { id: 'ver-1', chapterId: 'chap-1' },
       rows: [
         {
-          key: 'r1',
+          key: 'line:r1',
           page: 1,
           panel: 1,
           type: 'Dialogue',
@@ -467,7 +470,7 @@ describe('ScriptTab (P12)', () => {
     renderComponent();
 
     await waitFor(() => {
-      expect(screen.getByText('Aoi')).toBeInTheDocument();
+      expect(screen.getAllByText('Aoi').length).toBeGreaterThan(0);
     });
 
     // Chuyển sang sub-tab Series Bible

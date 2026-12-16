@@ -56,7 +56,7 @@ export const ScriptReviewSidePanel: React.FC<ScriptReviewSidePanelProps> = ({
   const [tab, setTab] = useState<'comments' | 'changes'>(initialTab);
 
   const openCommentsCount = useMemo(
-    () => comments.filter((c) => !c.resolvedAt && !c.withdrawnAt).length,
+    () => comments.filter((c) => c.status === 'Open' || c.status === 'Reopened').length,
     [comments],
   );
 
@@ -129,7 +129,7 @@ export const ScriptReviewSidePanel: React.FC<ScriptReviewSidePanelProps> = ({
             type='button'
             onClick={onClose}
             title={t('scriptReview.closePanelTitle')}
-            className='p-1.5 text-studio-ink-faint hover:text-studio-ink-muted hover:bg-studio-hover rounded-lg cursor-pointer transition-colors mr-1'
+            className='p-1.5 text-studio-ink-subtle hover:text-studio-ink-muted hover:bg-studio-hover rounded-lg cursor-pointer transition-colors mr-1'
           >
             <X className='w-4 h-4' />
           </button>
@@ -163,6 +163,7 @@ export const ScriptReviewSidePanel: React.FC<ScriptReviewSidePanelProps> = ({
                     </div>
                     <ScriptCommentItemCard
                       comment={c}
+                      frozen={chapter?.scriptStatus === 'Frozen' || chapter?.isScriptFrozen}
                       currentUserId={currentUserId}
                       isWriter={isWriter}
                       canResolve={canResolve}

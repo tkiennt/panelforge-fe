@@ -167,13 +167,15 @@ const renderView = (
   } = {},
 ) =>
   render(
-    <MemoryRouter
-      initialEntries={['/workspaces/ws-1/series/se-1/script?chapterId=chap-1']}
-    >
+    <MemoryRouter initialEntries={['/workspaces/ws-1/series/se-1/script?chapterId=chap-1']}>
       <Routes>
         <Route
           path='/workspaces/:workspaceId/series/:seriesId/script'
           element={<ScriptEditorView workspaceRole='WRITER' {...props} />}
+        />
+        <Route
+          path='/workspaces/:workspaceId/series/:seriesId/production'
+          element={<div>Production script tab</div>}
         />
       </Routes>
     </MemoryRouter>,
@@ -439,7 +441,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
     // 2. Khi vai trò là PRODUCER
     cleanup();
     renderView({ workspaceRole: 'PRODUCER' });
-    expect(await screen.findByTestId('delete-current-chapter-btn')).toBeInTheDocument();
+    expect(await screen.findByText('Production script tab')).toBeInTheDocument();
   });
 
   it('hiển thị banner khi kịch bản đã đóng băng', async () => {
@@ -989,7 +991,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
       frozenRender.unmount();
 
       renderView({ workspaceRole: 'PRODUCER' });
-      await screen.findByText(/Họ đang di chuyển/);
+      await screen.findByText('Production script tab');
       expect(screen.queryByRole('button', { name: /Viết lại bằng AI/i })).not.toBeInTheDocument();
     });
 
@@ -1409,7 +1411,8 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
       });
 
       renderView({ workspaceRole: 'PRODUCER' });
-      await screen.findByText(/Họ đang di chuyển/);
+      await screen.findByText('Production script tab');
+      expect(scriptLineService.getChapterScriptLines).not.toHaveBeenCalled();
 
       expect(chapterService.getScriptWorkingCopyDraft).not.toHaveBeenCalled();
       expect(screen.queryByTestId('script-draft-recovery-banner')).not.toBeInTheDocument();
@@ -1589,9 +1592,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
                 {config.submitButtonLabel}
               </button>
             )}
-            <MemoryRouter
-              initialEntries={['/workspaces/ws-1/series/se-1/script?chapterId=chap-1']}
-            >
+            <MemoryRouter initialEntries={['/workspaces/ws-1/series/se-1/script?chapterId=chap-1']}>
               <Routes>
                 <Route
                   path='/workspaces/:workspaceId/series/:seriesId/script'
@@ -1803,7 +1804,8 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
 
     it('AC #1 / Gate 1: 409 do kịch bản đã khoá hiện lý do khoá, chuyển chỉ đọc, không hiện xung đột phiên bản', async () => {
       const onShowToast = vi.fn();
-      const lockReason = 'Kịch bản đã chốt ở Gate 1 (Producer bắt đầu sản xuất); không sửa được nữa.';
+      const lockReason =
+        'Kịch bản đã chốt ở Gate 1 (Producer bắt đầu sản xuất); không sửa được nữa.';
       const lockedErr: any = new Error(lockReason);
       lockedErr.status = 409;
       lockedErr.code = 'CONFLICT';
@@ -1819,7 +1821,9 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
 
       fireEvent.keyDown(window, { key: 's', ctrlKey: true });
 
-      expect(await screen.findByTestId('script-locked-reason-banner')).toHaveTextContent(lockReason);
+      expect(await screen.findByTestId('script-locked-reason-banner')).toHaveTextContent(
+        lockReason,
+      );
       expect(screen.queryByTestId('concurrency-error-banner')).not.toBeInTheDocument();
       expect(await screen.findByTestId('script-frozen-banner')).toBeInTheDocument();
       expect(onShowToast).toHaveBeenCalledWith('Kịch bản đã khoá', lockReason);
@@ -1830,7 +1834,9 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
     });
 
     it('AC #1: 409 khi chương chưa khoá vẫn là xung đột phiên bản kèm nút tải lại', async () => {
-      const conflictErr: any = new Error('Kịch bản đã được lưu ở phiên bản khác kể từ lần bạn tải.');
+      const conflictErr: any = new Error(
+        'Kịch bản đã được lưu ở phiên bản khác kể từ lần bạn tải.',
+      );
       conflictErr.status = 409;
       conflictErr.code = 'CONFLICT';
       vi.mocked(chapterService.saveChapterScript).mockRejectedValueOnce(conflictErr);
@@ -1905,7 +1911,11 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
     });
 
     it.each([
-      [403, 'FORBIDDEN', 'Tự lưu bị từ chối: bạn không còn quyền sửa kịch bản này. Đã dừng tự lưu.'],
+      [
+        403,
+        'FORBIDDEN',
+        'Tự lưu bị từ chối: bạn không còn quyền sửa kịch bản này. Đã dừng tự lưu.',
+      ],
       [400, 'VALIDATION', 'Chưa tự lưu được vì nội dung chưa hợp lệ. Sửa lại rồi lưu.'],
       [500, undefined, 'Chưa tự lưu được do lỗi máy chủ. Sẽ thử lại khi bạn sửa tiếp.'],
     ])(
@@ -1954,7 +1964,12 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
               resolveFirst = resolve;
             }),
         )
-        .mockResolvedValueOnce({ revisionId: 'rev-2', versionNumber: 2, created: true, warnings: [] });
+        .mockResolvedValueOnce({
+          revisionId: 'rev-2',
+          versionNumber: 2,
+          created: true,
+          warnings: [],
+        });
 
       renderView();
       await screen.findByText(/Họ đang di chuyển/);

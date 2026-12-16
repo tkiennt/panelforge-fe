@@ -14,7 +14,7 @@ import { AlertTriangle, Flag, Loader2, MessageSquare, RotateCcw } from 'lucide-r
 import { pageService, PageDto, PageHistoryDto, isGuid } from '@/services/page.service';
 import { panelService } from '@/services/panel.service';
 import { chapterService, ChapterDto } from '@/services/chapter.service';
-import { scriptLineService } from '@/services/scriptLine.service';
+import { readMemberScriptLines } from '@/shared/features/script-review/readMemberScript';
 import { bibleService, BibleEntryDto } from '@/services/bible.service';
 import { seriesService } from '@/services/series.service';
 import { pipelineService, type PipelineStageDto } from '@/services/pipeline.service';
@@ -724,21 +724,25 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     [artistStages, currentStageIndex, loadPageArtworks],
   );
 
-  const loadScriptLines = useCallback(async (chapId: string) => {
-    if (!scriptLineService?.getChapterScriptLines) return;
-    setIsLoadingScript(true);
-    try {
-      const lines = await scriptLineService.getChapterScriptLines(chapId);
-      if (Array.isArray(lines)) {
-        setRawScriptLines(buildChapterScriptLines(lines));
-        setHasLoadedRealScript(true);
+  const loadScriptLines = useCallback(
+    async (chapId: string) => {
+      const chapter = chapters.find((item) => item.id === chapId);
+      if (!chapter) return;
+      setIsLoadingScript(true);
+      try {
+        const lines = await readMemberScriptLines(chapter);
+        if (Array.isArray(lines)) {
+          setRawScriptLines(buildChapterScriptLines(lines));
+          setHasLoadedRealScript(true);
+        }
+      } catch {
+        // Giữ fallback mặc định trong ArtistCanvaSidebar nếu offline/chưa kết nối backend
+      } finally {
+        setIsLoadingScript(false);
       }
-    } catch {
-      // Giữ fallback mặc định trong ArtistCanvaSidebar nếu offline/chưa kết nối backend
-    } finally {
-      setIsLoadingScript(false);
-    }
-  }, []);
+    },
+    [chapters],
+  );
 
   // Tải dữ liệu Hồ sơ truyện thực tế của bộ truyện
   const loadBibleEntities = useCallback(async (sId: string) => {

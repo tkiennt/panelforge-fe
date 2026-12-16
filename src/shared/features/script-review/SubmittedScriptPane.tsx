@@ -1,5 +1,5 @@
 import { useThemeColors } from '@/shared/lib/themeColors';
-// src/roles/editor/views/script-review/SubmittedScriptPane.tsx
+// src/shared/features/script-review/SubmittedScriptPane.tsx
 /**
  * Bản kịch bản Writer đã gửi duyệt (push), theo Trang -> Khung -> dòng.
  * Hiển thị theo đúng định dạng trang giấy và logic tô màu/biến thể nhân vật của Writer (`ScreenplayFlowEditor`).
@@ -17,7 +17,7 @@ import { renderQuotedHighlight } from '@/shared/features/script-review/renderQuo
 import type { ChapterCastDto } from '@/services/chapterCast.service';
 import type { BibleEntryDto } from '@/services/bible.service';
 import { getCharacterStatusTone, BIBLE_STATUS_STYLES } from '@/shared/lib/bibleColoring';
-import { Badge, EmptyState } from '@/shared/ui';
+import { Badge, Button, EmptyState } from '@/shared/ui';
 
 type RowWithLegacySpeaker = ScriptVersionRow & { character?: string | null };
 
@@ -146,9 +146,9 @@ interface SubmittedScriptPaneProps {
 // Một màu = một nghĩa: cam = có góp ý, tím = phát hiện AI, hổ phách = phát hiện nhất quán khác
 const markerClass = (m: LineMarks | undefined) => {
   if (!m) return 'border-transparent';
-  if (m.comments > 0) return 'border-orange-500';
-  if (m.findings.some((f) => isAiFinding(f.ruleCode))) return 'border-violet-500';
-  if (m.findings.length > 0) return 'border-amber-500';
+  if (m.comments > 0) return 'border-studio-accent-border';
+  if (m.findings.some((f) => isAiFinding(f.ruleCode))) return 'border-studio-line-control';
+  if (m.findings.length > 0) return 'border-studio-accent-border';
   return 'border-transparent';
 };
 
@@ -246,8 +246,8 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
       style={{ fontFamily: "'Courier Prime', 'Courier New', ui-monospace, monospace" }}
       className={
         variant === 'embedded'
-          ? 'rounded-b-xl bg-white dark:bg-studio-paper-pure px-6 sm:px-9 py-6 text-[14px] leading-[1.75rem] text-[#18181B] dark:text-stone-100'
-          : 'text-[14px] leading-[1.75rem] text-[#18181B] dark:text-stone-100'
+          ? 'rounded-b-xl bg-studio-raised px-6 sm:px-9 py-6 text-sm leading-[1.75rem] text-studio-ink'
+          : 'text-sm leading-[1.75rem] text-studio-ink'
       }
     >
       {blocks.map((block, blockIdx) => {
@@ -256,12 +256,10 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
             <div
               key={block.row.key}
               className={`flex items-baseline justify-between gap-2 ${
-                blockIdx > 0
-                  ? 'mt-12 pt-4 border-t-2 border-[#D4CBBF] dark:border-stone-700'
-                  : 'pt-1'
+                blockIdx > 0 ? 'mt-12 pt-4 border-t-2 border-studio-line-card' : 'pt-1'
               }`}
             >
-              <h3 className='font-extrabold text-[16px] tracking-[0.05em] uppercase text-[#18181B] dark:text-stone-100'>
+              <h3 className='font-extrabold text-base tracking-[0.05em] uppercase text-studio-ink'>
                 {t(
                   'production.scriptTab.pageHeading',
                   { page: block.row.page },
@@ -269,7 +267,7 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
                 )}
               </h3>
               {block.panelCount > 0 && (
-                <span className='font-sans text-xs font-medium text-stone-500 dark:text-stone-400'>
+                <span className='font-sans text-xs font-medium text-studio-ink-muted'>
                   {t(
                     'production.scriptTab.panelsCount',
                     { count: block.panelCount },
@@ -289,20 +287,18 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
             className={
               block.isFirstInPage
                 ? 'mt-4 space-y-2'
-                : 'mt-6 pt-4 border-t border-dashed border-[#E7E5E4] dark:border-stone-800 space-y-2'
+                : 'mt-6 pt-4 border-t border-dashed border-studio-line-soft space-y-2'
             }
           >
             <div>
-              <h4 className='font-extrabold text-[14px] tracking-[0.03em] uppercase text-[#18181B] dark:text-stone-100'>
+              <h4 className='font-extrabold text-sm tracking-[0.03em] uppercase text-studio-ink'>
                 {t(
                   'production.lettererScript.panel',
                   { n: panelRow.panel },
                   `Khung ${panelRow.panel}`,
                 )}
               </h4>
-              {panelNote && (
-                <p className='mt-1 text-[#18181B] dark:text-stone-200 break-words'>{panelNote}</p>
-              )}
+              {panelNote && <p className='mt-1 text-studio-ink break-words'>{panelNote}</p>}
             </div>
 
             <div className='space-y-1.5'>
@@ -316,7 +312,8 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
                 const isNarration = row.type === 'Narration';
                 const isSfx = row.type === 'Sfx';
                 const lineComments = comments?.filter(
-                  (c) => c.scriptLineId === lineId && !c.resolvedAt && !c.withdrawnAt,
+                  (c) =>
+                    c.scriptLineId === lineId && (c.status === 'Open' || c.status === 'Reopened'),
                 );
                 const highlightedQuery =
                   (composer && composer.scriptLineId === lineId ? composer.quotedText : null) ||
@@ -348,8 +345,8 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
                     <div
                       className={`group flex items-start gap-2.5 rounded-md px-2 py-1 transition-colors duration-150 border-l-2 ${markerClass(m)} ${
                         isActive
-                          ? 'bg-studio-accent-soft/70 ring-1 ring-orange-200'
-                          : 'hover:bg-stone-50/80 dark:hover:bg-stone-800/50'
+                          ? 'bg-studio-accent-soft/70 ring-1 ring-studio-accent-border'
+                          : 'hover:bg-studio-hover/80'
                       }`}
                       onClick={() => onSelectLine(lineId)}
                     >
@@ -373,14 +370,14 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
                                     tone === 'crowd' ? 'opacity-85' : ''
                                   } ${
                                     ChipTag === 'button'
-                                      ? 'cursor-pointer hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 rounded-xs'
+                                      ? 'cursor-pointer hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent-border rounded-xs'
                                       : ''
                                   }`}
                                   title={`${cleanName}: ${style.label}`}
                                 >
                                   <span>{cleanName}</span>
                                   {eraText && (
-                                    <span className='font-medium text-[0.78em] normal-case text-[#b45309] dark:text-amber-400'>
+                                    <span className='font-medium text-xs normal-case text-studio-accent-text'>
                                       {' '}
                                       ({eraText})
                                     </span>
@@ -394,7 +391,7 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
                                 </ChipTag>
                               )}
                             </div>
-                            <p className='text-[#18181B] dark:text-stone-100 break-words'>
+                            <p className='text-studio-ink break-words'>
                               {renderQuotedHighlight(
                                 stripDuplicatePrefix(text, row),
                                 highlightedQuery,
@@ -403,10 +400,10 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
                           </div>
                         ) : isNarration ? (
                           <div className='grid grid-cols-1 sm:grid-cols-[10rem_minmax(0,1fr)] gap-x-4 items-baseline'>
-                            <span className='font-bold uppercase text-stone-600 dark:text-stone-400'>
+                            <span className='font-bold uppercase text-studio-ink-muted'>
                               {t('production.lettererScript.kind.narration', 'Dẫn truyện')}:
                             </span>
-                            <p className='text-[#18181B] dark:text-stone-200 break-words'>
+                            <p className='text-studio-ink break-words'>
                               {renderQuotedHighlight(
                                 stripDuplicatePrefix(text, row),
                                 highlightedQuery,
@@ -415,10 +412,10 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
                           </div>
                         ) : isSfx ? (
                           <div className='grid grid-cols-1 sm:grid-cols-[10rem_minmax(0,1fr)] gap-x-4 items-baseline'>
-                            <span className='font-extrabold uppercase text-[#EA580C]'>
+                            <span className='font-extrabold uppercase text-studio-accent-text'>
                               {t('production.lettererScript.kind.sfx', 'SFX')}:
                             </span>
-                            <span className='font-bold text-[#EA580C] break-words'>
+                            <span className='font-bold text-studio-accent-text break-words'>
                               {renderQuotedHighlight(
                                 stripDuplicatePrefix(text, row),
                                 highlightedQuery,
@@ -426,7 +423,7 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
                             </span>
                           </div>
                         ) : (
-                          <p className='text-[#18181B] dark:text-stone-200 break-words'>
+                          <p className='text-studio-ink break-words'>
                             {renderQuotedHighlight(text, highlightedQuery)}
                           </p>
                         )}
@@ -441,12 +438,17 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
                               count: m!.comments,
                             })}
                           >
-                            <MessageSquare className='h-3 w-3 text-orange-600' aria-hidden='true' />
+                            <MessageSquare
+                              className='h-3 w-3 text-studio-accent-text'
+                              aria-hidden='true'
+                            />
                             {m!.comments}
                           </Badge>
                         )}
                         {canComment && (
-                          <button
+                          <Button
+                            size='sm'
+                            variant='ghost'
                             type='button'
                             onClick={(e) => {
                               e.stopPropagation();
@@ -456,14 +458,14 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
                               onStartComment({ scriptLineId: lineId, quotedText: quote });
                             }}
                             title={t('scriptReview.manuscript.commentLineTitle')}
-                            className='inline-flex items-center gap-1 rounded-full border border-studio-line-soft bg-studio-paper-pure px-2 py-0.5 text-xs font-semibold text-studio-ink-muted transition-opacity duration-150 hover:border-studio-accent-border hover:text-orange-700 shadow-2xs focus:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 cursor-pointer'
+                            className='inline-flex items-center gap-1 rounded-full border border-studio-line-soft bg-studio-paper-pure px-2 py-0.5 text-xs font-semibold text-studio-ink-muted transition-opacity duration-150 hover:border-studio-accent-border hover:text-studio-accent-text shadow-2xs focus:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent-border [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 cursor-pointer'
                           >
                             <MessageSquarePlus
-                              className='h-3 w-3 text-orange-600'
+                              className='h-3 w-3 text-studio-accent-text'
                               aria-hidden='true'
                             />
                             <span>{t('scriptReview.manuscript.commentLine')}</span>
-                          </button>
+                          </Button>
                         )}
                       </div>
                     </div>
@@ -473,14 +475,14 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
                         {lineComments.map((c) => (
                           <div
                             key={c.id}
-                            className='bg-amber-50/80 border-l-2 border-amber-500 p-2.5 rounded-r-lg text-xs text-amber-900 flex items-start gap-2 shadow-2xs'
+                            className='bg-studio-turn/80 border-l-2 border-studio-accent-border p-2.5 rounded-r-lg text-xs text-studio-ink-muted flex items-start gap-2 shadow-2xs'
                           >
                             <MessageSquare
-                              className='w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5'
+                              className='w-3.5 h-3.5 text-studio-ink-muted shrink-0 mt-0.5'
                               aria-hidden='true'
                             />
                             <div className='min-w-0 flex-1'>
-                              <div className='font-semibold text-amber-800 text-xs'>
+                              <div className='font-semibold text-studio-ink-muted text-xs'>
                                 {c.authorName || t('scriptReview.manuscript.defaultAuthor')}
                               </div>
                               <p className='mt-0.5 text-studio-ink leading-normal'>{c.body}</p>
@@ -490,7 +492,7 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
                       </div>
                     )}
 
-                    {composer && composer.scriptLineId === lineId && (
+                    {canComment && composer && composer.scriptLineId === lineId && (
                       <div className='my-2 pl-8 pr-2 font-sans'>
                         <ScriptCommentComposer
                           key={lineId}
@@ -517,7 +519,7 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
 
   return (
     <div className='mx-auto w-full max-w-4xl px-4 py-6 sm:px-6'>
-      <div className='rounded-xl border border-stone-200/90 dark:border-stone-800 bg-white dark:bg-studio-paper-pure px-6 sm:px-9 py-6 shadow-xs'>
+      <div className='rounded-xl border border-studio-line-card/90 bg-studio-raised px-6 sm:px-9 py-6 shadow-xs'>
         {sheetBody}
       </div>
     </div>

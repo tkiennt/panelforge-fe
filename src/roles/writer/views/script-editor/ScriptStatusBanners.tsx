@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { Lock, AlertTriangle } from 'lucide-react';
-import { Alert } from '@/shared/ui';
+import { Alert, Badge } from '@/shared/ui';
 import type { SelectedChapterScriptInfo } from './useChapterScriptInfo';
 import type { ScriptDraft } from './useScriptDraft';
 
@@ -44,7 +44,7 @@ export function ScriptStatusBanners({ chapter, draft }: ScriptStatusBannersProps
           icon={<Lock className='size-4' aria-hidden='true' />}
           className='shrink-0 rounded-none border-x-0 border-t-0'
         >
-          <span className='font-bold'>{t('writer.statusDrawer.frozenBadge')}</span>
+          <Badge tone='neutral'>{t('common.status.scriptFrozen')}</Badge>
           <span className='ml-2'>{t('writer.statusDrawer.frozenHandoffDesc')}</span>{' '}
           <span className='text-studio-ink-muted'>
             {t('writer.statusDrawer.frozenReadOnlyDesc')}

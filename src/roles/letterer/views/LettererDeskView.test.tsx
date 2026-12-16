@@ -172,6 +172,8 @@ describe('LettererDeskView', () => {
           chapterNumber: 1,
           title: 'Khởi đầu',
           status: 'InProduction',
+          isScriptFrozen: true,
+          scriptStatus: 'Frozen',
           versionVector: 1,
           pagesCount: 1,
           createdAt: '2026-10-08T00:00:00Z',

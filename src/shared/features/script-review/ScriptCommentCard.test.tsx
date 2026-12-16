@@ -1,7 +1,10 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { chapterService } from '@/services/chapter.service';
 import React from 'react';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
-import { ScriptCommentComposer } from './ScriptCommentCard';
+import type { ScriptCommentDto } from '@/services/chapter.service';
+import { ScriptCommentItemCard, ScriptCommentComposer } from './ScriptCommentCard';
 
 describe('ScriptCommentComposer - IME-safe Enter submit', () => {
   it('does NOT trigger onSave when Enter is pressed during IME composition (isComposing: true)', () => {
@@ -60,4 +63,105 @@ describe('ScriptCommentComposer - IME-safe Enter submit', () => {
 
     expect(onSave).not.toHaveBeenCalled();
   });
+});
+
+const resolved: ScriptCommentDto = {
+  id: 'comment',
+  chapterId: 'chapter',
+  authorUserId: 'editor',
+  body: 'Check this wording',
+  createdAt: '2026-12-16',
+  scriptVersionId: 'submitted',
+  scriptVersionNumber: 3,
+  status: 'Resolved',
+  resolution: 'Fixed',
+  reopenCount: 0,
+};
+
+it('requires a reason and reopens the author’s comment once', async () => {
+  const reopen = vi.fn().mockResolvedValue(undefined);
+  const { rerender } = render(
+    <ScriptCommentItemCard comment={resolved} currentUserId='editor' onReopenComment={reopen} />,
+  );
+  expect(screen.getByText(/trên bản v3/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Mở lại' }));
+  const input = screen.getByRole('textbox');
+  expect(input).toHaveAttribute('maxlength', '500');
+  const submit = screen.getAllByRole('button', { name: 'Mở lại' }).at(-1)!;
+  expect(submit).toBeDisabled();
+  fireEvent.change(input, { target: { value: '  Still unclear  ' } });
+  fireEvent.click(submit);
+  expect(reopen).toHaveBeenCalledWith('comment', 'Still unclear');
+  for (const [comment, currentUserId, frozen] of [
+    [resolved, 'writer', false],
+    [{ ...resolved, reopenCount: 1 }, 'editor', false],
+    [resolved, 'editor', true],
+    [{ ...resolved, status: 'Open' }, 'editor', false],
+  ] as const) {
+    rerender(
+      <ScriptCommentItemCard
+        comment={comment}
+        currentUserId={currentUserId}
+        frozen={frozen}
+        onReopenComment={reopen}
+      />,
+    );
+    expect(screen.queryByRole('button', { name: 'Mở lại' })).not.toBeInTheDocument();
+  }
+});
+
+it('shows unresolved-at-freeze history without mutation controls', () => {
+  render(
+    <ScriptCommentItemCard
+      comment={{ ...resolved, status: 'UnresolvedAtFreeze' }}
+      currentUserId='editor'
+      frozen
+      isWriter
+      onWithdrawComment={vi.fn()}
+      onReopenComment={vi.fn()}
+    />,
+  );
+  expect(screen.getByText('Không xử lý trước khi khoá')).toBeInTheDocument();
+  expect(screen.queryByRole('button')).not.toBeInTheDocument();
+});
+
+it.each([
+  ['Revised line', 'Revised line'],
+  [null, 'Dòng đã xoá'],
+])('compares submitted line text including deletions', async (next, expected) => {
+  const version = vi.spyOn(chapterService, 'getScriptVersion').mockImplementation(async (_, id) => {
+    const text = id === 'submitted' ? 'Original line' : next;
+    return {
+      version: {
+        id,
+        versionNumber: 3,
+        message: '',
+        authorUserId: 'w',
+        createdAt: '2026-12-16',
+        lineCount: 1,
+        contentHash: id,
+      },
+      rows: text ? [{ key: 'line:line1', type: 'Action', page: 1, panel: 1, text }] : [],
+    };
+  });
+  try {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <ScriptCommentItemCard
+          comment={{
+            ...resolved,
+            scriptLineId: 'line1',
+            resolvedInVersionId: 'revised',
+            resolvedInVersionNumber: 4,
+          }}
+        />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'So sánh dòng' }));
+    expect(await screen.findByText('Original line → ' + expected)).toBeInTheDocument();
+    expect(version).toHaveBeenCalledWith('chapter', 'submitted');
+    expect(version).toHaveBeenCalledWith('chapter', 'revised');
+  } finally {
+    version.mockRestore();
+  }
 });

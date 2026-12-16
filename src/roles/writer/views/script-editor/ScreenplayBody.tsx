@@ -2,7 +2,7 @@ import { Sparkles } from 'lucide-react';
 import { SuggestionCard } from '@/shared/features/ai-agents/SuggestionCard';
 import { ScriptDiffPreview } from '../../components/script/flow/ScriptDiffPreview';
 import { ScreenplayFlowEditor } from '../../components/script/flow/ScreenplayFlowEditor';
-import { SubmittedScriptPane } from '@/roles/editor/views/script-review/SubmittedScriptPane';
+import { SubmittedScriptPane } from '@/shared/features/script-review/SubmittedScriptPane';
 import { Spinner } from '@/shared/ui';
 import { formatChapterOption } from '../../utils/chapterFormat';
 import type { ScriptEditorViewProps, SelectedChapterScriptInfo } from './useChapterScriptInfo';
@@ -168,7 +168,7 @@ export function ScreenplayBody({
           targetPageCount={currentChapter?.targetPageCount}
           isChapterLocked={isChapterLocked}
           comments={openScriptComments}
-          canResolveComment={isWriterRole}
+          canResolveComment={isWriterRole && scriptStatus !== 'Frozen'}
           onResolveComment={handleResolveComment}
           isCommentsSidePanelOpen={activeRightDrawer === 'comments'}
           onToggleCommentsSidePanel={() => toggleRightDrawer('comments')}

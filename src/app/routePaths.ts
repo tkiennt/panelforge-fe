@@ -229,10 +229,9 @@ export const buildScriptReviewUrl = (
   chapterId: string,
   tab?: 'entities' | 'comments' | 'changes' | 'checks',
 ): string =>
-  buildScriptEditorUrl(workspaceId, seriesId, {
-    chapterId,
-    tab,
-  });
+  tab && tab !== 'comments'
+    ? buildScriptEditorUrl(workspaceId, seriesId, { chapterId, tab })
+    : buildChapterProductionUrl(workspaceId, seriesId, { chapterId, tab: 'script' });
 
 export const buildChapterReviewUrl = (
   workspaceId: string,

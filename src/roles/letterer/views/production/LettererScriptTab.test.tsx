@@ -42,6 +42,8 @@ const defaultChapter: ChapterDto = {
   chapterNumber: 1,
   title: 'Chương 1',
   status: 'InProduction',
+  isScriptFrozen: true,
+  scriptStatus: 'Frozen',
   versionVector: 1,
   pagesCount: 2,
   createdAt: '2026-10-01T00:00:00Z',

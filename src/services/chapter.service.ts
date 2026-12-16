@@ -338,6 +338,16 @@ export type ScriptCommentResolution = 'Fixed' | 'Kept';
 
 /** D12: góp ý theo dòng trên kịch bản (Editor / Producer), không đổi trạng thái kịch bản. */
 export interface ScriptCommentDto {
+  scriptVersionId: string;
+  scriptVersionNumber: number;
+  resolvedInVersionId?: string | null;
+  resolvedInVersionNumber?: number | null;
+  status: 'Open' | 'Reopened' | 'Resolved' | 'Withdrawn' | 'UnresolvedAtFreeze';
+  reopenCount: number;
+  reopenReason?: string | null;
+  reopenedAt?: string | null;
+  previousResolution?: ScriptCommentResolution | null;
+  previousResolutionReply?: string | null;
   id: string;
   chapterId: string;
   scriptLineId?: string | null;
@@ -798,6 +808,18 @@ export const chapterService = {
   },
 
   /** B3 / BR-38: Tác giả rút góp ý kịch bản. */
+  reopenScriptComment: async (
+    chapterId: string,
+    commentId: string,
+    reason: string,
+  ): Promise<ScriptCommentDto> => {
+    const response = await axiosClient.post<ScriptCommentDto>(
+      `/chapters/${chapterId}/script-comments/${commentId}/reopen`,
+      { reason },
+    );
+    return response.data;
+  },
+
   withdrawScriptComment: async (
     chapterId: string,
     commentId: string,
@@ -832,8 +854,11 @@ export const chapterService = {
       const response = await axiosClient.get(`/chapters/${chapterId}/script-versions`);
       return response.data ?? [];
     } catch (error) {
-      throw new Error(
-        extractError(error, translate('errors.services.chapter.getScriptVersionsFailed')),
+      throw Object.assign(
+        new Error(
+          extractError(error, translate('errors.services.chapter.getScriptVersionsFailed')),
+        ),
+        { status: (error as { response?: { status?: number } }).response?.status },
       );
     }
   },

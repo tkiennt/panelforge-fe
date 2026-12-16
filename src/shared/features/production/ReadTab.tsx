@@ -1,3 +1,7 @@
+import {
+  memberScriptKey,
+  readMemberScript,
+} from '@/shared/features/script-review/readMemberScript';
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { taskGridQueryKey } from '@/shared/lib/chapterQueryKeys';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
@@ -14,7 +18,7 @@ import { parseBoundingBox } from '@/shared/utils/panelBoundingBox';
 import { pageService, type PageDto } from '@/services/page.service';
 import { panelService } from '@/services/panel.service';
 import { assignmentService } from '@/services/assignment.service';
-import { chapterService, type ScriptVersionRow } from '@/services/chapter.service';
+import { type ScriptVersionRow } from '@/services/chapter.service';
 import { chapterEditionService } from '@/services/chapter-edition.service';
 import { pageCommentService, type PageCommentDto } from '@/services/pageComment.service';
 import { PageCommentList } from '@/shared/features/page-comments/PageCommentList';
@@ -212,8 +216,8 @@ export const ReadTab: React.FC<ReadTabProps> = ({
     isError: isErrorScript,
     refetch: refetchScript,
   } = useQuery({
-    queryKey: ['chapters', chapter.id, 'scriptWorkingCopy'],
-    queryFn: () => chapterService.getScriptWorkingCopy(chapter.id),
+    queryKey: memberScriptKey(chapter),
+    queryFn: () => readMemberScript(chapter),
     enabled: Boolean(chapter.id),
   });
 

@@ -1,3 +1,4 @@
+import { readMemberScript } from '@/shared/features/script-review/readMemberScript';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { AlertTriangle, BookOpen, CheckCircle2, Flag, MessageSquare, History } from 'lucide-react';
@@ -70,8 +71,8 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
     if (!chapterId) return;
     setLoading(true);
     try {
-      const [chapterData, seriesData, allChapters, pagesData, crData, gridData, scriptCopy] =
-        await Promise.all([
+      const [chapterData, seriesData, allChapters, pagesData, crData, gridData] = await Promise.all(
+        [
           chapterService.getChapterById(chapterId).catch(() => null),
           seriesId
             ? seriesService.getSeriesById(seriesId).catch(() => null)
@@ -84,15 +85,19 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
           pageService.getPagesByChapter(chapterId).catch(() => [] as PageDto[]),
           assignmentService.getChangeRequests(chapterId).catch(() => [] as ChangeRequestDto[]),
           assignmentService.getTaskGrid(chapterId).catch(() => null),
-          chapterService.getScriptWorkingCopy(chapterId).catch(() => null),
-        ]);
+        ],
+      );
 
       if (chapterData) setChapter(chapterData);
       if (seriesData) setSeries(seriesData);
       if (allChapters?.items) setChapters(allChapters.items);
       if (crData) setChangeRequests(crData);
       if (gridData) setTaskGrid(gridData);
-      if (scriptCopy?.rows) setScriptRows(scriptCopy.rows);
+      const scriptCopy =
+        readerRole === 'writer'
+          ? await chapterService.getScriptWorkingCopy(chapterId).catch(() => null)
+          : chapterData && (await readMemberScript(chapterData).catch(() => null));
+      setScriptRows(scriptCopy?.rows ?? []);
 
       const sortedPages = [...pagesData].sort((a, b) => a.pageNumber - b.pageNumber);
       setPages(sortedPages);
@@ -115,7 +120,7 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
     } finally {
       setLoading(false);
     }
-  }, [chapterId, seriesId, onShowToast, t]);
+  }, [chapterId, seriesId, onShowToast, t, readerRole]);
 
   useEffect(() => {
     loadChapterData();
@@ -292,7 +297,9 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
         taskGrid?.tasks.filter((t) => t.pageId === currentPage.id && t.status === 'Submitted') ||
         [];
       const results = await Promise.allSettled(
-        pageTasks.map((t) => assignmentService.approveStageTask(chapterId, t.id, t.currentSubmissionId)),
+        pageTasks.map((t) =>
+          assignmentService.approveStageTask(chapterId, t.id, t.currentSubmissionId),
+        ),
       );
       const rejected = results.find((r): r is PromiseRejectedResult => r.status === 'rejected');
       if (rejected) {
@@ -312,7 +319,7 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
   };
 
   return (
-    <div className='flex min-h-screen w-full flex-col bg-studio-paper-warm font-sans text-studio-ink'>
+    <div className='flex min-h-screen w-full flex-col bg-studio-canvas font-sans text-studio-ink'>
       <PageHeader
         variant='toolbar'
         icon={<BookOpen aria-hidden='true' />}
@@ -405,7 +412,7 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
                   })}
                 </h2>
               </div>
-              <span className='text-studio-ink-faint'>|</span>
+              <span className='text-studio-ink-subtle'>|</span>
               <div className='flex items-center gap-1 px-2.5 py-1 rounded-md bg-studio-hover text-studio-ink text-xs font-semibold'>
                 <span>
                   {t('readerView.pageIndicator', {
@@ -465,7 +472,7 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
 
                 <div className='space-y-2'>
                   {currentPageScriptBlocks.length === 0 ? (
-                    <div className='p-4 text-center text-xs text-studio-ink-faint'>
+                    <div className='p-4 text-center text-xs text-studio-ink-subtle'>
                       {t('readerView.noMatchingScript')}
                     </div>
                   ) : (
@@ -533,7 +540,7 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
                               );
                             })
                           ) : (
-                            <p className='text-studio-ink-faint italic text-xs'>
+                            <p className='text-studio-ink-subtle italic text-xs'>
                               {t('readerView.actionPanelNoDialogue')}
                             </p>
                           )}
@@ -605,7 +612,7 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
                         ) : (
                           <div className='flex h-full min-h-[420px] flex-col items-center justify-center gap-2 bg-studio-paper-warm px-6 text-center text-studio-ink-subtle'>
                             <BookOpen
-                              className='h-7 w-7 text-studio-ink-faint'
+                              className='h-7 w-7 text-studio-ink-subtle'
                               aria-hidden='true'
                             />
                             <span className='text-sm font-semibold'>
@@ -719,7 +726,7 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
                   </div>
                   <div id='panel-comments-list' className='space-y-2.5'>
                     {currentPanelChangeRequests.length === 0 ? (
-                      <div className='p-4 text-center text-xs text-studio-ink-faint italic'>
+                      <div className='p-4 text-center text-xs text-studio-ink-subtle italic'>
                         {t('readerView.noPanelFeedback')}
                       </div>
                     ) : (
@@ -768,7 +775,7 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
                                   ? t('readerView.waitingArtist', 'Chờ họa sĩ sửa lại')
                                   : t('readerView.statusCompleted')}
                               </span>
-                              <span className='text-studio-ink-faint font-mono'>
+                              <span className='text-studio-ink-subtle font-mono'>
                                 {formatDateTime(cr.createdAt, {
                                   hour: '2-digit',
                                   minute: '2-digit',
