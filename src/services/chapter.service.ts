@@ -91,6 +91,8 @@ export type ChapterStatus =
 export interface StartChapterProductionRequest {
   /** Q26: id bản kịch bản Producer đang xem. Backend trả 409 SCRIPT_VERSION_OUTDATED nếu Writer đã nộp bản mới. */
   expectedSubmittedVersionId?: string | null;
+  /** WQ3/MK-8: bắt buộc khi còn chương số nhỏ hơn chưa khoá kịch bản, tối đa 500 ký tự. */
+  reason?: string;
 }
 
 /** Chi tiết đi kèm 409 SCRIPT_VERSION_OUTDATED (Q26). */

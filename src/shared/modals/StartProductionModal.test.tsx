@@ -8,6 +8,7 @@ import { seriesService } from '@/services/series.service';
 import { pageService } from '@/services/page.service';
 import { panelService } from '@/services/panel.service';
 import { bibleService } from '@/services/bible.service';
+import { scriptPoolService, type ScriptPoolDto } from '@/services/scriptPool.service';
 
 // Tính năng AI sinh ảnh đang ẩn trên giao diện; test giữ hành vi khi bật lại.
 vi.mock('@/shared/features/ai-agents/aiImageFeature', () => ({
@@ -53,6 +54,10 @@ vi.mock('@/services/page.service', () => ({
   },
 }));
 
+vi.mock('@/services/scriptPool.service', () => ({
+  scriptPoolService: { get: vi.fn() },
+}));
+
 vi.mock('@/services/panel.service', () => ({
   panelService: {
     getPanelById: vi.fn(),
@@ -91,6 +96,7 @@ describe('StartProductionModal Component', () => {
     vi.mocked(chapterService.getScriptComments).mockResolvedValue([]);
     vi.mocked(seriesService.getSeriesById).mockResolvedValue({ id: 'series-1' } as any);
     vi.mocked(pageService.getPagesByChapter).mockResolvedValue(mockPages);
+    vi.mocked(scriptPoolService.get).mockRejectedValue(new Error('offline'));
   });
 
   it('Gate 1 (2026-12-09): không giao việc, chỉ gửi bản kịch bản đang xem và nhắc giao trên lưới', async () => {
@@ -421,6 +427,96 @@ describe('StartProductionModal Component', () => {
       expect(screen.queryByTestId('gate1-manifest-outdated')).not.toBeInTheDocument();
       expect(defaultProps.onSuccess).toHaveBeenCalledTimes(1);
       expect(defaultProps.onClose).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('cảnh báo Gate 1 từ Kho kịch bản (RDS-V11)', () => {
+    const pool = (
+      row: Partial<ScriptPoolDto['chapters'][number]>,
+      crew = false,
+    ): ScriptPoolDto => ({
+      seriesId: 'series-1',
+      reminderDays: 7,
+      crewMissingArtist: crew,
+      crewMissingLetterer: false,
+      outsidePool: null,
+      chapters: [
+        {
+          chapterId: 'chap-1',
+          chapterNumber: 6,
+          title: null,
+          arcs: [],
+          submittedAt: null,
+          lastSubmittedVersionId: 'ver-1',
+          lastSubmittedVersionNumber: 1,
+          openCommentCount: 0,
+          bibleLocked: 1,
+          bibleTotal: 1,
+          tier: 'Ready',
+          failedChecks: [],
+          outOfOrderChapterNumbers: [],
+          pageCount: 3,
+          targetPageCount: 20,
+          pageCountOffTarget: false,
+          gate1Warnings: [],
+          ...row,
+        },
+      ],
+    });
+
+    it('lệch thứ tự: khoá nút tới khi có lý do rồi gửi kèm lý do', async () => {
+      vi.mocked(scriptPoolService.get).mockResolvedValueOnce(
+        pool({ outOfOrderChapterNumbers: [5, 5.5, 4, 3] }),
+      );
+      render(<StartProductionModal {...defaultProps} expectedSubmittedVersionId='ver-1' />);
+
+      expect(await screen.findByTestId('gate1-out-of-order')).toHaveTextContent(
+        'Chương 5, Chương 5.5 và 2 chương khác',
+      );
+      expect(screen.getByTestId('gate1-submit-btn')).toBeDisabled();
+      fireEvent.change(screen.getByTestId('gate1-reason'), { target: { value: '  ' } });
+      expect(screen.getByTestId('gate1-submit-btn')).toBeDisabled();
+      fireEvent.change(screen.getByTestId('gate1-reason'), { target: { value: 'Ra mắt sớm' } });
+      vi.mocked(chapterService.startProduction).mockResolvedValueOnce({ chapter: {} as any });
+      fireEvent.click(screen.getByTestId('gate1-submit-btn'));
+
+      await waitFor(() =>
+        expect(chapterService.startProduction).toHaveBeenCalledWith('chap-1', {
+          expectedSubmittedVersionId: 'ver-1',
+          reason: 'Ra mắt sớm',
+        }),
+      );
+    });
+
+    it('cảnh báo Ê-kíp và số trang không chặn nút', async () => {
+      vi.mocked(scriptPoolService.get).mockResolvedValueOnce(
+        pool({ pageCountOffTarget: true }, true),
+      );
+      render(<StartProductionModal {...defaultProps} />);
+
+      expect(await screen.findByTestId('gate1-page-count-warning')).toHaveTextContent(
+        'Chương có 3 trang, mục tiêu 20 trang.',
+      );
+      expect(screen.getByTestId('gate1-crew-warning')).toBeInTheDocument();
+      expect(screen.queryByTestId('gate1-out-of-order')).not.toBeInTheDocument();
+      expect(screen.getByTestId('gate1-submit-btn')).toBeEnabled();
+    });
+
+    it('400 VALIDATION_FAILED hiện ô lý do kèm lỗi', async () => {
+      render(<StartProductionModal {...defaultProps} />);
+      await waitFor(() => expect(screen.getByTestId('gate1-submit-btn')).toBeEnabled());
+      vi.mocked(chapterService.startProduction).mockRejectedValueOnce(
+        Object.assign(new Error('x'), {
+          code: 'VALIDATION_FAILED',
+          details: { outOfOrderChapterNumbers: [2] },
+        }),
+      );
+      fireEvent.click(screen.getByTestId('gate1-submit-btn'));
+
+      expect(await screen.findByTestId('gate1-out-of-order')).toHaveTextContent('Chương 2');
+      expect(screen.getByText(/Nhập lý do/)).toBeInTheDocument();
+      expect(screen.getByTestId('gate1-submit-btn')).toBeDisabled();
+      expect(defaultProps.onClose).not.toHaveBeenCalled();
     });
   });
 });

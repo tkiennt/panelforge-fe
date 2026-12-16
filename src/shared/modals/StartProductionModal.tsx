@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useTranslation } from '@/lib/i18n';
 import { AlertCircle, AlertTriangle, CheckCircle2, Info, Play, ShieldAlert } from 'lucide-react';
-import { Modal, Spinner } from '@/shared/ui';
+import { Alert, Field, Modal, Spinner, Textarea } from '@/shared/ui';
+import { scriptPoolService, type ScriptPoolDto } from '@/services/scriptPool.service';
+import { chapterList } from '@/shared/features/script-pool/chapterList';
 import {
   chapterService,
   StartChapterProductionRequest,
@@ -38,6 +40,7 @@ export interface StartProductionModalProps {
 export const StartProductionModal: React.FC<StartProductionModalProps> = ({
   isOpen,
   workspaceId,
+  seriesId,
   chapterId,
   chapterNumber,
   chapterTitle,
@@ -55,6 +58,11 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
   const [cast, setCast] = useState<ChapterCastDto | null>(null);
   const [openCommentsCount, setOpenCommentsCount] = useState(0);
   const [pages, setPages] = useState<PageDto[]>([]);
+  // MK-8/MK-9/PG-4: cảnh báo Gate 1 lấy từ dòng của chương trong Kho kịch bản
+  const [pool, setPool] = useState<ScriptPoolDto | null>(null);
+  const [outOfOrder, setOutOfOrder] = useState<number[]>([]);
+  const [reason, setReason] = useState('');
+  const [reasonError, setReasonError] = useState<string | null>(null);
   // Q45: Series bật AI sinh ảnh thì Editor làm ảnh trên màn AI sinh ảnh, không có lưới giao việc
 
   // Inline submit error (409)
@@ -111,6 +119,8 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
     setSubmitBlockers([]);
     setOutdated(null);
     setManifestOutdated(null);
+    setReason('');
+    setReasonError(null);
   }, []);
 
   useEffect(() => {
@@ -124,10 +134,15 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
       chapterCastService.getChapterCast(chapterId).catch(() => null),
       chapterService.getScriptComments(chapterId).catch(() => []),
       pageService.getPagesByChapter(chapterId).catch(() => []),
+      scriptPoolService.get(seriesId).catch(() => null),
     ])
-      .then(([castData, commentsData, pagesData]) => {
+      .then(([castData, commentsData, pagesData, poolData]) => {
         if (!isMounted) return;
 
+        setPool(poolData);
+        setOutOfOrder(
+          poolData?.chapters.find((c) => c.chapterId === chapterId)?.outOfOrderChapterNumbers ?? [],
+        );
         setCast(castData);
         const unresolved = (commentsData || []).filter(
           (c) => !c.resolvedAt && !c.withdrawnAt,
@@ -147,11 +162,16 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
       isMounted = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- t chỉ dùng cho thông báo lỗi; thêm vào sẽ tải lại khi đổi ngôn ngữ
-  }, [isOpen, chapterId, resetForm]);
+  }, [isOpen, chapterId, seriesId, resetForm]);
 
   const isBibleBlocked = Boolean(cast?.gate && !cast.gate.canStart);
 
-  const canSubmit = !loading && !submitting && !isBibleBlocked && pages.length > 0;
+  const poolRow = pool?.chapters.find((c) => c.chapterId === chapterId);
+  const hasWarning = (code: string) => poolRow?.gate1Warnings.some((w) => w.code === code);
+  const reasonMissing = outOfOrder.length > 0 && !reason.trim();
+
+  const canSubmit =
+    !loading && !submitting && !isBibleBlocked && pages.length > 0 && !reasonMissing;
 
   const handleSubmit = async () => {
     if (!canSubmit) return;
@@ -160,11 +180,13 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
     setSubmitError(null);
     setSubmitBlockers([]);
     setManifestOutdated(null);
+    setReasonError(null);
 
     try {
       const body: StartChapterProductionRequest = expectedSubmittedVersionId
         ? { expectedSubmittedVersionId }
         : {};
+      if (outOfOrder.length > 0) body.reason = reason.trim();
 
       const result = await chapterService.startProduction(chapterId, body);
 
@@ -179,6 +201,13 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
       onSuccess?.(result);
       onClose();
     } catch (err: any) {
+      if (err?.code === 'VALIDATION_FAILED') {
+        // Chương lệch thứ tự mà thiếu lý do (hoặc lý do quá 500 ký tự): báo lỗi tại ô lý do
+        const numbers = err.details?.outOfOrderChapterNumbers;
+        if (Array.isArray(numbers) && numbers.length > 0) setOutOfOrder(numbers);
+        setReasonError(t('seriesChaptersModal.startProductionModal.reasonInvalid'));
+        return;
+      }
       if (err?.code === 'SCRIPT_VERSION_OUTDATED') {
         // Không tự gửi lại: báo Writer đã nộp bản mới, tải lại dữ liệu để Producer xem và xác nhận lần nữa
         const details: Partial<ScriptVersionOutdatedDetails> = err.details ?? {};
@@ -480,6 +509,50 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
                   })}
                 </span>
               </div>
+            )}
+
+            {outOfOrder.length > 0 && (
+              <div data-testid='gate1-out-of-order' className='space-y-2'>
+                <Alert tone='warning'>
+                  {t('seriesChaptersModal.startProductionModal.outOfOrderWarning', {
+                    chapters: chapterList(t, outOfOrder),
+                  })}
+                </Alert>
+                <Field
+                  label={t('seriesChaptersModal.startProductionModal.reasonLabel')}
+                  hint={t('seriesChaptersModal.startProductionModal.reasonHint')}
+                  error={reasonError}
+                  required
+                >
+                  <Textarea
+                    rows={3}
+                    maxLength={500}
+                    value={reason}
+                    onChange={(e) => {
+                      setReason(e.target.value);
+                      setReasonError(null);
+                    }}
+                    data-testid='gate1-reason'
+                  />
+                </Field>
+              </div>
+            )}
+
+            {(pool?.crewMissingArtist ||
+              pool?.crewMissingLetterer ||
+              hasWarning('CREW_MISSING_ARTIST_OR_LETTERER')) && (
+              <Alert tone='warning' data-testid='gate1-crew-warning'>
+                {t('seriesChaptersModal.startProductionModal.crewWarning')}
+              </Alert>
+            )}
+
+            {poolRow?.pageCountOffTarget && poolRow.targetPageCount != null && (
+              <Alert tone='warning' data-testid='gate1-page-count-warning'>
+                {t('seriesChaptersModal.startProductionModal.pageCountWarning', {
+                  pages: poolRow.pageCount,
+                  target: poolRow.targetPageCount,
+                })}
+              </Alert>
             )}
 
             {/* Check if chapter has pages */}
