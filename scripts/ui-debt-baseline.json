@@ -1212,11 +1212,35 @@
       "hex": 0,
       "rawElement": 6
     },
-    "src/roles/writer/views/ScriptEditorView.tsx": {
-      "palette": 45,
+    "src/roles/writer/views/script-editor/ScreenplayBody.tsx": {
+      "palette": 13,
+      "arbitrary": 0,
+      "hex": 0,
+      "rawElement": 1
+    },
+    "src/roles/writer/views/script-editor/ScriptConsistencyDrawer.tsx": {
+      "palette": 17,
+      "arbitrary": 0,
+      "hex": 0,
+      "rawElement": 2
+    },
+    "src/roles/writer/views/script-editor/ScriptEditorToolbar.tsx": {
+      "palette": 9,
       "arbitrary": 2,
       "hex": 0,
-      "rawElement": 10
+      "rawElement": 6
+    },
+    "src/roles/writer/views/script-editor/ScriptSidePanels.tsx": {
+      "palette": 0,
+      "arbitrary": 0,
+      "hex": 0,
+      "rawElement": 1
+    },
+    "src/roles/writer/views/script-editor/ScriptStatusBanners.tsx": {
+      "palette": 6,
+      "arbitrary": 0,
+      "hex": 0,
+      "rawElement": 0
     },
     "src/shared/components/AuthenticatedImage.tsx": {
       "palette": 10,
