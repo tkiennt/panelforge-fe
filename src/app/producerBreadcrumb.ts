@@ -80,6 +80,12 @@ export function getProducerBreadcrumb({
       return [leaf(title)];
     }
 
+    if (path.endsWith('/script-pool')) {
+      return [seriesCrumb, leaf(t('navigation.seriesHeader.tabs.scriptPool'))];
+    }
+    if (path.endsWith('/story')) {
+      return [seriesCrumb, leaf(t('navigation.seriesHeader.tabs.story'))];
+    }
     if (path.includes('/bible')) {
       return [seriesCrumb, leaf(t('navigation.producer.seriesBible', 'Series Bible'))];
     }

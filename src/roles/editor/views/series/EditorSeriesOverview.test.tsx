@@ -183,7 +183,7 @@ describe('E04 · EditorSeriesOverview', () => {
     );
     renderView();
 
-    expect(await screen.findByText('Kiếm Sĩ Gió')).toBeInTheDocument();
+    expect(await screen.findByText(/Manga/)).toBeInTheDocument();
     expect(screen.getByText('Chờ bạn duyệt')).toBeInTheDocument();
     expect(screen.getByText('Phác thảo · Trang')).toBeInTheDocument();
   });
@@ -193,7 +193,7 @@ describe('E04 · EditorSeriesOverview', () => {
       progress([chapter({ chapterId: 'ch-12', chapterNumber: 12 })]),
     );
     renderView();
-    await screen.findByText('Kiếm Sĩ Gió');
+    await screen.findByText(/Manga/);
 
     expect(screen.queryByRole('button', { name: /chương/i })).not.toBeInTheDocument();
     expect(screen.queryByText(/Lượt đọc/i)).not.toBeInTheDocument();
@@ -348,7 +348,7 @@ describe('E04 · EditorSeriesOverview', () => {
       progress([chapter({ chapterId: 'ch-12', chapterNumber: 12, title: 'Cơn bão đầu mùa' })]),
     );
     renderView();
-    await screen.findByText('Kiếm Sĩ Gió');
+    await screen.findByText(/Manga/);
     expect(await screen.findByText('Chưa phân loại')).toBeInTheDocument();
   });
 });

@@ -1,0 +1,116 @@
+import React from 'react';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { I18nProvider } from '@/lib/i18n';
+import { seriesService, type SeriesMemberDto } from '@/services/series.service';
+import { SeriesHeader, seriesHeaderTabs } from './SeriesHeader';
+
+vi.mock('@/services/series.service', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/services/series.service')>();
+  return {
+    ...actual,
+    seriesService: { getSeriesById: vi.fn(), getSeriesMembers: vi.fn() },
+  };
+});
+
+vi.mock('@/roles/producer/modals/SeriesMembersModal', () => ({
+  SeriesMembersModal: ({ isOpen }: { isOpen: boolean }) =>
+    isOpen ? <div data-testid='producer-members-modal' /> : null,
+}));
+
+const member = (userId: string, fullName: string, seriesRole: string): SeriesMemberDto => ({
+  id: `m-${userId}`,
+  seriesId: 'ser-1',
+  userId,
+  fullName,
+  email: `${userId}@studio.test`,
+  seriesRole,
+  joinedAt: '2026-10-01T00:00:00Z',
+  status: 'Active',
+});
+
+const LocationProbe = () => {
+  const { pathname, search } = useLocation();
+  return <div data-testid='location'>{`${pathname}${search}`}</div>;
+};
+
+const renderHeader = (role: string, url: string) =>
+  render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <I18nProvider>
+        <MemoryRouter initialEntries={[url]}>
+          <Routes>
+            <Route
+              path='/workspaces/:workspaceId/series/:seriesId'
+              element={<SeriesHeader role={role} />}
+            >
+              <Route path='overview' element={<div data-testid='overview-body' />} />
+              <Route path='script-pool' element={<div data-testid='script-pool-body' />} />
+              <Route path='story' element={<div data-testid='story-body' />} />
+            </Route>
+          </Routes>
+          <LocationProbe />
+        </MemoryRouter>
+      </I18nProvider>
+    </QueryClientProvider>,
+  );
+
+describe('SeriesHeader (RDS-V01, RDS-V02)', () => {
+  beforeEach(() => {
+    localStorage.setItem('panelforge_lang', 'vi');
+    vi.mocked(seriesService.getSeriesById).mockResolvedValue({
+      id: 'ser-1',
+      title: 'Kiếm Sĩ Mưa',
+    } as never);
+    vi.mocked(seriesService.getSeriesMembers).mockResolvedValue([
+      member('u0', 'Lan Producer', 'Producer'),
+      member('u1', 'Minh Anh', 'Writer'),
+    ]);
+  });
+
+  it('gives the script pool tab only to Producer, Writer and Editor', () => {
+    expect(seriesHeaderTabs('PRODUCER')).toEqual(['overview', 'script-pool', 'story']);
+    expect(seriesHeaderTabs('WRITER')).toEqual(['overview', 'script-pool', 'story']);
+    expect(seriesHeaderTabs('EDITOR')).toEqual(['overview', 'script-pool', 'story']);
+    expect(seriesHeaderTabs('ARTIST')).toEqual(['overview', 'story']);
+    expect(seriesHeaderTabs('LETTERER')).toEqual(['overview', 'story']);
+  });
+
+  it('shows the series title, marks the current tab and navigates between tabs', async () => {
+    const user = userEvent.setup();
+    renderHeader('PRODUCER', '/workspaces/ws-1/series/ser-1/overview');
+
+    expect(await screen.findByRole('heading', { name: 'Kiếm Sĩ Mưa' })).toBeInTheDocument();
+    const tablist = screen.getByRole('tablist');
+    expect(within(tablist).getAllByRole('tab')).toHaveLength(3);
+    expect(screen.getByTestId('series-header-tab-overview')).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByTestId('overview-body')).toBeInTheDocument();
+
+    await user.click(screen.getByTestId('series-header-tab-story'));
+
+    expect(screen.getByTestId('location')).toHaveTextContent('/workspaces/ws-1/series/ser-1/story');
+    expect(screen.getByTestId('story-body')).toBeInTheDocument();
+  });
+
+  it('shows the member count on the crew button and opens the manager popup for the Producer', async () => {
+    const user = userEvent.setup();
+    renderHeader('PRODUCER', '/workspaces/ws-1/series/ser-1/overview');
+
+    expect(await screen.findByTestId('series-header-crew-count')).toHaveTextContent('2');
+    await user.click(screen.getByTestId('series-header-crew'));
+
+    expect(screen.getByTestId('producer-members-modal')).toBeInTheDocument();
+    expect(screen.getByTestId('location')).toHaveTextContent('?crew=1');
+  });
+
+  it('opens the read-only crew popup from ?crew=1 for other roles', async () => {
+    renderHeader('WRITER', '/workspaces/ws-1/series/ser-1/overview?crew=1');
+
+    expect(await screen.findByTestId('series-crew-dialog')).toBeInTheDocument();
+    expect(screen.queryByTestId('producer-members-modal')).not.toBeInTheDocument();
+    expect(await screen.findAllByText('Minh Anh')).not.toHaveLength(0);
+  });
+});

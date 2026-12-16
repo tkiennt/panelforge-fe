@@ -335,6 +335,8 @@ const seriesNav = (input: BuildNavInput): NavSection[] => {
   if (!sid) return studioNav(input);
   const series = (sub: string) => buildSeriesPath(ws, sid, sub);
   const overviewPath = buildSeriesOverviewUrl(ws, sid);
+  // RDS-V01: ba tab của SeriesHeader là route con, cùng giữ mục Tổng quan Series sáng.
+  const isSeriesTabPath = [overviewPath, series('script-pool'), series('story')].includes(pathname);
 
   // Publisher chỉ làm phần phát hành của series: không có hàng việc, tài nguyên hay sản xuất.
   if (role === 'PUBLISHER') {
@@ -385,7 +387,7 @@ const seriesNav = (input: BuildNavInput): NavSection[] => {
             label: t('navigation.nav.items.seriesOverview'),
             href: overviewPath,
             isActive:
-              pathname === overviewPath ||
+              isSeriesTabPath ||
               pathname === myWorkPath ||
               pathname === series('dashboard'),
             badge: alertCount(counts.myWork),
@@ -400,7 +402,7 @@ const seriesNav = (input: BuildNavInput): NavSection[] => {
             isActive:
               role === 'EDITOR'
                 ? pathname === series('review-queue') || pathname === myWorkPath
-                : pathname === overviewPath || pathname === myWorkPath,
+                : isSeriesTabPath || pathname === myWorkPath,
             badge: alertCount(counts.myWork),
           },
     ];
@@ -423,7 +425,7 @@ const seriesNav = (input: BuildNavInput): NavSection[] => {
             icon: LayoutDashboard,
             label: t('navigation.nav.items.seriesOverview'),
             href: overviewPath,
-            isActive: pathname === overviewPath || pathname === series('dashboard'),
+            isActive: isSeriesTabPath || pathname === series('dashboard'),
           },
         ]
       : []),

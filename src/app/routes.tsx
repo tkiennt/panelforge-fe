@@ -110,6 +110,16 @@ const WriterFeedbackOnly: React.FC<RouteRoleProps & { children: React.ReactNode 
   return <LegacyRedirect {...roleProps} resolve={toSeriesSubPath('overview')} />;
 };
 
+/**
+ * RDS-V01: thanh tiêu đề Series bọc ba tab (Tổng quan, Kho kịch bản, Cốt truyện). Publisher có màn
+ * Series riêng nên không dùng thanh này.
+ */
+const SeriesHeaderLayout: React.FC<RouteRoleProps> = (roleProps) => {
+  const role = useEffectiveRole(roleProps);
+  if (roleProps.roleResolved === false || role === 'PUBLISHER') return <Outlet />;
+  return <SeriesHeader role={role} />;
+};
+
 /** `S`: Tổng quan studio của mọi vai; `?tab=` cũ và Letterer được chuyển 1 bước sang trang riêng. */
 const StudioHome: React.FC<
   RouteRoleProps & { currentUserId?: string; currentUserName?: string; isStudioMember: boolean }
@@ -385,6 +395,16 @@ const SeriesMembersView = lazy(() =>
 const SeriesCrewView = lazy(() =>
   import('@/roles/producer/views/SeriesCrewView').then((m) => ({
     default: m.SeriesCrewView,
+  })),
+);
+const SeriesHeader = lazy(() =>
+  import('@/shared/features/series-header/SeriesHeader').then((m) => ({
+    default: m.SeriesHeader,
+  })),
+);
+const SeriesTabPlaceholder = lazy(() =>
+  import('@/shared/features/series-header/SeriesHeader').then((m) => ({
+    default: m.SeriesTabPlaceholder,
   })),
 );
 const StudioRevenueView = lazy(() =>
@@ -1059,36 +1079,48 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                     }
                   />
                   <Route
-                    path='overview'
-                    element={seriesUnavailable ? <SeriesEntryNotice unavailable /> : (
-                      <ByRole
-                        {...rp}
-                        cases={{
-                          EDITOR: <EditorSeriesOverview workspaceRole='EDITOR' />,
-                          PUBLISHER: <PublisherSeriesDetailView onShowToast={showToast} />,
-                          WRITER: (
-                            <ContributorSeriesOverview
-                              role='WRITER'
-                              currentUserId={currentUserInfo?.id}
-                            />
-                          ),
-                          ARTIST: (
-                            <ContributorSeriesOverview
-                              role='ARTIST'
-                              currentUserId={currentUserInfo?.id}
-                            />
-                          ),
-                          LETTERER: (
-                            <ContributorSeriesOverview
-                              role='LETTERER'
-                              currentUserId={currentUserInfo?.id}
-                            />
-                          ),
-                        }}
-                        fallback={guard(['PRODUCER'], <SeriesOverviewView />)}
-                      />
-                    )}
-                  />
+                    element={seriesUnavailable ? <Outlet /> : <SeriesHeaderLayout {...rp} />}
+                  >
+                    <Route
+                      path='overview'
+                      element={seriesUnavailable ? <SeriesEntryNotice unavailable /> : (
+                        <ByRole
+                          {...rp}
+                          cases={{
+                            EDITOR: <EditorSeriesOverview workspaceRole='EDITOR' />,
+                            PUBLISHER: <PublisherSeriesDetailView onShowToast={showToast} />,
+                            WRITER: (
+                              <ContributorSeriesOverview
+                                role='WRITER'
+                                currentUserId={currentUserInfo?.id}
+                              />
+                            ),
+                            ARTIST: (
+                              <ContributorSeriesOverview
+                                role='ARTIST'
+                                currentUserId={currentUserInfo?.id}
+                              />
+                            ),
+                            LETTERER: (
+                              <ContributorSeriesOverview
+                                role='LETTERER'
+                                currentUserId={currentUserInfo?.id}
+                              />
+                            ),
+                          }}
+                          fallback={guard(['PRODUCER'], <SeriesOverviewView />)}
+                        />
+                      )}
+                    />
+                    <Route
+                      path='script-pool'
+                      element={guard(
+                        ['PRODUCER', 'WRITER', 'EDITOR'],
+                        <SeriesTabPlaceholder tab='script-pool' />,
+                      )}
+                    />
+                    <Route path='story' element={<SeriesTabPlaceholder tab='story' />} />
+                  </Route>
                   <Route
                     path='dashboard'
                     element={<LegacyRedirect {...rp} resolve={toSeriesSubPath('overview')} />}

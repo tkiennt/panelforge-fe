@@ -1,4 +1,18 @@
 {
+  "seriesHeader": {
+    "tabsLabel": "Series sections",
+    "tabs": {
+      "overview": "Overview",
+      "scriptPool": "Script pool",
+      "story": "Story"
+    },
+    "crew": "Crew",
+    "crewButtonLabel": "Open series crew, {count} people",
+    "crewDialogTitle": "Series crew",
+    "crewReadOnly": "View only. The Producer adds, removes and changes roles.",
+    "scriptPoolEmpty": "The script pool will list this series' submitted and locked scripts.",
+    "storyEmpty": "Story will show this series' arcs, plot threads and the Links board."
+  },
   "roles": {
     "producer": "Producer",
     "writer": "Writer",

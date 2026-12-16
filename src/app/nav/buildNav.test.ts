@@ -158,6 +158,16 @@ describe('buildNav · cấp series', () => {
     expect(item(series('WRITER'), 'script')?.readOnly).toBeUndefined();
   });
 
+  it.each(['PRODUCER', 'EDITOR', 'WRITER', 'ARTIST'] as const)(
+    '%s: tab Kho kịch bản và Cốt truyện giữ mục Tổng quan series sáng (RDS-V01)',
+    (role) => {
+      for (const tab of ['script-pool', 'story']) {
+        const nav = series(role, { pathname: `/workspaces/${ws}/series/${sid}/${tab}` });
+        expect(item(nav, 'seriesOverview')?.isActive).toBe(true);
+      }
+    },
+  );
+
   it('Writer mở link cũ my-work?view=feedback: sáng Tổng quan series (TASK-77.9)', () => {
     const nav = series('WRITER', {
       pathname: `/workspaces/${ws}/series/${sid}/my-work`,
