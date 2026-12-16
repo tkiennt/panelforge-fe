@@ -682,6 +682,10 @@
       "errorTitle": "Không thể rút kịch bản"
     },
     "gn": {
+      "pageCount": "{count} trên {target} trang",
+      "pageCountTitle": "Số trang đã viết so với số trang mục tiêu của chương.",
+      "pageLimitTitle": "Đã đủ 100 trang",
+      "pageLimitReached": "Chương tối đa 100 trang. Gộp hoặc xoá trang trước khi thêm trang mới.",
       "page": "TRANG {n} - KHUNG TRANH: {k}",
       "panel": "Khung tranh {n}",
       "caption": "DẪN TRUYỆN:",
@@ -3496,24 +3500,6 @@
     "tabsAria": "Chọn tab sản xuất",
     "stagesFallback": "Phác thảo → Đi nét → Tô màu → Chữ",
     "loadChaptersFailed": "Không tải được danh sách chương"
-  },
-  "createChapterModal": {
-    "title": "Tạo chương mới",
-    "close": "Đóng",
-    "invalidNumber": "Số chương không hợp lệ.",
-    "successTitle": "Đã tạo chương mới",
-    "successDesc": "Chương {number} đã sẵn sàng.",
-    "failedTitle": "Lỗi tạo chương",
-    "failed": "Không thể tạo chương.",
-    "chapterNumberLabel": "Số chương",
-    "chapterTitleLabel": "Tên chương",
-    "chapterTitlePlaceholder": "Ví dụ: Cuộc gặp gỡ định mệnh",
-    "targetReleaseDateLabel": "Hạn phát hành dự kiến",
-    "outlineLabel": "Đề cương tóm tắt",
-    "outlinePlaceholder": "Tóm tắt ngắn gọn nội dung chương, tuyến sự kiện...",
-    "cancel": "Huỷ",
-    "creating": "Đang tạo...",
-    "create": "Tạo chương"
   },
   "productionTabs": {
     "pre": "Tiền sản xuất",

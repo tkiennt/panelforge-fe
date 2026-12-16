@@ -33,6 +33,10 @@ import { PageDto } from '@/services/page.service';
 import { ConsistencyFindingDto, PanelDto } from '@/types/pipeline';
 import { OPEN_FINDING_STATUSES } from '@/shared/features/script-review/reviewModel';
 import { ScriptCommentDto } from '@/services/chapter.service';
+import {
+  DEFAULT_TARGET_PAGE_COUNT,
+  MAX_CHAPTER_PAGES,
+} from '@/shared/features/script-list/scriptListModel';
 import { BibleEntryDto } from '@/services/bible.service';
 import { GN_ELEMENTS, GnElement } from './grammar/scriptGrammar';
 import { ScriptActionGooeyMenu } from './ScriptActionGooeyMenu';
@@ -120,6 +124,8 @@ export interface ScreenplayFlowEditorProps {
   onCursorPanelChange?: (panel: { pageNumber: number; panelNumber: number } | null) => void;
   onRunNextLine?: (params: { kind: NextLineKind; afterLineId: string | null }) => void;
   runningNextLineKind?: NextLineKind | null;
+  /** PG-3: số trang mục tiêu của chương, hiện "x trên y trang" ở thanh trên. */
+  targetPageCount?: number;
   registerSetPanelStage?: (
     fn:
       | ((
@@ -137,6 +143,16 @@ export interface ScreenplayFlowEditorProps {
         ) => void)
       | null,
   ) => void;
+}
+
+function countPages(doc: {
+  forEach: (fn: (node: { attrs: Record<string, unknown> }) => void) => void;
+}) {
+  let pages = 0;
+  doc.forEach((node) => {
+    if (node.attrs.el === 'page') pages += 1;
+  });
+  return pages;
 }
 
 const SHEET_CSS = `
@@ -229,6 +245,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
   onRunNextLine,
   runningNextLineKind,
   registerSetPanelStage,
+  targetPageCount = DEFAULT_TARGET_PAGE_COUNT,
 }) => {
   const { t } = useTranslation('production');
   const isReadOnly = !canEditScript || isChapterLocked || Boolean(diffPreview);
@@ -268,6 +285,11 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
   savedLineIdsRef.current = savedLineIds;
   const onContentChangeRef = useRef(onContentChange);
   onContentChangeRef.current = onContentChange;
+  const [pageCount, setPageCount] = useState(0);
+  const atPageLimit = pageCount >= MAX_CHAPTER_PAGES;
+  const notifyPageLimitRef = useRef<() => void>(() => {});
+  notifyPageLimitRef.current = () =>
+    onShowToast?.(t('scriptStudio.gn.pageLimitTitle'), t('scriptStudio.gn.pageLimitReached'));
 
   const firstSavedLineId = useMemo(() => {
     const first = savedLineIds.values().next();
@@ -486,6 +508,24 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
         ScriptLineBlockNode,
         ScriptTypingBehavior.configure({ labels, bibleSpeakers, bibleEntries: allBibleEntries }),
         Extension.create({
+          name: 'chapterPageLimit',
+          addProseMirrorPlugins() {
+            // PG-2: chặn mọi đường thêm trang (Enter, thanh công cụ, nhập kịch bản) khi vượt 100 trang
+            return [
+              new Plugin({
+                key: new PluginKey('chapterPageLimit'),
+                filterTransaction(tr, state) {
+                  if (!tr.docChanged) return true;
+                  const next = countPages(tr.doc);
+                  if (next <= MAX_CHAPTER_PAGES || next <= countPages(state.doc)) return true;
+                  notifyPageLimitRef.current();
+                  return false;
+                },
+              }),
+            ];
+          },
+        }),
+        Extension.create({
           name: 'scriptCommentHighlights',
           addProseMirrorPlugins() {
             return [commentsPlugin, findingsPlugin];
@@ -501,6 +541,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
       },
       onCreate: ({ editor: ed }) => {
         setActive(activeElement(ed));
+        setPageCount(countPages(ed.state.doc));
       },
       onUpdate: ({ transaction }) => {
         if (transaction.docChanged && !loadingRef.current) {
@@ -513,6 +554,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
       },
       onTransaction: ({ editor: ed }) => {
         setActive(activeElement(ed));
+        setPageCount(countPages(ed.state.doc));
         const map = savedLineIdsRef.current;
         const doc = ed.state.doc;
         if (doc.childCount > 0) {
@@ -897,14 +939,19 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
           >
             {GN_ELEMENTS.map((el, i) => {
               const isActive = active === el;
+              const pageLocked = el === 'page' && atPageLimit;
               return (
                 <button
                   key={el}
                   type='button'
-                  disabled={isReadOnly}
+                  disabled={isReadOnly || pageLocked}
                   aria-pressed={isActive}
                   data-element={el}
-                  title={`${t(`scriptStudio.gn.el.${el}`)} · Ctrl+${i + 1}`}
+                  title={
+                    pageLocked
+                      ? t('scriptStudio.gn.pageLimitReached')
+                      : `${t(`scriptStudio.gn.el.${el}`)} · Ctrl+${i + 1}`
+                  }
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => editor && setLineElement(editor, el)}
                   className={`shrink-0 px-2.5 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer disabled:cursor-default disabled:opacity-50 ${
@@ -918,6 +965,18 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
               );
             })}
           </div>
+          <span
+            data-testid='script-page-count'
+            data-at-limit={atPageLimit || undefined}
+            title={
+              atPageLimit
+                ? t('scriptStudio.gn.pageLimitReached')
+                : t('scriptStudio.gn.pageCountTitle')
+            }
+            className={`shrink-0 ml-2 font-mono text-xs ${atPageLimit ? 'text-amber-700 font-semibold' : 'text-studio-ink-muted'}`}
+          >
+            {t('scriptStudio.gn.pageCount', { count: pageCount, target: targetPageCount })}
+          </span>
         </div>
 
         {(openFindingsCount !== undefined || onOpenConsistencyDrawer || onToggleRightDrawer) && (

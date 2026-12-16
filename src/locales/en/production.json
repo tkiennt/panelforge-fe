@@ -682,6 +682,10 @@
       "errorTitle": "Failed to recall script"
     },
     "gn": {
+      "pageCount": "{count} of {target} pages",
+      "pageCountTitle": "Pages written against the chapter target.",
+      "pageLimitTitle": "100-page limit reached",
+      "pageLimitReached": "A chapter can have at most 100 pages. Merge or delete a page before adding a new one.",
       "page": "PAGE {n} - PANELS: {k}",
       "panel": "PANEL {n}",
       "caption": "CAPTION:",
@@ -3496,24 +3500,6 @@
     "tabsAria": "Select production tab",
     "stagesFallback": "Sketch → Inking → Coloring → Lettering",
     "loadChaptersFailed": "Failed to load chapters"
-  },
-  "createChapterModal": {
-    "title": "Create new chapter",
-    "close": "Close",
-    "invalidNumber": "Invalid chapter number.",
-    "successTitle": "New chapter created",
-    "successDesc": "Chapter {number} is ready.",
-    "failedTitle": "Failed to create chapter",
-    "failed": "Failed to create chapter.",
-    "chapterNumberLabel": "Chapter number",
-    "chapterTitleLabel": "Chapter title",
-    "chapterTitlePlaceholder": "e.g. A Fateful Encounter",
-    "targetReleaseDateLabel": "Target release date",
-    "outlineLabel": "Outline summary",
-    "outlinePlaceholder": "Brief summary of chapter events, plot...",
-    "cancel": "Cancel",
-    "creating": "Creating...",
-    "create": "Create chapter"
   },
   "productionTabs": {
     "pre": "Pre-production",

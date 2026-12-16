@@ -25,7 +25,7 @@ export interface ScriptChapterListProps {
   onSelectChapter: (chapter: ChapterDto) => void;
   /** Hiện nút "Đọc demo" trên mỗi dòng khi có. */
   onReadChapter?: (chapter: ChapterDto) => void;
-  /** Chỉ Producer: bật nút và hộp thoại tạo chương. */
+  /** Producer và Writer của Series (X1): bật nút và hộp thoại tạo chương. */
   canCreateChapter?: boolean;
   onCreateChapter?: CreateChapterHandler;
   onShowToast?: (title: string, desc: string) => void;
