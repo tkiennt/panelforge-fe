@@ -1,0 +1,111 @@
+/* Bộ UI probe (magenta + cyan): dùng ở dev (?kit=probe) để phát hiện phần UI chưa đi qua token --studio-*. */
+:root[data-kit='probe'],
+:root[data-kit='probe'][data-theme='dark'] {
+  /* --- INK (Mực & văn bản) --- */
+  --studio-ink: #00e5ff;
+  --studio-ink-muted: #00e5ff;
+  --studio-ink-subtle: #00e5ff;
+  --studio-ink-faint: #00e5ff;
+
+  /* --- PAPER --- */
+  --studio-paper: #ff00ff;
+  --studio-paper-card: #ff00ff;
+  --studio-paper-warm: #ff00ff;
+  --studio-paper-deckle: #ff00ff;
+  --studio-paper-pure: #ff00ff;
+
+  /* --- SURFACE INK --- */
+  --studio-surface-ink: #00e5ff;
+  --studio-surface-ink-text: #00e5ff;
+  --studio-surface-ink-muted: #00e5ff;
+  --studio-surface-ink-line: #00e5ff;
+  --studio-surface-ink-selected: #00e5ff;
+
+  /* --- LINE --- */
+  --studio-line: #ff00ff;
+  --studio-line-soft: #ff00ff;
+  --studio-line-strong: #ff00ff;
+
+  /* --- FILL --- */
+  --studio-hover: #ff00ff;
+  --studio-track: #ff00ff;
+
+  /* --- LAYERS --- */
+  --studio-canvas: #ff00ff;
+  --studio-zone: #ff00ff;
+  --studio-zone-tint: #ff00ff;
+  --studio-raised: #ff00ff;
+  --studio-overlay: #ff00ff;
+  --studio-turn: #ff00ff;
+  --studio-turn-line: #ff00ff;
+  --studio-line-card: #ff00ff;
+  --studio-line-control: #ff00ff;
+  --studio-gap-zone: 2rem;
+  --studio-gap-card: 1rem;
+
+  /* --- ACCENT --- */
+  --studio-accent: #ff00ff;
+  --studio-accent-hover: #ff00ff;
+  --studio-accent-dark: #ff00ff;
+  --studio-accent-soft: #ff00ff;
+  --studio-accent-border: #ff00ff;
+  --studio-accent-text: #00e5ff;
+  --studio-action: #ff00ff;
+  --studio-action-hover: #ff00ff;
+
+  /* --- HEADER ACCENTS & KRAFT --- */
+  --studio-head-wash: #ff00ff;
+  --studio-head-line: #ff00ff;
+  --studio-kraft: #ff00ff;
+  --studio-kraft-ink: #00e5ff;
+  --studio-sienna: #ff00ff;
+
+  /* --- STATUS --- */
+  --studio-mint: #ff00ff;
+  --studio-mint-soft: #ff00ff;
+  --studio-amber: #ff00ff;
+  --studio-amber-soft: #ff00ff;
+  --studio-danger: #ff00ff;
+  --studio-danger-soft: #ff00ff;
+
+  /* --- FOCUS & TRANSITION --- */
+  --studio-focus-outline: #ff00ff;
+
+  /* --- SHARED UI SEMANTICS --- */
+  --studio-surface-0: #ff00ff;
+  --studio-surface-1: #ff00ff;
+  --studio-surface-2: #ff00ff;
+  --studio-surface-3: #ff00ff;
+  --studio-accent-ink: #00e5ff;
+  --studio-scrim: #ff00ff;
+  --studio-status-success: #ff00ff;
+  --studio-status-success-soft: #ff00ff;
+  --studio-status-success-line: #ff00ff;
+  --studio-status-warning: #ff00ff;
+  --studio-status-warning-soft: #ff00ff;
+  --studio-status-warning-line: #ff00ff;
+  --studio-status-danger: #ff00ff;
+  --studio-status-danger-soft: #ff00ff;
+  --studio-status-danger-line: #ff00ff;
+  --studio-status-info: #ff00ff;
+  --studio-status-info-soft: #ff00ff;
+  --studio-status-info-line: #ff00ff;
+  --studio-focus-ring: #ff00ff;
+  --studio-radius-sm: 6px;
+  --studio-radius-md: 12px;
+  --studio-radius-lg: 16px;
+  --studio-shadow-1: 0 1px 2px rgb(28 25 23 / 6%), 0 4px 14px -4px rgb(28 25 23 / 10%);
+  --studio-shadow-2: 0 12px 32px -4px rgb(28 27 27 / 6%);
+  --studio-shadow-3: 0 24px 54px -12px rgb(28 27 27 / 8%);
+  --studio-z-sticky: 30;
+  --studio-z-dropdown: 40;
+  --studio-z-drawer: 50;
+  --studio-z-modal: 60;
+  --studio-z-lightbox: 65;
+  --studio-z-toast: 70;
+  --studio-z-tooltip: 80;
+  --studio-motion-fast: 100ms;
+  --studio-motion-base: 150ms;
+  --studio-motion-overlay: 200ms;
+  --studio-ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+}

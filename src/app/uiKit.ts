@@ -1,7 +1,7 @@
 // Bộ UI là một file trong src/styles/themes. v2 là mặc định nên không cần thuộc tính data-kit.
 // Công tắc chỉ bật ở dev (hoặc VITE_ENABLE_UI_KIT_SWITCH='true') để so bộ mới với bộ đang chạy:
 // mở trang với ?kit=<tên> để chuyển, ?kit=v2 để về mặc định.
-export const UI_KITS = ['v2'] as const;
+export const UI_KITS = ['v2', 'probe'] as const;
 export type UiKit = (typeof UI_KITS)[number];
 export const DEFAULT_UI_KIT: UiKit = 'v2';
 export const UI_KIT_STORAGE_KEY = 'pf.ui-kit';

@@ -17,6 +17,7 @@
     "copy:check": "node scripts/check-copy.mjs",
     "ui:check": "node scripts/check-ui.mjs",
     "ui:debt": "node scripts/check-ui-debt.mjs",
+    "ui:probe": "node scripts/kit-probe-shots.mjs",
     "test": "vitest",
     "test:run": "vitest run",
     "test:coverage": "vitest run --coverage",

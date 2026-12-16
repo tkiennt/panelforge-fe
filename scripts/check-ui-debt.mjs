@@ -6,6 +6,7 @@
  *   node scripts/check-ui-debt.mjs --init      Lập baseline lần đầu (scripts/ui-debt-baseline.json)
  *   node scripts/check-ui-debt.mjs --update    Chỉ hạ baseline khi số nợ giảm, không bao giờ nâng
  *   node scripts/check-ui-debt.mjs --report    Thống kê tần suất class thô phục vụ bảng ánh xạ (RDS-S4)
+ *   node scripts/check-ui-debt.mjs --readiness Thống kê tỷ lệ màu dùng token theo role và thư mục (RDS-S11)
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -40,15 +41,21 @@ const COLOR_PREFIX =
   '(?:bg|text|border|ring|divide|from|via|to|fill|stroke|outline|decoration|accent|caret|shadow)';
 const PALETTE_FAMILY =
   '(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-(?:50|100|200|300|400|500|600|700|800|900|950)(?:\\/\\d+)?';
-const PALETTE_RE = new RegExp(`\\b${COLOR_PREFIX}-(?:${PALETTE_FAMILY}|white|black)(?:\\/\\d+)?\\b`, 'g');
+const PALETTE_RE = new RegExp(
+  `\\b${COLOR_PREFIX}-(?:${PALETTE_FAMILY}|white|black)(?:\\/\\d+)?\\b`,
+  'g',
+);
 const ARBITRARY_RE = /\b(?:bg|text|border|ring|shadow)-\[[^\]]+\]/g;
 const HEX_RE = /#[0-9a-fA-F]{3,8}\b/g;
 const RAW_EL_RE = /<(button|input|select|textarea|table)(?=[\s/>])/g;
+const TOKEN_RE =
+  /\b(?:(?:bg|text|border|ring|divide|from|via|to|fill|stroke|outline|decoration|accent|caret|shadow)-)?studio-[\w-]+\b|var\(--studio-[\w-]+/g;
 
 const sourceFiles = walkTs(path.join(root, 'src'));
 
 const current = {};
 const offendersByFile = {};
+const tokenCountByFile = {};
 const classFreq = new Map();
 
 const addFreq = (cls, file) => {
@@ -90,11 +97,64 @@ for (const abs of sourceFiles) {
     scan('rawElement', RAW_EL_RE, false);
   }
 
+  TOKEN_RE.lastIndex = 0;
+  let tokenHits = 0;
+  while (TOKEN_RE.exec(clean) !== null) tokenHits++;
+  if (tokenHits > 0) tokenCountByFile[rel] = tokenHits;
+
   const total = counts.palette + counts.arbitrary + counts.hex + counts.rawElement;
   if (total > 0) {
     current[rel] = counts;
     offendersByFile[rel] = lines;
   }
+}
+
+if (hasFlag('--readiness')) {
+  const folderFor = (rel) => {
+    const parts = rel.split('/');
+    if ((rel.startsWith('src/roles/') || rel.startsWith('src/shared/')) && parts.length >= 4) {
+      return parts.slice(0, 3).join('/');
+    }
+    return parts.slice(0, Math.min(2, parts.length - 1)).join('/');
+  };
+
+  const groups = new Map();
+  const allFiles = new Set([...Object.keys(current), ...Object.keys(tokenCountByFile)]);
+  for (const rel of allFiles) {
+    const folder = folderFor(rel);
+    const entry = groups.get(folder) ?? { token: 0, hardcoded: 0 };
+    const c = current[rel];
+    entry.token += tokenCountByFile[rel] ?? 0;
+    entry.hardcoded += c ? c.palette + c.arbitrary + c.hex : 0;
+    groups.set(folder, entry);
+  }
+
+  const fmtPct = (tok, hard) => {
+    const sum = tok + hard;
+    return sum > 0 ? `${((tok / sum) * 100).toFixed(1)}%` : '-';
+  };
+
+  const rows = [...groups.entries()]
+    .filter(([, v]) => v.token + v.hardcoded > 0)
+    .sort(([a], [b]) => a.localeCompare(b));
+
+  const folderWidth = Math.max(6, ...rows.map(([f]) => f.length));
+  console.log(
+    `${'folder'.padEnd(folderWidth)}  ${'token'.padStart(6)}  ${'hard'.padStart(6)}  ${'%token'.padStart(7)}`,
+  );
+  let totalToken = 0;
+  let totalHard = 0;
+  for (const [folder, { token, hardcoded }] of rows) {
+    totalToken += token;
+    totalHard += hardcoded;
+    console.log(
+      `${folder.padEnd(folderWidth)}  ${String(token).padStart(6)}  ${String(hardcoded).padStart(6)}  ${fmtPct(token, hardcoded).padStart(7)}`,
+    );
+  }
+  console.log(
+    `${'TOTAL'.padEnd(folderWidth)}  ${String(totalToken).padStart(6)}  ${String(totalHard).padStart(6)}  ${fmtPct(totalToken, totalHard).padStart(7)}`,
+  );
+  process.exit(0);
 }
 
 if (hasFlag('--report')) {
@@ -172,7 +232,9 @@ if (hasFlag('--update')) {
     }
   }
   fs.writeFileSync(baselinePath, JSON.stringify({ files: sortedObj(next) }, null, 2) + '\n');
-  console.log(`ui:debt --update: hạ ${lowered} mục, bỏ ${removed} file sạch nợ, còn ${Object.keys(next).length} file.`);
+  console.log(
+    `ui:debt --update: hạ ${lowered} mục, bỏ ${removed} file sạch nợ, còn ${Object.keys(next).length} file.`,
+  );
   process.exit(0);
 }
 
@@ -183,9 +245,17 @@ for (const [file, cur] of Object.entries(current)) {
     violations.push({ file, reason: 'file mới có nợ UI', cur, base: null });
     continue;
   }
-  const exceeded = ['palette', 'arbitrary', 'hex', 'rawElement'].filter((k) => cur[k] > (base[k] ?? 0));
+  const exceeded = ['palette', 'arbitrary', 'hex', 'rawElement'].filter(
+    (k) => cur[k] > (base[k] ?? 0),
+  );
   if (exceeded.length) {
-    violations.push({ file, reason: `vượt baseline (${exceeded.join(', ')})`, cur, base, exceeded });
+    violations.push({
+      file,
+      reason: `vượt baseline (${exceeded.join(', ')})`,
+      cur,
+      base,
+      exceeded,
+    });
   }
 }
 
@@ -211,7 +281,10 @@ if (violations.length) {
     for (const k of kinds) {
       const hits = offendersByFile[v.file]?.[k] ?? [];
       if (hits.length) {
-        const sample = hits.slice(0, 5).map((h) => `L${h.line}:${h.text}`).join(', ');
+        const sample = hits
+          .slice(0, 5)
+          .map((h) => `L${h.line}:${h.text}`)
+          .join(', ');
         console.error(`    [${k}] ${sample}${hits.length > 5 ? ` (+${hits.length - 5})` : ''}`);
       }
     }
