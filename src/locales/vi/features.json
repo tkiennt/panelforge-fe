@@ -1,4 +1,29 @@
 {
+  "story": {
+    "create": "Tạo arc",
+    "edit": "Sửa arc",
+    "close": "Đóng arc",
+    "reopen": "Mở lại arc",
+    "assign": "Gán arc",
+    "time": "Sửa thời gian trong truyện",
+    "arcs": "Arc",
+    "title": "Tên arc",
+    "goal": "Mục tiêu",
+    "reason": "Lý do mở lại",
+    "order": "Thứ tự trong truyện",
+    "label": "Nhãn thời gian",
+    "chapter": "Chương {number}",
+    "unassigned": "Chương chưa thuộc arc nào",
+    "empty": "Chưa có arc",
+    "noChapters": "Chưa có chương",
+    "up": "Di chuyển {title} lên",
+    "down": "Di chuyển {title} xuống",
+    "planned": "Dự kiến",
+    "closed": "Đã đóng",
+    "failed": "Không lưu được thay đổi.",
+    "loadFailed": "Không tải được cốt truyện.",
+    "conflict": "Kiểm tra cốt truyện mới nhất trước khi thử lại."
+  },
   "aiAgents": {
     "thumbnailPreviewAlt": "Ảnh xem trước",
     "workflowMeta": {

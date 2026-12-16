@@ -394,6 +394,7 @@ const SeriesHeader = lazy(() =>
     default: m.SeriesHeader,
   })),
 );
+const StoryOutlineView = lazy(() => import('@/shared/features/story/StoryOutlineView'));
 const SeriesTabPlaceholder = lazy(() =>
   import('@/shared/features/series-header/SeriesHeader').then((m) => ({
     default: m.SeriesTabPlaceholder,
@@ -1110,7 +1111,16 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                         <SeriesTabPlaceholder tab='script-pool' />,
                       )}
                     />
-                    <Route path='story' element={<SeriesTabPlaceholder tab='story' />} />
+                    <Route
+                      path='story'
+                      element={
+                        seriesUnavailable ? (
+                          <SeriesEntryNotice unavailable />
+                        ) : (
+                          <StoryOutlineView role={verifiedSeriesRole} />
+                        )
+                      }
+                    />
                   </Route>
                   <Route
                     path='dashboard'

@@ -37,6 +37,18 @@ export const API_ENDPOINTS = {
     PIPELINE: (id: string) => `/Series/${id}/pipeline`,
     PRESETS: (id: string) => `/Series/${id}/presets`,
   },
+  STORY: {
+    OUTLINE: (id: string) => `/series/${id}/story/outline`,
+    ARCS: (id: string) => `/series/${id}/story/arcs`,
+    ORDER: (id: string) => `/series/${id}/story/arcs/order`,
+    ARC: (id: string, arcId: string) => `/series/${id}/story/arcs/${arcId}`,
+    CLOSE: (id: string, arcId: string) => `/series/${id}/story/arcs/${arcId}/close`,
+    REOPEN: (id: string, arcId: string) => `/series/${id}/story/arcs/${arcId}/reopen`,
+    CHAPTER_ARCS: (id: string, chapterId: string) =>
+      `/series/${id}/story/chapters/${chapterId}/arcs`,
+    STORY_TIME: (id: string, chapterId: string) =>
+      `/series/${id}/story/chapters/${chapterId}/story-time`,
+  },
   CHAPTERS: {
     BY_SERIES: (seriesId: string) => `/Series/${seriesId}/chapters`,
     BY_ID: (id: string) => `/Chapters/${id}`,

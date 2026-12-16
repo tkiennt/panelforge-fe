@@ -1,4 +1,29 @@
 {
+  "story": {
+    "create": "Create arc",
+    "edit": "Edit arc",
+    "close": "Close arc",
+    "reopen": "Reopen arc",
+    "assign": "Assign arcs",
+    "time": "Edit story time",
+    "arcs": "Arcs",
+    "title": "Arc title",
+    "goal": "Goal",
+    "reason": "Reason for reopening",
+    "order": "In-story order",
+    "label": "Time label",
+    "chapter": "Chapter {number}",
+    "unassigned": "Chapters without an arc",
+    "empty": "No arcs yet",
+    "noChapters": "No chapters",
+    "up": "Move {title} up",
+    "down": "Move {title} down",
+    "planned": "Planned",
+    "closed": "Closed",
+    "failed": "Couldn’t save the change.",
+    "loadFailed": "Couldn’t load the story outline.",
+    "conflict": "Review the latest outline before trying again."
+  },
   "aiAgents": {
     "thumbnailPreviewAlt": "Thumbnail",
     "workflowMeta": {

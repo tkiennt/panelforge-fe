@@ -1,0 +1,169 @@
+import { useId, useState } from 'react';
+import { useTranslation } from '@/lib/i18n';
+import { storyService, type StoryArcDto, type StoryChapterDto } from '@/services/story.service';
+import { Alert, Button, Field, Input, Modal, Select, Textarea } from '@/shared/ui';
+
+export type StoryEdit =
+  | { kind: 'create' }
+  | { kind: 'edit' | 'reopen'; arc: StoryArcDto }
+  | { kind: 'assign' | 'time'; chapter: StoryChapterDto };
+
+interface Props {
+  seriesId: string;
+  edit: StoryEdit;
+  arcs: StoryArcDto[];
+  busy: boolean;
+  error?: string;
+  onClose: () => void;
+  save: (request: () => Promise<unknown>) => void;
+}
+
+export function StoryDialog({ seriesId, edit, arcs, busy, error, onClose, save }: Props) {
+  const { t } = useTranslation();
+  const formId = useId();
+  const chapter = 'chapter' in edit ? edit.chapter : undefined;
+  const [title, setTitle] = useState(edit.kind === 'edit' ? edit.arc.title : '');
+  const [goal, setGoal] = useState(edit.kind === 'edit' ? (edit.arc.goal ?? '') : '');
+  const [reason, setReason] = useState('');
+  const [arcIds, setArcIds] = useState(chapter?.arcIds ?? []);
+  const [order, setOrder] = useState(chapter?.inStoryOrder?.toString() ?? '');
+  const [label, setLabel] = useState(chapter?.storyTimeLabel ?? '');
+  const isArcForm = edit.kind === 'create' || edit.kind === 'edit';
+  const invalid = (isArcForm && !title.trim()) || (edit.kind === 'reopen' && !reason.trim());
+  function submit() {
+    if (invalid || busy) return;
+    switch (edit.kind) {
+      case 'create':
+        return save(() =>
+          storyService.create(seriesId, { title: title.trim(), goal: goal.trim() || undefined }),
+        );
+      case 'edit':
+        return save(() =>
+          storyService.edit(seriesId, edit.arc.id, {
+            title: title.trim(),
+            goal: goal.trim() || null,
+            rowVersion: edit.arc.rowVersion,
+          }),
+        );
+      case 'reopen':
+        return save(() =>
+          storyService.reopen(seriesId, edit.arc.id, reason.trim(), edit.arc.rowVersion),
+        );
+      case 'assign':
+        return save(() =>
+          storyService.assign(seriesId, edit.chapter.id, arcIds, edit.chapter.rowVersion),
+        );
+      case 'time':
+        return save(() =>
+          storyService.setTime(seriesId, edit.chapter.id, {
+            inStoryOrder: order === '' ? null : Number(order),
+            storyTimeLabel: label.trim() || null,
+            rowVersion: edit.chapter.rowVersion,
+          }),
+        );
+    }
+  }
+  return (
+    <Modal
+      isOpen
+      onClose={onClose}
+      dismissible={!busy}
+      closeLabel={t('common.actions.close')}
+      title={t(`features.story.${edit.kind}`)}
+      description={
+        chapter
+          ? t('features.story.chapter', { number: chapter.chapterNumber })
+          : 'arc' in edit
+            ? edit.arc.title
+            : undefined
+      }
+      footer={
+        <>
+          <Button variant='secondary' disabled={busy} onClick={onClose}>
+            {t('common.actions.cancel')}
+          </Button>
+          <Button type='submit' form={formId} disabled={busy || invalid}>
+            {edit.kind === 'reopen' ? t('features.story.reopen') : t('common.actions.save')}
+          </Button>
+        </>
+      }
+    >
+      <form
+        id={formId}
+        className='space-y-4'
+        onSubmit={(event) => {
+          event.preventDefault();
+          submit();
+        }}
+      >
+        {error && <Alert tone='danger'>{error}</Alert>}
+        {isArcForm && (
+          <>
+            <Field label={t('features.story.title')} required>
+              <Input
+                required
+                maxLength={150}
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+              />
+            </Field>
+            <Field label={t('features.story.goal')}>
+              <Textarea maxLength={500} value={goal} onChange={(e) => setGoal(e.target.value)} />
+            </Field>
+          </>
+        )}
+        {edit.kind === 'reopen' && (
+          <Field label={t('features.story.reason')} required>
+            <Textarea
+              required
+              maxLength={500}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+            />
+          </Field>
+        )}
+        {edit.kind === 'assign' && (
+          <Field label={t('features.story.arcs')}>
+            <Select
+              multiple
+              value={arcIds}
+              onChange={(event) => {
+                const selected = Array.from(event.target.selectedOptions, (option) => option.value);
+                setArcIds(
+                  arcs
+                    .filter((arc) =>
+                      arc.status === 'Closed'
+                        ? edit.chapter.arcIds.includes(arc.id)
+                        : selected.includes(arc.id),
+                    )
+                    .map((arc) => arc.id),
+                );
+              }}
+            >
+              {arcs.map((arc) => (
+                <option key={arc.id} value={arc.id} disabled={arc.status === 'Closed'}>
+                  {arc.title}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        )}
+        {edit.kind === 'time' && (
+          <>
+            <Field label={t('features.story.order')}>
+              <Input
+                type='number'
+                step='1'
+                value={order}
+                onChange={(e) => setOrder(e.target.value)}
+              />
+            </Field>
+            <Field label={t('features.story.label')}>
+              <Input maxLength={100} value={label} onChange={(e) => setLabel(e.target.value)} />
+            </Field>
+          </>
+        )}
+      </form>
+    </Modal>
+  );
+}
