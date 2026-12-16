@@ -60,7 +60,7 @@ import {
   getRecentPublishedChaptersForChart,
 } from '../lib/seriesOverview';
 import { computeAttentionKpis } from '../lib/studioOverview';
-import { CreateChapterModal } from '../modals/CreateChapterModal';
+import { CreateChapterModal } from '@/shared/features/script-list/CreateChapterModal';
 import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
 import { ChapterPhaseTabs } from './series-overview/ChapterPhaseTabs';
 import { SeriesBiblePanel } from './series-overview/SeriesBiblePanel';
@@ -1101,10 +1101,9 @@ export const SeriesOverviewView: React.FC = () => {
         <CreateChapterModal
           isOpen={createChapterOpen}
           onClose={() => setCreateChapterOpen(false)}
-          seriesId={seriesId}
-          suggestedChapterNumber={suggestedChapterNumber}
-          onCreated={(created) => {
-            setCreateChapterOpen(false);
+          nextChapterNumber={suggestedChapterNumber}
+          onCreateChapter={async (data) => {
+            const created = await chapterService.createChapter(seriesId, data);
             void refetchChapters();
             navigate(
               `/workspaces/${workspaceId}/series/${seriesId}/production?chapter=${created.id}&tab=pre`,

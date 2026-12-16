@@ -21,7 +21,7 @@ import {
   type ProducerChapterInfo,
 } from '../lib/chapterProduction';
 import { isChapterArchived, normalizeOverviewChapters } from '../lib/seriesOverview';
-import { CreateChapterModal } from '../modals/CreateChapterModal';
+import { CreateChapterModal } from '@/shared/features/script-list/CreateChapterModal';
 import { ChapterRail } from '@/shared/features/production/ChapterRail';
 import { ChapterFrame } from '@/shared/features/production/ChapterFrame';
 import { TaskBoard } from '@/shared/features/task-board/TaskBoard';
@@ -411,9 +411,10 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
         <CreateChapterModal
           isOpen={createChapterOpen}
           onClose={() => setCreateChapterOpen(false)}
-          seriesId={seriesId}
-          suggestedChapterNumber={1}
-          onCreated={handleChapterCreated}
+          nextChapterNumber={1}
+          onCreateChapter={async (data) =>
+            handleChapterCreated(await chapterService.createChapter(seriesId, data))
+          }
           onShowToast={onShowToast}
         />
       </div>
@@ -656,9 +657,10 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
       <CreateChapterModal
         isOpen={createChapterOpen}
         onClose={() => setCreateChapterOpen(false)}
-        seriesId={seriesId}
-        suggestedChapterNumber={nextChapterNumber}
-        onCreated={handleChapterCreated}
+        nextChapterNumber={nextChapterNumber}
+        onCreateChapter={async (data) =>
+          handleChapterCreated(await chapterService.createChapter(seriesId, data))
+        }
         onShowToast={onShowToast}
       />
 

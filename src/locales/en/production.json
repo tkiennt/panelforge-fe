@@ -3497,24 +3497,6 @@
     "stagesFallback": "Sketch → Inking → Coloring → Lettering",
     "loadChaptersFailed": "Failed to load chapters"
   },
-  "createChapterModal": {
-    "title": "Create new chapter",
-    "close": "Close",
-    "invalidNumber": "Invalid chapter number.",
-    "successTitle": "New chapter created",
-    "successDesc": "Chapter {number} is ready.",
-    "failedTitle": "Failed to create chapter",
-    "failed": "Failed to create chapter.",
-    "chapterNumberLabel": "Chapter number",
-    "chapterTitleLabel": "Chapter title",
-    "chapterTitlePlaceholder": "e.g. A Fateful Encounter",
-    "targetReleaseDateLabel": "Target release date",
-    "outlineLabel": "Outline summary",
-    "outlinePlaceholder": "Brief summary of chapter events, plot...",
-    "cancel": "Cancel",
-    "creating": "Creating...",
-    "create": "Create chapter"
-  },
   "productionTabs": {
     "pre": "Pre-production",
     "script": "Script",
