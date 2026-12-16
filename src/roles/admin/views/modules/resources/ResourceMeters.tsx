@@ -5,7 +5,6 @@ import { useTranslation } from '@/lib/i18n';
 import { Badge, BulletBar } from '@/shared/ui';
 import { formatAmount, useLocale } from './resourceFormat';
 import {
-  QuotaIncreaseRequestStatus,
   QuotaResourceType,
   ResourceHealth,
   UsageMeter,
@@ -91,26 +90,6 @@ export const HealthBadge: React.FC<{ health: ResourceHealth }> = ({ health }) =>
     <Badge tone='success' radius='md' wrap>
       <CheckCircle2 className='w-3.5 h-3.5' aria-hidden />
       {t('admin.resources.health.Ok')}
-    </Badge>
-  );
-};
-
-const STATUS_TONE: Record<
-  QuotaIncreaseRequestStatus,
-  'warning' | 'success' | 'danger' | 'neutral'
-> = {
-  Pending: 'warning',
-  Approved: 'success',
-  Rejected: 'danger',
-};
-
-export const RequestStatusBadge: React.FC<{ status: QuotaIncreaseRequestStatus }> = ({
-  status,
-}) => {
-  const { t } = useTranslation();
-  return (
-    <Badge tone={STATUS_TONE[status]} radius='md' wrap>
-      {t(`admin.resources.requestStatus.${status}`)}
     </Badge>
   );
 };

@@ -22,8 +22,6 @@ export interface StudioGovernanceBarProps {
   isResourcesExpanded: boolean;
   onToggleResourcesExpanded: () => void;
   onOpenAuditModal: () => void;
-  /** OPS-21: có thì hiện nút "Xin tăng hạn mức" (chỉ Producer). */
-  onRequestQuotaIncrease?: () => void;
   /** false khi trang đã có khối Kho Studio, để không lặp chip lưu trữ / token. */
   showUsageSummary?: boolean;
 }
@@ -34,7 +32,6 @@ export const StudioGovernanceBar: React.FC<StudioGovernanceBarProps> = ({
   isResourcesExpanded,
   onToggleResourcesExpanded,
   onOpenAuditModal,
-  onRequestQuotaIncrease,
   showUsageSummary = true,
 }) => {
   const { t, lang } = useTranslation();
