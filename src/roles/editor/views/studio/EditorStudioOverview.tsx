@@ -665,7 +665,7 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
       </div>
 
       {!isLoadingSeries && !isSeriesError && assignedSeries.length === 0 && (
-        <p className='rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-6 text-center text-xs text-studio-ink-subtle dark:border-stone-800 dark:bg-stone-900 dark:text-stone-500'>
+        <p className='rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-6 text-center text-xs text-studio-ink-subtle dark:border-stone-800 dark:bg-studio-paper-pure dark:text-stone-500'>
           {t(
             'editorOverview.noAssignedSeries',
             'Bạn chưa được phân công làm Editor cho series nào.',

@@ -511,7 +511,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
   });
 
   return (
-    <div className='bg-studio-paper-pure dark:bg-stone-900 border border-studio-line-soft/90 dark:border-stone-800 rounded-xl p-4 sticky top-4 space-y-3.5 shadow-xs'>
+    <div className='bg-studio-paper-pure dark:bg-studio-paper-pure border border-studio-line-soft/90 dark:border-stone-800 rounded-xl p-4 sticky top-4 space-y-3.5 shadow-xs'>
       {/* Thông báo lỗi backend (403, 409...) hiển thị trong panel cho tới khi thao tác lại */}
       {displayedBackendError && (
         <div
@@ -869,7 +869,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                     'flex-1 py-1 text-xs font-semibold rounded-md transition-all',
                     isSubmitting ? 'cursor-not-allowed opacity-60' : 'cursor-pointer',
                     selectedLayer === (isGate1Review ? 'Layout' : 'Artwork')
-                      ? 'bg-studio-paper-pure dark:bg-stone-900 text-studio-ink dark:text-stone-100 shadow-xs'
+                      ? 'bg-studio-paper-pure dark:bg-studio-paper-pure text-studio-ink dark:text-stone-100 shadow-xs'
                       : 'text-studio-ink-subtle dark:text-stone-400 hover:text-studio-ink-muted dark:hover:text-stone-200',
                   )}
                 >
@@ -885,7 +885,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                     'flex-1 py-1 text-xs font-semibold rounded-md transition-all',
                     isSubmitting ? 'cursor-not-allowed opacity-60' : 'cursor-pointer',
                     selectedLayer === 'Lettering'
-                      ? 'bg-studio-paper-pure dark:bg-stone-900 text-studio-ink dark:text-stone-100 shadow-xs'
+                      ? 'bg-studio-paper-pure dark:bg-studio-paper-pure text-studio-ink dark:text-stone-100 shadow-xs'
                       : 'text-studio-ink-subtle dark:text-stone-400 hover:text-studio-ink-muted dark:hover:text-stone-200',
                   )}
                 >
@@ -919,7 +919,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
               disabled={isSubmitting}
               onChange={(e) => onCommentChange(e.target.value)}
               placeholder={t('production.review.commentPlaceholder', 'Cần sửa gì?')}
-              className='w-full rounded-lg border border-studio-line-soft dark:border-stone-800 bg-studio-paper-pure dark:bg-stone-900 p-2.5 text-xs text-studio-ink dark:text-stone-200 placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-200 dark:focus:ring-orange-900/40 resize-none disabled:bg-studio-paper-warm dark:disabled:bg-stone-800/50 disabled:opacity-60'
+              className='w-full rounded-lg border border-studio-line-soft dark:border-stone-800 bg-studio-paper-pure dark:bg-studio-paper-pure p-2.5 text-xs text-studio-ink dark:text-stone-200 placeholder-stone-400 dark:placeholder-stone-500 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-200 dark:focus:ring-orange-900/40 resize-none disabled:bg-studio-paper-warm dark:disabled:bg-stone-800/50 disabled:opacity-60'
             />
             {onAiDeviatesChange && selectedLayer !== 'Lettering' && !isGate1Review && (
               <label className='flex cursor-pointer items-center gap-2 text-xs text-studio-ink-muted dark:text-stone-300'>
@@ -944,7 +944,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                   min={new Date().toLocaleDateString('en-CA')}
                   onChange={(e) => onReworkDueChange(e.target.value)}
                   data-testid='review-rework-due'
-                  className='min-w-0 flex-1 rounded-lg border border-studio-line-soft dark:border-stone-800 bg-studio-paper-pure dark:bg-stone-900 px-2 py-1 text-xs font-normal text-studio-ink dark:text-stone-200 focus:outline-none focus:border-orange-500 disabled:opacity-60'
+                  className='min-w-0 flex-1 rounded-lg border border-studio-line-soft dark:border-stone-800 bg-studio-paper-pure dark:bg-studio-paper-pure px-2 py-1 text-xs font-normal text-studio-ink dark:text-stone-200 focus:outline-none focus:border-orange-500 disabled:opacity-60'
                 />
               </label>
             )}

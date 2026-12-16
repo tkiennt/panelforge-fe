@@ -32,7 +32,7 @@ export const ProductionStageStepper: React.FC<ProductionStageStepperProps> = ({
   ];
 
   return (
-    <div className='grid grid-cols-3 border border-studio-line-soft dark:border-stone-800 rounded-[10px] overflow-hidden mb-3.5 bg-studio-paper-warm/50 dark:bg-stone-900/50 divide-x divide-studio-line-soft dark:divide-stone-800'>
+    <div className='grid grid-cols-3 border border-studio-line-soft dark:border-stone-800 rounded-[10px] overflow-hidden mb-3.5 bg-studio-paper-warm/50 dark:bg-studio-paper-pure/50 divide-x divide-studio-line-soft dark:divide-stone-800'>
       {steps.map((step, index) => {
         const isCurrent = !isPublished && phaseStepIndex === index;
         const isPassed = isPublished || phaseStepIndex > index;

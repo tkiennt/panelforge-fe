@@ -146,7 +146,7 @@ export const ChapterRail: React.FC<ChapterRailProps> = ({
               'flex h-7 min-w-7 shrink-0 items-center justify-center rounded-md px-1 font-mono text-xs font-bold tabular-nums transition-colors duration-300',
               isSelected
                 ? 'bg-[var(--studio-accent)] text-white shadow-xs'
-                : 'bg-studio-hover text-studio-ink-muted group-hover/row:bg-white group-hover/row:ring-1 group-hover/row:ring-stone-200 dark:bg-stone-800 dark:text-stone-200 dark:group-hover/row:bg-stone-900 dark:group-hover/row:ring-stone-700',
+                : 'bg-studio-hover text-studio-ink-muted group-hover/row:bg-white group-hover/row:ring-1 group-hover/row:ring-stone-200 dark:bg-stone-800 dark:text-stone-200 dark:group-hover/row:bg-studio-paper-pure dark:group-hover/row:ring-stone-700',
             )}
             aria-hidden='true'
           >
@@ -208,7 +208,7 @@ export const ChapterRail: React.FC<ChapterRailProps> = ({
       data-testid='chapter-rail'
       data-open={open}
       className={cn(
-        'u040c-rail relative flex flex-col gap-3 rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-2 shadow-xs dark:border-stone-700 dark:bg-stone-900',
+        'u040c-rail relative flex flex-col gap-3 rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-2 shadow-xs dark:border-stone-700 dark:bg-studio-paper-pure',
         className,
       )}
     >

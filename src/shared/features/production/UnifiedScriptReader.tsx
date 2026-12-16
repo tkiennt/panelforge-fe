@@ -93,7 +93,7 @@ export const UnifiedScriptReader: React.FC<UnifiedScriptReaderProps> = ({
   return (
     <div
       data-testid='unified-script-reader'
-      className='rounded-xl border border-stone-200/90 dark:border-stone-800 bg-white dark:bg-stone-900 shadow-xs px-6 sm:px-9 py-6 text-[14px] leading-relaxed text-[#18181B] dark:text-stone-100'
+      className='rounded-xl border border-stone-200/90 dark:border-stone-800 bg-white dark:bg-studio-paper-pure shadow-xs px-6 sm:px-9 py-6 text-[14px] leading-relaxed text-[#18181B] dark:text-stone-100'
     >
       {pages.map(({ pageNumber, panels }, pageIdx) => (
         <section

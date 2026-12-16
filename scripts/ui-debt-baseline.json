@@ -62,8 +62,8 @@
     },
     "src/roles/admin/views/AdminDashboardView.tsx": {
       "palette": 9,
-      "arbitrary": 1,
-      "hex": 1,
+      "arbitrary": 0,
+      "hex": 0,
       "rawElement": 5
     },
     "src/roles/admin/views/AdminSalesView.tsx": {
@@ -80,7 +80,7 @@
     },
     "src/roles/admin/views/AdminStudioRevenueView.tsx": {
       "palette": 1,
-      "arbitrary": 1,
+      "arbitrary": 0,
       "hex": 1,
       "rawElement": 4
     },
@@ -164,8 +164,8 @@
     },
     "src/roles/admin/views/modules/details/AdminUserDetailView.tsx": {
       "palette": 0,
-      "arbitrary": 1,
-      "hex": 1,
+      "arbitrary": 0,
+      "hex": 0,
       "rawElement": 7
     },
     "src/roles/admin/views/modules/details/EmailVerificationCard.tsx": {
@@ -216,12 +216,6 @@
       "hex": 0,
       "rawElement": 4
     },
-    "src/roles/admin/views/modules/resources/ConfigureStudioModal.tsx": {
-      "palette": 6,
-      "arbitrary": 0,
-      "hex": 0,
-      "rawElement": 6
-    },
     "src/roles/admin/views/modules/resources/ResourceMeters.tsx": {
       "palette": 4,
       "arbitrary": 0,
@@ -230,12 +224,6 @@
     },
     "src/roles/admin/views/modules/resources/ResourcePolicyPanel.tsx": {
       "palette": 7,
-      "arbitrary": 0,
-      "hex": 0,
-      "rawElement": 6
-    },
-    "src/roles/admin/views/modules/resources/ResourceRequestsPanel.tsx": {
-      "palette": 0,
       "arbitrary": 0,
       "hex": 0,
       "rawElement": 6
@@ -439,13 +427,13 @@
       "rawElement": 1
     },
     "src/roles/editor/views/production/ChapterReviewTab.tsx": {
-      "palette": 79,
+      "palette": 74,
       "arbitrary": 0,
       "hex": 0,
       "rawElement": 10
     },
     "src/roles/editor/views/production/EditorChapterProductionView.tsx": {
-      "palette": 7,
+      "palette": 6,
       "arbitrary": 0,
       "hex": 0,
       "rawElement": 1
@@ -457,19 +445,19 @@
       "rawElement": 1
     },
     "src/roles/editor/views/production/PageReviewPanel.tsx": {
-      "palette": 249,
+      "palette": 244,
       "arbitrary": 0,
       "hex": 0,
       "rawElement": 26
     },
     "src/roles/editor/views/production/ScriptBibleSubTab.tsx": {
-      "palette": 17,
+      "palette": 16,
       "arbitrary": 0,
       "hex": 0,
       "rawElement": 1
     },
     "src/roles/editor/views/production/ScriptTab.tsx": {
-      "palette": 49,
+      "palette": 45,
       "arbitrary": 0,
       "hex": 0,
       "rawElement": 2
@@ -487,7 +475,7 @@
       "rawElement": 1
     },
     "src/roles/editor/views/production/TranslationsTab.tsx": {
-      "palette": 73,
+      "palette": 70,
       "arbitrary": 0,
       "hex": 0,
       "rawElement": 2
@@ -511,7 +499,7 @@
       "rawElement": 10
     },
     "src/roles/editor/views/script-review/SubmittedScriptPane.tsx": {
-      "palette": 37,
+      "palette": 35,
       "arbitrary": 18,
       "hex": 13,
       "rawElement": 1
@@ -523,7 +511,7 @@
       "rawElement": 3
     },
     "src/roles/editor/views/series/BibleEntryReviewPanel.tsx": {
-      "palette": 60,
+      "palette": 58,
       "arbitrary": 0,
       "hex": 0,
       "rawElement": 1
@@ -535,7 +523,7 @@
       "rawElement": 3
     },
     "src/roles/editor/views/series/EditorSeriesBibleView.tsx": {
-      "palette": 17,
+      "palette": 16,
       "arbitrary": 0,
       "hex": 0,
       "rawElement": 0
@@ -547,7 +535,7 @@
       "rawElement": 1
     },
     "src/roles/editor/views/studio/EditorReviewQueueView.tsx": {
-      "palette": 74,
+      "palette": 70,
       "arbitrary": 0,
       "hex": 0,
       "rawElement": 1
@@ -559,7 +547,7 @@
       "rawElement": 1
     },
     "src/roles/editor/views/studio/EditorStudioOverview.tsx": {
-      "palette": 17,
+      "palette": 16,
       "arbitrary": 0,
       "hex": 0,
       "rawElement": 0
@@ -853,13 +841,13 @@
       "rawElement": 0
     },
     "src/roles/producer/views/chapter-production/LanguagesTab.tsx": {
-      "palette": 18,
+      "palette": 17,
       "arbitrary": 0,
       "hex": 0,
       "rawElement": 2
     },
     "src/roles/producer/views/chapter-production/PostProductionTab.tsx": {
-      "palette": 90,
+      "palette": 89,
       "arbitrary": 0,
       "hex": 0,
       "rawElement": 5
@@ -871,7 +859,7 @@
       "rawElement": 5
     },
     "src/roles/producer/views/chapter-production/ProductionStageStepper.tsx": {
-      "palette": 14,
+      "palette": 13,
       "arbitrary": 3,
       "hex": 0,
       "rawElement": 0
@@ -883,13 +871,13 @@
       "rawElement": 2
     },
     "src/roles/producer/views/chapter-production/ScriptTab.tsx": {
-      "palette": 59,
+      "palette": 57,
       "arbitrary": 0,
       "hex": 0,
       "rawElement": 4
     },
     "src/roles/producer/views/ChapterProductionView.tsx": {
-      "palette": 16,
+      "palette": 15,
       "arbitrary": 0,
       "hex": 0,
       "rawElement": 5
@@ -919,25 +907,25 @@
       "rawElement": 1
     },
     "src/roles/producer/views/SeriesCrewView.tsx": {
-      "palette": 37,
+      "palette": 34,
       "arbitrary": 0,
       "hex": 0,
       "rawElement": 4
     },
     "src/roles/producer/views/SeriesOverviewView.tsx": {
-      "palette": 21,
+      "palette": 20,
       "arbitrary": 0,
       "hex": 0,
       "rawElement": 5
     },
     "src/roles/producer/views/SeriesRevenueView.tsx": {
-      "palette": 39,
+      "palette": 38,
       "arbitrary": 0,
       "hex": 0,
       "rawElement": 8
     },
     "src/roles/producer/views/StudioMembersView.tsx": {
-      "palette": 26,
+      "palette": 24,
       "arbitrary": 1,
       "hex": 0,
       "rawElement": 6
@@ -949,7 +937,7 @@
       "rawElement": 4
     },
     "src/roles/producer/views/StudioScheduleView.tsx": {
-      "palette": 26,
+      "palette": 25,
       "arbitrary": 0,
       "hex": 0,
       "rawElement": 4
@@ -1489,7 +1477,7 @@
       "rawElement": 2
     },
     "src/shared/features/language-edition/TranslationDeskView.tsx": {
-      "palette": 69,
+      "palette": 68,
       "arbitrary": 6,
       "hex": 4,
       "rawElement": 10
@@ -1591,7 +1579,7 @@
       "rawElement": 1
     },
     "src/shared/features/needs-you/NeedsYouPanel.tsx": {
-      "palette": 39,
+      "palette": 37,
       "arbitrary": 1,
       "hex": 0,
       "rawElement": 5
@@ -1657,7 +1645,7 @@
       "rawElement": 2
     },
     "src/shared/features/production/ChapterRail.tsx": {
-      "palette": 21,
+      "palette": 19,
       "arbitrary": 2,
       "hex": 0,
       "rawElement": 2
@@ -1681,13 +1669,13 @@
       "rawElement": 5
     },
     "src/shared/features/production/GridTab.tsx": {
-      "palette": 34,
+      "palette": 33,
       "arbitrary": 0,
       "hex": 0,
       "rawElement": 2
     },
     "src/shared/features/production/PipelineTab.tsx": {
-      "palette": 33,
+      "palette": 32,
       "arbitrary": 2,
       "hex": 0,
       "rawElement": 2
@@ -1711,7 +1699,7 @@
       "rawElement": 0
     },
     "src/shared/features/production/UnifiedScriptReader.tsx": {
-      "palette": 21,
+      "palette": 20,
       "arbitrary": 13,
       "hex": 12,
       "rawElement": 1
@@ -1831,7 +1819,7 @@
       "rawElement": 2
     },
     "src/shared/features/series-bible/ProducerBibleLayout.tsx": {
-      "palette": 48,
+      "palette": 46,
       "arbitrary": 0,
       "hex": 0,
       "rawElement": 6
@@ -1897,7 +1885,7 @@
       "rawElement": 7
     },
     "src/shared/features/task-board/AssignBar.tsx": {
-      "palette": 6,
+      "palette": 5,
       "arbitrary": 0,
       "hex": 0,
       "rawElement": 1
@@ -1921,13 +1909,13 @@
       "rawElement": 5
     },
     "src/shared/features/task-board/TaskBoard.tsx": {
-      "palette": 9,
+      "palette": 8,
       "arbitrary": 0,
       "hex": 0,
       "rawElement": 1
     },
     "src/shared/features/task-board/TaskBoardColumns.tsx": {
-      "palette": 19,
+      "palette": 18,
       "arbitrary": 0,
       "hex": 0,
       "rawElement": 2
@@ -2071,7 +2059,7 @@
       "rawElement": 0
     },
     "src/shared/ui/dashboard/GanttTimeline.tsx": {
-      "palette": 37,
+      "palette": 36,
       "arbitrary": 4,
       "hex": 0,
       "rawElement": 0
@@ -2083,7 +2071,7 @@
       "rawElement": 0
     },
     "src/shared/ui/dashboard/KpiCard.tsx": {
-      "palette": 11,
+      "palette": 10,
       "arbitrary": 1,
       "hex": 0,
       "rawElement": 0
@@ -2275,7 +2263,7 @@
       "rawElement": 3
     },
     "src/shared/views/studio-overview/ChapterDueDateForm.tsx": {
-      "palette": 6,
+      "palette": 4,
       "arbitrary": 0,
       "hex": 0,
       "rawElement": 2
@@ -2292,14 +2280,8 @@
       "hex": 0,
       "rawElement": 5
     },
-    "src/shared/views/studio-overview/QuotaIncreaseRequestModal.tsx": {
-      "palette": 6,
-      "arbitrary": 0,
-      "hex": 0,
-      "rawElement": 0
-    },
     "src/shared/views/studio-overview/SeriesFilterBar.tsx": {
-      "palette": 12,
+      "palette": 10,
       "arbitrary": 0,
       "hex": 0,
       "rawElement": 10

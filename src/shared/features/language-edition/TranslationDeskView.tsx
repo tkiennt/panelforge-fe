@@ -791,7 +791,7 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
                   </div>
                 )}
 
-                <div className='rounded-xl border border-stone-200/90 bg-white shadow-xs dark:border-stone-800 dark:bg-stone-900'>
+                <div className='rounded-xl border border-stone-200/90 bg-white shadow-xs dark:border-stone-800 dark:bg-studio-paper-pure'>
                   <div className='flex items-center justify-between border-b border-stone-200 px-4 py-2.5 text-xs dark:border-stone-800'>
                     <h3 className='font-extrabold uppercase tracking-wider text-[#18181B] dark:text-stone-100'>
                       {t(

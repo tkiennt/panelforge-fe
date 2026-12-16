@@ -495,7 +495,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
                   data-testid='task-board-group'
                   value={group}
                   onChange={(event) => updateParams({ group: event.target.value })}
-                  className='h-8 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 text-xs text-studio-ink focus-visible:outline-2 focus-visible:outline-orange-500 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200'
+                  className='h-8 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 text-xs text-studio-ink focus-visible:outline-2 focus-visible:outline-orange-500 dark:border-stone-700 dark:bg-studio-paper-pure dark:text-stone-200'
                 >
                   {boardGroupsFor(scope, creatorMode).map((g: BoardGroup) => (
                     <option key={g} value={g}>

@@ -230,7 +230,7 @@ export const SeriesCrewView: React.FC<SeriesCrewViewProps> = ({ readOnly = false
         ) : (
           <div className='overflow-x-auto'>
             <table className='w-full text-sm text-left border-collapse min-w-[640px]'>
-              <thead className='text-xs font-medium text-studio-ink-subtle dark:text-stone-400 border-b border-studio-line-soft dark:border-stone-800 bg-studio-paper-warm/50 dark:bg-stone-900/50'>
+              <thead className='text-xs font-medium text-studio-ink-subtle dark:text-stone-400 border-b border-studio-line-soft dark:border-stone-800 bg-studio-paper-warm/50 dark:bg-studio-paper-pure/50'>
                 <tr>
                   <th scope='col' className='py-2.5 px-4'>
                     {t('producer.crew.colName', 'Tên')}
@@ -298,7 +298,7 @@ export const SeriesCrewView: React.FC<SeriesCrewViewProps> = ({ readOnly = false
                               }
                               disabled={updatingRoleUserId === member.userId}
                               onChange={(e) => void handleRoleChange(member, e.target.value)}
-                              className='h-8 rounded-lg border border-studio-line-soft dark:border-stone-700 bg-studio-paper-pure dark:bg-stone-900 px-2 text-xs font-semibold text-studio-ink dark:text-stone-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/40 focus:border-orange-500 cursor-pointer disabled:opacity-60'
+                              className='h-8 rounded-lg border border-studio-line-soft dark:border-stone-700 bg-studio-paper-pure dark:bg-studio-paper-pure px-2 text-xs font-semibold text-studio-ink dark:text-stone-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/40 focus:border-orange-500 cursor-pointer disabled:opacity-60'
                             >
                               {(['Writer', 'Artist', 'Letterer', 'Editor'] as const).map((r) => (
                                 <option key={r} value={r}>
@@ -346,7 +346,7 @@ export const SeriesCrewView: React.FC<SeriesCrewViewProps> = ({ readOnly = false
         <Panel flush title={t('producer.crew.workload.title', 'Khối lượng theo người')}>
           <div className='overflow-x-auto'>
             <table className='w-full text-sm text-left border-collapse min-w-[640px]'>
-              <thead className='text-xs font-semibold text-studio-ink-subtle dark:text-stone-400 border-b border-studio-line-soft dark:border-stone-800 bg-studio-paper-warm/50 dark:bg-stone-900/50'>
+              <thead className='text-xs font-semibold text-studio-ink-subtle dark:text-stone-400 border-b border-studio-line-soft dark:border-stone-800 bg-studio-paper-warm/50 dark:bg-studio-paper-pure/50'>
                 <tr>
                   <th scope='col' className='px-4 py-2.5 font-semibold'>
                     {t('producer.crew.workload.colName', 'Thành viên')}

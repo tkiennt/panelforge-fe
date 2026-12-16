@@ -462,7 +462,7 @@ export const StudioMembersView: React.FC = () => {
       <Panel className='p-0'>
         <div className='overflow-x-auto'>
           <table className='w-full text-sm text-left border-collapse min-w-[760px]'>
-            <thead className='text-xs font-medium text-studio-ink-subtle dark:text-stone-400 border-b border-studio-line-soft dark:border-stone-800 bg-studio-paper-warm/50 dark:bg-stone-900/50'>
+            <thead className='text-xs font-medium text-studio-ink-subtle dark:text-stone-400 border-b border-studio-line-soft dark:border-stone-800 bg-studio-paper-warm/50 dark:bg-studio-paper-pure/50'>
               <tr>
                 <th scope='col' className='py-2.5 px-4'>
                   {t('producer.members.colMember', 'Thành viên')}
@@ -564,7 +564,7 @@ export const StudioMembersView: React.FC = () => {
                           disabled={isSelf}
                           onChange={(e) => handleRoleChange(member, e.target.value)}
                           aria-label={`Vai trò của ${member.fullName || member.email}`}
-                          className='text-xs rounded-lg border border-studio-line-soft dark:border-stone-700 bg-studio-paper-pure dark:bg-stone-900 py-1 px-2 focus-ring disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed'
+                          className='text-xs rounded-lg border border-studio-line-soft dark:border-stone-700 bg-studio-paper-pure dark:bg-studio-paper-pure py-1 px-2 focus-ring disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed'
                         >
                           {/* Vai cũ (Producer, vai sáng tác) vẫn hiện nhưng không chọn lại được. */}
                           {member.role &&

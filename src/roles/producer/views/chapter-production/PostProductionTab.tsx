@@ -254,7 +254,7 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
             role='tablist'
             aria-label={t('translationEdition.handover.panelTitle', 'Ấn bản bàn giao')}
             data-testid='edition-handover-list'
-            className='flex flex-wrap items-center gap-2 rounded-xl border border-studio-line-soft bg-studio-paper-pure p-2 dark:border-stone-800 dark:bg-stone-900'
+            className='flex flex-wrap items-center gap-2 rounded-xl border border-studio-line-soft bg-studio-paper-pure p-2 dark:border-stone-800 dark:bg-studio-paper-pure'
           >
             <button
               type='button'

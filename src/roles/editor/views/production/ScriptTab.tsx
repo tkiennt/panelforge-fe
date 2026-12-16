@@ -410,7 +410,7 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({
         />
       ) : (
         <div className='grid grid-cols-1 gap-4 lg:grid-cols-[1fr_320px] items-start'>
-          <section className='min-w-0 rounded-xl border border-studio-line-soft/80 dark:border-stone-800 bg-studio-paper-pure dark:bg-stone-900'>
+          <section className='min-w-0 rounded-xl border border-studio-line-soft/80 dark:border-stone-800 bg-studio-paper-pure dark:bg-studio-paper-pure'>
             <header className='flex flex-wrap items-center justify-between gap-2 border-b border-studio-line-soft dark:border-stone-800 px-4 py-2.5'>
               <div className='flex items-center gap-2'>
                 <h3 className='text-sm font-bold text-studio-ink dark:text-stone-100'>
@@ -547,7 +547,7 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({
           </section>
 
           <aside className='space-y-3 lg:sticky lg:top-3'>
-            <section className='rounded-xl border border-studio-line-soft/80 dark:border-stone-800 bg-studio-paper-pure dark:bg-stone-900 p-4'>
+            <section className='rounded-xl border border-studio-line-soft/80 dark:border-stone-800 bg-studio-paper-pure dark:bg-studio-paper-pure p-4'>
               <div className='mb-2 flex items-center justify-between gap-2'>
                 <h3 className='text-sm font-bold text-studio-ink dark:text-stone-100'>
                   {t('production.scriptTab.charactersPanelTitle', 'Nhân vật trong chương')}
@@ -591,7 +591,7 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({
               )}
             </section>
 
-            <section className='rounded-xl border border-studio-line-soft/80 dark:border-stone-800 bg-studio-paper-pure dark:bg-stone-900 p-4'>
+            <section className='rounded-xl border border-studio-line-soft/80 dark:border-stone-800 bg-studio-paper-pure dark:bg-studio-paper-pure p-4'>
               <h3 className='mb-2 text-sm font-bold text-studio-ink dark:text-stone-100'>
                 {t(
                   'production.scriptTab.commentsTitle',
@@ -647,7 +647,7 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({
             </section>
 
             <details
-              className='group rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure dark:border-stone-800 dark:bg-stone-900'
+              className='group rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure dark:border-stone-800 dark:bg-studio-paper-pure'
               data-testid='script-checks-section'
             >
               <summary className='flex cursor-pointer list-none items-center gap-1.5 px-4 py-3 text-sm font-bold text-studio-ink dark:text-stone-100 [&::-webkit-details-marker]:hidden'>

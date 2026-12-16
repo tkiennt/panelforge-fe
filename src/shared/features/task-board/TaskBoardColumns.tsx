@@ -262,7 +262,7 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
                 <section
                   key={lane.key}
                   data-testid={`task-board-lane-section-${lane.key || 'none'}`}
-                  className='flex flex-col gap-2 rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-2 shadow-xs dark:border-stone-700 dark:bg-stone-900'
+                  className='flex flex-col gap-2 rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-2 shadow-xs dark:border-stone-700 dark:bg-studio-paper-pure'
                 >
                   <div className='sticky left-2 flex w-fit max-w-[calc(100vw-4rem)] flex-wrap items-center gap-x-3 gap-y-1'>
                     <button

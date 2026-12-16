@@ -181,7 +181,7 @@ export const BibleEntryReviewPanel: React.FC<BibleEntryReviewPanelProps> = ({
   return (
     <Card
       as='section'
-      className={overview ? 'p-4 sm:p-5' : 'p-4 dark:border-stone-800 dark:bg-stone-900'}
+      className={overview ? 'p-4 sm:p-5' : 'p-4 dark:border-stone-800 dark:bg-studio-paper-pure'}
     >
       <header className='flex flex-wrap items-start justify-between gap-2'>
         <div className='min-w-0'>
@@ -435,7 +435,7 @@ export const BibleEntryReviewPanel: React.FC<BibleEntryReviewPanelProps> = ({
                   setReasonError(null);
                 }}
                 rows={2}
-                className='w-full rounded-lg border border-studio-line-soft bg-studio-paper-pure p-2 text-xs dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100'
+                className='w-full rounded-lg border border-studio-line-soft bg-studio-paper-pure p-2 text-xs dark:border-stone-700 dark:bg-studio-paper-pure dark:text-stone-100'
               />
               {reasonError && (
                 <p className='text-xs text-rose-600 dark:text-rose-400' role='alert'>

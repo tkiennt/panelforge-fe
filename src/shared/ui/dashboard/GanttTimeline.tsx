@@ -107,7 +107,7 @@ export const GanttTimeline: React.FC<GanttTimelineProps> = ({
             })}
 
             <div className='absolute top-5 z-20 -translate-x-1/2' style={{ left: `${todayPct}%` }}>
-              <span className='shadow-2xs inline-block whitespace-nowrap rounded bg-studio-paper-pure px-1 text-xs font-bold text-[var(--studio-accent)] dark:bg-stone-900'>
+              <span className='shadow-2xs inline-block whitespace-nowrap rounded bg-studio-paper-pure px-1 text-xs font-bold text-[var(--studio-accent)] dark:bg-studio-paper-pure'>
                 {t('producer.schedule.today', 'Hôm nay')}
               </span>
             </div>

@@ -768,7 +768,7 @@ export const SeriesOverviewView: React.FC = () => {
           <div className='flex items-center gap-2'>
             <Link
               to={buildSeriesWorkBoardUrl(workspaceId, seriesId)}
-              className='focus-ring text-xs text-studio-ink-muted hover:text-studio-ink px-2.5 py-1.5 rounded-lg border border-studio-line-soft dark:border-stone-800 bg-studio-paper-pure dark:bg-stone-900 hover:bg-studio-paper-warm dark:hover:bg-stone-850 transition-colors font-medium'
+              className='focus-ring text-xs text-studio-ink-muted hover:text-studio-ink px-2.5 py-1.5 rounded-lg border border-studio-line-soft dark:border-stone-800 bg-studio-paper-pure dark:bg-studio-paper-pure hover:bg-studio-paper-warm dark:hover:bg-stone-850 transition-colors font-medium'
               data-testid='link-work-board'
             >
               {t('producerOverview.workBoard', 'Bảng việc')}
