@@ -131,7 +131,7 @@ const compactActionClass = (severity: NeedsYouSeverity) =>
     'focus-ring shrink-0 rounded-full border px-3 py-1 text-xs font-semibold transition-colors',
     severity === 'bad'
       ? 'border-transparent bg-[var(--studio-accent)] text-white hover:opacity-90'
-      : 'border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted hover:bg-studio-paper-warm dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200 dark:hover:bg-stone-800',
+      : 'border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted hover:bg-studio-paper-warm dark:border-stone-700 dark:bg-studio-paper-pure dark:text-stone-200 dark:hover:bg-stone-800',
   );
 
 export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
@@ -302,7 +302,7 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
             data-severity={item.severity}
             onClick={rowAction && item.actionLabel ? handleRowClick(item) : undefined}
             className={cn(
-              'group flex min-w-0 flex-col gap-2 rounded-lg border border-studio-line-soft/80 border-l-4 bg-studio-paper-pure p-3 shadow-xs transition-[border-color,box-shadow] hover:border-orange-200 hover:shadow-sm focus-within:border-orange-200 dark:border-stone-800 dark:bg-stone-900',
+              'group flex min-w-0 flex-col gap-2 rounded-lg border border-studio-line-soft/80 border-l-4 bg-studio-paper-pure p-3 shadow-xs transition-[border-color,box-shadow] hover:border-orange-200 hover:shadow-sm focus-within:border-orange-200 dark:border-stone-800 dark:bg-studio-paper-pure',
               rowAction && 'sm:flex-row sm:items-center sm:gap-4',
               rowAction && item.actionLabel && !item.actionDisabled && 'cursor-pointer',
               sev.border,

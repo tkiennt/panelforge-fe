@@ -48,7 +48,7 @@ export const AssignBar: React.FC<AssignBarProps> = ({
       role='dialog'
       aria-label={title}
       data-testid='task-board-assign-bar'
-      className='u178-dock fixed m-0 w-max max-w-[calc(100vw-2rem)] rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure px-4 py-3 text-left shadow-lg dark:border-stone-700 dark:bg-stone-900'
+      className='u178-dock fixed m-0 w-max max-w-[calc(100vw-2rem)] rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure px-4 py-3 text-left shadow-lg dark:border-stone-700 dark:bg-studio-paper-pure'
       style={{ inset: 'auto', bottom: '1rem', left: '50%', translate: '-50% 0' }}
     >
       <div className='flex flex-wrap items-end gap-x-5 gap-y-2'>

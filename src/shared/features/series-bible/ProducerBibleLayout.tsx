@@ -438,7 +438,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
               onClick={() => handleSelectCategory(c.key)}
               className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
                 isSelected
-                  ? 'bg-studio-paper-pure dark:bg-stone-900 text-studio-ink dark:text-stone-100 shadow-xs'
+                  ? 'bg-studio-paper-pure dark:bg-studio-paper-pure text-studio-ink dark:text-stone-100 shadow-xs'
                   : 'text-studio-ink-muted dark:text-stone-400 hover:text-studio-ink dark:hover:text-stone-200'
               }`}
             >
@@ -595,7 +595,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
                         onClick={() => handleSelectEra(era.index)}
                         className={`py-2 px-3 rounded-lg text-center cursor-pointer transition-all ${
                           isEraSel
-                            ? 'bg-studio-paper-pure dark:bg-stone-900 text-orange-600 font-bold border border-orange-500/40 shadow-xs'
+                            ? 'bg-studio-paper-pure dark:bg-studio-paper-pure text-orange-600 font-bold border border-orange-500/40 shadow-xs'
                             : 'text-studio-ink-muted dark:text-stone-400 hover:text-studio-ink'
                         }`}
                       >
