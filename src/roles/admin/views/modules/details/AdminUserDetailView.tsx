@@ -38,6 +38,7 @@ export const AdminUserDetailView: React.FC<{
   const { toast, show: showToast, clear: clearToast } = useAdminToast();
   const [busyAction, setBusyAction] = useState(false);
   const [refundOpen, setRefundOpen] = useState(false);
+  const [refundOrderCode, setRefundOrderCode] = useState('');
   const [refundAmount, setRefundAmount] = useState('');
   const [refundReason, setRefundReason] = useState('');
 
@@ -110,7 +111,8 @@ export const AdminUserDetailView: React.FC<{
   const handleRefund = async (e: React.FormEvent) => {
     e.preventDefault();
     const amount = Math.floor(Number(refundAmount) || 0);
-    if (amount <= 0 || refundReason.trim().length < 5) {
+    const orderCode = refundOrderCode.trim();
+    if (!orderCode || amount <= 0 || refundReason.trim().length < 5) {
       showToast(t('admin.details.user.refund.validationError'), 'error');
       return;
     }
@@ -119,9 +121,11 @@ export const AdminUserDetailView: React.FC<{
       const res = await adminService.refundUserWallet(u.id, {
         amountVnd: amount,
         reason: refundReason.trim(),
+        referenceOrderCode: orderCode,
       });
       showToast(res.message);
       setRefundOpen(false);
+      setRefundOrderCode('');
       setRefundAmount('');
       setRefundReason('');
       await refetch();
@@ -477,6 +481,19 @@ export const AdminUserDetailView: React.FC<{
         onClose={() => setRefundOpen(false)}
       >
         <form onSubmit={handleRefund} className='space-y-4'>
+          <div>
+            <label htmlFor='refund-order-code' className='block text-xs font-medium text-studio-ink-subtle mb-1'>
+              {t('admin.details.user.refund.orderCodeLabel')}
+            </label>
+            <input
+              id='refund-order-code'
+              type='text'
+              required
+              value={refundOrderCode}
+              onChange={(e) => setRefundOrderCode(e.target.value)}
+              className='w-full h-9 rounded-md border border-studio-line bg-admin-surface px-3 text-sm font-mono'
+            />
+          </div>
           <div>
             <label className='block text-xs font-medium text-studio-ink-subtle mb-1'>
               {t('admin.details.user.refund.amountLabel')}

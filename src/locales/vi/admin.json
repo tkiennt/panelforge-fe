@@ -963,11 +963,12 @@
       "refund": {
         "title": "Hoàn tiền vào Ví",
         "close": "Đóng",
+        "orderCodeLabel": "Mã đơn cần hoàn",
         "amountLabel": "Số tiền (VNĐ)",
         "reasonLabel": "Lý do",
         "cancel": "Huỷ",
         "submit": "Xác nhận hoàn Ví",
-        "validationError": "Nhập số tiền > 0 và lý do tối thiểu 5 ký tự.",
+        "validationError": "Nhập mã đơn, số tiền > 0 và lý do tối thiểu 5 ký tự.",
         "error": "Không hoàn được vào Ví."
       },
       "emailUnverifiedTitle": "Email chưa xác thực",

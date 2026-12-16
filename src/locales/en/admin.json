@@ -963,11 +963,12 @@
       "refund": {
         "title": "Refund to wallet",
         "close": "Close",
+        "orderCodeLabel": "Order code to refund",
         "amountLabel": "Amount (VND)",
         "reasonLabel": "Reason",
         "cancel": "Cancel",
         "submit": "Confirm refund",
-        "validationError": "Enter an amount > 0 and a reason of at least 5 characters.",
+        "validationError": "Enter the order code, an amount > 0 and a reason of at least 5 characters.",
         "error": "Could not refund to wallet."
       },
       "emailUnverifiedTitle": "Email not verified",
