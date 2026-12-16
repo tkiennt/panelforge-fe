@@ -1,3 +1,4 @@
+import { useThemeColors } from '@/shared/lib/themeColors';
 // src/roles/writer/components/script/ScriptRightBiblePanel.tsx
 import React, { useEffect, useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
@@ -84,6 +85,7 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
   hasUnsavedChanges = false,
   onSaveChanges,
 }) => {
+  const colors = useThemeColors();
   const { t } = useTranslation('production');
   const [subTab, setSubTab] = useState<'chapter' | 'all'>('chapter');
   const [searchQuery, setSearchQuery] = useState('');
@@ -321,7 +323,7 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
                           `Trang ${target.pageNumber} · Panel ${target.panelNumber}`,
                         ),
                         ...(target.direction ? { sublabel: target.direction } : {}),
-                        accent: '#ea580c',
+                        accent: colors.decorativeAccentStrong,
                       })),
                     ]}
                   />

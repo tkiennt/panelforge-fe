@@ -103,6 +103,7 @@ async function processImageForSeries(
     ctx.restore();
 
     // Lớp phủ tối nhẹ tạo tương phản cho tranh chính nổi bật
+    // Màu dữ liệu truyện, không thuộc bộ UI.
     ctx.fillStyle = 'rgba(28, 25, 23, 0.35)';
     ctx.fillRect(0, 0, targetW, targetH);
 
@@ -151,6 +152,7 @@ async function processImageForSeries(
     const destW = renderW * scaleRatio;
     const destH = renderH * scaleRatio;
 
+    // Màu dữ liệu truyện, không thuộc bộ UI.
     ctx.fillStyle = '#FCFBF8';
     ctx.fillRect(0, 0, targetW, targetH);
     ctx.drawImage(img, destX, destY, destW, destH);

@@ -1,3 +1,4 @@
+import { useThemeColors } from '@/shared/lib/themeColors';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { QueryClientContext } from '@tanstack/react-query';
@@ -46,6 +47,7 @@ const STUDIO_TABS = ['series', 'members', 'schedule', 'audit'] as const;
 type StudioTab = (typeof STUDIO_TABS)[number];
 
 export const StudioOverviewView: React.FC = () => {
+  const colors = useThemeColors();
   const navigate = useNavigate();
   const queryClient = React.useContext(QueryClientContext);
   const { t } = useTranslation();
@@ -211,7 +213,7 @@ export const StudioOverviewView: React.FC = () => {
         name: m.fullName || m.email.split('@')[0],
         email: m.email,
         role: roleStr,
-        avatarBg: '#171717',
+        avatarBg: colors.decorativeInkBlack,
         initials,
         status: isPending ? 'Pending' : 'Active',
         isEmailConfirmed: m.isEmailConfirmed,
@@ -220,7 +222,7 @@ export const StudioOverviewView: React.FC = () => {
         isYou: currentUser?.id === m.userId || currentUser?.email === m.email,
       };
     });
-  }, [members, currentUser, failedInviteIds]);
+  }, [members, currentUser, failedInviteIds, colors.decorativeInkBlack]);
 
   const filteredMembers = React.useMemo(() => {
     return studioMembers.filter((m) => {

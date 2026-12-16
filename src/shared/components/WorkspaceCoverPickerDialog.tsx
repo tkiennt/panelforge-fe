@@ -23,7 +23,7 @@ const ALLOWED_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
 export const WorkspaceCoverPickerDialog: React.FC<WorkspaceCoverPickerDialogProps> = ({
   isOpen,
   workspace,
-  tone = '#F97316',
+  tone,
   onClose,
   onSuccess,
 }) => {

@@ -1,3 +1,4 @@
+import { useThemeColors } from '@/shared/lib/themeColors';
 /* Adapted for PanelForge Editorial AI Studio Design System from Stitch Complete UI */
 
 import React, { useState, useEffect, useLayoutEffect, useRef, useId } from 'react';
@@ -258,6 +259,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
   }
 
   // Lucian #417: one pill behind the nav springs to the active item.
+  const colors = useThemeColors();
   const navRef = useRef<HTMLElement>(null);
   const [pill, setPill] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
   const [pillReady, setPillReady] = useState(false);
@@ -978,7 +980,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
                     >
                       <span
                         className='w-4 h-4 rounded-full shrink-0 border flex items-center justify-center'
-                        style={{ background: opt.bg, borderColor: '#d6d3d1' }}
+                        style={{ background: opt.bg, borderColor: colors.decorativeLineStrong }}
                         aria-hidden='true'
                       >
                         <span

@@ -1,3 +1,4 @@
+import { useThemeColors } from '@/shared/lib/themeColors';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import {
@@ -77,6 +78,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
   approvedOnly = false,
   onShowToast,
 }) => {
+  const colors = useThemeColors();
   const { workspaceId = '', seriesId = '' } = useParams<{
     workspaceId: string;
     seriesId: string;
@@ -1225,7 +1227,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                                                     .map((c) => `${c.x * 100},${c.y * 100}`)
                                                     .join(' ')}
                                                   fill='none'
-                                                  stroke='#171717'
+                                                  stroke={colors.decorativeInkBlack}
                                                   strokeWidth='2'
                                                   vectorEffect='non-scaling-stroke'
                                                 />
@@ -1290,7 +1292,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                                               .map((c) => `${c.x * 100},${c.y * 100}`)
                                               .join(' ')}
                                             fill='rgba(234, 88, 12, 0.14)'
-                                            stroke='#ea580c'
+                                            stroke={colors.overlaySelection}
                                             strokeWidth='3'
                                             vectorEffect='non-scaling-stroke'
                                           />
@@ -1332,7 +1334,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                                               .map((c) => `${c.x * 100},${c.y * 100}`)
                                               .join(' ')}
                                             fill='rgba(249, 115, 22, 0.08)'
-                                            stroke='#ea580c'
+                                            stroke={colors.overlaySelection}
                                             strokeWidth='2'
                                             strokeDasharray='6 4'
                                             vectorEffect='non-scaling-stroke'
