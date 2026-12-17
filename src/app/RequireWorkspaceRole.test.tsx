@@ -97,6 +97,7 @@ describe('RequireWorkspaceRole', () => {
       currentWorkspaceRole?: any,
       currentRole?: any,
       activeRoles?: string[],
+      roleResolved?: boolean,
     ) => {
       return render(
         <MemoryRouter initialEntries={['/protected']}>
@@ -110,6 +111,7 @@ describe('RequireWorkspaceRole', () => {
                   currentWorkspaceRole={currentWorkspaceRole}
                   currentRole={currentRole}
                   activeRoles={activeRoles}
+                  roleResolved={roleResolved}
                 >
                   <div data-testid='protected-content'>Nội dung bảo vệ</div>
                 </RequireWorkspaceRole>
@@ -143,6 +145,13 @@ describe('RequireWorkspaceRole', () => {
       renderWithGuard(['WRITER'], 'PRODUCER');
       expect(screen.getByTestId('protected-content')).toBeInTheDocument();
       expect(screen.queryByTestId('workspace-role-forbidden')).not.toBeInTheDocument();
+    });
+
+    it('chờ vai trò nạp xong thay vì báo cấm vai USER ngay sau đăng nhập', () => {
+      renderWithGuard(['WRITER'], null, 'USER', [], false);
+      expect(screen.queryByTestId('workspace-role-forbidden')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('protected-content')).not.toBeInTheDocument();
+      expect(screen.getByTestId('route-fallback-content')).toBeInTheDocument();
     });
 
     it('chặn route sản xuất nếu quyền Producer chỉ có trong cache', () => {

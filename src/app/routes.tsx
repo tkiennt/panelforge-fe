@@ -661,6 +661,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
       currentWorkspaceRole={currentWorkspaceRole}
       currentRole={currentRole}
       activeRoles={activeProjectRoles}
+      roleResolved={roleResolved}
     >
       {screen}
     </RequireWorkspaceRole>
@@ -1518,6 +1519,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                     currentWorkspaceRole={currentWorkspaceRole}
                     currentRole={currentRole}
                     activeRoles={activeProjectRoles}
+                    roleResolved={roleResolved}
                   />
                 }
               >
@@ -1545,6 +1547,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                     currentWorkspaceRole={currentWorkspaceRole}
                     currentRole={currentRole}
                     activeRoles={activeProjectRoles}
+                    roleResolved={roleResolved}
                   />
                 }
               >
@@ -1562,6 +1565,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                     currentWorkspaceRole={currentWorkspaceRole}
                     currentRole={currentRole}
                     activeRoles={activeProjectRoles}
+                    roleResolved={roleResolved}
                   />
                 }
               >
@@ -1600,6 +1604,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                     currentWorkspaceRole={currentWorkspaceRole}
                     currentRole={currentRole}
                     activeRoles={activeProjectRoles}
+                    roleResolved={roleResolved}
                   />
                 }
               >
