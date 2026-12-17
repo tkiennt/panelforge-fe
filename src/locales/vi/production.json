@@ -698,10 +698,10 @@
       "help": "Enter: dòng kế tiếp · Tab: nhân vật / ( ) · Shift+Tab: lùi loại dòng · Ctrl+1..7: đổi loại dòng · Ctrl+S: lưu",
       "el": {
         "page": "Trang",
-        "panel": "Panel",
+        "panel": "Khung",
         "action": "Lời dẫn",
         "character": "Nhân vật",
-        "parens": "( ) Sắc thái",
+        "parens": "Sắc thái",
         "dialogue": "Thoại",
         "caption": "Dẫn truyện",
         "sfx": "SFX"

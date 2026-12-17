@@ -56,13 +56,13 @@ export function ScriptStatusBanners({ chapter, draft }: ScriptStatusBannersProps
       {currentChapter?.status === 'InProduction' &&
         !isScriptFrozen &&
         protectedPageNumbers.length > 0 && (
-          <div
+          <Alert
+            tone='warning'
             data-testid='production-protected-pages-bar'
-            title={t('scriptStudio.protectedPagesTitle')}
-            className='shrink-0 border-b border-amber-200 bg-amber-50/70 px-4 py-1.5 text-xs text-amber-900 flex items-center gap-2'
+            icon={<Lock className='size-4' aria-hidden='true' />}
+            className='shrink-0 rounded-none border-x-0 border-t-0'
           >
-            <Lock className='w-3.5 h-3.5 text-amber-600 shrink-0' aria-hidden='true' />
-            <span>
+            <span title={t('scriptStudio.protectedPagesTitle')}>
               {t('writer.scriptEditor.protectedPagesPrefix')}{' '}
               <strong>
                 {protectedPageNumbers
@@ -70,7 +70,7 @@ export function ScriptStatusBanners({ chapter, draft }: ScriptStatusBannersProps
                   .join(', ')}
               </strong>
             </span>
-          </div>
+          </Alert>
         )}
 
       {/* Gate 1 bị chặn: còn biến thể Bible chưa khoá Canon (F#24) */}
@@ -85,7 +85,7 @@ export function ScriptStatusBanners({ chapter, draft }: ScriptStatusBannersProps
             workspaceId && seriesId ? (
               <Link
                 to={`/workspaces/${workspaceId}/series/${seriesId}/bible`}
-                className='font-semibold text-rose-700 hover:text-rose-900 underline'
+                className='font-semibold text-studio-danger underline underline-offset-2 hover:no-underline'
               >
                 {t('writer.statusDrawer.openBibleForCanon')}
               </Link>
