@@ -344,3 +344,20 @@ describe('buildNav · badge Bible (TASK-44.4)', () => {
     );
   });
 });
+
+describe('buildNav · không gian viết riêng (COL-01)', () => {
+  it('cấp studio: chỉ còn Tổng quan và nhóm SERIES, không Bảng việc, Lịch hay quản trị', () => {
+    expect(
+      ids(studio('WRITER', { personal: true, series: [{ id: sid, title: 'Đèn Lồng' }] })),
+    ).toEqual([
+      ['studio', ['overview']],
+      ['series', [`series:${sid}`]],
+    ]);
+  });
+
+  it('cấp series: Tổng quan series, Kịch bản, Bible; ẩn Sản xuất chương, Lịch, Đọc series', () => {
+    const sections = series('WRITER', { personal: true, chapterId: 'ch-1' });
+    expect(ids(sections)).toEqual([['seriesResources', ['seriesOverview', 'script', 'bible']]]);
+    expect(item(sections, 'script')?.href).toContain('chapterId=ch-1');
+  });
+});

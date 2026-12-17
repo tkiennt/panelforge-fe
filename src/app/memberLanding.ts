@@ -1,4 +1,4 @@
-import { normalizeWorkspaceRole } from '@/types/auth';
+import { isWorkspaceProducer } from '@/types/workspace';
 import { buildStudioOverviewUrl } from './routePaths';
 
 /**
@@ -7,12 +7,16 @@ import { buildStudioOverviewUrl } from './routePaths';
  * Chưa thuộc Studio nào thì ở màn chọn Studio (spec §5.3 Bước 2).
  */
 export const resolveMemberLanding = (
-  workspaces: ReadonlyArray<{ id: string; isOwner?: boolean; currentUserRole?: unknown }>,
+  workspaces: ReadonlyArray<{
+    id: string;
+    isOwner?: boolean;
+    kind?: string | null;
+    currentUserRole?: unknown;
+  }>,
 ): string => {
   if (workspaces.length === 0) return '/workspaces';
   if (workspaces.length === 1) return buildStudioOverviewUrl(workspaces[0].id);
-  const isProducerSomewhere = workspaces.some(
-    (ws) => ws.isOwner || normalizeWorkspaceRole(ws.currentUserRole) === 'PRODUCER',
-  );
+  // Chủ không gian viết riêng là Writer (COL-01), không tính là Producer.
+  const isProducerSomewhere = workspaces.some(isWorkspaceProducer);
   return isProducerSomewhere ? '/workspaces' : '/my-work';
 };

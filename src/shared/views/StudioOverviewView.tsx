@@ -22,7 +22,14 @@ import { InviteMemberModal } from '@/roles/producer/modals/InviteMemberModal';
 import { systemImageToFile, type SystemImage } from '@/shared/utils/systemImages';
 import { buildSeriesPath } from '@/app/routePaths';
 import { normalizeWorkspaceRole } from '@/types/auth';
-import { readCachedWorkspace, writeCachedWorkspace } from '@/types/workspace';
+import {
+  isPersonalWorkspace,
+  isWorkspaceProducer,
+  readCachedWorkspace,
+  writeCachedWorkspace,
+} from '@/types/workspace';
+import { PersonalWorkspaceOverview } from './studio-overview/PersonalWorkspaceOverview';
+import { CollaborationInboxPanel } from '@/shared/features/series-collaboration/CollaborationInboxPanel';
 import { StudioGovernanceBar } from './studio-overview/StudioGovernanceBar';
 import { MembersTabContent } from './studio-overview/MembersTabContent';
 import { StudioScheduleTab } from './studio-overview/StudioScheduleTab';
@@ -61,7 +68,9 @@ export const StudioOverviewView: React.FC = () => {
   const wsRole =
     normalizeWorkspaceRole(activeWorkspace?.currentUserRole) ||
     (activeWorkspace ? normalizeWorkspaceRole(localStorage.getItem('workspaceRole')) : null);
-  const isProducer = wsRole === 'PRODUCER' || !!activeWorkspace?.isOwner;
+  // COL-01: chủ không gian viết riêng là Writer, không phải Producer.
+  const isPersonal = isPersonalWorkspace(activeWorkspace);
+  const isProducer = wsRole === 'PRODUCER' || isWorkspaceProducer(activeWorkspace);
   const isProducerOrAdmin = userRole === 'ADMINISTRATOR' || isProducer;
 
   const [members, setMembers] = useState<WorkspaceMemberDto[]>([]);
@@ -101,7 +110,7 @@ export const StudioOverviewView: React.FC = () => {
   // "Tạo Series mới" sits in the AppShell top bar and asks this view to open the modal via `?action=`.
   useEffect(() => {
     if (searchParams.get('action') !== 'create-series') return;
-    if (isProducerOrAdmin) setCreateSeriesModalOpen(true);
+    if (isProducerOrAdmin || isPersonal) setCreateSeriesModalOpen(true);
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
@@ -110,7 +119,7 @@ export const StudioOverviewView: React.FC = () => {
       },
       { replace: true },
     );
-  }, [searchParams, isProducerOrAdmin, setSearchParams]);
+  }, [searchParams, isProducerOrAdmin, isPersonal, setSearchParams]);
   const [newSeriesTitle, setNewSeriesTitle] = useState('');
   const [newSeriesFormat, setNewSeriesFormat] = useState('WEBTOON');
   const [newSeriesDirection, setNewSeriesDirection] = useState(1);
@@ -291,8 +300,7 @@ export const StudioOverviewView: React.FC = () => {
           activeWorkspaceIdRef.current = cur.id;
           setActiveWorkspace(cur);
 
-          const knownProducer =
-            !!cur.isOwner || normalizeWorkspaceRole(cur.currentUserRole) === 'PRODUCER';
+          const knownProducer = isWorkspaceProducer(cur);
           if (knownProducer) {
             setIsPendingUsage(true);
             setIsErrorUsage(false);
@@ -355,7 +363,7 @@ export const StudioOverviewView: React.FC = () => {
           } catch {
             /* ignore */
           }
-          const isCurrentProducer = !!cur.isOwner || resolvedWsRole === 'PRODUCER';
+          const isCurrentProducer = isWorkspaceProducer(cur) || resolvedWsRole === 'PRODUCER';
 
           if (isCurrentProducer && !knownProducer) {
             setIsPendingUsage(true);
@@ -758,6 +766,47 @@ export const StudioOverviewView: React.FC = () => {
     );
   }
 
+  const createSeriesModal = (
+    <CreateSeriesModal
+      isOpen={createSeriesModalOpen}
+      onClose={() => setCreateSeriesModalOpen(false)}
+      onSubmit={handleCreateSeries}
+      title={newSeriesTitle}
+      onTitleChange={setNewSeriesTitle}
+      format={newSeriesFormat}
+      onFormatChange={setNewSeriesFormat}
+      direction={newSeriesDirection}
+      onDirectionChange={setNewSeriesDirection}
+      readerLayout={newSeriesReaderLayout}
+      onReaderLayoutChange={setNewSeriesReaderLayout}
+      colorMode={newSeriesColorMode}
+      onColorModeChange={setNewSeriesColorMode}
+      colorFirstPageCount={newSeriesColorFirstPageCount}
+      onColorFirstPageCountChange={setNewSeriesColorFirstPageCount}
+      genre={newSeriesGenre}
+      onGenreChange={setNewSeriesGenre}
+      synopsis={newSeriesSynopsis}
+      onSynopsisChange={setNewSeriesSynopsis}
+      creating={creatingSeries}
+    />
+  );
+
+  // COL-01: không gian viết riêng chỉ có Series của Writer và đề nghị hợp tác.
+  if (isPersonal && activeWorkspace) {
+    return (
+      <>
+        <PersonalWorkspaceOverview
+          workspaceId={activeWorkspace.id}
+          workspaceName={activeWorkspace.name}
+          seriesList={seriesList}
+          loading={loading && !loadedOnce}
+          onCreateSeries={() => setCreateSeriesModalOpen(true)}
+        />
+        {createSeriesModal}
+      </>
+    );
+  }
+
   // CTR-03 cấp 2: mọi vai không phải Producer xem một tổng quan studio gộp vai theo series (D10).
   if (!isProducerOrAdmin) {
     const wsId = workspaceId || activeWorkspace?.id;
@@ -834,6 +883,7 @@ export const StudioOverviewView: React.FC = () => {
                     onDeleteSeries={handleDeleteSeries}
                     onOpenSeries={handleOpenSeries}
                   />
+                  {activeWorkspace && <CollaborationInboxPanel workspaceId={activeWorkspace.id} />}
                   {activeWorkspace && (
                     <StudioGovernanceBar
                       activeWorkspace={activeWorkspace}
@@ -909,28 +959,7 @@ export const StudioOverviewView: React.FC = () => {
         )}
 
         {/* UC-03: Create Series Modal */}
-        <CreateSeriesModal
-          isOpen={createSeriesModalOpen}
-          onClose={() => setCreateSeriesModalOpen(false)}
-          onSubmit={handleCreateSeries}
-          title={newSeriesTitle}
-          onTitleChange={setNewSeriesTitle}
-          format={newSeriesFormat}
-          onFormatChange={setNewSeriesFormat}
-          direction={newSeriesDirection}
-          onDirectionChange={setNewSeriesDirection}
-          readerLayout={newSeriesReaderLayout}
-          onReaderLayoutChange={setNewSeriesReaderLayout}
-          colorMode={newSeriesColorMode}
-          onColorModeChange={setNewSeriesColorMode}
-          colorFirstPageCount={newSeriesColorFirstPageCount}
-          onColorFirstPageCountChange={setNewSeriesColorFirstPageCount}
-          genre={newSeriesGenre}
-          onGenreChange={setNewSeriesGenre}
-          synopsis={newSeriesSynopsis}
-          onSynopsisChange={setNewSeriesSynopsis}
-          creating={creatingSeries}
-        />
+        {createSeriesModal}
 
         {/* UC-04 / RBAC: Series Members Management Modal */}
         {selectedMembersSeries && activeWorkspace && (

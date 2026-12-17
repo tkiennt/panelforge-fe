@@ -35,4 +35,13 @@ describe('resolveMemberLanding (plan 17 Q1)', () => {
     ).toBe('/workspaces');
     expect(resolveMemberLanding([])).toBe('/workspaces');
   });
+
+  it('does not treat the owner of a personal writing space as a Producer (COL-01)', () => {
+    expect(
+      resolveMemberLanding([
+        { id: 'w1', isOwner: false, currentUserRole: 'Writer' },
+        { id: 'p1', isOwner: true, kind: 'Personal', currentUserRole: 'Writer' },
+      ]),
+    ).toBe('/my-work');
+  });
 });

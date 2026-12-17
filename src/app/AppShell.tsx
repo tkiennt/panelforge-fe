@@ -57,6 +57,7 @@ import { useMyTodos } from '@/shared/features/my-todos/useMyTodos';
 import { bibleService } from '@/services/bible.service';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { SERIES_QUERY_KEYS } from '@/hooks/queries/useSeries';
+import { useIsPersonalWorkspace } from '@/hooks/queries/useWorkspaces';
 import { getProducerBreadcrumb } from './producerBreadcrumb';
 import { AppShellSidebar } from './AppShellSidebar';
 import { isSidebarTheme, SIDEBAR_ID, SIDEBAR_THEMES } from './sidebarTheme';
@@ -325,6 +326,7 @@ export function AppShell({
   const workspaceMembers = Array.isArray(rawWorkspaceMembers) ? rawWorkspaceMembers : [];
 
   const isSeriesContext = !!seriesId;
+  const isPersonal = useIsPersonalWorkspace(workspaceId);
 
   const { data: seriesChaptersData } = useQuery({
     queryKey: ['series', seriesId, 'chapters'],
@@ -586,6 +588,7 @@ export function AppShell({
       },
       bible: navRole === 'PRODUCER' ? { pending: hasPendingBible } : { count: myBibleCount },
       productionHref,
+      personal: isPersonal,
     });
   };
 
@@ -889,7 +892,10 @@ export function AppShell({
             isStudioHome ? 'shadow-[inset_0_2px_0_var(--studio-accent)]' : ''
           }`}
         >
-          <div className='flex min-w-0 flex-1 items-center gap-2 lg:hidden' data-testid='header-compact-context'>
+          <div
+            className='flex min-w-0 flex-1 items-center gap-2 lg:hidden'
+            data-testid='header-compact-context'
+          >
             {showMobileDrawer && (
               <button
                 type='button'
@@ -1217,7 +1223,10 @@ export function AppShell({
                     className='fixed inset-x-0 inset-y-0 z-40'
                     onClick={() => setUserMenuOpen(false)}
                   />
-                  <div id='app-shell-user-actions' className='app-shell-user-menu absolute right-0 mt-2 w-56 max-w-[calc(100vw-2rem)] bg-studio-paper-pure border border-studio-line-soft rounded-xl shadow-xl z-50 p-1.5 text-xs animate-in fade-in-50 zoom-in-95'>
+                  <div
+                    id='app-shell-user-actions'
+                    className='app-shell-user-menu absolute right-0 mt-2 w-56 max-w-[calc(100vw-2rem)] bg-studio-paper-pure border border-studio-line-soft rounded-xl shadow-xl z-50 p-1.5 text-xs animate-in fade-in-50 zoom-in-95'
+                  >
                     <div className='px-3 py-2 border-b border-studio-line-soft mb-1'>
                       <p className='font-semibold text-studio-ink'>{currentUser.name}</p>
                       {headerRoleDisplay && (

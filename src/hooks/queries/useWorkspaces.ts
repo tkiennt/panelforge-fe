@@ -42,3 +42,17 @@ export function useCreateWorkspace() {
     },
   });
 }
+
+/**
+ * COL-01: workspace trên URL có phải không gian viết riêng không. Dùng chung cache
+ * `['workspaces', 'mine']` với AppShell và Tổng quan studio.
+ */
+export function useIsPersonalWorkspace(workspaceId?: string | null): boolean {
+  const { data } = useQuery({
+    queryKey: ['workspaces', 'mine'],
+    queryFn: () => workspaceService.getMyWorkspaces(),
+    enabled: Boolean(workspaceId),
+    staleTime: 60 * 1000,
+  });
+  return data?.find((ws) => ws.id === workspaceId)?.kind === 'Personal';
+}

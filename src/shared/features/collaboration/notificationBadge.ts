@@ -26,7 +26,10 @@ import {
   buildScriptReviewUrl,
   buildSeriesOverviewUrl,
   buildSeriesPath,
+  buildStudioOverviewUrl,
 } from '@/app/routePaths';
+import { workspaceService } from '@/services/workspace.service';
+import { isPersonalWorkspace, isWorkspaceProducer } from '@/types/workspace';
 
 const BIBLE_NOTIFICATION_TYPES = new Set<string>([
   'ConceptCommentAdded',
@@ -52,6 +55,7 @@ export const getNotificationBadge = (type: string): NotificationBadgeConfig => {
     case 'AssignmentSubmitted':
     case 'ChapterReadyForPublication':
     case 'BibleConceptSubmitted':
+    case 'CollaborationProposed':
       return {
         icon: Clock,
         bg: 'bg-studio-accent-soft',
@@ -72,6 +76,7 @@ export const getNotificationBadge = (type: string): NotificationBadgeConfig => {
 
     // 3. "ChÆ°Æ¡ng Ä‘Ã£ xuáº¥t báº£n" / "ÄÃ£ duyá»‡t" (Published / Approved): Giá»¯ icon checkmark (CheckCircle2) vá»›i ná»n viá»n xanh lÃ¡ (emerald/green)
     case 'ChapterPublished':
+    case 'CollaborationAccepted':
     case 'AssignmentApproved':
     case 'AssignmentReady':
     case 'PageCommentResolved':
@@ -94,6 +99,7 @@ export const getNotificationBadge = (type: string): NotificationBadgeConfig => {
     case 'PageCommentReopened':
     case 'AiRunFailed':
     case 'BibleConceptReworkRequested':
+    case 'CollaborationDeclined':
       return {
         icon: AlertCircle,
         bg: 'bg-rose-50',
@@ -216,6 +222,19 @@ const CREATOR_ROLES = new Set<WorkspaceRole>(['WRITER', 'ARTIST', 'LETTERER']);
  * - Producer / Editor / Publisher: đường dẫn điều phối của routePaths, route chuyển 1 bước theo vai series.
  */
 export async function resolveNotificationTargetPath(n: NotificationDto): Promise<string> {
+  // COL-05: đề nghị hợp tác gắn Series viết riêng của Writer, Producer không xem được Series đó.
+  // Producer mở Tổng quan studio (hộp đề nghị), Writer mở không gian viết riêng (danh sách đề nghị).
+  if (
+    n.type === 'CollaborationProposed' ||
+    n.type === 'CollaborationDeclined' ||
+    n.type === 'CollaborationAccepted'
+  ) {
+    const list = await workspaceService.getMyWorkspaces();
+    const target = list.find((ws) =>
+      n.type === 'CollaborationProposed' ? isWorkspaceProducer(ws) : isPersonalWorkspace(ws),
+    );
+    return target ? buildStudioOverviewUrl(target.id) : '/workspaces';
+  }
   const target = await resolveTarget(n);
   if (!target) return '/my-work';
   const { workspaceId: resolvedWsId, seriesId: resolvedSeriesId, role } = target;

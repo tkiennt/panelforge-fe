@@ -222,7 +222,8 @@ export const StudioSwitcher: React.FC<StudioSwitcherProps> = ({
                 const rawRole =
                   normalizeWorkspaceRole(ws.currentUserRole) ||
                   (ws.isOwner ? 'PRODUCER' : 'MEMBER');
-                const roleKey = ws.isOwner ? 'PRODUCER' : String(rawRole).toUpperCase();
+                const roleKey =
+                  ws.isOwner && ws.kind !== 'Personal' ? 'PRODUCER' : String(rawRole).toUpperCase();
                 const roleI18nKey = `workspace.shelf.role.${roleKey.toLowerCase()}`;
                 const roleTranslated = t(roleI18nKey);
                 const roleBadgeText = roleTranslated !== roleI18nKey ? roleTranslated : rawRole;

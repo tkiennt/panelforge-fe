@@ -60,6 +60,9 @@ const KNOWN_NOTIFICATION_TYPES = new Set<string>([
   'AiRunCompleted',
   'AiRunFailed',
   'AiRunWaitingForHuman',
+  'CollaborationProposed',
+  'CollaborationDeclined',
+  'CollaborationAccepted',
 ]);
 
 type PendingInvitation = Awaited<ReturnType<typeof workspaceService.getPendingInvitations>>[number];

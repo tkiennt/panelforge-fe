@@ -419,6 +419,10 @@
       "loadFailed": "Không tải được kho tài nguyên Studio.",
       "allocateFailed": "Không lưu được phần chia tài nguyên.",
       "purchaseFailed": "Không mua được tài nguyên Studio."
+    },
+    "collaboration": {
+      "failed": "Không thực hiện được thao tác hợp tác.",
+      "proposeFailed": "Không gửi được đề nghị hợp tác."
     }
   },
   "FILE_TOO_LARGE": "File vượt giới hạn kích thước do Quản trị viên đặt. Chọn file nhỏ hơn rồi thử lại."

@@ -1,5 +1,7 @@
 import React, { useState, useMemo, useEffect, useCallback, useId, useRef } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
+import { useIsPersonalWorkspace } from '@/hooks/queries/useWorkspaces';
+import { isWorkspaceProducer } from '@/types/workspace';
 import {
   BookOpen,
   Plus,
@@ -221,7 +223,11 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
 }) => {
   const confirm = useConfirm();
   const { t, lang } = useTranslation();
-  const { seriesId: routeSeriesId } = useParams<{ seriesId?: string }>();
+  const { seriesId: routeSeriesId, workspaceId: routeWorkspaceId } = useParams<{
+    seriesId?: string;
+    workspaceId?: string;
+  }>();
+  const isPersonalSpace = useIsPersonalWorkspace(workspaceId || routeWorkspaceId);
   const referenceLimit = useUploadLimit('referenceImage');
   const [searchParams, setSearchParams] = useSearchParams();
   const [localEntities, setLocalEntities] = useState<BibleEntity[]>(entities);
@@ -452,7 +458,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
     try {
       const rawWs = localStorage.getItem('activeWorkspace');
       const ws = rawWs ? JSON.parse(rawWs) : null;
-      return Boolean(ws?.isOwner) || currentUserRole === 'PRODUCER';
+      return isWorkspaceProducer(ws) || currentUserRole === 'PRODUCER';
     } catch {
       return false;
     }
@@ -2580,6 +2586,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
         expectedVersionNumber={expectedVersionNumber}
         savingRevision={savingRevision}
         uploadingRevImage={uploadingRevImage}
+        allowImageUpload={!isPersonalSpace}
         onUploadImage={async (file: File) => {
           if (!effectiveSeries?.id || !revisionTarget) return;
           if (file.size > referenceLimit.maxBytes) {

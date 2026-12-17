@@ -16,6 +16,7 @@ import {
   X,
   Crown,
   HardDrive,
+  PenLine,
 } from 'lucide-react';
 import { assignmentService } from '@/services/assignment.service';
 import { formatBytes } from './studio-overview/formatters';
@@ -25,7 +26,13 @@ import { formatWorkDeadline, workDeadlineBucket, workStageLabel } from '@/shared
 import { Alert, Badge, Button, Card, CardBody, PageHeader, Panel, SummaryBand } from '@/shared/ui';
 import { sortByDue, type TodayTask } from './workspaceShelfTasks';
 import { extractInitials, getAvatarColor } from '@/shared/ui/dashboard/AvatarInitials';
-import { WorkspaceDto, WorkspaceRole, normalizeWorkspaceRole } from '@/types';
+import {
+  WorkspaceDto,
+  WorkspaceRole,
+  isPersonalWorkspace,
+  isWorkspaceProducer,
+  normalizeWorkspaceRole,
+} from '@/types';
 import { workspaceService } from '@/services/workspace.service';
 import { CreateWorkspaceModal } from '@/roles/producer/modals/CreateWorkspaceModal';
 import { PageContainer } from '@/shared/components/PageContainer';
@@ -277,6 +284,52 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
     }
   };
 
+  // COL-01: mỗi người tối đa 1 không gian viết riêng; đã có thì nút mở thẳng nó.
+  const personalWorkspace = loadedWorkspaces.find(isPersonalWorkspace) ?? null;
+  const [personalBusy, setPersonalBusy] = useState(false);
+  const [personalError, setPersonalError] = useState<string | null>(null);
+  const handleWriteAlone = async () => {
+    if (personalWorkspace) {
+      onSelectWorkspace(personalWorkspace);
+      return;
+    }
+    setPersonalBusy(true);
+    setPersonalError(null);
+    try {
+      const created = await workspaceService.createPersonalWorkspace();
+      onSelectWorkspace({
+        ...created,
+        currentUserRole: normalizeWorkspaceRole(created.currentUserRole),
+      });
+    } catch (error) {
+      if ((error as { code?: string }).code === 'PERSONAL_WORKSPACE_EXISTS') {
+        const existing = (await workspaceService.getMyWorkspaces()).find(isPersonalWorkspace);
+        if (existing) {
+          onSelectWorkspace({
+            ...existing,
+            currentUserRole: normalizeWorkspaceRole(existing.currentUserRole),
+          });
+          return;
+        }
+      }
+      setPersonalError((error as Error).message);
+    } finally {
+      setPersonalBusy(false);
+    }
+  };
+  const writeAloneButton = isAdmin ? null : (
+    <Button
+      size='sm'
+      variant='secondary'
+      loading={personalBusy}
+      leadingIcon={<PenLine aria-hidden='true' />}
+      onClick={() => void handleWriteAlone()}
+      data-testid='write-alone-btn'
+    >
+      {personalWorkspace ? t('workspace.personal.open') : t('workspace.personal.create')}
+    </Button>
+  );
+
   const roleLabel = (role?: WorkspaceRole | null) => {
     const key = `workspace.shelf.role.${(role || 'member').toLowerCase()}`;
     const translated = t(key);
@@ -292,14 +345,13 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
 
   const canManageCover = (ws: WorkspaceDto) => {
     if (isAdmin) return false;
-    const role = (ws.currentUserRole || '').toString().toUpperCase();
-    return ws.isOwner || role === 'PRODUCER' || role === '0';
+    return isWorkspaceProducer(ws);
   };
 
   const recent = recentWorkspaceId ? workspaces.find((w) => w.id === recentWorkspaceId) : null;
 
   // Thống kê số lượng thực tế
-  const ownedCount = workspaces.filter((w) => w.isOwner).length;
+  const ownedCount = workspaces.filter((w) => w.isOwner && !isPersonalWorkspace(w)).length;
   const pendingTotal = workspaces.reduce((n, w) => n + (w.pendingTasks ?? 0), 0);
   const reviewTotal = workspaces.reduce((n, w) => n + (w.pendingEditorReviews ?? 0), 0);
   // Khi bạn sở hữu mọi studio, câu tóm tắt chỉ lặp lại con số ở tiêu đề nên bỏ đi
@@ -321,7 +373,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
       letterer: 0,
     };
     for (const ws of workspaces) {
-      const isProd = ws.isOwner || String(ws.currentUserRole || '').toUpperCase() === 'PRODUCER';
+      const isProd = isWorkspaceProducer(ws);
       if (isProd) {
         counts.producer += 1;
       } else {
@@ -389,9 +441,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
   const filteredByRole = useMemo(() => {
     if (!showFilter || selectedRoleFilter === 'all') return workspaces;
     if (selectedRoleFilter === 'Producer') {
-      return workspaces.filter(
-        (w) => w.isOwner || String(w.currentUserRole || '').toUpperCase() === 'PRODUCER',
-      );
+      return workspaces.filter(isWorkspaceProducer);
     }
     if (selectedRoleFilter === 'Editor') {
       return workspaces.filter((w) => String(w.currentUserRole || '').toUpperCase() === 'EDITOR');
@@ -517,7 +567,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
   };
 
   const roleKey = (ws: WorkspaceDto) =>
-    ws.isOwner ? 'PRODUCER' : String(ws.currentUserRole || 'MEMBER').toUpperCase();
+    isWorkspaceProducer(ws) ? 'PRODUCER' : String(ws.currentUserRole || 'MEMBER').toUpperCase();
 
   // Thành viên chưa có quyền tạo Studio: lối mua gói Mở Studio (D12)
   const openOwnCard = (
@@ -580,7 +630,8 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
 
   const renderStudioRow = (ws: WorkspaceDto) => {
     const isCurrent = ws.id === recentWorkspaceId;
-    const isProducer = String(ws.currentUserRole || '').toUpperCase() === 'PRODUCER' || ws.isOwner;
+    const isProducer = isWorkspaceProducer(ws);
+    const isPersonal = isPersonalWorkspace(ws);
     const isEditor = String(ws.currentUserRole || '').toUpperCase() === 'EDITOR';
     const mayManageCover = canManageCover(ws);
     const reviews = ws.pendingEditorReviews ?? 0;
@@ -639,9 +690,14 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
                 {ws.name}
               </h3>
               <span
-                className={`ws-role-badge ws-role-${ws.isOwner ? 'owner' : roleKey(ws).toLowerCase()} inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-semibold`}
+                className={`ws-role-badge ws-role-${ws.isOwner && !isPersonal ? 'owner' : roleKey(ws).toLowerCase()} inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-semibold`}
               >
-                {ws.isOwner ? (
+                {isPersonal ? (
+                  <>
+                    <PenLine className='w-3 h-3' aria-hidden='true' />
+                    {t('workspace.personal.badge')}
+                  </>
+                ) : ws.isOwner ? (
                   <>
                     <Crown className='w-3 h-3' aria-hidden='true' />
                     {t('workspace.shelf.ownerBadge')}
@@ -848,7 +904,11 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
                       : t('workspace.shelf.emptyInvite')}
                   </p>
                 </div>
-                {canCreate && createButton}
+                <div className='flex flex-col items-stretch gap-2'>
+                  {canCreate && createButton}
+                  {writeAloneButton}
+                  {personalError && <Alert tone='danger'>{personalError}</Alert>}
+                </div>
                 {!canCreate && !isAdmin && (
                   <button
                     type='button'
@@ -880,26 +940,34 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
                   </div>
                 }
                 actions={
-                  canCreate ? (
-                    <div className='flex flex-wrap items-center gap-2'>
-                      <Button
-                        size='sm'
-                        variant='secondary'
-                        onClick={() => navigate('/workspaces/resources')}
-                        data-testid='open-studio-resources'
-                      >
-                        <HardDrive className='size-4' aria-hidden='true' />
-                        {t('workspace.shelf.groups.manageResources')}
-                      </Button>
-                      <Button size='sm' variant='primary' onClick={handleOpenCreate}>
-                        <Plus className='size-4' aria-hidden='true' />
-                        {t('workspace.studioHub.directory.createStudioBtn')}
-                      </Button>
-                    </div>
-                  ) : undefined
+                  <div className='flex flex-wrap items-center gap-2'>
+                    {writeAloneButton}
+                    {canCreate && (
+                      <div className='flex flex-wrap items-center gap-2'>
+                        <Button
+                          size='sm'
+                          variant='secondary'
+                          onClick={() => navigate('/workspaces/resources')}
+                          data-testid='open-studio-resources'
+                        >
+                          <HardDrive className='size-4' aria-hidden='true' />
+                          {t('workspace.shelf.groups.manageResources')}
+                        </Button>
+                        <Button size='sm' variant='primary' onClick={handleOpenCreate}>
+                          <Plus className='size-4' aria-hidden='true' />
+                          {t('workspace.studioHub.directory.createStudioBtn')}
+                        </Button>
+                      </div>
+                    )}
+                  </div>
                 }
               />
 
+              {personalError && (
+                <Alert tone='danger' data-testid='write-alone-error'>
+                  {personalError}
+                </Alert>
+              )}
               {/* Danh sách việc nằm ở trang Tổng quan (/my-work); ở đây chỉ báo lỗi tải việc. */}
               {todayError && (
                 <Alert tone='warning' data-testid='workspace-priority-error'>

@@ -36,7 +36,9 @@ const roleIcons: Partial<Record<WorkspaceRole, typeof Building2>> = {
 };
 
 const membershipRole = (studio: WorkspaceDto) =>
-  studio.isOwner ? 'PRODUCER' : normalizeWorkspaceRole(studio.currentUserRole);
+  studio.isOwner && studio.kind !== 'Personal'
+    ? 'PRODUCER'
+    : normalizeWorkspaceRole(studio.currentUserRole);
 
 function RoleLabel({ role }: { role?: WorkspaceRole | null }) {
   const { t } = useTranslation();

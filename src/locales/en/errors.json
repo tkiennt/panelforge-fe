@@ -419,6 +419,10 @@
       "loadFailed": "Could not load your studio resource pool.",
       "allocateFailed": "Could not save the resource allocation.",
       "purchaseFailed": "Could not buy studio resources."
+    },
+    "collaboration": {
+      "failed": "The collaboration action could not be completed.",
+      "proposeFailed": "Could not send the collaboration proposal."
     }
   },
   "FILE_TOO_LARGE": "The file exceeds the size limit set by the administrator. Choose a smaller file and try again."

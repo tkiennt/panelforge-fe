@@ -11,7 +11,15 @@
     "crewDialogTitle": "Ê-kíp series",
     "crewReadOnly": "Chỉ xem. Producer thêm, bớt người và đổi vai.",
     "scriptPoolEmpty": "Kho kịch bản sẽ liệt kê các kịch bản đã gửi duyệt và đã khoá của series này.",
-    "storyEmpty": "Cốt truyện sẽ hiện arc, tuyến truyện và bảng Liên kết của series này."
+    "storyEmpty": "Cốt truyện sẽ hiện arc, tuyến truyện và bảng Liên kết của series này.",
+    "originAuthor": "Nguyên tác: {name}",
+    "editBasics": {
+      "button": "Sửa thông tin",
+      "title": "Sửa thông tin Series",
+      "name": "Tên Series",
+      "synopsis": "Mô tả",
+      "cover": "Đổi ảnh bìa"
+    }
   },
   "roles": {
     "producer": "Điều phối",

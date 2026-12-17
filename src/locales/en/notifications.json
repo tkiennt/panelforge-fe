@@ -42,7 +42,10 @@
     "ReworkLoopWarning": "Rework Loop Warning",
     "BibleChangeAffectsChapters": "Bible Changed: Consistency Alert",
     "AiImageQuotaWarning": "AI Image Quota Warning",
-    "BibleDesignAssigned": "Bible design assigned"
+    "BibleDesignAssigned": "Bible design assigned",
+    "CollaborationProposed": "New collaboration proposal",
+    "CollaborationDeclined": "Collaboration proposal declined",
+    "CollaborationAccepted": "Collaboration proposal accepted"
   },
   "bellAriaUnread": "Notifications, {count} unread",
   "bellAria": "Notifications",
