@@ -136,7 +136,11 @@ function ScriptWorkspace({
         workingCopy={workingCopy}
         reload={reload}
       />
-      <ScriptEditorToolbar chapter={chapter} comments={comments} />
+      <ScriptEditorToolbar
+        chapter={chapter}
+        comments={comments}
+        hasScriptLines={pages.chapterScriptLines.length > 0}
+      />
       <ScriptStatusBanners chapter={chapter} draft={draft} />
       {(chapter.seriesId || chapter.currentChapter.seriesId) && (
         <ScriptStoryStrip
