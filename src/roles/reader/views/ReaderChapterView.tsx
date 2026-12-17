@@ -36,6 +36,7 @@ import {
 } from '../readerLanguage';
 import { readReaderPosition, type PageAnchor } from './readerReadingState';
 import { usePublicReaderScroll } from './usePublicReaderScroll';
+import '../components/reader-redesign.css';
 import './reader-chapter.css';
 
 const ratios = new Map<string, string>();
