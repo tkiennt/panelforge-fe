@@ -364,6 +364,7 @@ export function useScriptCast(chapter: ChapterScriptInfo, pages: ScriptPages) {
     cursorPanel,
     setCursorPanel,
     activePanelJump,
+    setActivePanelJump,
     panelStageOverrides,
     registerSetPanelStage,
     formatScriptWarning,

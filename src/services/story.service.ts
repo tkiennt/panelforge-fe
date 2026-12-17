@@ -126,11 +126,67 @@ export type ArcThreadResolution =
   | { threadId: string; action: 'movePayoff'; newPlannedPayoffChapter: number }
   | { threadId: string; action: 'abandon'; reason: string };
 
+export interface StoryboardLine {
+  scriptLineId: string | null;
+  lineOrder: number;
+  type: string;
+  characterName: string | null;
+  text: string;
+  narrationMode: string | null;
+  bibleLinks: { bibleEntryId: string; surfaceText: string }[];
+}
+
+export interface StoryboardBeat {
+  beatId: string;
+  threadId: string;
+  threadTitle: string;
+  threadKind: ThreadKind;
+  beatKind: BeatKind;
+  scriptLineId: string | null;
+  quotedText: string | null;
+  isRetracted: boolean;
+}
+
+export interface StoryboardPanel {
+  panelId: string | null;
+  panelNumber: number;
+  readingOrder: number | null;
+  direction: string | null;
+  lines: StoryboardLine[];
+  bibleEntries: {
+    id: string;
+    name: string;
+    category: string;
+    canonStatus: string;
+    lineIds: string[];
+  }[];
+  beats: StoryboardBeat[];
+}
+
+/** GET api/chapters/{id}/storyboard (MIG-10). Writer reads saved live lines, others the last submitted version. */
+export interface ChapterStoryboard {
+  chapter: {
+    id: string;
+    chapterNumber: number;
+    title: string | null;
+    scriptStatus: StoryChapterDto['scriptStatus'];
+    versionShown: { id: string; number: number } | null;
+  };
+  pages: { pageNumber: number; panels: StoryboardPanel[] }[];
+  unplacedLines: StoryboardLine[];
+  chapterBeats: StoryboardBeat[];
+  threads: { id: string; title: string; kind: ThreadKind; status: ThreadStatus }[];
+}
+
 const urls = API_ENDPOINTS.STORY;
 
 export const storyService = {
   async outline(seriesId: string) {
     return (await axiosClient.get<StoryOutline>(urls.OUTLINE(seriesId))).data;
+  },
+  async storyboard(chapterId: string) {
+    return (await axiosClient.get<ChapterStoryboard>(API_ENDPOINTS.CHAPTERS.STORYBOARD(chapterId)))
+      .data;
   },
   async linkGraph(seriesId: string) {
     return (await axiosClient.get<StoryLinkGraph>(urls.LINK_GRAPH(seriesId))).data;
