@@ -1,20 +1,26 @@
 import React from 'react';
 import { Outlet, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Users } from 'lucide-react';
+import { Handshake, PenLine, Users } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { seriesService } from '@/services/series.service';
 import { buildSeriesPath } from '@/app/routePaths';
 import { Badge, Button, PageHeader, Tabs } from '@/shared/ui';
 import { SeriesCrewDialog } from '@/shared/features/series-crew/SeriesCrewDialog';
+import { useIsPersonalWorkspace } from '@/hooks/queries/useWorkspaces';
+import { ProposeCollaborationDialog } from '@/shared/features/series-collaboration/ProposeCollaborationDialog';
+import { EditSeriesBasicsDialog } from './EditSeriesBasicsDialog';
 
 export type SeriesHeaderTab = 'overview' | 'script-pool' | 'story';
 
 /** Spec V3 §13: Kho kịch bản cho Producer, Writer, Editor (V-Q1 chốt 2026-12-16); Cốt truyện cho mọi vai. */
 const SCRIPT_POOL_ROLES = new Set(['PRODUCER', 'WRITER', 'EDITOR']);
 
-export const seriesHeaderTabs = (role: string): SeriesHeaderTab[] =>
-  SCRIPT_POOL_ROLES.has(role) ? ['overview', 'script-pool', 'story'] : ['overview', 'story'];
+/** COL-01: không gian viết riêng không có Kho kịch bản (không Gate 1). */
+export const seriesHeaderTabs = (role: string, personal = false): SeriesHeaderTab[] =>
+  SCRIPT_POOL_ROLES.has(role) && !personal
+    ? ['overview', 'script-pool', 'story']
+    : ['overview', 'story'];
 
 const TAB_LABEL_KEY: Record<SeriesHeaderTab, string> = {
   overview: 'navigation.seriesHeader.tabs.overview',
@@ -37,6 +43,9 @@ export const SeriesHeader: React.FC<{ role: string }> = ({ role }) => {
   const queryClient = useQueryClient();
   const [search, setSearch] = useSearchParams();
   const crewOpen = search.get('crew') === '1';
+  const isPersonal = useIsPersonalWorkspace(workspaceId);
+  const [proposeOpen, setProposeOpen] = React.useState(false);
+  const [editOpen, setEditOpen] = React.useState(false);
 
   const { data: series } = useQuery({
     queryKey: ['series', seriesId],
@@ -46,10 +55,12 @@ export const SeriesHeader: React.FC<{ role: string }> = ({ role }) => {
   const { data: members } = useQuery({
     queryKey: ['series-members', seriesId],
     queryFn: () => seriesService.getSeriesMembers(workspaceId, seriesId),
-    enabled: Boolean(seriesId),
+    enabled: Boolean(seriesId) && !isPersonal,
   });
 
-  const tabs = seriesHeaderTabs(role);
+  const tabs = seriesHeaderTabs(role, isPersonal);
+  // COL-16: Producer sửa ở Tổng quan studio; Writer có `canEditBasics` sửa tên, mô tả, bìa ở đây.
+  const canEditBasics = Boolean(series?.canEditBasics) && role !== 'PRODUCER';
   const activeTab = tabs.find((tab) => pathname === buildSeriesPath(workspaceId, seriesId, tab));
 
   const setCrewOpen = (open: boolean) =>
@@ -70,22 +81,54 @@ export const SeriesHeader: React.FC<{ role: string }> = ({ role }) => {
       <div className='px-7 pt-5 max-md:px-4 max-md:pt-4' data-testid='series-header'>
         <PageHeader
           title={series?.title ?? ''}
+          description={
+            series?.ownershipMode === 'CoProduced' && series.originAuthorName ? (
+              <span data-testid='series-origin-author'>
+                {t('navigation.seriesHeader.originAuthor', { name: series.originAuthorName })}
+              </span>
+            ) : undefined
+          }
           actions={
-            <Button
-              variant='secondary'
-              size='sm'
-              onClick={() => setCrewOpen(true)}
-              leadingIcon={<Users className='w-4 h-4' aria-hidden='true' />}
-              aria-label={t('navigation.seriesHeader.crewButtonLabel', { count: memberCount })}
-              data-testid='series-header-crew'
-            >
-              {t('navigation.seriesHeader.crew')}
-              {members && (
-                <Badge size='sm' data-testid='series-header-crew-count'>
-                  {memberCount}
-                </Badge>
+            <div className='flex flex-wrap items-center gap-2'>
+              {canEditBasics && series && (
+                <Button
+                  variant='secondary'
+                  size='sm'
+                  onClick={() => setEditOpen(true)}
+                  leadingIcon={<PenLine className='w-4 h-4' aria-hidden='true' />}
+                  data-testid='series-header-edit-basics'
+                >
+                  {t('navigation.seriesHeader.editBasics.button')}
+                </Button>
               )}
-            </Button>
+              {isPersonal ? (
+                <Button
+                  variant='primary'
+                  size='sm'
+                  onClick={() => setProposeOpen(true)}
+                  leadingIcon={<Handshake className='w-4 h-4' aria-hidden='true' />}
+                  data-testid='series-header-propose'
+                >
+                  {t('workspace.collab.propose.button')}
+                </Button>
+              ) : (
+                <Button
+                  variant='secondary'
+                  size='sm'
+                  onClick={() => setCrewOpen(true)}
+                  leadingIcon={<Users className='w-4 h-4' aria-hidden='true' />}
+                  aria-label={t('navigation.seriesHeader.crewButtonLabel', { count: memberCount })}
+                  data-testid='series-header-crew'
+                >
+                  {t('navigation.seriesHeader.crew')}
+                  {members && (
+                    <Badge size='sm' data-testid='series-header-crew-count'>
+                      {memberCount}
+                    </Badge>
+                  )}
+                </Button>
+              )}
+            </div>
           }
         />
         <Tabs
@@ -101,8 +144,23 @@ export const SeriesHeader: React.FC<{ role: string }> = ({ role }) => {
         />
       </div>
       <Outlet />
+      {isPersonal && (
+        <ProposeCollaborationDialog
+          isOpen={proposeOpen}
+          onClose={() => setProposeOpen(false)}
+          seriesId={seriesId}
+        />
+      )}
+      {series && editOpen && (
+        <EditSeriesBasicsDialog
+          series={series}
+          isOpen
+          allowCover={!isPersonal}
+          onClose={() => setEditOpen(false)}
+        />
+      )}
       <SeriesCrewDialog
-        isOpen={crewOpen}
+        isOpen={crewOpen && !isPersonal}
         onClose={() => setCrewOpen(false)}
         workspaceId={workspaceId}
         seriesId={seriesId}

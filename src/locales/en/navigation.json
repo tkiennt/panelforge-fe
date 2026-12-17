@@ -11,7 +11,15 @@
     "crewDialogTitle": "Series crew",
     "crewReadOnly": "View only. The Producer adds, removes and changes roles.",
     "scriptPoolEmpty": "The script pool will list this series' submitted and locked scripts.",
-    "storyEmpty": "Story will show this series' arcs, plot threads and the Links board."
+    "storyEmpty": "Story will show this series' arcs, plot threads and the Links board.",
+    "originAuthor": "Original by {name}",
+    "editBasics": {
+      "button": "Edit details",
+      "title": "Edit series details",
+      "name": "Series title",
+      "synopsis": "Description",
+      "cover": "Change cover"
+    }
   },
   "roles": {
     "producer": "Producer",

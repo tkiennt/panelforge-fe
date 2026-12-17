@@ -49,6 +49,8 @@ export interface AddRevisionModalProps {
   savingRevision: boolean;
   uploadingRevImage: boolean;
   onUploadImage: (file: File) => Promise<string | void>;
+  /** COL-01: không gian viết riêng không tải ảnh; ẩn ô moodboard của người không phải Artist. */
+  allowImageUpload?: boolean;
   onClose: () => void;
   onSubmit: (content: {
     expectedVersionNumber?: number;
@@ -101,6 +103,7 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
     savingRevision,
     uploadingRevImage,
     onUploadImage,
+    allowImageUpload = true,
     onClose,
     onSubmit,
     onConfirmArtistSubmit,
@@ -759,7 +762,7 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
                     ))}
                 </div>
 
-                {!isArtistConceptSubmit && (
+                {!isArtistConceptSubmit && allowImageUpload && (
                   <div>
                     <div className='flex items-center justify-between mb-1'>
                       <label className='text-xs font-semibold text-studio-ink'>

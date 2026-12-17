@@ -254,6 +254,9 @@ export type NotificationType =
   | 'ReworkLoopWarning'
   | 'BibleChangeAffectsChapters'
   | 'AiImageQuotaWarning'
+  | 'CollaborationProposed'
+  | 'CollaborationDeclined'
+  | 'CollaborationAccepted'
   | string;
 
 export interface NotificationDto {

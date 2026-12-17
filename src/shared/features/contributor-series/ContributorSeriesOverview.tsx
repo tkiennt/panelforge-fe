@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useIsPersonalWorkspace } from '@/hooks/queries/useWorkspaces';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { BookOpen, ListChecks } from 'lucide-react';
@@ -73,6 +74,8 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
     workspaceId: string;
     seriesId: string;
   }>();
+  // COL-01: không gian viết riêng không có ê-kíp hay bảng việc, nên bỏ khối việc người khác.
+  const isPersonal = useIsPersonalWorkspace(workspaceId);
   const [now] = useState(() => Date.now());
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedPage = Number(searchParams.get(CHAPTER_PAGE_PARAM));
@@ -502,6 +505,7 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
         </Panel>
       }
       reference={
+        isPersonal ? undefined : (
         <>
           <Panel
             emphasis='quiet'
@@ -541,7 +545,10 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
                     } else {
                       existing.openChangeRequests =
                         (existing.openChangeRequests ?? 0) + (item.openChangeRequests ?? 0);
-                      if (item.dueDate && (!existing.dueDate || item.dueDate < existing.dueDate)) {
+                        if (
+                          item.dueDate &&
+                          (!existing.dueDate || item.dueDate < existing.dueDate)
+                        ) {
                         existing.dueDate = item.dueDate;
                       }
                     }
@@ -585,6 +592,7 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
             </Panel>
           )}
         </>
+        )
       }
     />
   );

@@ -52,6 +52,13 @@ export type ReaderLayout = 'Paged' | 'VerticalScroll';
 export interface SeriesDto {
   id: string;
   workspaceId: string;
+  /** COL-04: `CoProduced` là Series Studio nhập từ nguyên tác của một Writer. */
+  ownershipMode?: 'Studio' | 'CoProduced';
+  sourceSeriesId?: string | null;
+  /** COL-07: tên Writer nguyên tác, hiện "Nguyên tác: …". */
+  originAuthorName?: string | null;
+  /** COL-16: được sửa tên, mô tả, ảnh bìa (Producer; Writer ở không gian riêng hoặc nguyên tác). */
+  canEditBasics?: boolean;
   /** Caller role supplied by the access-filtered workspace series list. */
   currentUserRole?: string | number | null;
   title: string;

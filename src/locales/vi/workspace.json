@@ -2566,5 +2566,63 @@
     },
     "noWorkHere": "Chưa có việc của bạn",
     "readyWaiting": "{ready} việc làm được ngay · {waiting} việc chờ khâu trước"
+  },
+  "personal": {
+    "create": "Viết riêng",
+    "open": "Mở không gian viết riêng",
+    "badge": "Viết riêng",
+    "title": "Không gian viết riêng",
+    "desc": "Viết Series, cốt truyện, Bible và kịch bản một mình. Khi sẵn sàng, đề nghị hợp tác với một Studio.",
+    "newSeries": "Tạo Series",
+    "seriesTitle": "Series của tôi",
+    "emptyTitle": "Chưa có Series nào",
+    "emptyDesc": "Tạo Series đầu tiên để bắt đầu viết.",
+    "chapters": "{count} chương",
+    "openSeries": "Mở Series",
+    "chapters_one": "{count} chương"
+  },
+  "collab": {
+    "chapterLabel": "Chương {n}",
+    "propose": {
+      "button": "Đề nghị hợp tác",
+      "title": "Đề nghị hợp tác với Studio",
+      "desc": "Producer chỉ đọc các chương mẫu bạn chọn cho tới khi chấp nhận.",
+      "email": "Email Producer",
+      "studio": "Studio",
+      "studioPlaceholder": "Chọn Studio",
+      "samples": "Chương mẫu",
+      "noChapters": "Series chưa có chương nào. Tạo và lưu ít nhất một chương trước.",
+      "message": "Lời nhắn",
+      "terms": "Series sản xuất thuộc Studio, không rút về; hình ảnh do Studio làm thuộc Studio",
+      "submit": "Gửi đề nghị",
+      "sent": "Đã gửi đề nghị hợp tác",
+      "pickStudio": "Producer này có nhiều Studio. Chọn Studio muốn gửi rồi gửi lại."
+    },
+    "inbox": {
+      "title": "Đề nghị hợp tác",
+      "from": "{name} gửi ngày {date}",
+      "readSample": "Đọc chương {n}",
+      "decline": "Từ chối",
+      "accept": "Chấp nhận",
+      "accepted": "Đã nhận \"{title}\" vào Studio",
+      "declineTitle": "Từ chối \"{title}\"",
+      "reason": "Lý do",
+      "readOnly": "Chương mẫu, chỉ đọc."
+    },
+    "mine": {
+      "title": "Đề nghị hợp tác của tôi",
+      "to": "Gửi {studio}",
+      "withdraw": "Rút",
+      "openStudioSeries": "Mở Series ở Studio",
+      "declineReason": "Lý do từ chối: {reason}",
+      "sendToStudio": "Gửi sang Studio",
+      "sent": "Đã gửi chương {n} sang Studio (bản v{version})"
+    },
+    "status": {
+      "Pending": "Chờ trả lời",
+      "Active": "Đang hợp tác",
+      "Declined": "Bị từ chối",
+      "Withdrawn": "Đã rút"
+    }
   }
 }

@@ -28,6 +28,8 @@ export interface WorkspaceDto {
   usedStorageBytes: number;
   createdAt: string;
   isOwner: boolean;
+  /** COL-01: `Personal` là không gian viết riêng, chủ là Writer. */
+  kind?: 'Studio' | 'Personal';
   currentUserRole?: string | number | null;
   memberCount: number;
   pendingTasks?: number;
@@ -252,6 +254,20 @@ export const workspaceService = {
       throw new Error(
         await parseErrorResponse(error, translate('errors.services.workspace.createFailed')),
       );
+    }
+  },
+
+  /** COL-01: POST /api/workspaces/personal. 409 `PERSONAL_WORKSPACE_EXISTS` khi đã có. */
+  createPersonalWorkspace: async (name?: string): Promise<WorkspaceDto> => {
+    try {
+      const response = await axiosClient.post<WorkspaceDto>('/workspaces/personal', { name });
+      return response.data;
+    } catch (error) {
+      const err = new Error(
+        await parseErrorResponse(error, translate('errors.services.workspace.createFailed')),
+      ) as Error & { code?: string };
+      err.code = (getErrorResponse(error)?.data as { code?: string } | undefined)?.code;
+      throw err;
     }
   },
 

@@ -1,4 +1,7 @@
-import { WorkspaceRole } from './auth';
+import { WorkspaceRole, normalizeWorkspaceRole } from './auth';
+
+/** COL-01: `Personal` là không gian viết riêng của một Writer, chỉ có chữ. */
+export type WorkspaceKind = 'Studio' | 'Personal';
 
 export interface WorkspaceMemberPreviewDto {
   userId: string;
@@ -16,6 +19,7 @@ export interface WorkspaceDto {
   usedStorageBytes: number;
   createdAt: string;
   isOwner: boolean;
+  kind?: WorkspaceKind;
   currentUserRole?: WorkspaceRole | null;
   /** ID của user sở hữu bản cache activeWorkspace; dùng để huỷ cache khi đổi tài khoản. */
   cachedForUserId?: string | null;
@@ -36,6 +40,17 @@ export interface WorkspaceSeriesPreviewDto {
   title: string;
   coverUrl?: string | null;
 }
+
+export const isPersonalWorkspace = (ws?: { kind?: string | null } | null): boolean =>
+  ws?.kind === 'Personal';
+
+/** Chủ Studio là Producer; chủ không gian viết riêng là Writer (COL-01), không phải Producer. */
+export const isWorkspaceProducer = (
+  ws?: { isOwner?: boolean; kind?: string | null; currentUserRole?: unknown } | null,
+): boolean =>
+  !!ws &&
+  (normalizeWorkspaceRole(ws.currentUserRole) === 'PRODUCER' ||
+    (!!ws.isOwner && !isPersonalWorkspace(ws)));
 
 export function getStoredCurrentUserId(): string | null {
   if (typeof window === 'undefined' || typeof localStorage === 'undefined') return null;

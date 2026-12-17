@@ -42,7 +42,10 @@
     "ReworkLoopWarning": "Cảnh báo vòng sửa",
     "BibleChangeAffectsChapters": "Bible đổi: kiểm tra nhất quán",
     "AiImageQuotaWarning": "Cảnh báo hạn mức ảnh AI",
-    "BibleDesignAssigned": "Được giao vẽ thiết kế Bible"
+    "BibleDesignAssigned": "Được giao vẽ thiết kế Bible",
+    "CollaborationProposed": "Đề nghị hợp tác mới",
+    "CollaborationDeclined": "Đề nghị hợp tác bị từ chối",
+    "CollaborationAccepted": "Studio đã chấp nhận đề nghị hợp tác"
   },
   "bellAriaUnread": "Thông báo, {count} chưa đọc",
   "bellAria": "Thông báo",

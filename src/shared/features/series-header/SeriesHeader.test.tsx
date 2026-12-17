@@ -6,6 +6,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { I18nProvider } from '@/lib/i18n';
 import { seriesService, type SeriesMemberDto } from '@/services/series.service';
+import { workspaceService } from '@/services/workspace.service';
 import { SeriesHeader, seriesHeaderTabs } from './SeriesHeader';
 
 vi.mock('@/services/series.service', async (importOriginal) => {
@@ -14,6 +15,11 @@ vi.mock('@/services/series.service', async (importOriginal) => {
     ...actual,
     seriesService: { getSeriesById: vi.fn(), getSeriesMembers: vi.fn() },
   };
+});
+
+vi.mock('@/services/workspace.service', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/services/workspace.service')>();
+  return { ...actual, workspaceService: { getMyWorkspaces: vi.fn() } };
 });
 
 vi.mock('@/roles/producer/modals/SeriesMembersModal', () => ({
@@ -67,6 +73,7 @@ describe('SeriesHeader (RDS-V01, RDS-V02)', () => {
       id: 'ser-1',
       title: 'Kiếm Sĩ Mưa',
     } as never);
+    vi.mocked(workspaceService.getMyWorkspaces).mockResolvedValue([]);
     vi.mocked(seriesService.getSeriesMembers).mockResolvedValue([
       member('u0', 'Lan Producer', 'Producer'),
       member('u1', 'Minh Anh', 'Writer'),
@@ -117,5 +124,56 @@ describe('SeriesHeader (RDS-V01, RDS-V02)', () => {
     expect(await screen.findByTestId('series-crew-dialog')).toBeInTheDocument();
     expect(screen.queryByTestId('producer-members-modal')).not.toBeInTheDocument();
     expect(await screen.findAllByText('Minh Anh')).not.toHaveLength(0);
+  });
+
+  it('COL-16: a Writer edits title, synopsis and cover only when canEditBasics is true', async () => {
+    const user = userEvent.setup();
+    vi.mocked(seriesService.getSeriesById).mockResolvedValue({
+      id: 'ser-1',
+      title: 'Kiếm Sĩ Mưa',
+      canEditBasics: true,
+    } as never);
+    renderHeader('WRITER', '/workspaces/ws-1/series/ser-1/overview');
+
+    await user.click(await screen.findByTestId('series-header-edit-basics'));
+    expect(screen.getByTestId('series-basics-title')).toHaveValue('Kiếm Sĩ Mưa');
+    expect(screen.getByTestId('series-basics-synopsis')).toBeInTheDocument();
+    expect(screen.getByTestId('series-basics-cover')).toBeInTheDocument();
+    expect(screen.getByTestId('series-basics-save')).toBeInTheDocument();
+  });
+
+  it('COL-16: hides the basics editor when canEditBasics is false', async () => {
+    vi.mocked(seriesService.getSeriesById).mockResolvedValue({
+      id: 'ser-1',
+      title: 'Kiếm Sĩ Mưa',
+      canEditBasics: false,
+    } as never);
+    renderHeader('WRITER', '/workspaces/ws-1/series/ser-1/overview');
+
+    expect(await screen.findByRole('heading', { name: 'Kiếm Sĩ Mưa' })).toBeInTheDocument();
+    expect(screen.queryByTestId('series-header-edit-basics')).not.toBeInTheDocument();
+  });
+
+  it('COL-01: a personal series has no script pool or crew, and offers the proposal', async () => {
+    vi.mocked(workspaceService.getMyWorkspaces).mockResolvedValue([
+      { id: 'ws-1', kind: 'Personal' } as never,
+    ]);
+    renderHeader('WRITER', '/workspaces/ws-1/series/ser-1/overview');
+
+    expect(await screen.findByTestId('series-header-propose')).toBeInTheDocument();
+    expect(screen.queryByTestId('series-header-crew')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('series-header-tab-script-pool')).not.toBeInTheDocument();
+  });
+
+  it('COL-07: shows the origin author on a CoProduced series', async () => {
+    vi.mocked(seriesService.getSeriesById).mockResolvedValue({
+      id: 'ser-1',
+      title: 'Kiếm Sĩ Mưa',
+      ownershipMode: 'CoProduced',
+      originAuthorName: 'Minh Anh',
+    } as never);
+    renderHeader('PRODUCER', '/workspaces/ws-1/series/ser-1/overview');
+
+    expect(await screen.findByTestId('series-origin-author')).toHaveTextContent('Minh Anh');
   });
 });

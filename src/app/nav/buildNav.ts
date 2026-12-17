@@ -106,6 +106,11 @@ export interface BuildNavInput {
   /** Đích "Sản xuất chương" khi nơi gọi đã chọn sẵn chương mặc định. */
   productionHref?: string;
   /** Q45: Series đang bật AI sinh ảnh → Producer/Editor có mục "AI sinh ảnh". */
+  /**
+   * COL-01: không gian viết riêng chỉ có chữ: bỏ Bảng việc, Lịch, Sản xuất chương, Đọc series,
+   * Ê-kíp và Doanh thu; còn Tổng quan, Kịch bản và Bible.
+   */
+  personal?: boolean;
 }
 
 const CREATOR_ROLES: NavRole[] = ['WRITER', 'ARTIST', 'LETTERER', 'MEMBER'];
@@ -260,7 +265,12 @@ const studioNav = (input: BuildNavInput): NavSection[] => {
     },
   ];
 
-  const sections: NavSection[] = [{ section: t('navigation.nav.groups.studio'), items: studio }];
+  const sections: NavSection[] = [
+    {
+      section: t('navigation.nav.groups.studio'),
+      items: input.personal ? studio.filter((item) => item.id === 'overview') : studio,
+    },
+  ];
 
   if (role === 'PUBLISHER') {
     const revenueHref = publisherPaths.revenue(ws);
@@ -336,6 +346,39 @@ const seriesNav = (input: BuildNavInput): NavSection[] => {
   const overviewPath = buildSeriesOverviewUrl(ws, sid);
   // RDS-V01: ba tab của SeriesHeader là route con, cùng giữ mục Tổng quan Series sáng.
   const isSeriesTabPath = [overviewPath, series('script-pool'), series('story')].includes(pathname);
+
+  if (input.personal) {
+    return [
+      {
+        section: t('navigation.nav.groups.seriesResources'),
+        items: [
+          {
+            id: 'seriesOverview',
+            icon: LayoutDashboard,
+            label: t('navigation.nav.items.seriesOverview'),
+            href: overviewPath,
+            isActive: isSeriesTabPath,
+          },
+          {
+            id: 'script',
+            icon: FileText,
+            label: t('navigation.nav.items.script'),
+            href: input.chapterId
+              ? buildScriptEditorUrl(ws, sid, { chapterId: input.chapterId })
+              : series('script'),
+            isActive: pathname.startsWith(series('script')),
+          },
+          {
+            id: 'bible',
+            icon: BookMarked,
+            label: t('navigation.nav.items.bible'),
+            href: series('bible'),
+            isActive: pathname.startsWith(series('bible')),
+          },
+        ],
+      },
+    ];
+  }
 
   // Publisher chỉ làm phần phát hành của series: không có hàng việc, tài nguyên hay sản xuất.
   if (role === 'PUBLISHER') {

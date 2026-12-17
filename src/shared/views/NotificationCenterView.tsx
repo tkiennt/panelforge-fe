@@ -213,6 +213,24 @@ const TYPE_CONFIG: Record<
     color: 'text-amber-600',
     bg: 'bg-amber-50 border-amber-200',
   },
+  CollaborationProposed: {
+    labelKey: 'notifications.types.CollaborationProposed',
+    icon: Bell,
+    color: 'text-studio-accent-text',
+    bg: 'bg-studio-accent-soft border-studio-line-soft',
+  },
+  CollaborationAccepted: {
+    labelKey: 'notifications.types.CollaborationAccepted',
+    icon: CheckCircle2,
+    color: 'text-studio-ink-muted',
+    bg: 'bg-studio-hover border-studio-line-soft',
+  },
+  CollaborationDeclined: {
+    labelKey: 'notifications.types.CollaborationDeclined',
+    icon: Bell,
+    color: 'text-studio-ink-muted',
+    bg: 'bg-studio-hover border-studio-line-soft',
+  },
 };
 
 const PRIORITY_TILE: Record<

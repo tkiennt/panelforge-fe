@@ -337,7 +337,11 @@ export const PublicCatalogView: React.FC = () => {
         <h3 className='line-clamp-2 text-sm font-semibold leading-snug text-studio-ink group-hover:text-studio-accent-hover'>
           {item.title}
         </h3>
-        <p className='mt-0.5 truncate text-xs text-studio-ink-subtle'>{item.studioName}</p>
+        <p className='mt-0.5 truncate text-xs text-studio-ink-subtle'>
+          {item.studioName}
+          {item.originAuthorName &&
+            ` · ${t('navigation.seriesHeader.originAuthor', { name: item.originAuthorName })}`}
+        </p>
         {chapterInfo[item.id]?.recent.length ? (
           <ul className='mt-1 space-y-0.5'>
             {(compact ? chapterInfo[item.id].recent.slice(0, 1) : chapterInfo[item.id].recent).map(

@@ -12,6 +12,8 @@ export interface PublicSeriesDto {
   readingDirection: 'RightToLeft' | 'LeftToRight';
   readerLayout?: 'Paged' | 'VerticalScroll';
   studioName: string;
+  /** COL-07: tên Writer nguyên tác của Series CoProduced. */
+  originAuthorName?: string | null;
   publishedChapterCount: number;
   latestPublishedAt?: string | null;
   coverUrl?: string | null;
@@ -52,6 +54,8 @@ export interface PublicSeriesDetailDto {
   readingDirection: 'RightToLeft' | 'LeftToRight';
   readerLayout?: 'Paged' | 'VerticalScroll';
   studioName: string;
+  /** COL-07: tên Writer nguyên tác của Series CoProduced. */
+  originAuthorName?: string | null;
   language?: string;
   chapters: PublicChapterDto[];
   coverUrl?: string | null;

@@ -1,4 +1,5 @@
 import React, { Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useIsPersonalWorkspace } from '@/hooks/queries/useWorkspaces';
 import { Link, Outlet, matchPath, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -825,6 +826,7 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
           .length
       : undefined;
 
+  const isPersonal = useIsPersonalWorkspace(workspaceId);
   // Cùng hàm dựng sidebar với khung studio (plan 17 §3.7) để đi qua lại không đổi mục.
   const navSections = useMemo(() => {
     if (!workspaceId || !seriesId) return [];
@@ -838,6 +840,7 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
       search: location.search,
       counts: { myWork: myWorkCount },
       t,
+      personal: isPersonal,
     });
     return markActiveNavItem(sections, location.pathname, location.search);
   }, [
@@ -849,6 +852,7 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
     location.search,
     activeChapterId,
     myWorkCount,
+    isPersonal,
   ]);
 
   const handleNavClick = useCallback(

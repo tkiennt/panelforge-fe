@@ -304,7 +304,15 @@ export const SeriesDetailView: React.FC = () => {
               <h1 className='font-serif text-3xl font-bold leading-tight sm:text-4xl'>
                 {series.title}
               </h1>
-              <p className='text-sm text-white/70'>{series.studioName}</p>
+              <p className='text-sm text-white/70'>
+                {series.studioName}
+                {series.originAuthorName && (
+                  <span data-testid='catalog-origin-author'>
+                    {' · '}
+                    {t('navigation.seriesHeader.originAuthor', { name: series.originAuthorName })}
+                  </span>
+                )}
+              </p>
               <div className='flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-white/70'>
                 <span className='inline-flex items-center gap-1'>
                   <BookOpen className='w-3.5 h-3.5' aria-hidden='true' />
