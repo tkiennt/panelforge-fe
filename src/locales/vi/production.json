@@ -958,7 +958,13 @@
       "addedLine": "Dòng thêm:",
       "removedLine": "Dòng bỏ:",
       "addedCount": "+{count} dòng",
-      "removedCount": "−{count} dòng"
+      "removedCount": "−{count} dòng",
+      "sourceImport": "Nhập từ nguyên tác",
+      "sourceRestore": "Khôi phục từ v{n}",
+      "openComments": "{n} góp ý mở",
+      "resolvedComments": "{n} đã sửa",
+      "commentFilterOpen": "Góp ý mở trên v{n}",
+      "commentFilterResolved": "Góp ý đã sửa trong v{n}"
     },
     "chapters": {
       "title": "Chương"

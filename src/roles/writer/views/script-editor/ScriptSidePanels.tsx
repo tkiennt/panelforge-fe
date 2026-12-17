@@ -1,9 +1,13 @@
+import { useState } from 'react';
 import { X } from 'lucide-react';
 import { ScriptReviewSidePanel } from '@/shared/features/script-review/ScriptReviewSidePanel';
 import { ScriptVersionDiff } from '@/shared/features/script-versions/ScriptVersionDiff';
 import { ScriptRightBiblePanel } from '../../components/script/ScriptRightBiblePanel';
 import { PanelStageModal } from '../../components/script/PanelStageModal';
-import { ScriptVersionsDrawer } from '../../components/script/versions/ScriptVersionsDrawer';
+import {
+  ScriptVersionsDrawer,
+  type VersionCommentKind,
+} from '../../components/script/versions/ScriptVersionsDrawer';
 import type { SelectedChapterScriptInfo } from './useChapterScriptInfo';
 import type { ScriptVersions } from './useScriptVersions';
 import type { ScriptComments } from './useScriptComments';
@@ -77,6 +81,19 @@ export function ScriptSidePanels({
   const { setConcurrencyError } = draft;
   const { triggerManualSave } = workingCopy;
   const { reloadScriptWorkingCopy, handleScriptRestored } = reload;
+  const [commentFilter, setCommentFilter] = useState<{
+    versionId: string;
+    versionNumber: number;
+    kind: VersionCommentKind;
+  } | null>(null);
+  const filteredComments = commentFilter
+    ? scriptComments.filter((c) =>
+        commentFilter.kind === 'open'
+          ? c.scriptVersionId === commentFilter.versionId &&
+            (c.status === 'Open' || c.status === 'Reopened')
+          : c.resolvedInVersionId === commentFilter.versionId && c.resolution === 'Fixed',
+      )
+    : scriptComments;
 
   return (
     <>
@@ -138,7 +155,18 @@ export function ScriptSidePanels({
       {activeRightDrawer === 'comments' && (
         <ScriptReviewSidePanel
           chapter={currentChapter}
-          comments={scriptComments}
+          comments={filteredComments}
+          filterLabel={
+            commentFilter
+              ? t(
+                  commentFilter.kind === 'open'
+                    ? 'scriptStudio.versions.commentFilterOpen'
+                    : 'scriptStudio.versions.commentFilterResolved',
+                  { n: commentFilter.versionNumber },
+                )
+              : undefined
+          }
+          onClearFilter={() => setCommentFilter(null)}
           pushedVersion={pushedVersion}
           activeLineId={activeCommentLineId}
           currentUserId={effectiveUserId || undefined}
@@ -153,7 +181,10 @@ export function ScriptSidePanels({
               handleScrollToLine(c.scriptLineId);
             }
           }}
-          onClose={() => setActiveRightDrawer(null)}
+          onClose={() => {
+            setCommentFilter(null);
+            setActiveRightDrawer(null);
+          }}
         />
       )}
 
@@ -211,6 +242,10 @@ export function ScriptSidePanels({
             await reloadScriptWorkingCopy(currentChapter.id, {
               forceEditorSync: !flowDirtyRef.current,
             });
+          }}
+          onShowComments={(v, kind) => {
+            setCommentFilter({ versionId: v.id, versionNumber: v.versionNumber, kind });
+            setActiveRightDrawer('comments');
           }}
           onClose={() => setActiveRightDrawer(null)}
         />
