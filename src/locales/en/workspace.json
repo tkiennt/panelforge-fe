@@ -544,7 +544,10 @@
       "appStripTitle": "PanelForge on your phone",
       "appStripDesc": "The mobile reading app is on its way. Keep reading in your browser meanwhile.",
       "appStripSoon": "Coming soon",
-      "creatorDescFree": "Open a Studio for free and invite writers, artists, letterers and editors to work on each chapter."
+      "creatorDescFree": "Open a Studio for free and invite writers, artists, letterers and editors to work on each chapter.",
+      "trendingHeading": "Trending & Popular",
+      "viewRanking": "View rankings",
+      "viewsUnit": "reads"
     },
     "layout": {
       "interfaceLanguage": "Interface language",
@@ -561,7 +564,10 @@
       "navPricing": "Pricing",
       "navProfile": "Profile",
       "accountNav": "Reader account",
-      "tabBar": "Bottom navigation"
+      "tabBar": "Bottom navigation",
+      "footerTagline": "PanelForge · Original comics from independent studios",
+      "footerNav": "Footer links",
+      "search": "Search"
     },
     "unlock": {
       "title": "Unlock chapter",
@@ -824,7 +830,12 @@
       "rateNone": "No ratings yet",
       "rateLogin": "Sign in to rate",
       "rateSaved": "Saved your {stars}-star rating",
-      "rateError": "Couldn't save your rating. Try again later."
+      "rateError": "Couldn't save your rating. Try again later.",
+      "prevChapter": "Previous chapter",
+      "breadcrumb": "Chapter breadcrumb",
+      "share": "Share",
+      "linkCopied": "Link copied",
+      "otherChapters": "Other chapters"
     }
   },
   "formatters": {

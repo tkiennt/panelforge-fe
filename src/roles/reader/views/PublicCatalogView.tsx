@@ -53,6 +53,12 @@ const RECENT_CHAPTERS_PER_SERIES = 3;
 const HOME_STUDIO_LIMIT = 4;
 const SUGGEST_THRESHOLD = 6;
 const SUGGEST_COUNT = 12;
+const HOME_GRID_SIZE = 6;
+const RANKING_PERIODS: { id: RankingPeriod; label: string }[] = [
+  { id: 'day', label: 'workspace.reader.catalog.periodDay' },
+  { id: 'week', label: 'workspace.reader.catalog.periodWeek' },
+  { id: 'month', label: 'workspace.reader.catalog.periodMonth' },
+];
 
 /** Trang chủ khu độc giả (`/catalog`); header và tài khoản do `ReaderLayout` dựng. */
 export const PublicCatalogView: React.FC = () => {
@@ -60,6 +66,7 @@ export const PublicCatalogView: React.FC = () => {
   const navigate = useNavigate();
   const { isSignedIn, requestLogin } = useReaderContext();
   const numberFormat = useMemo(() => new Intl.NumberFormat(lang), [lang]);
+  const compactFormat = useMemo(() => new Intl.NumberFormat(lang, { notation: 'compact' }), [lang]);
   const relativeFormat = useMemo(
     () => new Intl.RelativeTimeFormat(lang, { numeric: 'auto' }),
     [lang],
@@ -475,6 +482,56 @@ export const PublicCatalogView: React.FC = () => {
     );
   };
 
+  const viewsLabel = (item: PublicSeriesDto) => {
+    const views = viewsInPeriod(item, rankingPeriod);
+    return views > 0
+      ? `${compactFormat.format(views)} ${t('workspace.reader.catalog.viewsUnit')}`
+      : '';
+  };
+
+  // Ô truyện của trang chủ (mẫu Redesign): bìa đổ bóng, số hạng / nhãn trên bìa, tên + một dòng phụ.
+  const homeTile = (
+    item: PublicSeriesDto,
+    options: { rank?: number; badge?: 'up'; sub?: string; priority?: boolean } = {},
+  ) => (
+    <button
+      key={item.id}
+      type='button'
+      onClick={() => openDetail(item.id)}
+      className='pf-rd-tile group'
+    >
+      <SeriesCover
+        title={item.title}
+        coverUrl={item.coverUrl}
+        priority={options.priority}
+        className='pf-rd-cover border-0'
+      >
+        {options.rank !== undefined && (
+          <>
+            <span className='pf-rd-cover-shade' aria-hidden='true' />
+            <span className='pf-rd-rank' aria-hidden='true'>
+              {options.rank}
+            </span>
+          </>
+        )}
+        {options.badge === 'up' ? (
+          <span className='pf-rd-badge-tag'>UP</span>
+        ) : (
+          item.isCompleted && (
+            <span className='pf-rd-badge-tag' data-tone='done'>
+              {t('workspace.reader.catalog.statusCompleted')}
+            </span>
+          )
+        )}
+      </SeriesCover>
+      <span className='pf-rd-tile-title'>
+        {options.rank !== undefined && <span className='sr-only'>#{options.rank} </span>}
+        {item.title}
+      </span>
+      {options.sub && <span className='pf-rd-tile-sub'>{options.sub}</span>}
+    </button>
+  );
+
   const catalogEmpty = (
     <EmptyState
       icon={<BookOpen />}
@@ -544,102 +601,135 @@ export const PublicCatalogView: React.FC = () => {
     if (heroItems.length === 0) return catalogEmpty;
 
     return (
-      <div className='space-y-8'>
-        <div className='pf-home-grid' data-resume={Boolean(resumeSeries)}>
-          {isSignedIn && resume && resumeSeries && (
-            <ContinueReadingRow
-              progress={resume}
-              series={resumeSeries}
-              onContinue={(h) =>
-                navigate(
-                  catalogReadPath(h.chapterId, { lang: h.language, page: h.lastPageNumber }),
-                  {
-                    state: { catalogBackTo },
-                  },
-                )
-              }
-            />
-          )}
+      <div className='pf-rd-home'>
+        {isSignedIn && resume && resumeSeries && (
+          <ContinueReadingRow
+            progress={resume}
+            series={resumeSeries}
+            onContinue={(h) =>
+              navigate(catalogReadPath(h.chapterId, { lang: h.language, page: h.lastPageNumber }), {
+                state: { catalogBackTo },
+              })
+            }
+          />
+        )}
 
-          <section className='pf-home-panel pf-home-updates'>
-            <div className='pf-home-panel-head'>
-              <h2>
-                <CalendarDays aria-hidden='true' />
-                {t('workspace.reader.catalog.latestUpdates')}
-              </h2>
-              <button className='pf-home-link' type='button' onClick={() => setTab('updates')}>
-                {t('workspace.reader.catalog.seeAll')}
+        {ranking.length > 0 && (
+          <section aria-labelledby='pf-rd-trending' className='pf-rd-card pf-rd-card-navy'>
+            <div className='pf-rd-card-head'>
+              <div className='pf-rd-card-head-start'>
+                <h2 id='pf-rd-trending' className='pf-rd-card-title'>
+                  {t('workspace.reader.catalog.trendingHeading')}
+                </h2>
+                <div
+                  className='pf-rd-tabs'
+                  role='group'
+                  aria-label={t('workspace.reader.catalog.rankingPeriodLabel')}
+                >
+                  {RANKING_PERIODS.map((period) => (
+                    <button
+                      key={period.id}
+                      type='button'
+                      className='pf-rd-tab'
+                      aria-pressed={rankingPeriod === period.id}
+                      onClick={() => setRankingPeriod(period.id)}
+                    >
+                      {t(period.label)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <button type='button' className='pf-rd-card-link' onClick={() => setTab('ranking')}>
+                {t('workspace.reader.catalog.viewRanking')}
                 <ArrowRight size={14} aria-hidden='true' />
               </button>
             </div>
-            <div className='pf-updates-grid'>
-              {latestUpdates.slice(0, HOME_ROW_SIZE).map((item) => {
-                const chapter = chapterInfo[item.id]?.recent[0];
-                return (
-                  <button
-                    key={item.id}
-                    type='button'
-                    className='pf-update-card group'
-                    onClick={() => openDetail(item.id)}
-                  >
-                    <SeriesCover
-                      title={item.title}
-                      coverUrl={chapter?.coverUrl || item.coverUrl}
-                      className='pf-update-cover'
-                    />
-                    <span className='pf-update-copy'>
-                      <strong>{item.title}</strong>
-                      <span>
-                        {chapter
-                          ? t('workspace.reader.catalog.chapterBadge', {
-                              number: chapter.chapterNumber,
-                            })
-                          : t('workspace.reader.catalog.publishedChaptersCount', {
-                              count: item.publishedChapterCount,
-                            })}
-                      </span>
-                    </span>
-                  </button>
-                );
-              })}
+            <div key={rankingPeriod} className='pf-rd-grid'>
+              {ranking.slice(0, HOME_GRID_SIZE).map((item, i) =>
+                homeTile(item, {
+                  rank: i + 1,
+                  priority: i < 3,
+                  sub: [item.genre, viewsLabel(item)].filter(Boolean).join(' · '),
+                }),
+              )}
             </div>
-          </section>
-
-          {rankingAside}
-        </div>
-
-        {recommendations.length > 0 && (
-          <section>
-            <div className='pf-home-panel-head'>
-              <h2>
-                <Star aria-hidden='true' />
-                {t('workspace.reader.catalog.youMayLike')}
-              </h2>
-            </div>
-            {coverGrid(recommendations)}
           </section>
         )}
 
-        <section className='space-y-10'>
-          <div>
-            <h2 className='font-serif text-2xl font-bold text-studio-ink'>
-              {t('workspace.reader.catalog.studiosHeading')}
+        <section aria-labelledby='pf-rd-updates' className='pf-rd-card'>
+          <div className='pf-rd-card-head'>
+            <h2 id='pf-rd-updates' className='pf-rd-card-title'>
+              {t('workspace.reader.catalog.latestUpdates')}
             </h2>
-            <p className='mt-1 text-xs text-studio-ink-subtle'>
-              {t('workspace.reader.catalog.studiosDesc', { count: studios.length })}
-            </p>
+            <button type='button' className='pf-rd-card-link' onClick={() => setTab('updates')}>
+              {t('workspace.reader.catalog.seeAll')}
+              <ArrowRight size={14} aria-hidden='true' />
+            </button>
           </div>
-          {studios.slice(0, HOME_STUDIO_LIMIT).map((studio) => (
-            <Reveal key={studio.studioName}>
-              {sectionHeader(
-                studio.studioName || t('workspace.reader.catalog.unknownStudio'),
-                studio.items.length > STUDIO_ROW_SIZE ? () => setTab('browse') : undefined,
-                t('workspace.reader.catalog.seriesCount', { count: studio.items.length }),
-              )}
-              {coverGrid(studio.items.slice(0, STUDIO_ROW_SIZE))}
-            </Reveal>
-          ))}
+          <div className='pf-rd-grid'>
+            {latestUpdates.slice(0, HOME_GRID_SIZE).map((item) => {
+              const chapter = chapterInfo[item.id]?.recent[0];
+              return homeTile(item, {
+                badge: isRecentlyUpdated(item, now) ? 'up' : undefined,
+                sub: [
+                  chapter
+                    ? t('workspace.reader.catalog.chapterBadge', { number: chapter.chapterNumber })
+                    : t('workspace.reader.catalog.publishedChaptersCount', {
+                        count: item.publishedChapterCount,
+                      }),
+                  updatedAgo(chapter?.publishedAt ?? item.latestPublishedAt),
+                ]
+                  .filter(Boolean)
+                  .join(' · '),
+              });
+            })}
+          </div>
         </section>
+
+        {recommendations.length > 0 && (
+          <section aria-labelledby='pf-rd-for-you' className='pf-rd-card pf-rd-card-coral'>
+            <div className='pf-rd-card-head'>
+              <h2 id='pf-rd-for-you' className='pf-rd-card-title'>
+                {t('workspace.reader.catalog.youMayLike')}
+              </h2>
+            </div>
+            <div className='pf-rd-grid'>
+              {recommendations.map((item) => homeTile(item, { sub: item.studioName }))}
+            </div>
+          </section>
+        )}
+
+        {studios.slice(0, HOME_STUDIO_LIMIT).map((studio, i) => (
+          <Reveal key={studio.studioName}>
+            <section aria-labelledby={`pf-rd-studio-${i}`} className='pf-rd-card'>
+              <div className='pf-rd-card-head'>
+                <div>
+                  <h2 id={`pf-rd-studio-${i}`} className='pf-rd-card-title'>
+                    {studio.studioName || t('workspace.reader.catalog.unknownStudio')}
+                  </h2>
+                  <p className='pf-rd-card-meta'>
+                    {t('workspace.reader.catalog.seriesCount', { count: studio.items.length })}
+                  </p>
+                </div>
+                {studio.items.length > STUDIO_ROW_SIZE && (
+                  <button
+                    type='button'
+                    className='pf-rd-card-link'
+                    onClick={() => setTab('browse')}
+                  >
+                    {t('workspace.reader.catalog.seeAll')}
+                    <ArrowRight size={14} aria-hidden='true' />
+                  </button>
+                )}
+              </div>
+              <div className='pf-rd-grid'>
+                {studio.items
+                  .slice(0, STUDIO_ROW_SIZE)
+                  .map((item) => homeTile(item, { sub: item.genre }))}
+              </div>
+            </section>
+          </Reveal>
+        ))}
 
         <CreatorPlansBanner />
       </div>
@@ -769,7 +859,6 @@ export const PublicCatalogView: React.FC = () => {
           items={heroItems}
           onOpen={openDetail}
           onRead={readFeatured}
-          onRanking={() => setTab('ranking')}
           onSave={!isSignedIn || library ? (id) => void toggleReadLater(id) : undefined}
           savedIds={library?.readLater}
           savingId={savingId}
