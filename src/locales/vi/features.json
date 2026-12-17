@@ -895,6 +895,15 @@
       "successDesc": "Đã tạo Chương {number} cho series.",
       "errorTitle": "Lỗi tạo chương",
       "errorFallback": "Không thể tạo chương mới."
+    },
+    "renumber": {
+      "button": "Đổi số chương",
+      "title": "Đổi số Chương {n}",
+      "save": "Lưu số mới",
+      "saving": "Đang lưu...",
+      "failed": "Không đổi được số chương.",
+      "threadsWarn": "Các tuyến sau vẫn trỏ tới số cũ {n}:",
+      "threadsNote": "Tuyến không tự đổi theo. Sửa tuyến trong lớp cốt truyện nếu cần."
     }
   },
   "chapterList": {

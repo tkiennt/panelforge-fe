@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import React from 'react';
 import { I18nProvider } from '@/lib/i18n';
-import type { ChapterDto } from '@/services/chapter.service';
+import { chapterService, type ChapterDto } from '@/services/chapter.service';
 import { ScriptChapterList } from './ScriptChapterList';
 
 const chapters: ChapterDto[] = [
@@ -208,10 +208,56 @@ describe('ScriptChapterList', () => {
     fireEvent.change(number, { target: { value: '2.5' } });
     fireEvent.submit(number.closest('form')!);
     await waitFor(() =>
-      expect(onCreateChapter).toHaveBeenCalledWith(
-        expect.objectContaining({ chapterNumber: 2.5 }),
-      ),
+      expect(onCreateChapter).toHaveBeenCalledWith(expect.objectContaining({ chapterNumber: 2.5 })),
     );
+  });
+
+  it('RDS-V20: renumbers a PreProduction chapter and lists threads still on the old number', async () => {
+    const update = vi.spyOn(chapterService, 'updateChapter').mockResolvedValue({
+      ...chapters[2],
+      chapterNumber: 2.5,
+      threadsPointingAtOldNumber: [{ threadId: 't-1', title: 'Tuyến Shibuya' }],
+    });
+    const onChapterRenumbered = vi.fn();
+    render(
+      <ScriptChapterList
+        chapters={chapters}
+        canCreateChapter
+        onSelectChapter={vi.fn()}
+        onCreateChapter={vi.fn()}
+        onChapterRenumbered={onChapterRenumbered}
+      />,
+    );
+    expect(screen.queryByTestId('script-renumber-btn-1')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('script-renumber-btn-3'));
+    const input = screen.getByTestId('renumber-chapter-input');
+    fireEvent.change(input, { target: { value: '2.5' } });
+    fireEvent.submit(input.closest('form')!);
+
+    await waitFor(() =>
+      expect(update).toHaveBeenCalledWith('chap-3', {
+        chapterNumber: 2.5,
+        expectedChapterVersion: 1,
+      }),
+    );
+    const warn = await screen.findByTestId('renumber-stale-threads');
+    expect(warn).toHaveTextContent('Các tuyến sau vẫn trỏ tới số cũ 3:');
+    expect(warn).toHaveTextContent('Tuyến Shibuya');
+    expect(onChapterRenumbered).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'chap-3', chapterNumber: 2.5 }),
+    );
+    update.mockRestore();
+  });
+
+  it('hides renumber for roles that cannot create chapters', () => {
+    render(
+      <ScriptChapterList
+        chapters={chapters}
+        onSelectChapter={vi.fn()}
+        onChapterRenumbered={vi.fn()}
+      />,
+    );
+    expect(screen.queryByTestId('script-renumber-btn-3')).not.toBeInTheDocument();
   });
 
   it('shows the empty state for a member when there are no chapters', () => {

@@ -1,7 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { Button, Field, Input, Modal } from '@/shared/ui';
 import type { CreateChapterRequest } from '@/services/chapter.service';
-import { DEFAULT_TARGET_PAGE_COUNT, MAX_CHAPTER_PAGES, parseChapterNumber } from './scriptListModel';
+import {
+  DEFAULT_TARGET_PAGE_COUNT,
+  MAX_CHAPTER_PAGES,
+  parseChapterNumber,
+} from './scriptListModel';
 import { useTranslation } from '@/lib/i18n';
 
 export type CreateChapterHandler = (data: CreateChapterRequest) => Promise<void>;

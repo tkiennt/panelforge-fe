@@ -895,6 +895,15 @@
       "successDesc": "Created Chapter {number} for the series.",
       "errorTitle": "Failed to create chapter",
       "errorFallback": "Could not create a new chapter."
+    },
+    "renumber": {
+      "button": "Change chapter number",
+      "title": "Change the number of Chapter {n}",
+      "save": "Save new number",
+      "saving": "Saving...",
+      "failed": "Could not change the chapter number.",
+      "threadsWarn": "These threads still point at the old number {n}:",
+      "threadsNote": "Threads are not updated automatically. Edit them in the story layer if needed."
     }
   },
   "chapterList": {

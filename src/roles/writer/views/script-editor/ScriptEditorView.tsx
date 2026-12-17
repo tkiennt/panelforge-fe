@@ -48,6 +48,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = (props) => {
     notify,
     handleSelectChapter,
     handleCreateNewChapter,
+    setChapters,
   } = chapter;
   // Nếu chưa chọn Chapter (hoặc vừa vào trang chưa có query chapterId): Hiển thị màn hình Chọn Chương
   if (!currentChapter) {
@@ -60,6 +61,9 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = (props) => {
           loadingChapters={loadingChapters}
           onSelectChapter={(chap) => handleSelectChapter(chap.id)}
           onCreateChapter={canCreateChapter ? handleCreateNewChapter : undefined}
+          onChapterRenumbered={(updated) =>
+            setChapters((prev) => prev.map((c) => (c.id === updated.id ? updated : c)))
+          }
           onShowToast={notify}
           presentationMode={isArtistReference ? 'reference' : 'editor'}
         />
