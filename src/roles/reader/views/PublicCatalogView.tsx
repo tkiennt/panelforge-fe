@@ -334,7 +334,7 @@ export const PublicCatalogView: React.FC = () => {
         )}
       </SeriesCover>
       <div className='min-w-0 flex-1'>
-        <h3 className='line-clamp-2 text-sm font-bold leading-snug text-studio-ink group-hover:text-studio-accent-hover'>
+        <h3 className='line-clamp-2 text-sm font-semibold leading-snug text-studio-ink group-hover:text-studio-accent-hover'>
           {item.title}
         </h3>
         <p className='mt-0.5 truncate text-xs text-studio-ink-subtle'>{item.studioName}</p>
@@ -398,7 +398,7 @@ export const PublicCatalogView: React.FC = () => {
   const sectionHeader = (title: string, onSeeAll?: () => void, meta?: string) => (
     <div className='mb-4 flex items-end justify-between gap-3 border-b border-studio-line-soft/80 pb-2'>
       <div className='min-w-0'>
-        <h2 className='font-serif text-xl font-bold text-studio-ink'>{title}</h2>
+        <h2 className='font-serif text-xl font-semibold text-studio-ink'>{title}</h2>
         {meta && <p className='mt-0.5 text-xs text-studio-ink-subtle'>{meta}</p>}
       </div>
       {onSeeAll && (
@@ -622,7 +622,7 @@ export const PublicCatalogView: React.FC = () => {
 
         <section className='space-y-10'>
           <div>
-            <h2 className='font-serif text-2xl font-bold text-studio-ink'>
+            <h2 className='font-serif text-2xl font-semibold text-studio-ink'>
               {t('workspace.reader.catalog.studiosHeading')}
             </h2>
             <p className='mt-1 text-xs text-studio-ink-subtle'>
