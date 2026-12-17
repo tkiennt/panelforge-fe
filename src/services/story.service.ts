@@ -178,6 +178,13 @@ export interface ChapterStoryboard {
   threads: { id: string; title: string; kind: ThreadKind; status: ThreadStatus }[];
 }
 
+/** A beat anchored to a saved script line; the quote must be part of the line text (B1, B2). */
+export interface BeatAnchor {
+  chapterId: string;
+  scriptLineId?: string;
+  quotedText?: string;
+}
+
 const urls = API_ENDPOINTS.STORY;
 
 export const storyService = {
@@ -246,7 +253,7 @@ export const storyService = {
     payload: {
       title: string;
       kind: ThreadKind;
-      setup: { chapterId: string };
+      setup: BeatAnchor;
       plannedPayoffChapter?: number;
     },
   ) {
@@ -262,7 +269,7 @@ export const storyService = {
   async addBeat(
     seriesId: string,
     threadId: string,
-    payload: { beatKind: BeatKind; chapterId: string; rowVersion: number },
+    payload: BeatAnchor & { beatKind: BeatKind; rowVersion: number },
   ) {
     return (await axiosClient.post<ThreadChange>(urls.THREAD(seriesId, threadId, 'beats'), payload))
       .data;

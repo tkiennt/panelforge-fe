@@ -13,6 +13,7 @@ import {
   DRAFT_CATEGORIES,
   isValidBibleSelection,
 } from '../../components/script/flow/bibleRefSelection';
+import { BeatAttachForm, RetractBeat, type StoryWriteContext } from './PanelBeatControls';
 
 const canonTone: Record<string, SurfaceTone> = {
   CanonLocked: 'success',
@@ -40,24 +41,36 @@ interface Props {
   chapterBeats: StoryboardBeat[];
   canEdit: boolean;
   onCreateEntry: CreateEntry;
+  /** Writer only: attach and retract thread beats (MIG-12). Other roles see beats read-only. */
+  beatContext?: StoryWriteContext;
 }
 
-export function BeatRow({ beat }: { beat: StoryboardBeat }) {
+export function BeatRow({ beat, context }: { beat: StoryboardBeat; context?: StoryWriteContext }) {
   const { t } = useTranslation();
   return (
-    <div className='flex min-w-0 items-start gap-2'>
-      <Badge tone='ai' size='sm' title={t(`features.story.beat.${beat.beatKind}`)}>
-        {beatLetter[beat.beatKind]}
-      </Badge>
-      <div className='min-w-0 text-sm'>
-        <p className='font-semibold text-studio-ink'>{beat.threadTitle}</p>
-        {beat.quotedText && <p className='text-xs text-studio-ink-subtle'>“{beat.quotedText}”</p>}
+    <div>
+      <div className='flex min-w-0 items-start gap-2'>
+        <Badge tone='ai' size='sm' title={t(`features.story.beat.${beat.beatKind}`)}>
+          {beatLetter[beat.beatKind]}
+        </Badge>
+        <div className='min-w-0 text-sm'>
+          <p className='font-semibold text-studio-ink'>{beat.threadTitle}</p>
+          {beat.quotedText && <p className='text-xs text-studio-ink-subtle'>“{beat.quotedText}”</p>}
+        </div>
       </div>
+      {context && <RetractBeat context={context} beat={beat} />}
     </div>
   );
 }
 
-export function PanelLinksColumn({ panel, line, chapterBeats, canEdit, onCreateEntry }: Props) {
+export function PanelLinksColumn({
+  panel,
+  line,
+  chapterBeats,
+  canEdit,
+  onCreateEntry,
+  beatContext,
+}: Props) {
   const { t } = useTranslation();
   const entries = panel?.bibleEntries ?? [];
   const beats = panel?.beats ?? [];
@@ -105,7 +118,7 @@ export function PanelLinksColumn({ panel, line, chapterBeats, canEdit, onCreateE
           <ul className='space-y-2'>
             {beats.map((beat) => (
               <li key={beat.beatId}>
-                <BeatRow beat={beat} />
+                <BeatRow beat={beat} context={beatContext} />
               </li>
             ))}
           </ul>
@@ -119,13 +132,13 @@ export function PanelLinksColumn({ panel, line, chapterBeats, canEdit, onCreateE
           <ul className='space-y-2'>
             {chapterBeats.map((beat) => (
               <li key={beat.beatId}>
-                <BeatRow beat={beat} />
+                <BeatRow beat={beat} context={beatContext} />
               </li>
             ))}
           </ul>
         </section>
       )}
-      {panel && canEdit && (
+      {panel && (canEdit || beatContext) && (
         <section className='space-y-3 border-t border-studio-line-soft pt-4'>
           <h3 className='text-xs font-semibold text-studio-ink-muted'>
             {t('writer.panelMode.selectedLine')}
@@ -139,7 +152,9 @@ export function PanelLinksColumn({ panel, line, chapterBeats, canEdit, onCreateE
               key={line.scriptLineId}
               line={line}
               scriptLineId={line.scriptLineId}
+              canEdit={canEdit}
               onCreateEntry={onCreateEntry}
+              beatContext={beatContext}
             />
           )}
         </section>
@@ -151,11 +166,15 @@ export function PanelLinksColumn({ panel, line, chapterBeats, canEdit, onCreateE
 function LineTools({
   line,
   scriptLineId,
+  canEdit,
   onCreateEntry,
+  beatContext,
 }: {
   line: StoryboardLine;
   scriptLineId: string;
+  canEdit: boolean;
   onCreateEntry: CreateEntry;
+  beatContext?: StoryWriteContext;
 }) {
   const { t } = useTranslation();
   const [excerpt, setExcerpt] = useState(line.text);
@@ -189,46 +208,56 @@ function LineTools({
       >
         <Input value={excerpt} maxLength={300} onChange={(e) => setExcerpt(e.target.value)} />
       </Field>
-      <div className='space-y-2'>
-        <h4 className='text-xs font-semibold text-studio-ink-muted'>
-          {t('writer.panelMode.newEntry')}
-        </h4>
-        {!canHoldEntry ? (
-          <p className='text-xs text-studio-ink-subtle'>{t('writer.panelMode.entryLineType')}</p>
-        ) : (
-          <>
-            <Field label={t('writer.panelMode.entryCategory')} error={nameError}>
-              <Select
-                value={category}
-                onChange={(e) => setCategory(e.target.value as BibleCategory)}
+      {beatContext && (
+        <BeatAttachForm
+          context={beatContext}
+          scriptLineId={scriptLineId}
+          quote={quote}
+          quoteError={Boolean(excerptError)}
+        />
+      )}
+      {canEdit && (
+        <div className='space-y-2 border-t border-studio-line-soft pt-3'>
+          <h4 className='text-xs font-semibold text-studio-ink-muted'>
+            {t('writer.panelMode.newEntry')}
+          </h4>
+          {!canHoldEntry ? (
+            <p className='text-xs text-studio-ink-subtle'>{t('writer.panelMode.entryLineType')}</p>
+          ) : (
+            <>
+              <Field label={t('writer.panelMode.entryCategory')} error={nameError}>
+                <Select
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value as BibleCategory)}
+                >
+                  {DRAFT_CATEGORIES.map((value) => (
+                    <option key={value} value={value}>
+                      {getCategoryLabel(value, t)}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              {result === 'created' && (
+                <Alert tone='success' announce>
+                  {t('writer.panelMode.entryCreated')}
+                </Alert>
+              )}
+              {result === 'failed' && (
+                <Alert tone='danger'>{t('writer.panelMode.entryFailed')}</Alert>
+              )}
+              <Button
+                size='sm'
+                variant='secondary'
+                loading={busy}
+                disabled={busy || !quote || Boolean(excerptError) || Boolean(nameError)}
+                onClick={() => void createEntry()}
               >
-                {DRAFT_CATEGORIES.map((value) => (
-                  <option key={value} value={value}>
-                    {getCategoryLabel(value, t)}
-                  </option>
-                ))}
-              </Select>
-            </Field>
-            {result === 'created' && (
-              <Alert tone='success' announce>
-                {t('writer.panelMode.entryCreated')}
-              </Alert>
-            )}
-            {result === 'failed' && (
-              <Alert tone='danger'>{t('writer.panelMode.entryFailed')}</Alert>
-            )}
-            <Button
-              size='sm'
-              variant='secondary'
-              loading={busy}
-              disabled={busy || !quote || Boolean(excerptError) || Boolean(nameError)}
-              onClick={() => void createEntry()}
-            >
-              {t('writer.panelMode.createEntry')}
-            </Button>
-          </>
-        )}
-      </div>
+                {t('writer.panelMode.createEntry')}
+              </Button>
+            </>
+          )}
+        </div>
+      )}
     </div>
   );
 }

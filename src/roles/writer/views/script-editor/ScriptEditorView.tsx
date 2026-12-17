@@ -178,6 +178,8 @@ function ScriptWorkspace({
         {panels.isOn && (
           <ScriptPanelMode
             chapterId={chapter.currentChapter.id}
+            seriesId={chapter.seriesId || chapter.currentChapter.seriesId}
+            isWriter={chapter.isWriterRole}
             canEdit={chapter.canEditScript && !chapter.isChapterLocked}
             savedLines={pages.chapterScriptLines}
             hasUnsavedText={versions.hasFlowDirty}

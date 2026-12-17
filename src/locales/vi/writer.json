@@ -911,6 +911,12 @@
     "entryNameInvalid": "Tên mục Bible cần 2–100 ký tự và có chữ.",
     "entryLineType": "Chỉ gắn mục Bible vào dòng lời dẫn, dẫn truyện hoặc SFX.",
     "entryFailed": "Chưa gắn được mục Bible. Xem thông báo lưu kịch bản rồi thử lại.",
-    "entryCreated": "Đã tạo mục Bible nháp và gắn vào dòng."
+    "entryCreated": "Đã tạo mục Bible nháp và gắn vào dòng.",
+    "attachBeat": "Gắn dấu mốc tuyến",
+    "thread": "Tuyến truyện",
+    "pickThread": "Chọn tuyến",
+    "newThread": "Tuyến mới, thiết lập ở dòng này",
+    "attach": "Gắn dấu mốc",
+    "createThread": "Tạo tuyến từ dòng"
   }
 }

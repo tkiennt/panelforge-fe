@@ -911,6 +911,12 @@
     "entryNameInvalid": "A Bible entry name needs 2–100 characters with letters.",
     "entryLineType": "Bible entries link only to action, caption or SFX lines.",
     "entryFailed": "The Bible entry was not linked. Check the save message and try again.",
-    "entryCreated": "Draft Bible entry created and linked to the line."
+    "entryCreated": "Draft Bible entry created and linked to the line.",
+    "attachBeat": "Attach thread beat",
+    "thread": "Plot thread",
+    "pickThread": "Pick a thread",
+    "newThread": "New thread, set up on this line",
+    "attach": "Attach beat",
+    "createThread": "Create thread from line"
   }
 }

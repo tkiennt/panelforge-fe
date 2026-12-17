@@ -96,6 +96,8 @@ function renderMode(props: Partial<Parameters<typeof ScriptPanelMode>[0]> = {}) 
       <I18nProvider>
         <ScriptPanelMode
           chapterId='c1'
+          seriesId='s1'
+          isWriter={false}
           canEdit
           savedLines={[]}
           hasUnsavedText={false}
@@ -169,7 +171,7 @@ describe('ScriptPanelMode', () => {
   });
 
   it('shows no edit controls to read-only roles', async () => {
-    renderMode({ canEdit: false, selected: { pageNumber: 1, panelNumber: 1 } });
+    renderMode({ canEdit: false, isWriter: false, selected: { pageNumber: 1, panelNumber: 1 } });
     await screen.findAllByTestId('panel-mode-card');
     expect(screen.queryByRole('button', { name: /Sửa khung/ })).not.toBeInTheDocument();
     expect(screen.queryByText('Dòng đang chọn')).not.toBeInTheDocument();

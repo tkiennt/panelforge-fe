@@ -10,6 +10,7 @@ import {
 } from '@/services/story.service';
 import { Alert, Badge, Button, Card, IconButton, Spinner } from '@/shared/ui';
 import { PanelLinksColumn, type CreateEntry } from './PanelLinksColumn';
+import type { StoryWriteContext } from './PanelBeatControls';
 
 export interface PanelRef {
   pageNumber: number;
@@ -18,6 +19,9 @@ export interface PanelRef {
 
 interface Props {
   chapterId: string;
+  seriesId?: string;
+  /** Series Writer: attaches and retracts thread beats; other roles only read them. */
+  isWriter: boolean;
   /** Writer on an unlocked script: may create Bible entries from a line. */
   canEdit: boolean;
   /** Changes identity after every working-copy save; the storyboard only shows saved lines. */
@@ -33,6 +37,8 @@ interface Props {
 /** MIG-11: read-only "Theo khung" view of the chapter script. Editing happens in text mode (MIG-Q3). */
 export function ScriptPanelMode({
   chapterId,
+  seriesId,
+  isWriter,
   canEdit,
   savedLines,
   hasUnsavedText,
@@ -46,6 +52,12 @@ export function ScriptPanelMode({
   const storyboard = useQuery({
     queryKey: ['chapter-storyboard', chapterId],
     queryFn: () => storyService.storyboard(chapterId),
+    retry: false,
+  });
+  const threads = useQuery({
+    queryKey: ['story-threads', seriesId],
+    queryFn: () => storyService.threads(seriesId!),
+    enabled: isWriter && Boolean(seriesId),
     retry: false,
   });
   const { refetch } = storyboard;
@@ -78,6 +90,16 @@ export function ScriptPanelMode({
   return (
     <Board
       data={storyboard.data}
+      beatContext={
+        isWriter && seriesId
+          ? {
+              seriesId,
+              chapterId: storyboard.data.chapter.id,
+              threads: threads.data ?? [],
+              onChanged: () => void Promise.all([refetch(), threads.refetch()]),
+            }
+          : undefined
+      }
       canEdit={canEdit}
       hasUnsavedText={hasUnsavedText}
       selected={selected}
@@ -98,7 +120,11 @@ function Board({
   onSelectPanel,
   onEditPanel,
   onCreateEntry,
-}: Omit<Props, 'chapterId' | 'savedLines'> & { data: ChapterStoryboard }) {
+  beatContext,
+}: Omit<Props, 'chapterId' | 'seriesId' | 'isWriter' | 'savedLines'> & {
+  data: ChapterStoryboard;
+  beatContext?: StoryWriteContext;
+}) {
   const { t } = useTranslation();
   const [lineOrder, setLineOrder] = useState<number | null>(null);
   const pages = data.pages;
@@ -247,6 +273,7 @@ function Board({
             chapterBeats={data.chapterBeats}
             canEdit={canEdit}
             onCreateEntry={onCreateEntry}
+            beatContext={beatContext}
           />
         </div>
       </div>
