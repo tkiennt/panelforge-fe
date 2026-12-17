@@ -910,8 +910,10 @@
       "cancel": "Huỷ",
       "inReviewDirty": "Bạn đã lưu thay đổi sau lần gửi duyệt gần nhất. Producer chỉ bắt đầu sản xuất được khi bạn gửi duyệt lại.",
       "resubmitConfirmTitle": "Gửi duyệt lại kịch bản Chương {n}?",
-      "recallConfirmBody": "Kịch bản về lại bản nháp. Góp ý và ghi chú của Editor vẫn giữ nguyên.",
-      "recallConfirmTitle": "Rút kịch bản Chương {n} về sửa?"
+      "recallConfirmBody": "Producer chưa bắt đầu sản xuất được chương này cho tới khi bạn gửi duyệt lại.",
+      "recallConfirmTitle": "Rút Chương {n} về bản thảo?",
+      "recallKeep": "Giữ lại",
+      "recallConfirm": "Rút về bản thảo"
     },
     "comments": {
       "title": "Góp ý chưa xử lý ({count})",

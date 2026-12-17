@@ -910,8 +910,10 @@
       "cancel": "Cancel",
       "inReviewDirty": "You saved changes after the last submission. The Producer can start production only after you submit again.",
       "resubmitConfirmTitle": "Submit the chapter {n} script again?",
-      "recallConfirmBody": "The script will return to Draft status. Editor comments and review notes will be preserved.",
-      "recallConfirmTitle": "Recall chapter {n} script for editing?"
+      "recallConfirmBody": "Producer can't start production on this chapter until you resubmit it.",
+      "recallConfirmTitle": "Move Chapter {n} back to draft?",
+      "recallKeep": "Keep it",
+      "recallConfirm": "Move back to draft"
     },
     "comments": {
       "title": "Open comments ({count})",

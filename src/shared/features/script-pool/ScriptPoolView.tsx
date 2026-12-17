@@ -20,6 +20,7 @@ import {
   Button,
   ButtonLink,
   Card,
+  ConfirmDialog,
   EmptyState,
   Field,
   Input,
@@ -67,6 +68,7 @@ function Pool({
 }) {
   const { t } = useTranslation();
   const [starting, setStarting] = useState<ScriptPoolChapterDto | null>(null);
+  const [recalling, setRecalling] = useState<ScriptPoolChapterDto | null>(null);
   const pool = useQuery({
     queryKey: ['script-pool', seriesId],
     queryFn: () => scriptPoolService.get(seriesId),
@@ -96,7 +98,7 @@ function Pool({
     seriesId,
     busy: recall.isPending,
     onStart: setStarting,
-    onRecall: (chapterId) => recall.mutate(chapterId),
+    onRecall: setRecalling,
   };
   return (
     <div className='min-w-0 space-y-4 px-4 py-5 text-studio-ink [overflow-wrap:anywhere] md:px-7'>
@@ -137,6 +139,22 @@ function Pool({
       {role === 'WRITER' && data.outsidePool && (
         <OutsidePool workspaceId={workspaceId} seriesId={seriesId} rows={data.outsidePool} />
       )}
+      {/* RDS-V42: dòng chương rời kho ngay khi rút, nên hỏi trước; ConfirmDialog focus đầu vào "Giữ lại". */}
+      <ConfirmDialog
+        isOpen={recalling !== null}
+        title={t('production.scriptStudio.lifecycle.recallConfirmTitle', {
+          n: recalling?.chapterNumber ?? '',
+        })}
+        description={t('production.scriptStudio.lifecycle.recallConfirmBody')}
+        confirmLabel={t('production.scriptStudio.lifecycle.recallConfirm')}
+        cancelLabel={t('production.scriptStudio.lifecycle.recallKeep')}
+        closeLabel={t('common.actions.close')}
+        onConfirm={() => {
+          if (recalling) recall.mutate(recalling.chapterId);
+          setRecalling(null);
+        }}
+        onCancel={() => setRecalling(null)}
+      />
       {starting && (
         <StartProductionModal
           isOpen
@@ -230,7 +248,7 @@ interface RowActions {
   seriesId: string;
   busy: boolean;
   onStart: (row: ScriptPoolChapterDto) => void;
-  onRecall: (chapterId: string) => void;
+  onRecall: (row: ScriptPoolChapterDto) => void;
 }
 
 function PoolRow({
@@ -319,7 +337,7 @@ function PoolRow({
             >
               {t('common.actions.writeScript')}
             </ButtonLink>
-            <Button size='sm' disabled={busy} onClick={() => onRecall(row.chapterId)}>
+            <Button size='sm' disabled={busy} onClick={() => onRecall(row)}>
               {t('features.scriptPool.recall')}
             </Button>
           </>

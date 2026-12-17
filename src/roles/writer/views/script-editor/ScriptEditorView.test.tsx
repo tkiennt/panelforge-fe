@@ -2072,4 +2072,66 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: /Gửi duyệt/i }));
     await waitFor(() => expect(chapterService.submitChapterScript).toHaveBeenCalled());
   }, 15000);
+  it('RDS-V42: header "Rút về bản thảo" asks first; "Giữ lại" sends no request', async () => {
+    const inReview = {
+      ...mockChapters[0],
+      status: 'PreProduction' as const,
+      isScriptFrozen: false,
+      scriptStatus: 'InReview' as const,
+    };
+    vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue({
+      items: [inReview],
+      totalCount: 1,
+      pageIndex: 1,
+      pageSize: 50,
+      totalPages: 1,
+    });
+    vi.mocked(chapterService.getChapterById).mockResolvedValue(inReview);
+    vi.mocked(chapterService.recallScript).mockResolvedValue({} as any);
+
+    const headerRef: { current: FocusHeaderConfig | null } = { current: null };
+    const HeaderHost: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+      const [config, setConfig] = useState<FocusHeaderConfig | null>(null);
+      headerRef.current = config;
+      const value = useMemo(() => ({ isInsideFocusLayout: true, setHeaderConfig: setConfig }), []);
+      return <FocusHeaderContext.Provider value={value}>{children}</FocusHeaderContext.Provider>;
+    };
+    render(
+      <MemoryRouter initialEntries={['/workspaces/ws-1/series/ser-1/script?chapterId=chap-1']}>
+        <ConfirmProvider>
+          <HeaderHost>
+            <Routes>
+              <Route
+                path='/workspaces/:workspaceId/series/:seriesId/script'
+                element={<ScriptEditorView workspaceRole='WRITER' />}
+              />
+            </Routes>
+          </HeaderHost>
+        </ConfirmProvider>
+      </MemoryRouter>,
+    );
+
+    await screen.findByText(/Họ đang di chuyển/);
+    await waitFor(() => expect(headerRef.current?.onWithdrawStage).toBeDefined());
+
+    await act(async () => {
+      headerRef.current?.onWithdrawStage?.();
+    });
+    let dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('Rút Chương 1 về bản thảo?');
+    expect(dialog).toHaveTextContent(
+      'Producer chưa bắt đầu sản xuất được chương này cho tới khi bạn gửi duyệt lại.',
+    );
+    const keep = within(dialog).getByRole('button', { name: 'Giữ lại' });
+    expect(keep).toHaveFocus();
+    await userEvent.click(keep);
+    expect(chapterService.recallScript).not.toHaveBeenCalled();
+
+    await act(async () => {
+      headerRef.current?.onWithdrawStage?.();
+    });
+    dialog = await screen.findByRole('dialog');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Rút về bản thảo' }));
+    await waitFor(() => expect(chapterService.recallScript).toHaveBeenCalledWith('chap-1'));
+  }, 15000);
 });

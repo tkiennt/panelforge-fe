@@ -637,6 +637,14 @@ export function useScriptWorkingCopy(
 
   const handleRecallScript = useCallback(async () => {
     if (!currentChapter?.id || isRecalling) return;
+    // RDS-V42: chương rời Kho kịch bản ngay khi rút, nên hỏi trước; focus đầu vào "Giữ lại".
+    const confirmed = await confirm({
+      title: t('scriptStudio.lifecycle.recallConfirmTitle', { n: currentChapter.chapterNumber }),
+      description: t('scriptStudio.lifecycle.recallConfirmBody'),
+      confirmLabel: t('scriptStudio.lifecycle.recallConfirm'),
+      cancelLabel: t('scriptStudio.lifecycle.recallKeep'),
+    });
+    if (!confirmed) return;
     try {
       setIsRecalling(true);
       await chapterService.recallScript(currentChapter.id);
@@ -655,7 +663,7 @@ export function useScriptWorkingCopy(
     } finally {
       setIsRecalling(false);
     }
-  }, [currentChapter?.id, isRecalling, notify, t]);
+  }, [currentChapter?.id, currentChapter?.chapterNumber, isRecalling, notify, t, confirm]);
 
   return {
     loadingScript,
