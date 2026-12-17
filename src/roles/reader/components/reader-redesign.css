@@ -776,7 +776,7 @@
  * dùng utility studio-*. Đặt lại --studio-* ở :root khi khu độc giả đang mở để
  * mọi trang, kể cả modal portal ra <body>, theo bảng màu Redesign.
  * Độ đặc hiệu cao hơn :root[data-theme='dark'] để khu độc giả luôn sáng. */
-:root:root:has(.pf-reader-shell, .pf-chapter-reader) {
+:root:root:has(.pf-reader-shell, .pf-chapter-reader, .pf-auth-rd[open]) {
   color-scheme: light;
   --font-serif: var(--rd-font);
   --font-display: var(--rd-font);
@@ -1736,4 +1736,177 @@
   border: 0;
   border-radius: var(--rd-radius-card);
   box-shadow: var(--rd-card-shadow);
+}
+
+/* ─── Đăng nhập / Đăng ký (AuthGateModal, dùng chung mọi vai trò) theo mẫu AuthPage ─── */
+
+.pf-auth-rd {
+  border-radius: var(--rd-radius-card);
+  font-family: var(--rd-font);
+}
+.pf-auth-stage {
+  position: relative;
+  display: none;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.75rem;
+  overflow: hidden;
+  padding: 2rem;
+  background: var(--rd-navy-stage);
+  color: #ffffff;
+}
+@media (min-width: 48rem) {
+  .pf-auth-stage {
+    display: flex;
+  }
+}
+.pf-auth-logo {
+  width: auto;
+  height: 2rem;
+}
+.pf-auth-covers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  width: min(100%, 20rem);
+  margin-inline: auto;
+  transform: rotate(-6deg);
+}
+.pf-auth-covers img {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  border-radius: var(--rd-radius-cover);
+  box-shadow: 0 12px 28px rgb(0 0 0 / 45%);
+  object-fit: cover;
+}
+.pf-auth-copy {
+  display: grid;
+  gap: 0.6rem;
+}
+.pf-auth-icon {
+  display: inline-grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 18%);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 8%);
+  color: var(--rd-gold);
+}
+.pf-auth-lead {
+  font-size: clamp(1.5rem, 2.4vw, 1.875rem);
+  font-weight: 800;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.pf-auth-body,
+.pf-auth-footnote {
+  color: var(--rd-stage-meta);
+  font-size: 0.875rem;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+.pf-auth-footnote {
+  font-size: 0.75rem;
+}
+.pf-auth-benefits {
+  display: grid;
+  gap: 0.4rem;
+  font-size: 0.875rem;
+}
+.pf-auth-benefits li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+.pf-auth-benefits svg {
+  margin-top: 0.15rem;
+  color: var(--rd-primary);
+}
+.pf-auth-panel {
+  min-width: 0;
+  padding: clamp(1.5rem, 3vw, 2rem);
+  background: var(--rd-surface);
+}
+.pf-auth-segment {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-bottom: 1.5rem;
+  padding: 0.25rem;
+  border-radius: 999px;
+  background: var(--rd-canvas);
+}
+.pf-auth-segment button {
+  height: 2.5rem;
+  border-radius: 999px;
+  color: var(--rd-meta);
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 150ms,
+    color 150ms;
+}
+.pf-auth-segment button:hover {
+  color: var(--rd-ink);
+}
+.pf-auth-segment button[aria-pressed='true'] {
+  background: var(--rd-surface);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 10%);
+  color: var(--rd-ink);
+}
+.pf-auth-segment button:focus-visible {
+  outline: 2px solid var(--rd-primary);
+  outline-offset: 2px;
+}
+.pf-auth-panel .pf-title-stroke,
+.pf-auth-panel .pf-doodle {
+  display: none;
+}
+.pf-auth-panel h1,
+.pf-auth-panel h2 {
+  font-family: var(--rd-font);
+  font-weight: 800;
+}
+/* Form đăng nhập dùng "khung truyện cắt góc" (styles/modules/auth.css): đổi sang nút/ô bo tròn xanh. */
+.pf-auth-panel .pf-auth {
+  --auth-ink: #18181b;
+  --auth-text: #3b3a38;
+  --auth-text-2: #5e5c58;
+  --auth-line: #e6e3de;
+  --auth-accent: #2f6bff;
+  --auth-accent-2: #1f55e0;
+  --auth-danger: #e5253c;
+}
+.pf-auth-panel .pf-panel-layer {
+  border-radius: 12px;
+  clip-path: none;
+}
+.pf-auth-panel .pf-btn .pf-panel-layer {
+  border-radius: 999px;
+}
+.pf-auth-panel .pf-panel-shadow {
+  display: none;
+}
+.pf-auth-panel .pf-btn:is(:hover, :active):not(:disabled) {
+  transform: none;
+}
+.pf-auth-panel .pf-btn-primary .pf-panel-frame {
+  background: var(--auth-accent);
+}
+.pf-auth-panel .pf-btn-primary:disabled .pf-panel-fill {
+  background: #9db8ff;
+}
+.pf-auth-panel .pf-btn-primary {
+  box-shadow: 0 6px 16px rgb(47 107 255 / 22%);
+  border-radius: 999px;
+}
+.pf-auth-panel .pf-btn-arrow {
+  border-left-color: rgb(255 255 255 / 30%);
+}
+.pf-auth-panel .pf-btn-secondary .pf-panel-frame {
+  background: var(--auth-line);
+}
+.pf-auth-panel .pf-btn-secondary:hover:not(:disabled) .pf-panel-fill {
+  background: #f7f6f3;
 }
