@@ -517,7 +517,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
 
     const topBanner = await screen.findByTestId('script-frozen-banner');
     expect(topBanner).toBeInTheDocument();
-    expect(topBanner).toHaveTextContent('Thẻ xem nhanh vẫn dùng được qua hover hoặc Ctrl+.');
+    expect(topBanner).toHaveTextContent('Thẻ xem nhanh vẫn mở bằng rê chuột hoặc Ctrl+.');
   });
 
   it('SCR-14 / BR-11: xử lý 409 CONFLICT trên saveChapterScript hiện thông báo chuẩn, giữ thay đổi chưa lưu và không tự gửi lại', async () => {
@@ -547,10 +547,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
 
     // Chèn mẫu định dạng nhanh để tạo thay đổi chưa lưu
     await user.click(await screen.findByTestId('script-actions-trigger'));
-    expect(screen.getByRole('button', { name: 'Thêm dòng kịch bản' })).toHaveAttribute(
-      'title',
-      'Thêm dòng kịch bản',
-    );
+    expect(screen.getByRole('button', { name: 'Thêm dòng kịch bản' })).toBeVisible();
     await user.click(screen.getByTestId('rail-ai-btn'));
     await user.click(await screen.findByTestId('quick-template-sfx'));
 
@@ -861,7 +858,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
     );
   });
 
-  it('hiển thị link "Mở Series Bible để duyệt Canon" trên Gate 1 blocker banner (F#24)', async () => {
+  it('hiển thị link "Mở Bible" trên Gate 1 blocker banner (F#24)', async () => {
     vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue({
       items: [
         {
@@ -890,7 +887,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
     renderView();
 
     expect(await screen.findByTestId('start-blocked-banner')).toBeInTheDocument();
-    expect(screen.getByText('Mở Series Bible')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Mở Bible' })).toBeInTheDocument();
   });
 
   describe('AI Copilot viết lại dòng thoại (writer.rewrite)', () => {
@@ -1365,7 +1362,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
       });
       expect(chapterService.saveScriptWorkingCopy).not.toHaveBeenCalled();
 
-      // Tạo thay đổi chưa lưu qua mẫu nhanh SFX (GooeyMenu có delay 200ms trước khi mở popover)
+      // Tạo thay đổi chưa lưu qua mẫu nhanh SFX
       fireEvent.click(screen.getByTestId('script-actions-trigger'));
       fireEvent.click(screen.getByTestId('rail-ai-btn'));
       await act(async () => {

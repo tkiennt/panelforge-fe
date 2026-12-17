@@ -701,7 +701,7 @@
         "panel": "Panel",
         "action": "Narration",
         "character": "Character",
-        "parens": "( ) Parens",
+        "parens": "Parenthetical",
         "dialogue": "Dialogue",
         "caption": "Caption",
         "sfx": "SFX"
