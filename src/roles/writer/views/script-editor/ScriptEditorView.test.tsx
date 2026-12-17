@@ -521,6 +521,10 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
     const topBanner = await screen.findByTestId('script-frozen-banner');
     expect(topBanner).toBeInTheDocument();
     expect(topBanner).toHaveTextContent('Thẻ xem nhanh vẫn mở bằng rê chuột hoặc Ctrl+.');
+    // RDS-V23: nhãn Sổ nhãn, không khẳng định đã giao việc khi task còn chưa giao.
+    expect(topBanner).toHaveTextContent('Kịch bản đã khoá');
+    expect(topBanner).toHaveTextContent('Producer giao trang cho Artist, Letterer trong lưới việc.');
+    expect(topBanner).not.toHaveTextContent('Đã giao cho Artist');
   });
 
   it('SCR-14 / BR-11: xử lý 409 CONFLICT trên saveChapterScript hiện thông báo chuẩn, giữ thay đổi chưa lưu và không tự gửi lại', async () => {

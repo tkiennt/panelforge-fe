@@ -501,7 +501,7 @@
     "unsaved": "Unsaved",
     "retry": "Retry",
     "frozenBadge": "Script locked (read-only)",
-    "frozenHandoffDesc": "Handed to the Artist for pencils and panel layout.",
+    "frozenHandoffDesc": "Producer assigns pages to the Artist and Letterer in the task grid.",
     "frozenReadOnlyDesc": "The script is read-only. Quick-view cards still open on hover or Ctrl+.",
     "unfreezeBtn": "Unfreeze script",
     "unfreezeReasonLabel": "Unlock reason",
@@ -518,7 +518,7 @@
     "referenceBadge": "Reference",
     "systemNormal": "All clear",
     "frozenTitle": "Script locked (read-only)",
-    "frozenHandedOff": "Handed to the Artist for pencils and panel layout.",
+    "frozenHandedOff": "Script frozen. Producer assigns pages to the Artist and Letterer in the task grid.",
     "frozenHint": "The script is read-only. Quick-view cards still open on hover or Ctrl+.",
     "unfreezeReason": "Unfreeze reason",
     "openBibleToApprove": "Open Series Bible to approve Canon",
@@ -813,7 +813,7 @@
     "status": {
       "Draft": "Draft",
       "InReview": "Awaiting script review",
-      "Frozen": "Script locked"
+      "Frozen": "Script frozen"
     },
     "noDueDate": "No deadline",
     "releaseDateMeta": "Release {date}",

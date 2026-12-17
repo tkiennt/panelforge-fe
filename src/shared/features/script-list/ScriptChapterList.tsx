@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { BookOpen, CheckCircle2, ChevronRight, Clock, Hash, Lock, Plus } from 'lucide-react';
+import { BookOpen, CheckCircle2, ChevronRight, Clock, Hash, Plus, Snowflake } from 'lucide-react';
 import { PageContainer } from '@/shared/components/PageContainer';
 import { Button, PageHeader, StatusBadge } from '@/shared/ui';
 import type { ChapterDto } from '@/services/chapter.service';
@@ -85,7 +85,7 @@ export const ScriptChapterList: React.FC<ScriptChapterListProps> = ({
       {
         id: 'frozen',
         label: tf('scriptList.filterFrozen'),
-        icon: <Lock aria-hidden='true' />,
+        icon: <Snowflake aria-hidden='true' />,
         tone: 'neutral',
         match: isScriptFrozen,
       },

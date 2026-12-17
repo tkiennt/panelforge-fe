@@ -10,6 +10,7 @@ export type StatusIconName =
   | 'shield-check'
   | 'triangle-alert'
   | 'ban'
+  | 'snowflake'
   | 'sparkles';
 
 export type StatusKind =
@@ -66,7 +67,7 @@ export const STATUS_TONES: Record<StatusKind, StatusToneMap> = {
   script: {
     Draft: common('neutral', 'circle', 'draft'),
     InReview: common('warning', 'clock', 'underReview'),
-    Frozen: common('success', 'lock', 'scriptFrozen'),
+    Frozen: common('success', 'snowflake', 'scriptFrozen'),
   },
   stageTask: {
     Unassigned: common('neutral', 'circle', 'unassigned'),

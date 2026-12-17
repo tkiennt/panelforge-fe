@@ -860,7 +860,7 @@
     "filterApproved": "Script approved",
     "statusPreProduction": "Pre-production",
     "statusInProgress": "In progress",
-    "statusFrozen": "Script locked",
+    "statusFrozen": "Script frozen",
     "statusApproved": "Approved",
     "statusPublished": "Published",
     "readDemo": "Read demo",
