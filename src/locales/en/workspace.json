@@ -806,7 +806,9 @@
       "directionLtr": "Comic (left → right)",
       "directionVertical": "Webtoon (vertical scroll)",
       "lastUpdated": "Updated",
-      "chapterUnit": "chapters"
+      "chapterUnit": "chapters",
+      "readIn": "Read in",
+      "sortLabel": "Sort chapters"
     },
     "readerPage": {
       "readingArea": "Reading area",

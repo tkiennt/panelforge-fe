@@ -806,7 +806,9 @@
       "directionLtr": "Comic (trái → phải)",
       "directionVertical": "Webtoon (cuộn dọc)",
       "lastUpdated": "Cập nhật",
-      "chapterUnit": "chương"
+      "chapterUnit": "chương",
+      "readIn": "Đọc bằng",
+      "sortLabel": "Sắp xếp chương"
     },
     "readerPage": {
       "readingArea": "Vùng đọc truyện",
