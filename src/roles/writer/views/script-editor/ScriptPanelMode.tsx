@@ -133,11 +133,12 @@ function Board({
         .flatMap((page) => page.panels.map((panel) => ({ page, panel })))
         .find(({ panel }) => panel.panelId === urlPanelId)
     : undefined;
-  const page = byUrl?.page ?? pages.find((p) => p.pageNumber === selected?.pageNumber) ?? pages[0];
-  const panel =
-    byUrl?.panel ??
-    page?.panels.find((p) => p.panelNumber === selected?.panelNumber) ??
-    page?.panels[0];
+  // The selection wins; the URL only seeds it (deep link), since the URL updates a render after the state.
+  const bySelected = pages.find((p) => p.pageNumber === selected?.pageNumber);
+  const page = bySelected ?? byUrl?.page ?? pages[0];
+  const panel = bySelected
+    ? (page?.panels.find((p) => p.panelNumber === selected?.panelNumber) ?? page?.panels[0])
+    : (byUrl?.panel ?? page?.panels[0]);
   const line = panel?.lines.find((l) => l.lineOrder === lineOrder);
   // Keep the parent's selection and the URL on the panel actually shown (deep link, first panel fallback).
   const shownPage = page?.pageNumber;

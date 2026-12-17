@@ -182,4 +182,13 @@ describe('ScriptPanelMode', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Trang sau' }));
     expect(onSelectPanel).toHaveBeenCalledWith({ pageNumber: 2, panelNumber: 0 }, null);
   });
+
+  it('keeps the selected page while the URL still names a panel of the previous page', async () => {
+    const { onSelectPanel } = renderMode({
+      selected: { pageNumber: 2, panelNumber: 0 },
+      urlPanelId: 'p1',
+    });
+    expect(await screen.findByText(/2\/2/)).toBeInTheDocument();
+    expect(onSelectPanel).not.toHaveBeenCalledWith({ pageNumber: 1, panelNumber: 1 }, 'p1');
+  });
 });

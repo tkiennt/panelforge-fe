@@ -1,6 +1,6 @@
 import { Navigate, useSearchParams } from 'react-router-dom';
 import { buildChapterProductionUrl } from '@/app/routePaths';
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { FileText, LayoutGrid } from 'lucide-react';
 import { Button } from '@/shared/ui';
 import type { LinkNewEntry } from '../../components/script/flow/ScreenplayFlowEditor';
@@ -223,7 +223,16 @@ function usePanelMode(
   const registerLinkNewEntry = useCallback((link: LinkNewEntry | null) => {
     linkRef.current = link;
   }, []);
-  const writeParams = (mode: 'text' | 'panels', panelId: string | null) =>
+  const urlPanelId = params.get('panelId');
+  const writtenPanelId = useRef(urlPanelId);
+  // A panelId this hook did not write (the storyboard's "Mở trong kịch bản") replaces the selection.
+  useEffect(() => {
+    if (urlPanelId === writtenPanelId.current) return;
+    writtenPanelId.current = urlPanelId;
+    if (urlPanelId) setSelected(null);
+  }, [urlPanelId]);
+  const writeParams = (mode: 'text' | 'panels', panelId: string | null) => {
+    writtenPanelId.current = panelId;
     setParams(
       (prev) => {
         const next = new URLSearchParams(prev);
@@ -235,10 +244,11 @@ function usePanelMode(
       },
       { replace: true },
     );
+  };
   return {
     isOn,
     selected,
-    urlPanelId: params.get('panelId'),
+    urlPanelId,
     registerLinkNewEntry,
     select(panel: PanelRef, panelId: string | null) {
       setSelected(panel);
