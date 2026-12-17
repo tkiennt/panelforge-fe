@@ -18,6 +18,9 @@ import { panelService } from '@/services/panel.service';
 import { chapterCastService } from '@/services/chapterCast.service';
 import { aiAgentsService } from '@/services/aiAgents.service';
 
+// Dải Arc/tuyến có test riêng (ScriptStoryStrip.test.tsx) và cần QueryClient.
+vi.mock('./ScriptStoryStrip', () => ({ ScriptStoryStrip: () => null }));
+
 vi.mock('@/services/page.service', () => ({
   pageService: {
     getPagesByChapter: vi.fn(),
