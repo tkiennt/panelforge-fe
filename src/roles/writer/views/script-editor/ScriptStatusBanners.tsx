@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Lock, AlertTriangle } from 'lucide-react';
+import { Lock } from 'lucide-react';
 import { Alert, Badge } from '@/shared/ui';
 import type { SelectedChapterScriptInfo } from './useChapterScriptInfo';
 import type { ScriptDraft } from './useScriptDraft';
@@ -76,23 +76,21 @@ export function ScriptStatusBanners({ chapter, draft }: ScriptStatusBannersProps
       {/* Gate 1 bị chặn: còn biến thể Bible chưa khoá Canon (F#24) */}
       {isStartBlocked && (chapterCast?.gate?.blockers?.length ?? 0) > 0 && (
         <Alert
-          tone='danger'
+          tone='warning'
           announce
           data-testid='start-blocked-banner'
-          icon={<AlertTriangle className='size-4' aria-hidden='true' />}
           className='shrink-0 rounded-none border-x-0 border-t-0'
           action={
             workspaceId && seriesId ? (
               <Link
                 to={`/workspaces/${workspaceId}/series/${seriesId}/bible`}
-                className='font-semibold text-studio-danger underline underline-offset-2 hover:no-underline'
+                className='font-semibold text-studio-ink underline-offset-2 hover:underline'
               >
                 {t('writer.statusDrawer.openBibleForCanon')}
               </Link>
             ) : undefined
           }
         >
-          <strong>{t('writer.statusDrawer.gate1WriterBannerTitle')}</strong>{' '}
           {t('writer.statusDrawer.startBlockedCount', {
             count: chapterCast?.gate?.blockers?.length ?? 0,
           })}

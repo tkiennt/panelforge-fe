@@ -858,7 +858,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
     );
   });
 
-  it('hiển thị link "Mở Series Bible để duyệt Canon" trên Gate 1 blocker banner (F#24)', async () => {
+  it('hiển thị link "Mở Bible" trên Gate 1 blocker banner (F#24)', async () => {
     vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue({
       items: [
         {
@@ -887,7 +887,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
     renderView();
 
     expect(await screen.findByTestId('start-blocked-banner')).toBeInTheDocument();
-    expect(screen.getByText('Mở Series Bible')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Mở Bible' })).toBeInTheDocument();
   });
 
   describe('AI Copilot viết lại dòng thoại (writer.rewrite)', () => {
