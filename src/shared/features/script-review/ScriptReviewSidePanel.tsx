@@ -11,7 +11,7 @@ import type {
 import { ScriptCommentItemCard } from './ScriptCommentCard';
 import { ScriptVersionDiff } from '@/shared/features/script-versions/ScriptVersionDiff';
 import { EMPTY_BASE, rowLineId } from '@/shared/features/script-versions/versionDiff';
-import { Badge } from '@/shared/ui';
+import { Badge, Button } from '@/shared/ui';
 
 export interface ScriptReviewSidePanelProps {
   chapter: ChapterDto | null;
@@ -33,6 +33,9 @@ export interface ScriptReviewSidePanelProps {
   onClose?: () => void;
   className?: string;
   initialTab?: 'comments' | 'changes';
+  /** VER-2: danh sách đang lọc theo một phiên bản; hiện nhãn lọc và nút bỏ lọc. */
+  filterLabel?: string;
+  onClearFilter?: () => void;
 }
 
 export const ScriptReviewSidePanel: React.FC<ScriptReviewSidePanelProps> = ({
@@ -51,6 +54,8 @@ export const ScriptReviewSidePanel: React.FC<ScriptReviewSidePanelProps> = ({
   onClose,
   className = '',
   initialTab = 'comments',
+  filterLabel,
+  onClearFilter,
 }) => {
   const { t } = useTranslation('features');
   const [tab, setTab] = useState<'comments' | 'changes'>(initialTab);
@@ -138,6 +143,19 @@ export const ScriptReviewSidePanel: React.FC<ScriptReviewSidePanelProps> = ({
 
       {/* Tab Content */}
       <div className='flex min-h-0 flex-1 flex-col overflow-y-auto'>
+        {tab === 'comments' && filterLabel && (
+          <div
+            data-testid='script-comments-filter'
+            className='flex items-center justify-between gap-2 border-b border-studio-line-soft px-3 py-2 text-xs text-studio-ink-muted'
+          >
+            <span className='font-semibold'>{filterLabel}</span>
+            {onClearFilter && (
+              <Button size='sm' variant='ghost' onClick={onClearFilter}>
+                {t('scriptReview.clearVersionFilter')}
+              </Button>
+            )}
+          </div>
+        )}
         {tab === 'comments' ? (
           comments.length === 0 ? (
             <div className='p-8 text-center text-xs text-studio-ink-subtle'>

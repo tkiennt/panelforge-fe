@@ -10,6 +10,7 @@ import {
   type ChapterDto,
   type ScriptStatus,
   type ScriptVersionRow,
+  type ScriptVersionSummaryDto,
 } from '@/services/chapter.service';
 import { chapterCastService } from '@/services/chapterCast.service';
 import { bibleService } from '@/services/bible.service';
@@ -226,16 +227,18 @@ export const SubmittedScriptReview: React.FC<ScriptTabProps> = ({
       : t('production.scriptTab.locationPage', { page: row.page }, `Trang ${row.page}`);
   };
 
-  const versionLabel = (v: {
-    versionNumber: number;
-    submittedAt?: string | null;
-    createdAt: string;
-  }) =>
-    t(
+  const versionLabel = (v: ScriptVersionSummaryDto) => {
+    const base = t(
       'production.scriptTab.versionOption',
       { n: v.versionNumber, date: formatDate(v.submittedAt || v.createdAt) },
       `Bản ${v.versionNumber} · ${formatDate(v.submittedAt || v.createdAt)}`,
     );
+    if (v.source === 'Import')
+      return `${base} · ${t('production.scriptStudio.versions.sourceImport')}`;
+    if (v.source === 'Restore' && v.restoredFromVersionNumber != null)
+      return `${base} · ${t('production.scriptStudio.versions.sourceRestore', { n: v.restoredFromVersionNumber })}`;
+    return base;
+  };
 
   const handleWithdrawComment = async (commentId: string) => {
     try {
