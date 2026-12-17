@@ -62,6 +62,7 @@ export const API_ENDPOINTS = {
     BY_ID: (id: string) => `/Chapters/${id}`,
     PAGES: (id: string) => `/Chapters/${id}/pages`,
     PUBLISH: (id: string) => `/Chapters/${id}/publish`,
+    STORYBOARD: (id: string) => `/chapters/${id}/storyboard`,
   },
   LANGUAGES: '/languages',
   FONTS: '/fonts',

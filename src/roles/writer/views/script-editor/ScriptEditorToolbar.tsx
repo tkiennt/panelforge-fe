@@ -7,8 +7,11 @@ import {
   Play,
   Trash2,
   GitCompareArrows,
+  Network,
 } from 'lucide-react';
+import { useState } from 'react';
 import { Button } from '@/shared/ui';
+import { ChapterStoryboardBoard } from '@/shared/features/story/ChapterStoryboardBoard';
 import type { SelectedChapterScriptInfo } from './useChapterScriptInfo';
 import type { ScriptComments } from './useScriptComments';
 
@@ -33,7 +36,9 @@ export function ScriptEditorToolbar({ chapter, comments }: ScriptEditorToolbarPr
     activeRightDrawer,
     toggleRightDrawer,
     handleStartProduction,
+    seriesId,
   } = chapter;
+  const [storyboardOpen, setStoryboardOpen] = useState(false);
   const { openScriptComments, setAiReviewOpen } = comments;
 
   return (
@@ -100,6 +105,28 @@ export function ScriptEditorToolbar({ chapter, comments }: ScriptEditorToolbarPr
               <Sparkles className='h-3.5 w-3.5' aria-hidden='true' />
               {tf('aiAgents.editorReview.button')}
             </button>
+          )}
+
+          {seriesId && currentChapter && (
+            <>
+              <Button
+                size='sm'
+                variant='ghost'
+                data-testid='open-chapter-storyboard-btn'
+                onClick={() => setStoryboardOpen(true)}
+                leadingIcon={<Network aria-hidden='true' />}
+              >
+                {tf('story.storyboard.open')}
+              </Button>
+              {storyboardOpen && (
+                <ChapterStoryboardBoard
+                  seriesId={seriesId}
+                  chapterId={currentChapter.id}
+                  isOpen
+                  onClose={() => setStoryboardOpen(false)}
+                />
+              )}
+            </>
           )}
 
           <div
