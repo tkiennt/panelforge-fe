@@ -220,12 +220,12 @@ export const ScriptCommentItemCard: React.FC<ScriptCommentItemCardProps> = ({
           : 'border-studio-line-card shadow-studio-1 hover:shadow-md'
       } ${className}`}
     >
-      <div className='flex items-start justify-between gap-2 mb-2'>
-        <div className='flex items-center gap-2.5'>
+      <div className='flex flex-wrap items-start justify-between gap-2 mb-2'>
+        <div className='flex min-w-0 flex-1 basis-40 items-center gap-2.5'>
           <div className='w-8 h-8 rounded-full bg-studio-accent-hover text-studio-accent-ink flex items-center justify-center font-bold text-sm shrink-0 shadow-xs'>
             {initial}
           </div>
-          <div>
+          <div className='min-w-0'>
             <p className='font-semibold text-studio-ink text-sm leading-tight'>{authorName}</p>
             <p className='text-xs text-studio-ink-subtle mt-0.5'>
               {new Date(comment.createdAt).toLocaleTimeString([], {
@@ -237,9 +237,11 @@ export const ScriptCommentItemCard: React.FC<ScriptCommentItemCardProps> = ({
             </p>
           </div>
         </div>
-        <div className='flex items-center gap-1.5 flex-wrap justify-end'>
+        <div className='ml-auto flex items-center gap-1.5 flex-wrap justify-end'>
           {comment.status === 'UnresolvedAtFreeze' && (
-            <Badge tone='neutral'>{t('scriptReview.comment.frozenOpen')}</Badge>
+            <Badge tone='neutral' size='sm'>
+              {t('scriptReview.comment.frozenOpen')}
+            </Badge>
           )}
           {comment.isLineDeleted && (
             <Badge tone='warning' size='sm' data-testid='comment-line-deleted-badge'>
