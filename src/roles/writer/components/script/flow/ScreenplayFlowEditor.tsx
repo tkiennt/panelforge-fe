@@ -780,7 +780,8 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
     } finally {
       loadingRef.current = false;
     }
-  }, [editor, serverDocJson, syncRevision, markDirty]);
+    // isDirty: server data that arrived during a save is applied once the save clears the dirty flag.
+  }, [editor, serverDocJson, syncRevision, markDirty, isDirty]);
 
   const handleSave = useCallback(
     async (force = false): Promise<boolean> => {
