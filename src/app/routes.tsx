@@ -66,7 +66,9 @@ const SeriesEntryNotice: React.FC<{ unavailable?: boolean }> = ({ unavailable })
     <div className='mx-auto max-w-2xl p-6'>
       <Alert
         tone='warning'
-        title={t(unavailable ? 'navigation.guard.seriesUnavailable' : 'navigation.guard.noSeriesRole')}
+        title={t(
+          unavailable ? 'navigation.guard.seriesUnavailable' : 'navigation.guard.noSeriesRole',
+        )}
       />
       <Button
         variant='secondary'
@@ -697,9 +699,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
 
   const readerLoginHandler = () => {
     const target = location.pathname + location.search;
-    navigate(
-      target && target !== '/' ? `/login?redirect=${encodeURIComponent(target)}` : '/login',
-    );
+    navigate(target && target !== '/' ? `/login?redirect=${encodeURIComponent(target)}` : '/login');
   };
 
   const readerLayoutElement = (
@@ -726,35 +726,49 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
 
         <Route path='/terms' element={<TermsPage />} />
 
-        <Route
-          path='/login'
-          element={
-            !isAuthenticated ? (
-              <AuthLayout
-                mode='login'
-                onLoginSuccess={(res, to) => onApiLoginSuccess?.(res, to)}
-                onRegisterSuccess={(res, to) => onRegisterSuccess?.(res, to)}
-              />
-            ) : (
-              <Navigate to={redirectAfterAuth} replace />
-            )
-          }
-        />
+        {/* Hộp đăng nhập nằm trên trang chủ đọc truyện, để khách thấy đúng trang mình sẽ đọc. */}
+        <Route path='/login' element={readerLayoutElement}>
+          <Route
+            index
+            element={
+              !isAuthenticated ? (
+                <>
+                  <PublicCatalogView />
+                  <AuthLayout
+                    mode='login'
+                    backdrop={null}
+                    onLoginSuccess={(res, to) => onApiLoginSuccess?.(res, to)}
+                    onRegisterSuccess={(res, to) => onRegisterSuccess?.(res, to)}
+                  />
+                </>
+              ) : (
+                <Navigate to={redirectAfterAuth} replace />
+              )
+            }
+          />
+        </Route>
 
-        <Route
-          path='/register'
-          element={
-            !isAuthenticated ? (
-              <AuthLayout
-                mode='register'
-                onLoginSuccess={(res, to) => onApiLoginSuccess?.(res, to)}
-                onRegisterSuccess={(res, to) => onRegisterSuccess?.(res, to)}
-              />
-            ) : (
-              <Navigate to={redirectAfterAuth} replace />
-            )
-          }
-        />
+        {/* Hộp đăng nhập nằm trên trang chủ đọc truyện, để khách thấy đúng trang mình sẽ đọc. */}
+        <Route path='/register' element={readerLayoutElement}>
+          <Route
+            index
+            element={
+              !isAuthenticated ? (
+                <>
+                  <PublicCatalogView />
+                  <AuthLayout
+                    mode='register'
+                    backdrop={null}
+                    onLoginSuccess={(res, to) => onApiLoginSuccess?.(res, to)}
+                    onRegisterSuccess={(res, to) => onRegisterSuccess?.(res, to)}
+                  />
+                </>
+              ) : (
+                <Navigate to={redirectAfterAuth} replace />
+              )
+            }
+          />
+        </Route>
 
         {/* CF5: Public Preview Link Route (No Auth Guard, No Bearer Header) */}
         <Route path='/review/invite/:token' element={<PublicPreviewView />} />
@@ -1060,34 +1074,38 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                   />
                   <Route
                     path='overview'
-                    element={seriesUnavailable ? <SeriesEntryNotice unavailable /> : (
-                      <ByRole
-                        {...rp}
-                        cases={{
-                          EDITOR: <EditorSeriesOverview workspaceRole='EDITOR' />,
-                          PUBLISHER: <PublisherSeriesDetailView onShowToast={showToast} />,
-                          WRITER: (
-                            <ContributorSeriesOverview
-                              role='WRITER'
-                              currentUserId={currentUserInfo?.id}
-                            />
-                          ),
-                          ARTIST: (
-                            <ContributorSeriesOverview
-                              role='ARTIST'
-                              currentUserId={currentUserInfo?.id}
-                            />
-                          ),
-                          LETTERER: (
-                            <ContributorSeriesOverview
-                              role='LETTERER'
-                              currentUserId={currentUserInfo?.id}
-                            />
-                          ),
-                        }}
-                        fallback={guard(['PRODUCER'], <SeriesOverviewView />)}
-                      />
-                    )}
+                    element={
+                      seriesUnavailable ? (
+                        <SeriesEntryNotice unavailable />
+                      ) : (
+                        <ByRole
+                          {...rp}
+                          cases={{
+                            EDITOR: <EditorSeriesOverview workspaceRole='EDITOR' />,
+                            PUBLISHER: <PublisherSeriesDetailView onShowToast={showToast} />,
+                            WRITER: (
+                              <ContributorSeriesOverview
+                                role='WRITER'
+                                currentUserId={currentUserInfo?.id}
+                              />
+                            ),
+                            ARTIST: (
+                              <ContributorSeriesOverview
+                                role='ARTIST'
+                                currentUserId={currentUserInfo?.id}
+                              />
+                            ),
+                            LETTERER: (
+                              <ContributorSeriesOverview
+                                role='LETTERER'
+                                currentUserId={currentUserInfo?.id}
+                              />
+                            ),
+                          }}
+                          fallback={guard(['PRODUCER'], <SeriesOverviewView />)}
+                        />
+                      )
+                    }
                   />
                   <Route
                     path='dashboard'
@@ -1237,7 +1255,10 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                     }
                   />
                   {/* Cài đặt Series đã bỏ (quyết định 2026-12-10): mọi Series theo một luồng chung. */}
-                  <Route path='settings' element={<Navigate to='../overview' relative='path' replace />} />
+                  <Route
+                    path='settings'
+                    element={<Navigate to='../overview' relative='path' replace />}
+                  />
                   <Route
                     path='artist'
                     element={
