@@ -982,7 +982,15 @@
       "staleLabel": "Ảnh cũ",
       "gutterTooltip": "Lỗi nhất quán: {message}"
     },
-    "protectedPagesTitle": "Trang đã có bản vẽ hoặc đang sản xuất nên không xoá được."
+    "protectedPagesTitle": "Trang đã có bản vẽ hoặc đang sản xuất nên không xoá được.",
+    "pageJump": {
+      "onlyCommented": "Chỉ trang có góp ý",
+      "page": "Trang {number}",
+      "panels": "{count} khung",
+      "comments": "{count} góp ý",
+      "noCommented": "Không trang nào có góp ý mở.",
+      "empty": "Chưa có trang nào."
+    }
   },
   "createProjectModal": {
     "title": "Thêm bộ truyện mới",

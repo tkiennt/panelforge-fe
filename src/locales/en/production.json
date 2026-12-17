@@ -982,7 +982,15 @@
       "staleLabel": "Stale – needs recheck",
       "gutterTooltip": "Consistency issue: {message}"
     },
-    "protectedPagesTitle": "Pages with artwork or work in progress can't be deleted."
+    "protectedPagesTitle": "Pages with artwork or work in progress can't be deleted.",
+    "pageJump": {
+      "onlyCommented": "Only pages with comments",
+      "page": "Page {number}",
+      "panels": "{count} panels",
+      "comments": "{count} comments",
+      "noCommented": "No page has open comments.",
+      "empty": "No pages yet."
+    }
   },
   "createProjectModal": {
     "title": "Add new Series",
