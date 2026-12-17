@@ -905,7 +905,7 @@
     "pickLine": "Chọn một dòng trong khung để gắn liên kết.",
     "saveLineFirst": "Dòng chưa lưu. Lưu kịch bản rồi gắn liên kết.",
     "excerpt": "Đoạn trích trong dòng",
-    "excerptHint": "Giữ nguyên văn một đoạn của dòng.",
+    "excerptHint": "Xoá bớt để chỉ trích một đoạn, giữ đúng chữ của dòng.",
     "excerptInvalid": "Đoạn trích phải nằm nguyên văn trong dòng.",
     "newEntry": "Tạo mục Bible từ dòng",
     "entryCategory": "Loại mục",

@@ -905,7 +905,7 @@
     "pickLine": "Select a line in the panel to link it.",
     "saveLineFirst": "This line is not saved. Save the script, then link it.",
     "excerpt": "Excerpt from the line",
-    "excerptHint": "Keep the exact wording of part of the line.",
+    "excerptHint": "Trim it to quote part of the line, keeping the exact words.",
     "excerptInvalid": "The excerpt must appear word for word in the line.",
     "newEntry": "New Bible entry from line",
     "entryCategory": "Entry type",
