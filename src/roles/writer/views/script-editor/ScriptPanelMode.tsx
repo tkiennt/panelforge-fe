@@ -284,7 +284,8 @@ function Board({
 
 function LineText({ line }: { line: StoryboardLine }) {
   const { t } = useTranslation();
-  const type = line.type.toLowerCase();
+  // The editor calls a Narration line "action" (Lời dẫn).
+  const type = line.type === 'Narration' ? 'action' : line.type.toLowerCase();
   return (
     <span className='block min-w-0 text-sm text-studio-ink [overflow-wrap:anywhere]'>
       <span className='mr-2 text-xs font-semibold text-studio-ink-muted'>
