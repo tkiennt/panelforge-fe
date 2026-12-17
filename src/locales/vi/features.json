@@ -101,6 +101,24 @@
       "L1": "Dấu mốc trả tuyến đứng trước dấu mốc thiết lập theo thứ tự đọc.",
       "L9": "Tuyến bí ẩn đã trả nhưng còn manh mối đánh lạc hướng chưa được giải.",
       "L10": "Tuyến báo trước đã trả mà chưa có gợi ý nào."
+    },
+    "storyboard": {
+      "open": "Bảng liên kết",
+      "title": "Bảng liên kết storyboard",
+      "hint": "Chọn một khung, mục Bible hoặc tuyến để xem nó nối với gì.",
+      "panels": "Trang và khung",
+      "entriesAndThreads": "Mục Bible và tuyến truyện",
+      "page": "Trang {number}",
+      "panel": "Trang {page} · Khung {panel}",
+      "panelShort": "Khung {number}",
+      "noPanels": "Kịch bản chưa có khung nào",
+      "unplaced": "{count} dòng chưa xếp vào khung",
+      "openInScript": "Mở trong kịch bản",
+      "version": "Bản gửi số {number}",
+      "live": "Kịch bản đang viết",
+      "notSubmitted": "Chưa có bản kịch bản nào được gửi",
+      "notSubmittedHint": "Bảng mở khi Writer gửi kịch bản đi duyệt.",
+      "loadFailed": "Không tải được storyboard của chương."
     }
   },
   "aiAgents": {
