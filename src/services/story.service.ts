@@ -163,13 +163,14 @@ export interface StoryboardPanel {
   beats: StoryboardBeat[];
 }
 
-/** GET api/chapters/{id}/storyboard (MIG-10). Writer reads saved live lines, others the last submitted version. */
+/** GET chapters/{id}/storyboard: the script version the caller may see, laid out page by panel. */
 export interface ChapterStoryboard {
   chapter: {
     id: string;
     chapterNumber: number;
     title: string | null;
     scriptStatus: StoryChapterDto['scriptStatus'];
+    /** Null when the Writer sees the live script. */
     versionShown: { id: string; number: number } | null;
   };
   pages: { pageNumber: number; panels: StoryboardPanel[] }[];
@@ -191,12 +192,12 @@ export const storyService = {
   async outline(seriesId: string) {
     return (await axiosClient.get<StoryOutline>(urls.OUTLINE(seriesId))).data;
   },
+  async linkGraph(seriesId: string) {
+    return (await axiosClient.get<StoryLinkGraph>(urls.LINK_GRAPH(seriesId))).data;
+  },
   async storyboard(chapterId: string) {
     return (await axiosClient.get<ChapterStoryboard>(API_ENDPOINTS.CHAPTERS.STORYBOARD(chapterId)))
       .data;
-  },
-  async linkGraph(seriesId: string) {
-    return (await axiosClient.get<StoryLinkGraph>(urls.LINK_GRAPH(seriesId))).data;
   },
   async create(seriesId: string, payload: { title: string; goal?: string }) {
     return (await axiosClient.post<StoryArcDto>(urls.ARCS(seriesId), payload)).data;

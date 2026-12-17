@@ -101,6 +101,24 @@
       "L1": "The payoff comes before the setup in reading order.",
       "L9": "This mystery is resolved while a red herring is still unexplained.",
       "L10": "This foreshadowing paid off without any hint."
+    },
+    "storyboard": {
+      "open": "Storyboard links",
+      "title": "Storyboard links",
+      "hint": "Select a panel, entry or thread to see what it connects to.",
+      "panels": "Pages and panels",
+      "entriesAndThreads": "Bible entries and plot threads",
+      "page": "Page {number}",
+      "panel": "Page {page} · Panel {panel}",
+      "panelShort": "Panel {number}",
+      "noPanels": "No panels in this script yet",
+      "unplaced": "{count} lines not placed in a panel",
+      "openInScript": "Open in script",
+      "version": "Submitted version {number}",
+      "live": "Live script",
+      "notSubmitted": "No script version submitted yet",
+      "notSubmittedHint": "The storyboard opens once the Writer submits the script for review.",
+      "loadFailed": "Couldn’t load the chapter storyboard."
     }
   },
   "aiAgents": {
