@@ -875,7 +875,16 @@
     "deleteChapterTitle": "Delete chapter {number}",
     "deleteChapterDesc": "The whole script of Chapter {number} will be deleted. Type to confirm:",
     "deleting": "Deleting...",
-    "deleteChapterBtn": "Delete chapter"
+    "deleteChapterBtn": "Delete chapter",
+    "story": {
+      "label": "Chapter arc and story threads",
+      "arc": "Arc",
+      "opened": "Opened here",
+      "progress": "Moves forward",
+      "payoff": "Paid off here",
+      "due": "Payoff planned",
+      "carried": "Carried, untouched"
+    }
   },
   "panelMode": {
     "modeLabel": "Editor mode",

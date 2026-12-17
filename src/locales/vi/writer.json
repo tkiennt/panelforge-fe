@@ -875,7 +875,16 @@
     "deleteChapterTitle": "Xoá Chương {number}",
     "deleteChapterDesc": "Toàn bộ kịch bản Chương {number} sẽ bị xoá. Nhập để xác nhận:",
     "deleting": "Đang xoá...",
-    "deleteChapterBtn": "Xoá chương"
+    "deleteChapterBtn": "Xoá chương",
+    "story": {
+      "label": "Arc và tuyến truyện của chương",
+      "arc": "Arc",
+      "opened": "Mở ở chương này",
+      "progress": "Tiến triển",
+      "payoff": "Trả ở chương này",
+      "due": "Dự kiến trả",
+      "carried": "Mang qua, chưa chạm"
+    }
   },
   "panelMode": {
     "modeLabel": "Chế độ soạn",
