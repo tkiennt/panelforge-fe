@@ -321,6 +321,12 @@ export interface ScriptVersionSummaryDto {
   lineCount: number;
   contentHash: string;
   submittedAt?: string | null;
+  source?: 'Save' | 'Restore' | 'Import';
+  restoredFromVersionNumber?: number | null;
+  /** VER-2: góp ý còn chờ Writer gắn với bản này. */
+  openCommentCount?: number;
+  /** VER-2: góp ý đóng "Đã sửa" trong bản này. */
+  resolvedCommentCount?: number;
 }
 
 export interface ScriptVersionDetailDto {

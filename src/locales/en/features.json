@@ -766,6 +766,7 @@
       "checks": "Checks"
     },
     "closePanelTitle": "Close review panel",
+    "clearVersionFilter": "Show all comments",
     "noComments": "No comments from the Editor for this chapter yet.",
     "lineRemoved": "Line removed",
     "contentChanged": "Content changed",

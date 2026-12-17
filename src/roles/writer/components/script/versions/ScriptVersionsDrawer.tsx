@@ -39,8 +39,12 @@ interface ScriptVersionsDrawerProps {
   refreshKey?: unknown;
   onRestored?: (result: SaveChapterScriptResult, fromVersionNumber: number) => void | Promise<void>;
   onConflict?: (message: string) => void | Promise<void>;
+  /** VER-2: mở danh sách góp ý lọc theo bản (mở trên bản / đã sửa trong bản). */
+  onShowComments?: (version: ScriptVersionSummaryDto, kind: VersionCommentKind) => void;
   onClose: () => void;
 }
+
+export type VersionCommentKind = 'open' | 'resolved';
 
 type Selection = { from: string; to: string } | null;
 
@@ -52,6 +56,7 @@ export const ScriptVersionsDrawer: React.FC<ScriptVersionsDrawerProps> = ({
   refreshKey,
   onRestored,
   onConflict,
+  onShowComments,
   onClose,
 }) => {
   const { t, lang } = useTranslation('production');
@@ -320,6 +325,18 @@ export const ScriptVersionsDrawer: React.FC<ScriptVersionsDrawerProps> = ({
                               {t('scriptStudio.versions.head')}
                             </Badge>
                           )}
+                          {v.source === 'Import' && (
+                            <Badge tone='info' size='sm'>
+                              {t('scriptStudio.versions.sourceImport')}
+                            </Badge>
+                          )}
+                          {v.source === 'Restore' && v.restoredFromVersionNumber != null && (
+                            <Badge tone='neutral' size='sm'>
+                              {t('scriptStudio.versions.sourceRestore', {
+                                n: v.restoredFromVersionNumber,
+                              })}
+                            </Badge>
+                          )}
                         </div>
                         <p className='mt-0.5 truncate text-xs text-studio-ink-muted'>
                           {v.message || t('scriptStudio.versions.noMessage')}
@@ -332,6 +349,32 @@ export const ScriptVersionsDrawer: React.FC<ScriptVersionsDrawerProps> = ({
                         </p>
                       </div>
                     </button>
+                    {onShowComments && (!!v.openCommentCount || !!v.resolvedCommentCount) && (
+                      <div className='mt-0.5 flex shrink-0 flex-col items-end gap-1'>
+                        {!!v.openCommentCount && (
+                          <Button
+                            size='sm'
+                            variant='warning'
+                            data-testid={`version-open-comments-${v.id}`}
+                            onClick={() => onShowComments(v, 'open')}
+                          >
+                            {t('scriptStudio.versions.openComments', { n: v.openCommentCount })}
+                          </Button>
+                        )}
+                        {!!v.resolvedCommentCount && (
+                          <Button
+                            size='sm'
+                            variant='ghost'
+                            data-testid={`version-resolved-comments-${v.id}`}
+                            onClick={() => onShowComments(v, 'resolved')}
+                          >
+                            {t('scriptStudio.versions.resolvedComments', {
+                              n: v.resolvedCommentCount,
+                            })}
+                          </Button>
+                        )}
+                      </div>
+                    )}
                     {!isHead && canRestore && (
                       <button
                         type='button'

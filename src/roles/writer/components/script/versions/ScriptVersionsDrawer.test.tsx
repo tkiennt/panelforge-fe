@@ -126,4 +126,23 @@ describe('ScriptVersionsDrawer (SCR-23)', () => {
     expect(await screen.findByText('Lưu lần 1')).toBeInTheDocument();
     expect(screen.queryByTestId('script-versions-load-more')).not.toBeInTheDocument();
   });
+  it('VER-1/2: hiện nhãn nguồn và số góp ý, bấm số góp ý mở danh sách lọc theo bản', async () => {
+    vi.mocked(chapterService.getScriptVersions).mockResolvedValue([
+      { ...mockVersions[0], source: 'Restore', restoredFromVersionNumber: 1 },
+      { ...mockVersions[1], source: 'Import', openCommentCount: 2, resolvedCommentCount: 1 },
+    ] as any);
+    const onShowComments = vi.fn();
+
+    render(
+      <ScriptVersionsDrawer chapterId='chap-1' onShowComments={onShowComments} onClose={vi.fn()} />,
+    );
+
+    expect(await screen.findByText('Khôi phục từ v1')).toBeInTheDocument();
+    expect(screen.getByText('Nhập từ nguyên tác')).toBeInTheDocument();
+    expect(screen.queryByTestId('version-open-comments-ver-2')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('version-open-comments-ver-1'));
+    expect(onShowComments).toHaveBeenCalledWith(expect.objectContaining({ id: 'ver-1' }), 'open');
+    expect(screen.getByTestId('version-resolved-comments-ver-1')).toHaveTextContent('1 đã sửa');
+  });
 });

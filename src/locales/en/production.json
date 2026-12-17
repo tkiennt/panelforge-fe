@@ -958,7 +958,13 @@
       "addedLine": "Added line:",
       "removedLine": "Removed line:",
       "addedCount": "+{count} lines",
-      "removedCount": "−{count} lines"
+      "removedCount": "−{count} lines",
+      "sourceImport": "Imported from original",
+      "sourceRestore": "Restored from v{n}",
+      "openComments": "{n} open comments",
+      "resolvedComments": "{n} fixed",
+      "commentFilterOpen": "Open comments on v{n}",
+      "commentFilterResolved": "Comments fixed in v{n}"
     },
     "chapters": {
       "title": "Chapters"
