@@ -227,6 +227,14 @@ function Board({
                         </Button>
                       )}
                     </div>
+                    {card.direction && (
+                      <p
+                        className='border-b border-studio-line-soft px-4 py-2 text-sm text-studio-ink-muted'
+                        data-testid='panel-mode-direction'
+                      >
+                        {card.direction}
+                      </p>
+                    )}
                     {card.lines.length === 0 ? (
                       <p className='px-4 py-3 text-sm text-studio-ink-subtle'>
                         {t('writer.panelMode.noLines')}

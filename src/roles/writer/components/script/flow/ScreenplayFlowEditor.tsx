@@ -478,15 +478,15 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
   });
   const labels = labelsRef.current;
 
-  const markDirty = useCallback(
-    (value: boolean) => {
-      if (value) editSeqRef.current += 1;
-      dirtyRef.current = value;
-      setIsDirty(value);
-      onDirtyChange?.(value);
-    },
-    [onDirtyChange],
-  );
+  // Stable across renders: the parent passes onDirtyChange inline, and markDirty is a dep of the server-sync effect.
+  const onDirtyChangeRef = useRef(onDirtyChange);
+  onDirtyChangeRef.current = onDirtyChange;
+  const markDirty = useCallback((value: boolean) => {
+    if (value) editSeqRef.current += 1;
+    dirtyRef.current = value;
+    setIsDirty(value);
+    onDirtyChangeRef.current?.(value);
+  }, []);
 
   const editor = useEditor(
     {
@@ -760,7 +760,8 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
       markDirty(false);
     }
     if (dirtyRef.current) return;
-    if (JSON.stringify(editor.getJSON()) === serverDocJson) return;
+    // Compare nodes, not JSON: getJSON() also writes default attrs (null), so the strings never match.
+    if (editor.state.doc.eq(editor.schema.nodeFromJSON(JSON.parse(serverDocJson)))) return;
     const keepPos = editor.state.selection.from;
     // Cờ nạp bật suốt lúc thay nội dung và khôi phục con trỏ: các transaction này không phải Writer gõ hay di chuyển
     loadingRef.current = true;
@@ -779,7 +780,8 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
     } finally {
       loadingRef.current = false;
     }
-  }, [editor, serverDocJson, syncRevision, markDirty]);
+    // isDirty: server data that arrived during a save is applied once the save clears the dirty flag.
+  }, [editor, serverDocJson, syncRevision, markDirty, isDirty]);
 
   const handleSave = useCallback(
     async (force = false): Promise<boolean> => {

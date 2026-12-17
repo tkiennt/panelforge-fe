@@ -28,8 +28,10 @@ export function useScriptComments(chapter: ChapterScriptInfo, versions: ScriptVe
 
   // D12: góp ý theo dòng của Editor / Producer — Writer đọc để tự quyết định có hủy gửi duyệt hay không
   const [scriptComments, setScriptComments] = useState<ScriptCommentDto[]>([]);
-  const openScriptComments = scriptComments.filter(
-    (c) => c.status === 'Open' || c.status === 'Reopened',
+  // Memoised: the flow editor redraws comment marks whenever this array changes identity.
+  const openScriptComments = useMemo(
+    () => scriptComments.filter((c) => c.status === 'Open' || c.status === 'Reopened'),
+    [scriptComments],
   );
   useEffect(() => {
     const id = currentChapter?.id;
