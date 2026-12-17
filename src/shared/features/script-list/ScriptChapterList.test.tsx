@@ -188,6 +188,32 @@ describe('ScriptChapterList', () => {
     expect(onCreateChapter).not.toHaveBeenCalled();
   });
 
+  it('D9a: creates a decimal chapter 2.5 and rejects non-positive numbers', async () => {
+    const onCreateChapter = vi.fn().mockResolvedValue(undefined);
+    render(
+      <ScriptChapterList
+        chapters={chapters}
+        canCreateChapter
+        onSelectChapter={vi.fn()}
+        onCreateChapter={onCreateChapter}
+      />,
+    );
+    fireEvent.click(screen.getByTestId('create-chapter-btn'));
+    const number = screen.getByTestId('create-chapter-number');
+    fireEvent.change(number, { target: { value: '0' } });
+    fireEvent.submit(number.closest('form')!);
+    expect(await screen.findByText(/Số chương phải là số dương/)).toBeInTheDocument();
+    expect(onCreateChapter).not.toHaveBeenCalled();
+
+    fireEvent.change(number, { target: { value: '2.5' } });
+    fireEvent.submit(number.closest('form')!);
+    await waitFor(() =>
+      expect(onCreateChapter).toHaveBeenCalledWith(
+        expect.objectContaining({ chapterNumber: 2.5 }),
+      ),
+    );
+  });
+
   it('shows the empty state for a member when there are no chapters', () => {
     render(<ScriptChapterList chapters={[]} onSelectChapter={vi.fn()} />);
     expect(screen.getByText('Chưa có chương')).toBeInTheDocument();

@@ -40,3 +40,11 @@ export const scriptStatusRank = (c: ChapterDto) => STATUS_ORDER.indexOf(getRowSt
 export const MAX_CHAPTER_PAGES = 100;
 /** PG-3: số trang mục tiêu mặc định của chương mới. */
 export const DEFAULT_TARGET_PAGE_COUNT = 20;
+
+/** D9a (spec V3 §5.1): số chương dương, tối đa 1 chữ số thập phân (vd 2.5). Sai thì trả null. */
+export const parseChapterNumber = (raw: string): number | null => {
+  const value = raw.trim().replace(',', '.');
+  if (!/^\d+(\.\d)?$/.test(value)) return null;
+  const n = Number(value);
+  return n > 0 ? n : null;
+};

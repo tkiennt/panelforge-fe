@@ -411,7 +411,7 @@ export const groupCards = (cards: BoardCard[], groupBy: GroupBy): CardGroup[] =>
 // ── Nhãn chương: tránh "Chương 1: Chương 1: …" khi title đã chứa tiền tố ──
 
 export const formatChapterLabel = (chapterNumber: number, title?: string | null): string => {
-  const clean = (title ?? '').replace(/^\s*(?:chương|chapter)\s*\d+\s*[:.\-–—]?\s*/i, '').trim();
+  const clean = (title ?? '').replace(/^\s*(?:chương|chapter)\s*\d+(?:\.\d+)?\s*[:.\-–—]?\s*/i, '').trim();
   return clean
     ? translate('pipeline.productionBoard.chapterLabelWithTitle', {
         number: chapterNumber,

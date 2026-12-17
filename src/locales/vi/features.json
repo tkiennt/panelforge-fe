@@ -890,7 +890,7 @@
       "noPermissionTitle": "Không có quyền",
       "onlyProducer": "Chỉ Producer được tạo chương mới.",
       "inputErrorTitle": "Lỗi nhập liệu",
-      "numberMinError": "Số thứ tự chương phải lớn hơn hoặc bằng 1.",
+      "numberMinError": "Số chương phải là số dương, tối đa một chữ số thập phân (vd 2.5).",
       "successTitle": "Đã tạo chương",
       "successDesc": "Đã tạo Chương {number} cho series.",
       "errorTitle": "Lỗi tạo chương",

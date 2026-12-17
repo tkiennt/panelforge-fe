@@ -10,7 +10,7 @@ export const formatChapterOption = (chapterNumber: number, title?: string | null
 
   // Xóa mọi tiền tố lặp như: "Chương 1:", "Chuong 1:", "Chapter 1 -", "Chap 1:"
   const prefixRegex = new RegExp(
-    `^(?:chương|chuong|chapter|chap|c)\\s*#?${chapterNumber}\\s*[:\\-–—.]?\\s*`,
+    `^(?:chương|chuong|chapter|chap|c)\\s*#?${String(chapterNumber).replace('.', '\\.')}\\s*[:\\-–—.]?\\s*`,
     'i',
   );
   if (prefixRegex.test(clean)) {

@@ -890,7 +890,7 @@
       "noPermissionTitle": "Permission denied",
       "onlyProducer": "Only the Producer can create a new chapter.",
       "inputErrorTitle": "Input error",
-      "numberMinError": "Chapter number must be at least 1.",
+      "numberMinError": "Chapter number must be positive, with at most one decimal place (e.g. 2.5).",
       "successTitle": "Chapter created",
       "successDesc": "Created Chapter {number} for the series.",
       "errorTitle": "Failed to create chapter",
