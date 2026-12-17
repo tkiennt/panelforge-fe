@@ -1331,3 +1331,292 @@
     width: 100%;
   }
 }
+
+/* ─── Xếp hạng & Mới cập nhật (mẫu X_p_h_ng: dải navy + card trắng) ──── */
+
+.pf-reader-shell .pf-reader-catalog.pf-reader-catalog-ranking,
+.pf-reader-shell .pf-reader-catalog.pf-reader-catalog-updates {
+  background: var(--rd-canvas);
+}
+.pf-reader-shell .pf-rank {
+  --rank-display: var(--rd-font);
+  --rank-border: var(--rd-line);
+  --rank-gold: #c9962b;
+  --rank-silver: #9aa3af;
+  --rank-bronze: #a9643a;
+  font-family: var(--rd-font);
+}
+.pf-reader-shell .pf-updates {
+  --updates-display: var(--rd-font);
+  --updates-line: var(--rd-line);
+  --updates-accent: var(--rd-primary);
+  font-family: var(--rd-font);
+}
+.pf-reader-shell .pf-rank-breadcrumb,
+.pf-reader-shell .pf-updates-breadcrumb {
+  font-size: 0.8125rem;
+}
+
+.pf-reader-shell .pf-rank-header,
+.pf-reader-shell .pf-updates-header {
+  padding: clamp(2rem, 4vw, 3rem) clamp(1.5rem, 3vw, 2.5rem);
+  border: 0;
+  border-radius: var(--rd-radius-card);
+  background: var(--rd-navy-stage);
+  box-shadow: var(--rd-stage-shadow);
+  color: #ffffff;
+}
+.pf-reader-shell .pf-rank-eyebrow,
+.pf-reader-shell .pf-updates-eyebrow {
+  color: var(--rd-stage-meta);
+  letter-spacing: 0.16em;
+}
+.pf-reader-shell .pf-rank-header h1,
+.pf-reader-shell .pf-updates-header h1 {
+  font: 800 clamp(2rem, 3.6vw, 2.75rem) / 1.1 var(--rd-font);
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+.pf-reader-shell .pf-rank-header :is(.pf-rank-intro, .pf-rank-secondary),
+.pf-reader-shell .pf-updates-header :is(.pf-updates-intro, .pf-updates-scope) {
+  color: var(--rd-stage-meta);
+}
+.pf-reader-shell .pf-rank-trophy {
+  color: var(--rd-gold);
+}
+.pf-reader-shell .pf-rank-trophy::before {
+  border-color: rgb(247 215 116 / 35%);
+}
+.pf-reader-shell .pf-rank-trophy::after {
+  background: rgb(247 215 116 / 12%);
+}
+.pf-reader-shell .pf-updates-decoration {
+  color: var(--rd-gold);
+  background: radial-gradient(ellipse, rgb(247 215 116 / 16%), transparent 70%);
+}
+
+/* Thanh lọc, tổng quan, danh sách và cột phụ thành card trắng bo 20px. */
+.pf-reader-shell .pf-rank-toolbar,
+.pf-reader-shell .pf-rank-overview,
+.pf-reader-shell .pf-rank-list,
+.pf-reader-shell .pf-rank-side-panel,
+.pf-reader-shell .pf-rank-method,
+.pf-reader-shell .pf-updates-toolbar,
+.pf-reader-shell .pf-updates-card {
+  border: 0;
+  border-radius: var(--rd-radius-card);
+  background: var(--rd-surface);
+  box-shadow: var(--rd-card-shadow);
+}
+.pf-reader-shell .pf-rank-toolbar,
+.pf-reader-shell .pf-updates-toolbar {
+  padding: 1rem 1.25rem;
+}
+.pf-reader-shell .pf-rank-segments {
+  border-color: var(--rd-line);
+  border-radius: 999px;
+  background: var(--rd-surface-subtle);
+}
+.pf-reader-shell .pf-rank-segments button {
+  border-radius: 999px;
+}
+.pf-reader-shell .pf-rank-segments button[aria-pressed='true'],
+.pf-reader-shell .pf-rank-tags button[aria-pressed='true'],
+.pf-reader-shell .pf-updates-toolbar button[aria-pressed='true'] {
+  background: var(--rd-ink);
+  box-shadow: none;
+  color: #ffffff;
+}
+.pf-reader-shell .pf-rank-field select,
+.pf-reader-shell .pf-updates-toolbar select {
+  border-color: var(--rd-line);
+  border-radius: 999px;
+  background: var(--rd-surface-subtle);
+  font-weight: 700;
+}
+.pf-reader-shell .pf-updates-toolbar :is(button, select) {
+  border-radius: 999px;
+}
+.pf-reader-shell .pf-rank-section-title {
+  font: 800 clamp(1.5rem, 2.2vw, 1.75rem) / 1.2 var(--rd-font);
+}
+.pf-reader-shell .pf-rank-button,
+.pf-reader-shell .pf-rank-read,
+.pf-reader-shell .pf-updates-button {
+  border-radius: 999px;
+}
+.pf-reader-shell .pf-rank-read {
+  background: var(--rd-primary);
+  color: #ffffff;
+}
+.pf-reader-shell .pf-rank-feature {
+  border-radius: var(--rd-radius-card);
+  box-shadow: var(--rd-card-shadow);
+}
+
+/* Huy hiệu hạng: ô vuông bo 14px, top 3 vàng / bạc / đồng như mẫu. */
+.pf-reader-shell .pf-rank-position strong,
+.pf-reader-shell .pf-rank-side-position {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--rd-radius-tile);
+  background: var(--rd-surface-subtle);
+  color: var(--rd-ink);
+  font: 800 1.0625rem / 1 var(--rd-font);
+}
+.pf-reader-shell .pf-rank-side-position {
+  width: 2.25rem;
+  height: 2.25rem;
+  font-size: 0.9375rem;
+}
+.pf-reader-shell .pf-rank-list > li:nth-child(1) .pf-rank-position strong,
+.pf-reader-shell .pf-rank-side-list > li:nth-child(1) .pf-rank-side-position {
+  background: linear-gradient(135deg, #f7d774, #c9962b);
+  box-shadow: 0 6px 14px rgb(201 150 43 / 32%);
+}
+.pf-reader-shell .pf-rank-list > li:nth-child(2) .pf-rank-position strong,
+.pf-reader-shell .pf-rank-side-list > li:nth-child(2) .pf-rank-side-position {
+  background: linear-gradient(135deg, #e6eaf0, #9aa3af);
+  box-shadow: 0 6px 14px rgb(154 163 175 / 32%);
+}
+.pf-reader-shell .pf-rank-list > li:nth-child(3) .pf-rank-position strong,
+.pf-reader-shell .pf-rank-side-list > li:nth-child(3) .pf-rank-side-position {
+  background: linear-gradient(135deg, #f0b98a, #a9643a);
+  box-shadow: 0 6px 14px rgb(169 100 58 / 30%);
+}
+.pf-reader-shell .pf-rank-list > li + li {
+  border-top: 1px solid var(--rd-line);
+}
+.pf-reader-shell .pf-rank-row:hover,
+.pf-reader-shell .pf-rank-side-row:hover {
+  background: var(--rd-accent-soft);
+}
+.pf-reader-shell .pf-rank-row-content h3 {
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+.pf-reader-shell .pf-rank-row:hover h3 {
+  color: var(--rd-primary);
+}
+.pf-reader-shell .pf-rank-row-arrow {
+  color: var(--rd-primary);
+}
+
+/* ─── Trang con: dải navy + card trắng đè lên (mẫu Tìm kiếm / Xếp hạng / Ví…) ─ */
+
+.pf-rd-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+}
+.pf-rd-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: clamp(2rem, 4vw, 3rem) clamp(1.5rem, 3vw, 2.5rem) calc(44px + 2rem);
+  border-radius: var(--rd-radius-card);
+  background: var(--rd-navy-stage);
+  color: #ffffff;
+}
+.pf-rd-stage-eyebrow {
+  color: var(--rd-stage-meta);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.pf-rd-stage-title {
+  font-size: clamp(2rem, 3.6vw, 2.75rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+.pf-rd-stage-sub {
+  max-width: 42rem;
+  color: var(--rd-stage-meta);
+  font-size: 1rem;
+}
+.pf-rd-overlap {
+  position: relative;
+  margin: calc(-44px - 1.75rem) clamp(0.75rem, 2vw, 1.5rem) 0;
+}
+.pf-rd-bigsearch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  max-width: 48rem;
+}
+.pf-rd-bigsearch label {
+  position: relative;
+  flex: 1 1 18rem;
+  color: var(--rd-meta);
+}
+.pf-rd-bigsearch label svg {
+  position: absolute;
+  top: 50%;
+  left: 1.1rem;
+  width: 1.15rem;
+  height: 1.15rem;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.pf-rd-bigsearch input {
+  width: 100%;
+  height: 56px;
+  padding: 0 1.5rem 0 3rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--rd-surface);
+  box-shadow: 0 12px 32px rgb(15 23 42 / 28%);
+  color: var(--rd-ink);
+  font-size: 1rem;
+}
+.pf-rd-bigsearch input:focus {
+  outline: 2px solid var(--rd-primary);
+}
+.pf-rd-bigsearch .pf-rd-btn-lg {
+  min-height: 56px;
+  padding-inline: 2rem;
+}
+.pf-rd-result-line {
+  margin-bottom: 1rem;
+  color: var(--rd-meta);
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+.pf-rd-underline-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin-bottom: 1.5rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--rd-line);
+}
+.pf-rd-underline-tabs button {
+  position: relative;
+  padding-bottom: 0.35rem;
+  color: var(--rd-meta);
+  font-size: 0.875rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.pf-rd-underline-tabs button:hover,
+.pf-rd-underline-tabs :is(button[aria-pressed='true'], [aria-selected='true']) {
+  color: var(--rd-ink);
+}
+.pf-rd-underline-tabs :is(button[aria-pressed='true'], [aria-selected='true'])::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: calc(-0.75rem - 1px);
+  left: 0;
+  height: 4px;
+  background: var(--rd-primary);
+}
+.pf-rd-underline-tabs button:focus-visible {
+  outline: 2px solid var(--rd-primary);
+  outline-offset: 3px;
+}
