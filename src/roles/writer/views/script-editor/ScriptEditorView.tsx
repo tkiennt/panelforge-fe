@@ -23,6 +23,7 @@ import { useScriptCopilot } from './useScriptCopilot';
 import { useScriptHeader } from './useScriptHeader';
 import { ScriptSaveAlerts } from './ScriptSaveAlerts';
 import { ScriptEditorToolbar } from './ScriptEditorToolbar';
+import { ScriptStoryStrip } from './ScriptStoryStrip';
 import { ScriptStatusBanners } from './ScriptStatusBanners';
 import { ScreenplayBody } from './ScreenplayBody';
 import { ScriptSidePanels } from './ScriptSidePanels';
@@ -133,6 +134,14 @@ function ScriptWorkspace({
       />
       <ScriptEditorToolbar chapter={chapter} comments={comments} />
       <ScriptStatusBanners chapter={chapter} draft={draft} />
+      {(chapter.seriesId || chapter.currentChapter.seriesId) && (
+        <ScriptStoryStrip
+          workspaceId={chapter.workspaceId}
+          seriesId={chapter.seriesId || chapter.currentChapter.seriesId}
+          chapterId={chapter.currentChapter.id}
+          chapterNumber={chapter.currentChapter.chapterNumber}
+        />
+      )}
       <div
         role='group'
         aria-label={t('writer.panelMode.modeLabel')}
