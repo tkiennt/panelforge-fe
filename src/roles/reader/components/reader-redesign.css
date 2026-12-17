@@ -1711,3 +1711,29 @@
 .pf-rd-notif-invites {
   margin-bottom: 1.5rem;
 }
+
+/* Hồ sơ (UserProfileView dùng chung với studio): tiêu đề thành dải navy như mẫu Tài khoản. */
+.pf-reader-shell .profile-page .profile-heading {
+  padding: clamp(1.75rem, 3.5vw, 2.5rem) clamp(1.5rem, 3vw, 2.5rem);
+  border-radius: var(--rd-radius-card);
+  background: var(--rd-navy-stage);
+  color: #ffffff;
+}
+.pf-reader-shell .profile-page .profile-heading h1 {
+  color: #ffffff;
+  font: 800 clamp(1.75rem, 3.2vw, 2.5rem) / 1.1 var(--rd-font);
+  letter-spacing: -0.02em;
+}
+.pf-reader-shell .profile-page .profile-heading p {
+  color: var(--rd-stage-meta);
+}
+.pf-reader-shell .profile-page .profile-heading-icon {
+  border-color: rgb(255 255 255 / 18%);
+  background: rgb(255 255 255 / 8%);
+  color: var(--rd-gold);
+}
+.pf-reader-shell .profile-page :is(.profile-card, .profile-identity) {
+  border: 0;
+  border-radius: var(--rd-radius-card);
+  box-shadow: var(--rd-card-shadow);
+}
