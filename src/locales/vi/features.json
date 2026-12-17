@@ -801,7 +801,8 @@
       "lineDeleted": "Dòng đã xoá",
       "replyPlaceholder": "Phản hồi ngắn (tùy chọn)...",
       "confirmClose": "Xác nhận",
-      "replyPrefix": "Phản hồi"
+      "replyPrefix": "Phản hồi",
+      "previousReplyPrefix": "Phản hồi lần 1"
     }
   },
   "scriptVersions": {

@@ -89,7 +89,11 @@ export const ScriptReviewSidePanel: React.FC<ScriptReviewSidePanelProps> = ({
     if (!c.scriptLineId) return null;
     const row = lineIndex.get(c.scriptLineId);
     if (!row && pushedVersion) return 'removed';
-    if (row && c.quotedText && row.text && !row.text.includes(c.quotedText)) return 'changed';
+    // quotedText lưu dòng đã hiển thị kèm nhãn ("LAM VŨ: …", "Lời dẫn …") hoặc một đoạn bôi chọn,
+    // còn row.text chỉ là phần chữ; so hai chiều để nhãn không bị tính là nội dung đã đổi.
+    const quote = c.quotedText?.trim();
+    const text = row?.text?.trim();
+    if (quote && text && !text.includes(quote) && !quote.includes(text)) return 'changed';
     return null;
   };
 

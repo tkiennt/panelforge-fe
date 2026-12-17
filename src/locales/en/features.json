@@ -801,7 +801,8 @@
       "lineDeleted": "Line deleted",
       "replyPlaceholder": "Short reply (optional)...",
       "confirmClose": "Confirm",
-      "replyPrefix": "Reply"
+      "replyPrefix": "Reply",
+      "previousReplyPrefix": "First reply"
     }
   },
   "scriptVersions": {
