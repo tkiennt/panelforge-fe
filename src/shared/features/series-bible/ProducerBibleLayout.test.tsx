@@ -216,9 +216,9 @@ describe('ProducerBibleLayout (P07)', () => {
     const row = screen.getByRole('button', { name: /Kaito/ });
     expect(row).toHaveTextContent('Đã khoá Canon');
     expect(row).toHaveTextContent('Chờ duyệt');
-    const summary = within(screen.getByRole('region', { name: 'Trạng thái toàn series' }));
-    expect(summary.getAllByRole('listitem')[0]).toHaveTextContent(/Tổng số mục\s*6/);
-    expect(summary.getAllByRole('listitem')[3]).toHaveTextContent(/Chờ duyệt\s*1/);
+    expect(screen.getByRole('region', { name: 'Trạng thái toàn series' })).toBeInTheDocument();
+    expect(screen.getByTestId('bible-status-total')).toHaveTextContent(/Tổng số mục\s*6/);
+    expect(screen.getByTestId('bible-status-ConceptSubmitted')).toHaveTextContent(/Chờ duyệt\s*1/);
     expect(screen.queryByRole('heading', { name: 'Kaito' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Mở hồ sơ' })).not.toBeInTheDocument();
     fireEvent.click(row);

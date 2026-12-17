@@ -7,7 +7,6 @@ import { MangaBlockType } from '../types';
 
 export interface ConverterAdapterOptions {
   startingPageNumber?: number;
-  sceneId?: string;
   defaultNarrationMode?: 'Present' | 'VoiceOver' | 'Flashback';
   targetPanelsPerPage?: number;
   /** Nhân vật trong Series Bible để chuẩn hóa speakerName theo tên/mã khi import */
@@ -616,7 +615,6 @@ export function convertScriptTextToScreenplayBlocks(
 ): any[] {
   const parsed = parseScriptTextToBlocks(scriptText, options);
   const nodes: any[] = [];
-  const defaultSceneId = options?.sceneId || null;
   const narrationMode = options?.defaultNarrationMode || 'Present';
   let order = 1;
 
@@ -677,7 +675,6 @@ export function convertScriptTextToScreenplayBlocks(
       type: 'scriptLineBlock',
       attrs: {
         scriptLineId: generateGuid(),
-        sceneId: defaultSceneId,
         blockType,
         speakerName,
         narrationMode,

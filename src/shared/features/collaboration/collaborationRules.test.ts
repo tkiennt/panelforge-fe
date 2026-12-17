@@ -1,42 +1,14 @@
 import { describe, it, expect } from 'vitest';
-import type { AssignmentDto } from '@/types';
 import {
   buildRegionJson,
   countUnclosed,
   describeRegion,
-  getWorkActions,
   hasCurrentArtwork,
   isOverdue,
   isRegionInputValid,
   isReviewerRole,
-  lastRejectedAt,
-  needsArtwork,
   normalizeRole,
 } from './collaborationRules';
-
-const assignment = (over: Partial<AssignmentDto> = {}): AssignmentDto => ({
-  id: 'a1',
-  seriesId: 's1',
-  chapterId: 'c1',
-  entityType: 'Page',
-  targetEntityId: 'page-1',
-  pipelineStageId: 'stage-1',
-  assigneeUserId: 'artist-1',
-  assignedRole: 'Artist' as never, // Backend trả PascalCase
-  brief: 'Vẽ pencil',
-  priority: 'Medium',
-  status: 'InProgress',
-  createdAt: '2026-10-06T00:00:00Z',
-  ...over,
-});
-
-const ctx = (over = {}) => ({
-  userId: 'artist-1',
-  workspaceRole: 'ARTIST',
-  changeRequests: [],
-  hasCurrentArtwork: true as boolean | null,
-  ...over,
-});
 
 describe('vai trò', () => {
   it('chuẩn hóa hoa/thường và nhận Editor, Producer là người duyệt', () => {
@@ -49,15 +21,6 @@ describe('vai trò', () => {
 });
 
 describe('artwork', () => {
-  it('chỉ việc Artist trên Page/Panel cần artwork', () => {
-    expect(needsArtwork(assignment())).toBe(true);
-    expect(needsArtwork(assignment({ entityType: 'Panel' }))).toBe(true);
-    expect(needsArtwork(assignment({ entityType: 'Chapter' }))).toBe(false);
-    expect(needsArtwork(assignment({ assignedRole: 'Writer' as never }))).toBe(false);
-    expect(needsArtwork(assignment({ stageName: 'Lettering' }))).toBe(false);
-    expect(needsArtwork(assignment(), 'Ráp thoại (Letter)')).toBe(false);
-  });
-
   const art = (createdAt: string, pageId = 'page-1', stage = 'stage-1', panelId?: string) => ({
     pageId,
     pipelineStageId: stage,
@@ -127,125 +90,9 @@ describe('artwork', () => {
       true,
     );
   });
-
-  it('lastRejectedAt lấy lần từ chối mới nhất, bỏ qua Pending/Approved', () => {
-    expect(lastRejectedAt([])).toBeNull();
-    expect(
-      lastRejectedAt([
-        { status: 'Rejected', decidedAt: '2026-10-06T10:00:00Z' },
-        { status: 'Approved', decidedAt: '2026-10-06T15:00:00Z' },
-        { status: 'Rejected', decidedAt: '2026-10-06T12:00:00Z' },
-        { status: 'Pending', decidedAt: null },
-      ]),
-    ).toBe('2026-10-06T12:00:00Z');
-  });
 });
 
-describe('getWorkActions: người nhận', () => {
-  it('Assigned hoặc ReworkRequired thì được bắt đầu; không nộp, không duyệt', () => {
-    for (const status of ['Assigned', 'ReworkRequired'] as const) {
-      const r = getWorkActions(assignment({ status }), ctx());
-      expect(r.canStart).toBe(true);
-      expect(r.canSubmit).toBe(false);
-      expect(r.canDecide).toBe(false);
-    }
-  });
-
-  it('InProgress + đủ artwork + không còn yêu cầu Open thì nộp được', () => {
-    const r = getWorkActions(assignment(), ctx());
-    expect(r.canSubmit).toBe(true);
-    expect(r.canUploadArtwork).toBe(true);
-    expect(r.submitBlockedReason).toBeNull();
-  });
-
-  it('thiếu artwork thì chặn nộp và nói rõ lý do', () => {
-    const r = getWorkActions(assignment(), ctx({ hasCurrentArtwork: false }));
-    expect(r.canSubmit).toBe(false);
-    expect(r.submitBlockedReason).toContain('artwork');
-  });
-
-  it('còn yêu cầu sửa Open thì chặn nộp lại; Resolved thì không chặn nộp', () => {
-    const open = getWorkActions(assignment(), ctx({ changeRequests: [{ status: 'Open' }] }));
-    expect(open.canSubmit).toBe(false);
-    expect(open.submitBlockedReason).toContain('1 yêu cầu');
-
-    const resolved = getWorkActions(
-      assignment(),
-      ctx({ changeRequests: [{ status: 'Resolved' }] }),
-    );
-    expect(resolved.canSubmit).toBe(true);
-  });
-
-  it('việc cấp Chapter (Writer) không cần artwork', () => {
-    const r = getWorkActions(
-      assignment({ entityType: 'Chapter', assignedRole: 'Writer' as never }),
-      ctx({ workspaceRole: 'WRITER', hasCurrentArtwork: false }),
-    );
-    expect(r.canSubmit).toBe(true);
-    expect(r.canUploadArtwork).toBe(false);
-  });
-
-  it('người không phải người nhận không có nút làm việc nào', () => {
-    const r = getWorkActions(
-      assignment(),
-      ctx({ userId: 'someone-else', workspaceRole: 'ARTIST' }),
-    );
-    expect(r.canStart).toBe(false);
-    expect(r.canSubmit).toBe(false);
-    expect(r.canUploadArtwork).toBe(false);
-    expect(r.submitBlockedReason).toBeNull();
-  });
-});
-
-describe('getWorkActions: người duyệt', () => {
-  const editor = { userId: 'editor-1', workspaceRole: 'EDITOR' };
-
-  it('Editor mở review việc đã nộp, rồi mới duyệt/trả về được', () => {
-    expect(getWorkActions(assignment({ status: 'Submitted' }), ctx(editor)).canOpenReview).toBe(
-      true,
-    );
-    expect(getWorkActions(assignment({ status: 'Submitted' }), ctx(editor)).canDecide).toBe(false);
-
-    const underReview = getWorkActions(assignment({ status: 'UnderReview' }), ctx(editor));
-    expect(underReview.canOpenReview).toBe(false);
-    expect(underReview.canDecide).toBe(true);
-  });
-
-  it('không ai tự duyệt việc của chính mình (BR-06)', () => {
-    const self = getWorkActions(
-      assignment({ status: 'UnderReview', assigneeUserId: 'editor-1' }),
-      ctx(editor),
-    );
-    expect(self.canDecide).toBe(false);
-    expect(self.canOpenReview).toBe(false);
-  });
-
-  it('Writer/Artist không duyệt được', () => {
-    expect(
-      getWorkActions(
-        assignment({ status: 'UnderReview' }),
-        ctx({ userId: 'w', workspaceRole: 'WRITER' }),
-      ).canDecide,
-    ).toBe(false);
-  });
-
-  it('còn yêu cầu Open hoặc Resolved chưa xác minh thì cảnh báo trước khi duyệt', () => {
-    const blocked = getWorkActions(
-      assignment({ status: 'UnderReview' }),
-      ctx({
-        ...editor,
-        changeRequests: [{ status: 'Resolved' }, { status: 'Open' }, { status: 'Verified' }],
-      }),
-    );
-    expect(blocked.approveBlockedReason).toContain('2 yêu cầu');
-
-    const clear = getWorkActions(
-      assignment({ status: 'UnderReview' }),
-      ctx({ ...editor, changeRequests: [{ status: 'Verified' }, { status: 'Rejected' }] }),
-    );
-    expect(clear.approveBlockedReason).toBeNull();
-  });
-
+describe('countUnclosed', () => {
   it('countUnclosed phân biệt nộp lại (Open) với duyệt (Open + Resolved)', () => {
     const crs = [
       { status: 'Open' },

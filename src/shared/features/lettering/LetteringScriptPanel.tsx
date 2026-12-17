@@ -642,7 +642,7 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
                           e.stopPropagation();
                           onAddElement?.(type, line);
                         }}
-                        className='shrink-0 rounded-md bg-orange-600 px-2 py-0.5 text-xs font-semibold text-white hover:bg-orange-700 cursor-pointer disabled:cursor-not-allowed disabled:bg-stone-300 disabled:text-studio-ink-subtle'
+                        className='shrink-0 rounded-md border border-orange-300 bg-studio-paper-pure px-2 py-0.5 text-xs font-semibold text-orange-700 hover:bg-orange-50 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50'
                       >
                         {t('artist.letteringScript.place')}
                       </button>

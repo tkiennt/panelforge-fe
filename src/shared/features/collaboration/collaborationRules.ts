@@ -1,10 +1,4 @@
-import type {
-  AssetReferenceDto,
-  AssignmentDto,
-  ChangeRequestDto,
-  ChangeRequestItemRequest,
-  SubmissionDto,
-} from '@/types';
+import type { AssetReferenceDto, ChangeRequestDto, ChangeRequestItemRequest } from '@/types';
 import { translate } from '@/lib/i18n';
 
 /**
@@ -22,36 +16,6 @@ export const isReviewerRole = (role?: string | null): boolean => {
 };
 
 const status = (value: unknown): string => String(value);
-
-/** Việc của Artist trên Page/Panel cần artwork mới nộp được, ngoại trừ công đoạn Letter. */
-export const needsArtwork = (
-  a: Pick<AssignmentDto, 'assignedRole' | 'entityType' | 'stageName'>,
-  displayStageName?: string,
-): boolean => {
-  const stage = `${a.stageName || ''} ${displayStageName || ''}`.toLowerCase();
-  const isLetterStage = ['letter', 'lettering', 'dialogue', 'thoại'].some((key) =>
-    stage.includes(key),
-  );
-  return (
-    normalizeRole(a.assignedRole) === 'ARTIST' &&
-    status(a.entityType) !== 'Chapter' &&
-    !isLetterStage
-  );
-};
-
-/** Thời điểm lần nộp gần nhất bị từ chối; artwork phải mới hơn mốc này mới đủ điều kiện nộp lại (BR-01). */
-export const lastRejectedAt = (
-  submissions: Pick<SubmissionDto, 'status' | 'decidedAt'>[],
-): string | null => {
-  const rejected = submissions.filter((s) => status(s.status) === 'Rejected' && s.decidedAt);
-  if (rejected.length === 0) return null;
-  return (
-    rejected
-      .map((s) => s.decidedAt as string)
-      .sort()
-      .at(-1) ?? null
-  );
-};
 
 /** Có artwork ở đúng stage cho Page (cả trang HOẶC tất cả Panel có ảnh riêng), và (nếu từng bị trả về) tạo sau lần từ chối gần nhất. */
 export const hasCurrentArtwork = (
@@ -88,7 +52,7 @@ export interface PanelArtworkCoverage {
   total: number;
   /** Có ảnh cả trang hợp lệ: khi đó trang đã đủ, không cần ảnh từng Panel. */
   hasFullPage: boolean;
-  /** Trang đủ artwork theo luật BE (StageProgressRules.SubmissionBlockReasonAsync). */
+  /** Trang đủ artwork theo luật nộp ô lưới của BE. */
   complete: boolean;
 }
 
@@ -119,27 +83,6 @@ export const panelArtworkCoverage = (
   return { covered, total: panelIds.length, hasFullPage, complete };
 };
 
-export interface WorkContext {
-  userId?: string | null;
-  workspaceRole?: string | null;
-  changeRequests: Pick<ChangeRequestDto, 'status'>[];
-  /** null = chưa biết (đang tải) hoặc không áp dụng */
-  hasCurrentArtwork: boolean | null;
-  stageName?: string;
-}
-
-export interface WorkActions {
-  isAssignee: boolean;
-  isReviewer: boolean;
-  canStart: boolean;
-  canUploadArtwork: boolean;
-  canSubmit: boolean;
-  submitBlockedReason: string | null;
-  canOpenReview: boolean;
-  canDecide: boolean;
-  approveBlockedReason: string | null;
-}
-
 /** Số yêu cầu sửa chưa đóng: nộp lại chỉ cần hết Open; duyệt cần hết cả Open lẫn Resolved (chưa xác minh). */
 export const countUnclosed = (
   crs: Pick<ChangeRequestDto, 'status'>[],
@@ -148,50 +91,6 @@ export const countUnclosed = (
   crs.filter(
     (c) => status(c.status) === 'Open' || (includeResolved && status(c.status) === 'Resolved'),
   ).length;
-
-export const getWorkActions = (a: AssignmentDto, ctx: WorkContext): WorkActions => {
-  const isAssignee = !!ctx.userId && a.assigneeUserId === ctx.userId;
-  const reviewer = isReviewerRole(ctx.workspaceRole);
-  const st = status(a.status);
-
-  const openCount = countUnclosed(ctx.changeRequests, false);
-  const unclosedCount = countUnclosed(ctx.changeRequests, true);
-
-  let submitBlockedReason: string | null = null;
-  if (st === 'InProgress') {
-    if (a.impactReviewReason) {
-      submitBlockedReason = translate('collaboration.rules.submitBlockedImpact', {
-        reason: a.impactReviewReason,
-      });
-    } else if (openCount > 0) {
-      submitBlockedReason = translate('collaboration.rules.submitBlockedOpenCr', {
-        count: openCount,
-      });
-    } else if (needsArtwork(a, ctx.stageName) && ctx.hasCurrentArtwork === false) {
-      submitBlockedReason = translate('collaboration.rules.submitBlockedNoArtwork');
-    }
-  }
-
-  const underReview = st === 'UnderReview';
-
-  // Người duyệt khác người nhận (không ai tự duyệt việc của mình, BR-06)
-  const canReviewThis = reviewer && !isAssignee;
-
-  return {
-    isAssignee,
-    isReviewer: reviewer,
-    canStart: isAssignee && (st === 'Assigned' || st === 'ReworkRequired'),
-    canUploadArtwork: isAssignee && st === 'InProgress' && needsArtwork(a, ctx.stageName),
-    canSubmit: isAssignee && st === 'InProgress' && submitBlockedReason === null,
-    submitBlockedReason: isAssignee ? submitBlockedReason : null,
-    canOpenReview: canReviewThis && st === 'Submitted',
-    canDecide: canReviewThis && underReview,
-    approveBlockedReason:
-      canReviewThis && underReview && unclosedCount > 0
-        ? translate('collaboration.rules.approveBlockedUnclosedCr', { count: unclosedCount })
-        : null,
-  };
-};
 
 // ── Vùng của ChangeRequest: JSON { x, y, w, h } chuẩn hóa 0–1 (khớp ChangeRequest.ValidateRegion của Backend) ──
 

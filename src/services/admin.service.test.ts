@@ -87,7 +87,7 @@ describe('adminService', () => {
     const result = await adminService.getSystemStats();
 
     expect(get).toHaveBeenCalledTimes(1);
-    expect(get).toHaveBeenCalledWith('/Admin/system-stats');
+    expect(get).toHaveBeenCalledWith('/Admin/system-stats', { params: undefined });
     expect(result).toEqual(mockStats);
   });
 
@@ -188,34 +188,6 @@ describe('adminService', () => {
       expect(result).toEqual(mockConfig);
       expect(result.monthlyImageQuota).toBe(100);
       expect(result.usedImagesCurrentMonth).toBe(5);
-    });
-
-    it('cập nhật cấu hình AI của Workspace có monthlyImageQuota (không gửi provider/apiKey riêng)', async () => {
-      const mockUpdated = {
-        id: 'cfg-1',
-        workspaceId,
-        provider: 'Gemini',
-        hasApiKey: true,
-        isEnabled: true,
-        monthlyTokenQuota: 800000,
-        usedTokensCurrentMonth: 12000,
-        allowedModels: ['gemini-3.8-flash'],
-        monthlyImageQuota: 250,
-        usedImagesCurrentMonth: 5,
-        createdAt: '2026-10-01T00:00:00Z',
-      };
-      put.mockResolvedValueOnce({ data: mockUpdated });
-
-      const payload = {
-        isEnabled: true,
-        monthlyTokenQuota: 800000,
-        monthlyImageQuota: 250,
-      };
-
-      const result = await adminService.updateWorkspaceAiConfig(workspaceId, payload);
-
-      expect(put).toHaveBeenCalledWith(`/Admin/workspaces/${workspaceId}/ai-config`, payload);
-      expect(result.monthlyImageQuota).toBe(250);
     });
 
     it('gọi GET /Admin/ai-routes để lấy tuyến Chữ, Ảnh, Dịch', async () => {

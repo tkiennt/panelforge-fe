@@ -105,7 +105,6 @@ describe('PostProductionTab (§3.11.7 & P16/P19)', () => {
       status: 'InProduction',
       versionVector: 1,
       createdAt: '2026-11-20T00:00:00Z',
-      scenesCount: 1,
       pagesCount: 10,
       targetReleaseDate: '2026-12-10T00:00:00Z',
       ...(overrides.chapter || {}),
@@ -156,7 +155,7 @@ describe('PostProductionTab (§3.11.7 & P16/P19)', () => {
       expect(onNavigateTab).toHaveBeenCalledWith('pre');
     });
 
-    it('giai đoạn Sản xuất: hiện tiến độ các trang và nút Xem lưới công đoạn', async () => {
+    it('giai đoạn Sản xuất: hiện tiến độ các trang và nút Xem bảng việc', async () => {
       const onNavigateTab = vi.fn();
       const chapterInfo = createChapterInfo({
         phase: 'production',
@@ -212,7 +211,7 @@ describe('PostProductionTab (§3.11.7 & P16/P19)', () => {
         ).toBeInTheDocument();
       });
 
-      const btn = screen.getByRole('button', { name: 'Xem bảng phân công' });
+      const btn = screen.getByRole('button', { name: 'Xem bảng việc' });
       expect(btn).toBeInTheDocument();
       fireEvent.click(btn);
       expect(onNavigateTab).toHaveBeenCalledWith('grid');
@@ -374,7 +373,6 @@ describe('PostProductionTab (§3.11.7 & P16/P19)', () => {
             status: 'HandedOffAndPublished',
             versionVector: 1,
             createdAt: '2026-11-20T00:00:00Z',
-            scenesCount: 1,
             pagesCount: 10,
             handedOffAt: '2026-11-25T10:00:00Z',
           },
@@ -427,7 +425,7 @@ describe('PostProductionTab (§3.11.7 & P16/P19)', () => {
   });
 
   describe('Cờ AI trước khi phát hành (TASK-425.10)', () => {
-    it('hiển thị tóm tắt cờ AI và nhãn AI trên trang có hasAiInFinal / hasUneditedAi', async () => {
+    it('ẩn tóm tắt cờ AI và nhãn AI trên trang khi AI_IMAGE_UI_ENABLED tắt (TASK-82)', async () => {
       vi.mocked(pageService.getPagesByChapter).mockResolvedValue([
         {
           id: 'p-1',
@@ -459,9 +457,9 @@ describe('PostProductionTab (§3.11.7 & P16/P19)', () => {
         chapterInfo: createChapterInfo({ phase: 'postProduction', locked: false, pageCount: 2 }),
       });
 
-      expect(await screen.findByTestId('post-tab-ai-flags-summary')).toBeInTheDocument();
-      expect(screen.getByTestId('post-page-ai-chip-1')).toBeInTheDocument();
-      expect(screen.queryByTestId('post-page-ai-chip-2')).not.toBeInTheDocument();
+      await screen.findByLabelText('Đọc trang 1');
+      expect(screen.queryByTestId('post-tab-ai-flags-summary')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('post-page-ai-chip-1')).not.toBeInTheDocument();
     });
   });
 });

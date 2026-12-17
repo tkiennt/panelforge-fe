@@ -19,6 +19,7 @@ import { pageService, PageDto } from '@/services/page.service';
 import { panelService } from '@/services/panel.service';
 import { seriesService } from '@/services/series.service';
 import { ScriptVersionDiff } from '@/shared/features/script-versions/ScriptVersionDiff';
+import { isAiImageSeries } from '@/shared/features/ai-agents/aiImageFeature';
 
 export interface StartProductionModalProps {
   isOpen: boolean;
@@ -142,7 +143,9 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
         ).length;
         setOpenCommentsCount(unresolved);
         setPages((pagesData || []).slice().sort((a, b) => a.pageNumber - b.pageNumber));
-        setAiSeries(seriesData?.aiImageLevel === 'DraftPerStep');
+        setAiSeries(
+          isAiImageSeries(seriesData?.aiImageLevel) && seriesData?.aiImageLevel === 'DraftPerStep',
+        );
       })
       .catch((err) => {
         if (!isMounted) return;

@@ -53,7 +53,11 @@ export const MyDeadlinesPanel: React.FC<MyDeadlinesPanelProps> = ({ workspaceId,
           testId='schedule-my-deadlines-error'
         />
       ) : (
-        <MyTodoList todos={todos} emptyTitle={t('workspace.producer.schedule.myDeadlinesEmpty')} />
+        <MyTodoList
+          todos={todos}
+          showRole={new Set(todos.map((todo) => todo.role)).size > 1}
+          emptyTitle={t('workspace.producer.schedule.myDeadlinesEmpty')}
+        />
       )}
     </Panel>
   );

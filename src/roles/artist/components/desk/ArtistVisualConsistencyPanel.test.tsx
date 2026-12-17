@@ -155,7 +155,7 @@ describe('ArtistVisualConsistencyPanel (TASK-419 / TASK-420)', () => {
 
     // Không tự chạy
     expect(onSelfCheck).not.toHaveBeenCalled();
-    expect(screen.getByText(/tốn một lượt AI của Studio/i)).toBeInTheDocument();
+    expect(screen.getByText(/Tốn 1 lượt AI/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByTestId('artist-self-check-vision-btn'));
     expect(onSelfCheck).toHaveBeenCalledWith('panel-1');

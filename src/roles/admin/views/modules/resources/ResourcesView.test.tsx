@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { ResourcesView } from './ResourcesView';
+import { ResourceRequestsPanel } from './ResourceRequestsPanel';
 import {
   quotaService,
   AdminResourceOverviewDto,
@@ -40,7 +41,6 @@ const overview: AdminResourceOverviewDto = {
   totalStorageUsedBytes: 9 * GB,
   totalTokensUsedThisMonth: 100,
   totalImagesThisMonth: 0,
-  aiEnabledStudios: 2,
   nearLimitStudios: 1,
   exhaustedStudios: 1,
   pendingRequests: 1,
@@ -56,7 +56,6 @@ const overview: AdminResourceOverviewDto = {
       seriesCount: 1,
       createdAt: '2026-11-01T00:00:00Z',
       storage: meter(9 * GB, 10 * GB),
-      aiEnabled: true,
       aiTokens: meter(0, 1000),
       aiImages: meter(0, 0),
       aiRequests: meter(0, 0),
@@ -74,7 +73,6 @@ const overview: AdminResourceOverviewDto = {
       seriesCount: 0,
       createdAt: '2026-11-02T00:00:00Z',
       storage: meter(0, 0),
-      aiEnabled: true,
       aiTokens: meter(100, 100),
       aiImages: meter(0, 0),
       aiRequests: meter(0, 0),
@@ -138,6 +136,44 @@ describe('ResourcesView (Admin → Tài nguyên)', () => {
     expect(screen.getByText('Không có Studio khớp bộ lọc.')).toBeInTheDocument();
   });
 
+  it('hiển thị trang Studio tiếp theo khi danh sách có hơn 20 mục', async () => {
+    vi.mocked(quotaService.getResources).mockResolvedValue({
+      ...overview,
+      totalStudios: 21,
+      studios: Array.from({ length: 21 }, (_, index) => ({
+        ...overview.studios[0],
+        workspaceId: `ws-${index + 1}`,
+        name: `Studio ${index + 1}`,
+      })),
+    });
+    renderAt();
+
+    expect(await screen.findByRole('row', { name: /^Studio 1\b/ })).toBeInTheDocument();
+    expect(screen.queryByRole('row', { name: /Studio 21/ })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Trang sau' }));
+    expect(screen.getByRole('row', { name: /Studio 21/ })).toBeInTheDocument();
+  });
+
+  it('hiển thị trang yêu cầu tiếp theo khi danh sách có hơn 20 mục', async () => {
+    vi.mocked(quotaService.getRequests).mockResolvedValue(
+      Array.from({ length: 21 }, (_, index) => ({
+        ...pending,
+        id: `rq-${index + 1}`,
+        reason: `Lý do ${index + 1}`,
+      })),
+    );
+    render(
+      <MemoryRouter>
+        <ResourceRequestsPanel onReviewed={vi.fn()} />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText('Lý do 1')).toBeInTheDocument();
+    expect(screen.queryByText('Lý do 21')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Trang sau' }));
+    expect(screen.getByText('Lý do 21')).toBeInTheDocument();
+  });
+
   it('hiện lỗi kèm nút thử lại khi tải thất bại', async () => {
     vi.mocked(quotaService.getResources).mockRejectedValueOnce(new Error('Mất kết nối'));
     renderAt();
@@ -173,37 +209,8 @@ describe('ResourcesView (Admin → Tài nguyên)', () => {
         monthlyImageQuota: 0,
         monthlyRequestQuota: 0,
         requestsPerMinute: 0,
-        aiEnabled: true,
         reason: 'Giảm tạm',
       }),
-    );
-  });
-
-  it('cấp hạn mức ký tự và token dịch qua form tài nguyên Studio', async () => {
-    vi.mocked(quotaService.updateResources).mockResolvedValue(overview.studios[0]);
-    renderAt();
-    await screen.findByRole('row', { name: /Studio Alpha/ });
-    fireEvent.click(screen.getAllByRole('button', { name: 'Cấu hình' })[0]);
-    const dialog = await screen.findByRole('dialog');
-    fireEvent.change(within(dialog).getByLabelText('Hạn mức ký tự dịch'), {
-      target: { value: '3000' },
-    });
-    fireEvent.change(within(dialog).getByLabelText('Hạn mức token dịch'), {
-      target: { value: '0' },
-    });
-    fireEvent.change(within(dialog).getByLabelText(/Lý do điều chỉnh/), {
-      target: { value: 'Cấp quota dịch' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Lưu' }));
-    await waitFor(() =>
-      expect(quotaService.updateResources).toHaveBeenCalledWith(
-        'ws-a',
-        expect.objectContaining({
-          monthlyTranslationCharacterQuota: 3000,
-          monthlyTranslationTokenQuota: 0,
-          reason: 'Cấp quota dịch',
-        }),
-      ),
     );
   });
 

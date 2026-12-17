@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { Search, Download, RefreshCw, AlertCircle } from 'lucide-react';
+import { AlertCircle, ChevronRight, Download, RefreshCw, Search } from 'lucide-react';
 import {
   adminService,
   AuditLogDto,
@@ -12,7 +12,6 @@ import { formatActionLabel, formatEntityLabel, getActionTone } from '@/shared/ut
 import {
   AdminBadge,
   AdminButton,
-  AdminField,
   AdminModal,
   AdminPageHeader,
   AdminPagination,
@@ -215,13 +214,27 @@ export const AdminAuditLogView: React.FC<{ initialUserEmail?: string }> = ({
     item.userEmail ||
     (item.userId ? `ID ${item.userId.substring(0, 8)}…` : t('admin.auditLog.systemActor'));
 
+  // Rows arrive newest first; a header row opens each new day so the time column only needs hh:mm:ss.
+  const dayKey = (item: AuditLogDto) => logTime(item).toLocaleDateString(locale);
+  const todayKey = new Date().toLocaleDateString(locale);
+  const dayLabel = (item: AuditLogDto) =>
+    dayKey(item) === todayKey
+      ? t('admin.auditLog.table.today')
+      : logTime(item).toLocaleDateString(locale, {
+          weekday: 'long',
+          day: '2-digit',
+          month: '2-digit',
+          year: 'numeric',
+        });
+
+  const fieldSm = cn(adminFieldClass, 'min-h-9 py-1.5 text-sm');
+
   return (
     <>
       <AdminToast toast={toast} onClose={clearToast} />
 
       <AdminPageHeader
         title={t('admin.auditLog.title')}
-        description={t('admin.auditLog.description')}
         actions={
           <>
             <AdminButton
@@ -232,7 +245,6 @@ export const AdminAuditLogView: React.FC<{ initialUserEmail?: string }> = ({
               {t('admin.auditLog.refresh')}
             </AdminButton>
             <AdminButton
-              variant='primary'
               onClick={handleExportCsv}
               isLoading={exporting}
               disabled={loading}
@@ -245,18 +257,17 @@ export const AdminAuditLogView: React.FC<{ initialUserEmail?: string }> = ({
         }
       />
 
-      <form
-        onSubmit={handleApplyFilter}
-        className='bg-admin-card border border-admin-line rounded-2xl p-5 space-y-4'
-        aria-label={t('admin.auditLog.filterAriaLabel')}
-      >
-        <div className='grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-6 gap-4'>
-          <AdminField
-            label={t('admin.auditLog.fields.actorEmail')}
-            htmlFor='audit-email'
-            className='xl:col-span-2'
-          >
-            <div className='relative'>
+      <div className='bg-admin-card border border-admin-line rounded-2xl overflow-hidden'>
+        <form
+          onSubmit={handleApplyFilter}
+          className='border-b border-admin-line bg-admin-subtle/60 px-4 py-3 space-y-2.5'
+          aria-label={t('admin.auditLog.filterAriaLabel')}
+        >
+          <div className='flex flex-wrap items-center gap-2'>
+            <div className='relative min-w-[220px] flex-[2_1_220px]'>
+              <label htmlFor='audit-email' className='sr-only'>
+                {t('admin.auditLog.fields.actorEmail')}
+              </label>
               <Search
                 className='w-4 h-4 text-admin-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none'
                 aria-hidden
@@ -264,19 +275,20 @@ export const AdminAuditLogView: React.FC<{ initialUserEmail?: string }> = ({
               <input
                 id='audit-email'
                 type='search'
-                placeholder='user@example.com'
+                placeholder={t('admin.auditLog.fields.actorEmail')}
                 value={userEmail}
                 onChange={(e) => setUserEmail(e.target.value)}
-                className={cn(adminFieldClass, 'pl-9')}
+                className={cn(fieldSm, 'pl-9')}
               />
             </div>
-          </AdminField>
-          <AdminField label={t('admin.auditLog.fields.entity')} htmlFor='audit-entity'>
+            <label htmlFor='audit-entity' className='sr-only'>
+              {t('admin.auditLog.fields.entity')}
+            </label>
             <select
               id='audit-entity'
               value={entityName}
               onChange={(e) => setEntityName(e.target.value)}
-              className={adminFieldClass}
+              className={cn(fieldSm, 'w-auto flex-[1_1_150px]')}
             >
               {ENTITY_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -284,13 +296,14 @@ export const AdminAuditLogView: React.FC<{ initialUserEmail?: string }> = ({
                 </option>
               ))}
             </select>
-          </AdminField>
-          <AdminField label={t('admin.auditLog.fields.action')} htmlFor='audit-action'>
+            <label htmlFor='audit-action' className='sr-only'>
+              {t('admin.auditLog.fields.action')}
+            </label>
             <select
               id='audit-action'
               value={action}
               onChange={(e) => setAction(e.target.value)}
-              className={adminFieldClass}
+              className={cn(fieldSm, 'w-auto flex-[1_1_150px]')}
             >
               {ACTION_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -298,103 +311,94 @@ export const AdminAuditLogView: React.FC<{ initialUserEmail?: string }> = ({
                 </option>
               ))}
             </select>
-          </AdminField>
-          <AdminField label={t('admin.auditLog.fields.fromDate')} htmlFor='audit-from'>
-            <input
-              id='audit-from'
-              type='date'
-              value={fromDate}
-              onChange={(e) => setFromDate(e.target.value)}
-              className={adminFieldClass}
-            />
-          </AdminField>
-          <AdminField
-            label={t('admin.auditLog.fields.toDate')}
-            htmlFor='audit-to'
-            error={dateError}
-          >
-            <input
-              id='audit-to'
-              type='date'
-              value={toDate}
-              onChange={(e) => setToDate(e.target.value)}
-              aria-invalid={!!dateError}
-              className={cn(adminFieldClass, dateError && 'border-red-400')}
-            />
-          </AdminField>
-          <AdminField
-            label={t('admin.auditLog.fields.entityId')}
-            htmlFor='audit-entity-id'
-            className='xl:col-span-2'
-          >
+            <div className='flex flex-[1_1_280px] items-center gap-1.5'>
+              <label htmlFor='audit-from' className='sr-only'>
+                {t('admin.auditLog.fields.fromDate')}
+              </label>
+              <input
+                id='audit-from'
+                type='date'
+                value={fromDate}
+                onChange={(e) => setFromDate(e.target.value)}
+                className={cn(fieldSm, 'min-w-0')}
+              />
+              <span className='text-admin-muted' aria-hidden>
+                →
+              </span>
+              <label htmlFor='audit-to' className='sr-only'>
+                {t('admin.auditLog.fields.toDate')}
+              </label>
+              <input
+                id='audit-to'
+                type='date'
+                value={toDate}
+                onChange={(e) => setToDate(e.target.value)}
+                aria-invalid={!!dateError}
+                aria-describedby={dateError ? 'audit-date-error' : undefined}
+                className={cn(fieldSm, 'min-w-0', dateError && 'border-red-400')}
+              />
+            </div>
+            <label htmlFor='audit-entity-id' className='sr-only'>
+              {t('admin.auditLog.fields.entityId')}
+            </label>
             <input
               id='audit-entity-id'
               type='text'
-              placeholder={t('admin.auditLog.fields.entityIdPlaceholder')}
+              placeholder={t('admin.auditLog.fields.entityId')}
               value={entityId}
               onChange={(e) => setEntityId(e.target.value)}
-              className={cn(adminFieldClass, 'font-mono')}
+              className={cn(fieldSm, 'font-mono flex-[1_1_180px] w-auto')}
             />
-          </AdminField>
-        </div>
-        <div className='flex flex-wrap items-center justify-between gap-3 pt-1'>
-          <label
-            htmlFor='audit-hide-system'
-            className='inline-flex items-center gap-2 cursor-pointer text-xs font-medium text-admin-muted hover:text-admin-ink select-none'
-            title={t('admin.auditLog.fields.hideSystemTitle')}
-          >
-            <input
-              id='audit-hide-system'
-              type='checkbox'
-              checked={hideSystemLogs}
-              onChange={(e) => {
-                setPage(1);
-                setHideSystemLogs(e.target.checked);
-              }}
-              className='w-4 h-4 rounded border-admin-line text-amber-600 focus:ring-amber-500'
-            />
-            <span>{t('admin.auditLog.fields.hideSystem')}</span>
-          </label>
-          <div className='flex flex-wrap justify-end gap-2'>
-            <AdminButton variant='ghost' onClick={handleResetFilter} disabled={!isFiltered}>
-              {t('admin.auditLog.fields.resetFilter')}
-            </AdminButton>
-            <AdminButton type='submit' variant='primary'>
-              {t('admin.auditLog.fields.applyFilter')}
-            </AdminButton>
           </div>
-        </div>
-      </form>
+          {dateError && (
+            <p id='audit-date-error' role='alert' className='text-xs text-red-700'>
+              {dateError}
+            </p>
+          )}
+          <div className='flex flex-wrap items-center gap-x-4 gap-y-2'>
+            <label
+              htmlFor='audit-hide-system'
+              className='inline-flex items-center gap-2 cursor-pointer text-xs font-medium text-admin-muted hover:text-admin-ink select-none'
+              title={t('admin.auditLog.fields.hideSystemTitle')}
+            >
+              <input
+                id='audit-hide-system'
+                type='checkbox'
+                checked={hideSystemLogs}
+                onChange={(e) => {
+                  setPage(1);
+                  setHideSystemLogs(e.target.checked);
+                }}
+                className='w-4 h-4 rounded border-admin-line text-amber-600 focus:ring-amber-500'
+              />
+              <span>{t('admin.auditLog.fields.hideSystem')}</span>
+            </label>
+            <span className='text-xs text-admin-muted tabular-nums' aria-live='polite'>
+              {totalCount.toLocaleString(locale)} {t('admin.auditLog.table.unit')}
+            </span>
+            <div className='ml-auto flex items-center gap-2'>
+              {isFiltered && (
+                <AdminButton size='sm' variant='ghost' onClick={handleResetFilter}>
+                  {t('admin.auditLog.fields.resetFilter')}
+                </AdminButton>
+              )}
+              <AdminButton size='sm' type='submit' variant='primary'>
+                {t('admin.auditLog.fields.applyFilter')}
+              </AdminButton>
+            </div>
+          </div>
+        </form>
 
-      <div className='bg-admin-card border border-admin-line rounded-2xl overflow-hidden'>
-        <div className='flex flex-wrap items-center justify-end gap-2 px-5 py-3 border-b border-admin-line text-sm text-admin-muted'>
-          <label htmlFor='audit-page-size'>{t('admin.auditLog.fields.pageSize')}</label>
-          <select
-            id='audit-page-size'
-            value={pageSize}
-            onChange={(e) => {
-              setPageSize(Number(e.target.value));
-              setPage(1);
-            }}
-            className={cn(adminFieldClass, 'w-auto min-h-9')}
-          >
-            {[10, 25, 50, 100].map((n) => (
-              <option key={n} value={n}>
-                {n}
-              </option>
-            ))}
-          </select>
-        </div>
         <div className={adminTable.wrap}>
           <table className={adminTable.table}>
             <thead className={adminTable.thead}>
               <tr>
-                <th className={adminTable.th}>{t('admin.auditLog.table.colTime')}</th>
+                <th className={cn(adminTable.th, 'w-24')}>{t('admin.auditLog.table.colTime')}</th>
                 <th className={adminTable.th}>{t('admin.auditLog.table.colActor')}</th>
                 <th className={adminTable.th}>{t('admin.auditLog.table.colAction')}</th>
                 <th className={adminTable.th}>{t('admin.auditLog.table.colEntity')}</th>
                 <th className={adminTable.th}>{t('admin.auditLog.table.colDescription')}</th>
-                <th className={`${adminTable.th} text-right`}>
+                <th className={`${adminTable.th} w-20 text-right`}>
                   <span className='sr-only'>{t('admin.auditLog.table.colView')}</span>
                 </th>
               </tr>
@@ -437,65 +441,112 @@ export const AdminAuditLogView: React.FC<{ initialUserEmail?: string }> = ({
                   />
                 )
               ) : (
-                displayedLogs.map((item) => (
-                  <tr key={item.id} className={adminTable.tr}>
-                    <td className={`${adminTable.td} whitespace-nowrap tabular-nums`}>
-                      <div className='font-medium text-admin-ink-strong'>
-                        {logTime(item).toLocaleTimeString(locale)}
-                      </div>
-                      <div className='text-xs text-admin-muted'>
-                        {logTime(item).toLocaleDateString(locale)}
-                      </div>
-                    </td>
-                    <td className={adminTable.td}>
-                      <div className='font-medium min-w-[200px] [overflow-wrap:anywhere]'>
-                        {actor(item)}
-                      </div>
-                      {item.workspaceName && (
-                        <div className='text-xs text-admin-muted'>
-                          {t('admin.auditLog.studioPrefix', { name: item.workspaceName })}
-                        </div>
+                displayedLogs.map((item, index) => {
+                  const newDay = index === 0 || dayKey(displayedLogs[index - 1]) !== dayKey(item);
+                  return (
+                    <React.Fragment key={item.id}>
+                      {newDay && (
+                        <tr className='bg-admin-subtle/70'>
+                          <th
+                            colSpan={COLS}
+                            scope='colgroup'
+                            className='px-4 py-1.5 text-left text-xs font-semibold text-admin-muted first-letter:uppercase'
+                          >
+                            {dayLabel(item)}
+                          </th>
+                        </tr>
                       )}
-                    </td>
-                    <td className={adminTable.td}>
-                      <AdminBadge tone={actionTone(item.action)} title={item.action}>
-                        {formatActionLabel(item.action)}
-                      </AdminBadge>
-                    </td>
-                    <td className={adminTable.td}>
-                      <div className='font-medium'>{formatEntityLabel(item.entityName)}</div>
-                      <div
-                        className='text-xs text-admin-muted font-mono truncate max-w-[180px]'
-                        title={item.entityId}
+                      <tr
+                        className={cn(adminTable.tr, 'cursor-pointer')}
+                        onClick={() => setInspectLog(item)}
                       >
-                        {item.entityId}
-                      </div>
-                    </td>
-                    <td className={`${adminTable.td} max-w-md`}>
-                      <div className='line-clamp-2 break-words' title={item.details || ''}>
-                        {item.details || '—'}
-                      </div>
-                    </td>
-                    <td className={`${adminTable.td} text-right`}>
-                      <AdminButton size='sm' variant='ghost' onClick={() => setInspectLog(item)}>
-                        {t('admin.auditLog.table.colView')}
-                      </AdminButton>
-                    </td>
-                  </tr>
-                ))
+                        <td
+                          className={`${adminTable.td} whitespace-nowrap tabular-nums text-admin-muted`}
+                          title={logTime(item).toLocaleString(locale)}
+                        >
+                          {logTime(item).toLocaleTimeString(locale)}
+                        </td>
+                        <td className={adminTable.td}>
+                          <div className='font-medium text-admin-ink-strong min-w-[180px] [overflow-wrap:anywhere]'>
+                            {actor(item)}
+                          </div>
+                          {item.workspaceName && (
+                            <div className='text-xs text-admin-muted'>
+                              {t('admin.auditLog.studioPrefix', { name: item.workspaceName })}
+                            </div>
+                          )}
+                        </td>
+                        <td className={adminTable.td}>
+                          <AdminBadge tone={actionTone(item.action)} title={item.action}>
+                            {formatActionLabel(item.action)}
+                          </AdminBadge>
+                        </td>
+                        <td className={adminTable.td}>
+                          <div className='font-medium'>{formatEntityLabel(item.entityName)}</div>
+                          <div
+                            className='text-xs text-admin-muted font-mono truncate max-w-[160px]'
+                            title={item.entityId}
+                          >
+                            {item.entityId}
+                          </div>
+                        </td>
+                        <td className={`${adminTable.td} max-w-md text-admin-muted`}>
+                          <div className='line-clamp-2 break-words' title={item.details || ''}>
+                            {item.details || '—'}
+                          </div>
+                        </td>
+                        <td className={`${adminTable.td} text-right`}>
+                          <button
+                            type='button'
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setInspectLog(item);
+                            }}
+                            className='inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-admin-muted hover:bg-admin-hover hover:text-admin-ink'
+                          >
+                            {t('admin.auditLog.table.colView')}
+                            <ChevronRight className='w-3.5 h-3.5' aria-hidden />
+                          </button>
+                        </td>
+                      </tr>
+                    </React.Fragment>
+                  );
+                })
               )}
             </tbody>
           </table>
         </div>
-        <AdminPagination
-          page={page}
-          totalPages={totalPages}
-          shown={displayedLogs.length}
-          total={totalCount}
-          unit={t('admin.auditLog.table.unit')}
-          disabled={loading}
-          onPageChange={setPage}
-        />
+        <div className='flex flex-wrap items-center justify-between gap-2 border-t border-admin-line'>
+          <div className='flex items-center gap-2 px-4 py-2 text-xs text-admin-muted'>
+            <label htmlFor='audit-page-size'>{t('admin.auditLog.fields.pageSize')}</label>
+            <select
+              id='audit-page-size'
+              value={pageSize}
+              onChange={(e) => {
+                setPageSize(Number(e.target.value));
+                setPage(1);
+              }}
+              className={cn(fieldSm, 'w-auto')}
+            >
+              {[10, 25, 50, 100].map((n) => (
+                <option key={n} value={n}>
+                  {n}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className='flex-1'>
+            <AdminPagination
+              page={page}
+              totalPages={totalPages}
+              shown={displayedLogs.length}
+              total={totalCount}
+              unit={t('admin.auditLog.table.unit')}
+              disabled={loading}
+              onPageChange={setPage}
+            />
+          </div>
+        </div>
       </div>
 
       {inspectLog && (

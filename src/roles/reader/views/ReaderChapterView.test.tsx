@@ -181,6 +181,46 @@ describe('ReaderChapterView', () => {
     expect(await screen.findByRole('heading', { name: destination })).toBeInTheDocument();
   });
 
+  it('chương trả phí chưa mở khoá mà không có trang vẫn hiện giá và nút mở khoá', async () => {
+    vi.mocked(catalogService.getPublicChapter).mockResolvedValue({
+      ...chap1,
+      pages: [],
+      isLocked: true,
+      isUnlocked: false,
+      priceVnd: 10000,
+    });
+    render(
+      <MemoryRouter initialEntries={['/catalog/read/chap-1']}>
+        <Routes>
+          <Route
+            path='/catalog/read/:chapterId'
+            element={<ReaderChapterView isSignedIn={false} onLogin={vi.fn()} />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByRole('button', { name: /10\.000/ })).toBeInTheDocument();
+    expect(screen.queryByText(/chưa có trang bản vẽ/i)).not.toBeInTheDocument();
+  });
+
+  it('chương đã mở khoá mà chưa có trang thì báo chưa có trang, không hiện nút mở khoá', async () => {
+    vi.mocked(catalogService.getPublicChapter).mockResolvedValue({ ...chap1, pages: [] });
+    render(
+      <MemoryRouter initialEntries={['/catalog/read/chap-1']}>
+        <Routes>
+          <Route
+            path='/catalog/read/:chapterId'
+            element={<ReaderChapterView isSignedIn={false} onLogin={vi.fn()} />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText(/chưa có trang bản vẽ/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /mở khoá/i })).not.toBeInTheDocument();
+  });
+
   it('hiển thị theo thứ tự số trang trong một vùng cuộn, không còn thanh lật trang', async () => {
     vi.mocked(catalogService.getPublicChapter).mockResolvedValue({
       ...chap1,

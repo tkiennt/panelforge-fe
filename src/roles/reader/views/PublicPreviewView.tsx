@@ -29,7 +29,7 @@ import {
 } from 'lucide-react';
 import { Spinner } from '@/shared/ui';
 import { ReviewHandoffModal } from '@/shared/modals/ReviewHandoffModal';
-import { useTranslation } from '@/lib/i18n';
+import { LanguageSwitcher, useTranslation } from '@/lib/i18n';
 
 interface SentFeedback {
   id: string;
@@ -73,7 +73,8 @@ export const PublicPreviewView: React.FC = () => {
 
   const fetchChapter = useCallback(async () => {
     if (!token) {
-      setErrorMsg(t('workspace.reader.preview.missingToken'));
+      setChapterData(null);
+      setErrorMsg(null);
       setLoading(false);
       return;
     }
@@ -84,15 +85,12 @@ export const PublicPreviewView: React.FC = () => {
       setChapterData(data);
       setViewMode(data.readerLayout === 'VerticalScroll' ? 'scroll' : 'single');
     } catch (err: any) {
-      const msg =
-        err?.response?.data?.error ||
-        err?.response?.data?.message ||
-        t('workspace.reader.preview.invalidOrExpired');
-      setErrorMsg(msg);
+      setChapterData(null);
+      setErrorMsg(err?.response?.data?.error || err?.response?.data?.message || null);
     } finally {
       setLoading(false);
     }
-  }, [token, t]);
+  }, [token]);
 
   useEffect(() => {
     fetchChapter();
@@ -251,10 +249,16 @@ export const PublicPreviewView: React.FC = () => {
               {t('workspace.reader.preview.errorHeading')}
             </h1>
             <p className='text-xs text-red-300 mt-2 bg-red-950/40 p-2.5 rounded-lg border border-red-900/40'>
-              {errorMsg || t('workspace.reader.preview.invalidOrExpired')}
+              {errorMsg ||
+                t(
+                  token
+                    ? 'workspace.reader.preview.invalidOrExpired'
+                    : 'workspace.reader.preview.missingToken',
+                )}
             </p>
           </div>
           <p className='text-xs text-stone-400'>{t('workspace.reader.preview.errorDesc')}</p>
+          <LanguageSwitcher />
           <div className='pt-2'>
             <Link
               to='/'
@@ -354,11 +358,11 @@ export const PublicPreviewView: React.FC = () => {
             <BookOpen className='w-4 h-4' />
           </div>
           <div className='min-w-0'>
-            <div className='flex items-center gap-2'>
+            <div className='flex min-w-0 items-center gap-2'>
               <h1 className='text-xs sm:text-sm font-bold text-white truncate max-w-[200px] sm:max-w-md'>
                 {chapterData.seriesTitle}
               </h1>
-              <span className='px-1.5 py-0.5 rounded bg-orange-950/80 text-orange-400 border border-orange-800 text-xs font-mono shrink-0'>
+              <span className='hidden px-1.5 py-0.5 rounded bg-orange-950/80 text-orange-400 border border-orange-800 text-xs font-mono shrink-0 sm:inline'>
                 {isRTL
                   ? t('workspace.reader.preview.rtlBadge')
                   : t('workspace.reader.preview.ltrBadge')}
@@ -375,6 +379,7 @@ export const PublicPreviewView: React.FC = () => {
 
         {/* Right actions */}
         <div className='flex items-center gap-2 shrink-0'>
+          <LanguageSwitcher className='shrink-0' />
           <div className='hidden sm:flex items-center gap-1.5 px-2 py-1 rounded-lg bg-stone-900 border border-stone-800 text-xs font-mono text-stone-400'>
             <span>{t('workspace.reader.preview.expiresLabel')}</span>
             <span className='text-amber-400 font-semibold'>
@@ -413,7 +418,9 @@ export const PublicPreviewView: React.FC = () => {
             title={t('workspace.reader.preview.feedbackToggleTitle')}
           >
             <MessageSquare className='w-3.5 h-3.5' />
-            <span>{t('workspace.reader.preview.feedbackToggleLabel')}</span>
+            <span className='sr-only sm:not-sr-only'>
+              {t('workspace.reader.preview.feedbackToggleLabel')}
+            </span>
           </button>
 
           <button
@@ -771,10 +778,7 @@ export const PublicPreviewView: React.FC = () => {
             </form>
 
             {sentFeedback.length > 0 && (
-              <div
-                className='mt-4 border-t border-stone-800 pt-3'
-                data-testid='sent-feedback-list'
-              >
+              <div className='mt-4 border-t border-stone-800 pt-3' data-testid='sent-feedback-list'>
                 <h3 className='text-xs font-bold text-stone-300 mb-2'>
                   {t('workspace.reader.preview.sentFeedbackTitle', { count: sentFeedback.length })}
                 </h3>

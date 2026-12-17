@@ -253,10 +253,7 @@ export const CompactChapterList: React.FC<CompactChapterListProps> = ({
             const blockReason = getBlockReason?.(chapter) ?? null;
             const { value: dateValue, isDeadline } = getRowDate(chapter);
             const dateText = formatRowDate(dateValue, isDeadline);
-            const scaleText = t('scale', {
-              scenes: chapter.scenesCount ?? 0,
-              pages: chapter.pagesCount ?? 0,
-            });
+            const scaleText = t('scale', { pages: chapter.pagesCount ?? 0 });
             const version = t('versionShort', { version: chapter.versionVector || 1 });
             const note = renderNote?.(chapter);
             return (

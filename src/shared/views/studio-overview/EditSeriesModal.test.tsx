@@ -5,15 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nProvider } from '@/lib/i18n';
 import type { SeriesDto } from '@/services/series.service';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { languageService } from '@/services/language.service';
 import { EditSeriesModal } from './SeriesModals';
-
-const CATALOG = [
-  { code: 'vi', nativeName: 'Tiếng Việt', nameVi: 'Tiếng Việt', nameEn: 'Vietnamese', isOriginal: true },
-  { code: 'en', nativeName: 'English', nameVi: 'Tiếng Anh', nameEn: 'English', isOriginal: false },
-  { code: 'ja', nativeName: '日本語', nameVi: 'Tiếng Nhật', nameEn: 'Japanese', isOriginal: false },
-];
-
 
 const series = { id: 's1', title: 'Trang Giấy Trắng', colorMode: 'FullColor' } as SeriesDto;
 
@@ -58,7 +50,6 @@ const modal = (props: ComponentProps<typeof EditSeriesModal>) => (
 describe('EditSeriesModal colour mode', () => {
   beforeEach(() => {
     localStorage.setItem('panelforge_lang', 'vi');
-    vi.spyOn(languageService, 'getContentLanguages').mockResolvedValue(CATALOG);
   });
 
   it('shows the current colour mode and reports a change', async () => {
@@ -77,7 +68,11 @@ describe('EditSeriesModal colour mode', () => {
     const onColorFirstPageCountChange = vi.fn();
     render(
       modal(
-        editProps({ colorMode: 'ColorFirstPages', colorFirstPageCount: 4, onColorFirstPageCountChange }),
+        editProps({
+          colorMode: 'ColorFirstPages',
+          colorFirstPageCount: 4,
+          onColorFirstPageCountChange,
+        }),
       ),
     );
 
@@ -97,7 +92,6 @@ describe('EditSeriesModal colour mode', () => {
 describe('EditSeriesModal reading direction', () => {
   beforeEach(() => {
     localStorage.setItem('panelforge_lang', 'vi');
-    vi.spyOn(languageService, 'getContentLanguages').mockResolvedValue(CATALOG);
   });
 
   it('maps options to the backend ReadingDirection enum', async () => {
@@ -113,6 +107,15 @@ describe('EditSeriesModal reading direction', () => {
     expect(select.querySelectorAll('option')).toHaveLength(2);
   });
 
+  it('locks the reading direction once the series has chapters', () => {
+    render(modal(editProps({ direction: 0, directionLocked: true })));
+
+    expect(screen.getByLabelText('Hướng Đọc')).toBeDisabled();
+    expect(
+      screen.getByText('Series đã có chương nên không đổi được hướng đọc.'),
+    ).toBeInTheDocument();
+  });
+
   it('edits the reader layout apart from the direction', async () => {
     const user = userEvent.setup();
     const onReaderLayoutChange = vi.fn();
@@ -125,28 +128,33 @@ describe('EditSeriesModal reading direction', () => {
   });
 });
 
-describe('EditSeriesModal languages (TASK-56.3)', () => {
+describe('EditSeriesModal AI switch (plan 28 AIU-11)', () => {
   beforeEach(() => {
     localStorage.setItem('panelforge_lang', 'vi');
-    vi.spyOn(languageService, 'getContentLanguages').mockResolvedValue(CATALOG);
   });
 
-  it('lists release languages from the catalog with the original fixed to Vietnamese', async () => {
+  it('hides the switch when the caller is not the Producer', () => {
+    render(modal(editProps({ aiEnabled: true })));
+
+    expect(screen.queryByTestId('edit-series-ai-enabled')).not.toBeInTheDocument();
+  });
+
+  it('shows the current state with its description and reports turning AI off', async () => {
     const user = userEvent.setup();
-    const onReleaseLanguagesChange = vi.fn();
-    render(
-      modal(
-        editProps({ originalLanguage: 'vi', releaseLanguages: ['vi', 'en'], onReleaseLanguagesChange }),
-      ),
-    );
+    const onAiEnabledChange = vi.fn();
+    render(modal(editProps({ aiEnabled: true, onAiEnabledChange })));
 
-    const ja = await screen.findByRole('checkbox', { name: /Tiếng Nhật \(JA\)/ });
-    expect(ja).not.toBeChecked();
-    expect(screen.getByRole('checkbox', { name: /Tiếng Việt \(VI\)/ })).toBeDisabled();
-    expect(screen.getByRole('checkbox', { name: /Tiếng Anh \(EN\)/ })).toBeChecked();
-    expect(screen.queryByRole('combobox', { name: /Ngôn Ngữ Gốc/i })).not.toBeInTheDocument();
+    const toggle = screen.getByRole('checkbox', { name: 'Cho phép dùng AI trong Series này' });
+    expect(toggle).toBeChecked();
+    expect(toggle).toHaveAccessibleDescription(/không gọi được AI để viết, rút gọn thoại, dịch/);
 
-    await user.click(ja);
-    expect(onReleaseLanguagesChange).toHaveBeenCalledWith(['vi', 'en', 'ja']);
+    await user.click(toggle);
+    expect(onAiEnabledChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it('shows AI as off for a series the Producer turned off', () => {
+    render(modal(editProps({ aiEnabled: false, onAiEnabledChange: vi.fn() })));
+
+    expect(screen.getByTestId('edit-series-ai-enabled')).not.toBeChecked();
   });
 });

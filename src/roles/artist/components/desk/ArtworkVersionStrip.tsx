@@ -4,7 +4,7 @@ import { AlertTriangle, CheckCircle2, Eye, History, Lock, RotateCcw } from 'luci
 import { translate, useTranslation } from '@/lib/i18n';
 import { artworkService, resolveArtworkUrl } from '@/services/artwork.service';
 import type { AssetReferenceDto, PanelDto } from '@/types/pipeline';
-import { CountChip, EmptyState, Spinner } from '@/shared/ui';
+import { EmptyState, Spinner } from '@/shared/ui';
 
 export interface ArtworkVersionStripProps {
   chapterId: string;
@@ -133,6 +133,8 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
   const activeVersion = scopedVersions.find((v) => v.id === selectedVersionId) ?? latestVersion;
   const displayVersions = layout === 'vertical' ? [...scopedVersions].reverse() : scopedVersions;
   const allowRestore = canRestore && !forbidden;
+  // Chỉ một bản: không có gì để chọn, nên gộp số phiên bản và thời gian vào một dòng.
+  const isSingle = scopedVersions.length === 1;
 
   const handlePreviewVersion = async (ver: AssetReferenceDto) => {
     if (!onPreviewArtwork || previewingId || !artworkService?.getArtworkAccessLink) return;
@@ -223,9 +225,6 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
           <History className='w-3.5 h-3.5 text-studio-accent-text' aria-hidden='true' />
           <span>{t('artworkVersions.title')}</span>
           <span className='font-semibold text-studio-ink-subtle'>· {scopeLabel}</span>
-          <CountChip className='font-mono'>
-            {scopedVersions.length}
-          </CountChip>
         </div>
         {isApprovedCell && (
           <span
@@ -262,45 +261,55 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
       )}
 
       {/* Lucian UX/UI Prompt #176 Version filmstrip: chọn một bản để xem, chỉ một nút khôi phục cho bản đang chọn. */}
-      <div role='group' aria-label={t('artworkVersions.title')} className='flex flex-wrap gap-1'>
-        {displayVersions.map((ver) => {
-          const isLatest = ver.id === latestVersion.id;
-          const isSelected = ver.id === activeVersion.id;
-          return (
-            <button
-              key={ver.id}
-              type='button'
-              data-testid={`artwork-version-item-${ver.id}`}
-              data-version-latest={isLatest ? 'true' : 'false'}
-              aria-pressed={isSelected}
-              onClick={() => setSelectedVersionId(ver.id)}
-              className={`focus-ring inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-md px-2.5 font-mono text-xs font-semibold transition-colors ${
-                isSelected
-                  ? 'bg-studio-track text-studio-ink'
-                  : 'text-studio-ink-subtle hover:bg-studio-hover hover:text-studio-ink'
-              }`}
-            >
-              v{ver.versionNumber}
-              {isLatest && (
-                <CheckCircle2
-                  data-testid={`artwork-version-latest-badge-${ver.id}`}
-                  className='h-3 w-3 text-emerald-600'
-                  aria-label={t('artworkVersions.latestBadge')}
-                />
-              )}
-            </button>
-          );
-        })}
-      </div>
+      {!isSingle && (
+        <div role='group' aria-label={t('artworkVersions.title')} className='flex flex-wrap gap-1'>
+          {displayVersions.map((ver) => {
+            const isLatest = ver.id === latestVersion.id;
+            const isSelected = ver.id === activeVersion.id;
+            return (
+              <button
+                key={ver.id}
+                type='button'
+                data-testid={`artwork-version-item-${ver.id}`}
+                data-version-latest={isLatest ? 'true' : 'false'}
+                aria-pressed={isSelected}
+                onClick={() => setSelectedVersionId(ver.id)}
+                className={`focus-ring inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-md px-2.5 font-mono text-xs font-semibold transition-colors ${
+                  isSelected
+                    ? 'bg-studio-track text-studio-ink'
+                    : 'text-studio-ink-subtle hover:bg-studio-hover hover:text-studio-ink'
+                }`}
+              >
+                v{ver.versionNumber}
+                {isLatest && (
+                  <CheckCircle2
+                    data-testid={`artwork-version-latest-badge-${ver.id}`}
+                    className='h-3 w-3 text-emerald-600'
+                    aria-label={t('artworkVersions.latestBadge')}
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       <div
         data-testid='artwork-version-detail'
-        className='flex items-center justify-between gap-2 rounded-md bg-studio-paper-warm px-2 py-1.5'
+        className={`flex items-center justify-between gap-2 ${
+          isSingle ? '' : 'rounded-md bg-studio-paper-warm px-2 py-1.5'
+        }`}
       >
         <span
           className='min-w-0 truncate text-xs text-studio-ink-subtle'
           title={activeVersion.fileName}
         >
+          {isSingle && (
+            <span className='font-mono font-semibold text-studio-ink'>
+              v{activeVersion.versionNumber}
+              {' · '}
+            </span>
+          )}
           {formatTime(activeVersion.createdAt) || activeVersion.fileName}
         </span>
         <div className='flex shrink-0 items-center gap-1'>
@@ -323,32 +332,32 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
               )}
             </button>
           )}
-          {activeVersion.id === latestVersion.id ? (
-            <span className='text-xs font-semibold text-emerald-700'>
-              {t('artworkVersions.latestBadge')}
-            </span>
-          ) : (
-            allowRestore && (
-              <button
-                type='button'
-                data-testid={`artwork-version-restore-${activeVersion.id}`}
-                disabled={restoringId !== null}
-                onClick={() => void handleRestore(activeVersion)}
-                className='focus-ring inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-md border border-studio-accent-border bg-studio-accent-soft px-2 text-xs font-semibold text-orange-900 transition-colors hover:bg-orange-100 disabled:cursor-not-allowed disabled:opacity-50'
-              >
-                {restoringId === activeVersion.id ? (
-                  <Spinner size='xs' tone='current' />
-                ) : (
-                  <RotateCcw className='h-3 w-3' aria-hidden='true' />
-                )}
-                <span>
-                  {restoringId === activeVersion.id
-                    ? t('artworkVersions.restoring')
-                    : t('artworkVersions.reuseBtn')}
+          {activeVersion.id === latestVersion.id
+            ? !isSingle && (
+                <span className='text-xs font-semibold text-emerald-700'>
+                  {t('artworkVersions.latestBadge')}
                 </span>
-              </button>
-            )
-          )}
+              )
+            : allowRestore && (
+                <button
+                  type='button'
+                  data-testid={`artwork-version-restore-${activeVersion.id}`}
+                  disabled={restoringId !== null}
+                  onClick={() => void handleRestore(activeVersion)}
+                  className='focus-ring inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-md border border-studio-accent-border bg-studio-accent-soft px-2 text-xs font-semibold text-orange-900 transition-colors hover:bg-orange-100 disabled:cursor-not-allowed disabled:opacity-50'
+                >
+                  {restoringId === activeVersion.id ? (
+                    <Spinner size='xs' tone='current' />
+                  ) : (
+                    <RotateCcw className='h-3 w-3' aria-hidden='true' />
+                  )}
+                  <span>
+                    {restoringId === activeVersion.id
+                      ? t('artworkVersions.restoring')
+                      : t('artworkVersions.reuseBtn')}
+                  </span>
+                </button>
+              )}
         </div>
       </div>
     </section>

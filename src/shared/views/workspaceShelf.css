@@ -615,3 +615,19 @@
 .ws-tone-art-portrait .ws-tone-title[data-len='xlong'] {
   font-size: clamp(0.85rem, 8cqi, 1.25rem);
 }
+
+/* Lucian UX/UI Prompt #285 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#285
+   Nhãn "Chờ trả lời" của lời mời nhấp nháy nhẹ như nhãn Pending trong bản gốc. */
+.u285-pending {
+  animation: u285-bl 1.1s ease-in-out infinite;
+}
+@keyframes u285-bl {
+  50% {
+    opacity: 0.45;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .u285-pending {
+    animation: none;
+  }
+}

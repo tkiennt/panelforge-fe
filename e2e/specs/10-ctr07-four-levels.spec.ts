@@ -30,6 +30,7 @@ const overviewPath = (ws: string, series: string) => `/workspaces/${ws}/series/$
 async function ready(page: Page, testId: string): Promise<Locator> {
   const root = page.getByTestId(testId);
   await expect(root).toBeVisible({ timeout: 15_000 });
+  await expect(root).not.toHaveAttribute('aria-busy', 'true', { timeout: 15_000 });
   return root;
 }
 
@@ -82,11 +83,7 @@ const filter = (todos: ExpectedTodo[], scope: Partial<ExpectedTodo>) =>
 const todoArticles = (root: Locator) => root.locator('article[data-testid^="my-todo-"]');
 
 async function accountTodoCount(page: Page): Promise<number> {
-  await ready(page, 'my-work-list');
-  return (
-    (await todoArticles(page.getByTestId('my-work-list')).count()) +
-    (await page.locator('article[data-testid^="my-translation-task-"]').count())
-  );
+  return todoArticles(await ready(page, 'my-work-list')).count();
 }
 
 async function studioTodoCount(page: Page): Promise<number> {
@@ -197,13 +194,14 @@ test.describe('CASES §3 · C2 todo counts', () => {
     await page.goto(overviewPath(WS.toei, SERIES.onePiece));
     softCount('C2-W4 One Piece overview', await seriesTodoCount(page), expected.length);
     let sum = 0;
-    for (const cid of [...new Set(expected.map((todo) => todo.chapterId))]) {
+    const chapterTodos = expected.filter((todo) => todo.chapterId);
+    for (const cid of [...new Set(chapterTodos.map((todo) => todo.chapterId))]) {
       await gotoProduction(page, WS.toei, SERIES.onePiece, cid);
       const actual = await chapterCardTodoCount(page);
       softCount(`C2-W4 chapter ${cid}`, actual, filter(expected, { chapterId: cid }).length);
       sum += actual;
     }
-    softCount('C2-W4 sum of chapter frames', sum, expected.length);
+    softCount('C2-W4 sum of chapter frames', sum, chapterTodos.length);
   });
 
   test('C2-A artist account count equals Toei plus KomaForge', async ({ page }) => {
@@ -241,13 +239,14 @@ test.describe('CASES §3 · C2 todo counts', () => {
     await page.goto(overviewPath(WS.toei, SERIES.dragonball));
     softCount('C2-A4 Dragonball overview', await seriesTodoCount(page), todos.length);
     let sum = 0;
-    for (const cid of [...new Set(todos.map((todo) => todo.chapterId))]) {
+    const chapterTodos = todos.filter((todo) => todo.chapterId);
+    for (const cid of [...new Set(chapterTodos.map((todo) => todo.chapterId))]) {
       await gotoProduction(page, WS.toei, SERIES.dragonball, cid);
       const actual = await chapterCardTodoCount(page);
       softCount(`C2-A4 chapter ${cid}`, actual, filter(todos, { chapterId: cid }).length);
       sum += actual;
     }
-    softCount('C2-A4 chapter sum', sum, todos.length);
+    softCount('C2-A4 chapter sum', sum, chapterTodos.length);
   });
 
   test('C2-L letterer count agrees across account, Toei and series', async ({ page }) => {
@@ -371,7 +370,7 @@ test.describe('CASES §4 · C3 multi-role and multi-studio artist', () => {
   test('C3-3 CTR07 series resolves the Writer role and writer block', async ({ page }) => {
     await page.goto(overviewPath(WS.komaForge, SERIES.twoStudios));
     await expect(page.getByTestId('my-series-role')).toContainText(writerRoleLabel);
-    await expect(page.getByTestId('role-block-writer')).toContainText(/Ch\.\s*1|Chương\s*1/i);
+    await expect(page.getByTestId(`my-todo-script-${CHAPTER.twoStudios1}`)).toBeVisible();
   });
 
   test('C3-4 series breadcrumb only switches within the current studio', async ({ page }) => {

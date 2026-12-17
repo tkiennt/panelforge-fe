@@ -1,5 +1,6 @@
 import { workNotificationCopy } from '@/shared/lib/workDisplay';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { Pagination } from '@/shared/ui';
 import { useNavigate } from 'react-router-dom';
 import {
   Bell,
@@ -218,6 +219,8 @@ const PRIORITY_TILE: Record<
   info: { icon: CheckCircle2, tone: 'text-studio-ink-muted' },
 };
 
+const NOTIFICATION_PAGE_SIZE = 20;
+
 export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({ onClose }) => {
   const { t, lang } = useTranslation();
   const navigate = useNavigate();
@@ -229,6 +232,12 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({ 
   const [trashCount, setTrashCount] = useState<number | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [filter, setFilter] = useState<'all' | 'unread' | 'trash'>('all');
+  const [page, setPage] = useState(1);
+  const [listTotal, setListTotal] = useState(0);
+  const changeFilter = (next: 'all' | 'unread' | 'trash') => {
+    setFilter(next);
+    setPage(1);
+  };
   const [markingAll, setMarkingAll] = useState<boolean>(false);
   const [hubConnected, setHubConnected] = useState<boolean>(() =>
     notificationHubService.isConnected(),
@@ -240,11 +249,12 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({ 
       try {
         const res = await notificationService.getNotifications(
           filter === 'unread',
-          1,
-          50,
+          page,
+          NOTIFICATION_PAGE_SIZE,
           filter === 'trash',
         );
         setNotifications(res?.items || []);
+        setListTotal(res?.totalCount || 0);
         setUnreadCount(res?.unreadCount || 0);
         if (filter === 'trash') setTrashCount(res?.totalCount || 0);
         else setTotalCount(res?.totalCount || 0);
@@ -254,7 +264,7 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({ 
         if (!silent) setLoading(false);
       }
     },
-    [filter],
+    [filter, page],
   );
 
   useEffect(() => {
@@ -568,7 +578,7 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({ 
                   {t('notifications.title')}
                 </h1>
                 {unreadCount > 0 && (
-                  <CountChip className='font-mono'>
+                  <CountChip className='tabular-nums'>
                     {t('notifications.unread', { count: unreadCount })}
                   </CountChip>
                 )}
@@ -619,7 +629,7 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({ 
         <button
           type='button'
           onClick={() => {
-            setFilter('all');
+            changeFilter('all');
             setPriorityFilter('all');
           }}
           className={`px-3 py-1.5 rounded-lg font-medium transition-colors cursor-pointer ${
@@ -632,7 +642,7 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({ 
         </button>
         <button
           type='button'
-          onClick={() => setFilter('unread')}
+          onClick={() => changeFilter('unread')}
           className={`px-3 py-1.5 rounded-lg font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
             filter === 'unread'
               ? 'bg-[#1C1917] text-[#FCFBF8]'
@@ -640,12 +650,12 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({ 
           }`}
         >
           <span>{t('notifications.unreadTab')}</span>
-          {unreadCount > 0 && <CountChip className='font-mono'>{unreadCount}</CountChip>}
+          {unreadCount > 0 && <CountChip className='tabular-nums'>{unreadCount}</CountChip>}
         </button>
         <button
           type='button'
           onClick={() => {
-            setFilter('trash');
+            changeFilter('trash');
             setSelectedId(null);
           }}
           data-testid='notification-tab-trash'
@@ -658,7 +668,7 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({ 
           <Trash2 className='size-3.5' aria-hidden='true' />
           <span>{t('notifications.center.trash')}</span>
           {trashCount !== null && trashCount > 0 && (
-            <span className='font-mono text-studio-ink-subtle'>{trashCount}</span>
+            <span className='tabular-nums text-studio-ink-subtle'>{trashCount}</span>
           )}
         </button>
       </div>
@@ -715,7 +725,7 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({ 
                 <span className='text-studio-ink'>
                   {t(`notifications.center.priorityGroup.${priority}`)}
                 </span>
-                <span className={`font-mono tabular-nums ${PRIORITY_TILE[priority].tone}`}>
+                <span className={`tabular-nums ${PRIORITY_TILE[priority].tone}`}>
                   {priorityCounts[priority].total}
                 </span>
                 {priorityCounts[priority].unread > 0 && (
@@ -741,7 +751,7 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({ 
           >
             <CheckCircle2 className='size-3.5 text-emerald-700' />
             <span className='text-studio-ink'>{t('notifications.center.completedGroup')}</span>
-            <span className='font-mono tabular-nums text-emerald-700'>{completedCount}</span>
+            <span className='tabular-nums text-emerald-700'>{completedCount}</span>
           </button>
         </div>
       )}
@@ -785,7 +795,7 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({ 
                   )}
                   {group.key === 'trash' && <Trash2 className='size-3.5' aria-hidden='true' />}
                   {group.label}
-                  <span className='font-mono font-normal text-studio-ink-subtle'>
+                  <span className='font-normal tabular-nums text-studio-ink-subtle'>
                     {group.items.length}
                   </span>
                 </h2>
@@ -807,6 +817,16 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({ 
                 </ul>
               </section>
             ))}
+            {listTotal > NOTIFICATION_PAGE_SIZE && (
+              <Pagination
+                compact
+                page={page}
+                totalPages={Math.ceil(listTotal / NOTIFICATION_PAGE_SIZE)}
+                onPageChange={setPage}
+                disabled={loading}
+                className='border-t border-studio-line-soft px-3 py-2'
+              />
+            )}
           </div>
 
           <div className={`lg:sticky lg:top-4 ${selected ? '' : 'max-lg:hidden'}`}>

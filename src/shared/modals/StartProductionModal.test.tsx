@@ -9,6 +9,12 @@ import { pageService } from '@/services/page.service';
 import { panelService } from '@/services/panel.service';
 import { bibleService } from '@/services/bible.service';
 
+// Tính năng AI sinh ảnh đang ẩn trên giao diện; test giữ hành vi khi bật lại.
+vi.mock('@/shared/features/ai-agents/aiImageFeature', () => ({
+  AI_IMAGE_UI_ENABLED: true,
+  isAiImageSeries: (level?: string | null) => !!level && level !== 'Off',
+}));
+
 vi.mock('@/shared/features/script-versions/ScriptVersionDiff', () => ({
   ScriptVersionDiff: ({ defaultFromId }: { defaultFromId?: string | null }) => (
     <div data-testid='script-version-diff-stub' data-from={defaultFromId ?? ''} />

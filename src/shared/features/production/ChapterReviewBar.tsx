@@ -1,14 +1,15 @@
 import React, { useMemo } from 'react';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { BookCheck, CheckCircle2 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { Button } from '@/shared/ui/Button';
 import { cn } from '@/lib/utils';
 import { assignmentService } from '@/services/assignment.service';
+import { authService } from '@/services/auth.service';
 import { taskGridQueryKey } from '@/shared/lib/chapterQueryKeys';
 import type { TaskGridDto } from '@/types';
 
-/** Ô Review cấp chương (vai Editor) của chương, nếu series bật công đoạn này. */
+/** Ô Review cấp chương (Editor hoặc Producer duyệt) của chương, nếu series bật công đoạn này. */
 export function findChapterReviewTask(taskGrid: TaskGridDto | undefined) {
   if (!taskGrid) return null;
   const stageIds = new Set(
@@ -43,7 +44,10 @@ interface ChapterReviewBarProps {
   onConfirmed?: () => void;
 }
 
-/** Q42: Editor đọc lại cả chương rồi xác nhận duyệt cấp chương (khác duyệt từng trang ở tab Duyệt trang). */
+/**
+ * Q42: người duyệt đọc lại cả chương rồi xác nhận duyệt cấp chương (khác duyệt từng trang ở tab Duyệt trang).
+ * Quyết định 2026-12-10: Producer giao ô này cho Editor hoặc tự duyệt; ô đã giao thì chỉ người nhận xác nhận.
+ */
 export const ChapterReviewBar: React.FC<ChapterReviewBarProps> = ({
   chapterId,
   taskGrid,
@@ -57,6 +61,14 @@ export const ChapterReviewBar: React.FC<ChapterReviewBarProps> = ({
   const reviewTask = useMemo(() => findChapterReviewTask(taskGrid), [taskGrid]);
   const done = useMemo(() => countPagesPastFinal(taskGrid, pageIds), [taskGrid, pageIds]);
   const total = pageIds.length;
+  const meQuery = useQuery({
+    queryKey: ['auth', 'me'],
+    queryFn: () => authService.getMe(),
+    staleTime: 5 * 60 * 1000,
+    enabled: canConfirm,
+  });
+  const assignee = reviewTask?.assigneeUserId ?? null;
+  const assignedToOther = Boolean(assignee && meQuery.data?.id && assignee !== meQuery.data.id);
 
   const confirm = useMutation({
     mutationFn: () => assignmentService.confirmChapterReview(chapterId),
@@ -106,9 +118,11 @@ export const ChapterReviewBar: React.FC<ChapterReviewBarProps> = ({
         </p>
         {!isConfirmed && (
           <p className='text-xs text-studio-ink-muted dark:text-stone-300'>
-            {allFinal
-              ? t('production.readTab.chapterReview.hint')
-              : t('production.readTab.chapterReview.waitingPages')}
+            {!allFinal
+              ? t('production.readTab.chapterReview.waitingPages')
+              : canConfirm && assignedToOther
+                ? t('production.readTab.chapterReview.assignedToOther')
+                : t('production.readTab.chapterReview.hint')}
           </p>
         )}
         {confirm.isError && (
@@ -129,7 +143,7 @@ export const ChapterReviewBar: React.FC<ChapterReviewBarProps> = ({
               {t('production.tabs.read', 'Đọc chương')}
             </Button>
           )}
-          {canConfirm && (
+          {canConfirm && !assignedToOther && (
             <Button
               size='sm'
               variant='primary'

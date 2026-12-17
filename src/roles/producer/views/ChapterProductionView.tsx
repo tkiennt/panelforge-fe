@@ -36,6 +36,7 @@ import { PageNotesSection } from '@/shared/features/page-comments/PageNotesSecti
 import { ChapterHistoryDrawer } from './chapter-production/ChapterHistoryDrawer';
 import { PostProductionTab } from './chapter-production/PostProductionTab';
 import { LanguagesTab } from './chapter-production/LanguagesTab';
+import { isAiImageSeries } from '@/shared/features/ai-agents/aiImageFeature';
 
 export interface ChapterProductionViewProps {
   onShowToast?: (title: string, desc: string) => void;
@@ -342,8 +343,6 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
     };
   }, [chaptersList, renderTime]);
 
-  const hasMultipleLanguages = !seriesDetail || (seriesDetail.releaseLanguages?.length ?? 0) > 1;
-
   // Tab definitions
   const tabItems: SegTabItem[] = useMemo(
     () => [
@@ -351,12 +350,10 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
       { id: 'script', label: t('production.productionTabs.script', 'Kịch bản') },
       { id: 'grid', label: t('production.productionTabs.grid', 'Phân công') },
       { id: 'read', label: t('production.productionTabs.read', 'Đọc chương') },
-      ...(hasMultipleLanguages
-        ? [{ id: 'translations', label: t('production.productionTabs.translations', 'Bản dịch') }]
-        : []),
+      { id: 'translations', label: t('production.productionTabs.translations', 'Bản dịch') },
       { id: 'postproduction', label: t('production.productionTabs.postproduction', 'Bàn giao') },
     ],
-    [t, hasMultipleLanguages],
+    [t],
   );
 
   const seriesTitle =
@@ -581,22 +578,18 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
                 scope='series'
                 viewerRole={currentUserRole}
                 lockedChapter={selectedChapter.chapter}
-                columnActions={
-                  hasMultipleLanguages
-                    ? {
-                        translate: (
-                          <button
-                            type='button'
-                            onClick={() => handleTabChange('translations')}
-                            data-testid='open-translations-tab'
-                            className='inline-flex h-7 items-center gap-1 rounded-md border border-studio-line-soft bg-studio-paper-pure px-2 text-xs font-semibold text-studio-ink-muted hover:border-studio-accent-border hover:text-orange-700 cursor-pointer dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200'
-                          >
-                            {t('production.productionTabs.translations', 'Bản dịch')}
-                          </button>
-                        ),
-                      }
-                    : undefined
-                }
+                columnActions={{
+                  translate: (
+                    <button
+                      type='button'
+                      onClick={() => handleTabChange('translations')}
+                      data-testid='open-translations-tab'
+                      className='inline-flex h-7 items-center gap-1 rounded-md border border-studio-line-soft bg-studio-paper-pure px-2 text-xs font-semibold text-studio-ink-muted hover:border-studio-accent-border hover:text-orange-700 cursor-pointer dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200'
+                    >
+                      {t('production.productionTabs.translations', 'Bản dịch')}
+                    </button>
+                  ),
+                }}
               />
             ))}
           {activeTab === 'read' && (
@@ -637,8 +630,7 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
               workspaceId={workspaceId}
               seriesId={seriesId}
               originalLanguage={seriesDetail?.originalLanguage || 'vi'}
-              releaseLanguages={seriesDetail?.releaseLanguages || []}
-              aiSeries={!!seriesDetail?.aiImageLevel && seriesDetail.aiImageLevel !== 'Off'}
+              aiSeries={isAiImageSeries(seriesDetail?.aiImageLevel)}
               isSeriesLoading={isSeriesLoading}
               isSeriesError={isSeriesError}
               onRetrySeries={() => void refetchSeries()}

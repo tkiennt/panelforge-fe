@@ -37,20 +37,20 @@ describe('offlineQueueService', () => {
 
     offlineQueueService.enqueue(
       {
-        type: 'CREATE_SCRIPT_LINE',
-        endpoint: '/chapters/chap-1/scenes/scene-1/script-lines',
+        type: 'ADD_ELEMENT',
+        endpoint: '/pages/page-1/elements',
         method: 'POST',
-        payload: { dialogueText: 'Test line', clientLineId: 'line-uuid' },
-        clientRefId: 'line-uuid',
+        payload: { content: 'Test text', clientElementId: 'elem-uuid' },
+        clientRefId: 'elem-uuid',
       },
       { autoFlush: false },
     );
 
     const result = await offlineQueueService.flushQueue();
 
-    expect(axiosClient.post).toHaveBeenCalledWith('/chapters/chap-1/scenes/scene-1/script-lines', {
-      dialogueText: 'Test line',
-      clientLineId: 'line-uuid',
+    expect(axiosClient.post).toHaveBeenCalledWith('/pages/page-1/elements', {
+      content: 'Test text',
+      clientElementId: 'elem-uuid',
     });
     expect(result.succeeded).toBe(1);
     expect(offlineQueueService.getState().pendingCount).toBe(0);

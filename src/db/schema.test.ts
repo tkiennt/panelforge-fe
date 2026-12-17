@@ -6,10 +6,8 @@ import {
   canTransitionChapterStatus,
   isScriptEditable,
   generatePageOrderRank,
-  analyzePageSceneTransitions,
   type Chapter,
   type ChapterScript,
-  type Panel,
 } from './schema';
 
 describe('Core Production Architecture - Schema & Domain Rules', () => {
@@ -124,90 +122,6 @@ describe('Core Production Architecture - Schema & Domain Rules', () => {
       const storyboardingChapter: Chapter = { ...baseChapter, status: ChapterStatus.STORYBOARDING };
       const sbResult = isScriptEditable(storyboardingChapter, unlockedScript, 'writer-user-1');
       expect(sbResult.allowed).toBe(false);
-    });
-  });
-
-  describe('Intra-Page Scene Transitions (panel.sceneId)', () => {
-    it('should detect and analyze intra-page scene transitions across panels', () => {
-      const panels: Panel[] = [
-        {
-          id: 'p-1',
-          pageId: 'page-1',
-          sceneId: 'scene-present-1',
-          panelNumber: 1,
-          cameraShot: 'WIDE',
-          actionText: 'Ryu stands in the rain at Shibuya crossing.',
-          isFlashback: false,
-          dialogues: [{ character: 'RYU', text: 'It started on that day...' }],
-          sfx: [{ text: 'RUMBLE' }],
-        },
-        {
-          id: 'p-2',
-          pageId: 'page-1',
-          sceneId: 'scene-flashback-1', // Transition to Flashback scene on the SAME page
-          panelNumber: 2,
-          cameraShot: 'CLOSE UP',
-          actionText: 'Memory of the burning dojo five years ago.',
-          isFlashback: true,
-          dialogues: [{ character: 'MASTER', modifier: '(WHISPERING)', text: 'Never look back.' }],
-          sfx: [{ text: 'CRACKLE' }],
-        },
-        {
-          id: 'p-3',
-          pageId: 'page-1',
-          sceneId: 'scene-flashback-1',
-          panelNumber: 3,
-          cameraShot: 'MEDIUM',
-          actionText: 'The flames consume the wooden gate.',
-          isFlashback: true,
-          dialogues: null,
-          sfx: null,
-        },
-      ];
-
-      const analysis = analyzePageSceneTransitions(panels);
-      expect(analysis.isMultiScene).toBe(true);
-      expect(analysis.sceneIds).toHaveLength(2);
-      expect(analysis.sceneIds).toContain('scene-present-1');
-      expect(analysis.sceneIds).toContain('scene-flashback-1');
-      expect(analysis.transitions).toHaveLength(1);
-      expect(analysis.transitions[0]).toEqual({
-        fromSceneId: 'scene-present-1',
-        toSceneId: 'scene-flashback-1',
-        atPanelNumber: 2,
-      });
-    });
-
-    it('should handle single-scene pages correctly', () => {
-      const singleScenePanels: Panel[] = [
-        {
-          id: 'p-1',
-          pageId: 'page-2',
-          sceneId: 'scene-present-1',
-          panelNumber: 1,
-          cameraShot: 'WIDE',
-          actionText: 'Action 1',
-          isFlashback: false,
-          dialogues: null,
-          sfx: null,
-        },
-        {
-          id: 'p-2',
-          pageId: 'page-2',
-          sceneId: 'scene-present-1',
-          panelNumber: 2,
-          cameraShot: 'MEDIUM',
-          actionText: 'Action 2',
-          isFlashback: false,
-          dialogues: null,
-          sfx: null,
-        },
-      ];
-
-      const analysis = analyzePageSceneTransitions(singleScenePanels);
-      expect(analysis.isMultiScene).toBe(false);
-      expect(analysis.sceneIds).toEqual(['scene-present-1']);
-      expect(analysis.transitions).toHaveLength(0);
     });
   });
 

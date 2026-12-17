@@ -24,7 +24,9 @@ import {
 } from '@/services/chapter.service';
 import { ScriptVersionDiff } from '@/shared/features/script-versions/ScriptVersionDiff';
 import { EMPTY_BASE, WORKING_COPY, shortHash } from '@/shared/features/script-versions/versionDiff';
-import { Badge, Spinner } from '@/shared/ui';
+import { Badge, Button, Spinner, useClientPagination } from '@/shared/ui';
+
+const VERSION_CHUNK = 20;
 
 interface ScriptVersionsDrawerProps {
   chapterId: string;
@@ -83,6 +85,14 @@ export const ScriptVersionsDrawer: React.FC<ScriptVersionsDrawerProps> = ({
       cancelled = true;
     };
   }, [chapterId, refreshKey]);
+
+  // "Xem thêm": số trang của hook là số đợt 20 bản đã mở; nạp lại danh sách thì quay về đợt đầu.
+  const allVersions = versions ?? [];
+  const {
+    page: shownChunks,
+    totalPages: totalChunks,
+    setPage: setShownChunks,
+  } = useClientPagination(allVersions, VERSION_CHUNK, `${chapterId}|${String(refreshKey)}`);
 
   const pushed = versions?.find((v) => v.id === pushedVersionId);
   const head = versions?.[0];
@@ -273,7 +283,7 @@ export const ScriptVersionsDrawer: React.FC<ScriptVersionsDrawerProps> = ({
             <p className='p-4 text-xs text-studio-ink-subtle'>{t('scriptStudio.versions.none')}</p>
           ) : (
             <ol className='py-1'>
-              {versions.map((v, i) => {
+              {versions.slice(0, shownChunks * VERSION_CHUNK).map((v, i) => {
                 const parent = versions[i + 1];
                 const isPushed = v.id === pushedVersionId;
                 const isHead = i === 0;
@@ -314,7 +324,7 @@ export const ScriptVersionsDrawer: React.FC<ScriptVersionsDrawerProps> = ({
                         <p className='mt-0.5 truncate text-xs text-studio-ink-muted'>
                           {v.message || t('scriptStudio.versions.noMessage')}
                         </p>
-                        <p className='mt-0.5 text-xs text-studio-ink-faint'>
+                        <p className='mt-0.5 text-xs text-studio-ink-subtle'>
                           {v.authorName ?? ''} · {dateFormat(v.createdAt)} ·{' '}
                           {v.submittedAt
                             ? t('scriptStudio.versions.pushed')
@@ -346,6 +356,22 @@ export const ScriptVersionsDrawer: React.FC<ScriptVersionsDrawerProps> = ({
                 );
               })}
             </ol>
+          )}
+          {versions && shownChunks < totalChunks && (
+            <div className='px-3 pb-3'>
+              <Button
+                size='sm'
+                variant='secondary'
+                className='w-full'
+                data-testid='script-versions-load-more'
+                onClick={() => setShownChunks(shownChunks + 1)}
+              >
+                {t('scriptStudio.versions.loadMore', {
+                  shown: Math.min(shownChunks * VERSION_CHUNK, versions.length),
+                  total: versions.length,
+                })}
+              </Button>
+            </div>
           )}
         </div>
       )}

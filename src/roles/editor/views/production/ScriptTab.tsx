@@ -198,7 +198,7 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({
     return map;
   }, [rows]);
 
-  const locateLabel = (_sceneId: string | null | undefined, lineId: string | null | undefined) => {
+  const locateLabel = (lineId: string | null | undefined) => {
     const row = lineId ? rowByLineId.get(lineId) : undefined;
     if (!row) return t('production.scriptTab.locationGeneral', 'Góp ý chung');
     return row.panel > 0
@@ -294,7 +294,6 @@ export const ScriptTab: React.FC<ScriptTabProps> = ({
     setIsSaving(true);
     try {
       await chapterService.addScriptComment(chapter.id, {
-        sceneId: null,
         scriptLineId: composer.scriptLineId,
         quotedText: composer.quotedText,
         body: text,

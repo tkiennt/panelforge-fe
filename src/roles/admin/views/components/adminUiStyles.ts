@@ -11,12 +11,12 @@ export const adminFieldClass = cn(
 );
 
 export const adminTable = {
-  wrap: 'overflow-x-auto',
+  wrap: 'relative overflow-x-auto',
   table: 'w-full min-w-[880px] text-left text-sm',
   thead: 'bg-admin-subtle border-b border-admin-line text-xs text-admin-muted',
   th: 'py-3 px-4 font-semibold whitespace-nowrap',
   tbody: 'divide-y divide-admin-line/70',
-  tr: 'hover:bg-admin-subtle transition-colors',
+  tr: 'hover:bg-orange-50/50 transition-colors',
   td: 'py-3 px-4 align-top text-admin-ink',
 };
 

@@ -19,10 +19,12 @@ export const SeriesMembersView: React.FC = () => {
   return (
     <div className='space-y-3.5 px-7 pb-10 pt-5 max-md:p-4' data-testid='series-members'>
       <PageHeader
-        title={t('production.seriesCrew.membersTitle', 'Thành viên')}
+        title={t('navigation.nav.items.crew')}
         description={seriesQuery.data?.title ?? ''}
       />
-      <SeriesCrewList seriesId={seriesId} />
+      <div className='max-w-3xl'>
+        <SeriesCrewList seriesId={seriesId} />
+      </div>
     </div>
   );
 };

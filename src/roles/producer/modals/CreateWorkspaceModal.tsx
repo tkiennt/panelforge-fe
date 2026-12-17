@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Rocket, HardDrive, Sparkles } from 'lucide-react';
+import { Rocket, HardDrive } from 'lucide-react';
 import { workspaceService } from '@/services/workspace.service';
 import {
   BYTES_PER_GB,
@@ -33,9 +33,8 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
   const { t, lang } = useTranslation('production');
   const navigate = useNavigate();
   const [name, setName] = useState('');
-  // D12: phần chia từ kho Producer (GB, triệu token); null = chưa sửa → dùng mặc định
+  // D12: dung lượng chia từ kho Producer (GB); null = chưa sửa → dùng mặc định. Token AI dùng chung kho, không chia.
   const [storageGb, setStorageGb] = useState<string | null>(null);
-  const [tokenMillions, setTokenMillions] = useState<string | null>(null);
   const [shortage, setShortage] = useState(false);
   // OPS-43: server trả STUDIO_LIMIT_REACHED khi đã đủ số Studio của gói (kho tải chậm hoặc vừa đổi ở tab khác).
   const [limitHit, setLimitHit] = useState(false);
@@ -56,15 +55,10 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
   const defaultGb = pool
     ? floor1(Math.min(pool.suggestedStorageBytes / BYTES_PER_GB, remainingGb))
     : 0;
-  const defaultMillions = pool
-    ? floor1(Math.min(pool.suggestedTokens / TOKENS_PER_UNIT, remainingMillions))
-    : 0;
   const gbValue = Number(storageGb ?? defaultGb);
-  const millionsValue = Number(tokenMillions ?? defaultMillions);
-  const allocationInvalid = !!pool && (!(gbValue > 0) || !(millionsValue > 0));
-  const overPool =
-    !!pool && (gbValue > remainingGb + 1e-9 || millionsValue > remainingMillions + 1e-9);
-  const poolEmpty = !!pool && (remainingGb < 0.1 || remainingMillions < 0.1);
+  const allocationInvalid = !!pool && !(gbValue > 0);
+  const overPool = !!pool && gbValue > remainingGb + 1e-9;
+  const poolEmpty = !!pool && remainingGb < 0.1;
   const maxStudios = pool?.maxStudios ?? null;
   const limitReached =
     limitHit || (maxStudios != null && (resources?.studios.length ?? 0) >= maxStudios);
@@ -88,12 +82,7 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
       setError(null);
       const created = await workspaceService.createWorkspace({
         name: trimmedName,
-        ...(pool
-          ? {
-              storageQuotaBytes: Math.round(gbValue * BYTES_PER_GB),
-              tokenQuota: Math.round(millionsValue * TOKENS_PER_UNIT),
-            }
-          : {}),
+        ...(pool ? { storageQuotaBytes: Math.round(gbValue * BYTES_PER_GB) } : {}),
       });
 
       if (onShowToast) {
@@ -219,25 +208,6 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
                   value={storageGb ?? String(defaultGb)}
                   onChange={(e) => {
                     setStorageGb(e.target.value);
-                    setShortage(false);
-                  }}
-                  className='w-full bg-studio-paper-pure border border-studio-line-soft rounded-xl px-3 py-2 text-studio-ink text-xs tabular-nums focus:outline-none focus:ring-1 focus:ring-orange-600 shadow-2xs'
-                  disabled={loading}
-                />
-              </label>
-              <label className='flex flex-col gap-1 font-medium text-studio-ink-muted'>
-                <span className='inline-flex items-center gap-1'>
-                  <Sparkles className='w-3.5 h-3.5 text-violet-600' aria-hidden='true' />
-                  {t('workspace.resources.create.tokenMillions')}
-                </span>
-                <input
-                  type='number'
-                  inputMode='decimal'
-                  min={0.1}
-                  step={0.1}
-                  value={tokenMillions ?? String(defaultMillions)}
-                  onChange={(e) => {
-                    setTokenMillions(e.target.value);
                     setShortage(false);
                   }}
                   className='w-full bg-studio-paper-pure border border-studio-line-soft rounded-xl px-3 py-2 text-studio-ink text-xs tabular-nums focus:outline-none focus:ring-1 focus:ring-orange-600 shadow-2xs'

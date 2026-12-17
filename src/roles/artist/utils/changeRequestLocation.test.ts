@@ -8,7 +8,6 @@ import {
 
 const base: ChangeRequestDto = {
   id: 'cr-1',
-  assignmentId: 'a-1',
   chapterId: 'ch-1',
   responsibleUserId: 'u-1',
   createdByUserId: 'e-1',

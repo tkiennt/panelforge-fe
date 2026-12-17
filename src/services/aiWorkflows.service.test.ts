@@ -45,7 +45,6 @@ const run = (over: Partial<AiRunDto>): AiRunDto => ({
   id: 'r1',
   seriesId: 's1',
   chapterId: 'c1',
-  sceneId: 'sc1',
   requestedByUserId: 'u1',
   status: 'Running',
   provider: 'Mock',
@@ -73,7 +72,6 @@ describe('API nhiệm vụ AI (workflow)', () => {
 
     await aiAgentsService.runWorkflow('s1', {
       chapterId: 'c1',
-      sceneId: 'sc1',
       brief: 'b',
       readingDirection: 'RightToLeft',
       chapterVersion: 3,
@@ -91,12 +89,11 @@ describe('API nhiệm vụ AI (workflow)', () => {
     );
   });
 
-  it('Producer: sceneId null được gửi nguyên (báo cáo cấp Chapter)', async () => {
+  it('Producer: báo cáo cấp Chapter chỉ gửi chapterId', async () => {
     post.mockResolvedValue({ data: {} });
 
     await aiAgentsService.runWorkflow('s1', {
       chapterId: 'c1',
-      sceneId: null,
       brief: 'b',
       readingDirection: 'RightToLeft',
       chapterVersion: 0,
@@ -105,7 +102,7 @@ describe('API nhiệm vụ AI (workflow)', () => {
 
     expect(post).toHaveBeenCalledWith(
       '/series/s1/ai/workflows/run',
-      expect.objectContaining({ sceneId: null, workflowType: 'Producer' }),
+      expect.objectContaining({ chapterId: 'c1', workflowType: 'Producer' }),
     );
   });
 
@@ -119,12 +116,11 @@ describe('API nhiệm vụ AI (workflow)', () => {
     post.mockRejectedValueOnce({
       response: {
         status: 409,
-        data: { code: 'CONFLICT', error: 'Scene chưa có layout đã Accept.' },
+        data: { code: 'CONFLICT', error: 'Chương chưa có layout đã Accept.' },
       },
     });
     const req = {
       chapterId: 'c',
-      sceneId: 's',
       brief: 'b',
       readingDirection: 'RightToLeft' as const,
       chapterVersion: 0,
@@ -139,21 +135,17 @@ describe('API nhiệm vụ AI (workflow)', () => {
     expect(conflict.message).toContain('layout');
   });
 
-  it('availability: GET đúng route, có/không sceneId và hỗ trợ appendScript=true (TASK-363)', async () => {
+  it('availability: GET đúng route theo chapterId và hỗ trợ appendScript=true (TASK-363)', async () => {
     get.mockResolvedValue({ data: { workflows: [] } });
 
-    await aiAgentsService.getWorkflowAvailability('s1', 'c1', 'sc1');
     await aiAgentsService.getWorkflowAvailability('s1', 'c1');
-    await aiAgentsService.getWorkflowAvailability('s1', 'c1', 'sc1', true);
+    await aiAgentsService.getWorkflowAvailability('s1', 'c1', true);
 
     expect(get).toHaveBeenNthCalledWith(1, '/series/s1/ai/workflows/availability', {
-      params: { chapterId: 'c1', sceneId: 'sc1' },
-    });
-    expect(get).toHaveBeenNthCalledWith(2, '/series/s1/ai/workflows/availability', {
       params: { chapterId: 'c1' },
     });
-    expect(get).toHaveBeenNthCalledWith(3, '/series/s1/ai/workflows/availability', {
-      params: { chapterId: 'c1', sceneId: 'sc1', appendScript: true },
+    expect(get).toHaveBeenNthCalledWith(2, '/series/s1/ai/workflows/availability', {
+      params: { chapterId: 'c1', appendScript: true },
     });
   });
 });

@@ -307,7 +307,6 @@ export async function fetchEditorDashboard(
         chapterId: acc.chapterId,
         page: acc.pages[0] ?? undefined,
         taskId: acc.firstTaskId,
-        source: 'grid',
         stageId: acc.pipelineStageId ?? null,
       },
     });
@@ -585,14 +584,13 @@ function changeRequestStatusName(status: ChangeRequestStatus): string {
 interface ChangeRequestItems {
   queue: EditorQueueItem[];
   waitingOnOthers: EditorQueueItem[];
-  /** Ô lưới V3 có yêu cầu sửa của bạn đã được nộp lại. */
+  /** Ô lưới có yêu cầu sửa của bạn đã được nộp lại. */
   resubmittedTaskIds: Set<string>;
 }
 
 /**
  * Chỉ xét yêu cầu sửa do chính Editor tạo.
- * - `Resolved`: ô lưới V3 (`stageTaskId`) đã quay lại hàng chờ qua task-grid nên chỉ gắn cờ nộp lại;
- *   assignment V2 tạo mục "Nộp lại".
+ * - `Resolved`: ô lưới đã quay lại hàng chờ qua task-grid nên chỉ gắn cờ nộp lại.
  * - `Open` bị phản đối sau lần sửa gần nhất (`objectedAt` > `resolvedAt`) → "Tranh luận".
  * - `Open` còn lại → "Đang chờ người khác".
  */
@@ -607,19 +605,18 @@ export function buildChangeRequestItems(
   const resubmittedTaskIds = new Set<string>();
 
   rows.forEach((row, idx) => {
-    const resubmitted = new Map<string, EditorQueueItem>();
     const waiting = new Map<string, EditorQueueItem>();
 
     for (const cr of changeRequestsByRow[idx] ?? []) {
-      if (cr.createdByUserId !== currentUserId) continue;
+      if (cr.createdByUserId !== currentUserId || !cr.stageTaskId) continue;
       const status = changeRequestStatusName(cr.status);
 
-      if (status === 'Resolved' && cr.stageTaskId) {
+      if (status === 'Resolved') {
         resubmittedTaskIds.add(cr.stageTaskId);
         continue;
       }
 
-      const groupKey = cr.stageTaskId ?? cr.assignmentId;
+      const groupKey = cr.stageTaskId;
       const base = {
         phase: 'Production' as const,
         seriesId: row.seriesId,
@@ -630,39 +627,17 @@ export function buildChangeRequestItems(
         pipelineStageId: cr.pipelineStageId ?? null,
         fromUserId: cr.responsibleUserId,
         fromUserName: memberNames[cr.responsibleUserId] ?? null,
-        target: cr.stageTaskId
-          ? {
-              screen: 'E11' as const,
-              chapterId: row.chapter.chapterId,
-              source: 'grid' as const,
-              stageId: cr.pipelineStageId ?? null,
-            }
-          : {
-              screen: 'E11' as const,
-              chapterId: row.chapter.chapterId,
-              source: 'assignment' as const,
-              assignmentId: cr.assignmentId,
-            },
+        target: {
+          screen: 'E11' as const,
+          chapterId: row.chapter.chapterId,
+          stageId: cr.pipelineStageId ?? null,
+        },
       };
       const objectedAt = cr.objectedAt ? Date.parse(cr.objectedAt) : null;
       const isDisputed =
         objectedAt != null && (!cr.resolvedAt || objectedAt > Date.parse(cr.resolvedAt));
 
-      if (status === 'Resolved') {
-        const since = cr.resolvedAt ?? cr.updatedAt ?? cr.createdAt ?? null;
-        const existing = resubmitted.get(groupKey);
-        if (!existing) {
-          resubmitted.set(groupKey, {
-            ...base,
-            id: `resubmitted-${cr.id}`,
-            kind: 'Resubmitted',
-            feedbackText: cr.description,
-            waitingSince: since,
-          });
-        } else if (since && (!existing.waitingSince || since < existing.waitingSince)) {
-          existing.waitingSince = since;
-        }
-      } else if (status === 'Open' && isDisputed) {
+      if (status === 'Open' && isDisputed) {
         queue.push({
           ...base,
           id: `dispute-${cr.id}`,
@@ -682,7 +657,6 @@ export function buildChangeRequestItems(
       }
     }
 
-    queue.push(...resubmitted.values());
     waitingOnOthers.push(...waiting.values());
   });
 
@@ -833,36 +807,12 @@ export function useEditorQueue(
     const crItems = currentUserId
       ? buildChangeRequestItems(changeRequestRows, changeRequests.data, currentUserId, memberNames)
       : { queue: [], waitingOnOthers: [], resubmittedTaskIds: new Set<string>() };
-    const assignmentIdOf = (item: EditorQueueItem) =>
-      item.target.source === 'assignment' ? (item.target.assignmentId ?? null) : null;
-    // Assignment V2 đã nộp lại có thể đã nằm trong hàng chờ: chỉ gắn cờ, không tạo mục trùng.
-    const resubmittedByAssignmentId = new Map<string, EditorQueueItem>();
-    for (const i of crItems.queue) {
-      const assignmentId = i.kind === 'Resubmitted' ? assignmentIdOf(i) : null;
-      if (assignmentId) resubmittedByAssignmentId.set(assignmentId, i);
-    }
-    const baseAssignmentIds = new Set<string>();
-    const baseQueue = (data?.queue ?? []).map((item) => {
-      const assignmentId = assignmentIdOf(item);
-      if (assignmentId) baseAssignmentIds.add(assignmentId);
-      const v2Resubmitted = assignmentId ? resubmittedByAssignmentId.get(assignmentId) : undefined;
-      if (v2Resubmitted) {
-        return {
-          ...item,
-          isResubmission: true,
-          feedbackText: item.feedbackText ?? v2Resubmitted.feedbackText ?? null,
-        };
-      }
-      return item.taskIds?.some((id) => crItems.resubmittedTaskIds.has(id))
+    const baseQueue = (data?.queue ?? []).map((item) =>
+      item.taskIds?.some((id) => crItems.resubmittedTaskIds.has(id))
         ? { ...item, isResubmission: true }
-        : item;
-    });
-    const crQueue = crItems.queue.filter((i) => {
-      if (i.kind !== 'Resubmitted') return true;
-      const assignmentId = assignmentIdOf(i);
-      return !assignmentId || !baseAssignmentIds.has(assignmentId);
-    });
-    const queue = [...baseQueue, ...translation, ...crQueue].sort(compareWaitingSince);
+        : item,
+    );
+    const queue = [...baseQueue, ...translation, ...crItems.queue].sort(compareWaitingSince);
     const waitingOnOthers = [...(data?.waitingOnOthers ?? []), ...crItems.waitingOnOthers].sort(
       compareWaitingSince,
     );

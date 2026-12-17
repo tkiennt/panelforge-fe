@@ -31,7 +31,6 @@ vi.mock('@/services/workspace.service', () => ({
     updateMemberRole: vi.fn(),
     resendInvitation: vi.fn(),
     removeMember: vi.fn(),
-    getStudioPublishers: vi.fn(),
   },
 }));
 
@@ -101,7 +100,6 @@ describe('StudioMembersView (P03)', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-    vi.mocked(workspaceService.getStudioPublishers).mockResolvedValue([]);
     queryClient = new QueryClient({
       defaultOptions: {
         queries: { retry: false },
@@ -348,33 +346,61 @@ describe('StudioMembersView (P03)', () => {
     expect(workspaceService.resendInvitation).toHaveBeenCalledWith('ws-1', 'u-invited');
   });
 
-  it('lists only granted publishers as read-only rows', async () => {
-    vi.mocked(workspaceService.getMembers).mockResolvedValue([mockSelfMember]);
+  it('offers only studio roles, including Publisher, in the role select (Q44)', async () => {
+    const publisher: WorkspaceMemberDto = {
+      ...mockOtherMember,
+      userId: 'u-pub',
+      fullName: 'Grace Publisher',
+      email: 'publisher@example.com',
+      role: 'Publisher',
+    };
+    vi.mocked(workspaceService.getMembers).mockResolvedValue([mockSelfMember, publisher]);
     vi.mocked(seriesService.getSeriesList).mockResolvedValue([]);
-    vi.mocked(workspaceService.getStudioPublishers).mockResolvedValue([
-      {
-        userId: 'u-pub',
-        fullName: 'Grace Publisher',
-        email: 'publisher@example.com',
-        avatarUrl: null,
-        isGranted: true,
-        grantedAt: '2026-12-04T00:00:00Z',
-      },
-      {
-        userId: 'u-pub-2',
-        fullName: 'Not Granted',
-        email: 'other@example.com',
-        avatarUrl: null,
-        isGranted: false,
-        grantedAt: null,
-      },
-    ]);
 
     renderComponent();
 
-    const row = await screen.findByTestId('publisher-row-u-pub');
-    expect(row).toHaveTextContent('Grace Publisher');
-    expect(row.querySelector('select')).toBeNull();
-    expect(screen.queryByTestId('publisher-row-u-pub-2')).not.toBeInTheDocument();
+    const select = (await screen.findByLabelText(
+      'Vai trò của Grace Publisher',
+    )) as HTMLSelectElement;
+    expect(select.value).toBe('Publisher');
+    expect(Array.from(select.options).map((o) => o.value)).toEqual([
+      'Producer',
+      'Publisher',
+      'Member',
+    ]);
+    expect(screen.getByRole('button', { name: 'Publisher' })).toBeInTheDocument();
+  });
+
+  it('keeps an old craft role visible but not selectable', async () => {
+    vi.mocked(workspaceService.getMembers).mockResolvedValue([mockSelfMember, mockOtherMember]);
+    vi.mocked(seriesService.getSeriesList).mockResolvedValue([]);
+
+    renderComponent();
+
+    const select = (await screen.findByLabelText('Vai trò của Minh Anh')) as HTMLSelectElement;
+    expect(select.value).toBe('Artist');
+    const artist = Array.from(select.options).find((o) => o.value === 'Artist');
+    expect(artist?.disabled).toBe(true);
+  });
+
+  it('changes a member to Publisher through updateMemberRole', async () => {
+    const member: WorkspaceMemberDto = { ...mockOtherMember, role: 'Member' };
+    vi.mocked(workspaceService.getMembers).mockResolvedValue([mockSelfMember, member]);
+    vi.mocked(seriesService.getSeriesList).mockResolvedValue([]);
+    vi.mocked(workspaceService.updateMemberRole).mockResolvedValue({
+      ...member,
+      role: 'Publisher',
+    });
+
+    renderComponent();
+
+    const select = await screen.findByLabelText('Vai trò của Minh Anh');
+    fireEvent.change(select, { target: { value: 'Publisher' } });
+
+    await waitFor(() =>
+      expect(workspaceService.updateMemberRole).toHaveBeenCalledWith('ws-1', 'u-other', {
+        newRole: 'Publisher',
+      }),
+    );
   });
 });

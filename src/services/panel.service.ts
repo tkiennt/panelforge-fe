@@ -6,7 +6,6 @@ import {
   PanelDetailDto,
   CreatePanelRequest,
   UpdatePanelCoordinatesRequest,
-  AssignPanelSceneRequest,
   AssignPanelScriptLinesRequest,
   PanelSplitResult,
   PageLayoutDto,
@@ -93,20 +92,6 @@ export const panelService = {
       return response.data;
     } catch (error) {
       throw extractError(error, translate('errors.services.panel.updateCoordinatesFailed'));
-    }
-  },
-
-  /**
-   * Gán Panel vào Scene (V1.2); sceneId = null để bỏ gán
-   * PUT /api/panels/{panelId}/scene
-   */
-  async assignPanelScene(panelId: string, sceneId: string | null): Promise<PanelDto> {
-    try {
-      const request: AssignPanelSceneRequest = { sceneId };
-      const response = await axiosClient.put(`/panels/${panelId}/scene`, request);
-      return response.data;
-    } catch (error) {
-      throw extractError(error, translate('errors.services.panel.assignSceneFailed'));
     }
   },
 

@@ -5,7 +5,6 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronRight,
-  Clapperboard,
   FileText,
   LayoutTemplate,
   Lock,
@@ -46,14 +45,11 @@ export interface AiScriptCharacterOption {
 }
 
 export interface AiScriptDraftContext {
-  sceneTitle: string;
-  sceneSummary?: string | null;
-  onOpenScenes?: () => void;
   hasStoryArc?: boolean;
   hasChapterOutline?: boolean;
   chapterOutline?: string | null;
   bibleEntryCount?: number;
-  sceneLineCount?: number;
+  scriptLineCount?: number;
   linkedPanelLineCount?: number;
   bibleCharacters?: AiScriptCharacterOption[];
   onOpenNarrative?: (tab?: 'outline' | 'storyArc') => void;
@@ -149,7 +145,6 @@ function getScriptProgressStages(
 interface Props {
   seriesId: string;
   chapterId: string;
-  sceneId: string;
   /** Nhiệm vụ AI của panel. Bước 1 (Writer) dùng 'Script'. */
   workflowType: AiWorkflowType;
   /** Loại đề xuất mà panel này hiển thị để quyết định. Bỏ trống với nhiệm vụ chỉ ra báo cáo (Editor). */
@@ -298,10 +293,10 @@ const latestStep = (steps: AiStepDto[], agent: AiStepDto['agent']) =>
     .filter((s) => s.agent === agent && s.status === 'Succeeded' && s.output)
     .sort((a, b) => b.stepIndex - a.stepIndex)[0];
 
-const runKey = (sceneId: string, workflowType: AiWorkflowType, panelIds?: string[]) =>
+const runKey = (chapterId: string, workflowType: AiWorkflowType, panelIds?: string[]) =>
   panelIds && panelIds.length > 0
-    ? `ai-run:${sceneId}:${workflowType}:${[...panelIds].sort().join(',')}`
-    : `ai-run:${sceneId}:${workflowType}`;
+    ? `ai-run:${chapterId}:${workflowType}:${[...panelIds].sort().join(',')}`
+    : `ai-run:${chapterId}:${workflowType}`;
 
 // sessionStorage có thể bị chặn (chế độ riêng tư, đầy dung lượng): mọi thao tác đều bọc try/catch
 const readStoredRunId = (key: string): string | null => {
@@ -329,7 +324,6 @@ const clearStoredRunId = (key: string) => {
 export const AiAssistPanel: React.FC<Props> = ({
   seriesId,
   chapterId,
-  sceneId,
   workflowType,
   suggestionKind,
   title,
@@ -366,7 +360,7 @@ export const AiAssistPanel: React.FC<Props> = ({
 
   // Script-only UI states (unused when workflowType !== 'Script')
   const [appendScript, setAppendScript] = useState(false);
-  const [sceneHasLinkedFromAvail, setSceneHasLinkedFromAvail] = useState(false);
+  const [scriptHasLinkedFromAvail, setScriptHasLinkedFromAvail] = useState(false);
   const [showContext, setShowContext] = useState(true);
   const [showOptions, setShowOptions] = useState(false);
   const [confirmOutlineOverwrite, setConfirmOutlineOverwrite] = useState(false);
@@ -377,9 +371,9 @@ export const AiAssistPanel: React.FC<Props> = ({
   const [mustInclude, setMustInclude] = useState('');
   const [mustAvoid, setMustAvoid] = useState('');
 
-  const storageKey = runKey(sceneId, workflowType, panelIds);
+  const storageKey = runKey(chapterId, workflowType, panelIds);
 
-  // Khôi phục khi mở panel: (2) run đã lưu trong sessionStorage, rồi (1) đề xuất Pending của Scene
+  // Khôi phục khi mở panel: (2) run đã lưu trong sessionStorage, rồi (1) đề xuất Pending của chương
   useEffect(() => {
     let alive = true;
     const restore = async () => {
@@ -398,7 +392,7 @@ export const AiAssistPanel: React.FC<Props> = ({
       try {
         const pending = await aiAgentsService.getSuggestions(seriesId, { status: 'Pending' });
         latestPending = pending
-          .filter((s) => s.sceneId === sceneId && s.kind === suggestionKind)
+          .filter((s) => s.chapterId === chapterId && s.kind === suggestionKind)
           .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
       } catch {
         /* không tải được danh sách thì thôi, không chặn panel */
@@ -419,30 +413,30 @@ export const AiAssistPanel: React.FC<Props> = ({
     return () => {
       alive = false;
     };
-  }, [seriesId, sceneId, suggestionKind, storageKey]);
+  }, [seriesId, chapterId, suggestionKind, storageKey]);
 
   const effectiveAppendScript = isScriptWorkflow && appendScript;
 
   useEffect(() => {
     setAppendScript(false);
-    setSceneHasLinkedFromAvail(false);
-  }, [seriesId, chapterId, sceneId, workflowType]);
+    setScriptHasLinkedFromAvail(false);
+  }, [seriesId, chapterId, workflowType]);
 
-  // (a) khả năng chạy nhiệm vụ trong Scene này
+  // (a) khả năng chạy nhiệm vụ trong chương này
   useEffect(() => {
     let alive = true;
     setLoadingAvail(true);
     const req = effectiveAppendScript
-      ? aiAgentsService.getWorkflowAvailability(seriesId, chapterId, sceneId, true)
-      : aiAgentsService.getWorkflowAvailability(seriesId, chapterId, sceneId);
+      ? aiAgentsService.getWorkflowAvailability(seriesId, chapterId, true)
+      : aiAgentsService.getWorkflowAvailability(seriesId, chapterId);
     req
       .then((res) => {
         if (!alive) return;
         const wf = res.workflows.find((w) => w.workflowType === workflowType) ?? null;
         setAvailability(wf);
         if (isScriptWorkflow && !effectiveAppendScript) {
-          setSceneHasLinkedFromAvail(
-            Boolean(wf?.missing?.some((m) => m.code === 'SCENE_LINES_LINKED')),
+          setScriptHasLinkedFromAvail(
+            Boolean(wf?.missing?.some((m) => m.code === 'SCRIPT_LINES_LINKED')),
           );
         }
       })
@@ -458,7 +452,7 @@ export const AiAssistPanel: React.FC<Props> = ({
     return () => {
       alive = false;
     };
-  }, [seriesId, chapterId, sceneId, workflowType, isScriptWorkflow, effectiveAppendScript, tf]);
+  }, [seriesId, chapterId, workflowType, isScriptWorkflow, effectiveAppendScript, tf]);
 
   const activeRunId = run && isActiveRun(run.status) ? run.id : null;
 
@@ -581,14 +575,14 @@ export const AiAssistPanel: React.FC<Props> = ({
   const isBriefTooLong = isScriptWorkflow && finalBrief.length > BRIEF_MAX_LENGTH;
   const linkedPanelLineCount = isScriptWorkflow ? (scriptContext?.linkedPanelLineCount ?? 0) : 0;
   const hasLinkedPanelLines = linkedPanelLineCount > 0;
-  const hasSceneLinkedLines =
+  const hasLinkedLines =
     isScriptWorkflow &&
     (hasLinkedPanelLines ||
-      sceneHasLinkedFromAvail ||
-      Boolean(availability?.missing?.some((m) => m.code === 'SCENE_LINES_LINKED')));
-  const showAppendToggle = isScriptWorkflow && (hasSceneLinkedLines || appendScript);
-  const blockedByLinkedLines = hasSceneLinkedLines && !effectiveAppendScript;
-  const existingSceneLineCount = isScriptWorkflow ? (scriptContext?.sceneLineCount ?? 0) : 0;
+      scriptHasLinkedFromAvail ||
+      Boolean(availability?.missing?.some((m) => m.code === 'SCRIPT_LINES_LINKED')));
+  const showAppendToggle = isScriptWorkflow && (hasLinkedLines || appendScript);
+  const blockedByLinkedLines = hasLinkedLines && !effectiveAppendScript;
+  const existingLineCount = isScriptWorkflow ? (scriptContext?.scriptLineCount ?? 0) : 0;
 
   const activeOptionalCount =
     (sceneGoal.trim() ? 1 : 0) +
@@ -616,11 +610,10 @@ export const AiAssistPanel: React.FC<Props> = ({
     setPollFailed(false);
     setScriptAccepted(false);
     try {
-      const revisions = await aiAgentsService.getSceneRevisions(seriesId, sceneId);
+      const revisions = await aiAgentsService.getChapterRevisions(seriesId, chapterId);
       const started = await aiAgentsService.runWorkflow(seriesId, {
         workflowType,
         chapterId,
-        sceneId,
         brief: runBrief,
         readingDirection: toAiReadingDirection(readingDirection),
         chapterVersion,
@@ -750,7 +743,7 @@ export const AiAssistPanel: React.FC<Props> = ({
         if (createsScriptVersionOnAccept(s.kind) && typeof window !== 'undefined') {
           window.dispatchEvent(
             new CustomEvent(SCRIPT_WORKING_COPY_CHANGED_EVENT, {
-              detail: { chapterId, sceneId: s.sceneId, source: 'ai-accept', kind: s.kind },
+              detail: { chapterId, source: 'ai-accept', kind: s.kind },
             }),
           );
         }
@@ -838,7 +831,7 @@ export const AiAssistPanel: React.FC<Props> = ({
     (scriptContext.hasStoryArc !== undefined ||
       scriptContext.hasChapterOutline !== undefined ||
       scriptContext.bibleEntryCount !== undefined ||
-      scriptContext.sceneLineCount !== undefined);
+      scriptContext.scriptLineCount !== undefined);
 
   const hasAcceptedScript =
     scriptAccepted ||
@@ -880,40 +873,6 @@ export const AiAssistPanel: React.FC<Props> = ({
       </div>
 
       <div className='flex-1 space-y-4 overflow-y-auto p-4'>
-        {isScriptWorkflow && scriptContext?.sceneTitle && (
-          <section
-            data-testid='ai-script-scene-header'
-            className='rounded-xl border border-studio-line-soft bg-studio-paper-warm p-3 text-xs'
-          >
-            <div className='flex items-start justify-between gap-2'>
-              <div className='min-w-0'>
-                <div className='flex items-center gap-1.5 text-xs font-semibold text-studio-ink-muted'>
-                  <Clapperboard className='h-3.5 w-3.5 shrink-0 text-orange-600' />
-                  <span className='truncate'>
-                    {t('scriptStudio.aiPanel.writingFor')}:{' '}
-                    <strong className='text-studio-ink'>{scriptContext.sceneTitle}</strong>
-                  </span>
-                </div>
-                {scriptContext.sceneSummary?.trim() && (
-                  <p className='mt-1 line-clamp-2 text-xs leading-relaxed text-studio-ink-muted'>
-                    {scriptContext.sceneSummary.trim()}
-                  </p>
-                )}
-              </div>
-              {scriptContext.onOpenScenes && (
-                <button
-                  type='button'
-                  data-testid='ai-open-scenes-btn'
-                  onClick={scriptContext.onOpenScenes}
-                  className='shrink-0 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 py-1 text-xs font-semibold text-studio-ink hover:bg-studio-paper-warm'
-                >
-                  {t('scriptStudio.aiPanel.changeScene')}
-                </button>
-              )}
-            </div>
-          </section>
-        )}
-
         {hasContextInfo && scriptContext && (
           <section
             data-testid='ai-script-context'
@@ -1022,17 +981,17 @@ export const AiAssistPanel: React.FC<Props> = ({
                   </li>
                 )}
 
-                {scriptContext.sceneLineCount !== undefined && (
+                {scriptContext.scriptLineCount !== undefined && (
                   <li className='flex items-center justify-between gap-2'>
                     <span className='text-studio-ink-muted'>
-                      {t('scriptStudio.aiPanel.sceneLines')}
+                      {t('scriptStudio.aiPanel.chapterLines')}
                     </span>
                     <span className='rounded bg-studio-hover px-1.5 py-0.5 text-xs font-semibold text-studio-ink-muted'>
-                      {scriptContext.sceneLineCount > 0
-                        ? t('scriptStudio.aiPanel.sceneLinesCount', {
-                            count: scriptContext.sceneLineCount,
+                      {scriptContext.scriptLineCount > 0
+                        ? t('scriptStudio.aiPanel.chapterLinesCount', {
+                            count: scriptContext.scriptLineCount,
                           })
-                        : t('scriptStudio.aiPanel.sceneLinesEmpty')}
+                        : t('scriptStudio.aiPanel.chapterLinesEmpty')}
                     </span>
                   </li>
                 )}
@@ -1148,16 +1107,16 @@ export const AiAssistPanel: React.FC<Props> = ({
         )}
 
         {isScriptWorkflow &&
-          !hasSceneLinkedLines &&
+          !hasLinkedLines &&
           !effectiveAppendScript &&
-          existingSceneLineCount > 0 && (
+          existingLineCount > 0 && (
             <div
               data-testid='ai-script-replace-warning'
               className='flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-900'
             >
               <AlertTriangle className='mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600' />
               <span>
-                {t('scriptStudio.aiPanel.replaceWarning', { count: existingSceneLineCount })}
+                {t('scriptStudio.aiPanel.replaceWarning', { count: existingLineCount })}
               </span>
             </div>
           )}

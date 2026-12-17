@@ -4,6 +4,12 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import { AIConfigurationView } from './AIConfigurationView';
 import { adminService, AiRouteSaveError, type AiRouteDto } from '@/services/admin.service';
 
+// Tính năng AI sinh ảnh đang ẩn trên giao diện; test giữ hành vi khi bật lại.
+vi.mock('@/shared/features/ai-agents/aiImageFeature', () => ({
+  AI_IMAGE_UI_ENABLED: true,
+  isAiImageSeries: (level?: string | null) => !!level && level !== 'Off',
+}));
+
 const renderView = () => render(<AIConfigurationView />);
 
 vi.mock('@/services/admin.service', async () => {
@@ -15,7 +21,6 @@ vi.mock('@/services/admin.service', async () => {
     adminService: {
       getWorkspaces: vi.fn(),
       getWorkspaceAiConfig: vi.fn(),
-      updateWorkspaceAiConfig: vi.fn(),
       getAiProviders: vi.fn(),
       createAiProvider: vi.fn(),
       updateAiProvider: vi.fn(),
@@ -78,7 +83,6 @@ const ROUTES: AiRouteDto[] = [
     version: 7,
   },
   { capability: 'Image', primary: null, fallback: null, fallbackCount24h: 0, version: null },
-  { capability: 'Translation', primary: null, fallback: null, fallbackCount24h: 0, version: null },
 ];
 
 const optionValues = (select: HTMLElement) =>
@@ -108,7 +112,6 @@ describe('AIConfigurationView', () => {
     vi.mocked(adminService.getWorkspaceAiConfig).mockResolvedValue({
       id: 'cfg-1',
       workspaceId: 'ws-1',
-      isEnabled: true,
       monthlyTokenQuota: 1000000,
       usedTokensCurrentMonth: 0,
       monthlyImageQuota: 0,
@@ -120,13 +123,12 @@ describe('AIConfigurationView', () => {
     });
   });
 
-  it('Studio không còn chọn API riêng: tab API chỉ có bật/tắt AI và hạn mức ảnh ngày', async () => {
+  it('tab API chỉ có bảng API dùng chung: không còn bật/tắt AI hay hạn mức theo Studio (Kiên 2026-12-09)', async () => {
     renderView();
-    await screen.findByTestId('ai-studio-daily-image-quota');
-    expect(screen.queryByLabelText(/API cho chữ|Text API/i)).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(/API cho ảnh|Image API/i)).not.toBeInTheDocument();
+    await screen.findByRole('heading', { name: /API AI|AI API/ });
+    expect(screen.queryByTestId('ai-studio-daily-image-quota')).not.toBeInTheDocument();
     expect(
-      screen.queryByLabelText(/API mặc định cho chữ|Default text API/i),
+      screen.queryByRole('button', { name: /Lưu cấu hình|Save configuration/i }),
     ).not.toBeInTheDocument();
     expect(screen.queryByText(/Nhà cung cấp dịch/i)).not.toBeInTheDocument();
   });
@@ -178,7 +180,7 @@ describe('AIConfigurationView', () => {
       name: 'OpenAI Mới',
       providerType: 'OpenAI',
       apiKey: 'bad-oa-key',
-      textModel: 'gpt-4.1-mini',
+      textModel: 'gpt-5.4-mini',
       imageModel: 'gpt-image-2',
     });
   });
@@ -301,7 +303,6 @@ describe('AIConfigurationView', () => {
         monthlyTokenQuota: 1000,
         usedTokensCurrentMonth: 750,
         usagePercent: 75,
-        isEnabled: true,
         periodFrom: '',
         periodTo: '',
         callCount: 10,
@@ -342,7 +343,6 @@ describe('AIConfigurationView', () => {
         monthlyTokenQuota: 1000,
         usedTokensCurrentMonth: 0,
         usagePercent: 0,
-        isEnabled: true,
         periodFrom: '',
         periodTo: '',
         callCount: 0,
@@ -371,54 +371,6 @@ describe('AIConfigurationView', () => {
     expect(
       screen.queryByText(/Tỷ lệ sử dụng quota AI theo Studio|AI quota usage by Studio/i),
     ).not.toBeInTheDocument();
-  });
-
-  it('cho phép Admin cấu hình hạn mức ảnh AI ngày (dailyImageQuota) và hiển thị cảnh báo 80% (TASK-425.20)', async () => {
-    vi.mocked(adminService.getWorkspaceAiConfig).mockResolvedValueOnce({
-      id: 'cfg-1',
-      workspaceId: 'ws-1',
-      isEnabled: true,
-      monthlyTokenQuota: 1000000,
-      usedTokensCurrentMonth: 100,
-      monthlyImageQuota: 100,
-      usedImagesCurrentMonth: 82,
-      dailyImageQuota: 20,
-      usedImagesToday: 17,
-      imageQuotaWarning: true,
-      routes: [],
-      createdAt: '2026-11-01T00:00:00Z',
-    });
-    vi.mocked(adminService.updateWorkspaceAiConfig).mockResolvedValueOnce({
-      id: 'cfg-1',
-      workspaceId: 'ws-1',
-      isEnabled: true,
-      monthlyTokenQuota: 1000000,
-      usedTokensCurrentMonth: 100,
-      monthlyImageQuota: 100,
-      usedImagesCurrentMonth: 82,
-      dailyImageQuota: 50,
-      usedImagesToday: 17,
-      imageQuotaWarning: true,
-      routes: [],
-      createdAt: '2026-11-01T00:00:00Z',
-    });
-
-    renderView();
-
-    const dailyInput = await screen.findByTestId('ai-studio-daily-image-quota');
-    expect((dailyInput as HTMLInputElement).value).toBe('20');
-    expect(screen.getByTestId('ai-summary-daily-images')).toHaveTextContent('17');
-    expect(screen.getByTestId('admin-ai-image-quota-warning')).toBeInTheDocument();
-
-    fireEvent.change(dailyInput, { target: { value: '50' } });
-    fireEvent.click(screen.getByRole('button', { name: /Lưu cấu hình|Save configuration/i }));
-
-    await waitFor(() => {
-      expect(adminService.updateWorkspaceAiConfig).toHaveBeenCalledWith(
-        'ws-1',
-        expect.objectContaining({ dailyImageQuota: 50 }),
-      );
-    });
   });
 
   it('tab Tuyến hiện đủ 3 tuyến, chỉ liệt kê API hợp lệ theo loại việc và số lần dùng dự phòng', async () => {
@@ -462,7 +414,7 @@ describe('AIConfigurationView', () => {
 
     const textRow = await openRoutesTab();
     const imageRow = screen.getByTestId('ai-route-Image');
-    const translationRow = screen.getByTestId('ai-route-Translation');
+    expect(screen.queryByTestId('ai-route-Translation')).not.toBeInTheDocument();
 
     const textPrimary = within(textRow).getByLabelText(/API chính|Primary API/i);
     expect((textPrimary as HTMLSelectElement).value).toBe('cred-gemini-1');
@@ -473,11 +425,6 @@ describe('AIConfigurationView', () => {
 
     // Chỉ Gemini/OpenAI (Cloudflare cũ bị loại); API hỏng key hoặc đang tắt không xuất hiện
     expect(optionValues(within(imageRow).getByLabelText(/API chính|Primary API/i))).toEqual([
-      '',
-      'cred-gemini-1',
-      'cred-oa-1',
-    ]);
-    expect(optionValues(within(translationRow).getByLabelText(/API chính|Primary API/i))).toEqual([
       '',
       'cred-gemini-1',
       'cred-oa-1',
@@ -551,7 +498,7 @@ describe('AIConfigurationView', () => {
       version: 5,
       isEnabled: true,
     };
-    vi.mocked(adminService.getAiRoutes).mockResolvedValue([ROUTES[0], imageRoute, ROUTES[2]]);
+    vi.mocked(adminService.getAiRoutes).mockResolvedValue([ROUTES[0], imageRoute]);
     vi.mocked(adminService.setAiRouteEnabled).mockResolvedValue({
       ...imageRoute,
       isEnabled: false,

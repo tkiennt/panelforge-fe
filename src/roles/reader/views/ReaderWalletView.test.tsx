@@ -74,6 +74,28 @@ describe('ReaderWalletView', () => {
     await flush();
   };
 
+  it('refreshes the reader wallet and history on focus after a mobile payment', async () => {
+    renderView();
+    await flush();
+    vi.mocked(walletService.getMyWallet).mockResolvedValue({
+      balanceVnd: 20_000,
+      unlockedChapterIds: ['chapter-1:vi'],
+      transactions: [
+        {
+          id: 'tx-mobile',
+          title: 'Nạp qua Google Play',
+          amountVnd: 20_000,
+          createdAt: '2026-11-01T00:00:00Z',
+          balanceAfter: 20_000,
+        },
+      ],
+    });
+    fireEvent.focus(window);
+    await flush();
+    expect(walletService.getMyWallet).toHaveBeenCalledTimes(2);
+    expect(screen.getByText('Nạp qua Google Play')).toBeInTheDocument();
+  });
+
   it('stops asking for the order status after leaving the page', async () => {
     const { unmount } = renderView();
     await flush();
@@ -88,6 +110,24 @@ describe('ReaderWalletView', () => {
       await vi.advanceTimersByTimeAsync(30_000);
     });
     expect(walletService.getTransactionStatus).toHaveBeenCalledTimes(1);
+  });
+
+  it('announces a successful payment and the amount added once the transfer arrives', async () => {
+    vi.mocked(walletService.getTransactionStatus).mockResolvedValue({
+      ...pending,
+      status: 'Approved',
+      isCompleted: true,
+    });
+    renderView();
+    await flush();
+    await createOrder();
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(3000);
+    });
+
+    const success = screen.getByTestId('wallet-topup-success');
+    expect(success).toHaveTextContent('Thanh toán thành công');
+    expect(success).toHaveTextContent(/Đã cộng 50[.,]000/);
   });
 
   it('keeps the pending order when coming back to the wallet page', async () => {
@@ -133,10 +173,6 @@ describe('ReaderWalletView', () => {
     await flush();
     expect(screen.getByTestId('wallet-balance')).toHaveTextContent('0');
     expect(screen.getByRole('button', { name: 'Nạp tiền' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Xem bảng giá/ })).toHaveAttribute(
-      'href',
-      '/catalog/pricing',
-    );
   });
 
   it('explains the allowed range, then previews the amount and the balance after it', async () => {
@@ -163,15 +199,114 @@ describe('ReaderWalletView', () => {
     );
   });
 
-  it('walks through the three top-up steps before an order exists', async () => {
+  it('swaps the amount step for the QR step in one card, and can go back', async () => {
     renderView();
     await flush();
-    const steps = screen.getByTestId('wallet-topup-steps');
-    expect(steps.querySelectorAll('li')).toHaveLength(3);
-    expect(steps).toHaveTextContent('Quét mã bằng app ngân hàng');
+    const card = screen.getByTestId('wallet-topup');
+    expect(card).toHaveTextContent('Bước 1/2 · Chọn số tiền');
 
     await createOrder();
-    expect(screen.queryByTestId('wallet-topup-steps')).not.toBeInTheDocument();
+    expect(card).toHaveTextContent('Bước 2/2 · Quét mã bằng app ngân hàng');
+    expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument();
+    expect(screen.getByText('PF ord-1')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Chọn số tiền khác' }));
+    expect(card).toHaveTextContent('Bước 1/2 · Chọn số tiền');
+    expect(screen.getByRole('spinbutton')).toBeInTheDocument();
+    expect(sessionStorage.getItem('panelforge.reader.pendingTopup')).toBeNull();
+  });
+
+  it('sums money in and out for the current month only', async () => {
+    vi.setSystemTime(new Date('2026-12-15T12:00:00Z'));
+    vi.mocked(walletService.getMyWallet).mockResolvedValue({
+      balanceVnd: 150_000,
+      unlockedChapterIds: [],
+      transactions: [
+        {
+          id: 'a',
+          title: 'Mở khoá',
+          amountVnd: -5_000,
+          createdAt: '2026-12-10T10:00:00Z',
+          balanceAfter: 150_000,
+        },
+        {
+          id: 'b',
+          title: 'Nạp',
+          amountVnd: 100_000,
+          createdAt: '2026-12-05T10:00:00Z',
+          balanceAfter: 155_000,
+        },
+        {
+          id: 'c',
+          title: 'Nạp cũ',
+          amountVnd: 55_000,
+          createdAt: '2026-11-20T10:00:00Z',
+          balanceAfter: 55_000,
+        },
+      ],
+    });
+    renderView();
+    await flush();
+    expect(screen.getByTestId('wallet-month-in')).toHaveTextContent(/100[.,]000/);
+    expect(screen.getByTestId('wallet-month-out')).toHaveTextContent(/5[.,]000/);
+    expect(screen.getByTestId('wallet-month-in')).not.toHaveTextContent('Chỉ tính từ');
+  });
+
+  it('says from when the month is counted when the API returns its last 50 transactions', async () => {
+    vi.setSystemTime(new Date('2026-12-28T12:00:00Z'));
+    vi.mocked(walletService.getMyWallet).mockResolvedValue({
+      balanceVnd: 0,
+      unlockedChapterIds: [],
+      transactions: Array.from({ length: 50 }, (_, i) => ({
+        id: `t${i}`,
+        title: `Mở khoá ${i}`,
+        amountVnd: -1_000,
+        createdAt: new Date(Date.UTC(2026, 11, 27, 23 - (i % 20))).toISOString(),
+        balanceAfter: 0,
+      })),
+    });
+    renderView();
+    await flush();
+    expect(screen.getByTestId('wallet-month-in')).toHaveTextContent('Chỉ tính từ');
+  });
+
+  it('pages a long history 20 rows at a time and goes back to page 1 on filter change', async () => {
+    vi.mocked(walletService.getMyWallet).mockResolvedValue({
+      balanceVnd: 0,
+      unlockedChapterIds: [],
+      transactions: Array.from({ length: 25 }, (_, i) => ({
+        id: `t${i}`,
+        title: `Giao dịch ${i}`,
+        amountVnd: i % 2 ? -1_000 : 1_000,
+        createdAt: new Date(Date.UTC(2026, 10, 25 - i)).toISOString(),
+        balanceAfter: 0,
+      })),
+    });
+    renderView();
+    await flush();
+    expect(screen.getByTestId('wallet-tx-t19')).toBeInTheDocument();
+    expect(screen.queryByTestId('wallet-tx-t20')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Trang sau' }));
+    expect(screen.getByTestId('wallet-tx-t24')).toBeInTheDocument();
+    expect(screen.queryByTestId('wallet-tx-t0')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Tiền vào' }));
+    expect(screen.getByTestId('wallet-tx-t0')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Trang sau' })).not.toBeInTheDocument();
+  });
+
+  it('shows the whole transfer note and brings the QR card into view once created', async () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    renderView();
+    await flush();
+    await createOrder();
+
+    const note = screen.getByText('PF ord-1');
+    expect(note).not.toHaveClass('truncate');
+    expect(note).toHaveClass('font-mono');
+    expect(scrollIntoView).toHaveBeenCalledWith({ behavior: 'smooth', block: 'nearest' });
   });
 
   it('confirms a copied transfer note', async () => {
@@ -214,11 +349,13 @@ describe('ReaderWalletView', () => {
     expect(screen.getByTestId('wallet-tx-tx-buy')).toBeInTheDocument();
     expect(screen.getByTestId('wallet-tx-tx-top')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Tiền vào' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Tiền vào' }));
+    expect(screen.getByRole('tab', { name: 'Tiền vào' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tabpanel')).toContainElement(screen.getByTestId('wallet-tx-tx-top'));
     expect(screen.queryByTestId('wallet-tx-tx-buy')).not.toBeInTheDocument();
     expect(screen.getByTestId('wallet-tx-tx-top')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Tiền ra' }));
+    fireEvent.click(screen.getByRole('tab', { name: 'Tiền ra' }));
     expect(screen.getByTestId('wallet-tx-tx-buy')).toBeInTheDocument();
     expect(screen.queryByTestId('wallet-tx-tx-top')).not.toBeInTheDocument();
   });
@@ -227,6 +364,6 @@ describe('ReaderWalletView', () => {
     renderView();
     await flush();
     expect(screen.getByTestId('wallet-history-empty')).toHaveTextContent('mua gói');
-    expect(screen.queryByRole('button', { name: 'Tiền vào' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Tiền vào' })).not.toBeInTheDocument();
   });
 });

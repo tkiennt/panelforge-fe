@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import type { MyTodo } from '@/shared/lib/myTodos';
 import type { MyTaskLotDto } from '@/types';
-import { describeTodoDeadline, pickFocusTodo, todoColumn, todoProgress } from './myWorkBoard';
+import {
+  describeTodoDeadline,
+  pickFocusTodo,
+  todoActionKey,
+  todoColumn,
+  todoProgress,
+} from './myWorkBoard';
 
 const todo = (over: Partial<MyTodo>): MyTodo => ({
   key: 'k',
@@ -69,5 +75,12 @@ describe('myWorkBoard', () => {
     expect(describeTodoDeadline('2026-12-08T01:00:00Z', now)).toEqual({ kind: 'overdue', days: 0 });
     expect(describeTodoDeadline('2026-12-05T03:00:00Z', now)).toEqual({ kind: 'overdue', days: 3 });
     expect(describeTodoDeadline('2026-12-10T03:00:00Z', now)).toEqual({ kind: 'left', days: 2 });
+  });
+
+  it('TASK-77.2: distinguishes startable vs waitingPrevStage lots for action labels', () => {
+    const startable = todo({ key: 'ready', isInProgress: false, isStartable: true, waitingPrevStage: false });
+    const locked = todo({ key: 'locked', isInProgress: false, isStartable: false, waitingPrevStage: true });
+    expect(todoActionKey(startable)).toBe('start');
+    expect(todoActionKey(locked)).toBe('view');
   });
 });

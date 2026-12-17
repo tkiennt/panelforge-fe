@@ -12,8 +12,8 @@
 import type { JSONContent } from '@tiptap/core';
 import type { Node as PMNode } from '@tiptap/pm/model';
 import {
+  ChapterScriptLineDto,
   NarrationMode,
-  SceneDetailDto,
   ScriptLineKind,
   ScriptLineRefInput,
 } from '@/services/scriptLine.service';
@@ -51,7 +51,6 @@ export function isValidGuid(id?: string | null): boolean {
 
 export interface ExtractedScriptLinePayload {
   scriptLineId: string;
-  sceneId: string;
   kind?: ScriptLineKind | number;
   speakerLabel?: string | null;
   text?: string | null;
@@ -207,43 +206,39 @@ export interface ServerLine {
   sfx?: ScriptLineSfxHint | null;
 }
 
-export function collectLines(scenes: SceneDetailDto[]): ServerLine[] {
-  return [...scenes]
-    .sort((a, b) => a.sceneNumber - b.sceneNumber)
-    .flatMap((s) =>
-      [...(s.scriptLines ?? [])]
-        .sort((a, b) => a.lineOrder - b.lineOrder)
-        .flatMap((l): ServerLine[] => {
-          const kind = toKind(l.kind, l.dialogueText, l.speakerLabel);
-          const main: ServerLine = {
-            id: l.id,
-            lineOrder: l.lineOrder,
-            kind,
-            speakerLabel: l.speakerLabel ?? null,
-            text: (l.text ?? l.dialogueText ?? l.stageDirection ?? '').trim(),
-            panelId: l.panelId ?? null,
-            refs: (l as any).refs ?? null,
-            sfx: l.sfx ?? null,
-          };
-          // Dòng cũ có cả thoại lẫn chỉ dẫn cảnh: editor mỗi dòng một loại, nên tách chỉ dẫn thành dòng
-          // hành động đứng trước (id mới khi lưu) — nếu không, lưu lại sẽ xoá mất stageDirection.
-          const direction = (l.stageDirection ?? '').trim();
-          const isSpeech = kind === ScriptLineKind.Dialogue || kind === ScriptLineKind.Thought;
-          if (!isSpeech || !direction || direction === main.text) return [main];
-          return [
-            {
-              id: '',
-              lineOrder: l.lineOrder,
-              kind: ScriptLineKind.Action,
-              speakerLabel: null,
-              text: direction,
-              panelId: l.panelId ?? null,
-              refs: null,
-            },
-            main,
-          ];
-        }),
-    )
+export function collectLines(scriptLines: ChapterScriptLineDto[]): ServerLine[] {
+  return [...scriptLines]
+    .sort((a, b) => a.lineOrder - b.lineOrder)
+    .flatMap((l): ServerLine[] => {
+      const kind = toKind(l.kind, l.dialogueText, l.speakerLabel);
+      const main: ServerLine = {
+        id: l.id,
+        lineOrder: l.lineOrder,
+        kind,
+        speakerLabel: l.speakerLabel ?? null,
+        text: (l.text ?? l.dialogueText ?? l.stageDirection ?? '').trim(),
+        panelId: l.panelId ?? null,
+        refs: (l as any).refs ?? null,
+        sfx: l.sfx ?? null,
+      };
+      // Dòng cũ có cả thoại lẫn chỉ dẫn cảnh: editor mỗi dòng một loại, nên tách chỉ dẫn thành dòng
+      // hành động đứng trước (id mới khi lưu) — nếu không, lưu lại sẽ xoá mất stageDirection.
+      const direction = (l.stageDirection ?? '').trim();
+      const isSpeech = kind === ScriptLineKind.Dialogue || kind === ScriptLineKind.Thought;
+      if (!isSpeech || !direction || direction === main.text) return [main];
+      return [
+        {
+          id: '',
+          lineOrder: l.lineOrder,
+          kind: ScriptLineKind.Action,
+          speakerLabel: null,
+          text: direction,
+          panelId: l.panelId ?? null,
+          refs: null,
+        },
+        main,
+      ];
+    })
     .filter((l) => l.text.length > 0);
 }
 
@@ -273,15 +268,15 @@ export function linesToNodes(lines: ServerLine[]): JSONContent[] {
 }
 
 /**
- * Dựng tài liệu editor từ Scene (dòng) + Trang + Panel của chương.
+ * Dựng tài liệu editor từ dòng kịch bản + Trang + Panel của chương.
  * Dòng chưa gắn Panel nào được đặt vào cuối Panel cuối cùng để không mất chữ.
  */
 export function scriptToDoc(
-  scenes: SceneDetailDto[],
+  scriptLines: ChapterScriptLineDto[],
   pages: PageDto[],
   panels: PanelDto[],
 ): JSONContent {
-  const lines = collectLines(scenes);
+  const lines = collectLines(scriptLines);
   const byPanel = new Map<string, ServerLine[]>();
   const orphans: ServerLine[] = [];
   const knownPanelIds = new Set(panels.map((p) => p.id));
@@ -610,7 +605,7 @@ export function panelCastUpdate(
 }
 
 /** Đọc tài liệu editor thành danh sách dòng + khung Trang/Panel để lưu. Dòng trống bị bỏ qua. */
-export function docToScript(doc: PMNode, sceneId: string): ScriptDocSnapshot {
+export function docToScript(doc: PMNode): ScriptDocSnapshot {
   const lines: ExtractedScriptLinePayload[] = [];
   const pages: ScriptStructurePageDraft[] = [];
   let pageNo = 0;
@@ -637,7 +632,6 @@ export function docToScript(doc: PMNode, sceneId: string): ScriptDocSnapshot {
     const isSpeech = kind === ScriptLineKind.Dialogue || kind === ScriptLineKind.Thought;
     lines.push({
       scriptLineId: refId || generateGuid(),
-      sceneId,
       kind,
       speakerLabel,
       text,

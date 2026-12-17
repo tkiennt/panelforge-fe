@@ -90,7 +90,7 @@ export interface ScriptDraftLine {
 export interface ScriptDraft {
   schemaVersion: number;
   runId: string;
-  sceneId: string;
+  chapterId: string;
   round: number;
   lines: ScriptDraftLine[];
   bibleRevisionIds: string[];
@@ -134,7 +134,7 @@ export interface LayoutPage {
 export interface StoryboardLayout {
   schemaVersion: number;
   runId: string;
-  sceneId: string;
+  chapterId: string;
   readingDirection: string;
   pages: LayoutPage[];
   notes?: string | null;
@@ -160,7 +160,7 @@ export interface ArtistPanelPrompt {
 export interface ArtistPromptSet {
   schemaVersion: number;
   runId: string;
-  sceneId: string;
+  chapterId: string;
   layoutRevisionId: string;
   panels: ArtistPanelPrompt[];
   styleSummary?: string | null;
@@ -180,7 +180,6 @@ export interface LetteringSuggestion {
 export interface LetteringSuggestionSet {
   schemaVersion: number;
   runId: string;
-  sceneId: string;
   suggestions: LetteringSuggestion[];
   summary?: string | null;
 }
@@ -207,7 +206,7 @@ export interface ProductionReport {
 export interface LineRewriteSuggestion {
   schemaVersion: number;
   runId: string;
-  sceneId: string;
+  chapterId: string;
   task: 'writer.rewrite' | 'letterer.shorten' | string;
   sourceScriptLineId: string;
   originalText: string;
@@ -276,7 +275,7 @@ export type NextLineKind = 'Dialogue' | 'Sfx' | 'Action';
 export interface NextLineSuggestion {
   schemaVersion: number;
   runId: string;
-  sceneId: string;
+  chapterId: string;
   afterLineId?: string | null;
   kind: NextLineKind | string;
   speaker?: string | null;
@@ -286,7 +285,7 @@ export interface NextLineSuggestion {
 }
 
 export interface RunNextLineRequest {
-  sceneId: string;
+  chapterId: string;
   kind: NextLineKind;
   afterLineId?: string | null;
   speaker?: string | null;
@@ -298,7 +297,7 @@ export interface RunNextLineRequest {
 export interface BubbleShortenSuggestion {
   schemaVersion?: number;
   runId?: string;
-  sceneId?: string;
+  chapterId?: string;
   task?: string;
   pageId: string;
   elementId: string;
@@ -385,7 +384,7 @@ export interface AiSuggestionDto {
   id: string;
   runId: string;
   stepId: string;
-  sceneId: string;
+  chapterId: string;
   kind: AiSuggestionKind;
   status: AiSuggestionStatus;
   summary: string;
@@ -411,8 +410,6 @@ export interface AiRunDto {
   id: string;
   seriesId: string;
   chapterId: string;
-  /** Null với báo cáo cấp Chapter (Producer). */
-  sceneId?: string | null;
   requestedByUserId: string;
   status: AiRunStatus;
   provider: string;
@@ -445,17 +442,8 @@ export interface ContentRevisionDto {
   mapping?: unknown | null;
   createdAt: string;
 }
-export interface SceneLite {
-  id: string;
-  chapterId: string;
-  sceneNumber: number;
-  heading?: string | null;
-  summary?: string | null;
-}
 export interface RunWorkflowRequest {
   chapterId: string;
-  /** Bắt buộc với mọi nhiệm vụ nội dung; bỏ trống với Producer (báo cáo cấp Chapter). */
-  sceneId?: string | null;
   brief: string;
   readingDirection: ReadingDirection;
   chapterVersion: number;
@@ -501,7 +489,6 @@ export interface AiWorkflowAvailability {
 export interface AiWorkflowAvailabilityResponse {
   yourRole?: WorkspaceRoleName | null;
   chapterId: string;
-  sceneId?: string | null;
   workflows: AiWorkflowAvailability[];
 }
 
@@ -511,7 +498,6 @@ export interface AiWorkflowAvailabilityResponse {
 export interface AiRunSummaryDto {
   id: string;
   chapterId: string;
-  sceneId?: string | null;
   requestedByUserId: string;
   status: AiRunStatus;
   workflowType: AiWorkflowType;
@@ -540,7 +526,6 @@ export interface AiRunHistoryResponse {
 
 export interface AiRunHistoryFilter {
   chapterId?: string;
-  sceneId?: string;
   status?: AiRunStatus;
   workflowType?: AiWorkflowType;
   page?: number;
@@ -605,7 +590,6 @@ export interface ProvenanceTimelineEntry {
 
 export interface ProvenanceReportResponse {
   chapterId: string;
-  sceneId?: string | null;
   generatedAtUtc: string;
   stats: ProvenanceStats;
   nodes: ProvenanceNode[];
@@ -695,7 +679,7 @@ export const aiAgentsService = {
     }
   },
 
-  /** TASK-358: Copilot sinh 1 dòng kịch bản mới (Dialogue | Sfx | Action) sau afterLineId (null = cuối Scene). Trả về AiSuggestionDto (Pending, kind: ScriptLineInsert). */
+  /** TASK-358: Copilot sinh 1 dòng kịch bản mới (Dialogue | Sfx | Action) sau afterLineId (null = cuối kịch bản chương). Trả về AiSuggestionDto (Pending, kind: ScriptLineInsert). */
   async runNextLine(seriesId: string, body: RunNextLineRequest): Promise<AiSuggestionDto> {
     try {
       const res = await axiosClient.post(`/series/${seriesId}/ai/copilot/next-line`, body);
@@ -761,16 +745,14 @@ export const aiAgentsService = {
     }
   },
 
-  /** Nhiệm vụ nào người dùng này chạy được trong Chapter/Scene này và còn thiếu điều kiện gì (Backend tính). */
+  /** Nhiệm vụ nào người dùng này chạy được trong Chapter này và còn thiếu điều kiện gì (Backend tính). */
   async getWorkflowAvailability(
     seriesId: string,
     chapterId: string,
-    sceneId?: string | null,
     appendScript?: boolean,
   ): Promise<AiWorkflowAvailabilityResponse> {
     try {
       const params: Record<string, string | boolean> = { chapterId };
-      if (sceneId) params.sceneId = sceneId;
       if (appendScript) params.appendScript = true;
       const res = await axiosClient.get(`/series/${seriesId}/ai/workflows/availability`, {
         params,
@@ -802,12 +784,12 @@ export const aiAgentsService = {
     }
   },
 
-  async getSceneRevisions(seriesId: string, sceneId: string): Promise<ContentRevisionDto[]> {
+  async getChapterRevisions(seriesId: string, chapterId: string): Promise<ContentRevisionDto[]> {
     try {
-      const res = await axiosClient.get(`/series/${seriesId}/ai/scenes/${sceneId}/revisions`);
+      const res = await axiosClient.get(`/series/${seriesId}/ai/chapters/${chapterId}/revisions`);
       return res.data;
     } catch (e) {
-      throw toError(e, translate('errors.services.aiAgents.getSceneRevisionsFailed'));
+      throw toError(e, translate('errors.services.aiAgents.getChapterRevisionsFailed'));
     }
   },
 
@@ -824,28 +806,16 @@ export const aiAgentsService = {
     }
   },
 
-  /** CF4 / UC-19: Provenance Report của chương (Producer; Editor chỉ đọc). Lọc thêm theo Scene nếu cần. */
+  /** CF4 / UC-19: Provenance Report của chương (Producer; Editor chỉ đọc). */
   async getProvenanceReport(
     seriesId: string,
     chapterId: string,
-    sceneId?: string,
   ): Promise<ProvenanceReportResponse> {
     try {
-      const res = await axiosClient.get(`/series/${seriesId}/ai/chapters/${chapterId}/provenance`, {
-        params: sceneId ? { sceneId } : undefined,
-      });
+      const res = await axiosClient.get(`/series/${seriesId}/ai/chapters/${chapterId}/provenance`);
       return res.data;
     } catch (e) {
       throw toError(e, translate('errors.services.aiAgents.getProvenanceReportFailed'));
-    }
-  },
-
-  async getScenesByChapter(chapterId: string): Promise<SceneLite[]> {
-    try {
-      const res = await axiosClient.get(`/chapters/${chapterId}/scenes`);
-      return res.data ?? [];
-    } catch (e) {
-      throw toError(e, translate('errors.services.aiAgents.getScenesFailed'));
     }
   },
 
@@ -868,7 +838,7 @@ export const aiAgentsService = {
   },
 };
 
-/** Revision script mới nhất của Scene → baseScriptRevisionId cho lần chạy kế (null nếu chưa có). */
+/** Revision script mới nhất của chương → baseScriptRevisionId cho lần chạy kế (null nếu chưa có). */
 export function latestScriptRevisionId(revisions: ContentRevisionDto[]): string | null {
   const scripts = revisions.filter((r) => r.kind === 'Script');
   if (scripts.length === 0) return null;

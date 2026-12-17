@@ -12,7 +12,7 @@ import type { PanelDto, StageTaskDto } from '@/types';
 import { buildCastVariantLookup } from '@/shared/lib/castVariant';
 import {
   buildCharacterLookup,
-  buildScriptLinesFromScenes,
+  buildChapterScriptLines,
   panelPageRefs,
   resolveScriptLines,
   sortPanelsByReadingOrder,
@@ -22,7 +22,7 @@ import { fetchPageArtworks } from '@/shared/features/lettering/pageArtworks';
 import { useLettererDeskFrame } from '@/roles/letterer/hooks/useLettererDeskFrame';
 import { resolveLetterStageIds } from '@/roles/letterer/lib/letterPageState';
 import { aiImageDraftsService } from '@/services/aiImageDrafts.service';
-import { aiSubmissionKey } from '@/roles/editor/views/ai-studio/aiStudioModel';
+import { aiSubmissionKey, isAiImageSeries } from '@/shared/features/ai-agents/aiImageFeature';
 
 interface DeskPagesData {
   pages: PageDto[];
@@ -104,16 +104,8 @@ export function useLettererDeskData(
   });
   const scriptQuery = useQuery({
     queryKey: lettererDeskKeys.script(chapterId ?? ''),
-    queryFn: async () => {
-      const scenes = await scriptLineService.getScenesByChapter(chapterId ?? '');
-      const sortedScenes = [...scenes].sort((a, b) => a.sceneNumber - b.sceneNumber);
-      const details = await Promise.all(
-        sortedScenes.map((s) => scriptLineService.getSceneById(s.id)),
-      );
-      return buildScriptLinesFromScenes(sortedScenes, details, (number) =>
-        t('artist.deskView.sceneTitleFallback', { number }),
-      );
-    },
+    queryFn: async () =>
+      buildChapterScriptLines(await scriptLineService.getChapterScriptLines(chapterId ?? '')),
     enabled: Boolean(chapterId),
   });
   const bibleQuery = useQuery({
@@ -181,10 +173,7 @@ export function useLettererDeskData(
 
   const selectedCell = selectedPage ? (letterTaskByPageId.get(selectedPage.id) ?? null) : null;
   // Plan 19 §6.4: Series bật AI không có ô Chữ; Editor đặt lớp chữ khi chương đang sản xuất và chưa nộp (BE vẫn kiểm quyền)
-  const aiEditor =
-    Boolean(options?.isEditor) &&
-    !!frame.series?.aiImageLevel &&
-    frame.series.aiImageLevel !== 'Off';
+  const aiEditor = Boolean(options?.isEditor) && isAiImageSeries(frame.series?.aiImageLevel);
   const aiSubmissionQuery = useQuery({
     queryKey: aiSubmissionKey(chapterId ?? ''),
     queryFn: () => aiImageDraftsService.getAiSubmission(chapterId ?? ''),
@@ -267,6 +256,7 @@ export function useLettererDeskData(
     seriesTitle: frame.seriesTitle,
     chapter: frame.chapter,
     myChapters: frame.myChapters,
+    chapterDueDate: frame.chapterDueDate,
     chapterEditions: frame.chapterEditions,
     pages,
     panelsByPageId,

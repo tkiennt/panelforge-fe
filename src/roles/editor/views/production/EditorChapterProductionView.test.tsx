@@ -162,7 +162,6 @@ describe('EditorChapterProductionView', () => {
       targetReleaseDate: '2026-12-01',
       versionVector: 1,
       createdAt: '2026-11-01',
-      scenesCount: 3,
     },
     {
       id: 'ch-2',
@@ -174,7 +173,6 @@ describe('EditorChapterProductionView', () => {
       targetReleaseDate: '2026-12-15',
       versionVector: 1,
       createdAt: '2026-11-05',
-      scenesCount: 4,
     },
     {
       id: 'ch-3',
@@ -187,7 +185,6 @@ describe('EditorChapterProductionView', () => {
       targetReleaseDate: '2026-11-20',
       versionVector: 1,
       createdAt: '2026-10-01',
-      scenesCount: 5,
     },
   ];
 

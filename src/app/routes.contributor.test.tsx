@@ -86,7 +86,12 @@ const baseProps = {
   handleAddEntity: vi.fn(),
 };
 
-const renderAs = (role: WorkspaceRole, url: string, inSeries = true) => {
+const renderAs = (
+  role: WorkspaceRole | null,
+  url: string,
+  inSeries = true,
+  overrides: Partial<React.ComponentProps<typeof AppRoutes>> = {},
+) => {
   visited.length = 0;
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
@@ -95,9 +100,10 @@ const renderAs = (role: WorkspaceRole, url: string, inSeries = true) => {
         <AppRoutes
           {...baseProps}
           currentWorkspaceRole={role}
-          activeProjectRoles={[role]}
+          activeProjectRoles={role ? [role] : []}
           activeWorkspace={{ id: 'ws-1', name: 'Studio', currentUserRole: null } as any}
           verifiedSeriesRole={inSeries ? role : undefined}
+          {...overrides}
         />
         <History />
       </MemoryRouter>
@@ -136,6 +142,21 @@ const expectOneHopTo = async (from: string, expected: string) => {
 };
 
 describe('Route 4 cấp của Writer / Artist / Letterer (TASK-42.6)', () => {
+  it.each(['overview', 'dashboard'])('shows a load error on %s when Series details are unavailable', async (page) => {
+    renderAs(null, `${S}/${page}`, true, {
+      seriesUnavailable: true,
+    });
+    expect(await screen.findByText('Không tải được thông tin bộ truyện.')).toBeInTheDocument();
+    expect(screen.queryByTestId('contributor-series-overview')).not.toBeInTheDocument();
+    await expectLanded(`${S}/${page}`, `${S}/overview`);
+  });
+
+  it('keeps the access denied message when the member lacks permission', async () => {
+    renderAs(null, `${S}/overview`);
+    expect(await screen.findByText('Không có quyền truy cập')).toBeInTheDocument();
+    expect(screen.queryByText('Không tải được thông tin bộ truyện.')).not.toBeInTheDocument();
+  });
+
   describe.each(ROLES)('%s', (role) => {
     it('series index → tổng quan series, một bước', async () => {
       renderAs(role, S);

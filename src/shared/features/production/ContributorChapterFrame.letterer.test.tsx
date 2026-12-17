@@ -285,12 +285,12 @@ describe('ContributorChapterFrame · Letterer (L04/L14)', () => {
       refetchEditions: vi.fn(),
     });
 
-    // Mở với tab=pipe (Tiến độ chương)
-    renderProductionView('/workspaces/ws-1/series/ser-1/production?chapter=chap-1&tab=pipe');
+    // Mở với tab=read (Đọc chương)
+    renderProductionView('/workspaces/ws-1/series/ser-1/production?chapter=chap-1&tab=read');
 
     await waitFor(() => {
-      const pipeTab = screen.getByRole('tab', { name: /Tiến độ chương/i });
-      expect(pipeTab).toHaveAttribute('aria-selected', 'true');
+      const readTab = screen.getByRole('tab', { name: /Đọc chương/i });
+      expect(readTab).toHaveAttribute('aria-selected', 'true');
     });
   });
 
@@ -334,7 +334,7 @@ describe('ContributorChapterFrame · Letterer (L04/L14)', () => {
     renderProductionView('/workspaces/ws-1/series/ser-1/production');
 
     await waitFor(() => {
-      expect(screen.getByText(/Chưa có việc của bạn trong/)).toBeInTheDocument();
+      expect(screen.getByText(/Chưa có việc ở /)).toBeInTheDocument();
       // Series chỉ có 1 chương nên không có bộ chọn chương; chương hiện ở tiêu đề khối chương.
       expect(screen.getByRole('heading', { name: 'Chương 1' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /Về Việc của tôi/i })).toBeInTheDocument();

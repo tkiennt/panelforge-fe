@@ -200,7 +200,6 @@
     "requiredBadge": "Bắt buộc",
     "briefPlaceholder": "Mô tả chi tiết công việc cần làm, quy chuẩn phong cách hoặc phân đoạn kịch bản...",
     "referenceNotesLabel": "Ghi chú tham chiếu / Tài liệu đính kèm (Reference Notes)",
-    "referenceNotesPlaceholder": "Đường dẫn moodboard, ảnh mẫu hoặc ghi chú phân cảnh...",
     "priorityLabel": "Mức độ ưu tiên (Priority)",
     "priorityLow": "Thấp (Low)",
     "priorityMedium": "Bình thường (Medium)",
@@ -636,8 +635,6 @@
     },
     "scope": {
       "wholeChapter": "Toàn chương",
-      "panel": "Khung tranh",
-      "panelUnassignedPage": "Khung tranh (chưa xác định trang)",
       "draftPage": "Trang bản thảo",
       "pageNumber": "Trang {number}",
       "pageRange": "Trang {ranges}"
@@ -646,9 +643,6 @@
     "stageFallback": "Công đoạn",
     "untitledBrief": "Không có tiêu đề",
     "inputOutdatedDefault": "Đầu vào từ công đoạn trước đã thay đổi",
-    "blockedWaitingPrevStage": "Chờ công đoạn trước hoàn tất",
-    "blockedMoreTasks": "và {count} việc khác",
-    "blockedWaitingDetail": "Chờ {stage} · {target}{more}",
     "chapterLabel": "Chương {number}",
     "chapterLabelWithTitle": "Chương {number}: {title}",
     "actions": {
@@ -814,7 +808,6 @@
       "pageProgressTitle": "Tiến độ Trang truyện",
       "completedBadge": "{completed}/{total} panel hoàn tất",
       "reworkAlert": "{rework} sửa · {flags} cờ",
-      "scriptSize": "{scenes} cảnh · {pages} trang",
       "scriptFrozen": "Kịch bản đã chốt",
       "scriptNotFrozen": "Kịch bản chưa chốt",
       "scriptStatusDraft": "Đang viết",

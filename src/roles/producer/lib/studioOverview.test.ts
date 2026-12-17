@@ -35,7 +35,6 @@ const createMockChapterInfo = (
       publishedAt: phase === 'published' ? '2026-01-05T00:00:00Z' : undefined,
       isHandedOff: phase === 'published',
       createdAt: '2026-01-01T00:00:00Z',
-      scenesCount: 0,
       pagesCount: 20,
       versionVector: 1,
     },
@@ -181,7 +180,6 @@ describe('studioOverview.ts', () => {
           isHandedOff: false,
           publishedAt: null,
           createdAt: '2026-01-01T00:00:00Z',
-          scenesCount: 0,
           pagesCount: 20,
           versionVector: 1,
         },
@@ -206,7 +204,6 @@ describe('studioOverview.ts', () => {
           percentUsed: 85,
         },
         aiTokens: null,
-        aiEnabled: null,
         images: null,
       };
 
@@ -321,7 +318,6 @@ describe('studioOverview.ts', () => {
           percentUsed: 80, // Làm tròn là 80 nhưng ratio = 0.796 < 0.8
         },
         aiTokens: null,
-        aiEnabled: null,
         images: null,
       };
 
@@ -351,7 +347,6 @@ describe('studioOverview.ts', () => {
           isHandedOff: true,
           publishedAt: '2026-01-01T00:00:00Z',
           createdAt: '2026-01-01T00:00:00Z',
-          scenesCount: 0,
           pagesCount: 20,
           versionVector: 1,
         },
@@ -369,7 +364,6 @@ describe('studioOverview.ts', () => {
           isHandedOff: false,
           publishedAt: '2099-01-01T00:00:00Z',
           createdAt: '2026-01-01T00:00:00Z',
-          scenesCount: 0,
           pagesCount: 20,
           versionVector: 1,
         },
@@ -542,7 +536,10 @@ describe('studioOverview.ts', () => {
             { overdueAssignments: 2, overdueChangeRequests: 1 },
             { overdueAssignments: 1 },
           ],
-          workload: [{ waitingReview: 3 }, { waitingReview: 1 }],
+          workload: [
+            { waitingReview: 3, open: 6 },
+            { waitingReview: 1, open: 2 },
+          ],
         },
         undefined,
       ] as never;
@@ -559,7 +556,15 @@ describe('studioOverview.ts', () => {
           ],
           now,
         ),
-      ).toEqual({ overdueTasks: 3, overdueCr: 1, waitingReview: 4, dueSoon: 1, noDue: 1 });
+      ).toEqual({
+        overdueTasks: 3,
+        overdueCr: 1,
+        waitingReview: 4,
+        dueSoon: 1,
+        noDue: 1,
+        openTasks: 8,
+        activeChapters: 4,
+      });
     });
   });
 

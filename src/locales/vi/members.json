@@ -195,7 +195,9 @@
       "memberTitle": "Thành viên",
       "memberDesc": "Tham gia Studio; vai trò Writer, Artist, Letterer hoặc Editor gán khi thêm vào từng bộ truyện",
       "producerTitle": "Producer",
-      "producerDesc": "Quản lý Studio: tạo bộ truyện, mời người và giao việc"
+      "producerDesc": "Quản lý Studio: tạo bộ truyện, mời người và giao việc",
+      "publisherTitle": "Publisher",
+      "publisherDesc": "Đặt giá, phát hành ấn bản và xem doanh thu của Studio; không tham gia sản xuất"
     },
     "cancelBtn": "Huỷ",
     "submitBtn": "Gửi lời mời",

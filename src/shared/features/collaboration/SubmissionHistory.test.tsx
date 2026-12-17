@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { SubmissionHistory } from './SubmissionHistory';
-import type { SubmissionDto } from '@/types';
+import type { ReviewSubmission } from '@/types';
 
 describe('SubmissionHistory', () => {
   it('hiển thị thông báo khi chưa có lần nộp nào', () => {
@@ -9,12 +9,11 @@ describe('SubmissionHistory', () => {
     expect(screen.getByTestId('submission-history-empty')).toHaveTextContent('Chưa có lần nộp nào');
   });
 
-  it('hiển thị danh sách lần nộp và scriptRevisionIds', () => {
-    const mockSubs: SubmissionDto[] = [
+  it('hiển thị danh sách lần nộp kèm lý do trả về', () => {
+    const mockSubs: ReviewSubmission[] = [
       {
         id: 'sub-1',
-        assignmentId: 'asg-1',
-        chapterId: 'chap-1',
+        taskId: 'asg-1',
         submittedByUserId: 'user-writer-001',
         attemptNumber: 1,
         status: 'Rejected',
@@ -22,17 +21,19 @@ describe('SubmissionHistory', () => {
         decidedAt: '2026-10-22T09:00:00Z',
         decisionComment: 'Thoại tràn khỏi balloon',
         artworkReferenceIds: [],
-        scriptRevisionIds: ['rev-scene-1-v2', 'rev-scene-2-v1'],
+        panelLayout: [],
+        canvasVersions: {},
       },
       {
         id: 'sub-2',
-        assignmentId: 'asg-1',
-        chapterId: 'chap-1',
+        taskId: 'asg-1',
         submittedByUserId: 'user-writer-001',
         attemptNumber: 2,
         status: 'Pending',
         submittedAt: '2026-10-22T10:00:00Z',
         artworkReferenceIds: [],
+        panelLayout: [],
+        canvasVersions: {},
       },
     ];
 
@@ -42,21 +43,17 @@ describe('SubmissionHistory', () => {
     expect(screen.getByText('Bị trả về')).toBeInTheDocument();
     expect(screen.getByText(/Thoại tràn khỏi balloon/)).toBeInTheDocument();
 
-    const revContainer = screen.getByTestId('submission-script-revisions');
-    expect(revContainer).toBeInTheDocument();
-    expect(revContainer).toHaveTextContent('Revisions kịch bản:');
-    expect(revContainer).toHaveTextContent('rev-scen…');
-
     expect(screen.getByText('Lần 2')).toBeInTheDocument();
     expect(screen.getByText('Chờ duyệt')).toBeInTheDocument();
   });
 
   it('BR-27: bản cũ khi Artist nộp bản mới hiện nhãn "Đã có bản mới" kèm lời nhắc duyệt bản mới nhất', () => {
     const base = {
-      assignmentId: 'cell-1',
-      chapterId: 'chap-1',
+      taskId: 'cell-1',
       submittedByUserId: 'user-artist-001',
       artworkReferenceIds: [],
+      panelLayout: [],
+      canvasVersions: {},
     };
     render(
       <SubmissionHistory

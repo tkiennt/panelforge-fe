@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import React from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -8,6 +8,7 @@ import { seriesService } from '@/services/series.service';
 import { chapterService } from '@/services/chapter.service';
 import { assignmentService } from '@/services/assignment.service';
 import { workspaceService } from '@/services/workspace.service';
+import { studioRevenueService } from '@/services/studioRevenue.service';
 import * as ToastContext from '@/shared/context/ToastContext';
 
 vi.mock('@/services/series.service', () => ({
@@ -36,6 +37,12 @@ vi.mock('@/services/workspace.service', () => ({
     getWorkspaceUsage: vi.fn(),
     getMembers: vi.fn(),
     resendInvitation: vi.fn(),
+  },
+}));
+
+vi.mock('@/services/studioRevenue.service', () => ({
+  studioRevenueService: {
+    getStudioRevenueMonthly: vi.fn(),
   },
 }));
 
@@ -87,7 +94,6 @@ describe('ProducerStudioOverview.test.tsx', () => {
       isHandedOff: true,
       publishedAt: '2026-01-05T00:00:00Z',
       pagesCount: 20,
-      scenesCount: 0,
       versionVector: 1,
       createdAt: '2026-01-01T00:00:00Z',
     },
@@ -100,7 +106,6 @@ describe('ProducerStudioOverview.test.tsx', () => {
       isHandedOff: false,
       publishedAt: null,
       pagesCount: 24,
-      scenesCount: 0,
       versionVector: 1,
       createdAt: '2026-01-02T00:00:00Z',
     },
@@ -116,7 +121,6 @@ describe('ProducerStudioOverview.test.tsx', () => {
       isHandedOff: false,
       publishedAt: null,
       pagesCount: 30,
-      scenesCount: 0,
       versionVector: 1,
       createdAt: '2026-01-03T00:00:00Z',
     },
@@ -217,8 +221,6 @@ describe('ProducerStudioOverview.test.tsx', () => {
           <ProducerStudioOverview
             workspaceId='ws-1'
             onCreateSeries={vi.fn()}
-            onOpenPipeline={vi.fn()}
-            onOpenPresets={vi.fn()}
             onOpenMembers={vi.fn()}
             onPickCover={vi.fn()}
             onClearCover={vi.fn()}
@@ -230,13 +232,45 @@ describe('ProducerStudioOverview.test.tsx', () => {
     );
   };
 
-  it('hiển thị việc quá hạn theo bộ từ thống kê duyệt', async () => {
-    vi.mocked(assignmentService.getSeriesReviewStats).mockResolvedValue({
-      ...mockReviewStats,
-      chapters: mockReviewStats.chapters.map((chapter) => ({ ...chapter, tasksOverdue: 2 })),
-    } as unknown as Awaited<ReturnType<typeof assignmentService.getSeriesReviewStats>>);
+  it('biểu đồ chương theo bộ truyện có cột cho bộ có chương', async () => {
+    vi.mocked(chapterService.getChaptersBySeries).mockImplementation((seriesId: string) =>
+      Promise.resolve((seriesId === 'ser-1' ? mockChaptersSer1 : []) as any),
+    );
     renderView();
-    expect(await screen.findByText('Việc quá hạn theo bộ truyện')).toBeInTheDocument();
+    fireEvent.click(await screen.findByTestId('progress-tab-series'));
+    const chart = await screen.findByTestId('studio-chapters-chart');
+    await waitFor(() => expect(within(chart).getByText(/^Kiếm Sĩ/)).toBeInTheDocument());
+    // Chú thích theo đúng giai đoạn của thanh giai đoạn ở khối chính.
+    expect(within(chart).getAllByText('Tiền SX').length).toBeGreaterThan(0);
+    expect(within(chart).getAllByText('Hậu kỳ').length).toBeGreaterThan(0);
+  });
+
+  it('biểu đồ chương theo bộ truyện theo bộ lọc bộ truyện của trang', async () => {
+    vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue(mockChaptersSer1 as any);
+    renderView();
+    fireEvent.click(await screen.findByTestId('progress-tab-series'));
+    const chart = await screen.findByTestId('studio-chapters-chart');
+    await waitFor(() => expect(within(chart).getByText(/^Robot/)).toBeInTheDocument());
+    fireEvent.change(document.getElementById('series-search') as HTMLInputElement, {
+      target: { value: 'Kiếm' },
+    });
+    await waitFor(() => expect(within(chart).queryByText(/^Robot/)).not.toBeInTheDocument());
+    expect(within(chart).getByText(/^Kiếm Sĩ/)).toBeInTheDocument();
+  });
+
+  it('dải tóm tắt hiện doanh thu chương tháng này và mở màn doanh thu', async () => {
+    vi.mocked(studioRevenueService.getStudioRevenueMonthly).mockResolvedValue({
+      months: ['T12'],
+      seriesBreakdown: [
+        { seriesId: 'ser-1', seriesTitle: 'Kiếm Sĩ Gió', monthlyAmounts: [120000] },
+        { seriesId: 'ser-2', seriesTitle: 'B', monthlyAmounts: [30000] },
+      ],
+    });
+    renderView();
+    const tile = await screen.findByTestId('kpi-revenue-studio');
+    await waitFor(() => expect(tile).toHaveTextContent(/150\D?000/));
+    fireEvent.click(tile);
+    expect(mockNavigate).toHaveBeenCalledWith('/workspaces/ws-1/revenue');
   });
 
   it('một series lỗi không làm mất series khác và tổng hiện "—"', async () => {
@@ -256,7 +290,9 @@ describe('ProducerStudioOverview.test.tsx', () => {
     });
 
     // KPI Chương đang làm hiển thị "—" kèm thông báo thiếu dữ liệu
-    const inProgressKpi = screen.getByTestId('kpi-in-progress-studio');
+    const inProgressKpi = within(screen.getByTestId('panel-work-status')).getByTestId(
+      'panel-headline',
+    );
     expect(inProgressKpi).toHaveTextContent('—');
     expect(inProgressKpi).toHaveTextContent(/Thiếu dữ liệu của 1 series/);
     expect(inProgressKpi).toHaveTextContent('Thử lại');
@@ -276,7 +312,6 @@ describe('ProducerStudioOverview.test.tsx', () => {
       isHandedOff: false,
       publishedAt: null,
       pagesCount: 20,
-      scenesCount: 0,
       versionVector: 1,
       createdAt: '2026-01-02T00:00:00Z',
     };
@@ -397,8 +432,6 @@ describe('ProducerStudioOverview.test.tsx', () => {
             workspaceId='ws-1'
             viewsBySeries={{ 'ser-1': 1500 }}
             onCreateSeries={vi.fn()}
-            onOpenPipeline={vi.fn()}
-            onOpenPresets={vi.fn()}
             onOpenMembers={vi.fn()}
             onPickCover={vi.fn()}
             onClearCover={vi.fn()}
@@ -428,7 +461,9 @@ describe('ProducerStudioOverview.test.tsx', () => {
     });
 
     // KPI vẫn tính được chapters từ getChaptersBySeries (2 chương đang sản xuất)
-    const inProgressKpi = screen.getByTestId('kpi-in-progress-studio');
+    const inProgressKpi = within(screen.getByTestId('panel-work-status')).getByTestId(
+      'panel-headline',
+    );
     expect(inProgressKpi).toHaveTextContent('2');
   });
 
@@ -458,8 +493,6 @@ describe('ProducerStudioOverview.test.tsx', () => {
             workspaceId='ws-1'
             canCreateSeries={true}
             onCreateSeries={onCreateSeriesMock}
-            onOpenPipeline={vi.fn()}
-            onOpenPresets={vi.fn()}
             onOpenMembers={vi.fn()}
             onPickCover={vi.fn()}
             onClearCover={vi.fn()}

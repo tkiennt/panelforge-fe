@@ -3,7 +3,7 @@
     "producer": "Điều phối",
     "writer": "Biên kịch",
     "artist": "Hoạ sĩ",
-    "letterer": "Thoại & chữ",
+    "letterer": "Đặt chữ",
     "editor": "Biên tập",
     "publisher": "Phát hành",
     "admin": "Quản trị",
@@ -163,6 +163,7 @@
     "currentChapterSubtitle": "Chương hiện tại",
     "seriesListSubtitle": "Danh sách Series",
     "activeSeriesFallback": "Bộ truyện",
+    "seriesLabel": "Series: {title}",
     "themes": {
       "paper": "Giấy sáng",
       "ink": "Mực đậm",
@@ -219,6 +220,7 @@
     "breadcrumbAria": "Điều hướng bộ truyện và chương",
     "backToChapter": "‹ Ch.{number}",
     "backToChapterTooltip": "Về khung chương {number} · {title}",
+    "narrowScreenNotice": "Bàn làm việc cần màn hình rộng từ 768 px. Trên điện thoại chỉ nên xem, hãy mở trên máy tính để làm.",
     "openSeriesTooltip": "Mở trang bộ truyện: {title}",
     "selectChapterAria": "Chọn chương",
     "stageProgressAria": "Tiến độ công đoạn",
@@ -251,7 +253,7 @@
   },
   "guard": {
     "noSeriesRole": "Bạn chưa được phân vai trong bộ truyện này.",
-    "seriesUnavailable": "Hiện không thể mở bộ truyện này.",
+    "seriesUnavailable": "Không tải được thông tin bộ truyện.",
     "backToStudio": "Quay lại studio",
     "forbiddenTitle": "Không có quyền truy cập",
     "forbiddenDesc": "Vai trò {role} không mở được trang này."
@@ -284,7 +286,6 @@
     "seriesResources": "Tài nguyên series",
     "seriesOverview": "Tổng quan series",
     "seriesBible": "Series Bible",
-    "storageAndAi": "Lưu trữ & AI",
     "production": "Sản xuất",
     "chapterProduction": "Sản xuất chương",
     "noChapters": "Chưa có chương",
@@ -327,7 +328,6 @@
       "overview": "Tổng quan",
       "studioOverview": "Tổng quan studio",
       "myWork": "Việc của tôi",
-      "revisionRequests": "Yêu cầu chỉnh sửa",
       "taskBoard": "Bảng việc",
       "schedule": "Lịch",
       "people": "Nhân sự",
@@ -337,7 +337,6 @@
       "bible": "Series Bible",
       "readSeries": "Đọc bộ truyện",
       "crew": "Nhân sự",
-      "storageAndAi": "Lưu trữ & AI",
       "chapterProduction": "Sản xuất chương",
       "script": "Kịch bản",
       "notifications": "Thông báo",
@@ -346,7 +345,8 @@
       "openStudio": "Mở studio",
       "viewPlans": "Xem gói Mở Studio",
       "publishing": "Ấn bản & giá",
-      "aiImages": "AI sinh ảnh"
+      "aiImages": "AI sinh ảnh",
+      "myOverview": "Tổng quan"
     },
     "back": {
       "studioOverview": "Tổng quan studio",

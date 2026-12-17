@@ -5,7 +5,7 @@ import { buildChapterProductionUrl, buildScriptEditorUrl } from '@/app/routePath
  * Chuyển đổi EditorQueueTarget thành URL điều hướng theo spec §1.2:
  * - E05 (Bible): /workspaces/:wid/series/:sid/bible (?entry=&rev=)
  * - E08 (Script): /workspaces/:wid/series/:sid/chapters/:cid/script/review
- * - E11: ô lưới V3 → production?chapter=&tab=review&page=; assignment V2 → chapters/:cid/review/:assignmentId
+ * - E11: ô lưới → production?chapter=&tab=review&page=
  * - E12 (Translation): /workspaces/:wid/series/:sid/production?chapter=&tab=translations&lang=
  */
 export function targetToHref(
@@ -41,9 +41,6 @@ export function targetToHref(
 
     case 'E11': {
       if (!target.chapterId) return baseSeries;
-      if (target.source === 'assignment' && target.assignmentId) {
-        return `${baseSeries}/chapters/${encodeURIComponent(target.chapterId)}/review/${encodeURIComponent(target.assignmentId)}`;
-      }
       return buildChapterProductionUrl(wid, sid, {
         chapterId: target.chapterId,
         tab: 'review',

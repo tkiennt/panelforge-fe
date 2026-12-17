@@ -1,26 +1,46 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Cpu, KeyRound, MonitorSmartphone, RefreshCw } from 'lucide-react';
+import {
+  Cpu,
+  KeyRound,
+  Lock,
+  MonitorSmartphone,
+  RefreshCw,
+  ShieldPlus,
+  Unlock,
+  Wallet,
+} from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { adminDetailService } from '@/services/adminDetail.service';
+import { adminService } from '@/services/admin.service';
+import { Button, Modal } from '@/shared/ui';
+import { BulletBar, StorageMeter } from '@/shared/ui/dashboard';
 import {
+  AdminAnchorStrip,
   AdminBadge,
   AdminButton,
   AdminCard,
   AdminPageHeader,
-  AdminStat,
   AdminTableState,
+  AdminToast,
 } from '../../components/AdminUi';
-import { adminTable } from '../../components/adminUiStyles';
+import { adminTable, useAdminToast } from '../../components/adminUiStyles';
 import { useLocale } from '../resources/resourceFormat';
 import { ActivityList, BackButton, InfoRow } from './DetailUi';
 import { EmailVerificationCard } from './EmailVerificationCard';
 import { formatDateTime } from './detailFormat';
 
-/**
- * Admin → Người dùng → Chi tiết (OPS-30): hồ sơ, phiên đăng nhập còn hiệu lực, Studio tham gia, Ví, AI tháng này
- * và Nhật ký gần đây. Phân quyền vẫn làm ở bảng Người dùng; tài khoản chưa xác thực email có thẻ xử lý riêng.
- */
+function formatBytes(bytes: number): string {
+  if (bytes === 0) return '0 B';
+  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+  const i = Math.min(units.length - 1, Math.floor(Math.log(Math.abs(bytes)) / Math.log(1024)));
+  return `${(bytes / 1024 ** i).toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
+}
+
+function formatVnd(v: number): string {
+  return `${v.toLocaleString('vi-VN')} ₫`;
+}
+
 export const AdminUserDetailView: React.FC<{
   userId: string;
   onBack: () => void;
@@ -29,6 +49,12 @@ export const AdminUserDetailView: React.FC<{
 }> = ({ userId, onBack, onOpenStudio, onOpenAudit }) => {
   const { t } = useTranslation();
   const locale = useLocale();
+  const { toast, show: showToast, clear: clearToast } = useAdminToast();
+  const [busyAction, setBusyAction] = useState(false);
+  const [refundOpen, setRefundOpen] = useState(false);
+  const [refundAmount, setRefundAmount] = useState('');
+  const [refundReason, setRefundReason] = useState('');
+
   const { data, isLoading, error, refetch, isFetching } = useQuery({
     queryKey: ['adminUserDetail', userId],
     queryFn: () => adminDetailService.getUser(userId),
@@ -61,14 +87,93 @@ export const AdminUserDetailView: React.FC<{
   const u = data;
   const n = (v: number) => v.toLocaleString(locale);
 
+  const handleToggleActive = async () => {
+    setBusyAction(true);
+    try {
+      await adminService.updateUser(u.id, {
+        fullName: u.fullName,
+        role: u.role === 'Admin' ? 'Admin' : 'User',
+        isActive: !u.isActive,
+      });
+      showToast(
+        u.isActive
+          ? t('admin.details.user.accountLocked')
+          : t('admin.details.user.accountUnlocked'),
+      );
+      await refetch();
+    } catch (e: any) {
+      showToast(e?.message ?? t('admin.details.user.toggleStatusError'), 'error');
+    } finally {
+      setBusyAction(false);
+    }
+  };
+
+  const handleGrantStudio = async () => {
+    setBusyAction(true);
+    try {
+      await adminService.assignProducer({ userId: u.id, newRole: 'Producer' });
+      showToast(t('admin.details.user.studioGranted'));
+      await refetch();
+    } catch (e: any) {
+      showToast(e?.message ?? t('admin.details.user.grantStudioError'), 'error');
+    } finally {
+      setBusyAction(false);
+    }
+  };
+
+  const handleRefund = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const amount = Math.floor(Number(refundAmount) || 0);
+    if (amount <= 0 || refundReason.trim().length < 5) {
+      showToast(t('admin.details.user.refund.validationError'), 'error');
+      return;
+    }
+    setBusyAction(true);
+    try {
+      const res = await adminService.refundUserWallet(u.id, {
+        amountVnd: amount,
+        reason: refundReason.trim(),
+      });
+      showToast(res.message);
+      setRefundOpen(false);
+      setRefundAmount('');
+      setRefundReason('');
+      await refetch();
+    } catch (err: any) {
+      showToast(err?.message ?? t('admin.details.user.refund.error'), 'error');
+    } finally {
+      setBusyAction(false);
+    }
+  };
+
   return (
     <div className='space-y-6'>
+      <AdminToast toast={toast} onClose={clearToast} />
       <BackButton label={t('admin.details.user.back')} onClick={onBack} />
       <AdminPageHeader
         title={u.fullName || u.email}
         description={u.email}
         actions={
-          <>
+          <div className='flex flex-wrap items-center gap-2'>
+            <AdminButton onClick={handleToggleActive} disabled={busyAction}>
+              {u.isActive ? (
+                <>
+                  <Lock className='w-4 h-4 mr-1 inline' />
+                  {t('admin.details.user.lock')}
+                </>
+              ) : (
+                <>
+                  <Unlock className='w-4 h-4 mr-1 inline' />
+                  {t('admin.details.user.unlock')}
+                </>
+              )}
+            </AdminButton>
+            {!u.canCreateStudio && (
+              <AdminButton variant='primary' onClick={handleGrantStudio} disabled={busyAction}>
+                <ShieldPlus className='w-4 h-4 mr-1 inline' />
+                {t('admin.details.user.grantStudio')}
+              </AdminButton>
+            )}
             <AdminButton onClick={() => onOpenAudit(u.email)}>
               {t('admin.details.openAudit')}
             </AdminButton>
@@ -79,59 +184,62 @@ export const AdminUserDetailView: React.FC<{
             >
               {t('admin.details.refresh')}
             </AdminButton>
-          </>
+          </div>
         }
       />
 
       <div className='flex flex-wrap gap-2'>
-        <AdminBadge tone={u.isActive ? 'success' : 'danger'}>
-          {u.isActive ? t('admin.details.user.active') : t('admin.details.user.locked')}
-        </AdminBadge>
+        {!u.isActive && <AdminBadge tone='danger'>{t('admin.details.user.locked')}</AdminBadge>}
         {u.isPendingInvitation && (
           <AdminBadge tone='warning'>{t('admin.details.user.pendingInvitation')}</AdminBadge>
         )}
         {!u.isEmailConfirmed && !u.isPendingInvitation && (
           <AdminBadge tone='warning'>{t('admin.users.table.emailUnverified')}</AdminBadge>
         )}
-        {u.canCreateStudio && (
-          <AdminBadge tone='accent'>{t('admin.users.roles.producer')}</AdminBadge>
-        )}
-        <AdminBadge>{u.role}</AdminBadge>
       </div>
 
       {!u.isEmailConfirmed && <EmailVerificationCard user={u} />}
 
-      <div className='grid gap-4 grid-cols-1 sm:grid-cols-3'>
-        <AdminStat
-          label={t('admin.details.user.sessions')}
-          value={n(u.activeSessions.length)}
-          hint={t('admin.details.user.lastActive', {
-            time: formatDateTime(u.lastActiveAt, locale),
-          })}
-          icon={<MonitorSmartphone className='w-4 h-4' />}
-        />
-        <AdminStat
-          label={t('admin.details.user.studios')}
-          value={n(u.memberships.length)}
-          icon={<KeyRound className='w-4 h-4' />}
-        />
-
-        <AdminStat
-          label={t('admin.details.user.aiThisMonth')}
-          value={n(u.aiUsageThisMonth.tokens)}
-          hint={t('admin.details.aiCallsHint', {
-            calls: n(u.aiUsageThisMonth.calls),
-            failed: n(u.aiUsageThisMonth.failedCalls),
-          })}
-          icon={<Cpu className='w-4 h-4' />}
-        />
-      </div>
+      <AdminAnchorStrip
+        items={[
+          {
+            label: t('admin.details.user.sessions'),
+            value: n(u.activeSessions.length),
+            hint: t('admin.details.user.lastActive', {
+              time: formatDateTime(u.lastActiveAt, locale),
+            }),
+            icon: <MonitorSmartphone className='w-5 h-5' />,
+          },
+          {
+            label: t('admin.details.user.studios'),
+            value: n(u.memberships.length),
+            icon: <KeyRound className='w-5 h-5' />,
+          },
+          {
+            label: t('admin.details.user.walletBalance'),
+            value: formatVnd(u.wallet?.balanceVnd ?? 0),
+            hint: t('admin.details.user.walletTopUp', {
+              amount: formatVnd(u.wallet?.topUpTotalVnd ?? 0),
+            }),
+            icon: <Wallet className='w-5 h-5' />,
+          },
+          {
+            label: t('admin.details.user.aiThisMonth'),
+            value: n(u.aiUsageThisMonth.tokens),
+            hint: t('admin.details.aiCallsHint', {
+              calls: n(u.aiUsageThisMonth.calls),
+              failed: n(u.aiUsageThisMonth.failedCalls),
+            }),
+            icon: <Cpu className='w-5 h-5' />,
+          },
+        ]}
+      />
 
       <div className='grid gap-6 grid-cols-1 xl:grid-cols-2'>
         <AdminCard title={t('admin.details.user.profile')}>
           <dl className='divide-y divide-admin-line/70'>
             <InfoRow label={t('admin.users.detailsModal.phoneNumber')}>
-              <span className='tabular-nums'>{u.phoneNumber || '—'}</span>
+              <span className='tabular-nums'>{u.phoneNumber || '-'}</span>
             </InfoRow>
             <InfoRow label={t('admin.users.detailsModal.twoFactor')}>
               {u.twoFactorEnabled
@@ -146,7 +254,6 @@ export const AdminUserDetailView: React.FC<{
             <InfoRow label={t('admin.users.detailsModal.createdAt')}>
               <span className='tabular-nums'>{formatDateTime(u.createdAt, locale)}</span>
             </InfoRow>
-
             <InfoRow label={t('admin.users.detailsModal.accountId')}>
               <span className='font-mono text-xs break-all select-all'>{u.id}</span>
             </InfoRow>
@@ -168,8 +275,10 @@ export const AdminUserDetailView: React.FC<{
                       {t('admin.details.joinedAt', { time: formatDateTime(m.joinedAt, locale) })}
                     </div>
                   </div>
-                  <AdminBadge>{t(`workspace.roles.${m.role.toLowerCase()}`)}</AdminBadge>
-                  {m.isOwner && <AdminBadge tone='accent'>{t('workspace.owner')}</AdminBadge>}
+                  <span className='text-sm text-admin-ink'>
+                    {t(`workspace.roles.${m.role.toLowerCase()}`)}
+                    {m.isOwner && ` · ${t('workspace.owner')}`}
+                  </span>
                   {m.status !== 'Active' && (
                     <AdminBadge tone='warning'>
                       {t(`admin.details.memberStatus.${m.status}`)}
@@ -185,41 +294,138 @@ export const AdminUserDetailView: React.FC<{
         </AdminCard>
       </div>
 
-      <AdminCard title={t('admin.details.user.activeSessions')} bodyClassName='p-0'>
+      {u.resourcePool && (
+        <AdminCard title={t('admin.details.user.resourcePool')}>
+          <div className='space-y-5'>
+            <div className='grid gap-4 md:grid-cols-2'>
+              <div>
+                <div className='mb-1.5 text-xs font-medium text-admin-muted'>
+                  {t('admin.details.user.storage')}
+                </div>
+                <StorageMeter
+                  used={u.resourcePool.usedStorageBytes}
+                  allocated={u.resourcePool.allocatedStorageBytes}
+                  total={u.resourcePool.totalStorageBytes}
+                  formatValue={formatBytes}
+                  usedLabel={t('admin.details.user.meterUsed')}
+                  allocatedLabel={t('admin.details.user.meterAllocated')}
+                  freeLabel={t('admin.details.user.meterFree')}
+                  ariaLabel={t('admin.details.user.storageAriaLabel')}
+                />
+              </div>
+              <div>
+                <div className='mb-1.5 text-xs font-medium text-admin-muted'>
+                  {t('admin.details.user.aiTokens')}
+                </div>
+                <StorageMeter
+                  used={u.resourcePool.usedTokens}
+                  allocated={u.resourcePool.allocatedTokens}
+                  total={u.resourcePool.totalTokens}
+                  formatValue={(v) => v.toLocaleString('vi-VN')}
+                  usedLabel={t('admin.details.user.meterUsed')}
+                  allocatedLabel={t('admin.details.user.meterAllocated')}
+                  freeLabel={t('admin.details.user.meterFree')}
+                  ariaLabel={t('admin.details.user.aiTokensAriaLabel')}
+                />
+              </div>
+            </div>
+
+            {u.resourcePool.studios.length > 0 && (
+              <div className={adminTable.wrap}>
+                <table className={adminTable.table}>
+                  <thead className={adminTable.thead}>
+                    <tr>
+                      <th className={adminTable.th}>{t('admin.details.user.colStudio')}</th>
+                      <th className={adminTable.th}>{t('admin.details.user.storage')}</th>
+                      <th className={adminTable.th}>{t('admin.details.user.aiTokens')}</th>
+                    </tr>
+                  </thead>
+                  <tbody className={adminTable.tbody}>
+                    {u.resourcePool.studios.map((s) => (
+                      <tr key={s.workspaceId} className={adminTable.tr}>
+                        <td className={adminTable.td}>
+                          <button
+                            type='button'
+                            onClick={() => onOpenStudio(s.workspaceId)}
+                            className='font-medium text-admin-ink hover:underline cursor-pointer'
+                          >
+                            {s.workspaceName}
+                          </button>
+                        </td>
+                        <td className={adminTable.td}>
+                          <div className='flex items-center gap-2'>
+                            <BulletBar
+                              segments={[
+                                {
+                                  value: s.usedStorageBytes,
+                                  className: 'bg-[var(--color-admin-accent,#F97316)]',
+                                },
+                              ]}
+                              target={Math.max(s.allocatedStorageBytes, 1)}
+                              max={Math.max(s.allocatedStorageBytes, s.usedStorageBytes, 1)}
+                              label={`${s.workspaceName} storage`}
+                            />
+                            <span className='text-xs tabular-nums whitespace-nowrap'>
+                              {formatBytes(s.usedStorageBytes)} /{' '}
+                              {formatBytes(s.allocatedStorageBytes)}
+                            </span>
+                          </div>
+                        </td>
+                        <td className={adminTable.td}>
+                          <span className='text-xs tabular-nums'>
+                            {n(s.usedTokens)} / {n(s.allocatedTokens)}
+                          </span>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        </AdminCard>
+      )}
+
+      <AdminCard
+        title={t('admin.details.user.walletAndTransactions')}
+        actions={
+          <AdminButton size='sm' onClick={() => setRefundOpen(true)}>
+            {t('admin.details.user.refundButton')}
+          </AdminButton>
+        }
+        bodyClassName='p-0'
+      >
         <div className={adminTable.wrap}>
           <table className={adminTable.table}>
             <thead className={adminTable.thead}>
               <tr>
-                <th className={adminTable.th}>{t('admin.details.user.colDevice')}</th>
-                <th className={adminTable.th}>{t('admin.details.user.colIp')}</th>
-                <th className={adminTable.th}>{t('admin.details.user.colStarted')}</th>
-                <th className={adminTable.th}>{t('admin.details.user.colLastActive')}</th>
+                <th className={adminTable.th}>{t('admin.details.user.colOrderCode')}</th>
+                <th className={adminTable.th}>{t('admin.details.user.colTxType')}</th>
+                <th className={adminTable.th}>{t('admin.details.user.colAmount')}</th>
+                <th className={adminTable.th}>{t('admin.details.user.colStatus')}</th>
+                <th className={adminTable.th}>{t('admin.details.user.colTime')}</th>
               </tr>
             </thead>
             <tbody className={adminTable.tbody}>
-              {u.activeSessions.length === 0 ? (
+              {!u.wallet?.recentTransactions?.length ? (
                 <AdminTableState
-                  colSpan={4}
+                  colSpan={5}
                   kind='empty'
-                  message={t('admin.details.user.noSessions')}
+                  message={t('admin.details.user.noTransactions')}
                 />
               ) : (
-                u.activeSessions.map((s) => (
-                  <tr key={s.sessionId} className={adminTable.tr}>
+                u.wallet.recentTransactions.map((tx) => (
+                  <tr key={tx.id} className={adminTable.tr}>
+                    <td className={`${adminTable.td} font-mono text-xs`}>{tx.orderCode}</td>
                     <td className={adminTable.td}>
-                      <div>{s.deviceName || t('admin.details.user.unknownDevice')}</div>
-                      {s.userAgent && (
-                        <div className='text-xs text-admin-muted break-all max-w-md'>
-                          {s.userAgent}
-                        </div>
-                      )}
+                      {t(`admin.details.user.txType.${tx.type}`, tx.type)}
                     </td>
-                    <td className={`${adminTable.td} font-mono text-xs`}>{s.ipAddress || '—'}</td>
-                    <td className={`${adminTable.td} tabular-nums whitespace-nowrap`}>
-                      {formatDateTime(s.startedAt, locale)}
+                    <td className={`${adminTable.td} tabular-nums`}>{formatVnd(tx.amountVnd)}</td>
+                    <td className={adminTable.td}>
+                      {t(`admin.details.user.txStatus.${tx.status}`, tx.status)}
                     </td>
                     <td className={`${adminTable.td} tabular-nums whitespace-nowrap`}>
-                      {formatDateTime(s.lastActiveAt, locale)}
+                      {formatDateTime(tx.createdAt, locale)}
                     </td>
                   </tr>
                 ))
@@ -229,6 +435,44 @@ export const AdminUserDetailView: React.FC<{
         </div>
       </AdminCard>
 
+      {u.activeSessions.length > 0 && (
+        <AdminCard title={t('admin.details.user.activeSessions')} bodyClassName='p-0'>
+          <div className={adminTable.wrap}>
+            <table className={adminTable.table}>
+              <thead className={adminTable.thead}>
+                <tr>
+                  <th className={adminTable.th}>{t('admin.details.user.colDevice')}</th>
+                  <th className={adminTable.th}>{t('admin.details.user.colIp')}</th>
+                  <th className={adminTable.th}>{t('admin.details.user.colStarted')}</th>
+                  <th className={adminTable.th}>{t('admin.details.user.colLastActive')}</th>
+                </tr>
+              </thead>
+              <tbody className={adminTable.tbody}>
+                {u.activeSessions.map((s) => (
+                  <tr key={s.sessionId} className={adminTable.tr}>
+                    <td className={adminTable.td}>
+                      <div>{s.deviceName || t('admin.details.user.unknownDevice')}</div>
+                      {s.userAgent && (
+                        <div className='text-xs text-admin-muted break-all max-w-md'>
+                          {s.userAgent}
+                        </div>
+                      )}
+                    </td>
+                    <td className={`${adminTable.td} font-mono text-xs`}>{s.ipAddress || '-'}</td>
+                    <td className={`${adminTable.td} tabular-nums whitespace-nowrap`}>
+                      {formatDateTime(s.startedAt, locale)}
+                    </td>
+                    <td className={`${adminTable.td} tabular-nums whitespace-nowrap`}>
+                      {formatDateTime(s.lastActiveAt, locale)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </AdminCard>
+      )}
+
       <AdminCard title={t('admin.details.recentActivity')}>
         <ActivityList
           items={u.recentActivity}
@@ -236,6 +480,57 @@ export const AdminUserDetailView: React.FC<{
           emptyLabel={t('admin.details.noActivity')}
         />
       </AdminCard>
+
+      <Modal
+        isOpen={refundOpen}
+        title={t('admin.details.user.refund.title')}
+        size='sm'
+        closeLabel={t('admin.details.user.refund.close')}
+        onClose={() => setRefundOpen(false)}
+      >
+        <form onSubmit={handleRefund} className='space-y-4'>
+          <div>
+            <label className='block text-xs font-medium text-admin-muted mb-1'>
+              {t('admin.details.user.refund.amountLabel')}
+            </label>
+            <input
+              type='number'
+              min={1000}
+              step={1000}
+              required
+              value={refundAmount}
+              onChange={(e) => setRefundAmount(e.target.value)}
+              className='w-full h-9 rounded-md border border-admin-line bg-admin-surface px-3 text-sm tabular-nums'
+            />
+          </div>
+          <div>
+            <label className='block text-xs font-medium text-admin-muted mb-1'>
+              {t('admin.details.user.refund.reasonLabel')}
+            </label>
+            <input
+              type='text'
+              required
+              minLength={5}
+              value={refundReason}
+              onChange={(e) => setRefundReason(e.target.value)}
+              className='w-full h-9 rounded-md border border-admin-line bg-admin-surface px-3 text-sm'
+            />
+          </div>
+          <div className='flex justify-end gap-2'>
+            <Button
+              type='button'
+              variant='secondary'
+              size='sm'
+              onClick={() => setRefundOpen(false)}
+            >
+              {t('admin.details.user.refund.cancel')}
+            </Button>
+            <Button type='submit' variant='primary' size='sm' disabled={busyAction}>
+              {t('admin.details.user.refund.submit')}
+            </Button>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 };

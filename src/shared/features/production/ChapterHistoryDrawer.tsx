@@ -8,6 +8,7 @@ import { FilterChips, type FilterChipOption } from '@/shared/ui/dashboard/Filter
 import { toneTokens, langTokens } from '@/shared/ui/dashboard/statusTokens';
 import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
+import { useClientPagination } from '@/shared/ui/useClientPagination';
 import { cn } from '@/lib/utils';
 import { aiAgentsService, type ProvenanceNode } from '@/services/aiAgents.service';
 import { EVENT_LABEL, formatDateTime } from '@/shared/features/provenance/provenanceRules';
@@ -30,6 +31,8 @@ export interface ChapterHistoryDrawerProps {
   pageId?: string;
   onOpenFullProvenance?: () => void;
 }
+
+const HISTORY_CHUNK = 30;
 
 interface HistoryDisplayEvent {
   id: string;
@@ -176,6 +179,18 @@ export const ChapterHistoryDrawer: React.FC<ChapterHistoryDrawerProps> = ({
     });
   }, [allEvents, selectedKind, filteredPage, pageId]);
 
+  // "Xem thêm": số trang của hook là số đợt 30 mục đã mở; đổi chương hoặc bộ lọc thì quay về đợt đầu.
+  const {
+    page: shownChunks,
+    totalPages: totalChunks,
+    setPage: setShownChunks,
+  } = useClientPagination(
+    filteredEvents,
+    HISTORY_CHUNK,
+    `${chapterId}|${selectedKind}|${filteredPage ?? ''}`,
+  );
+  const visibleEvents = filteredEvents.slice(0, shownChunks * HISTORY_CHUNK);
+
   // Chip lọc theo §4.5: chỉ hiện loại có sự kiện (và loại đang chọn)
   const filterOptions: FilterChipOption[] = useMemo(() => {
     const presentKinds = new Set(allEvents.map((ev) => ev.kind));
@@ -297,7 +312,7 @@ export const ChapterHistoryDrawer: React.FC<ChapterHistoryDrawerProps> = ({
           </p>
         ) : (
           <div className='divide-y divide-studio-line-soft dark:divide-stone-800/80'>
-            {filteredEvents.map((ev) => {
+            {visibleEvents.map((ev) => {
               const dotClass = getDotColorClass(ev.kind);
 
               return (
@@ -308,7 +323,7 @@ export const ChapterHistoryDrawer: React.FC<ChapterHistoryDrawerProps> = ({
                       <span className='text-[13px] font-bold text-studio-ink dark:text-stone-100'>
                         {ev.act}
                       </span>
-                      <span className='text-xs text-studio-ink-faint dark:text-stone-500 font-mono shrink-0'>
+                      <span className='text-xs text-studio-ink-subtle dark:text-stone-500 font-mono shrink-0'>
                         {formatDateTime(ev.timestamp)}
                       </span>
                     </div>
@@ -331,7 +346,22 @@ export const ChapterHistoryDrawer: React.FC<ChapterHistoryDrawerProps> = ({
           </div>
         )}
 
-        <p className='text-xs text-studio-ink-faint dark:text-stone-500 pt-2 border-t border-studio-line-soft dark:border-stone-800/80 italic m-0'>
+        {!isLoading && !isError && shownChunks < totalChunks && (
+          <Button
+            size='sm'
+            variant='secondary'
+            className='w-full'
+            data-testid='history-drawer-load-more'
+            onClick={() => setShownChunks(shownChunks + 1)}
+          >
+            {t('production.historyDrawer.loadMore', {
+              shown: visibleEvents.length,
+              total: filteredEvents.length,
+            })}
+          </Button>
+        )}
+
+        <p className='text-xs text-studio-ink-subtle dark:text-stone-500 pt-2 border-t border-studio-line-soft dark:border-stone-800/80 italic m-0'>
           {t(
             'production.historyDrawer.appendOnlyNotice',
             'Lịch sử chỉ ghi thêm — không sửa hay xoá được.',

@@ -9,7 +9,6 @@ export interface CreatePageRequestBody {
   widthPx?: number;
   heightPx?: number;
   dpi?: number;
-  sceneId?: string;
 }
 
 export interface UpdateCanvasRequestBody {
@@ -22,7 +21,6 @@ export interface UpdateCanvasRequestBody {
 export interface PageDto {
   id: string;
   chapterId: string;
-  sceneId?: string | null;
   pageNumber: number;
   layoutFormat: string;
   widthPx: number;
@@ -45,7 +43,6 @@ export interface ReorderPageRequest {
 export interface PageDetailDto {
   id: string;
   chapterId: string;
-  sceneId?: string | null;
   pageNumber: number;
   layoutFormat: string;
   widthPx: number;

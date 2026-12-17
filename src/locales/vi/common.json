@@ -243,7 +243,7 @@
       "copy": "Copy",
       "copiedLink": "Đã sao chép liên kết",
       "copyFullLink": "Hoặc sao chép cả liên kết",
-      "mobileHintBefore": "Bạn đang xem bản thảo trực tiếp trên trình duyệt. Nếu muốn dùng bút cảm ứng vẽ ghi chú trực tiếp lên tranh, hãy quét mã QR này từ mục ",
+      "mobileHintBefore": "Quét mã QR này để vẽ ghi chú bằng bút cảm ứng trong mục ",
       "mobileHintSection": "“Review & Cộng Tác”",
       "mobileHintAfter": " trên ứng dụng PanelForge Mobile."
     },
@@ -288,7 +288,6 @@
       "title": "Tự động phân bổ kịch bản",
       "pageBadge": "Trang #{number}",
       "description": "Gom dòng chỉ dẫn & thoại theo sau thành cụm, gán lần lượt vào các khung theo thứ tự đọc",
-      "sourceScene": "Phân cảnh nguồn:",
       "analyzingTitle": "Đang phân tích kịch bản...",
       "analyzingDesc": "Hệ thống đang rà soát các dòng chỉ dẫn và thoại để gom cụm tối ưu cho trang.",
       "assignedPanelsLabel": "Khung được phân bổ",
@@ -311,7 +310,7 @@
     },
     "commandPalette": {
       "title": "Bảng lệnh",
-      "searchPlaceholder": "Tìm kiếm Series, phân cảnh, trang truyện, nhân vật hoặc điều hướng...",
+      "searchPlaceholder": "Tìm kiếm Series, trang truyện, nhân vật hoặc điều hướng...",
       "navSection": "Điều hướng nhanh (Navigation)",
       "needSeries": "Cần chọn Series",
       "openKey": "Mở ↵",
@@ -332,7 +331,7 @@
         "myWorkLabel": "Công việc của tôi & Xét duyệt",
         "myWorkDesc": "Nhiệm vụ được giao và yêu cầu sửa",
         "scriptLabel": "Kịch bản (Script Editor)",
-        "scriptDesc": "Biên tập phân cảnh và thoại nhân vật",
+        "scriptDesc": "Biên tập kịch bản và thoại nhân vật",
         "artistLabel": "Bàn vẽ & Khung trang (Artist Desk)",
         "artistDesc": "Phác thảo, Inking, Bố cục trang B5",
         "lettererLabel": "Chèn chữ & Bóng thoại (Letterer Desk)",
@@ -697,5 +696,12 @@
     "noData": "Chưa có số liệu",
     "barAria": "Biểu đồ cột",
     "stackedAria": "Biểu đồ cột chồng"
+  },
+  "pagination": {
+    "showing": "Hiển thị",
+    "ariaLabel": "Phân trang",
+    "prevPage": "Trang trước",
+    "nextPage": "Trang sau",
+    "pageOf": "Trang {page} / {totalPages}"
   }
 }

@@ -6,38 +6,38 @@ import type {
   NextLineSuggestion,
   ScriptDraft,
 } from '@/services/aiAgents.service';
-import type { SceneDetailDto } from '@/services/scriptLine.service';
+import type { ChapterScriptLineDto } from '@/services/scriptLine.service';
 import {
   diffScriptRows,
   draftRows,
   insertRows,
   newBibleNames,
   rewriteRows,
-  sceneRows,
+  scriptRows,
 } from './scriptDiff';
 
 /** Xem đề xuất AI trên trang script: dòng bỏ màu đỏ, dòng thêm màu xanh. Chỉ đọc, chưa ghi gì. */
 export const ScriptDiffPreview: React.FC<{
   suggestion: AiSuggestionDto;
-  scene: SceneDetailDto;
+  scriptLines: ChapterScriptLineDto[];
   nameById: Record<string, string>;
   appendScript?: boolean;
-}> = ({ suggestion, scene, nameById, appendScript }) => {
+}> = ({ suggestion, scriptLines, nameById, appendScript }) => {
   const { t } = useTranslation('writer');
   const labels: Record<string, string> = { caption: t('diffPreview.captionLabel'), sfx: 'SFX:' };
-  const before = sceneRows(scene);
+  const before = scriptRows(scriptLines);
   const draft = suggestion.kind === 'Script' ? (suggestion.payload as ScriptDraft) : null;
   const isAppend =
     Boolean(appendScript) ||
     (suggestion.kind === 'Script' &&
-      (scene.scriptLines ?? []).some((l) => l.panelId != null && l.panelId !== ''));
+      scriptLines.some((l) => l.panelId != null && l.panelId !== ''));
   const after = draft
     ? isAppend
       ? [...before, ...draftRows(draft, nameById)]
       : draftRows(draft, nameById)
     : suggestion.kind === 'ScriptLineInsert'
-      ? insertRows(scene, suggestion.payload as NextLineSuggestion)
-      : rewriteRows(scene, suggestion.payload as LineRewriteSuggestion);
+      ? insertRows(scriptLines, suggestion.payload as NextLineSuggestion)
+      : rewriteRows(scriptLines, suggestion.payload as LineRewriteSuggestion);
   const rows = diffScriptRows(before, after);
   const newNames = draft ? newBibleNames(draft) : [];
 
@@ -46,7 +46,7 @@ export const ScriptDiffPreview: React.FC<{
       <div className='mb-6 rounded-lg border border-orange-200 bg-studio-accent-soft px-3 py-2 text-xs text-studio-ink-muted'>
         <b>
           {t('diffPreview.header', {
-            target: scene.heading || t('diffPreview.sceneFallback', { n: scene.sceneNumber }),
+            target: t('diffPreview.chapterTarget'),
           })}
         </b>{' '}
         {t('diffPreview.unchangedNotice')}

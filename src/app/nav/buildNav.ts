@@ -7,14 +7,11 @@ import {
   Columns3,
   DollarSign,
   FileText,
-  HardDrive,
   Kanban,
   Layers,
   LayoutDashboard,
-  MessageSquare,
   Plus,
   Settings,
-  Sparkles,
   Tag,
   UserCircle,
   Users,
@@ -22,11 +19,11 @@ import {
 import type { SidebarNavItem } from '../AppShellSidebar';
 import {
   buildChapterProductionUrl,
+  buildScriptEditorUrl,
   buildEditorReviewQueueUrl,
   buildSeriesOverviewUrl,
   buildSeriesPath,
   buildSeriesReviewQueueUrl,
-  buildSeriesWorkBoardUrl,
   buildStudioBoardUrl,
   buildStudioOverviewUrl,
   buildStudioScheduleUrl,
@@ -44,7 +41,6 @@ export type NavLevel = 'account' | 'studio' | 'series';
 export type NavItemId =
   | 'overview'
   | 'myWork'
-  | 'revisionRequests'
   | 'taskBoard'
   | 'schedule'
   | 'people'
@@ -55,8 +51,6 @@ export type NavItemId =
   | 'readSeries'
   | 'crew'
   | 'seriesRevenue'
-  | 'storageAndAi'
-  | 'aiImages'
   | 'chapterProduction'
   | 'script'
   | 'publishing'
@@ -113,7 +107,6 @@ export interface BuildNavInput {
   /** Đích "Sản xuất chương" khi nơi gọi đã chọn sẵn chương mặc định. */
   productionHref?: string;
   /** Q45: Series đang bật AI sinh ảnh → Producer/Editor có mục "AI sinh ảnh". */
-  aiImage?: boolean;
 }
 
 const CREATOR_ROLES: NavRole[] = ['WRITER', 'ARTIST', 'LETTERER', 'MEMBER'];
@@ -187,7 +180,7 @@ const accountNav = (input: BuildNavInput): NavSection[] => {
         {
           id: 'myWork',
           icon: Layers,
-          label: t('navigation.nav.items.myWork'),
+          label: t('navigation.nav.items.myOverview'),
           href: '/my-work',
           badge: alertCount(counts.myWork),
         },
@@ -196,7 +189,6 @@ const accountNav = (input: BuildNavInput): NavSection[] => {
           icon: Bell,
           label: t('navigation.nav.items.notifications'),
           href: '/notifications',
-          badge: alertCount(counts.notifications),
         },
       ],
     },
@@ -240,13 +232,17 @@ const studioNav = (input: BuildNavInput): NavSection[] => {
       href: home,
       isActive: homePaths.includes(pathname),
     },
-    {
-      id: 'myWork',
-      icon: Layers,
-      label: t('navigation.nav.items.myWork'),
-      href: myWorkHref,
-      badge: alertCount(counts.myWork),
-    },
+    ...(!isCreator
+      ? [
+          {
+            id: 'myWork' as const,
+            icon: Layers,
+            label: t('navigation.nav.items.myWork'),
+            href: myWorkHref,
+            badge: alertCount(counts.myWork),
+          },
+        ]
+      : []),
     ...(isCreator
       ? [
           {
@@ -335,7 +331,7 @@ const studioNav = (input: BuildNavInput): NavSection[] => {
 };
 
 const seriesNav = (input: BuildNavInput): NavSection[] => {
-  const { role, workspaceId: ws, seriesId: sid, pathname, search = '', t, counts = {} } = input;
+  const { role, workspaceId: ws, seriesId: sid, pathname, t, counts = {} } = input;
   if (!sid) return studioNav(input);
   const series = (sub: string) => buildSeriesPath(ws, sid, sub);
   const overviewPath = buildSeriesOverviewUrl(ws, sid);
@@ -380,10 +376,6 @@ const seriesNav = (input: BuildNavInput): NavSection[] => {
   // CỦA TÔI: hàng việc của người xem trong series (Producer quản lý cả series nên không có nhóm này).
   if (role !== 'PRODUCER') {
     const myWorkPath = series('my-work');
-    const viewingFeedback =
-      isWriter &&
-      (pathname === myWorkPath || pathname === overviewPath) &&
-      new URLSearchParams(search).get('view') === 'feedback';
     const scheduleBase = buildWorkspacePath(ws, 'schedule');
     const mine: NavItem[] = [
       isCreatorOverview
@@ -392,11 +384,10 @@ const seriesNav = (input: BuildNavInput): NavSection[] => {
             icon: LayoutDashboard,
             label: t('navigation.nav.items.seriesOverview'),
             href: overviewPath,
-            isActive: viewingFeedback
-              ? false
-              : pathname === overviewPath ||
-                pathname === myWorkPath ||
-                pathname === series('dashboard'),
+            isActive:
+              pathname === overviewPath ||
+              pathname === myWorkPath ||
+              pathname === series('dashboard'),
             badge: alertCount(counts.myWork),
           }
         : {
@@ -406,39 +397,20 @@ const seriesNav = (input: BuildNavInput): NavSection[] => {
             // Q2: việc của tôi cấp series nằm trên cùng Tổng quan series; `my-work` chỉ còn chuyển hướng.
             // Editor giữ nguyên ngữ cảnh series khi bấm "Việc của tôi".
             href: role === 'EDITOR' ? buildSeriesReviewQueueUrl(ws, sid) : overviewPath,
-            isActive: viewingFeedback
-              ? false
-              : role === 'EDITOR'
+            isActive:
+              role === 'EDITOR'
                 ? pathname === series('review-queue') || pathname === myWorkPath
                 : pathname === overviewPath || pathname === myWorkPath,
             badge: alertCount(counts.myWork),
           },
     ];
-    if (isWriter) {
-      mine.push({
-        id: 'revisionRequests',
-        icon: MessageSquare,
-        label: t('navigation.nav.items.revisionRequests'),
-        href: `${myWorkPath}?view=feedback`,
-        isActive: viewingFeedback,
-      });
-    }
     if (isCreator) {
-      mine.push(
-        {
-          id: 'taskBoard',
-          icon: Columns3,
-          label: t('navigation.nav.items.taskBoard'),
-          href: buildSeriesWorkBoardUrl(ws, sid),
-          isActive: pathname === series('work'),
-        },
-        {
-          id: 'schedule',
-          icon: Calendar,
-          label: t('navigation.nav.items.schedule'),
-          href: `${scheduleBase}?${new URLSearchParams({ series: sid })}`,
-        },
-      );
+      mine.push({
+        id: 'schedule',
+        icon: Calendar,
+        label: t('navigation.nav.items.schedule'),
+        href: `${scheduleBase}?${new URLSearchParams({ series: sid })}`,
+      });
     }
     sections.push({ section: t('navigation.nav.groups.mine'), items: mine });
   }
@@ -462,17 +434,6 @@ const seriesNav = (input: BuildNavInput): NavSection[] => {
       href: series('bible'),
       isActive: pathname.startsWith(series('bible')),
     },
-    ...(input.aiImage && (role === 'PRODUCER' || role === 'EDITOR')
-      ? [
-          {
-            id: 'aiImages' as const,
-            icon: Sparkles,
-            label: t('navigation.nav.items.aiImages'),
-            href: series('ai-images'),
-            isActive: pathname.startsWith(series('ai-images')),
-          },
-        ]
-      : []),
     ...(READER_ROLES.includes(role)
       ? [
           {
@@ -497,12 +458,6 @@ const seriesNav = (input: BuildNavInput): NavSection[] => {
             label: t('navigation.nav.items.revenue'),
             href: series('revenue'),
           },
-          {
-            id: 'storageAndAi' as const,
-            icon: HardDrive,
-            label: t('navigation.nav.items.storageAndAi'),
-            href: series('settings'),
-          },
         ]
       : []),
   ];
@@ -522,7 +477,13 @@ const seriesNav = (input: BuildNavInput): NavSection[] => {
     ...(role === 'LETTERER' ? [series('letterer')] : []),
     ...(role === 'PRODUCER' || role === 'EDITOR' ? [series('script/review')] : []),
   ];
-  const productionActive = productionRoots.some((root) => pathname.startsWith(root));
+  // Tab kịch bản của Sản xuất chương thuộc về mục "Kịch bản", không sáng hai mục cùng lúc.
+  const onScriptTab =
+    isCreator &&
+    pathname.startsWith(series('production')) &&
+    new URLSearchParams(input.search).get('tab') === 'script';
+  const productionActive =
+    !onScriptTab && productionRoots.some((root) => pathname.startsWith(root));
   const production: NavItem[] = [
     {
       id: 'chapterProduction',
@@ -543,8 +504,13 @@ const seriesNav = (input: BuildNavInput): NavSection[] => {
       id: 'script',
       icon: FileText,
       label: t('navigation.nav.items.script'),
-      href: series('script'),
-      isActive: onScript,
+      // Mở đúng chương đang xem; Writer vào thẳng trình soạn.
+      href: isWriter
+        ? input.chapterId
+          ? buildScriptEditorUrl(ws, sid, { chapterId: input.chapterId })
+          : series('script')
+        : buildChapterProductionUrl(ws, sid, { chapterId: input.chapterId, tab: 'script' }),
+      isActive: onScript || onScriptTab,
       ...(isWriter
         ? {}
         : { readOnly: true, tooltip: t('navigation.sidebar.scriptReadOnlyTooltip') }),

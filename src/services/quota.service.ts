@@ -9,8 +9,6 @@ export interface QuotaPolicyDto {
   storageQuotaBytes: number;
   monthlyTokenQuota: number;
   monthlyImageQuota: number;
-  /** Studio mới có bật AI sẵn không. */
-  aiEnabledByDefault: boolean;
   /** Ngưỡng "Gần hết" (%) ở màn Tài nguyên, 1..99. */
   warningThresholdPercent: number;
   /** true khi Admin chưa lưu chính sách: đang dùng cấu hình server. */
@@ -26,7 +24,6 @@ export interface UpdateQuotaPolicyRequest {
   storageQuotaBytes: number;
   monthlyTokenQuota: number;
   monthlyImageQuota: number;
-  aiEnabledByDefault: boolean;
   warningThresholdPercent: number;
   monthlyRequestQuota: number;
   requestsPerMinute: number;
@@ -68,25 +65,6 @@ export interface UsageMeter {
   percentUsed: number | null;
 }
 
-export type TranslationMeterType = 'TranslationCharacters' | 'TranslationTokens';
-/** Spec Q50: dịch chỉ qua Gemini/OpenAI của tuyến Dịch (bỏ Azure). */
-export type TranslationProvider = 'Gemini' | 'OpenAI';
-
-export interface TranslationMeterDto {
-  used: number;
-  reserved: number;
-  quota: number | null;
-  remaining: number | null;
-  exhausted: boolean;
-}
-
-export interface TranslationProviderUsageDto {
-  provider: TranslationProvider;
-  meter: TranslationMeterType;
-  used: number;
-  reserved: number;
-}
-
 /** Một Studio ở màn Tài nguyên. aiTokens/aiImages null = Studio chưa có cấu hình AI. */
 export interface AdminWorkspaceResourceDto {
   workspaceId: string;
@@ -97,7 +75,6 @@ export interface AdminWorkspaceResourceDto {
   seriesCount: number;
   createdAt: string;
   storage: UsageMeter;
-  aiEnabled: boolean;
   aiTokens: UsageMeter | null;
   aiImages: UsageMeter | null;
   /** Đầu tháng UTC kế tiếp, lúc bộ đếm AI về 0. */
@@ -108,10 +85,8 @@ export interface AdminWorkspaceResourceDto {
   aiRequests: UsageMeter | null;
   /** Lượt gọi AI tối đa mỗi phút, 0 = không giới hạn; null = chưa có cấu hình AI. */
   requestsPerMinuteLimit: number | null;
-  translationCharacters?: TranslationMeterDto | null;
-  translationTokens?: TranslationMeterDto | null;
-  translationNextResetAt?: string | null;
-  translationProviderUsage?: TranslationProviderUsageDto[] | null;
+  /** true: aiTokens là kho token chung của chủ Studio, không chỉnh được ở từng Studio. */
+  sharedTokenPool?: boolean;
 }
 
 export interface AdminResourceOverviewDto {
@@ -119,7 +94,6 @@ export interface AdminResourceOverviewDto {
   totalStorageUsedBytes: number;
   totalTokensUsedThisMonth: number;
   totalImagesThisMonth: number;
-  aiEnabledStudios: number;
   nearLimitStudios: number;
   exhaustedStudios: number;
   pendingRequests: number;
@@ -128,17 +102,22 @@ export interface AdminResourceOverviewDto {
   totalRequestsThisMonth: number;
 }
 
+export interface AdminResourceSummaryDto {
+  storageUsedBytes: number;
+  storageEntitledBytes: number;
+  tokensGranted: number;
+  tokensUsedOrReserved: number;
+  tokensRemaining: number;
+}
+
 /** null = giữ nguyên, 0 = không giới hạn. reason bắt buộc (ghi Nhật ký hệ thống). */
 export interface UpdateWorkspaceResourcesRequest {
   storageQuotaBytes: number | null;
   monthlyTokenQuota: number | null;
   monthlyImageQuota: number | null;
-  aiEnabled: boolean | null;
   reason: string;
   monthlyRequestQuota?: number | null;
   requestsPerMinute?: number | null;
-  monthlyTranslationCharacterQuota?: number;
-  monthlyTranslationTokenQuota?: number;
 }
 
 export interface QuotaRequestFilter {
@@ -242,6 +221,11 @@ export const quotaService = {
   getResources: () =>
     call<AdminResourceOverviewDto>(
       () => axiosClient.get('/Admin/resources'),
+      'errors.services.quota.loadResourcesFailed',
+    ),
+  getResourceSummary: () =>
+    call<AdminResourceSummaryDto>(
+      () => axiosClient.get('/Admin/resources/summary'),
       'errors.services.quota.loadResourcesFailed',
     ),
   updateResources: (workspaceId: string, body: UpdateWorkspaceResourcesRequest) =>

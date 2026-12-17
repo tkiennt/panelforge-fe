@@ -20,6 +20,13 @@
   --studio-paper-deckle: #eae5dc;
   --studio-paper-pure: #ffffff;
 
+  /* --- SURFACE INK (dải tóm tắt nền mực ấm, plan 27 §4): giữ nguyên ở dark mode --- */
+  --studio-surface-ink: #3b2d22;
+  --studio-surface-ink-text: #fcfbf8; /* 13:1 trên nền mực */
+  --studio-surface-ink-muted: #d6c5b3; /* 8.4:1 */
+  --studio-surface-ink-line: rgba(255, 255, 255, 0.1);
+  --studio-surface-ink-selected: #5a3f2b;
+
   /* --- LINE (Đường khung viền & đường biên panel) --- */
   --studio-line: #d8d2c5;
   --studio-line-soft: #e8e4da;
@@ -32,6 +39,8 @@
   /* --- LAYERS (VHC-01, plan 20 §2.1): nền trang → vùng phụ → thẻ → lớp nổi; turn = việc đang chờ chính người xem --- */
   --studio-canvas: #efeae0;
   --studio-zone: #e8e2d6;
+  /* Vùng cam nhạt gom khối chi tiết dưới dải tóm tắt (plan 27 §3, §7a) */
+  --studio-zone-tint: #fbebdd;
   --studio-raised: var(--studio-paper-pure);
   --studio-overlay: var(--studio-paper-pure);
   --studio-turn: #fdebd9;
@@ -136,6 +145,7 @@
 
   --studio-canvas: #0f0d0b;
   --studio-zone: #171411;
+  --studio-zone-tint: #241a12;
   --studio-raised: #221e1a;
   --studio-overlay: #2a2520;
   --studio-turn: #45311f;
@@ -228,6 +238,7 @@
   --color-studio-track: var(--studio-track);
   --color-studio-canvas: var(--studio-canvas);
   --color-studio-zone: var(--studio-zone);
+  --color-studio-zone-tint: var(--studio-zone-tint);
   --color-studio-raised: var(--studio-raised);
   --color-studio-overlay: var(--studio-overlay);
   --color-studio-turn: var(--studio-turn);

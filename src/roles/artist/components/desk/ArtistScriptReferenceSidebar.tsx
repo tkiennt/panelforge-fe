@@ -220,7 +220,7 @@ export const ArtistScriptReferenceSidebar: React.FC<ArtistScriptReferenceSidebar
               const isSelected = isGroupSelected(group);
               const heading = group.panelNumber
                 ? t('scriptRefSidebar.panelCardTitle', { panelNum: group.panelNumber })
-                : t('scriptRefSidebar.sceneFallback');
+                : t('scriptRefSidebar.noPanelHeading');
 
               return (
                 <div

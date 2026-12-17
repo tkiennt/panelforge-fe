@@ -72,7 +72,6 @@ describe('StudioScheduleView (P02)', () => {
     targetReleaseDate: '2026-11-20', // trễ
     versionVector: 1,
     createdAt: '2026-11-01T00:00:00Z',
-    scenesCount: 5,
     pagesCount: 20,
     status: 'InProduction',
   };
@@ -85,7 +84,6 @@ describe('StudioScheduleView (P02)', () => {
     targetReleaseDate: '2026-12-01', // sắp đến hạn
     versionVector: 1,
     createdAt: '2026-11-05T00:00:00Z',
-    scenesCount: 4,
     pagesCount: 18,
     status: 'PreProduction',
   };

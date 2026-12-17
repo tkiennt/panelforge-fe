@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronDown, ChevronRight, ChevronsDownUp, ChevronsUpDown } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
@@ -37,12 +37,16 @@ interface Props {
 
 type StatusFilter = 'all' | 'unassigned' | 'inProgress' | 'submitted';
 
+const canAssignStage = (stage: BibleDesignQueueItemDto) =>
+  stage.reviewStatus === 'Draft' || stage.reviewStatus === 'ReworkRequired';
+
 export function BibleProductionTable({ seriesId, entries, onOpen }: Props) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { artists, nameOf, isLoading: loadingArtists } = useSeriesArtists(seriesId);
-  const [open, setOpen] = useState(new Set<string>());
-  const [editing, setEditing] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const saving = useRef(false);
+  const [savingRow, setSavingRow] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
@@ -53,10 +57,7 @@ export function BibleProductionTable({ seriesId, entries, onOpen }: Props) {
     refetchInterval: 30_000,
   });
 
-  const stagesByEntry = useMemo(
-    () => indexBibleDesignQueue(query.data ?? []),
-    [query.data],
-  );
+  const stagesByEntry = useMemo(() => indexBibleDesignQueue(query.data ?? []), [query.data]);
 
   const visibleStages = useMemo(
     () => entries.flatMap((entry) => stagesByEntry.get(entry.id) ?? []),
@@ -83,6 +84,9 @@ export function BibleProductionTable({ seriesId, entries, onOpen }: Props) {
     artistUserId: string | null,
     dueDate: string | null,
   ) {
+    if (saving.current) return;
+    saving.current = true;
+    setSavingRow(revisionId ?? entryId);
     setError(null);
     try {
       await bibleService.assignDesign(seriesId, [{ entryId, revisionId, artistUserId, dueDate }]);
@@ -93,9 +97,11 @@ export function BibleProductionTable({ seriesId, entries, onOpen }: Props) {
         queryClient.invalidateQueries({ queryKey: ['bible-work-cells', seriesId] }),
         queryClient.invalidateQueries({ queryKey: ['me', 'work'] }),
       ]);
-      setEditing(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : t('common.error'));
+    } finally {
+      saving.current = false;
+      setSavingRow(null);
     }
   }
 
@@ -118,32 +124,22 @@ export function BibleProductionTable({ seriesId, entries, onOpen }: Props) {
   const entriesWithStages = filteredEntries.filter(
     (entry) => (stagesByEntry.get(entry.id) ?? []).length > 0,
   );
-  const allExpanded =
-    entriesWithStages.length > 0 && entriesWithStages.every((entry) => open.has(entry.id));
+  const isExpanded = (entry: BibleEntryDto) =>
+    expanded[entry.id] ??
+    (statusFilter !== 'all' ||
+      (!entry.isStub && (stagesByEntry.get(entry.id) ?? []).some(canAssignStage)));
+  const allExpanded = entriesWithStages.length > 0 && entriesWithStages.every(isExpanded);
 
   const toggleAll = () => {
-    if (allExpanded) {
-      setOpen(new Set());
-    } else {
-      setOpen(new Set(entriesWithStages.map((entry) => entry.id)));
-    }
+    setExpanded((previous) => ({
+      ...previous,
+      ...Object.fromEntries(entriesWithStages.map((entry) => [entry.id, !allExpanded])),
+    }));
   };
 
   const handleFilterClick = (next: StatusFilter) => {
-    setStatusFilter((cur) => (cur === next && next !== 'all' ? 'all' : next));
-    if (next !== 'all') {
-      setOpen(
-        new Set(
-          entries
-            .filter((entry) =>
-              (stagesByEntry.get(entry.id) ?? []).some(
-                (stage) => bibleProductionStatus(stage) === next,
-              ),
-            )
-            .map((entry) => entry.id),
-        ),
-      );
-    }
+    setStatusFilter((current) => (current === next ? 'all' : next));
+    setExpanded({});
   };
 
   function renderRow(
@@ -158,10 +154,8 @@ export function BibleProductionTable({ seriesId, entries, onOpen }: Props) {
       ['ConceptSubmitted', 'CanonLocked'].includes(item.reviewStatus),
     ).length;
     const isSummaryRow = !stage && stages.length > 0;
-    const canAssign =
-      !entry.isStub &&
-      !isSummaryRow &&
-      (!stage || ['Draft', 'ReworkRequired'].includes(stage.reviewStatus));
+    const canAssign = !entry.isStub && !isSummaryRow && (!stage || canAssignStage(stage));
+    const rowExpanded = !stage && isExpanded(entry);
     const summaryArtists = isSummaryRow
       ? [...new Set(stages.map((item) => item.assignedArtistName).filter(Boolean))].join(', ')
       : '';
@@ -174,7 +168,11 @@ export function BibleProductionTable({ seriesId, entries, onOpen }: Props) {
     const pct = stages.length > 0 ? Math.round((submitted / stages.length) * 100) : 0;
 
     return (
-      <tr key={rowId} className={stage ? 'bg-studio-paper-pure' : 'bg-studio-paper-warm/45'}>
+      <tr
+        key={rowId}
+        data-emphasis={canAssign && !artistId ? 'turn' : undefined}
+        className={stage ? 'bg-studio-paper-pure' : 'bg-studio-paper-warm/45'}
+      >
         <td>
           {stage ? (
             <div className='pl-8 flex items-center gap-2 border-l-2 border-studio-line-soft ml-3'>
@@ -192,18 +190,13 @@ export function BibleProductionTable({ seriesId, entries, onOpen }: Props) {
                 <Button
                   size='sm'
                   variant='ghost'
-                  aria-expanded={open.has(entry.id)}
+                  aria-expanded={rowExpanded}
                   aria-label={t(`${label}.toggleEras`, { name: entry.name })}
                   onClick={() =>
-                    setOpen((previous) => {
-                      const next = new Set(previous);
-                      if (next.has(entry.id)) next.delete(entry.id);
-                      else next.add(entry.id);
-                      return next;
-                    })
+                    setExpanded((previous) => ({ ...previous, [entry.id]: !rowExpanded }))
                   }
                 >
-                  {open.has(entry.id) ? (
+                  {rowExpanded ? (
                     <ChevronDown className='size-4' />
                   ) : (
                     <ChevronRight className='size-4' />
@@ -233,18 +226,28 @@ export function BibleProductionTable({ seriesId, entries, onOpen }: Props) {
             </div>
           )}
         </td>
-        {editing === rowId ? (
+        {canAssign ? (
           <td colSpan={2}>
             <BibleAssigneeRow
               key={rowId}
-              label={name}
+              label={t('bible.assignDesign.artist') + ' · ' + name}
+              compact
               artists={artists}
-              disabled={loadingArtists}
+              disabled={loadingArtists || (savingRow !== null && savingRow !== rowId)}
               initialUserId={stage?.inheritsAssignment ? null : artistId}
               initialDueDate={stage?.inheritsAssignment ? null : due}
               testId={`production-assignee-${rowId}`}
               onSave={(id, date) => save(entry.id, stage?.revisionId ?? null, id, date)}
             />
+            {stage?.inheritsAssignment && stage.assignedArtistName && (
+              <p className='mt-1 flex flex-wrap items-center gap-1.5 text-xs text-studio-ink-muted'>
+                <Badge size='sm' tone='neutral'>
+                  {t(label + '.inherited')}
+                </Badge>
+                {stage.assignedArtistName}
+                {due && <span>· {formatDueDate(due)}</span>}
+              </p>
+            )}
           </td>
         ) : (
           <>
@@ -300,20 +303,6 @@ export function BibleProductionTable({ seriesId, entries, onOpen }: Props) {
             )}
           </div>
         </td>
-        <td className='text-right'>
-          {canAssign && (
-            <Button
-              size='sm'
-              variant='ghost'
-              onClick={() => {
-                setError(null);
-                setEditing(editing === rowId ? null : rowId);
-              }}
-            >
-              {t(`${label}.${editing === rowId ? 'cancel' : artistId ? 'edit' : 'assign'}`)}
-            </Button>
-          )}
-        </td>
       </tr>
     );
   }
@@ -331,7 +320,11 @@ export function BibleProductionTable({ seriesId, entries, onOpen }: Props) {
     <Card>
       {error && <Alert tone='danger'>{error}</Alert>}
       <CardBody className='flex flex-wrap items-center justify-between gap-3 border-b border-studio-line-soft/70'>
-        <div className='flex flex-wrap items-center gap-1.5' role='group' aria-label={t(`${label}.title`)}>
+        <div
+          className='flex flex-wrap items-center gap-1.5'
+          role='group'
+          aria-label={t(`${label}.title`)}
+        >
           {filterChips.map((chip) => {
             const active = statusFilter === chip.key;
             return (
@@ -392,8 +385,8 @@ export function BibleProductionTable({ seriesId, entries, onOpen }: Props) {
         <DataTable density='compact' minWidth={700} aria-label={t(`${label}.title`)}>
           <thead>
             <tr>
-              {['item', 'artist', 'deadline', 'progressColumn', 'assignment'].map((key) => (
-                <th key={key} scope='col' className={key === 'assignment' ? 'text-right' : undefined}>
+              {['item', 'artist', 'deadline', 'progressColumn'].map((key) => (
+                <th key={key} scope='col'>
                   {t(`${label}.${key}`)}
                 </th>
               ))}
@@ -408,7 +401,7 @@ export function BibleProductionTable({ seriesId, entries, onOpen }: Props) {
                   : stages.filter((stage) => bibleProductionStatus(stage) === statusFilter);
               return [
                 renderRow(entry, stages),
-                ...(open.has(entry.id)
+                ...(isExpanded(entry)
                   ? shownStages.map((stage) => renderRow(entry, stages, stage))
                   : []),
               ];

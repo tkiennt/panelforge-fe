@@ -55,7 +55,6 @@ describe('StudioSettingsView (P05)', () => {
       percentUsed: 25,
     },
     aiTokens: null,
-    aiEnabled: false,
     images: null,
   };
 

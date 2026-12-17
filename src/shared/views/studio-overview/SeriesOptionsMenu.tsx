@@ -1,14 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
-import {
-  MoreVertical,
-  Sliders,
-  ListOrdered,
-  ImagePlus,
-  ImageOff,
-  Edit2,
-  Trash2,
-  Users,
-} from 'lucide-react';
+import { MoreVertical, ImagePlus, ImageOff, Edit2, Trash2, Users } from 'lucide-react';
 import type { SeriesDto } from '@/services/series.service';
 import { useTranslation } from '@/lib/i18n';
 import {
@@ -21,8 +12,6 @@ import {
 
 export interface SeriesOptionsMenuProps {
   series: SeriesDto;
-  onOpenPipeline: (series: { id: string; title: string }) => void;
-  onOpenPresets: (series: { id: string; title: string }) => void;
   onOpenMembers?: (series: { id: string; title: string }) => void;
   onPickCover: (series: { id: string; title: string }) => void;
   onClearCover: (seriesId: string) => void;
@@ -33,8 +22,6 @@ export interface SeriesOptionsMenuProps {
 /** Nút ⋮ (luôn hiển thị) + menu Popover API; hành động giữ nguyên như trước. */
 export const SeriesOptionsMenu: React.FC<SeriesOptionsMenuProps> = ({
   series: s,
-  onOpenPipeline,
-  onOpenPresets,
   onOpenMembers,
   onPickCover,
   onClearCover,
@@ -108,22 +95,6 @@ export const SeriesOptionsMenu: React.FC<SeriesOptionsMenuProps> = ({
           !hasNativeInvoker() && !menuOpen ? 'hidden' : ''
         }`}
       >
-        <button
-          type='button'
-          onClick={() => runMenuAction(() => onOpenPipeline({ id: s.id, title: s.title }))}
-          className='focus-ring w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-studio-ink-muted hover:bg-head-wash hover:text-studio-ink flex items-center gap-2 transition-studio cursor-pointer'
-        >
-          <Sliders className='w-3.5 h-3.5 text-blue-600 shrink-0' aria-hidden='true' />
-          <span>{t('workspace.studioHub.series.menuPipeline')}</span>
-        </button>
-        <button
-          type='button'
-          onClick={() => runMenuAction(() => onOpenPresets({ id: s.id, title: s.title }))}
-          className='focus-ring w-full text-left px-3 py-2 rounded-lg text-xs font-medium text-studio-ink-muted hover:bg-head-wash hover:text-studio-ink flex items-center gap-2 transition-studio cursor-pointer'
-        >
-          <ListOrdered className='w-3.5 h-3.5 text-studio-ink-muted shrink-0' aria-hidden='true' />
-          <span>{t('workspace.studioHub.series.menuTypography')}</span>
-        </button>
         {onOpenMembers && (
           <button
             type='button'

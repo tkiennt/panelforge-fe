@@ -10,7 +10,6 @@ export const EmailLogsView: React.FC<{ failed?: boolean }> = ({ failed }) => {
     <div className='space-y-6'>
       <AdminPageHeader
         title={t('admin.emailLogs.pageTitle')}
-        description={t('admin.emailLogs.pageDescription')}
       />
       <EmailDeliveryLogCard failed={failed} />
     </div>

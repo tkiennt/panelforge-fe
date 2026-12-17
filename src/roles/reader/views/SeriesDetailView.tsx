@@ -31,7 +31,7 @@ import {
 } from '@/services/readerLibrary.service';
 import { formatContentLanguageName } from '@/shared/lib/multilingual';
 import { SeriesCover } from '@/shared/components/SeriesCover';
-import { Badge, EmptyState, Skeleton } from '@/shared/ui';
+import { Badge, EmptyState, Pagination, Skeleton, useClientPagination } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 import { useReaderContext } from '../layout/readerContext';
 import { catalogBackPath, catalogReadPath } from '../readerPaths';
@@ -166,6 +166,7 @@ export const SeriesDetailView: React.FC = () => {
       (c) => String(c.chapterNumber).includes(q) || (c.title ?? '').toLowerCase().includes(q),
     );
   }, [chaptersAsc, order, query]);
+  const chapterPage = useClientPagination(visibleChapters, 20, `${order}|${query}`);
 
   const readPath = (chapterId: string, page?: number) =>
     catalogReadPath(chapterId, { lang: currentLanguage, page });
@@ -496,79 +497,92 @@ export const SeriesDetailView: React.FC = () => {
                 {t('workspace.reader.seriesPage.noChapterMatch')}
               </p>
             ) : (
-              <ul className='divide-y divide-studio-line-soft/80 overflow-hidden rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure'>
-                {visibleChapters.map((chap) => {
-                  const isCurrent = progress?.chapterId === chap.id;
-                  const percent = isCurrent
-                    ? Math.min(
-                        100,
-                        Math.round(
-                          (progress.lastPageNumber / Math.max(1, progress.totalPages)) * 100,
-                        ),
-                      )
-                    : 0;
-                  return (
-                    <li key={chap.id}>
-                      <Link
-                        to={readPath(chap.id, isCurrent ? progress.lastPageNumber : undefined)}
-                        state={{ catalogBackTo }}
-                        className={`group flex w-full items-center gap-3 px-3 py-3 text-left transition-colors hover:bg-studio-paper-warm focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-[-2px] ${
-                          isCurrent ? 'bg-studio-accent-soft/60' : ''
-                        }`}
-                      >
-                        {chap.coverUrl ? (
-                          <img
-                            src={resolveCatalogImageUrl(chap.coverUrl)}
-                            alt=''
-                            width={48}
-                            height={64}
-                            loading='lazy'
-                            className='h-16 w-12 shrink-0 rounded border border-studio-line-soft bg-studio-paper object-cover'
-                          />
-                        ) : (
-                          <div className='flex h-16 w-12 shrink-0 items-center justify-center rounded border border-studio-line-soft bg-studio-paper font-mono text-sm font-bold text-studio-accent-hover'>
-                            {chap.chapterNumber}
-                          </div>
-                        )}
-                        <div className='min-w-0 flex-1'>
-                          <div className='truncate text-sm font-semibold text-studio-ink group-hover:text-studio-accent-hover'>
-                            {t('workspace.reader.catalog.chapterLabel', {
-                              number: chap.chapterNumber,
-                            })}{' '}
-                            <span className='font-normal text-studio-ink-muted'>
-                              {chap.title || t('workspace.reader.catalog.untitled')}
-                            </span>
-                          </div>
-                          <div className='mt-1 flex flex-wrap items-center gap-1.5 text-xs text-studio-ink-subtle'>
-                            {accessBadge(chap)}
-                            {chap.publishedAt && (
-                              <time dateTime={chap.publishedAt}>
-                                {dateFormat.format(new Date(chap.publishedAt))}
-                              </time>
-                            )}
-                            {isCurrent && (
-                              <span className='inline-flex items-center gap-1.5 font-medium text-studio-accent-text'>
-                                {t('workspace.reader.seriesPage.readingNow')}
-                                <span className='inline-block h-1 w-12 overflow-hidden rounded-full bg-studio-accent-soft'>
-                                  <span
-                                    className='block h-full bg-studio-accent'
-                                    style={{ width: `${percent}%` }}
-                                  />
-                                </span>
+              <>
+                <ul className='divide-y divide-studio-line-soft/80 overflow-hidden rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure'>
+                  {chapterPage.pageItems.map((chap) => {
+                    const isCurrent = progress?.chapterId === chap.id;
+                    const percent = isCurrent
+                      ? Math.min(
+                          100,
+                          Math.round(
+                            (progress.lastPageNumber / Math.max(1, progress.totalPages)) * 100,
+                          ),
+                        )
+                      : 0;
+                    return (
+                      <li key={chap.id}>
+                        <Link
+                          to={readPath(chap.id, isCurrent ? progress.lastPageNumber : undefined)}
+                          state={{ catalogBackTo }}
+                          className={`group flex w-full items-center gap-3 px-3 py-3 text-left transition-colors hover:bg-studio-paper-warm focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-[-2px] ${
+                            isCurrent ? 'bg-studio-accent-soft/60' : ''
+                          }`}
+                        >
+                          {chap.coverUrl ? (
+                            <img
+                              src={resolveCatalogImageUrl(chap.coverUrl)}
+                              alt=''
+                              width={48}
+                              height={64}
+                              loading='lazy'
+                              className='h-16 w-12 shrink-0 rounded border border-studio-line-soft bg-studio-paper object-cover'
+                            />
+                          ) : (
+                            <div className='flex h-16 w-12 shrink-0 items-center justify-center rounded border border-studio-line-soft bg-studio-paper font-mono text-sm font-bold text-studio-accent-hover'>
+                              {chap.chapterNumber}
+                            </div>
+                          )}
+                          <div className='min-w-0 flex-1'>
+                            <div className='truncate text-sm font-semibold text-studio-ink group-hover:text-studio-accent-hover'>
+                              {t('workspace.reader.catalog.chapterLabel', {
+                                number: chap.chapterNumber,
+                              })}{' '}
+                              <span className='font-normal text-studio-ink-muted'>
+                                {chap.title || t('workspace.reader.catalog.untitled')}
                               </span>
-                            )}
+                            </div>
+                            <div className='mt-1 flex flex-wrap items-center gap-1.5 text-xs text-studio-ink-subtle'>
+                              {accessBadge(chap)}
+                              {chap.publishedAt && (
+                                <time dateTime={chap.publishedAt}>
+                                  {dateFormat.format(new Date(chap.publishedAt))}
+                                </time>
+                              )}
+                              {isCurrent && (
+                                <span className='inline-flex items-center gap-1.5 font-medium text-studio-accent-text'>
+                                  {t('workspace.reader.seriesPage.readingNow')}
+                                  <span className='inline-block h-1 w-12 overflow-hidden rounded-full bg-studio-accent-soft'>
+                                    <span
+                                      className='block h-full bg-studio-accent'
+                                      style={{ width: `${percent}%` }}
+                                    />
+                                  </span>
+                                </span>
+                              )}
+                            </div>
                           </div>
-                        </div>
-                        <span className='shrink-0 text-xs font-semibold text-studio-accent-hover'>
-                          {isCurrent
-                            ? t('workspace.reader.catalog.continueAction')
-                            : t('workspace.reader.catalog.readBtn')}
-                        </span>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
+                          <span className='shrink-0 text-xs font-semibold text-studio-accent-hover'>
+                            {isCurrent
+                              ? t('workspace.reader.catalog.continueAction')
+                              : t('workspace.reader.catalog.readBtn')}
+                          </span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+                {chapterPage.totalPages > 1 && (
+                  <Pagination
+                    page={chapterPage.page}
+                    totalPages={chapterPage.totalPages}
+                    onPageChange={chapterPage.setPage}
+                    shown={chapterPage.pageItems.length}
+                    total={chapterPage.total}
+                    unit={t('workspace.reader.seriesPage.chapterUnit')}
+                    className='border-t-0 px-0'
+                  />
+                )}
+              </>
             )}
           </section>
         </div>

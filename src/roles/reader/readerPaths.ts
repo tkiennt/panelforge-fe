@@ -8,6 +8,20 @@ export const catalogSeriesPath = (seriesId: string, language?: string): string =
 export const catalogBackPath = (state: unknown): string => {
   if (state && typeof state === 'object' && 'catalogBackTo' in state) {
     const { catalogBackTo } = state;
+    if (typeof catalogBackTo === 'string' && catalogBackTo.startsWith('/catalog?')) {
+      const params = new URLSearchParams(catalogBackTo.slice('/catalog?'.length));
+      const tab = params.get('tab');
+      const allowed =
+        tab === 'ranking'
+          ? ['tab', 'rankType', 'rankPeriod', 'rankGenre']
+          : ['tab', 'updateGenre', 'updatePeriod', 'updateSort', 'updateView'];
+      if (
+        (tab === 'ranking' || tab === 'updates') &&
+        [...params.keys()].every((key) => allowed.includes(key))
+      ) {
+        return '/catalog?' + params.toString();
+      }
+    }
     if (
       typeof catalogBackTo === 'string' &&
       (catalogBackTo === '/catalog/library' ||

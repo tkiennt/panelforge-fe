@@ -27,6 +27,7 @@ export interface StatLineChartProps {
   formatValue: (n: number) => string;
   ariaLabel: string;
   height?: number;
+  yAxisWidth?: number;
 }
 
 const AXIS_TICK = { fill: 'var(--studio-ink-subtle)', fontSize: 12 };
@@ -44,6 +45,7 @@ export const StatLineChart: React.FC<StatLineChartProps> = ({
   formatValue,
   ariaLabel,
   height = 240,
+  yAxisWidth = 76,
 }) => {
   const { tick, full } = useMemo(() => {
     const monthly = granularity === 'Month';
@@ -82,7 +84,7 @@ export const StatLineChart: React.FC<StatLineChartProps> = ({
   return (
     <div role='img' aria-label={ariaLabel} style={{ height }} className='w-full'>
       <ResponsiveContainer width='100%' height='100%'>
-        <LineChart data={data} margin={{ top: 8, right: 16, bottom: 4, left: 0 }}>
+        <LineChart data={data} margin={{ top: 8, right: 16, bottom: 4, left: 8 }}>
           <CartesianGrid stroke='var(--studio-line-soft)' vertical={false} />
           <XAxis
             dataKey='periodStart'
@@ -98,7 +100,7 @@ export const StatLineChart: React.FC<StatLineChartProps> = ({
             tickFormatter={formatValue}
             axisLine={false}
             tickLine={false}
-            width={56}
+            width={yAxisWidth}
             allowDecimals={false}
           />
           <Tooltip

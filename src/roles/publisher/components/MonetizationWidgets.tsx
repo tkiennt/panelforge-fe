@@ -1,7 +1,7 @@
 import React from 'react';
-import { Eye, ShoppingBag, Star, CreditCard } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { useMoney } from './useMoney';
+import { SummaryBand, type SummaryBandItem } from '@/shared/ui';
 import {
   CONTENT_LANGUAGES,
   type ContentLanguage,
@@ -39,57 +39,46 @@ export const LanguageFilter: React.FC<{
   );
 };
 
+/** Số liệu tổng của series hoặc chương: một dải `SummaryBand`, số 0 làm mờ (plan 27, tối đa 5 số). */
 export const StatCards: React.FC<{ stats: InsightStatsDto; showRating?: boolean }> = ({
   stats,
   showRating = true,
 }) => {
   const { t } = useTranslation('payments');
   const { num, vnd } = useMoney();
-  const cards = [
+  const items: SummaryBandItem[] = [
     {
-      icon: <Eye className='w-4 h-4' />,
+      id: 'views',
       label: t('insights.views'),
       value: num(stats.views),
-      sub: t('insights.viewsSub', { readers: num(stats.uniqueReaders) }),
+      hint: t('insights.viewsSub', { readers: num(stats.uniqueReaders) }),
+      muted: stats.views === 0,
     },
     {
-      icon: <ShoppingBag className='w-4 h-4' />,
+      id: 'purchases',
       label: t('insights.purchases'),
       value: num(stats.purchases),
-      sub: t('insights.purchasesSub', { chapters: num(stats.chapterPurchases) }),
+      hint: t('insights.purchasesSub', { chapters: num(stats.chapterPurchases) }),
+      muted: stats.purchases === 0,
     },
     ...(showRating
       ? [
           {
-            icon: <Star className='w-4 h-4' />,
+            id: 'rating',
             label: t('insights.rating'),
-            value: stats.ratingCount ? `${stats.ratingAverage.toFixed(1)}` : '—',
-            sub: t('insights.ratingSub', { count: num(stats.ratingCount) }),
+            value: stats.ratingCount ? stats.ratingAverage.toFixed(1) : '—',
+            hint: t('insights.ratingSub', { count: num(stats.ratingCount) }),
+            muted: !stats.ratingCount,
           },
         ]
       : []),
     {
-      icon: <CreditCard className='w-4 h-4' />,
+      id: 'revenue',
       label: t('insights.revenue'),
       value: vnd(stats.revenueVnd),
-      sub: t('insights.revenueSub'),
+      hint: t('insights.revenueSub'),
+      muted: stats.revenueVnd === 0,
     },
   ];
-  return (
-    <div className={`grid grid-cols-2 ${showRating ? 'lg:grid-cols-4' : 'lg:grid-cols-3'} gap-3`}>
-      {cards.map((c) => (
-        <div
-          key={c.label}
-          className='rounded-2xl border border-studio-line-soft bg-studio-paper-pure p-4'
-        >
-          <div className='flex items-center gap-1.5 text-xs text-studio-ink-subtle'>
-            {c.icon}
-            {c.label}
-          </div>
-          <div className='text-2xl font-bold text-studio-ink mt-1 tabular-nums'>{c.value}</div>
-          <div className='text-xs text-studio-ink-subtle mt-0.5'>{c.sub}</div>
-        </div>
-      ))}
-    </div>
-  );
+  return <SummaryBand aria-label={t('insights.statsLabel')} items={items} />;
 };

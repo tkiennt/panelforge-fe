@@ -79,7 +79,6 @@ export const StorageReconcileCard: React.FC<{ onApplied: () => void }> = ({ onAp
   return (
     <AdminCard
       title={t('admin.resources.reconcile.title')}
-      description={t('admin.resources.reconcile.description')}
       bodyClassName='p-0'
       actions={
         <>

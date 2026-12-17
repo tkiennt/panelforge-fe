@@ -8,7 +8,6 @@ const mockT = (key: string, defaultVal?: string) => {
     'navigation.producer.revenue': 'Doanh thu',
     'navigation.producer.studioSettings': 'Cài đặt studio',
     'navigation.producer.seriesBible': 'Series Bible',
-    'navigation.producer.storageAndAi': 'Lưu trữ & AI',
     'navigation.producer.chapterProduction': 'Sản xuất chương',
     'navigation.producer.noChapters': 'Chưa có chương',
     'navigation.breadcrumbs.activeSeries': 'Active Series',
@@ -147,21 +146,6 @@ describe('getProducerBreadcrumb (§2.3)', () => {
       ).toEqual([
         { label: seriesTitle, href: `/workspaces/${workspaceId}/series/${seriesId}/overview` },
         { label: 'Doanh thu', current: true },
-      ]);
-    });
-
-    it('series settings: › ‹Series› (link) › "Lưu trữ & AI"', () => {
-      expect(
-        getProducerBreadcrumb({
-          pathname: `/workspaces/${workspaceId}/series/${seriesId}/settings`,
-          workspaceId,
-          seriesId,
-          seriesTitle,
-          t: mockT,
-        }),
-      ).toEqual([
-        { label: seriesTitle, href: `/workspaces/${workspaceId}/series/${seriesId}/overview` },
-        { label: 'Lưu trữ & AI', current: true },
       ]);
     });
 

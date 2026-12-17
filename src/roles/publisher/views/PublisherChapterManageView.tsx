@@ -129,9 +129,9 @@ export const PublisherChapterManageView: React.FC = () => {
               className='inline-flex items-center gap-1 text-xs font-semibold text-studio-accent-text hover:underline'
             >
               <ArrowLeft className='w-3.5 h-3.5' />
-              {uiLang === 'en' ? 'Publishing Matrix' : 'Ma trận xuất bản'}
+              {t('insights.publishingMatrix')}
             </Link>
-            <span className='text-xs text-studio-ink-faint'>|</span>
+            <span className='text-xs text-studio-ink-subtle'>|</span>
             <Link
               to={publisherPaths.seriesRevenue(workspaceId, seriesId)}
               className='inline-flex items-center gap-1 text-xs text-studio-ink-subtle hover:text-studio-ink'
@@ -439,9 +439,7 @@ const EditionsSection: React.FC<{
               <span className='inline-flex items-center gap-1.5'>
                 <span>{formatContentLanguageName(l, uiLang)}</span>
                 {l === originalLanguage && (
-                  <span className='text-xs opacity-75'>
-                    {uiLang === 'en' ? '(Source)' : '(Gốc)'}
-                  </span>
+                  <span className='text-xs opacity-75'>{t('edition.sourceTag')}</span>
                 )}
                 {!ed?.isMonetizationConfigured && (
                   <span
@@ -463,7 +461,7 @@ const EditionsSection: React.FC<{
           <div className='px-4 py-2.5 rounded-xl bg-[#FFF8F2] border border-studio-accent-border/80 flex flex-wrap items-center justify-between gap-2 text-xs'>
             <div className='flex flex-wrap items-center gap-2'>
               <span className='font-bold text-[#9A3412] dark:text-studio-accent-text'>
-                {uiLang === 'en' ? 'Active Edition:' : 'Đang cấu hình ấn bản:'}{' '}
+                {t('edition.activeEditionLabel')}{' '}
                 {t('insights.chapterLabel', { number: manage.chapterNumber })} —{' '}
                 {formatContentLanguageName(language, uiLang)}
               </span>
@@ -471,16 +469,15 @@ const EditionsSection: React.FC<{
                 {statusInfo.label}
               </Badge>
             </div>
-            <div className='flex items-center gap-2 text-[#7C2D12] dark:text-studio-accent-text font-mono text-xs'>
-              <span>{uiLang === 'en' ? 'Currency: VND' : 'Tiền tệ: VND'}</span>
+            <div className='flex items-center gap-2 text-studio-accent-text dark:text-studio-accent-text text-xs'>
+              <span>{t('edition.currencyVnd')}</span>
               <span>·</span>
               <span>{priceInfo.label}</span>
               {language !== originalLanguage && (
                 <>
                   <span>·</span>
                   <span>
-                    {edition?.translatedPages ?? 0}/{pageCount}{' '}
-                    {uiLang === 'en' ? 'localized pages' : 'trang bản địa hóa'}
+                    {edition?.translatedPages ?? 0}/{pageCount} {t('edition.localizedPages')}
                   </span>
                 </>
               )}
@@ -595,7 +592,7 @@ const EditionsSection: React.FC<{
                   value={draft.price}
                   onChange={(e) => setDraft((d) => ({ ...d, price: e.target.value }))}
                   aria-invalid={!priceValid}
-                  className='w-32 px-2.5 py-1.5 rounded-lg border border-studio-line-soft font-mono text-xs focus:outline-none focus:border-studio-accent'
+                  className='w-32 px-2.5 py-1.5 rounded-lg border border-studio-line-soft font-mono text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/40 focus:border-studio-accent'
                 />
               </label>
               <div className='flex items-center gap-1.5 text-xs text-studio-ink-subtle'>
@@ -642,7 +639,7 @@ const EditionsSection: React.FC<{
                     ),
                   }))
                 }
-                className='w-20 px-2.5 py-1.5 rounded-lg border border-studio-line-soft font-mono text-xs focus:outline-none focus:border-studio-accent'
+                className='w-20 px-2.5 py-1.5 rounded-lg border border-studio-line-soft font-mono text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/40 focus:border-studio-accent'
               />
               <span className='text-studio-ink-subtle'>
                 {t('edition.previewSummary', {
@@ -663,7 +660,7 @@ const EditionsSection: React.FC<{
               onChange={(e) => setDraft((d) => ({ ...d, reason: e.target.value }))}
               rows={2}
               required
-              className='px-2.5 py-1.5 rounded-lg border border-studio-line-soft text-xs focus:outline-none focus:border-studio-accent'
+              className='px-2.5 py-1.5 rounded-lg border border-studio-line-soft text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/40 focus:border-studio-accent'
             />
             <span className='text-studio-ink-subtle font-normal'>{t('edition.reasonHint')}</span>
           </label>
@@ -702,9 +699,11 @@ const EditionsSection: React.FC<{
               {confirmPublishOpen ? (
                 <div className='flex flex-wrap items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900'>
                   <span className='font-semibold'>
-                    {uiLang === 'en'
-                      ? `Publish Chapter ${manage.chapterNumber} — ${formatContentLanguageName(language, uiLang)} — ${formatEditionPricingLabel(edition, uiLang).label}?`
-                      : `Xuất bản Chương ${manage.chapterNumber} — ${formatContentLanguageName(language, uiLang)} — ${formatEditionPricingLabel(edition, uiLang).label}?`}
+                    {t('edition.confirmPublishQuestion', {
+                      chapterNumber: manage.chapterNumber,
+                      language: formatContentLanguageName(language, uiLang),
+                      price: formatEditionPricingLabel(edition, uiLang).label,
+                    })}
                   </span>
                   <Button
                     size='sm'
@@ -716,10 +715,10 @@ const EditionsSection: React.FC<{
                       setConfirmPublishOpen(false);
                     }}
                   >
-                    {uiLang === 'en' ? 'Confirm' : 'Xác nhận'}
+                    {t('common.actions.confirm')}
                   </Button>
                   <Button size='sm' onClick={() => setConfirmPublishOpen(false)}>
-                    {uiLang === 'en' ? 'Cancel' : 'Hủy'}
+                    {t('common.actions.cancel')}
                   </Button>
                 </div>
               ) : (
@@ -798,7 +797,7 @@ const PreviewGrid: React.FC<{
                       className={`w-full h-full object-cover ${locked ? 'blur-[2px] opacity-60' : ''}`}
                     />
                   ) : (
-                    <span className='w-full h-full flex flex-col items-center justify-center gap-1 text-studio-ink-faint text-xs'>
+                    <span className='w-full h-full flex flex-col items-center justify-center gap-1 text-studio-ink-subtle text-xs'>
                       <ImageOff className='w-4 h-4' />
                       {t('manage.noImage')}
                     </span>

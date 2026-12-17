@@ -116,7 +116,30 @@
       "refreshToken": "Session Token (legacy)",
       "assetAccessLog": "Asset Access",
       "notification": "Notification",
-      "workspaceAiConfig": "Studio AI Config"
+      "workspaceAiConfig": "Studio AI Config",
+      "paymentTransaction": "Payment transaction",
+      "scriptLine": "Script line",
+      "stageTask": "Stage task",
+      "assetReference": "Asset reference",
+      "asset": "Asset",
+      "stageTransition": "Stage transition",
+      "sfxVariant": "SFX variant",
+      "sfxEntry": "SFX entry",
+      "chapterEdition": "Chapter edition",
+      "consistencyFinding": "Consistency finding",
+      "stageTaskLot": "Task lot",
+      "bibleRevisionEvent": "Bible revision event",
+      "bibleEntryRevision": "Bible entry revision",
+      "stageTaskSubmission": "Task submission",
+      "contentRevision": "Content revision",
+      "scriptVersion": "Script version",
+      "chapterBibleBinding": "Chapter Bible binding",
+      "scene": "Scene",
+      "translationUsageEntry": "Translation usage",
+      "workspaceMember": "Studio member",
+      "studioPlan": "Studio plan",
+      "readerWallet": "Reader wallet",
+      "chapterEntitlement": "Chapter entitlement"
     }
   },
   "panelLayout": {
@@ -200,7 +223,7 @@
     "stageStack": {
       "noTasks": "No tasks yet",
       "donePercent": "% done",
-      "legendSuffix": "% = done"
+      "legendSuffix": "x/y = cells done"
     },
     "target": "Target {n}",
     "error": {

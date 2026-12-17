@@ -437,7 +437,7 @@ export const TranslationCellList: React.FC<TranslationCellListProps> = (props) =
         )}
 
         <div className='flex items-center gap-1.5'>
-          <label className='flex min-w-0 flex-1 items-center gap-1.5 rounded-md border border-studio-line-soft/80 bg-studio-paper-pure px-2 py-1'>
+          <label className='flex min-w-0 flex-1 items-center gap-1.5 rounded-md border border-studio-line-soft/80 bg-studio-paper-pure px-2 py-1 focus-within:border-orange-500 focus-within:ring-2 focus-within:ring-orange-500/40'>
             <Search className='h-3.5 w-3.5 text-studio-ink-faint' aria-hidden='true' />
             <input
               type='search'
@@ -445,7 +445,7 @@ export const TranslationCellList: React.FC<TranslationCellListProps> = (props) =
               onChange={(e) => props.onSearchChange(e.target.value)}
               placeholder={t('production.lettererTranslate.searchPlaceholder')}
               aria-label={t('production.lettererTranslate.searchPlaceholder')}
-              className='min-w-0 flex-1 bg-transparent text-xs outline-none'
+              className='min-w-0 flex-1 bg-transparent text-xs focus:outline-none'
             />
           </label>
           <SegTabs

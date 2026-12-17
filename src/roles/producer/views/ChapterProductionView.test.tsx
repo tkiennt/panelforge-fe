@@ -120,7 +120,6 @@ describe('ChapterProductionView (§3.11.1 & prod-02)', () => {
       status: 'PreProduction',
       versionVector: 1,
       createdAt: '2026-11-20T00:00:00Z',
-      scenesCount: 1,
       pagesCount: 18,
       targetReleaseDate: '2026-12-25',
     },
@@ -132,7 +131,6 @@ describe('ChapterProductionView (§3.11.1 & prod-02)', () => {
       status: 'InProduction',
       versionVector: 2,
       createdAt: '2026-11-10T00:00:00Z',
-      scenesCount: 2,
       pagesCount: 24,
       targetReleaseDate: '2026-12-15',
     },
@@ -144,7 +142,6 @@ describe('ChapterProductionView (§3.11.1 & prod-02)', () => {
       status: 'ChapterApproved',
       versionVector: 3,
       createdAt: '2026-10-25T00:00:00Z',
-      scenesCount: 2,
       pagesCount: 22,
       targetReleaseDate: '2026-12-01',
     },
@@ -156,7 +153,6 @@ describe('ChapterProductionView (§3.11.1 & prod-02)', () => {
       status: 'HandedOffAndPublished',
       versionVector: 4,
       createdAt: '2026-10-01T00:00:00Z',
-      scenesCount: 2,
       pagesCount: 20,
       publishedAt: '2026-11-01',
       targetReleaseDate: '2026-11-01',
@@ -320,7 +316,7 @@ describe('ChapterProductionView (§3.11.1 & prod-02)', () => {
     renderComponent();
 
     expect(await screen.findByText('Series chưa có chương nào.')).toBeInTheDocument();
-    expect(screen.getAllByText('+ Chương mới').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText('Chương mới').length).toBeGreaterThanOrEqual(1);
   });
 
   it('render hàng thẻ chương, cả 5 tab luôn hiện và bước công đoạn của khung chương', async () => {

@@ -15,9 +15,9 @@ import { useMyTodos } from '@/shared/features/my-todos/useMyTodos';
 import { useChapterLiveUpdates } from '@/shared/features/production-workspace/useChapterLiveUpdates';
 import { chapterService, type ChapterDto } from '@/services/chapter.service';
 import { pipelineService } from '@/services/pipeline.service';
+import type { TaskGridDto } from '@/types';
 import { seriesService } from '@/services/series.service';
-import { filterTodos } from '@/shared/lib/myTodos';
-import { Select } from '@/shared/ui/Field';
+import { filterTodos, isLettererLot, type MyTodo } from '@/shared/lib/myTodos';
 import { mapGridTaskStatus } from '@/shared/lib/taskGridSelection';
 import { formatWorkDeadline, workStageLabel } from '@/shared/lib/workDisplay';
 import { Alert } from '@/shared/ui/Alert';
@@ -32,15 +32,14 @@ import { resolveLetterStageIds } from '@/roles/letterer/lib/letterPageState';
 import { LettererLetterTab } from '@/roles/letterer/views/production/LettererLetterTab';
 import { LettererLocTab } from '@/roles/letterer/views/production/LettererLocTab';
 import { LettererScriptTab } from '@/roles/letterer/views/production/LettererScriptTab';
+import TaskBoard from '@/shared/features/task-board/TaskBoard';
+import { ChapterSwitcher } from './ChapterSwitcher';
 import { ChapterCardList } from './ChapterCardList';
 import { ChapterFrame } from './ChapterFrame';
 import { ChapterHistoryDrawer } from './ChapterHistoryDrawer';
-import { ChapterFrameStepper } from './ChapterFrameStepper';
 import { stageLabel } from './ChapterStageStepper';
-import { GridTab } from './GridTab';
-import { PipelineTab } from './PipelineTab';
 import { ReadTab } from './ReadTab';
-import { isChapterLocked, resolveChapterPhase } from './chapterPhaseUtils';
+import { resolveChapterPhase } from './chapterPhaseUtils';
 import {
   CONTRIBUTOR_ROLE_CONFIG,
   contributorTabs,
@@ -49,9 +48,9 @@ import {
   resolveContributorTab,
   type ContributorRole,
 } from './contributorChapterConfig';
-import { creativeStageRole, resolveApprovalGateStages } from './pipelineStages';
 
 const errorText = (err: unknown) => (err instanceof Error ? err.message : undefined);
+const CHAPTER_PICKER_PAGE_SIZE = 100;
 
 export interface ContributorChapterFrameProps {
   role: ContributorRole;
@@ -70,6 +69,7 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
   }>();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
+  const chapterParam = searchParams.get('chapter') ?? searchParams.get('chapterId');
   const [historyOpen, setHistoryOpen] = useState(false);
   const [historyPage, setHistoryPage] = useState<number | null>(null);
 
@@ -85,7 +85,7 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
   });
   const chaptersQuery = useQuery({
     queryKey: ['chapters', seriesId],
-    queryFn: () => chapterService.getChaptersBySeries(seriesId, 1, 100),
+    queryFn: () => chapterService.getChaptersBySeries(seriesId, 1, CHAPTER_PICKER_PAGE_SIZE),
     enabled: Boolean(seriesId),
   });
   const progressQuery = useQuery({
@@ -117,12 +117,34 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
     isError: todosError,
   } = useMyTodos(Boolean(workspaceId && seriesId));
 
-  const chapters: ChapterDto[] = useMemo(() => {
+  const firstChapters: ChapterDto[] = useMemo(() => {
     const data = chaptersQuery.data;
     if (!data) return [];
     if (Array.isArray(data)) return data;
     return (data as { items?: ChapterDto[] }).items ?? [];
   }, [chaptersQuery.data]);
+  const totalChapterPages = chaptersQuery.data?.totalPages ?? 1;
+  const lookupRequestedChapter = Boolean(
+    chapterParam && totalChapterPages > 1 && !firstChapters.some((ch) => ch.id === chapterParam),
+  );
+  // Overview links can point past the first page of the chapter picker.
+  const requestedChapterQuery = useQuery({
+    queryKey: ['chapters', seriesId, 'requested', chapterParam],
+    enabled: lookupRequestedChapter,
+    queryFn: async ({ signal }) => {
+      for (let page = 2; page <= totalChapterPages; page += 1) {
+        if (signal.aborted) return null;
+        const { items } = await chapterService.getChaptersBySeries(
+          seriesId,
+          page,
+          CHAPTER_PICKER_PAGE_SIZE,
+        );
+        const chapter = items.find((item) => item.id === chapterParam);
+        if (chapter) return chapter;
+      }
+      return null;
+    },
+  });
 
   const myLots: MyTaskLotDto[] = useMemo(
     () => (lotsQuery.data ?? []).filter((lot) => lot.seriesId === seriesId && config.ownsLot(lot)),
@@ -148,12 +170,16 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
   const hasWorkInSeries = seriesTodos.length > 0 || myLots.length > 0 || myEditions.length > 0;
 
   const { activeChapters, publishedChapters } = useMemo(() => {
-    const sorted = [...chapters].sort((a, b) => a.chapterNumber - b.chapterNumber);
+    const chapters = [...firstChapters];
+    if (lookupRequestedChapter && requestedChapterQuery.data) {
+      chapters.push(requestedChapterQuery.data);
+    }
+    const sorted = chapters.sort((a, b) => a.chapterNumber - b.chapterNumber);
     return {
       activeChapters: sorted.filter((ch) => resolveChapterPhase(ch.status) !== 'published'),
       publishedChapters: sorted.filter((ch) => resolveChapterPhase(ch.status) === 'published'),
     };
-  }, [chapters]);
+  }, [firstChapters, lookupRequestedChapter, requestedChapterQuery.data]);
   const visibleChapters = useMemo(
     () => [...activeChapters, ...publishedChapters],
     [activeChapters, publishedChapters],
@@ -169,11 +195,10 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
     return withDraft ?? activeChapters[0] ?? visibleChapters[0] ?? null;
   }, [activeChapters, visibleChapters, myEditions, todoCountsByChapter]);
 
-  const chapterParam = searchParams.get('chapter') ?? searchParams.get('chapterId');
-  const selectedChapter = useMemo(
-    () => visibleChapters.find((c) => c.id === chapterParam) ?? defaultChapter,
-    [visibleChapters, chapterParam, defaultChapter],
-  );
+  const selectedChapter =
+    lookupRequestedChapter && !requestedChapterQuery.isSuccess
+      ? null
+      : visibleChapters.find((c) => c.id === chapterParam) ?? defaultChapter;
   useChapterLiveUpdates(selectedChapter?.id);
   const phase = selectedChapter ? resolveChapterPhase(selectedChapter.status) : 'preProduction';
   const defaultTab = config.defaultTab(phase);
@@ -214,18 +239,10 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
       ),
     [pipelineQuery.data, config.hidesLetterStages],
   );
-  const gateStageId = useMemo(
-    () =>
-      pipelineStages.length === 0
-        ? null
-        : (resolveApprovalGateStages(pipelineStages, [taskGrid])[0]?.id ?? null),
-    [pipelineStages, taskGrid],
-  );
   const letterStageIds = useMemo(
     () => resolveLetterStageIds(pipelineStages, taskGrid?.stages),
     [pipelineStages, taskGrid?.stages],
   );
-  const parallelStageIds = config.marksLetterStagesParallel ? letterStageIds : undefined;
 
   const progressByChapter = useMemo(
     () => new Map((progressQuery.data?.chapters ?? []).map((c) => [c.chapterId, c])),
@@ -257,11 +274,7 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
   const header = (
     <PageHeader
       title={t('production.title', 'Sản xuất chương')}
-      description={
-        role === 'LETTERER' && seriesTitle
-          ? t('production.lettererProduction.subtitle', { series: seriesTitle })
-          : seriesTitle || undefined
-      }
+      description={seriesTitle || undefined}
     />
   );
   const shellClass = 'space-y-5 px-7 pb-10 pt-5 max-md:p-4';
@@ -269,7 +282,8 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
   if (
     seriesQuery.isLoading ||
     chaptersQuery.isLoading ||
-    (isWorkLoading && chapters.length === 0)
+    requestedChapterQuery.isLoading ||
+    (isWorkLoading && visibleChapters.length === 0)
   ) {
     return (
       <div className={shellClass} data-testid='contributor-chapter-loading'>
@@ -280,7 +294,11 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
     );
   }
 
-  const frameErrors = [seriesQuery, chaptersQuery].filter((q) => q.isError);
+  const frameErrors = [
+    seriesQuery,
+    chaptersQuery,
+    ...(lookupRequestedChapter ? [requestedChapterQuery] : []),
+  ].filter((q) => q.isError);
   if (frameErrors.length > 0) {
     return (
       <div className={shellClass} data-testid='contributor-chapter-error'>
@@ -347,33 +365,12 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
         data-testid={config.frameTestId}
         selector={
           visibleChapters.length > 4 ? (
-            <Select
-              aria-label={t('production.chapterCards.selectChapterAria')}
-              value={selectedChapter.id}
-              className='w-full max-w-md border-studio-ink-subtle focus:border-studio-accent-text focus:ring-[color:var(--studio-focus-ring)]'
-              onChange={(event) => {
-                const chapter = visibleChapters.find((item) => item.id === event.target.value);
-                if (chapter) selectChapter(chapter);
-              }}
-            >
-              {visibleChapters.map((chapter) => {
-                const count = todoCountsByChapter[chapter.id] ?? 0;
-                const title =
-                  chapter.title ||
-                  t('production.chapterCards.defaultChapterTitle', {
-                    number: chapter.chapterNumber,
-                  });
-                return (
-                  <option key={chapter.id} value={chapter.id}>
-                    {t('production.chapterShort')}
-                    {chapter.chapterNumber} · {title}
-                    {count > 0
-                      ? ' · ' + t('production.lettererProduction.myWorkCount', { count })
-                      : ''}
-                  </option>
-                );
-              })}
-            </Select>
+            <ChapterSwitcher
+              chapters={visibleChapters}
+              selectedId={selectedChapter.id}
+              countsByChapter={todoCountsByChapter}
+              onSelect={selectChapter}
+            />
           ) : (
             visibleChapters.length > 1 && (
               <ChapterCardList
@@ -442,40 +439,13 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
             initialPageNumber={historyPage}
           />
         )}
-        stepper={
-          pipelineQuery.isLoading || (phase !== 'preProduction' && taskGridQuery.isLoading) ? (
-            <Skeleton className='h-14 w-full rounded-lg' />
-          ) : pipelineQuery.isError || taskGridQuery.isError ? (
-            <Alert
-              tone='danger'
-              title={t(
-                pipelineQuery.isError
-                  ? 'production.pipelineTab.stagesError'
-                  : 'production.pipelineTab.gridError',
-              )}
-              action={retryButton(
-                pipelineQuery.isError ? pipelineQuery.refetch : taskGridQuery.refetch,
-              )}
-            />
-          ) : (
-            <ChapterFrameStepper
-              compact={activeTab !== 'pipe'}
-              phase={phase}
-              isScriptFrozen={isScriptFrozen}
-              pipelineStages={pipelineStages}
-              taskGrid={taskGrid}
-              hideStage={config.hidesLetterStages ? isLetterStage : undefined}
-              parallelStageIds={parallelStageIds}
-            />
-          )
-        }
       >
         {showLettererEmpty && (
           <Alert
             tone='neutral'
             title={t('production.lettererProduction.l14Title', { series: seriesTitle })}
             action={
-              <Button size='sm' variant='secondary' onClick={() => navigate(overviewUrl)}>
+              <Button size='sm' variant='secondary' onClick={() => navigate('/my-work')}>
                 {t('production.lettererProduction.backToMyWork')}
               </Button>
             }
@@ -547,6 +517,14 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
               seriesId={seriesId}
               chapter={selectedChapter}
               lots={myLots.filter((lot) => lot.chapterId === selectedChapter.id)}
+              scriptTodo={
+                role === 'WRITER'
+                  ? seriesTodos.find(
+                      (todo) => todo.kind === 'script' && todo.chapterId === selectedChapter.id,
+                    )
+                  : undefined
+              }
+              taskGrid={taskGrid}
               blockReason={
                 role === 'ARTIST' && phase === 'preProduction'
                   ? 'artist.chapterSelection.blockPreProduction'
@@ -572,110 +550,24 @@ export const ContributorChapterFrame: React.FC<ContributorChapterFrameProps> = (
           />
         )}
 
-        {activeTab === 'grid' && (
-          <GridTab
-            chapterInfo={{ chapter: selectedChapter, phase }}
-            workspaceId={workspaceId}
-            seriesId={seriesId}
-            taskGridQueryKey={['task-grid', selectedChapter.id]}
-            highlightUserId={meQuery.data?.id}
-            onOpenScriptDesk={
-              role === 'WRITER' &&
-              seriesTodos.some(
-                (todo) =>
-                  todo.kind === 'script' &&
-                  todo.chapterId === selectedChapter.id &&
-                  !todo.waitingReview,
-              )
-                ? () =>
-                    navigate(
-                      buildScriptEditorUrl(workspaceId, seriesId, {
-                        chapterId: selectedChapter.id,
-                        from: 'grid',
-                      }),
-                    )
-                : undefined
-            }
-            taskDeskHref={(stage, page) => {
-              // Creative stages such as Pencil can also require approval.
-              if (phase !== 'production' || (stage.isApprovalGate && !creativeStageRole(stage))) {
-                return undefined;
-              }
-              if (isLetterStage({ ...stage, slug: stage.slug ?? undefined })) {
-                return role === 'WRITER'
-                  ? undefined
-                  : buildLettererDeskUrl(workspaceId, seriesId, {
-                      chapterId: selectedChapter.id,
-                      page,
-                      from: 'grid',
-                    });
-              }
-              return role === 'ARTIST' && isScriptFrozen
-                ? buildArtistDeskUrl(workspaceId, seriesId, {
-                    chapterId: selectedChapter.id,
-                    stageId: stage.id,
-                    page,
-                    from: 'grid',
-                  })
-                : undefined;
-            }}
-            onNavigateTab={(tab) => setParams({ tab: tab === 'pre' ? 'script' : tab })}
+        {activeTab === 'board' && (
+          <TaskBoard
+            scope='series'
+            viewerRole={role}
+            lockedChapter={selectedChapter}
+            currentUserId={meQuery.data?.id}
           />
         )}
 
         {activeTab === 'script' && (
-          <>
-            {role === 'WRITER' && (
-              <div className='flex justify-end'>
-                <Button
-                  size='sm'
-                  variant='primary'
-                  onClick={() =>
-                    navigate(
-                      buildScriptEditorUrl(workspaceId, seriesId, {
-                        chapterId: selectedChapter.id,
-                        from: 'script',
-                      }),
-                    )
-                  }
-                >
-                  {t('production.author.openWriter')}
-                </Button>
-              </div>
-            )}
-            <LettererScriptTab
-              currentUserId={meQuery.data?.id}
-              letterStageIds={role === 'LETTERER' ? letterStageIds : []}
-              chapter={selectedChapter}
-              phase={phase}
-              workspaceId={workspaceId}
-              seriesId={seriesId}
-              taskGrid={taskGrid}
-            />
-          </>
-        )}
-
-        {activeTab === 'pipe' && (
-          <PipelineTab
-            chapterInfo={{
-              chapter: selectedChapter,
-              phase,
-              locked: isChapterLocked(selectedChapter.status),
-            }}
-            onNavigateTab={(tab) => {
-              if (tab === 'pre') setParams({ tab: 'script' });
-            }}
-            readOnly
-            stageNavigation={false}
-            taskGridQueryKey={['task-grid', selectedChapter.id]}
-            parallelStageIds={parallelStageIds}
-            gateStageId={gateStageId}
-            pipelineStages={{
-              stages: pipelineStages,
-              isLoading: pipelineQuery.isLoading,
-              isError: pipelineQuery.isError,
-              onRetry: () => void pipelineQuery.refetch(),
-            }}
+          <LettererScriptTab
+            currentUserId={meQuery.data?.id}
+            letterStageIds={role === 'LETTERER' ? letterStageIds : []}
+            chapter={selectedChapter}
+            phase={phase}
+            workspaceId={workspaceId}
+            seriesId={seriesId}
+            taskGrid={taskGrid}
           />
         )}
 
@@ -710,6 +602,8 @@ interface AuthorWorkTabProps {
   seriesId: string;
   chapter: ChapterDto;
   lots: MyTaskLotDto[];
+  scriptTodo?: MyTodo;
+  taskGrid: TaskGridDto | null;
   /** Khoá i18n lý do chưa mở được bàn vẽ (chương Tiền SX, kịch bản chưa khoá). */
   blockReason: string | null;
   showEmpty: boolean;
@@ -722,48 +616,124 @@ const AuthorWorkTab: React.FC<AuthorWorkTabProps> = ({
   seriesId,
   chapter,
   lots,
+  scriptTodo,
+  taskGrid,
   blockReason,
   showEmpty,
 }) => {
   const { t, lang } = useTranslation();
   const navigate = useNavigate();
   const isArtist = role === 'ARTIST';
-  const deskUrl = (lot?: MyTaskLotDto, page?: number | null) =>
-    isArtist
-      ? buildArtistDeskUrl(workspaceId, seriesId, {
-          chapterId: chapter.id,
-          page: page ?? undefined,
-          stageId: lot?.pipelineStageId,
-        })
-      : buildScriptEditorUrl(workspaceId, seriesId, { chapterId: chapter.id });
-  const openLabel = t(isArtist ? 'production.author.openArtist' : 'production.author.openWriter');
+  const deskUrl = (lot?: MyTaskLotDto, page?: number | null) => {
+    if (!isArtist) {
+      return buildScriptEditorUrl(workspaceId, seriesId, { chapterId: chapter.id });
+    }
+    if (lot && isLettererLot(lot)) {
+      return buildLettererDeskUrl(workspaceId, seriesId, {
+        chapterId: chapter.id,
+        page: page ?? undefined,
+      });
+    }
+    return buildArtistDeskUrl(workspaceId, seriesId, {
+      chapterId: chapter.id,
+      page: page ?? undefined,
+      stageId: lot?.pipelineStageId,
+    });
+  };
+  const openLabel = t(
+    isArtist ? 'production.author.openArtist' : 'production.contributorFrame.openWriterDesk',
+  );
+
+  const stageById = useMemo(
+    () => new Map((taskGrid?.stages ?? []).map((s) => [s.id, s])),
+    [taskGrid?.stages],
+  );
+  const stageOrder = useMemo(
+    () => new Map((taskGrid?.stages ?? []).map((s, idx) => [s.id, s.stageOrder ?? idx])),
+    [taskGrid?.stages],
+  );
+  const resolveWaitingStage = (pageId: string | null | undefined, currentStageId: string) => {
+    if (!taskGrid?.tasks?.length) return null;
+    const currentOrder = stageOrder.get(currentStageId) ?? 999;
+    const blocking = taskGrid.tasks
+      .filter(
+        (task) =>
+          (!pageId || task.pageId === pageId) &&
+          task.pipelineStageId !== currentStageId &&
+          (stageOrder.get(task.pipelineStageId) ?? 999) < currentOrder &&
+          task.status !== 'Approved' &&
+          task.status !== 'Cancelled',
+      )
+      .sort(
+        (a, b) =>
+          (stageOrder.get(b.pipelineStageId) ?? -1) - (stageOrder.get(a.pipelineStageId) ?? -1),
+      )[0];
+    const stg = blocking ? stageById.get(blocking.pipelineStageId) : undefined;
+    return stg?.name ? workStageLabel(stg.name, lang) : null;
+  };
 
   const items = lots.flatMap((lot) =>
     lot.tasks
       .filter(({ status }) => status !== 'Cancelled')
       .map((task) => ({ lot, task, phaseStatus: mapGridTaskStatus(task.status) })),
   );
-  const canDraft =
-    !isArtist &&
-    resolveChapterPhase(chapter.status) === 'preProduction' &&
-    !chapter.isScriptFrozen &&
-    chapter.scriptStatus !== 'Frozen';
+  const isScriptFrozen =
+    chapter.isScriptFrozen ||
+    chapter.scriptStatus === 'Frozen' ||
+    resolveChapterPhase(chapter.status) !== 'preProduction';
+  const scriptStatusKey = isScriptFrozen
+    ? 'production.author.scriptFrozen'
+    : scriptTodo?.waitingReview || chapter.scriptStatus === 'InReview'
+      ? 'production.author.scriptSubmitted'
+      : 'production.author.scriptDraft';
+  const scriptStatusTone = isScriptFrozen
+    ? 'success'
+    : scriptTodo?.waitingReview || chapter.scriptStatus === 'InReview'
+      ? 'info'
+      : 'warning';
+  const scriptDueDate = scriptTodo?.dueDate ?? null;
+
+  if (!isArtist) {
+    return (
+      <div className='space-y-3' data-testid='author-work-tab'>
+        <div className='flex flex-wrap items-center justify-between gap-3'>
+          <h3 className='text-sm font-bold text-studio-ink'>{t('production.author.myTasks')}</h3>
+          <Button
+            size='sm'
+            variant='primary'
+            onClick={() => navigate(deskUrl())}
+            data-testid='writer-open-script-desk'
+          >
+            {openLabel}
+          </Button>
+        </div>
+        <div
+          className='flex flex-wrap items-center justify-between gap-3 rounded-xl border border-studio-line-soft p-3'
+          data-testid='writer-script-work-item'
+        >
+          <div className='min-w-0 space-y-1'>
+            <div className='flex flex-wrap items-center gap-2 text-sm font-semibold'>
+              <span>{t('production.author.scriptTitle')}</span>
+              <Badge tone={scriptStatusTone} size='sm'>
+                {t(scriptStatusKey)}
+              </Badge>
+            </div>
+            {scriptDueDate && (
+              <p className='text-xs text-studio-ink-subtle'>
+                {t('production.dueDate', { date: formatWorkDeadline(scriptDueDate, lang) })}
+              </p>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const openDeskButton = !blockReason && (
     <Button size='sm' variant='primary' onClick={() => navigate(deskUrl())}>
       {openLabel}
     </Button>
   );
-
-  if (canDraft && items.length === 0 && showEmpty) {
-    return (
-      <div className='space-y-3' data-testid='author-work-tab'>
-        <p className='text-sm text-studio-ink-muted'>
-          {t('production.contributorFrame.writerCanDraft')}
-        </p>
-        {openDeskButton}
-      </div>
-    );
-  }
 
   return (
     <div className='space-y-3' data-testid='author-work-tab'>
@@ -777,42 +747,59 @@ const AuthorWorkTab: React.FC<AuthorWorkTabProps> = ({
       )}
       {items.length > 0 && (
         <ul className='divide-y divide-studio-line-soft rounded-xl border border-studio-line-soft'>
-          {items.map(({ lot, task, phaseStatus }) => (
-            <li key={task.id} className='flex flex-wrap items-center justify-between gap-3 p-3'>
-              <div className='min-w-0 space-y-1'>
-                <div className='flex flex-wrap items-center gap-2 text-sm font-semibold'>
-                  <span>
-                    {workStageLabel(lot.stageName, lang)}
-                    {task.pageNumber != null && (
-                      <> · {t('production.author.page', { page: task.pageNumber })}</>
+          {items.map(({ lot, task, phaseStatus }) => {
+            const isLockedCell = task.status === 'Assigned' && !task.isStartable;
+            const waitingStage = isLockedCell
+              ? resolveWaitingStage(task.pageId, lot.pipelineStageId)
+              : null;
+            const isLetterLot = isLettererLot(lot);
+            return (
+              <li key={task.id} className='flex flex-wrap items-center justify-between gap-3 p-3'>
+                <div className='min-w-0 space-y-1'>
+                  <div className='flex flex-wrap items-center gap-2 text-sm font-semibold'>
+                    <span>
+                      {workStageLabel(lot.stageName, lang)}
+                      {task.pageNumber != null && (
+                        <> · {t('production.author.page', { page: task.pageNumber })}</>
+                      )}
+                    </span>
+                    {isLockedCell ? (
+                      <Badge tone='neutral' size='sm'>
+                        {waitingStage
+                          ? t('production.author.waitingStage', { stage: waitingStage })
+                          : t('production.author.waitingPrevStage')}
+                      </Badge>
+                    ) : (
+                      phaseStatus && <StatusPill status={phaseStatus} />
                     )}
-                  </span>
-                  {phaseStatus && <StatusPill status={phaseStatus} />}
-                </div>
-                {lot.brief && <p className='text-sm text-studio-ink-muted'>{lot.brief}</p>}
-                {lot.dueDate && (
-                  <p className='text-xs text-studio-ink-subtle'>
-                    {t('production.dueDate', { date: formatWorkDeadline(lot.dueDate, lang) })}
-                  </p>
-                )}
-              </div>
-              {!blockReason && phaseStatus !== 'done' && (
-                <Button
-                  size='sm'
-                  variant='secondary'
-                  onClick={() => navigate(deskUrl(lot, task.pageNumber))}
-                  data-testid='author-work-open-desk'
-                >
-                  {t(
-                    isArtist
-                      ? 'production.contributorFrame.openDeskAtPage'
-                      : 'production.contributorFrame.openWriterDesk',
-                    { page: task.pageNumber ?? '' },
+                  </div>
+                  {lot.brief && <p className='text-sm text-studio-ink-muted'>{lot.brief}</p>}
+                  {lot.dueDate && (
+                    <p className='text-xs text-studio-ink-subtle'>
+                      {t('production.dueDate', { date: formatWorkDeadline(lot.dueDate, lang) })}
+                    </p>
                   )}
-                </Button>
-              )}
-            </li>
-          ))}
+                </div>
+                {!blockReason && phaseStatus !== 'done' && !isLockedCell && (
+                  <Button
+                    size='sm'
+                    variant='secondary'
+                    onClick={() => navigate(deskUrl(lot, task.pageNumber))}
+                    data-testid='author-work-open-desk'
+                  >
+                    {t(
+                      isLetterLot
+                        ? task.pageNumber != null
+                          ? 'production.contributorFrame.openLetterDeskAtPage'
+                          : 'production.contributorFrame.openLetterDesk'
+                        : 'production.contributorFrame.openDeskAtPage',
+                      { page: task.pageNumber ?? '' },
+                    )}
+                  </Button>
+                )}
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>

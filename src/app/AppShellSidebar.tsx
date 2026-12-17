@@ -693,7 +693,11 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
     };
   })();
 
-  const seriesLabel = `Series: ${seriesId ? activeSeries?.title || t('navigation.sidebar.activeSeriesFallback', 'Bộ truyện') : t('navigation.sidebar.chooseSeries', 'Chọn Series')}`;
+  const seriesLabel = t('navigation.sidebar.seriesLabel', {
+    title: seriesId
+      ? activeSeries?.title || t('navigation.sidebar.activeSeriesFallback', 'Bộ truyện')
+      : t('navigation.sidebar.chooseSeries', 'Chọn Series'),
+  });
   const seriesTitle = seriesId
     ? activeSeries?.title || t('navigation.sidebar.activeSeriesFallback', 'Bộ truyện')
     : activeWorkspace?.name || t('navigation.sidebar.chooseSeries', 'Chọn Series...');
@@ -738,6 +742,11 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
       const targetUrl = `${newPath}${searchStr ? `?${searchStr}` : ''}`;
       if (onNavigate) onNavigate(targetUrl);
       else navigate(targetUrl);
+      return;
+    }
+    const memberRole = String(currentUser.workspaceRole || currentUser.role || '').toUpperCase();
+    if (memberRole === 'WRITER' || memberRole === 'ARTIST' || memberRole === 'LETTERER') {
+      handleNavClick(e, buildSeriesPath(workspaceId, newSid));
       return;
     }
     handleNavClick(

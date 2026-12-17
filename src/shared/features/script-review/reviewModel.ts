@@ -17,7 +17,7 @@ export const isCrClosed = (c: ChangeRequestDto) => {
   return s === 'Verified' || s === 'Rejected';
 };
 
-/** Finding hình ảnh dùng `panelId` để chỉ khung tranh (`sceneId` để trống từ TASK-398). */
+/** Finding hình ảnh dùng `panelId` để chỉ khung tranh. */
 export const isVisualFinding = (ruleCode: string) =>
   ruleCode === 'VISUAL_CHARACTER_DEVIATION' || ruleCode === 'IMAGE_INCONSISTENCY';
 

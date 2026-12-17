@@ -3,34 +3,14 @@ import { describe, it, expect } from 'vitest';
 import { useScriptDrawers } from './useScriptDrawers';
 
 describe('useScriptDrawers', () => {
-  it('khởi tạo với trạng thái ban đầu mặc định', () => {
+  it('khởi tạo không mở ngăn kéo nào', () => {
     const { result } = renderHook(() => useScriptDrawers());
-
-    expect(result.current.activeLeftDrawer).toBeNull();
     expect(result.current.activeRightDrawer).toBeNull();
   });
 
-  it('cho phép cấu hình initial drawers', () => {
-    const { result } = renderHook(() =>
-      useScriptDrawers({ initialLeftDrawer: 'scenes', initialRightDrawer: 'comments' }),
-    );
-
-    expect(result.current.activeLeftDrawer).toBe('scenes');
+  it('cho phép cấu hình ngăn kéo mở sẵn', () => {
+    const { result } = renderHook(() => useScriptDrawers({ initialRightDrawer: 'comments' }));
     expect(result.current.activeRightDrawer).toBe('comments');
-  });
-
-  it('bật/tắt ngăn kéo bên trái (toggleLeftDrawer)', () => {
-    const { result } = renderHook(() => useScriptDrawers());
-
-    act(() => {
-      result.current.toggleLeftDrawer('scenes');
-    });
-    expect(result.current.activeLeftDrawer).toBe('scenes');
-
-    act(() => {
-      result.current.toggleLeftDrawer('scenes');
-    });
-    expect(result.current.activeLeftDrawer).toBeNull();
   });
 
   it('bật/tắt ngăn kéo bên phải (toggleRightDrawer)', () => {
@@ -47,19 +27,12 @@ describe('useScriptDrawers', () => {
     expect(result.current.activeRightDrawer).toBeNull();
   });
 
-  it('đóng toàn bộ ngăn kéo (closeAllDrawers)', () => {
-    const { result } = renderHook(() =>
-      useScriptDrawers({ initialLeftDrawer: 'scenes', initialRightDrawer: 'versions' }),
-    );
-
-    expect(result.current.activeLeftDrawer).toBe('scenes');
-    expect(result.current.activeRightDrawer).toBe('versions');
+  it('đóng ngăn kéo (closeRightDrawer)', () => {
+    const { result } = renderHook(() => useScriptDrawers({ initialRightDrawer: 'versions' }));
 
     act(() => {
-      result.current.closeAllDrawers();
+      result.current.closeRightDrawer();
     });
-
-    expect(result.current.activeLeftDrawer).toBeNull();
     expect(result.current.activeRightDrawer).toBeNull();
   });
 });

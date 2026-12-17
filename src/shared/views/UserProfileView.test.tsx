@@ -107,7 +107,7 @@ describe('UserProfileView', () => {
     fireEvent.change(nameInput(), { target: { value: 'Tên khác' } });
     expect(saveButton()).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Hủy bỏ' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Huỷ' }));
     editInfo();
     expect(nameInput()).toHaveValue(profile.username);
     expect(saveButton()).toBeNull();
@@ -307,7 +307,7 @@ describe('UserProfileView', () => {
       ],
     });
     await renderView();
-    fireEvent.click(screen.getByRole('button', { name: 'Xem lịch sử bảo mật' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Lịch sử bảo mật' }));
     const dialog = within(await screen.findByRole('dialog', { name: 'Lịch sử bảo mật' }));
     expect(await dialog.findByText('Đổi mật khẩu')).toBeVisible();
     expect(dialog.getByText('Windows · Chrome · 10.0.0.1')).toBeVisible();
@@ -368,7 +368,7 @@ describe('UserProfileView', () => {
     const projects = [
       ['p', 'Nhà sản xuất', 0, 'overview'],
       ['w', 'Biên kịch', 'Writer', 'overview'],
-      ['a', 'Họa sĩ', 'Artist', 'overview'],
+      ['a', 'Hoạ sĩ', 'Artist', 'overview'],
       ['l', 'Người điền chữ', 'Letterer', 'overview'],
       ['e', 'Biên tập viên', 'Editor', 'overview'],
     ] as const;

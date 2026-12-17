@@ -27,7 +27,7 @@ interface SplitPanelStripProps {
 const ACTION =
   'focus-ring flex h-8 w-8 cursor-pointer items-center justify-center rounded-md transition-colors';
 
-/** Cột Khung: lưới khung của trang, chi tiết khung đang chọn (kèm Phiên bản/AI/Vision) và nút lưu. */
+/** Cột Khung: lưới khung, một dòng cho khung đang chọn (kèm Phiên bản/Vision) và nút lưu. Ảnh lớn đã có trên canvas nên không lặp lại ở đây. */
 export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
   panels,
   artworks,
@@ -88,28 +88,28 @@ export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
             {filled}/{ordered.length}
           </span>
         </div>
-        <div
-          className='mt-2 h-1.5 w-full overflow-hidden rounded-full bg-studio-track'
-          role='progressbar'
-          aria-valuemin={0}
-          aria-valuemax={ordered.length}
-          aria-valuenow={filled}
-          aria-label={t('splitStrip.progressAria', { filled, total: ordered.length })}
-          data-testid='split-strip-progress'
-        >
-          <div className='h-full rounded-full bg-emerald-500' style={{ width: `${percent}%` }} />
-        </div>
-        <div className='mt-2 flex items-center justify-between gap-2 text-xs'>
-          <span className='text-studio-ink-muted'>
-            {t('splitStrip.progressLabel', { filled, total: ordered.length })}
-          </span>
-          {missing > 0 && (
+        {missing > 0 && (
+          <div className='mt-2 flex items-center gap-2'>
+            <div
+              className='h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-studio-track'
+              role='progressbar'
+              aria-valuemin={0}
+              aria-valuemax={ordered.length}
+              aria-valuenow={filled}
+              aria-label={t('splitStrip.progressAria', { filled, total: ordered.length })}
+              data-testid='split-strip-progress'
+            >
+              <div
+                className='h-full rounded-full bg-emerald-500'
+                style={{ width: `${percent}%` }}
+              />
+            </div>
             <button
               type='button'
               aria-pressed={showOnlyMissing}
               onClick={() => setOnlyMissing((v) => !v)}
               data-testid='split-strip-filter-missing'
-              className={`focus-ring rounded-full border px-2 py-0.5 font-semibold cursor-pointer ${
+              className={`focus-ring shrink-0 rounded-full border px-2 py-0.5 text-xs font-semibold cursor-pointer ${
                 showOnlyMissing
                   ? 'border-accent bg-accent-soft text-accent-dark'
                   : 'border-studio-line-soft text-studio-ink-muted hover:bg-studio-paper-warm'
@@ -117,8 +117,8 @@ export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
             >
               {t('splitStrip.filterMissing', { count: missing })}
             </button>
-          )}
-        </div>
+          </div>
+        )}
       </header>
 
       <div className='min-h-0 flex-1 overflow-y-auto custom-scrollbar'>
@@ -157,7 +157,7 @@ export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
                       className='h-full w-full select-none object-cover'
                     />
                   ) : (
-                    <span className='flex h-full w-full items-center justify-center text-studio-ink-faint'>
+                    <span className='flex h-full w-full items-center justify-center text-studio-ink-subtle'>
                       <ImageOff className='h-4 w-4' aria-hidden='true' />
                     </span>
                   )}
@@ -180,14 +180,18 @@ export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
             aria-label={t('splitStrip.panelTitle', { panelNum: selected.panelNum })}
             className='border-t border-studio-line-soft px-3 py-2.5'
           >
-            <div className='flex items-start justify-between gap-2'>
+            <div className='flex items-center justify-between gap-2'>
               <div className='min-w-0'>
-                <h3 className='text-sm font-bold text-studio-ink'>
+                <h3
+                  className='truncate text-sm font-bold text-studio-ink'
+                  title={selected.artwork?.fileName}
+                >
                   {t('splitStrip.panelTitle', { panelNum: selected.panelNum })}
+                  <span className='font-normal text-studio-ink-subtle'>
+                    {' · '}
+                    {selected.artwork?.fileName || t('splitStrip.empty')}
+                  </span>
                 </h3>
-                <p className='mt-0.5 truncate text-xs text-studio-ink-subtle'>
-                  {selected.artwork?.fileName || t('splitStrip.empty')}
-                </p>
                 {selected.isFlagged && (
                   <Badge
                     tone='danger'
@@ -202,6 +206,24 @@ export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
               </div>
               {selected.artwork && (
                 <div className='flex shrink-0 items-center gap-0.5'>
+                  <button
+                    type='button'
+                    onClick={() =>
+                      onPreviewArtwork({
+                        imageUrl: selected.artwork!.imageUrl,
+                        title: t('panelFrame.previewTitle', {
+                          panelNum: selected.panelNum,
+                          fileName: selected.artwork!.fileName,
+                        }),
+                      })
+                    }
+                    data-testid={`split-strip-view-${selected.panelNum}`}
+                    title={t('panelFrame.zoomTitle')}
+                    aria-label={t('panelFrame.zoomAria', { panelNum: selected.panelNum })}
+                    className={`${ACTION} text-studio-ink-muted hover:bg-studio-track`}
+                  >
+                    <Eye className='h-3.5 w-3.5' aria-hidden='true' />
+                  </button>
                   {canEdit && (
                     <>
                       <a
@@ -229,35 +251,6 @@ export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
                 </div>
               )}
             </div>
-            {selected.artwork && (
-              <button
-                type='button'
-                onClick={() =>
-                  onPreviewArtwork({
-                    imageUrl: selected.artwork!.imageUrl,
-                    title: t('panelFrame.previewTitle', {
-                      panelNum: selected.panelNum,
-                      fileName: selected.artwork!.fileName,
-                    }),
-                  })
-                }
-                data-testid={`split-strip-view-${selected.panelNum}`}
-                title={t('panelFrame.zoomTitle')}
-                aria-label={t('panelFrame.zoomAria', { panelNum: selected.panelNum })}
-                className='focus-ring group relative mt-2 block w-full cursor-zoom-in overflow-hidden rounded-md border border-studio-line-soft bg-studio-paper-warm'
-              >
-                <img
-                  src={selected.artwork.imageUrl}
-                  alt={t('splitStrip.imageAlt', { panelNum: selected.panelNum })}
-                  width={256}
-                  height={256}
-                  className='mx-auto max-h-64 w-full select-none object-contain'
-                />
-                <span className='pointer-events-none absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full bg-stone-900/75 text-white transition-colors group-hover:bg-stone-900'>
-                  <Eye className='h-3.5 w-3.5' aria-hidden='true' />
-                </span>
-              </button>
-            )}
           </section>
         ) : (
           <p
@@ -269,7 +262,7 @@ export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
         )}
 
         {React.Children.toArray(children).length > 0 && (
-          <div className='space-y-4 border-t border-studio-line-soft px-3 py-3'>{children}</div>
+          <div className='space-y-3 border-t border-studio-line-soft px-3 py-2.5'>{children}</div>
         )}
       </div>
 

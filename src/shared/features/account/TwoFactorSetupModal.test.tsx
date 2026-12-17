@@ -158,7 +158,7 @@ describe('TwoFactorSetupModal Component', () => {
     );
 
     expect(screen.getByTestId('recovery-codes-left')).toHaveTextContent('2/10');
-    await user.click(screen.getByRole('button', { name: 'Tạo mã khôi phục mới' }));
+    await user.click(screen.getByRole('button', { name: 'Tạo mã mới' }));
     await user.type(screen.getByLabelText('Mã 6 số từ Authenticator'), '654321');
     await user.click(screen.getByRole('button', { name: 'Tạo bộ mã mới' }));
 

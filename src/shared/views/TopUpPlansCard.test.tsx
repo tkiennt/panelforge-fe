@@ -74,7 +74,7 @@ describe('TopUpPlansCard', () => {
 
     expect(await screen.findByText('Combo')).toBeInTheDocument();
     expect(screen.queryByText('Cơ bản')).not.toBeInTheDocument();
-    expect(screen.getByText(/2\.000\.000 token AI kịch bản/)).toBeInTheDocument();
+    expect(screen.getByText(/2\.000\.000 token AI/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Mua bằng Ví' }));
 

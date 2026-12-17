@@ -108,22 +108,22 @@
   --color-landing-orange: #f97316;
   --color-landing-orange-hover: #ea580c;
 
-  /* Admin portal (/admin only) — warm paper, no black surfaces */
-  --color-admin-bg: #f3f0e9;
-  --color-admin-card: #fcfbf8;
-  --color-admin-field: #ffffff;
-  --color-admin-subtle: #f7f4ee;
-  --color-admin-hover: #efebe3;
-  --color-admin-line: #d8d2c5;
+  /* Admin portal (/admin only) — warm peach-cream canvas, crisp white cards, espresso ink */
+  --color-admin-bg: #f9efe6;
+  --color-admin-card: #ffffff;
+  --color-admin-field: #fffaf5;
+  --color-admin-subtle: #f5e8dc;
+  --color-admin-hover: #eedcca;
+  --color-admin-line: #eadbcb;
   --color-admin-accent: #f97316;
   --color-admin-accent-hover: #ea580c;
-  --color-admin-accent-soft: #fff1e6;
+  --color-admin-accent-soft: #ffedd5;
   --color-admin-accent-text: #c2410c;
-  --color-admin-ink: #44403c;
-  --color-admin-ink-strong: #292524;
-  --color-admin-muted: #716b65;
+  --color-admin-ink: #4a3f38;
+  --color-admin-ink-strong: #1f1916;
+  --color-admin-muted: #7c6f66;
   /* Chữ trên nút cam của admin: giữ mực đậm ở cả hai chế độ (≥ 4.5:1 trên cam) */
-  --color-admin-on-accent: #292524;
+  --color-admin-on-accent: #1f1916;
 
   --color-ai-violet: #8b5cf6;
   --color-ai-violet-light: #f5f3ff;

@@ -4,7 +4,7 @@ import { Alert, Spinner } from '@/shared/ui';
 import { AlertTriangle, CheckCircle2, Eye, MessageSquareWarning } from 'lucide-react';
 import { assignmentService } from '@/services/assignment.service';
 import { useTranslation } from '@/lib/i18n';
-import type { AssetReferenceDto, ChangeRequestDto, PanelDto, SubmissionDto } from '@/types';
+import type { AssetReferenceDto, ChangeRequestDto, PanelDto } from '@/types';
 import { describeRegion, errorMessage, isOverdue, isReviewerRole } from './collaborationRules';
 
 interface ChangeRequestPanelProps {
@@ -12,7 +12,6 @@ interface ChangeRequestPanelProps {
   changeRequests: ChangeRequestDto[];
   artworks?: AssetReferenceDto[];
   panels?: PanelDto[];
-  submissions?: SubmissionDto[];
   userId?: string | null;
   workspaceRole?: string | null;
   onSelectChangeRequest?: (cr: ChangeRequestDto) => void;
@@ -76,7 +75,6 @@ export const ChangeRequestPanel: React.FC<ChangeRequestPanelProps> = ({
   changeRequests,
   artworks = [],
   panels = [],
-  submissions = [],
   userId,
   workspaceRole,
   onSelectChangeRequest,
@@ -172,15 +170,9 @@ export const ChangeRequestPanel: React.FC<ChangeRequestPanelProps> = ({
           const overdue = st === 'Open' && isOverdue(cr.dueDate);
           const active = form?.id === cr.id ? form : null;
 
-          let targetArtwork: AssetReferenceDto | undefined;
-          if (cr.assetReferenceId) {
-            targetArtwork = artworks.find((a) => a.id === cr.assetReferenceId);
-          } else if (cr.submissionId && submissions.length > 0) {
-            const sub = submissions.find((s) => s.id === cr.submissionId);
-            if (sub?.artworkReferenceIds?.length) {
-              targetArtwork = artworks.find((a) => sub.artworkReferenceIds.includes(a.id));
-            }
-          }
+          const targetArtwork: AssetReferenceDto | undefined = cr.assetReferenceId
+            ? artworks.find((a) => a.id === cr.assetReferenceId)
+            : undefined;
           const targetVersion = targetArtwork?.versionNumber;
           const matchedPanel = cr.panelId ? panels.find((p) => p.id === cr.panelId) : null;
 

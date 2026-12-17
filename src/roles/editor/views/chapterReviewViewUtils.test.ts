@@ -4,9 +4,9 @@ import {
   parseRegionBox,
   findIntersectingPanelIds,
   isRegionOverlappingText,
-  suggestTargetAssignment,
+  suggestTargetTask,
 } from './chapterReviewViewUtils';
-import type { AssignmentDto, PanelDto } from '@/types';
+import type { PanelDto, ReviewTask } from '@/types';
 import type { ElementSnapshotDto } from '@/services/element.service';
 import type { PipelineStageDto } from '@/services/pipeline.service';
 
@@ -142,7 +142,7 @@ describe('chapterReviewViewUtils', () => {
     });
   });
 
-  describe('isRegionOverlappingText và suggestTargetAssignment', () => {
+  describe('isRegionOverlappingText và suggestTargetTask', () => {
     const elements: ElementSnapshotDto[] = [
       {
         elementId: 'el-bubble-1',
@@ -196,48 +196,45 @@ describe('chapterReviewViewUtils', () => {
       },
     ];
 
-    const assignments: AssignmentDto[] = [
+    const assignments: ReviewTask[] = [
       {
         id: 'as-ink',
         seriesId: 's1',
         chapterId: 'c1',
-        entityType: 'Page',
-        targetEntityId: 'page-1',
+        pageId: 'page-1',
         pipelineStageId: 'st-ink',
+        stageName: 'ink',
+        stageOrder: 1,
         assigneeUserId: 'artist-1',
         assignedRole: 'ARTIST',
         brief: 'Vẽ mực trang 1',
-        priority: 'Medium',
         status: 'Approved',
-        createdAt: '2026-10-17T00:00:00Z',
       },
       {
         id: 'as-color',
         seriesId: 's1',
         chapterId: 'c1',
-        entityType: 'Page',
-        targetEntityId: 'page-1',
+        pageId: 'page-1',
         pipelineStageId: 'st-color',
+        stageName: 'color',
+        stageOrder: 1,
         assigneeUserId: 'colorist-1',
         assignedRole: 'ARTIST',
         brief: 'Tô màu trang 1',
-        priority: 'Medium',
         status: 'Approved',
-        createdAt: '2026-10-17T00:00:00Z',
       },
       {
         id: 'as-letter',
         seriesId: 's1',
         chapterId: 'c1',
-        entityType: 'Page',
-        targetEntityId: 'page-1',
+        pageId: 'page-1',
         pipelineStageId: 'st-letter',
+        stageName: 'letter',
+        stageOrder: 1,
         assigneeUserId: 'letterer-1',
         assignedRole: 'LETTERER',
         brief: 'Chèn chữ trang 1',
-        priority: 'Medium',
         status: 'Approved',
-        createdAt: '2026-10-17T00:00:00Z',
       },
     ];
 
@@ -246,14 +243,7 @@ describe('chapterReviewViewUtils', () => {
       const textOverlapBox = { x: 0.52, y: 0.11, w: 0.1, h: 0.08 };
       expect(isRegionOverlappingText(textOverlapBox, elements, 1200, 1800)).toBe(true);
 
-      const targetId = suggestTargetAssignment(
-        textOverlapBox,
-        assignments,
-        elements,
-        stages,
-        1200,
-        1800,
-      );
+      const targetId = suggestTargetTask(textOverlapBox, assignments, elements, stages, 1200, 1800);
       expect(targetId).toBe('as-letter');
     });
 
@@ -262,7 +252,7 @@ describe('chapterReviewViewUtils', () => {
       const artBox = { x: 0.1, y: 0.7, w: 0.2, h: 0.2 };
       expect(isRegionOverlappingText(artBox, elements, 1200, 1800)).toBe(false);
 
-      const targetId = suggestTargetAssignment(artBox, assignments, elements, stages, 1200, 1800);
+      const targetId = suggestTargetTask(artBox, assignments, elements, stages, 1200, 1800);
       expect(targetId).toBe('as-color');
     });
   });

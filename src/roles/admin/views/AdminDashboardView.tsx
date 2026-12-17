@@ -1,427 +1,472 @@
-import { useQuery } from '@tanstack/react-query';
-import { paymentService } from '@/services/payment.service';
-import { adminDetailService } from '@/services/adminDetail.service';
-import { SIGNAL_TARGET } from './modules/details/SystemHealthView';
-import { paymentsKey } from '@/shared/features/payments/paymentKeys';
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
-  Users,
-  Shield,
-  Landmark,
-  Cpu,
-  Layers,
-  RefreshCw,
-  HardDrive,
-  List,
+  AlertTriangle,
+  ArrowDownLeft,
+  CheckCircle2,
   ChevronRight,
-  AlertCircle,
-  Inbox,
+  Cpu,
+  HardDrive,
+  Package,
+  RefreshCw,
+  Wallet,
 } from 'lucide-react';
-import { adminService, SystemStatsResponse } from '@/services/admin.service';
-import { formatBytes, quotaService, AdminResourceOverviewDto } from '@/services/quota.service';
-import { HealthBadge } from './modules/resources/ResourceUi';
-import { cn } from '@/lib/utils';
+import {
+  adminService,
+  type PlatformMonthlyRevenueDto,
+  type StorageUsageDto,
+} from '@/services/admin.service';
+import { adminDetailService, type SystemHealthDto } from '@/services/adminDetail.service';
+import { paymentService, type PaymentTransactionDto } from '@/services/payment.service';
+import { quotaService, type AdminResourceOverviewDto } from '@/services/quota.service';
 import { useTranslation } from '@/lib/i18n';
-import { AdminButton, AdminCard, AdminPageHeader, AdminStat } from './components/AdminUi';
-import { adminFocusRing } from './components/adminUiStyles';
-import { OperationsInsights } from './components/OperationsInsights';
-import { EmailHealthAlert } from './modules/EmailHealthAlert';
+import { cn } from '@/lib/utils';
+import { AdminAnchorStrip, AdminButton, AdminCard, AdminPageHeader } from './components/AdminUi';
+import { SalesInflowCard } from './components/SalesCharts';
+import { BulletBar, DashboardErrorState } from '@/shared/ui/dashboard';
 
-interface AdminDashboardViewProps {
-  onNavigate?: (params: Record<string, string>) => void;
-  onNavigateToUsers?: () => void;
-  onNavigateToSettings?: () => void;
-  onNavigateToAudit?: () => void;
-  onNavigateToSessionPolicy?: () => void;
-  onNavigateToPayments?: () => void;
-  onNavigateToStorage?: () => void;
-  /** Mở Tài nguyên với query phụ (view=requests, filter=attention…). */
-  onNavigateToResources?: (extra?: Record<string, string>) => void;
-  onNavigateToEmailSettings?: () => void;
-  onNavigateToEmailLogs?: () => void;
+function formatBytes(bytes: number): string {
+  if (bytes === 0) return '0 B';
+  const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+  const i = Math.min(units.length - 1, Math.floor(Math.log(Math.abs(bytes)) / Math.log(1024)));
+  return `${(bytes / 1024 ** i).toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
 }
 
-export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({
-  onNavigate,
-  onNavigateToUsers,
-  onNavigateToSettings,
-  onNavigateToAudit,
-  onNavigateToSessionPolicy,
-  onNavigateToPayments,
-  onNavigateToStorage,
-  onNavigateToResources,
-  onNavigateToEmailSettings,
-  onNavigateToEmailLogs,
-}) => {
+type NeedTone = 'danger' | 'warning';
+
+interface NeedItem {
+  key: string;
+  count: number;
+  href: string;
+  tone: NeedTone;
+  /** Đếm trong 24 giờ gần nhất thay vì tồn đọng hiện tại. */
+  recent?: boolean;
+}
+
+const linkClass =
+  'inline-flex items-center gap-1 text-xs font-semibold text-admin-accent-text hover:underline cursor-pointer';
+
+export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }> = () => {
+  const navigate = useNavigate();
   const { t, lang } = useTranslation();
-  const locale = lang === 'en' ? 'en-US' : 'vi-VN';
-  const now = new Date();
-  const from = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)).toISOString();
-  const to = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1)).toISOString();
-  const sales = useQuery({
-    queryKey: [...paymentsKey(null), 'monthly', from],
-    queryFn: () => paymentService.getPayments(null, { from, to, pageSize: 1 }),
-    retry: false,
-  });
-  const health = useQuery({
-    queryKey: ['adminSystemHealth'],
-    queryFn: () => adminDetailService.getSystemHealth(),
-    retry: false,
-    refetchInterval: 60000,
-  });
-  const signals = (health.data?.signals ?? [])
-    .filter((s) => s.count > 0 && s.key !== 'pendingQuotaRequests')
-    .sort((a, b) => Number(b.warning) - Number(a.warning) || b.count - a.count);
-  const month = sales.data?.summary;
-  const [stats, setStats] = useState<SystemStatsResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
-  const [lastRefreshed, setLastRefreshed] = useState<Date | null>(null);
-
+  const [health, setHealth] = useState<SystemHealthDto | null>(null);
+  const [monthly, setMonthly] = useState<PlatformMonthlyRevenueDto[]>([]);
+  const [storage, setStorage] = useState<StorageUsageDto | null>(null);
   const [resources, setResources] = useState<AdminResourceOverviewDto | null>(null);
+  const [forecasts, setForecasts] = useState<
+    { workspaceId: string; name: string; daysRemaining: number }[]
+  >([]);
+  const [aiMonth, setAiMonth] = useState({ calls: 0, tokens: 0, costUsd: 0 });
+  const [recentTx, setRecentTx] = useState<PaymentTransactionDto[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-  const fetchStats = useCallback(async () => {
+  const num = (v: number) => v.toLocaleString(lang);
+  const vnd = (v: number) => `${num(v)} ₫`;
+
+  // Dự báo ngày hết chỉ có khi Studio có lịch sử tải lên; Studio đã vượt ngưỡng cảnh báo vẫn phải hiện.
+  const threshold = resources?.warningThresholdPercent ?? 80;
+  const nearStudios = (resources?.studios ?? [])
+    .filter(
+      (s) =>
+        !s.storage.isUnlimited &&
+        s.storage.quota > 0 &&
+        ((s.storage.percentUsed ?? 0) >= threshold ||
+          forecasts.some((f) => f.workspaceId === s.workspaceId)),
+    )
+    .map((s) => ({
+      workspaceId: s.workspaceId,
+      name: s.name,
+      used: s.storage.used,
+      quota: s.storage.quota,
+      percent: s.storage.percentUsed ?? 0,
+      daysRemaining: forecasts.find((f) => f.workspaceId === s.workspaceId)?.daysRemaining ?? null,
+    }))
+    .sort((a, b) => b.percent - a.percent);
+
+  const load = async () => {
     setLoading(true);
-    setError(false);
-    // Hai nguồn độc lập: một bên lỗi vẫn hiện bên còn lại.
-    const [statsResult, resourceResult] = await Promise.allSettled([
-      adminService.fetchSystemStats(),
-      quotaService.getResources(),
-    ]);
-    if (statsResult.status === 'fulfilled') setStats(statsResult.value);
-    else setStats(null);
-    if (resourceResult.status === 'fulfilled') setResources(resourceResult.value);
-    else setResources(null);
-    if (statsResult.status === 'rejected' || resourceResult.status === 'rejected') {
-      console.error('Failed to load admin overview:', statsResult, resourceResult);
-      setError(true);
-    } else {
-      setLastRefreshed(new Date());
+    setError(null);
+    try {
+      const now = new Date();
+      const monthStart = new Date(
+        Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1),
+      ).toISOString();
+      const [h, m, st, res, stats, aiUsage, payments] = await Promise.all([
+        adminDetailService.getSystemHealth(),
+        adminService.getPlatformMonthlyRevenue(12),
+        adminService.getStorageUsage().catch(() => null),
+        quotaService.getResources().catch(() => null),
+        adminService.getSystemStats().catch(() => null),
+        adminService.getAiUsage({ from: monthStart }).catch(() => null),
+        paymentService.getPayments(null, { pageIndex: 1, pageSize: 5 }).catch(() => null),
+      ]);
+      setHealth(h);
+      setMonthly(m);
+      setStorage(st);
+      setResources(res);
+      setForecasts(stats?.forecasts ?? []);
+      // Gộp mọi API (chữ, ảnh, dịch) của mọi Studio: đây là mức sử dụng AI chung của nền tảng.
+      setAiMonth(
+        (aiUsage ?? []).reduce(
+          (acc, row) => ({
+            calls: acc.calls + row.callCount,
+            tokens: acc.tokens + row.totalTokens,
+            costUsd: acc.costUsd + row.totalCostUsd,
+          }),
+          { calls: 0, tokens: 0, costUsd: 0 },
+        ),
+      );
+      setRecentTx(payments?.items ?? []);
+    } catch (e: any) {
+      setError(e?.message ?? t('admin.home.loadError'));
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
-  }, []);
-
-  const attention = (resources?.studios ?? [])
-    .filter((s) => s.health !== 'Ok')
-    .sort((a, b) => (a.health === b.health ? 0 : a.health === 'Exhausted' ? -1 : 1))
-    .slice(0, 6);
+  };
 
   useEffect(() => {
-    fetchStats();
-  }, [fetchStats]);
+    void load();
+  }, []);
 
-  const value = (n?: number) => (stats ? (n ?? 0).toLocaleString(locale) : loading ? '…' : '—');
+  const title = t('admin.nav.items.dashboard');
 
-  const shortcuts = [
-    {
-      label: t('admin.overview.shortcuts.users.label'),
-      desc: t('admin.overview.shortcuts.users.desc'),
-      icon: Users,
-      onClick: onNavigateToUsers,
-    },
-    {
-      label: t('admin.overview.shortcuts.aiConfig.label'),
-      desc: t('admin.overview.shortcuts.aiConfig.desc'),
-      icon: Cpu,
-      onClick: onNavigateToSettings,
-    },
-    {
-      label: t('admin.overview.shortcuts.storage.label'),
-      desc: t('admin.overview.shortcuts.storage.desc'),
-      icon: HardDrive,
-      onClick: onNavigateToStorage,
-    },
-    {
-      label: t('admin.overview.shortcuts.sessionPolicy.label'),
-      desc: t('admin.overview.shortcuts.sessionPolicy.desc'),
-      icon: Shield,
-      onClick: onNavigateToSessionPolicy,
-    },
-    {
-      label: t('admin.overview.shortcuts.payments.label'),
-      desc: t('admin.overview.shortcuts.payments.desc'),
-      icon: Landmark,
-      onClick: onNavigateToPayments,
-    },
-    {
-      label: t('admin.overview.shortcuts.audit.label'),
-      desc: t('admin.overview.shortcuts.audit.desc'),
-      icon: List,
-      onClick: onNavigateToAudit,
-    },
-  ];
+  if (error) {
+    return (
+      <div className='space-y-6'>
+        <AdminPageHeader title={title} />
+        <DashboardErrorState description={error} onRetry={() => load()} />
+      </div>
+    );
+  }
+
+  const sig = (key: string) => health?.signals.find((s) => s.key === key)?.count ?? 0;
+
+  // Việc tồn đọng và sự cố 24 giờ chung một danh sách: Admin chỉ thấy dòng nào cần mở để xử lý.
+  const needs: NeedItem[] = (
+    [
+      {
+        key: 'paymentExceptions',
+        count: sig('paymentExceptions'),
+        href: '/admin/transactions?view=exceptions',
+        tone: 'danger',
+      },
+      {
+        key: 'aiAuthFailing',
+        count: sig('aiAuthFailing'),
+        href: '/admin/ai/providers',
+        tone: 'danger',
+      },
+      {
+        key: 'aiCallsFailed24h',
+        count: sig('aiCallsFailed24h'),
+        href: '/admin/ai/usage',
+        tone: 'danger',
+        recent: true,
+      },
+      {
+        key: 'exports',
+        count: sig('exportsFailed24h') + sig('exportsStuck'),
+        href: '/admin/health',
+        tone: 'danger',
+        recent: true,
+      },
+      {
+        key: 'emailsFailed24h',
+        count: sig('emailsFailed24h'),
+        href: '/admin/email-logs?result=failed',
+        tone: 'danger',
+        recent: true,
+      },
+      {
+        key: 'sepayReconciliationMismatch',
+        count: sig('sepayReconciliationMismatch'),
+        href: '/admin/transactions?view=reconciliation',
+        tone: 'warning',
+      },
+      {
+        key: 'paymentDisputes',
+        count: sig('paymentDisputes'),
+        href: '/admin/transactions?view=exceptions',
+        tone: 'warning',
+      },
+      {
+        key: 'aiRoutesMissing',
+        count: sig('aiRoutesMissing'),
+        href: '/admin/ai/routes',
+        tone: 'warning',
+      },
+      { key: 'aiRunsStuck', count: sig('aiRunsStuck'), href: '/admin/ai/usage', tone: 'warning' },
+      {
+        key: 'aiFallback24h',
+        count: sig('aiFallback24h'),
+        href: '/admin/ai/routes',
+        tone: 'warning',
+        recent: true,
+      },
+      {
+        key: 'studiosExhausted',
+        count: resources?.exhaustedStudios ?? 0,
+        href: '/admin/studios',
+        tone: 'warning',
+      },
+    ] satisfies NeedItem[]
+  ).filter((item) => item.count > 0);
+
+  const currentMonth = monthly.find((m) => m.isCurrentMonth) ?? monthly[monthly.length - 1];
+
+  const txLabel = (tx: PaymentTransactionDto) => t(`admin.details.user.txType.${tx.type}`, tx.type);
 
   return (
-    <>
+    <div className='space-y-6'>
       <AdminPageHeader
-        title={t('admin.overview.title')}
+        title={title}
         actions={
-          <>
-            {lastRefreshed && (
-              <span className='text-xs text-admin-muted tabular-nums'>
-                {t('admin.overview.updatedAt', { time: lastRefreshed.toLocaleTimeString(locale) })}
-              </span>
-            )}
-            <AdminButton
-              onClick={() => {
-                void fetchStats();
-                void sales.refetch();
-                void health.refetch();
-              }}
-              isLoading={loading}
-              icon={<RefreshCw className='w-4 h-4' />}
-            >
-              {t('admin.overview.refresh')}
-            </AdminButton>
-          </>
-        }
-      />
-
-      {error && (
-        <div
-          role='alert'
-          className='flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl border border-red-200 bg-red-50 text-sm text-red-800'
-        >
-          <span className='flex items-center gap-2'>
-            <AlertCircle className='w-4 h-4 shrink-0' aria-hidden />
-            {t('admin.overview.errorLoading')}
-          </span>
-          <AdminButton size='sm' variant='danger' onClick={fetchStats}>
-            {t('admin.overview.retry')}
-          </AdminButton>
-        </div>
-      )}
-
-      <EmailHealthAlert
-        onOpenSettings={onNavigateToEmailSettings}
-        onOpenLogs={onNavigateToEmailLogs}
-      />
-
-      <div className='grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4'>
-        <AdminStat
-          label={t('admin.overview.totalUsers')}
-          value={value(stats?.totalUsers)}
-          icon={<Users className='w-5 h-5' />}
-        />
-        <AdminStat
-          label={
-            lang === 'vi' ? 'Doanh thu gói tháng này · UTC' : 'Package revenue this month · UTC'
-          }
-          value={
-            month
-              ? new Intl.NumberFormat(locale, { style: 'currency', currency: 'VND' }).format(
-                  month.totalRevenueVnd,
-                )
-              : sales.isLoading
-                ? '…'
-                : '—'
-          }
-          icon={<Landmark className='w-5 h-5' />}
-        />
-        <AdminStat
-          label={lang === 'vi' ? 'Đơn đã thanh toán tháng này' : 'Paid orders this month'}
-          value={
-            month ? month.paidTransactionsCount.toLocaleString(locale) : sales.isLoading ? '…' : '—'
-          }
-          icon={<Inbox className='w-5 h-5' />}
-        />
-        <AdminStat
-          label={t('admin.overview.studios')}
-          value={value(stats?.totalWorkspaces)}
-          hint={
-            stats
-              ? t('admin.overview.membersCount', {
-                  count: stats.totalWorkspaceMembers.toLocaleString(locale),
-                })
-              : undefined
-          }
-          icon={<Layers className='w-5 h-5' />}
-        />
-      </div>
-
-      <div className='grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4'>
-        <AdminStat
-          label={t('admin.overview.resources.storageUsed')}
-          value={resources ? formatBytes(resources.totalStorageUsedBytes, locale) : '—'}
-          icon={<HardDrive className='w-5 h-5' />}
-        />
-        <AdminStat
-          label={t('admin.overview.resources.tokensMonth')}
-          value={resources ? resources.totalTokensUsedThisMonth.toLocaleString(locale) : '—'}
-          hint={
-            resources
-              ? t('admin.overview.resources.imagesMonth', {
-                  count: resources.totalImagesThisMonth.toLocaleString(locale),
-                })
-              : undefined
-          }
-          icon={<Cpu className='w-5 h-5' />}
-        />
-        <AdminStat
-          label={t('admin.overview.resources.attention')}
-          value={
-            resources
-              ? (resources.nearLimitStudios + resources.exhaustedStudios).toLocaleString(locale)
-              : '—'
-          }
-          icon={<AlertCircle className='w-5 h-5' />}
-        />
-        <AdminStat
-          label={t('admin.overview.resources.pendingRequests')}
-          value={resources ? resources.pendingRequests.toLocaleString(locale) : '—'}
-          icon={<Inbox className='w-5 h-5' />}
-        />
-      </div>
-
-      <AdminCard
-        title={t('admin.overview.attention.title')}
-        actions={
-          <AdminButton size='sm' onClick={() => onNavigateToResources?.({ filter: 'attention' })}>
-            {t('admin.overview.attention.viewAll')}
-          </AdminButton>
-        }
-        bodyClassName='p-2'
-      >
-        {(sales.isError || health.isError) && (
           <AdminButton
+            variant='secondary'
             size='sm'
-            onClick={() => {
-              void sales.refetch();
-              void health.refetch();
-            }}
+            onClick={() => void load()}
+            isLoading={loading}
+            icon={<RefreshCw className='size-3.5' />}
           >
-            {lang === 'vi' ? 'Dữ liệu chưa đầy đủ · Thử lại' : 'Partial data · Retry'}
+            {t('admin.home.reload')}
           </AdminButton>
-        )}
-        {health.data?.dependencies
-          .filter((d) => d.status !== 'Healthy')
-          .map((d) => (
-            <AdminButton
-              key={d.key}
-              size='sm'
-              onClick={() => onNavigate?.({ tab: 'system-health' })}
-            >
-              {t('admin.health.dependency.' + d.key)} · {t('admin.health.status.' + d.status)}
-            </AdminButton>
-          ))}
-        {signals.map((s) => (
-          <div
-            key={s.key}
-            className='flex flex-wrap items-center justify-between gap-2 p-3 text-sm'
-          >
-            <span>
-              {t('admin.health.signal.' + s.key + '.label')} · <strong>{s.count}</strong>
-            </span>
-            <AdminButton
-              size='sm'
-              onClick={() => onNavigate?.(SIGNAL_TARGET[s.key] ?? { tab: 'system-health' })}
-            >
-              {t('admin.health.open')}
-            </AdminButton>
-          </div>
-        ))}
-        {!resources ? (
-          <p className='px-3 py-4 text-sm text-admin-muted'>
-            {loading ? t('admin.overview.attention.loading') : '—'}
-          </p>
-        ) : attention.length === 0 && resources.pendingRequests === 0 ? (
-          signals.length || health.isError || health.isLoading ? null : (
-            <p className='px-3 py-4 text-sm text-admin-muted'>
-              {t('admin.overview.attention.none')}
-            </p>
-          )
-        ) : (
-          <ul className='divide-y divide-admin-line'>
-            {resources.pendingRequests > 0 && (
-              <li>
-                <button
-                  type='button'
-                  onClick={() => onNavigateToResources?.({ view: 'requests' })}
-                  className={cn(
-                    'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-sm hover:bg-admin-hover cursor-pointer',
-                    adminFocusRing,
-                  )}
-                >
-                  <Inbox className='w-4 h-4 text-admin-accent-text shrink-0' aria-hidden />
-                  <span className='flex-1 min-w-0'>
-                    {t('admin.overview.attention.pending', { count: resources.pendingRequests })}
-                  </span>
-                  <ChevronRight className='w-4 h-4 text-admin-muted shrink-0' aria-hidden />
-                </button>
-              </li>
-            )}
-            {attention.map((s) => (
-              <li key={s.workspaceId}>
-                <button
-                  type='button'
-                  onClick={() => onNavigateToResources?.({ studio: s.workspaceId })}
-                  className={cn(
-                    'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left text-sm hover:bg-admin-hover cursor-pointer',
-                    adminFocusRing,
-                  )}
-                >
-                  <HealthBadge health={s.health} />
-                  <span className='flex-1 min-w-0 truncate font-medium' title={s.name}>
-                    {s.name}
-                  </span>
-                  <span className='text-xs text-admin-muted tabular-nums shrink-0'>
-                    {[
-                      s.storage.percentUsed != null &&
-                        `${t('admin.overview.attention.storage')} ${Math.round(s.storage.percentUsed)}%`,
-                      s.aiTokens?.percentUsed != null &&
-                        `${t('admin.overview.attention.tokens')} ${Math.round(s.aiTokens.percentUsed)}%`,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                  </span>
-                  <ChevronRight className='w-4 h-4 text-admin-muted shrink-0' aria-hidden />
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </AdminCard>
+        }
+      />
 
-      {stats && (
-        <OperationsInsights
-          stats={stats}
-          resources={resources}
-          onStudio={(studio) => onNavigateToResources?.({ studio })}
-        />
-      )}
-      <AdminCard title={t('admin.overview.actionsTitle')} bodyClassName='p-2'>
-        <ul className='grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-1'>
-          {shortcuts.map((s) => {
-            const Icon = s.icon;
-            return (
-              <li key={s.label}>
-                <button
-                  type='button'
-                  onClick={s.onClick}
-                  className={cn(
-                    'w-full min-h-16 flex items-center gap-3 px-3 py-3 rounded-xl text-left hover:bg-admin-hover transition-colors cursor-pointer group',
-                    adminFocusRing,
-                  )}
-                >
-                  <span className='w-10 h-10 rounded-xl bg-admin-accent-soft text-admin-accent-text flex items-center justify-center shrink-0'>
-                    <Icon className='w-5 h-5' aria-hidden />
-                  </span>
-                  <span className='min-w-0 flex-1'>
-                    <span className='block text-sm font-semibold text-admin-ink-strong'>
-                      {s.label}
+      <div className='grid grid-cols-1 lg:grid-cols-12 gap-5 items-start'>
+        <AdminCard
+          title={t('admin.home.needsTitle')}
+          actions={
+            <button type='button' onClick={() => navigate('/admin/health')} className={linkClass}>
+              <span>{t('admin.nav.items.systemHealth')}</span>
+              <ChevronRight className='size-3.5' />
+            </button>
+          }
+          className='lg:col-span-7'
+          bodyClassName='p-0'
+        >
+          {loading && !health ? (
+            <p className='px-5 py-4 text-sm text-admin-muted'>{t('admin.details.loading')}</p>
+          ) : needs.length === 0 ? (
+            <p className='flex items-center gap-2.5 px-5 py-4 text-sm text-emerald-700'>
+              <CheckCircle2 className='size-4 shrink-0' aria-hidden />
+              {t('admin.home.needsEmpty')}
+            </p>
+          ) : (
+            <ul className='divide-y divide-admin-line/70'>
+              {needs.map((item) => (
+                <li key={item.key}>
+                  <button
+                    type='button'
+                    onClick={() => navigate(item.href)}
+                    className={cn(
+                      'w-full flex items-center gap-3 border-l-4 px-5 py-3 text-left cursor-pointer hover:bg-orange-50/50 transition-colors',
+                      item.tone === 'danger' ? 'border-l-rose-400' : 'border-l-amber-400',
+                    )}
+                  >
+                    <AlertTriangle
+                      className={cn(
+                        'size-4 shrink-0',
+                        item.tone === 'danger' ? 'text-rose-600' : 'text-amber-600',
+                      )}
+                      aria-hidden
+                    />
+                    <span className='min-w-0 flex-1'>
+                      <span className='block text-sm font-semibold text-admin-ink-strong'>
+                        {t(`admin.home.needs.${item.key}`)}
+                      </span>
+                      {item.recent && (
+                        <span className='block text-xs text-admin-muted'>
+                          {t('admin.home.last24h')}
+                        </span>
+                      )}
                     </span>
-                    <span className='block text-sm text-admin-muted'>{s.desc}</span>
-                  </span>
-                  <ChevronRight
-                    className='w-4 h-4 text-admin-muted group-hover:text-admin-accent-text shrink-0'
-                    aria-hidden
-                  />
-                </button>
-              </li>
-            );
-          })}
-        </ul>
-      </AdminCard>
-    </>
+                    <span className='text-lg font-bold tabular-nums text-admin-ink-strong'>
+                      {num(item.count)}
+                    </span>
+                    <ChevronRight className='size-4 shrink-0 text-admin-muted' aria-hidden />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </AdminCard>
+
+        <AdminCard
+          title={t('admin.home.nearTitle')}
+          actions={
+            <button type='button' onClick={() => navigate('/admin/studios')} className={linkClass}>
+              <span>{t('admin.home.all')}</span>
+              <ChevronRight className='size-3.5' />
+            </button>
+          }
+          className='lg:col-span-5'
+          bodyClassName='p-0'
+        >
+          {nearStudios.length === 0 ? (
+            <p className='px-5 py-4 text-sm text-admin-muted'>{t('admin.home.nearEmpty')}</p>
+          ) : (
+            <ul className='divide-y divide-admin-line/70'>
+              {nearStudios.slice(0, 5).map((f) => (
+                <li key={f.workspaceId}>
+                  <button
+                    type='button'
+                    onClick={() => navigate(`/admin/studios/${encodeURIComponent(f.workspaceId)}`)}
+                    className='w-full px-5 py-3 text-left cursor-pointer hover:bg-orange-50/50 transition-colors'
+                  >
+                    <span className='flex items-baseline justify-between gap-3'>
+                      <span className='truncate text-sm font-semibold text-admin-ink-strong'>
+                        {f.name}
+                      </span>
+                      <span className='shrink-0 text-xs font-medium tabular-nums text-admin-ink-strong'>
+                        {f.daysRemaining !== null
+                          ? t('admin.home.daysLeft', { count: f.daysRemaining })
+                          : `${Math.round(f.percent)}%`}
+                      </span>
+                    </span>
+                    <span className='mt-2 flex items-center gap-3'>
+                      <span className='min-w-0 flex-1'>
+                        <BulletBar
+                          segments={[
+                            {
+                              value: f.used,
+                              className: 'bg-[var(--color-admin-accent,#F97316)]',
+                            },
+                          ]}
+                          target={Math.max(f.quota, 1)}
+                          max={Math.max(f.quota, f.used, 1)}
+                          label={t('admin.home.storageOf', { name: f.name })}
+                        />
+                      </span>
+                      <span className='shrink-0 text-xs tabular-nums text-admin-muted'>
+                        {formatBytes(f.used)} / {formatBytes(f.quota)}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </AdminCard>
+      </div>
+
+      <AdminAnchorStrip
+        title={
+          currentMonth
+            ? t('admin.home.monthTitle', { month: currentMonth.month.slice(5) })
+            : t('admin.home.thisMonth')
+        }
+        items={[
+          {
+            label: t('admin.home.topups'),
+            value: vnd(currentMonth?.topupsVnd ?? 0),
+            icon: <Wallet className='size-5' />,
+          },
+          {
+            label: t('admin.home.packages'),
+            value: vnd(currentMonth?.packagesVnd ?? 0),
+            icon: <Package className='size-5' />,
+          },
+          {
+            label: t('admin.home.ai'),
+            value: t('admin.home.aiCalls', { count: num(aiMonth.calls) }),
+            hint: t('admin.home.aiHint', {
+              tokens: num(aiMonth.tokens),
+              cost: aiMonth.costUsd.toFixed(2),
+            }),
+            icon: <Cpu className='size-5' />,
+          },
+          {
+            label: t('admin.home.r2'),
+            value: storage ? formatBytes(storage.totalBytes) : t('admin.home.notMeasured'),
+            hint: storage?.measuredAtUtc
+              ? t('admin.home.measuredAt', {
+                  time: new Date(storage.measuredAtUtc).toLocaleTimeString(lang, {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  }),
+                })
+              : undefined,
+            icon: <HardDrive className='size-5' />,
+          },
+        ]}
+      />
+
+      <div className='grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch'>
+        <div className='lg:col-span-8'>
+          <SalesInflowCard className='h-full' />
+        </div>
+
+        <AdminCard
+          title={t('admin.home.txTitle')}
+          actions={
+            <button
+              type='button'
+              onClick={() => navigate('/admin/transactions')}
+              className={linkClass}
+            >
+              <span>{t('admin.home.ledger')}</span>
+              <ChevronRight className='size-3.5' />
+            </button>
+          }
+          className='lg:col-span-4 h-full'
+        >
+          {recentTx.length === 0 ? (
+            <p className='text-sm text-admin-muted'>{t('admin.home.txEmpty')}</p>
+          ) : (
+            <ul className='divide-y divide-admin-line/60'>
+              {recentTx.slice(0, 5).map((tx) => {
+                const isTopup = tx.type === 'Topup';
+                const isRefund = tx.type === 'Refund';
+                return (
+                  <li
+                    key={tx.id}
+                    className='flex items-center justify-between gap-3 py-2.5 first:pt-0 last:pb-0'
+                  >
+                    <div className='flex items-center gap-3 min-w-0'>
+                      <span
+                        className={cn(
+                          'inline-flex size-8.5 shrink-0 items-center justify-center rounded-xl',
+                          isTopup
+                            ? 'bg-emerald-100 text-emerald-700'
+                            : isRefund
+                              ? 'bg-amber-100 text-amber-700'
+                              : 'bg-admin-accent-soft text-admin-accent-text',
+                        )}
+                        aria-hidden='true'
+                      >
+                        {isTopup ? (
+                          <ArrowDownLeft className='size-4' />
+                        ) : (
+                          <Package className='size-4' />
+                        )}
+                      </span>
+                      <div className='min-w-0'>
+                        <div className='text-sm font-semibold text-admin-ink-strong truncate'>
+                          {txLabel(tx)}
+                        </div>
+                        <div className='text-xs text-admin-muted truncate'>
+                          {tx.readerEmail || tx.readerName}
+                        </div>
+                      </div>
+                    </div>
+                    <div className='text-right shrink-0'>
+                      <div className='text-sm font-bold tabular-nums text-admin-ink-strong'>
+                        {isRefund ? '−' : '+'}
+                        {vnd(tx.amountVnd)}
+                      </div>
+                      <div className='text-xs tabular-nums text-admin-muted'>
+                        {new Date(tx.confirmedAt ?? tx.createdAt).toLocaleDateString(lang)}
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </AdminCard>
+      </div>
+    </div>
   );
 };

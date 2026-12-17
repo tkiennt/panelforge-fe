@@ -305,6 +305,10 @@ export interface AttentionKpis {
   waitingReview: number;
   dueSoon: number;
   noDue: number;
+  /** Việc chưa duyệt, mẫu số cho thanh trễ hạn và chờ duyệt. */
+  openTasks: number;
+  /** Chương chưa xuất bản, mẫu số cho thanh sắp đến hạn. */
+  activeChapters: number;
 }
 
 interface StudioSeriesRiskSource {
@@ -394,16 +398,23 @@ export function computeAttentionKpis(
     waitingReview: 0,
     dueSoon: 0,
     noDue: 0,
+    openTasks: 0,
+    activeChapters: 0,
   };
   for (const p of progress) {
     for (const ch of p?.chapters ?? []) {
       kpis.overdueTasks += ch.overdueAssignments ?? 0;
       kpis.overdueCr += ch.overdueChangeRequests ?? 0;
     }
-    for (const w of p?.workload ?? []) kpis.waitingReview += w.waitingReview ?? 0;
+    for (const w of p?.workload ?? []) {
+      kpis.waitingReview += w.waitingReview ?? 0;
+      // Open = mọi việc chưa duyệt (BE GetSeriesProgress), gồm cả việc trễ và chờ duyệt.
+      kpis.openTasks += w.open ?? 0;
+    }
   }
   for (const c of chapters) {
     if (c.phase === 'published') continue;
+    kpis.activeChapters++;
     const due = parseScheduleDate(c.targetReleaseDate ?? c.chapter.targetReleaseDate);
     if (!due) kpis.noDue++;
     else if (isChapterDueSoon(due, now)) kpis.dueSoon++;

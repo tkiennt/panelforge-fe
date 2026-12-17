@@ -4,7 +4,8 @@
 .u439-bone {
   display: block;
   border-radius: 7px;
-  background-color: var(--ux-surface-3);
+  /* --ux-surface-3 resolves to paper-pure, the same white as the card: the bone vanished. */
+  background-color: var(--studio-track);
   background-image: linear-gradient(
     100deg,
     transparent 30%,

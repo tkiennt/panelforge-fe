@@ -154,20 +154,8 @@ export function prefetchRoute(href: string, role?: string) {
     return;
   }
   if (tail === 'settings') {
-    if (isSeriesPath) {
-      prefetchOnce('SeriesSettingsView', () => import('@/roles/producer/views/SeriesSettingsView'));
-    } else {
+    if (!isSeriesPath) {
       prefetchOnce('StudioSettingsView', () => import('@/roles/producer/views/StudioSettingsView'));
-    }
-    return;
-  }
-  if (tail === 'ai-images') {
-    if (normalizedRole === 'EDITOR') {
-      prefetchOnce('EditorAiStudioView', () =>
-        import('@/roles/editor/views/ai-studio/EditorAiStudioView'),
-      );
-    } else {
-      prefetchOnce('SeriesAiImagesView', () => import('@/roles/producer/views/SeriesAiImagesView'));
     }
     return;
   }

@@ -209,7 +209,6 @@ describe('SeriesReaderView', () => {
           title: 'Awakening',
           versionVector: 1,
           createdAt: '2026-11-20T00:00:00Z',
-          scenesCount: 1,
           pagesCount: 1,
           status: 'InProduction',
         },
@@ -220,7 +219,6 @@ describe('SeriesReaderView', () => {
           title: 'Locked Chapter',
           versionVector: 1,
           createdAt: '2026-11-21T00:00:00Z',
-          scenesCount: 1,
           pagesCount: 1,
           status: 'ChapterApproved',
         },
@@ -256,7 +254,7 @@ describe('SeriesReaderView', () => {
     vi.mocked(artworkService.getArtworks).mockResolvedValue([]);
   });
 
-  it('renders table of contents and chapter sections from services', async () => {
+  it('lists every chapter in the TOC but reads one chapter at a time', async () => {
     vi.mocked(pageCommentService.listBySeries).mockResolvedValue([]);
 
     renderView('PRODUCER');
@@ -264,7 +262,75 @@ describe('SeriesReaderView', () => {
     expect(await screen.findByTestId('toc-chapter-chap-1')).toBeInTheDocument();
     expect(screen.getByTestId('toc-chapter-chap-2')).toBeInTheDocument();
     expect(screen.getByTestId('reader-chapter-section-chap-1')).toBeInTheDocument();
-    expect(screen.getByTestId('reader-chapter-section-chap-2')).toBeInTheDocument();
+    expect(screen.queryByTestId('reader-chapter-section-chap-2')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('reader-chapter-prev')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('reader-chapter-next'));
+
+    expect(await screen.findByTestId('reader-chapter-section-chap-2')).toBeInTheDocument();
+    expect(screen.queryByTestId('reader-chapter-section-chap-1')).not.toBeInTheDocument();
+    expect(screen.getByTestId('reader-chapter-nav')).toHaveTextContent('Chương 2 / 2');
+
+    fireEvent.click(screen.getByTestId('toc-chapter-chap-1'));
+
+    expect(await screen.findByTestId('reader-chapter-section-chap-1')).toBeInTheDocument();
+    expect(screen.queryByTestId('reader-chapter-section-chap-2')).not.toBeInTheDocument();
+  });
+
+  describe('chapter pagination', () => {
+    const manyChapters = Array.from({ length: 25 }, (_, i) => ({
+      id: `chap-${i + 1}`,
+      seriesId: 'series-1',
+      chapterNumber: i + 1,
+      title: `Chương thử ${i + 1}`,
+      versionVector: 1,
+      createdAt: '2026-11-20T00:00:00Z',
+      pagesCount: 1,
+      status: 'InProduction',
+    }));
+
+    beforeEach(() => {
+      vi.mocked(pageCommentService.listBySeries).mockResolvedValue([]);
+      vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue({
+        items: manyChapters,
+        totalCount: 25,
+        page: 1,
+        pageSize: 200,
+      } as never);
+    });
+
+    it('shows 20 chapters per TOC page without changing the chapter being read', async () => {
+      renderView('PRODUCER');
+
+      expect(await screen.findByTestId('toc-chapter-chap-20')).toBeInTheDocument();
+      expect(screen.queryByTestId('toc-chapter-chap-21')).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole('button', { name: 'Trang sau' }));
+
+      expect(await screen.findByTestId('toc-chapter-chap-21')).toBeInTheDocument();
+      expect(screen.queryByTestId('toc-chapter-chap-1')).not.toBeInTheDocument();
+      expect(screen.getByTestId('reader-chapter-section-chap-1')).toBeInTheDocument();
+    });
+
+    it('moves the TOC to the next page when reading past chapter 20', async () => {
+      renderView('PRODUCER', '/workspaces/ws-1/series/series-1/read?chapterId=chap-20');
+
+      expect(await screen.findByTestId('reader-chapter-section-chap-20')).toBeInTheDocument();
+
+      fireEvent.click(screen.getByTestId('reader-chapter-next'));
+
+      expect(await screen.findByTestId('reader-chapter-section-chap-21')).toBeInTheDocument();
+      expect(screen.getByTestId('toc-chapter-chap-21')).toBeInTheDocument();
+      expect(screen.queryByTestId('toc-chapter-chap-20')).not.toBeInTheDocument();
+    });
+
+    it('opens the page that holds a ?chapterId= deep link', async () => {
+      renderView('PRODUCER', '/workspaces/ws-1/series/series-1/read?chapterId=chap-23');
+
+      expect(await screen.findByTestId('toc-chapter-chap-23')).toBeInTheDocument();
+      expect(screen.getByTestId('reader-chapter-section-chap-23')).toBeInTheDocument();
+      expect(screen.queryByTestId('toc-chapter-chap-1')).not.toBeInTheDocument();
+    });
   });
 
   it('Q6: Artist reads only approved chapters, without the comment tools', async () => {
@@ -340,7 +406,7 @@ describe('SeriesReaderView', () => {
     };
     vi.mocked(pageCommentService.listBySeries).mockResolvedValue([approvedChapterComment]);
 
-    renderView('PRODUCER');
+    renderView('PRODUCER', '/workspaces/ws-1/series/series-1/read?chapterId=chap-2');
 
     const convertBtn = await screen.findByTestId('convert-rework-btn-comment-locked');
     expect(convertBtn).toBeDisabled();
@@ -498,16 +564,16 @@ describe('SeriesReaderView', () => {
     const stageBar = await screen.findByTestId('series-reader-stage-bar');
     expect(stageBar).toBeInTheDocument();
     const latestTab = screen.getByRole('tab', { name: 'Mới nhất' });
-    const pencilTab = screen.getByRole('tab', { name: 'Pencil' });
-    const inkTab = screen.getByRole('tab', { name: 'Ink' });
-    const letterTab = screen.getByRole('tab', { name: 'Letter' });
+    const pencilTab = screen.getByRole('tab', { name: 'Phác thảo' });
+    const inkTab = screen.getByRole('tab', { name: 'Đi nét' });
+    const letterTab = screen.getByRole('tab', { name: 'Đặt chữ' });
     expect(latestTab).toHaveAttribute('aria-selected', 'true');
-    expect(screen.queryByRole('tab', { name: 'Color' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('tab', { name: 'Review' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Lên màu' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('tab', { name: 'Duyệt' })).not.toBeInTheDocument();
 
     // Default 'Mới nhất': page 1 shows Letter image & Letter badge; pin stays rendered
     await waitFor(() => {
-      expect(screen.getByTestId('reader-page-stage-page-chap-1')).toHaveTextContent('Letter');
+      expect(screen.getByTestId('reader-page-stage-page-chap-1')).toHaveTextContent('Đặt chữ');
     });
     expect(screen.getByAltText('Chương 1 - Trang 1')).toHaveAttribute(
       'src',
@@ -522,7 +588,7 @@ describe('SeriesReaderView', () => {
       expect(artworkService.getArtworks).toHaveBeenCalledWith('chap-1', 'page-chap-1-p2', 'st-ink');
     });
     await waitFor(() => {
-      expect(screen.getByTestId('reader-page-stage-page-chap-1')).toHaveTextContent('Ink');
+      expect(screen.getByTestId('reader-page-stage-page-chap-1')).toHaveTextContent('Đi nét');
     });
     expect(screen.getByAltText('Chương 1 - Trang 1')).toHaveAttribute(
       'src',
@@ -537,8 +603,8 @@ describe('SeriesReaderView', () => {
     // Switch to Pencil: page 1 & page 2 both show Pencil
     fireEvent.click(pencilTab);
     await waitFor(() => {
-      expect(screen.getByTestId('reader-page-stage-page-chap-1')).toHaveTextContent('Pencil');
-      expect(screen.getByTestId('reader-page-stage-page-chap-1-p2')).toHaveTextContent('Pencil');
+      expect(screen.getByTestId('reader-page-stage-page-chap-1')).toHaveTextContent('Phác thảo');
+      expect(screen.getByTestId('reader-page-stage-page-chap-1-p2')).toHaveTextContent('Phác thảo');
     });
     expect(screen.getByAltText('Chương 1 - Trang 1')).toHaveAttribute(
       'src',
@@ -549,7 +615,7 @@ describe('SeriesReaderView', () => {
     // Switch back to 'Mới nhất': removes ?stage param and restores Letter image
     fireEvent.click(latestTab);
     await waitFor(() => {
-      expect(screen.getByTestId('reader-page-stage-page-chap-1')).toHaveTextContent('Letter');
+      expect(screen.getByTestId('reader-page-stage-page-chap-1')).toHaveTextContent('Đặt chữ');
     });
     expect(screen.getByTestId('location-search').textContent).not.toContain('stage=');
     expect(letterTab).toHaveAttribute('aria-selected', 'false');
@@ -581,9 +647,9 @@ describe('SeriesReaderView', () => {
     await waitFor(() => {
       expect(artworkService.getArtworks).toHaveBeenCalledWith('chap-1', 'page-chap-1', 'st-pencil');
     });
-    const pencilTab = await screen.findByRole('tab', { name: 'Pencil' });
+    const pencilTab = await screen.findByRole('tab', { name: 'Phác thảo' });
     expect(pencilTab).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByTestId('reader-page-stage-page-chap-1')).toHaveTextContent('Pencil');
+    expect(screen.getByTestId('reader-page-stage-page-chap-1')).toHaveTextContent('Phác thảo');
     expect(screen.getByAltText('Chương 1 - Trang 1')).toHaveAttribute(
       'src',
       'https://cdn.test/files/art-pencil-shared.png',
@@ -950,7 +1016,7 @@ describe('SeriesReaderView', () => {
     // Renders composite layout with BOTH panels instead of stretching a single panel to full page
     expect(await screen.findByTestId('reader-page-composite-page-chap-1')).toBeInTheDocument();
     expect(screen.queryByAltText('Chương 1 - Trang 1')).not.toBeInTheDocument();
-    expect(screen.getByTestId('reader-page-stage-page-chap-1')).toHaveTextContent('Pencil');
+    expect(screen.getByTestId('reader-page-stage-page-chap-1')).toHaveTextContent('Phác thảo');
 
     const topBox = screen.getByTestId('reader-composite-panel-pnl-top');
     const bottomBox = screen.getByTestId('reader-composite-panel-pnl-bottom');

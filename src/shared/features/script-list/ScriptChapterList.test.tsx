@@ -17,7 +17,6 @@ const chapters: ChapterDto[] = [
     versionVector: 1,
     createdAt: '2026-11-03T00:00:00Z',
     updatedAt: '2026-11-10T00:00:00Z',
-    scenesCount: 2,
     pagesCount: 5,
   },
   {
@@ -32,7 +31,6 @@ const chapters: ChapterDto[] = [
     versionVector: 2,
     createdAt: '2026-11-03T00:00:00Z',
     updatedAt: '2026-11-20T00:00:00Z',
-    scenesCount: 3,
     pagesCount: 6,
   },
   {
@@ -45,7 +43,6 @@ const chapters: ChapterDto[] = [
     versionVector: 1,
     createdAt: '2026-11-03T00:00:00Z',
     updatedAt: '2026-11-01T00:00:00Z',
-    scenesCount: 0,
     pagesCount: 0,
   },
 ];
@@ -62,7 +59,7 @@ describe('ScriptChapterList', () => {
     expect(screen.getByRole('table')).toBeInTheDocument();
     expect(rowNumbers()).toEqual([1, 2, 3]);
     const row2 = screen.getByTestId('script-row-2');
-    expect(within(row2).getByText('Kịch bản đã khóa')).toBeInTheDocument();
+    expect(within(row2).getByText('Kịch bản đã khoá')).toBeInTheDocument();
     expect(within(row2).getByText('#a1b2c3d4')).toBeInTheDocument();
     expect(
       within(screen.getByTestId('script-row-3')).getByText('Tiền sản xuất'),

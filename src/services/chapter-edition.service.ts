@@ -74,7 +74,6 @@ export interface TextStyleDto {
 
 /** Bóng chữ trên lớp bản dịch. sourceElementId null = bóng thêm mới ở bản dịch. */
 export type TranslationDisposition = 'Pending' | 'Translated' | 'KeepOriginal' | 'NotApplicable';
-export type TranslationStrategy = 'Manual' | 'Ai';
 
 export interface TranslationElementDto {
   elementId: string;
@@ -169,7 +168,6 @@ export interface TranslationWorkspaceDto {
   originalLanguage: string;
   canEdit: boolean;
   pages: TranslationWorkspacePageDto[];
-  strategy?: TranslationStrategy;
 }
 
 export interface UpsertTranslationElementRequest {
@@ -315,7 +313,14 @@ export class EditionApiError extends Error {
   }
 }
 
+// Lỗi AI dùng mã chung: báo người dịch bằng i18n thay cho chuỗi BE
 function extractError(err: any, defaultMsg: string): string {
+  const code = err.response?.data?.code;
+  if (code === 'AI_QUOTA_EXCEEDED') return translate('errors.AI_QUOTA_EXCEEDED');
+  if (code === 'AI_DISABLED') return translate('production.lettererTranslate.aiDisabled');
+  if (code === 'AI_NOT_CONFIGURED') return translate('production.lettererTranslate.aiNotReady');
+  if (code === 'AI_PROVIDERS_UNAVAILABLE' || code === 'AI_UNAVAILABLE')
+    return translate('production.lettererTranslate.aiProvidersDown');
   const details = err.response?.data?.details;
   const msg = err.response?.data?.error || err.response?.data?.message || err.message || defaultMsg;
   if (Array.isArray(details) && details.length > 0) {

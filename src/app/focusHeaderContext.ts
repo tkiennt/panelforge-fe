@@ -21,6 +21,8 @@ export interface FocusHeaderConfig {
   chapters?: FocusChapterOption[];
   currentChapterId?: string | null;
   chapterMeta?: string;
+  /** Hạn trong `chapterMeta` đã qua: header tô rose để người làm thấy ngay. */
+  isChapterMetaOverdue?: boolean;
   showScriptSuffix?: boolean;
   chapterPath?: string;
   onSelectChapter?: (chapterId: string) => void;
@@ -32,6 +34,8 @@ export interface FocusHeaderConfig {
   isSubmittingStage?: boolean;
   onSubmitStage?: () => void;
   submitButtonLabel?: string;
+  isSubmitDisabled?: boolean;
+  submitDisabledReason?: string;
   onWithdrawStage?: () => void;
   showWithdrawButton?: boolean;
   isWithdrawDisabled?: boolean;

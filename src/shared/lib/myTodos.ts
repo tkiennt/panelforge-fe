@@ -69,6 +69,8 @@ export interface MyTodo {
   /** Đích mở bàn làm việc, đúng trang đầu tiên còn mở. */
   href: string;
   waitingReview?: boolean;
+  waitingPrevStage?: boolean;
+  awaitingStageName?: string | null;
   isInProgress?: boolean;
   isStartable?: boolean;
   reworkCount?: number;
@@ -163,10 +165,14 @@ export const todosFromLots = (
 ): MyTodo[] =>
   lots.filter(isOpenTaskLot).map((lot) => {
     const open = lot.tasks.filter(isOpenWorkCell);
+    const hasRework = lot.tasks.some((c) => c.status === 'ReworkRequired');
+    const waitingReview = open.every((c) => ['Submitted', 'UnderReview'].includes(c.status));
+    const isInProgress = lot.tasks.some((c) => c.status === 'InProgress');
+    const isStartable = open.some((c) => c.isStartable);
     return {
       key: `lot-${lot.id}`,
       kind: 'lot',
-      bucket: lot.tasks.some((c) => c.status === 'ReworkRequired') ? 'rework' : 'inProgress',
+      bucket: hasRework ? 'rework' : 'inProgress',
       workspaceId,
       workspaceName,
       role: roleKey(lot.assignedRole),
@@ -191,9 +197,10 @@ export const todosFromLots = (
         )
         .map((c) => ({ pageId: c.pageId as string, panelIds: c.flaggedPanelIds ?? [] })),
       href: lotHref(workspaceId, lot),
-      waitingReview: open.every((c) => ['Submitted', 'UnderReview'].includes(c.status)),
-      isInProgress: lot.tasks.some((c) => c.status === 'InProgress'),
-      isStartable: open.some((c) => c.isStartable),
+      waitingReview,
+      waitingPrevStage: !hasRework && !isInProgress && !waitingReview && !isStartable,
+      isInProgress,
+      isStartable,
       reworkCount: lot.tasks.filter((c) => c.status === 'ReworkRequired').length,
       startableCount: open.filter((c) => c.isStartable && c.status !== 'ReworkRequired').length,
       outdatedCount: open.filter((c) => c.isInputOutdated).length,
@@ -406,7 +413,6 @@ export const groupTodosByDue = (
 
 /** KPI chung của Bàn việc và Tổng quan studio (plan 17 §3.2 ②). Một việc có thể thuộc nhiều ô. */
 export type MyTodoKpi = 'rework' | 'inProgress' | 'startable' | 'overdue';
-export const MY_TODO_KPIS: readonly MyTodoKpi[] = ['rework', 'inProgress', 'startable', 'overdue'];
 
 export const matchesTodoKpi = (todo: MyTodo, kpi: MyTodoKpi): boolean => {
   switch (kpi) {
@@ -421,12 +427,26 @@ export const matchesTodoKpi = (todo: MyTodo, kpi: MyTodoKpi): boolean => {
   }
 };
 
-export const countTodoKpis = (todos: readonly MyTodo[]): Record<MyTodoKpi, number> => ({
-  rework: todos.filter((t) => matchesTodoKpi(t, 'rework')).length,
-  inProgress: todos.filter((t) => matchesTodoKpi(t, 'inProgress')).length,
-  startable: todos.filter((t) => matchesTodoKpi(t, 'startable')).length,
-  overdue: todos.filter((t) => matchesTodoKpi(t, 'overdue')).length,
-});
+
+/**
+ * Trạng thái của một việc ở Bàn việc. Mỗi việc thuộc đúng một trạng thái nên tổng các tab
+ * bằng tổng việc; "quá hạn" là nhóm theo hạn, không phải trạng thái.
+ */
+export type MyTodoState = 'rework' | 'inProgress' | 'ready' | 'waiting';
+export const MY_TODO_STATES: readonly MyTodoState[] = ['rework', 'inProgress', 'ready', 'waiting'];
+
+export const todoState = (todo: MyTodo): MyTodoState => {
+  if (todo.bucket === 'rework') return 'rework';
+  if (todo.isInProgress) return 'inProgress';
+  if (todo.waitingPrevStage || todo.waitingReview) return 'waiting';
+  return 'ready';
+};
+
+export const countTodoStates = (todos: readonly MyTodo[]): Record<MyTodoState, number> => {
+  const counts: Record<MyTodoState, number> = { rework: 0, inProgress: 0, ready: 0, waiting: 0 };
+  for (const todo of todos) counts[todoState(todo)] += 1;
+  return counts;
+};
 
 /** Việc có hạn từ hôm nay tới `days` ngày tới (không gồm quá hạn), hạn sớm trước. */
 export const upcomingTodos = (todos: readonly MyTodo[], days = 14, now = new Date()): MyTodo[] =>

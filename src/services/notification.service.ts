@@ -1,6 +1,7 @@
 // src/services/notification.service.ts
 import axiosClient from '../api/axiosClient';
 import { NotificationListDto, NotificationDto } from '@/types';
+import { AI_IMAGE_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
 
 export const notificationService = {
   /**
@@ -21,15 +22,22 @@ export const notificationService = {
           trashed,
         },
       });
-      return (
-        response.data || {
-          items: [],
-          totalCount: 0,
-          unreadCount: 0,
-          pageIndex: 1,
-          pageSize: 20,
-        }
-      );
+      const data = response.data || {
+        items: [],
+        totalCount: 0,
+        unreadCount: 0,
+        pageIndex: 1,
+        pageSize: 20,
+      };
+      if (AI_IMAGE_UI_ENABLED) return data;
+      const hidden = data.items.filter((n) => n.type === 'AiImageQuotaWarning');
+      if (hidden.length === 0) return data;
+      return {
+        ...data,
+        items: data.items.filter((n) => n.type !== 'AiImageQuotaWarning'),
+        totalCount: Math.max(0, data.totalCount - hidden.length),
+        unreadCount: Math.max(0, data.unreadCount - hidden.filter((n) => !n.readAt).length),
+      };
     } catch (error) {
       console.warn('Không thể nạp danh sách thông báo:', error);
       return {

@@ -19,16 +19,28 @@ import {
   AdminTableState,
 } from '../../components/AdminUi';
 import { adminFieldClass, adminFocusRing, adminTable } from '../../components/adminUiStyles';
+import { AI_IMAGE_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
 
 export type ShowToast = (m: string, t?: 'success' | 'warning' | 'error') => void;
 
 const usesRoute = (p: AiProviderCredentialDto, capability: AiCapability) =>
   p.routeUses.some((u) => u.capability === capability);
 
+const shownRouteUses = (p: AiProviderCredentialDto) =>
+  AI_IMAGE_UI_ENABLED ? p.routeUses : p.routeUses.filter((u) => u.capability !== 'Image');
+
 const DEFAULT_TEXT_MODEL: Record<AiProviderType, string> = {
   Gemini: 'gemini-3.8-flash',
-  OpenAI: 'gpt-4.1-mini',
+  OpenAI: 'gpt-5.4-mini',
 };
+
+/** Model chữ cho chọn nhanh; model đầu là mặc định. "Model khác…" để gõ tên model chưa có trong danh sách. */
+const TEXT_MODEL_OPTIONS: Record<AiProviderType, readonly string[]> = {
+  Gemini: ['gemini-3.8-flash', 'gemini-3.1-pro-preview', 'gemini-2.5-flash', 'gemini-2.5-pro'],
+  OpenAI: ['gpt-5.4-mini', 'gpt-5.4-nano', 'gpt-5.4', 'gpt-4.1-mini'],
+};
+
+const CUSTOM_MODEL = '__custom__';
 
 const DEFAULT_IMAGE_PLACEHOLDER: Record<AiProviderType, string> = {
   Gemini: 'gemini-2.5-flash-image',
@@ -60,6 +72,7 @@ export const AiProvidersPanel: React.FC<{
   const [providerType, setProviderType] = useState<AiProviderType>('Gemini');
   const [apiKey, setApiKey] = useState('');
   const [textModel, setTextModel] = useState(DEFAULT_TEXT_MODEL.Gemini);
+  const [customTextModel, setCustomTextModel] = useState(false);
   const [imageModel, setImageModel] = useState('');
   const [imageFallbackModel, setImageFallbackModel] = useState('');
   const [dataUse, setDataUse] = useState<AiKeyDataUse>('Unknown');
@@ -79,6 +92,7 @@ export const AiProvidersPanel: React.FC<{
     setProviderType('Gemini');
     setApiKey('');
     setTextModel(DEFAULT_TEXT_MODEL.Gemini);
+    setCustomTextModel(false);
     setImageModel('');
     setImageFallbackModel('');
     setDataUse('Unknown');
@@ -94,6 +108,7 @@ export const AiProvidersPanel: React.FC<{
     setProviderType(item.providerType === 'OpenAI' ? 'OpenAI' : 'Gemini');
     setApiKey('');
     setTextModel(item.textModel);
+    setCustomTextModel(false);
     setImageModel(item.imageModel ?? '');
     setImageFallbackModel(item.imageFallbackModel ?? '');
     setDataUse(item.dataUse ?? 'Unknown');
@@ -104,12 +119,16 @@ export const AiProvidersPanel: React.FC<{
     setModal({ kind: 'edit', item });
   };
 
+  const textModelIsCustom =
+    customTextModel || !TEXT_MODEL_OPTIONS[providerType].includes(textModel);
+
   const handleTypeChange = (next: AiProviderType) => {
     const prevDefaultText = DEFAULT_TEXT_MODEL[providerType];
     const prevDefaultImg = DEFAULT_IMAGE_PLACEHOLDER[providerType];
     setProviderType(next);
     if (!textModel.trim() || textModel === prevDefaultText) {
       setTextModel(DEFAULT_TEXT_MODEL[next]);
+      setCustomTextModel(false);
     }
     if (imageModel === prevDefaultImg) setImageModel('');
   };
@@ -133,7 +152,12 @@ export const AiProvidersPanel: React.FC<{
     if (!textModel.trim() || textModel.trim().length > 200) {
       errs.textModel = t('admin.aiConfig.providers.validationTextModel');
     }
-    if (modal.kind === 'edit' && usesRoute(modal.item, 'Image') && !imageModel.trim()) {
+    if (
+      AI_IMAGE_UI_ENABLED &&
+      modal.kind === 'edit' &&
+      usesRoute(modal.item, 'Image') &&
+      !imageModel.trim()
+    ) {
       errs.imageModel = t('admin.aiConfig.providers.validationRouteImageModelRequired');
     }
     setFieldErrors(errs);
@@ -224,7 +248,6 @@ export const AiProvidersPanel: React.FC<{
     <>
       <AdminCard
         title={t('admin.aiConfig.providers.cardTitle')}
-        description={t('admin.aiConfig.providers.cardDesc')}
         bodyClassName='p-0'
         actions={
           <AdminButton
@@ -244,7 +267,13 @@ export const AiProvidersPanel: React.FC<{
                 <th className={adminTable.th}>{t('admin.aiConfig.providers.colName')}</th>
                 <th className={adminTable.th}>{t('admin.aiConfig.providers.colType')}</th>
                 <th className={adminTable.th}>{t('admin.aiConfig.providers.colKeyHint')}</th>
-                <th className={adminTable.th}>{t('admin.aiConfig.providers.colModels')}</th>
+                <th className={adminTable.th}>
+                  {t(
+                    AI_IMAGE_UI_ENABLED
+                      ? 'admin.aiConfig.providers.colModels'
+                      : 'admin.aiConfig.providers.colTextModel',
+                  )}
+                </th>
                 <th className={adminTable.th}>{t('admin.aiConfig.providers.colRoutes')}</th>
                 <th className={adminTable.th}>{t('admin.aiConfig.providers.colStatus')}</th>
                 <th className={`${adminTable.th} text-right`}>
@@ -285,9 +314,11 @@ export const AiProvidersPanel: React.FC<{
                       </div>
                     </td>
                     <td className={adminTable.td}>
-                      <AdminBadge tone={isLegacyProvider(p) ? 'warning' : 'accent'}>
-                        {p.providerType}
-                      </AdminBadge>
+                      {isLegacyProvider(p) ? (
+                        <AdminBadge tone='warning'>{p.providerType}</AdminBadge>
+                      ) : (
+                        <span className='text-admin-ink'>{p.providerType}</span>
+                      )}
                       {isLegacyProvider(p) && (
                         <div className='mt-1 text-xs text-admin-muted'>
                           {t('admin.aiConfig.providers.legacyProvider')}
@@ -299,19 +330,21 @@ export const AiProvidersPanel: React.FC<{
                     </td>
                     <td className={adminTable.td}>
                       <div className='font-mono text-xs text-admin-ink-strong'>{p.textModel}</div>
-                      <div className='font-mono text-xs text-admin-muted'>
-                        {p.imageModel || t('admin.aiConfig.providers.imageDefault')}
-                      </div>
+                      {AI_IMAGE_UI_ENABLED && (
+                        <div className='font-mono text-xs text-admin-muted'>
+                          {p.imageModel || t('admin.aiConfig.providers.imageDefault')}
+                        </div>
+                      )}
                     </td>
                     <td className={adminTable.td}>
-                      {p.routeUses.length === 0 ? (
+                      {shownRouteUses(p).length === 0 ? (
                         <span className='text-xs text-admin-muted'>
                           {t('admin.aiConfig.providers.routesNone')}
                         </span>
                       ) : (
-                        <div className='flex flex-wrap gap-1'>
-                          {p.routeUses.map((u) => (
-                            <AdminBadge key={`${u.capability}-${u.isFallback}`} tone='neutral'>
+                        <div className='flex flex-col gap-0.5 text-admin-ink'>
+                          {shownRouteUses(p).map((u) => (
+                            <span key={`${u.capability}-${u.isFallback}`}>
                               {t(
                                 u.isFallback
                                   ? 'admin.aiConfig.providers.routeUseFallback'
@@ -320,7 +353,7 @@ export const AiProvidersPanel: React.FC<{
                                   capability: t(`admin.aiConfig.routes.capability.${u.capability}`),
                                 },
                               )}
-                            </AdminBadge>
+                            </span>
                           ))}
                         </div>
                       )}
@@ -331,11 +364,11 @@ export const AiProvidersPanel: React.FC<{
                           {t('admin.aiConfig.providers.statusKeyBroken')}
                         </AdminBadge>
                       ) : (
-                        <AdminBadge tone={p.isEnabled ? 'success' : 'neutral'}>
+                        <span className={p.isEnabled ? 'text-admin-ink' : 'text-admin-muted'}>
                           {p.isEnabled
                             ? t('admin.aiConfig.providers.statusEnabled')
                             : t('admin.aiConfig.providers.statusDisabled')}
-                        </AdminBadge>
+                        </span>
                       )}
                     </td>
                     <td className={`${adminTable.td} text-right whitespace-nowrap`}>
@@ -483,64 +516,98 @@ export const AiProvidersPanel: React.FC<{
 
             <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
               <AdminField
-                label={t('admin.aiConfig.providers.fieldTextModel')}
+                label={t(
+                  AI_IMAGE_UI_ENABLED
+                    ? 'admin.aiConfig.providers.fieldTextModel'
+                    : 'admin.aiConfig.providers.fieldModel',
+                )}
                 htmlFor='aip-text-model'
                 required
                 error={fieldErrors.textModel}
               >
-                <input
+                <select
                   id='aip-text-model'
-                  type='text'
-                  maxLength={200}
-                  value={textModel}
-                  onChange={(e) => setTextModel(e.target.value)}
-                  placeholder={DEFAULT_TEXT_MODEL[providerType]}
+                  value={textModelIsCustom ? CUSTOM_MODEL : textModel}
+                  onChange={(e) => {
+                    const custom = e.target.value === CUSTOM_MODEL;
+                    setCustomTextModel(custom);
+                    setTextModel(custom ? '' : e.target.value);
+                  }}
                   className={cn(adminFieldClass, 'font-mono')}
-                />
+                >
+                  {TEXT_MODEL_OPTIONS[providerType].map((m) => (
+                    <option key={m} value={m}>
+                      {m}
+                    </option>
+                  ))}
+                  <option value={CUSTOM_MODEL}>
+                    {t('admin.aiConfig.providers.modelCustomOption')}
+                  </option>
+                </select>
+                {textModelIsCustom && (
+                  <input
+                    type='text'
+                    maxLength={200}
+                    value={textModel}
+                    onChange={(e) => setTextModel(e.target.value)}
+                    placeholder={DEFAULT_TEXT_MODEL[providerType]}
+                    aria-label={t('admin.aiConfig.providers.modelCustomLabel')}
+                    className={cn(adminFieldClass, 'mt-2 font-mono')}
+                  />
+                )}
               </AdminField>
 
-              <AdminField
-                label={t('admin.aiConfig.providers.fieldImageModel')}
-                htmlFor='aip-image-model'
-                required={modal.kind === 'edit' && usesRoute(modal.item, 'Image')}
-                hint={t('admin.aiConfig.providers.fieldImageModelHint')}
-                error={fieldErrors.imageModel}
-              >
-                <input
-                  id='aip-image-model'
-                  type='text'
-                  maxLength={200}
-                  value={imageModel}
-                  onChange={(e) => setImageModel(e.target.value)}
-                  placeholder={DEFAULT_IMAGE_PLACEHOLDER[providerType]}
-                  className={cn(adminFieldClass, 'font-mono')}
-                />
-              </AdminField>
+              {AI_IMAGE_UI_ENABLED && (
+                <AdminField
+                  label={t('admin.aiConfig.providers.fieldImageModel')}
+                  htmlFor='aip-image-model'
+                  required={modal.kind === 'edit' && usesRoute(modal.item, 'Image')}
+                  hint={t('admin.aiConfig.providers.fieldImageModelHint')}
+                  error={fieldErrors.imageModel}
+                >
+                  <input
+                    id='aip-image-model'
+                    type='text'
+                    maxLength={200}
+                    value={imageModel}
+                    onChange={(e) => setImageModel(e.target.value)}
+                    placeholder={DEFAULT_IMAGE_PLACEHOLDER[providerType]}
+                    className={cn(adminFieldClass, 'font-mono')}
+                  />
+                </AdminField>
+              )}
             </div>
 
             {/* TASK-425.33 & TASK-425.34: Model dự phòng + Loại gói dữ liệu (NDA) + Số ngày lưu log */}
-            <div className='grid grid-cols-1 md:grid-cols-3 gap-4'>
-              <AdminField
-                label='Model ảnh dự phòng'
-                htmlFor='aip-image-fallback-model'
-                hint='Cùng nhà cung cấp; bỏ trống khi sửa sẽ xoá model dự phòng.'
-              >
-                <input
-                  id='aip-image-fallback-model'
-                  data-testid='aip-image-fallback-model'
-                  type='text'
-                  maxLength={200}
-                  value={imageFallbackModel}
-                  onChange={(e) => setImageFallbackModel(e.target.value)}
-                  placeholder={t('admin.optionalPlaceholder')}
-                  className={cn(adminFieldClass, 'font-mono')}
-                />
-              </AdminField>
+            <div
+              className={cn(
+                'grid grid-cols-1 gap-4',
+                AI_IMAGE_UI_ENABLED ? 'md:grid-cols-3' : 'md:grid-cols-2',
+              )}
+            >
+              {AI_IMAGE_UI_ENABLED && (
+                <AdminField
+                  label={t('admin.aiConfig.providers.fieldImageFallbackModel')}
+                  htmlFor='aip-image-fallback-model'
+                  hint={t('admin.aiConfig.providers.fieldImageFallbackModelHint')}
+                >
+                  <input
+                    id='aip-image-fallback-model'
+                    data-testid='aip-image-fallback-model'
+                    type='text'
+                    maxLength={200}
+                    value={imageFallbackModel}
+                    onChange={(e) => setImageFallbackModel(e.target.value)}
+                    placeholder={t('admin.optionalPlaceholder')}
+                    className={cn(adminFieldClass, 'font-mono')}
+                  />
+                </AdminField>
+              )}
 
               <AdminField
-                label='Loại gói dữ liệu (NDA)'
+                label={t('admin.aiConfig.providers.fieldDataUse')}
                 htmlFor='aip-data-use'
-                hint='Hiển thị cạnh công tắc AI của Series để Producer nắm trước khi bật.'
+                hint={t('admin.aiConfig.providers.fieldDataUseHint')}
               >
                 <select
                   id='aip-data-use'
@@ -560,9 +627,9 @@ export const AiProvidersPanel: React.FC<{
               </AdminField>
 
               <AdminField
-                label='Số ngày lưu log'
+                label={t('admin.aiConfig.providers.fieldLogRetentionDays')}
                 htmlFor='aip-log-retention-days'
-                hint='Số ngày nhà cung cấp lưu log; để trống nếu chưa rõ.'
+                hint={t('admin.aiConfig.providers.fieldLogRetentionDaysHint')}
               >
                 <input
                   id='aip-log-retention-days'
@@ -572,7 +639,7 @@ export const AiProvidersPanel: React.FC<{
                   max={3650}
                   value={logRetentionDays}
                   onChange={(e) => setLogRetentionDays(e.target.value)}
-                  placeholder='VD: 30'
+                  placeholder={t('admin.aiConfig.providers.fieldLogRetentionDaysPlaceholder')}
                   className={adminFieldClass}
                 />
               </AdminField>

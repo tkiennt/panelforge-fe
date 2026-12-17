@@ -3,12 +3,13 @@ import { Link, useNavigate } from 'react-router-dom';
 import { buildBibleUrl } from '@/app/routePaths';
 import { useTranslation } from '@/lib/i18n';
 import { bibleService, type BibleDesignQueueItemDto } from '@/services/bible.service';
-import { Alert, Button, Card, CardBody, EmptyState } from '@/shared/ui';
+import { Alert, Badge, Button, Card, CardBody, EmptyState } from '@/shared/ui';
 import { formatDueDate } from './BibleDesignAssignment';
 import { BibleProductionStatus, bibleProductionStatus } from './BibleProductionStatus';
 
 export interface BibleArtistAssignment {
   workspaceId: string;
+  workspaceName?: string;
   seriesId: string;
   seriesTitle: string;
   item: BibleDesignQueueItemDto;
@@ -59,7 +60,7 @@ export function BibleArtistAssignments({
       </p>
       <ul className='grid gap-3 lg:grid-cols-2'>
         {assignments.map((assignment) => {
-          const { workspaceId, seriesId, seriesTitle, item } = assignment;
+          const { workspaceId, workspaceName, seriesId, seriesTitle, item } = assignment;
           const status = bibleProductionStatus(item);
           const href = buildBibleUrl(workspaceId, seriesId, {
             workbench: item.entryId,
@@ -71,7 +72,23 @@ export function BibleArtistAssignments({
               <Card>
                 <CardBody className='flex flex-wrap items-start justify-between gap-3'>
                   <div className='space-y-1'>
-                    <p className='text-xs text-studio-ink-muted'>{seriesTitle}</p>
+                    <div className='flex flex-wrap items-center gap-1.5 text-xs text-studio-ink-muted'>
+                      {workspaceName && (
+                        <Badge
+                          tone='brand'
+                          size='sm'
+                          data-testid={`bible-assignment-studio-${item.revisionId}`}
+                        >
+                          {workspaceName}
+                        </Badge>
+                      )}
+                      <span
+                        className='font-medium text-studio-ink-muted'
+                        data-testid={`bible-assignment-series-${item.revisionId}`}
+                      >
+                        {seriesTitle}
+                      </span>
+                    </div>
                     <h3 className='font-semibold text-studio-ink'>
                       {item.name}
                       {era ? ` · ${era}` : ''}

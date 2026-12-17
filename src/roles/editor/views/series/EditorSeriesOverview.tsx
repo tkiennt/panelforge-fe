@@ -48,7 +48,6 @@ import { pipelineService } from '@/services/pipeline.service';
 import { getSeriesReviewStatsQueryKey, useEditorQueue } from '@/roles/editor/hooks';
 import { phasePercents } from '@/roles/editor/utils/chapterProgress';
 import { countQueueByKind, queueToNeedsYouItems } from '@/roles/editor/utils/queueNeedsYou';
-import { AiImageUsagePanel } from '@/shared/features/ai-agents/AiImageUsagePanel';
 import { QueueKindRing } from '@/roles/editor/views/studio/QueueKindRing';
 import { NeedsYouPanel } from '@/shared/features/needs-you/NeedsYouPanel';
 import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
@@ -421,62 +420,65 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
         }}
       />
 
-      <KpiRow>
-        <Link to={reviewQueueHref} className={KPI_LINK_CLASS} data-testid='kpi-link-waiting'>
-          <KpiCard
-            className={KPI_CARD_LINK_CLASS}
-            label={t('production.seriesOverview.kpi.waiting', 'Chờ bạn duyệt')}
-            value={queueReady ? seriesQueue.length : '—'}
-            subLine={
-              editorQueue.isError
-                ? queueIncomplete
-                : allHandled
-                  ? t('production.seriesOverview.allHandled', 'Đã xử lý hết')
-                  : kindsPresent.map((k) => t(`production.seriesOverview.kind.${k}`, k)).join(' · ')
-            }
-            subLineTone={allHandled ? 'ok' : 'muted'}
-            visual={queueReady && <QueueKindRing counts={countQueueByKind(seriesQueue)} />}
-          />
-        </Link>
-        {!reviewStatsQuery.isError && (
-          <Link to={reviewQueueHref} className={KPI_LINK_CLASS} data-testid='kpi-link-open-cr'>
+      <section className='space-y-2' aria-label={t('workspace.overviewScope.editorSeries')} data-testid='overview-kpi-scope'>
+        <p className='text-sm font-medium text-studio-ink-muted'>{t('workspace.overviewScope.editorSeries')}</p>
+        <KpiRow>
+          <Link to={reviewQueueHref} className={KPI_LINK_CLASS} data-testid='kpi-link-waiting'>
             <KpiCard
               className={KPI_CARD_LINK_CLASS}
-              label={t('production.seriesOverview.kpi.openCr', 'Yêu cầu sửa đang mở')}
-              value={reviewStatsQuery.isPending ? '…' : openChangeRequests}
-              subLine={t('production.seriesOverview.kpi.wholeSeriesNote', 'tính cho cả series')}
-              data-testid='kpi-open-cr'
+              label={t('production.seriesOverview.kpi.waiting', 'Chờ bạn duyệt')}
+              value={queueReady ? seriesQueue.length : '—'}
+              subLine={
+                editorQueue.isError
+                  ? queueIncomplete
+                  : allHandled
+                    ? t('production.seriesOverview.allHandled', 'Đã xử lý hết')
+                    : kindsPresent.map((k) => t(`production.seriesOverview.kind.${k}`, k)).join(' · ')
+              }
+              subLineTone={allHandled ? 'ok' : 'muted'}
+              visual={queueReady && <QueueKindRing counts={countQueueByKind(seriesQueue)} />}
             />
           </Link>
-        )}
-        {aiMarksPending > 0 && (
-          <KpiCard
-            label={t('production.seriesOverview.kpi.aiMarksPending')}
-            value={<span className='text-violet-700 dark:text-violet-300'>{aiMarksPending}</span>}
-            subLine={t('production.seriesOverview.kpi.aiMarksPendingNote')}
-            data-testid='kpi-ai-marks-pending'
-          />
-        )}
-        {editorQueue.disputedCount != null && (
-          <KpiCard
-            label={t('production.seriesOverview.kpi.disputed', 'Đang tranh luận')}
-            value={
-              <span className={cn(disputedCount > 0 && 'text-rose-700 dark:text-rose-300')}>
-                {disputedCount}
-              </span>
-            }
-            subLineTone={disputedCount > 0 ? 'bad' : 'muted'}
-            data-testid='kpi-disputed'
-          />
-        )}
-        {dashboard?.avgRevisionRound != null && (
-          <KpiCard
-            label={t('production.seriesOverview.kpi.avgRound', 'Vòng sửa trung bình')}
-            value={numberFmt.format(dashboard.avgRevisionRound)}
-            subLine={t('production.seriesOverview.kpi.avgRoundNote', 'trên yêu cầu đang mở')}
-          />
-        )}
-      </KpiRow>
+          {!reviewStatsQuery.isError && (
+            <Link to={reviewQueueHref} className={KPI_LINK_CLASS} data-testid='kpi-link-open-cr'>
+              <KpiCard
+                className={KPI_CARD_LINK_CLASS}
+                label={t('production.seriesOverview.kpi.openCr', 'Yêu cầu sửa đang mở')}
+                value={reviewStatsQuery.isPending ? '…' : openChangeRequests}
+                subLine={t('production.seriesOverview.kpi.wholeSeriesNote', 'tính cho cả series')}
+                data-testid='kpi-open-cr'
+              />
+            </Link>
+          )}
+          {aiMarksPending > 0 && (
+            <KpiCard
+              label={t('production.seriesOverview.kpi.aiMarksPending')}
+              value={<span className='text-violet-700 dark:text-violet-300'>{aiMarksPending}</span>}
+              subLine={t('production.seriesOverview.kpi.aiMarksPendingNote')}
+              data-testid='kpi-ai-marks-pending'
+            />
+          )}
+          {editorQueue.disputedCount != null && (
+            <KpiCard
+              label={t('production.seriesOverview.kpi.disputed', 'Đang tranh luận')}
+              value={
+                <span className={cn(disputedCount > 0 && 'text-rose-700 dark:text-rose-300')}>
+                  {disputedCount}
+                </span>
+              }
+              subLineTone={disputedCount > 0 ? 'bad' : 'muted'}
+              data-testid='kpi-disputed'
+            />
+          )}
+          {dashboard?.avgRevisionRound != null && (
+            <KpiCard
+              label={t('production.seriesOverview.kpi.avgRound', 'Vòng sửa trung bình')}
+              value={numberFmt.format(dashboard.avgRevisionRound)}
+              subLine={t('production.seriesOverview.kpi.avgRoundNote', 'trên yêu cầu đang mở')}
+            />
+          )}
+        </KpiRow>
+      </section>
 
       {reviewStatsQuery.isError && (
         <Alert
@@ -778,7 +780,6 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
         )}
       </Panel>
 
-      {seriesId && <AiImageUsagePanel scope='series' seriesId={seriesId} />}
     </div>
   );
 };

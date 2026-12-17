@@ -4,7 +4,7 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { ChapterReviewView } from './ChapterReviewView';
-import type { AssignmentDto } from '@/types';
+import type { ReviewTask } from '@/types';
 import { pageService } from '@/services/page.service';
 import { pipelineService } from '@/services/pipeline.service';
 import { assignmentService } from '@/services/assignment.service';
@@ -82,22 +82,18 @@ vi.mock('@/shared/utils/stageArtworks', () => ({
   loadPreviousStageArtworks: vi.fn(async () => []),
 }));
 
-const mockAssignment: AssignmentDto = {
+const mockAssignment: ReviewTask = {
   id: 'review-assign-1',
   chapterId: 'chap-1',
   seriesId: 'series-1',
-  entityType: 'Chapter',
-  targetEntityId: 'chap-1',
+  pageId: null,
   pipelineStageId: 'stage-review',
   stageName: 'Review',
   stageOrder: 7,
   assigneeUserId: 'editor-1',
   assignedRole: 'EDITOR',
-  priority: 'Medium',
   status: 'InProgress',
   brief: 'Duyệt chất lượng toàn chương',
-  createdAt: '2026-10-17T00:00:00Z',
-  updatedAt: '2026-10-17T00:00:00Z',
 };
 
 const mockPages = [
@@ -354,7 +350,7 @@ describe('ChapterReviewView Component', () => {
 
     await waitFor(
       () => {
-        expect(screen.getByText(/Trả việc cho Trang 1/i)).toBeInTheDocument();
+        expect(screen.getByText(/Trả việc · Trang 1/i)).toBeInTheDocument();
         expect(screen.getByTestId('btn-submit-return-work')).toBeInTheDocument();
       },
       { timeout: 5000 },
@@ -657,7 +653,6 @@ describe('ChapterReviewView Component', () => {
       ruleCode: 'IMAGE_INCONSISTENCY',
       severity: 'Warning',
       message: 'Đạo cụ thanh kiếm khác màu chuôi',
-      sceneId: null,
       panelId: 'panel-2',
       scriptLineId: null,
       status: 'Open',
@@ -821,8 +816,8 @@ describe('ChapterReviewView Component', () => {
     );
 
     expect(await screen.findByTestId('visual-deviation-stale-f-stale-vis')).toHaveTextContent(
-      'Cũ – cần kiểm ảnh lại',
+      'Ảnh cũ',
     );
-    expect(screen.getAllByText('Cũ – cần kiểm ảnh lại').length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText('Ảnh cũ').length).toBeGreaterThanOrEqual(2);
   });
 });

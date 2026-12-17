@@ -2,7 +2,7 @@
 // Tính toán trạng thái tiến độ 1 → 7 của từng trang và cảnh báo các trang chưa hoàn tất cho màn Review cấp Chapter.
 
 import type { PipelineStageDto } from '@/services/pipeline.service';
-import type { AssignmentDto, StageProgressDto } from '@/types';
+import type { ReviewTask } from '@/types';
 import { translate } from '@/lib/i18n';
 
 export type PageStageStatus =
@@ -57,130 +57,65 @@ export function getActivePipelineStages(stages: PipelineStageDto[]): PipelineSta
   return stages.filter((s) => s.isEnabled !== false).sort((a, b) => a.stageOrder - b.stageOrder);
 }
 
+/** Phần của ô lưới đủ để tính trạng thái một trang theo công đoạn. */
+export type StageStatusTask = Pick<
+  ReviewTask,
+  'pageId' | 'pipelineStageId' | 'status' | 'assignedRole'
+>;
+
 /**
- * Kiểm tra xem một stage có phải là việc cấp Chapter (vd Script, Review) hay không.
- * Tiêu chí: có Assignment cấp Chapter cho stage đó, hoặc là initial/terminal, hoặc slug là script/review.
+ * Stage có phải việc cấp Chương (vd Script, Review) không: có ô cả chương cho stage đó,
+ * hoặc là initial/terminal, hoặc slug là script/review.
  */
-export function isChapterLevelStage(
-  stage: PipelineStageDto,
-  chapterAssignments?: AssignmentDto[],
-): boolean {
-  if (
-    chapterAssignments?.some(
-      (a) => a.pipelineStageId === stage.id && String(a.entityType) === 'Chapter',
-    )
-  ) {
-    return true;
-  }
+export function isChapterLevelStage(stage: PipelineStageDto, tasks?: StageStatusTask[]): boolean {
+  if (tasks?.some((t) => t.pipelineStageId === stage.id && t.pageId == null)) return true;
   const slug = (stage.slug || stage.name).toLowerCase();
   if (slug === 'script' || slug === 'review') return true;
   if (stage.isInitial || stage.isTerminal) return true;
   return false;
 }
 
-/** Chuẩn hoá chuỗi status của Assignment hoặc StageProgress về PageStageStatus. */
-function normalizeStatus(statusRaw?: string | number | null): PageStageStatus {
-  if (!statusRaw) return 'NotStarted';
-  const s = String(statusRaw).toLowerCase();
-  if (s === 'approved') return 'Approved';
-  if (s === 'inreview' || s === 'submitted' || s === 'underreview') return 'InReview';
-  if (s === 'inprogress') return 'InProgress';
-  if (s === 'changesrequested' || s === 'reworkrequired') return 'ChangesRequested';
-  return 'NotStarted';
+/** Chuẩn hoá trạng thái ô lưới về PageStageStatus. */
+function normalizeStatus(statusRaw?: string | null): PageStageStatus {
+  switch (statusRaw) {
+    case 'Approved':
+      return 'Approved';
+    case 'Submitted':
+    case 'UnderReview':
+      return 'InReview';
+    case 'InProgress':
+      return 'InProgress';
+    case 'ReworkRequired':
+      return 'ChangesRequested';
+    default:
+      return 'NotStarted';
+  }
 }
 
 /**
- * Tính trạng thái của một trang tại một stage:
- * - Stage cấp Chapter (Script, Review): lấy trạng thái từ Assignment cấp Chapter tương ứng.
- * - Stage cấp Panel/Page:
- *   + Xanh "Đã duyệt" khi MỌI Panel của trang đều Approved ở stage đó.
- *   + Đỏ "Cần làm lại" khi có ít nhất một Panel bị ChangesRequested / ReworkRequired (ưu tiên trạng thái tệ nhất).
- *   + Xanh dương "Đang làm" khi có Panel đang làm InProgress (hoặc một số Panel chưa làm trong khi số khác đã nộp/duyệt).
- *   + Vàng "Chờ duyệt" khi tất cả Panel đều đã nộp (InReview / Submitted) hoặc một số đã Approved và còn lại Chờ duyệt.
- *   + Xám "Chưa làm" khi chưa có dòng tiến độ nào.
+ * Trạng thái của một trang tại một stage:
+ * - Stage cấp Chương (Script, Review): theo ô cả chương của stage đó.
+ * - Stage cấp Trang: theo ô (trang × stage); chưa có ô thì "Chưa làm".
  */
 export function computePageStageStatus(
   pageId: string,
   stage: PipelineStageDto,
-  pagePanelIds: string[],
-  stageProgressList: StageProgressDto[],
-  chapterAssignments?: AssignmentDto[],
+  tasks: StageStatusTask[],
 ): PageStageStatus {
-  // 1. Stage cấp Chapter (Script, Review): lấy trực tiếp từ Assignment cấp Chapter
-  if (isChapterLevelStage(stage, chapterAssignments)) {
-    const chapterAssign = chapterAssignments?.find(
-      (a) =>
-        (a.pipelineStageId === stage.id && String(a.entityType) === 'Chapter') ||
-        (stage.slug === 'script' &&
-          String(a.entityType) === 'Chapter' &&
-          String(a.assignedRole).toUpperCase() === 'WRITER') ||
-        (stage.slug === 'review' &&
-          String(a.entityType) === 'Chapter' &&
-          String(a.assignedRole).toUpperCase() === 'EDITOR'),
+  if (isChapterLevelStage(stage, tasks)) {
+    const role = (t: StageStatusTask) => String(t.assignedRole).toUpperCase();
+    const chapterTask = tasks.find(
+      (t) =>
+        t.pageId == null &&
+        (t.pipelineStageId === stage.id ||
+          (stage.slug === 'script' && role(t) === 'WRITER') ||
+          (stage.slug === 'review' && role(t) === 'EDITOR')),
     );
-    if (!chapterAssign) return 'NotStarted';
-    return normalizeStatus(chapterAssign.status);
+    return normalizeStatus(chapterTask?.status);
   }
 
-  // 2. Stage cấp Page / Panel
-  if (pagePanelIds.length === 0) {
-    // Nếu trang chưa có panel nào, kiểm tra xem có stage-progress theo pageId hoặc assignment theo page
-    const pageProg = stageProgressList.find(
-      (sp) => sp.pageId === pageId && sp.pipelineStageId === stage.id,
-    );
-    if (pageProg) return normalizeStatus(pageProg.status);
-
-    const pageAssign = chapterAssignments?.find(
-      (a) => a.targetEntityId === pageId && a.pipelineStageId === stage.id,
-    );
-    if (pageAssign) return normalizeStatus(pageAssign.status);
-
-    return 'NotStarted';
-  }
-
-  // Thu thập trạng thái của từng Panel thuộc trang ở stage này
-  const panelStatuses = pagePanelIds.map((panelId) => {
-    const prog = stageProgressList.find(
-      (sp) => sp.panelId === panelId && sp.pipelineStageId === stage.id,
-    );
-    return prog ? normalizeStatus(prog.status) : 'NotStarted';
-  });
-
-  // Mọi Panel đều Approved -> Approved
-  if (panelStatuses.every((s) => s === 'Approved')) {
-    return 'Approved';
-  }
-
-  // Có bất kỳ Panel nào cần làm lại -> ChangesRequested (ưu tiên trạng thái tệ nhất)
-  if (panelStatuses.some((s) => s === 'ChangesRequested')) {
-    return 'ChangesRequested';
-  }
-
-  // Có Panel đang làm -> InProgress
-  if (panelStatuses.some((s) => s === 'InProgress')) {
-    return 'InProgress';
-  }
-
-  const notStartedCount = panelStatuses.filter((s) => s === 'NotStarted').length;
-  const inReviewCount = panelStatuses.filter((s) => s === 'InReview').length;
-  const approvedCount = panelStatuses.filter((s) => s === 'Approved').length;
-
-  // Nếu tất cả đều Chưa làm
-  if (notStartedCount === panelStatuses.length) {
-    return 'NotStarted';
-  }
-
-  // Một số panel chưa làm, một số đã bắt đầu/nộp/duyệt -> tiến độ trang đang dở dang (InProgress)
-  if (notStartedCount > 0 && (inReviewCount > 0 || approvedCount > 0)) {
-    return 'InProgress';
-  }
-
-  // Tất cả panel đã nộp chờ duyệt (hoặc một số đã duyệt, số còn lại đang chờ duyệt) -> InReview
-  if (inReviewCount > 0 && inReviewCount + approvedCount === panelStatuses.length) {
-    return 'InReview';
-  }
-
-  return 'NotStarted';
+  const pageTask = tasks.find((t) => t.pageId === pageId && t.pipelineStageId === stage.id);
+  return normalizeStatus(pageTask?.status);
 }
 
 export interface PageProgressSummary {
@@ -199,20 +134,13 @@ export function computePageProgressSummary(
   pageId: string,
   pagePanelIds: string[],
   activeStages: PipelineStageDto[],
-  stageProgressList: StageProgressDto[],
-  chapterAssignments?: AssignmentDto[],
+  tasks: StageStatusTask[],
 ): PageProgressSummary {
   const stageStatuses: Record<string, PageStageStatus> = {};
   let approvedStageCount = 0;
 
   for (const stage of activeStages) {
-    const status = computePageStageStatus(
-      pageId,
-      stage,
-      pagePanelIds,
-      stageProgressList,
-      chapterAssignments,
-    );
+    const status = computePageStageStatus(pageId, stage, tasks);
     stageStatuses[stage.id] = status;
     if (status === 'Approved') {
       approvedStageCount++;
@@ -248,10 +176,8 @@ export interface UnfinishedPageItem {
  */
 export function computeUnfinishedPagesWarning(
   pages: Array<{ id: string; pageNumber: number }>,
-  getPanelIdsForPage: (pageId: string) => string[],
   activeStages: PipelineStageDto[],
-  stageProgressList: StageProgressDto[],
-  chapterAssignments?: AssignmentDto[],
+  tasks: StageStatusTask[],
 ): UnfinishedPageItem[] {
   // Tìm stage Review hoặc terminal stage để chỉ xét các công đoạn đứng trước nó
   const reviewStage = activeStages.find((s) => s.slug?.toLowerCase() === 'review' || s.isTerminal);
@@ -262,17 +188,10 @@ export function computeUnfinishedPagesWarning(
   const unfinishedList: UnfinishedPageItem[] = [];
 
   for (const page of pages) {
-    const panelIds = getPanelIdsForPage(page.id);
     const incompleteStageNames: string[] = [];
 
     for (const stage of stagesToComplete) {
-      const status = computePageStageStatus(
-        page.id,
-        stage,
-        panelIds,
-        stageProgressList,
-        chapterAssignments,
-      );
+      const status = computePageStageStatus(page.id, stage, tasks);
       if (status !== 'Approved') {
         incompleteStageNames.push(stage.name);
       }

@@ -2,7 +2,6 @@
 // Bảng xếp hạng công khai (BE TASK-35) — hợp đồng: PanelForge_FA26SE251/docs/api/catalog-ranking-api.md.
 // Mọi con số đến từ lượt đọc thật; FE không tự tính hạng hay độn dữ liệu.
 import axiosClient from '../api/axiosClient';
-import { translate } from '@/lib/i18n';
 
 export type RankingType = 'series' | 'chapter';
 export type RankingPeriodKey = 'day' | 'week' | 'month' | 'all';
@@ -149,54 +148,68 @@ export interface RankingQuery {
   pageSize?: number;
 }
 
-function message(error: unknown): string {
-  const data = (error as { response?: { data?: { error?: string } } })?.response?.data;
-  return data?.error || translate('errors.services.catalog.getRankingFailed');
-}
-
-async function get<T>(url: string, params?: Record<string, unknown>): Promise<T> {
-  try {
-    const response = await axiosClient.get<T>(url, { params });
-    return response.data;
-  } catch (error) {
-    throw new Error(message(error));
-  }
+async function get<T>(
+  url: string,
+  params?: Record<string, unknown>,
+  signal?: AbortSignal,
+): Promise<T> {
+  const response = await axiosClient.get<T>(url, { params, signal });
+  return response.data;
 }
 
 const genreParam = (genre?: string | null) => (genre ? { genre } : {});
 
 export const catalogRankingService = {
   /** GET /api/catalog/rankings */
-  getRankings: (q: RankingQuery = {}) =>
-    get<RankingPageDto>('/catalog/rankings', {
-      rankingType: q.rankingType,
-      period: q.period,
-      pageIndex: q.pageIndex,
-      pageSize: q.pageSize,
-      ...genreParam(q.genre),
-    }),
+  getRankings: (q: RankingQuery = {}, signal?: AbortSignal) =>
+    get<RankingPageDto>(
+      '/catalog/rankings',
+      {
+        rankingType: q.rankingType,
+        period: q.period,
+        pageIndex: q.pageIndex,
+        pageSize: q.pageSize,
+        ...genreParam(q.genre),
+      },
+      signal,
+    ),
 
   /** GET /api/catalog/rankings/overview — số liệu của toàn phạm vi lọc. */
-  getOverview: (q: { period?: RankingPeriodKey; genre?: string | null } = {}) =>
-    get<RankingOverviewDto>('/catalog/rankings/overview', {
-      period: q.period,
-      ...genreParam(q.genre),
-    }),
+  getOverview: (
+    q: { period?: RankingPeriodKey; genre?: string | null } = {},
+    signal?: AbortSignal,
+  ) =>
+    get<RankingOverviewDto>(
+      '/catalog/rankings/overview',
+      {
+        period: q.period,
+        ...genreParam(q.genre),
+      },
+      signal,
+    ),
 
   /** GET /api/catalog/rankings/trending */
-  getTrending: (q: { limit?: number; genre?: string | null } = {}) =>
-    get<TrendingResponseDto>('/catalog/rankings/trending', {
-      limit: q.limit,
-      ...genreParam(q.genre),
-    }),
+  getTrending: (q: { limit?: number; genre?: string | null } = {}, signal?: AbortSignal) =>
+    get<TrendingResponseDto>(
+      '/catalog/rankings/trending',
+      {
+        limit: q.limit,
+        ...genreParam(q.genre),
+      },
+      signal,
+    ),
 
   /** GET /api/catalog/recently-released */
-  getRecentlyReleased: (q: { limit?: number; genre?: string | null } = {}) =>
-    get<RecentlyReleasedSeriesDto[]>('/catalog/recently-released', {
-      limit: q.limit,
-      ...genreParam(q.genre),
-    }),
+  getRecentlyReleased: (q: { limit?: number; genre?: string | null } = {}, signal?: AbortSignal) =>
+    get<RecentlyReleasedSeriesDto[]>(
+      '/catalog/recently-released',
+      {
+        limit: q.limit,
+        ...genreParam(q.genre),
+      },
+      signal,
+    ),
 
   /** GET /api/catalog/genres */
-  getGenres: () => get<CatalogGenreDto[]>('/catalog/genres'),
+  getGenres: (signal?: AbortSignal) => get<CatalogGenreDto[]>('/catalog/genres', undefined, signal),
 };

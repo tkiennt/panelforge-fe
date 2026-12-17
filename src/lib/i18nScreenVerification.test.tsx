@@ -41,7 +41,7 @@ describe('FE i18n VI <-> EN Language Switching Verification', () => {
   describe('1. API Error code to locale mapping (errors namespace)', () => {
     it('maps known backend error codes to English messages in EN mode', () => {
       expect(translate('errors.CONFLICT', undefined, 'en')).toBe(
-        'Data conflict detected. Please refresh and try again.',
+        'Data was updated by another user. Reload the page to continue.',
       );
       expect(translate('errors.NOT_FOUND', undefined, 'en')).toBe(
         'The requested resource was not found.',
@@ -62,7 +62,7 @@ describe('FE i18n VI <-> EN Language Switching Verification', () => {
 
     it('maps known backend error codes to Vietnamese messages in VI mode', () => {
       expect(translate('errors.CONFLICT', undefined, 'vi')).toBe(
-        'Dữ liệu đã bị thay đổi bởi người khác, vui lòng tải lại.',
+        'Dữ liệu vừa được người khác cập nhật. Tải lại trang để tiếp tục.',
       );
       expect(translate('errors.NOT_FOUND', undefined, 'vi')).toBe(
         'Tài nguyên yêu cầu không tồn tại.',
@@ -194,7 +194,7 @@ describe('FE i18n VI <-> EN Language Switching Verification', () => {
       expect(translate('bible.categories.character', undefined, 'en')).toBe('Character');
       expect(translate('bible.categories.location', undefined, 'en')).toBe('Location & Setting');
       expect(translate('bible.canonLock.badge', undefined, 'en')).toBe('Canon locked');
-      expect(translate('bible.canonLock.lockAction', undefined, 'en')).toBe('🔒 Lock Canon');
+      expect(translate('bible.canonLock.lockAction', undefined, 'en')).toBe('Lock Canon');
       expect(translate('bible.fields.name', undefined, 'en')).toBe('Name');
       expect(translate('bible.fields.visualDescription', undefined, 'en')).toBe(
         'Visual Description',

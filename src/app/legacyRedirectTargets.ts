@@ -83,7 +83,7 @@ const LEGACY_STUDIO_TAB_TARGETS: Record<string, Record<string, string>> = {
     members: 'members',
     schedule: 'schedule?view=release',
     audit: 'settings?section=audit',
-    automation: 'settings?section=automation',
+    automation: 'settings',
   },
   EDITOR: { schedule: 'schedule?view=release' },
 };

@@ -11,6 +11,7 @@ export interface TaskBoardListProps {
   isLoading: boolean;
   now: number;
   showSeries: boolean;
+  hideCrIfAllZero?: boolean;
   onOpen: (task: BoardTask, opener: HTMLElement) => void;
 }
 
@@ -22,9 +23,12 @@ export const TaskBoardList: React.FC<TaskBoardListProps> = ({
   isLoading,
   now,
   showSeries,
+  hideCrIfAllZero = false,
   onOpen,
 }) => {
   const { t, cellLabel, statusLabel } = useBoardFormat();
+  const showCrCol =
+    !hideCrIfAllZero || tasks.some((task) => (task.openChangeRequests ?? 0) > 0);
 
   return (
     <div className='overflow-x-auto rounded-xl border border-studio-line-card bg-studio-raised shadow-studio-1'>
@@ -52,9 +56,11 @@ export const TaskBoardList: React.FC<TaskBoardListProps> = ({
             <th scope='col' className={th}>
               {t('taskBoard.list.due')}
             </th>
-            <th scope='col' className={cn(th, 'text-right')}>
-              {t('taskBoard.list.cr')}
-            </th>
+            {showCrCol && (
+              <th scope='col' className={cn(th, 'text-right')}>
+                {t('taskBoard.list.cr')}
+              </th>
+            )}
           </tr>
         </thead>
         <tbody className='divide-y divide-studio-line-soft dark:divide-stone-800'>
@@ -110,15 +116,17 @@ export const TaskBoardList: React.FC<TaskBoardListProps> = ({
                   </span>
                 )}
               </td>
-              <td className={cn(td, 'text-right tabular-nums')}>
-                {task.openChangeRequests > 0 ? (
-                  <span className='font-semibold text-rose-700 dark:text-rose-300'>
-                    {task.openChangeRequests}
-                  </span>
-                ) : (
-                  <span className='text-studio-ink-subtle'>0</span>
-                )}
-              </td>
+              {showCrCol && (
+                <td className={cn(td, 'text-right tabular-nums')}>
+                  {task.openChangeRequests > 0 ? (
+                    <span className='font-semibold text-rose-700 dark:text-rose-300'>
+                      {task.openChangeRequests}
+                    </span>
+                  ) : (
+                    <span className='text-studio-ink-subtle'>0</span>
+                  )}
+                </td>
+              )}
             </tr>
           ))}
           {isLoading &&

@@ -27,7 +27,7 @@ import {
 import { useTranslation } from '@/lib/i18n';
 import { Spinner } from '@/shared/ui/Spinner';
 import { Badge, CountChip } from '@/shared/ui';
-import { SceneDetailDto } from '@/services/scriptLine.service';
+import type { ChapterScriptLineDto } from '@/services/scriptLine.service';
 import type { NextLineKind } from '@/services/aiAgents.service';
 import { PageDto } from '@/services/page.service';
 import { ConsistencyFindingDto, PanelDto } from '@/types/pipeline';
@@ -67,7 +67,7 @@ import { applyImportToDoc, type ScriptImportMode } from './converter/importIntoD
 
 export interface ScreenplayFlowEditorProps {
   chapterId?: string;
-  scenes: SceneDetailDto[];
+  scriptLines: ChapterScriptLineDto[];
   pages: PageDto[];
   panels: PanelDto[];
   canEditScript: boolean;
@@ -106,9 +106,6 @@ export interface ScreenplayFlowEditorProps {
   flowAiSlot?: React.ReactNode;
   /** Bản xem thay đổi của đề xuất AI; khi có thì thay trang viết và khoá sửa. */
   diffPreview?: React.ReactNode;
-  sceneCount?: number;
-  onToggleSceneOutline?: () => void;
-  isSceneOutlineOpen?: boolean;
   activeRightDrawer?: string | null;
   onToggleRightDrawer?: (drawer: any) => void;
   openFindingsCount?: number;
@@ -120,15 +117,8 @@ export interface ScreenplayFlowEditorProps {
   onOpenAiPromptModal?: () => void;
   onOpenAiDraft?: () => void;
   onOpenAiStoryboard?: () => void;
-  selectedSceneId?: string | null;
-  selectedSceneHeading?: string | null;
-  onCaretSceneChange?: (sceneId: string) => void;
   onCursorPanelChange?: (panel: { pageNumber: number; panelNumber: number } | null) => void;
-  onRunNextLine?: (params: {
-    sceneId: string;
-    kind: NextLineKind;
-    afterLineId: string | null;
-  }) => void;
+  onRunNextLine?: (params: { kind: NextLineKind; afterLineId: string | null }) => void;
   runningNextLineKind?: NextLineKind | null;
   registerSetPanelStage?: (
     fn:
@@ -196,7 +186,7 @@ const SHEET_CSS = `
 
 export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
   chapterId,
-  scenes,
+  scriptLines,
   pages,
   panels,
   canEditScript,
@@ -224,9 +214,6 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
   rewritingLineId,
   flowAiSlot,
   diffPreview,
-  sceneCount,
-  onToggleSceneOutline,
-  isSceneOutlineOpen,
   activeRightDrawer,
   onToggleRightDrawer,
   openFindingsCount,
@@ -238,9 +225,6 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
   onOpenAiPromptModal,
   onOpenAiDraft,
   onOpenAiStoryboard,
-  selectedSceneId,
-  selectedSceneHeading,
-  onCaretSceneChange,
   onCursorPanelChange,
   onRunNextLine,
   runningNextLineKind,
@@ -256,10 +240,9 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
   /** Menu chọn loại dòng (Enter trên dòng trống): vị trí neo theo con trỏ + mục đang chọn. */
   const [menu, setMenu] = useState<{ index: number; top: number; left: number } | null>(null);
   const [cursorAnchor, setCursorAnchor] = useState<{
-    sceneId: string | null;
     afterLineId: string | null;
     rewriteLineId: string | null;
-  }>({ sceneId: null, afterLineId: null, rewriteLineId: null });
+  }>({ afterLineId: null, rewriteLineId: null });
   const dirtyRef = useRef(false);
   const loadingRef = useRef(false);
   const savingRef = useRef(false);
@@ -270,30 +253,26 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
   onCursorPanelChangeRef.current = onCursorPanelChange;
   const lastCursorPanelKeyRef = useRef<string | null>(null);
 
-  const lineSceneMap = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const sc of scenes) {
-      for (const l of sc.scriptLines ?? []) {
-        if (l.id && !l.id.startsWith('wc-')) map.set(l.id, sc.id);
-      }
-    }
-    return map;
-  }, [scenes]);
+  const savedLineIds = useMemo(
+    () =>
+      new Set(
+        [...scriptLines]
+          .sort((a, b) => a.lineOrder - b.lineOrder)
+          .map((l) => l.id)
+          .filter((id) => id && !id.startsWith('wc-')),
+      ),
+    [scriptLines],
+  );
 
-  const lineSceneMapRef = useRef(lineSceneMap);
-  lineSceneMapRef.current = lineSceneMap;
-  const onCaretSceneChangeRef = useRef(onCaretSceneChange);
-  onCaretSceneChangeRef.current = onCaretSceneChange;
+  const savedLineIdsRef = useRef(savedLineIds);
+  savedLineIdsRef.current = savedLineIds;
   const onContentChangeRef = useRef(onContentChange);
   onContentChangeRef.current = onContentChange;
-  /** Dòng con trỏ đứng lần báo gần nhất: chỉ báo đổi cảnh khi con trỏ thật sự sang dòng khác, để Writer chọn được
-   * cảnh khác từ ngăn kéo (vd. cảnh mới còn trống) mà không bị kéo về cảnh cũ ở lần cập nhật chọn kế tiếp. */
-  const lastCaretLineRef = useRef<string | null>(null);
 
   const firstSavedLineId = useMemo(() => {
-    const first = lineSceneMap.keys().next();
+    const first = savedLineIds.values().next();
     return first.done ? null : first.value;
-  }, [lineSceneMap]);
+  }, [savedLineIds]);
 
   const bibleSpeakers = useMemo<BibleSpeakerRef[]>(() => {
     return (allBibleEntries || [])
@@ -513,7 +492,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
           },
         }),
       ],
-      content: scriptToDoc(scenes, pages, panels),
+      content: scriptToDoc(scriptLines, pages, panels),
       editorProps: {
         attributes: {
           'aria-label': t('scriptStudio.gn.sheet'),
@@ -534,7 +513,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
       },
       onTransaction: ({ editor: ed }) => {
         setActive(activeElement(ed));
-        const map = lineSceneMapRef.current;
+        const map = savedLineIdsRef.current;
         const doc = ed.state.doc;
         if (doc.childCount > 0) {
           const curIdx = Math.min(ed.state.selection.$from.index(0), doc.childCount - 1);
@@ -549,7 +528,8 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
               curPanelNo += 1;
             }
           }
-          const nextCursorKey = curPageNo > 0 && curPanelNo > 0 ? `${curPageNo}.${curPanelNo}` : null;
+          const nextCursorKey =
+            curPageNo > 0 && curPanelNo > 0 ? `${curPageNo}.${curPanelNo}` : null;
           if (nextCursorKey !== lastCursorPanelKeyRef.current) {
             lastCursorPanelKeyRef.current = nextCursorKey;
             onCursorPanelChangeRef.current?.(
@@ -575,35 +555,20 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
           }
 
           let afterLineId: string | null = rewriteLineId;
-          let matchedSceneId: string | null = rewriteLineId
-            ? (map.get(rewriteLineId) ?? null)
-            : null;
           if (!afterLineId) {
             for (let j = curIdx; j >= 0; j -= 1) {
               const r = doc.child(j).attrs.refId as string | null;
               if (r && map.has(r)) {
                 afterLineId = r;
-                matchedSceneId = map.get(r) ?? null;
                 break;
               }
             }
           }
           setCursorAnchor((prev) =>
-            prev.sceneId === matchedSceneId &&
-            prev.afterLineId === afterLineId &&
-            prev.rewriteLineId === rewriteLineId
+            prev.afterLineId === afterLineId && prev.rewriteLineId === rewriteLineId
               ? prev
-              : { sceneId: matchedSceneId, afterLineId, rewriteLineId },
+              : { afterLineId, rewriteLineId },
           );
-          if (
-            !loadingRef.current &&
-            rewriteLineId &&
-            matchedSceneId &&
-            rewriteLineId !== lastCaretLineRef.current
-          ) {
-            lastCaretLineRef.current = rewriteLineId;
-            onCaretSceneChangeRef.current?.(matchedSceneId);
-          }
         }
 
         const m = getElementMenu(ed.state);
@@ -728,8 +693,8 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
 
   // Màn cha có thể truyền mảng mới mỗi lần render: chỉ nạp lại khi nội dung máy chủ thực sự đổi.
   const serverDocJson = useMemo(
-    () => JSON.stringify(scriptToDoc(scenes, pages, panels)),
-    [scenes, pages, panels],
+    () => JSON.stringify(scriptToDoc(scriptLines, pages, panels)),
+    [scriptLines, pages, panels],
   );
 
   const lastSyncRevisionRef = useRef(syncRevision);
@@ -772,7 +737,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
       setIsSaving(true);
       const sentEditSeq = editSeqRef.current;
       try {
-        const snapshot = docToScript(editor.state.doc, scenes[0]?.id ?? '');
+        const snapshot = docToScript(editor.state.doc);
         const saved = await onSave(snapshot);
         if (saved === false) {
           markDirty(true);
@@ -799,7 +764,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
         }
       }
     },
-    [editor, isReadOnly, scenes, onSave, onShowToast, t, markDirty],
+    [editor, isReadOnly, onSave, onShowToast, t, markDirty],
   );
   handleSaveRef.current = handleSave;
 
@@ -898,11 +863,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
   );
 
   const effectiveRewriteLineId = cursorAnchor.rewriteLineId ?? firstSavedLineId;
-  const targetSceneId = cursorAnchor.sceneId ?? selectedSceneId ?? scenes[0]?.id ?? null;
-  const targetAfterLineId =
-    cursorAnchor.sceneId && cursorAnchor.sceneId === targetSceneId
-      ? cursorAnchor.afterLineId
-      : null;
+  const targetAfterLineId = cursorAnchor.afterLineId;
   const hasRealAi = Boolean(
     onRunNextLine || onOpenAiDraft || onOpenAiStoryboard || onOpenAiPromptModal,
   );
@@ -1034,12 +995,6 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
                   <span className='font-serif font-semibold text-studio-ink'>
                     {manuscriptTitle}
                   </span>
-                )}
-                {selectedSceneHeading && (
-                  <>
-                    {manuscriptTitle && <span className='text-studio-ink-faint'>·</span>}
-                    <span className='text-studio-ink-muted truncate'>{selectedSceneHeading}</span>
-                  </>
                 )}
               </div>
               <div className='flex items-center gap-2 shrink-0'>
@@ -1262,7 +1217,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
                   </div>
                 )}
 
-                {onRunNextLine && targetSceneId && (
+                {onRunNextLine && (
                   <div className='space-y-1.5 pt-2 border-t border-studio-line-soft/70'>
                     <div className='text-xs font-bold uppercase tracking-wider text-violet-700 px-0.5 flex items-center gap-1'>
                       <Sparkles className='w-3 h-3' />
@@ -1321,7 +1276,6 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
                           onClick={() => {
                             setShowAiPopover(false);
                             onRunNextLine({
-                              sceneId: targetSceneId,
                               kind: item.kind,
                               afterLineId: targetAfterLineId,
                             });

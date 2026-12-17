@@ -2,6 +2,7 @@ import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render as renderUi, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { buildArtistDeskUrl } from '@/app/routePaths';
 import { ArtistDeskView } from './ArtistDeskView';
 import { chapterService } from '@/services/chapter.service';
 import { chapterEditionService } from '@/services/chapter-edition.service';
@@ -17,6 +18,7 @@ import { frameTemplateService } from '@/services/frameTemplate.service';
 import { artworkService } from '@/services/artwork.service';
 import { chapterCastService } from '@/services/chapterCast.service';
 import { FocusWorkspaceLayout } from '@/app/FocusWorkspaceLayout';
+import { FocusHeaderContext, type FocusHeaderConfig } from '@/app/focusHeaderContext';
 import { ToastProvider } from '@/shared/context/ToastContext';
 import { ConfirmProvider } from '@/shared/context/ConfirmContext';
 import { beforeEach } from 'vitest';
@@ -228,7 +230,6 @@ describe('ArtistDeskView - Real API Series Bible & Continuous Script Integration
           title: 'Khởi Hành Lúc Bình Minh',
           versionVector: 1,
           createdAt: '2026-01-01T00:00:00Z',
-          scenesCount: 1,
           pagesCount: 2,
         },
       ],
@@ -331,52 +332,31 @@ describe('ArtistDeskView - Real API Series Bible & Continuous Script Integration
       return [];
     });
 
-    vi.spyOn(scriptLineService, 'getScenesByChapter').mockResolvedValueOnce([
+    vi.spyOn(scriptLineService, 'getChapterScriptLines').mockResolvedValueOnce([
       {
-        id: 'sc-real-1',
-        chapterId: 'chap-real-1',
-        sceneNumber: 1,
-        heading: 'Lò Rèn Bên Vách Núi',
-        slugline: 'NỘI · LÒ RÈN · BÌNH MINH',
-        createdAt: '2026-01-01T00:00:00Z',
-        scriptLinesCount: 3,
-        pagesCount: 2,
+        id: 'ln-1',
+        lineOrder: 1,
+        stageDirection: 'Tia lửa bắn tung toé trên mặt đe.',
+        dialogueText: 'Thanh kiếm này vẫn chưa đủ sắc.',
+        speakerLabel: 'char-kuro',
+        panelId: 'pnl-1-1',
+        narrationMode: 'Present',
+      },
+      {
+        id: 'ln-2',
+        lineOrder: 2,
+        dialogueText: 'Chúng ta cần thêm tinh thể băng.',
+        speakerLabel: 'char-kuro',
+        panelId: 'pnl-2-2',
+        narrationMode: 'Flashback',
+      },
+      {
+        id: 'ln-3',
+        lineOrder: 3,
+        stageDirection: 'Cảnh chuyển sang bầu trời đầy mây xám (chưa gán trang).',
+        panelId: null,
       },
     ]);
-
-    vi.spyOn(scriptLineService, 'getSceneById').mockResolvedValueOnce({
-      id: 'sc-real-1',
-      chapterId: 'chap-real-1',
-      sceneNumber: 1,
-      heading: 'Lò Rèn Bên Vách Núi',
-      slugline: 'NỘI · LÒ RÈN · BÌNH MINH',
-      createdAt: '2026-01-01T00:00:00Z',
-      scriptLines: [
-        {
-          id: 'ln-1',
-          lineOrder: 1,
-          stageDirection: 'Tia lửa bắn tung toé trên mặt đe.',
-          dialogueText: 'Thanh kiếm này vẫn chưa đủ sắc.',
-          speakerLabel: 'char-kuro',
-          panelId: 'pnl-1-1',
-          narrationMode: 'Present',
-        },
-        {
-          id: 'ln-2',
-          lineOrder: 2,
-          dialogueText: 'Chúng ta cần thêm tinh thể băng.',
-          speakerLabel: 'char-kuro',
-          panelId: 'pnl-2-2',
-          narrationMode: 'Flashback',
-        },
-        {
-          id: 'ln-3',
-          lineOrder: 3,
-          stageDirection: 'Cảnh chuyển sang bầu trời đầy mây xám (chưa gán trang).',
-          panelId: null,
-        },
-      ],
-    });
 
     render(
       <MemoryRouter initialEntries={['/workspaces/ws-1/series/ser-real/artist']}>
@@ -401,8 +381,8 @@ describe('ArtistDeskView - Real API Series Bible & Continuous Script Integration
     expect(screen.getAllByText('Kurogane').length).toBeGreaterThanOrEqual(2);
     expect(screen.getByText(/Thanh kiếm này vẫn chưa đủ sắc\./i)).toBeInTheDocument();
     expect(screen.getByText(/Chúng ta cần thêm tinh thể băng\./i)).toBeInTheDocument();
-    // Unpaged line still flows cleanly under unpaged scene section
-    expect(screen.getByTestId('script-unpaged-scenes')).toBeInTheDocument();
+    // Unpaged line still flows cleanly under the unpaged section
+    expect(screen.getByTestId('script-unpaged-lines')).toBeInTheDocument();
     expect(
       screen.getAllByText(/Cảnh chuyển sang bầu trời đầy mây xám/i).length,
     ).toBeGreaterThanOrEqual(1);
@@ -435,7 +415,6 @@ describe('ArtistDeskView - Header Colors, Stage Progression & Series/Chapter Pat
           isScriptFrozen: false,
           versionVector: 1,
           createdAt: '2026-01-01T00:00:00Z',
-          scenesCount: 1,
           pagesCount: 0,
         },
       ],
@@ -484,7 +463,6 @@ describe('ArtistDeskView - Header Colors, Stage Progression & Series/Chapter Pat
           title: 'Khởi Hành',
           versionVector: 1,
           createdAt: '2026-01-01T00:00:00Z',
-          scenesCount: 1,
           pagesCount: 1,
         },
         {
@@ -494,7 +472,6 @@ describe('ArtistDeskView - Header Colors, Stage Progression & Series/Chapter Pat
           title: 'Cơn Bão Đêm',
           versionVector: 1,
           createdAt: '2026-01-02T00:00:00Z',
-          scenesCount: 1,
           pagesCount: 1,
         },
       ],
@@ -1054,7 +1031,6 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
           isScriptFrozen: true,
           versionVector: 1,
           createdAt: '2026-01-01T00:00:00Z',
-          scenesCount: 0,
           pagesCount: 1,
         },
       ],
@@ -1175,7 +1151,6 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
           isScriptFrozen: true,
           versionVector: 1,
           createdAt: '2026-01-01T00:00:00Z',
-          scenesCount: 0,
           pagesCount: 1,
         },
       ],
@@ -1823,7 +1798,7 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
       expect(screen.getByTestId('script-line-line-2')).toBeInTheDocument();
     });
 
-    it('filters by pageId/pageNumber from GET /api/scenes/{sceneId} (TASK-6)', async () => {
+    it('filters by pageId/pageNumber from GET /api/chapters/{chapterId}/script-lines (TASK-6)', async () => {
       Element.prototype.scrollIntoView = vi.fn();
       vi.spyOn(artworkService, 'getArtworks').mockResolvedValue([]);
       vi.spyOn(elementService, 'getPageSnapshot').mockResolvedValue({
@@ -1887,63 +1862,44 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
         return [];
       });
 
-      vi.spyOn(scriptLineService, 'getScenesByChapter').mockResolvedValueOnce([
+      vi.spyOn(scriptLineService, 'getChapterScriptLines').mockResolvedValueOnce([
         {
-          id: 'sc-t6',
-          chapterId: 'chap-t6',
-          sceneNumber: 1,
-          heading: 'Hành lang tối',
-          createdAt: '2026-01-01T00:00:00Z',
-          scriptLinesCount: 4,
-          pagesCount: 2,
+          id: 'ln-p1-k1',
+          lineOrder: 1,
+          dialogueText: 'Trang 1 khung 1',
+          panelId: 'pnl-1-1',
+          pageId: 'pg-1',
+          pageNumber: 1,
+          panelNumber: 1,
+        },
+        {
+          id: 'ln-p1-k2',
+          lineOrder: 2,
+          dialogueText: 'Trang 1 khung 2',
+          panelId: 'pnl-1-2',
+          pageId: 'pg-1',
+          pageNumber: 1,
+          panelNumber: 2,
+        },
+        {
+          id: 'ln-p2-k3',
+          lineOrder: 3,
+          dialogueText: 'Trang 2 khung 3 (không cần panelPageMap)',
+          panelId: 'pnl-2-3',
+          pageId: 'pg-2',
+          pageNumber: 2,
+          panelNumber: 3,
+        },
+        {
+          id: 'ln-unpaged',
+          lineOrder: 4,
+          stageDirection: 'Dòng chưa gán khung',
+          panelId: null,
+          pageId: null,
+          pageNumber: null,
+          panelNumber: null,
         },
       ]);
-
-      vi.spyOn(scriptLineService, 'getSceneById').mockResolvedValueOnce({
-        id: 'sc-t6',
-        chapterId: 'chap-t6',
-        sceneNumber: 1,
-        heading: 'Hành lang tối',
-        createdAt: '2026-01-01T00:00:00Z',
-        scriptLines: [
-          {
-            id: 'ln-p1-k1',
-            lineOrder: 1,
-            dialogueText: 'Trang 1 khung 1',
-            panelId: 'pnl-1-1',
-            pageId: 'pg-1',
-            pageNumber: 1,
-            panelNumber: 1,
-          },
-          {
-            id: 'ln-p1-k2',
-            lineOrder: 2,
-            dialogueText: 'Trang 1 khung 2',
-            panelId: 'pnl-1-2',
-            pageId: 'pg-1',
-            pageNumber: 1,
-            panelNumber: 2,
-          },
-          {
-            id: 'ln-p2-k3',
-            lineOrder: 3,
-            dialogueText: 'Trang 2 khung 3 (không cần panelPageMap)',
-            panelId: 'pnl-2-3',
-            pageId: 'pg-2',
-            pageNumber: 2,
-            panelNumber: 3,
-          },
-          {
-            id: 'ln-unpaged',
-            lineOrder: 4,
-            stageDirection: 'Dòng chưa gán khung',
-            panelId: null,
-            pageId: null,
-            pageNumber: null,
-            panelNumber: null,
-          },
-        ],
-      });
 
       render(
         <MemoryRouter initialEntries={['/workspaces/ws-1/series/ser-1/artist?chapterId=chap-t6']}>
@@ -1979,7 +1935,7 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
       expect(screen.queryByTestId('script-line-ln-unpaged')).not.toBeInTheDocument();
 
       fireEvent.click(screen.getByTestId('canva-script-mode-all'));
-      expect(screen.getByTestId('script-unpaged-scenes')).toBeInTheDocument();
+      expect(screen.getByTestId('script-unpaged-lines')).toBeInTheDocument();
       expect(screen.getByTestId('script-line-ln-unpaged')).toBeInTheDocument();
     });
   });
@@ -2854,8 +2810,8 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
     });
   });
 
-  describe('TASK-419 & TASK-420: Báo cáo lệch Vision và nút Tự kiểm thiết kế trên ArtistDeskView', () => {
-    it('tải báo cáo Vision khi mở chương, hiện badge Lệch thiết kế trên thumbnail trang và cho Artist bấm Tự kiểm thiết kế trên panel có ảnh', async () => {
+  describe('TASK-419: báo cáo lệch Vision trên ArtistDeskView', () => {
+    it('tải báo cáo Vision khi mở chương, hiện badge Lệch thiết kế trên thumbnail trang và ẩn nút Tự kiểm thiết kế', async () => {
       const page1Id = '11111111-1111-1111-1111-111111111111';
       const page2Id = '22222222-2222-2222-2222-222222222222';
       const panel1Id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
@@ -3057,20 +3013,215 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
         expect(visionPanel).toHaveTextContent('Sửa lại tóc giúp anh');
         expect(visionPanel).toHaveTextContent('Tóc quá ngắn');
 
-        // Chọn panel 1 có ảnh -> hiện nút Tự kiểm thiết kế (không tự chạy)
+        // Nút Tự kiểm thiết kế đang ẩn (Kiên 2026-12-11): chọn panel có ảnh cũng không hiện
         const panelItem = await screen.findByTestId('split-strip-item-1');
         fireEvent.click(within(panelItem).getByRole('button', { name: /Chọn khung 1/i }));
-
-        const checkBtn = await screen.findByTestId('artist-self-check-vision-btn');
+        await screen.findByTestId('split-strip-detail');
+        expect(screen.queryByTestId('artist-self-check-vision-btn')).not.toBeInTheDocument();
         expect(selfCheckSpy).not.toHaveBeenCalled();
+      } finally {
+        localStorage.removeItem('user');
+      }
+    });
+  });
 
-        fireEvent.click(checkBtn);
-        await waitFor(() => {
-          expect(selfCheckSpy).toHaveBeenCalledWith(panel1Id);
+  describe('TASK-77.1 (CUX-01): stage query parameter from buildArtistDeskUrl and legacy stageId', () => {
+    it.each(['stage', 'stageId'] as const)(
+      'opens the requested stage (%s) in read-only mode with waiting reason when locked',
+      async (paramMode) => {
+        localStorage.setItem('user', JSON.stringify({ id: 'artist-1', role: 'ARTIST' }));
+        try {
+          vi.spyOn(seriesService, 'getSeriesById').mockResolvedValue({
+            id: 'ser-1',
+            workspaceId: 'ws-1',
+            title: 'Series 1',
+            readingDirection: 0,
+            genre: 'Action',
+            format: 'Manga',
+            aiImageLevel: 'Off',
+            createdAt: '2026-01-01T00:00:00Z',
+            chaptersCount: 1,
+            chapters: [],
+          });
+          vi.spyOn(chapterService, 'getChaptersBySeries').mockResolvedValue({
+            items: [
+              {
+                id: 'ch-1',
+                seriesId: 'ser-1',
+                chapterNumber: 1,
+                title: 'Chương 1',
+                status: 'InProduction',
+                isScriptFrozen: true,
+                createdAt: '2026-01-01T00:00:00Z',
+              } as any,
+            ],
+            totalCount: 1,
+            pageIndex: 1,
+            pageSize: 20,
+            totalPages: 1,
+          });
+          vi.spyOn(pipelineService, 'getSeriesPipeline').mockResolvedValue({
+            stages: [
+              { id: 'stg-pencil', name: 'Pencil', orderIndex: 1, isEnabled: true },
+              { id: 'stg-ink', name: 'Ink', orderIndex: 2, isEnabled: true },
+            ],
+          } as any);
+          vi.spyOn(pageService, 'getPagesByChapter').mockResolvedValue([
+            { id: 'pg-1', chapterId: 'ch-1', pageNumber: 1, panels: [] } as any,
+          ]);
+          vi.spyOn(assignmentService, 'getTaskGrid').mockResolvedValue({
+            stages: [
+              { id: 'stg-pencil', name: 'Pencil', orderIndex: 1, isEnabled: true },
+              { id: 'stg-ink', name: 'Ink', orderIndex: 2, isEnabled: true },
+            ],
+            lots: [],
+            tasks: [
+              {
+                id: 't-pencil',
+                pipelineStageId: 'stg-pencil',
+                pageId: 'pg-1',
+                status: 'InProgress',
+                isStartable: true,
+                assigneeUserId: 'artist-1',
+              },
+              {
+                id: 't-ink',
+                pipelineStageId: 'stg-ink',
+                pageId: 'pg-1',
+                status: 'Assigned',
+                isStartable: false,
+                assigneeUserId: 'artist-1',
+              },
+            ],
+          } as any);
+
+          const entryUrl =
+            paramMode === 'stage'
+              ? buildArtistDeskUrl('ws-1', 'ser-1', { chapterId: 'ch-1', stageId: 'stg-ink' })
+              : '/workspaces/ws-1/series/ser-1/artist/desk?chapterId=ch-1&stageId=stg-ink';
+
+          render(
+            <MemoryRouter initialEntries={[entryUrl]}>
+              <ToastProvider>
+                <ConfirmProvider>
+                  <Routes>
+                    <Route
+                      path='/workspaces/:workspaceId/series/:seriesId/artist/desk'
+                      element={<ArtistDeskView workspaceRole='ARTIST' initialScriptLines={[]} />}
+                    />
+                  </Routes>
+                </ConfirmProvider>
+              </ToastProvider>
+            </MemoryRouter>,
+          );
+
+          const banner = await screen.findByTestId('artist-page-readonly-banner');
+          expect(banner).toHaveTextContent(/Chờ .* được duyệt|Waiting for .* approval/i);
+        } finally {
+          localStorage.removeItem('user');
+        }
+      },
+    );
+  });
+
+  describe('TASK-77.6 (CUX-06): submit disabled reason and no demo series title', () => {
+    it('disables submit with waiting reason before click and omits demo series title', async () => {
+      localStorage.setItem('user', JSON.stringify({ id: 'artist-1', role: 'ARTIST' }));
+      try {
+        vi.spyOn(seriesService, 'getSeriesById').mockReturnValue(new Promise(() => {}));
+        vi.spyOn(chapterService, 'getChaptersBySeries').mockResolvedValue({
+          items: [
+            {
+              id: 'ch-1',
+              seriesId: 'ser-1',
+              chapterNumber: 1,
+              title: 'Chương 1',
+              status: 'InProduction',
+              isScriptFrozen: true,
+              createdAt: '2026-01-01T00:00:00Z',
+            } as any,
+          ],
+          totalCount: 1,
+          pageIndex: 1,
+          pageSize: 20,
+          totalPages: 1,
         });
-        expect(await screen.findByTestId('artist-self-check-result')).toHaveTextContent(
-          'Đạt thiết kế',
+        vi.spyOn(pipelineService, 'getSeriesPipeline').mockResolvedValue({
+          stages: [
+            { id: 'stg-pencil', name: 'Pencil', orderIndex: 1, isEnabled: true },
+            { id: 'stg-ink', name: 'Ink', orderIndex: 2, isEnabled: true },
+          ],
+        } as any);
+        vi.spyOn(pageService, 'getPagesByChapter').mockResolvedValue([
+          { id: 'pg-1', chapterId: 'ch-1', pageNumber: 1, panels: [] } as any,
+        ]);
+        vi.spyOn(assignmentService, 'getTaskGrid').mockResolvedValue({
+          stages: [
+            { id: 'stg-pencil', name: 'Pencil', orderIndex: 1, isEnabled: true },
+            { id: 'stg-ink', name: 'Ink', orderIndex: 2, isEnabled: true },
+          ],
+          lots: [],
+          tasks: [
+            {
+              id: 't-ink',
+              pipelineStageId: 'stg-ink',
+              pageId: 'pg-1',
+              status: 'Assigned',
+              isStartable: false,
+              assigneeUserId: 'artist-1',
+            },
+          ],
+        } as any);
+
+        const headerRef: { current: FocusHeaderConfig | null } = { current: null };
+        const HeaderHost: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+          const [, setConfig] = React.useState<FocusHeaderConfig | null>(null);
+          const value = React.useMemo(
+            () => ({
+              isInsideFocusLayout: true,
+              setHeaderConfig: (next: React.SetStateAction<FocusHeaderConfig | null>) => {
+                setConfig((prev) => {
+                  const resolved = typeof next === 'function' ? next(prev) : next;
+                  headerRef.current = resolved;
+                  return resolved;
+                });
+              },
+            }),
+            [],
+          );
+          return (
+            <FocusHeaderContext.Provider value={value}>{children}</FocusHeaderContext.Provider>
+          );
+        };
+
+        render(
+          <MemoryRouter
+            initialEntries={[
+              buildArtistDeskUrl('ws-1', 'ser-1', { chapterId: 'ch-1', stageId: 'stg-ink' }),
+            ]}
+          >
+            <ToastProvider>
+              <ConfirmProvider>
+                <HeaderHost>
+                  <Routes>
+                    <Route
+                      path='/workspaces/:workspaceId/series/:seriesId/artist/desk'
+                      element={<ArtistDeskView workspaceRole='ARTIST' initialScriptLines={[]} />}
+                    />
+                  </Routes>
+                </HeaderHost>
+              </ConfirmProvider>
+            </ToastProvider>
+          </MemoryRouter>,
         );
+
+        await waitFor(() => {
+          expect(headerRef.current?.isSubmitDisabled).toBe(true);
+          expect(headerRef.current?.submitDisabledReason).toBeTruthy();
+        });
+        expect(screen.queryByText(/Huyết Thống Viễn Cổ/)).not.toBeInTheDocument();
+        fireEvent.click(screen.getByTestId('canva-tab-bible'));
+        expect(screen.getByTestId('canva-series-skeleton')).toBeInTheDocument();
       } finally {
         localStorage.removeItem('user');
       }

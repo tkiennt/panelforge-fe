@@ -163,6 +163,7 @@
     "currentChapterSubtitle": "Current chapter",
     "seriesListSubtitle": "Series list",
     "activeSeriesFallback": "Series",
+    "seriesLabel": "Series: {title}",
     "themes": {
       "paper": "Light Paper",
       "ink": "Deep Ink",
@@ -219,6 +220,7 @@
     "breadcrumbAria": "Series and chapter navigation",
     "backToChapter": "‹ Ch.{number}",
     "backToChapterTooltip": "Back to chapter {number} · {title}",
+    "narrowScreenNotice": "The desk needs a screen at least 768 px wide. On a phone you can only look around; open it on a computer to work.",
     "openSeriesTooltip": "Open series page: {title}",
     "selectChapterAria": "Select chapter",
     "stageProgressAria": "Stage progress",
@@ -251,7 +253,7 @@
   },
   "guard": {
     "noSeriesRole": "You have not been assigned a role in this series.",
-    "seriesUnavailable": "This series could not be opened.",
+    "seriesUnavailable": "Could not load series details.",
     "backToStudio": "Back to studio",
     "forbiddenTitle": "Access denied",
     "forbiddenDesc": "The {role} role can't open this page."
@@ -284,7 +286,6 @@
     "seriesResources": "Series resources",
     "seriesOverview": "Series overview",
     "seriesBible": "Series Bible",
-    "storageAndAi": "Storage & AI",
     "production": "Production",
     "chapterProduction": "Chapter production",
     "noChapters": "No chapters",
@@ -327,7 +328,6 @@
       "overview": "Overview",
       "studioOverview": "Studio overview",
       "myWork": "My Work",
-      "revisionRequests": "Revision requests",
       "taskBoard": "Task board",
       "schedule": "Schedule",
       "people": "People",
@@ -337,7 +337,6 @@
       "bible": "Series Bible",
       "readSeries": "Read series",
       "crew": "People",
-      "storageAndAi": "Storage & AI",
       "chapterProduction": "Chapter production",
       "script": "Script",
       "notifications": "Notifications",
@@ -346,7 +345,8 @@
       "openStudio": "Open a studio",
       "viewPlans": "View studio plans",
       "publishing": "Editions & pricing",
-      "aiImages": "AI images"
+      "aiImages": "AI images",
+      "myOverview": "Overview"
     },
     "back": {
       "studioOverview": "Studio overview",

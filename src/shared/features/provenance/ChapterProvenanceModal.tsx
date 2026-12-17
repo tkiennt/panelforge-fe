@@ -31,7 +31,6 @@ import {
   type AiRunSummaryDto,
   type ProvenanceNode,
   type ProvenanceReportResponse,
-  type SceneLite,
 } from '@/services/aiAgents.service';
 import { Alert, Badge, CountChip, EmptyState, Modal, Spinner } from '@/shared/ui';
 import {
@@ -206,8 +205,6 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
   }, [chapterId, selectedSnap]);
 
   // ── Provenance Report ──
-  const [scenes, setScenes] = useState<SceneLite[]>([]);
-  const [sceneId, setSceneId] = useState('');
   const [report, setReport] = useState<ProvenanceReportResponse | null>(null);
   const [reportError, setReportError] = useState<string | null>(null);
   const [traceId, setTraceId] = useState('');
@@ -220,7 +217,7 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
     setReport(null);
     setReportError(null);
     aiAgentsService
-      .getProvenanceReport(seriesId, chapterId, sceneId || undefined)
+      .getProvenanceReport(seriesId, chapterId)
       .then((r) => {
         if (!alive) return;
         setReport(r);
@@ -231,15 +228,7 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
     return () => {
       alive = false;
     };
-  }, [tab, canProvenance, seriesId, chapterId, sceneId]);
-
-  useEffect(() => {
-    if (tab !== 'provenance' || scenes.length > 0) return;
-    aiAgentsService
-      .getScenesByChapter(chapterId)
-      .then(setScenes)
-      .catch(() => setScenes([]));
-  }, [tab, chapterId, scenes.length]);
+  }, [tab, canProvenance, seriesId, chapterId]);
 
   const allRevisions = useMemo(() => (report ? revisionsOf(report) : []), [report]);
 
@@ -474,7 +463,7 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                             {t('provenance.snapshots.scriptRevisionsLabel')}
                           </span>
                           <p className='text-xs font-bold text-studio-ink mt-0.5'>
-                            {t('provenance.snapshots.sceneVersionsCount', {
+                            {t('provenance.snapshots.scriptVersionsCount', {
                               count: snapDetail.manifest.scriptRevisionIds.length,
                             })}
                           </p>
@@ -545,23 +534,12 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
               {/* Scope & Role Context Explanation */}
               <div className='flex items-center justify-between gap-3 flex-wrap bg-studio-paper-warm/70 p-3 rounded-xl border border-studio-line-soft'>
                 <div className='flex items-center gap-2 text-xs'>
-                  <label htmlFor='prov-scene' className='font-semibold text-studio-ink-muted'>
+                  <span className='font-semibold text-studio-ink-muted'>
                     {t('provenance.report.scopeLabel')}
-                  </label>
-                  <select
-                    id='prov-scene'
-                    value={sceneId}
-                    onChange={(e) => setSceneId(e.target.value)}
-                    className='border border-studio-line rounded-lg px-2.5 py-1 bg-studio-paper-pure text-xs font-medium text-studio-ink cursor-pointer shadow-2xs'
-                  >
-                    <option value=''>{t('provenance.report.wholeChapter')}</option>
-                    {scenes.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {t('provenance.report.sceneOption', { number: s.sceneNumber })}
-                        {s.heading ? `: ${s.heading}` : ''}
-                      </option>
-                    ))}
-                  </select>
+                  </span>
+                  <span className='font-medium text-studio-ink'>
+                    {t('provenance.report.wholeChapter')}
+                  </span>
                 </div>
 
                 {/* Filter chips for revision kinds */}

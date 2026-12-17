@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { AssetReferenceDto, AssignmentDto, PanelDto, SubmissionDto } from '@/types';
+import type { AssetReferenceDto, PanelDto, ReviewSubmission, ReviewTask } from '@/types';
 import { artworkService, resolveArtworkUrl } from '@/services/artwork.service';
 import { panelService } from '@/services/panel.service';
 import { elementService } from '@/services/element.service';
@@ -13,14 +13,13 @@ export interface OrphanSubmission {
   arts: AssetReferenceDto[];
 }
 
-const isPending = (s: SubmissionDto) => s.status === 'Pending' || s.status === 0;
-const isDecided = (s: SubmissionDto) =>
-  s.status === 'Approved' || s.status === 'Rejected' || s.status === 1 || s.status === 2;
+const isPending = (s: ReviewSubmission) => s.status === 'Pending';
+const isDecided = (s: ReviewSubmission) => s.status === 'Approved' || s.status === 'Rejected';
 
 /** Ảnh ghép giả lập một AssetReference để màn duyệt xử lý như mọi phiên bản khác. */
 const compositeRef = (
   chapterId: string,
-  submission: SubmissionDto,
+  submission: ReviewSubmission,
   pageId: string,
   stageId: string,
   fileName: string,
@@ -49,8 +48,8 @@ const compositeRef = (
  */
 export function useSubmissionArtworks(
   chapterId: string,
-  assignment: AssignmentDto | null,
-  submissions: SubmissionDto[],
+  assignment: Pick<ReviewTask, 'pageId' | 'seriesId' | 'pipelineStageId'> | null,
+  submissions: ReviewSubmission[],
 ) {
   const [artworks, setArtworks] = useState<AssetReferenceDto[]>([]);
   const [rawArtworks, setRawArtworks] = useState<AssetReferenceDto[]>([]);
@@ -83,8 +82,7 @@ export function useSubmissionArtworks(
       setLoading(true);
       setLoadError(null);
       try {
-        // Ô lưới cấp trang mang pageId trong targetEntityId; ô cả chương không gắn trang nào
-        const pid = String(a.entityType) === 'Page' ? a.targetEntityId : null;
+        const pid = a.pageId;
         const [arts, pagePanels] = await Promise.all([
           pid ? artworkService.getArtworks(chapterId, pid, a.pipelineStageId) : [],
           pid ? panelService.getPanelsByPage(pid).catch(() => [] as PanelDto[]) : [],
@@ -96,8 +94,8 @@ export function useSubmissionArtworks(
         const orphanList: OrphanSubmission[] = [];
         let letteringBase: AssetReferenceDto[] | null = null;
 
-        const layoutFor = (s: SubmissionDto): CompositePanel[] =>
-          s.panelLayout && s.panelLayout.length > 0
+        const layoutFor = (s: ReviewSubmission): CompositePanel[] =>
+          s.panelLayout.length > 0
             ? s.panelLayout.filter((p) => !pid || p.pageId === pid)
             : pagePanels;
 
@@ -109,7 +107,7 @@ export function useSubmissionArtworks(
               pid,
               a.pipelineStageId,
             );
-            const version = s.canvasVersions?.[pid];
+            const version = s.canvasVersions[pid];
             const snapshot = await elementService
               .getPageSnapshot(
                 pid,
@@ -178,7 +176,7 @@ export function useSubmissionArtworks(
             ? x.versionNumber - y.versionNumber
             : new Date(x.createdAt).getTime() - new Date(y.createdAt).getTime(),
         );
-        const versionOf = (s?: SubmissionDto) =>
+        const versionOf = (s?: ReviewSubmission) =>
           s
             ? (all.find((x) => s.artworkReferenceIds?.includes(x.id)) ??
               all.find((x) => x.id === `composite-sub-${s.id}`))

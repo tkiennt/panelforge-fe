@@ -130,10 +130,12 @@ export const StudioResourcesView: React.FC = () => {
                 <BudgetCard
                   icon={<Sparkles className='w-4 h-4 text-violet-600' aria-hidden='true' />}
                   title={t('workspace.resources.tokensTitle')}
-                  budget={data.tokens}
+                  budget={{ ...data.tokens, allocated: data.tokens.used }}
                   format={mt}
                   tone='ai'
                   note={t('workspace.resources.tokensNote')}
+                  remainingLabel={t('workspace.resources.tokensRemaining')}
+                  allocatedLabel={t('workspace.resources.tokensUsed')}
                 />
               </div>
             )}
@@ -184,19 +186,6 @@ export const StudioResourcesView: React.FC = () => {
                 }}
               />
             )}
-
-            <BuyMoreCard
-              ref={buyRef}
-              resources={data}
-              balanceVnd={wallet.data?.balanceVnd ?? null}
-              money={money}
-              onBought={(next, balance) => {
-                setData(next);
-                queryClient.setQueryData(WALLET_QUERY_KEY, (prev: unknown) =>
-                  prev && typeof prev === 'object' ? { ...prev, balanceVnd: balance } : prev,
-                );
-              }}
-            />
           </>
         )}
       </PageContainer>
@@ -211,7 +200,9 @@ const BudgetCard: React.FC<{
   format: (n: number) => string;
   tone: 'brand' | 'ai';
   note?: string;
-}> = ({ icon, title, budget, format, tone, note }) => {
+  remainingLabel?: string;
+  allocatedLabel?: string;
+}> = ({ icon, title, budget, format, tone, note, remainingLabel, allocatedLabel }) => {
   const { t } = useTranslation();
   return (
     <Card as='section'>
@@ -219,7 +210,7 @@ const BudgetCard: React.FC<{
       <CardBody className='flex flex-col gap-3'>
         <div className='flex items-baseline justify-between gap-2'>
           <span className='text-xs text-studio-ink-muted'>
-            {t('workspace.resources.remaining')}
+            {remainingLabel ?? t('workspace.resources.remaining')}
           </span>
           <span className='font-mono text-2xl font-bold tabular-nums text-studio-ink'>
             {format(budget.remaining)}
@@ -237,7 +228,9 @@ const BudgetCard: React.FC<{
             <dd className='font-semibold tabular-nums text-studio-ink'>{format(budget.total)}</dd>
           </div>
           <div>
-            <dt className='text-studio-ink-subtle'>{t('workspace.resources.allocated')}</dt>
+            <dt className='text-studio-ink-subtle'>
+              {allocatedLabel ?? t('workspace.resources.allocated')}
+            </dt>
             <dd className='font-semibold tabular-nums text-studio-ink'>
               {format(budget.allocated)}
             </dd>
@@ -258,24 +251,16 @@ const AllocationRow: React.FC<{
 }> = ({ studio, resources, gb, mt, onSaved }) => {
   const { t } = useTranslation();
   const [storageGb, setStorageGb] = useState(String(studio.storageQuotaBytes / BYTES_PER_GB));
-  const [tokenMillions, setTokenMillions] = useState(String(studio.tokenQuota / TOKENS_PER_UNIT));
   const [error, setError] = useState<string | null>(null);
 
   const maxStorage = studio.storageQuotaBytes + (resources.storage?.remaining ?? 0);
-  const maxTokens = studio.tokenQuota + (resources.tokens?.remaining ?? 0);
   const storageBytes = Math.round(Number(storageGb) * BYTES_PER_GB);
-  const tokens = Math.round(Number(tokenMillions) * TOKENS_PER_UNIT);
-  const unchanged = storageBytes === studio.storageQuotaBytes && tokens === studio.tokenQuota;
+  const unchanged = storageBytes === studio.storageQuotaBytes;
   const invalid =
-    !(storageBytes > 0) ||
-    !(tokens > 0) ||
-    storageBytes > maxStorage ||
-    tokens > maxTokens ||
-    storageBytes < studio.usedStorageBytes ||
-    tokens < studio.usedTokens;
+    !(storageBytes > 0) || storageBytes > maxStorage || storageBytes < studio.usedStorageBytes;
 
   const save = useMutation({
-    mutationFn: () => studioResourcesService.allocate(studio.workspaceId, storageBytes, tokens),
+    mutationFn: () => studioResourcesService.allocate(studio.workspaceId, storageBytes),
     onSuccess: (next) => {
       setError(null);
       onSaved(next);
@@ -283,7 +268,7 @@ const AllocationRow: React.FC<{
     onError: (err: Error) => setError(err.message),
   });
 
-  const unlimited = studio.storageQuotaBytes <= 0 || studio.tokenQuota <= 0;
+  const unlimited = studio.storageQuotaBytes <= 0;
 
   return (
     <li>
@@ -319,22 +304,6 @@ const AllocationRow: React.FC<{
               />
               <span className='font-normal text-studio-ink-subtle'>
                 {t('workspace.resources.maxHint', { value: gb(maxStorage) })}
-              </span>
-            </label>
-            <label className='flex flex-col gap-1 text-xs font-medium text-studio-ink-muted'>
-              {t('workspace.resources.create.tokenMillions')}
-              <input
-                type='number'
-                inputMode='decimal'
-                min={0.1}
-                step={0.1}
-                value={tokenMillions}
-                onChange={(e) => setTokenMillions(e.target.value)}
-                className={inputClass}
-                disabled={!resources.hasPool || save.isPending}
-              />
-              <span className='font-normal text-studio-ink-subtle'>
-                {t('workspace.resources.maxHint', { value: mt(maxTokens) })}
               </span>
             </label>
           </div>

@@ -5,6 +5,8 @@ import { MangaProject, SystemRole, WorkspaceRole } from '@/types';
 import {
   LayoutDashboard,
   Users,
+  BarChart3,
+  GitBranch,
   Shield,
   Package,
   CreditCard,
@@ -133,61 +135,77 @@ interface GlobalAppShellProps {
   onSelectSeries?: (seriesId: string) => void;
 }
 
+const matchesAdminPath = (pathname: string, prefixes: string[]) =>
+  prefixes.some((p) => pathname === p || pathname.startsWith(`${p}/`));
+
 const getRoleNavConfig = (
   t: (k: string, fallback?: string) => string,
+  pathname = '',
 ): Record<string, { section: string; items: any[] }[]> => ({
-  // Khung Admin dùng chung AppShell; nhãn lấy từ admin.nav.* để khớp nội dung tab.
+  // Khung Admin dùng chung AppShell: sidebar một mục mỗi nhóm, các màn trong nhóm là header tab (plan 27 §4a).
   ADMINISTRATOR: [
     {
       section: t('admin.nav.groups.overview'),
-      items: [{ icon: LayoutDashboard, label: t('admin.nav.items.dashboard'), href: '/admin' }],
-    },
-    {
-      section: t('admin.nav.groups.platform'),
       items: [
-        { icon: Users, label: t('admin.nav.items.users'), href: '/admin?tab=users' },
-        { icon: HardDrive, label: t('admin.nav.items.resources'), href: '/admin?tab=resources' },
         {
-          icon: Inbox,
-          label: t('admin.nav.items.requests'),
-          href: '/admin?tab=resources&view=requests',
+          icon: LayoutDashboard,
+          label: t('admin.nav.items.dashboard'),
+          href: '/admin',
+          isActive: pathname === '/admin' || pathname === '/admin/',
         },
       ],
     },
     {
-      section: t('admin.nav.groups.business'),
+      section: t('admin.nav.groups.platform'),
       items: [
-        { icon: Package, label: t('admin.nav.items.plans'), href: '/admin?tab=plans' },
-        { icon: CreditCard, label: t('admin.nav.items.payments'), href: '/admin?tab=payments' },
-        { icon: Landmark, label: t('admin.nav.items.bank'), href: '/admin?tab=bank' },
+        {
+          icon: Users,
+          label: t('admin.nav.groups.usersAndStudios'),
+          href: '/admin/users',
+          isActive: matchesAdminPath(pathname, ['/admin/users', '/admin/studios']),
+        },
+        {
+          icon: CreditCard,
+          label: t('admin.nav.groups.business'),
+          href: '/admin/transactions',
+          isActive: matchesAdminPath(pathname, [
+            '/admin/transactions',
+            '/admin/studio-revenue',
+            '/admin/plans',
+            '/admin/bank-account',
+          ]),
+        },
       ],
     },
     {
       section: t('admin.nav.groups.config'),
       items: [
-        { icon: Cpu, label: t('admin.nav.items.aiConfig'), href: '/admin?tab=ai-config' },
         {
-          icon: Mail,
-          label: t('admin.nav.items.emailSettings'),
-          href: '/admin?tab=email-settings',
+          icon: Cpu,
+          label: t('admin.nav.groups.ai'),
+          href: '/admin/ai/providers',
+          isActive: matchesAdminPath(pathname, ['/admin/ai']),
         },
         {
-          icon: Shield,
-          label: t('admin.nav.items.sessionPolicy'),
-          href: '/admin?tab=session-policy',
+          icon: HardDrive,
+          label: t('admin.nav.groups.system'),
+          href: '/admin/storage',
+          isActive: matchesAdminPath(pathname, [
+            '/admin/storage',
+            '/admin/email',
+            '/admin/policies',
+          ]),
         },
-      ],
-    },
-    {
-      section: t('admin.nav.groups.monitoring'),
-      items: [
         {
           icon: Activity,
-          label: t('admin.nav.items.systemHealth'),
-          href: '/admin?tab=system-health',
+          label: t('admin.nav.groups.monitoring'),
+          href: '/admin/health',
+          isActive: matchesAdminPath(pathname, [
+            '/admin/health',
+            '/admin/email-logs',
+            '/admin/audit',
+          ]),
         },
-        { icon: MailSearch, label: t('admin.nav.items.emailLogs'), href: '/admin?tab=email-logs' },
-        { icon: List, label: t('admin.nav.items.audit'), href: '/admin?tab=audit' },
       ],
     },
   ],
@@ -453,7 +471,7 @@ export function AppShell({
 
   // Dynamic configuration based on context
   const getNavSections = () => {
-    const roleNavConfig = getRoleNavConfig(t);
+    const roleNavConfig = getRoleNavConfig(t, location.pathname);
     if (isAdminPortal || hasAdminNavigation) {
       return roleNavConfig['ADMINISTRATOR'] || [];
     }
@@ -554,6 +572,11 @@ export function AppShell({
       seriesId,
       pathname: location.pathname,
       search: location.search,
+      // Chương đang mở (bàn làm việc dùng `chapter`, các màn khác dùng `chapterId`) để mục "Kịch bản" giữ đúng chương.
+      chapterId: (() => {
+        const query = new URLSearchParams(location.search);
+        return query.get('chapterId') ?? query.get('chapter') ?? undefined;
+      })(),
       t,
       series: navSeries,
       counts: {
@@ -563,9 +586,6 @@ export function AppShell({
       },
       bible: navRole === 'PRODUCER' ? { pending: hasPendingBible } : { count: myBibleCount },
       productionHref,
-      aiImage: Boolean(
-        currentSeriesDetail?.aiImageLevel && currentSeriesDetail.aiImageLevel !== 'Off',
-      ),
     });
   };
 
@@ -665,25 +685,27 @@ export function AppShell({
     }
   };
 
-  // Sidebar thu gọn / mở rộng được lưu trạng thái trong localStorage, cố định trên mọi màn hình
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() => {
+  // Sidebar thu gọn / mở rộng lưu trong localStorage. Cổng Admin lưu riêng và mặc định là thanh icon (plan 27 §4a).
+  const sidebarKey = isAdminPortal ? 'pf.sidebar.collapsed.admin' : 'pf.sidebar.collapsed';
+  const readCollapsed = (key: string) => {
     try {
-      return localStorage.getItem('pf.sidebar.collapsed') === 'true';
+      const saved = localStorage.getItem(key);
+      return saved === null ? key.endsWith('.admin') : saved === 'true';
     } catch {
-      return false;
+      return key.endsWith('.admin');
     }
-  });
+  };
+  const [collapsedByKey, setCollapsedByKey] = useState<Record<string, boolean>>({});
+  const isSidebarCollapsed = collapsedByKey[sidebarKey] ?? readCollapsed(sidebarKey);
 
   const handleToggleSidebar = () => {
-    setIsSidebarCollapsed((prev) => {
-      const next = !prev;
-      try {
-        localStorage.setItem('pf.sidebar.collapsed', String(next));
-      } catch {
-        // ignore
-      }
-      return next;
-    });
+    const next = !isSidebarCollapsed;
+    setCollapsedByKey((prev) => ({ ...prev, [sidebarKey]: next }));
+    try {
+      localStorage.setItem(sidebarKey, String(next));
+    } catch {
+      // Trình duyệt chặn localStorage: chỉ giữ trạng thái trong phiên.
+    }
   };
 
   const [sidebarTheme, handleChangeSidebarTheme] = useSidebarTheme();
@@ -890,7 +912,8 @@ export function AppShell({
                 <button
                   type='button'
                   onClick={() => navigate('/workspaces')}
-                  className='focus-ring flex items-center gap-2 rounded-lg cursor-pointer'
+                  className='focus-ring flex min-w-0 items-center gap-2 rounded-lg cursor-pointer'
+                  aria-label={t('workspace.studioHub.brand')}
                 >
                   <BrandMark size={26} className='shrink-0' />
                   <span className='font-serif text-lg font-medium tracking-tight text-studio-ink'>
@@ -1087,10 +1110,14 @@ export function AppShell({
                             <div
                               className='flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-orange-700 truncate bg-studio-accent-soft rounded border border-orange-200/80 shrink-0 cursor-pointer'
                               data-testid='header-chapter-breadcrumb'
-                              title={`${t('navigation.header.currentChapter', 'Chương đang mở')}: ${chapterId}`}
+                              title={`${t('navigation.header.currentChapter', 'Chương đang mở')}: ${t('pipeline.productionBoard.chapterLabel', { number: chapterNumberLabel })}`}
                             >
                               <FileText className='w-3.5 h-3.5 text-orange-600' />
-                              <span className='truncate'>{`Chapter ${chapterNumberLabel}`}</span>
+                              <span className='truncate'>
+                                {t('pipeline.productionBoard.chapterLabel', {
+                                  number: chapterNumberLabel,
+                                })}
+                              </span>
                             </div>
                           </>
                         )}

@@ -3,7 +3,7 @@ import type {
   NextLineSuggestion,
   ScriptDraft,
 } from '@/services/aiAgents.service';
-import { SceneDetailDto, ScriptLineKind } from '@/services/scriptLine.service';
+import { ChapterScriptLineDto, ScriptLineKind } from '@/services/scriptLine.service';
 import type { JSONContent } from '@tiptap/core';
 import { collectLines, linesToNodes, ServerLine, splitSpeakerLabel } from './scriptFlowAdapter';
 
@@ -29,8 +29,8 @@ const KINDS: Record<string, ScriptLineKind> = {
   Sfx: ScriptLineKind.Sfx,
 };
 
-export function sceneRows(scene: SceneDetailDto): ScriptPaperRow[] {
-  return toRows(collectLines([scene]));
+export function scriptRows(lines: ChapterScriptLineDto[]): ScriptPaperRow[] {
+  return toRows(collectLines(lines));
 }
 
 /** Đề xuất Script thành các dòng trang giấy; bản nháp cũ có thể mang cả chỉ dẫn và thoại trong một dòng. */
@@ -64,16 +64,19 @@ export function draftRows(draft: ScriptDraft, nameById: Record<string, string>):
   return toRows(lines);
 }
 
-export function rewriteRows(scene: SceneDetailDto, s: LineRewriteSuggestion): ScriptPaperRow[] {
+export function rewriteRows(
+  lines: ChapterScriptLineDto[],
+  s: LineRewriteSuggestion,
+): ScriptPaperRow[] {
   return toRows(
-    collectLines([scene]).map((l) =>
+    collectLines(lines).map((l) =>
       l.id === s.sourceScriptLineId ? { ...l, text: s.suggestedText } : l,
     ),
   );
 }
 
-export function insertRows(scene: SceneDetailDto, s: NextLineSuggestion): ScriptPaperRow[] {
-  const existing = collectLines([scene]);
+export function insertRows(lines: ChapterScriptLineDto[], s: NextLineSuggestion): ScriptPaperRow[] {
+  const existing = collectLines(lines);
   const inserted: ServerLine = {
     id: `insert-${s.runId}`,
     lineOrder: existing.length + 1,

@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, Outlet } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { SeriesDetailView } from './SeriesDetailView';
@@ -109,6 +109,43 @@ describe('SeriesDetailView', () => {
       expect(screen.getByText(/Bão tuyết/i)).toBeInTheDocument();
       expect(screen.queryByText(/Mở đầu/i)).not.toBeInTheDocument();
     });
+  });
+
+  it('phân trang danh sách chương và về trang đầu khi tìm kiếm', async () => {
+    vi.mocked(catalogService.getPublicSeriesDetail).mockResolvedValue({
+      ...sampleSeries,
+      chapters: Array.from({ length: 25 }, (_, index) => {
+        const chapterNumber = index + 1;
+        return {
+          id: `chap-${chapterNumber}`,
+          chapterNumber,
+          title: `Phần ${chapterNumber}`,
+          isFree: true,
+          publishedAt: '2026-10-01T00:00:00Z',
+        };
+      }),
+    });
+
+    renderPage(false);
+    await screen.findByRole('heading', { name: 'Ngọn Lửa Trắng' });
+
+    const chapterHeading = screen.getByRole('heading', { name: /Chương đã phát hành \(25\)/i });
+    const chapterSection = chapterHeading.closest('section');
+    expect(chapterSection).not.toBeNull();
+    const chapters = within(chapterSection as HTMLElement);
+
+    expect(chapters.getAllByRole('listitem')).toHaveLength(20);
+    expect(chapters.getByText('Phần 25')).toBeInTheDocument();
+
+    fireEvent.click(chapters.getByRole('button', { name: 'Trang sau' }));
+    expect(chapters.getAllByRole('listitem')).toHaveLength(5);
+    expect(chapters.getByText('Phần 5')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByPlaceholderText(/Tìm chương/i), {
+      target: { value: 'Phần' },
+    });
+    expect(chapters.getAllByRole('listitem')).toHaveLength(20);
+    expect(chapters.getByText('Phần 25')).toBeInTheDocument();
   });
 
   it('quay lại Thư viện nếu mở bộ truyện từ Thư viện', async () => {
