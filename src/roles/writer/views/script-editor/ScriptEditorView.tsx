@@ -1,6 +1,9 @@
-import { Navigate } from 'react-router-dom';
+import { Navigate, useSearchParams } from 'react-router-dom';
 import { buildChapterProductionUrl } from '@/app/routePaths';
-import React from 'react';
+import React, { useCallback, useRef, useState } from 'react';
+import { FileText, LayoutGrid } from 'lucide-react';
+import { Button } from '@/shared/ui';
+import type { LinkNewEntry } from '../../components/script/flow/ScreenplayFlowEditor';
 import { ScriptChapterList } from '@/shared/features/script-list';
 import { useScriptPages } from './useScriptPages';
 import {
@@ -26,6 +29,7 @@ import { ScriptSidePanels } from './ScriptSidePanels';
 import { ScriptConsistencyDrawer } from './ScriptConsistencyDrawer';
 import { ScriptAiPanels } from './ScriptAiPanels';
 import { ScriptEditorModals } from './ScriptEditorModals';
+import { ScriptPanelMode, type PanelRef } from './ScriptPanelMode';
 
 export const ScriptEditorView: React.FC<ScriptEditorViewProps> = (props) => {
   const { onShowToast } = props;
@@ -109,6 +113,7 @@ function ScriptWorkspace({
   const reload = useScriptReload(chapter, pages, versions, draft, consistency);
   const copilot = useScriptCopilot(chapter, pages, cast, draft, reload);
   useScriptHeader(chapter, versions, draft, workingCopy);
+  const panels = usePanelMode(chapter, cast, versions);
 
   return (
     <div className='flex-1 flex flex-col bg-studio-paper h-[calc(100dvh-64px)] overflow-hidden text-studio-ink'>
@@ -128,6 +133,32 @@ function ScriptWorkspace({
       />
       <ScriptEditorToolbar chapter={chapter} comments={comments} />
       <ScriptStatusBanners chapter={chapter} draft={draft} />
+      <div
+        role='group'
+        aria-label={t('writer.panelMode.modeLabel')}
+        className='flex shrink-0 items-center gap-1 border-b border-studio-line-soft bg-studio-paper px-4 py-1.5'
+      >
+        <Button
+          size='sm'
+          variant={panels.isOn ? 'ghost' : 'primary'}
+          aria-pressed={!panels.isOn}
+          data-testid='script-mode-text'
+          onClick={() => panels.switchTo('text')}
+        >
+          <FileText aria-hidden='true' />
+          {t('writer.panelMode.modeText')}
+        </Button>
+        <Button
+          size='sm'
+          variant={panels.isOn ? 'primary' : 'ghost'}
+          aria-pressed={panels.isOn}
+          data-testid='script-mode-panels'
+          onClick={() => panels.switchTo('panels')}
+        >
+          <LayoutGrid aria-hidden='true' />
+          {t('writer.panelMode.modePanels')}
+        </Button>
+      </div>
       {/* 3. Bàn viết: editor surface (giữa) | drawers (phải) */}
       <div className='flex-1 flex overflow-hidden relative'>
         <ScreenplayBody
@@ -141,7 +172,24 @@ function ScriptWorkspace({
           consistency={consistency}
           workingCopy={workingCopy}
           copilot={copilot}
+          hidden={panels.isOn}
+          registerLinkNewEntry={panels.registerLinkNewEntry}
         />
+        {panels.isOn && (
+          <ScriptPanelMode
+            chapterId={chapter.currentChapter.id}
+            seriesId={chapter.seriesId || chapter.currentChapter.seriesId}
+            isWriter={chapter.isWriterRole}
+            canEdit={chapter.canEditScript && !chapter.isChapterLocked}
+            savedLines={pages.chapterScriptLines}
+            hasUnsavedText={versions.hasFlowDirty}
+            selected={panels.selected}
+            urlPanelId={panels.urlPanelId}
+            onSelectPanel={panels.select}
+            onEditPanel={(panel) => panels.switchTo('text', panel)}
+            onCreateEntry={panels.createEntry}
+          />
+        )}
         <ScriptSidePanels
           chapter={chapter}
           versions={versions}
@@ -157,6 +205,61 @@ function ScriptWorkspace({
       <ScriptEditorModals chapter={chapter} draft={draft} workingCopy={workingCopy} />
     </div>
   );
+}
+
+/**
+ * MIG-11: "Văn bản" / "Theo khung" switch. Deep link `?mode=panels&panelId={panelId}` opens panel mode on
+ * that panel (used by the chapter storyboard board). The text editor stays mounted so there is one editor.
+ */
+function usePanelMode(
+  chapter: SelectedChapterScriptInfo,
+  cast: ReturnType<typeof useScriptCast>,
+  versions: ReturnType<typeof useScriptVersions>,
+) {
+  const [params, setParams] = useSearchParams();
+  const isOn = params.get('mode') === 'panels';
+  const [selected, setSelected] = useState<PanelRef | null>(null);
+  const linkRef = useRef<LinkNewEntry | null>(null);
+  const registerLinkNewEntry = useCallback((link: LinkNewEntry | null) => {
+    linkRef.current = link;
+  }, []);
+  const writeParams = (mode: 'text' | 'panels', panelId: string | null) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (mode === 'panels') next.set('mode', 'panels');
+        else next.delete('mode');
+        if (panelId) next.set('panelId', panelId);
+        else next.delete('panelId');
+        return next;
+      },
+      { replace: true },
+    );
+  return {
+    isOn,
+    selected,
+    urlPanelId: params.get('panelId'),
+    registerLinkNewEntry,
+    select(panel: PanelRef, panelId: string | null) {
+      setSelected(panel);
+      writeParams('panels', panelId);
+    },
+    switchTo(mode: 'text' | 'panels', panel = selected) {
+      if (mode === (isOn ? 'panels' : 'text') && !panel) return;
+      if (mode === 'panels') {
+        setSelected(cast.cursorPanel);
+      } else if (panel) {
+        setSelected(panel);
+        cast.setActivePanelJump({ ...panel });
+      }
+      writeParams(mode, null);
+    },
+    /** Creates the entry through the working-copy save, the same path as a draft Bible ref typed in text mode. */
+    async createEntry(...args: Parameters<LinkNewEntry>) {
+      if (!chapter.canEditScript || !linkRef.current?.(...args)) return false;
+      return (await versions.editorSaveRef.current?.()) ?? false;
+    },
+  };
 }
 
 export default ScriptEditorView;

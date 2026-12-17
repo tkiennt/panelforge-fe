@@ -37,7 +37,7 @@ import {
   DEFAULT_TARGET_PAGE_COUNT,
   MAX_CHAPTER_PAGES,
 } from '@/shared/features/script-list/scriptListModel';
-import { BibleEntryDto } from '@/services/bible.service';
+import { BibleCategory, BibleEntryDto } from '@/services/bible.service';
 import { GN_ELEMENTS, GnElement } from './grammar/scriptGrammar';
 import { ScriptActionGooeyMenu } from './ScriptActionGooeyMenu';
 import {
@@ -49,6 +49,7 @@ import {
   ScriptLineBlockNode,
   ScriptTypingBehavior,
   activeElement,
+  applyBibleRefToLine,
   chooseElement,
   getElementMenu,
   setLineElement,
@@ -69,7 +70,13 @@ import { mapCategoryToTab } from '@/shared/features/series-bible/bibleCategory';
 import { ScriptImportModal } from './converter';
 import { applyImportToDoc, type ScriptImportMode } from './converter/importIntoDoc';
 
-export interface ScreenplayFlowEditorProps {
+export type LinkNewEntry = (
+  scriptLineId: string,
+  surfaceText: string,
+  category: BibleCategory,
+) => boolean;
+
+interface ScreenplayFlowEditorProps {
   chapterId?: string;
   scriptLines: ChapterScriptLineDto[];
   pages: PageDto[];
@@ -97,6 +104,8 @@ export interface ScreenplayFlowEditorProps {
    */
   registerSave?: (save: (() => Promise<boolean>) | null) => void;
   registerGetPayload?: (getPayload: (() => ChapterScriptBody) | null) => void;
+  /** MIG-11: chế độ Theo khung gắn mục Bible mới vào một dòng đã lưu qua chính bàn viết này (một trình soạn). */
+  registerLinkNewEntry?: (link: LinkNewEntry | null) => void;
   comments?: ScriptCommentDto[];
   canResolveComment?: boolean;
   onResolveComment?: (commentId: string) => Promise<void>;
@@ -218,6 +227,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
   manuscriptTitle,
   registerSave,
   registerGetPayload,
+  registerLinkNewEntry,
   comments,
   canResolveComment,
   onResolveComment,
@@ -822,6 +832,27 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
     registerGetPayload(() => docToScriptTree(editor.state.doc));
     return () => registerGetPayload(null);
   }, [registerGetPayload, editor]);
+
+  useEffect(() => {
+    if (!registerLinkNewEntry || !editor) return;
+    registerLinkNewEntry((scriptLineId, surfaceText, category) => {
+      let linked = false;
+      editor.state.doc.forEach((node, pos) => {
+        if (linked || node.attrs.refId !== scriptLineId) return;
+        const at = node.textContent.indexOf(surfaceText);
+        if (at < 0) return;
+        const from = pos + 1 + at;
+        editor.commands.setTextSelection({ from, to: from + surfaceText.length });
+        linked = applyBibleRefToLine(editor, surfaceText, {
+          entryId: null,
+          newDraft: { name: surfaceText, category },
+        });
+        editor.commands.setTextSelection(from + surfaceText.length);
+      });
+      return linked;
+    });
+    return () => registerLinkNewEntry(null);
+  }, [registerLinkNewEntry, editor]);
 
   useEffect(() => {
     if (!registerLoadDraft || !editor) return;

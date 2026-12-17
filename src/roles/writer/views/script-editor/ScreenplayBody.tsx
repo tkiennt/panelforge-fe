@@ -1,7 +1,10 @@
 import { Sparkles } from 'lucide-react';
 import { SuggestionCard } from '@/shared/features/ai-agents/SuggestionCard';
 import { ScriptDiffPreview } from '../../components/script/flow/ScriptDiffPreview';
-import { ScreenplayFlowEditor } from '../../components/script/flow/ScreenplayFlowEditor';
+import {
+  ScreenplayFlowEditor,
+  type LinkNewEntry,
+} from '../../components/script/flow/ScreenplayFlowEditor';
 import { SubmittedScriptPane } from '@/shared/features/script-review/SubmittedScriptPane';
 import { Spinner } from '@/shared/ui';
 import { formatChapterOption } from '../../utils/chapterFormat';
@@ -27,6 +30,9 @@ interface ScreenplayBodyProps {
   consistency: ScriptConsistency;
   workingCopy: ScriptWorkingCopy;
   copilot: ScriptCopilot;
+  /** Chế độ Theo khung đang mở: ẩn bàn viết nhưng giữ nó sống để chỉ có một trình soạn. */
+  hidden?: boolean;
+  registerLinkNewEntry?: (link: LinkNewEntry | null) => void;
 }
 
 export function ScreenplayBody({
@@ -40,6 +46,8 @@ export function ScreenplayBody({
   consistency,
   workingCopy,
   copilot,
+  hidden = false,
+  registerLinkNewEntry,
 }: ScreenplayBodyProps) {
   const {
     t,
@@ -114,7 +122,9 @@ export function ScreenplayBody({
   } = copilot;
 
   return (
-    <div className='flex-1 flex flex-col overflow-hidden min-w-0 bg-studio-paper-warm'>
+    <div
+      className={`flex-1 flex-col overflow-hidden min-w-0 bg-studio-paper-warm ${hidden ? 'hidden' : 'flex'}`}
+    >
       {isReviewRole && pushedVersion ? (
         <main className='min-h-0 min-w-0 flex-1 overflow-y-auto'>
           <div className='mx-auto mt-4 max-w-4xl px-4 sm:px-6'>
@@ -285,6 +295,7 @@ export function ScreenplayBody({
             editorGetPayloadRef.current = fn;
           }}
           registerLoadDraft={registerEditorLoadDraft}
+          registerLinkNewEntry={registerLinkNewEntry}
           onShowToast={onShowToast}
           manuscriptTitle={formatChapterOption(currentChapter.chapterNumber, currentChapter.title)}
           onRunNextLine={canEditScript && !isChapterLocked ? handleRunNextLine : undefined}
