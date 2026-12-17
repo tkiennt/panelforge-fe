@@ -79,7 +79,7 @@ export const ScriptChapterList: React.FC<ScriptChapterListProps> = ({
         id: 'frozen',
         label: tf('scriptList.filterFrozen'),
         icon: <Lock aria-hidden='true' />,
-        tone: 'indigo',
+        tone: 'neutral',
         match: isScriptFrozen,
       },
       {
@@ -136,7 +136,6 @@ export const ScriptChapterList: React.FC<ScriptChapterListProps> = ({
       ? t('viewScript')
       : t('writeScript');
 
-  const seriesTitle = seriesDetail?.title;
   const seriesFormat = seriesDetail?.format ? formatSeriesFormat(seriesDetail.format) : undefined;
 
   return (
@@ -147,7 +146,7 @@ export const ScriptChapterList: React.FC<ScriptChapterListProps> = ({
       <PageHeader
         icon={<BookOpen className='w-5 h-5' />}
         eyebrow={seriesFormat}
-        title={seriesTitle ? t('pageTitle', { title: seriesTitle }) : t('pageTitleBare')}
+        title={t('pageTitleBare')}
         description={isReference ? t('referenceSubtitle') : t('editorSubtitle')}
         actions={
           canCreateChapter ? (

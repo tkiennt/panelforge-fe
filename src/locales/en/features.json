@@ -850,7 +850,6 @@
   "titleLine2": "to print-ready pages",
   "subtitle": "Every role has a dedicated workspace, connected to a single source of truth.",
   "scriptList": {
-    "pageTitle": "Scripts — {title}",
     "pageTitleBare": "Scripts",
     "editorSubtitle": "Open an assigned chapter to write its script and dialogue.",
     "referenceSubtitle": "Select a chapter to read and compare the script with artwork.",
