@@ -40,6 +40,7 @@ import {
 import { BibleCategory, BibleEntryDto } from '@/services/bible.service';
 import { GN_ELEMENTS, GnElement } from './grammar/scriptGrammar';
 import { ScriptActionMenu } from './ScriptActionMenu';
+import { ScriptPageJump } from './ScriptPageJump';
 import {
   BibleRefMark,
   BibleSpeakerRef,
@@ -998,18 +999,19 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
               );
             })}
           </div>
-          <span
-            data-testid='script-page-count'
-            data-at-limit={atPageLimit || undefined}
+          <ScriptPageJump
+            editor={editor}
+            comments={comments ?? []}
+            atLimit={atPageLimit}
             title={
               atPageLimit
                 ? t('scriptStudio.gn.pageLimitReached')
                 : t('scriptStudio.gn.pageCountTitle')
             }
-            className={`shrink-0 ml-2 font-mono text-xs ${atPageLimit ? 'text-studio-accent-text font-semibold' : 'text-studio-ink-muted'}`}
+            className={`ml-2 shrink-0 font-mono text-xs ${atPageLimit ? 'text-studio-accent-text font-semibold' : 'text-studio-ink-muted'}`}
           >
             {t('scriptStudio.gn.pageCount', { count: pageCount, target: targetPageCount })}
-          </span>
+          </ScriptPageJump>
         </div>
 
         {(openFindingsCount !== undefined || onOpenConsistencyDrawer || onToggleRightDrawer) && (
