@@ -459,7 +459,8 @@ export const LettererScriptTab: React.FC<LettererScriptTabProps> = ({
                             !
                           </span>
                         ) : (
-                          !canon && (
+                          !canon &&
+                          !entity.isCrowd && (
                             <span
                               className={cn('rounded-full border px-1.5', toneTokens.warn.chip)}
                             >

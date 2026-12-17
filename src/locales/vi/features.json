@@ -852,7 +852,7 @@
   "subtitle": "Mỗi vai trò có không gian làm việc riêng, kết nối trên cùng một nguồn dữ liệu.",
   "scriptList": {
     "pageTitleBare": "Kịch bản",
-    "editorSubtitle": "Mở một chương được giao để soạn kịch bản và lời thoại.",
+    "editorSubtitle": "Chọn hoặc tạo chương để viết kịch bản.",
     "referenceSubtitle": "Chọn chương để đọc và đối chiếu kịch bản với bản vẽ.",
     "filterAll": "Tất cả",
     "filterInProgress": "Đang viết",

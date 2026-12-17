@@ -2241,17 +2241,27 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                   data-testid='writer-artist-handoff-bar'
                 >
                   <div className='flex min-w-0 flex-1 items-center gap-2'>
-                    <span className='flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-stone-900 text-xs font-bold text-white'>
+                    {/* Mục nháp chưa định nghĩa thì bước Biên kịch chưa xong, không hiện "Đã lưu". */}
+                    <span
+                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
+                        isStubEntity ? 'bg-orange-100 text-orange-700' : 'bg-stone-900 text-white'
+                      }`}
+                    >
                       1
                     </span>
                     <div className='min-w-0'>
                       <p className='text-xs font-bold text-studio-ink'>
                         {t('bible.detailModal.writerSaveStep', 'Biên kịch · Đặc tả')}
                       </p>
-                      <p className='truncate text-xs text-studio-ink-muted'>
-                        {specDraftDirty
-                          ? t('bible.detailModal.writerUnsavedStep', 'Chưa lưu')
-                          : t('bible.detailModal.writerSavedStep', 'Đã lưu')}
+                      <p
+                        className='truncate text-xs text-studio-ink-muted'
+                        data-testid='bible-handoff-writer-status'
+                      >
+                        {isStubEntity
+                          ? t('bible.defineStub.badge')
+                          : specDraftDirty
+                            ? t('bible.detailModal.writerUnsavedStep', 'Chưa lưu')
+                            : t('bible.detailModal.writerSavedStep', 'Đã lưu')}
                       </p>
                     </div>
                   </div>

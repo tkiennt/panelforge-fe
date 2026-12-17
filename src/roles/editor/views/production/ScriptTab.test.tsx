@@ -168,6 +168,34 @@ describe('E07–E08 · ScriptTab', () => {
     expect(bibleTab).toHaveTextContent('3');
   });
 
+  it('crowd entries are exempt: no "Chưa có Canon" chip in the chapter cast list', async () => {
+    const entity = (id: string, name: string, isCrowd: boolean) =>
+      ({
+        bibleEntryId: id,
+        code: id,
+        name,
+        category: 0,
+        isStub: false,
+        isCrowd,
+        isCanonLocked: false,
+        source: 'Speaker',
+        bibleStatus: 'Draft',
+        chosenByWriter: false,
+        panelRevisions: [],
+        availableRevisions: [],
+        mentions: [],
+      }) as ChapterCastDto['entities'][number];
+    vi.mocked(chapterCastService.getChapterCast).mockResolvedValue({
+      ...cast,
+      entities: [entity('e-1', 'Lam Vũ', false), entity('e-2', 'Lính gác', true)],
+    });
+    renderTab(chapterOf({ scriptStatus: 'InReview' }));
+    const crowd = (await screen.findByText('Lính gác')).closest('button')!;
+    expect(crowd).toHaveTextContent('Quần chúng');
+    expect(crowd).not.toHaveTextContent(/Chưa có Canon/i);
+    expect(screen.getByText('Lam Vũ').closest('button')).toHaveTextContent(/Chưa có Canon/i);
+  });
+
   it('InReview: chip Chờ bạn duyệt, góp ý được, khối Trạng thái thay cho nút duyệt (5.1)', async () => {
     renderTab(chapterOf({ scriptStatus: 'InReview' }));
     expect(await screen.findByText('Chờ bạn duyệt')).toBeInTheDocument();

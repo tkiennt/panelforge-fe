@@ -212,6 +212,22 @@ describe('BibleEntityDetailModal UX/UI', () => {
     expect(screen.queryByAltText('concept.jpg')).not.toBeInTheDocument();
   });
 
+  it('marks the Writer step as not defined while the draft entry is still a stub', () => {
+    render(
+      <BibleEntityDetailModal
+        {...defaultProps}
+        entity={{ ...mockEntityNoImage, isStub: true }}
+        rawEntry={undefined}
+        isProducer={false}
+        isArtist
+        canCreateDraft={false}
+      />,
+    );
+    const status = screen.getByTestId('bible-handoff-writer-status');
+    expect(status).toHaveTextContent('Chưa định nghĩa');
+    expect(status).not.toHaveTextContent('Đã lưu');
+  });
+
   it('clears the staged photo when switching to another era instead of previewing it as that revision', async () => {
     const draft: BibleEntryRevisionDto = {
       ...mockRawEntry.effectiveRevision!,

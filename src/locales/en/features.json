@@ -852,7 +852,7 @@
   "subtitle": "Every role has a dedicated workspace, connected to a single source of truth.",
   "scriptList": {
     "pageTitleBare": "Scripts",
-    "editorSubtitle": "Open an assigned chapter to write its script and dialogue.",
+    "editorSubtitle": "Pick or create a chapter to write its script.",
     "referenceSubtitle": "Select a chapter to read and compare the script with artwork.",
     "filterAll": "All",
     "filterInProgress": "In progress",
