@@ -741,6 +741,8 @@
     "openScriptActions": "Mở thao tác kịch bản",
     "closeScriptActions": "Đóng thao tác kịch bản",
     "importScriptBtn": "Nhập văn bản",
+    "saveScript": "Lưu kịch bản",
+    "importScript": "Nhập kịch bản",
     "importScriptTooltip": "Nhập văn bản thô hoặc kịch bản bên ngoài và tự động phân tích",
     "importScriptSub": "Tự phân tích văn xuôi thành kịch bản",
     "importSuccessTitle": "Đã nhập kịch bản",

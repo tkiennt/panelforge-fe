@@ -741,6 +741,8 @@
     "openScriptActions": "Open script actions",
     "closeScriptActions": "Close script actions",
     "importScriptBtn": "Import text",
+    "saveScript": "Save script",
+    "importScript": "Import script",
     "importScriptTooltip": "Import external prose or script text and parse it automatically",
     "importScriptSub": "Automatically parse prose into a script",
     "importSuccessTitle": "Script imported",
