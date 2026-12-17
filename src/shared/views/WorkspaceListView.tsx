@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   Building2,
   Plus,
@@ -288,8 +289,10 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
   const personalWorkspace = loadedWorkspaces.find(isPersonalWorkspace) ?? null;
   const [personalBusy, setPersonalBusy] = useState(false);
   const [personalError, setPersonalError] = useState<string | null>(null);
+  const queryClient = useQueryClient();
   const handleWriteAlone = async () => {
     if (personalWorkspace) {
+      void queryClient.invalidateQueries({ queryKey: ['workspaces', 'mine'] });
       onSelectWorkspace(personalWorkspace);
       return;
     }
@@ -297,6 +300,9 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
     setPersonalError(null);
     try {
       const created = await workspaceService.createPersonalWorkspace();
+      // Tổng quan và thanh bên đọc `kind` từ cache ['workspaces','mine']; cache cũ chưa có không gian mới thì
+      // Tổng quan rơi về Studio khác và thanh bên hiện mục chỉ của Studio.
+      await queryClient.invalidateQueries({ queryKey: ['workspaces', 'mine'] });
       onSelectWorkspace({
         ...created,
         currentUserRole: normalizeWorkspaceRole(created.currentUserRole),
@@ -304,6 +310,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
     } catch (error) {
       if ((error as { code?: string }).code === 'PERSONAL_WORKSPACE_EXISTS') {
         const existing = (await workspaceService.getMyWorkspaces()).find(isPersonalWorkspace);
+        await queryClient.invalidateQueries({ queryKey: ['workspaces', 'mine'] });
         if (existing) {
           onSelectWorkspace({
             ...existing,

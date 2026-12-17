@@ -641,8 +641,31 @@ describe('WorkspaceListView Component', () => {
 
     const card = await screen.findByTestId('open-own-studio-card');
     expect(
-      within(card).getByRole('button', { name: /Xem gói (Mở )?Studio|See the Open Studio package/ }),
+      within(card).getByRole('button', {
+        name: /Xem gói (Mở )?Studio|See the Open Studio package/,
+      }),
     ).toBeInTheDocument();
     expect(screen.queryByTestId('open-studio-resources')).not.toBeInTheDocument();
+  });
+  it('COL-01: creating the personal space refreshes the cached workspace list before opening it', async () => {
+    vi.spyOn(workspaceService, 'getMyWorkspaces').mockResolvedValue([ws()] as any);
+    vi.spyOn(workspaceService, 'createPersonalWorkspace').mockResolvedValue(
+      ws({ id: 'ws-p', name: 'Brian', kind: 'Personal', currentUserRole: 'WRITER' }) as any,
+    );
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(['workspaces', 'mine'], [ws()]);
+    const onSelect = vi.fn();
+    render(
+      <QueryClientProvider client={client}>
+        <MemoryRouter>
+          <WorkspaceListView onSelectWorkspace={onSelect} />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    fireEvent.click((await screen.findAllByTestId('write-alone-btn'))[0]);
+    await waitFor(() =>
+      expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 'ws-p' })),
+    );
+    expect(client.getQueryState(['workspaces', 'mine'])?.isInvalidated).toBe(true);
   });
 });
