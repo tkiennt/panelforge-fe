@@ -2113,6 +2113,8 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
 
     await screen.findByText(/Họ đang di chuyển/);
     await waitFor(() => expect(headerRef.current?.onWithdrawStage).toBeDefined());
+    // MK-5: nhãn nút luôn là "Gửi duyệt" kể cả khi đang InReview.
+    expect(headerRef.current?.submitButtonLabel).toBe('Gửi duyệt');
 
     await act(async () => {
       headerRef.current?.onWithdrawStage?.();

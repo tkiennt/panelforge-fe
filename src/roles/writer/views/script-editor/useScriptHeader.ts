@@ -152,10 +152,8 @@ export function useScriptHeader(
         scriptAction === 'resubmit' && !hasUnpushedChanges
           ? t('scriptStudio.submit.noChangesReason')
           : undefined,
-      submitButtonLabel:
-        scriptAction === 'resubmit'
-          ? t('scriptStudio.submit.resubmit', 'Gửi lại kịch bản')
-          : t('scriptStudio.submit.writer', 'Gửi duyệt kịch bản'),
+      // MK-5 (spec V3 §5.5): nhãn luôn là "Gửi duyệt", kể cả khi gửi lại.
+      submitButtonLabel: t('scriptStudio.submit.writer'),
       showWithdrawButton: isWriterRole && isScriptInReview && !isScriptFrozen,
       onWithdrawStage:
         isWriterRole && isScriptInReview && !isScriptFrozen
