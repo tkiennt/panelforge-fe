@@ -1620,3 +1620,94 @@
   outline: 2px solid var(--rd-primary);
   outline-offset: 3px;
 }
+
+.pf-rd-subpage {
+  width: 100%;
+  max-width: 1500px;
+  flex: 1;
+  margin-inline: auto;
+  padding: 1.5rem clamp(1rem, 3vw, 3rem) 3rem;
+}
+.pf-rd-stage-split {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.25rem 2rem;
+}
+.pf-rd-stage-copy {
+  display: grid;
+  gap: 0.5rem;
+}
+.pf-rd-stage-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+}
+.pf-rd-stage-stat {
+  display: grid;
+  gap: 0.15rem;
+}
+.pf-rd-stage-stat > span {
+  color: var(--rd-stage-meta);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.pf-rd-stage-stat > strong {
+  color: #ffffff;
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.pf-rd-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+/* Trung tâm thông báo dùng chung với studio: chỉ đổi kiểu trong khu độc giả. */
+.pf-rd-notif {
+  width: 100%;
+  max-width: 1500px;
+  margin-inline: auto;
+  padding: 1.5rem clamp(1rem, 3vw, 3rem) 3rem;
+}
+.pf-rd-notif-center > div {
+  max-width: none;
+  padding: clamp(0.75rem, 1.5vw, 1rem) clamp(0.75rem, 1.5vw, 1rem) clamp(1.25rem, 2.5vw, 2rem);
+  border-radius: var(--rd-radius-card);
+  background: var(--rd-surface);
+  box-shadow: var(--rd-card-shadow);
+}
+.pf-rd-notif-center > div > :not(:first-child) {
+  margin-inline: clamp(0.5rem, 1.5vw, 1rem);
+}
+.pf-rd-notif-center > div > div:first-child {
+  padding: clamp(1.75rem, 3.5vw, 2.75rem) clamp(1.25rem, 3vw, 2rem);
+  border: 0;
+  border-radius: 16px;
+  background: var(--rd-navy-stage);
+  color: #ffffff;
+}
+.pf-rd-notif-center > div > div:first-child :is(h1, h2, span) {
+  color: inherit;
+}
+.pf-rd-notif-center > div > div:first-child h1 {
+  font: 800 clamp(1.75rem, 3.2vw, 2.5rem) / 1.1 var(--rd-font);
+  letter-spacing: -0.02em;
+}
+.pf-rd-notif-center > div > div:first-child p {
+  color: var(--rd-stage-meta);
+}
+.pf-rd-notif-center > div > div:first-child > div:first-child > div > div:first-child {
+  border-color: rgb(255 255 255 / 18%);
+  background: rgb(255 255 255 / 8%);
+  color: var(--rd-gold);
+}
+.pf-rd-notif-invites {
+  margin-bottom: 1.5rem;
+}
