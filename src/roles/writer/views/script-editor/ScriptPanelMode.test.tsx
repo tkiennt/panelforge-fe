@@ -41,7 +41,7 @@ const board: ChapterStoryboard = {
           panelId: 'p1',
           panelNumber: 1,
           readingOrder: 1,
-          direction: null,
+          direction: 'Toàn cảnh bến đò lúc rạng sáng.',
           lines: [line(1, 'Rain falls on the old harbor.')],
           bibleEntries: [],
           beats: [],
@@ -181,6 +181,12 @@ describe('ScriptPanelMode', () => {
     const { onSelectPanel } = renderMode({ selected: { pageNumber: 1, panelNumber: 1 } });
     await userEvent.click(await screen.findByRole('button', { name: 'Trang sau' }));
     expect(onSelectPanel).toHaveBeenCalledWith({ pageNumber: 2, panelNumber: 0 }, null);
+  });
+
+  it('shows the panel description under the panel title', async () => {
+    renderMode({ selected: { pageNumber: 1, panelNumber: 1 } });
+    expect(await screen.findByText('Toàn cảnh bến đò lúc rạng sáng.')).toBeInTheDocument();
+    expect(screen.getAllByTestId('panel-mode-direction')).toHaveLength(1);
   });
 
   it('keeps the selected page while the URL still names a panel of the previous page', async () => {
