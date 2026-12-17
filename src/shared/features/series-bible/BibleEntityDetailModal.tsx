@@ -2244,7 +2244,9 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                     {/* Mục nháp chưa định nghĩa thì bước Biên kịch chưa xong, không hiện "Đã lưu". */}
                     <span
                       className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
-                        isStubEntity ? 'bg-orange-100 text-orange-700' : 'bg-stone-900 text-white'
+                        isStubEntity
+                          ? 'bg-studio-accent-soft text-studio-accent-text'
+                          : 'bg-stone-900 text-white'
                       }`}
                     >
                       1
