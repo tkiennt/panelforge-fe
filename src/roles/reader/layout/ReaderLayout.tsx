@@ -93,6 +93,30 @@ export const ReaderLayout: React.FC<ReaderLayoutProps> = ({
     { tab: 'ranking', to: '/catalog?tab=ranking', label: t('workspace.reader.catalog.tabRanking') },
     { tab: 'browse', to: '/catalog?tab=browse', label: t('workspace.reader.catalog.tabBrowse') },
   ];
+  // Tiêu đề tab trình duyệt theo trang. Chi tiết truyện và trang đọc tự đặt tên truyện / chương.
+  const ownPageTitles: Record<string, string> = {
+    '/catalog/library': t('workspace.reader.layout.navLibrary'),
+    '/catalog/wallet': t('workspace.reader.layout.navWallet'),
+    '/catalog/profile': t('workspace.reader.layout.navProfile'),
+    '/catalog/pricing': t('workspace.reader.layout.navPricing'),
+    '/catalog/notifications': t('workspace.reader.layout.navNotifications'),
+  };
+  const ownPage = OWN_PAGES.find((p) => pathname.startsWith(p));
+  const pageLabel = ownPage
+    ? ownPageTitles[ownPage]
+    : catalogLinks.find((link) => link.tab === catalogTab && link.tab !== 'home')?.label;
+  const documentTitle = pageLabel
+    ? t('workspace.reader.layout.pageTitle', { page: pageLabel })
+    : t('workspace.reader.layout.homeTitle');
+  const titleOwnedByPage = /^\/catalog\/(series|read)\//.test(pathname);
+  useEffect(() => {
+    if (titleOwnedByPage) return;
+    const previousTitle = document.title;
+    document.title = documentTitle;
+    return () => {
+      document.title = previousTitle;
+    };
+  }, [documentTitle, titleOwnedByPage]);
   const initials =
     userName
       ?.trim()
@@ -160,9 +184,15 @@ export const ReaderLayout: React.FC<ReaderLayoutProps> = ({
             </form>
 
             {userName && (
-              <NavLink to='/catalog/wallet' className='pf-rd-text-link pf-reader-wide'>
-                <Wallet className='w-4 h-4' aria-hidden='true' />
-                {t('workspace.reader.layout.navWallet')}
+              <NavLink
+                to='/catalog/wallet'
+                className={({ isActive }) =>
+                  `pf-rd-round pf-reader-wide ${isActive ? 'pf-rd-round-active' : ''}`
+                }
+                title={t('workspace.reader.layout.navWallet')}
+              >
+                <Wallet className='w-5 h-5' aria-hidden='true' />
+                <span className='sr-only'>{t('workspace.reader.layout.navWallet')}</span>
               </NavLink>
             )}
 

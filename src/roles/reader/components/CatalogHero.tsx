@@ -14,6 +14,7 @@ import { useTranslation } from '@/lib/i18n';
 import { useReaderSelectionIndicator } from './useReaderSelectionIndicator';
 import './catalog-banner.css';
 import './reader-redesign.css';
+import { formatGenre } from '../genreLabel';
 
 interface CatalogHeroProps {
   items: PublicSeriesDto[];
@@ -118,7 +119,7 @@ export const CatalogHero: React.FC<CatalogHeroProps> = ({
               inert={!active}
             >
               <span className='pf-rd-hero-genre'>
-                {item.genre ||
+                {formatGenre(item.genre, lang) ||
                   (hasWeeklyViews
                     ? t('workspace.reader.catalog.featuredRank', { rank: i + 1 })
                     : featuredLabel)}
@@ -241,7 +242,7 @@ export const GenreRibbon: React.FC<GenreRibbonProps> = ({
   onSelect,
   onBrowseAll,
 }) => {
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
   const scrollRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const selectedRef = useRef<HTMLLIElement>(null);
@@ -294,6 +295,16 @@ export const GenreRibbon: React.FC<GenreRibbonProps> = ({
 
   return (
     <nav className='pf-genre-ribbon' aria-label={t('workspace.reader.catalog.exploreGenres')}>
+      <button
+        type='button'
+        onClick={onBrowseAll}
+        className='pf-genre-btn pf-genre-all-btn'
+        data-active={active === ''}
+        aria-pressed={active === ''}
+      >
+        <Check size={15} className='pf-genre-check' aria-hidden='true' />
+        {t('workspace.reader.catalog.genreAll')}
+      </button>
       <div className='pf-genre-track' data-more-start={edges.start} data-more-end={edges.end}>
         <div className='pf-genre-scroll' ref={scrollRef}>
           <ul className='pf-genre-list pf-reader-selection' ref={attachList}>
@@ -309,7 +320,7 @@ export const GenreRibbon: React.FC<GenreRibbonProps> = ({
                     aria-pressed={selected}
                   >
                     <Check size={15} className='pf-genre-check' aria-hidden='true' />
-                    {genre}
+                    {formatGenre(genre, lang)}
                   </button>
                 </li>
               );
@@ -317,16 +328,6 @@ export const GenreRibbon: React.FC<GenreRibbonProps> = ({
           </ul>
         </div>
       </div>
-      <button
-        type='button'
-        onClick={onBrowseAll}
-        className='pf-genre-btn pf-genre-all-btn'
-        data-active={active === ''}
-        aria-pressed={active === ''}
-      >
-        <Check size={15} className='pf-genre-check' aria-hidden='true' />
-        {t('workspace.reader.catalog.genreAll')}
-      </button>
     </nav>
   );
 };

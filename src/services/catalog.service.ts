@@ -170,8 +170,12 @@ export const catalogService = {
       });
       return response.data;
     } catch (error) {
-      throw new Error(
-        extractError(error, translate('errors.services.catalog.getPublicSeriesDetailFailed')),
+      // Giữ mã HTTP để trang chi tiết phân biệt "không có truyện" (404) với lỗi mạng.
+      throw Object.assign(
+        new Error(
+          extractError(error, translate('errors.services.catalog.getPublicSeriesDetailFailed')),
+        ),
+        { status: isAxiosError(error) ? error.response?.status : undefined },
       );
     }
   },

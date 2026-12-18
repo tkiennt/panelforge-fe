@@ -567,6 +567,8 @@
       "tabBar": "Bottom navigation",
       "footerTagline": "PanelForge · Original comics from independent studios",
       "footerNav": "Footer links",
+      "pageTitle": "{page} · PanelForge",
+      "homeTitle": "PanelForge · Read original comics",
       "search": "Search"
     },
     "unlock": {
@@ -798,6 +800,9 @@
       "searchChapters": "Find a chapter...",
       "noChapterMatch": "No chapters match.",
       "notFoundTitle": "Couldn't open this series",
+      "missingTitle": "We couldn't find this series",
+      "missingDesc": "It may have been removed, not released yet, or the link is wrong.",
+      "missingAction": "Browse all series",
       "studio": "Studio",
       "genre": "Genre",
       "format": "Format",

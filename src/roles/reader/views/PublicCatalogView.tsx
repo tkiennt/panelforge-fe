@@ -35,6 +35,7 @@ import {
   sortByLatestUpdate,
   viewsInPeriod,
 } from '../components/catalogSections';
+import { formatGenre } from '../genreLabel';
 
 type CatalogTab = 'home' | 'updates' | 'ranking' | 'browse';
 const CATALOG_TABS: CatalogTab[] = ['home', 'updates', 'ranking', 'browse'];
@@ -456,7 +457,9 @@ export const PublicCatalogView: React.FC = () => {
                 homeTile(item, {
                   rank: i + 1,
                   priority: i < 3,
-                  sub: [item.genre, viewsLabel(item)].filter(Boolean).join(' · '),
+                  sub: [formatGenre(item.genre, lang), viewsLabel(item)]
+                    .filter(Boolean)
+                    .join(' · '),
                 }),
               )}
             </div>
@@ -532,7 +535,7 @@ export const PublicCatalogView: React.FC = () => {
               <div className='pf-rd-grid'>
                 {studio.items
                   .slice(0, STUDIO_ROW_SIZE)
-                  .map((item) => homeTile(item, { sub: item.genre }))}
+                  .map((item) => homeTile(item, { sub: formatGenre(item.genre, lang) }))}
               </div>
             </section>
           </Reveal>
@@ -604,7 +607,9 @@ export const PublicCatalogView: React.FC = () => {
               <div className='pf-rd-grid'>
                 {browseResult.items.map((item) =>
                   homeTile(item, {
-                    sub: [item.studioName, item.genre].filter(Boolean).join(' · '),
+                    sub: [item.studioName, formatGenre(item.genre, lang)]
+                      .filter(Boolean)
+                      .join(' · '),
                   }),
                 )}
               </div>
@@ -678,7 +683,7 @@ export const PublicCatalogView: React.FC = () => {
                 aria-pressed={selectedGenre === g}
                 onClick={() => selectGenre(g)}
               >
-                {g || t('workspace.reader.catalog.genreAll')}
+                {g ? formatGenre(g, lang) : t('workspace.reader.catalog.genreAll')}
               </button>
             ))}
           </div>

@@ -291,12 +291,12 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
   }, [chapter, scroll.viewportRef]);
 
   useEffect(() => {
-    if (!chapter) return;
     const oldTitle = document.title;
-    document.title =
-      chapter.seriesTitle +
-      ' · ' +
-      t('common.modals.chapterReader.chapterLabel', { number: chapter.chapterNumber });
+    document.title = chapter
+      ? chapter.seriesTitle +
+        ' · ' +
+        t('common.modals.chapterReader.chapterLabel', { number: chapter.chapterNumber })
+      : t('workspace.reader.layout.homeTitle');
     return () => {
       document.title = oldTitle;
     };
