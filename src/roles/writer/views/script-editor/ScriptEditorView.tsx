@@ -148,6 +148,21 @@ function ScriptWorkspace({
           seriesId={chapter.seriesId || chapter.currentChapter.seriesId}
           chapterId={chapter.currentChapter.id}
           chapterNumber={chapter.currentChapter.chapterNumber}
+          seriesStoryArc={chapter.seriesDetail?.storyArc}
+          chapterOutline={chapter.currentChapter.outline}
+          chapterVersion={chapter.currentChapter.versionVector}
+          canEditStoryMeta={chapter.isWriterRole || chapter.isProducer}
+          isChapterLocked={chapter.isChapterLocked}
+          onSeriesStoryArcUpdated={(storyArc) =>
+            chapter.setSeriesDetail((prev) => (prev ? { ...prev, storyArc } : prev))
+          }
+          onChapterUpdated={(updated) => {
+            chapter.setCurrentChapter((prev) => (prev ? { ...prev, ...updated } : updated));
+            chapter.setChapters((prev) =>
+              prev.map((c) => (c.id === updated.id ? { ...c, ...updated } : c)),
+            );
+          }}
+          onReloadChapter={() => chapter.refreshChapterDetail(chapter.currentChapter.id)}
         />
       )}
       <div

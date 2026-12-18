@@ -1,6 +1,7 @@
 import React from 'react';
-import { BookOpen, User, MapPin, BookMarked, Palette, ShieldCheck } from 'lucide-react';
+import { BookOpen, User, MapPin, BookMarked, Palette, ShieldCheck, Milestone } from 'lucide-react';
 import type { BibleCategory } from '@/types';
+import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
 import { translate } from '@/lib/i18n';
 
 export const CATEGORIES: {
@@ -50,6 +51,14 @@ export const CATEGORIES: {
     icon: BookMarked,
   },
   {
+    key: 'plot',
+    labelKey: 'bible.categories.plot',
+    get label() {
+      return translate('bible.categories.plot');
+    },
+    icon: Milestone,
+  },
+  {
     key: 'style',
     labelKey: 'bible.categories.style',
     get label() {
@@ -65,8 +74,8 @@ export const mapCategoryToTab = (cat: any): BibleCategory => {
     if (s.includes('char')) return 'characters';
     if (s.includes('loc')) return 'locations';
     if (s.includes('style') || s.includes('rule')) return 'style';
-    if (s.includes('prop') || s.includes('term') || s.includes('plot') || s.includes('lore'))
-      return 'terminology';
+    if (s.includes('plot') || s.includes('fact')) return 'plot';
+    if (s.includes('prop') || s.includes('term') || s.includes('lore')) return 'terminology';
   }
   switch (Number(cat)) {
     case 0:
@@ -76,8 +85,9 @@ export const mapCategoryToTab = (cat: any): BibleCategory => {
       return 'locations';
     case 3:
     case 4:
-    case 6:
       return 'terminology';
+    case 6:
+      return 'plot';
     case 5:
       return 'style';
     default:
@@ -105,8 +115,11 @@ export const getCategoryLabel = (
     case 'prop':
     case '3':
     case '4':
-    case '6':
       return resolve('bible.categories.terminology');
+    case 'plot':
+    case 'plotfact':
+    case '6':
+      return resolve('bible.categories.plot');
     case 'style':
     case 'rule':
     case '5':
@@ -124,8 +137,11 @@ export const getCategoryBadgeStyle = (category: string | number): string => {
   if (catStr.includes('loc') || catStr === '2') {
     return 'bg-emerald-50 text-emerald-800 border-emerald-300';
   }
-  if (catStr.includes('term') || catStr.includes('prop') || ['3', '4', '6'].includes(catStr)) {
+  if (catStr.includes('term') || catStr.includes('prop') || ['3', '4'].includes(catStr)) {
     return 'bg-blue-50 text-blue-800 border-blue-300';
+  }
+  if (catStr.includes('plot') || catStr.includes('fact') || catStr === '6') {
+    return toneTokens.ai.chip;
   }
   if (catStr.includes('style') || catStr.includes('rule') || catStr === '5') {
     return 'bg-studio-hover text-studio-ink border-studio-line';
@@ -144,6 +160,9 @@ export const getCategoryIcon = (category: string, className = 'w-4 h-4') => {
     case 'terminology':
     case 'prop':
       return <BookMarked className={className} />;
+    case 'plot':
+    case 'plotfact':
+      return <Milestone className={className} />;
     case 'style':
     case 'rule':
       return <Palette className={className} />;

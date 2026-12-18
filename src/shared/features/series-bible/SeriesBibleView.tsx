@@ -38,6 +38,7 @@ import {
   Lightbulb,
   MoreHorizontal,
   Languages,
+  Milestone,
 } from 'lucide-react';
 import { BibleEntity, MangaProject, normalizeWorkspaceRole } from '@/types';
 import {
@@ -241,7 +242,9 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
     if (tabParam === 'review') return 'review';
     if (
       tabParam &&
-      ['characters', 'locations', 'terminology', 'style', 'glossary', 'all'].includes(tabParam)
+      ['characters', 'locations', 'terminology', 'plot', 'style', 'glossary', 'all'].includes(
+        tabParam,
+      )
     ) {
       return tabParam;
     }
@@ -413,7 +416,9 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
       setActiveTab('review');
     } else if (
       tabParam &&
-      ['all', 'characters', 'locations', 'terminology', 'style', 'glossary'].includes(tabParam)
+      ['all', 'characters', 'locations', 'terminology', 'plot', 'style', 'glossary'].includes(
+        tabParam,
+      )
     ) {
       setActiveTab(tabParam);
     }
@@ -1028,6 +1033,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
         catPayload = 'Location';
       else if (newEntity.category === 'prop') catPayload = 'Prop';
       else if (newEntity.category === 'terminology') catPayload = 'Terminology';
+      else if (newEntity.category === 'plot') catPayload = 'PlotFact';
       else if (newEntity.category === 'style' || newEntity.category === 'rule')
         catPayload = 'StyleRule';
 
@@ -1228,6 +1234,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
       characters: 0,
       locations: 0,
       terminology: 0,
+      plot: 0,
       style: 0,
     };
     localEntities.forEach((item) => {
@@ -1311,6 +1318,8 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
         return t('bible.view.searchPlaceholderLocations', 'Tìm tên, mã hoặc mô tả địa điểm...');
       case 'terminology':
         return t('bible.view.searchPlaceholderTerminology', 'Tìm thuật ngữ, đạo cụ, cốt truyện...');
+      case 'plot':
+        return t('bible.view.searchPlaceholderPlot', 'Tìm tình tiết cốt truyện...');
       case 'style':
         return t('bible.view.searchPlaceholderStyle', 'Tìm quy tắc mỹ thuật, phong cách...');
       default:
@@ -1559,91 +1568,35 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                   className='inline-flex p-1 rounded-lg bg-studio-hover border border-studio-line-soft/80 text-xs flex-wrap gap-0.5'
                   data-testid='bible-sidebar'
                 >
-                  <button
-                    type='button'
-                    onClick={() => setActiveTab('all')}
-                    className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
-                      activeTab === 'all'
-                        ? 'bg-studio-paper-pure font-semibold text-studio-ink shadow-xs'
-                        : `text-stone-600 hover:text-stone-900 ${categoryCounts.all === 0 ? 'opacity-50' : ''}`
-                    }`}
-                    data-testid='tab-category-all'
-                  >
-                    <LayoutGrid
-                      className={`w-3.5 h-3.5 ${activeTab === 'all' ? 'text-orange-600' : 'text-studio-ink-subtle'}`}
-                    />
-                    <span>
-                      {t('bible.view.tabAll', 'Tất cả')} ({categoryCounts.all})
-                    </span>
-                  </button>
-                  <button
-                    type='button'
-                    onClick={() => setActiveTab('characters')}
-                    className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
-                      activeTab === 'characters'
-                        ? 'bg-studio-paper-pure font-semibold text-studio-ink shadow-xs'
-                        : `text-stone-600 hover:text-stone-900 ${categoryCounts.characters === 0 ? 'opacity-50' : ''}`
-                    }`}
-                    data-testid='tab-category-characters'
-                  >
-                    <User
-                      className={`w-3.5 h-3.5 ${activeTab === 'characters' ? 'text-orange-600' : 'text-studio-ink-subtle'}`}
-                    />
-                    <span>
-                      {t('bible.view.tabCharacters', 'Nhân vật')} ({categoryCounts.characters})
-                    </span>
-                  </button>
-                  <button
-                    type='button'
-                    onClick={() => setActiveTab('locations')}
-                    className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
-                      activeTab === 'locations'
-                        ? 'bg-studio-paper-pure font-semibold text-studio-ink shadow-xs'
-                        : `text-stone-600 hover:text-stone-900 ${categoryCounts.locations === 0 ? 'opacity-50' : ''}`
-                    }`}
-                    data-testid='tab-category-locations'
-                  >
-                    <MapPin
-                      className={`w-3.5 h-3.5 ${activeTab === 'locations' ? 'text-orange-600' : 'text-studio-ink-subtle'}`}
-                    />
-                    <span>
-                      {t('bible.view.tabLocations', 'Địa điểm')} ({categoryCounts.locations})
-                    </span>
-                  </button>
-                  <button
-                    type='button'
-                    onClick={() => setActiveTab('terminology')}
-                    className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
-                      activeTab === 'terminology'
-                        ? 'bg-studio-paper-pure font-semibold text-studio-ink shadow-xs'
-                        : `text-stone-600 hover:text-stone-900 ${categoryCounts.terminology === 0 ? 'opacity-50' : ''}`
-                    }`}
-                    data-testid='tab-category-terminology'
-                  >
-                    <Wrench
-                      className={`w-3.5 h-3.5 ${activeTab === 'terminology' ? 'text-orange-600' : 'text-studio-ink-subtle'}`}
-                    />
-                    <span>
-                      {t('bible.view.tabProps', 'Đạo cụ')} ({categoryCounts.terminology})
-                    </span>
-                  </button>
-                  <button
-                    type='button'
-                    onClick={() => setActiveTab('style')}
-                    className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
-                      activeTab === 'style'
-                        ? 'bg-studio-paper-pure font-semibold text-studio-ink shadow-xs'
-                        : `text-stone-600 hover:text-stone-900 ${categoryCounts.style === 0 ? 'opacity-50' : ''}`
-                    }`}
-                    data-testid='tab-category-style'
-                  >
-                    <ShieldCheck
-                      className={`w-3.5 h-3.5 ${activeTab === 'style' ? 'text-orange-600' : 'text-studio-ink-subtle'}`}
-                    />
-                    <span>
-                      {t('bible.view.tabRules', 'Quy tắc')} ({categoryCounts.style})
-                    </span>
-                  </button>
+                  {(
+                    [
+                      ['all', LayoutGrid, t('bible.view.tabAll', 'Tất cả')],
+                      ['characters', User, t('bible.view.tabCharacters', 'Nhân vật')],
+                      ['locations', MapPin, t('bible.view.tabLocations', 'Địa điểm')],
+                      ['terminology', Wrench, t('bible.view.tabProps', 'Đạo cụ')],
+                      ['plot', Milestone, t('bible.view.tabPlot', 'Cốt truyện')],
+                      ['style', ShieldCheck, t('bible.view.tabRules', 'Quy tắc')],
+                    ] as const
+                  ).map(([tab, Icon, label]) => (
+                    <button
+                      key={tab}
+                      type='button'
+                      onClick={() => setActiveTab(tab)}
+                      className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
+                        activeTab === tab
+                          ? 'bg-studio-paper-pure font-semibold text-studio-ink shadow-xs'
+                          : `text-stone-600 hover:text-stone-900 ${categoryCounts[tab] === 0 ? 'opacity-50' : ''}`
+                      }`}
+                      data-testid={`tab-category-${tab}`}
+                    >
+                      <Icon
+                        className={`w-3.5 h-3.5 ${activeTab === tab ? 'text-orange-600' : 'text-studio-ink-subtle'}`}
+                      />
+                      <span>
+                        {label} ({categoryCounts[tab]})
+                      </span>
+                    </button>
+                  ))}
                   <button
                     type='button'
                     onClick={() => setActiveTab('glossary')}
@@ -1884,9 +1837,11 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                         ? t('bible.view.listLabelLocations', 'DANH SÁCH ĐỊA ĐIỂM')
                         : activeTab === 'terminology'
                           ? t('bible.view.listLabelProps', 'DANH SÁCH ĐẠO CỤ & VŨ KHÍ')
-                          : activeTab === 'style'
-                            ? t('bible.view.listLabelRules', 'DANH SÁCH QUY TẮC')
-                            : t('bible.view.listLabelAll', 'TẤT CẢ THỰC THỂ')}
+                          : activeTab === 'plot'
+                            ? t('bible.view.listLabelPlot', 'DANH SÁCH TÌNH TIẾT CỐT TRUYỆN')
+                            : activeTab === 'style'
+                              ? t('bible.view.listLabelRules', 'DANH SÁCH QUY TẮC')
+                              : t('bible.view.listLabelAll', 'TẤT CẢ THỰC THỂ')}
                   </span>
                   <span className='text-studio-ink-faint font-mono'>
                     {t(
@@ -2137,6 +2092,8 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                             <MapPin className='w-6 h-6' />
                           ) : selectedEntity.category === 'terminology' ? (
                             <Wrench className='w-6 h-6' />
+                          ) : selectedEntity.category === 'plot' ? (
+                            <Milestone className='w-6 h-6' />
                           ) : (
                             <ShieldCheck className='w-6 h-6' />
                           )}

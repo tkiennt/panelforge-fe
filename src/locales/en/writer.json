@@ -878,12 +878,28 @@
     "deleteChapterBtn": "Delete chapter",
     "story": {
       "label": "Chapter arc and story threads",
+      "metaLabel": "Series premise and chapter outline",
       "arc": "Arc",
       "opened": "Opened here",
       "progress": "Moves forward",
       "payoff": "Paid off here",
       "due": "Payoff planned",
-      "carried": "Carried, untouched"
+      "carried": "Carried, untouched",
+      "seriesPremise": "Series premise",
+      "chapterOutline": "Chapter outline",
+      "emptyPremise": "No premise yet",
+      "emptyOutline": "No outline yet",
+      "editPremise": "Edit series premise",
+      "editOutline": "Edit chapter outline",
+      "premisePlaceholder": "Summarize the premise, central conflict, and direction of the series...",
+      "outlinePlaceholder": "Summarize the key beats of this chapter...",
+      "lockedReadOnly": "Locked",
+      "cancelBtn": "Cancel",
+      "saveBtn": "Save",
+      "saveFailed": "Could not save changes.",
+      "outlineConflictTitle": "Chapter data has changed",
+      "outlineConflictDesc": "This chapter was updated on the server. Reload to get the latest version before saving.",
+      "reloadBtn": "Reload"
     }
   },
   "panelMode": {

@@ -4,6 +4,7 @@ export type BibleCategory =
   | 'characters'
   | 'locations'
   | 'terminology'
+  | 'plot'
   | 'style'
   | 'character'
   | 'location'
