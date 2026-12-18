@@ -1,4 +1,4 @@
-import { Plus, X } from 'lucide-react';
+import { History, Plus, X } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { beatLetter, type PlotThreadDto } from '@/services/story.service';
 import { Badge, Button, Card, SectionHeader, type SurfaceTone } from '@/shared/ui';
@@ -13,15 +13,20 @@ const statusTone: Record<PlotThreadDto['status'], SurfaceTone> = {
 export function ThreadList({
   threads,
   writer,
+  canEdit,
   onEdit,
+  onActivity,
   onUnlink,
 }: {
   threads: PlotThreadDto[];
   writer: boolean;
+  canEdit?: boolean;
   onEdit: (edit: ThreadEdit) => void;
+  onActivity?: (thread: PlotThreadDto) => void;
   onUnlink: (thread: PlotThreadDto, bibleEntryId: string) => void;
 }) {
   const { t } = useTranslation();
+  const editAllowed = canEdit ?? writer;
   const action = (label: string, edit: ThreadEdit) => (
     <Button size='sm' onClick={() => onEdit(edit)}>
       {t(`features.story.threads.${label}`)}
@@ -64,6 +69,16 @@ export function ThreadList({
                 <Badge tone={statusTone[thread.status]}>
                   {t(`features.story.threadStatus.${thread.status}`)}
                 </Badge>
+                {onActivity && (
+                  <Button
+                    size='icon'
+                    variant='ghost'
+                    aria-label={t('features.story.activity.openFor', { title: thread.title })}
+                    onClick={() => onActivity(thread)}
+                  >
+                    <History size={16} />
+                  </Button>
+                )}
               </div>
               {thread.plannedPayoffChapter !== null && (
                 <p className='text-sm text-studio-ink-muted'>
@@ -103,7 +118,7 @@ export function ThreadList({
                         })}
                       </span>
                     ) : (
-                      writer && (
+                      editAllowed && (
                         <Button
                           size='sm'
                           variant='ghost'
@@ -116,7 +131,7 @@ export function ThreadList({
                   </li>
                 ))}
               </ol>
-              {(thread.entries.length > 0 || writer) && (
+              {(thread.entries.length > 0 || editAllowed) && (
                 <div className='flex flex-wrap items-center gap-2'>
                   <span className='text-xs text-studio-ink-muted'>
                     {t('features.story.links.entries')}:
@@ -124,7 +139,7 @@ export function ThreadList({
                   {thread.entries.map((entry) => (
                     <Badge key={entry.bibleEntryId} tone='ai'>
                       {entry.name}
-                      {writer && (
+                      {editAllowed && (
                         <Button
                           size='icon'
                           variant='ghost'
@@ -139,14 +154,17 @@ export function ThreadList({
                   ))}
                 </div>
               )}
-              {writer && (
+              {editAllowed && (
                 <div className='flex flex-wrap gap-2'>
                   {action('threadEdit', { kind: 'threadEdit', thread })}
                   {thread.status === 'Open' && action('beat', { kind: 'beat', thread })}
                   {thread.status === 'Open' && action('payoff', { kind: 'payoff', thread })}
                   {action('entry', { kind: 'entry', thread })}
-                  {thread.status === 'Open' && action('abandon', { kind: 'abandon', thread })}
-                  {thread.status === 'Resolved' &&
+                  {writer &&
+                    thread.status === 'Open' &&
+                    action('abandon', { kind: 'abandon', thread })}
+                  {writer &&
+                    thread.status === 'Resolved' &&
                     action('threadReopen', { kind: 'threadReopen', thread })}
                 </div>
               )}

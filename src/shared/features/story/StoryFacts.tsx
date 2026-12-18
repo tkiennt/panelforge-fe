@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
+import { History } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { bibleService, type BibleEntryDto } from '@/services/bible.service';
 import {
@@ -23,6 +24,7 @@ import {
 } from '@/shared/ui';
 import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
 import { useConfirm } from '@/shared/context/ConfirmContext';
+import { StoryActivity } from './StoryActivity';
 
 const prefix = 'features.story.facts.';
 const categories: Record<StoryFactPredicate, (string | number)[]> = {
@@ -89,10 +91,14 @@ function FactCell({
 
 export function StoryFacts({
   seriesId,
+  workspaceId,
+  role,
   writer,
   chapters,
 }: {
   seriesId: string;
+  workspaceId?: string;
+  role?: string | null;
   writer: boolean;
   chapters: { chapterNumber: number }[];
 }) {
@@ -196,9 +202,12 @@ export function StoryFacts({
         <FactDialog
           fact={selection === 'new' ? null : selection}
           seriesId={seriesId}
+          workspaceId={workspaceId}
+          role={role}
           entries={entries}
           writer={writer}
           close={() => select(null)}
+          onReverted={() => facts.refetch()}
           busy={mutation.isPending}
           error={error}
           save={mutation.mutate}
@@ -211,24 +220,31 @@ export function StoryFacts({
 function FactDialog({
   fact,
   seriesId,
+  workspaceId,
+  role,
   entries,
   writer,
   close,
+  onReverted,
   busy,
   error,
   save,
 }: {
   fact: StoryFactDto | null;
   seriesId: string;
+  workspaceId?: string;
+  role?: string | null;
   entries: Entry[];
   writer: boolean;
   close: () => void;
+  onReverted?: () => void | Promise<unknown>;
   busy: boolean;
   error?: string;
   save: (request: () => Promise<unknown>) => void;
 }) {
   const { t } = useTranslation();
   const confirm = useConfirm();
+  const [activityOpen, setActivityOpen] = useState(false);
   const [subject, setSubject] = useState(fact?.subjectEntryId ?? '');
   const [predicate, setPredicate] = useState<StoryFactPredicate>(fact?.predicate ?? 'Status');
   const [object, setObject] = useState(fact?.objectEntryId ?? '');
@@ -250,126 +266,159 @@ function FactDialog({
     toChapter: to === '' ? null : Number(to),
   };
   return (
-    <Modal
-      isOpen
-      dismissible={!busy}
-      onClose={close}
-      title={t(prefix + (fact ? 'detail' : 'add'))}
-      closeLabel={t('common.actions.close')}
-    >
-      {error && <Alert tone='danger'>{error}</Alert>}
-      {fact?.source === 'Migrated' && <Badge>{t(prefix + 'migrated')}</Badge>}
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (writer && !busy)
-            save(() =>
-              fact
-                ? storyService.updateFact(seriesId, fact.id, {
-                    ...body,
-                    rowVersion: fact.rowVersion,
-                  })
-                : storyService.createFact(seriesId, body),
-            );
-        }}
-      >
-        <fieldset disabled={!writer || busy} className='space-y-3'>
-          <Field label={t(prefix + 'subject')}>
-            <Select required value={subject} onChange={(e) => setSubject(e.target.value)}>
-              <option value=''>—</option>
-              {options(entries.filter(character))}
-            </Select>
-          </Field>
-          <Field label={t(prefix + 'predicate')}>
-            <Select
-              value={predicate}
-              onChange={(e) => {
-                const next = e.target.value as StoryFactPredicate;
-                setPredicate(next);
-                setObject('');
-                setValue(next === 'Status' ? 'Alive' : '');
-              }}
+    <>
+      <Modal
+        isOpen
+        dismissible={!busy}
+        onClose={close}
+        title={t(prefix + (fact ? 'detail' : 'add'))}
+        closeLabel={t('common.actions.close')}
+        headerActions={
+          fact ? (
+            <Button
+              size='icon'
+              variant='ghost'
+              aria-label={t('features.story.activity.openFor', {
+                title: t(prefix + 'detail'),
+              })}
+              onClick={() => setActivityOpen(true)}
             >
-              {Object.keys(categories).map((p) => (
-                <option key={p} value={p}>
-                  {t(prefix + p)}
-                </option>
-              ))}
-            </Select>
-          </Field>
-          {predicate !== 'Status' && (
-            <Field label={t(prefix + 'object')}>
-              <Select required value={object} onChange={(e) => setObject(e.target.value)}>
+              <History size={16} />
+            </Button>
+          ) : undefined
+        }
+      >
+        {error && <Alert tone='danger'>{error}</Alert>}
+        {fact?.source === 'Migrated' && <Badge>{t(prefix + 'migrated')}</Badge>}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (writer && !busy)
+              save(() =>
+                fact
+                  ? storyService.updateFact(seriesId, fact.id, {
+                      ...body,
+                      rowVersion: fact.rowVersion,
+                    })
+                  : storyService.createFact(seriesId, body),
+              );
+          }}
+        >
+          <fieldset disabled={!writer || busy} className='space-y-3'>
+            <Field label={t(prefix + 'subject')}>
+              <Select required value={subject} onChange={(e) => setSubject(e.target.value)}>
                 <option value=''>—</option>
-                {options(entries.filter((e) => categories[predicate].includes(e.category)))}
+                {options(entries.filter(character))}
               </Select>
             </Field>
-          )}
-          <Field label={t(prefix + 'value')}>
-            {predicate === 'Status' ? (
-              <Select value={value} onChange={(e) => setValue(e.target.value)}>
-                {statuses.map((s) => (
-                  <option key={s} value={s}>
-                    {t(prefix + s)}
+            <Field label={t(prefix + 'predicate')}>
+              <Select
+                value={predicate}
+                onChange={(e) => {
+                  const next = e.target.value as StoryFactPredicate;
+                  setPredicate(next);
+                  setObject('');
+                  setValue(next === 'Status' ? 'Alive' : '');
+                }}
+              >
+                {Object.keys(categories).map((p) => (
+                  <option key={p} value={p}>
+                    {t(prefix + p)}
                   </option>
                 ))}
               </Select>
-            ) : (
-              <Input maxLength={200} value={value} onChange={(e) => setValue(e.target.value)} />
+            </Field>
+            {predicate !== 'Status' && (
+              <Field label={t(prefix + 'object')}>
+                <Select required value={object} onChange={(e) => setObject(e.target.value)}>
+                  <option value=''>—</option>
+                  {options(entries.filter((e) => categories[predicate].includes(e.category)))}
+                </Select>
+              </Field>
             )}
-          </Field>
-          <Field label={t(prefix + 'from')}>
-            <Input
-              required
-              type='number'
-              step='0.1'
-              value={from}
-              onChange={(e) => setFrom(e.target.value)}
-            />
-          </Field>
-          <Field label={t(prefix + 'to')}>
-            <Input
-              type='number'
-              min={from === '' ? undefined : (Number(from) + 0.1).toFixed(1)}
-              step='0.1'
-              value={to}
-              onChange={(e) => setTo(e.target.value)}
-            />
-          </Field>
-          {writer && (
-            <div className='flex flex-wrap gap-2'>
-              <Button type='submit'>{t('common.actions.save')}</Button>
-              {fact && (
-                <>
-                  <Button
-                    type='button'
-                    disabled={
-                      !to || Number(to) <= fact.fromChapter || !Number.isInteger(Number(to) * 10)
-                    }
-                    onClick={() =>
-                      save(() =>
-                        storyService.endFact(seriesId, fact.id, Number(to), fact.rowVersion),
-                      )
-                    }
-                  >
-                    {t(prefix + 'end')}
-                  </Button>
-                  <Button
-                    type='button'
-                    variant='danger'
-                    onClick={async () => {
-                      if (await confirm({ description: t(prefix + 'confirm'), variant: 'danger' }))
-                        save(() => storyService.deleteFact(seriesId, fact.id, fact.rowVersion));
-                    }}
-                  >
-                    {t('common.actions.delete')}
-                  </Button>
-                </>
+            <Field label={t(prefix + 'value')}>
+              {predicate === 'Status' ? (
+                <Select value={value} onChange={(e) => setValue(e.target.value)}>
+                  {statuses.map((s) => (
+                    <option key={s} value={s}>
+                      {t(prefix + s)}
+                    </option>
+                  ))}
+                </Select>
+              ) : (
+                <Input maxLength={200} value={value} onChange={(e) => setValue(e.target.value)} />
               )}
-            </div>
-          )}
-        </fieldset>
-      </form>
-    </Modal>
+            </Field>
+            <Field label={t(prefix + 'from')}>
+              <Input
+                required
+                type='number'
+                step='0.1'
+                value={from}
+                onChange={(e) => setFrom(e.target.value)}
+              />
+            </Field>
+            <Field label={t(prefix + 'to')}>
+              <Input
+                type='number'
+                min={from === '' ? undefined : (Number(from) + 0.1).toFixed(1)}
+                step='0.1'
+                value={to}
+                onChange={(e) => setTo(e.target.value)}
+              />
+            </Field>
+            {writer && (
+              <div className='flex flex-wrap gap-2'>
+                <Button type='submit'>{t('common.actions.save')}</Button>
+                {fact && (
+                  <>
+                    <Button
+                      type='button'
+                      disabled={
+                        !to || Number(to) <= fact.fromChapter || !Number.isInteger(Number(to) * 10)
+                      }
+                      onClick={() =>
+                        save(() =>
+                          storyService.endFact(seriesId, fact.id, Number(to), fact.rowVersion),
+                        )
+                      }
+                    >
+                      {t(prefix + 'end')}
+                    </Button>
+                    <Button
+                      type='button'
+                      variant='danger'
+                      onClick={async () => {
+                        if (
+                          await confirm({ description: t(prefix + 'confirm'), variant: 'danger' })
+                        )
+                          save(() => storyService.deleteFact(seriesId, fact.id, fact.rowVersion));
+                      }}
+                    >
+                      {t('common.actions.delete')}
+                    </Button>
+                  </>
+                )}
+              </div>
+            )}
+          </fieldset>
+        </form>
+      </Modal>
+      {fact && activityOpen && (
+        <StoryActivity
+          seriesId={seriesId}
+          workspaceId={workspaceId}
+          role={role}
+          target={{
+            targetType: 'Fact',
+            targetId: fact.id,
+            title: t(prefix + 'detail'),
+            rowVersion: fact.rowVersion,
+          }}
+          onClose={() => setActivityOpen(false)}
+          onReverted={onReverted}
+        />
+      )}
+    </>
   );
 }

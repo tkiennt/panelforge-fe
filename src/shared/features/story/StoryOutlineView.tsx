@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
-import { ArrowDown, ArrowUp, BookOpen, ListTree, Network, Plus } from 'lucide-react';
+import { ArrowDown, ArrowUp, BookOpen, History, ListTree, Network, Plus } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import {
   storyService,
@@ -23,6 +23,7 @@ import {
 import { ChapterRows } from './ChapterRows';
 import { DueThreadsDialog } from './DueThreadsDialog';
 import { LinkBoard } from './LinkBoard';
+import { StoryActivity, type StoryActivityTarget } from './StoryActivity';
 import { StoryDialog, type StoryEdit } from './StoryDialog';
 import { ThreadDialog, type ThreadEdit } from './ThreadDialog';
 import { StoryFacts } from './StoryFacts';
@@ -37,11 +38,21 @@ const statusLabel = {
 };
 
 export default function StoryOutlineView({ role }: { role?: string | null }) {
-  const { seriesId = '' } = useParams();
-  return <Outline key={seriesId + role} seriesId={seriesId} role={role} />;
+  const { workspaceId = '', seriesId = '' } = useParams();
+  return (
+    <Outline key={seriesId + role} seriesId={seriesId} workspaceId={workspaceId} role={role} />
+  );
 }
 
-function Outline({ seriesId, role }: { seriesId: string; role?: string | null }) {
+function Outline({
+  seriesId,
+  workspaceId,
+  role,
+}: {
+  seriesId: string;
+  workspaceId: string;
+  role?: string | null;
+}) {
   const { t } = useTranslation();
   const [edit, setEdit] = useState<StoryEdit | null>(null);
   const [view, setView] = useState('outline');
@@ -49,9 +60,12 @@ function Outline({ seriesId, role }: { seriesId: string; role?: string | null })
   const [due, setDue] = useState<DueThread[] | null>(null);
   const [warnings, setWarnings] = useState<StoryWarning[]>([]);
   const [closing, setClosing] = useState<StoryArcDto | null>(null);
-  const writer = role?.toUpperCase() === 'WRITER';
-  const publisher = role?.toUpperCase() === 'PUBLISHER';
-  const canAssign = writer || role?.toUpperCase() === 'PRODUCER';
+  const [activity, setActivity] = useState<StoryActivityTarget | null>(null);
+  const upperRole = role?.toUpperCase();
+  const writer = upperRole === 'WRITER';
+  const publisher = upperRole === 'PUBLISHER';
+  const canEdit = writer || upperRole === 'EDITOR' || upperRole === 'PRODUCER';
+  const canAssign = canEdit;
   const outline = useQuery({
     queryKey: ['story-outline', seriesId],
     queryFn: () => storyService.outline(seriesId),
@@ -155,7 +169,7 @@ function Outline({ seriesId, role }: { seriesId: string; role?: string | null })
   const chapters = [...outline.data.chapters].sort((a, b) => a.chapterNumber - b.chapterNumber);
   const chapterById = new Map(chapters.map((chapter) => [chapter.id, chapter]));
   const chapterActions = {
-    writer,
+    writer: canEdit,
     canAssign: canAssign && arcs.some((arc) => arc.status !== 'Closed'),
     onEdit: open,
   };
@@ -221,28 +235,46 @@ function Outline({ seriesId, role }: { seriesId: string; role?: string | null })
                 level='h3'
                 title={arc.title}
                 actions={
-                  <Badge tone={arc.status === 'Active' ? 'info' : 'neutral'}>
-                    {t(statusLabel[arc.status])}
-                  </Badge>
+                  <div className='flex items-center gap-1'>
+                    <Badge tone={arc.status === 'Active' ? 'info' : 'neutral'}>
+                      {t(statusLabel[arc.status])}
+                    </Badge>
+                    <Button
+                      size='icon'
+                      variant='ghost'
+                      aria-label={t('features.story.activity.openFor', { title: arc.title })}
+                      onClick={() =>
+                        setActivity({
+                          targetType: 'Arc',
+                          targetId: arc.id,
+                          title: arc.title,
+                          rowVersion: arc.rowVersion,
+                        })
+                      }
+                    >
+                      <History size={16} />
+                    </Button>
+                  </div>
                 }
               />
               {arc.goal && (
                 <p className='whitespace-pre-line text-sm text-studio-ink-muted'>{arc.goal}</p>
               )}
-              {writer && (
+              {canEdit && (
                 <div className='flex flex-wrap gap-2'>
                   <Button size='sm' onClick={() => open({ kind: 'edit', arc })}>
                     {t('features.story.edit')}
                   </Button>
-                  {arc.status === 'Closed' ? (
-                    <Button size='sm' onClick={() => open({ kind: 'reopen', arc })}>
-                      {t('features.story.reopen')}
-                    </Button>
-                  ) : (
-                    <Button size='sm' onClick={() => closeArc(arc)}>
-                      {t('features.story.close')}
-                    </Button>
-                  )}
+                  {writer &&
+                    (arc.status === 'Closed' ? (
+                      <Button size='sm' onClick={() => open({ kind: 'reopen', arc })}>
+                        {t('features.story.reopen')}
+                      </Button>
+                    ) : (
+                      <Button size='sm' onClick={() => closeArc(arc)}>
+                        {t('features.story.close')}
+                      </Button>
+                    ))}
                   <Button
                     size='icon'
                     aria-label={t('features.story.up', { title: arc.title })}
@@ -279,7 +311,16 @@ function Outline({ seriesId, role }: { seriesId: string; role?: string | null })
           <ThreadList
             threads={threads.data}
             writer={writer}
+            canEdit={canEdit}
             onEdit={openThread}
+            onActivity={(thread) =>
+              setActivity({
+                targetType: 'Thread',
+                targetId: thread.id,
+                title: thread.title,
+                rowVersion: thread.rowVersion,
+              })
+            }
             onUnlink={(thread, entryId) =>
               saveThread(() => storyService.linkEntry(seriesId, thread.id, entryId, false))
             }
@@ -291,16 +332,25 @@ function Outline({ seriesId, role }: { seriesId: string; role?: string | null })
               t('features.story.threads.loadFailed')}
           </Alert>
         )}
-        <StoryFacts seriesId={seriesId} writer={writer} chapters={chapters} />
+        <StoryFacts
+          seriesId={seriesId}
+          workspaceId={workspaceId}
+          role={role}
+          writer={canEdit}
+          chapters={chapters}
+        />
       </fieldset>
       {edit && (
         <StoryDialog
           seriesId={seriesId}
+          workspaceId={workspaceId}
+          role={role}
           edit={edit}
           arcs={arcs}
           busy={mutation.isPending}
           save={mutation.mutate}
           error={message}
+          onReverted={reload}
           onClose={() => {
             setEdit(null);
             mutation.reset();
@@ -338,6 +388,16 @@ function Outline({ seriesId, role }: { seriesId: string; role?: string | null })
               storyService.close(seriesId, arc.id, arc.rowVersion, resolutions),
             );
           }}
+        />
+      )}
+      {activity && (
+        <StoryActivity
+          seriesId={seriesId}
+          workspaceId={workspaceId}
+          role={role}
+          target={activity}
+          onClose={() => setActivity(null)}
+          onReverted={reload}
         />
       )}
     </div>

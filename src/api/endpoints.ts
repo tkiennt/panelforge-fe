@@ -56,6 +56,14 @@ export const API_ENDPOINTS = {
     THREADS: (id: string) => `/series/${id}/story/threads`,
     THREAD: (id: string, threadId: string, action = '') =>
       `/series/${id}/story/threads/${threadId}${action && `/${action}`}`,
+    REVISIONS: (id: string) => `/series/${id}/story/revisions`,
+    REVERT_REVISION: (id: string, revisionId: string) =>
+      `/series/${id}/story/revisions/${revisionId}/revert`,
+    COMMENTS: (id: string) => `/series/${id}/story/comments`,
+    COMMENT_REPLIES: (id: string, commentId: string) =>
+      `/series/${id}/story/comments/${commentId}/replies`,
+    COMMENT_RESOLVE: (id: string, commentId: string) =>
+      `/series/${id}/story/comments/${commentId}/resolve`,
   },
   SCRIPT_POOL: {
     BASE: (seriesId: string) => `/series/${seriesId}/script-pool`,

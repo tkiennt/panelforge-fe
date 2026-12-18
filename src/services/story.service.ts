@@ -220,6 +220,33 @@ export interface StoryFactDto extends StoryFactInput {
   rowVersion: number;
 }
 
+export type StoryTargetType = 'Arc' | 'Thread' | 'Fact' | 'Summary' | 'Chapter';
+
+export interface StoryRevisionDto {
+  id: string;
+  seriesId: string;
+  targetType: StoryTargetType;
+  targetId: string;
+  snapshotJson: string;
+  changedBy: string;
+  changedAt: string;
+  reason: string | null;
+  revertOfRevisionId: string | null;
+}
+
+export interface StoryCommentDto {
+  id: string;
+  seriesId: string;
+  targetType: StoryTargetType;
+  targetId: string;
+  parentCommentId: string | null;
+  body: string;
+  authorId: string;
+  createdAt: string;
+  resolvedAt: string | null;
+  resolvedBy: string | null;
+}
+
 const urls = API_ENDPOINTS.STORY;
 
 export const storyService = {
@@ -390,5 +417,41 @@ export const storyService = {
     return (
       await (linked ? axiosClient.put<ThreadChange>(url) : axiosClient.delete<ThreadChange>(url))
     ).data;
+  },
+  async listRevisions(seriesId: string, targetType: StoryTargetType, targetId: string) {
+    return (
+      await axiosClient.get<StoryRevisionDto[]>(urls.REVISIONS(seriesId), {
+        params: { targetType, targetId },
+      })
+    ).data;
+  },
+  async revertRevision(seriesId: string, revisionId: string, rowVersion: number) {
+    return (
+      await axiosClient.post<StoryRevisionDto>(urls.REVERT_REVISION(seriesId, revisionId), {
+        rowVersion,
+      })
+    ).data;
+  },
+  async listComments(seriesId: string, targetType: StoryTargetType, targetId: string) {
+    return (
+      await axiosClient.get<StoryCommentDto[]>(urls.COMMENTS(seriesId), {
+        params: { targetType, targetId },
+      })
+    ).data;
+  },
+  async addComment(
+    seriesId: string,
+    payload: { targetType: StoryTargetType; targetId: string; body: string },
+  ) {
+    return (await axiosClient.post<StoryCommentDto>(urls.COMMENTS(seriesId), payload)).data;
+  },
+  async replyComment(seriesId: string, commentId: string, body: string) {
+    return (
+      await axiosClient.post<StoryCommentDto>(urls.COMMENT_REPLIES(seriesId, commentId), { body })
+    ).data;
+  },
+  async resolveComment(seriesId: string, commentId: string) {
+    return (await axiosClient.post<StoryCommentDto>(urls.COMMENT_RESOLVE(seriesId, commentId)))
+      .data;
   },
 };

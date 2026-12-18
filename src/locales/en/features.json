@@ -80,6 +80,28 @@
       "entry": "Bible entry {name}",
       "appearsIn": "Appears in {chapter}"
     },
+    "activity": {
+      "openFor": "Activity: {title}",
+      "title": "Activity",
+      "tabsLabel": "Story activity",
+      "historyTab": "History",
+      "commentsTab": "Comments",
+      "emptyHistory": "No history yet",
+      "initialVersion": "Initial version",
+      "changedFields": "Changed: {fields}",
+      "revertedBadge": "Reverted",
+      "revertToThis": "Revert to this",
+      "revertConfirm": "Revert this item to the selected version?",
+      "emptyComments": "No comments yet",
+      "resolvedBy": "Resolved · {name}",
+      "resolve": "Mark resolved",
+      "replyPlaceholder": "Write a reply...",
+      "replySubmit": "Reply",
+      "newCommentLabel": "New comment",
+      "newCommentPlaceholder": "Add a comment...",
+      "newCommentSubmit": "Post comment",
+      "commentCounter": "{count} / 2000"
+    },
     "beat": {
       "Setup": "Setup",
       "Hint": "Hint",

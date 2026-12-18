@@ -12,15 +12,29 @@ export type StoryEdit =
 
 interface Props {
   seriesId: string;
+  workspaceId?: string;
+  role?: string | null;
   edit: StoryEdit;
   arcs: StoryArcDto[];
   busy: boolean;
   error?: string;
   onClose: () => void;
+  onReverted?: () => void | Promise<unknown>;
   save: (request: () => Promise<unknown>) => void;
 }
 
-export function StoryDialog({ seriesId, edit, arcs, busy, error, onClose, save }: Props) {
+export function StoryDialog({
+  seriesId,
+  workspaceId,
+  role,
+  edit,
+  arcs,
+  busy,
+  error,
+  onClose,
+  onReverted,
+  save,
+}: Props) {
   const { t } = useTranslation();
   const formId = useId();
   const chapter = 'chapter' in edit ? edit.chapter : undefined;
@@ -66,7 +80,12 @@ export function StoryDialog({ seriesId, edit, arcs, busy, error, onClose, save }
     }
   }
   if (edit.kind === 'summary')
-    return <SummaryDialog {...{ seriesId, busy, error, onClose, save }} chapter={edit.chapter} />;
+    return (
+      <SummaryDialog
+        {...{ seriesId, workspaceId, role, busy, error, onClose, onReverted, save }}
+        chapter={edit.chapter}
+      />
+    );
   return (
     <Modal
       isOpen

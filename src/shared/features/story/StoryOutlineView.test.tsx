@@ -72,17 +72,18 @@ describe('Story outline', () => {
     expect(await screen.findByRole('button', { name: 'Create arc' })).toBeVisible();
     expect(screen.getByRole('button', { name: 'Close arc' })).toBeVisible();
   });
-  it('lets a producer change only chapter membership using the chapter token', async () => {
+  it('lets a producer edit content and change chapter membership without writer-only controls', async () => {
     const user = userEvent.setup();
     show('PRODUCER', [arc, { ...arc, id: 'b', title: 'Departure', order: 2, chapterIds: [] }]);
     const assign = await screen.findByRole('button', { name: 'Assign arcs' });
-    expect(screen.getAllByRole('button')).toEqual([assign]);
+    expect(screen.queryByRole('button', { name: 'Create arc' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Close arc' })).toBeNull();
     await user.click(assign);
     await user.selectOptions(screen.getByRole('listbox'), 'b');
     await user.click(screen.getByRole('button', { name: 'Save' }));
     expect(storyService.assign).toHaveBeenCalledWith('s', 'c', ['a', 'b'], 3);
   });
-  it('shows a shared chapter in both arcs to a read-only editor', async () => {
+  it('shows a shared chapter in both arcs to an editor without writer-only controls', async () => {
     show(
       'EDITOR',
       [arc, { ...arc, id: 'b', title: 'Departure', order: 2 }],
@@ -90,7 +91,8 @@ describe('Story outline', () => {
     );
     expect(await screen.findAllByText('Home')).toHaveLength(2);
     expect(screen.getAllByText('Last winter')).toHaveLength(2);
-    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Create arc' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Close arc' })).toBeNull();
   });
   it('shows the close conflict with chapter numbers and refreshes without resubmitting', async () => {
     const user = userEvent.setup();
