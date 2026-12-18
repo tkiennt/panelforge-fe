@@ -553,6 +553,19 @@
   .pf-rd-hero-inner {
     padding-bottom: 4.5rem;
   }
+  /* Màn hẹp: chữ chiếm cả bề ngang nên lớp phủ ngang (đậm trái, nhạt phải) không che được
+   * phần bìa sau mô tả. Phủ đều và đậm hơn; bìa chỉ còn làm nền màu. */
+  .pf-rd-hero-backdrop[data-current='true'] {
+    opacity: 0.5;
+  }
+  .pf-rd-hero-scrim {
+    background: linear-gradient(
+      180deg,
+      rgb(20 21 24 / 72%) 0%,
+      rgb(20 21 24 / 88%) 45%,
+      rgb(20 21 24 / 94%) 100%
+    );
+  }
 }
 
 /* Hero chạy full-width: bỏ khoảng đệm mà khung trang chủ cũ chừa cho banner. */
