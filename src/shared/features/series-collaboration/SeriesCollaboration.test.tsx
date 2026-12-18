@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -12,6 +12,7 @@ import {
   type SeriesCollaborationDto,
 } from '@/services/seriesCollaboration.service';
 import { ProposeCollaborationDialog } from './ProposeCollaborationDialog';
+import { MyCollaborationsPanel } from './MyCollaborationsPanel';
 import { CollaborationInboxPanel } from './CollaborationInboxPanel';
 
 vi.mock('@/services/chapter.service', async (importOriginal) => {
@@ -24,6 +25,9 @@ vi.mock('@/services/seriesCollaboration.service', async (importOriginal) => {
   return {
     ...actual,
     seriesCollaborationService: {
+      mine: vi.fn(),
+      studioChapters: vi.fn(),
+      sendToStudio: vi.fn(),
       propose: vi.fn(),
       inbox: vi.fn(),
       accept: vi.fn(),
@@ -53,6 +57,8 @@ const proposal: SeriesCollaborationDto = {
   proposedByUserId: 'u-writer',
   proposedByName: 'Minh Anh',
   status: 'Pending',
+  importChapterCount: 7,
+  importBibleEntryCount: 3,
   message: 'Mời đọc thử',
   createdAt: '2026-12-17T00:00:00Z',
   samples: [{ chapterId: 'ch-1', chapterNumber: 1, chapterTitle: 'Bến đò', scriptVersionId: 'v1' }],
@@ -138,7 +144,24 @@ describe('CollaborationInboxPanel (COL-05 Studio side)', () => {
     wrap(<CollaborationInboxPanel workspaceId='ws-1' />);
 
     await user.click(await screen.findByTestId('collaboration-accept'));
+    expect(seriesCollaborationService.accept).not.toHaveBeenCalled();
+    const dialog = screen.getByTestId('collaboration-accept-dialog');
+    expect(dialog).toHaveTextContent('7 chương');
+    expect(dialog).toHaveTextContent('3 mục Bible');
+    await user.dblClick(within(dialog).getByTestId('collaboration-accept-confirm'));
+    expect(seriesCollaborationService.accept).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(seriesCollaborationService.accept).toHaveBeenCalledWith('col-1'));
+  });
+
+  it('keeps an accept error inside the dialog', async () => {
+    const user = userEvent.setup();
+    vi.mocked(seriesCollaborationService.accept).mockRejectedValueOnce(new Error('Conflict'));
+    wrap(<CollaborationInboxPanel workspaceId='ws-1' />);
+    await user.click(await screen.findByTestId('collaboration-accept'));
+    await user.click(screen.getByTestId('collaboration-accept-confirm'));
+    expect(
+      await within(screen.getByTestId('collaboration-accept-dialog')).findByText('Conflict'),
+    ).toBeVisible();
   });
 
   it('declines only with a reason', async () => {
@@ -170,4 +193,38 @@ describe('CollaborationInboxPanel (COL-05 Studio side)', () => {
     await waitFor(() => expect(seriesCollaborationService.inbox).toHaveBeenCalled());
     expect(container.querySelector('[data-testid="collaboration-inbox"]')).toBeNull();
   });
+});
+
+it('shows server chapter states and refreshes them after sending', async () => {
+  const user = userEvent.setup();
+  const service = seriesCollaborationService;
+  vi.mocked(service.mine).mockResolvedValue([{ ...proposal, status: 'Active' }]);
+  const chapters = (['InStudio', 'Ready', 'NoScript'] as const).map((state, i) => ({
+    chapterId: String(i + 1),
+    chapterNumber: i + 1,
+    title: null,
+    state,
+    studioChapterId: state === 'InStudio' ? 'studio-1' : null,
+  }));
+  vi.mocked(service.studioChapters)
+    .mockResolvedValueOnce(chapters)
+    .mockResolvedValue(
+      chapters.map((ch) => ({ ...ch, state: 'InStudio', studioChapterId: ch.chapterId })),
+    );
+  vi.mocked(service.sendToStudio).mockResolvedValue({
+    studioSeriesId: 's',
+    studioChapterId: 'c',
+    versionNumber: 1,
+  });
+  wrap(<MyCollaborationsPanel />);
+  expect(await screen.findByTestId('studio-chapter-state-1')).toHaveTextContent('Đã ở Studio');
+  expect(screen.getByTestId('studio-chapter-state-3')).toHaveTextContent('Chưa có kịch bản');
+  expect(screen.getAllByTestId(/^send-to-studio-/)).toHaveLength(1);
+  await user.click(
+    within(screen.getByTestId('studio-chapter-state-2')).getByTestId('send-to-studio-2'),
+  );
+  expect(service.sendToStudio).toHaveBeenCalledWith('src-1', '2');
+  expect(await screen.findByText('Tất cả các chương đã ở Studio.')).toBeVisible();
+  expect(service.studioChapters).toHaveBeenCalledTimes(2);
+  expect(screen.queryByTestId('studio-chapter-state-1')).toBeNull();
 });

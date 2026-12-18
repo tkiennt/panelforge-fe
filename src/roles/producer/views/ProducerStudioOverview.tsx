@@ -88,6 +88,7 @@ import { StudioDashboardTables } from '../components/StudioDashboardTables';
 const SERIES_VIEW_STORAGE_KEY = 'pf.studioSeriesView';
 
 export interface ProducerStudioOverviewProps {
+  notice?: React.ReactNode;
   workspaceId: string;
   workspaceUsage?: WorkspaceUsageDto | null;
   isPendingUsage?: boolean;
@@ -107,6 +108,7 @@ export interface ProducerStudioOverviewProps {
 const CHART_PHASES = ['preProduction', 'production', 'postProduction', 'published'] as const;
 
 export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
+  notice,
   workspaceId,
   workspaceUsage: initialUsage,
   isPendingUsage = false,
@@ -952,6 +954,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
           ) : undefined
         }
       />
+      {notice}
 
       {studioIsQuiet && (
         <p

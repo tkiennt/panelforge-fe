@@ -26,6 +26,8 @@ export interface SeriesCollaborationDto {
   declineReason?: string | null;
   createdAt: string;
   respondedAt?: string | null;
+  importChapterCount: number | null;
+  importBibleEntryCount: number | null;
   samples: SeriesCollaborationSampleDto[];
   /** COL-04: Series phía Studio, có khi `Active`. */
   studioSeriesId?: string | null;
@@ -47,6 +49,14 @@ export interface CollaborationSampleDto {
   scriptVersionId: string;
   versionNumber: number;
   rows: ScriptVersionRow[];
+}
+
+export interface StudioChapterDto {
+  chapterId: string;
+  chapterNumber: number;
+  title: string | null;
+  state: 'NoScript' | 'Ready' | 'InStudio';
+  studioChapterId: string | null;
 }
 
 export interface SendToStudioResult {
@@ -133,6 +143,12 @@ export const seriesCollaborationService = {
   getSample: (id: string, chapterId: string) =>
     call<CollaborationSampleDto>(
       () => axiosClient.get(`/series-collaborations/${id}/samples/${chapterId}`),
+      FAILED,
+    ),
+
+  studioChapters: (sourceSeriesId: string) =>
+    call<StudioChapterDto[]>(
+      () => axiosClient.get(`/series/${sourceSeriesId}/studio-chapters`),
       FAILED,
     ),
 
