@@ -1,6 +1,6 @@
 import fs from 'fs';
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { STUDIO, api, call, knownBug, login, open, scriptLines, type Role } from '../fixtures/col';
+import { STUDIO, api, call, login, open, scriptLines, type Role } from '../fixtures/col';
 
 /**
  * TASK-95 (wv3-e2e): the Writer V3 script flow fixes on the real stack (API :5045, FE :5173).
@@ -44,17 +44,6 @@ type Chapter = {
   lastSubmittedVersionId?: string | null;
 };
 const chapter = (page: Page, id = ids.ch1) => api<Chapter>(page, 'get', `/chapters/${id}`);
-
-/**
- * BE-WV3-1: the backend writes the decimal ChapterNumber without `:0.##`, so titles read "Chương 1.00".
- * Backend fix, outside the TASK-95 frontend work: the case stays an expected failure until it lands.
- */
-function expectTitle(actual: string, expected: string, file: string) {
-  const bug = actual === expected.replace(/Chương 1$/, 'Chương 1.00');
-  knownBug(bug, `BE-WV3-1 notification title "${actual}": ChapterNumber needs :0.## in ${file}`);
-  test.fail(bug, 'BE-WV3-1 decimal chapter number in notification title');
-  expect(actual).toBe(expected);
-}
 
 /** Creates a chapter from the script list modal and returns the POST body and the new id. */
 async function createChapterInUi(page: Page, number: string) {
@@ -336,7 +325,7 @@ test('6. Two quick re-submits give the Producer ONE unread notification (MK-5)',
     const mine = list.items.filter((n) => n.chapterId === ids.ch1 && !n.readAt);
     console.log(`[producer unread ch1] ${JSON.stringify(mine.map((n) => n.title))}`);
     expect(mine).toHaveLength(1);
-    expectTitle(mine[0].title, 'Writer đã cập nhật bản gửi duyệt Chương 1', 'ScriptSubmitRules.cs');
+    expect(mine[0].title).toBe('Writer đã cập nhật bản gửi duyệt Chương 1');
   });
 });
 
@@ -359,7 +348,7 @@ test('7. Two Editor comments give the Writer one "2 góp ý mới trên Chương
   await page.waitForTimeout(800);
   await shot(page, '07-writer-grouped-comments');
   expect(comments).toHaveLength(1);
-  expectTitle(comments[0].title, '2 góp ý mới trên Chương 1', 'ScriptCommentFeatures.cs');
+  expect(comments[0].title).toBe('2 góp ý mới trên Chương 1');
 });
 
 test('8. "Xoá chương này" only on an empty chapter', async ({ page }) => {
