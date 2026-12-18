@@ -309,7 +309,12 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
   const [seriesLangMap, setSeriesLangMap] = useState<
     Record<
       string,
-      { originalLanguage?: string; releaseLanguages?: string[]; allowSoloCreatorReview?: boolean }
+      {
+        originalLanguage?: string;
+        releaseLanguages?: string[];
+        allowSoloCreatorReview?: boolean;
+        aiImageLevel?: string | null;
+      }
     >
   >({});
   const [selectedSeriesId, setSelectedSeriesId] = useState<string>(
@@ -332,6 +337,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                   originalLanguage: s.originalLanguage,
                   releaseLanguages: s.releaseLanguages,
                   allowSoloCreatorReview: s.allowSoloCreatorReview,
+                  aiImageLevel: s.aiImageLevel,
                 },
               ]),
             ),
@@ -2511,6 +2517,9 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
           canRequestRework={canRequestRework}
           allowSoloCreatorReview={
             effectiveSeries ? seriesLangMap[effectiveSeries.id]?.allowSoloCreatorReview : false
+          }
+          aiImageLevel={
+            effectiveSeries ? seriesLangMap[effectiveSeries.id]?.aiImageLevel : undefined
           }
           seriesId={effectiveSeries?.id}
           onClose={() => {

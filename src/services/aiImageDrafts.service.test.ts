@@ -10,10 +10,6 @@ import {
   isAiOriginatedArtwork,
 } from './aiImageDrafts.service';
 
-vi.mock('./admin.service', () => ({
-  downloadBlob: vi.fn(),
-}));
-
 vi.mock('@/api/axiosClient', () => ({
   default: {
     get: vi.fn(),
@@ -26,58 +22,52 @@ describe('aiImageDraftsService (TASK-425.10 / TASK-425.20)', () => {
     vi.clearAllMocks();
   });
 
-  it('calls createDraft, previewPrompt, createBatch, and listPanelDrafts with exact BE routes', async () => {
-    vi.mocked(axiosClient.post).mockResolvedValueOnce({ data: { id: 'd1', status: 'Queued' } });
-    const created = await aiImageDraftsService.createDraft('ser-1', 'pan-1', {
-      purpose: 'Draft',
-      backgroundOnly: true,
-      instruction: 'mưa đêm',
-      usePreviousPanel: true,
+  it('calls listBibleDrafts, createBibleDraft with targetRevisionId, and useBibleDraft with expectedVersionNumber', async () => {
+    vi.mocked(axiosClient.get).mockResolvedValueOnce({
+      data: [{ id: 'sheet-1', status: 'Ready' }],
     });
-    expect(created.id).toBe('d1');
-    expect(axiosClient.post).toHaveBeenCalledWith('/series/ser-1/panels/pan-1/ai-image-drafts', {
-      purpose: 'Draft',
-      backgroundOnly: true,
-      instruction: 'mưa đêm',
-      usePreviousPanel: true,
+    const drafts = await aiImageDraftsService.listBibleDrafts('ser-1', 'ent-1');
+    expect(drafts).toHaveLength(1);
+    expect(axiosClient.get).toHaveBeenCalledWith(
+      '/series/ser-1/bible/entries/ent-1/ai-image-drafts',
+    );
+
+    vi.mocked(axiosClient.post).mockResolvedValueOnce({
+      data: { id: 'sheet-2', bibleEntryId: 'ent-1', status: 'Queued' },
     });
+    const created = await aiImageDraftsService.createBibleDraft('ser-1', 'ent-1', {
+      instruction: '  màu ấm  ',
+      targetRevisionId: 'rev-1',
+    });
+    expect(created.id).toBe('sheet-2');
+    expect(axiosClient.post).toHaveBeenCalledWith(
+      '/series/ser-1/bible/entries/ent-1/ai-image-drafts',
+      { instruction: 'màu ấm', targetRevisionId: 'rev-1' },
+    );
 
     vi.mocked(axiosClient.post).mockResolvedValueOnce({
       data: {
-        id: '00000000-0000-0000-0000-000000000000',
-        editablePrompt: 'p',
-        lockedConstraints: 'lock',
+        id: 'rev-2',
+        bibleEntryId: 'ent-1',
+        versionNumber: 3,
+        reviewStatus: 'ConceptSubmitted',
       },
     });
-    await aiImageDraftsService.previewPrompt('ser-1', 'pan-1', { purpose: 'Draft' });
+    const rev = await aiImageDraftsService.useBibleDraft('ser-1', 'sheet-1', {
+      targetRevisionId: 'rev-1',
+      expectedVersionNumber: 2,
+    });
+    expect(rev.id).toBe('rev-2');
     expect(axiosClient.post).toHaveBeenCalledWith(
-      '/series/ser-1/panels/pan-1/ai-image-drafts/preview',
-      { purpose: 'Draft' },
+      '/series/ser-1/ai-image-drafts/sheet-1/use-in-bible',
+      {
+        targetRevisionId: 'rev-1',
+        expectedVersionNumber: 2,
+      },
     );
-
-    vi.mocked(axiosClient.post).mockResolvedValueOnce({ data: [{ panelId: 'pan-1' }] });
-    await aiImageDraftsService.createBatch('ser-1', {
-      panelIds: ['pan-1', 'pan-2'],
-      purpose: 'Draft',
-    });
-    expect(axiosClient.post).toHaveBeenCalledWith('/series/ser-1/ai-image-drafts/batch', {
-      panelIds: ['pan-1', 'pan-2'],
-      purpose: 'Draft',
-    });
-
-    vi.mocked(axiosClient.get).mockResolvedValueOnce({ data: [] });
-    await aiImageDraftsService.listPanelDrafts('ser-1', 'pan-1', true);
-    expect(axiosClient.get).toHaveBeenCalledWith('/series/ser-1/panels/pan-1/ai-image-drafts', {
-      params: { includeDiscarded: true },
-    });
   });
 
-  it('calls useDraft, discardDraft, regenerateDraft, version graph, and usage endpoints', async () => {
-    vi.mocked(axiosClient.post).mockResolvedValueOnce({ data: { id: 'art-1', versionNumber: 2 } });
-    const art = await aiImageDraftsService.useDraft('ser-1', 'd1');
-    expect(art.id).toBe('art-1');
-    expect(axiosClient.post).toHaveBeenCalledWith('/series/ser-1/ai-image-drafts/d1/use');
-
+  it('calls discardDraft, regenerateDraft, version graph, and usage endpoints', async () => {
     vi.mocked(axiosClient.post).mockResolvedValueOnce({ data: { id: 'd1', status: 'Discarded' } });
     await aiImageDraftsService.discardDraft('ser-1', 'd1');
     expect(axiosClient.post).toHaveBeenCalledWith('/series/ser-1/ai-image-drafts/d1/discard');
@@ -115,7 +105,7 @@ describe('aiImageDraftsService (TASK-425.10 / TASK-425.20)', () => {
       },
     });
     await expect(
-      aiImageDraftsService.createDraft('ser-1', 'pan-1', { purpose: 'Draft' }),
+      aiImageDraftsService.createBibleDraft('ser-1', 'ent-1', { instruction: 'mưa' }),
     ).rejects.toMatchObject({
       status: 429,
       code: 'DAILY_IMAGE_QUOTA_EXCEEDED',
@@ -126,7 +116,7 @@ describe('aiImageDraftsService (TASK-425.10 / TASK-425.20)', () => {
       response: { status: 403, data: {} },
     });
     try {
-      await aiImageDraftsService.useDraft('ser-1', 'd1');
+      await aiImageDraftsService.useBibleDraft('ser-1', 'd1');
       expect.fail('Should throw AiImageApiError');
     } catch (err) {
       expect(err).toBeInstanceOf(AiImageApiError);
@@ -176,61 +166,6 @@ describe('aiImageDraftsService (TASK-425.10 / TASK-425.20)', () => {
       ),
     ).toBe('#1, #3');
     expect(formatAiDownloadRefs(['abcdef123456'])).toBe('#abcdef');
-  });
-
-  it('downloadDraftImage calls POST .../download (blob) and parses 403/409 JSON errors from Blob (TASK-425.39)', async () => {
-    const pngBlob = new Blob(['png-bytes'], { type: 'image/png' });
-    vi.mocked(axiosClient.post).mockResolvedValueOnce({
-      data: pngBlob,
-      headers: { 'content-disposition': 'attachment; filename="ai-draft-1.png"' },
-    });
-
-    await aiImageDraftsService.downloadDraftImage('ser-1', 'd-1');
-    expect(axiosClient.post).toHaveBeenCalledWith(
-      '/series/ser-1/ai-image-drafts/d-1/download',
-      null,
-      { responseType: 'blob' },
-    );
-
-    // 403 error returned as JSON Blob (e.g. SuggestOnly / Reference / not holding stage)
-    const err403Blob = new Blob(
-      [
-        JSON.stringify({
-          code: 'FORBIDDEN',
-          error: 'Ảnh tham khảo chỉ để xem, không tải ảnh gốc được.',
-        }),
-      ],
-      { type: 'application/json' },
-    );
-    vi.mocked(axiosClient.post).mockRejectedValueOnce({
-      response: { status: 403, data: err403Blob },
-    });
-    await expect(aiImageDraftsService.downloadDraftImage('ser-1', 'd-ref')).rejects.toMatchObject({
-      status: 403,
-      code: 'FORBIDDEN',
-      message: 'Ảnh tham khảo chỉ để xem, không tải ảnh gốc được.',
-    });
-
-    // 409 error returned as JSON Blob (prior approved version changed)
-    const err409Blob = new Blob(
-      [
-        JSON.stringify({
-          code: 'CONFLICT',
-          error: 'Bản đã duyệt của bước trước đã đổi sau khi sinh nháp. Sinh lại từ bản mới.',
-        }),
-      ],
-      { type: 'application/json' },
-    );
-    vi.mocked(axiosClient.post).mockRejectedValueOnce({
-      response: { status: 409, data: err409Blob },
-    });
-    await expect(aiImageDraftsService.downloadDraftImage('ser-1', 'd-stale')).rejects.toMatchObject(
-      {
-        status: 409,
-        code: 'CONFLICT',
-        message: 'Bản đã duyệt của bước trước đã đổi sau khi sinh nháp. Sinh lại từ bản mới.',
-      },
-    );
   });
 
   it('calls page estimate, createPageDraft, listPageDrafts, and regenerateDraft for full-page AI workflow', async () => {

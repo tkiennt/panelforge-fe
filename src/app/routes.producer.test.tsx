@@ -94,6 +94,13 @@ vi.mock('@/roles/producer/views/SeriesOverviewView', () => ({
   default: () => <div data-testid='series-overview-view'>Series Overview</div>,
 }));
 
+vi.mock('@/roles/editor/views/series/EditorSeriesOverview', () => ({
+  EditorSeriesOverview: () => (
+    <div data-testid='editor-series-overview'>Editor Series Overview</div>
+  ),
+  default: () => <div data-testid='editor-series-overview'>Editor Series Overview</div>,
+}));
+
 vi.mock('@/roles/producer/views/StudioRevenueView', () => ({
   StudioRevenueView: () => <div data-testid='studio-revenue-view'>Studio Revenue</div>,
   default: () => <div data-testid='studio-revenue-view'>Studio Revenue</div>,
@@ -507,5 +514,19 @@ describe('Producer Routes & Redirects (prod-01)', () => {
   it('renders SeriesRevenueView on series revenue route for PRODUCER', async () => {
     renderRoutes('/workspaces/ws-1/series/ser-1/revenue');
     expect(await screen.findByTestId('series-revenue-view')).toBeInTheDocument();
+  });
+
+  it('redirects retired ai-images route to series overview for PRODUCER and EDITOR (TASK-456.17)', async () => {
+    renderRoutes('/workspaces/ws-1/series/ser-1/ai-images');
+    expect(await screen.findByTestId('series-overview-view')).toBeInTheDocument();
+    expect(screen.getByTestId('location-probe')).toHaveTextContent(
+      '/workspaces/ws-1/series/ser-1/overview',
+    );
+
+    renderRoutes('/workspaces/ws-1/series/ser-1/ai-images', {
+      currentWorkspaceRole: 'EDITOR' as any,
+      activeProjectRoles: ['EDITOR'],
+    });
+    expect(await screen.findByTestId('editor-series-overview')).toBeInTheDocument();
   });
 });

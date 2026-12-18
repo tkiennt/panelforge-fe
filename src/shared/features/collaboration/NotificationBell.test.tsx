@@ -1016,4 +1016,32 @@ describe('NotificationBell — thông báo của studio khác (TASK-42.6 #3, pla
       );
     });
   });
+
+  it.each([
+    'AiChapterSubmitted',
+    'AiPageReturned',
+    'AiChapterApproved',
+    'AiChapterReopened',
+  ] as const)(
+    'TASK-456.17: thông báo nộp chương AI cũ (%s) điều hướng an toàn sang màn sản xuất, không mở ai-images',
+    async (notifType) => {
+      seriesB('Producer');
+      await clickOnly(
+        notification({
+          id: `n-ai-${notifType}`,
+          type: notifType,
+          assignmentId: null,
+          chapterId: 'chap-ai',
+          seriesId: 'se-B',
+        }),
+      );
+
+      await waitFor(() => {
+        expect(screen.getByTestId('location')).toHaveTextContent(
+          '/workspaces/ws-B/series/se-B/production?chapter=chap-ai&tab=grid',
+        );
+      });
+      expect(screen.getByTestId('location').textContent).not.toContain('ai-images');
+    },
+  );
 });

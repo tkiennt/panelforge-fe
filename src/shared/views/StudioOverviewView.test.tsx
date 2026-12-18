@@ -186,7 +186,7 @@ describe('StudioOverviewView Library UX/UI', () => {
     });
 
     // Số bộ và số chương
-    expect(screen.getByText(/2 bộ · 17 chương/)).toBeInTheDocument();
+    expect(screen.getByText(/2 bộ truyện · 17 chương/)).toBeInTheDocument();
 
     // Không còn ô "Tạo bộ truyện" dashed khi đã có bộ truyện
     expect(screen.queryByTestId('series-create-tile')).not.toBeInTheDocument();
@@ -205,7 +205,7 @@ describe('StudioOverviewView Library UX/UI', () => {
 
     // Check PageHeader primary CTA
     const createBtn = screen.getByTestId('btn-create-series');
-    expect(createBtn).toHaveTextContent('+ Series mới');
+    expect(createBtn).toHaveTextContent('+ Tạo bộ truyện');
 
     // Menu 3 chấm trên thẻ bộ truyện dùng Popover API cho Producer
     const optionsBtn = screen.getByTestId('series-options-btn-series-1');

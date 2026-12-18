@@ -1,10 +1,12 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { BibleEntityDetailModal } from './BibleEntityDetailModal';
 import { BibleEntity } from '@/types';
 import { BibleEntryDto, BibleEntryRevisionDto, bibleService } from '@/services/bible.service';
 import { seriesService } from '@/services/series.service';
+import { aiImageDraftsService } from '@/services/aiImageDrafts.service';
 
 vi.mock('@/shared/components/AuthenticatedImage', () => ({
   AuthenticatedImage: ({ alt, className, 'data-testid': testId, ...props }: any) => (
@@ -1659,6 +1661,210 @@ describe('BibleEntityDetailModal UX/UI', () => {
 
       await openAdultEra();
       expect(screen.queryByTestId('era-actions')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('AI Model Sheet button & drawer (TASK-456.17)', () => {
+    const artistDraftEntry: BibleEntryDto = {
+      ...mockRawEntry,
+      referenceImageUrl: null,
+      effectiveRevision: {
+        ...mockRawEntry.effectiveRevision!,
+        isLocked: false,
+        reviewStatus: 'Draft',
+        lockedAt: null,
+        referenceImageUrl: null,
+        conceptImageUrl: null,
+      },
+    };
+
+    const artistEntityNoArt: BibleEntity = {
+      ...mockEntityWithImage,
+      imageUrl: undefined,
+      isLocked: false,
+    };
+
+    it('hiện nút AI vẽ model sheet cho Artist cả khi chưa có và đã có bản vẽ', () => {
+      const { rerender } = render(
+        <BibleEntityDetailModal
+          {...defaultProps}
+          isProducer={false}
+          isArtist
+          workspaceRole='ARTIST'
+          seriesId='ser-1'
+          aiImageLevel='DraftPerStep'
+          entity={artistEntityNoArt}
+          rawEntry={artistDraftEntry}
+        />,
+      );
+      expect(screen.getByTestId('bible-ai-sheet-open-btn')).toBeEnabled();
+
+      rerender(
+        <BibleEntityDetailModal
+          {...defaultProps}
+          isProducer={false}
+          isArtist
+          workspaceRole='ARTIST'
+          seriesId='ser-1'
+          aiImageLevel='DraftPerStep'
+          entity={{ ...artistEntityNoArt, imageUrl: 'https://example.com/concept.png' }}
+          rawEntry={{
+            ...artistDraftEntry,
+            effectiveRevision: {
+              ...artistDraftEntry.effectiveRevision!,
+              reviewStatus: 'ConceptSubmitted',
+              conceptImageUrl: 'https://example.com/concept.png',
+            },
+          }}
+        />,
+      );
+      expect(screen.getByTestId('bible-ai-sheet-open-btn')).toBeEnabled();
+    });
+
+    it('ẩn nút với Editor, Producer, Writer, khi tắt AI, với stub và với mục đám đông', () => {
+      const cases = [
+        { name: 'Editor', isProducer: false, isEditor: true, workspaceRole: 'EDITOR' },
+        { name: 'Producer', isProducer: true, workspaceRole: 'PRODUCER' },
+        { name: 'Writer', isProducer: false, isWriter: true, workspaceRole: 'WRITER' },
+        {
+          name: 'AI tắt',
+          isProducer: false,
+          isArtist: true,
+          workspaceRole: 'ARTIST',
+          aiImageLevel: 'Off',
+        },
+        {
+          name: 'Stub',
+          isProducer: false,
+          isArtist: true,
+          workspaceRole: 'ARTIST',
+          entity: { ...artistEntityNoArt, isStub: true },
+        },
+        {
+          name: 'Crowd',
+          isProducer: false,
+          isArtist: true,
+          workspaceRole: 'ARTIST',
+          entity: { ...artistEntityNoArt, isCrowd: true },
+        },
+      ];
+
+      for (const c of cases) {
+        const { unmount } = render(
+          <BibleEntityDetailModal
+            {...defaultProps}
+            seriesId='ser-1'
+            aiImageLevel={c.aiImageLevel ?? 'DraftPerStep'}
+            entity={c.entity ?? artistEntityNoArt}
+            rawEntry={artistDraftEntry}
+            isProducer={Boolean(c.isProducer)}
+            isArtist={Boolean(c.isArtist)}
+            isEditor={Boolean(c.isEditor)}
+            isWriter={Boolean(c.isWriter)}
+            workspaceRole={c.workspaceRole}
+          />,
+        );
+        expect(screen.queryByTestId('bible-ai-sheet-open-btn'), c.name).not.toBeInTheDocument();
+        unmount();
+      }
+    });
+
+    it('khoá nút kèm lý do bằng chữ khi đã khoá Canon hoặc giao cho Artist khác', async () => {
+      vi.spyOn(seriesService, 'getSeriesMembers').mockResolvedValue([
+        { userId: 'artist-other', userName: 'Hoạ sĩ B', role: 'Artist' } as any,
+      ]);
+
+      const { rerender } = render(
+        <BibleEntityDetailModal
+          {...defaultProps}
+          isProducer={false}
+          isArtist
+          workspaceRole='ARTIST'
+          seriesId='ser-1'
+          aiImageLevel='DraftPerStep'
+          entity={mockEntityWithImage}
+          rawEntry={mockRawEntry}
+        />,
+      );
+      expect(screen.getByTestId('bible-ai-sheet-open-btn')).toBeDisabled();
+      expect(screen.getByTestId('bible-ai-sheet-blocked-reason')).toHaveTextContent(/khoá Canon/i);
+
+      rerender(
+        <BibleEntityDetailModal
+          {...defaultProps}
+          isProducer={false}
+          isArtist
+          workspaceRole='ARTIST'
+          currentUserId='artist-me'
+          seriesId='ser-1'
+          aiImageLevel='DraftPerStep'
+          entity={artistEntityNoArt}
+          rawEntry={{ ...artistDraftEntry, assignedArtistUserId: 'artist-other' }}
+        />,
+      );
+      await waitFor(() => expect(screen.getByTestId('bible-ai-sheet-open-btn')).toBeDisabled());
+      expect(screen.getByTestId('bible-ai-sheet-blocked-reason')).toHaveTextContent(
+        /Hoạ sĩ B|giao cho/,
+      );
+    });
+
+    it('mở Drawer chứa BibleModelSheetStudio và tải lại màn chi tiết sau khi Dùng', async () => {
+      const historySpy = vi
+        .spyOn(bibleService, 'getEntryHistory')
+        .mockResolvedValue([artistDraftEntry.effectiveRevision!]);
+      vi.spyOn(aiImageDraftsService, 'listBibleDrafts').mockResolvedValue([
+        {
+          id: 'draft-1',
+          seriesId: 'ser-1',
+          chapterId: null,
+          pageId: null,
+          panelId: null,
+          bibleEntryId: 'ent-1',
+          bibleRevisionIdsJson: '["rev-1"]',
+          status: 'Ready',
+          createdAt: '2026-12-16T00:00:00Z',
+        } as any,
+      ]);
+      const updatedRev = {
+        ...artistDraftEntry.effectiveRevision!,
+        versionNumber: 3,
+        reviewStatus: 'ConceptSubmitted' as const,
+        conceptImageUrl: 'https://example.com/new-concept.png',
+      };
+      const useSpy = vi.spyOn(aiImageDraftsService, 'useBibleDraft').mockResolvedValue(updatedRev);
+      const onRefreshBible = vi.fn();
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+      render(
+        <QueryClientProvider client={client}>
+          <BibleEntityDetailModal
+            {...defaultProps}
+            isProducer={false}
+            isArtist
+            workspaceRole='ARTIST'
+            seriesId='ser-1'
+            aiImageLevel='DraftPerStep'
+            entity={artistEntityNoArt}
+            rawEntry={artistDraftEntry}
+            onRefreshBible={onRefreshBible}
+          />
+        </QueryClientProvider>,
+      );
+
+      fireEvent.click(screen.getByTestId('bible-ai-sheet-open-btn'));
+      expect(await screen.findByTestId('bible-ai-sheet-drawer')).toBeInTheDocument();
+      const useBtn = await screen.findByTestId('bible-sheet-use');
+      historySpy.mockResolvedValueOnce([updatedRev]);
+      fireEvent.click(useBtn);
+
+      await waitFor(() =>
+        expect(useSpy).toHaveBeenCalledWith('ser-1', 'draft-1', {
+          targetRevisionId: 'rev-1',
+          expectedVersionNumber: 2,
+        }),
+      );
+      await waitFor(() => expect(onRefreshBible).toHaveBeenCalled());
+      expect(historySpy).toHaveBeenCalledWith('ser-1', 'ent-1');
     });
   });
 });
