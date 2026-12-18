@@ -2,7 +2,16 @@ import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
-import { ArrowDown, ArrowUp, BookOpen, History, ListTree, Network, Plus } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  BookOpen,
+  GanttChartSquare,
+  History,
+  ListTree,
+  Network,
+  Plus,
+} from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import {
   storyService,
@@ -27,6 +36,7 @@ import { StoryActivity, type StoryActivityTarget } from './StoryActivity';
 import { StoryDialog, type StoryEdit } from './StoryDialog';
 import { ThreadDialog, type ThreadEdit } from './ThreadDialog';
 import { StoryFacts } from './StoryFacts';
+import { StoryTimeline } from './StoryTimeline';
 import { ThreadList } from './ThreadList';
 
 const warningCodes = ['L1', 'L9', 'L10'];
@@ -140,6 +150,11 @@ function Outline({
             onChange={setView}
             items={[
               { id: 'outline', label: t('features.story.links.outline'), icon: <ListTree /> },
+              {
+                id: 'timeline',
+                label: t('features.story.timeline.tab'),
+                icon: <GanttChartSquare />,
+              },
               { id: 'links', label: t('features.story.links.board'), icon: <Network /> },
             ]}
           />
@@ -167,6 +182,19 @@ function Outline({
   if (!outline.data) return <Alert announce>{t('common.loading')}</Alert>;
   const arcs = [...outline.data.arcs].sort((a, b) => a.order - b.order);
   const chapters = [...outline.data.chapters].sort((a, b) => a.chapterNumber - b.chapterNumber);
+  if (view === 'timeline')
+    return (
+      <div className='min-w-0 space-y-4 px-4 py-5 text-studio-ink [overflow-wrap:anywhere] md:px-7'>
+        {header}
+        <div
+          id='story-view-panel-timeline'
+          role='tabpanel'
+          aria-labelledby='story-view-segtab-timeline'
+        >
+          <StoryTimeline arcs={arcs} chapters={chapters} />
+        </div>
+      </div>
+    );
   const chapterById = new Map(chapters.map((chapter) => [chapter.id, chapter]));
   const chapterActions = {
     writer: canEdit,

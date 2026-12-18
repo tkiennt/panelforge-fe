@@ -80,6 +80,12 @@
       "entry": "Bible entry {name}",
       "appearsIn": "Appears in {chapter}"
     },
+    "timeline": {
+      "tab": "Timeline",
+      "release": "Release order",
+      "inStory": "In-story order",
+      "unordered": "Not placed"
+    },
     "activity": {
       "openFor": "Activity: {title}",
       "title": "Activity",

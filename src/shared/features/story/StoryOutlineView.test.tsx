@@ -212,4 +212,12 @@ describe('Story outline', () => {
     await user.click(submit);
     expect(storyService.reopen).toHaveBeenCalledWith('s', 'a', 'Add a flashback', 4);
   });
+
+  it('shows both timeline column headings when clicking the Timeline tab', async () => {
+    const user = userEvent.setup();
+    show('WRITER');
+    await user.click(await screen.findByRole('tab', { name: 'Timeline' }));
+    expect(screen.getByRole('heading', { name: 'Release order' })).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'In-story order' })).toBeVisible();
+  });
 });

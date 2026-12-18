@@ -80,6 +80,12 @@
       "entry": "Mục Bible {name}",
       "appearsIn": "Xuất hiện ở {chapter}"
     },
+    "timeline": {
+      "tab": "Dòng thời gian",
+      "release": "Thứ tự phát hành",
+      "inStory": "Thứ tự trong truyện",
+      "unordered": "Chưa xếp"
+    },
     "activity": {
       "openFor": "Hoạt động: {title}",
       "title": "Hoạt động",
