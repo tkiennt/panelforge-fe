@@ -1,7 +1,7 @@
 /*
  * Giao diện khu độc giả theo mẫu Redesign (E:/Panel-forge/Redesign):
  * nền giấy #F2F1EE, header trắng 84px, sân khấu navy, nhấn xanh #2a63f2,
- * card bo 20px, chữ Plus Jakarta Sans. Đè lên token --reader-* của catalog-banner.css.
+ * card bo 20px, chữ Be Vietnam Pro (số lớn: Bebas Neue như logo). Đè lên token --reader-* của catalog-banner.css.
  */
 :root:root {
   --rd-primary: #2a63f2;
@@ -26,7 +26,9 @@
   --rd-radius-cover: 8px;
   --rd-radius-tile: 14px;
   --rd-radius-card: 20px;
-  --rd-font: 'Plus Jakarta Sans', 'Be Vietnam Pro', system-ui, sans-serif;
+  --rd-font: 'Be Vietnam Pro', 'Plus Jakarta Sans', system-ui, sans-serif;
+  /* Bebas Neue không có dấu tiếng Việt: chỉ dùng cho chỗ toàn chữ số (hạng, ngày, số chương, thống kê). */
+  --rd-numeral: 'Bebas Neue', var(--rd-font);
   --rd-card-shadow: 0 1px 2px rgb(15 23 42 / 6%), 0 12px 32px rgb(15 23 42 / 6%);
   --rd-stage-shadow: 0 12px 32px rgb(15 23 42 / 18%);
   --rd-navy-stage:
@@ -1984,4 +1986,51 @@
   place-items: center;
   border-radius: var(--rd-radius-tile);
   background: var(--rd-primary);
+}
+
+/* ─── Số lớn dùng Bebas Neue (cùng font chữ PANELFORGE). Chỉ áp cho phần tử chỉ chứa chữ số. ─── */
+.pf-rd-rank,
+.pf-rd-series-num,
+:is(.pf-reader-shell, .pf-chapter-reader)
+  :is(
+    .pf-rank-position strong,
+    .pf-rank-side-position,
+    .pf-rank-medal,
+    .pf-rank-overview dd,
+    .pf-rank-value > strong,
+    .pf-updates-feature-date > span:first-child,
+    .pf-updates-marker time strong,
+    .pf-chapter-number
+  ) {
+  font-family: var(--rd-numeral);
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: 0.02em;
+}
+/* Bebas thấp và hẹp hơn chữ thường: tăng cỡ để số vẫn cân với ô chứa. */
+.pf-rd-rank {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+.pf-rd-series-num {
+  font-size: 1.375rem;
+}
+.pf-reader-shell :is(.pf-rank-position strong, .pf-rank-side-position) {
+  font-size: 1.5rem;
+}
+.pf-reader-shell .pf-rank-side-position {
+  font-size: 1.3rem;
+}
+.pf-reader-shell .pf-rank-medal {
+  font-size: clamp(1.3rem, 2.4vw, 1.75rem);
+}
+.pf-reader-shell .pf-rank-overview dd {
+  font-size: clamp(1.75rem, 3.6vw, 2.6rem);
+  line-height: 1;
+}
+.pf-reader-shell .pf-rank-value > strong {
+  font-size: 1.5rem;
+}
+.pf-chapter-reader .pf-chapter-number {
+  font-size: 1.25rem;
 }
