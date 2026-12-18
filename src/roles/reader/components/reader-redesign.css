@@ -1365,7 +1365,8 @@
 .pf-reader-shell .pf-updates {
   --updates-display: var(--rd-font);
   --updates-line: var(--rd-line);
-  --updates-accent: var(--rd-primary);
+  /* Chữ nhấn (số chương, nhãn) dùng xanh đậm: 6:1 trên nền giấy, xanh thường chỉ 4.46:1. */
+  --updates-accent: var(--studio-accent-text);
   font-family: var(--rd-font);
 }
 .pf-reader-shell .pf-rank-breadcrumb,
@@ -1383,7 +1384,7 @@
   color: #ffffff;
 }
 .pf-reader-shell .pf-rank-eyebrow,
-.pf-reader-shell .pf-updates-eyebrow {
+.pf-reader-shell .pf-updates-header .pf-updates-eyebrow {
   color: var(--rd-stage-meta);
   letter-spacing: 0.16em;
 }
