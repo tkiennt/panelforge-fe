@@ -501,7 +501,7 @@
     "unsaved": "Chưa lưu",
     "retry": "Thử lại",
     "frozenBadge": "Kịch bản đã chốt (chỉ đọc)",
-    "frozenHandoffDesc": "Đã giao cho Artist vẽ phác và dựng khung.",
+    "frozenHandoffDesc": "Producer giao trang cho Artist, Letterer trong lưới việc.",
     "frozenReadOnlyDesc": "Kịch bản chỉ đọc. Thẻ xem nhanh vẫn mở bằng rê chuột hoặc Ctrl+.",
     "unfreezeBtn": "Mở khoá kịch bản",
     "unfreezeReasonLabel": "Lý do mở khoá",
@@ -518,7 +518,7 @@
     "referenceBadge": "Tham khảo",
     "systemNormal": "Hệ thống bình thường",
     "frozenTitle": "Kịch bản đã chốt (chỉ đọc)",
-    "frozenHandedOff": "Đã giao cho Artist vẽ phác và dựng khung.",
+    "frozenHandedOff": "Kịch bản đã khoá. Producer giao trang cho Artist, Letterer trong lưới việc.",
     "frozenHint": "Kịch bản chỉ đọc. Thẻ xem nhanh vẫn mở bằng rê chuột hoặc Ctrl+.",
     "unfreezeReason": "Lý do mở khoá",
     "openBibleToApprove": "Mở Series Bible để duyệt Canon",
@@ -813,7 +813,7 @@
     "status": {
       "Draft": "Đang viết",
       "InReview": "Chờ duyệt kịch bản",
-      "Frozen": "Đã chốt kịch bản"
+      "Frozen": "Kịch bản đã khoá"
     },
     "noDueDate": "Chưa có hạn",
     "releaseDateMeta": "Phát hành {date}",

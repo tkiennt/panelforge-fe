@@ -801,7 +801,8 @@
       "lineDeleted": "Dòng đã xoá",
       "replyPlaceholder": "Phản hồi ngắn (tùy chọn)...",
       "confirmClose": "Xác nhận",
-      "replyPrefix": "Phản hồi"
+      "replyPrefix": "Phản hồi",
+      "previousReplyPrefix": "Phản hồi lần 1"
     }
   },
   "scriptVersions": {
@@ -852,7 +853,7 @@
   "subtitle": "Mỗi vai trò có không gian làm việc riêng, kết nối trên cùng một nguồn dữ liệu.",
   "scriptList": {
     "pageTitleBare": "Kịch bản",
-    "editorSubtitle": "Mở một chương được giao để soạn kịch bản và lời thoại.",
+    "editorSubtitle": "Chọn hoặc tạo chương để viết kịch bản.",
     "referenceSubtitle": "Chọn chương để đọc và đối chiếu kịch bản với bản vẽ.",
     "filterAll": "Tất cả",
     "filterInProgress": "Đang viết",
@@ -890,11 +891,20 @@
       "noPermissionTitle": "Không có quyền",
       "onlyProducer": "Chỉ Producer được tạo chương mới.",
       "inputErrorTitle": "Lỗi nhập liệu",
-      "numberMinError": "Số thứ tự chương phải lớn hơn hoặc bằng 1.",
+      "numberMinError": "Số chương phải là số dương, tối đa một chữ số thập phân (vd 2.5).",
       "successTitle": "Đã tạo chương",
       "successDesc": "Đã tạo Chương {number} cho series.",
       "errorTitle": "Lỗi tạo chương",
       "errorFallback": "Không thể tạo chương mới."
+    },
+    "renumber": {
+      "button": "Đổi số chương",
+      "title": "Đổi số Chương {n}",
+      "save": "Lưu số mới",
+      "saving": "Đang lưu...",
+      "failed": "Không đổi được số chương.",
+      "threadsWarn": "Các tuyến sau vẫn trỏ tới số cũ {n}:",
+      "threadsNote": "Tuyến không tự đổi theo. Sửa tuyến trong lớp cốt truyện nếu cần."
     }
   },
   "chapterList": {

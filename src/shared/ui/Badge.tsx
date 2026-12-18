@@ -8,6 +8,7 @@ import {
   Lock,
   Send,
   ShieldCheck,
+  Snowflake,
   Sparkles,
   TriangleAlert,
 } from 'lucide-react';
@@ -27,6 +28,7 @@ const statusIcons = {
   'shield-check': ShieldCheck,
   'triangle-alert': TriangleAlert,
   ban: Ban,
+  snowflake: Snowflake,
   sparkles: Sparkles,
 } satisfies Record<
   StatusIconName,

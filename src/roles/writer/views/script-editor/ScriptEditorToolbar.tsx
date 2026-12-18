@@ -18,9 +18,15 @@ import type { ScriptComments } from './useScriptComments';
 interface ScriptEditorToolbarProps {
   chapter: SelectedChapterScriptInfo;
   comments: ScriptComments;
+  /** D3: chương đã có dòng kịch bản đã lưu thì không còn trống, ẩn nút xoá. */
+  hasScriptLines: boolean;
 }
 
-export function ScriptEditorToolbar({ chapter, comments }: ScriptEditorToolbarProps) {
+export function ScriptEditorToolbar({
+  chapter,
+  comments,
+  hasScriptLines,
+}: ScriptEditorToolbarProps) {
   const {
     t,
     tReview,
@@ -46,11 +52,20 @@ export function ScriptEditorToolbar({ chapter, comments }: ScriptEditorToolbarPr
       ? 'bg-studio-accent-hover text-studio-accent-ink hover:bg-studio-accent-hover'
       : 'text-studio-ink-muted';
 
+  // D3 (spec V3 §5.1): chỉ xoá chương trống còn PreProduction (chưa dòng, chưa trang, chưa gửi duyệt),
+  // khỏi bấm rồi nhận 409. X1: Writer chỉ xoá chương do mình tạo khi DTO cho biết người tạo.
+  const isEmptyChapter =
+    currentChapter.status === 'PreProduction' &&
+    !hasScriptLines &&
+    !currentChapter.pagesCount &&
+    !currentChapter.lastSubmittedVersionId &&
+    (currentChapter.scriptStatus ?? 'Draft') === 'Draft';
   const canDeleteChapter =
-    currentChapter &&
     !isChapterLocked &&
-    // X1: Writer chỉ xoá chương do mình tạo; BE còn chặn chương đã có dữ liệu
-    (isProducer || (effectiveRole === 'WRITER' && currentChapter.createdBy === selfUserId));
+    isEmptyChapter &&
+    (isProducer ||
+      (effectiveRole === 'WRITER' &&
+        (!currentChapter.createdBy || currentChapter.createdBy === selfUserId)));
 
   return (
     <div className='w-full bg-studio-paper border-b border-studio-line-soft px-4 py-2 flex min-w-0 items-center gap-2 overflow-x-auto whitespace-nowrap md:justify-end select-none shrink-0 z-30 [&>*]:shrink-0'>

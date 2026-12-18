@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { BookOpen, CheckCircle2, ChevronRight, Clock, Lock, Plus } from 'lucide-react';
+import { BookOpen, CheckCircle2, ChevronRight, Clock, Hash, Plus, Snowflake } from 'lucide-react';
 import { PageContainer } from '@/shared/components/PageContainer';
 import { Button, PageHeader, StatusBadge } from '@/shared/ui';
 import type { ChapterDto } from '@/services/chapter.service';
@@ -16,6 +16,7 @@ import {
   type ScriptRowStatus,
 } from './scriptListModel';
 import { CreateChapterModal, type CreateChapterHandler } from './CreateChapterModal';
+import { RenumberChapterModal } from './RenumberChapterModal';
 
 export interface ScriptChapterListProps {
   chapters: ChapterDto[];
@@ -28,6 +29,8 @@ export interface ScriptChapterListProps {
   /** Producer và Writer của Series (X1): bật nút và hộp thoại tạo chương. */
   canCreateChapter?: boolean;
   onCreateChapter?: CreateChapterHandler;
+  /** RDS-V20: có thì Producer/Writer của Series (canCreateChapter) đổi số chương PreProduction. */
+  onChapterRenumbered?: (chapter: ChapterDto) => void;
   onShowToast?: (title: string, desc: string) => void;
   /**
    * `editor`: người viết kịch bản (hiện đề cương và mã băm bản khóa).
@@ -55,6 +58,7 @@ export const ScriptChapterList: React.FC<ScriptChapterListProps> = ({
   onReadChapter,
   canCreateChapter = false,
   onCreateChapter,
+  onChapterRenumbered,
   onShowToast,
   presentationMode = 'editor',
   canEditScript = true,
@@ -64,6 +68,9 @@ export const ScriptChapterList: React.FC<ScriptChapterListProps> = ({
     tf(`scriptList.${key}`, params);
   const isReference = presentationMode === 'reference';
   const [createOpen, setCreateOpen] = useState(false);
+  const [renumbering, setRenumbering] = useState<ChapterDto | null>(null);
+  const canRenumber = (chapter: ChapterDto) =>
+    !isReference && canCreateChapter && !!onChapterRenumbered && chapter.status === 'PreProduction';
 
   const filters = useMemo<ChapterListFilter[]>(
     () => [
@@ -78,7 +85,7 @@ export const ScriptChapterList: React.FC<ScriptChapterListProps> = ({
       {
         id: 'frozen',
         label: tf('scriptList.filterFrozen'),
-        icon: <Lock aria-hidden='true' />,
+        icon: <Snowflake aria-hidden='true' />,
         tone: 'neutral',
         match: isScriptFrozen,
       },
@@ -181,6 +188,19 @@ export const ScriptChapterList: React.FC<ScriptChapterListProps> = ({
         }
         renderActions={(chapter) => (
           <>
+            {canRenumber(chapter) && (
+              <Button
+                size='sm'
+                variant='ghost'
+                data-testid={`script-renumber-btn-${chapter.chapterNumber}`}
+                aria-label={t('renumber.button')}
+                title={t('renumber.button')}
+                leadingIcon={<Hash />}
+                onClick={() => setRenumbering(chapter)}
+              >
+                <span className='hidden @5xl:inline'>{t('renumber.button')}</span>
+              </Button>
+            )}
             {onReadChapter && (
               <Button
                 size='sm'
@@ -225,6 +245,13 @@ export const ScriptChapterList: React.FC<ScriptChapterListProps> = ({
           }
           onCreateChapter={onCreateChapter}
           onShowToast={onShowToast}
+        />
+      )}
+      {onChapterRenumbered && (
+        <RenumberChapterModal
+          chapter={renumbering}
+          onClose={() => setRenumbering(null)}
+          onRenumbered={onChapterRenumbered}
         />
       )}
     </PageContainer>

@@ -113,6 +113,9 @@ export const ScriptChapterSelectionView: React.FC<ScriptChapterSelectionViewProp
       loadingChapters={loading}
       onSelectChapter={handleSelectChapter}
       onCreateChapter={canCreateChapter ? handleCreateChapter : undefined}
+      onChapterRenumbered={(updated) =>
+        setChapters((prev) => prev.map((c) => (c.id === updated.id ? updated : c)))
+      }
       onShowToast={notify}
       presentationMode={
         effectiveRole === 'ARTIST' || effectiveRole === 'LETTERER' ? 'reference' : 'editor'

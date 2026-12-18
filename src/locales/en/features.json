@@ -801,7 +801,8 @@
       "lineDeleted": "Line deleted",
       "replyPlaceholder": "Short reply (optional)...",
       "confirmClose": "Confirm",
-      "replyPrefix": "Reply"
+      "replyPrefix": "Reply",
+      "previousReplyPrefix": "First reply"
     }
   },
   "scriptVersions": {
@@ -852,7 +853,7 @@
   "subtitle": "Every role has a dedicated workspace, connected to a single source of truth.",
   "scriptList": {
     "pageTitleBare": "Scripts",
-    "editorSubtitle": "Open an assigned chapter to write its script and dialogue.",
+    "editorSubtitle": "Pick or create a chapter to write its script.",
     "referenceSubtitle": "Select a chapter to read and compare the script with artwork.",
     "filterAll": "All",
     "filterInProgress": "In progress",
@@ -860,7 +861,7 @@
     "filterApproved": "Script approved",
     "statusPreProduction": "Pre-production",
     "statusInProgress": "In progress",
-    "statusFrozen": "Script locked",
+    "statusFrozen": "Script frozen",
     "statusApproved": "Approved",
     "statusPublished": "Published",
     "readDemo": "Read demo",
@@ -890,11 +891,20 @@
       "noPermissionTitle": "Permission denied",
       "onlyProducer": "Only the Producer can create a new chapter.",
       "inputErrorTitle": "Input error",
-      "numberMinError": "Chapter number must be at least 1.",
+      "numberMinError": "Chapter number must be positive, with at most one decimal place (e.g. 2.5).",
       "successTitle": "Chapter created",
       "successDesc": "Created Chapter {number} for the series.",
       "errorTitle": "Failed to create chapter",
       "errorFallback": "Could not create a new chapter."
+    },
+    "renumber": {
+      "button": "Change chapter number",
+      "title": "Change the number of Chapter {n}",
+      "save": "Save new number",
+      "saving": "Saving...",
+      "failed": "Could not change the chapter number.",
+      "threadsWarn": "These threads still point at the old number {n}:",
+      "threadsNote": "Threads are not updated automatically. Edit them in the story layer if needed."
     }
   },
   "chapterList": {

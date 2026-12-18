@@ -671,7 +671,6 @@
       "writer": "Gửi duyệt",
       "recall": "Rút về bản thảo",
       "producer": "Bắt đầu sản xuất",
-      "resubmit": "Gửi duyệt lại",
       "noChangesReason": "Chưa có thay đổi mới sau lần gửi trước"
     },
     "recall": {
@@ -892,7 +891,7 @@
     },
     "lifecycle": {
       "inReviewTitle": "Kịch bản đang chờ duyệt",
-      "inReviewBody": "Editor đang đọc bản bạn đã gửi. Bạn vẫn sửa và lưu tiếp được; Editor chỉ thấy bản mới khi bạn bấm \"Gửi duyệt lại\".",
+      "inReviewBody": "Editor đang đọc bản bạn đã gửi. Bạn vẫn sửa và lưu tiếp được; Editor chỉ thấy bản mới khi bạn bấm \"Gửi duyệt\" thêm lần nữa.",
       "submitConfirmTitle": "Gửi duyệt kịch bản Chương {n}?",
       "submitConfirmBody": "Editor và Producer sẽ nhận thông báo và đọc đúng bản này. Bạn vẫn có thể sửa tiếp và gửi duyệt lại trước khi Producer bắt đầu sản xuất.",
       "submitGateWarningTitle": "Các mục Bible sau sẽ chặn bắt đầu sản xuất (Gate 1):",
@@ -910,8 +909,11 @@
       "cancel": "Huỷ",
       "inReviewDirty": "Bạn đã lưu thay đổi sau lần gửi duyệt gần nhất. Producer chỉ bắt đầu sản xuất được khi bạn gửi duyệt lại.",
       "resubmitConfirmTitle": "Gửi duyệt lại kịch bản Chương {n}?",
-      "recallConfirmBody": "Kịch bản về lại bản nháp. Góp ý và ghi chú của Editor vẫn giữ nguyên.",
-      "recallConfirmTitle": "Rút kịch bản Chương {n} về sửa?"
+      "recallConfirmBody": "Producer chưa bắt đầu sản xuất được chương này cho tới khi bạn gửi duyệt lại.",
+      "recallConfirmTitle": "Rút Chương {n} về bản thảo?",
+      "recallKeep": "Giữ lại",
+      "recallConfirm": "Rút về bản thảo",
+      "submitDraftWarning": "Gửi duyệt được, nhưng Producer chưa khoá được kịch bản (Gate 1) khi còn mục chưa định nghĩa:"
     },
     "comments": {
       "title": "Góp ý chưa xử lý ({count})",

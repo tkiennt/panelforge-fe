@@ -1,7 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { Button, Field, Input, Modal } from '@/shared/ui';
 import type { CreateChapterRequest } from '@/services/chapter.service';
-import { DEFAULT_TARGET_PAGE_COUNT, MAX_CHAPTER_PAGES } from './scriptListModel';
+import {
+  DEFAULT_TARGET_PAGE_COUNT,
+  MAX_CHAPTER_PAGES,
+  parseChapterNumber,
+} from './scriptListModel';
 import { useTranslation } from '@/lib/i18n';
 
 export type CreateChapterHandler = (data: CreateChapterRequest) => Promise<void>;
@@ -28,7 +32,8 @@ export const CreateChapterModal: React.FC<CreateChapterModalProps> = ({
   const t = (key: string, params?: Record<string, string | number>) =>
     tf(`scriptList.create.${key}`, params);
 
-  const [chapterNumber, setChapterNumber] = useState(nextChapterNumber);
+  const [chapterNumber, setChapterNumber] = useState(String(Math.floor(nextChapterNumber)));
+  const [numberError, setNumberError] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [outline, setOutline] = useState('');
   const [targetReleaseDate, setTargetReleaseDate] = useState('');
@@ -38,7 +43,8 @@ export const CreateChapterModal: React.FC<CreateChapterModalProps> = ({
 
   useEffect(() => {
     if (!isOpen) return;
-    setChapterNumber(nextChapterNumber);
+    setChapterNumber(String(Math.floor(nextChapterNumber)));
+    setNumberError(null);
     setTitle('');
     setOutline('');
     setTargetReleaseDate('');
@@ -48,8 +54,9 @@ export const CreateChapterModal: React.FC<CreateChapterModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (chapterNumber < 1) {
-      onShowToast?.(t('inputErrorTitle'), t('numberMinError'));
+    const number = parseChapterNumber(chapterNumber);
+    if (number === null) {
+      setNumberError(t('numberMinError'));
       return;
     }
     const target = Number(targetPageCount);
@@ -61,14 +68,14 @@ export const CreateChapterModal: React.FC<CreateChapterModalProps> = ({
     setSubmitting(true);
     try {
       await onCreateChapter({
-        chapterNumber,
+        chapterNumber: number,
         title: title.trim() || null,
         outline: outline.trim() || null,
         targetReleaseDate: targetReleaseDate || null,
         targetPageCount: target,
       });
       onClose();
-      onShowToast?.(t('successTitle'), t('successDesc', { number: chapterNumber }));
+      onShowToast?.(t('successTitle'), t('successDesc', { number }));
     } catch (err: any) {
       onShowToast?.(t('errorTitle'), err?.message || t('errorFallback'));
     } finally {
@@ -101,19 +108,20 @@ export const CreateChapterModal: React.FC<CreateChapterModalProps> = ({
       }
     >
       <form id='script-list-create-chapter-form' onSubmit={handleSubmit} className='space-y-4'>
-        <label className='block text-xs font-bold text-studio-ink'>
-          <span className='mb-1 block'>
-            {t('numberLabel')} <span className='text-rose-500'>*</span>
-          </span>
-          <input
-            type='number'
-            min={1}
+        <Field label={t('numberLabel')} required error={numberError ?? undefined}>
+          <Input
+            type='text'
+            inputMode='decimal'
             required
+            data-testid='create-chapter-number'
             value={chapterNumber}
-            onChange={(e) => setChapterNumber(parseInt(e.target.value, 10) || 1)}
-            className={`${inputClass} font-mono`}
+            onChange={(e) => {
+              setChapterNumber(e.target.value);
+              setNumberError(null);
+            }}
+            className='font-mono'
           />
-        </label>
+        </Field>
         <label className='block text-xs font-bold text-studio-ink'>
           <span className='mb-1 block'>{t('titleLabel')}</span>
           <input

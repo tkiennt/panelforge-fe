@@ -165,3 +165,34 @@ it.each([
     version.mockRestore();
   }
 });
+
+describe('ScriptCommentItemCard - GY-4 reopened thread', () => {
+  it('shows the first reply, the reopen reason and the second reply in order', () => {
+    const comment: ScriptCommentDto = {
+      id: 'c-1',
+      chapterId: 'ch-1',
+      scriptVersionId: 'v-4',
+      scriptVersionNumber: 4,
+      status: 'Resolved',
+      reopenCount: 1,
+      reopenReason: 'Nhịp vẫn cụt, cần dấu ba chấm.',
+      previousResolution: 'Kept',
+      previousResolutionReply: 'Giữ câu hỏi ngắn.',
+      resolution: 'Fixed',
+      resolutionReply: 'Đã thêm dấu ba chấm.',
+      body: 'Thêm dấu ba chấm cho câu hỏi.',
+      authorUserId: 'editor-1',
+      authorName: 'Emma Editor',
+      createdAt: '2026-12-17T09:53:00Z',
+    };
+    render(<ScriptCommentItemCard comment={comment} />);
+    const first = screen.getByTestId('comment-previous-reply');
+    const reason = screen.getByTestId('comment-reopen-reason');
+    const second = screen.getByTestId('comment-resolution-reply');
+    expect(first).toHaveTextContent('Phản hồi lần 1 · Giữ nguyên: Giữ câu hỏi ngắn.');
+    expect(reason).toHaveTextContent('Nhịp vẫn cụt, cần dấu ba chấm.');
+    expect(second).toHaveTextContent('Đã thêm dấu ba chấm.');
+    expect(first.compareDocumentPosition(reason) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(reason.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+});

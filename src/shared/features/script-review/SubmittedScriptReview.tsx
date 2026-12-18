@@ -610,11 +610,18 @@ export const SubmittedScriptReview: React.FC<ScriptTabProps> = ({
                         className='w-full flex items-center justify-between gap-2 rounded-lg border border-studio-line-soft/80 bg-studio-paper-warm/50 px-2.5 py-1.5 text-left text-xs hover:border-studio-accent-border hover:bg-studio-accent-soft/40 cursor-pointer transition-colors'
                       >
                         <span className='font-semibold text-studio-ink truncate'>{char.name}</span>
-                        <Badge tone={hasCanon ? 'success' : 'warning'} size='sm'>
-                          {hasCanon
-                            ? t('production.scriptTab.canonReady', 'Đã có canon')
-                            : t('production.scriptTab.canonMissing', 'Chưa canon')}
-                        </Badge>
+                        {/* Mục quần chúng được miễn Canon (spec V3 §5.4), không báo "Chưa có Canon". */}
+                        {char.isCrowd && !hasCanon ? (
+                          <Badge tone='neutral' size='sm'>
+                            {t('bible.crowd.badge')}
+                          </Badge>
+                        ) : (
+                          <Badge tone={hasCanon ? 'success' : 'warning'} size='sm'>
+                            {hasCanon
+                              ? t('production.scriptTab.canonReady', 'Đã có canon')
+                              : t('production.scriptTab.canonMissing', 'Chưa canon')}
+                          </Badge>
+                        )}
                       </Button>
                     );
                   })}

@@ -279,11 +279,39 @@ export const ScriptCommentItemCard: React.FC<ScriptCommentItemCardProps> = ({
         {comment.body}
       </p>
 
+      {/* GY-4: sau khi mở lại, giữ cả luồng theo thứ tự: phản hồi lần 1, lý do mở lại, phản hồi lần 2. */}
+      {comment.previousResolution && (
+        <div
+          data-testid='comment-previous-reply'
+          className='mt-2 text-xs text-studio-ink-muted bg-studio-paper-warm border-l-2 border-studio-line px-2.5 py-1.5 rounded-r select-text'
+        >
+          <span className='font-semibold text-studio-ink-muted'>
+            {t('scriptReview.comment.previousReplyPrefix')} ·{' '}
+            {comment.previousResolution === 'Kept'
+              ? t('scriptReview.comment.kept', 'Giữ nguyên')
+              : t('scriptReview.comment.fixed', 'Đã sửa')}
+            {comment.previousResolutionReply ? ':' : ''}
+          </span>{' '}
+          {comment.previousResolutionReply}
+        </div>
+      )}
       {comment.reopenReason && (
-        <p className='text-xs text-studio-ink-muted'>
+        <p className='mt-2 text-xs text-studio-ink-muted' data-testid='comment-reopen-reason'>
           {t('scriptReview.comment.reason')} · {comment.reopenReason}
         </p>
       )}
+      {comment.resolutionReply && (
+        <div
+          data-testid='comment-resolution-reply'
+          className='mt-2 text-xs text-studio-ink-muted bg-studio-paper-warm border-l-2 border-studio-line px-2.5 py-1.5 rounded-r select-text'
+        >
+          <span className='font-semibold text-studio-ink-muted'>
+            {t('scriptReview.comment.replyPrefix', 'Phản hồi')}:
+          </span>{' '}
+          {comment.resolutionReply}
+        </div>
+      )}
+
       {comment.scriptLineId &&
         comment.resolvedInVersionId &&
         comment.resolvedInVersionNumber != null &&
@@ -350,18 +378,6 @@ export const ScriptCommentItemCard: React.FC<ScriptCommentItemCardProps> = ({
           </Modal>
         </>
       )}
-      {comment.resolutionReply && (
-        <div
-          data-testid='comment-resolution-reply'
-          className='mt-2 text-xs text-studio-ink-muted bg-studio-paper-warm border-l-2 border-studio-line px-2.5 py-1.5 rounded-r select-text'
-        >
-          <span className='font-semibold text-studio-ink-muted'>
-            {t('scriptReview.comment.replyPrefix', 'Phản hồi')}:
-          </span>{' '}
-          {comment.resolutionReply}
-        </div>
-      )}
-
       {/* Actions (Chỉ khi chưa rút và chưa đóng) */}
       {!isWithdrawn && !isResolved && (canClose || canWithdraw) && (
         <div className='mt-3 pt-2 border-t border-studio-line-soft flex flex-col gap-2'>

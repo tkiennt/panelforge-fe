@@ -413,6 +413,11 @@ export interface UpdateChapterRequest {
   targetPageCount?: number;
 }
 
+/** N2 (spec V3 §5.1): PUT /chapters/{id} trả thêm các tuyến còn trỏ số chương cũ sau khi đổi số. */
+export interface UpdateChapterResultDto extends ChapterDto {
+  threadsPointingAtOldNumber?: { threadId: string; title: string }[];
+}
+
 export type ChapterReviewAction =
   'ProducerApproved' | 'ProducerReopened' | 'PublisherRejected' | 'PublisherPublished';
 
@@ -553,7 +558,10 @@ export const chapterService = {
   /**
    * Cập nhật thông tin chương & lịch phát hành TargetReleaseDate (PUT /api/chapters/{chapterId})
    */
-  updateChapter: async (chapterId: string, data: UpdateChapterRequest): Promise<ChapterDto> => {
+  updateChapter: async (
+    chapterId: string,
+    data: UpdateChapterRequest,
+  ): Promise<UpdateChapterResultDto> => {
     try {
       const response = await axiosClient.put(`/chapters/${chapterId}`, data);
       return response.data;

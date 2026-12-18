@@ -521,6 +521,12 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
     const topBanner = await screen.findByTestId('script-frozen-banner');
     expect(topBanner).toBeInTheDocument();
     expect(topBanner).toHaveTextContent('Thẻ xem nhanh vẫn mở bằng rê chuột hoặc Ctrl+.');
+    // RDS-V23: nhãn Sổ nhãn, không khẳng định đã giao việc khi task còn chưa giao.
+    expect(topBanner).toHaveTextContent('Kịch bản đã khoá');
+    expect(topBanner).toHaveTextContent(
+      'Producer giao trang cho Artist, Letterer trong lưới việc.',
+    );
+    expect(topBanner).not.toHaveTextContent('Đã giao cho Artist');
   });
 
   it('SCR-14 / BR-11: xử lý 409 CONFLICT trên saveChapterScript hiện thông báo chuẩn, giữ thay đổi chưa lưu và không tự gửi lại', async () => {
@@ -1325,7 +1331,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
       await user.click(saveBtn);
 
       const banner = await screen.findByTestId('delete-blocked-banner');
-      expect(banner).toHaveTextContent(/không thể xóa/i);
+      expect(banner).toHaveTextContent(/không xoá được/i);
     });
   });
 
@@ -2072,4 +2078,178 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: /Gửi duyệt/i }));
     await waitFor(() => expect(chapterService.submitChapterScript).toHaveBeenCalled());
   }, 15000);
+  it('RDS-V42: header "Rút về bản thảo" asks first; "Giữ lại" sends no request', async () => {
+    const inReview = {
+      ...mockChapters[0],
+      status: 'PreProduction' as const,
+      isScriptFrozen: false,
+      scriptStatus: 'InReview' as const,
+    };
+    vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue({
+      items: [inReview],
+      totalCount: 1,
+      pageIndex: 1,
+      pageSize: 50,
+      totalPages: 1,
+    });
+    vi.mocked(chapterService.getChapterById).mockResolvedValue(inReview);
+    vi.mocked(chapterService.recallScript).mockResolvedValue({} as any);
+
+    const headerRef: { current: FocusHeaderConfig | null } = { current: null };
+    const HeaderHost: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+      const [config, setConfig] = useState<FocusHeaderConfig | null>(null);
+      headerRef.current = config;
+      const value = useMemo(() => ({ isInsideFocusLayout: true, setHeaderConfig: setConfig }), []);
+      return <FocusHeaderContext.Provider value={value}>{children}</FocusHeaderContext.Provider>;
+    };
+    render(
+      <MemoryRouter initialEntries={['/workspaces/ws-1/series/ser-1/script?chapterId=chap-1']}>
+        <ConfirmProvider>
+          <HeaderHost>
+            <Routes>
+              <Route
+                path='/workspaces/:workspaceId/series/:seriesId/script'
+                element={<ScriptEditorView workspaceRole='WRITER' />}
+              />
+            </Routes>
+          </HeaderHost>
+        </ConfirmProvider>
+      </MemoryRouter>,
+    );
+
+    await screen.findByText(/Họ đang di chuyển/);
+    await waitFor(() => expect(headerRef.current?.onWithdrawStage).toBeDefined());
+    // MK-5: nhãn nút luôn là "Gửi duyệt" kể cả khi đang InReview.
+    expect(headerRef.current?.submitButtonLabel).toBe('Gửi duyệt');
+
+    await act(async () => {
+      headerRef.current?.onWithdrawStage?.();
+    });
+    let dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('Rút Chương 1 về bản thảo?');
+    expect(dialog).toHaveTextContent(
+      'Producer chưa bắt đầu sản xuất được chương này cho tới khi bạn gửi duyệt lại.',
+    );
+    const keep = within(dialog).getByRole('button', { name: 'Giữ lại' });
+    expect(keep).toHaveFocus();
+    await userEvent.click(keep);
+    expect(chapterService.recallScript).not.toHaveBeenCalled();
+
+    await act(async () => {
+      headerRef.current?.onWithdrawStage?.();
+    });
+    dialog = await screen.findByRole('dialog');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Rút về bản thảo' }));
+    await waitFor(() => expect(chapterService.recallScript).toHaveBeenCalledWith('chap-1'));
+  }, 15000);
+  it('D3: "Xoá chương này" only shows on an empty PreProduction chapter the Writer created', async () => {
+    const emptyChapter = {
+      ...mockChapters[0],
+      status: 'PreProduction' as const,
+      pagesCount: 0,
+      scriptStatus: 'Draft' as const,
+      createdBy: 'u-1',
+    };
+    const useChapter = (chapter: typeof emptyChapter) => {
+      vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue({
+        items: [chapter],
+        totalCount: 1,
+        pageIndex: 1,
+        pageSize: 50,
+        totalPages: 1,
+      });
+      vi.mocked(chapterService.getChapterById).mockResolvedValue(chapter);
+    };
+    vi.mocked(pageService.getPagesByChapter).mockResolvedValue([]);
+    vi.mocked(scriptLineService.getChapterScriptLines).mockResolvedValue([]);
+
+    useChapter(emptyChapter);
+    renderView({ workspaceRole: 'WRITER', currentUserId: 'u-1' });
+    expect(await screen.findByTestId('delete-current-chapter-btn')).toBeInTheDocument();
+    cleanup();
+
+    useChapter({ ...emptyChapter, createdBy: 'u-2' });
+    renderView({ workspaceRole: 'WRITER', currentUserId: 'u-1' });
+    await screen.findByTestId('open-script-history-btn');
+    await waitFor(() => expect(scriptLineService.getChapterScriptLines).toHaveBeenCalledTimes(2));
+    expect(screen.queryByTestId('delete-current-chapter-btn')).not.toBeInTheDocument();
+    cleanup();
+
+    useChapter(emptyChapter);
+    vi.mocked(scriptLineService.getChapterScriptLines).mockResolvedValue(mockScriptLines);
+    renderView({ workspaceRole: 'WRITER', currentUserId: 'u-1' });
+    await screen.findByText(/Họ đang di chuyển/);
+    expect(screen.queryByTestId('delete-current-chapter-btn')).not.toBeInTheDocument();
+  }, 20000);
+  it('Q21-V3: submit dialog lists undefined draft entries; "Quần chúng" removes one, submit stays enabled', async () => {
+    const stub = (id: string, name: string, isCrowd = false) => ({
+      bibleEntryId: id,
+      code: id,
+      name,
+      category: 0,
+      isStub: true,
+      isCrowd,
+      source: 'Speaker',
+      bibleStatus: 'Draft',
+      chosenByWriter: false,
+      panelRevisions: [],
+      availableRevisions: [],
+      mentions: [],
+    });
+    vi.mocked(chapterCastService.getChapterCast).mockResolvedValue({
+      chapterId: 'chap-1',
+      entities: [stub('e-1', 'Bà Tư'), stub('e-2', 'Lính gác', true)],
+      gate: {
+        canStart: false,
+        blockers: [{ bibleEntryId: 'e-1', entryName: 'Bà Tư', reason: 'chờ định nghĩa' }],
+      },
+      submitGate: { canSubmit: true, blockers: [] },
+    } as any);
+    vi.mocked(chapterCastService.setBibleEntryCrowd).mockResolvedValue({} as any);
+
+    const headerRef: { current: FocusHeaderConfig | null } = { current: null };
+    const HeaderHost: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+      const [config, setConfig] = useState<FocusHeaderConfig | null>(null);
+      headerRef.current = config;
+      const value = useMemo(() => ({ isInsideFocusLayout: true, setHeaderConfig: setConfig }), []);
+      return <FocusHeaderContext.Provider value={value}>{children}</FocusHeaderContext.Provider>;
+    };
+    render(
+      <MemoryRouter initialEntries={['/workspaces/ws-1/series/se-1/script?chapterId=chap-1']}>
+        <ConfirmProvider>
+          <HeaderHost>
+            <Routes>
+              <Route
+                path='/workspaces/:workspaceId/series/:seriesId/script'
+                element={<ScriptEditorView workspaceRole='WRITER' />}
+              />
+            </Routes>
+          </HeaderHost>
+        </ConfirmProvider>
+      </MemoryRouter>,
+    );
+
+    await screen.findByText(/Họ đang di chuyển/);
+    await waitFor(() => expect(headerRef.current?.onSubmitStage).toBeDefined());
+    await act(async () => {
+      headerRef.current?.onSubmitStage?.();
+    });
+
+    const list = await screen.findByTestId('submit-draft-entries');
+    expect(list).toHaveTextContent('Producer chưa khoá được kịch bản (Gate 1)');
+    expect(list).toHaveTextContent('Bà Tư');
+    expect(list).not.toHaveTextContent('Lính gác');
+    const dialog = screen.getByTestId('lucian-confirm-modal');
+    expect(dialog).not.toHaveTextContent('chờ định nghĩa');
+    expect(within(dialog).getByTestId('confirm-accept-btn')).toBeEnabled();
+
+    await userEvent.click(within(list).getByRole('button', { name: 'Quần chúng' }));
+    await waitFor(() =>
+      expect(chapterCastService.setBibleEntryCrowd).toHaveBeenCalledWith('se-1', 'e-1', true),
+    );
+    await waitFor(() =>
+      expect(screen.queryByTestId('submit-draft-entries')).not.toBeInTheDocument(),
+    );
+    expect(within(dialog).getByTestId('confirm-accept-btn')).toBeEnabled();
+  }, 20000);
 });

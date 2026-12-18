@@ -156,6 +156,19 @@ describe('Script pool', () => {
     expect(screen.queryByRole('button', { name: 'Start production' })).not.toBeInTheDocument();
     expect(screen.getByTestId('script-pool-outside')).toHaveTextContent('Chapter 8');
     await user.click(within(ready).getByRole('button', { name: 'Withdraw to draft' }));
+    let dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent(/Move Chapter \d+(\.\d)? back to draft\?/);
+    expect(dialog).toHaveTextContent(
+      "Producer can't start production on this chapter until you resubmit it.",
+    );
+    const keep = within(dialog).getByRole('button', { name: 'Keep it' });
+    expect(keep).toHaveFocus();
+    await user.click(keep);
+    expect(chapterService.recallScript).not.toHaveBeenCalled();
+
+    await user.click(within(ready).getByRole('button', { name: 'Withdraw to draft' }));
+    dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Move back to draft' }));
     expect(chapterService.recallScript).toHaveBeenCalledWith('c5');
     await waitFor(() => expect(scriptPoolService.get).toHaveBeenCalledTimes(2));
   });
