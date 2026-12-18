@@ -126,6 +126,7 @@ import {
   localizeArtistStageLabel,
   mapBibleCategory,
   resolveArtworkVersionStripSlot,
+  resolveDefaultArtworkUploadMode,
   resolvePanelOverlayDisplay,
   resolveStageKey,
 } from '../lib/artistDeskHelpers';
@@ -1063,6 +1064,10 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
 
   // Tìm trang hiện tại đang được chọn
   const selectedPage = pages.find((p) => p.id === selectedPageId) || pages[0] || null;
+  const selectedPageIdRef = useRef<string | null>(null);
+  selectedPageIdRef.current = selectedPage?.id ?? null;
+  const currentStageIdRef = useRef<string | undefined>(currentStageId);
+  currentStageIdRef.current = currentStageId;
 
   const lastStageKeyRef = useRef<string | undefined>(`${activeStageIndex}:${currentStageId}`);
   useEffect(() => {
@@ -1934,7 +1939,13 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   );
   const artworkUploadMode: 'page' | 'panel' = selectedPage
     ? (artworkUploadModeByPageId[selectedPage.id] ??
-      ((persistedPanelsByPageId[selectedPage.id] || []).length > 0 ? 'panel' : 'page'))
+      resolveDefaultArtworkUploadMode({
+        stageArtworks: stageArtworksByPageId[selectedPage.id] || [],
+        hasPersistedPanels: (persistedPanelsByPageId[selectedPage.id] || []).length > 0,
+        hasPendingPanelUpload: Object.values(panelArtworksByPageId[selectedPage.id] || {}).some(
+          (artwork) => artwork.pendingUpload,
+        ),
+      }))
     : 'page';
   const handleArtworkUploadModeChange = useCallback(
     (mode: 'page' | 'panel') => {
@@ -2028,6 +2039,55 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   const hasCurrentPageArtwork = Object.keys(currentPageArtworks).length > 0;
   const hasPendingCurrentPageArtwork = Object.values(currentPageArtworks).some(
     (artwork) => artwork.pendingUpload,
+  );
+  const hasUnsavedCurrentPageManualArtwork =
+    hasPendingCurrentPageArtwork || Boolean(currentSketch?.imageUrl?.startsWith('blob:'));
+
+  const handleAiDraftUsed = useCallback(
+    async (usedPageId: string) => {
+      setArtworkUploadModeByPageId((prev) => ({ ...prev, [usedPageId]: 'page' }));
+
+      setPanelArtworksByPageId((prev) => {
+        const pageMap = prev[usedPageId];
+        if (!pageMap) return prev;
+        const pending = Object.values(pageMap).filter((art) => art.pendingUpload);
+        if (pending.length === 0) return prev;
+        revokeArtworkUrls(pending);
+        return {
+          ...prev,
+          [usedPageId]: Object.fromEntries(
+            Object.entries(pageMap).filter(([, art]) => !art.pendingUpload),
+          ),
+        };
+      });
+
+      setFullPageSketchesByPageId((prev) => {
+        const existing = prev[usedPageId];
+        if (!existing?.imageUrl?.startsWith('blob:')) return prev;
+        if (typeof URL.revokeObjectURL === 'function') {
+          URL.revokeObjectURL(existing.imageUrl);
+        }
+        const next = { ...prev };
+        delete next[usedPageId];
+        return next;
+      });
+
+      if (selectedPageIdRef.current === usedPageId) {
+        setSelectedPanelId(null);
+      }
+
+      const chapId = currentChapterIdRef.current;
+      const targetPage = pagesRef.current.find((p) => p.id === usedPageId);
+      if (!chapId || !targetPage) return;
+      try {
+        await loadPageArtworks(chapId, [targetPage], currentStageIdRef.current, {
+          [usedPageId]: panelsByPageIdRef.current[usedPageId] || [],
+        });
+      } catch {
+        // Lỗi tải lại trang không biến thao tác Dùng thành thất bại
+      }
+    },
+    [loadPageArtworks],
   );
   const hasUnsavedArtworkWork = useMemo(
     () =>
@@ -4184,6 +4244,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           stageId={currentStageId}
           stageLabel={workStageLabel(currentStage?.label ?? '') || currentStage?.label || ''}
           panels={currentPagePanels}
+          hasUnsavedManualArtwork={hasUnsavedCurrentPageManualArtwork}
           onSelectPanel={(panelId) => handleCanvasSelectPanel(panelId)}
           onUploadManualPage={() => {
             setIsAiPageDrawerOpen(false);
@@ -4199,6 +4260,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
               : undefined
           }
           onPreviewImage={setPreviewArtwork}
+          onDraftUsed={(usedPageId) => handleAiDraftUsed(usedPageId)}
         />
       )}
     </div>

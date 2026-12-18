@@ -500,4 +500,15 @@ describe('mapDraftFailure & mapDraftCheckIssue', () => {
     ]);
     expect(sorted.map((d) => d.id)).toEqual(['new', 'mid', 'old']);
   });
+
+  it('maps array blocking check issues returned in 409 CONFLICT details via mapDraftCheckIssue', () => {
+    const err = new AiImageApiError('Draft failed check', 'CONFLICT', 409, [
+      { code: 'SLOT_EMPTY', panelId: 'pan-2' },
+      { code: 'SLOT_HAS_COLOR', panelId: 'pan-1' },
+    ]);
+    const mapped = mapApiErrorToMessages(err, baseCtx, { triesUsed: 2, triesLimit: 5 });
+    expect(mapped).toHaveLength(2);
+    expect(mapped[0].text).toContain('Khung #2');
+    expect(mapped[1].text).toContain('Khung #1');
+  });
 });

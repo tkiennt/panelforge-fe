@@ -4,6 +4,7 @@ import {
   buildArtistFocusStages,
   resolveArtworkVersionStripSlot,
   resolveCanvasPageFrame,
+  resolveDefaultArtworkUploadMode,
   resolvePanelOverlayDisplay,
   resolveStageKey,
 } from './artistDeskHelpers';
@@ -267,5 +268,73 @@ describe('resolveCanvasPageFrame', () => {
     expect(frame.aspectRatio).toBe('1 / 1.414');
     expect(frame.heightOverWidth).toBe(1.414);
     expect(frame.heightCss).toBe('min(calc(100cqh - 1rem), calc((100cqw - 1rem) * 1.414))');
+  });
+});
+
+describe('resolveDefaultArtworkUploadMode', () => {
+  it('trả "page" khi có ảnh cả trang cùng công đoạn mới hơn ảnh khung dù versionNumber thấp hơn', () => {
+    expect(
+      resolveDefaultArtworkUploadMode({
+        hasPersistedPanels: true,
+        hasPendingPanelUpload: false,
+        stageArtworks: [
+          { panelId: 'p1', createdAt: '2026-12-01T08:00:00Z' },
+          { panelId: 'p2', createdAt: '2026-12-01T09:00:00Z' },
+          { panelId: null, createdAt: '2026-12-01T10:00:00Z' },
+        ],
+      }),
+    ).toBe('page');
+  });
+
+  it('trả "page" khi createdAt của ảnh cả trang bằng createdAt mới nhất của ảnh khung', () => {
+    expect(
+      resolveDefaultArtworkUploadMode({
+        hasPersistedPanels: true,
+        hasPendingPanelUpload: false,
+        stageArtworks: [
+          { panelId: 'p1', createdAt: '2026-12-01T10:00:00Z' },
+          { panelId: null, createdAt: '2026-12-01T10:00:00Z' },
+        ],
+      }),
+    ).toBe('page');
+  });
+
+  it('trả "panel" khi ảnh khung mới hơn ảnh cả trang, chưa có ảnh ở công đoạn này, hoặc có pendingUpload', () => {
+    expect(
+      resolveDefaultArtworkUploadMode({
+        hasPersistedPanels: true,
+        hasPendingPanelUpload: false,
+        stageArtworks: [
+          { panelId: null, createdAt: '2026-12-01T08:00:00Z' },
+          { panelId: 'p1', createdAt: '2026-12-01T09:00:00Z' },
+        ],
+      }),
+    ).toBe('panel');
+
+    expect(
+      resolveDefaultArtworkUploadMode({
+        hasPersistedPanels: true,
+        hasPendingPanelUpload: false,
+        stageArtworks: [],
+      }),
+    ).toBe('panel');
+
+    expect(
+      resolveDefaultArtworkUploadMode({
+        hasPersistedPanels: true,
+        hasPendingPanelUpload: true,
+        stageArtworks: [{ panelId: null, createdAt: '2026-12-01T12:00:00Z' }],
+      }),
+    ).toBe('panel');
+  });
+
+  it('trả "page" khi trang chưa lưu khung nào', () => {
+    expect(
+      resolveDefaultArtworkUploadMode({
+        hasPersistedPanels: false,
+        hasPendingPanelUpload: false,
+        stageArtworks: [],
+      }),
+    ).toBe('page');
   });
 });

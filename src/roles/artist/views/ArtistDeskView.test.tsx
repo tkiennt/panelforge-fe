@@ -1,6 +1,13 @@
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render as renderUi, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import {
+  act,
+  render as renderUi,
+  screen,
+  fireEvent,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { buildArtistDeskUrl } from '@/app/routePaths';
 import { ArtistDeskView } from './ArtistDeskView';
@@ -3790,6 +3797,721 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
         await waitFor(() => expect(screen.getByTestId('letterer-destination')).toBeInTheDocument());
         expect(screen.queryByTestId('artist-ai-page-open-btn')).not.toBeInTheDocument();
       } finally {
+        localStorage.removeItem('user');
+      }
+    });
+  });
+
+  describe('TASK-456.21 — dùng nháp AI cả trang trên bàn vẽ Artist', () => {
+    const stageId = '11111111-1111-1111-1111-111111111111';
+    const page1Id = '22222222-2222-2222-2222-222222222222';
+    const page2Id = '33333333-3333-3333-3333-333333333333';
+    const p1Panel1Id = '44444444-4444-4444-4444-444444444444';
+    const p2Panel1Id = '55555555-5555-5555-5555-555555555555';
+
+    const setupTwoPageDesk = (options: {
+      page1Artworks: any[];
+      page2Artworks?: any[];
+      onGetArtworks?: (pageId: string) => void;
+    }) => {
+      vi.spyOn(seriesService, 'getSeriesById').mockResolvedValue({
+        id: 'ser-1',
+        workspaceId: 'ws-1',
+        title: 'Truyện thử',
+        readingDirection: 0,
+        genre: 'Action',
+        format: 'Manga',
+        createdAt: '2026-01-01T00:00:00Z',
+        chaptersCount: 1,
+        chapters: [],
+      });
+      vi.spyOn(chapterService, 'getChaptersBySeries').mockResolvedValue({
+        items: [
+          {
+            id: 'chap-1',
+            seriesId: 'ser-1',
+            chapterNumber: 1,
+            title: 'Chương 1',
+            status: 'InProduction',
+            isScriptFrozen: true,
+          },
+        ],
+        totalCount: 1,
+        pageIndex: 1,
+        pageSize: 50,
+        totalPages: 1,
+      } as any);
+      vi.spyOn(pipelineService, 'getSeriesPipeline').mockResolvedValue({
+        id: 'pipe-1',
+        stages: [{ id: stageId, name: 'Ink', slug: 'ink', stageOrder: 2, allowedRole: 'Artist' }],
+      } as any);
+      vi.spyOn(pageService, 'getPagesByChapter').mockResolvedValue([
+        {
+          id: page1Id,
+          chapterId: 'chap-1',
+          pageNumber: 1,
+          widthPx: 1200,
+          heightPx: 1800,
+          layoutFormat: 'B5',
+          dpi: 300,
+          elementsCount: 1,
+        },
+        {
+          id: page2Id,
+          chapterId: 'chap-1',
+          pageNumber: 2,
+          widthPx: 1200,
+          heightPx: 1800,
+          layoutFormat: 'B5',
+          dpi: 300,
+          elementsCount: 1,
+        },
+      ] as any);
+      vi.spyOn(panelService, 'getPanelsByPage').mockImplementation(async (pageId: string) => {
+        if (pageId === page1Id) {
+          return [
+            {
+              id: p1Panel1Id,
+              pageId: page1Id,
+              panelNumber: 1,
+              readingOrder: 1,
+              boundingBox: JSON.stringify({
+                normalized: { x: 0.05, y: 0.05, w: 0.9, h: 0.9, coordinateSpace: 'page' },
+              }),
+            },
+          ] as any;
+        }
+        return [
+          {
+            id: p2Panel1Id,
+            pageId: page2Id,
+            panelNumber: 1,
+            readingOrder: 1,
+            boundingBox: JSON.stringify({
+              normalized: { x: 0.05, y: 0.05, w: 0.9, h: 0.9, coordinateSpace: 'page' },
+            }),
+          },
+        ] as any;
+      });
+      const getArtworksSpy = vi
+        .spyOn(artworkService, 'getArtworks')
+        .mockImplementation(async (_c, pageId) => {
+          options.onGetArtworks?.(pageId);
+          return pageId === page1Id ? options.page1Artworks : (options.page2Artworks ?? []);
+        });
+      vi.spyOn(artworkService, 'getArtworkAccessLink').mockImplementation(async (_c, refId) => ({
+        url: `/api/assets/download?ref=${refId}`,
+        expiresAtUtc: new Date(Date.now() + 300000).toISOString(),
+      }));
+      vi.spyOn(assignmentService, 'getTaskGrid').mockResolvedValue({
+        chapterId: 'chap-1',
+        stages: [{ id: stageId, name: 'Ink', stageOrder: 2, allowedRole: 'Artist' }],
+        pages: [
+          { id: page1Id, pageNumber: 1 },
+          { id: page2Id, pageNumber: 2 },
+        ],
+        lots: [],
+        tasks: [
+          {
+            id: 'task-1',
+            pipelineStageId: stageId,
+            pageId: page1Id,
+            status: 'InProgress',
+            assigneeUserId: 'artist-1',
+            isInputOutdated: false,
+            isStartable: false,
+          },
+          {
+            id: 'task-2',
+            pipelineStageId: stageId,
+            pageId: page2Id,
+            status: 'InProgress',
+            assigneeUserId: 'artist-1',
+            isInputOutdated: false,
+            isStartable: false,
+          },
+        ],
+      } as any);
+      return { getArtworksSpy };
+    };
+
+    const renderDesk = () =>
+      render(
+        <MemoryRouter
+          initialEntries={[buildArtistDeskUrl('ws-1', 'ser-1', { chapterId: 'chap-1', stageId })]}
+        >
+          <ToastProvider>
+            <ConfirmProvider>
+              <Routes>
+                <Route
+                  path='/workspaces/:workspaceId/series/:seriesId/artist/desk'
+                  element={<ArtistDeskView workspaceRole='ARTIST' initialScriptLines={[]} />}
+                />
+              </Routes>
+            </ConfirmProvider>
+          </ToastProvider>
+        </MemoryRouter>,
+      );
+
+    it('refreshes only the used page, switches to page mode over older panel art, and preserves manual override', async () => {
+      localStorage.setItem('user', JSON.stringify({ id: 'artist-1' }));
+      try {
+        let p1Artworks: any[] = [
+          {
+            id: 'old-pnl-v1',
+            assetId: 'asset-op1',
+            chapterId: 'chap-1',
+            pageId: page1Id,
+            panelId: p1Panel1Id,
+            pipelineStageId: stageId,
+            versionNumber: 3,
+            fileName: 'old-panel.png',
+            contentType: 'image/png',
+            sizeBytes: 1024,
+            sha256: 'sha-op1',
+            reused: false,
+            uploadedByUserId: 'artist-1',
+            createdAt: '2026-12-01T08:00:00Z',
+          },
+        ];
+        const { getArtworksSpy } = setupTwoPageDesk({
+          page1Artworks: p1Artworks,
+          page2Artworks: [],
+        });
+        vi.spyOn(artworkService, 'getArtworks').mockImplementation(async (_c, pageId) =>
+          pageId === page1Id ? p1Artworks : [],
+        );
+        vi.spyOn(aiImageDraftsService, 'getPageEstimate').mockResolvedValue({
+          estimatedTokens: 1000,
+          reservedTokens: 1200,
+          remainingTokens: 5000,
+          triesUsed: 1,
+          triesLimit: 5,
+          reasons: [],
+          canGenerate: true,
+        });
+        vi.spyOn(aiImageDraftsService, 'listPageDrafts').mockResolvedValue([
+          {
+            id: 'draft-p1',
+            seriesId: 'ser-1',
+            chapterId: 'chap-1',
+            pageId: page1Id,
+            panelId: null,
+            pipelineStageId: stageId,
+            kind: 'Page',
+            tool: 'TextToImage',
+            purpose: 'Draft',
+            backgroundOnly: false,
+            status: 'Ready',
+            requestedByUserId: 'artist-1',
+            prompt: '',
+            promptTemplate: '',
+            bibleRevisionIdsJson: '[]',
+            referenceEntryIdsJson: '[]',
+            provider: 'gemini',
+            model: 'gemini-image',
+            createdAt: '2026-12-01T09:00:00Z',
+            editablePrompt: '',
+            lockedConstraints: '',
+          },
+        ]);
+        const newAiPageAsset = {
+          id: 'ai-page-v1',
+          assetId: 'asset-ap1',
+          chapterId: 'chap-1',
+          pageId: page1Id,
+          panelId: null,
+          pipelineStageId: stageId,
+          versionNumber: 1,
+          fileName: 'ai-used-page.png',
+          contentType: 'image/png',
+          sizeBytes: 2048,
+          sha256: 'sha-ap1',
+          reused: false,
+          uploadedByUserId: 'artist-1',
+          createdAt: '2026-12-01T10:00:00Z',
+          sourceAiImageDraftId: 'draft-p1',
+        };
+        vi.spyOn(aiImageDraftsService, 'useDraft').mockImplementation(async () => {
+          p1Artworks = [...p1Artworks, newAiPageAsset];
+          return newAiPageAsset as any;
+        });
+
+        renderDesk();
+        await waitFor(() => {
+          expect(screen.getByTestId('upload-mode-panel')).toHaveAttribute('aria-pressed', 'true');
+          expect(getArtworksSpy).toHaveBeenCalledWith('chap-1', page2Id, stageId);
+        });
+
+        fireEvent.click(await screen.findByTestId('artist-ai-page-open-btn'));
+        await screen.findByTestId('ai-page-draft-use-draft-p1');
+        // Clear after initial + background chapter artwork loads settle
+        await act(async () => {
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        });
+        const getArtworksAfterLoad = vi
+          .spyOn(artworkService, 'getArtworks')
+          .mockImplementation(async (_c, pageId) => (pageId === page1Id ? p1Artworks : []));
+        getArtworksAfterLoad.mockClear();
+
+        fireEvent.click(screen.getByTestId('ai-page-draft-use-draft-p1'));
+
+        await waitFor(() => {
+          expect(screen.getByTestId('upload-mode-page')).toHaveAttribute('aria-pressed', 'true');
+          expect(screen.getByAltText('ai-used-page.png')).toBeInTheDocument();
+        });
+        expect(screen.getByTestId('artwork-version-strip')).toHaveTextContent(/Cả trang/);
+        expect(screen.getByTestId('artwork-version-detail')).toHaveTextContent('v1');
+        expect(screen.getByTestId('artwork-version-preview-ai-page-v1')).toBeInTheDocument();
+        // Refreshed ONLY page-1, never page-2
+        expect(getArtworksAfterLoad).toHaveBeenCalledWith('chap-1', page1Id, stageId);
+        expect(getArtworksAfterLoad).not.toHaveBeenCalledWith('chap-1', page2Id, expect.anything());
+
+        fireEvent.click(screen.getByRole('button', { name: 'Đóng ngăn AI vẽ trang' }));
+        await waitFor(() => {
+          expect(screen.queryByTestId('artist-ai-page-drawer')).not.toBeInTheDocument();
+        });
+      } finally {
+        localStorage.removeItem('user');
+      }
+    });
+
+    it('defaults to page mode on initial load when full-page artwork is newer than panel artwork, and respects manual override', async () => {
+      localStorage.setItem('user', JSON.stringify({ id: 'artist-1' }));
+      try {
+        setupTwoPageDesk({
+          page1Artworks: [
+            {
+              id: 'old-pnl',
+              assetId: 'a1',
+              chapterId: 'chap-1',
+              pageId: page1Id,
+              panelId: p1Panel1Id,
+              pipelineStageId: stageId,
+              versionNumber: 5,
+              fileName: 'old-panel.png',
+              contentType: 'image/png',
+              sizeBytes: 1024,
+              sha256: 's1',
+              reused: false,
+              uploadedByUserId: 'artist-1',
+              createdAt: '2026-12-01T08:00:00Z',
+            },
+            {
+              id: 'newer-page',
+              assetId: 'a2',
+              chapterId: 'chap-1',
+              pageId: page1Id,
+              panelId: null,
+              pipelineStageId: stageId,
+              versionNumber: 1,
+              fileName: 'newer-full-page.png',
+              contentType: 'image/png',
+              sizeBytes: 2048,
+              sha256: 's2',
+              reused: false,
+              uploadedByUserId: 'artist-1',
+              createdAt: '2026-12-01T10:00:00Z',
+            },
+          ],
+          page2Artworks: [
+            {
+              id: 'older-page',
+              assetId: 'a3',
+              chapterId: 'chap-1',
+              pageId: page2Id,
+              panelId: null,
+              pipelineStageId: stageId,
+              versionNumber: 1,
+              fileName: 'older-full-page.png',
+              contentType: 'image/png',
+              sizeBytes: 2048,
+              sha256: 's3',
+              reused: false,
+              uploadedByUserId: 'artist-1',
+              createdAt: '2026-12-01T07:00:00Z',
+            },
+            {
+              id: 'newer-pnl',
+              assetId: 'a4',
+              chapterId: 'chap-1',
+              pageId: page2Id,
+              panelId: p2Panel1Id,
+              pipelineStageId: stageId,
+              versionNumber: 2,
+              fileName: 'newer-panel.png',
+              contentType: 'image/png',
+              sizeBytes: 1024,
+              sha256: 's4',
+              reused: false,
+              uploadedByUserId: 'artist-1',
+              createdAt: '2026-12-01T11:00:00Z',
+            },
+          ],
+        });
+
+        renderDesk();
+
+        await waitFor(() => {
+          expect(screen.getByTestId('upload-mode-page')).toHaveAttribute('aria-pressed', 'true');
+          expect(screen.getByAltText('newer-full-page.png')).toBeInTheDocument();
+        });
+
+        // User clicks panel mode manually -> choice sticks
+        fireEvent.click(screen.getByTestId('upload-mode-panel'));
+        expect(screen.getByTestId('upload-mode-panel')).toHaveAttribute('aria-pressed', 'true');
+
+        // Switch to page 2 (panel artwork newer) -> defaults to panel mode
+        fireEvent.click(screen.getByTestId('canva-page-card-2').querySelector('[role="button"]')!);
+        await waitFor(() => {
+          expect(screen.getByTestId('upload-mode-panel')).toHaveAttribute('aria-pressed', 'true');
+        });
+
+        // Back to page 1 -> manual choice ('panel') still retained
+        fireEvent.click(screen.getByTestId('canva-page-card-1').querySelector('[role="button"]')!);
+        await waitFor(() => {
+          expect(screen.getByTestId('upload-mode-panel')).toHaveAttribute('aria-pressed', 'true');
+        });
+      } finally {
+        localStorage.removeItem('user');
+      }
+    });
+
+    it('keeps unsaved manual blob sketch intact when useDraft fails, and does not clear page-2 panel selection when page-1 useDraft resolves after switching page', async () => {
+      localStorage.setItem('user', JSON.stringify({ id: 'artist-1' }));
+      const realCreateObjectUrl = URL.createObjectURL;
+      const realRevokeObjectUrl = URL.revokeObjectURL;
+      URL.createObjectURL = vi.fn().mockReturnValue('blob:unsaved-manual');
+      URL.revokeObjectURL = vi.fn();
+      try {
+        setupTwoPageDesk({ page1Artworks: [], page2Artworks: [] });
+        vi.spyOn(aiImageDraftsService, 'getPageEstimate').mockResolvedValue({
+          estimatedTokens: 1000,
+          reservedTokens: 1200,
+          remainingTokens: 5000,
+          triesUsed: 1,
+          triesLimit: 5,
+          reasons: [],
+          canGenerate: true,
+        });
+        vi.spyOn(aiImageDraftsService, 'listPageDrafts').mockImplementation(async (_c, pageId) => [
+          {
+            id: `draft-${pageId}`,
+            seriesId: 'ser-1',
+            chapterId: 'chap-1',
+            pageId,
+            panelId: null,
+            pipelineStageId: stageId,
+            kind: 'Page',
+            tool: 'TextToImage',
+            purpose: 'Draft',
+            backgroundOnly: false,
+            status: 'Ready',
+            requestedByUserId: 'artist-1',
+            prompt: '',
+            promptTemplate: '',
+            bibleRevisionIdsJson: '[]',
+            referenceEntryIdsJson: '[]',
+            provider: 'gemini',
+            model: 'gemini-image',
+            createdAt: '2026-12-01T09:00:00Z',
+            editablePrompt: '',
+            lockedConstraints: '',
+          },
+        ]);
+
+        let rejectFirstUse!: (err: Error) => void;
+        let resolveSecondUse!: (asset: any) => void;
+        vi.spyOn(aiImageDraftsService, 'useDraft')
+          .mockImplementationOnce(
+            () =>
+              new Promise((_res, rej) => {
+                rejectFirstUse = rej;
+              }),
+          )
+          .mockImplementationOnce(
+            () =>
+              new Promise((res) => {
+                resolveSecondUse = res;
+              }),
+          );
+
+        renderDesk();
+        await waitFor(() => {
+          expect(screen.getByTestId('upload-mode-page')).toBeInTheDocument();
+        });
+
+        // Upload unsaved manual full-page sketch (blob:) on page 1 via toolbar file input
+        fireEvent.click(screen.getByTestId('upload-mode-page'));
+        const toolbar = screen.getByTestId('artist-layout-toolbar');
+        const toolbarFileInput = toolbar.querySelector('input[type="file"]') as HTMLInputElement;
+        fireEvent.change(toolbarFileInput, {
+          target: {
+            files: [new File(['manual'], 'unsaved-manual.png', { type: 'image/png' })],
+          },
+        });
+        expect(await screen.findByAltText('unsaved-manual.png')).toBeInTheDocument();
+
+        // Open AI drawer and click Use -> confirms unsaved replacement -> fails -> blob sketch MUST remain
+        fireEvent.click(await screen.findByTestId('artist-ai-page-open-btn'));
+        fireEvent.click(await screen.findByTestId(`ai-page-draft-use-draft-${page1Id}`));
+        await screen.findByText('Thay ảnh tay chưa lưu?');
+        fireEvent.click(screen.getByTestId('confirm-accept-btn'));
+
+        await waitFor(() => {
+          expect(aiImageDraftsService.useDraft).toHaveBeenCalledTimes(1);
+        });
+        await act(async () => {
+          rejectFirstUse(new Error('Network error'));
+        });
+        await waitFor(() => {
+          expect(screen.getByTestId('ai-page-submit-error')).toBeInTheDocument();
+        });
+        expect(screen.getByAltText('unsaved-manual.png')).toBeInTheDocument();
+        expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+
+        // Now start Use again, switch to page 2, select panel 1 on page 2, then resolve page 1 Use
+        fireEvent.click(screen.getByTestId(`ai-page-draft-use-draft-${page1Id}`));
+        await screen.findByText('Thay ảnh tay chưa lưu?');
+        fireEvent.click(screen.getByTestId('confirm-accept-btn'));
+
+        await waitFor(() => {
+          expect(aiImageDraftsService.useDraft).toHaveBeenCalledTimes(2);
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Đóng ngăn AI vẽ trang' }));
+        fireEvent.click(screen.getByTestId('canva-page-card-2').querySelector('[role="button"]')!);
+        await waitFor(() => {
+          expect(screen.getByTestId('canva-page-counter')).toHaveTextContent('2 / 2');
+        });
+        fireEvent.click(screen.getByTestId('canvas-panel-frame-1'));
+        expect(screen.getByTestId('canvas-panel-frame-1')).toHaveAttribute(
+          'data-panel-selected',
+          'true',
+        );
+
+        await act(async () => {
+          resolveSecondUse({
+            id: 'ai-page-p1',
+            assetId: 'asset-ap1',
+            chapterId: 'chap-1',
+            pageId: page1Id,
+            panelId: null,
+            pipelineStageId: stageId,
+            versionNumber: 1,
+            fileName: 'ai-p1.png',
+            contentType: 'image/png',
+            sizeBytes: 2048,
+            sha256: 'sha-ap1',
+            reused: false,
+            uploadedByUserId: 'artist-1',
+            createdAt: '2026-12-01T10:00:00Z',
+          });
+        });
+
+        // Page 2's selected panel MUST NOT be cleared when page 1 finishes
+        expect(screen.getByTestId('canvas-panel-frame-1')).toHaveAttribute(
+          'data-panel-selected',
+          'true',
+        );
+        expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:unsaved-manual');
+      } finally {
+        URL.createObjectURL = realCreateObjectUrl;
+        URL.revokeObjectURL = realRevokeObjectUrl;
+        localStorage.removeItem('user');
+      }
+    });
+
+    it('preserves pendingUpload panel artwork when useDraft fails', async () => {
+      localStorage.setItem('user', JSON.stringify({ id: 'artist-1' }));
+      const pencilStageId = '66666666-6666-6666-6666-666666666666';
+      const tplId = '77777777-7777-7777-7777-777777777777';
+      const realCreateObjectUrl = URL.createObjectURL;
+      const realRevokeObjectUrl = URL.revokeObjectURL;
+      let blobCounter = 0;
+      URL.createObjectURL = vi.fn(() => `blob:pending-panel-${++blobCounter}`);
+      URL.revokeObjectURL = vi.fn();
+      vi.stubGlobal(
+        'Image',
+        class {
+          naturalWidth = 1080;
+          naturalHeight = 1620;
+          width = 1080;
+          height = 1620;
+          complete = false;
+          onload: (() => void) | null = null;
+          onerror: (() => void) | null = null;
+          decode = async () => undefined;
+          set src(_value: string) {
+            queueMicrotask(() => this.onload?.());
+          }
+        },
+      );
+      try {
+        vi.spyOn(seriesService, 'getSeriesById').mockResolvedValue({
+          id: 'ser-1',
+          workspaceId: 'ws-1',
+          title: 'Truyện thử',
+          readingDirection: 0,
+          genre: 'Action',
+          format: 'Manga',
+          createdAt: '2026-01-01T00:00:00Z',
+          chaptersCount: 1,
+          chapters: [],
+        });
+        vi.spyOn(chapterService, 'getChaptersBySeries').mockResolvedValue({
+          items: [
+            {
+              id: 'chap-1',
+              seriesId: 'ser-1',
+              chapterNumber: 1,
+              title: 'Chương 1',
+              status: 'InProduction',
+              isScriptFrozen: true,
+            },
+          ],
+          totalCount: 1,
+          pageIndex: 1,
+          pageSize: 50,
+          totalPages: 1,
+        } as any);
+        vi.spyOn(pipelineService, 'getSeriesPipeline').mockResolvedValue({
+          id: 'pipe-1',
+          stages: [
+            {
+              id: pencilStageId,
+              name: 'Pencil',
+              slug: 'pencil',
+              stageOrder: 1,
+              allowedRole: 'Artist',
+            },
+          ],
+        } as any);
+        vi.spyOn(pageService, 'getPagesByChapter').mockResolvedValue([
+          {
+            id: page1Id,
+            chapterId: 'chap-1',
+            pageNumber: 1,
+            widthPx: 1200,
+            heightPx: 1800,
+            layoutFormat: 'B5',
+            dpi: 300,
+            elementsCount: 0,
+          },
+        ] as any);
+        vi.spyOn(panelService, 'getPanelsByPage').mockResolvedValue([]);
+        vi.spyOn(artworkService, 'getArtworks').mockResolvedValue([]);
+        const uploadSpy = vi.spyOn(artworkService, 'uploadArtwork').mockResolvedValue({} as any);
+        vi.spyOn(frameTemplateService, 'getFrameTemplates').mockResolvedValueOnce([
+          {
+            id: tplId,
+            workspaceId: 'ws-1',
+            name: 'Mẫu 1 khung',
+            layoutFormat: 'StandardPage',
+            isBuiltIn: false,
+            panelCount: 1,
+            slots: [{ x: 0.05, y: 0.05, w: 0.9, h: 0.9, borderless: false }],
+            createdAt: '2026-01-01T00:00:00Z',
+          },
+        ]);
+        vi.spyOn(assignmentService, 'getTaskGrid').mockResolvedValue({
+          chapterId: 'chap-1',
+          stages: [{ id: pencilStageId, name: 'Pencil', stageOrder: 1, allowedRole: 'Artist' }],
+          pages: [{ id: page1Id, pageNumber: 1 }],
+          lots: [],
+          tasks: [
+            {
+              id: 'task-pencil-1',
+              pipelineStageId: pencilStageId,
+              pageId: page1Id,
+              status: 'InProgress',
+              assigneeUserId: 'artist-1',
+              isInputOutdated: false,
+              isStartable: false,
+            },
+          ],
+        } as any);
+        vi.spyOn(aiImageDraftsService, 'getPageEstimate').mockResolvedValue({
+          estimatedTokens: 1000,
+          reservedTokens: 1200,
+          remainingTokens: 5000,
+          triesUsed: 1,
+          triesLimit: 5,
+          reasons: [],
+          canGenerate: true,
+        });
+        vi.spyOn(aiImageDraftsService, 'listPageDrafts').mockResolvedValue([
+          {
+            id: 'draft-pending',
+            seriesId: 'ser-1',
+            chapterId: 'chap-1',
+            pageId: page1Id,
+            panelId: null,
+            pipelineStageId: pencilStageId,
+            kind: 'Page',
+            tool: 'TextToImage',
+            purpose: 'Draft',
+            backgroundOnly: false,
+            status: 'Ready',
+            requestedByUserId: 'artist-1',
+            prompt: '',
+            promptTemplate: '',
+            bibleRevisionIdsJson: '[]',
+            referenceEntryIdsJson: '[]',
+            provider: 'gemini',
+            model: 'gemini-image',
+            createdAt: '2026-12-01T09:00:00Z',
+            editablePrompt: '',
+            lockedConstraints: '',
+          },
+        ]);
+        vi.spyOn(aiImageDraftsService, 'useDraft').mockRejectedValueOnce(new Error('Server error'));
+
+        render(
+          <MemoryRouter
+            initialEntries={[
+              buildArtistDeskUrl('ws-1', 'ser-1', { chapterId: 'chap-1', stageId: pencilStageId }),
+            ]}
+          >
+            <ToastProvider>
+              <ConfirmProvider>
+                <Routes>
+                  <Route
+                    path='/workspaces/:workspaceId/series/:seriesId/artist/desk'
+                    element={<ArtistDeskView workspaceRole='ARTIST' initialScriptLines={[]} />}
+                  />
+                </Routes>
+              </ConfirmProvider>
+            </ToastProvider>
+          </MemoryRouter>,
+        );
+
+        fireEvent.click(screen.getByTestId('canva-tab-templates'));
+        fireEvent.click(await screen.findByTestId(`canva-template-card-${tplId}`));
+        fireEvent.click(await screen.findByTestId('upload-mode-panel'));
+
+        fireEvent.drop(await screen.findByTestId('panel-dropzone-1'), {
+          dataTransfer: { files: [new File(['art'], 'pending-panel.png', { type: 'image/png' })] },
+        });
+        const pendingImg = (await screen.findByAltText('pending-panel.png')) as HTMLImageElement;
+        expect(pendingImg).toBeInTheDocument();
+        const pendingBlobUrl = pendingImg.src;
+        expect(pendingBlobUrl).toMatch(/^blob:pending-panel-/);
+        expect(uploadSpy).not.toHaveBeenCalled();
+
+        fireEvent.click(await screen.findByTestId('artist-ai-page-open-btn'));
+        fireEvent.click(await screen.findByTestId('ai-page-draft-use-draft-pending'));
+        await screen.findByText('Thay ảnh tay chưa lưu?');
+        fireEvent.click(screen.getByTestId('confirm-accept-btn'));
+
+        await waitFor(() => {
+          expect(screen.getByTestId('ai-page-submit-error')).toBeInTheDocument();
+        });
+        expect(screen.getByAltText('pending-panel.png')).toBeInTheDocument();
+        expect(URL.revokeObjectURL).not.toHaveBeenCalledWith(pendingBlobUrl);
+      } finally {
+        vi.unstubAllGlobals();
+        URL.createObjectURL = realCreateObjectUrl;
+        URL.revokeObjectURL = realRevokeObjectUrl;
         localStorage.removeItem('user');
       }
     });

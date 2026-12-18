@@ -109,6 +109,15 @@ export interface AiImageDraftDto {
   countsTowardTryLimit?: boolean | null;
 }
 
+export interface UseAiImageDraftRequest {
+  acceptOutdatedContent?: boolean;
+}
+
+export interface DownloadAiImageDraftResult {
+  blob: Blob;
+  fileName: string;
+}
+
 export interface CreateBibleAiImageDraftRequest {
   instruction?: string | null;
   parentDraftId?: string | null;
@@ -207,8 +216,13 @@ export interface AiImageUsageDto {
 export class AiImageApiError extends Error {
   code?: string;
   status?: number;
-  details?: Record<string, any>;
-  constructor(message: string, code?: string, status?: number, details?: Record<string, any>) {
+  details?: Record<string, any> | AiImageCheckIssue[];
+  constructor(
+    message: string,
+    code?: string,
+    status?: number,
+    details?: Record<string, any> | AiImageCheckIssue[],
+  ) {
     super(message);
     this.code = code;
     this.status = status;
@@ -320,6 +334,43 @@ async function toBlobAwareError(error: any, fallback: string): Promise<AiImageAp
   return toError(error, fallback);
 }
 
+function extensionFromMimeType(mimeType?: string | null): string {
+  const normalized = mimeType?.split(';')[0]?.trim().toLowerCase();
+  if (normalized === 'image/jpeg' || normalized === 'image/jpg') return 'jpg';
+  if (normalized === 'image/webp') return 'webp';
+  if (normalized === 'image/png') return 'png';
+  return 'png';
+}
+
+function parseContentDispositionFileName(header?: string | null): string | null {
+  if (!header) return null;
+  const extMatch = header.match(/filename\*\s*=\s*(?:UTF-8''|utf-8'')([^;\r\n]+)/i);
+  const plainMatch =
+    extMatch ??
+    header.match(/filename\s*=\s*"([^"\r\n]+)"/i) ??
+    header.match(/filename\s*=\s*'([^'\r\n]+)'/i) ??
+    header.match(/filename\s*=\s*([^;\r\n]+)/i);
+  const raw = plainMatch?.[1]?.trim();
+  if (!raw) return null;
+  let decoded = raw;
+  try {
+    decoded = decodeURIComponent(raw);
+  } catch {
+    decoded = raw;
+  }
+  const sanitized = decoded.replace(/[/\\]/g, '').trim();
+  return sanitized || null;
+}
+
+function buildFallbackDraftFileName(
+  blobType?: string | null,
+  fallback?: { pageNumber?: number | null; draftNumber?: number | null },
+): string {
+  const pagePart = fallback?.pageNumber != null ? String(fallback.pageNumber) : '0';
+  const draftPart = fallback?.draftNumber != null ? String(fallback.draftNumber) : '1';
+  return `ai-trang-${pagePart}-${draftPart}.${extensionFromMimeType(blobType)}`;
+}
+
 export const aiImageDraftsService = {
   /** Đường dẫn ảnh nháp để truyền cho <AuthenticatedImage> (dùng Bearer/cookie, không để token trên URL). */
   getDraftImagePath(seriesId: string, draftId: string): string {
@@ -406,6 +457,50 @@ export const aiImageDraftsService = {
       return res.data;
     } catch (e) {
       throw toError(e, translate('errors.services.aiImage.discardFailed'));
+    }
+  },
+
+  /** POST /api/series/{seriesId}/ai-image-drafts/{draftId}/use → 200 AssetReferenceDto */
+  async useDraft(
+    seriesId: string,
+    draftId: string,
+    options?: UseAiImageDraftRequest,
+  ): Promise<AssetReferenceDto> {
+    try {
+      const body: UseAiImageDraftRequest =
+        options?.acceptOutdatedContent !== undefined
+          ? { acceptOutdatedContent: options.acceptOutdatedContent }
+          : {};
+      const res = await axiosClient.post<AssetReferenceDto>(
+        `/series/${seriesId}/ai-image-drafts/${draftId}/use`,
+        body,
+      );
+      return res.data;
+    } catch (e) {
+      throw toError(e, translate('errors.services.aiImage.useFailed'));
+    }
+  },
+
+  /** POST /api/series/{seriesId}/ai-image-drafts/{draftId}/download → 200 file ảnh gốc (blob). */
+  async downloadDraft(
+    seriesId: string,
+    draftId: string,
+    fallback?: { pageNumber?: number | null; draftNumber?: number | null },
+  ): Promise<DownloadAiImageDraftResult> {
+    try {
+      const res = await axiosClient.post<Blob>(
+        `/series/${seriesId}/ai-image-drafts/${draftId}/download`,
+        null,
+        { responseType: 'blob' },
+      );
+      const header =
+        res.headers?.['content-disposition'] ?? res.headers?.['Content-Disposition'] ?? null;
+      const fileName =
+        parseContentDispositionFileName(typeof header === 'string' ? header : null) ??
+        buildFallbackDraftFileName(res.data?.type, fallback);
+      return { blob: res.data, fileName };
+    } catch (e) {
+      throw await toBlobAwareError(e, translate('errors.services.aiImage.downloadFailed'));
     }
   },
 

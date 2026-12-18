@@ -184,6 +184,7 @@
       "listFailed": "Không thể tải danh sách nháp ảnh AI.",
       "downloadFailed": "Không thể tải ảnh nháp AI.",
       "discardFailed": "Không thể bỏ nháp ảnh AI.",
+      "useFailed": "Không thể dùng nháp ảnh AI.",
       "regenerateFailed": "Không thể sinh lại ảnh AI.",
       "versionGraphFailed": "Không thể tải đồ thị phiên bản AI.",
       "usageFailed": "Không thể tải thống kê chi phí AI sinh ảnh.",

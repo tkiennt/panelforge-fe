@@ -2,8 +2,10 @@ import React, { useState } from 'react';
 import {
   AlertCircle,
   AlertTriangle,
+  Check,
   CheckCircle2,
   Clock3,
+  Download,
   Eye,
   Paintbrush,
   PenLine,
@@ -99,6 +101,8 @@ export interface ArtistAiPageDraftCardProps {
   pageHeightPx?: number | null;
   seriesId: string;
   messageContext: AiPageMessageContext;
+  isUsing?: boolean;
+  isDownloading?: boolean;
   isRegenerating: boolean;
   isDiscarding: boolean;
   onSelectPanel: (panelId: string) => void;
@@ -106,6 +110,8 @@ export interface ArtistAiPageDraftCardProps {
   onOpenLayoutEditor?: () => void;
   onFocusInstruction: (prefill?: string) => void;
   onPreviewImage: (preview: { imageUrl: string; title: string }) => void;
+  onUse?: (draft: AiImageDraftDto) => void;
+  onDownload?: (draft: AiImageDraftDto, draftNumber: number) => void;
   onRegenerate: (draftId: string, instruction: string) => Promise<boolean>;
   onDiscard: (draftId: string) => void;
 }
@@ -163,6 +169,8 @@ export const ArtistAiPageDraftCard: React.FC<ArtistAiPageDraftCardProps> = ({
   pageHeightPx,
   seriesId,
   messageContext,
+  isUsing = false,
+  isDownloading = false,
   isRegenerating,
   isDiscarding,
   onSelectPanel,
@@ -170,6 +178,8 @@ export const ArtistAiPageDraftCard: React.FC<ArtistAiPageDraftCardProps> = ({
   onOpenLayoutEditor,
   onFocusInstruction,
   onPreviewImage,
+  onUse,
+  onDownload,
   onRegenerate,
   onDiscard,
 }) => {
@@ -181,9 +191,12 @@ export const ArtistAiPageDraftCard: React.FC<ArtistAiPageDraftCardProps> = ({
 
   const imagePath = aiImageDraftsService.getDraftImagePath(seriesId, draft.id);
   const hasImage = draft.status === 'Ready' || draft.status === 'Used';
+  const canUse = draft.status === 'Ready';
+  const canDownload = draft.status === 'Ready' || draft.status === 'Used';
   const canRegenerate =
     draft.status === 'Ready' || draft.status === 'Failed' || draft.status === 'Used';
   const canDiscard = draft.status === 'Ready' || draft.status === 'Failed';
+  const isCardBusy = Boolean(isUsing || isDownloading || isRegenerating || isDiscarding);
   const displayWidth = pageWidthPx && pageWidthPx > 0 ? pageWidthPx : 800;
   const displayHeight = pageHeightPx && pageHeightPx > 0 ? pageHeightPx : 1131;
 
@@ -219,7 +232,7 @@ export const ArtistAiPageDraftCard: React.FC<ArtistAiPageDraftCardProps> = ({
 
   const handleRegenSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (isRegenerating) return;
+    if (isCardBusy) return;
     const ok = await onRegenerate(draft.id, regenInstruction);
     if (ok) {
       setIsRegenOpen(false);
@@ -240,6 +253,7 @@ export const ArtistAiPageDraftCard: React.FC<ArtistAiPageDraftCardProps> = ({
       return;
     }
     if (cta === 'regenerate' || cta === 'retryGenerate') {
+      if (isCardBusy) return;
       setRegenInstruction(draft.instruction ?? '');
       setIsRegenOpen(true);
       return;
@@ -270,6 +284,19 @@ export const ArtistAiPageDraftCard: React.FC<ArtistAiPageDraftCardProps> = ({
 
   const blockingErrors = draft.checkResult?.blockingErrors ?? [];
   const warnings = draft.checkResult?.warnings ?? [];
+  const hasBlockingErrors = blockingErrors.length > 0;
+  const isInputOutdated = draft.inputIsCurrent === false;
+  const isUseDisabled = hasBlockingErrors || isInputOutdated || isCardBusy;
+  const isDownloadDisabled = isInputOutdated || isCardBusy;
+  const useBlockingReasonId = `ai-page-draft-use-blocked-reason-${draft.id}`;
+  const useOutdatedReasonId = `ai-page-draft-use-outdated-reason-${draft.id}`;
+  const useDescribedBy =
+    [
+      canUse && hasBlockingErrors ? useBlockingReasonId : null,
+      (canUse || canDownload) && isInputOutdated ? useOutdatedReasonId : null,
+    ]
+      .filter(Boolean)
+      .join(' ') || undefined;
   const failureMapped = draft.status === 'Failed' ? mapDraftFailure(draft, messageContext) : null;
 
   return (
@@ -398,37 +425,91 @@ export const ArtistAiPageDraftCard: React.FC<ArtistAiPageDraftCardProps> = ({
         </div>
       )}
 
-      {(canRegenerate || canDiscard) && (
-        <div className='flex flex-wrap items-center justify-between gap-2 border-t border-studio-line-soft pt-2'>
-          {canRegenerate && (
-            <Button
-              size='sm'
-              variant='secondary'
-              onClick={() => {
-                setRegenInstruction(draft.instruction ?? '');
-                setIsRegenOpen((open) => !open);
-              }}
-              disabled={isRegenerating || isDiscarding}
-              leadingIcon={<Paintbrush className='size-3.5' aria-hidden='true' />}
-              data-testid={`ai-page-draft-regen-toggle-${draft.id}`}
-              className='rounded-md'
+      {(canUse || canDownload || canRegenerate || canDiscard) && (
+        <div className='space-y-2 border-t border-studio-line-soft pt-2'>
+          <div className='flex flex-wrap items-center justify-between gap-2'>
+            <div className='flex flex-wrap items-center gap-2'>
+              {canUse && onUse && (
+                <Button
+                  size='sm'
+                  variant='primary'
+                  onClick={() => onUse(draft)}
+                  loading={isUsing}
+                  disabled={isUseDisabled}
+                  aria-describedby={useDescribedBy}
+                  leadingIcon={<Check className='size-3.5' aria-hidden='true' />}
+                  data-testid={`ai-page-draft-use-${draft.id}`}
+                  className='rounded-md'
+                >
+                  {isUsing ? t('aiPage.usingBtn') : t('aiPage.useBtn')}
+                </Button>
+              )}
+              {canDownload && onDownload && (
+                <Button
+                  size='sm'
+                  variant='secondary'
+                  onClick={() => onDownload(draft, draftNumber)}
+                  loading={isDownloading}
+                  disabled={isDownloadDisabled}
+                  aria-describedby={isInputOutdated ? useOutdatedReasonId : undefined}
+                  leadingIcon={<Download className='size-3.5' aria-hidden='true' />}
+                  data-testid={`ai-page-draft-download-${draft.id}`}
+                  className='rounded-md'
+                >
+                  {isDownloading ? t('aiPage.downloadingBtn') : t('aiPage.downloadBtn')}
+                </Button>
+              )}
+              {canRegenerate && (
+                <Button
+                  size='sm'
+                  variant='secondary'
+                  onClick={() => {
+                    setRegenInstruction(draft.instruction ?? '');
+                    setIsRegenOpen((open) => !open);
+                  }}
+                  disabled={isCardBusy}
+                  leadingIcon={<Paintbrush className='size-3.5' aria-hidden='true' />}
+                  data-testid={`ai-page-draft-regen-toggle-${draft.id}`}
+                  className='rounded-md'
+                >
+                  {t('aiPage.regenerateBtn')}
+                </Button>
+              )}
+            </div>
+            {canDiscard && (
+              <Button
+                size='sm'
+                variant='ghost'
+                onClick={() => onDiscard(draft.id)}
+                loading={isDiscarding}
+                disabled={isCardBusy}
+                leadingIcon={<Trash2 className='size-3.5' aria-hidden='true' />}
+                data-testid={`ai-page-draft-discard-${draft.id}`}
+                className='rounded-md text-rose-700 hover:bg-rose-50'
+              >
+                {isDiscarding ? t('aiPage.discardingBtn') : t('aiPage.discardBtn')}
+              </Button>
+            )}
+          </div>
+          {canUse && hasBlockingErrors && (
+            <p
+              id={useBlockingReasonId}
+              data-testid={`ai-page-draft-use-blocked-reason-${draft.id}`}
+              className='flex items-start gap-1.5 text-xs text-rose-700'
             >
-              {t('aiPage.regenerateBtn')}
-            </Button>
+              <AlertCircle className='mt-0.5 size-3.5 shrink-0' aria-hidden='true' />
+              <span>{t('aiPage.useLockedBlockingHint')}</span>
+            </p>
           )}
-          {canDiscard && (
-            <Button
-              size='sm'
-              variant='ghost'
-              onClick={() => onDiscard(draft.id)}
-              loading={isDiscarding}
-              disabled={isRegenerating || isDiscarding}
-              leadingIcon={<Trash2 className='size-3.5' aria-hidden='true' />}
-              data-testid={`ai-page-draft-discard-${draft.id}`}
-              className='rounded-md text-rose-700 hover:bg-rose-50'
+          {(canUse || canDownload) && isInputOutdated && (
+            <p
+              id={useOutdatedReasonId}
+              data-testid={`ai-page-draft-use-outdated-reason-${draft.id}`}
+              className='flex items-start gap-1.5 text-xs text-amber-800'
             >
-              {isDiscarding ? t('aiPage.discardingBtn') : t('aiPage.discardBtn')}
-            </Button>
+              <AlertTriangle className='mt-0.5 size-3.5 shrink-0' aria-hidden='true' />
+              <span>{t('aiPage.useLockedInputOutdatedHint')}</span>
+            </p>
           )}
         </div>
       )}
@@ -471,7 +552,7 @@ export const ArtistAiPageDraftCard: React.FC<ArtistAiPageDraftCardProps> = ({
               size='sm'
               variant='ghost'
               onClick={() => setIsRegenOpen(false)}
-              disabled={isRegenerating}
+              disabled={isCardBusy}
               className='rounded-md'
             >
               {t('aiPage.cancelBtn')}
@@ -481,7 +562,7 @@ export const ArtistAiPageDraftCard: React.FC<ArtistAiPageDraftCardProps> = ({
               size='sm'
               variant='primary'
               loading={isRegenerating}
-              disabled={isRegenerating}
+              disabled={isCardBusy}
               data-testid={`ai-page-draft-regen-submit-${draft.id}`}
               className='rounded-md'
             >
