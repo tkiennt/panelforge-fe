@@ -3337,4 +3337,252 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
       }
     });
   });
+
+  describe('TASK-456.15: màn Artist hiện đúng artwork cả trang trên trang có khung', () => {
+    it('hiển thị lớp khung chọn được, dùng đúng tỉ lệ trang và chuyển đổi thanh phiên bản cả trang <-> khung mà không hiện 2 thanh', async () => {
+      const page1Id = '11111111-1111-1111-1111-111111111111';
+      const panel1Id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa';
+      const panel2Id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
+      const stageId = 'stage-ink-1';
+
+      Element.prototype.scrollIntoView = vi.fn();
+      localStorage.setItem('user', JSON.stringify({ id: 'artist-1', fullName: 'Họa sĩ A' }));
+      try {
+        vi.spyOn(seriesService, 'getSeriesById').mockResolvedValue({
+          id: 'ser-1',
+          workspaceId: 'ws-1',
+          title: 'Truyện thử',
+          readingDirection: 0,
+          genre: 'Action',
+          format: 'Manga',
+          createdAt: '2026-01-01T00:00:00Z',
+          chaptersCount: 1,
+          chapters: [],
+        });
+        vi.spyOn(chapterService, 'getChaptersBySeries').mockResolvedValue({
+          items: [
+            {
+              id: 'chap-1',
+              seriesId: 'ser-1',
+              chapterNumber: 1,
+              title: 'Chương 1',
+              status: 'InProduction',
+              isScriptFrozen: true,
+            },
+          ],
+          totalCount: 1,
+          pageIndex: 1,
+          pageSize: 50,
+          totalPages: 1,
+        } as any);
+        vi.spyOn(pipelineService, 'getSeriesPipeline').mockResolvedValue({
+          id: 'pipe-1',
+          stages: [{ id: stageId, name: 'Ink', stageOrder: 2, allowedRole: 'Artist' }],
+        } as any);
+        vi.spyOn(pageService, 'getPagesByChapter').mockResolvedValue([
+          {
+            id: page1Id,
+            chapterId: 'chap-1',
+            pageNumber: 1,
+            widthPx: 2400,
+            heightPx: 1600,
+            layoutFormat: 'LANDSCAPE',
+            dpi: 300,
+            elementsCount: 2,
+          },
+        ] as any);
+        vi.spyOn(panelService, 'getPanelsByPage').mockResolvedValue([
+          {
+            id: panel1Id,
+            pageId: page1Id,
+            panelNumber: 1,
+            readingOrder: 1,
+            boundingBox: JSON.stringify({
+              normalized: { x: 0.05, y: 0.05, w: 0.4, h: 0.9, coordinateSpace: 'page' },
+            }),
+          },
+          {
+            id: panel2Id,
+            pageId: page1Id,
+            panelNumber: 2,
+            readingOrder: 2,
+            boundingBox: JSON.stringify({
+              normalized: { x: 0.55, y: 0.05, w: 0.4, h: 0.9, coordinateSpace: 'page' },
+            }),
+          },
+        ] as any);
+        vi.spyOn(artworkService, 'getArtworks').mockResolvedValue([
+          {
+            id: 'page-v1',
+            assetId: 'asset-pv1',
+            chapterId: 'chap-1',
+            pageId: page1Id,
+            panelId: null,
+            pipelineStageId: stageId,
+            versionNumber: 1,
+            fileName: 'full_page_v1.png',
+            contentType: 'image/png',
+            sizeBytes: 2048,
+            sha256: 'sha-pv1',
+            reused: false,
+            uploadedByUserId: 'artist-1',
+            createdAt: '2026-12-01T08:00:00Z',
+          },
+          {
+            id: 'page-v2',
+            assetId: 'asset-pv2',
+            chapterId: 'chap-1',
+            pageId: page1Id,
+            panelId: null,
+            pipelineStageId: stageId,
+            versionNumber: 2,
+            fileName: 'full_page_v2.png',
+            contentType: 'image/png',
+            sizeBytes: 2048,
+            sha256: 'sha-pv2',
+            reused: false,
+            uploadedByUserId: 'artist-1',
+            createdAt: '2026-12-01T09:00:00Z',
+          },
+          {
+            id: 'pnl-v1',
+            assetId: 'asset-pnl1',
+            chapterId: 'chap-1',
+            pageId: page1Id,
+            panelId: panel1Id,
+            pipelineStageId: stageId,
+            versionNumber: 1,
+            fileName: 'panel_1_v1.png',
+            contentType: 'image/png',
+            sizeBytes: 1024,
+            sha256: 'sha-pnl1',
+            reused: false,
+            uploadedByUserId: 'artist-1',
+            createdAt: '2026-12-01T08:30:00Z',
+          },
+          {
+            id: 'pnl-v2',
+            assetId: 'asset-pnl2',
+            chapterId: 'chap-1',
+            pageId: page1Id,
+            panelId: panel1Id,
+            pipelineStageId: stageId,
+            versionNumber: 2,
+            fileName: 'panel_1_v2.png',
+            contentType: 'image/png',
+            sizeBytes: 1024,
+            sha256: 'sha-pnl2',
+            reused: false,
+            uploadedByUserId: 'artist-1',
+            createdAt: '2026-12-01T08:45:00Z',
+          },
+        ] as any);
+        vi.spyOn(artworkService, 'getArtworkAccessLink').mockImplementation(async (_c, refId) => ({
+          url: `/api/assets/download?ref=${refId}`,
+          expiresAtUtc: new Date(Date.now() + 300000).toISOString(),
+        }));
+        const restoreSpy = vi.spyOn(artworkService, 'restoreArtworkVersion').mockResolvedValue({
+          id: 'page-v3',
+          assetId: 'asset-pv1',
+          chapterId: 'chap-1',
+          pageId: page1Id,
+          panelId: null,
+          pipelineStageId: stageId,
+          versionNumber: 3,
+          fileName: 'full_page_v1.png',
+          contentType: 'image/png',
+          sizeBytes: 2048,
+          sha256: 'sha-pv1',
+          reused: true,
+          uploadedByUserId: 'artist-1',
+          createdAt: '2026-12-01T10:00:00Z',
+        } as any);
+        vi.spyOn(assignmentService, 'getTaskGrid').mockResolvedValue({
+          chapterId: 'chap-1',
+          stages: [{ id: stageId, name: 'Ink', stageOrder: 2, allowedRole: 'Artist' }],
+          pages: [{ id: page1Id, pageNumber: 1 }],
+          lots: [],
+          tasks: [
+            {
+              id: 'task-1',
+              pipelineStageId: stageId,
+              pageId: page1Id,
+              status: 'InProgress',
+              assigneeUserId: 'artist-1',
+              isInputOutdated: false,
+              isStartable: false,
+            },
+          ],
+        } as any);
+
+        render(
+          <MemoryRouter
+            initialEntries={[buildArtistDeskUrl('ws-1', 'ser-1', { chapterId: 'chap-1', stageId })]}
+          >
+            <ToastProvider>
+              <ConfirmProvider>
+                <Routes>
+                  <Route
+                    path='/workspaces/:workspaceId/series/:seriesId/artist/desk'
+                    element={<ArtistDeskView workspaceRole='ARTIST' initialScriptLines={[]} />}
+                  />
+                </Routes>
+              </ConfirmProvider>
+            </ToastProvider>
+          </MemoryRouter>,
+        );
+
+        await waitFor(() => {
+          expect(screen.getByTestId('upload-mode-page')).toBeInTheDocument();
+          expect(screen.getByTestId('canvas-panel-frame-1')).toBeInTheDocument();
+        });
+
+        fireEvent.click(screen.getByTestId('upload-mode-page'));
+
+        // 1. Tỉ lệ trang thật 2400 / 1600 và ảnh cả trang không bị vẽ đè ảnh khung
+        const canvasFrame = screen.getByTestId('artist-canvas-frame');
+        expect(canvasFrame).toHaveAttribute('data-aspect-ratio', '2400 / 1600');
+        const fullPageImg = await screen.findByAltText('full_page_v2.png');
+        expect(fullPageImg).toHaveAttribute('width', '2400');
+        expect(fullPageImg).toHaveAttribute('height', '1600');
+        expect(fullPageImg.className).toContain('object-contain');
+        expect(screen.getByTestId('canvas-panel-frame-1')).toBeInTheDocument();
+        expect(screen.getByTestId('canvas-panel-frame-2')).toBeInTheDocument();
+        expect(screen.queryByTestId('composed-panel-image-1')).not.toBeInTheDocument();
+
+        // 2. Chưa chọn khung: hiện đúng một thanh phiên bản phạm vi Cả trang và khôi phục được
+        expect(screen.getAllByTestId('artwork-version-strip')).toHaveLength(1);
+        expect(screen.getByTestId('artwork-version-strip')).toHaveTextContent(/Cả trang/);
+        expect(screen.getByTestId('artwork-version-item-page-v1')).toBeInTheDocument();
+        expect(screen.getByTestId('artwork-version-item-page-v2')).toBeInTheDocument();
+        fireEvent.click(screen.getByTestId('artwork-version-item-page-v1'));
+        fireEvent.click(screen.getByTestId('artwork-version-restore-page-v1'));
+        await waitFor(() => expect(restoreSpy).toHaveBeenCalledWith('chap-1', 'page-v1'));
+
+        // 3. Bấm chọn khung 1: vẫn chỉ có 1 thanh phiên bản, đổi sang phạm vi khung 1
+        fireEvent.click(screen.getByTestId('canvas-panel-frame-1'));
+        expect(screen.getByTestId('canvas-panel-frame-1')).toHaveAttribute(
+          'data-panel-selected',
+          'true',
+        );
+        expect(screen.getAllByTestId('artwork-version-strip')).toHaveLength(1);
+        expect(screen.getByTestId('artwork-version-strip')).toHaveTextContent(/Khung #1/);
+        expect(screen.getByTestId('artwork-version-item-pnl-v1')).toBeInTheDocument();
+        expect(screen.getByTestId('artwork-version-item-pnl-v2')).toBeInTheDocument();
+        expect(screen.queryByTestId('artwork-version-item-page-v1')).not.toBeInTheDocument();
+
+        // 4. Bấm ra ngoài để bỏ chọn -> trở lại phạm vi Cả trang
+        fireEvent.click(screen.getByTestId('artist-canvas-fit-area'));
+        expect(screen.getByTestId('canvas-panel-frame-1')).toHaveAttribute(
+          'data-panel-selected',
+          'false',
+        );
+        expect(screen.getAllByTestId('artwork-version-strip')).toHaveLength(1);
+        expect(screen.getByTestId('artwork-version-strip')).toHaveTextContent(/Cả trang/);
+        expect(screen.getByTestId('artwork-version-item-page-v1')).toBeInTheDocument();
+      } finally {
+        localStorage.removeItem('user');
+      }
+    });
+  });
 });

@@ -120,6 +120,8 @@ import {
   getDeterministicColor,
   localizeArtistStageLabel,
   mapBibleCategory,
+  resolveArtworkVersionStripSlot,
+  resolvePanelOverlayDisplay,
   resolveStageKey,
 } from '../lib/artistDeskHelpers';
 import {
@@ -2300,6 +2302,22 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     () => (selectedPage ? stageArtworksByPageId[selectedPage.id] || [] : []),
     [selectedPage, stageArtworksByPageId],
   );
+  const panelOverlayDisplay = resolvePanelOverlayDisplay({
+    panelCount: currentPagePanels.length,
+    uploadMode: artworkUploadMode,
+    hasFullPageArtwork: Boolean(currentSketch),
+    isPageReadOnly,
+    isLetterStage,
+    isLettererRole,
+  });
+  const versionStripSlot = resolveArtworkVersionStripSlot({
+    hasChapterAndPage: Boolean(currentChapterId && selectedPage),
+    isLettererRole,
+    stageArtworks: currentPageStageArtworks,
+    panelCount: currentPagePanels.length,
+    selectedPanelId,
+    isSidebarDrawerOpen: Boolean(isSidebarDrawerOpen),
+  });
 
   const validateArtworkFile = useCallback(
     (file: File) => {
@@ -3802,6 +3820,8 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           <div className='flex-1 min-h-0 min-w-0 flex'>
             <ArtistCanvasViewport
               pageKey={selectedPageId || 'default'}
+              pageWidth={selectedPage?.widthPx}
+              pageHeight={selectedPage?.heightPx}
               zoomScale={zoomScale}
               sketch={currentSketch}
               hasPanels={currentPagePanels.length > 0}
@@ -3825,31 +3845,29 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
               }}
               onSaveLayout={handleSaveLayout}
             >
-              {currentPagePanels.length > 0 &&
-                (artworkUploadMode === 'panel' ||
-                  (artworkUploadMode === 'page' && !currentSketch)) && (
-                  <PanelFrameOverlay
-                    panels={currentPagePanels}
-                    pageWidth={selectedPage?.widthPx || 1200}
-                    pageHeight={selectedPage?.heightPx || 1800}
-                    templateCode={currentTemplate?.code}
-                    artworks={currentPageArtworks}
-                    isLayoutSaved={isCurrentPageLayoutSaved}
-                    mode={artworkUploadMode}
-                    showArtworksInPageMode={artworkUploadMode === 'page' && !currentSketch}
-                    uploadingPanelId={uploadingPanelId}
-                    canUploadArtwork={
-                      !isLetterStage && canUploadCurrentPageArtwork && artworkUploadMode === 'panel'
-                    }
-                    canSelectPanel={artworkUploadMode === 'panel' && !isPageReadOnly}
-                    selectedPanelId={selectedPanelId}
-                    flaggedPanelIds={flaggedPanelIdSet}
-                    onSelectPanel={handleCanvasSelectPanel}
-                    onUploadArtwork={handleUploadPanelArtwork}
-                    onRemoveArtwork={handleRemovePanelArtwork}
-                    onPreviewArtwork={setPreviewArtwork}
-                  />
-                )}
+              {panelOverlayDisplay.visible && (
+                <PanelFrameOverlay
+                  panels={currentPagePanels}
+                  pageWidth={selectedPage?.widthPx || 1200}
+                  pageHeight={selectedPage?.heightPx || 1800}
+                  templateCode={currentTemplate?.code}
+                  artworks={currentPageArtworks}
+                  isLayoutSaved={isCurrentPageLayoutSaved}
+                  mode={artworkUploadMode}
+                  showArtworksInPageMode={panelOverlayDisplay.showArtworksInPageMode}
+                  uploadingPanelId={uploadingPanelId}
+                  canUploadArtwork={
+                    !isLetterStage && canUploadCurrentPageArtwork && artworkUploadMode === 'panel'
+                  }
+                  canSelectPanel={panelOverlayDisplay.canSelectPanel}
+                  selectedPanelId={selectedPanelId}
+                  flaggedPanelIds={flaggedPanelIdSet}
+                  onSelectPanel={handleCanvasSelectPanel}
+                  onUploadArtwork={handleUploadPanelArtwork}
+                  onRemoveArtwork={handleRemovePanelArtwork}
+                  onPreviewArtwork={setPreviewArtwork}
+                />
+              )}
               {selectedPage && (
                 <ChangeRequestRegionOverlay
                   marks={currentPageChangeMarks}
@@ -3913,29 +3931,25 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                   onRemoveArtwork={handleRemovePanelArtwork}
                   onSave={handleSaveLayout}
                 >
-                  {currentChapterId &&
-                    selectedPage &&
-                    !isLettererRole &&
-                    currentPageStageArtworks.length > 0 &&
-                    selectedPanelId && (
-                      <ArtworkVersionStrip
-                        chapterId={currentChapterId}
-                        versions={currentPageStageArtworks}
-                        selectedPanelId={selectedPanelId}
-                        panels={currentPagePanels}
-                        canRestore={canUploadCurrentPageArtwork}
-                        isApprovedCell={isCurrentStageCellApproved}
-                        onRestored={async () => {
-                          await loadPageArtworks(currentChapterId, [selectedPage], currentStageId, {
-                            [selectedPage.id]: currentPagePanels,
-                          });
-                        }}
-                        onPreviewArtwork={setPreviewArtwork}
-                        onToast={(kind, title, desc) =>
-                          kind === 'success' ? toast.success(title, desc) : toast.error(title, desc)
-                        }
-                      />
-                    )}
+                  {versionStripSlot === 'inspector' && currentChapterId && selectedPage && (
+                    <ArtworkVersionStrip
+                      chapterId={currentChapterId}
+                      versions={currentPageStageArtworks}
+                      selectedPanelId={selectedPanelId}
+                      panels={currentPagePanels}
+                      canRestore={canUploadCurrentPageArtwork}
+                      isApprovedCell={isCurrentStageCellApproved}
+                      onRestored={async () => {
+                        await loadPageArtworks(currentChapterId, [selectedPage], currentStageId, {
+                          [selectedPage.id]: currentPagePanels,
+                        });
+                      }}
+                      onPreviewArtwork={setPreviewArtwork}
+                      onToast={(kind, title, desc) =>
+                        kind === 'success' ? toast.success(title, desc) : toast.error(title, desc)
+                      }
+                    />
+                  )}
                   {!isLetterStage &&
                     activeSidebarTab !== 'lettering' &&
                     currentPageVisualDeviations.length > 0 && (
@@ -3950,12 +3964,9 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             )}
           </div>
 
-          {/* Trang chưa có khung: phiên bản ảnh cả trang vẫn xem/dùng lại được dưới trang. */}
-          {currentChapterId &&
-            selectedPage &&
-            !isLettererRole &&
-            currentPageStageArtworks.length > 0 &&
-            currentPagePanels.length === 0 && (
+          {/* Chỉ hiện một ArtworkVersionStrip: khi không ở inspector (trang không có khung hoặc ngăn công cụ che cột phải). */}
+          {versionStripSlot === 'bottom' && currentChapterId && selectedPage && (
+            <div className='shrink-0 border-t border-studio-line-soft bg-studio-paper-pure px-3 py-2'>
               <ArtworkVersionStrip
                 chapterId={currentChapterId}
                 versions={currentPageStageArtworks}
@@ -3973,7 +3984,8 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                   kind === 'success' ? toast.success(title, desc) : toast.error(title, desc)
                 }
               />
-            )}
+            </div>
+          )}
 
           <ArtistBottomPageStrip
             pages={pages}
