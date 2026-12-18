@@ -232,4 +232,131 @@ describe('aiImageDraftsService (TASK-425.10 / TASK-425.20)', () => {
       },
     );
   });
+
+  it('calls page estimate, createPageDraft, listPageDrafts, and regenerateDraft for full-page AI workflow', async () => {
+    vi.mocked(axiosClient.get).mockResolvedValueOnce({
+      data: {
+        estimatedTokens: 1200,
+        reservedTokens: 1500,
+        remainingTokens: 8000,
+        triesUsed: 1,
+        triesLimit: 5,
+        canGenerate: true,
+        reasons: [],
+      },
+    });
+    const estimate = await aiImageDraftsService.getPageEstimate('chap-1', 'page-1', {
+      stageId: 'st-pencil',
+    });
+    expect(estimate.canGenerate).toBe(true);
+    expect(axiosClient.get).toHaveBeenCalledWith(
+      '/chapters/chap-1/pages/page-1/ai-image-estimate',
+      { params: { stageId: 'st-pencil', kind: 'Page' } },
+    );
+
+    vi.mocked(axiosClient.post).mockResolvedValueOnce({
+      data: { id: 'draft-page-1', kind: 'Page', status: 'Queued', triesUsed: 2, triesLimit: 5 },
+    });
+    const created = await aiImageDraftsService.createPageDraft('chap-1', 'page-1', {
+      stageId: 'st-pencil',
+      instruction: '  mưa đêm đậm nét  ',
+    });
+    expect(created.id).toBe('draft-page-1');
+    expect(axiosClient.post).toHaveBeenCalledWith('/chapters/chap-1/pages/page-1/ai-image-drafts', {
+      stageId: 'st-pencil',
+      instruction: 'mưa đêm đậm nét',
+    });
+
+    vi.mocked(axiosClient.post).mockResolvedValueOnce({
+      data: { id: 'draft-page-2', kind: 'Page', status: 'Queued' },
+    });
+    await aiImageDraftsService.createPageDraft('chap-1', 'page-1', {
+      stageId: 'st-pencil',
+      instruction: '   ',
+    });
+    expect(axiosClient.post).toHaveBeenLastCalledWith(
+      '/chapters/chap-1/pages/page-1/ai-image-drafts',
+      { stageId: 'st-pencil' },
+    );
+
+    vi.mocked(axiosClient.get).mockResolvedValueOnce({ data: [{ id: 'draft-page-1' }] });
+    const list = await aiImageDraftsService.listPageDrafts('chap-1', 'page-1', {
+      stageId: 'st-pencil',
+      includeDiscarded: false,
+    });
+    expect(list).toHaveLength(1);
+    expect(axiosClient.get).toHaveBeenLastCalledWith(
+      '/chapters/chap-1/pages/page-1/ai-image-drafts',
+      { params: { stageId: 'st-pencil', includeDiscarded: false } },
+    );
+
+    vi.mocked(axiosClient.post).mockResolvedValueOnce({
+      data: { id: 'draft-page-3', status: 'Queued' },
+    });
+    await aiImageDraftsService.regenerateDraft('ser-1', 'draft-page-1', 'tăng tương phản', {
+      allowEmptyInstruction: true,
+    });
+    expect(axiosClient.post).toHaveBeenLastCalledWith(
+      '/series/ser-1/ai-image-drafts/draft-page-1/regenerate',
+      { instruction: 'tăng tương phản' },
+    );
+    const lastRegenPayload = vi.mocked(axiosClient.post).mock.calls.at(-1)?.[1] as Record<
+      string,
+      unknown
+    >;
+    expect(lastRegenPayload).not.toHaveProperty('editedPrompt');
+    expect(lastRegenPayload).not.toHaveProperty('useParentAsReference');
+
+    // Khi xoá trống lời dặn với allowEmptyInstruction: true -> gửi instruction: "" để BE xoá lời dặn cũ
+    vi.mocked(axiosClient.post).mockResolvedValueOnce({
+      data: { id: 'draft-page-4', status: 'Queued' },
+    });
+    await aiImageDraftsService.regenerateDraft('ser-1', 'draft-page-1', '   ', {
+      allowEmptyInstruction: true,
+    });
+    expect(axiosClient.post).toHaveBeenLastCalledWith(
+      '/series/ser-1/ai-image-drafts/draft-page-1/regenerate',
+      { instruction: '' },
+    );
+
+    // Các màn panel / Model Sheet gọi regenerateDraft mặc định vẫn giữ cách bỏ field khi rỗng
+    vi.mocked(axiosClient.post).mockResolvedValueOnce({
+      data: { id: 'draft-panel-1', status: 'Queued' },
+    });
+    await aiImageDraftsService.regenerateDraft('ser-1', 'draft-panel-0', '   ');
+    expect(axiosClient.post).toHaveBeenLastCalledWith(
+      '/series/ser-1/ai-image-drafts/draft-panel-0/regenerate',
+      {},
+    );
+
+    vi.mocked(axiosClient.post).mockRejectedValueOnce({
+      response: {
+        status: 400,
+        data: {
+          code: 'AI_BLOCKED_TERMS',
+          error: 'Instruction blocked.',
+          details: { code: 'AI_BLOCKED_TERMS', terms: ['badword'] },
+        },
+      },
+    });
+    await expect(
+      aiImageDraftsService.createPageDraft('chap-1', 'page-1', {
+        stageId: 'st-pencil',
+        instruction: 'badword',
+      }),
+    ).rejects.toMatchObject({
+      status: 400,
+      code: 'AI_BLOCKED_TERMS',
+      message: 'Instruction blocked.',
+      details: { code: 'AI_BLOCKED_TERMS', terms: ['badword'] },
+    });
+
+    // Khi BE không trả data.details -> details giữ nguyên undefined (không gom cả data)
+    vi.mocked(axiosClient.post).mockRejectedValueOnce({
+      response: { status: 409, data: { code: 'CONFLICT', error: 'Conflict' } },
+    });
+    await expect(
+      aiImageDraftsService.createPageDraft('chap-1', 'page-1', { stageId: 'st-pencil' }),
+    ).rejects.toMatchObject({ status: 409, code: 'CONFLICT', details: undefined });
+  });
 });

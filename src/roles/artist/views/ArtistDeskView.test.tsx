@@ -17,6 +17,7 @@ import { assignmentService } from '@/services/assignment.service';
 import { frameTemplateService } from '@/services/frameTemplate.service';
 import { artworkService } from '@/services/artwork.service';
 import { chapterCastService } from '@/services/chapterCast.service';
+import { aiImageDraftsService } from '@/services/aiImageDrafts.service';
 import { FocusWorkspaceLayout } from '@/app/FocusWorkspaceLayout';
 import { FocusHeaderContext, type FocusHeaderConfig } from '@/app/focusHeaderContext';
 import { ToastProvider } from '@/shared/context/ToastContext';
@@ -3580,6 +3581,214 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
         expect(screen.getAllByTestId('artwork-version-strip')).toHaveLength(1);
         expect(screen.getByTestId('artwork-version-strip')).toHaveTextContent(/Cả trang/);
         expect(screen.getByTestId('artwork-version-item-page-v1')).toBeInTheDocument();
+      } finally {
+        localStorage.removeItem('user');
+      }
+    });
+  });
+
+  describe('TASK-456.16 — nút mở ngăn AI vẽ trang trên bàn Artist', () => {
+    const setupDeskMocks = (options: {
+      stageName: string;
+      stageSlug: string;
+      assigneeUserId: string;
+      cellStatus?: string;
+    }) => {
+      const stageId = '11111111-1111-1111-1111-111111111111';
+      const page1Id = '22222222-2222-2222-2222-222222222222';
+      vi.spyOn(seriesService, 'getSeriesById').mockResolvedValue({
+        id: 'ser-1',
+        workspaceId: 'ws-1',
+        title: 'Truyện thử',
+        readingDirection: 0,
+        genre: 'Action',
+        format: 'Manga',
+        createdAt: '2026-01-01T00:00:00Z',
+        chaptersCount: 1,
+        chapters: [],
+      });
+      vi.spyOn(chapterService, 'getChaptersBySeries').mockResolvedValue({
+        items: [
+          {
+            id: 'chap-1',
+            seriesId: 'ser-1',
+            chapterNumber: 1,
+            title: 'Chương 1',
+            status: 'InProduction',
+            isScriptFrozen: true,
+          },
+        ],
+        totalCount: 1,
+        pageIndex: 1,
+        pageSize: 50,
+        totalPages: 1,
+      } as any);
+      vi.spyOn(pipelineService, 'getSeriesPipeline').mockResolvedValue({
+        id: 'pipe-1',
+        stages: [
+          {
+            id: stageId,
+            name: options.stageName,
+            slug: options.stageSlug,
+            stageOrder: 1,
+            allowedRole: 'Artist',
+          },
+        ],
+      } as any);
+      vi.spyOn(pageService, 'getPagesByChapter').mockResolvedValue([
+        {
+          id: page1Id,
+          chapterId: 'chap-1',
+          pageNumber: 1,
+          widthPx: 1200,
+          heightPx: 1800,
+          layoutFormat: 'B5',
+          dpi: 300,
+          elementsCount: 0,
+        },
+      ] as any);
+      vi.spyOn(panelService, 'getPanelsByPage').mockResolvedValue([]);
+      vi.spyOn(artworkService, 'getArtworks').mockResolvedValue([]);
+      vi.spyOn(assignmentService, 'getTaskGrid').mockResolvedValue({
+        chapterId: 'chap-1',
+        stages: [
+          {
+            id: stageId,
+            name: options.stageName,
+            stageOrder: 1,
+            allowedRole: 'Artist',
+          },
+        ],
+        pages: [{ id: page1Id, pageNumber: 1 }],
+        lots: [],
+        tasks: [
+          {
+            id: 'task-1',
+            pipelineStageId: stageId,
+            pageId: page1Id,
+            status: options.cellStatus ?? 'InProgress',
+            assigneeUserId: options.assigneeUserId,
+            isInputOutdated: false,
+            isStartable: false,
+          },
+        ],
+      } as any);
+      return stageId;
+    };
+
+    it('renders "AI vẽ trang" button for Artist holding Pencil cell and opens the drawer', async () => {
+      localStorage.setItem('user', JSON.stringify({ id: 'artist-1' }));
+      try {
+        const stageId = setupDeskMocks({
+          stageName: 'Nét chì (Pencil)',
+          stageSlug: 'pencil',
+          assigneeUserId: 'artist-1',
+        });
+        const estSpy = vi.spyOn(aiImageDraftsService, 'getPageEstimate').mockResolvedValue({
+          estimatedTokens: 1000,
+          reservedTokens: 1200,
+          remainingTokens: 5000,
+          triesUsed: 0,
+          triesLimit: 5,
+          reasons: [],
+          canGenerate: true,
+        });
+        const listSpy = vi.spyOn(aiImageDraftsService, 'listPageDrafts').mockResolvedValue([]);
+
+        render(
+          <MemoryRouter
+            initialEntries={[buildArtistDeskUrl('ws-1', 'ser-1', { chapterId: 'chap-1', stageId })]}
+          >
+            <ToastProvider>
+              <ConfirmProvider>
+                <Routes>
+                  <Route
+                    path='/workspaces/:workspaceId/series/:seriesId/artist/desk'
+                    element={<ArtistDeskView workspaceRole='ARTIST' initialScriptLines={[]} />}
+                  />
+                </Routes>
+              </ConfirmProvider>
+            </ToastProvider>
+          </MemoryRouter>,
+        );
+
+        const openBtn = await screen.findByTestId('artist-ai-page-open-btn');
+        fireEvent.click(openBtn);
+
+        await waitFor(() => {
+          expect(screen.getByTestId('artist-ai-page-drawer')).toBeInTheDocument();
+          expect(estSpy).toHaveBeenCalled();
+          expect(listSpy).toHaveBeenCalled();
+        });
+      } finally {
+        localStorage.removeItem('user');
+      }
+    });
+
+    it('hides "AI vẽ trang" button when user does not hold the cell or on Letter stage', async () => {
+      localStorage.setItem('user', JSON.stringify({ id: 'artist-1' }));
+      try {
+        const stageId = setupDeskMocks({
+          stageName: 'Đi nét mực (Ink)',
+          stageSlug: 'ink',
+          assigneeUserId: 'other-artist',
+        });
+
+        const firstRender = render(
+          <MemoryRouter
+            initialEntries={[buildArtistDeskUrl('ws-1', 'ser-1', { chapterId: 'chap-1', stageId })]}
+          >
+            <ToastProvider>
+              <ConfirmProvider>
+                <Routes>
+                  <Route
+                    path='/workspaces/:workspaceId/series/:seriesId/artist/desk'
+                    element={<ArtistDeskView workspaceRole='ARTIST' initialScriptLines={[]} />}
+                  />
+                </Routes>
+              </ConfirmProvider>
+            </ToastProvider>
+          </MemoryRouter>,
+        );
+
+        await waitFor(() => expect(assignmentService.getTaskGrid).toHaveBeenCalled());
+        expect(screen.queryByTestId('artist-ai-page-open-btn')).not.toBeInTheDocument();
+        firstRender.unmount();
+
+        const letterStageId = setupDeskMocks({
+          stageName: 'Letter',
+          stageSlug: 'lettering',
+          assigneeUserId: 'artist-1',
+        });
+
+        render(
+          <MemoryRouter
+            initialEntries={[
+              buildArtistDeskUrl('ws-1', 'ser-1', {
+                chapterId: 'chap-1',
+                stageId: letterStageId,
+              }),
+            ]}
+          >
+            <ToastProvider>
+              <ConfirmProvider>
+                <Routes>
+                  <Route
+                    path='/workspaces/:workspaceId/series/:seriesId/artist/desk'
+                    element={<ArtistDeskView workspaceRole='LETTERER' initialScriptLines={[]} />}
+                  />
+                  <Route
+                    path='/workspaces/:workspaceId/series/:seriesId/letterer/desk'
+                    element={<div data-testid='letterer-destination' />}
+                  />
+                </Routes>
+              </ConfirmProvider>
+            </ToastProvider>
+          </MemoryRouter>,
+        );
+
+        await waitFor(() => expect(screen.getByTestId('letterer-destination')).toBeInTheDocument());
+        expect(screen.queryByTestId('artist-ai-page-open-btn')).not.toBeInTheDocument();
       } finally {
         localStorage.removeItem('user');
       }

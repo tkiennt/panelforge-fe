@@ -99,6 +99,11 @@ import {
 import type { VisualConsistencyReportDto } from '@/types/pipeline';
 import { LetteringBalloonOverlay } from '@/shared/features/lettering/LetteringBalloonOverlay';
 import { ArtworkPreviewDialog } from '../components/desk/ArtistDeskDialogs';
+import { ArtistAiPageDrawer } from '../components/ArtistAiPageDrawer';
+import {
+  canShowArtistAiPageButton,
+  resolveArtistDeskStageKind,
+} from '../components/artistAiPageMessages';
 import { scriptPanelCounts } from '../lib/scriptPanelCounts';
 import { useLetteringBalloons } from '@/shared/features/lettering/useLetteringBalloons';
 import {
@@ -254,6 +259,8 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   const [isStageFlowCompleted, setIsStageFlowCompleted] = useState<boolean>(false);
   const [isSubmittingStage, setIsSubmittingStage] = useState<boolean>(false);
   const [isBatchSubmitDrawerOpen, setIsBatchSubmitDrawerOpen] = useState<boolean>(false);
+  const [isAiPageDrawerOpen, setIsAiPageDrawerOpen] = useState<boolean>(false);
+  const manualAiUploadInputRef = useRef<HTMLInputElement | null>(null);
   const [batchCandidateTasks, setBatchCandidateTasks] = useState<StageTaskDto[]>([]);
   const [selectedBatchTaskIds, setSelectedBatchTaskIds] = useState<string[]>([]);
   const [isWithdrawingStage, setIsWithdrawingStage] = useState<boolean>(false);
@@ -2150,6 +2157,54 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   const isResubmitArtworkOnly = isPageReadOnly && canUploadCurrentPageArtwork;
   const isLayoutLockedForArtwork = isInkOrColorStage || isResubmitArtworkOnly;
 
+  const canShowAiPageButton = useMemo(() => {
+    const currentChapter = chapters.find((c) => c.id === currentChapterId);
+    const isPreProduction = Boolean(
+      currentChapter &&
+      (currentChapter.status === 'PreProduction' ||
+        (currentChapter as any).status === 1 ||
+        (!currentChapter.isScriptFrozen && currentChapter.status !== 'InProduction')),
+    );
+    const stageKind = resolveArtistDeskStageKind({
+      isStageFlowCompleted,
+      currentStageId,
+      currentStageKey: currentStage?.key,
+      pipelineStages: pipelineStagesMeta,
+      gridStages,
+    });
+    return canShowArtistAiPageButton({
+      seriesId,
+      chapterId: currentChapterId,
+      pageId: selectedPage?.id,
+      stageId: currentStageId,
+      stageKind,
+      workspaceRole: normalizedDeskRole,
+      isViewingPreviousStage,
+      isPreProduction,
+      currentUserId: getStoredCurrentUserId(),
+      gridTasks,
+    });
+  }, [
+    chapters,
+    currentChapterId,
+    isStageFlowCompleted,
+    currentStageId,
+    currentStage?.key,
+    pipelineStagesMeta,
+    gridStages,
+    seriesId,
+    selectedPage?.id,
+    normalizedDeskRole,
+    isViewingPreviousStage,
+    gridTasks,
+  ]);
+
+  useEffect(() => {
+    if (!canShowAiPageButton && isAiPageDrawerOpen) {
+      setIsAiPageDrawerOpen(false);
+    }
+  }, [canShowAiPageButton, isAiPageDrawerOpen]);
+
   // Ô của công đoạn hiện tại trên trang này đã giao cho mình và đến lượt làm nhưng chưa bấm Bắt đầu
   const startableCurrentCell = useMemo(() => {
     if (!isPageReadOnly || !selectedPage || !currentStage?.id) return null;
@@ -2956,9 +3011,12 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   // Tầng 1 nhận diện trực tiếp trên trình duyệt (XY-cut); khi <= 1 khung hoặc Artist bấm "Cắt lại"
   // (chưa chỉnh tay ở Pencil) sẽ gọi Tầng 2 sang Backend OpenCV (/split-artwork, không lưu gì).
   // Khi lưu bố cục chỉ các khung đã cắt được tải lên, tránh ảnh cả trang đè thứ tự ưu tiên ghép trang.
-  const handleUploadFullPageSketch = async (file: File) => {
+  const handleUploadFullPageSketch = async (file: File, forcePageMode = false) => {
     if (!selectedPage) return;
-    if (artworkUploadMode !== 'page' || !validateArtworkFile(file)) return;
+    if ((!forcePageMode && artworkUploadMode !== 'page') || !validateArtworkFile(file)) return;
+    if (forcePageMode && artworkUploadMode !== 'page') {
+      setArtworkUploadModeByPageId((prev) => ({ ...prev, [selectedPage.id]: 'page' }));
+    }
     if (isPageReadOnly && !isResubmitArtworkOnly) {
       toast.error(t('artist.deskView.noOpenSlotOnPage'));
       return;
@@ -3844,6 +3902,9 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                 setIsSidebarDrawerOpen(true);
               }}
               onSaveLayout={handleSaveLayout}
+              onOpenAiPageDrawer={
+                canShowAiPageButton ? () => setIsAiPageDrawerOpen(true) : undefined
+              }
             >
               {panelOverlayDisplay.visible && (
                 <PanelFrameOverlay
@@ -4095,6 +4156,49 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           imageUrl={previewArtwork.imageUrl}
           title={previewArtwork.title}
           onClose={() => setPreviewArtwork(null)}
+        />
+      )}
+
+      <input
+        ref={manualAiUploadInputRef}
+        type='file'
+        accept='image/png,image/jpeg,image/webp'
+        className='hidden'
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          if (file) void handleUploadFullPageSketch(file, true);
+          event.target.value = '';
+        }}
+      />
+
+      {seriesId && currentChapterId && selectedPage && currentStageId && (
+        <ArtistAiPageDrawer
+          isOpen={isAiPageDrawerOpen && canShowAiPageButton}
+          onClose={() => setIsAiPageDrawerOpen(false)}
+          seriesId={seriesId}
+          chapterId={currentChapterId}
+          pageId={selectedPage.id}
+          pageNumber={selectedPage.pageNumber}
+          pageWidthPx={selectedPage.widthPx}
+          pageHeightPx={selectedPage.heightPx}
+          stageId={currentStageId}
+          stageLabel={workStageLabel(currentStage?.label ?? '') || currentStage?.label || ''}
+          panels={currentPagePanels}
+          onSelectPanel={(panelId) => handleCanvasSelectPanel(panelId)}
+          onUploadManualPage={() => {
+            setIsAiPageDrawerOpen(false);
+            manualAiUploadInputRef.current?.click();
+          }}
+          onOpenLayoutEditor={
+            !isLayoutLockedForArtwork
+              ? () => {
+                  setIsAiPageDrawerOpen(false);
+                  setActiveSidebarTab('templates');
+                  setIsSidebarDrawerOpen(true);
+                }
+              : undefined
+          }
+          onPreviewImage={setPreviewArtwork}
         />
       )}
     </div>

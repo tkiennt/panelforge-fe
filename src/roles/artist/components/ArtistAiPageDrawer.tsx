@@ -1,0 +1,601 @@
+import React, { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Paintbrush, RefreshCw } from 'lucide-react';
+import { useTranslation } from '@/lib/i18n';
+import type { PanelDto } from '@/types/pipeline';
+import { Alert, Button, Drawer, EmptyState, Skeleton, Spinner, Textarea } from '@/shared/ui';
+import {
+  aiImageDraftsService,
+  isActiveDraftStatus,
+  type AiImageDraftDto,
+  type AiPageEstimateDto,
+} from '@/services/aiImageDrafts.service';
+import {
+  formatAiTokenCount,
+  mapApiErrorToMessages,
+  mapEstimateBlock,
+  sortPageDraftsNewestFirst,
+  type AiPageCtaKind,
+  type AiPageMessageContext,
+  type MappedAiPageMessage,
+} from './artistAiPageMessages';
+import { AiPageMessageAlert, ArtistAiPageDraftCard } from './ArtistAiPageDraftCard';
+
+const DEFAULT_POLL_MS = 3000;
+const INSTRUCTION_MAX_LENGTH = 500;
+
+export interface ArtistAiPageDrawerProps {
+  isOpen: boolean;
+  onClose: () => void;
+  seriesId: string;
+  chapterId: string;
+  pageId: string;
+  pageNumber?: number | null;
+  pageWidthPx?: number | null;
+  pageHeightPx?: number | null;
+  stageId: string;
+  stageLabel: string;
+  panels: readonly PanelDto[];
+  pollIntervalMs?: number;
+  onSelectPanel: (panelId: string) => void;
+  onUploadManualPage: () => void;
+  onOpenLayoutEditor?: () => void;
+  onPreviewImage: (preview: { imageUrl: string; title: string }) => void;
+}
+
+export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
+  isOpen,
+  onClose,
+  seriesId,
+  chapterId,
+  pageId,
+  pageNumber,
+  pageWidthPx,
+  pageHeightPx,
+  stageId,
+  stageLabel,
+  panels,
+  pollIntervalMs = DEFAULT_POLL_MS,
+  onSelectPanel,
+  onUploadManualPage,
+  onOpenLayoutEditor,
+  onPreviewImage,
+}) => {
+  const { t, lang } = useTranslation('artist');
+  const instructionId = useId();
+  const instructionRef = useRef<HTMLTextAreaElement | null>(null);
+
+  const [estimate, setEstimate] = useState<AiPageEstimateDto | null>(null);
+  const [drafts, setDrafts] = useState<AiImageDraftDto[]>([]);
+  const [instruction, setInstruction] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [submitErrors, setSubmitErrors] = useState<MappedAiPageMessage[]>([]);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [regeneratingDraftId, setRegeneratingDraftId] = useState<string | null>(null);
+  const [discardingDraftId, setDiscardingDraftId] = useState<string | null>(null);
+
+  const contextKey = `${chapterId}:${pageId}:${stageId}`;
+  const activeContextRef = useRef(contextKey);
+  activeContextRef.current = contextKey;
+  const loadSeqRef = useRef(0);
+  const draftsRef = useRef<AiImageDraftDto[]>([]);
+  const submittingRef = useRef(false);
+  const regeneratingIdRef = useRef<string | null>(null);
+  const discardingIdRef = useRef<string | null>(null);
+
+  const setDraftsSynced = useCallback((next: AiImageDraftDto[]) => {
+    draftsRef.current = next;
+    setDrafts(next);
+  }, []);
+
+  const panelNumberById = useMemo(() => {
+    const map = new Map<string, number>();
+    panels.forEach((panel, index) => {
+      map.set(panel.id, panel.panelNumber || panel.readingOrder || index + 1);
+    });
+    return map;
+  }, [panels]);
+
+  const messageContext = useMemo<AiPageMessageContext>(
+    () => ({
+      pageNumber,
+      stageLabel,
+      triesUsed: estimate?.triesUsed ?? null,
+      triesLimit: estimate?.triesLimit ?? null,
+      reservedTokens: estimate?.reservedTokens ?? null,
+      remainingTokens: estimate?.remainingTokens ?? null,
+      panelNumberById,
+      lang,
+    }),
+    [
+      pageNumber,
+      stageLabel,
+      estimate?.triesUsed,
+      estimate?.triesLimit,
+      estimate?.reservedTokens,
+      estimate?.remainingTokens,
+      panelNumberById,
+      lang,
+    ],
+  );
+  const messageContextRef = useRef(messageContext);
+  messageContextRef.current = messageContext;
+
+  const refreshEstimate = useCallback(
+    async (reqKey: string, seq: number) => {
+      try {
+        const nextEstimate = await aiImageDraftsService.getPageEstimate(chapterId, pageId, {
+          stageId,
+          kind: 'Page',
+        });
+        if (activeContextRef.current !== reqKey || loadSeqRef.current !== seq) return;
+        setEstimate(nextEstimate);
+      } catch {
+        // Giữ ước tính hiện tại nếu làm mới nền thất bại
+      }
+    },
+    [chapterId, pageId, stageId],
+  );
+
+  const loadInitialData = useCallback(async () => {
+    if (!chapterId || !pageId || !stageId) return;
+    const reqKey = `${chapterId}:${pageId}:${stageId}`;
+    const seq = ++loadSeqRef.current;
+
+    submittingRef.current = false;
+    regeneratingIdRef.current = null;
+    discardingIdRef.current = null;
+    setIsSubmitting(false);
+    setRegeneratingDraftId(null);
+    setDiscardingDraftId(null);
+    setIsLoading(true);
+    setLoadError(null);
+    setSubmitErrors([]);
+    setInstruction('');
+    setEstimate(null);
+    setDraftsSynced([]);
+
+    const [estResult, listResult] = await Promise.allSettled([
+      aiImageDraftsService.getPageEstimate(chapterId, pageId, { stageId, kind: 'Page' }),
+      aiImageDraftsService.listPageDrafts(chapterId, pageId, { stageId, includeDiscarded: false }),
+    ]);
+
+    if (activeContextRef.current !== reqKey || loadSeqRef.current !== seq) return;
+
+    if (estResult.status === 'fulfilled') {
+      setEstimate(estResult.value);
+    }
+    if (listResult.status === 'fulfilled') {
+      setDraftsSynced(sortPageDraftsNewestFirst(listResult.value));
+    }
+
+    if (estResult.status === 'rejected' || listResult.status === 'rejected') {
+      const reason =
+        estResult.status === 'rejected'
+          ? estResult.reason
+          : (listResult as PromiseRejectedResult).reason;
+      const mapped = mapApiErrorToMessages(reason, messageContextRef.current);
+      setLoadError(mapped[0]?.text || t('aiPage.loadErrorFallback'));
+    }
+
+    setIsLoading(false);
+  }, [chapterId, pageId, stageId, setDraftsSynced, t]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    void loadInitialData();
+  }, [isOpen, loadInitialData]);
+
+  const hasActiveDrafts = useMemo(
+    () => drafts.some((draft) => isActiveDraftStatus(draft.status)),
+    [drafts],
+  );
+
+  useEffect(() => {
+    if (!isOpen || !hasActiveDrafts || !chapterId || !pageId || !stageId) return;
+
+    const reqKey = contextKey;
+    const seq = loadSeqRef.current;
+    let cancelled = false;
+    let inFlight = false;
+
+    const pollOnce = () => {
+      if (cancelled || inFlight) return;
+      inFlight = true;
+      const prevActiveIds = new Set(
+        draftsRef.current.filter((d) => isActiveDraftStatus(d.status)).map((d) => d.id),
+      );
+      aiImageDraftsService
+        .listPageDrafts(chapterId, pageId, { stageId, includeDiscarded: false })
+        .then((fresh) => {
+          if (cancelled || activeContextRef.current !== reqKey || loadSeqRef.current !== seq) {
+            return;
+          }
+          const sorted = sortPageDraftsNewestFirst(fresh);
+          const stillActiveIds = new Set(
+            sorted.filter((d) => isActiveDraftStatus(d.status)).map((d) => d.id),
+          );
+          setDraftsSynced(sorted);
+          const finishedAny = [...prevActiveIds].some((id) => !stillActiveIds.has(id));
+          if (finishedAny) {
+            void refreshEstimate(reqKey, seq);
+          }
+        })
+        .catch(() => {
+          // Bỏ qua lỗi tạm thời trong lúc hỏi lại định kỳ
+        })
+        .finally(() => {
+          inFlight = false;
+        });
+    };
+
+    const timerId = window.setInterval(pollOnce, pollIntervalMs);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timerId);
+    };
+  }, [
+    isOpen,
+    hasActiveDrafts,
+    contextKey,
+    chapterId,
+    pageId,
+    stageId,
+    pollIntervalMs,
+    refreshEstimate,
+    setDraftsSynced,
+  ]);
+
+  const focusMainInstruction = useCallback((prefill?: string) => {
+    if (prefill !== undefined) {
+      setInstruction(prefill.slice(0, INSTRUCTION_MAX_LENGTH));
+    }
+    instructionRef.current?.focus();
+  }, []);
+
+  const handleGenerate = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (submittingRef.current || !estimate?.canGenerate || isLoading) return;
+    const reqKey = activeContextRef.current;
+    const seq = loadSeqRef.current;
+    submittingRef.current = true;
+    setIsSubmitting(true);
+    setSubmitErrors([]);
+    try {
+      const created = await aiImageDraftsService.createPageDraft(chapterId, pageId, {
+        stageId,
+        instruction: instruction.trim() || undefined,
+      });
+      if (activeContextRef.current !== reqKey || loadSeqRef.current !== seq) return;
+      const merged = sortPageDraftsNewestFirst([
+        created,
+        ...draftsRef.current.filter((d) => d.id !== created.id),
+      ]);
+      setDraftsSynced(merged);
+      setInstruction('');
+      void refreshEstimate(reqKey, seq);
+    } catch (err) {
+      if (activeContextRef.current !== reqKey || loadSeqRef.current !== seq) return;
+      setSubmitErrors(mapApiErrorToMessages(err, messageContext));
+      void refreshEstimate(reqKey, seq);
+    } finally {
+      if (activeContextRef.current === reqKey && loadSeqRef.current === seq) {
+        submittingRef.current = false;
+        setIsSubmitting(false);
+      }
+    }
+  };
+
+  const handleRegenerate = async (draftId: string, nextInstruction: string): Promise<boolean> => {
+    if (regeneratingIdRef.current) return false;
+    const reqKey = activeContextRef.current;
+    const seq = loadSeqRef.current;
+    regeneratingIdRef.current = draftId;
+    setRegeneratingDraftId(draftId);
+    setSubmitErrors([]);
+    try {
+      // Bản vẽ cả trang luôn dựng lại trên toàn trang; không gửi editedPrompt hay useParentAsReference.
+      // Truyền allowEmptyInstruction để khi Artist xoá trống lời dặn, Backend ghi đè thành rỗng thay vì giữ lại lời dặn cũ.
+      const regenerated = await aiImageDraftsService.regenerateDraft(
+        seriesId,
+        draftId,
+        nextInstruction,
+        { allowEmptyInstruction: true },
+      );
+      if (activeContextRef.current !== reqKey || loadSeqRef.current !== seq) return false;
+      const merged = sortPageDraftsNewestFirst([
+        regenerated,
+        ...draftsRef.current.filter((d) => d.id !== regenerated.id),
+      ]);
+      setDraftsSynced(merged);
+      void refreshEstimate(reqKey, seq);
+      return true;
+    } catch (err) {
+      if (activeContextRef.current !== reqKey || loadSeqRef.current !== seq) return false;
+      setSubmitErrors(mapApiErrorToMessages(err, messageContext));
+      void refreshEstimate(reqKey, seq);
+      return false;
+    } finally {
+      if (activeContextRef.current === reqKey && loadSeqRef.current === seq) {
+        regeneratingIdRef.current = null;
+        setRegeneratingDraftId(null);
+      }
+    }
+  };
+
+  const handleDiscard = async (draftId: string) => {
+    if (discardingIdRef.current) return;
+    const reqKey = activeContextRef.current;
+    const seq = loadSeqRef.current;
+    discardingIdRef.current = draftId;
+    setDiscardingDraftId(draftId);
+    setSubmitErrors([]);
+    try {
+      await aiImageDraftsService.discardDraft(seriesId, draftId);
+      if (activeContextRef.current !== reqKey || loadSeqRef.current !== seq) return;
+      setDraftsSynced(draftsRef.current.filter((d) => d.id !== draftId));
+      void refreshEstimate(reqKey, seq);
+    } catch (err) {
+      if (activeContextRef.current !== reqKey || loadSeqRef.current !== seq) return;
+      setSubmitErrors(mapApiErrorToMessages(err, messageContext));
+    } finally {
+      if (activeContextRef.current === reqKey && loadSeqRef.current === seq) {
+        discardingIdRef.current = null;
+        setDiscardingDraftId(null);
+      }
+    }
+  };
+
+  const mappedEstimateReasons = useMemo(
+    () => (estimate?.reasons ?? []).map((reason) => mapEstimateBlock(reason, messageContext)),
+    [estimate?.reasons, messageContext],
+  );
+
+  const triggerMappedCta = (cta: AiPageCtaKind) => {
+    if (cta === 'uploadManual' || cta === 'drawManual') {
+      onUploadManualPage();
+    } else if (cta === 'editLayout') {
+      onOpenLayoutEditor?.();
+    } else if (cta === 'editInstruction') {
+      focusMainInstruction();
+    }
+  };
+
+  const renderMappedMessage = (item: MappedAiPageMessage, key: string, testId?: string) => (
+    <AiPageMessageAlert
+      key={key}
+      mapped={item}
+      availableCtas={item.ctas.filter((cta) => cta !== 'editLayout' || Boolean(onOpenLayoutEditor))}
+      panelTestIdPrefix='ai-page-reason-panel'
+      testId={testId}
+      onSelectPanel={onSelectPanel}
+      onTriggerCta={triggerMappedCta}
+    />
+  );
+
+  const drawerTitle =
+    pageNumber != null
+      ? t('aiPage.drawerTitle', { page: pageNumber })
+      : t('aiPage.drawerTitleFallback');
+
+  return (
+    <Drawer
+      isOpen={isOpen}
+      onClose={onClose}
+      placement='right'
+      size='lg'
+      closeLabel={t('aiPage.closeDrawer')}
+      title={drawerTitle}
+      data-testid='artist-ai-page-drawer'
+    >
+      <div className='space-y-4 p-4'>
+        {isLoading && (
+          <div className='space-y-3' data-testid='ai-page-loading'>
+            <div className='flex items-center gap-2 text-xs text-studio-ink-muted'>
+              <Spinner size='sm' />
+              <span>{t('aiPage.loading')}</span>
+            </div>
+            <Skeleton className='h-20 w-full' />
+            <Skeleton className='h-28 w-full' />
+          </div>
+        )}
+
+        {!isLoading && loadError && (
+          <Alert
+            tone='danger'
+            data-testid='ai-page-load-error'
+            action={
+              <Button
+                size='sm'
+                variant='secondary'
+                onClick={() => void loadInitialData()}
+                leadingIcon={<RefreshCw className='size-3.5' aria-hidden='true' />}
+                className='rounded-md'
+              >
+                {t('aiPage.retryLoadBtn')}
+              </Button>
+            }
+          >
+            {loadError}
+          </Alert>
+        )}
+
+        {!isLoading && estimate && (
+          <>
+            <section
+              aria-label={stageLabel}
+              className='grid grid-cols-1 gap-2 rounded-lg border border-studio-line-soft bg-studio-paper-warm p-3 sm:grid-cols-3'
+              data-testid='ai-page-estimate-summary'
+            >
+              <div>
+                <p className='text-xs text-studio-ink-subtle'>{t('aiPage.estimatedTokensLabel')}</p>
+                <p
+                  className='mt-0.5 text-sm font-bold text-studio-ink'
+                  data-testid='ai-page-estimated-tokens'
+                >
+                  {t('aiPage.tokenAmount', {
+                    count: formatAiTokenCount(estimate.estimatedTokens, lang),
+                  })}
+                </p>
+              </div>
+              <div>
+                <p className='text-xs text-studio-ink-subtle'>{t('aiPage.remainingTokensLabel')}</p>
+                <p
+                  className='mt-0.5 text-sm font-bold text-studio-ink'
+                  data-testid='ai-page-remaining-tokens'
+                >
+                  {estimate.remainingTokens == null
+                    ? t('aiPage.unlimitedTokens')
+                    : t('aiPage.tokenAmount', {
+                        count: formatAiTokenCount(estimate.remainingTokens, lang),
+                      })}
+                </p>
+              </div>
+              <div>
+                <p className='text-xs text-studio-ink-subtle'>{t('aiPage.triesLabel')}</p>
+                <p
+                  className='mt-0.5 text-sm font-bold text-studio-ink'
+                  data-testid='ai-page-tries-usage'
+                >
+                  {t('aiPage.triesCount', {
+                    used: estimate.triesUsed,
+                    limit: estimate.triesLimit,
+                  })}
+                </p>
+              </div>
+            </section>
+
+            {mappedEstimateReasons.length > 0 && (
+              <section
+                aria-label={t('aiPage.blockedSummaryLabel')}
+                className='space-y-2'
+                data-testid='ai-page-blocking-reasons'
+              >
+                <h3 className='text-xs font-bold text-rose-700'>
+                  {t('aiPage.blockedSummaryLabel')}
+                </h3>
+                {mappedEstimateReasons.map((item, idx) =>
+                  renderMappedMessage(
+                    item,
+                    `reason-${item.code}-${idx}`,
+                    `ai-page-reason-item-${idx}`,
+                  ),
+                )}
+              </section>
+            )}
+
+            <form
+              onSubmit={(e) => void handleGenerate(e)}
+              className='space-y-3 rounded-lg border border-studio-line-soft bg-studio-paper-pure p-3'
+            >
+              <div className='space-y-1.5'>
+                <label
+                  htmlFor={instructionId}
+                  className='block text-xs font-semibold text-studio-ink-muted'
+                >
+                  {t('aiPage.instructionLabel')}
+                </label>
+                <Textarea
+                  ref={instructionRef}
+                  id={instructionId}
+                  rows={3}
+                  maxLength={INSTRUCTION_MAX_LENGTH}
+                  value={instruction}
+                  onChange={(e) => setInstruction(e.target.value.slice(0, INSTRUCTION_MAX_LENGTH))}
+                  placeholder={t('aiPage.instructionPlaceholder')}
+                  data-testid='ai-page-instruction-input'
+                  className='text-xs'
+                />
+                <div
+                  className='text-right text-xs text-studio-ink-subtle'
+                  data-testid='ai-page-instruction-counter'
+                >
+                  {t('aiPage.instructionCounter', {
+                    count: instruction.length,
+                    max: INSTRUCTION_MAX_LENGTH,
+                  })}
+                </div>
+              </div>
+
+              {!estimate.canGenerate && (
+                <p className='text-xs font-medium text-rose-700' data-testid='ai-page-blocked-hint'>
+                  {t('aiPage.blockedGenerateHint')}
+                </p>
+              )}
+
+              <div className='flex items-center justify-end gap-2'>
+                <Button
+                  type='submit'
+                  size='md'
+                  variant='primary'
+                  loading={isSubmitting}
+                  disabled={!estimate.canGenerate || isSubmitting || isLoading}
+                  leadingIcon={<Paintbrush className='size-4' aria-hidden='true' />}
+                  data-testid='ai-page-generate-btn'
+                  className='rounded-md'
+                >
+                  {isSubmitting ? t('aiPage.generatingBtn') : t('aiPage.generateBtn')}
+                </Button>
+              </div>
+            </form>
+          </>
+        )}
+
+        {submitErrors.length > 0 && (
+          <div className='space-y-2' data-testid='ai-page-submit-error'>
+            {submitErrors.map((err, idx) =>
+              renderMappedMessage(err, `submit-err-${err.code}-${idx}`),
+            )}
+          </div>
+        )}
+
+        {!isLoading && (
+          <section aria-label={t('aiPage.draftsLabel')} className='space-y-2.5'>
+            <div className='flex flex-wrap items-center justify-between gap-2'>
+              <h3 className='text-xs font-bold text-studio-ink'>
+                {t('aiPage.draftsLabel')} ({drafts.length})
+              </h3>
+              {hasActiveDrafts && (
+                <span
+                  className='inline-flex items-center gap-1.5 text-xs text-studio-ink-muted'
+                  data-testid='ai-page-polling-indicator'
+                >
+                  <Spinner size='sm' />
+                  <span>{t('aiPage.pollingActive')}</span>
+                </span>
+              )}
+            </div>
+
+            {drafts.length === 0 ? (
+              <EmptyState title={t('aiPage.draftsEmpty')} data-testid='ai-page-drafts-empty' />
+            ) : (
+              <div className='space-y-3' data-testid='ai-page-drafts-list'>
+                {drafts.map((draft, index) => (
+                  <ArtistAiPageDraftCard
+                    key={draft.id}
+                    draft={draft}
+                    draftNumber={drafts.length - index}
+                    pageNumber={pageNumber}
+                    pageWidthPx={pageWidthPx}
+                    pageHeightPx={pageHeightPx}
+                    seriesId={seriesId}
+                    messageContext={messageContext}
+                    isRegenerating={regeneratingDraftId === draft.id}
+                    isDiscarding={discardingDraftId === draft.id}
+                    onSelectPanel={onSelectPanel}
+                    onUploadManualPage={onUploadManualPage}
+                    onOpenLayoutEditor={onOpenLayoutEditor}
+                    onFocusInstruction={focusMainInstruction}
+                    onPreviewImage={onPreviewImage}
+                    onRegenerate={handleRegenerate}
+                    onDiscard={(id) => void handleDiscard(id)}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+      </div>
+    </Drawer>
+  );
+};

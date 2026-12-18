@@ -179,6 +179,7 @@
       "getChapterRevisionsFailed": "Không thể tải lịch sử revision."
     },
     "aiImage": {
+      "estimateFailed": "Không thể tải ước tính lượt và token AI.",
       "createFailed": "Không thể xếp hàng sinh ảnh AI.",
       "previewFailed": "Không thể xem trước prompt sinh ảnh.",
       "batchFailed": "Không thể sinh nhiều khung cùng lúc.",

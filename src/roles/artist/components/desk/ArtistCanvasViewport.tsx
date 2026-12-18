@@ -38,6 +38,7 @@ interface ArtistCanvasViewportProps {
   /** TASK-429: mở Inspector Drawer ở màn hình <1280px. */
   onOpenInspector?: () => void;
   inspectorLabel?: string;
+  onOpenAiPageDrawer?: () => void;
   children?: React.ReactNode;
 }
 
@@ -73,6 +74,7 @@ export const ArtistCanvasViewport: React.FC<ArtistCanvasViewportProps> = ({
   onSaveLayout,
   onOpenInspector,
   inspectorLabel,
+  onOpenAiPageDrawer,
   children,
 }) => {
   const { t } = useTranslation('artist');
@@ -106,6 +108,7 @@ export const ArtistCanvasViewport: React.FC<ArtistCanvasViewportProps> = ({
           onSaveLayout={onSaveLayout}
           onOpenInspector={onOpenInspector}
           inspectorLabel={inspectorLabel}
+          onOpenAiPageDrawer={onOpenAiPageDrawer}
         />
       )}
       {!hideArtTools && uploadMode === 'page' && sketch && (
