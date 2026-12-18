@@ -68,6 +68,8 @@ export interface UseLetteringBalloonsOptions {
   strictScriptPage?: boolean;
   /** BC-03: lỗi trang đã duyệt; màn có vai mở lại được (Producer/Editor) tự hiện lối mở lại. Bỏ trống = báo lỗi thường. */
   onPageApproved?: (err: unknown) => void;
+  /** UHC-C1: trang đang chờ duyệt; hook đã báo lỗi và tải lại bóng thoại, màn chỉ nạp lại phần của mình. */
+  onPageAwaitingReview?: (err: unknown) => void;
 }
 
 // BE nhận clientElementId là Guid (NFR-09) → phải là UUID, không phải chuỗi tự đặt
@@ -117,9 +119,7 @@ export function useLetteringBalloons(
     strictScriptPage = false,
     onPageApproved,
     onPageAwaitingReview,
-  } = options as UseLetteringBalloonsOptions & {
-    onPageAwaitingReview?: (err: unknown) => void;
-  };
+  } = options;
   const { t } = useTranslation('artist');
   const [elementsByPageId, setElementsByPageId] = useState<Record<string, ElementSnapshotDto[]>>(
     {},

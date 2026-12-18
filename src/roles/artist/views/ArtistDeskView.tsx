@@ -243,23 +243,9 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     [canReopenPage, currentChapterId, navigate, selectedPageId, seriesId, toast, workspaceId],
   );
 
-  // UHC-C1: trang đang chờ duyệt -> báo non-blocking toast với thông báo từ server và nạp lại trạng thái trang, không thử lại.
-  const notifyPageAwaitingReview = useCallback(
-    (err: unknown, targetPageId?: string | null) => {
-      const e = err as {
-        response?: { data?: { error?: string; message?: string } };
-        data?: { error?: string; message?: string };
-        message?: string;
-      } | null;
-      const message =
-        e?.response?.data?.error ||
-        e?.response?.data?.message ||
-        e?.data?.error ||
-        e?.data?.message ||
-        e?.message ||
-        translate('errors.PAGE_AWAITING_REVIEW');
-      toast.error(translate('errors.pageAwaitingReview.title'), message);
-      if (currentChapterId && typeof assignmentService.getTaskGrid === 'function') {
+  const refreshAwaitingReviewPage = useCallback(
+    (_err?: unknown, targetPageId?: string | null) => {
+      if (currentChapterId) {
         void assignmentService
           .getTaskGrid(currentChapterId)
           .then((refreshedGrid) => {
@@ -279,7 +265,19 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           .catch(() => undefined);
       }
     },
-    [currentChapterId, selectedPageId, toast],
+    [currentChapterId, selectedPageId],
+  );
+
+  // UHC-C1: trang đang chờ duyệt thì chỉ báo và nạp lại trạng thái, không thử ghi lại.
+  const notifyPageAwaitingReview = useCallback(
+    (err: unknown, targetPageId?: string | null) => {
+      toast.error(
+        translate('errors.pageAwaitingReview.title'),
+        translate('errors.PAGE_AWAITING_REVIEW'),
+      );
+      refreshAwaitingReviewPage(err, targetPageId);
+    },
+    [refreshAwaitingReviewPage, toast],
   );
 
   // Tiến độ công đoạn (Stage progression trên Header)
@@ -3525,8 +3523,8 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     {
       keyboardNudge: false,
       onPageApproved: notifyPageApproved,
-      onPageAwaitingReview: notifyPageAwaitingReview,
-    } as any,
+      onPageAwaitingReview: refreshAwaitingReviewPage,
+    },
   );
   const currentVisualImpactCell = useMemo(() => {
     if (gridTasks.length === 0 || isLettererRole) return null;

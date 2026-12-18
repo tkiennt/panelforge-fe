@@ -3361,10 +3361,12 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
           onReturnForChanges={() => {
             const targetCell = canvasChangedState.cell;
             setCanvasChangedState(null);
-            if (canvasChangedState.kind === 'cell' && targetCell) {
+            if (targetCell) {
               setRejectingGridCellId(targetCell.id);
               setRejectGridCellComment('');
               setRejectGridCellItems([]);
+            } else {
+              setActiveTab('changes');
             }
           }}
         />

@@ -677,9 +677,7 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
   const metaCls = CELL_STATUS_CLS[item.status] ?? CELL_STATUS_CLS.Submitted;
   const metaLabel = t(`collaboration.taskGrid.status.${item.status}`, item.status);
 
-  const submissionId =
-    (item as TaskGridReviewItemDto & { currentSubmissionId?: string | null })
-      .currentSubmissionId ?? null;
+  const submissionId = item.currentSubmissionId ?? null;
 
   const handleApprove = async () => {
     if (!submissionId) {

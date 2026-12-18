@@ -414,6 +414,7 @@ describe('MyWorkView – Lát cắt 4 (Clean Cutover)', () => {
     vi.mocked(assignmentService.getTaskGridReviewQueue).mockResolvedValue([
       {
         taskId: 'cell-rev-1',
+        currentSubmissionId: 'sub-1',
         seriesId: 'se-1',
         seriesTitle: 'Đốm Lửa Trường Sinh',
         chapterId: 'chap-1',
@@ -450,9 +451,14 @@ describe('MyWorkView – Lát cắt 4 (Clean Cutover)', () => {
     expect(await screen.findByTestId('grid-review-card-cell-rev-1')).toBeInTheDocument();
     expect(screen.getByTestId('self-review-locked-cell-rev-self')).toBeInTheDocument();
 
-    expect(screen.getByTestId('approve-grid-task-cell-rev-1')).toBeDisabled();
-    expect(screen.getByTestId('missing-submission-reason-cell-rev-1')).toBeInTheDocument();
-    expect(assignmentService.approveStageTask).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId('approve-grid-task-cell-rev-1'));
+    await waitFor(() => {
+      expect(assignmentService.approveStageTask).toHaveBeenCalledWith(
+        'chap-1',
+        'cell-rev-1',
+        'sub-1',
+      );
+    });
   });
 
   it('TASK-44.3: Editor thấy khối Chờ khoá Canon từ ô việc Bible của series', async () => {
