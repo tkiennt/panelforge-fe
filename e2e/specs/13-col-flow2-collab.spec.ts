@@ -415,9 +415,9 @@ test('6. Writer restores v1 (becomes v3) and submits', async ({ page }) => {
   );
   expect(comments.map((c) => c.status)).not.toContain('Open');
 
-  // v3 has the same content hash as the submitted v1, so the editor offers nothing new to submit: "Gửi duyệt lại"
+  // v3 has the same content hash as the submitted v1, so the editor offers nothing new to submit: "Gửi duyệt"
   // stays disabled with its reason, and the chapter keeps v1 as its submitted version. By design, not hacked around.
-  const resubmit = page.getByRole('button', { name: 'Gửi duyệt lại' });
+  const resubmit = page.getByRole('button', { name: 'Gửi duyệt', exact: true });
   await expect(resubmit).toBeDisabled();
   await expect(page.getByText('Chưa có thay đổi mới').first()).toBeVisible();
   const list = await versions(page, ids.ch1!);
