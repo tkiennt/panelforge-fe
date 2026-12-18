@@ -178,9 +178,12 @@ export interface StrictNormalizedBox {
 export type ParseStrictBoundingBoxResult =
   { ok: true; box: StrictNormalizedBox } | { ok: false; code: StrictBoundingBoxErrorCode };
 
-const STRICT_EDGE_EPSILON = 1e-6;
 const STRICT_DUAL_TOLERANCE_PX = 1.5;
 const STRICT_DUAL_EPSILON = 1e-9;
+
+function hasOwn(obj: Record<string, unknown>, key: string): boolean {
+  return Object.prototype.hasOwnProperty.call(obj, key);
+}
 
 function isFiniteNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value);
@@ -210,18 +213,16 @@ function readRawRect(obj: Record<string, unknown>): StrictNormalizedBox | null {
   };
 }
 
-function isWithinNormalizedBounds(box: StrictNormalizedBox): boolean {
+function isEachNumberInRange(box: StrictNormalizedBox, min: number, max: number): boolean {
   return (
-    box.x >= 0 &&
-    box.y >= 0 &&
-    box.w >= 0 &&
-    box.h >= 0 &&
-    box.x <= 1 &&
-    box.y <= 1 &&
-    box.w <= 1 &&
-    box.h <= 1 &&
-    box.x + box.w <= 1 + STRICT_EDGE_EPSILON &&
-    box.y + box.h <= 1 + STRICT_EDGE_EPSILON
+    box.x >= min &&
+    box.x <= max &&
+    box.y >= min &&
+    box.y <= max &&
+    box.w >= min &&
+    box.w <= max &&
+    box.h >= min &&
+    box.h <= max
   );
 }
 
@@ -273,24 +274,40 @@ export function parseStrictBoundingBox(
   if (root.corners !== undefined && root.corners !== null && !Array.isArray(root.corners)) {
     return { ok: false, code: 'PANEL_BOX_INVALID' };
   }
+  if (
+    root.borderless !== undefined &&
+    root.borderless !== null &&
+    typeof root.borderless !== 'boolean'
+  ) {
+    return { ok: false, code: 'PANEL_BOX_INVALID' };
+  }
 
-  const unitStr = typeof root.unit === 'string' ? root.unit.trim().toLowerCase() : '';
-  const spaceStr =
-    typeof root.coordinateSpace === 'string' ? root.coordinateSpace.trim().toLowerCase() : '';
-  const hasUnitLabel = unitStr.length > 0;
-  const hasSpaceLabel = spaceStr.length > 0;
+  const hasUnitLabel = typeof root.unit === 'string';
+  const hasSpaceLabel = typeof root.coordinateSpace === 'string';
+  const unitStr = hasUnitLabel ? (root.unit as string) : '';
+  const spaceStr = hasSpaceLabel ? (root.coordinateSpace as string) : '';
 
-  const hasNormalized = root.normalized !== undefined && root.normalized !== null;
+  const hasRootAnyField =
+    hasOwn(root, 'x') ||
+    hasOwn(root, 'y') ||
+    hasOwn(root, 'w') ||
+    hasOwn(root, 'h') ||
+    hasOwn(root, 'width') ||
+    hasOwn(root, 'height') ||
+    hasOwn(root, 'unit') ||
+    hasOwn(root, 'coordinateSpace');
+
+  const hasNormalized = hasOwn(root, 'normalized');
   let normRaw: StrictNormalizedBox | null = null;
   let normLabelValid = false;
 
   if (hasNormalized) {
-    if (typeof root.normalized !== 'object' || Array.isArray(root.normalized)) {
+    if (!root.normalized || typeof root.normalized !== 'object' || Array.isArray(root.normalized)) {
       return { ok: false, code: 'PANEL_BOX_INVALID' };
     }
     const normObj = root.normalized as Record<string, unknown>;
     normRaw = readRawRect(normObj);
-    if (!normRaw || !isWithinNormalizedBounds(normRaw)) {
+    if (!normRaw || !isEachNumberInRange(normRaw, 0, 1)) {
       return { ok: false, code: 'PANEL_BOX_INVALID' };
     }
     if (
@@ -300,10 +317,7 @@ export function parseStrictBoundingBox(
     ) {
       return { ok: false, code: 'PANEL_BOX_INVALID' };
     }
-    const normSpaceStr =
-      typeof normObj.coordinateSpace === 'string'
-        ? normObj.coordinateSpace.trim().toLowerCase()
-        : '';
+    const normSpaceStr = typeof normObj.coordinateSpace === 'string' ? normObj.coordinateSpace : '';
     normLabelValid = normSpaceStr === 'page' || normSpaceStr === 'page-normalized';
   }
 
@@ -315,7 +329,7 @@ export function parseStrictBoundingBox(
     if (!rootRaw) {
       return 'PANEL_BOX_INVALID';
     }
-    if (rootRaw.x < 0 || rootRaw.y < 0 || rootRaw.w < 0 || rootRaw.h < 0) {
+    if (rootRaw.w < 0 || rootRaw.h < 0) {
       return 'PANEL_BOX_INVALID';
     }
     if ((!hasUnitLabel && !hasSpaceLabel) || (hasUnitLabel && hasSpaceLabel)) {
@@ -336,7 +350,12 @@ export function parseStrictBoundingBox(
           w: normalizeZero(rootRaw.w / refW),
           h: normalizeZero(rootRaw.h / refH),
         };
-        if (!isWithinNormalizedBounds(cand)) {
+        if (
+          !isFiniteNumber(cand.x) ||
+          !isFiniteNumber(cand.y) ||
+          !isFiniteNumber(cand.w) ||
+          !isFiniteNumber(cand.h)
+        ) {
           return 'PANEL_BOX_INVALID';
         }
         rootBox = cand;
@@ -344,19 +363,15 @@ export function parseStrictBoundingBox(
       }
 
       if (unitStr === '%' || unitStr === 'percent') {
-        if (rootRaw.x > 100 || rootRaw.y > 100 || rootRaw.w > 100 || rootRaw.h > 100) {
+        if (!isEachNumberInRange(rootRaw, 0, 100)) {
           return 'PANEL_BOX_INVALID';
         }
-        const cand: StrictNormalizedBox = {
+        rootBox = {
           x: normalizeZero(rootRaw.x / 100),
           y: normalizeZero(rootRaw.y / 100),
           w: normalizeZero(rootRaw.w / 100),
           h: normalizeZero(rootRaw.h / 100),
         };
-        if (!isWithinNormalizedBounds(cand)) {
-          return 'PANEL_BOX_INVALID';
-        }
-        rootBox = cand;
         return null;
       }
 
@@ -365,7 +380,7 @@ export function parseStrictBoundingBox(
     }
 
     if (spaceStr === 'page-normalized') {
-      if (!isWithinNormalizedBounds(rootRaw)) {
+      if (!isEachNumberInRange(rootRaw, 0, 1)) {
         return 'PANEL_BOX_INVALID';
       }
       rootBox = rootRaw;
@@ -387,7 +402,7 @@ export function parseStrictBoundingBox(
     }
     box = rootBox;
   } else {
-    if (hasUnitLabel || hasSpaceLabel) {
+    if (hasRootAnyField) {
       const rootErr = parseRootLabeled();
       if (rootErr) {
         return { ok: false, code: rootErr };
@@ -410,7 +425,9 @@ export function parseStrictBoundingBox(
     box = normRaw;
   }
 
-  if (box.w === 0 || box.h === 0) {
+  const hasZeroArea =
+    box.w === 0 || box.h === 0 || (rootBox !== null && (rootBox.w === 0 || rootBox.h === 0));
+  if (hasZeroArea) {
     return { ok: false, code: 'PANEL_ZERO_AREA' };
   }
   if (Array.isArray(root.corners) && root.corners.length > 0) {
