@@ -25,6 +25,7 @@ import { DueThreadsDialog } from './DueThreadsDialog';
 import { LinkBoard } from './LinkBoard';
 import { StoryDialog, type StoryEdit } from './StoryDialog';
 import { ThreadDialog, type ThreadEdit } from './ThreadDialog';
+import { StoryFacts } from './StoryFacts';
 import { ThreadList } from './ThreadList';
 
 const warningCodes = ['L1', 'L9', 'L10'];
@@ -290,6 +291,7 @@ function Outline({ seriesId, role }: { seriesId: string; role?: string | null })
               t('features.story.threads.loadFailed')}
           </Alert>
         )}
+        <StoryFacts seriesId={seriesId} writer={writer} chapters={chapters} />
       </fieldset>
       {edit && (
         <StoryDialog

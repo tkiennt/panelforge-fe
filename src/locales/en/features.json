@@ -1,5 +1,30 @@
 {
   "story": {
+    "facts": {
+      "title": "Character states",
+      "add": "Add fact",
+      "detail": "Fact details",
+      "subject": "Character",
+      "predicate": "Predicate",
+      "object": "Object",
+      "value": "Value",
+      "from": "From chapter",
+      "to": "Until chapter (exclusive)",
+      "end": "End fact",
+      "confirm": "Delete this fact?",
+      "migrated": "from legacy Bible",
+      "unknown": "Unknown entry",
+      "At": "At",
+      "Status": "Status",
+      "Knows": "Knows",
+      "Has": "Has",
+      "RelatesTo": "Relates to",
+      "Alive": "Alive",
+      "Dead": "Dead",
+      "Injured": "Injured",
+      "Missing": "Missing",
+      "Available": "Available"
+    },
     "summary": {
       "title": "Chapter summary",
       "create": "Write summary",

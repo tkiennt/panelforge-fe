@@ -200,9 +200,46 @@ export interface BeatAnchor {
   quotedText?: string;
 }
 
+export type StoryFactPredicate = 'At' | 'Status' | 'Knows' | 'Has' | 'RelatesTo';
+export type StoryFactStatus = 'Alive' | 'Dead' | 'Injured' | 'Missing' | 'Available';
+export interface StoryFactInput {
+  subjectEntryId: string;
+  predicate: StoryFactPredicate;
+  objectEntryId: string | null;
+  value: string | null;
+  fromChapter: number;
+  toChapter: number | null;
+}
+export interface StoryFactDto extends StoryFactInput {
+  id: string;
+  seriesId: string;
+  source: 'Manual' | 'Migrated';
+  createdBy: string;
+  updatedBy: string;
+  updatedAt: string;
+  rowVersion: number;
+}
+
 const urls = API_ENDPOINTS.STORY;
 
 export const storyService = {
+  async listFacts(seriesId: string, params?: { subjectEntryId?: string; atChapter?: number }) {
+    return (await axiosClient.get<StoryFactDto[]>(urls.FACTS(seriesId), { params })).data;
+  },
+  async createFact(seriesId: string, body: StoryFactInput) {
+    return (await axiosClient.post<StoryFactDto>(urls.FACTS(seriesId), body)).data;
+  },
+  async updateFact(seriesId: string, id: string, body: StoryFactInput & { rowVersion: number }) {
+    return (await axiosClient.put<StoryFactDto>(urls.FACT(seriesId, id), body)).data;
+  },
+  async endFact(seriesId: string, id: string, toChapter: number, rowVersion: number) {
+    return (
+      await axiosClient.post<StoryFactDto>(urls.END_FACT(seriesId, id), { toChapter, rowVersion })
+    ).data;
+  },
+  async deleteFact(seriesId: string, id: string, rowVersion: number) {
+    await axiosClient.delete(urls.FACT(seriesId, id), { params: { rowVersion } });
+  },
   async outline(seriesId: string) {
     return (await axiosClient.get<StoryOutline>(urls.OUTLINE(seriesId))).data;
   },
