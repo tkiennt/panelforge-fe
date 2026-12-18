@@ -591,9 +591,9 @@
   width: max-content;
   --reader-indicator-bg: var(--reader-ribbon-selection);
   --reader-indicator-radius: 0.5rem;
-  /* Lucian UX/UI #417: only the highlight travels. Dampen the spring for a horizontal strip. */
-  --reader-indicator-duration: 420ms;
-  --reader-indicator-ease: cubic-bezier(0.3, 1.28, 0.5, 1);
+  /* Lucian UX/UI #417: only the highlight travels. Ease-out không vượt (quint): dừng êm, không nảy. */
+  --reader-indicator-duration: 380ms;
+  --reader-indicator-ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 .pf-genre-track::before,
 .pf-genre-track::after {
