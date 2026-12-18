@@ -313,7 +313,6 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
         <StartProductionModal
           isOpen={startModalOpen}
           workspaceId={workspaceId}
-          seriesId={seriesId || chapter.seriesId}
           chapterId={chapter.id}
           chapterNumber={chapter.chapterNumber}
           chapterTitle={chapter.title}

@@ -3595,6 +3595,9 @@
     "viewLockedScriptBtn": "View script"
   },
   "gridTab": {
+    "missingGridTitle": "This chapter has no task grid",
+    "missingGridDesc": "Create the grid to assign each page to Artists and Letterers. Existing art and lettering stay as they are.",
+    "generateGridBtn": "Create task grid",
     "notStartedTitle": "Chapter {number} has not started production.",
     "notStartedDesc": "The task grid will unlock once chapter production has started.",
     "viewPreBtn": "Pre-production",
@@ -4270,8 +4273,7 @@
       "locked": "This page is not open for lettering yet, waiting for the Editor to approve the layout",
       "notStarted": "Opening the lettering cell so you can drag and resize balloons…",
       "submitted": "Lettering cell submitted, awaiting review",
-      "done": "Lettering cell approved, no longer editable",
-      "aiSubmitted": "This AI chapter is submitted or not in production; press \"Edit\" in AI Studio to change its text layer"
+      "done": "Lettering cell approved, no longer editable"
     },
     "placeAll": "Auto text layer ({count} lines)",
     "placedAllResult": "Placed {count}/{total} text lines"
@@ -4528,7 +4530,7 @@
     "editionPublishedLocked": "The {lang} edition is published, so it can no longer be edited",
     "waitingForPencil": "Waiting for the Editor to approve Pencil",
     "waitingForOriginalLetter": "Waiting for the Original Letterer to submit the page",
-    "aiSubmitted": "The AI chapter is submitted. Press \"Edit\" in AI Studio to keep translating",
+    "aiSubmitted": "This chapter has no task grid yet. Ask the Producer to create it to keep translating",
     "mineBadge": "Yours",
     "done": "Done",
     "translatePage": "Translate page",
