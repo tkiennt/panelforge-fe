@@ -2605,9 +2605,9 @@
       "decline": "Từ chối",
       "accept": "Chấp nhận",
       "accepted": "Đã nhận \"{title}\" vào Studio",
-      "acceptTitle": "Chấp nhận hợp tác cho “{title}”?",
-      "importSummary": "Studio sẽ nhập {chapters} chương và {entries} mục Bible. Các mục Bible sẽ ở dạng nháp.",
-      "acceptConsequences": "Tác giả sẽ tham gia Studio và ê-kíp truyện với vai trò Writer. Bạn không thể hoàn tác.",
+      "acceptTitle": "Nhận \"{title}\" vào Studio?",
+      "importSummary": "Studio sẽ nhập {chapters} chương và {entries} mục Bible. Mục Bible vào Studio ở trạng thái Nháp.",
+      "acceptConsequences": "Người gửi được thêm vào Studio và ê-kíp Series với vai Writer. Chấp nhận rồi thì không hoàn tác được.",
       "declineTitle": "Từ chối \"{title}\"",
       "reason": "Lý do",
       "readOnly": "Chương mẫu, chỉ đọc."
@@ -2621,7 +2621,7 @@
       "loading": "Đang tải chương…",
       "InStudio": "Đã ở Studio",
       "NoScript": "Chưa có kịch bản",
-      "allInStudio": "Tất cả các chương đã ở Studio.",
+      "allInStudio": "Mọi chương đã ở Studio.",
       "sendToStudio": "Gửi sang Studio",
       "sent": "Đã gửi chương {n} sang Studio (bản v{version})"
     },

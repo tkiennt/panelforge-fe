@@ -2605,9 +2605,9 @@
       "decline": "Decline",
       "accept": "Accept",
       "accepted": "\"{title}\" is now in the Studio",
-      "acceptTitle": "Accept collaboration on “{title}”?",
+      "acceptTitle": "Bring \"{title}\" into the Studio?",
       "importSummary": "The Studio will import {chapters} chapters and {entries} Bible entries. Bible entries arrive as drafts.",
-      "acceptConsequences": "The writer will join the Studio and the series crew as a Writer. You cannot undo this.",
+      "acceptConsequences": "The sender joins the Studio and the series crew as Writer. This cannot be undone.",
       "declineTitle": "Decline \"{title}\"",
       "reason": "Reason",
       "readOnly": "Sample chapter, read only."

@@ -51,7 +51,11 @@ const SendToStudioList: React.FC<{ collaboration: SeriesCollaborationDto }> = ({
   return (
     <div className='mt-2 space-y-1.5'>
       {error && <Alert tone='warning'>{error}</Alert>}
-      {chapters.isLoading && <p role='status'>{t('workspace.collab.mine.loading')}</p>}
+      {chapters.isLoading && (
+        <p role='status' className='text-xs text-studio-ink-subtle'>
+          {t('workspace.collab.mine.loading')}
+        </p>
+      )}
       {chapters.error && (
         <Alert tone='danger'>
           {chapters.error.message}
@@ -61,7 +65,7 @@ const SendToStudioList: React.FC<{ collaboration: SeriesCollaborationDto }> = ({
         </Alert>
       )}
       {chapters.data?.length && chapters.data.every((ch) => ch.state === 'InStudio') ? (
-        <p>{t('workspace.collab.mine.allInStudio')}</p>
+        <p className='text-xs text-studio-ink-subtle'>{t('workspace.collab.mine.allInStudio')}</p>
       ) : (
         chapters.data?.map((ch) => (
           <div

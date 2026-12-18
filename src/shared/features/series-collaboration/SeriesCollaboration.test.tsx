@@ -162,6 +162,7 @@ describe('CollaborationInboxPanel (COL-05 Studio side)', () => {
     expect(
       await within(screen.getByTestId('collaboration-accept-dialog')).findByText('Conflict'),
     ).toBeVisible();
+    await waitFor(() => expect(seriesCollaborationService.inbox).toHaveBeenCalledTimes(2));
   });
 
   it('declines only with a reason', async () => {
@@ -224,7 +225,7 @@ it('shows server chapter states and refreshes them after sending', async () => {
     within(screen.getByTestId('studio-chapter-state-2')).getByTestId('send-to-studio-2'),
   );
   expect(service.sendToStudio).toHaveBeenCalledWith('src-1', '2');
-  expect(await screen.findByText('Tất cả các chương đã ở Studio.')).toBeVisible();
+  expect(await screen.findByText('Mọi chương đã ở Studio.')).toBeVisible();
   expect(service.studioChapters).toHaveBeenCalledTimes(2);
   expect(screen.queryByTestId('studio-chapter-state-1')).toBeNull();
 });

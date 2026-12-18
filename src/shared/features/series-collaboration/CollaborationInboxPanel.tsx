@@ -120,6 +120,8 @@ export const CollaborationInboxPanel: React.FC<{ workspaceId: string }> = ({ wor
       if (done.studioSeriesId) navigate(buildSeriesOverviewUrl(workspaceId, done.studioSeriesId));
     } catch (err) {
       setError((err as Error).message);
+      // Writer có thể vừa rút đề nghị: nạp lại để hộp thư không giữ đề nghị cũ
+      refresh();
     } finally {
       acceptingRequest.current = false;
       setBusyId(null);
@@ -237,14 +239,16 @@ export const CollaborationInboxPanel: React.FC<{ workspaceId: string }> = ({ wor
             </div>
           }
         >
-          <p>
-            {t('workspace.collab.inbox.importSummary', {
-              chapters: accepting.importChapterCount ?? 0,
-              entries: accepting.importBibleEntryCount ?? 0,
-            })}
-          </p>
-          <p>{t('workspace.collab.inbox.acceptConsequences')}</p>
-          {error && <Alert tone='danger'>{error}</Alert>}
+          <div className='space-y-2 text-sm text-studio-ink'>
+            <p>
+              {t('workspace.collab.inbox.importSummary', {
+                chapters: accepting.importChapterCount ?? 0,
+                entries: accepting.importBibleEntryCount ?? 0,
+              })}
+            </p>
+            <p>{t('workspace.collab.inbox.acceptConsequences')}</p>
+            {error && <Alert tone='danger'>{error}</Alert>}
+          </div>
         </Modal>
       )}
 
