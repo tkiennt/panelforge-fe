@@ -78,7 +78,7 @@ export const ChapterRatingStars: React.FC<Props> = ({
             onBlur={() => setHover(0)}
             aria-pressed={mine === n}
             aria-label={t('workspace.reader.readerPage.rateStar', { stars: n })}
-            className='rounded-md p-1.5 text-[#a09d97] transition-colors hover:text-amber-500 focus-visible:outline-2 focus-visible:outline-[#2f6bff] disabled:opacity-60'
+            className='rounded-md p-1.5 text-[#a09d97] transition-colors hover:text-amber-500 focus-visible:outline-2 focus-visible:outline-[#2a63f2] disabled:opacity-60'
           >
             <Star
               className={`w-6 h-6 ${n <= shown ? 'fill-amber-400 text-amber-500' : ''}`}
