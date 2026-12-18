@@ -11,6 +11,8 @@ export interface ConfirmOptions {
   confirmationText?: string;
   variant?: ConfirmDialogVariant | 'warning' | 'info';
   dismissible?: boolean;
+  /** Extra content under the description, e.g. a list the user can act on before confirming. */
+  children?: React.ReactNode;
   /** Existing localized call sites; prefer confirmLabel. */
   confirmText?: string;
   /** Existing localized call sites; prefer cancelLabel. */
@@ -67,23 +69,23 @@ export function ConfirmProvider({ children }: { children: React.ReactNode }) {
         dismissible={options?.dismissible ?? true}
         onConfirm={() => settle(true)}
         onCancel={() => settle(false)}
-      />
+      >
+        {options?.children}
+      </ConfirmDialog>
     </ConfirmContext.Provider>
   );
 }
 
+// Hằng cấp module để hàm giữ nguyên giữa các lần render: hook nào đưa confirm vào deps
+// của useCallback/useEffect sẽ không bị chạy lại mãi khi không có ConfirmProvider.
+const windowConfirm: ConfirmFunction = async (options) => {
+  const message =
+    typeof options === 'string' ? options : `${options.title ?? ''}\n${options.description ?? ''}`;
+  return typeof window !== 'undefined' && typeof window.confirm === 'function'
+    ? window.confirm(message)
+    : true;
+};
+
 export function useConfirm(): ConfirmFunction {
-  const context = useContext(ConfirmContext);
-  if (!context) {
-    return async (options) => {
-      const message =
-        typeof options === 'string'
-          ? options
-          : `${options.title ?? ''}\n${options.description ?? ''}`;
-      return typeof window !== 'undefined' && typeof window.confirm === 'function'
-        ? window.confirm(message)
-        : true;
-    };
-  }
-  return context;
+  return useContext(ConfirmContext) ?? windowConfirm;
 }

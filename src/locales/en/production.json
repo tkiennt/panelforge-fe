@@ -912,7 +912,8 @@
       "recallConfirmBody": "Producer can't start production on this chapter until you resubmit it.",
       "recallConfirmTitle": "Move Chapter {n} back to draft?",
       "recallKeep": "Keep it",
-      "recallConfirm": "Move back to draft"
+      "recallConfirm": "Move back to draft",
+      "submitDraftWarning": "Submitting is allowed, but the Producer can't freeze the script (Gate 1) until these entries are defined:"
     },
     "comments": {
       "title": "Open comments ({count})",

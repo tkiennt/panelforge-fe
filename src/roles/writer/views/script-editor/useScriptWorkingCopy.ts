@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { ScriptLineKind } from '@/services/scriptLine.service';
 import { chapterService, ChapterDto } from '@/services/chapter.service';
 import { bibleService } from '@/services/bible.service';
@@ -16,6 +16,7 @@ import type { ScriptVersions } from './useScriptVersions';
 import type { ScriptCast } from './useScriptCast';
 import type { ScriptDraft } from './useScriptDraft';
 import type { ScriptConsistency } from './useScriptConsistency';
+import { SubmitDraftEntries } from './SubmitDraftEntries';
 
 /** D9c: chờ 4 giây (trong khoảng 3–5s) sau lần sửa cuối mới tự lưu bản nháp. */
 const SCRIPT_AUTOSAVE_DEBOUNCE_MS = 4000;
@@ -516,9 +517,14 @@ export function useScriptWorkingCopy(
   const handleSubmitScript = async () => {
     if (!currentChapter?.id) return;
 
-    const gateBlockers = chapterCast?.gate?.blockers?.length
-      ? chapterCast.gate.blockers
-      : (chapterCast?.submitGate?.blockers ?? []);
+    // Q21-V3: mục nháp chưa định nghĩa (không phải quần chúng) được liệt kê riêng, có nút xử lý ngay.
+    const draftEntries = (chapterCast?.entities ?? []).filter((e) => e.isStub && !e.isCrowd);
+    const draftIds = new Set(draftEntries.map((e) => e.bibleEntryId));
+    const gateBlockers = (
+      chapterCast?.gate?.blockers?.length
+        ? chapterCast.gate.blockers
+        : (chapterCast?.submitGate?.blockers ?? [])
+    ).filter((b) => !draftIds.has(b.bibleEntryId));
     const confirmDescription =
       gateBlockers.length > 0
         ? `${t('scriptStudio.lifecycle.submitConfirmBody')}\n\n${t('scriptStudio.lifecycle.submitGateWarningTitle')}\n${gateBlockers
@@ -535,6 +541,15 @@ export function useScriptWorkingCopy(
       confirmText: t('scriptStudio.submit.writer'),
       cancelText: t('scriptStudio.lifecycle.cancel'),
       variant: gateBlockers.length > 0 ? 'warning' : 'info',
+      children:
+        draftEntries.length > 0
+          ? React.createElement(SubmitDraftEntries, {
+              entries: draftEntries,
+              seriesId,
+              notify,
+              onChanged: () => void loadChapterCast(currentChapter.id),
+            })
+          : undefined,
     });
     if (!confirmed) return;
     if (!ensureRevisionKnown(currentChapter.id)) return;

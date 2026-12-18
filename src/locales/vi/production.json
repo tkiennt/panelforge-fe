@@ -912,7 +912,8 @@
       "recallConfirmBody": "Producer chưa bắt đầu sản xuất được chương này cho tới khi bạn gửi duyệt lại.",
       "recallConfirmTitle": "Rút Chương {n} về bản thảo?",
       "recallKeep": "Giữ lại",
-      "recallConfirm": "Rút về bản thảo"
+      "recallConfirm": "Rút về bản thảo",
+      "submitDraftWarning": "Gửi duyệt được, nhưng Producer chưa khoá được kịch bản (Gate 1) khi còn mục chưa định nghĩa:"
     },
     "comments": {
       "title": "Góp ý chưa xử lý ({count})",
