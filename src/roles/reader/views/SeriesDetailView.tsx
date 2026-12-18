@@ -36,6 +36,7 @@ import { catalogBackPath, catalogReadPath } from '../readerPaths';
 import { readReaderLanguage, saveReaderLanguage } from '../readerLanguage';
 import '../components/catalog-banner.css';
 import '../components/reader-redesign.css';
+import { formatGenre } from '../genreLabel';
 
 type ChapterOrder = 'newest' | 'oldest';
 
@@ -51,6 +52,7 @@ export const SeriesDetailView: React.FC = () => {
   const [series, setSeries] = useState<PublicSeriesDetailDto | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [notFound, setNotFound] = useState(false);
   const contentLang = searchParams.get('lang')?.trim().toLowerCase() || readReaderLanguage();
   const [library, setLibrary] = useState<ReaderLibraryDto | null>(null);
   const [libraryError, setLibraryError] = useState<string | null>(null);
@@ -74,12 +76,14 @@ export const SeriesDetailView: React.FC = () => {
     const seq = ++loadSeq.current;
     setLoading(true);
     setError(null);
+    setNotFound(false);
     try {
       const detail = await catalogService.getPublicSeriesDetail(seriesId, contentLang);
       if (seq === loadSeq.current) setSeries(detail);
     } catch (err: any) {
-      if (seq === loadSeq.current)
-        setError(err?.message || tRef.current('workspace.reader.catalog.detailLoadError'));
+      if (seq !== loadSeq.current) return;
+      if (err?.status === 404) setNotFound(true);
+      else setError(err?.message || tRef.current('workspace.reader.catalog.detailLoadError'));
     } finally {
       if (seq === loadSeq.current) setLoading(false);
     }
@@ -93,14 +97,17 @@ export const SeriesDetailView: React.FC = () => {
     window.scrollTo({ top: 0 });
   }, [seriesId]);
 
+  // Đang tải hoặc không tìm thấy: dùng tiêu đề chung của khu đọc truyện, không để "PanelForge Studio".
+  const pageTitle = series?.title
+    ? `${series.title} · PanelForge`
+    : t('workspace.reader.layout.homeTitle');
   useEffect(() => {
-    if (!series?.title) return;
     const previousTitle = document.title;
-    document.title = `${series.title} · PanelForge`;
+    document.title = pageTitle;
     return () => {
       document.title = previousTitle;
     };
-  }, [series?.title]);
+  }, [pageTitle]);
 
   useEffect(() => {
     if (!isSignedIn) return;
@@ -237,21 +244,37 @@ export const SeriesDetailView: React.FC = () => {
               </div>
             ) : (
               <div className='py-12'>
-                <EmptyState
-                  icon={<BookOpen />}
-                  title={t('workspace.reader.seriesPage.notFoundTitle')}
-                  description={error || t('workspace.reader.catalog.detailLoadError')}
-                  action={
-                    <button
-                      type='button'
-                      onClick={() => void load()}
-                      className='btn-cta-primary inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold'
-                    >
-                      <RefreshCw className='w-3.5 h-3.5' aria-hidden='true' />
-                      {t('workspace.reader.catalog.retry')}
-                    </button>
-                  }
-                />
+                {notFound ? (
+                  <EmptyState
+                    icon={<BookOpen />}
+                    title={t('workspace.reader.seriesPage.missingTitle')}
+                    description={t('workspace.reader.seriesPage.missingDesc')}
+                    action={
+                      <Link
+                        to='/catalog?tab=browse'
+                        className='btn-cta-primary inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold'
+                      >
+                        {t('workspace.reader.seriesPage.missingAction')}
+                      </Link>
+                    }
+                  />
+                ) : (
+                  <EmptyState
+                    icon={<BookOpen />}
+                    title={t('workspace.reader.seriesPage.notFoundTitle')}
+                    description={error || t('workspace.reader.catalog.detailLoadError')}
+                    action={
+                      <button
+                        type='button'
+                        onClick={() => void load()}
+                        className='btn-cta-primary inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold'
+                      >
+                        <RefreshCw className='w-3.5 h-3.5' aria-hidden='true' />
+                        {t('workspace.reader.catalog.retry')}
+                      </button>
+                    }
+                  />
+                )}
               </div>
             )}
           </div>
@@ -279,7 +302,7 @@ export const SeriesDetailView: React.FC = () => {
         <div className='pf-rd-series-back'>{backLink}</div>
         <div className='pf-rd-series-heading'>
           <span className='pf-rd-series-genre'>
-            {[series.genre, directionLabel(series)].filter(Boolean).join(' · ')}
+            {[formatGenre(series.genre, lang), directionLabel(series)].filter(Boolean).join(' · ')}
           </span>
           <h1>{series.title}</h1>
           <p className='pf-rd-series-studio'>
@@ -570,7 +593,7 @@ export const SeriesDetailView: React.FC = () => {
             <dl className='pf-rd-series-facts'>
               {[
                 [t('workspace.reader.seriesPage.studio'), series.studioName],
-                [t('workspace.reader.seriesPage.genre'), series.genre],
+                [t('workspace.reader.seriesPage.genre'), formatGenre(series.genre, lang)],
                 [t('workspace.reader.seriesPage.format'), series.format],
                 [t('workspace.reader.seriesPage.direction'), directionLabel(series)],
                 [

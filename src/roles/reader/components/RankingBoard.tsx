@@ -25,6 +25,7 @@ import { SeriesCover } from '@/shared/components/SeriesCover';
 import { EmptyState, Skeleton } from '@/shared/ui';
 import { catalogReadPath, catalogSeriesPath } from '../readerPaths';
 import './ranking-board.css';
+import { formatGenre } from '../genreLabel';
 
 const PERIODS = ['day', 'week', 'month', 'all'] as const;
 const TYPES = ['series', 'chapter'] as const;
@@ -127,6 +128,7 @@ function Entry({
   number: FormatNumber;
   position: FormatNumber;
 }) {
+  const { lang } = useTranslation();
   const chapter = entryChapter(entry);
   const cover = entry.seriesCoverUrl ?? entry.chapterCoverUrl;
   const seriesPath = catalogSeriesPath(entry.seriesId);
@@ -174,7 +176,9 @@ function Entry({
           </span>
         </div>
         <div className='pf-rank-feature-body'>
-          <p className='pf-rank-feature-genres'>{entry.genres.join(' · ')}</p>
+          <p className='pf-rank-feature-genres'>
+            {entry.genres.map((g) => formatGenre(g, lang)).join(' · ')}
+          </p>
           <h3>
             <Link to={target} state={state}>
               {entry.seriesTitle}
@@ -219,7 +223,7 @@ function Entry({
           </p>
           <p className='pf-rank-row-tags'>
             {entry.genres.map((genre) => (
-              <span key={genre}>{genre}</span>
+              <span key={genre}>{formatGenre(genre, lang)}</span>
             ))}
             <span>{tr(entry.publicationStatus === 'COMPLETED' ? 'completed' : 'ongoing')}</span>
           </p>
@@ -397,11 +401,11 @@ export function RankingBoard() {
             <option value=''>{tr('allGenres')}</option>
             {genres.data?.map((item) => (
               <option key={item.id} value={item.id}>
-                {item.name}
+                {formatGenre(item.name, lang)}
               </option>
             ))}
             {genre && !genres.data?.some((item) => item.id === genre) && (
-              <option value={genre}>{genre}</option>
+              <option value={genre}>{formatGenre(genre, lang)}</option>
             )}
           </select>
         </label>
@@ -612,7 +616,9 @@ export function RankingBoard() {
                         />
                         <span className='pf-rank-side-copy'>
                           <strong>{item.seriesTitle}</strong>
-                          <span className='pf-rank-secondary'>{item.genres.join(' · ')}</span>
+                          <span className='pf-rank-secondary'>
+                            {item.genres.map((g) => formatGenre(g, lang)).join(' · ')}
+                          </span>
                         </span>
                         <span
                           className='pf-rank-movement'
@@ -696,7 +702,7 @@ export function RankingBoard() {
                     aria-pressed={genre === item.id}
                     onClick={() => changeFilter('rankGenre', genre === item.id ? '' : item.id)}
                   >
-                    {item.name}
+                    {formatGenre(item.name, lang)}
                   </button>
                 ))}
               </div>

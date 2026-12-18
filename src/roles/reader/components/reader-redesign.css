@@ -2101,3 +2101,78 @@
 .pf-rd-card-meta {
   font-size: var(--rd-fs-meta);
 }
+
+/* ─── Header khi đã đăng nhập: thêm Ví, chuông, Thư viện, avatar, đăng xuất nên phải nhường chỗ ─── */
+.pf-rd-header-start {
+  gap: clamp(1rem, 2vw, 2.5rem);
+}
+.pf-rd-nav {
+  gap: clamp(1rem, 1.6vw, 2rem);
+}
+.pf-rd-header:has(.pf-rd-avatar) .pf-rd-search input {
+  width: clamp(8rem, 9vw, 15rem);
+}
+/* Màn vừa: ô tìm kiếm thu về nút kính lúp; bấm vào mở trang Tất cả truyện, nơi có ô tìm kiếm lớn. */
+@media (max-width: 88rem) {
+  .pf-rd-header:has(.pf-rd-avatar) .pf-rd-search input {
+    display: none;
+  }
+}
+
+/* ─── Một kiểu đầu trang cho mọi trang con: dải navy, khối trắng đầu tiên đè lên mép dưới ───
+ * Giống ReaderStage (Tất cả truyện, Thư viện, Ví). Thông báo và Hồ sơ là view dùng chung với studio,
+ * Xếp hạng và Mới cập nhật có header riêng, nên chỉnh bằng CSS thay vì bọc lại component. */
+.pf-reader-shell {
+  --rd-overlap: 2.75rem;
+  --rd-overlap-inset: clamp(0.75rem, 2vw, 1.5rem);
+}
+.pf-reader-shell :is(.pf-rank-header, .pf-updates-header),
+.pf-rd-notif-center > div > div:first-child,
+.pf-reader-shell .profile-page .profile-heading {
+  padding-bottom: calc(var(--rd-overlap) + clamp(2rem, 4vw, 3rem));
+  border-radius: var(--rd-radius-card);
+}
+/* Khối ngay sau dải navy kéo lên đè. Cột flex có gap, nên trừ thêm gap. */
+.pf-reader-shell .pf-rank-header + .pf-rank-toolbar,
+.pf-reader-shell .pf-updates-header + .pf-updates-spotlight,
+.pf-reader-shell .profile-page .profile-heading + section {
+  position: relative;
+  margin-inline: var(--rd-overlap-inset);
+}
+.pf-reader-shell .pf-rank-header + .pf-rank-toolbar {
+  margin-top: calc(-1 * var(--rd-overlap) - clamp(1.15rem, 2.2vw, 2rem));
+}
+.pf-reader-shell .pf-updates-header + .pf-updates-spotlight {
+  margin-top: calc(-1 * var(--rd-overlap) - clamp(0.9rem, 1.7vw, 1.4rem));
+  padding: clamp(1rem, 2vw, 1.5rem);
+  border-radius: var(--rd-radius-card);
+  background: var(--rd-surface);
+  box-shadow: var(--rd-card-shadow);
+}
+.pf-reader-shell .profile-page .profile-heading + section {
+  margin-top: calc(-1 * var(--rd-overlap) - clamp(1rem, 2vw, 1.5rem));
+}
+
+/* Thông báo: bỏ card bao ngoài; dải navy đứng riêng, phần tab + danh sách thành card trắng đè lên. */
+.pf-rd-notif-center > div {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.pf-rd-notif-center > div > :not(:first-child) {
+  position: relative;
+  margin-inline: var(--rd-overlap-inset);
+  padding-inline: clamp(1rem, 2.5vw, 2rem);
+  background: var(--rd-surface);
+}
+.pf-rd-notif-center > div > :nth-child(2) {
+  margin-top: calc(-1 * var(--rd-overlap));
+  padding-top: 1.25rem;
+  border-radius: var(--rd-radius-card) var(--rd-radius-card) 0 0;
+}
+.pf-rd-notif-center > div > :last-child {
+  padding-bottom: 2rem;
+  border-radius: 0 0 var(--rd-radius-card) var(--rd-radius-card);
+  box-shadow: var(--rd-card-shadow);
+}

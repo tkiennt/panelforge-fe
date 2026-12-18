@@ -567,6 +567,8 @@
       "tabBar": "Thanh điều hướng dưới",
       "footerTagline": "PanelForge · Nền tảng truyện tranh gốc từ các studio độc lập",
       "footerNav": "Liên kết chân trang",
+      "pageTitle": "{page} · PanelForge",
+      "homeTitle": "PanelForge · Đọc truyện tranh gốc",
       "search": "Tìm kiếm"
     },
     "unlock": {
@@ -798,6 +800,9 @@
       "searchChapters": "Tìm chương...",
       "noChapterMatch": "Không có chương nào khớp.",
       "notFoundTitle": "Không mở được bộ truyện",
+      "missingTitle": "Không tìm thấy bộ truyện này",
+      "missingDesc": "Bộ truyện có thể đã bị gỡ, chưa phát hành hoặc đường dẫn không đúng.",
+      "missingAction": "Xem tất cả truyện",
       "studio": "Studio",
       "genre": "Thể loại",
       "format": "Định dạng",
