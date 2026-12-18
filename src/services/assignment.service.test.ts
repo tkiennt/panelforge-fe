@@ -189,12 +189,20 @@ describe('assignmentService', () => {
     vi.mocked(axiosClient.post).mockResolvedValueOnce({
       data: { ...mockTask, status: 'Approved' },
     });
-    const approved = await assignmentService.approveStageTask('chap-1', 't-1');
-    expect(axiosClient.post).toHaveBeenCalledWith(
-      '/chapters/chap-1/task-grid/tasks/t-1/approve',
-      undefined,
-    );
+    const approved = await assignmentService.approveStageTask('chap-1', 't-1', 'sub-1');
+    expect(axiosClient.post).toHaveBeenCalledWith('/chapters/chap-1/task-grid/tasks/t-1/approve', {
+      submissionId: 'sub-1',
+    });
     expect(approved.status).toBe('Approved');
+
+    vi.mocked(axiosClient.post).mockResolvedValueOnce({
+      data: { ...mockTask, status: 'Approved' },
+    });
+    await assignmentService.approveStageTask('chap-1', 't-1', 'sub-1', true);
+    expect(axiosClient.post).toHaveBeenCalledWith('/chapters/chap-1/task-grid/tasks/t-1/approve', {
+      submissionId: 'sub-1',
+      acceptCurrentCanvas: true,
+    });
   });
 
   // ==========================================

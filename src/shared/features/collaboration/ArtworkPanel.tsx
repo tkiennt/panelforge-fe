@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Alert, Spinner } from '@/shared/ui';
+import { isPageAwaitingReviewError } from '@/lib/api-error';
 import { createPortal } from 'react-dom';
 import {
   AlertTriangle,
@@ -634,10 +635,17 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
           : `${result.fileName} (${formatSize(result.sizeBytes)})`,
       );
       onChanged();
-    } catch (err) {
+    } catch (err: any) {
       const msg = errorMessage(err, t('artworkPanel.uploadError'));
       setError(msg);
       onToast?.(t('artworkPanel.uploadFailedToast'), msg);
+      if (
+        err?.status === 409 ||
+        err?.response?.status === 409 ||
+        isPageAwaitingReviewError(err)
+      ) {
+        onChanged();
+      }
     } finally {
       setPhase('idle');
       if (fileInput.current) fileInput.current.value = '';

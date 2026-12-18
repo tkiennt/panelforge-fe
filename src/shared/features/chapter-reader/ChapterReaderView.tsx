@@ -296,8 +296,15 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
       const pageTasks =
         taskGrid?.tasks.filter((t) => t.pageId === currentPage.id && t.status === 'Submitted') ||
         [];
+      const approvableTasks = pageTasks.filter(
+        (t): t is typeof t & { currentSubmissionId: string } => Boolean(t.currentSubmissionId),
+      );
+      if (pageTasks.length > 0 && approvableTasks.length === 0) {
+        onShowToast(t('readerView.approvePageErrorTitle'), t('readerView.missingSubmissionId'));
+        return;
+      }
       const results = await Promise.allSettled(
-        pageTasks.map((t) =>
+        approvableTasks.map((t) =>
           assignmentService.approveStageTask(chapterId, t.id, t.currentSubmissionId),
         ),
       );
@@ -433,14 +440,27 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
                   <Flag className='w-3.5 h-3.5 text-rose-600' />
                   <span>{t('readerView.reworkCount', { count: openChangeRequests.length })}</span>
                 </button>
-                <button
-                  type='button'
-                  onClick={handleApprovePage}
-                  className='px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs'
-                >
-                  <CheckCircle2 className='w-3.5 h-3.5' />
-                  <span>{t('readerView.approvePage', 'Duyệt đạt trang này')}</span>
-                </button>
+                {(() => {
+                  const submittedPageTasks =
+                    taskGrid?.tasks.filter(
+                      (task) => task.pageId === currentPage.id && task.status === 'Submitted',
+                    ) ?? [];
+                  const missingSubId =
+                    submittedPageTasks.length > 0 &&
+                    submittedPageTasks.every((task) => !task.currentSubmissionId);
+                  return (
+                    <button
+                      type='button'
+                      disabled={missingSubId}
+                      title={missingSubId ? t('readerView.missingSubmissionId') : undefined}
+                      onClick={handleApprovePage}
+                      className='px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs disabled:opacity-50 disabled:cursor-not-allowed'
+                    >
+                      <CheckCircle2 className='w-3.5 h-3.5' />
+                      <span>{t('readerView.approvePage', 'Duyệt đạt trang này')}</span>
+                    </button>
+                  );
+                })()}
               </div>
             )}
           </div>

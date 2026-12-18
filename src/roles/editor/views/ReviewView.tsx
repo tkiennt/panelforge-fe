@@ -24,6 +24,12 @@ import {
   ChapterAiMarksModal,
   isAiMarksBlockingConflict,
 } from './scroll-review/ChapterAiMarksModal';
+import { CanvasChangedConfirmModal } from './review-shared/CanvasChangedConfirmModal';
+import {
+  extractSubmissionChangedPages,
+  isSubmissionCanvasChangedError,
+  type SubmissionChangedPage,
+} from '@/lib/api-error';
 import {
   normalizeWorkspaceRole,
   pickLatestDecisionComment,
@@ -346,6 +352,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
   const [aiGraphPanelId, setAiGraphPanelId] = useState<string | null>(null);
   const [aiMarksConflictMsg, setAiMarksConflictMsg] = useState<string | null>(null);
   const [aiMarksModalOpen, setAiMarksModalOpen] = useState(false);
+  const [canvasChangedPages, setCanvasChangedPages] = useState<SubmissionChangedPage[] | null>(null);
 
   useEffect(() => {
     if (!arts.pageId) return;
@@ -492,6 +499,10 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
     try {
       await action();
     } catch (err) {
+      if (key === 'approve' && isSubmissionCanvasChangedError(err)) {
+        setCanvasChangedPages(extractSubmissionChangedPages(err));
+        return;
+      }
       const msg = errorMessage(err, t('scriptReview.errors.generic'));
       if (key === 'approve' && isAiMarksBlockingConflict(err)) {
         setAiMarksConflictMsg(msg);
@@ -637,11 +648,18 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
       t('scriptReview.toast.returnFailed'),
     );
 
-  const handleApprove = () =>
+  const handleApprove = (acceptCurrentCanvas?: boolean) =>
     run(
       'approve',
       async () => {
-        await assignmentService.approveStageTask(chapterId, taskId);
+        if (!submissionId) return;
+        await assignmentService.approveStageTask(
+          chapterId,
+          taskId,
+          submissionId,
+          acceptCurrentCanvas,
+        );
+        setCanvasChangedPages(null);
         decisionMadeRef.current = true;
         heldReviewLockRef.current = false;
         onShowToast?.(t('artworkReview.toast.approvedTitle'), assignment?.brief ?? '');
@@ -920,7 +938,9 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
     : null;
   const approveBlocker = lockedByOtherText
     ? lockedByOtherText
-    : gridAwaitingStageName
+    : !submissionId
+      ? t('artworkReview.decision.missingSubmissionId')
+      : gridAwaitingStageName
       ? t('chapterReview.awaitingStageBadge', {
           stage: gridAwaitingStageName,
           defaultValue: `Chờ bước ${gridAwaitingStageName}`,
@@ -1460,7 +1480,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
               approveBlocker={approveBlocker}
               busy={busy === 'return' || busy === 'approve' ? busy : null}
               onReturn={handleReturn}
-              onApprove={handleApprove}
+              onApprove={() => void handleApprove()}
             />
           )}
 
@@ -1536,6 +1556,21 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
             await loadData();
           }}
           onShowToast={onShowToast}
+        />
+      )}
+
+      {canvasChangedPages && (
+        <CanvasChangedConfirmModal
+          isOpen
+          mode='single'
+          changedPages={canvasChangedPages}
+          busy={busy === 'approve'}
+          onClose={() => setCanvasChangedPages(null)}
+          onAcceptCurrentCanvas={() => void handleApprove(true)}
+          onReturnForChanges={() => {
+            setCanvasChangedPages(null);
+            setTab('notes');
+          }}
         />
       )}
     </div>

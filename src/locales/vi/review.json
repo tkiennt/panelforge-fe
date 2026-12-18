@@ -513,7 +513,8 @@
       "emptyDrafts": "Còn {count} vùng khoanh chưa có mô tả.",
       "needAtLeastOneDraft": "Cần khoanh hoặc chọn ít nhất một vùng cần sửa trên trang.",
       "noPanelsOnPage": "Trang này chưa có khung panel nào để gắn yêu cầu sửa.",
-      "blockingDeviations": "Trang này còn {count} độ lệch hình ảnh mức chặn chưa xử lý."
+      "blockingDeviations": "Trang này còn {count} độ lệch hình ảnh mức chặn chưa xử lý.",
+      "missingSubmissionId": "Chưa có lần nộp để duyệt."
     },
     "toast": {
       "returnedTitle": "Đã trả bài",
@@ -644,6 +645,7 @@
     "approveBlockedTitle": "Còn trang chưa xong công đoạn, chưa thể hoàn tất duyệt trang.",
     "approveTooltip": "Duyệt hoàn tất kiểm duyệt trang artwork",
     "approveGate2Btn": "Hoàn tất duyệt",
+    "missingSubmissionId": "Chưa có mã lần nộp để duyệt.",
     "approvedChapterBadge": "Đã duyệt",
     "unfinishedBannerPrefix": "Chưa thể hoàn tất Review cho cả chương vì còn trang chưa xong:",
     "pageListTitle": "Trang ({count})",
@@ -860,6 +862,7 @@
     "approvePageSuccessTitle": "Duyệt đạt trang",
     "approvePageSuccessDesc": "Trang {page} đã được phê duyệt",
     "approvePageErrorTitle": "Lỗi duyệt trang",
+    "missingSubmissionId": "Chưa có mã lần nộp để duyệt.",
     "emptyDraftTitle": "Chưa có bản thảo",
     "emptyDraftDesc": "Chương chưa có trang hoặc đang chờ hoạ sĩ nộp bản thảo. Quay lại sau khi bản vẽ được nộp.",
     "draftFallback": "Bản thảo",

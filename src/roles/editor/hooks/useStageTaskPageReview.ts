@@ -24,6 +24,11 @@ import type { StageTaskDto, TaskGridDto, PanelDto, TaskGridReviewItemDto } from 
 import type { ChangeRequestDto } from '@/types/pipeline';
 import { useTranslation } from '@/lib/i18n';
 import { useToast } from '@/shared/context/ToastContext';
+import {
+  extractSubmissionChangedPages,
+  isSubmissionCanvasChangedError,
+  type SubmissionChangedPage,
+} from '@/lib/api-error';
 import type { Box } from '@/roles/editor/views/artwork-review/artworkModel';
 import type { StageTaskChangeItemRequest } from '@/types/pipeline';
 import { suggestReworkDue } from '@/shared/lib/handover';
@@ -109,6 +114,14 @@ export interface UseStageTaskPageReviewParams {
   claimManager?: ClaimSessionManager;
 }
 
+export interface CanvasChangedPrompt {
+  mode: 'single' | 'batch';
+  taskId?: string;
+  submissionId?: string;
+  isLettering?: boolean;
+  changedPages: SubmissionChangedPage[];
+}
+
 export function useStageTaskPageReview({
   chapterId,
   pageId,
@@ -145,6 +158,8 @@ export function useStageTaskPageReview({
   const [backendError, setBackendError] = useState<string | null>(null);
   // TASK-425.22: 409 khi duyệt bị chặn vì còn dấu AI chưa xác nhận ở bước trước
   const [aiMarksConflict, setAiMarksConflict] = useState<string | null>(null);
+  // UHC-C2: 409 khi canvas thay đổi kể từ lần nộp -> mở hộp thoại xác nhận duyệt bản hiện tại hoặc trả về
+  const [canvasChangedPrompt, setCanvasChangedPrompt] = useState<CanvasChangedPrompt | null>(null);
   // TASK-425.36: lý do "Lệch so với bước trước" cho lớp Artwork có ảnh AI
   const [aiDeviates, setAiDeviates] = useState(false);
 
@@ -785,8 +800,19 @@ export function useStageTaskPageReview({
     const approvableTaskIds = approvable.map((t) => t.id);
     // BR-27: gửi đúng lần nộp đang xem; Artist vừa nộp bản mới thì BE trả 409 thay vì duyệt nhầm bản cũ
     const viewedSubmissionIds = approvable
-      .map((t) => pendingSubmissionsMap[t.id]?.submissionId)
+      .map((t) => pendingSubmissionsMap[t.id]?.submissionId ?? t.currentSubmissionId ?? null)
       .filter((id): id is string => Boolean(id));
+    if (viewedSubmissionIds.length !== approvable.length) {
+      const missingMsg = t(
+        'production.review.missingSubmissionId',
+        'Không tìm thấy lần nộp để duyệt. Hãy tải lại trang hoặc mở lại ô.',
+      );
+      setBackendError(missingMsg);
+      toast.danger(t('common.error', 'Lỗi'), missingMsg);
+      isSubmittingRef.current = false;
+      setIsSubmitting(false);
+      return;
+    }
     submittingSession?.markDecisionInFlight(approvableTaskIds);
 
     try {
@@ -794,13 +820,13 @@ export function useStageTaskPageReview({
         await assignmentService.approveStageTask(
           chapterId,
           approvable[0].id,
-          viewedSubmissionIds[0] ?? null,
+          viewedSubmissionIds[0],
         );
       } else {
         await assignmentService.approveStageTasks(
           chapterId,
           approvableTaskIds,
-          viewedSubmissionIds.length === approvable.length ? viewedSubmissionIds : undefined,
+          viewedSubmissionIds,
         );
       }
 
@@ -903,6 +929,14 @@ export function useStageTaskPageReview({
       if (isAiMarksBlockingConflict(error)) {
         setAiMarksConflict(errorMsg || failTitle);
         toast.danger(failTitle, errorMsg);
+      } else if (isSubmissionCanvasChangedError(error)) {
+        setCanvasChangedPrompt({
+          mode: approvable.length === 1 ? 'single' : 'batch',
+          taskId: approvable.length === 1 ? approvable[0].id : undefined,
+          submissionId: approvable.length === 1 ? viewedSubmissionIds[0] : undefined,
+          isLettering: false,
+          changedPages: extractSubmissionChangedPages(error),
+        });
       } else if (isConflict) {
         queryClient.invalidateQueries({ queryKey: ['task-grid', chapterId] });
         queryClient.invalidateQueries({ queryKey: ['stage-task-submissions', chapterId] });
@@ -960,7 +994,19 @@ export function useStageTaskPageReview({
     const submittingSession = sessionRef.current;
     const initialPageNumber = currentPageRef.current;
     const taskId = letteringApprovableTask.id;
-    const submissionId = pendingSubmissionsMap[taskId]?.submissionId ?? null;
+    const submissionId =
+      pendingSubmissionsMap[taskId]?.submissionId ?? letteringApprovableTask.currentSubmissionId ?? null;
+    if (!submissionId) {
+      const missingMsg = t(
+        'production.review.missingSubmissionId',
+        'Không tìm thấy lần nộp để duyệt. Hãy tải lại trang hoặc mở lại ô.',
+      );
+      setBackendError(missingMsg);
+      toast.danger(t('common.error', 'Lỗi'), missingMsg);
+      isSubmittingRef.current = false;
+      setIsSubmitting(false);
+      return;
+    }
     submittingSession?.markDecisionInFlight([taskId]);
 
     try {
@@ -1003,10 +1049,20 @@ export function useStageTaskPageReview({
         submittingSession.releaseTasks([taskId]);
       }
       const errorMsg = extractError(error, '');
-      if (currentPageRef.current === initialPageNumber) {
-        setBackendError(errorMsg || t('common.error', 'Lỗi'));
+      if (isSubmissionCanvasChangedError(error)) {
+        setCanvasChangedPrompt({
+          mode: 'single',
+          taskId,
+          submissionId,
+          isLettering: true,
+          changedPages: extractSubmissionChangedPages(error),
+        });
+      } else {
+        if (currentPageRef.current === initialPageNumber) {
+          setBackendError(errorMsg || t('common.error', 'Lỗi'));
+        }
+        toast.danger(t('common.error', 'Lỗi'), errorMsg);
       }
-      toast.danger(t('common.error', 'Lỗi'), errorMsg);
     } finally {
       isSubmittingRef.current = false;
       setIsSubmitting(false);
@@ -1222,6 +1278,113 @@ export function useStageTaskPageReview({
     clearBackendError: () => setBackendError(null),
     aiMarksConflict,
     clearAiMarksConflict: () => setAiMarksConflict(null),
+    canvasChangedPrompt,
+    clearCanvasChangedPrompt: () => setCanvasChangedPrompt(null),
+    confirmCanvasChangedApprove: async () => {
+      const prompt = canvasChangedPrompt;
+      if (
+        !prompt ||
+        prompt.mode !== 'single' ||
+        !prompt.taskId ||
+        !prompt.submissionId ||
+        isSubmittingRef.current ||
+        isSubmitting
+      ) {
+        return;
+      }
+      isSubmittingRef.current = true;
+      setIsSubmitting(true);
+      setBackendError(null);
+      const submittingSession = sessionRef.current;
+      const initialPageNumber = currentPageRef.current;
+      const targetId = prompt.taskId;
+      submittingSession?.markDecisionInFlight([targetId]);
+      try {
+        await assignmentService.approveStageTask(
+          chapterId,
+          targetId,
+          prompt.submissionId,
+          true,
+        );
+        setCanvasChangedPrompt(null);
+        submittingSession?.untrackTask(targetId);
+        submittingSession?.unmarkDecisionInFlight([targetId]);
+        toast.success(
+          prompt.isLettering
+            ? t('production.review.approveLetteringSuccessTitle', 'Đã duyệt bóng thoại thành công')
+            : t('production.review.approveSuccessTitle', 'Đã duyệt trang thành công'),
+        );
+        await Promise.all([
+          queryClient.refetchQueries({ queryKey: ['task-grid', chapterId], exact: true }),
+          queryClient.refetchQueries({
+            queryKey: ['chapters', chapterId, 'changeRequests', 'strict'],
+            exact: true,
+          }),
+          seriesId
+            ? queryClient.invalidateQueries({ queryKey: ['series-progress', seriesId] })
+            : Promise.resolve(),
+          seriesId
+            ? queryClient.invalidateQueries({ queryKey: getSeriesReviewStatsQueryKey(seriesId) })
+            : Promise.resolve(),
+          workspaceId
+            ? queryClient.invalidateQueries({ queryKey: [EDITOR_DASHBOARD_QUERY_KEY, workspaceId] })
+            : Promise.resolve(),
+          queryClient.invalidateQueries({ queryKey: ['task-grid-review-queue'] }),
+          queryClient.invalidateQueries({ queryKey: ['stage-task-submissions', chapterId] }),
+        ]);
+        if (!prompt.isLettering && currentPageRef.current === initialPageNumber && onPageChange && allPages.length > 0) {
+          const freshGrid = queryClient.getQueryData<TaskGridDto>(['task-grid', chapterId]);
+          const freshCrs = queryClient.getQueryData<ChangeRequestDto[]>([
+            'chapters',
+            chapterId,
+            'changeRequests',
+            'strict',
+          ]);
+          if (freshGrid?.tasks) {
+            const freshStatusList = computePagesReviewStatus({
+              pages: allPages,
+              tasks: freshGrid.tasks,
+              changeRequests: freshCrs || [],
+              gate1StageId,
+            });
+            const statusMap = new Map(freshStatusList.map((s) => [s.pageNumber, s.status]));
+            const nextTarget = findNextReviewPage(
+              allPages,
+              initialPageNumber,
+              (p) => statusMap.get(p.pageNumber) === 'review',
+            );
+            if (nextTarget && nextTarget !== initialPageNumber) {
+              onPageChange(nextTarget);
+            }
+          }
+        }
+      } catch (err: unknown) {
+        submittingSession?.unmarkDecisionInFlight([targetId]);
+        if (submittingSession?.isEnded) {
+          submittingSession.releaseTasks([targetId]);
+        }
+        const errorMsg = extractError(err, '');
+        setCanvasChangedPrompt(null);
+        if (currentPageRef.current === initialPageNumber) {
+          setBackendError(errorMsg || t('common.error', 'Lỗi'));
+        }
+        toast.danger(t('common.error', 'Lỗi'), errorMsg);
+      } finally {
+        isSubmittingRef.current = false;
+        setIsSubmitting(false);
+      }
+    },
+    returnFromCanvasChanged: () => {
+      const prompt = canvasChangedPrompt;
+      setCanvasChangedPrompt(null);
+      if (prompt?.isLettering) {
+        handleLayerChange('Lettering');
+      } else if (isGate1Review) {
+        handleLayerChange('Layout');
+      } else {
+        handleLayerChange('Artwork');
+      }
+    },
     aiDeviates,
     setAiDeviates,
     approvePage,

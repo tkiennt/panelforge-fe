@@ -450,10 +450,9 @@ describe('MyWorkView – Lát cắt 4 (Clean Cutover)', () => {
     expect(await screen.findByTestId('grid-review-card-cell-rev-1')).toBeInTheDocument();
     expect(screen.getByTestId('self-review-locked-cell-rev-self')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByTestId('approve-grid-task-cell-rev-1'));
-    await waitFor(() => {
-      expect(assignmentService.approveStageTask).toHaveBeenCalledWith('chap-1', 'cell-rev-1');
-    });
+    expect(screen.getByTestId('approve-grid-task-cell-rev-1')).toBeDisabled();
+    expect(screen.getByTestId('missing-submission-reason-cell-rev-1')).toBeInTheDocument();
+    expect(assignmentService.approveStageTask).not.toHaveBeenCalled();
   });
 
   it('TASK-44.3: Editor thấy khối Chờ khoá Canon từ ô việc Bible của series', async () => {

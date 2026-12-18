@@ -377,7 +377,16 @@
     "aiMarksConflictTitle": "Chưa duyệt được: còn dấu AI chưa xác nhận",
     "openAiMarks": "Xem danh sách dấu AI",
     "aiMarksBtn": "Dấu AI ({count})",
-    "aiGraphPanelLabel": "Trang {page} · #{panel}"
+    "aiGraphPanelLabel": "Trang {page} · #{panel}",
+    "missingSubmissionId": "Không tìm thấy lần nộp để duyệt. Hãy tải lại trang hoặc mở lại ô.",
+    "canvasChanged": {
+      "title": "Canvas đã thay đổi kể từ khi nộp",
+      "singleDesc": "Canvas trên trang dưới đây đã thay đổi sau khi tác giả nộp bài. Bạn muốn duyệt bản hiện tại hay trả về để sửa?",
+      "batchDesc": "Canvas của các trang dưới đây đã thay đổi kể từ khi nộp. Hãy duyệt từng ô một để xác nhận bản hiện tại hoặc trả về.",
+      "pageItem": "Trang {page}",
+      "acceptAction": "Duyệt bản hiện tại",
+      "returnAction": "Trả về"
+    }
   },
   "tabs": {
     "script": "Kịch bản",

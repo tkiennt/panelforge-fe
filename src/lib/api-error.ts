@@ -68,6 +68,72 @@ export function getApiErrorMessage(error: unknown, fallbackKey = 'common.errors.
 
 /** BC-03: trang đã duyệt, phải mở lại trang (Editor/Producer) trước khi sửa. BE trả 409 với code PAGE_APPROVED. */
 export function isPageApprovedError(error: unknown): boolean {
-  const e = error as { code?: unknown; response?: { data?: { code?: unknown } } } | null;
-  return e?.code === 'PAGE_APPROVED' || e?.response?.data?.code === 'PAGE_APPROVED';
+  const e = error as {
+    code?: unknown;
+    data?: { code?: unknown };
+    response?: { data?: { code?: unknown } };
+  } | null;
+  return (
+    e?.code === 'PAGE_APPROVED' ||
+    e?.data?.code === 'PAGE_APPROVED' ||
+    e?.response?.data?.code === 'PAGE_APPROVED'
+  );
+}
+
+/** UHC-C1: trang đang chờ duyệt, mọi vai trò không được sửa canvas/panel/element cho đến khi trả về. BE trả 409 với code PAGE_AWAITING_REVIEW. */
+export function isPageAwaitingReviewError(error: unknown): boolean {
+  const e = error as {
+    code?: unknown;
+    data?: { code?: unknown };
+    response?: { data?: { code?: unknown } };
+  } | null;
+  return (
+    e?.code === 'PAGE_AWAITING_REVIEW' ||
+    e?.data?.code === 'PAGE_AWAITING_REVIEW' ||
+    e?.response?.data?.code === 'PAGE_AWAITING_REVIEW'
+  );
+}
+
+export interface SubmissionChangedPage {
+  pageId: string;
+  pageNumber: number;
+  submittedVersion?: number;
+  currentVersion?: number;
+}
+
+/** UHC-C2: canvas đã thay đổi kể từ lần nộp đang duyệt. BE trả 409 với code SUBMISSION_CANVAS_CHANGED. */
+export function isSubmissionCanvasChangedError(error: unknown): boolean {
+  const e = error as {
+    code?: unknown;
+    data?: { code?: unknown };
+    response?: { data?: { code?: unknown } };
+  } | null;
+  return (
+    e?.code === 'SUBMISSION_CANVAS_CHANGED' ||
+    e?.data?.code === 'SUBMISSION_CANVAS_CHANGED' ||
+    e?.response?.data?.code === 'SUBMISSION_CANVAS_CHANGED'
+  );
+}
+
+export function extractSubmissionChangedPages(error: unknown): SubmissionChangedPage[] {
+  const e = error as {
+    details?: { changedPages?: unknown };
+    data?: { details?: { changedPages?: unknown } };
+    response?: { data?: { details?: { changedPages?: unknown } } };
+  } | null;
+  const raw =
+    e?.data?.details?.changedPages ??
+    e?.response?.data?.details?.changedPages ??
+    e?.details?.changedPages;
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
+    .map((item) => ({
+      pageId: String(item.pageId ?? ''),
+      pageNumber: Number(item.pageNumber ?? 0),
+      submittedVersion:
+        typeof item.submittedVersion === 'number' ? item.submittedVersion : undefined,
+      currentVersion: typeof item.currentVersion === 'number' ? item.currentVersion : undefined,
+    }))
+    .filter((item) => item.pageNumber > 0 || item.pageId.length > 0);
 }
