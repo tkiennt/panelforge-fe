@@ -1,5 +1,5 @@
 import { AlertTriangle, RotateCcw, ShieldAlert } from 'lucide-react';
-import { Badge, CountChip, Drawer } from '@/shared/ui';
+import { Badge, Button, CountChip, Drawer } from '@/shared/ui';
 import type { SelectedChapterScriptInfo } from './useChapterScriptInfo';
 import type { ScriptConsistency } from './useScriptConsistency';
 
@@ -61,23 +61,19 @@ export function ScriptConsistencyDrawer({ chapter, consistency }: ScriptConsiste
               : t('scriptStudio.consistency.summaryClean')}
           </p>
           {!isArtistReference && currentChapter?.id && (
-            <button
-              type='button'
+            <Button
+              size='sm'
+              variant='secondary'
               data-testid='consistency-recheck-btn'
-              disabled={runningConsistencyCheck || loadingFindings}
+              disabled={loadingFindings}
+              loading={runningConsistencyCheck}
+              leadingIcon={<RotateCcw aria-hidden='true' />}
               onClick={() => void handleRunConsistencyCheck()}
-              className='inline-flex items-center gap-1.5 rounded-full border border-stone-200 bg-white px-3 py-1 text-xs font-semibold text-stone-700 hover:bg-stone-100 disabled:opacity-50 cursor-pointer shrink-0'
             >
-              <RotateCcw
-                className={`w-3.5 h-3.5 ${runningConsistencyCheck ? 'animate-spin' : ''}`}
-                aria-hidden='true'
-              />
-              <span>
-                {runningConsistencyCheck
-                  ? t('scriptStudio.consistency.rechecking')
-                  : t('scriptStudio.consistency.recheckBtn')}
-              </span>
-            </button>
+              {runningConsistencyCheck
+                ? t('scriptStudio.consistency.rechecking')
+                : t('scriptStudio.consistency.recheckBtn')}
+            </Button>
           )}
         </div>
 
@@ -116,15 +112,9 @@ export function ScriptConsistencyDrawer({ chapter, consistency }: ScriptConsiste
                         : 'border-studio-line-soft border-l-stone-400'
                   }`}
                 >
-                  <div className='flex items-center justify-between gap-2'>
-                    <span className='font-mono text-xs text-studio-ink-subtle'>{f.ruleCode}</span>
-                    <Badge
-                      size='sm'
-                      tone={isBlocking ? 'danger' : isWarning ? 'warning' : 'neutral'}
-                    >
-                      {tReview(`scriptReview.severity.${severity}`, severity)}
-                    </Badge>
-                  </div>
+                  <Badge size='sm' tone={isBlocking ? 'danger' : isWarning ? 'warning' : 'neutral'}>
+                    {tReview(`scriptReview.severity.${severity}`, severity)}
+                  </Badge>
                   <p className='text-xs font-medium leading-relaxed text-studio-ink'>{f.message}</p>
                   {f.evidence && (
                     <p className='border-l-2 border-studio-line-soft pl-2 text-xs italic text-studio-ink-muted'>
@@ -147,7 +137,7 @@ export function ScriptConsistencyDrawer({ chapter, consistency }: ScriptConsiste
                       <span>{t('scriptStudio.consistency.jumpToLine')} →</span>
                     </button>
                   ) : (
-                    <p className='text-xs text-studio-ink-faint'>
+                    <p className='text-xs text-studio-ink-subtle'>
                       {t('scriptStudio.consistency.noLineAttached')}
                     </p>
                   )}
@@ -176,14 +166,11 @@ export function ScriptConsistencyDrawer({ chapter, consistency }: ScriptConsiste
                     data-testid={`consistency-muted-item-${f.id}`}
                     className='rounded-lg border border-studio-line-soft bg-studio-paper-warm p-2.5 opacity-60 space-y-1'
                   >
-                    <div className='flex items-center justify-between gap-2'>
-                      <span className='font-mono text-xs text-studio-ink-subtle'>{f.ruleCode}</span>
-                      <Badge tone='neutral' size='sm'>
-                        {statusStr === 'Stale'
-                          ? t('scriptStudio.consistency.staleLabel')
-                          : tReview(`scriptReview.findingStatus.${statusStr}`, statusStr)}
-                      </Badge>
-                    </div>
+                    <Badge tone='neutral' size='sm'>
+                      {statusStr === 'Stale'
+                        ? t('scriptStudio.consistency.staleLabel')
+                        : tReview(`scriptReview.findingStatus.${statusStr}`, statusStr)}
+                    </Badge>
                     <p className='text-xs text-studio-ink-muted'>{f.message}</p>
                     {f.evidence && (
                       <p className='border-l-2 border-studio-line pl-2 text-xs italic text-studio-ink-subtle'>

@@ -12,6 +12,26 @@ interface SubmitDraftEntriesProps {
   notify: (title: string, desc: string) => void;
 }
 
+/** Mục Bible khác còn chặn bắt đầu sản xuất; chỉ báo trước, không chặn gửi duyệt. */
+export function SubmitGateBlockers({
+  blockers,
+}: {
+  blockers: { entryName: string; reason: string }[];
+}) {
+  const { t } = useTranslation();
+  return (
+    <Alert tone='warning' title={t('production.scriptStudio.lifecycle.submitGateWarningTitle')}>
+      <ul className='mt-1 list-disc space-y-1 pl-4 text-xs'>
+        {blockers.map((b, i) => (
+          <li key={i}>
+            <strong>{b.entryName}</strong>: {b.reason}
+          </li>
+        ))}
+      </ul>
+    </Alert>
+  );
+}
+
 /**
  * Q21-V3: gửi duyệt vẫn được khi còn mục nháp chưa định nghĩa, nhưng Gate 1 chặn khoá kịch bản.
  * Hộp xác nhận gửi duyệt liệt kê từng mục kèm "Định nghĩa" (hộp định nghĩa có sẵn) và "Quần chúng";
