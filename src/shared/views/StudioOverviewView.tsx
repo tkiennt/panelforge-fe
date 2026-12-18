@@ -10,6 +10,8 @@ import {
   WorkspaceReaderStatsDto,
 } from '@/services/workspace.service';
 import {
+  DEFAULT_AI_TRIES_PER_PAGE_STAGE,
+  parseAiTriesPerPageStage,
   seriesService,
   SeriesDto,
   type AiImageLevel,
@@ -139,6 +141,9 @@ export const StudioOverviewView: React.FC = () => {
   const [editSeriesColorFirstPageCount, setEditSeriesColorFirstPageCount] = useState(4);
   const [editSeriesAiEnabled, setEditSeriesAiEnabled] = useState(true);
   const [editSeriesAiImageLevel, setEditSeriesAiImageLevel] = useState<AiImageLevel>('Off');
+  const [editSeriesAiTriesPerPageStage, setEditSeriesAiTriesPerPageStage] = useState<string>(
+    String(DEFAULT_AI_TRIES_PER_PAGE_STAGE),
+  );
   const [updatingSeries, setUpdatingSeries] = useState(false);
 
   // Workspace Usage (NFR Resource Governance - Storage & AI Tokens)
@@ -513,11 +518,19 @@ export const StudioOverviewView: React.FC = () => {
     setEditSeriesColorFirstPageCount(s.colorFirstPageCount ?? 4);
     setEditSeriesAiEnabled(s.aiEnabled ?? true);
     setEditSeriesAiImageLevel(s.aiImageLevel ?? 'Off');
+    setEditSeriesAiTriesPerPageStage(
+      String(s.aiTriesPerPageStage ?? DEFAULT_AI_TRIES_PER_PAGE_STAGE),
+    );
   };
 
   const handleUpdateSeries = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingSeries) return;
+    const isAiImageOn = editSeriesAiImageLevel === 'DraftPerStep';
+    const parsedAiTries = parseAiTriesPerPageStage(editSeriesAiTriesPerPageStage);
+    if (isProducer && isAiImageOn && parsedAiTries === null) return;
+    const initialAiTries = editingSeries.aiTriesPerPageStage ?? DEFAULT_AI_TRIES_PER_PAGE_STAGE;
+
     setUpdatingSeries(true);
     // Chỉ gửi kiểu màu khi Producer đổi: đổi màu bật/tắt công đoạn Color và có thể bị chặn (409).
     const colorChanged =
@@ -547,6 +560,10 @@ export const StudioOverviewView: React.FC = () => {
         aiImageLevel:
           isProducer && editSeriesAiImageLevel !== (editingSeries.aiImageLevel ?? 'Off')
             ? editSeriesAiImageLevel
+            : undefined,
+        aiTriesPerPageStage:
+          isProducer && isAiImageOn && parsedAiTries !== null && parsedAiTries !== initialAiTries
+            ? parsedAiTries
             : undefined,
       });
 
@@ -997,6 +1014,8 @@ export const StudioOverviewView: React.FC = () => {
           onAiEnabledChange={isProducer ? setEditSeriesAiEnabled : undefined}
           aiImageLevel={editSeriesAiImageLevel}
           onAiImageLevelChange={isProducer ? setEditSeriesAiImageLevel : undefined}
+          aiTriesPerPageStage={editSeriesAiTriesPerPageStage}
+          onAiTriesPerPageStageChange={isProducer ? setEditSeriesAiTriesPerPageStage : undefined}
           updating={updatingSeries}
         />
 

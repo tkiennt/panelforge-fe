@@ -144,4 +144,25 @@ describe('seriesService - Progress & Series APIs (UC-16)', () => {
       expect(res.value).toBe('Story arc mới');
     });
   });
+
+  describe('updateSeries aiTriesPerPageStage', () => {
+    it('gửi aiTriesPerPageStage qua PUT /series/{id} và nhận lại giá trị mới', async () => {
+      const put = vi.mocked(axiosClient.put);
+      put.mockResolvedValueOnce({
+        data: { id: 'series-001', title: 'Cyber Ronin', aiTriesPerPageStage: 12 },
+      });
+
+      const res = await seriesService.updateSeries('series-001', {
+        title: 'Cyber Ronin',
+        readingDirection: 0,
+        aiTriesPerPageStage: 12,
+      });
+      expect(put).toHaveBeenCalledWith('/series/series-001', {
+        title: 'Cyber Ronin',
+        readingDirection: 0,
+        aiTriesPerPageStage: 12,
+      });
+      expect(res.aiTriesPerPageStage).toBe(12);
+    });
+  });
 });
