@@ -7,7 +7,7 @@ import {
   buildLettererDeskUrl,
   buildPageReviewUrl,
 } from '@/app/routePaths';
-import { isPageApprovedError } from '@/lib/api-error';
+import { isPageApprovedError, isPageAwaitingReviewError } from '@/lib/api-error';
 import { features } from '@/config/features';
 import { translate } from '@/lib/i18n';
 import { AlertTriangle, Flag, Loader2, MessageSquare, RotateCcw } from 'lucide-react';
@@ -241,6 +241,43 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       });
     },
     [canReopenPage, currentChapterId, navigate, selectedPageId, seriesId, toast, workspaceId],
+  );
+
+  const refreshAwaitingReviewPage = useCallback(
+    (_err?: unknown, targetPageId?: string | null) => {
+      if (currentChapterId) {
+        void assignmentService
+          .getTaskGrid(currentChapterId)
+          .then((refreshedGrid) => {
+            if (refreshedGrid?.tasks) {
+              setGridTasks(refreshedGrid.tasks.filter((t) => t.status !== 'Cancelled'));
+            }
+          })
+          .catch(() => undefined);
+      }
+      const pid = targetPageId ?? selectedPageId;
+      if (pid && isGuid(pid)) {
+        void panelService
+          .getPanelsByPage(pid)
+          .then((freshPanels) => {
+            setPanelsByPageId((prev) => ({ ...prev, [pid]: freshPanels }));
+          })
+          .catch(() => undefined);
+      }
+    },
+    [currentChapterId, selectedPageId],
+  );
+
+  // UHC-C1: trang đang chờ duyệt thì chỉ báo và nạp lại trạng thái, không thử ghi lại.
+  const notifyPageAwaitingReview = useCallback(
+    (err: unknown, targetPageId?: string | null) => {
+      toast.error(
+        translate('errors.pageAwaitingReview.title'),
+        translate('errors.PAGE_AWAITING_REVIEW'),
+      );
+      refreshAwaitingReviewPage(err, targetPageId);
+    },
+    [refreshAwaitingReviewPage, toast],
   );
 
   // Tiến độ công đoạn (Stage progression trên Header)
@@ -2416,13 +2453,19 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
         setArtworkUploadModeByPageId((prev) => ({ ...prev, [targetPage.id]: 'panel' }));
         toast.success(t('artist.deskView.saveImagesSuccessTitle'), '');
       } catch (err: any) {
-        toast.error(
-          t('artist.deskView.uploadErrorTitle'),
-          err?.response?.data?.error ||
-            err?.response?.data?.message ||
-            err?.message ||
-            t('artist.deskView.uploadR2Error'),
-        );
+        if (isPageApprovedError(err)) {
+          notifyPageApproved(err, targetPage.id);
+        } else if (isPageAwaitingReviewError(err)) {
+          notifyPageAwaitingReview(err, targetPage.id);
+        } else {
+          toast.error(
+            t('artist.deskView.uploadErrorTitle'),
+            err?.response?.data?.error ||
+              err?.response?.data?.message ||
+              err?.message ||
+              t('artist.deskView.uploadR2Error'),
+          );
+        }
       } finally {
         setIsApplyingTemplate(false);
       }
@@ -2588,6 +2631,8 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
         const status = err?.status || err?.response?.status;
         if (isPageApprovedError(err)) {
           notifyPageApproved(err, targetPage.id);
+        } else if (isPageAwaitingReviewError(err)) {
+          notifyPageAwaitingReview(err, targetPage.id);
         } else if (
           (status === 403 ||
             status === 409 ||
@@ -2732,6 +2777,8 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             err?.code === 'CONFLICT';
           if (isPageApprovedError(err)) {
             notifyPageApproved(err);
+          } else if (isPageAwaitingReviewError(err)) {
+            notifyPageAwaitingReview(err, selectedPage?.id);
           } else if (isDirectBackendErr) {
             toast.error(errorMsg);
           } else {
@@ -3473,7 +3520,11 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     true,
     originalLang,
     originalLang,
-    { keyboardNudge: false, onPageApproved: notifyPageApproved },
+    {
+      keyboardNudge: false,
+      onPageApproved: notifyPageApproved,
+      onPageAwaitingReview: refreshAwaitingReviewPage,
+    },
   );
   const currentVisualImpactCell = useMemo(() => {
     if (gridTasks.length === 0 || isLettererRole) return null;

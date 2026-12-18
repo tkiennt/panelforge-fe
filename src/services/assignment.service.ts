@@ -661,16 +661,21 @@ export const assignmentService = {
   },
 
   /** Duyệt một ô StageTask (POST /api/chapters/{chapterId}/task-grid/tasks/{taskId}/approve) — Editor/Producer khác người làm */
-  /** `submissionId`: lần nộp Editor đang xem; Artist đã nộp bản mới thì BE trả 409 (BR-27). */
+  /** `submissionId`: bắt buộc, lần nộp Editor đang xem; `acceptCurrentCanvas`: xác nhận duyệt bản canvas hiện tại nếu canvas đổi sau khi nộp (UHC-C2). */
   approveStageTask: async (
     chapterId: string,
     taskId: string,
-    submissionId?: string | null,
+    submissionId: string,
+    acceptCurrentCanvas?: boolean,
   ): Promise<StageTaskDto> => {
     try {
+      const payload: { submissionId: string; acceptCurrentCanvas?: boolean } = {
+        submissionId,
+        ...(acceptCurrentCanvas !== undefined ? { acceptCurrentCanvas } : {}),
+      };
       const response = await axiosClient.post(
         `/chapters/${chapterId}/task-grid/tasks/${taskId}/approve`,
-        submissionId ? { submissionId } : undefined,
+        payload,
       );
       return response.data;
     } catch (error: any) {

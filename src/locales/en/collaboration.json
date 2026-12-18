@@ -368,6 +368,7 @@
     "submittedAtLabel": "Submitted:",
     "selfReviewLocked": "Cannot review your own submission",
     "approveBtn": "Approve",
+    "missingSubmissionId": "Queue card lacks a submission ID — open the review screen to inspect and approve the submission.",
     "requestChangesBtn": "Request changes",
     "historyBtn": "History",
     "rejectCommentPlaceholder": "Enter required change request comment...",

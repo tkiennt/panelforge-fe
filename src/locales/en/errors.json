@@ -20,6 +20,10 @@
     "title": "Page already approved",
     "reopenAction": "Reopen page"
   },
+  "PAGE_AWAITING_REVIEW": "Page is awaiting review. Return the page before editing.",
+  "pageAwaitingReview": {
+    "title": "Page awaiting review"
+  },
   "ERR_VALIDATION_FAILED": "Validation failed. Check required fields.",
   "VALIDATION_FAILED": "Validation failed or required information is missing.",
   "ERR_AI_UNAVAILABLE": "AI service busy. Retry in a few minutes.",

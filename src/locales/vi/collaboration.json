@@ -368,6 +368,7 @@
     "submittedAtLabel": "Nộp lúc:",
     "selfReviewLocked": "Không thể tự duyệt bài của mình",
     "approveBtn": "Duyệt",
+    "missingSubmissionId": "Thẻ hàng đợi chưa có mã lần nộp — mở màn hình duyệt để xem và duyệt bản nộp.",
     "requestChangesBtn": "Yêu cầu sửa",
     "historyBtn": "Lịch sử nộp",
     "rejectCommentPlaceholder": "Nhập nhận xét yêu cầu sửa (bắt buộc)...",

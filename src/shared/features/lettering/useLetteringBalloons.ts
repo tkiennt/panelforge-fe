@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { fontService, sfxSizeToPx } from '@/services/font.service';
 import { translate, useTranslation } from '@/lib/i18n';
-import { isPageApprovedError } from '@/lib/api-error';
+import { isPageApprovedError, isPageAwaitingReviewError } from '@/lib/api-error';
 import type { PageDto } from '@/services/page.service';
 import {
   elementService,
@@ -68,6 +68,8 @@ export interface UseLetteringBalloonsOptions {
   strictScriptPage?: boolean;
   /** BC-03: lỗi trang đã duyệt; màn có vai mở lại được (Producer/Editor) tự hiện lối mở lại. Bỏ trống = báo lỗi thường. */
   onPageApproved?: (err: unknown) => void;
+  /** UHC-C1: trang đang chờ duyệt; hook đã báo lỗi và tải lại bóng thoại, màn chỉ nạp lại phần của mình. */
+  onPageAwaitingReview?: (err: unknown) => void;
 }
 
 // BE nhận clientElementId là Guid (NFR-09) → phải là UUID, không phải chuỗi tự đặt
@@ -91,13 +93,14 @@ const resizeBox = (r: ResizeState, dx: number, dy: number) => {
   };
 };
 
-// Ghi bị chặn: ngoài phạm vi việc (403) hoặc trang đã duyệt (409 PAGE_APPROVED); cả hai đều trả bóng về như cũ
+// Ghi bị chặn: ngoài phạm vi việc (403), trang đã duyệt (409 PAGE_APPROVED), hoặc trang đang chờ duyệt (409 PAGE_AWAITING_REVIEW); trả bóng về như cũ
 function isForbiddenError(err: any): boolean {
   return (
     err?.status === 403 ||
     err?.response?.status === 403 ||
     err?.code === 'FORBIDDEN' ||
-    isPageApprovedError(err)
+    isPageApprovedError(err) ||
+    isPageAwaitingReviewError(err)
   );
 }
 
@@ -111,7 +114,12 @@ export function useLetteringBalloons(
   originalLang: string = 'vi',
   options: UseLetteringBalloonsOptions = {},
 ) {
-  const { keyboardNudge = true, strictScriptPage = false, onPageApproved } = options;
+  const {
+    keyboardNudge = true,
+    strictScriptPage = false,
+    onPageApproved,
+    onPageAwaitingReview,
+  } = options;
   const { t } = useTranslation('artist');
   const [elementsByPageId, setElementsByPageId] = useState<Record<string, ElementSnapshotDto[]>>(
     {},
@@ -298,11 +306,23 @@ export function useLetteringBalloons(
           );
         return;
       }
+      if (isPageAwaitingReviewError(err)) {
+        const serverMsg =
+          err?.response?.data?.error ||
+          err?.response?.data?.message ||
+          err?.data?.error ||
+          err?.message ||
+          translate('errors.PAGE_AWAITING_REVIEW');
+        toast.error?.(translate('errors.pageAwaitingReview.title'), serverMsg);
+        void reloadElements();
+        onPageAwaitingReview?.(err);
+        return;
+      }
       const forbiddenMsg = t('lettering.balloons.forbidden');
       const detail = err?.message && err.message !== forbiddenMsg ? err.message : '';
       toast.error?.(forbiddenMsg, detail);
     },
-    [toast, t, onPageApproved],
+    [toast, t, onPageApproved, onPageAwaitingReview, reloadElements],
   );
 
   const scaleElement = useCallback(
@@ -643,9 +663,11 @@ export function useLetteringBalloons(
         if (!options?.suppressToast) notifyForbidden(err);
         return {
           ok: false,
-          error: isPageApprovedError(err)
-            ? translate('errors.PAGE_APPROVED')
-            : t('lettering.balloons.forbidden'),
+          error: isPageAwaitingReviewError(err)
+            ? err?.response?.data?.error || err?.message || translate('errors.PAGE_AWAITING_REVIEW')
+            : isPageApprovedError(err)
+              ? translate('errors.PAGE_APPROVED')
+              : t('lettering.balloons.forbidden'),
         };
       }
       updatePageElements((list) => list.filter((item) => item.elementId !== id));
@@ -790,7 +812,9 @@ export function useLetteringBalloons(
             text,
           );
         } catch (err: any) {
-          if (err?.response?.status === 409) {
+          if (isPageAwaitingReviewError(err)) {
+            notifyForbidden(err);
+          } else if (err?.response?.status === 409) {
             reloadElements();
             toast.info(
               t('lettering.balloons.reloaded'),
@@ -825,7 +849,9 @@ export function useLetteringBalloons(
             updateElement(elementId, (item) => ({ ...item, version: res.elementVersion }));
           }
         } catch (err: any) {
-          if (err?.response?.status === 409) {
+          if (isPageAwaitingReviewError(err)) {
+            notifyForbidden(err);
+          } else if (err?.response?.status === 409) {
             reloadElements();
             toast.info(
               t('lettering.balloons.reloaded'),
@@ -922,7 +948,9 @@ export function useLetteringBalloons(
           updateElement(elementId, (item) => ({ ...item, version: res.elementVersion }));
         }
       } catch (err: any) {
-        if (err?.response?.status === 409) {
+        if (isPageAwaitingReviewError(err)) {
+          notifyForbidden(err);
+        } else if (err?.response?.status === 409) {
           reloadElements();
           toast.info(t('lettering.balloons.reloaded'), t('lettering.balloons.reloadedStyleDesc'));
         } else {

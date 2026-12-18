@@ -377,7 +377,16 @@
     "aiMarksConflictTitle": "Cannot approve yet: unconfirmed AI marks remain",
     "openAiMarks": "View AI marks",
     "aiMarksBtn": "AI marks ({count})",
-    "aiGraphPanelLabel": "Page {page} · #{panel}"
+    "aiGraphPanelLabel": "Page {page} · #{panel}",
+    "missingSubmissionId": "No submission found to approve. Reload the page or reopen the cell.",
+    "canvasChanged": {
+      "title": "Canvas changed since submission",
+      "singleDesc": "The canvas on the page below changed after submission. Approve the current canvas or return for changes?",
+      "batchDesc": "The canvas on the pages below changed since submission. Approve those cells one by one.",
+      "pageItem": "Page {page}",
+      "acceptAction": "Approve current canvas",
+      "returnAction": "Return for changes"
+    }
   },
   "tabs": {
     "script": "Script",

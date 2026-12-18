@@ -1064,6 +1064,8 @@ export interface TaskGridReviewItemDto {
   awaitingStageName?: string | null;
   attemptNumber?: number | null;
   submittedAt?: string | null;
+  /** Lần nộp đang chờ duyệt; API duyệt bắt buộc gửi lại (BR-27). */
+  currentSubmissionId?: string | null;
 }
 
 /** Lấy nhận xét lần duyệt gần nhất từ danh sách lịch sử nộp của ô (mới nhất trước). */

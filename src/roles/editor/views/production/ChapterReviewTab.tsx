@@ -45,6 +45,7 @@ import { PageReviewPanel } from './PageReviewPanel';
 import { AiVersionGraphModal } from '@/shared/features/ai-agents/AiVersionGraphModal';
 import { AI_IMAGE_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
 import { ChapterAiMarksModal } from '@/roles/editor/views/scroll-review/ChapterAiMarksModal';
+import { CanvasChangedConfirmModal } from '@/roles/editor/views/review-shared/CanvasChangedConfirmModal';
 import { PageNotesSection } from '@/shared/features/page-comments/PageNotesSection';
 import { PageCommentPins } from '@/shared/features/page-comments/PageCommentPins';
 import { useStageTaskPageReview } from '@/roles/editor/hooks/useStageTaskPageReview';
@@ -1827,6 +1828,24 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
           onChanged={() => {
             stageReview.clearAiMarksConflict();
             onRetryTaskGrid();
+          }}
+        />
+      )}
+
+      {stageReview.canvasChangedPrompt && (
+        <CanvasChangedConfirmModal
+          isOpen
+          mode={stageReview.canvasChangedPrompt.mode}
+          changedPages={stageReview.canvasChangedPrompt.changedPages}
+          busy={stageReview.isSubmitting}
+          onClose={stageReview.clearCanvasChangedPrompt}
+          onAcceptCurrentCanvas={() => void stageReview.confirmCanvasChangedApprove()}
+          onReturnForChanges={() => {
+            stageReview.returnFromCanvasChanged();
+            const commentEl = document.querySelector<HTMLElement>(
+              '[data-testid="review-comment-input"], textarea',
+            );
+            commentEl?.focus?.();
           }}
         />
       )}

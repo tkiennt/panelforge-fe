@@ -20,6 +20,10 @@
     "title": "Trang đã được duyệt",
     "reopenAction": "Mở lại trang"
   },
+  "PAGE_AWAITING_REVIEW": "Trang đang chờ duyệt. Trả trang về trước khi sửa.",
+  "pageAwaitingReview": {
+    "title": "Trang đang chờ duyệt"
+  },
   "ERR_VALIDATION_FAILED": "Dữ liệu không hợp lệ. Kiểm tra các trường bắt buộc.",
   "VALIDATION_FAILED": "Dữ liệu không hợp lệ hoặc thiếu thông tin bắt buộc.",
   "ERR_AI_UNAVAILABLE": "Dịch vụ AI đang bận. Thử lại sau ít phút.",

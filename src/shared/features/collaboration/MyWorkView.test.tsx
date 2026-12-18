@@ -414,6 +414,7 @@ describe('MyWorkView – Lát cắt 4 (Clean Cutover)', () => {
     vi.mocked(assignmentService.getTaskGridReviewQueue).mockResolvedValue([
       {
         taskId: 'cell-rev-1',
+        currentSubmissionId: 'sub-1',
         seriesId: 'se-1',
         seriesTitle: 'Đốm Lửa Trường Sinh',
         chapterId: 'chap-1',
@@ -452,7 +453,11 @@ describe('MyWorkView – Lát cắt 4 (Clean Cutover)', () => {
 
     fireEvent.click(screen.getByTestId('approve-grid-task-cell-rev-1'));
     await waitFor(() => {
-      expect(assignmentService.approveStageTask).toHaveBeenCalledWith('chap-1', 'cell-rev-1');
+      expect(assignmentService.approveStageTask).toHaveBeenCalledWith(
+        'chap-1',
+        'cell-rev-1',
+        'sub-1',
+      );
     });
   });
 

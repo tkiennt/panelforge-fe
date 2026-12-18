@@ -57,6 +57,12 @@ import {
 import { buildPageComposite } from '@/shared/utils/compositePageRenderer';
 import { loadPreviousStageArtworks } from '@/shared/utils/stageArtworks';
 import { ChapterProvenanceModal } from '@/shared/features/provenance/ChapterProvenanceModal';
+import { CanvasChangedConfirmModal } from './review-shared/CanvasChangedConfirmModal';
+import {
+  extractSubmissionChangedPages,
+  isSubmissionCanvasChangedError,
+  type SubmissionChangedPage,
+} from '@/lib/api-error';
 import { SubmissionHistory } from '@/shared/features/collaboration/SubmissionHistory';
 import {
   ReopenStageTaskForm,
@@ -163,6 +169,11 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
   const [rejectingGridCellId, setRejectingGridCellId] = useState<string | null>(null);
   const [rejectGridCellComment, setRejectGridCellComment] = useState<string>('');
   const [rejectGridCellItems, setRejectGridCellItems] = useState<PanelCommentDraft[]>([]);
+  const [canvasChangedState, setCanvasChangedState] = useState<{
+    kind: 'cell' | 'chapter';
+    cell?: StageTaskDto;
+    changedPages: SubmissionChangedPage[];
+  } | null>(null);
 
   // Consistency & Visual report
   const [findings, setFindings] = useState<ConsistencyFindingDto[]>([]);
@@ -885,11 +896,23 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
     [],
   );
 
-  const handleApproveGridCell = async (cell: StageTaskDto) => {
+  const handleApproveGridCell = async (cell: StageTaskDto, acceptCurrentCanvas?: boolean) => {
+    if (!cell.currentSubmissionId) {
+      const missingMsg = t('chapterReview.missingSubmissionId');
+      setBackendBlockError(missingMsg);
+      toast(t('chapterReview.toast.cellApproveErrorTitle'), missingMsg);
+      return;
+    }
     setGridCellBusyId(`approve:${cell.id}`);
     setBackendBlockError(null);
     try {
-      await assignmentService.approveStageTask(chapterId, cell.id, cell.currentSubmissionId);
+      await assignmentService.approveStageTask(
+        chapterId,
+        cell.id,
+        cell.currentSubmissionId,
+        acceptCurrentCanvas,
+      );
+      setCanvasChangedState(null);
       const st = stageMap.get(cell.pipelineStageId);
       toast(
         t('chapterReview.toast.cellApprovedTitle'),
@@ -901,6 +924,14 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
       await loadChapterData();
       setPageApprovalSuggestion((current) => (current?.taskId === cell.id ? null : current));
     } catch (err: any) {
+      if (isSubmissionCanvasChangedError(err)) {
+        setCanvasChangedState({
+          kind: 'cell',
+          cell,
+          changedPages: extractSubmissionChangedPages(err),
+        });
+        return;
+      }
       const msg = extractError(err, t('chapterReview.toast.cellApproveErrorDesc'));
       setBackendBlockError(msg);
       toast(t('chapterReview.toast.cellApproveErrorTitle'), msg);
@@ -1218,16 +1249,18 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
     }
   };
 
-  const handleApproveChapter = async () => {
+  const handleApproveChapter = async (acceptCurrentCanvas?: boolean) => {
+    if (!isGridMode || !gridReviewTask || !gridReviewTask.currentSubmissionId) return;
     setActionBusy(true);
     setBackendBlockError(null);
     try {
-      if (!isGridMode || !gridReviewTask) return;
       await assignmentService.approveStageTask(
         chapterId,
         gridReviewTask.id,
         gridReviewTask.currentSubmissionId,
+        acceptCurrentCanvas,
       );
+      setCanvasChangedState(null);
       onDecisionMade?.();
       toast(
         t('chapterReview.toast.approvedGate2Title'),
@@ -1235,6 +1268,14 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
       );
       await loadChapterData();
     } catch (err: any) {
+      if (isSubmissionCanvasChangedError(err)) {
+        setCanvasChangedState({
+          kind: 'chapter',
+          cell: gridReviewTask,
+          changedPages: extractSubmissionChangedPages(err),
+        });
+        return;
+      }
       const msg = extractError(err, t('chapterReview.toast.approveErrorDesc'));
       setBackendBlockError(msg);
       toast(t('chapterReview.toast.approveBlockedTitle'), msg);
@@ -1652,12 +1693,19 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
             {canApprove && (
               <button
                 type='button'
-                disabled={actionBusy || isApproved || !!unfinishedWarning}
+                disabled={
+                  actionBusy ||
+                  isApproved ||
+                  !!unfinishedWarning ||
+                  !gridReviewTask?.currentSubmissionId
+                }
                 onClick={() => void handleApproveChapter()}
                 title={
-                  unfinishedWarning
-                    ? t('chapterReview.approveBlockedTitle')
-                    : t('chapterReview.approveTooltip')
+                  !gridReviewTask?.currentSubmissionId
+                    ? t('chapterReview.missingSubmissionId')
+                    : unfinishedWarning
+                      ? t('chapterReview.approveBlockedTitle')
+                      : t('chapterReview.approveTooltip')
                 }
                 className='px-5 py-2 flex items-center gap-1.5 bg-studio-accent hover:bg-studio-accent-hover text-studio-accent-ink text-xs font-bold rounded-full disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer shadow-xs transition-all active:scale-98'
                 data-testid='btn-approve-chapter-review'
@@ -2413,7 +2461,13 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                                     disabled={
                                       gridCellBusyId !== null ||
                                       cell.isInputOutdated ||
-                                      isCellLockedByOther
+                                      isCellLockedByOther ||
+                                      !cell.currentSubmissionId
+                                    }
+                                    title={
+                                      !cell.currentSubmissionId
+                                        ? t('chapterReview.missingSubmissionId')
+                                        : undefined
                                     }
                                     onClick={() => void handleApproveGridCell(cell)}
                                     className='inline-flex items-center gap-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
@@ -3285,6 +3339,38 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
       >
         <SubmissionHistory submissions={submissions} />
       </Modal>
+
+      {canvasChangedState && (
+        <CanvasChangedConfirmModal
+          isOpen
+          mode='single'
+          changedPages={canvasChangedState.changedPages}
+          busy={
+            canvasChangedState.kind === 'chapter'
+              ? actionBusy
+              : gridCellBusyId === `approve:${canvasChangedState.cell?.id}`
+          }
+          onClose={() => setCanvasChangedState(null)}
+          onAcceptCurrentCanvas={() => {
+            if (canvasChangedState.kind === 'chapter') {
+              void handleApproveChapter(true);
+            } else if (canvasChangedState.cell) {
+              void handleApproveGridCell(canvasChangedState.cell, true);
+            }
+          }}
+          onReturnForChanges={() => {
+            const targetCell = canvasChangedState.cell;
+            setCanvasChangedState(null);
+            if (targetCell) {
+              setRejectingGridCellId(targetCell.id);
+              setRejectGridCellComment('');
+              setRejectGridCellItems([]);
+            } else {
+              setActiveTab('changes');
+            }
+          }}
+        />
+      )}
     </div>
   );
 };

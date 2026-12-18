@@ -1146,4 +1146,136 @@ describe('useStageTaskPageReview', () => {
 
     expect(assignmentService.approveStageTask).toHaveBeenCalledWith('chap-1', 'task-1', 'sub-2');
   });
+
+  it('UHC-C2: 409 SUBMISSION_CANVAS_CHANGED opens confirmation prompt with changed pages and confirmCanvasChangedApprove resends acceptCurrentCanvas: true', async () => {
+    const task = makeTask({
+      id: 'task-1',
+      status: 'UnderReview',
+      reviewerUserId: 'user-editor',
+      attemptCount: 1,
+    });
+    vi.mocked(assignmentService.getStageTaskSubmissions).mockResolvedValue([
+      {
+        id: 'sub-1',
+        attemptNumber: 1,
+        status: 'Pending',
+        submittedByUserId: 'user-artist',
+        submittedAt: '2026-12-01T10:00:00Z',
+        artworkReferenceIds: [],
+      },
+    ]);
+    const changedErr: any = new Error('Canvas đã thay đổi kể từ khi nộp.');
+    changedErr.status = 409;
+    changedErr.code = 'SUBMISSION_CANVAS_CHANGED';
+    changedErr.data = {
+      code: 'SUBMISSION_CANVAS_CHANGED',
+      details: {
+        changedPages: [{ pageId: 'p-1', pageNumber: 3, submittedVersion: 1, currentVersion: 2 }],
+      },
+    };
+    vi.mocked(assignmentService.approveStageTask)
+      .mockRejectedValueOnce(changedErr)
+      .mockResolvedValueOnce({ ...task, status: 'Approved' } as any);
+
+    const { result } = renderHook(
+      () =>
+        useStageTaskPageReview({
+          chapterId: 'chap-1',
+          pageId: 'p-1',
+          pageNumber: 3,
+          currentUserId: 'user-editor',
+          workspaceRole: 'Editor',
+          activeTab: 'review',
+          chapterPhase: 'production',
+          taskGrid: makeGrid([task]),
+          pipelineStages: mockStages,
+        }),
+      { wrapper: createWrapper() },
+    );
+
+    await waitFor(() => {
+      expect(result.current.approvalBlockReason).toBeNull();
+    });
+    await act(async () => {
+      await result.current.approvePage();
+    });
+
+    expect(result.current.canvasChangedPrompt).toEqual({
+      mode: 'single',
+      taskId: 'task-1',
+      submissionId: 'sub-1',
+      isLettering: false,
+      changedPages: [{ pageId: 'p-1', pageNumber: 3, submittedVersion: 1, currentVersion: 2 }],
+    });
+
+    await act(async () => {
+      await result.current.confirmCanvasChangedApprove();
+    });
+
+    expect(assignmentService.approveStageTask).toHaveBeenNthCalledWith(
+      2,
+      'chap-1',
+      'task-1',
+      'sub-1',
+      true,
+    );
+    expect(result.current.canvasChangedPrompt).toBeNull();
+  });
+
+  it('UHC-C2: returnFromCanvasChanged clears prompt and selects return layer', async () => {
+    const task = makeTask({
+      id: 'task-1',
+      status: 'UnderReview',
+      reviewerUserId: 'user-editor',
+      attemptCount: 1,
+    });
+    vi.mocked(assignmentService.getStageTaskSubmissions).mockResolvedValue([
+      {
+        id: 'sub-1',
+        attemptNumber: 1,
+        status: 'Pending',
+        submittedByUserId: 'user-artist',
+        submittedAt: '2026-12-01T10:00:00Z',
+        artworkReferenceIds: [],
+      },
+    ]);
+    const changedErr: any = new Error('Canvas đã thay đổi kể từ khi nộp.');
+    changedErr.status = 409;
+    changedErr.code = 'SUBMISSION_CANVAS_CHANGED';
+    changedErr.data = {
+      code: 'SUBMISSION_CANVAS_CHANGED',
+      details: { changedPages: [{ pageId: 'p-1', pageNumber: 1 }] },
+    };
+    vi.mocked(assignmentService.approveStageTask).mockRejectedValueOnce(changedErr);
+
+    const { result } = renderHook(
+      () =>
+        useStageTaskPageReview({
+          chapterId: 'chap-1',
+          pageId: 'p-1',
+          pageNumber: 1,
+          currentUserId: 'user-editor',
+          workspaceRole: 'Editor',
+          activeTab: 'review',
+          chapterPhase: 'production',
+          taskGrid: makeGrid([task]),
+          pipelineStages: mockStages,
+        }),
+      { wrapper: createWrapper() },
+    );
+
+    await waitFor(() => {
+      expect(result.current.approvalBlockReason).toBeNull();
+    });
+    await act(async () => {
+      await result.current.approvePage();
+    });
+    expect(result.current.canvasChangedPrompt).not.toBeNull();
+
+    act(() => {
+      result.current.returnFromCanvasChanged();
+    });
+    expect(result.current.canvasChangedPrompt).toBeNull();
+    expect(result.current.selectedLayer).toBe('Artwork');
+  });
 });

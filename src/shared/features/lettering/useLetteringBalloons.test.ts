@@ -34,7 +34,7 @@ const linkedOnPage2: ElementSnapshotDto = {
   isRemoved: false,
 };
 
-const toast = { success: vi.fn(), info: vi.fn() };
+const toast = { success: vi.fn(), info: vi.fn(), error: vi.fn() };
 const line = {
   id: 'l-1',
   pageNumber: 2,
@@ -148,6 +148,35 @@ describe('useLetteringBalloons – đặt bóng từ script (BR-05)', () => {
 
     const [a, b] = vi.mocked(elementService.addElement).mock.calls.map((c) => c[1]);
     expect({ x: a.x, y: a.y }).not.toEqual({ x: b.x, y: b.y });
+  });
+
+  it('409 PAGE_AWAITING_REVIEW khi ghi canvas: hiện thông báo từ server, tải lại và không thử lại', async () => {
+    const err409 = {
+      response: {
+        status: 409,
+        data: {
+          code: 'PAGE_AWAITING_REVIEW',
+          error: 'Trang đang chờ duyệt. Trả trang về trước khi sửa.',
+        },
+      },
+    };
+    vi.mocked(elementService.addElement).mockRejectedValueOnce(err409);
+
+    const { result } = renderHook(() => useLetteringBalloons(page('p1', 1), [], 1, toast));
+    await waitFor(() => expect(elementService.getPageSnapshot).toHaveBeenCalledTimes(1));
+
+    let res: { ok: boolean; error?: string } | undefined;
+    await act(async () => {
+      res = await result.current.addElement('SPEECH_BALLOON', line);
+    });
+
+    expect(res?.ok).toBe(false);
+    expect(elementService.addElement).toHaveBeenCalledTimes(1);
+    expect(toast.error).toHaveBeenCalledWith(
+      expect.any(String),
+      'Trang đang chờ duyệt. Trả trang về trước khi sửa.',
+    );
+    await waitFor(() => expect(elementService.getPageSnapshot).toHaveBeenCalledTimes(2));
   });
 });
 

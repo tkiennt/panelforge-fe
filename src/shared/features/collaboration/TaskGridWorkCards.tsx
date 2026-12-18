@@ -677,11 +677,17 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
   const metaCls = CELL_STATUS_CLS[item.status] ?? CELL_STATUS_CLS.Submitted;
   const metaLabel = t(`collaboration.taskGrid.status.${item.status}`, item.status);
 
+  const submissionId = item.currentSubmissionId ?? null;
+
   const handleApprove = async () => {
+    if (!submissionId) {
+      setError(t('collaboration.taskGrid.missingSubmissionId'));
+      return;
+    }
     setBusy('approve');
     setError(null);
     try {
-      await assignmentService.approveStageTask(item.chapterId, item.taskId);
+      await assignmentService.approveStageTask(item.chapterId, item.taskId, submissionId);
       onToast?.(
         t('collaboration.taskGrid.approvedCellToast'),
         `${workStageLabel(item.stageName, lang)} · ${scope}`,
@@ -926,7 +932,13 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
             <button
               type='button'
               data-testid={`approve-grid-task-${item.taskId}`}
-              disabled={busy !== null || isLockedByOtherReviewer || Boolean(item.isInputOutdated)}
+              disabled={
+                busy !== null ||
+                isLockedByOtherReviewer ||
+                Boolean(item.isInputOutdated) ||
+                !submissionId
+              }
+              title={!submissionId ? t('collaboration.taskGrid.missingSubmissionId') : undefined}
               onClick={() => void handleApprove()}
               className='inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
             >
@@ -976,6 +988,15 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
           <span>{t('collaboration.taskGrid.historyBtn')}</span>
         </button>
       </div>
+
+      {!isSelfSubmission && !submissionId && (
+        <p
+          data-testid={`missing-submission-reason-${item.taskId}`}
+          className='text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5'
+        >
+          {t('collaboration.taskGrid.missingSubmissionId')}
+        </p>
+      )}
 
       {rejectOpen && !isSelfSubmission && (
         <div className='rounded-xl border border-rose-200 bg-rose-50/70 p-3 space-y-2'>
