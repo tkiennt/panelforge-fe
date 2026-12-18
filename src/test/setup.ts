@@ -187,3 +187,6 @@ axiosClient.defaults.adapter = async (config) => {
 
   throw new Error('globalThis.fetch is not mocked! Make sure to mock it in your tests.');
 };
+
+// Ứng dụng tải từ điển EN theo nhu cầu (lazy chunk); test dùng cả hai ngôn ngữ nên nạp sẵn.
+await (await import('@/lib/i18n')).ensureLanguage('en');

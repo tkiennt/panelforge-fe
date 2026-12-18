@@ -3,98 +3,83 @@ import React, { createContext, useContext, useState, useEffect, useCallback, use
 
 // Dictionaries
 import viCommon from '@/locales/vi/common.json';
-import enCommon from '@/locales/en/common.json';
 import viNavigation from '@/locales/vi/navigation.json';
-import enNavigation from '@/locales/en/navigation.json';
 import viBible from '@/locales/vi/bible.json';
-import enBible from '@/locales/en/bible.json';
 import viProduction from '@/locales/vi/production.json';
-import enProduction from '@/locales/en/production.json';
 import viReview from '@/locales/vi/review.json';
-import enReview from '@/locales/en/review.json';
 import viPipeline from '@/locales/vi/pipeline.json';
-import enPipeline from '@/locales/en/pipeline.json';
 import viWorkspace from '@/locales/vi/workspace.json';
-import enWorkspace from '@/locales/en/workspace.json';
 import viCollaboration from '@/locales/vi/collaboration.json';
-import enCollaboration from '@/locales/en/collaboration.json';
 import viNotifications from '@/locales/vi/notifications.json';
-import enNotifications from '@/locales/en/notifications.json';
 import viProfile from '@/locales/vi/profile.json';
-import enProfile from '@/locales/en/profile.json';
 import viPublisher from '@/locales/vi/publisher.json';
-import enPublisher from '@/locales/en/publisher.json';
 import viAdmin from '@/locales/vi/admin.json';
-import enAdmin from '@/locales/en/admin.json';
 import viLanding from '@/locales/vi/landing.json';
-import enLanding from '@/locales/en/landing.json';
 import viLandingReader from '@/locales/vi/landingReader.json';
-import enLandingReader from '@/locales/en/landingReader.json';
 import viMembers from '@/locales/vi/members.json';
-import enMembers from '@/locales/en/members.json';
 import viErrors from '@/locales/vi/errors.json';
-import enErrors from '@/locales/en/errors.json';
 import viPayments from '@/locales/vi/payments.json';
-import enPayments from '@/locales/en/payments.json';
 import viWriter from '@/locales/vi/writer.json';
-import enWriter from '@/locales/en/writer.json';
 import viArtist from '@/locales/vi/artist.json';
-import enArtist from '@/locales/en/artist.json';
 import viFeatures from '@/locales/vi/features.json';
-import enFeatures from '@/locales/en/features.json';
 import viShared from '@/locales/vi/shared.json';
-import enShared from '@/locales/en/shared.json';
 
 export type SupportedLanguage = 'vi' | 'en';
 
-export const DICTIONARIES = {
-  vi: {
-    common: viCommon,
-    navigation: viNavigation,
-    bible: viBible,
-    production: viProduction,
-    review: viReview,
-    pipeline: viPipeline,
-    workspace: viWorkspace,
-    collaboration: viCollaboration,
-    notifications: viNotifications,
-    profile: viProfile,
-    publisher: viPublisher,
-    admin: viAdmin,
-    landing: viLanding,
-    landingReader: viLandingReader,
-    members: viMembers,
-    errors: viErrors,
-    payments: viPayments,
-    writer: viWriter,
-    artist: viArtist,
-    features: viFeatures,
-    shared: viShared,
-  },
-  en: {
-    common: enCommon,
-    navigation: enNavigation,
-    bible: enBible,
-    production: enProduction,
-    review: enReview,
-    pipeline: enPipeline,
-    workspace: enWorkspace,
-    collaboration: enCollaboration,
-    notifications: enNotifications,
-    profile: enProfile,
-    publisher: enPublisher,
-    admin: enAdmin,
-    landing: enLanding,
-    landingReader: enLandingReader,
-    members: enMembers,
-    errors: enErrors,
-    payments: enPayments,
-    writer: enWriter,
-    artist: enArtist,
-    features: enFeatures,
-    shared: enShared,
-  },
+const VI_DICTIONARY = {
+  common: viCommon,
+  navigation: viNavigation,
+  bible: viBible,
+  production: viProduction,
+  review: viReview,
+  pipeline: viPipeline,
+  workspace: viWorkspace,
+  collaboration: viCollaboration,
+  notifications: viNotifications,
+  profile: viProfile,
+  publisher: viPublisher,
+  admin: viAdmin,
+  landing: viLanding,
+  landingReader: viLandingReader,
+  members: viMembers,
+  errors: viErrors,
+  payments: viPayments,
+  writer: viWriter,
+  artist: viArtist,
+  features: viFeatures,
+  shared: viShared,
 } as const;
+
+type EnglishDictionary = Partial<Record<keyof typeof VI_DICTIONARY, unknown>>;
+
+/**
+ * Tiếng Việt (mặc định) nạp sẵn; tiếng Anh nằm ở chunk riêng (`i18n-en.ts`) và chỉ được tải bởi
+ * `ensureLanguage('en')`, để người đọc dùng tiếng Việt không phải tải thêm ~1 MB từ điển.
+ * Khi EN chưa tải xong, `translate` tự rơi về tiếng Việt.
+ */
+export const DICTIONARIES: { vi: typeof VI_DICTIONARY; en: EnglishDictionary } = {
+  vi: VI_DICTIONARY,
+  en: {},
+};
+
+let englishLoad: Promise<void> | null = null;
+
+export function isLanguageLoaded(lang: SupportedLanguage): boolean {
+  return lang === 'vi' || Object.keys(DICTIONARIES.en).length > 0;
+}
+
+/** Tải từ điển của `lang` nếu chưa có. Lỗi mạng thì bỏ qua: giao diện vẫn hiện tiếng Việt. */
+export function ensureLanguage(lang: SupportedLanguage): Promise<void> {
+  if (isLanguageLoaded(lang)) return Promise.resolve();
+  englishLoad ??= import('./i18n-en')
+    .then((mod) => {
+      Object.assign(DICTIONARIES.en, mod.default);
+    })
+    .catch(() => {
+      englishLoad = null;
+    });
+  return englishLoad;
+}
 
 export type TranslationNamespace = keyof typeof DICTIONARIES.vi;
 
@@ -217,6 +202,19 @@ const I18nContext = createContext<I18nContextValue | null>(null);
 
 export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [lang, setLangState] = useState<SupportedLanguage>(getInitialLanguage);
+  // Tăng khi một từ điển vừa tải xong, để `t` (và mọi component dùng nó) dịch lại.
+  const [dictionaryVersion, setDictionaryVersion] = useState(0);
+
+  useEffect(() => {
+    if (isLanguageLoaded(lang)) return;
+    let active = true;
+    void ensureLanguage(lang).then(() => {
+      if (active) setDictionaryVersion((v) => v + 1);
+    });
+    return () => {
+      active = false;
+    };
+  }, [lang]);
 
   useEffect(() => {
     if (typeof document !== 'undefined') {
@@ -225,7 +223,9 @@ export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [lang]);
 
   const setLang = useCallback((newLang: SupportedLanguage) => {
-    setLangState(newLang);
+    // Đổi sang ngôn ngữ chưa tải: tải xong mới đổi, tránh chớp chữ tiếng Việt.
+    if (isLanguageLoaded(newLang)) setLangState(newLang);
+    else void ensureLanguage(newLang).then(() => setLangState(newLang));
     if (typeof window !== 'undefined') {
       try {
         localStorage.setItem(STORAGE_KEY, newLang);
@@ -244,7 +244,8 @@ export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const t = useCallback(
     (key: string, paramsOrFallback?: Record<string, string | number> | string, fallback?: string) =>
       translate(key, paramsOrFallback, lang, fallback),
-    [lang],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- dictionaryVersion: dịch lại khi từ điển tải xong
+    [lang, dictionaryVersion],
   );
 
   const value = useMemo<I18nContextValue>(

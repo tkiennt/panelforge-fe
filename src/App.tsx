@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { lazy, Suspense, useState, useEffect, useRef } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   ViewMode,
@@ -22,7 +22,6 @@ import {
 import { BrowserRouter, useNavigate, useLocation } from 'react-router-dom';
 import { buildSeriesPath } from './app/routePaths';
 import { resolveMemberLanding } from './app/memberLanding';
-import { GlobalModals } from './app/GlobalModals';
 import { AppRoutes, SignedOutByUserContext } from './app/routes';
 import { ROLE_MANIFEST } from './roles/roles';
 import { useToast, ToastProvider } from '@/shared/context/ToastContext';
@@ -37,13 +36,34 @@ import { isForbiddenError, seriesService } from './services/series.service';
 import { SERIES_QUERY_KEYS } from './hooks/queries/useSeries';
 import { workspaceService } from './services/workspace.service';
 import { offlineQueueService } from './services/offlineQueue.service';
-import { TwoFactorSetupModal } from '@/shared/features/account/TwoFactorSetupModal';
-import { ChangePasswordModal } from '@/shared/features/account/ChangePasswordModal';
 import { ErrorBoundary } from '@/shared/components/ErrorBoundary';
 import { auth, onAuthStateChanged } from '@/config/firebase';
 import { User } from 'firebase/auth';
 import { useTranslation } from '@/lib/i18n';
 import { useColorMode } from '@/app/useColorMode';
+
+// Modal toàn cục (command palette, nhật ký, 2FA có mã QR, đổi mật khẩu) tải theo nhu cầu: người đọc truyện
+// hầu như không mở chúng nên không phải tải sẵn cùng bundle chính.
+const GlobalModals = lazy(() =>
+  import('./app/GlobalModals').then((m) => ({ default: m.GlobalModals })),
+);
+const TwoFactorSetupModal = lazy(() =>
+  import('@/shared/features/account/TwoFactorSetupModal').then((m) => ({
+    default: m.TwoFactorSetupModal,
+  })),
+);
+const ChangePasswordModal = lazy(() =>
+  import('@/shared/features/account/ChangePasswordModal').then((m) => ({
+    default: m.ChangePasswordModal,
+  })),
+);
+
+/** True kể từ lần đầu `open` bật: modal chỉ được tải khi cần, rồi giữ nguyên để còn hiệu ứng đóng. */
+function useMountedOnceOpen(open: boolean): boolean {
+  const [mounted, setMounted] = useState(open);
+  if (open && !mounted) setMounted(true);
+  return mounted || open;
+}
 
 const IS_DEV_MODE = import.meta.env.VITE_DEV_MODE === 'true';
 
@@ -649,6 +669,11 @@ function AppContent() {
   const [auditLogOpen, setAuditLogOpen] = useState(false);
   const [selectedCardForDetail, setSelectedCardForDetail] = useState<KanbanCard | null>(null);
   const [isTwoFactorModalOpen, setIsTwoFactorModalOpen] = useState(false);
+  const globalModalsMounted = useMountedOnceOpen(
+    commandPaletteOpen || auditLogOpen || selectedCardForDetail !== null,
+  );
+  const twoFactorModalMounted = useMountedOnceOpen(isTwoFactorModalOpen);
+  const changePasswordModalMounted = useMountedOnceOpen(isChangePasswordModalOpen);
 
   // Global Lucian #070 Toast System via ToastContext
   const { showToast } = useToast();
@@ -1004,82 +1029,94 @@ function AppContent() {
       </SignedOutByUserContext.Provider>
 
       {/* Các Modals dùng chung */}
-      <GlobalModals
-        commandPaletteOpen={commandPaletteOpen}
-        setCommandPaletteOpen={setCommandPaletteOpen}
-        spreadModalOpen={spreadModalOpen}
-        setSpreadModalOpen={setSpreadModalOpen}
-        auditLogOpen={auditLogOpen}
-        setAuditLogOpen={setAuditLogOpen}
-        selectedCardForDetail={selectedCardForDetail}
-        setSelectedCardForDetail={setSelectedCardForDetail}
-        cards={cards}
-        entities={entities}
-        provenanceLogs={provenanceLogs}
-        activeProjectRoles={activeProjectRoles}
-        activeWorkspace={activeWorkspace}
-        activeSeries={activeProject}
-        currentRole={currentRole}
-        setCurrentView={(v) => {
-          if (v.startsWith('/')) {
-            navigate(v);
-          } else if (activeWorkspace && activeProject) {
-            navigate(buildSeriesPath(activeWorkspace.id, activeProject.id, v));
-          } else {
-            navigate(`/${v}`);
-          }
-        }}
-        showToast={showToast}
-        handleUpdateCardStage={handleUpdateCardStage}
-      />
+      {globalModalsMounted && (
+        <Suspense fallback={null}>
+          <GlobalModals
+            commandPaletteOpen={commandPaletteOpen}
+            setCommandPaletteOpen={setCommandPaletteOpen}
+            spreadModalOpen={spreadModalOpen}
+            setSpreadModalOpen={setSpreadModalOpen}
+            auditLogOpen={auditLogOpen}
+            setAuditLogOpen={setAuditLogOpen}
+            selectedCardForDetail={selectedCardForDetail}
+            setSelectedCardForDetail={setSelectedCardForDetail}
+            cards={cards}
+            entities={entities}
+            provenanceLogs={provenanceLogs}
+            activeProjectRoles={activeProjectRoles}
+            activeWorkspace={activeWorkspace}
+            activeSeries={activeProject}
+            currentRole={currentRole}
+            setCurrentView={(v) => {
+              if (v.startsWith('/')) {
+                navigate(v);
+              } else if (activeWorkspace && activeProject) {
+                navigate(buildSeriesPath(activeWorkspace.id, activeProject.id, v));
+              } else {
+                navigate(`/${v}`);
+              }
+            }}
+            showToast={showToast}
+            handleUpdateCardStage={handleUpdateCardStage}
+          />
+        </Suspense>
+      )}
 
-      <TwoFactorSetupModal
-        isOpen={isTwoFactorModalOpen}
-        onClose={() => setIsTwoFactorModalOpen(false)}
-        twoFactorEnabled={currentUserInfo?.isTwoFactorEnabled ?? false}
-        isTwoFactorEnabled={currentUserInfo?.isTwoFactorEnabled ?? false}
-        recoveryCodesLeft={currentUserInfo?.twoFactorRecoveryCodesLeft}
-        onSuccess={() => {
-          showToast(
-            t('navigation.app.twoFactorUpdatedTitle'),
-            t('navigation.app.twoFactorEnabledDesc'),
-          );
-          setCurrentUserInfo((prev) =>
-            prev ? { ...prev, isTwoFactorEnabled: true, twoFactorRecoveryCodesLeft: 10 } : prev,
-          );
-          const savedUser = localStorage.getItem('user');
-          if (savedUser) {
-            try {
-              const parsed = JSON.parse(savedUser);
-              parsed.isTwoFactorEnabled = true;
-              localStorage.setItem('user', JSON.stringify(parsed));
-            } catch {
-              // bỏ qua
-            }
-          }
-        }}
-        onDisabled={() => {
-          showToast(
-            t('navigation.app.twoFactorUpdatedTitle'),
-            t('navigation.app.twoFactorDisabledDesc'),
-          );
-          setCurrentUserInfo((prev) => (prev ? { ...prev, isTwoFactorEnabled: false } : prev));
-        }}
-      />
+      {twoFactorModalMounted && (
+        <Suspense fallback={null}>
+          <TwoFactorSetupModal
+            isOpen={isTwoFactorModalOpen}
+            onClose={() => setIsTwoFactorModalOpen(false)}
+            twoFactorEnabled={currentUserInfo?.isTwoFactorEnabled ?? false}
+            isTwoFactorEnabled={currentUserInfo?.isTwoFactorEnabled ?? false}
+            recoveryCodesLeft={currentUserInfo?.twoFactorRecoveryCodesLeft}
+            onSuccess={() => {
+              showToast(
+                t('navigation.app.twoFactorUpdatedTitle'),
+                t('navigation.app.twoFactorEnabledDesc'),
+              );
+              setCurrentUserInfo((prev) =>
+                prev ? { ...prev, isTwoFactorEnabled: true, twoFactorRecoveryCodesLeft: 10 } : prev,
+              );
+              const savedUser = localStorage.getItem('user');
+              if (savedUser) {
+                try {
+                  const parsed = JSON.parse(savedUser);
+                  parsed.isTwoFactorEnabled = true;
+                  localStorage.setItem('user', JSON.stringify(parsed));
+                } catch {
+                  // bỏ qua
+                }
+              }
+            }}
+            onDisabled={() => {
+              showToast(
+                t('navigation.app.twoFactorUpdatedTitle'),
+                t('navigation.app.twoFactorDisabledDesc'),
+              );
+              setCurrentUserInfo((prev) => (prev ? { ...prev, isTwoFactorEnabled: false } : prev));
+            }}
+          />
+        </Suspense>
+      )}
 
-      <ChangePasswordModal
-        isOpen={isChangePasswordModalOpen}
-        onClose={() => setIsChangePasswordModalOpen(false)}
-        twoFactorEnabled={currentUserInfo?.isTwoFactorEnabled ?? false}
-        isTwoFactorEnabled={currentUserInfo?.isTwoFactorEnabled ?? false}
-        onSuccess={() => {
-          showToast(
-            t('profile.changePasswordModal.title'),
-            t('profile.changePasswordModal.successMsg'),
-          );
-          void queryClient.invalidateQueries({ queryKey: ['account-overview'] });
-        }}
-      />
+      {changePasswordModalMounted && (
+        <Suspense fallback={null}>
+          <ChangePasswordModal
+            isOpen={isChangePasswordModalOpen}
+            onClose={() => setIsChangePasswordModalOpen(false)}
+            twoFactorEnabled={currentUserInfo?.isTwoFactorEnabled ?? false}
+            isTwoFactorEnabled={currentUserInfo?.isTwoFactorEnabled ?? false}
+            onSuccess={() => {
+              showToast(
+                t('profile.changePasswordModal.title'),
+                t('profile.changePasswordModal.successMsg'),
+              );
+              void queryClient.invalidateQueries({ queryKey: ['account-overview'] });
+            }}
+          />
+        </Suspense>
+      )}
 
       {/* ===== GLOBAL FLOATING PREVIEW WIDGET (visible on all pages) ===== */}
       {/* 
