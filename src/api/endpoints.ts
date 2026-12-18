@@ -38,6 +38,9 @@ export const API_ENDPOINTS = {
     PRESETS: (id: string) => `/Series/${id}/presets`,
   },
   STORY: {
+    FACTS: (id: string) => `/series/${id}/story/facts`,
+    FACT: (id: string, factId: string) => `/series/${id}/story/facts/${factId}`,
+    END_FACT: (id: string, factId: string) => `/series/${id}/story/facts/${factId}/end`,
     OUTLINE: (id: string) => `/series/${id}/story/outline`,
     LINK_GRAPH: (id: string) => `/series/${id}/story/link-graph`,
     ARCS: (id: string) => `/series/${id}/story/arcs`,

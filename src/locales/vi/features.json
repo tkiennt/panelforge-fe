@@ -1,5 +1,30 @@
 {
   "story": {
+    "facts": {
+      "title": "Trạng thái nhân vật",
+      "add": "Thêm dữ kiện",
+      "detail": "Chi tiết dữ kiện",
+      "subject": "Nhân vật",
+      "predicate": "Loại dữ kiện",
+      "object": "Đối tượng",
+      "value": "Giá trị",
+      "from": "Từ chương",
+      "to": "Đến trước chương",
+      "end": "Kết thúc dữ kiện",
+      "confirm": "Xóa dữ kiện này?",
+      "migrated": "từ Bible cũ",
+      "unknown": "Mục chưa xác định",
+      "At": "Ở tại",
+      "Status": "Trạng thái",
+      "Knows": "Biết",
+      "Has": "Sở hữu",
+      "RelatesTo": "Quan hệ với",
+      "Alive": "Còn sống",
+      "Dead": "Đã chết",
+      "Injured": "Bị thương",
+      "Missing": "Mất tích",
+      "Available": "Sẵn sàng"
+    },
     "summary": {
       "title": "Tóm tắt chương",
       "create": "Viết tóm tắt",
