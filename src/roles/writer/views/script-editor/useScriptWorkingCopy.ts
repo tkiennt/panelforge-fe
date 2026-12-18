@@ -16,7 +16,7 @@ import type { ScriptVersions } from './useScriptVersions';
 import type { ScriptCast } from './useScriptCast';
 import type { ScriptDraft } from './useScriptDraft';
 import type { ScriptConsistency } from './useScriptConsistency';
-import { SubmitDraftEntries } from './SubmitDraftEntries';
+import { SubmitDraftEntries, SubmitGateBlockers } from './SubmitDraftEntries';
 
 /** D9c: chờ 4 giây (trong khoảng 3–5s) sau lần sửa cuối mới tự lưu bản nháp. */
 const SCRIPT_AUTOSAVE_DEBOUNCE_MS = 4000;
@@ -525,30 +525,30 @@ export function useScriptWorkingCopy(
         ? chapterCast.gate.blockers
         : (chapterCast?.submitGate?.blockers ?? [])
     ).filter((b) => !draftIds.has(b.bibleEntryId));
-    const confirmDescription =
-      gateBlockers.length > 0
-        ? `${t('scriptStudio.lifecycle.submitConfirmBody')}\n\n${t('scriptStudio.lifecycle.submitGateWarningTitle')}\n${gateBlockers
-            .map((b) => `• ${b.entryName}: ${b.reason}`)
-            .join('\n')}`
-        : t('scriptStudio.lifecycle.submitConfirmBody');
-
     const n = currentChapter.chapterNumber;
     const confirmed = await confirm({
       title: isScriptInReview
         ? t('scriptStudio.lifecycle.resubmitConfirmTitle', { n })
         : t('scriptStudio.lifecycle.submitConfirmTitle', { n }),
-      description: confirmDescription,
+      description: t('scriptStudio.lifecycle.submitConfirmBody'),
       confirmText: t('scriptStudio.submit.writer'),
       cancelText: t('scriptStudio.lifecycle.cancel'),
       variant: gateBlockers.length > 0 ? 'warning' : 'info',
       children:
-        draftEntries.length > 0
-          ? React.createElement(SubmitDraftEntries, {
-              entries: draftEntries,
-              seriesId,
-              notify,
-              onChanged: () => void loadChapterCast(currentChapter.id),
-            })
+        gateBlockers.length + draftEntries.length > 0
+          ? React.createElement(
+              'div',
+              { className: 'space-y-3' },
+              gateBlockers.length > 0 &&
+                React.createElement(SubmitGateBlockers, { blockers: gateBlockers }),
+              draftEntries.length > 0 &&
+                React.createElement(SubmitDraftEntries, {
+                  entries: draftEntries,
+                  seriesId,
+                  notify,
+                  onChanged: () => void loadChapterCast(currentChapter.id),
+                }),
+            )
           : undefined,
     });
     if (!confirmed) return;

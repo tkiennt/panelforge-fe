@@ -1,6 +1,8 @@
 import {
   BookOpen,
   Compass,
+  FileText,
+  LayoutGrid,
   MessageSquare,
   History,
   AlertTriangle,
@@ -21,12 +23,14 @@ interface ScriptEditorToolbarProps {
   comments: ScriptComments;
   /** D3: chương đã có dòng kịch bản đã lưu thì không còn trống, ẩn nút xoá. */
   hasScriptLines: boolean;
+  panels: { isOn: boolean; switchTo: (mode: 'text' | 'panels') => void };
 }
 
 export function ScriptEditorToolbar({
   chapter,
   comments,
   hasScriptLines,
+  panels,
 }: ScriptEditorToolbarProps) {
   const {
     t,
@@ -48,9 +52,9 @@ export function ScriptEditorToolbar({
   const [storyboardOpen, setStoryboardOpen] = useState(false);
   const { openScriptComments, setAiReviewOpen } = comments;
 
-  const drawerTab = (active: boolean) =>
+  const toggleTone = (active: boolean) =>
     active
-      ? 'bg-studio-accent-hover text-studio-accent-ink hover:bg-studio-accent-hover'
+      ? 'bg-studio-accent-soft text-studio-accent-text hover:bg-studio-accent-soft'
       : 'text-studio-ink-muted';
 
   // D3 (spec V3 §5.1): chỉ xoá chương trống còn PreProduction (chưa dòng, chưa trang, chưa gửi duyệt),
@@ -69,7 +73,38 @@ export function ScriptEditorToolbar({
         (!currentChapter.createdBy || currentChapter.createdBy === selfUserId)));
 
   return (
-    <div className='w-full bg-studio-paper border-b border-studio-line-soft px-4 py-2 flex min-w-0 items-center gap-2 overflow-x-auto whitespace-nowrap md:justify-end select-none shrink-0 z-30 [&>*]:shrink-0'>
+    <div className='w-full bg-studio-paper border-b border-studio-line-soft px-4 py-2 flex min-w-0 flex-wrap items-center gap-2 whitespace-nowrap select-none shrink-0 z-30 [&>*]:max-w-full [&>*]:shrink-0'>
+      <div
+        role='group'
+        aria-label={t('writer.panelMode.modeLabel')}
+        className='mr-auto flex items-center gap-0.5 rounded-lg border border-studio-line-soft bg-studio-paper-warm p-0.5'
+      >
+        <Button
+          size='sm'
+          variant='ghost'
+          radius='xl'
+          data-testid='script-mode-text'
+          aria-pressed={!panels.isOn}
+          className={toggleTone(!panels.isOn)}
+          leadingIcon={<FileText aria-hidden='true' />}
+          onClick={() => panels.switchTo('text')}
+        >
+          {t('writer.panelMode.modeText')}
+        </Button>
+        <Button
+          size='sm'
+          variant='ghost'
+          radius='xl'
+          data-testid='script-mode-panels'
+          aria-pressed={panels.isOn}
+          className={toggleTone(panels.isOn)}
+          leadingIcon={<LayoutGrid aria-hidden='true' />}
+          onClick={() => panels.switchTo('panels')}
+        >
+          {t('writer.panelMode.modePanels')}
+        </Button>
+      </div>
+
       {isProducer && isScriptInReview && currentChapter.status !== 'InProduction' && (
         <div className='flex items-center gap-2 mr-1'>
           {openScriptComments.length > 0 && (
@@ -130,7 +165,7 @@ export function ScriptEditorToolbar({
       )}
 
       <div
-        className='flex items-center gap-0.5 bg-studio-paper-warm p-0.5 rounded-lg border border-studio-line-soft'
+        className='flex items-center gap-0.5 overflow-x-auto bg-studio-paper-warm p-0.5 rounded-lg border border-studio-line-soft'
         id='toolbar-drawer-tabs'
       >
         <Button
@@ -140,7 +175,7 @@ export function ScriptEditorToolbar({
           id='right-tab-btn-context'
           data-testid='rail-context-btn'
           aria-pressed={activeRightDrawer === 'context'}
-          className={drawerTab(activeRightDrawer === 'context')}
+          className={toggleTone(activeRightDrawer === 'context')}
           leadingIcon={<Compass aria-hidden='true' />}
           onClick={() => toggleRightDrawer('context')}
         >
@@ -153,7 +188,7 @@ export function ScriptEditorToolbar({
           id='right-tab-btn-bible'
           data-testid='rail-characters-btn'
           aria-pressed={activeRightDrawer === 'bible'}
-          className={drawerTab(activeRightDrawer === 'bible')}
+          className={toggleTone(activeRightDrawer === 'bible')}
           leadingIcon={<BookOpen aria-hidden='true' />}
           onClick={() => toggleRightDrawer('bible')}
         >
@@ -166,7 +201,7 @@ export function ScriptEditorToolbar({
           id='right-tab-btn-feedback'
           data-testid='rail-comments-btn'
           aria-pressed={activeRightDrawer === 'comments'}
-          className={drawerTab(activeRightDrawer === 'comments')}
+          className={toggleTone(activeRightDrawer === 'comments')}
           leadingIcon={<MessageSquare aria-hidden='true' />}
           onClick={() => toggleRightDrawer('comments')}
         >
@@ -180,7 +215,7 @@ export function ScriptEditorToolbar({
             id='right-tab-btn-changes'
             data-testid='right-tab-btn-changes'
             aria-pressed={activeRightDrawer === 'changes'}
-            className={drawerTab(activeRightDrawer === 'changes')}
+            className={toggleTone(activeRightDrawer === 'changes')}
             leadingIcon={<GitCompareArrows aria-hidden='true' />}
             onClick={() => toggleRightDrawer('changes')}
           >
@@ -194,7 +229,7 @@ export function ScriptEditorToolbar({
           id='right-tab-btn-history'
           data-testid='open-script-history-btn'
           aria-pressed={activeRightDrawer === 'versions'}
-          className={drawerTab(activeRightDrawer === 'versions')}
+          className={toggleTone(activeRightDrawer === 'versions')}
           leadingIcon={<History aria-hidden='true' />}
           onClick={() => toggleRightDrawer('versions')}
         >
@@ -203,7 +238,7 @@ export function ScriptEditorToolbar({
       </div>
 
       {canDeleteChapter && (
-        <>
+        <div className='flex items-center gap-2'>
           <span aria-hidden='true' className='mx-1 h-5 w-px bg-studio-line' />
           <Button
             size='sm'
@@ -215,7 +250,7 @@ export function ScriptEditorToolbar({
           >
             {t('scriptStudio.deleteChapter')}
           </Button>
-        </>
+        </div>
       )}
     </div>
   );
