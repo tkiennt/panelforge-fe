@@ -179,6 +179,7 @@
       "getChapterRevisionsFailed": "Failed to load revision history."
     },
     "aiImage": {
+      "estimateFailed": "Failed to load AI try and token estimate.",
       "createFailed": "Failed to queue AI image generation.",
       "previewFailed": "Failed to preview AI image prompt.",
       "batchFailed": "Failed to queue batch AI image generation.",

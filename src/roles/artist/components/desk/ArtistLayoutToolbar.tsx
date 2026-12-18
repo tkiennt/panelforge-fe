@@ -1,5 +1,13 @@
 import React, { useRef, useState } from 'react';
-import { Check, Crop, LayoutTemplate, PanelRightOpen, Scissors, Upload } from 'lucide-react';
+import {
+  Check,
+  Crop,
+  LayoutTemplate,
+  Paintbrush,
+  PanelRightOpen,
+  Scissors,
+  Upload,
+} from 'lucide-react';
 import { features } from '@/config/features';
 import { useTranslation } from '@/lib/i18n';
 import { Button, ConfirmDialog, Spinner } from '@/shared/ui';
@@ -27,6 +35,8 @@ interface ArtistLayoutToolbarProps {
   /** TASK-429: nút mở Inspector Drawer ở màn hình <1280px. */
   onOpenInspector?: () => void;
   inspectorLabel?: string;
+  /** TASK-456.16: nút mở ngăn "AI vẽ trang" ở bàn Artist. */
+  onOpenAiPageDrawer?: () => void;
 }
 
 export const ArtistLayoutToolbar: React.FC<ArtistLayoutToolbarProps> = ({
@@ -48,6 +58,7 @@ export const ArtistLayoutToolbar: React.FC<ArtistLayoutToolbarProps> = ({
   onSaveLayout,
   onOpenInspector,
   inspectorLabel,
+  onOpenAiPageDrawer,
   browserSplitEnabled = features.browserPanelSplit,
 }) => {
   const { t } = useTranslation('artist');
@@ -256,6 +267,18 @@ export const ArtistLayoutToolbar: React.FC<ArtistLayoutToolbarProps> = ({
                 </Button>
               )}
             </>
+          )}
+          {onOpenAiPageDrawer && (
+            <Button
+              size='sm'
+              variant='secondary'
+              onClick={onOpenAiPageDrawer}
+              data-testid='artist-ai-page-open-btn'
+              leadingIcon={<Paintbrush className='h-3.5 w-3.5' aria-hidden='true' />}
+              className='rounded-md'
+            >
+              {t('aiPage.openBtn')}
+            </Button>
           )}
         </div>
       )}

@@ -9,7 +9,48 @@ import { downloadBlob } from './admin.service';
 
 export type AiImageDraftPurpose = 'Draft' | 'Reference';
 
+export type AiImageDraftKind = 'Panel' | 'Page' | 'Patch' | 'Bible';
+
 export type AiImageDraftStatus = 'Queued' | 'Running' | 'Ready' | 'Failed' | 'Used' | 'Discarded';
+
+export interface AiImageCheckIssue {
+  code?: string | null;
+  message?: string | null;
+  panelId?: string | null;
+}
+
+export interface AiImageCheckResult {
+  blockingErrors?: AiImageCheckIssue[] | null;
+  warnings?: AiImageCheckIssue[] | null;
+}
+
+export interface AiPageBlock {
+  code?: string | null;
+  message?: string | null;
+  panelIds?: string[] | null;
+  entryId?: string | null;
+  revisionId?: string | null;
+  entryName?: string | null;
+  variantName?: string | null;
+  terms?: string[] | null;
+}
+
+export interface AiPageEstimateDto {
+  estimatedTokens: number;
+  reservedTokens: number;
+  remainingTokens?: number | null;
+  triesUsed: number;
+  triesLimit: number;
+  reasons?: AiPageBlock[] | null;
+  canGenerate: boolean;
+  missingVariants?: AiPageBlock[] | null;
+  invalidPanelIds?: string[] | null;
+}
+
+export interface CreateAiPageDraftRequest {
+  stageId: string;
+  instruction?: string | null;
+}
 
 export interface AiImageDraftDto {
   id: string;
@@ -61,6 +102,11 @@ export interface AiImageDraftDto {
   contentChanged?: boolean | null;
   /** TASK-425.34: seed chọn lúc tạo theo model dự kiến. */
   seed?: number | null;
+  kind?: AiImageDraftKind;
+  checkResult?: AiImageCheckResult | null;
+  triesUsed?: number | null;
+  triesLimit?: number | null;
+  estimatedTokens?: number | null;
 }
 
 export interface CreateAiImageDraftRequest {
@@ -302,7 +348,11 @@ function toError(error: any, fallback: string): AiImageApiError {
       ? data.error.trim()
       : typeof data?.message === 'string' && data.message.trim()
         ? data.message.trim()
-        : '';
+        : typeof data?.detail === 'string' && data.detail.trim()
+          ? data.detail.trim()
+          : typeof data?.title === 'string' && data.title.trim()
+            ? data.title.trim()
+            : '';
   const code: string | undefined =
     data?.code ||
     (status === 403
@@ -315,7 +365,13 @@ function toError(error: any, fallback: string): AiImageApiError {
             ? 'AI_UNAVAILABLE'
             : undefined);
   const message = serverMsg || fallback;
-  return new AiImageApiError(message, code, status, data?.details);
+  const details =
+    data?.details && typeof data.details === 'object'
+      ? data.details
+      : data && typeof data === 'object' && Object.keys(data).length > 0
+        ? data
+        : undefined;
+  return new AiImageApiError(message, code, status, details);
 }
 
 /** Giải mã body JSON khi request dùng responseType: 'blob' trả lỗi (403/409/404...). */
@@ -352,6 +408,65 @@ export const aiImageDraftsService = {
   /** Đường dẫn ảnh nháp để truyền cho <AuthenticatedImage> (dùng Bearer/cookie, không để token trên URL). */
   getDraftImagePath(seriesId: string, draftId: string): string {
     return `/api/series/${seriesId}/ai-image-drafts/${draftId}/image`;
+  },
+
+  /** GET /api/chapters/{chapterId}/pages/{pageId}/ai-image-estimate?stageId=&kind=Page */
+  async getPageEstimate(
+    chapterId: string,
+    pageId: string,
+    params: { stageId: string; kind?: AiImageDraftKind },
+  ): Promise<AiPageEstimateDto> {
+    try {
+      const res = await axiosClient.get<AiPageEstimateDto>(
+        `/chapters/${chapterId}/pages/${pageId}/ai-image-estimate`,
+        { params: { stageId: params.stageId, kind: params.kind ?? 'Page' } },
+      );
+      return res.data;
+    } catch (e) {
+      throw toError(e, translate('errors.services.aiImage.estimateFailed'));
+    }
+  },
+
+  /** POST /api/chapters/{chapterId}/pages/{pageId}/ai-image-drafts → 202 AiImageDraftDto */
+  async createPageDraft(
+    chapterId: string,
+    pageId: string,
+    body: CreateAiPageDraftRequest,
+  ): Promise<AiImageDraftDto> {
+    try {
+      const payload: CreateAiPageDraftRequest = { stageId: body.stageId };
+      if (body.instruction?.trim()) {
+        payload.instruction = body.instruction.trim();
+      }
+      const res = await axiosClient.post<AiImageDraftDto>(
+        `/chapters/${chapterId}/pages/${pageId}/ai-image-drafts`,
+        payload,
+      );
+      return res.data;
+    } catch (e) {
+      throw toError(e, translate('errors.services.aiImage.createFailed'));
+    }
+  },
+
+  /** GET /api/chapters/{chapterId}/pages/{pageId}/ai-image-drafts?stageId=&includeDiscarded= */
+  async listPageDrafts(
+    chapterId: string,
+    pageId: string,
+    params: { stageId: string; includeDiscarded?: boolean },
+  ): Promise<AiImageDraftDto[]> {
+    try {
+      const query: Record<string, string | boolean> = { stageId: params.stageId };
+      if (params.includeDiscarded !== undefined) {
+        query.includeDiscarded = params.includeDiscarded;
+      }
+      const res = await axiosClient.get<AiImageDraftDto[]>(
+        `/chapters/${chapterId}/pages/${pageId}/ai-image-drafts`,
+        { params: query },
+      );
+      return res.data || [];
+    } catch (e) {
+      throw toError(e, translate('errors.services.aiImage.listFailed'));
+    }
   },
 
   /** POST /api/series/{seriesId}/panels/{panelId}/ai-image-drafts → 202 AiImageDraftDto */
