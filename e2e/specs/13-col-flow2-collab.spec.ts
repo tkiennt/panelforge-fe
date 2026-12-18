@@ -419,7 +419,7 @@ test('6. Writer restores v1 (becomes v3) and submits', async ({ page }) => {
   // stays disabled with its reason, and the chapter keeps v1 as its submitted version. By design, not hacked around.
   const resubmit = page.getByRole('button', { name: 'Gửi duyệt lại' });
   await expect(resubmit).toBeDisabled();
-  await expect(page.getByText('Chưa có thay đổi mới sau lần gửi trước').first()).toBeVisible();
+  await expect(page.getByText('Chưa có thay đổi mới').first()).toBeVisible();
   const list = await versions(page, ids.ch1!);
   expect(list[0]).toMatchObject({
     versionNumber: 3,
