@@ -553,7 +553,8 @@
       "sortLabel": "Sắp xếp:",
       "sortUpdated": "Mới cập nhật",
       "sortViews": "Lượt đọc",
-      "sortNewSeries": "Truyện mới"
+      "sortNewSeries": "Truyện mới",
+      "noResultDescStatus": "Thử bỏ lọc trạng thái, đổi thể loại hoặc từ khoá khác."
     },
     "layout": {
       "interfaceLanguage": "Ngôn ngữ giao diện",

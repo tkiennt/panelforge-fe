@@ -646,7 +646,11 @@ export const PublicCatalogView: React.FC = () => {
               <EmptyState
                 icon={<Search />}
                 title={t('workspace.reader.catalog.noResultTitle')}
-                description={t('workspace.reader.catalog.noResultDesc')}
+                description={t(
+                  selectedStatus === 'all'
+                    ? 'workspace.reader.catalog.noResultDesc'
+                    : 'workspace.reader.catalog.noResultDescStatus',
+                )}
               />
             ) : (
               <div className='pf-rd-grid'>
@@ -710,7 +714,7 @@ export const PublicCatalogView: React.FC = () => {
               })
             : browseLoading
               ? t('workspace.reader.catalog.loading')
-              : `${selectedGenre || t('workspace.reader.catalog.genreAll')} · ${t(
+              : `${selectedGenre ? formatGenre(selectedGenre, lang) : t('workspace.reader.catalog.genreAll')} · ${t(
                   'workspace.reader.catalog.seriesCount',
                   { count: browseTotal },
                 )}`}

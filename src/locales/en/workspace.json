@@ -553,7 +553,8 @@
       "sortLabel": "Sort:",
       "sortUpdated": "Recently updated",
       "sortViews": "Most read",
-      "sortNewSeries": "Newest series"
+      "sortNewSeries": "Newest series",
+      "noResultDescStatus": "Try clearing the status filter, another genre or another keyword."
     },
     "layout": {
       "interfaceLanguage": "Interface language",

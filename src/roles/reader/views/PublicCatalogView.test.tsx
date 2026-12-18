@@ -79,4 +79,20 @@ describe('PublicCatalogView – Tất cả truyện', () => {
       expect(lastBrowseCall()).toMatchObject({ status: 'completed', sort: 'views', pageIndex: 1 }),
     );
   });
+
+  it('names the genre in the interface language and hints at the status filter when empty', async () => {
+    renderBrowse();
+    fireEvent.click(await screen.findByRole('button', { name: 'Kỳ ảo' }));
+    await waitFor(() => expect(lastBrowseCall()).toMatchObject({ genre: 'Fantasy' }));
+    expect(await screen.findByText(/^Kỳ ảo · 1/)).toBeInTheDocument();
+
+    vi.mocked(catalogService.getPublicSeries).mockResolvedValue({
+      items: [],
+      totalCount: 0,
+      totalPages: 1,
+    } as never);
+    fireEvent.click(screen.getByRole('button', { name: 'Đang ra' }));
+
+    expect(await screen.findByText(/bỏ lọc trạng thái/)).toBeInTheDocument();
+  });
 });
