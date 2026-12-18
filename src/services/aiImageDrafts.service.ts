@@ -51,6 +51,16 @@ export interface CreateAiPageDraftRequest {
   instruction?: string | null;
 }
 
+export interface GetAiPatchEstimateParams {
+  panelId: string;
+  changeRequestId: string;
+}
+
+export interface CreateAiPatchDraftRequest {
+  changeRequestId: string;
+  panelId: string;
+}
+
 export interface AiImageDraftDto {
   id: string;
   seriesId: string;
@@ -107,6 +117,9 @@ export interface AiImageDraftDto {
   triesLimit?: number | null;
   estimatedTokens?: number | null;
   countsTowardTryLimit?: boolean | null;
+  baseReferenceId?: string | null;
+  patchPanelId?: string | null;
+  changeRequestId?: string | null;
 }
 
 export interface UseAiImageDraftRequest {
@@ -391,6 +404,49 @@ export const aiImageDraftsService = {
       return res.data;
     } catch (e) {
       throw toError(e, translate('errors.services.aiImage.estimateFailed'));
+    }
+  },
+
+  /** GET /api/chapters/{chapterId}/pages/{pageId}/ai-image-estimate?kind=Patch&panelId=&changeRequestId= */
+  async getPatchEstimate(
+    chapterId: string,
+    pageId: string,
+    params: GetAiPatchEstimateParams,
+  ): Promise<AiPageEstimateDto> {
+    try {
+      const res = await axiosClient.get<AiPageEstimateDto>(
+        `/chapters/${chapterId}/pages/${pageId}/ai-image-estimate`,
+        {
+          params: {
+            kind: 'Patch',
+            panelId: params.panelId,
+            changeRequestId: params.changeRequestId,
+          },
+        },
+      );
+      return res.data;
+    } catch (e) {
+      throw toError(e, translate('errors.services.aiImage.estimateFailed'));
+    }
+  },
+
+  /** POST /api/chapters/{chapterId}/pages/{pageId}/ai-image-drafts/patch → 202 AiImageDraftDto */
+  async createPatchDraft(
+    chapterId: string,
+    pageId: string,
+    body: CreateAiPatchDraftRequest,
+  ): Promise<AiImageDraftDto> {
+    try {
+      const res = await axiosClient.post<AiImageDraftDto>(
+        `/chapters/${chapterId}/pages/${pageId}/ai-image-drafts/patch`,
+        {
+          changeRequestId: body.changeRequestId,
+          panelId: body.panelId,
+        },
+      );
+      return res.data;
+    } catch (e) {
+      throw toError(e, translate('errors.services.aiImage.createFailed'));
     }
   },
 

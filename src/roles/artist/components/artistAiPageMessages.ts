@@ -6,8 +6,10 @@ import {
   type AiPageBlock,
 } from '@/services/aiImageDrafts.service';
 import { getArtistStageKind, type ArtistStageKind } from '@/roles/artist/utils/artistStage';
+import { isOpenChangeRequest } from '@/roles/artist/utils/changeRequestLocation';
 import type { PipelineStageDto } from '@/services/pipeline.service';
 import { normalizeWorkspaceRole } from '@/types';
+import type { ChangeRequestDto } from '@/types/pipeline';
 
 export type AiPageCtaKind =
   | 'uploadManual'
@@ -16,7 +18,8 @@ export type AiPageCtaKind =
   | 'editInstruction'
   | 'regenerate'
   | 'retryGenerate'
-  | 'previewDraft';
+  | 'previewDraft'
+  | 'reloadChangeRequests';
 
 export interface AiPagePanelRef {
   panelId: string;
@@ -32,6 +35,7 @@ export interface MappedAiPageMessage {
 }
 
 export interface AiPageMessageContext {
+  mode?: 'page' | 'patch';
   pageNumber?: number | null;
   stageLabel?: string | null;
   triesUsed?: number | null;
@@ -128,6 +132,36 @@ export function canShowArtistAiPageButton(params: CanShowAiPageButtonParams): bo
       HELD_CELL_STATUSES.has(task.status) &&
       task.assigneeUserId === currentUserId,
   );
+}
+
+export interface CanShowAiPatchButtonParams extends Omit<CanShowAiPageButtonParams, 'pageId'> {
+  changeRequest: Pick<
+    ChangeRequestDto,
+    'status' | 'panelId' | 'pageId' | 'pipelineStageId' | 'layer'
+  >;
+}
+
+/**
+ * Nút "AI sửa panel này" trên yêu cầu sửa:
+ * - Yêu cầu còn Open, lớp Artwork (không phải Lettering), có panelId & pageId
+ * - Đúng công đoạn đang mở và Artist hiện tại giữ ô của ĐÚNG trang trong yêu cầu (dùng lại canShowArtistAiPageButton).
+ */
+export function canShowArtistAiPatchButton(params: CanShowAiPatchButtonParams): boolean {
+  const { changeRequest, ...pageParams } = params;
+  if (!isOpenChangeRequest(changeRequest as ChangeRequestDto)) return false;
+  if (!changeRequest.panelId || !changeRequest.pageId) return false;
+  if (!pageParams.stageId || changeRequest.pipelineStageId !== pageParams.stageId) return false;
+  if (
+    changeRequest.layer != null &&
+    String(changeRequest.layer).toLowerCase() !== 'artwork' &&
+    String(changeRequest.layer) !== '0'
+  ) {
+    return false;
+  }
+  return canShowArtistAiPageButton({
+    ...pageParams,
+    pageId: changeRequest.pageId,
+  });
 }
 
 /** Định dạng số lượng token theo ngôn ngữ hiện hành. */
@@ -324,6 +358,17 @@ export function mapEstimateBlock(
       .map((t) => t.trim())
       .filter(Boolean)
       .join(', ');
+    if (ctx.mode === 'patch') {
+      return {
+        code,
+        tone: 'danger',
+        text: terms
+          ? translate('artist.aiPage.messages.patchBlockedTermsWithList', { terms }, lang)
+          : translate('artist.aiPage.messages.patchBlockedTermsGeneric', undefined, lang),
+        ctas: ['uploadManual'],
+        panelRefs,
+      };
+    }
     return {
       code,
       tone: 'danger',
@@ -331,6 +376,76 @@ export function mapEstimateBlock(
         ? translate('artist.aiPage.messages.blockedTermsWithList', { terms }, lang)
         : translate('artist.aiPage.messages.blockedTermsGeneric', undefined, lang),
       ctas: ['editInstruction', 'uploadManual'],
+      panelRefs,
+    };
+  }
+
+  if (code === 'PATCH_BASE_REQUIRED') {
+    return {
+      code,
+      tone: 'danger',
+      text: translate('artist.aiPage.messages.patchBaseRequired', undefined, lang),
+      ctas: ['uploadManual'],
+      panelRefs,
+    };
+  }
+
+  if (code === 'PATCH_CHANGE_REQUEST_CLOSED') {
+    return {
+      code,
+      tone: 'danger',
+      text: translate('artist.aiPage.messages.patchChangeRequestClosed', undefined, lang),
+      ctas: ['reloadChangeRequests'],
+      panelRefs,
+    };
+  }
+
+  if (code === 'PATCH_BASE_CHANGED') {
+    return {
+      code,
+      tone: 'danger',
+      text: translate('artist.aiPage.messages.patchBaseChangedEstimate', undefined, lang),
+      ctas: ['regenerate'],
+      panelRefs,
+    };
+  }
+
+  if (code === 'PATCH_OUTSIDE_CHANGED') {
+    return {
+      code,
+      tone: 'danger',
+      text: translate('artist.aiPage.messages.patchOutsideChangedEstimate', undefined, lang),
+      ctas: ['regenerate', 'uploadManual'],
+      panelRefs,
+    };
+  }
+
+  if (code === 'IMAGE_LAYOUT_CHANGED') {
+    return {
+      code,
+      tone: 'danger',
+      text: translate('artist.aiPage.messages.imageLayoutChangedBlock', undefined, lang),
+      ctas: ['editLayout', 'uploadManual'],
+      panelRefs,
+    };
+  }
+
+  if (code === 'IMAGE_INPUT_CHANGED') {
+    return {
+      code,
+      tone: 'danger',
+      text: translate('artist.aiPage.messages.imageInputChangedBlock', undefined, lang),
+      ctas: ['uploadManual'],
+      panelRefs,
+    };
+  }
+
+  if (code === 'IMAGE_ASSIGNMENT_CHANGED') {
+    return {
+      code,
+      tone: 'danger',
+      text: translate('artist.aiPage.messages.imageAssignmentChangedBlock', undefined, lang),
+      ctas: [],
       panelRefs,
     };
   }
@@ -442,7 +557,7 @@ export function mapEstimateBlock(
 export function mapApiErrorToMessages(
   error: unknown,
   ctx: AiPageMessageContext = {},
-  draft?: Pick<AiImageDraftDto, 'triesUsed' | 'triesLimit'>,
+  draft?: Pick<AiImageDraftDto, 'triesUsed' | 'triesLimit' | 'countsTowardTryLimit'>,
 ): MappedAiPageMessage[] {
   if (error instanceof AiImageApiError) {
     if (Array.isArray(error.details) && error.details.length > 0) {
@@ -551,7 +666,7 @@ function formatDraftFailureCharge(
 export function mapDraftFailure(
   draft: Pick<
     AiImageDraftDto,
-    'errorCode' | 'errorMessage' | 'countsTowardTryLimit' | 'triesUsed' | 'triesLimit'
+    'errorCode' | 'errorMessage' | 'countsTowardTryLimit' | 'triesUsed' | 'triesLimit' | 'kind'
   >,
   ctx: AiPageMessageContext = {},
 ): MappedAiPageMessage {
@@ -568,6 +683,41 @@ export function mapDraftFailure(
     causeKey = 'artist.aiPage.messages.failedSafetyCause';
     nextKey = 'artist.aiPage.messages.failedSafetyNext';
     ctas = ['editInstruction', 'uploadManual'];
+  } else if (code === 'AI_BLOCKED_TERMS') {
+    if (ctx.mode === 'patch' || draft.kind === 'Patch') {
+      causeKey = 'artist.aiPage.messages.failedPatchBlockedTermsCause';
+      nextKey = 'artist.aiPage.messages.failedPatchBlockedTermsNext';
+      ctas = ['uploadManual'];
+    } else {
+      causeKey = 'artist.aiPage.messages.failedSafetyCause';
+      nextKey = 'artist.aiPage.messages.failedSafetyNext';
+      ctas = ['editInstruction', 'uploadManual'];
+    }
+  } else if (code === 'PATCH_BASE_REQUIRED') {
+    causeKey = 'artist.aiPage.messages.failedPatchBaseRequiredCause';
+    nextKey = 'artist.aiPage.messages.failedPatchBaseRequiredNext';
+    ctas = ['uploadManual'];
+  } else if (code === 'PATCH_CHANGE_REQUEST_CLOSED') {
+    causeKey = 'artist.aiPage.messages.failedPatchCrClosedCause';
+    nextKey = 'artist.aiPage.messages.failedPatchCrClosedNext';
+    ctas = ['reloadChangeRequests'];
+  } else if (code === 'PATCH_BASE_CHANGED') {
+    causeKey = 'artist.aiPage.messages.failedPatchBaseChangedCause';
+    nextKey = 'artist.aiPage.messages.failedPatchBaseChangedNext';
+    ctas = ['regenerate', 'uploadManual'];
+  } else if (code === 'PATCH_OUTSIDE_CHANGED') {
+    causeKey = 'artist.aiPage.messages.failedPatchOutsideChangedCause';
+    nextKey = 'artist.aiPage.messages.failedPatchOutsideChangedNext';
+    ctas = ['regenerate', 'uploadManual'];
+  } else if (code === 'IMAGE_LAYOUT_CHANGED') {
+    causeKey = 'artist.aiPage.messages.failedLayoutChangedCause';
+    nextKey = 'artist.aiPage.messages.failedLayoutChangedNext';
+  } else if (code === 'IMAGE_INPUT_CHANGED') {
+    causeKey = 'artist.aiPage.messages.failedInputChangedCause';
+    nextKey = 'artist.aiPage.messages.failedInputChangedNext';
+  } else if (code === 'IMAGE_ASSIGNMENT_CHANGED') {
+    causeKey = 'artist.aiPage.messages.failedAssignmentChangedCause';
+    nextKey = 'artist.aiPage.messages.failedAssignmentChangedNext';
   } else if (PROVIDER_FAILURE_CODES.has(code)) {
     causeKey = 'artist.aiPage.messages.failedProviderCause';
   } else if (code === 'AI_INTERRUPTED') {
@@ -607,7 +757,7 @@ export function mapDraftFailure(
 export function mapDraftCheckIssue(
   issue: AiImageCheckIssue,
   severity: 'blocking' | 'warning',
-  draft: Pick<AiImageDraftDto, 'triesUsed' | 'triesLimit'>,
+  draft: Pick<AiImageDraftDto, 'triesUsed' | 'triesLimit' | 'countsTowardTryLimit'>,
   ctx: AiPageMessageContext = {},
 ): MappedAiPageMessage {
   const code = (issue.code ?? '').trim();
@@ -672,6 +822,36 @@ export function mapDraftCheckIssue(
       tone: 'danger',
       text: translate('artist.aiPage.messages.imageAspectMismatch', { triesSuffix }, lang),
       ctas: ['previewDraft', 'regenerate', 'uploadManual'],
+      panelRefs,
+    };
+  }
+
+  if (code === 'PATCH_OUTSIDE_CHANGED') {
+    return {
+      code,
+      tone: 'danger',
+      text: translate('artist.aiPage.messages.patchOutsideChanged', { triesSuffix }, lang),
+      ctas: ['previewDraft', 'regenerate', 'uploadManual'],
+      panelRefs,
+    };
+  }
+
+  if (code === 'PATCH_BASE_CHANGED') {
+    const causeText = ensureSentence(
+      backendMessage ||
+        translate('artist.aiPage.messages.failedPatchBaseChangedCause', undefined, lang),
+    );
+    const chargeSentence = formatDraftFailureCharge(draft, ctx);
+    const nextText = translate(
+      'artist.aiPage.messages.failedPatchBaseChangedNext',
+      undefined,
+      lang,
+    );
+    return {
+      code,
+      tone: 'danger',
+      text: [causeText, chargeSentence, nextText].filter(Boolean).join(' '),
+      ctas: ['regenerate', 'uploadManual'],
       panelRefs,
     };
   }
