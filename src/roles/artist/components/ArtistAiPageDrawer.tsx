@@ -578,7 +578,7 @@ export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
         pageNumber: reqPageNumber,
         draftNumber,
       });
-      if (activeContextRef.current !== reqKey || loadSeqRef.current !== seq) return;
+      // Đã xác nhận và Backend đã ghi lượt tải: luôn lưu file về máy dù người dùng đã đổi trang hoặc đóng ngăn.
       downloadBlob(blob, fileName);
     } catch (err) {
       if (activeContextRef.current !== reqKey || loadSeqRef.current !== seq) return;

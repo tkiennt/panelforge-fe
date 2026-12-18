@@ -789,4 +789,52 @@ describe('ArtistAiPageDrawer — Use & Download (TASK-456.21)', () => {
     expect(props.onClose).not.toHaveBeenCalled();
     expect(useBtn).toHaveFocus();
   });
+
+  it('still calls downloadBlob once when page changes while downloadDraft is in flight, without touching new page state', async () => {
+    let resolveDownload!: (res: { blob: Blob; fileName: string }) => void;
+    const draftPage1 = makeDraft({ id: 'd-dl-p1', pageId: 'page-1', status: 'Ready' });
+    const draftPage2 = makeDraft({ id: 'd-dl-p2', pageId: 'page-2', status: 'Ready' });
+    const blob = new Blob(['raw-png'], { type: 'image/png' });
+
+    vi.mocked(aiImageDraftsService.listPageDrafts).mockImplementation(async (_c, pageId) =>
+      pageId === 'page-1' ? [draftPage1] : [draftPage2],
+    );
+    vi.mocked(aiImageDraftsService.downloadDraft).mockImplementation(
+      () =>
+        new Promise<{ blob: Blob; fileName: string }>((res) => {
+          resolveDownload = res;
+        }),
+    );
+
+    const { rerender, props } = renderDrawer({ pageId: 'page-1', pageNumber: 1 });
+    const dlBtn = await screen.findByTestId('ai-page-draft-download-d-dl-p1');
+    fireEvent.click(dlBtn);
+
+    await screen.findByTestId('lucian-confirm-modal');
+    fireEvent.click(screen.getByTestId('confirm-accept-btn'));
+
+    await waitFor(() => {
+      expect(aiImageDraftsService.downloadDraft).toHaveBeenCalledTimes(1);
+    });
+
+    // Switch to page-2 while page-1 download is still in flight
+    rerender(
+      <ConfirmProvider>
+        <ArtistAiPageDrawer {...props} pageId='page-2' pageNumber={2} />
+      </ConfirmProvider>,
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId('ai-page-draft-card-d-dl-p2')).toBeInTheDocument();
+    });
+
+    await act(async () => {
+      resolveDownload({ blob, fileName: 'ai-trang-1-1.png' });
+    });
+
+    expect(downloadBlob).toHaveBeenCalledTimes(1);
+    expect(downloadBlob).toHaveBeenCalledWith(blob, 'ai-trang-1-1.png');
+    expect(screen.getByTestId('ai-page-draft-card-d-dl-p2')).toBeInTheDocument();
+    expect(screen.getByTestId('ai-page-draft-download-d-dl-p2')).toBeEnabled();
+    expect(screen.queryByTestId('ai-page-submit-error')).not.toBeInTheDocument();
+  });
 });
