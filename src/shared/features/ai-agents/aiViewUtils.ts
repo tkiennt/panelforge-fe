@@ -103,6 +103,17 @@ export const KIND_META: Record<
   SeriesMetadata: kindMetaEntry('SeriesMetadata'),
   Thumbnail: kindMetaEntry('Thumbnail'),
   BibleStub: kindMetaEntry('BibleStub'),
+  ChapterRecap: {
+    get title() {
+      return translate('features.story.summary.title');
+    },
+    get applyLabel() {
+      return translate('features.story.summary.accept');
+    },
+    get applyNote() {
+      return translate('features.story.summary.acceptNote');
+    },
+  },
   ImpactRipple: kindMetaEntry('ImpactRipple'),
 };
 

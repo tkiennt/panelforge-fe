@@ -54,6 +54,7 @@ const KIND_ICON: Record<AiSuggestionKind, React.ElementType> = {
   SeriesMetadata: BookOpen,
   Thumbnail: Palette,
   BibleStub: BookOpen,
+  ChapterRecap: BookOpen,
   ImpactRipple: GitCompare,
 };
 

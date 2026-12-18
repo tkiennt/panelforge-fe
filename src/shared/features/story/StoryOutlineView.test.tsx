@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { I18nProvider } from '@/lib/i18n';
 import { storyService, type StoryArcDto, type StoryChapterDto } from '@/services/story.service';
+import { aiAgentsService, type AiSuggestionDto } from '@/services/aiAgents.service';
 import StoryOutlineView from './StoryOutlineView';
 
 vi.mock('@/services/story.service', async (importOriginal) => ({
@@ -15,6 +16,8 @@ vi.mock('@/services/story.service', async (importOriginal) => ({
     reopen: vi.fn(),
     assign: vi.fn(),
     reorder: vi.fn(),
+    saveChapterSummary: vi.fn(),
+    draftChapterSummary: vi.fn(),
     setTime: vi.fn(),
     threads: vi.fn(),
   },
@@ -35,6 +38,7 @@ const chapter: StoryChapterDto = {
   chapterNumber: 7,
   title: 'Home',
   status: 'Active',
+  summary: null,
   scriptStatus: 'Draft',
   inStoryOrder: 1,
   storyTimeLabel: 'Last winter',
@@ -102,6 +106,97 @@ describe('Story outline', () => {
     expect(storyService.close).toHaveBeenCalledTimes(1);
     expect(storyService.close).toHaveBeenCalledWith('s', 'a', 4);
   });
+  const frozen: StoryChapterDto = { ...chapter, scriptStatus: 'Frozen' };
+  const summary = {
+    chapterId: 'c',
+    scriptVersionId: 'v',
+    text: 'Previously',
+    source: 'AiAccepted' as const,
+    isStale: true,
+    rowVersion: 9,
+    updatedBy: 'w',
+    updatedAt: '2026-12-18',
+  };
+  const button = (name: string) => screen.findByRole('button', { name });
+
+  it('shows stale AI summaries read-only to a publisher', async () => {
+    show('PUBLISHER', [arc], [{ ...frozen, summary }]);
+    expect(await screen.findByText('Previously')).toBeVisible();
+    expect(screen.getByText('Stale')).toBeVisible();
+    expect(screen.getByText('AI')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'Edit summary' })).toBeNull();
+  });
+  it('creates a summary and updates using its returned version', async () => {
+    const user = userEvent.setup();
+    show('WRITER', [arc], [frozen]);
+    await user.click(await button('Write summary'));
+    await user.type(screen.getByRole('textbox'), 'Previously');
+    vi.mocked(storyService.outline).mockResolvedValue({
+      seriesId: 's',
+      arcs: [arc],
+      chapters: [{ ...frozen, summary }],
+    });
+    await user.click(await button('Save'));
+    expect(storyService.saveChapterSummary).toHaveBeenCalledWith('s', 'c', {
+      text: 'Previously',
+      source: 'Manual',
+    });
+    await user.click(await button('Edit summary'));
+    await user.type(screen.getByRole('textbox'), ' revised');
+    await user.click(await button('Save'));
+    expect(storyService.saveChapterSummary).toHaveBeenLastCalledWith('s', 'c', {
+      text: 'Previously revised',
+      source: 'Manual',
+      rowVersion: 9,
+    });
+  });
+  it('refreshes a conflicting summary without resending', async () => {
+    const user = userEvent.setup();
+    vi.mocked(storyService.saveChapterSummary).mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 409, data: { error: 'Summary changed.' } },
+    });
+    show('WRITER', [arc], [{ ...frozen, summary }]);
+    await user.click(await button('Edit summary'));
+    await user.click(await button('Save'));
+    expect(await screen.findByText('Summary changed.')).toBeVisible();
+    expect(storyService.outline).toHaveBeenCalledTimes(2);
+    expect(storyService.saveChapterSummary).toHaveBeenCalledTimes(1);
+  });
+  it.each(['accept', 'reject'] as const)(
+    'records the AI %s decision before saving',
+    async (decision) => {
+      const user = userEvent.setup();
+      const review = vi
+        .spyOn(aiAgentsService, 'review')
+        .mockResolvedValue({} as Awaited<ReturnType<typeof aiAgentsService.review>>);
+      vi.mocked(storyService.draftChapterSummary).mockResolvedValue({
+        id: 'draft',
+        payload: { text: 'Recap' },
+      } as AiSuggestionDto);
+      show('WRITER', [arc], [frozen]);
+      await user.click(await button('Write summary'));
+      const input = screen.getByRole('textbox');
+      await user.type(input, 'Manual');
+      await user.click(await button('Draft with AI'));
+      expect(await screen.findByText('Recap')).toBeVisible();
+      expect(await button('Save')).toBeDisabled();
+      await user.click(await button(decision === 'accept' ? 'Accept' : 'Reject'));
+      expect(review).toHaveBeenCalledWith('s', 'draft', decision);
+      expect(storyService.saveChapterSummary).not.toHaveBeenCalled();
+      expect(input).toHaveValue(decision === 'accept' ? 'Recap' : 'Manual');
+      await user.type(input, ' edited');
+      await user.click(await button('Save'));
+      expect(storyService.saveChapterSummary).toHaveBeenCalledWith(
+        's',
+        'c',
+        decision === 'accept'
+          ? { text: 'Recap edited', source: 'AiAccepted', suggestionId: 'draft' }
+          : { text: 'Manual edited', source: 'Manual' },
+      );
+    },
+  );
+
   it('requires a reason before reopening', async () => {
     const user = userEvent.setup();
     show('WRITER', [{ ...arc, status: 'Closed' }]);

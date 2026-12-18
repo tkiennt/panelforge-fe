@@ -1,6 +1,19 @@
 import axiosClient from '@/api/axiosClient';
 import { API_ENDPOINTS } from '@/api/endpoints';
 
+import type { AiSuggestionDto } from './aiAgents.service';
+
+export interface ChapterSummaryDto {
+  chapterId: string;
+  scriptVersionId: string;
+  text: string;
+  source: 'Manual' | 'AiAccepted';
+  isStale: boolean;
+  updatedBy: string;
+  updatedAt: string;
+  rowVersion: number;
+}
+
 export interface StoryArcDto {
   id: string;
   title: string;
@@ -14,6 +27,7 @@ export interface StoryArcDto {
 
 export interface StoryChapterDto {
   id: string;
+  summary?: ChapterSummaryDto | null;
   chapterNumber: number;
   title: string | null;
   status: string;
@@ -191,6 +205,23 @@ const urls = API_ENDPOINTS.STORY;
 export const storyService = {
   async outline(seriesId: string) {
     return (await axiosClient.get<StoryOutline>(urls.OUTLINE(seriesId))).data;
+  },
+  async saveChapterSummary(
+    seriesId: string,
+    chapterId: string,
+    payload: {
+      text: string;
+      source?: ChapterSummaryDto['source'];
+      suggestionId?: string;
+      rowVersion?: number;
+    },
+  ) {
+    return (await axiosClient.put<ChapterSummaryDto>(urls.SUMMARY(seriesId, chapterId), payload))
+      .data;
+  },
+  async draftChapterSummary(seriesId: string, chapterId: string) {
+    return (await axiosClient.post<AiSuggestionDto>(urls.SUMMARY(seriesId, chapterId) + '/draft'))
+      .data;
   },
   async linkGraph(seriesId: string) {
     return (await axiosClient.get<StoryLinkGraph>(urls.LINK_GRAPH(seriesId))).data;

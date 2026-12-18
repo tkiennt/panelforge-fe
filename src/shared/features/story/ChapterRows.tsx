@@ -40,8 +40,32 @@ export function ChapterRows({
               <span className='text-sm text-studio-ink-muted'>{chapter.storyTimeLabel}</span>
             )}
           </div>
+          {chapter.summary && (
+            <div className='space-y-1'>
+              <p className='whitespace-pre-wrap text-sm'>{chapter.summary.text}</p>
+              {chapter.summary.isStale && (
+                <Badge tone='warning'>{t('features.story.summary.stale')}</Badge>
+              )}
+              {chapter.summary.source === 'AiAccepted' && (
+                <Badge tone='ai'>{t('features.story.summary.ai')}</Badge>
+              )}
+            </div>
+          )}
           {(canAssign || writer) && (
             <div className='flex flex-wrap gap-2'>
+              {writer && chapter.scriptStatus === 'Frozen' && (
+                <Button
+                  variant='secondary'
+                  size='sm'
+                  onClick={() => onEdit({ kind: 'summary', chapter })}
+                >
+                  {t(
+                    chapter.summary
+                      ? 'features.story.summary.edit'
+                      : 'features.story.summary.create',
+                  )}
+                </Button>
+              )}
               {canAssign && (
                 <Button
                   variant='secondary'
