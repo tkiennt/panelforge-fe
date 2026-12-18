@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import { ScriptReviewSidePanel } from '@/shared/features/script-review/ScriptReviewSidePanel';
 import { ScriptVersionDiff } from '@/shared/features/script-versions/ScriptVersionDiff';
@@ -11,6 +11,7 @@ import {
 import type { SelectedChapterScriptInfo } from './useChapterScriptInfo';
 import type { ScriptVersions } from './useScriptVersions';
 import type { ScriptComments } from './useScriptComments';
+import { ScriptContextPanel } from './ScriptContextPanel';
 import type { ScriptCast } from './useScriptCast';
 import type { ScriptDraft } from './useScriptDraft';
 import type { ScriptWorkingCopy } from './useScriptWorkingCopy';
@@ -78,6 +79,10 @@ export function ScriptSidePanels({
     currentPanelStages,
     handleApplyPanelStage,
   } = cast;
+  const entryNames = useMemo(
+    () => new Map(allBibleEntries.map((entry) => [entry.id, entry.name])),
+    [allBibleEntries],
+  );
   const { setConcurrencyError } = draft;
   const { triggerManualSave } = workingCopy;
   const { reloadScriptWorkingCopy, handleScriptRestored } = reload;
@@ -97,7 +102,19 @@ export function ScriptSidePanels({
 
   return (
     <>
-      {/* Right Drawers: Series Bible, Góp ý, Version */}
+      {activeRightDrawer === 'context' && currentChapter?.id && (
+        <ScriptContextPanel
+          workspaceId={workspaceId}
+          seriesId={seriesId || currentChapter.seriesId}
+          chapterId={currentChapter.id}
+          chapterNumber={currentChapter.chapterNumber}
+          chapterOutline={currentChapter.outline}
+          seriesStoryArc={chapter.seriesDetail?.storyArc}
+          cast={chapterCast?.entities ?? []}
+          entryNames={entryNames}
+          onClose={() => setActiveRightDrawer(null)}
+        />
+      )}
       {activeRightDrawer === 'bible' && (
         <aside
           id='script-right-drawer'

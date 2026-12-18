@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  Compass,
   MessageSquare,
   History,
   AlertTriangle,
@@ -132,6 +133,19 @@ export function ScriptEditorToolbar({
         className='flex items-center gap-0.5 bg-studio-paper-warm p-0.5 rounded-lg border border-studio-line-soft'
         id='toolbar-drawer-tabs'
       >
+        <Button
+          size='sm'
+          variant='ghost'
+          radius='xl'
+          id='right-tab-btn-context'
+          data-testid='rail-context-btn'
+          aria-pressed={activeRightDrawer === 'context'}
+          className={drawerTab(activeRightDrawer === 'context')}
+          leadingIcon={<Compass aria-hidden='true' />}
+          onClick={() => toggleRightDrawer('context')}
+        >
+          {t('writer.scriptEditor.context.tab')}
+        </Button>
         <Button
           size='sm'
           variant='ghost'

@@ -876,6 +876,21 @@
     "deleteChapterDesc": "The whole script of Chapter {number} will be deleted. Type to confirm:",
     "deleting": "Deleting...",
     "deleteChapterBtn": "Delete chapter",
+    "context": {
+      "tab": "Context",
+      "title": "Chapter context",
+      "noArc": "Chapter is not in an arc",
+      "prevSummary": "Previous chapter summary",
+      "firstChapter": "This is the first chapter",
+      "noPrevSummary": "Previous chapter has no summary",
+      "openThreads": "Open plot threads",
+      "noThreads": "No open threads",
+      "payoffAt": "Payoff planned in Chapter {number}",
+      "cast": "Characters present",
+      "noCast": "No characters in this chapter",
+      "noFacts": "No story facts",
+      "openStory": "Open the Story tab"
+    },
     "story": {
       "label": "Chapter arc and story threads",
       "metaLabel": "Series premise and chapter outline",
