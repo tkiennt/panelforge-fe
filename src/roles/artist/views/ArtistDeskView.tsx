@@ -100,8 +100,10 @@ import type { VisualConsistencyReportDto } from '@/types/pipeline';
 import { LetteringBalloonOverlay } from '@/shared/features/lettering/LetteringBalloonOverlay';
 import { ArtworkPreviewDialog } from '../components/desk/ArtistDeskDialogs';
 import { ArtistAiPageDrawer } from '../components/ArtistAiPageDrawer';
+import type { ArtistAiPatchTarget } from '../components/ArtistAiPatchPanelSection';
 import {
   canShowArtistAiPageButton,
+  canShowArtistAiPatchButton,
   resolveArtistDeskStageKind,
 } from '../components/artistAiPageMessages';
 import { scriptPanelCounts } from '../lib/scriptPanelCounts';
@@ -261,6 +263,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   const [isSubmittingStage, setIsSubmittingStage] = useState<boolean>(false);
   const [isBatchSubmitDrawerOpen, setIsBatchSubmitDrawerOpen] = useState<boolean>(false);
   const [isAiPageDrawerOpen, setIsAiPageDrawerOpen] = useState<boolean>(false);
+  const [aiPatchTarget, setAiPatchTarget] = useState<ArtistAiPatchTarget | null>(null);
   const manualAiUploadInputRef = useRef<HTMLInputElement | null>(null);
   const [batchCandidateTasks, setBatchCandidateTasks] = useState<StageTaskDto[]>([]);
   const [selectedBatchTaskIds, setSelectedBatchTaskIds] = useState<string[]>([]);
@@ -2217,7 +2220,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   const isResubmitArtworkOnly = isPageReadOnly && canUploadCurrentPageArtwork;
   const isLayoutLockedForArtwork = isInkOrColorStage || isResubmitArtworkOnly;
 
-  const canShowAiPageButton = useMemo(() => {
+  const aiPagePermissionBase = useMemo(() => {
     const currentChapter = chapters.find((c) => c.id === currentChapterId);
     const isPreProduction = Boolean(
       currentChapter &&
@@ -2232,10 +2235,9 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       pipelineStages: pipelineStagesMeta,
       gridStages,
     });
-    return canShowArtistAiPageButton({
+    return {
       seriesId,
       chapterId: currentChapterId,
-      pageId: selectedPage?.id,
       stageId: currentStageId,
       stageKind,
       workspaceRole: normalizedDeskRole,
@@ -2243,7 +2245,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       isPreProduction,
       currentUserId: getStoredCurrentUserId(),
       gridTasks,
-    });
+    };
   }, [
     chapters,
     currentChapterId,
@@ -2253,17 +2255,67 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     pipelineStagesMeta,
     gridStages,
     seriesId,
-    selectedPage?.id,
     normalizedDeskRole,
     isViewingPreviousStage,
     gridTasks,
   ]);
 
+  const canShowAiPageButton = useMemo(
+    () =>
+      canShowArtistAiPageButton({
+        ...aiPagePermissionBase,
+        pageId: selectedPage?.id,
+      }),
+    [aiPagePermissionBase, selectedPage?.id],
+  );
+
+  const aiPatchableChangeRequestIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const cr of myChangeRequests) {
+      if (canShowArtistAiPatchButton({ ...aiPagePermissionBase, changeRequest: cr })) {
+        ids.add(cr.id);
+      }
+    }
+    return ids;
+  }, [aiPagePermissionBase, myChangeRequests]);
+
+  const handleStartAiPatchChangeRequest = useCallback(
+    (cr: ChangeRequestDto) => {
+      if (!cr.pageId || !cr.panelId) return;
+      const crWithNum = cr as ChangeRequestDto & { panelNumber?: number };
+      const editorFeedback = cr.reviewerComment?.trim() || cr.description?.trim() || '';
+      const secondaryDescription =
+        cr.description && cr.reviewerComment && cr.description.trim() !== cr.reviewerComment.trim()
+          ? cr.description.trim()
+          : null;
+      setSelectedPageId(cr.pageId);
+      setSelectedPanelId(cr.panelId);
+      setFocusedChangeRequestId(cr.id);
+      setAiPatchTarget({
+        changeRequestId: cr.id,
+        pageId: cr.pageId,
+        panelId: cr.panelId,
+        panelNumber: panelPageMap[cr.panelId]?.panelNumber ?? crWithNum.panelNumber ?? null,
+        editorFeedback,
+        secondaryDescription,
+      });
+      setIsAiPageDrawerOpen(true);
+    },
+    [panelPageMap],
+  );
+
   useEffect(() => {
     if (!canShowAiPageButton && isAiPageDrawerOpen) {
       setIsAiPageDrawerOpen(false);
+      setAiPatchTarget(null);
     }
   }, [canShowAiPageButton, isAiPageDrawerOpen]);
+
+  useEffect(() => {
+    if (aiPatchTarget && selectedPage?.id && aiPatchTarget.pageId !== selectedPage.id) {
+      setAiPatchTarget(null);
+    }
+  }, [aiPatchTarget, selectedPage?.id]);
 
   // Ô của công đoạn hiện tại trên trang này đã giao cho mình và đến lượt làm nhưng chưa bấm Bắt đầu
   const startableCurrentCell = useMemo(() => {
@@ -3919,6 +3971,8 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           onResolveChangeRequest={handleResolveChangeRequest}
           isResolvingChangeRequest={isResolvingChangeRequest}
           onNavigateToChangeRequestTarget={handleNavigateToChangeRequestTarget}
+          aiPatchChangeRequestIds={aiPatchableChangeRequestIds}
+          onStartAiPatchChangeRequest={handleStartAiPatchChangeRequest}
           markNumberById={markNumberById}
           pageHistory={pageHistory}
           isLoadingPageHistory={isLoadingPageHistory}
@@ -3963,7 +4017,12 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
               }}
               onSaveLayout={handleSaveLayout}
               onOpenAiPageDrawer={
-                canShowAiPageButton ? () => setIsAiPageDrawerOpen(true) : undefined
+                canShowAiPageButton
+                  ? () => {
+                      setAiPatchTarget(null);
+                      setIsAiPageDrawerOpen(true);
+                    }
+                  : undefined
               }
             >
               {panelOverlayDisplay.visible && (
@@ -4234,7 +4293,10 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       {seriesId && currentChapterId && selectedPage && currentStageId && (
         <ArtistAiPageDrawer
           isOpen={isAiPageDrawerOpen && canShowAiPageButton}
-          onClose={() => setIsAiPageDrawerOpen(false)}
+          onClose={() => {
+            setIsAiPageDrawerOpen(false);
+            setAiPatchTarget(null);
+          }}
           seriesId={seriesId}
           chapterId={currentChapterId}
           pageId={selectedPage.id}
@@ -4245,15 +4307,22 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           stageLabel={workStageLabel(currentStage?.label ?? '') || currentStage?.label || ''}
           panels={currentPagePanels}
           hasUnsavedManualArtwork={hasUnsavedCurrentPageManualArtwork}
+          patchTarget={aiPatchTarget}
+          onSwitchToPageMode={() => setAiPatchTarget(null)}
+          onReloadChangeRequests={() => {
+            if (currentChapterId) void loadChangeRequests(currentChapterId);
+          }}
           onSelectPanel={(panelId) => handleCanvasSelectPanel(panelId)}
           onUploadManualPage={() => {
             setIsAiPageDrawerOpen(false);
+            setAiPatchTarget(null);
             manualAiUploadInputRef.current?.click();
           }}
           onOpenLayoutEditor={
             !isLayoutLockedForArtwork
               ? () => {
                   setIsAiPageDrawerOpen(false);
+                  setAiPatchTarget(null);
                   setActiveSidebarTab('templates');
                   setIsSidebarDrawerOpen(true);
                 }

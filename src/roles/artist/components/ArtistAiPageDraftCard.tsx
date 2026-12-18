@@ -9,6 +9,7 @@ import {
   Eye,
   Paintbrush,
   PenLine,
+  RefreshCw,
   RotateCcw,
   SlidersHorizontal,
   Trash2,
@@ -114,6 +115,7 @@ export interface ArtistAiPageDraftCardProps {
   onDownload?: (draft: AiImageDraftDto, draftNumber: number) => void;
   onRegenerate: (draftId: string, instruction: string) => Promise<boolean>;
   onDiscard: (draftId: string) => void;
+  onReloadChangeRequests?: () => void;
 }
 
 const STATUS_TONE: Record<
@@ -158,6 +160,8 @@ function renderCtaIcon(cta: AiPageCtaKind): React.ReactNode {
       return <RotateCcw className='size-3.5' aria-hidden='true' />;
     case 'previewDraft':
       return <Eye className='size-3.5' aria-hidden='true' />;
+    case 'reloadChangeRequests':
+      return <RefreshCw className='size-3.5' aria-hidden='true' />;
   }
 }
 
@@ -182,6 +186,7 @@ export const ArtistAiPageDraftCard: React.FC<ArtistAiPageDraftCardProps> = ({
   onDownload,
   onRegenerate,
   onDiscard,
+  onReloadChangeRequests,
 }) => {
   const { t, lang } = useTranslation('artist');
   const [isRegenOpen, setIsRegenOpen] = useState(false);
@@ -190,6 +195,11 @@ export const ArtistAiPageDraftCard: React.FC<ArtistAiPageDraftCardProps> = ({
   const [previewFailed, setPreviewFailed] = useState(false);
 
   const imagePath = aiImageDraftsService.getDraftImagePath(seriesId, draft.id);
+  const isPatchDraft = draft.kind === 'Patch';
+  const patchPanelId = draft.patchPanelId ?? draft.panelId ?? null;
+  const patchPanelNumber = patchPanelId
+    ? (messageContext.panelNumberById?.get(patchPanelId) ?? null)
+    : null;
   const hasImage = draft.status === 'Ready' || draft.status === 'Used';
   const canUse = draft.status === 'Ready';
   const canDownload = draft.status === 'Ready' || draft.status === 'Used';
@@ -260,6 +270,10 @@ export const ArtistAiPageDraftCard: React.FC<ArtistAiPageDraftCardProps> = ({
     }
     if (cta === 'previewDraft') {
       void handleOpenPreview();
+      return;
+    }
+    if (cta === 'reloadChangeRequests') {
+      onReloadChangeRequests?.();
     }
   };
 
@@ -267,6 +281,7 @@ export const ArtistAiPageDraftCard: React.FC<ArtistAiPageDraftCardProps> = ({
     const availableCtas = mapped.ctas.filter((cta) => {
       if (cta === 'editLayout' && !onOpenLayoutEditor) return false;
       if (cta === 'previewDraft' && !hasImage) return false;
+      if (cta === 'reloadChangeRequests' && !onReloadChangeRequests) return false;
       if ((cta === 'regenerate' || cta === 'retryGenerate') && !canRegenerate) return false;
       return true;
     });
@@ -307,6 +322,13 @@ export const ArtistAiPageDraftCard: React.FC<ArtistAiPageDraftCardProps> = ({
       <div className='flex flex-wrap items-center justify-between gap-2'>
         <div className='flex flex-wrap items-center gap-1.5'>
           <span className='text-xs font-bold text-studio-ink'>#{draftNumber}</span>
+          {isPatchDraft && (
+            <Badge tone='brand' size='sm' data-testid={`ai-page-draft-kind-patch-${draft.id}`}>
+              {patchPanelNumber != null
+                ? t('aiPage.patchBadgeWithPanel', { panel: patchPanelNumber })
+                : t('aiPage.patchBadgeGeneric')}
+            </Badge>
+          )}
           <Badge
             tone={STATUS_TONE[draft.status]}
             size='sm'
@@ -521,7 +543,9 @@ export const ArtistAiPageDraftCard: React.FC<ArtistAiPageDraftCardProps> = ({
           data-testid={`ai-page-draft-regen-form-${draft.id}`}
         >
           <p className='text-xs font-medium text-amber-800' data-testid='ai-page-regen-cost-note'>
-            {t('aiPage.regenerateCostNotice')}
+            {isPatchDraft
+              ? t('aiPage.patch.regenerateCostNotice')
+              : t('aiPage.regenerateCostNotice')}
           </p>
           <div className='space-y-1'>
             <label

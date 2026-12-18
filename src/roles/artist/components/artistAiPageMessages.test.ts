@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { AiImageApiError } from '@/services/aiImageDrafts.service';
 import {
   canShowArtistAiPageButton,
+  canShowArtistAiPatchButton,
   mapApiErrorToMessages,
   mapDraftCheckIssue,
   mapDraftFailure,
@@ -510,5 +511,294 @@ describe('mapDraftFailure & mapDraftCheckIssue', () => {
     expect(mapped).toHaveLength(2);
     expect(mapped[0].text).toContain('Khung #2');
     expect(mapped[1].text).toContain('Khung #1');
+  });
+});
+
+describe('canShowArtistAiPatchButton (TASK-456.22)', () => {
+  const baseParams = {
+    seriesId: 'ser-1',
+    chapterId: 'chap-1',
+    stageId: 'st-ink',
+    stageKind: 'ink' as const,
+    workspaceRole: 'ARTIST',
+    isViewingPreviousStage: false,
+    isPreProduction: false,
+    currentUserId: 'artist-1',
+    gridTasks: [
+      {
+        pipelineStageId: 'st-ink',
+        pageId: 'page-2',
+        status: 'ReworkRequired',
+        assigneeUserId: 'artist-1',
+      },
+      {
+        pipelineStageId: 'st-ink',
+        pageId: 'page-3',
+        status: 'InProgress',
+        assigneeUserId: 'artist-other',
+      },
+    ],
+  };
+
+  const validCr = {
+    status: 'Open' as const,
+    layer: 'Artwork' as const,
+    panelId: 'pan-2',
+    pageId: 'page-2',
+    pipelineStageId: 'st-ink',
+  };
+
+  it('shows button for Open Artwork CR with panelId/pageId on held Pencil/Ink/Color cell', () => {
+    expect(canShowArtistAiPatchButton({ ...baseParams, changeRequest: validCr })).toBe(true);
+    expect(
+      canShowArtistAiPatchButton({
+        ...baseParams,
+        stageKind: 'pencil',
+        changeRequest: validCr,
+      }),
+    ).toBe(true);
+    expect(
+      canShowArtistAiPatchButton({
+        ...baseParams,
+        stageKind: 'color',
+        changeRequest: validCr,
+      }),
+    ).toBe(true);
+    expect(
+      canShowArtistAiPatchButton({
+        ...baseParams,
+        changeRequest: { ...validCr, status: 0, layer: undefined },
+      }),
+    ).toBe(true);
+  });
+
+  it('hides button for Lettering CR, closed CR, missing panel/page, wrong stage, or unheld page', () => {
+    expect(
+      canShowArtistAiPatchButton({
+        ...baseParams,
+        changeRequest: { ...validCr, layer: 'Lettering' },
+      }),
+    ).toBe(false);
+    for (const status of ['Resolved', 'Verified', 'Rejected', 1, 2, 3] as const) {
+      expect(
+        canShowArtistAiPatchButton({
+          ...baseParams,
+          changeRequest: { ...validCr, status },
+        }),
+      ).toBe(false);
+    }
+    expect(
+      canShowArtistAiPatchButton({
+        ...baseParams,
+        changeRequest: { ...validCr, panelId: null },
+      }),
+    ).toBe(false);
+    expect(
+      canShowArtistAiPatchButton({
+        ...baseParams,
+        changeRequest: { ...validCr, pageId: null },
+      }),
+    ).toBe(false);
+    expect(
+      canShowArtistAiPatchButton({
+        ...baseParams,
+        changeRequest: { ...validCr, pipelineStageId: 'st-pencil' },
+      }),
+    ).toBe(false);
+    expect(
+      canShowArtistAiPatchButton({
+        ...baseParams,
+        stageKind: 'lettering',
+        changeRequest: validCr,
+      }),
+    ).toBe(false);
+    expect(
+      canShowArtistAiPatchButton({
+        ...baseParams,
+        changeRequest: { ...validCr, pageId: 'page-3' },
+      }),
+    ).toBe(false);
+    // Artist holds page-1, NOT page-2 -> CR on page-2 must still be denied
+    expect(
+      canShowArtistAiPatchButton({
+        ...baseParams,
+        gridTasks: [
+          {
+            pipelineStageId: 'st-ink',
+            pageId: 'page-1',
+            status: 'InProgress',
+            assigneeUserId: 'artist-1',
+          },
+        ],
+        changeRequest: validCr,
+      }),
+    ).toBe(false);
+  });
+});
+
+describe('TASK-456.22 patch error & block code mappings', () => {
+  it('maps PATCH_BASE_REQUIRED and PATCH_CHANGE_REQUEST_CLOSED in estimate and draft failure', () => {
+    const baseEst = mapEstimateBlock(
+      { code: 'PATCH_BASE_REQUIRED' },
+      { ...baseCtx, mode: 'patch' },
+    );
+    expect(baseEst.text).toContain('chưa có bản ảnh cả trang mới nhất');
+    expect(baseEst.text).toContain('chưa trừ lượt hay token');
+    expect(baseEst.text).toContain('Tải bản cả trang mới nhất');
+    expect(baseEst.ctas).toEqual(['uploadManual']);
+
+    const baseFailOmitted = mapDraftFailure(
+      { errorCode: 'PATCH_BASE_REQUIRED', kind: 'Patch' },
+      { ...baseCtx, mode: 'patch' },
+    );
+    expect(baseFailOmitted.text).toContain('bản ảnh cả trang mới nhất');
+    expect(baseFailOmitted.text).toContain('sửa tay khung này');
+    expect(baseFailOmitted.text).not.toMatch(/đã trừ|đã hoàn|lượt|token/i);
+
+    const crClosedEst = mapEstimateBlock(
+      { code: 'PATCH_CHANGE_REQUEST_CLOSED' },
+      { ...baseCtx, mode: 'patch' },
+    );
+    expect(crClosedEst.text).toContain('đã đóng');
+    expect(crClosedEst.text).toContain('chưa trừ lượt hay token');
+    expect(crClosedEst.text).toContain('Tải lại danh sách yêu cầu');
+    expect(crClosedEst.ctas).toEqual(['reloadChangeRequests']);
+
+    const crClosedRefunded = mapDraftFailure(
+      { errorCode: 'PATCH_CHANGE_REQUEST_CLOSED', countsTowardTryLimit: false, kind: 'Patch' },
+      { ...baseCtx, mode: 'patch' },
+    );
+    expect(crClosedRefunded.text).toContain('đã đóng');
+    expect(crClosedRefunded.text).toContain('token giữ chỗ đã hoàn');
+    expect(crClosedRefunded.ctas).toEqual(['reloadChangeRequests']);
+  });
+
+  it('maps PATCH_BASE_CHANGED strictly following countsTowardTryLimit without guessing', () => {
+    const charged = mapDraftFailure(
+      {
+        errorCode: 'PATCH_BASE_CHANGED',
+        countsTowardTryLimit: true,
+        triesUsed: 4,
+        triesLimit: 7,
+        kind: 'Patch',
+      },
+      { ...baseCtx, mode: 'patch' },
+    );
+    expect(charged.text).toContain('Bản ảnh cả trang đã đổi');
+    expect(charged.text).toContain('Đã tính 1 lượt (4/7) và token thật.');
+    expect(charged.text).toContain('Vẽ lại trên bản cả trang mới');
+    expect(charged.ctas).toEqual(['regenerate', 'uploadManual']);
+
+    const refunded = mapDraftFailure(
+      { errorCode: 'PATCH_BASE_CHANGED', countsTowardTryLimit: false, kind: 'Patch' },
+      { ...baseCtx, mode: 'patch' },
+    );
+    expect(refunded.text).toContain('Không tính lượt, token giữ chỗ đã hoàn.');
+
+    const omitted = mapDraftFailure(
+      { errorCode: 'PATCH_BASE_CHANGED', kind: 'Patch' },
+      { ...baseCtx, mode: 'patch' },
+    );
+    expect(omitted.text).toContain('Vẽ lại trên bản cả trang mới');
+    expect(omitted.text).not.toMatch(/lượt|token|hoàn|trừ/i);
+
+    const est = mapEstimateBlock({ code: 'PATCH_BASE_CHANGED' }, { ...baseCtx, mode: 'patch' });
+    expect(est.text).toContain('Vẽ lại trên bản cả trang mới');
+    expect(est.text).not.toMatch(/đã tính|đã hoàn|lượt|token/i);
+  });
+
+  it('maps PATCH_OUTSIDE_CHANGED across checkResult, failure, and estimate', () => {
+    const check = mapDraftCheckIssue(
+      { code: 'PATCH_OUTSIDE_CHANGED' },
+      'blocking',
+      { triesUsed: 3, triesLimit: 7 },
+      { ...baseCtx, mode: 'patch' },
+    );
+    expect(check.text).toContain('đổi phần ngoài khung');
+    expect(check.text).toContain('Đã tính token thật và 1 lượt (3/7)');
+    expect(check.text).toContain('Vẽ lại hoặc sửa tay');
+    expect(check.ctas).toEqual(['previewDraft', 'regenerate', 'uploadManual']);
+
+    const fail = mapDraftFailure(
+      {
+        errorCode: 'PATCH_OUTSIDE_CHANGED',
+        countsTowardTryLimit: true,
+        triesUsed: 3,
+        triesLimit: 7,
+        kind: 'Patch',
+      },
+      { ...baseCtx, mode: 'patch' },
+    );
+    expect(fail.text).toContain('đổi phần ngoài khung');
+    expect(fail.text).toContain('Đã tính 1 lượt (3/7) và token thật.');
+    expect(fail.text).toContain('Vẽ lại hoặc sửa tay khung này.');
+  });
+
+  it('maps IMAGE_LAYOUT_CHANGED, IMAGE_INPUT_CHANGED, IMAGE_ASSIGNMENT_CHANGED distinctly per code', () => {
+    const layout = mapDraftFailure(
+      { errorCode: 'IMAGE_LAYOUT_CHANGED', countsTowardTryLimit: false, kind: 'Patch' },
+      { ...baseCtx, mode: 'patch' },
+    );
+    const input = mapDraftFailure(
+      { errorCode: 'IMAGE_INPUT_CHANGED', countsTowardTryLimit: false, kind: 'Patch' },
+      { ...baseCtx, mode: 'patch' },
+    );
+    const assign = mapDraftFailure(
+      { errorCode: 'IMAGE_ASSIGNMENT_CHANGED', countsTowardTryLimit: false, kind: 'Patch' },
+      { ...baseCtx, mode: 'patch' },
+    );
+
+    expect(layout.text).toContain('Bố cục khung');
+    expect(input.text).toContain('Bản đã duyệt của công đoạn trước');
+    expect(assign.text).toContain('Phân công');
+    for (const item of [layout, input, assign]) {
+      expect(item.text).toContain('Không tính lượt, token giữ chỗ đã hoàn.');
+    }
+    expect(new Set([layout.text, input.text, assign.text]).size).toBe(3);
+
+    // Estimate / 4xx without DTO countsTowardTryLimit must not assert charge/refund
+    const assignEst = mapEstimateBlock(
+      { code: 'IMAGE_ASSIGNMENT_CHANGED' },
+      { ...baseCtx, mode: 'patch' },
+    );
+    expect(assignEst.text).toContain('Phân công');
+    expect(assignEst.text).not.toMatch(/đã trừ|đã hoàn/i);
+  });
+
+  it('maps IMAGE_ASPECT_MISMATCH, SLOT_EMPTY, SLOT_HAS_COLOR and patch AI_BLOCKED_TERMS', () => {
+    const draft = { triesUsed: 4, triesLimit: 7 };
+    expect(
+      mapDraftCheckIssue({ code: 'IMAGE_ASPECT_MISMATCH' }, 'blocking', draft, {
+        ...baseCtx,
+        mode: 'patch',
+      }).text,
+    ).toContain('Đã tính token thật và 1 lượt (4/7)');
+    expect(
+      mapDraftCheckIssue({ code: 'SLOT_EMPTY', panelId: 'pan-2' }, 'blocking', draft, {
+        ...baseCtx,
+        mode: 'patch',
+      }).text,
+    ).toContain('Khung #2');
+    expect(
+      mapDraftCheckIssue({ code: 'SLOT_HAS_COLOR', panelId: 'pan-1' }, 'blocking', draft, {
+        ...baseCtx,
+        mode: 'patch',
+      }).text,
+    ).toContain('đơn sắc');
+
+    const blockedPatch = mapEstimateBlock(
+      { code: 'AI_BLOCKED_TERMS', terms: ['vũ khí', 'máu'] },
+      { ...baseCtx, mode: 'patch' },
+    );
+    expect(blockedPatch.text).toContain('vũ khí, máu');
+    expect(blockedPatch.text).toContain('chưa trừ lượt hay token');
+    expect(blockedPatch.text).toContain('nhờ Editor sửa lời');
+    expect(blockedPatch.ctas).toEqual(['uploadManual']);
+
+    const blockedPage = mapEstimateBlock(
+      { code: 'AI_BLOCKED_TERMS', terms: ['vũ khí'] },
+      { ...baseCtx, mode: 'page' },
+    );
+    expect(blockedPage.ctas).toEqual(['editInstruction', 'uploadManual']);
   });
 });

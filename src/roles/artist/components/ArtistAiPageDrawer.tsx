@@ -22,6 +22,11 @@ import {
   type MappedAiPageMessage,
 } from './artistAiPageMessages';
 import { AiPageMessageAlert, ArtistAiPageDraftCard } from './ArtistAiPageDraftCard';
+import {
+  ArtistAiPatchActionForm,
+  ArtistAiPatchHeader,
+  type ArtistAiPatchTarget,
+} from './ArtistAiPatchPanelSection';
 
 const DEFAULT_POLL_MS = 3000;
 const INSTRUCTION_MAX_LENGTH = 500;
@@ -30,6 +35,7 @@ const DRAWER_LEVEL_CTAS = new Set<AiPageCtaKind>([
   'drawManual',
   'editLayout',
   'editInstruction',
+  'reloadChangeRequests',
 ]);
 
 export interface ArtistAiPageDrawerProps {
@@ -46,6 +52,9 @@ export interface ArtistAiPageDrawerProps {
   panels: readonly PanelDto[];
   pollIntervalMs?: number;
   hasUnsavedManualArtwork?: boolean;
+  patchTarget?: ArtistAiPatchTarget | null;
+  onSwitchToPageMode?: () => void;
+  onReloadChangeRequests?: () => void;
   onSelectPanel: (panelId: string) => void;
   onUploadManualPage: () => void;
   onOpenLayoutEditor?: () => void;
@@ -67,6 +76,9 @@ export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
   panels,
   pollIntervalMs = DEFAULT_POLL_MS,
   hasUnsavedManualArtwork = false,
+  patchTarget = null,
+  onSwitchToPageMode,
+  onReloadChangeRequests,
   onSelectPanel,
   onUploadManualPage,
   onOpenLayoutEditor,
@@ -91,7 +103,14 @@ export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
   const [regeneratingDraftId, setRegeneratingDraftId] = useState<string | null>(null);
   const [discardingDraftId, setDiscardingDraftId] = useState<string | null>(null);
 
-  const contextKey = `${chapterId}:${pageId}:${stageId}`;
+  const isPatchMode = Boolean(patchTarget);
+  const patchChangeRequestId = patchTarget?.changeRequestId ?? null;
+  const patchPanelId = patchTarget?.panelId ?? null;
+  const patchPanelNumberHint = patchTarget?.panelNumber ?? null;
+
+  const contextKey = `${chapterId}:${pageId}:${stageId}:${
+    patchChangeRequestId && patchPanelId ? `patch:${patchChangeRequestId}:${patchPanelId}` : 'page'
+  }`;
   const activeContextRef = useRef(contextKey);
   activeContextRef.current = contextKey;
   const loadSeqRef = useRef(0);
@@ -118,11 +137,15 @@ export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
     panels.forEach((panel, index) => {
       map.set(panel.id, panel.panelNumber || panel.readingOrder || index + 1);
     });
+    if (patchPanelId && patchPanelNumberHint != null && !map.has(patchPanelId)) {
+      map.set(patchPanelId, patchPanelNumberHint);
+    }
     return map;
-  }, [panels]);
+  }, [panels, patchPanelId, patchPanelNumberHint]);
 
   const messageContext = useMemo<AiPageMessageContext>(
     () => ({
+      mode: isPatchMode ? 'patch' : 'page',
       pageNumber,
       stageLabel,
       triesUsed: estimate?.triesUsed ?? null,
@@ -133,6 +156,7 @@ export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
       lang,
     }),
     [
+      isPatchMode,
       pageNumber,
       stageLabel,
       estimate?.triesUsed,
@@ -146,29 +170,36 @@ export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
   const messageContextRef = useRef(messageContext);
   messageContextRef.current = messageContext;
 
+  const fetchEstimate = useCallback(() => {
+    if (patchChangeRequestId && patchPanelId) {
+      return aiImageDraftsService.getPatchEstimate(chapterId, pageId, {
+        panelId: patchPanelId,
+        changeRequestId: patchChangeRequestId,
+      });
+    }
+    return aiImageDraftsService.getPageEstimate(chapterId, pageId, {
+      stageId,
+      kind: 'Page',
+    });
+  }, [chapterId, pageId, stageId, patchChangeRequestId, patchPanelId]);
+
   const refreshEstimate = useCallback(
     async (reqKey: string, seq: number) => {
       try {
-        const nextEstimate = await aiImageDraftsService.getPageEstimate(chapterId, pageId, {
-          stageId,
-          kind: 'Page',
-        });
+        const nextEstimate = await fetchEstimate();
         if (activeContextRef.current !== reqKey || loadSeqRef.current !== seq) return;
         setEstimate(nextEstimate);
       } catch {
         // Giữ ước tính hiện tại nếu làm mới nền thất bại
       }
     },
-    [chapterId, pageId, stageId],
+    [fetchEstimate],
   );
 
   const refreshDraftsAndEstimate = useCallback(
     async (reqKey: string, seq: number) => {
       const [estResult, listResult] = await Promise.allSettled([
-        aiImageDraftsService.getPageEstimate(chapterId, pageId, {
-          stageId,
-          kind: 'Page',
-        }),
+        fetchEstimate(),
         aiImageDraftsService.listPageDrafts(chapterId, pageId, {
           stageId,
           includeDiscarded: false,
@@ -182,12 +213,12 @@ export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
         setDraftsSynced(sortPageDraftsNewestFirst(listResult.value));
       }
     },
-    [chapterId, pageId, stageId, setDraftsSynced],
+    [fetchEstimate, chapterId, pageId, stageId, setDraftsSynced],
   );
 
   const loadInitialData = useCallback(async () => {
     if (!chapterId || !pageId || !stageId) return;
-    const reqKey = `${chapterId}:${pageId}:${stageId}`;
+    const reqKey = activeContextRef.current;
     const seq = ++loadSeqRef.current;
 
     submittingRef.current = false;
@@ -209,7 +240,7 @@ export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
     setDraftsSynced([]);
 
     const [estResult, listResult] = await Promise.allSettled([
-      aiImageDraftsService.getPageEstimate(chapterId, pageId, { stageId, kind: 'Page' }),
+      fetchEstimate(),
       aiImageDraftsService.listPageDrafts(chapterId, pageId, { stageId, includeDiscarded: false }),
     ]);
 
@@ -232,10 +263,13 @@ export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
     }
 
     setIsLoading(false);
-  }, [chapterId, pageId, stageId, setDraftsSynced, t]);
+  }, [fetchEstimate, chapterId, pageId, stageId, setDraftsSynced, t]);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      loadSeqRef.current += 1;
+      return;
+    }
     void loadInitialData();
   }, [isOpen, loadInitialData]);
 
@@ -299,6 +333,71 @@ export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
     setDraftsSynced,
   ]);
 
+  const visibleDrafts = useMemo(() => {
+    if (!patchChangeRequestId) return drafts;
+    return drafts.filter(
+      (draft) => draft.kind === 'Patch' && draft.changeRequestId === patchChangeRequestId,
+    );
+  }, [drafts, patchChangeRequestId]);
+
+  const activePatchDraft = useMemo(
+    () =>
+      drafts.find((draft) => draft.kind === 'Patch' && isActiveDraftStatus(draft.status)) ?? null,
+    [drafts],
+  );
+
+  const activePatchNotice = useMemo(() => {
+    if (!activePatchDraft) return null;
+    const statusLabel = t(`aiPage.status.${activePatchDraft.status}`);
+    const statusText =
+      activePatchDraft.status === 'Queued' && activePatchDraft.queuePosition != null
+        ? `${statusLabel} (${t('aiPage.queuePosition', { position: activePatchDraft.queuePosition })})`
+        : statusLabel;
+    const targetPanelId = activePatchDraft.patchPanelId ?? activePatchDraft.panelId ?? '';
+    const activePanelNum =
+      (targetPanelId ? panelNumberById.get(targetPanelId) : undefined) ??
+      (activePatchDraft.changeRequestId === patchChangeRequestId ? patchPanelNumberHint : null);
+
+    if (isPatchMode && activePatchDraft.changeRequestId !== patchChangeRequestId) {
+      return activePanelNum != null
+        ? t('aiPage.patch.activeLockOtherCrWithPanel', {
+            panel: activePanelNum,
+            status: statusText,
+          })
+        : t('aiPage.patch.activeLockOtherCrGeneric', { status: statusText });
+    }
+
+    const visibleIndex = visibleDrafts.findIndex((d) => d.id === activePatchDraft.id);
+    const draftNum = visibleIndex >= 0 ? visibleDrafts.length - visibleIndex : null;
+    if (draftNum != null && activePanelNum != null) {
+      return t('aiPage.patch.activeLockWithPanel', {
+        draft: draftNum,
+        panel: activePanelNum,
+        status: statusText,
+      });
+    }
+    if (draftNum != null) {
+      return t('aiPage.patch.activeLockGeneric', {
+        draft: draftNum,
+        status: statusText,
+      });
+    }
+    return activePanelNum != null
+      ? t('aiPage.patch.activeLockOtherCrWithPanel', {
+          panel: activePanelNum,
+          status: statusText,
+        })
+      : t('aiPage.patch.activeLockOtherCrGeneric', { status: statusText });
+  }, [
+    activePatchDraft,
+    isPatchMode,
+    panelNumberById,
+    patchChangeRequestId,
+    patchPanelNumberHint,
+    t,
+    visibleDrafts,
+  ]);
+
   const focusMainInstruction = useCallback((prefill?: string) => {
     if (prefill !== undefined) {
       setInstruction(prefill.slice(0, INSTRUCTION_MAX_LENGTH));
@@ -308,7 +407,9 @@ export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
 
   const handleGenerate = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (submittingRef.current || !estimate?.canGenerate || isLoading) return;
+    if (submittingRef.current || !estimate?.canGenerate || Boolean(activePatchDraft) || isLoading) {
+      return;
+    }
     const reqKey = activeContextRef.current;
     const seq = loadSeqRef.current;
     submittingRef.current = true;
@@ -316,10 +417,16 @@ export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
     setSubmitErrors([]);
     setUseSuccessMessage(null);
     try {
-      const created = await aiImageDraftsService.createPageDraft(chapterId, pageId, {
-        stageId,
-        instruction: instruction.trim() || undefined,
-      });
+      const created =
+        patchChangeRequestId && patchPanelId
+          ? await aiImageDraftsService.createPatchDraft(chapterId, pageId, {
+              changeRequestId: patchChangeRequestId,
+              panelId: patchPanelId,
+            })
+          : await aiImageDraftsService.createPageDraft(chapterId, pageId, {
+              stageId,
+              instruction: instruction.trim() || undefined,
+            });
       if (activeContextRef.current !== reqKey || loadSeqRef.current !== seq) return;
       const merged = sortPageDraftsNewestFirst([
         created,
@@ -330,7 +437,7 @@ export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
       void refreshEstimate(reqKey, seq);
     } catch (err) {
       if (activeContextRef.current !== reqKey || loadSeqRef.current !== seq) return;
-      setSubmitErrors(mapApiErrorToMessages(err, messageContext));
+      setSubmitErrors(mapApiErrorToMessages(err, messageContextRef.current));
       void refreshEstimate(reqKey, seq);
     } finally {
       if (activeContextRef.current === reqKey && loadSeqRef.current === seq) {
@@ -518,10 +625,16 @@ export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
             : item,
         ),
       );
+      const isPatchOutcome = isPatchMode || draft.kind === 'Patch';
       setUseSuccessMessage(
         createdAsset.versionNumber != null
-          ? t('aiPage.useSuccessWithVersion', { version: createdAsset.versionNumber })
-          : t('aiPage.useSuccess'),
+          ? t(
+              isPatchOutcome
+                ? 'aiPage.patch.useSuccessWithVersion'
+                : 'aiPage.useSuccessWithVersion',
+              { version: createdAsset.versionNumber },
+            )
+          : t(isPatchOutcome ? 'aiPage.patch.useSuccess' : 'aiPage.useSuccess'),
       );
       notifyDesk();
       void refreshDraftsAndEstimate(reqKey, seq);
@@ -606,6 +719,8 @@ export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
       onOpenLayoutEditor?.();
     } else if (cta === 'editInstruction') {
       focusMainInstruction();
+    } else if (cta === 'reloadChangeRequests') {
+      onReloadChangeRequests?.();
     }
   };
 
@@ -615,7 +730,9 @@ export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
       mapped={item}
       availableCtas={item.ctas.filter(
         (cta) =>
-          DRAWER_LEVEL_CTAS.has(cta) && (cta !== 'editLayout' || Boolean(onOpenLayoutEditor)),
+          DRAWER_LEVEL_CTAS.has(cta) &&
+          (cta !== 'editLayout' || Boolean(onOpenLayoutEditor)) &&
+          (cta !== 'reloadChangeRequests' || Boolean(onReloadChangeRequests)),
       )}
       panelTestIdPrefix='ai-page-reason-panel'
       testId={testId}
@@ -624,8 +741,19 @@ export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
     />
   );
 
-  const drawerTitle =
-    pageNumber != null
+  const resolvedPatchPanelNumber = patchPanelId
+    ? (panelNumberById.get(patchPanelId) ?? patchPanelNumberHint)
+    : patchPanelNumberHint;
+
+  const drawerTitle = isPatchMode
+    ? resolvedPatchPanelNumber != null && pageNumber != null
+      ? t('aiPage.patch.drawerTitle', { panel: resolvedPatchPanelNumber, page: pageNumber })
+      : pageNumber != null
+        ? t('aiPage.patch.drawerTitleNoPanel', { page: pageNumber })
+        : resolvedPatchPanelNumber != null
+          ? t('aiPage.patch.drawerTitleNoPage', { panel: resolvedPatchPanelNumber })
+          : t('aiPage.patch.drawerTitleFallback')
+    : pageNumber != null
       ? t('aiPage.drawerTitle', { page: pageNumber })
       : t('aiPage.drawerTitleFallback');
 
@@ -640,6 +768,10 @@ export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
       data-testid='artist-ai-page-drawer'
     >
       <div className='space-y-4 p-4'>
+        {patchTarget && (
+          <ArtistAiPatchHeader patchTarget={patchTarget} onSwitchToPageMode={onSwitchToPageMode} />
+        )}
+
         {isLoading && (
           <div className='space-y-3' data-testid='ai-page-loading'>
             <div className='flex items-center gap-2 text-xs text-studio-ink-muted'>
@@ -703,7 +835,9 @@ export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
                 </p>
               </div>
               <div>
-                <p className='text-xs text-studio-ink-subtle'>{t('aiPage.triesLabel')}</p>
+                <p className='text-xs text-studio-ink-subtle'>
+                  {isPatchMode ? t('aiPage.patch.triesLabel') : t('aiPage.triesLabel')}
+                </p>
                 <p
                   className='mt-0.5 text-sm font-bold text-studio-ink'
                   data-testid='ai-page-tries-usage'
@@ -735,60 +869,86 @@ export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
               </section>
             )}
 
-            <form
-              onSubmit={(e) => void handleGenerate(e)}
-              className='space-y-3 rounded-lg border border-studio-line-soft bg-studio-paper-pure p-3'
-            >
-              <div className='space-y-1.5'>
-                <label
-                  htmlFor={instructionId}
-                  className='block text-xs font-semibold text-studio-ink-muted'
-                >
-                  {t('aiPage.instructionLabel')}
-                </label>
-                <Textarea
-                  ref={instructionRef}
-                  id={instructionId}
-                  rows={3}
-                  maxLength={INSTRUCTION_MAX_LENGTH}
-                  value={instruction}
-                  onChange={(e) => setInstruction(e.target.value.slice(0, INSTRUCTION_MAX_LENGTH))}
-                  placeholder={t('aiPage.instructionPlaceholder')}
-                  data-testid='ai-page-instruction-input'
-                  className='text-xs'
-                />
-                <div
-                  className='text-right text-xs text-studio-ink-subtle'
-                  data-testid='ai-page-instruction-counter'
-                >
-                  {t('aiPage.instructionCounter', {
-                    count: instruction.length,
-                    max: INSTRUCTION_MAX_LENGTH,
-                  })}
+            {isPatchMode ? (
+              <ArtistAiPatchActionForm
+                canGenerate={estimate.canGenerate}
+                isSubmitting={isSubmitting}
+                isLoading={isLoading}
+                activePatchNotice={activePatchNotice}
+                onSubmit={(e) => void handleGenerate(e)}
+              />
+            ) : (
+              <form
+                onSubmit={(e) => void handleGenerate(e)}
+                className='space-y-3 rounded-lg border border-studio-line-soft bg-studio-paper-pure p-3'
+              >
+                <div className='space-y-1.5'>
+                  <label
+                    htmlFor={instructionId}
+                    className='block text-xs font-semibold text-studio-ink-muted'
+                  >
+                    {t('aiPage.instructionLabel')}
+                  </label>
+                  <Textarea
+                    ref={instructionRef}
+                    id={instructionId}
+                    rows={3}
+                    maxLength={INSTRUCTION_MAX_LENGTH}
+                    value={instruction}
+                    onChange={(e) =>
+                      setInstruction(e.target.value.slice(0, INSTRUCTION_MAX_LENGTH))
+                    }
+                    placeholder={t('aiPage.instructionPlaceholder')}
+                    data-testid='ai-page-instruction-input'
+                    className='text-xs'
+                  />
+                  <div
+                    className='text-right text-xs text-studio-ink-subtle'
+                    data-testid='ai-page-instruction-counter'
+                  >
+                    {t('aiPage.instructionCounter', {
+                      count: instruction.length,
+                      max: INSTRUCTION_MAX_LENGTH,
+                    })}
+                  </div>
                 </div>
-              </div>
 
-              {!estimate.canGenerate && (
-                <p className='text-xs font-medium text-rose-700' data-testid='ai-page-blocked-hint'>
-                  {t('aiPage.blockedGenerateHint')}
-                </p>
-              )}
+                {activePatchNotice && (
+                  <Alert tone='info' data-testid='ai-patch-active-lock' className='text-xs'>
+                    {activePatchNotice}
+                  </Alert>
+                )}
 
-              <div className='flex items-center justify-end gap-2'>
-                <Button
-                  type='submit'
-                  size='md'
-                  variant='primary'
-                  loading={isSubmitting}
-                  disabled={!estimate.canGenerate || isSubmitting || isLoading}
-                  leadingIcon={<Paintbrush className='size-4' aria-hidden='true' />}
-                  data-testid='ai-page-generate-btn'
-                  className='rounded-md'
-                >
-                  {isSubmitting ? t('aiPage.generatingBtn') : t('aiPage.generateBtn')}
-                </Button>
-              </div>
-            </form>
+                {!estimate.canGenerate && (
+                  <p
+                    className='text-xs font-medium text-rose-700'
+                    data-testid='ai-page-blocked-hint'
+                  >
+                    {t('aiPage.blockedGenerateHint')}
+                  </p>
+                )}
+
+                <div className='flex items-center justify-end gap-2'>
+                  <Button
+                    type='submit'
+                    size='md'
+                    variant='primary'
+                    loading={isSubmitting}
+                    disabled={
+                      !estimate.canGenerate ||
+                      Boolean(activePatchDraft) ||
+                      isSubmitting ||
+                      isLoading
+                    }
+                    leadingIcon={<Paintbrush className='size-4' aria-hidden='true' />}
+                    data-testid='ai-page-generate-btn'
+                    className='rounded-md'
+                  >
+                    {isSubmitting ? t('aiPage.generatingBtn') : t('aiPage.generateBtn')}
+                  </Button>
+                </div>
+              </form>
+            )}
           </>
         )}
 
@@ -814,10 +974,14 @@ export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
         )}
 
         {!isLoading && (
-          <section aria-label={t('aiPage.draftsLabel')} className='space-y-2.5'>
+          <section
+            aria-label={isPatchMode ? t('aiPage.patch.draftsLabel') : t('aiPage.draftsLabel')}
+            className='space-y-2.5'
+          >
             <div className='flex flex-wrap items-center justify-between gap-2'>
               <h3 className='text-xs font-bold text-studio-ink'>
-                {t('aiPage.draftsLabel')} ({drafts.length})
+                {isPatchMode ? t('aiPage.patch.draftsLabel') : t('aiPage.draftsLabel')} (
+                {visibleDrafts.length})
               </h3>
               {hasActiveDrafts && (
                 <span
@@ -830,15 +994,18 @@ export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
               )}
             </div>
 
-            {drafts.length === 0 ? (
-              <EmptyState title={t('aiPage.draftsEmpty')} data-testid='ai-page-drafts-empty' />
+            {visibleDrafts.length === 0 ? (
+              <EmptyState
+                title={isPatchMode ? t('aiPage.patch.draftsEmpty') : t('aiPage.draftsEmpty')}
+                data-testid='ai-page-drafts-empty'
+              />
             ) : (
               <div className='space-y-3' data-testid='ai-page-drafts-list'>
-                {drafts.map((draft, index) => (
+                {visibleDrafts.map((draft, index) => (
                   <ArtistAiPageDraftCard
                     key={draft.id}
                     draft={draft}
-                    draftNumber={drafts.length - index}
+                    draftNumber={visibleDrafts.length - index}
                     pageNumber={pageNumber}
                     pageWidthPx={pageWidthPx}
                     pageHeightPx={pageHeightPx}
@@ -857,6 +1024,7 @@ export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
                     onDownload={(item, num) => void handleDownload(item, num)}
                     onRegenerate={handleRegenerate}
                     onDiscard={(id) => void handleDiscard(id)}
+                    onReloadChangeRequests={onReloadChangeRequests}
                   />
                 ))}
               </div>

@@ -409,4 +409,83 @@ describe('aiImageDraftsService (TASK-425.10 / TASK-425.20)', () => {
       message: 'Bản đã duyệt bước trước đã đổi.',
     });
   });
+
+  it('calls getPatchEstimate without stageId and createPatchDraft for panel patch workflow', async () => {
+    vi.mocked(axiosClient.get).mockResolvedValueOnce({
+      data: {
+        estimatedTokens: 900,
+        reservedTokens: 1100,
+        remainingTokens: 6000,
+        triesUsed: 2,
+        triesLimit: 7,
+        canGenerate: true,
+        reasons: [],
+      },
+    });
+    const estimate = await aiImageDraftsService.getPatchEstimate('chap-1', 'page-2', {
+      panelId: 'pan-2',
+      changeRequestId: 'cr-9',
+    });
+    expect(estimate.triesLimit).toBe(7);
+    expect(axiosClient.get).toHaveBeenCalledWith(
+      '/chapters/chap-1/pages/page-2/ai-image-estimate',
+      {
+        params: {
+          kind: 'Patch',
+          panelId: 'pan-2',
+          changeRequestId: 'cr-9',
+        },
+      },
+    );
+    const estParams = vi.mocked(axiosClient.get).mock.calls[0]?.[1]?.params as Record<
+      string,
+      unknown
+    >;
+    expect(estParams).not.toHaveProperty('stageId');
+
+    vi.mocked(axiosClient.post).mockResolvedValueOnce({
+      data: {
+        id: 'draft-patch-1',
+        kind: 'Patch',
+        status: 'Queued',
+        patchPanelId: 'pan-2',
+        baseReferenceId: 'asset-base-1',
+        changeRequestId: 'cr-9',
+        triesUsed: 3,
+        triesLimit: 7,
+      },
+    });
+    const created = await aiImageDraftsService.createPatchDraft('chap-1', 'page-2', {
+      changeRequestId: 'cr-9',
+      panelId: 'pan-2',
+    });
+    expect(created.kind).toBe('Patch');
+    expect(created.patchPanelId).toBe('pan-2');
+    expect(created.baseReferenceId).toBe('asset-base-1');
+    expect(created.changeRequestId).toBe('cr-9');
+    expect(axiosClient.post).toHaveBeenCalledWith(
+      '/chapters/chap-1/pages/page-2/ai-image-drafts/patch',
+      {
+        changeRequestId: 'cr-9',
+        panelId: 'pan-2',
+      },
+    );
+
+    vi.mocked(axiosClient.post).mockRejectedValueOnce({
+      response: {
+        status: 409,
+        data: { code: 'PATCH_BASE_REQUIRED', error: 'Chưa có bản cả trang mới nhất.' },
+      },
+    });
+    await expect(
+      aiImageDraftsService.createPatchDraft('chap-1', 'page-2', {
+        changeRequestId: 'cr-9',
+        panelId: 'pan-2',
+      }),
+    ).rejects.toMatchObject({
+      status: 409,
+      code: 'PATCH_BASE_REQUIRED',
+      message: 'Chưa có bản cả trang mới nhất.',
+    });
+  });
 });
