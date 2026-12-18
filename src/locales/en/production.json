@@ -680,7 +680,7 @@
       "writer": "Submit for review",
       "recall": "Recall to Draft",
       "producer": "Start production",
-      "noChangesReason": "No new changes since last submission"
+      "noChangesReason": "No new changes"
     },
     "recall": {
       "button": "Recall to draft",
@@ -747,7 +747,7 @@
       "keepEditingBtn": "Keep to merge",
       "deleteBlocked": "Could not delete page",
       "lockedTitle": "Script is locked",
-      "lockedFallback": "The Producer started production (Gate 1), so this chapter script is locked and can no longer be edited.",
+      "lockedFallback": "The Producer started production, so this chapter script is locked and can no longer be edited.",
       "versionsLoadFailed": "Could not load the script version list, so saving is paused to avoid overwriting a newer version.",
       "versionsRetry": "Retry",
       "versionsUnknown": "The current script version is unknown. Press Retry in the error bar above, then save again."
@@ -764,7 +764,7 @@
       "discardDraftBtn": "Discard",
       "discardingDraftBtn": "Discarding...",
       "restoredTitle": "Draft restored",
-      "restoredDesc": "Press Save (Ctrl+S) to save it as an official version.",
+      "restoredDesc": "Press Save (Ctrl+S) to save it as a version.",
       "discardedTitle": "Autosaved draft discarded",
       "discardFailedTitle": "Could not discard draft",
       "unsavedDraftSubmitTitle": "Save draft before submitting",
@@ -903,7 +903,7 @@
       "inReviewBody": "Editor is reading the submitted version. Keep editing and saving; Editor sees updates after you press \"Submit for review\" again.",
       "submitConfirmTitle": "Submit the script of chapter {n} for review?",
       "submitConfirmBody": "Editor and Producer are notified and read this version. Keep editing and submit again before Producer starts production.",
-      "submitGateWarningTitle": "These Bible entries will block starting production (Gate 1):",
+      "submitGateWarningTitle": "Bible entries blocking production start",
       "submitted": "Script submitted for review",
       "submittedBody": "The script of chapter {n} is now in review.",
       "submitFailed": "Could not submit for review",
@@ -922,7 +922,7 @@
       "recallConfirmTitle": "Move Chapter {n} back to draft?",
       "recallKeep": "Keep it",
       "recallConfirm": "Move back to draft",
-      "submitDraftWarning": "Submitting is allowed, but the Producer can't freeze the script (Gate 1) until these entries are defined:"
+      "submitDraftWarning": "Submitting is allowed, but the Producer can't freeze the script until these entries are defined:"
     },
     "comments": {
       "title": "Open comments ({count})",
@@ -984,8 +984,8 @@
       "drawerTitle": "Consistency",
       "closeDrawer": "Close Consistency drawer",
       "toolbarLabel": "Consistency",
-      "toolbarBadgeTooltip": "{count} open consistency findings — click to inspect",
-      "toolbarCleanTooltip": "No open consistency findings — click to check",
+      "toolbarBadgeTooltip": "View {count} open consistency findings",
+      "toolbarCleanTooltip": "No open consistency findings",
       "recheckBtn": "Re-check",
       "rechecking": "Checking...",
       "recheckError": "Failed to run consistency check.",
@@ -996,7 +996,7 @@
       "jumpToLine": "Jump to script line",
       "noLineAttached": "Chapter-level finding (no specific line)",
       "mutedSectionTitle": "Muted ({count})",
-      "staleLabel": "Stale – needs recheck",
+      "staleLabel": "Outdated",
       "gutterTooltip": "Consistency issue: {message}"
     },
     "protectedPagesTitle": "Pages with artwork or work in progress can't be deleted.",
@@ -2894,7 +2894,7 @@
     "selectAll": "Select all",
     "pageWord": "Page",
     "selectEntityFirst": "Select a character above to see its eras.",
-    "followingPanel": "Following Panel",
+    "followingPanel": "Following panel",
     "followingPanelSelect": "Choose the Panel to follow",
     "noPanelSelectedDefault": "Chapter default",
     "noPanelSublabel": "No specific Panel",

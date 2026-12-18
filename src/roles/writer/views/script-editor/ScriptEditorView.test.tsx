@@ -2236,7 +2236,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
     });
 
     const list = await screen.findByTestId('submit-draft-entries');
-    expect(list).toHaveTextContent('Producer chưa khoá được kịch bản (Gate 1)');
+    expect(list).toHaveTextContent('Producer chưa khoá được kịch bản');
     expect(list).toHaveTextContent('Bà Tư');
     expect(list).not.toHaveTextContent('Lính gác');
     const dialog = screen.getByTestId('lucian-confirm-modal');

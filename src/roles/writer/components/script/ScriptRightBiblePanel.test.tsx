@@ -123,7 +123,7 @@ describe('ScriptRightBiblePanel', () => {
 
     expect(screen.getByText('Akira Kuroda')).toBeInTheDocument();
     expect(screen.getByText('Tướng quân Kael')).toBeInTheDocument();
-    expect(screen.getByText('Bảng công cụ Biên kịch')).toBeInTheDocument();
+    expect(screen.getByText('Series Bible')).toBeInTheDocument();
   });
 
   it('chuyển đổi sang subtab Toàn bộ và tìm kiếm', () => {

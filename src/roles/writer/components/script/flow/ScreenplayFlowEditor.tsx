@@ -20,6 +20,7 @@ import {
   Plus,
   Save,
   ShieldAlert,
+  ShieldCheck,
   Sparkles,
   X,
   Zap,
@@ -128,7 +129,6 @@ interface ScreenplayFlowEditorProps {
   highlightedFindingLineId?: string | null;
   findingJumpSeq?: number;
   onOpenConsistencyDrawer?: () => void;
-  onOpenAiPromptModal?: () => void;
   onOpenAiDraft?: () => void;
   onOpenAiStoryboard?: () => void;
   onCursorPanelChange?: (panel: { pageNumber: number; panelNumber: number } | null) => void;
@@ -249,7 +249,6 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
   highlightedFindingLineId,
   findingJumpSeq = 0,
   onOpenConsistencyDrawer,
-  onOpenAiPromptModal,
   onOpenAiDraft,
   onOpenAiStoryboard,
   onCursorPanelChange,
@@ -940,9 +939,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
 
   const effectiveRewriteLineId = cursorAnchor.rewriteLineId ?? firstSavedLineId;
   const targetAfterLineId = cursorAnchor.afterLineId;
-  const hasRealAi = Boolean(
-    onRunNextLine || onOpenAiDraft || onOpenAiStoryboard || onOpenAiPromptModal,
-  );
+  const hasRealAi = Boolean(onRunNextLine || onOpenAiDraft || onOpenAiStoryboard);
 
   // Cảnh báo khi rời trang còn chữ chưa lưu
   useEffect(() => {
@@ -960,10 +957,10 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
 
       {/* Header thanh định dạng loại dòng (Trang, Panel, Hành động, Nhân vật, Thoại, ...) */}
       <div
-        className='shrink-0 flex items-center justify-between border-b border-studio-line-soft/90 bg-studio-paper-warm px-4 py-2 overflow-x-auto custom-scrollbar select-none z-20 shadow-2xs'
+        className='shrink-0 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-b border-studio-line-soft/90 bg-studio-paper-warm px-4 py-2 select-none z-20 shadow-2xs'
         id='script-flow-editor-toolbar'
       >
-        <div className='flex items-center gap-2 shrink-0'>
+        <div className='flex min-w-0 max-w-full items-center gap-2 overflow-x-auto custom-scrollbar'>
           {dockLeading}
           {dockLeading && <div className='h-4 w-px bg-stone-300 mx-1' />}
           <div
@@ -999,6 +996,9 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
               );
             })}
           </div>
+        </div>
+
+        <div className='ml-auto flex min-w-0 items-center gap-2'>
           <ScriptPageJump
             editor={editor}
             comments={comments ?? []}
@@ -1008,14 +1008,17 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
                 ? t('scriptStudio.gn.pageLimitReached')
                 : t('scriptStudio.gn.pageCountTitle')
             }
-            className={`ml-2 shrink-0 font-mono text-xs ${atPageLimit ? 'text-studio-accent-text font-semibold' : 'text-studio-ink-muted'}`}
+            className={`shrink-0 font-mono text-xs ${atPageLimit ? 'text-studio-accent-text font-semibold' : 'text-studio-ink-muted'}`}
           >
             {t('scriptStudio.gn.pageCount', { count: pageCount, target: targetPageCount })}
           </ScriptPageJump>
-        </div>
-
-        {(openFindingsCount !== undefined || onOpenConsistencyDrawer || onToggleRightDrawer) && (
-          <div className='flex items-center gap-1.5 shrink-0 ml-2'>
+          {autosaveStatusNode}
+          {isDirty && (
+            <Badge tone='warning' size='sm'>
+              {t('collaboration.writerStudio.unsavedBadge')}
+            </Badge>
+          )}
+          {(openFindingsCount !== undefined || onOpenConsistencyDrawer || onToggleRightDrawer) && (
             <button
               type='button'
               data-testid='toolbar-consistency-badge'
@@ -1044,11 +1047,13 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
                     ? 'bg-rose-50 text-rose-700 border-rose-300 hover:bg-rose-100'
                     : 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100'
                   : activeRightDrawer === 'consistency'
-                    ? 'bg-[#EA580C] text-white border-[#EA580C]'
+                    ? 'bg-studio-accent-soft text-studio-accent-text border-studio-accent-border'
                     : 'bg-studio-paper-pure text-studio-ink-muted border-studio-line-soft hover:bg-studio-hover'
               }`}
             >
-              {(openFindingsCount ?? 0) > 0 && blockingFindingsCount > 0 ? (
+              {(openFindingsCount ?? 0) === 0 ? (
+                <ShieldCheck className='w-3.5 h-3.5 shrink-0' aria-hidden='true' />
+              ) : blockingFindingsCount > 0 ? (
                 <ShieldAlert className='w-3.5 h-3.5 shrink-0' aria-hidden='true' />
               ) : (
                 <AlertTriangle className='w-3.5 h-3.5 shrink-0' aria-hidden='true' />
@@ -1060,8 +1065,8 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
                 </CountChip>
               )}
             </button>
-          </div>
-        )}
+          )}
+        </div>
       </div>
 
       {flowAiSlot && (
@@ -1091,14 +1096,6 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
                   </span>
                 )}
               </div>
-              <div className='flex items-center gap-2 shrink-0'>
-                {autosaveStatusNode}
-                {isDirty && (
-                  <Badge tone='warning' size='sm'>
-                    {t('collaboration.writerStudio.unsavedBadge', 'Chưa lưu')}
-                  </Badge>
-                )}
-              </div>
             </div>
             {!isReadOnly && (
               <p className='font-sans text-xs text-studio-ink-subtle'>
@@ -1125,7 +1122,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
       {/* Persistent script actions rail: stays outside the paper while the script scrolls */}
       {!isReadOnly && (
         <div
-          className='fixed bottom-6 right-6 z-40 flex flex-col items-end gap-2 select-none'
+          className='absolute bottom-6 right-6 z-40 flex flex-col items-end gap-2 select-none'
           id='ai-script-assistant-wrapper'
         >
           <ScriptActionMenu
@@ -1172,276 +1169,224 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
               },
             ]}
           />
+        </div>
+      )}
 
-          {showAiPopover && (
-            <div
-              id='ai-script-suggestions-popover'
-              className='absolute bottom-20 right-20 w-80 overflow-hidden rounded-xl border border-studio-line-soft/90 bg-studio-paper-card font-sans shadow-xl'
+      {!isReadOnly && showAiPopover && (
+        <div
+          id='ai-script-suggestions-popover'
+          role='dialog'
+          aria-label={
+            hasRealAi
+              ? t('collaboration.writerStudio.templatesAndAi')
+              : t('collaboration.writerStudio.quickTemplatesTitle')
+          }
+          onKeyDown={(e) => {
+            if (e.key !== 'Escape') return;
+            e.stopPropagation();
+            setShowAiPopover(false);
+            editor?.commands.focus();
+          }}
+          className='absolute bottom-6 right-24 z-40 flex max-h-[calc(100%-3rem)] w-80 max-w-[calc(100%-7rem)] flex-col overflow-hidden rounded-xl border border-studio-line-soft/90 bg-studio-paper-card font-sans shadow-xl'
+        >
+          <div className='px-4 py-3 bg-studio-paper-warm border-b border-studio-line-soft/80 flex items-center justify-between'>
+            <div className='flex items-center gap-2'>
+              {hasRealAi ? (
+                <Sparkles className='w-4 h-4 text-violet-600' />
+              ) : (
+                <FileText className='w-4 h-4 text-studio-ink-muted' />
+              )}
+              <span className='font-headline-sm text-xs font-bold text-studio-ink'>
+                {hasRealAi
+                  ? t('collaboration.writerStudio.templatesAndAi', 'Mẫu & AI')
+                  : t('collaboration.writerStudio.quickTemplatesTitle', 'Mẫu nhanh')}
+              </span>
+            </div>
+            <button
+              type='button'
+              className='p-1 text-studio-ink-subtle hover:text-studio-ink-muted rounded transition-colors cursor-pointer'
+              onClick={() => setShowAiPopover(false)}
+              autoFocus
+              title={t('common.actions.close')}
+              aria-label={t('common.actions.close')}
             >
-              <div className='px-4 py-3 bg-studio-paper-warm border-b border-studio-line-soft/80 flex items-center justify-between'>
-                <div className='flex items-center gap-2'>
-                  {hasRealAi ? (
-                    <Sparkles className='w-4 h-4 text-violet-600' />
-                  ) : (
-                    <FileText className='w-4 h-4 text-studio-ink-muted' />
-                  )}
-                  <span className='font-headline-sm text-xs font-bold text-studio-ink'>
-                    {hasRealAi
-                      ? t('collaboration.writerStudio.templatesAndAi', 'Mẫu & AI')
-                      : t('collaboration.writerStudio.quickTemplatesTitle', 'Mẫu nhanh')}
-                  </span>
+              <X className='w-4 h-4' />
+            </button>
+          </div>
+
+          <div className='min-h-0 space-y-3 overflow-y-auto p-3 text-xs'>
+            <div className='space-y-1.5'>
+              {hasRealAi && (
+                <div className='px-0.5 text-xs font-semibold text-studio-ink-muted'>
+                  {t('collaboration.writerStudio.quickTemplatesTitle')}
                 </div>
+              )}
+              <div className='grid grid-cols-3 gap-1.5'>
                 <button
                   type='button'
-                  className='p-1 text-studio-ink-faint hover:text-studio-ink-muted rounded transition-colors cursor-pointer'
-                  onClick={() => setShowAiPopover(false)}
-                  title={t('common.actions.close')}
+                  data-testid='quick-template-dialogue'
+                  onClick={() => insertQuickTemplate('dialogue')}
+                  title={t(
+                    'collaboration.writerStudio.templateDialogueDesc',
+                    'Dòng Nhân vật + Thoại trống',
+                  )}
+                  className='flex flex-col items-center justify-center gap-1 p-2 rounded-lg border border-studio-line-soft/90 bg-studio-paper-pure hover:border-studio-line-strong hover:bg-studio-paper-warm text-studio-ink font-semibold transition-colors cursor-pointer'
                 >
-                  <X className='w-4 h-4' />
+                  <MessageSquare className='w-3.5 h-3.5 text-studio-ink-muted' />
+                  <span>{t('collaboration.writerStudio.templateDialogue', 'Thoại')}</span>
+                </button>
+                <button
+                  type='button'
+                  data-testid='quick-template-sfx'
+                  onClick={() => insertQuickTemplate('sfx')}
+                  title={t(
+                    'collaboration.writerStudio.templateSfxDesc',
+                    'Dòng hiệu ứng âm thanh trống',
+                  )}
+                  className='flex flex-col items-center justify-center gap-1 p-2 rounded-lg border border-studio-line-soft/90 bg-studio-paper-pure hover:border-studio-line-strong hover:bg-studio-paper-warm text-studio-ink font-semibold transition-colors cursor-pointer'
+                >
+                  <Zap className='w-3.5 h-3.5 text-studio-ink-muted' />
+                  <span>{t('collaboration.writerStudio.templateSfx', 'SFX')}</span>
+                </button>
+                <button
+                  type='button'
+                  data-testid='quick-template-action'
+                  onClick={() => insertQuickTemplate('action')}
+                  title={t('collaboration.writerStudio.templateActionDesc', 'Dòng lời dẫn trống')}
+                  className='flex flex-col items-center justify-center gap-1 p-2 rounded-lg border border-studio-line-soft/90 bg-studio-paper-pure hover:border-studio-line-strong hover:bg-studio-paper-warm text-studio-ink font-semibold transition-colors cursor-pointer'
+                >
+                  <Clapperboard className='w-3.5 h-3.5 text-studio-ink-muted' />
+                  <span>{t('collaboration.writerStudio.templateAction', 'Lời dẫn')}</span>
                 </button>
               </div>
+            </div>
 
-              <div className='p-3 space-y-3 text-xs'>
-                <div className='space-y-1.5'>
-                  <div className='flex items-center justify-between px-0.5'>
-                    <span className='text-xs font-bold uppercase tracking-wider text-studio-ink-subtle'>
-                      {t('collaboration.writerStudio.quickTemplatesTitle', 'Mẫu nhanh')}
-                    </span>
-                    <span className='text-xs text-studio-ink-faint'>
-                      {t(
-                        'collaboration.writerStudio.quickTemplatesHint',
-                        'Chèn khung định dạng trống vào kịch bản',
-                      )}
-                    </span>
-                  </div>
-                  <div className='grid grid-cols-3 gap-1.5'>
-                    <button
-                      type='button'
-                      data-testid='quick-template-dialogue'
-                      onClick={() => insertQuickTemplate('dialogue')}
-                      title={t(
-                        'collaboration.writerStudio.templateDialogueDesc',
-                        'Dòng Nhân vật + Thoại trống',
-                      )}
-                      className='flex flex-col items-center justify-center gap-1 p-2 rounded-lg border border-studio-line-soft/90 bg-studio-paper-pure hover:border-studio-line-strong hover:bg-studio-paper-warm text-studio-ink font-semibold transition-colors cursor-pointer'
-                    >
-                      <MessageSquare className='w-3.5 h-3.5 text-studio-ink-muted' />
-                      <span>{t('collaboration.writerStudio.templateDialogue', 'Thoại')}</span>
-                    </button>
-                    <button
-                      type='button'
-                      data-testid='quick-template-sfx'
-                      onClick={() => insertQuickTemplate('sfx')}
-                      title={t(
-                        'collaboration.writerStudio.templateSfxDesc',
-                        'Dòng hiệu ứng âm thanh trống',
-                      )}
-                      className='flex flex-col items-center justify-center gap-1 p-2 rounded-lg border border-studio-line-soft/90 bg-studio-paper-pure hover:border-studio-line-strong hover:bg-studio-paper-warm text-studio-ink font-semibold transition-colors cursor-pointer'
-                    >
-                      <Zap className='w-3.5 h-3.5 text-studio-ink-muted' />
-                      <span>{t('collaboration.writerStudio.templateSfx', 'SFX')}</span>
-                    </button>
-                    <button
-                      type='button'
-                      data-testid='quick-template-action'
-                      onClick={() => insertQuickTemplate('action')}
-                      title={t(
-                        'collaboration.writerStudio.templateActionDesc',
-                        'Dòng mô tả hành động trống',
-                      )}
-                      className='flex flex-col items-center justify-center gap-1 p-2 rounded-lg border border-studio-line-soft/90 bg-studio-paper-pure hover:border-studio-line-strong hover:bg-studio-paper-warm text-studio-ink font-semibold transition-colors cursor-pointer'
-                    >
-                      <Clapperboard className='w-3.5 h-3.5 text-studio-ink-muted' />
-                      <span>{t('collaboration.writerStudio.templateAction', 'Hành động')}</span>
-                    </button>
-                  </div>
+            {onRewriteLineId && effectiveRewriteLineId && (
+              <div className='border-t border-studio-line-soft/70 pt-2'>
+                <button
+                  type='button'
+                  data-testid={`ai-rewrite-line-${effectiveRewriteLineId}`}
+                  onClick={() => {
+                    setShowAiPopover(false);
+                    onRewriteLineId(effectiveRewriteLineId);
+                  }}
+                  disabled={rewritingLineId === effectiveRewriteLineId}
+                  className='flex w-full items-center justify-between rounded-lg border border-violet-200 bg-violet-50/80 p-2.5 text-left text-xs font-semibold text-violet-800 transition-colors hover:bg-violet-100 disabled:opacity-60'
+                >
+                  <span className='flex items-center gap-2'>
+                    {rewritingLineId === effectiveRewriteLineId ? (
+                      <Spinner />
+                    ) : (
+                      <Sparkles className='size-4' aria-hidden='true' />
+                    )}
+                    {t('collaboration.writerStudio.rewriteLineAiBtn', 'Viết lại bằng AI')}
+                  </span>
+                  <ArrowRight className='size-3.5' aria-hidden='true' />
+                </button>
+              </div>
+            )}
 
-                  <button
-                    type='button'
-                    data-testid='quick-import-plain-text'
-                    onClick={() => {
-                      setShowAiPopover(false);
-                      setShowImportModal(true);
-                    }}
-                    className='w-full flex items-center justify-between p-2 rounded-lg border border-studio-line-soft/90 bg-studio-paper-pure hover:border-studio-accent-border hover:bg-studio-accent-soft/50 text-studio-ink font-semibold transition-colors cursor-pointer mt-1'
-                  >
-                    <div className='flex items-center gap-2'>
-                      <FileDown className='w-4 h-4 text-studio-ink-muted' />
-                      <div className='text-left'>
-                        <div className='text-xs font-bold'>
-                          {t('writer.scriptEditor.importScriptBtn', 'Nhập văn bản thô')}
-                        </div>
-                        <div className='text-xs text-studio-ink-subtle font-normal'>
-                          {t(
-                            'writer.scriptEditor.importScriptSub',
-                            'Tự parse văn xuôi thành kịch bản',
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                    <ArrowRight className='w-3.5 h-3.5 text-studio-ink-faint' />
-                  </button>
+            {onRunNextLine && (
+              <div className='space-y-1.5 pt-2 border-t border-studio-line-soft/70'>
+                <div className='text-xs font-semibold text-violet-700 px-0.5 flex items-center gap-1'>
+                  <Sparkles className='w-3 h-3' />
+                  <span>
+                    {t('collaboration.writerStudio.aiNextLineSection', 'Gợi ý dòng tiếp theo (AI)')}
+                  </span>
                 </div>
 
-                {onRewriteLineId && effectiveRewriteLineId && (
-                  <div className='border-t border-studio-line-soft/70 pt-2'>
+                {(
+                  [
+                    {
+                      kind: 'Dialogue' as NextLineKind,
+                      icon: <MessageSquare className='w-3.5 h-3.5 text-violet-600' />,
+                      label: t('collaboration.writerStudio.aiNextDialogue', 'Thoại tiếp theo'),
+                      desc: t(
+                        'collaboration.writerStudio.aiNextDialogueDesc',
+                        'AI đề xuất 1 câu thoại mới',
+                      ),
+                    },
+                    {
+                      kind: 'Sfx' as NextLineKind,
+                      icon: <Zap className='w-3.5 h-3.5 text-studio-ink-muted' />,
+                      label: t('collaboration.writerStudio.aiNextSfx', 'SFX tiếp theo'),
+                      desc: t(
+                        'collaboration.writerStudio.aiNextSfxDesc',
+                        'AI đề xuất âm thanh ≤ 40 ký tự',
+                      ),
+                    },
+                    {
+                      kind: 'Action' as NextLineKind,
+                      icon: <Clapperboard className='w-3.5 h-3.5 text-studio-ink-muted' />,
+                      label: t('collaboration.writerStudio.aiNextAction', 'Lời dẫn tiếp theo'),
+                      desc: t(
+                        'collaboration.writerStudio.aiNextActionDesc',
+                        'AI đề xuất 1 dòng lời dẫn',
+                      ),
+                    },
+                  ] as const
+                ).map((item) => {
+                  const busy = runningNextLineKind === item.kind;
+                  return (
                     <button
+                      key={item.kind}
                       type='button'
-                      data-testid={`ai-rewrite-line-${effectiveRewriteLineId}`}
+                      data-testid={`ai-next-line-${item.kind}`}
+                      disabled={Boolean(runningNextLineKind)}
                       onClick={() => {
                         setShowAiPopover(false);
-                        onRewriteLineId(effectiveRewriteLineId);
+                        onRunNextLine({
+                          kind: item.kind,
+                          afterLineId: targetAfterLineId,
+                        });
                       }}
-                      disabled={rewritingLineId === effectiveRewriteLineId}
-                      className='flex w-full items-center justify-between rounded-lg border border-violet-200 bg-violet-50/80 p-2.5 text-left text-xs font-semibold text-violet-800 transition-colors hover:bg-violet-100 disabled:opacity-60'
+                      className='w-full text-left p-2.5 rounded-lg border border-studio-line-soft/80 bg-studio-paper-pure hover:border-violet-500 hover:bg-violet-50/40 disabled:opacity-60 cursor-pointer transition-colors shadow-2xs group'
                     >
-                      <span className='flex items-center gap-2'>
-                        {rewritingLineId === effectiveRewriteLineId ? (
-                          <Spinner />
-                        ) : (
-                          <Sparkles className='size-4' aria-hidden='true' />
-                        )}
-                        {t('collaboration.writerStudio.rewriteLineAiBtn', 'Viết lại bằng AI')}
-                      </span>
-                      <ArrowRight className='size-3.5' aria-hidden='true' />
+                      <div className='flex items-center justify-between mb-0.5'>
+                        <span className='font-semibold text-studio-ink group-hover:text-violet-700 flex items-center gap-1.5'>
+                          {busy ? <Spinner tone='ai' /> : item.icon}
+                          {item.label}
+                        </span>
+                        <ArrowRight className='w-3.5 h-3.5 text-studio-ink-faint group-hover:text-violet-600' />
+                      </div>
+                      <p className='text-xs text-studio-ink-subtle line-clamp-1'>{item.desc}</p>
                     </button>
-                  </div>
-                )}
-
-                {onRunNextLine && (
-                  <div className='space-y-1.5 pt-2 border-t border-studio-line-soft/70'>
-                    <div className='text-xs font-bold uppercase tracking-wider text-violet-700 px-0.5 flex items-center gap-1'>
-                      <Sparkles className='w-3 h-3' />
-                      <span>
-                        {t(
-                          'collaboration.writerStudio.aiNextLineSection',
-                          'Gợi ý dòng tiếp theo (AI)',
-                        )}
-                      </span>
-                    </div>
-
-                    {(
-                      [
-                        {
-                          kind: 'Dialogue' as NextLineKind,
-                          icon: <MessageSquare className='w-3.5 h-3.5 text-violet-600' />,
-                          label: t(
-                            'collaboration.writerStudio.aiNextDialogue',
-                            'Dòng Thoại tiếp theo',
-                          ),
-                          desc: t(
-                            'collaboration.writerStudio.aiNextDialogueDesc',
-                            'AI đề xuất 1 câu thoại mới (chờ Nhận/Bỏ)',
-                          ),
-                        },
-                        {
-                          kind: 'Sfx' as NextLineKind,
-                          icon: <Zap className='w-3.5 h-3.5 text-studio-ink-muted' />,
-                          label: t('collaboration.writerStudio.aiNextSfx', 'SFX tiếp theo'),
-                          desc: t(
-                            'collaboration.writerStudio.aiNextSfxDesc',
-                            'AI đề xuất âm thanh ≤ 40 ký tự (chờ Nhận/Bỏ)',
-                          ),
-                        },
-                        {
-                          kind: 'Action' as NextLineKind,
-                          icon: <Clapperboard className='w-3.5 h-3.5 text-studio-ink-muted' />,
-                          label: t(
-                            'collaboration.writerStudio.aiNextAction',
-                            'Hành động tiếp theo',
-                          ),
-                          desc: t(
-                            'collaboration.writerStudio.aiNextActionDesc',
-                            'AI đề xuất mô tả hành động kế tiếp (chờ Nhận/Bỏ)',
-                          ),
-                        },
-                      ] as const
-                    ).map((item) => {
-                      const busy = runningNextLineKind === item.kind;
-                      return (
-                        <button
-                          key={item.kind}
-                          type='button'
-                          data-testid={`ai-next-line-${item.kind}`}
-                          disabled={Boolean(runningNextLineKind)}
-                          onClick={() => {
-                            setShowAiPopover(false);
-                            onRunNextLine({
-                              kind: item.kind,
-                              afterLineId: targetAfterLineId,
-                            });
-                          }}
-                          className='w-full text-left p-2.5 rounded-lg border border-studio-line-soft/80 bg-studio-paper-pure hover:border-violet-500 hover:bg-violet-50/40 disabled:opacity-60 cursor-pointer transition-colors shadow-2xs group'
-                        >
-                          <div className='flex items-center justify-between mb-0.5'>
-                            <span className='font-semibold text-studio-ink group-hover:text-violet-700 flex items-center gap-1.5'>
-                              {busy ? <Spinner tone='ai' /> : item.icon}
-                              {item.label}
-                            </span>
-                            <ArrowRight className='w-3.5 h-3.5 text-studio-ink-faint group-hover:text-violet-600' />
-                          </div>
-                          <p className='text-xs text-studio-ink-subtle line-clamp-1'>{item.desc}</p>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {(onOpenAiDraft || onOpenAiStoryboard) && (
-                  <div className='pt-2 border-t border-studio-line-soft/70 flex items-center justify-between gap-1'>
-                    {onOpenAiDraft && (
-                      <button
-                        type='button'
-                        data-testid='open-ai-draft-btn'
-                        onClick={() => {
-                          setShowAiPopover(false);
-                          onOpenAiDraft();
-                        }}
-                        className='flex-1 text-left px-2 py-1.5 rounded text-xs font-semibold text-studio-ink-muted hover:bg-violet-50 hover:text-violet-700 transition-colors cursor-pointer'
-                      >
-                        {t('collaboration.writerStudio.aiDraftBtn')}
-                      </button>
-                    )}
-                    {onOpenAiStoryboard && (
-                      <button
-                        type='button'
-                        data-testid='open-ai-storyboard-btn'
-                        onClick={() => {
-                          setShowAiPopover(false);
-                          onOpenAiStoryboard();
-                        }}
-                        className='flex-1 text-left px-2 py-1.5 rounded text-xs font-semibold text-studio-ink-muted hover:bg-violet-50 hover:text-violet-700 transition-colors cursor-pointer'
-                      >
-                        {t('collaboration.writerStudio.aiStoryboardBtn')}
-                      </button>
-                    )}
-                  </div>
-                )}
+                  );
+                })}
               </div>
+            )}
 
-              <div className='p-2.5 bg-studio-paper-warm border-t border-studio-line-soft/80 flex items-center justify-between text-xs'>
-                <span className='text-studio-ink-subtle flex items-center gap-1'>
-                  <FileText className='w-3 h-3 text-studio-ink-faint' />
-                  {t(
-                    'collaboration.writerStudio.clickToInsert',
-                    'Chọn mẫu trống hoặc gọi AI đề xuất',
-                  )}
-                </span>
-                {onOpenAiPromptModal && (
+            {(onOpenAiDraft || onOpenAiStoryboard) && (
+              <div className='pt-2 border-t border-studio-line-soft/70 flex items-center justify-between gap-1'>
+                {onOpenAiDraft && (
                   <button
                     type='button'
-                    className='text-violet-700 hover:underline font-semibold cursor-pointer'
+                    data-testid='open-ai-draft-btn'
                     onClick={() => {
                       setShowAiPopover(false);
-                      onOpenAiPromptModal();
+                      onOpenAiDraft();
                     }}
+                    className='flex-1 text-left px-2 py-1.5 rounded text-xs font-semibold text-studio-ink-muted hover:bg-violet-50 hover:text-violet-700 transition-colors cursor-pointer'
                   >
-                    AI Prompt →
+                    {t('collaboration.writerStudio.aiDraftBtn')}
+                  </button>
+                )}
+                {onOpenAiStoryboard && (
+                  <button
+                    type='button'
+                    data-testid='open-ai-storyboard-btn'
+                    onClick={() => {
+                      setShowAiPopover(false);
+                      onOpenAiStoryboard();
+                    }}
+                    className='flex-1 text-left px-2 py-1.5 rounded text-xs font-semibold text-studio-ink-muted hover:bg-violet-50 hover:text-violet-700 transition-colors cursor-pointer'
+                  >
+                    {t('collaboration.writerStudio.aiStoryboardBtn')}
                   </button>
                 )}
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       )}
 
@@ -1468,7 +1413,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
               }`}
             >
               <span>{t(`scriptStudio.gn.el.${el}`)}</span>
-              <span className='text-xs text-studio-ink-faint font-mono'>Ctrl+{i + 1}</span>
+              <span className='text-xs text-studio-ink-subtle font-mono'>Ctrl+{i + 1}</span>
             </li>
           ))}
         </ul>

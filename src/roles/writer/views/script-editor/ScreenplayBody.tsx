@@ -265,7 +265,7 @@ export function ScreenplayBody({
               <span
                 data-testid='script-autosave-status'
                 title={autosaveStatus.kind === 'error' ? autosaveStatus.message : undefined}
-                className={`text-xs font-medium ${
+                className={`min-w-0 max-w-56 truncate text-xs font-medium ${
                   autosaveStatus.kind === 'error'
                     ? 'text-rose-700'
                     : autosaveStatus.kind === 'conflict'
@@ -300,9 +300,6 @@ export function ScreenplayBody({
           manuscriptTitle={formatChapterOption(currentChapter.chapterNumber, currentChapter.title)}
           onRunNextLine={canEditScript && !isChapterLocked ? handleRunNextLine : undefined}
           runningNextLineKind={runningNextLineKind}
-          onOpenAiPromptModal={
-            canEditScript && !isChapterLocked ? () => setActiveRightDrawer('ai-draft') : undefined
-          }
           onOpenAiDraft={
             canEditScript && !isChapterLocked ? () => setActiveRightDrawer('ai-draft') : undefined
           }

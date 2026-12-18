@@ -1,8 +1,6 @@
 import { Navigate, useSearchParams } from 'react-router-dom';
 import { buildChapterProductionUrl } from '@/app/routePaths';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { FileText, LayoutGrid } from 'lucide-react';
-import { Button } from '@/shared/ui';
 import type { LinkNewEntry } from '../../components/script/flow/ScreenplayFlowEditor';
 import { ScriptChapterList } from '@/shared/features/script-list';
 import { useScriptPages } from './useScriptPages';
@@ -140,6 +138,7 @@ function ScriptWorkspace({
         chapter={chapter}
         comments={comments}
         hasScriptLines={pages.chapterScriptLines.length > 0}
+        panels={panels}
       />
       <ScriptStatusBanners chapter={chapter} draft={draft} />
       {(chapter.seriesId || chapter.currentChapter.seriesId) && (
@@ -165,32 +164,6 @@ function ScriptWorkspace({
           onReloadChapter={() => chapter.refreshChapterDetail(chapter.currentChapter.id)}
         />
       )}
-      <div
-        role='group'
-        aria-label={t('writer.panelMode.modeLabel')}
-        className='flex shrink-0 items-center gap-1 border-b border-studio-line-soft bg-studio-paper px-4 py-1.5'
-      >
-        <Button
-          size='sm'
-          variant={panels.isOn ? 'ghost' : 'primary'}
-          aria-pressed={!panels.isOn}
-          data-testid='script-mode-text'
-          onClick={() => panels.switchTo('text')}
-        >
-          <FileText aria-hidden='true' />
-          {t('writer.panelMode.modeText')}
-        </Button>
-        <Button
-          size='sm'
-          variant={panels.isOn ? 'primary' : 'ghost'}
-          aria-pressed={panels.isOn}
-          data-testid='script-mode-panels'
-          onClick={() => panels.switchTo('panels')}
-        >
-          <LayoutGrid aria-hidden='true' />
-          {t('writer.panelMode.modePanels')}
-        </Button>
-      </div>
       {/* 3. Bàn viết: editor surface (giữa) | drawers (phải) */}
       <div className='flex-1 flex overflow-hidden relative'>
         <ScreenplayBody

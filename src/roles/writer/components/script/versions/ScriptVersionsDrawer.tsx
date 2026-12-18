@@ -162,7 +162,7 @@ export const ScriptVersionsDrawer: React.FC<ScriptVersionsDrawerProps> = ({
   return (
     <div
       data-testid='script-versions-drawer'
-      className='flex h-full w-full shrink-0 flex-col border-l border-studio-line bg-studio-paper-card shadow-lg xl:w-[460px] 2xl:w-[520px]'
+      className='flex h-full w-full shrink-0 flex-col border-l border-studio-line bg-studio-paper-card shadow-lg md:w-96 xl:w-[460px] 2xl:w-[520px]'
     >
       <div className='flex items-center justify-between gap-3 border-b border-studio-line bg-studio-paper-warm p-4'>
         <div className='flex min-w-0 items-center gap-2.5'>
@@ -206,18 +206,19 @@ export const ScriptVersionsDrawer: React.FC<ScriptVersionsDrawerProps> = ({
       ) : (
         <div className='min-h-0 flex-1 overflow-y-auto'>
           <div className='border-b border-studio-line-soft p-3'>
-            <button
-              type='button'
+            <Button
+              size='sm'
+              variant='secondary'
+              className='w-full'
               data-testid='compare-with-pushed-btn'
               disabled={!pushedVersionId}
+              leadingIcon={<GitCompare aria-hidden='true' />}
               onClick={() =>
                 pushedVersionId && setSelection({ from: pushedVersionId, to: WORKING_COPY })
               }
-              className='flex w-full items-center justify-center gap-1.5 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-3 py-2 text-xs font-semibold text-studio-ink hover:border-studio-accent-border hover:text-orange-800 disabled:cursor-not-allowed disabled:opacity-50'
             >
-              <GitCompare className='h-3.5 w-3.5' />
               {t('scriptStudio.versions.compareWithPushed')}
-            </button>
+            </Button>
             {hasUnpushed && (
               <p className='mt-2 text-xs text-amber-800'>{t('scriptStudio.versions.unpushed')}</p>
             )}
@@ -337,9 +338,12 @@ export const ScriptVersionsDrawer: React.FC<ScriptVersionsDrawerProps> = ({
                             </Badge>
                           )}
                         </div>
-                        <p className='mt-0.5 truncate text-xs text-studio-ink-muted'>
-                          {v.message || t('scriptStudio.versions.noMessage')}
-                        </p>
+                        {/* Không có ghi chú thì máy chủ tự đặt "Phiên bản n", trùng với số bản ở trên. */}
+                        {v.message !== `Phiên bản ${v.versionNumber}` && (
+                          <p className='mt-0.5 truncate text-xs text-studio-ink-muted'>
+                            {v.message || t('scriptStudio.versions.noMessage')}
+                          </p>
+                        )}
                         <p className='mt-0.5 text-xs text-studio-ink-subtle'>
                           {v.authorName ?? ''} · {dateFormat(v.createdAt)} ·{' '}
                           {v.submittedAt
@@ -375,24 +379,19 @@ export const ScriptVersionsDrawer: React.FC<ScriptVersionsDrawerProps> = ({
                       </div>
                     )}
                     {!isHead && canRestore && (
-                      <button
-                        type='button'
+                      <Button
+                        size='sm'
+                        variant='secondary'
                         data-testid={`restore-script-version-${v.id}`}
                         disabled={!!restoringId}
+                        loading={isRestoring}
+                        leadingIcon={<RotateCcw aria-hidden='true' />}
                         onClick={() => void handleRestoreVersion(v)}
-                        className='mt-0.5 inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-lg border border-studio-accent-border bg-studio-accent-soft px-2.5 py-1 text-xs font-semibold text-orange-800 hover:bg-orange-100 disabled:cursor-not-allowed disabled:opacity-50'
                       >
-                        {isRestoring ? (
-                          <Spinner size='xs' tone='brand' />
-                        ) : (
-                          <RotateCcw className='h-3 w-3' />
-                        )}
-                        <span>
-                          {isRestoring
-                            ? t('scriptStudio.versions.restoring')
-                            : t('scriptStudio.versions.restoreBtn')}
-                        </span>
-                      </button>
+                        {isRestoring
+                          ? t('scriptStudio.versions.restoring')
+                          : t('scriptStudio.versions.restoreBtn')}
+                      </Button>
                     )}
                   </li>
                 );

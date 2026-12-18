@@ -207,9 +207,7 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
           <div className='w-7 h-7 rounded-lg bg-studio-accent-hover/10 text-studio-accent-hover flex items-center justify-center font-bold'>
             <BookOpen className='w-4 h-4' />
           </div>
-          <h3 className='font-headline-sm text-xs font-bold text-studio-ink'>
-            {t('collaboration.writerStudio.toolPanelTitle', 'Bảng công cụ Biên kịch')}
-          </h3>
+          <h3 className='font-headline-sm text-xs font-bold text-studio-ink'>{t('bible.title')}</h3>
         </div>
         {onClose && (
           <button
@@ -230,10 +228,11 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
           <button
             type='button'
             id='bible-subtab-chapter'
+            aria-pressed={subTab === 'chapter'}
             onClick={() => setSubTab('chapter')}
-            className={`px-2.5 py-1 rounded text-xs transition-colors cursor-pointer ${
+            className={`whitespace-nowrap px-2.5 py-1 rounded text-xs transition-colors cursor-pointer ${
               subTab === 'chapter'
-                ? 'font-semibold bg-studio-accent-hover text-studio-accent-ink shadow-xs'
+                ? 'font-semibold bg-studio-accent-soft text-studio-accent-text'
                 : 'font-medium text-studio-ink-muted hover:bg-studio-track/60'
             }`}
           >
@@ -242,10 +241,11 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
           <button
             type='button'
             id='bible-subtab-all'
+            aria-pressed={subTab === 'all'}
             onClick={() => setSubTab('all')}
-            className={`px-2.5 py-1 rounded text-xs transition-colors cursor-pointer ${
+            className={`whitespace-nowrap px-2.5 py-1 rounded text-xs transition-colors cursor-pointer ${
               subTab === 'all'
-                ? 'font-semibold bg-studio-accent-hover text-studio-accent-ink shadow-xs'
+                ? 'font-semibold bg-studio-accent-soft text-studio-accent-text'
                 : 'font-medium text-studio-ink-muted hover:bg-studio-track/60'
             }`}
           >
@@ -255,7 +255,7 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
 
         <Link
           to={vaultUrl}
-          className='px-2 py-1 rounded text-xs font-semibold text-studio-accent-hover hover:underline flex items-center gap-1'
+          className='whitespace-nowrap px-1 py-1 rounded text-xs font-semibold text-studio-accent-hover hover:underline flex items-center gap-1'
         >
           <span>{t('collaboration.writerStudio.fullVaultLink', 'Vault đầy đủ')}</span>
           <ExternalLink className='w-3 h-3' />
@@ -267,17 +267,14 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
         <div id='bible-subpanel-chapter' className='flex-1 overflow-y-auto p-3 space-y-4'>
           <div className='space-y-2.5'>
             <div className='flex items-center justify-between px-0.5 select-none'>
-              <span className='text-xs font-bold uppercase tracking-wider text-studio-ink-subtle flex items-center gap-1'>
+              <span className='text-xs font-semibold text-studio-ink-muted flex items-center gap-1'>
                 <ShieldCheck className='w-3.5 h-3.5 text-studio-accent-hover' />
                 <span>
                   {t('collaboration.writerStudio.charactersInChapter', {
                     count: shownCount,
-                    defaultValue: `NHÂN VẬT XUẤT HIỆN (${shownCount})`,
+                    defaultValue: `Nhân vật trong chương (${shownCount})`,
                   })}
                 </span>
-              </span>
-              <span className='text-xs font-mono text-studio-ink-subtle'>
-                {t('collaboration.writerStudio.canonGate1', 'Canon Gate 1')}
               </span>
             </div>
 
@@ -286,7 +283,7 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
                 <div className='flex items-center justify-between gap-2'>
                   <span className='text-xs font-semibold text-studio-ink-muted flex items-center gap-1'>
                     <Layers className='w-3.5 h-3.5 text-studio-accent' aria-hidden='true' />
-                    {t('production.cast.followingPanel', 'Kéo theo Panel')}
+                    {t('production.cast.followingPanel', 'Panel đang theo dõi')}
                   </span>
                   {onOpenPanelStage && (
                     <button
@@ -390,7 +387,7 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
                               }`}
                             >
                               {panelOverride && effectivePanelTarget
-                                ? `Panel ${effectivePanelTarget.panelNumber}: ${eraName}`
+                                ? `${t('production.cast.panelOption', { number: effectivePanelTarget.panelNumber })}: ${eraName}`
                                 : eraName}
                             </p>
                           </div>
@@ -448,7 +445,7 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
                                   >
                                     <span className='truncate'>
                                       {entity.boundRevision
-                                        ? `Mặc định theo chương (${entity.boundRevision.variantLabel || t('production.cast.defaultVariant', 'Mặc định')})`
+                                        ? `${t('production.cast.followChapterNone')} (${entity.boundRevision.variantLabel || t('production.cast.defaultVariant', 'Mặc định')})`
                                         : t(
                                             'production.cast.followChapterNone',
                                             'Mặc định theo chương',
@@ -616,12 +613,12 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
               <div className='flex items-center justify-between px-0.5 select-none'>
                 <div className='flex items-center gap-1.5'>
                   <Users className='w-3.5 h-3.5 text-studio-ink-faint' />
-                  <span className='text-xs font-bold uppercase tracking-wider text-studio-ink-subtle'>
-                    {t('collaboration.writerStudio.crowdAndExtras', 'QUẦN CHÚNG & EXTRAS')}
+                  <span className='text-xs font-semibold text-studio-ink-muted'>
+                    {t('collaboration.writerStudio.crowdAndExtras', 'Quần chúng')}
                   </span>
                 </div>
                 <span className='px-1.5 py-0.2 rounded bg-studio-hover text-studio-ink-muted text-xs font-semibold border border-studio-line-soft'>
-                  {t('collaboration.writerStudio.exemptGate1', 'Miễn trừ Gate 1')}
+                  {t('collaboration.writerStudio.exemptGate1', 'Không cần khoá')}
                 </span>
               </div>
 
@@ -706,7 +703,7 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
       )}
 
       {canEditCast && onSaveChanges && subTab === 'chapter' && (
-        <div className='border-t border-studio-line-soft/80 bg-studio-paper-pure px-3 py-2.5 pr-16 flex items-center justify-start gap-2.5 shrink-0'>
+        <div className='border-t border-studio-line-soft/80 bg-studio-paper-pure px-3 py-2.5 flex items-center justify-start gap-2.5 shrink-0'>
           <Button
             size='sm'
             variant='primary'
