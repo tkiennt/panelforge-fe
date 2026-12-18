@@ -23,8 +23,11 @@ import {
   type ScriptVersionSummaryDto,
 } from '@/services/chapter.service';
 import { ScriptVersionDiff } from '@/shared/features/script-versions/ScriptVersionDiff';
+import type { VersionCommentKind } from '@/shared/features/script-review/versionCommentFilter';
 import { EMPTY_BASE, WORKING_COPY, shortHash } from '@/shared/features/script-versions/versionDiff';
 import { Badge, Button, Spinner, useClientPagination } from '@/shared/ui';
+
+export type { VersionCommentKind };
 
 const VERSION_CHUNK = 20;
 
@@ -43,8 +46,6 @@ interface ScriptVersionsDrawerProps {
   onShowComments?: (version: ScriptVersionSummaryDto, kind: VersionCommentKind) => void;
   onClose: () => void;
 }
-
-export type VersionCommentKind = 'open' | 'resolved';
 
 type Selection = { from: string; to: string } | null;
 
