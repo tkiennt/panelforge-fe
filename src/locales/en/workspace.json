@@ -547,7 +547,13 @@
       "creatorDescFree": "Open a Studio for free and invite writers, artists, letterers and editors to work on each chapter.",
       "trendingHeading": "Trending & Popular",
       "viewRanking": "View rankings",
-      "viewsUnit": "reads"
+      "viewsUnit": "reads",
+      "statusAll": "All statuses",
+      "statusFilterLabel": "Filter by status",
+      "sortLabel": "Sort:",
+      "sortUpdated": "Recently updated",
+      "sortViews": "Most read",
+      "sortNewSeries": "Newest series"
     },
     "layout": {
       "interfaceLanguage": "Interface language",
