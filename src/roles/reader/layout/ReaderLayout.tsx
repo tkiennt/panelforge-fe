@@ -22,7 +22,7 @@ interface ReaderLayoutProps {
 
 const tabClass = (active: boolean) =>
   `flex min-h-11 flex-col items-center justify-center gap-0.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:-outline-offset-2 ${
-    active ? 'text-[#2f6bff]' : 'text-[#5e5c58] hover:text-[#18181b]'
+    active ? 'text-[#2a63f2]' : 'text-[#5e5c58] hover:text-[#18181b]'
   }`;
 
 const OWN_PAGES = [

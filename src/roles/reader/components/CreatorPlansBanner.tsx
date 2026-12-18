@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, PenTool } from 'lucide-react';
 import { walletService } from '@/services/wallet.service';
 import { useTranslation } from '@/lib/i18n';
+import './reader-redesign.css';
 
 /** Lời mời mở Studio ở trang chủ đọc truyện, kèm giá gói rẻ nhất đang bán (spec D13). */
 export const CreatorPlansBanner: React.FC = () => {
@@ -39,19 +40,14 @@ export const CreatorPlansBanner: React.FC = () => {
   );
 
   return (
-    <section
-      aria-labelledby='creator-plans-title'
-      className='flex flex-col gap-4 rounded-2xl border border-stone-900 bg-stone-900 p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-8'
-    >
+    <section aria-labelledby='creator-plans-title' className='pf-rd-creator'>
       <div className='flex items-start gap-4'>
-        <span className='flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-studio-accent'>
+        <span className='pf-rd-creator-icon'>
           <PenTool className='w-4 h-4' aria-hidden='true' />
         </span>
         <div>
-          <h2 id='creator-plans-title' className='font-serif text-xl font-bold'>
-            {t('workspace.reader.catalog.creatorTitle')}
-          </h2>
-          <p className='mt-1 text-sm text-studio-ink-faint'>
+          <h2 id='creator-plans-title'>{t('workspace.reader.catalog.creatorTitle')}</h2>
+          <p>
             {lowestPrice === 0
               ? t('workspace.reader.catalog.creatorDescFree')
               : priceText
