@@ -876,6 +876,21 @@
     "deleteChapterDesc": "Toàn bộ kịch bản Chương {number} sẽ bị xoá. Nhập để xác nhận:",
     "deleting": "Đang xoá...",
     "deleteChapterBtn": "Xoá chương",
+    "context": {
+      "tab": "Bối cảnh",
+      "title": "Bối cảnh chương",
+      "noArc": "Chương chưa thuộc arc nào",
+      "prevSummary": "Tóm tắt chương trước",
+      "firstChapter": "Đây là chương đầu",
+      "noPrevSummary": "Chương trước chưa có tóm tắt",
+      "openThreads": "Tuyến truyện đang mở",
+      "noThreads": "Không có tuyến đang mở",
+      "payoffAt": "Dự kiến trả ở Chương {number}",
+      "cast": "Nhân vật có mặt",
+      "noCast": "Chương chưa có nhân vật",
+      "noFacts": "Chưa có dữ kiện",
+      "openStory": "Mở tab Cốt truyện"
+    },
     "story": {
       "label": "Arc và tuyến truyện của chương",
       "metaLabel": "Tiền đề Series và dàn ý chương",

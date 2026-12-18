@@ -2,6 +2,7 @@
 import { useState } from 'react';
 
 export type RightDrawer =
+  | 'context'
   | 'bible'
   | 'comments'
   | 'versions'
