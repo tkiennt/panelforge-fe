@@ -34,6 +34,7 @@ export interface RankingEntryDto {
   seriesTitle: string;
   seriesCoverUrl: string | null;
   studioName: string;
+  originAuthorName?: string | null;
   genres: string[];
   publicationStatus: 'ONGOING' | 'COMPLETED';
   /** Chỉ có ở entryType = series. */
@@ -98,6 +99,7 @@ export interface TrendingSeriesDto {
   seriesTitle: string;
   seriesCoverUrl: string | null;
   studioName: string;
+  originAuthorName?: string | null;
   genres: string[];
   publicationStatus: 'ONGOING' | 'COMPLETED';
   latestChapter: RankingChapterRefDto | null;
@@ -127,6 +129,7 @@ export interface RecentlyReleasedSeriesDto {
   seriesTitle: string;
   seriesCoverUrl: string | null;
   studioName: string;
+  originAuthorName?: string | null;
   genres: string[];
   publicationStatus: 'ONGOING' | 'COMPLETED';
   latestChapter: RankingChapterRefDto;

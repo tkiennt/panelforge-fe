@@ -43,6 +43,7 @@ function ReleaseCard({
   synopsis,
   backTo,
   tr,
+  originAuthorLabel,
   number,
   formatTime,
   onSave,
@@ -54,6 +55,7 @@ function ReleaseCard({
   synopsis?: string | null;
   backTo: string;
   tr: Copy;
+  originAuthorLabel: (name: string) => string;
   number: (value: number) => string;
   formatTime: (date: Date) => string;
 }) {
@@ -84,6 +86,11 @@ function ReleaseCard({
             {release.seriesTitle}
           </Link>
         </Heading>
+        {release.originAuthorName?.trim() && (
+          <p className='pf-updates-meta text-xs'>
+            {originAuthorLabel(release.originAuthorName.trim())}
+          </p>
+        )}
         <p className='pf-updates-meta'>
           {[release.studioName, ...release.genres].filter(Boolean).join(' · ')}
         </p>
@@ -134,6 +141,7 @@ function ReleaseCard({
 export function CatalogUpdates({ saveError, ...bookmarks }: SavedSeries & { saveError?: string }) {
   const { t, lang } = useTranslation();
   const tr: Copy = (key, values) => t('workspace.reader.catalog.updatesPage.' + key, values);
+  const originAuthorLabel = (name: string) => t('navigation.seriesHeader.originAuthor', { name });
   const [params, setParams] = useSearchParams();
   const genre = params.get('updateGenre') ?? '';
   const period = PERIODS.find((item) => item === params.get('updatePeriod')) ?? 'all';
@@ -265,6 +273,7 @@ export function CatalogUpdates({ saveError, ...bookmarks }: SavedSeries & { save
             synopsis={featuredDetails.data}
             backTo={backTo}
             tr={tr}
+            originAuthorLabel={originAuthorLabel}
             number={number}
             formatTime={time}
             {...bookmarks}
@@ -462,6 +471,7 @@ export function CatalogUpdates({ saveError, ...bookmarks }: SavedSeries & { save
                         release={release}
                         backTo={backTo}
                         tr={tr}
+                        originAuthorLabel={originAuthorLabel}
                         number={number}
                         formatTime={hour}
                         {...bookmarks}
