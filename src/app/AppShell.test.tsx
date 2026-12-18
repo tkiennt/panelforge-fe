@@ -1089,13 +1089,14 @@ describe('AppShell Component', () => {
 
     renderInRouter(producerUser, '/workspaces/ws-1/overview');
 
-    expect(screen.getByText('Tổng quan')).toBeInTheDocument();
-    expect(screen.getByText('Việc của tôi')).toBeInTheDocument();
-    expect(screen.getByText('QUẢN TRỊ')).toBeInTheDocument();
-    expect(screen.getByText('Lịch')).toBeInTheDocument();
-    expect(screen.getByText('Nhân sự')).toBeInTheDocument();
-    expect(screen.getByText('Doanh thu')).toBeInTheDocument();
-    expect(screen.getByText('Cài đặt studio')).toBeInTheDocument();
+    const sidebar = screen.getByTestId('app-shell-sidebar');
+    expect(within(sidebar).getByText('Tổng quan')).toBeInTheDocument();
+    expect(within(sidebar).getByText('Việc của tôi')).toBeInTheDocument();
+    expect(within(sidebar).getByText('QUẢN TRỊ')).toBeInTheDocument();
+    expect(within(sidebar).getByText('Lịch')).toBeInTheDocument();
+    expect(within(sidebar).getByText('Nhân sự')).toBeInTheDocument();
+    expect(within(sidebar).getByText('Doanh thu')).toBeInTheDocument();
+    expect(within(sidebar).getByText('Cài đặt studio')).toBeInTheDocument();
   });
 
   it('LETTERER ngoài Series thấy thanh bên cấp studio có "Lịch", không lặp "Việc của tôi" và không có mục của Producer', () => {

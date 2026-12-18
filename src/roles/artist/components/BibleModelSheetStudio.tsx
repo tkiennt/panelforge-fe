@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 import { useToast } from '@/shared/context/ToastContext';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { Alert, Badge, Button, Card, CardBody, Field, Textarea } from '@/shared/ui';
-import type { BibleEntryRevisionDto } from '@/services/bible.service';
+import type { BibleEntryRevisionDto, BibleReviewStatus } from '@/services/bible.service';
 import {
   aiImageDraftsService,
   isActiveDraftStatus,
@@ -22,20 +22,24 @@ function sortDraftsNewestFirst(drafts: AiImageDraftDto[]): AiImageDraftDto[] {
   return [...drafts].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-function getDraftTargetRevisionId(
+type DraftTargetRevision = { kind: 'id'; id: string } | { kind: 'none' } | { kind: 'invalid' };
+
+function parseDraftTargetRevision(
   draft: Pick<AiImageDraftDto, 'bibleRevisionIdsJson'>,
-): string | null {
+): DraftTargetRevision {
   const raw = draft.bibleRevisionIdsJson?.trim();
-  if (!raw) return null;
+  if (!raw) return { kind: 'invalid' };
   try {
     const parsed: unknown = JSON.parse(raw);
-    if (Array.isArray(parsed) && typeof parsed[0] === 'string' && parsed[0].trim()) {
-      return parsed[0].trim();
+    if (!Array.isArray(parsed)) return { kind: 'invalid' };
+    if (parsed.length === 0) return { kind: 'none' };
+    if (typeof parsed[0] === 'string' && parsed[0].trim()) {
+      return { kind: 'id', id: parsed[0].trim() };
     }
+    return { kind: 'invalid' };
   } catch {
-    return null;
+    return { kind: 'invalid' };
   }
-  return null;
 }
 
 function matchesTargetRevision(
@@ -43,9 +47,9 @@ function matchesTargetRevision(
   targetRevisionId: string | null,
 ): boolean {
   const target = targetRevisionId?.trim();
-  if (!target) return false;
-  const draftRevId = getDraftTargetRevisionId(draft);
-  return Boolean(draftRevId && draftRevId.toLowerCase() === target.toLowerCase());
+  const parsed = parseDraftTargetRevision(draft);
+  if (!target) return parsed.kind === 'none';
+  return parsed.kind === 'id' && parsed.id.toLowerCase() === target.toLowerCase();
 }
 
 export interface BibleModelSheetStudioProps {
@@ -57,6 +61,7 @@ export interface BibleModelSheetStudioProps {
   variantLabel?: string;
   targetRevisionId: string | null;
   expectedVersionNumber?: number | null;
+  reviewStatus?: BibleReviewStatus | null;
   isLocked?: boolean;
   blockedReason?: string | null;
   onUsed?: (updated?: BibleEntryRevisionDto) => void | Promise<void>;
@@ -75,6 +80,7 @@ export const BibleModelSheetStudio: React.FC<BibleModelSheetStudioProps> = ({
   variantLabel,
   targetRevisionId,
   expectedVersionNumber,
+  reviewStatus = null,
   isLocked = false,
   blockedReason = null,
   onUsed,
@@ -111,7 +117,7 @@ export const BibleModelSheetStudio: React.FC<BibleModelSheetStudioProps> = ({
 
   const selected =
     drafts.find((d) => d.id === selectedDraftId) ??
-    drafts.find((d) => d.status === 'Used') ??
+    (reviewStatus !== 'ReworkRequired' ? drafts.find((d) => d.status === 'Used') : undefined) ??
     drafts[0] ??
     null;
   const generating = drafts.some((d) => isActiveDraftStatus(d.status));
@@ -124,6 +130,10 @@ export const BibleModelSheetStudio: React.FC<BibleModelSheetStudioProps> = ({
     setActionError(null);
     setInstruction('');
   }, [entryId, targetRevisionId]);
+
+  useEffect(() => {
+    setSubmittedDraftId(null);
+  }, [reviewStatus]);
 
   const refresh = () => {
     if (seriesId && entryId) {
@@ -151,12 +161,14 @@ export const BibleModelSheetStudio: React.FC<BibleModelSheetStudioProps> = ({
     }
   };
 
+  const normalizedTargetRevisionId = targetRevisionId?.trim() || null;
+
   const handleGenerate = () =>
     !isActionDisabled &&
     run('generate', async () => {
       const created = await aiImageDraftsService.createBibleDraft(seriesId, entryId, {
         instruction,
-        targetRevisionId,
+        ...(normalizedTargetRevisionId ? { targetRevisionId: normalizedTargetRevisionId } : {}),
       });
       setSelectedDraftId(created.id);
       toast.success(t('features.aiStudio.bible.toast.queued'));
@@ -167,10 +179,16 @@ export const BibleModelSheetStudio: React.FC<BibleModelSheetStudioProps> = ({
     !isActionDisabled &&
     matchesTargetRevision(selected, targetRevisionId) &&
     run('use', async () => {
-      const updated = await aiImageDraftsService.useBibleDraft(seriesId, selected.id, {
-        targetRevisionId,
-        expectedVersionNumber,
-      });
+      const updated = await aiImageDraftsService.useBibleDraft(
+        seriesId,
+        selected.id,
+        normalizedTargetRevisionId
+          ? {
+              targetRevisionId: normalizedTargetRevisionId,
+              expectedVersionNumber,
+            }
+          : {},
+      );
       setSubmittedDraftId(selected.id);
       toast.success(t('features.aiStudio.bible.toast.used'));
       void queryClient.invalidateQueries({ queryKey: ['series-bible', seriesId] });
@@ -190,7 +208,7 @@ export const BibleModelSheetStudio: React.FC<BibleModelSheetStudioProps> = ({
       : selected?.status;
   const ready = effectiveStatus === 'Ready' || effectiveStatus === 'Used';
   const isSubmittedPendingCanon =
-    !isLocked && (effectiveStatus === 'Used' || (selected && submittedDraftId === selected.id));
+    !isLocked && (reviewStatus === 'ConceptSubmitted' || Boolean(submittedDraftId));
 
   return (
     <div className='flex flex-col gap-4 p-5' data-testid='bible-sheet-studio'>

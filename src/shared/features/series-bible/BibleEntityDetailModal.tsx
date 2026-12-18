@@ -3397,6 +3397,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                 variantLabel={activeVariant?.variantLabel ?? activeRevision?.stageName ?? undefined}
                 targetRevisionId={activeRevision?.id ?? null}
                 expectedVersionNumber={activeRevision?.versionNumber ?? null}
+                reviewStatus={activeRevision?.reviewStatus ?? null}
                 isLocked={isCurrentVariantCanonLocked}
                 blockedReason={artistBlockedReason}
                 onUsed={handleAiModelSheetUsed}

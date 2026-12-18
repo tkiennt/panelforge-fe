@@ -147,4 +147,75 @@ describe('BibleModelSheetStudio (TASK-456.17)', () => {
       'Mục chưa có định nghĩa tạo hình.',
     );
   });
+
+  it('matches empty-array drafts when targetRevisionId is null and omits targetRevisionId/expectedVersionNumber on use', async () => {
+    vi.mocked(aiImageDraftsService.listBibleDrafts).mockResolvedValue([
+      { ...readySheet, id: 'sheet-empty', bibleRevisionIdsJson: '[]' },
+      { ...readySheet, id: 'sheet-has-rev', bibleRevisionIdsJson: '["rev-1"]' },
+      { ...readySheet, id: 'sheet-bad-json', bibleRevisionIdsJson: '{broken' },
+    ]);
+
+    renderStudio({ targetRevisionId: null, expectedVersionNumber: 1, variantLabel: undefined });
+
+    expect(await screen.findByTestId('bible-sheet-draft-sheet-empty')).toBeInTheDocument();
+    expect(screen.queryByTestId('bible-sheet-draft-sheet-has-rev')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('bible-sheet-draft-sheet-bad-json')).not.toBeInTheDocument();
+
+    fireEvent.click(await screen.findByTestId('bible-sheet-generate'));
+    await waitFor(() =>
+      expect(aiImageDraftsService.createBibleDraft).toHaveBeenCalledWith('ser-1', 'e-mai', {
+        instruction: '',
+      }),
+    );
+
+    fireEvent.click(await screen.findByTestId('bible-sheet-use'));
+    await waitFor(() =>
+      expect(aiImageDraftsService.useBibleDraft).toHaveBeenCalledWith('ser-1', 'sheet-empty', {}),
+    );
+  });
+
+  it('hides pending-canon alert on ReworkRequired even with a Used draft and allows generating/using another draft', async () => {
+    const usedDraft: AiImageDraftDto = {
+      ...readySheet,
+      id: 'sheet-old-used',
+      status: 'Used',
+      createdAt: '2026-12-06T07:00:00Z',
+    };
+    const reworkReadyDraft: AiImageDraftDto = {
+      ...readySheet,
+      id: 'sheet-new-ready',
+      status: 'Ready',
+      createdAt: '2026-12-06T09:00:00Z',
+    };
+    vi.mocked(aiImageDraftsService.listBibleDrafts).mockResolvedValue([
+      usedDraft,
+      reworkReadyDraft,
+    ]);
+
+    renderStudio({ reviewStatus: 'ReworkRequired' });
+
+    await screen.findByTestId('bible-sheet-draft-sheet-old-used');
+    expect(screen.queryByTestId('bible-sheet-pending-canon')).not.toBeInTheDocument();
+    expect(screen.getByTestId('bible-sheet-generate')).toBeEnabled();
+    expect(screen.getByTestId('bible-sheet-use')).toBeEnabled();
+
+    fireEvent.click(screen.getByTestId('bible-sheet-use'));
+    await waitFor(() =>
+      expect(aiImageDraftsService.useBibleDraft).toHaveBeenCalledWith('ser-1', 'sheet-new-ready', {
+        targetRevisionId: 'rev-1',
+        expectedVersionNumber: 3,
+      }),
+    );
+    expect(await screen.findByTestId('bible-sheet-pending-canon')).toBeInTheDocument();
+  });
+
+  it('shows pending-canon alert when activeRevision reviewStatus is ConceptSubmitted', async () => {
+    vi.mocked(aiImageDraftsService.listBibleDrafts).mockResolvedValue([
+      { ...readySheet, id: 'sheet-submitted', status: 'Used' },
+    ]);
+
+    renderStudio({ reviewStatus: 'ConceptSubmitted' });
+
+    expect(await screen.findByTestId('bible-sheet-pending-canon')).toBeInTheDocument();
+  });
 });

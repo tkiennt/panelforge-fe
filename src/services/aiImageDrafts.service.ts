@@ -204,16 +204,6 @@ export interface AiImageUsageDto {
   deviationRate?: number | null;
 }
 
-/** Plan 19 §6: Editing (đang làm) | Submitted (chờ duyệt, ảnh khoá) | Returned (trả sửa ít nhất một trang). */
-export type AiChapterSubmissionState = 'Editing' | 'Submitted' | 'Returned';
-
-export interface AiChapterSubmissionDto {
-  chapterId: string;
-  state: AiChapterSubmissionState;
-  submittedByUserId?: string | null;
-  submittedAt?: string | null;
-}
-
 export class AiImageApiError extends Error {
   code?: string;
   status?: number;
@@ -523,18 +513,6 @@ export const aiImageDraftsService = {
       return res.data;
     } catch (e) {
       throw toError(e, translate('errors.services.aiImage.versionGraphFailed'));
-    }
-  },
-
-  /** GET /api/chapters/{chapterId}/ai-submission — trạng thái nộp chương ảnh AI (Plan 19 §6). */
-  async getAiSubmission(chapterId: string): Promise<AiChapterSubmissionDto> {
-    try {
-      const res = await axiosClient.get<AiChapterSubmissionDto>(
-        `/chapters/${chapterId}/ai-submission`,
-      );
-      return res.data;
-    } catch (e) {
-      throw toError(e, translate('errors.services.aiImage.submissionFailed'));
     }
   },
 

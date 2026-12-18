@@ -187,8 +187,7 @@
       "regenerateFailed": "Không thể sinh lại ảnh AI.",
       "versionGraphFailed": "Không thể tải đồ thị phiên bản AI.",
       "usageFailed": "Không thể tải thống kê chi phí AI sinh ảnh.",
-      "bibleUseFailed": "Không thể nộp Model Sheet vào Bible.",
-      "submissionFailed": "Không cập nhật được trạng thái nộp chương ảnh AI."
+      "bibleUseFailed": "Không thể nộp Model Sheet vào Bible."
     },
     "bible": {
       "getFailed": "Không thể tải Series Bible.",
