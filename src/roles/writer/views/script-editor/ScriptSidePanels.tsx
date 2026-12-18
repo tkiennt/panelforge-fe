@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react';
 import { X } from 'lucide-react';
 import { ScriptReviewSidePanel } from '@/shared/features/script-review/ScriptReviewSidePanel';
+import {
+  filterCommentsByVersion,
+  type VersionCommentKind,
+} from '@/shared/features/script-review/versionCommentFilter';
 import { ScriptVersionDiff } from '@/shared/features/script-versions/ScriptVersionDiff';
 import { ScriptRightBiblePanel } from '../../components/script/ScriptRightBiblePanel';
 import { PanelStageModal } from '../../components/script/PanelStageModal';
-import {
-  ScriptVersionsDrawer,
-  type VersionCommentKind,
-} from '../../components/script/versions/ScriptVersionsDrawer';
+import { ScriptVersionsDrawer } from '../../components/script/versions/ScriptVersionsDrawer';
 import type { SelectedChapterScriptInfo } from './useChapterScriptInfo';
 import type { ScriptVersions } from './useScriptVersions';
 import type { ScriptComments } from './useScriptComments';
@@ -92,12 +93,7 @@ export function ScriptSidePanels({
     kind: VersionCommentKind;
   } | null>(null);
   const filteredComments = commentFilter
-    ? scriptComments.filter((c) =>
-        commentFilter.kind === 'open'
-          ? c.scriptVersionId === commentFilter.versionId &&
-            (c.status === 'Open' || c.status === 'Reopened')
-          : c.resolvedInVersionId === commentFilter.versionId && c.resolution === 'Fixed',
-      )
+    ? filterCommentsByVersion(scriptComments, commentFilter.versionId, commentFilter.kind)
     : scriptComments;
 
   return (

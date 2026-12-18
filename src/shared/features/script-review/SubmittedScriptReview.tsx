@@ -25,6 +25,11 @@ import {
 import { ScriptVersionDiff } from '@/shared/features/script-versions/ScriptVersionDiff';
 import { OPEN_FINDING_STATUSES } from '@/shared/features/script-review/reviewModel';
 import {
+  countVersionComments,
+  filterCommentsByVersion,
+  type VersionCommentKind,
+} from '@/shared/features/script-review/versionCommentFilter';
+import {
   ScriptCommentComposer,
   ScriptCommentItemCard,
 } from '@/shared/features/script-review/ScriptCommentCard';
@@ -94,6 +99,10 @@ export const SubmittedScriptReview: React.FC<ScriptTabProps> = ({
     versionId: string;
   } | null>(null);
   const [viewMode, setViewMode] = useState<ScriptViewMode>('read');
+  const [commentFilter, setCommentFilter] = useState<{
+    versionId: string;
+    kind: VersionCommentKind;
+  } | null>(null);
   const [checksBusy, setChecksBusy] = useState<string | null>(null);
   const [checkedAt, setCheckedAt] = useState<string | null>(null);
 
@@ -174,6 +183,28 @@ export const SubmittedScriptReview: React.FC<ScriptTabProps> = ({
 
   const pushed = pushedQuery.data ?? null;
   const comments = useMemo(() => commentsQuery.data ?? [], [commentsQuery.data]);
+  const selectedVersion = useMemo(
+    () => submittedVersions.find((v) => v.id === selectedVersionId) ?? null,
+    [submittedVersions, selectedVersionId],
+  );
+  const activeCommentFilter =
+    commentFilter && selectedVersionId && commentFilter.versionId === selectedVersionId
+      ? commentFilter.kind
+      : null;
+  const versionCounts = useMemo(
+    () =>
+      selectedVersionId
+        ? countVersionComments(comments, selectedVersionId)
+        : { openCount: 0, resolvedCount: 0 },
+    [comments, selectedVersionId],
+  );
+  const visibleComments = useMemo(
+    () =>
+      activeCommentFilter && selectedVersionId
+        ? filterCommentsByVersion(comments, selectedVersionId, activeCommentFilter)
+        : comments.filter((c) => !c.withdrawnAt),
+    [comments, activeCommentFilter, selectedVersionId],
+  );
   const canComment =
     (isEditor || isProducer) && scriptStatus !== 'Frozen' && Boolean(pushed) && isLatestVersion;
   const findings = useMemo(() => findingsQuery.data ?? [], [findingsQuery.data]);
@@ -438,6 +469,7 @@ export const SubmittedScriptReview: React.FC<ScriptTabProps> = ({
                     value={selectedVersionId ?? ''}
                     onChange={(e) => {
                       setPickedVersion({ chapterId: chapter.id, versionId: e.target.value });
+                      setCommentFilter(null);
                       setGeneralComment(false);
                       setComposer(null);
                       setActiveLineId(null);
@@ -450,6 +482,57 @@ export const SubmittedScriptReview: React.FC<ScriptTabProps> = ({
                       </option>
                     ))}
                   </Select>
+                )}
+                {selectedVersion && (
+                  <div className='flex items-center gap-1.5' data-testid='version-comment-counts'>
+                    {versionCounts.openCount > 0 ? (
+                      <Button
+                        size='sm'
+                        variant='ghost'
+                        data-testid='version-open-comments-btn'
+                        aria-pressed={activeCommentFilter === 'open'}
+                        onClick={() =>
+                          setCommentFilter(
+                            activeCommentFilter === 'open'
+                              ? null
+                              : { versionId: selectedVersion.id, kind: 'open' },
+                          )
+                        }
+                      >
+                        {t('production.scriptStudio.versions.openComments', {
+                          n: versionCounts.openCount,
+                        })}
+                      </Button>
+                    ) : (
+                      <span data-testid='version-open-comments-count'>
+                        {t('production.scriptStudio.versions.openComments', { n: 0 })}
+                      </span>
+                    )}
+                    <span aria-hidden='true'>·</span>
+                    {versionCounts.resolvedCount > 0 ? (
+                      <Button
+                        size='sm'
+                        variant='ghost'
+                        data-testid='version-resolved-comments-btn'
+                        aria-pressed={activeCommentFilter === 'resolved'}
+                        onClick={() =>
+                          setCommentFilter(
+                            activeCommentFilter === 'resolved'
+                              ? null
+                              : { versionId: selectedVersion.id, kind: 'resolved' },
+                          )
+                        }
+                      >
+                        {t('production.scriptStudio.versions.resolvedComments', {
+                          n: versionCounts.resolvedCount,
+                        })}
+                      </Button>
+                    ) : (
+                      <span data-testid='version-resolved-comments-count'>
+                        {t('production.scriptStudio.versions.resolvedComments', { n: 0 })}
+                      </span>
+                    )}
+                  </div>
                 )}
                 <SegTabs
                   aria-label={t('production.scriptTab.viewModeAria', 'Cách xem kịch bản')}
@@ -629,7 +712,10 @@ export const SubmittedScriptReview: React.FC<ScriptTabProps> = ({
               )}
             </section>
 
-            <section className='rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-4'>
+            <section
+              className='rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-4'
+              data-testid='script-comments-section'
+            >
               <h3 className='mb-2 text-sm font-bold text-studio-ink'>
                 {t(
                   'production.scriptTab.commentsTitle',
@@ -670,34 +756,55 @@ export const SubmittedScriptReview: React.FC<ScriptTabProps> = ({
                       {t('production.scriptTab.pickLine', 'Bấm một dòng kịch bản để góp ý.')}
                     </p>
                   )}
-                  {comments.length === 0 ? (
+                  {activeCommentFilter && selectedVersion && (
+                    <div
+                      data-testid='script-comments-filter'
+                      className='flex items-center justify-between gap-2 rounded-lg border border-studio-line-soft bg-studio-paper-warm px-2.5 py-1.5 text-xs text-studio-ink-muted'
+                    >
+                      <span className='font-semibold'>
+                        {t(
+                          activeCommentFilter === 'open'
+                            ? 'production.scriptStudio.versions.commentFilterOpen'
+                            : 'production.scriptStudio.versions.commentFilterResolved',
+                          { n: selectedVersion.versionNumber },
+                        )}
+                      </span>
+                      <Button
+                        size='sm'
+                        variant='ghost'
+                        data-testid='clear-version-comment-filter-btn'
+                        onClick={() => setCommentFilter(null)}
+                      >
+                        {t('features.scriptReview.clearVersionFilter')}
+                      </Button>
+                    </div>
+                  )}
+                  {visibleComments.length === 0 ? (
                     <p className='text-xs text-studio-ink-subtle'>
                       {t('production.scriptTab.noComments', 'Chưa có góp ý.')}
                     </p>
                   ) : (
-                    comments
-                      .filter((c) => !c.withdrawnAt)
-                      .map((c) => (
-                        <ScriptCommentItemCard
-                          key={c.id}
-                          comment={c}
-                          frozen={scriptStatus === 'Frozen'}
-                          onReopenComment={async (id, reason) => {
-                            await chapterService.reopenScriptComment(chapter.id, id, reason);
-                            await queryClient.invalidateQueries({
-                              queryKey: ['script-comments', chapter.id],
-                            });
-                          }}
-                          currentUserId={currentUserId ?? undefined}
-                          onWithdrawComment={handleWithdrawComment}
-                          isSelected={Boolean(c.scriptLineId && c.scriptLineId === activeLineId)}
-                          onSelect={(cm) =>
-                            cm.scriptLineId && lineIds.has(cm.scriptLineId)
-                              ? setActiveLineId(cm.scriptLineId)
-                              : undefined
-                          }
-                        />
-                      ))
+                    visibleComments.map((c) => (
+                      <ScriptCommentItemCard
+                        key={c.id}
+                        comment={c}
+                        frozen={scriptStatus === 'Frozen'}
+                        onReopenComment={async (id, reason) => {
+                          await chapterService.reopenScriptComment(chapter.id, id, reason);
+                          await queryClient.invalidateQueries({
+                            queryKey: ['script-comments', chapter.id],
+                          });
+                        }}
+                        currentUserId={currentUserId ?? undefined}
+                        onWithdrawComment={handleWithdrawComment}
+                        isSelected={Boolean(c.scriptLineId && c.scriptLineId === activeLineId)}
+                        onSelect={(cm) =>
+                          cm.scriptLineId && lineIds.has(cm.scriptLineId)
+                            ? setActiveLineId(cm.scriptLineId)
+                            : undefined
+                        }
+                      />
+                    ))
                   )}
                 </div>
               )}

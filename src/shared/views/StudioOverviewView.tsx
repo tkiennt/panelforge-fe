@@ -867,6 +867,11 @@ export const StudioOverviewView: React.FC = () => {
               ) : (
                 <div className='space-y-5'>
                   <ProducerStudioOverview
+                    notice={
+                      activeWorkspace && (
+                        <CollaborationInboxPanel workspaceId={activeWorkspace.id} />
+                      )
+                    }
                     key={workspaceId || activeWorkspace?.id || ''}
                     workspaceId={activeWorkspace?.id || workspaceId || ''}
                     workspaceUsage={workspaceUsage}
@@ -883,7 +888,6 @@ export const StudioOverviewView: React.FC = () => {
                     onDeleteSeries={handleDeleteSeries}
                     onOpenSeries={handleOpenSeries}
                   />
-                  {activeWorkspace && <CollaborationInboxPanel workspaceId={activeWorkspace.id} />}
                   {activeWorkspace && (
                     <StudioGovernanceBar
                       activeWorkspace={activeWorkspace}

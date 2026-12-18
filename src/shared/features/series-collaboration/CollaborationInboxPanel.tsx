@@ -85,13 +85,21 @@ export const CollaborationInboxPanel: React.FC<{ workspaceId: string }> = ({ wor
     id: string;
     sample: SeriesCollaborationSampleDto;
   } | null>(null);
+  const [accepting, setAccepting] = useState<SeriesCollaborationDto | null>(null);
+  const acceptingRequest = React.useRef(false);
+  const closeAccept = () => {
+    if (!acceptingRequest.current) {
+      setAccepting(null);
+      setError(null);
+    }
+  };
   const [declining, setDeclining] = useState<SeriesCollaborationDto | null>(null);
   const [reason, setReason] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const pending = (data ?? []).filter((c) => c.status === 'Pending');
-  if (pending.length === 0 && !reading && !declining) return null;
+  if (pending.length === 0 && !reading && !declining && !accepting) return null;
   const dateFormat = new Intl.DateTimeFormat(lang, { dateStyle: 'medium' });
 
   const refresh = () => {
@@ -100,16 +108,22 @@ export const CollaborationInboxPanel: React.FC<{ workspaceId: string }> = ({ wor
   };
 
   const accept = async (c: SeriesCollaborationDto) => {
+    if (acceptingRequest.current) return;
+    acceptingRequest.current = true;
     setBusyId(c.id);
     setError(null);
     try {
       const done = await seriesCollaborationService.accept(c.id);
+      setAccepting(null);
       refresh();
       toast.success(t('workspace.collab.inbox.accepted', { title: c.seriesTitle }));
       if (done.studioSeriesId) navigate(buildSeriesOverviewUrl(workspaceId, done.studioSeriesId));
     } catch (err) {
       setError((err as Error).message);
+      // Writer có thể vừa rút đề nghị: nạp lại để hộp thư không giữ đề nghị cũ
+      refresh();
     } finally {
+      acceptingRequest.current = false;
       setBusyId(null);
     }
   };
@@ -139,11 +153,6 @@ export const CollaborationInboxPanel: React.FC<{ workspaceId: string }> = ({ wor
       emphasis='attention'
       data-testid='collaboration-inbox'
     >
-      {error && !declining && (
-        <Alert tone='danger' className='mb-3'>
-          {error}
-        </Alert>
-      )}
       <ul className='divide-y divide-studio-line-soft'>
         {pending.map((c) => (
           <li key={c.id} className='py-3 first:pt-0' data-testid={`collaboration-${c.id}`}>
@@ -193,7 +202,10 @@ export const CollaborationInboxPanel: React.FC<{ workspaceId: string }> = ({ wor
                   size='sm'
                   loading={busyId === c.id && !declining}
                   disabled={busyId === c.id}
-                  onClick={() => void accept(c)}
+                  onClick={() => {
+                    setError(null);
+                    setAccepting(c);
+                  }}
                   data-testid='collaboration-accept'
                 >
                   {t('workspace.collab.inbox.accept')}
@@ -203,6 +215,42 @@ export const CollaborationInboxPanel: React.FC<{ workspaceId: string }> = ({ wor
           </li>
         ))}
       </ul>
+
+      {accepting && (
+        <Modal
+          isOpen
+          onClose={closeAccept}
+          closeLabel={t('common.actions.close')}
+          size='sm'
+          title={t('workspace.collab.inbox.acceptTitle', { title: accepting.seriesTitle })}
+          data-testid='collaboration-accept-dialog'
+          footer={
+            <div className='flex justify-end gap-2'>
+              <Button variant='secondary' disabled={Boolean(busyId)} onClick={closeAccept}>
+                {t('common.actions.cancel')}
+              </Button>
+              <Button
+                loading={Boolean(busyId)}
+                onClick={() => void accept(accepting)}
+                data-testid='collaboration-accept-confirm'
+              >
+                {t('workspace.collab.inbox.accept')}
+              </Button>
+            </div>
+          }
+        >
+          <div className='space-y-2 text-sm text-studio-ink'>
+            <p>
+              {t('workspace.collab.inbox.importSummary', {
+                chapters: accepting.importChapterCount ?? 0,
+                entries: accepting.importBibleEntryCount ?? 0,
+              })}
+            </p>
+            <p>{t('workspace.collab.inbox.acceptConsequences')}</p>
+            {error && <Alert tone='danger'>{error}</Alert>}
+          </div>
+        </Modal>
+      )}
 
       <SampleReaderDialog
         collaborationId={reading?.id ?? ''}

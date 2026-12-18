@@ -248,4 +248,80 @@ describe('E07–E08 · ScriptTab', () => {
     await screen.findByText(/Bão sắp tới rồi/);
     expect(screen.queryByRole('button', { name: /Nhận xét/ })).not.toBeInTheDocument();
   });
+
+  it('VER-2: counts open/fixed comments per version, filters on click, clears on button or version change', async () => {
+    const v2 = {
+      ...version.version,
+      id: 'ver-2',
+      versionNumber: 2,
+      createdAt: '2026-11-24T00:00:00Z',
+      submittedAt: '2026-11-24T00:00:00Z',
+    };
+    const v3Open: ScriptCommentDto = {
+      ...openComment,
+      id: 'c-v3-open',
+      scriptVersionId: 'ver-3',
+      scriptVersionNumber: 3,
+      status: 'Open',
+      body: 'V3 open comment',
+    };
+    const v3Fixed: ScriptCommentDto = {
+      ...openComment,
+      id: 'c-v3-fixed',
+      scriptVersionId: 'ver-2',
+      scriptVersionNumber: 2,
+      resolvedInVersionId: 'ver-3',
+      resolvedInVersionNumber: 3,
+      status: 'Resolved',
+      resolution: 'Fixed',
+      body: 'Fixed in v3 comment',
+    };
+    const v2Reopened: ScriptCommentDto = {
+      ...openComment,
+      id: 'c-v2-reopened',
+      scriptVersionId: 'ver-2',
+      scriptVersionNumber: 2,
+      status: 'Reopened',
+      body: 'V2 reopened comment',
+    };
+
+    vi.mocked(chapterService.getScriptVersions).mockResolvedValue([version.version, v2]);
+    vi.mocked(chapterService.getScriptComments).mockResolvedValue([v3Open, v3Fixed, v2Reopened]);
+
+    renderTab(chapterOf({ scriptStatus: 'InReview' }));
+
+    const openBtn = await screen.findByTestId('version-open-comments-btn');
+    const resolvedBtn = screen.getByTestId('version-resolved-comments-btn');
+    expect(openBtn).toHaveTextContent('1 góp ý mở');
+    expect(resolvedBtn).toHaveTextContent('1 đã sửa');
+
+    const commentList = within(screen.getByTestId('script-comments-section'));
+
+    // Filter by open comments on v3
+    fireEvent.click(openBtn);
+    expect(screen.getByTestId('script-comments-filter')).toHaveTextContent('Góp ý mở trên v3');
+    expect(commentList.getByText('V3 open comment')).toBeInTheDocument();
+    expect(commentList.queryByText('Fixed in v3 comment')).not.toBeInTheDocument();
+    expect(commentList.queryByText('V2 reopened comment')).not.toBeInTheDocument();
+
+    // Clear restores all comments
+    fireEvent.click(screen.getByTestId('clear-version-comment-filter-btn'));
+    expect(screen.queryByTestId('script-comments-filter')).not.toBeInTheDocument();
+    expect(commentList.getByText('V3 open comment')).toBeInTheDocument();
+    expect(commentList.getByText('Fixed in v3 comment')).toBeInTheDocument();
+    expect(commentList.getByText('V2 reopened comment')).toBeInTheDocument();
+
+    // Filter by fixed comments in v3
+    fireEvent.click(resolvedBtn);
+    expect(screen.getByTestId('script-comments-filter')).toHaveTextContent('Góp ý đã sửa trong v3');
+    expect(commentList.getByText('Fixed in v3 comment')).toBeInTheDocument();
+    expect(commentList.queryByText('V3 open comment')).not.toBeInTheDocument();
+
+    // Changing version clears filter and updates counts (0 fixed is plain text, not a button)
+    fireEvent.change(screen.getByLabelText('Phiên bản'), { target: { value: 'ver-2' } });
+    expect(screen.queryByTestId('script-comments-filter')).not.toBeInTheDocument();
+    expect(screen.getByTestId('version-open-comments-btn')).toHaveTextContent('1 góp ý mở');
+    expect(screen.queryByTestId('version-resolved-comments-btn')).not.toBeInTheDocument();
+    expect(screen.getByTestId('version-resolved-comments-count')).toHaveTextContent('0 đã sửa');
+  });
 });

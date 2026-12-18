@@ -2,7 +2,6 @@ import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Handshake, Send } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { chapterService } from '@/services/chapter.service';
 import {
   seriesCollaborationService,
   type SeriesCollaborationDto,
@@ -20,39 +19,31 @@ const STATUS_TONE: Record<SeriesCollaborationStatus, SurfaceTone> = {
   Withdrawn: 'neutral',
 };
 
-/**
- * COL-12: chương viết sau khi Studio chấp nhận đi sang bằng "Gửi sang Studio". API không trả danh
- * sách chương đã gửi, nên coi chương tạo sau lúc chấp nhận là chưa gửi. 409 (đã gửi, hoặc số chương
- * đã có ở Studio) hiện lý do của Backend và giữ chương trong danh sách.
- */
 const SendToStudioList: React.FC<{ collaboration: SeriesCollaborationDto }> = ({
   collaboration: c,
 }) => {
   const { t } = useTranslation();
   const toast = useToast();
-  const [sent, setSent] = useState<string[]>([]);
+  const queryClient = useQueryClient();
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const { data } = useQuery({
-    queryKey: ['series', c.sourceSeriesId, 'chapters'],
-    queryFn: () => chapterService.getChaptersBySeries(c.sourceSeriesId, 1, 100),
+  const queryKey = ['series', c.sourceSeriesId, 'studio-chapters'];
+  const chapters = useQuery({
+    queryKey,
+    queryFn: () => seriesCollaborationService.studioChapters(c.sourceSeriesId),
+    retry: false,
   });
-  const acceptedAt = c.respondedAt ? new Date(c.respondedAt).getTime() : 0;
-  const unsent = (data?.items ?? [])
-    .filter((ch) => new Date(ch.createdAt).getTime() > acceptedAt && !sent.includes(ch.id))
-    .sort((a, b) => a.chapterNumber - b.chapterNumber);
-  if (unsent.length === 0 && !error) return null;
 
   const send = async (chapterId: string, n: number) => {
     setBusy(chapterId);
     setError(null);
     try {
       const res = await seriesCollaborationService.sendToStudio(c.sourceSeriesId, chapterId);
-      setSent((prev) => [...prev, chapterId]);
       toast.success(t('workspace.collab.mine.sent', { n, version: res.versionNumber }));
     } catch (err) {
       setError((err as Error).message);
     } finally {
+      await queryClient.invalidateQueries({ queryKey });
       setBusy(null);
     }
   };
@@ -60,24 +51,50 @@ const SendToStudioList: React.FC<{ collaboration: SeriesCollaborationDto }> = ({
   return (
     <div className='mt-2 space-y-1.5'>
       {error && <Alert tone='warning'>{error}</Alert>}
-      {unsent.map((ch) => (
-        <div key={ch.id} className='flex items-center justify-between gap-2 text-xs'>
-          <span className='text-studio-ink-muted'>
-            {t('workspace.collab.chapterLabel', { n: ch.chapterNumber })}
-            {ch.title ? ` · ${ch.title}` : ''}
-          </span>
-          <Button
-            variant='secondary'
-            size='sm'
-            leadingIcon={<Send aria-hidden='true' />}
-            loading={busy === ch.id}
-            onClick={() => void send(ch.id, ch.chapterNumber)}
-            data-testid={`send-to-studio-${ch.chapterNumber}`}
-          >
-            {t('workspace.collab.mine.sendToStudio')}
+      {chapters.isLoading && (
+        <p role='status' className='text-xs text-studio-ink-subtle'>
+          {t('workspace.collab.mine.loading')}
+        </p>
+      )}
+      {chapters.error && (
+        <Alert tone='danger'>
+          {chapters.error.message}
+          <Button size='sm' variant='ghost' onClick={() => void chapters.refetch()}>
+            {t('workspace.shelf.retry')}
           </Button>
-        </div>
-      ))}
+        </Alert>
+      )}
+      {chapters.data?.length && chapters.data.every((ch) => ch.state === 'InStudio') ? (
+        <p className='text-xs text-studio-ink-subtle'>{t('workspace.collab.mine.allInStudio')}</p>
+      ) : (
+        chapters.data?.map((ch) => (
+          <div
+            data-testid={`studio-chapter-state-${ch.chapterNumber}`}
+            key={ch.chapterId}
+            className='flex items-center justify-between gap-2 text-xs'
+          >
+            <span className='text-studio-ink-muted'>
+              {t('workspace.collab.chapterLabel', { n: ch.chapterNumber })}
+              {ch.title ? ` · ${ch.title}` : ''}
+            </span>
+            {ch.state === 'Ready' ? (
+              <Button
+                variant='secondary'
+                size='sm'
+                leadingIcon={<Send aria-hidden='true' />}
+                disabled={busy !== null}
+                loading={busy === ch.chapterId}
+                onClick={() => void send(ch.chapterId, ch.chapterNumber)}
+                data-testid={`send-to-studio-${ch.chapterNumber}`}
+              >
+                {t('workspace.collab.mine.sendToStudio')}
+              </Button>
+            ) : (
+              <Badge size='sm'>{t(`workspace.collab.mine.${ch.state}`)}</Badge>
+            )}
+          </div>
+        ))
+      )}
     </div>
   );
 };

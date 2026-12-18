@@ -2605,6 +2605,9 @@
       "decline": "Decline",
       "accept": "Accept",
       "accepted": "\"{title}\" is now in the Studio",
+      "acceptTitle": "Bring \"{title}\" into the Studio?",
+      "importSummary": "The Studio will import {chapters} chapters and {entries} Bible entries. Bible entries arrive as drafts.",
+      "acceptConsequences": "The sender joins the Studio and the series crew as Writer. This cannot be undone.",
       "declineTitle": "Decline \"{title}\"",
       "reason": "Reason",
       "readOnly": "Sample chapter, read only."
@@ -2615,6 +2618,10 @@
       "withdraw": "Withdraw",
       "openStudioSeries": "Open the Studio series",
       "declineReason": "Declined: {reason}",
+      "loading": "Loading chapters…",
+      "InStudio": "In Studio",
+      "NoScript": "No script yet",
+      "allInStudio": "All chapters are in the Studio.",
       "sendToStudio": "Send to Studio",
       "sent": "Chapter {n} sent to the Studio (v{version})"
     },
