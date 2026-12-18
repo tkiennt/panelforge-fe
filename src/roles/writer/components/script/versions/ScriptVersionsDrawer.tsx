@@ -27,8 +27,6 @@ import type { VersionCommentKind } from '@/shared/features/script-review/version
 import { EMPTY_BASE, WORKING_COPY, shortHash } from '@/shared/features/script-versions/versionDiff';
 import { Badge, Button, Spinner, useClientPagination } from '@/shared/ui';
 
-export type { VersionCommentKind };
-
 const VERSION_CHUNK = 20;
 
 interface ScriptVersionsDrawerProps {
