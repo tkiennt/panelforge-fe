@@ -369,7 +369,6 @@ export function RankingBoard() {
 
       <header className='pf-rank-header'>
         <div>
-          <p className='pf-rank-eyebrow'>PanelForge Leaderboard</p>
           <h1>{tr('title')}</h1>
           <p className='pf-rank-intro'>{tr('description')}</p>
           <p className='pf-rank-secondary'>{tr('support')}</p>
