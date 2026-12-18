@@ -13,7 +13,7 @@ import {
   QUOTA_RESOURCE_TYPES,
   toQuotaInput,
 } from '@/shared/features/quota/quotaUnits';
-import { AI_IMAGE_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
+import { AI_IMAGE_STUDIO_QUOTA_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
 import { Pagination, useClientPagination } from '@/shared/ui';
 import { AdminButton, AdminField, AdminModal, AdminTableState } from '../../components/AdminUi';
 import { adminFieldClass, adminTable } from '../../components/adminUiStyles';
@@ -64,7 +64,9 @@ export const ResourceRequestsPanel: React.FC<{ onReviewed: (message: string) => 
   // Tìm kiếm lọc tại chỗ trên danh sách đã tải (đã lọc trạng thái/loại ở server) để không gọi API mỗi phím gõ.
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const visible = AI_IMAGE_UI_ENABLED ? rows : rows.filter((r) => r.resourceType !== 'AiImages');
+    const visible = AI_IMAGE_STUDIO_QUOTA_UI_ENABLED
+      ? rows
+      : rows.filter((r) => r.resourceType !== 'AiImages');
     if (!q) return visible;
     return visible.filter(
       (r) =>

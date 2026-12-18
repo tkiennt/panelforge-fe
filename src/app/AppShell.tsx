@@ -71,6 +71,7 @@ import { NotificationBell } from '@/shared/features/collaboration/NotificationBe
 import { SidebarDrawer } from '@/shared/components/SidebarDrawer';
 import { getRoleDefaultPath } from '@/roles/roles';
 import { buildNav, isNavRole, markActiveNavItem, type NavSeriesRef } from './nav/buildNav';
+import { isAiImageSeries } from '@/shared/features/ai-agents/aiImageFeature';
 import { LanguageSwitcher, useTranslation } from '@/lib/i18n';
 import { notificationService } from '@/services/notification.service';
 import {
@@ -586,6 +587,7 @@ export function AppShell({
       },
       bible: navRole === 'PRODUCER' ? { pending: hasPendingBible } : { count: myBibleCount },
       productionHref,
+      aiImage: isAiImageSeries(currentSeriesDetail?.aiImageLevel),
     });
   };
 
@@ -708,7 +710,11 @@ export function AppShell({
     }
   };
 
-  const [sidebarTheme, handleChangeSidebarTheme] = useSidebarTheme();
+  const isDirectory = location.pathname === '/workspaces' || location.pathname === '/workspaces/';
+  const studioHome = isProducer && isStudioHome;
+  const [sidebarTheme, handleChangeSidebarTheme] = useSidebarTheme(
+    isDirectory || studioHome ? 'paper' : undefined,
+  );
   const [sidebarArtwork, setSidebarArtwork] = useState(readStudioSidebarArtwork);
   const [artworkPickerOpen, setArtworkPickerOpen] = useState(false);
   const sidebarArtworkUrl = STUDIO_SIDEBAR_ARTWORK.find(({ id }) => id === sidebarArtwork)?.src;
@@ -810,6 +816,7 @@ export function AppShell({
 
   return (
     <div
+      data-workspace-directory={isDirectory || studioHome}
       className={`h-screen w-full flex overflow-hidden text-studio-ink bg-studio-canvas${useProfileChrome ? ' profile-shell' : ''}${isStudioProfile ? ' member-profile-shell' : profileAppearance ? ' admin-profile-shell' : ''}`}
     >
       {/* --- MOBILE DRAWER (< md) --- */}
@@ -847,6 +854,7 @@ export function AppShell({
             isMobileDrawer={true}
             profileAppearance={profileAppearance}
             accountLevel={isAccountLevel}
+            studioHome={studioHome}
             theme={sidebarTheme}
             onChangeTheme={handleChangeSidebarTheme}
             artworkUrl={sidebarArtworkUrl}
@@ -875,6 +883,7 @@ export function AppShell({
           isMobileDrawer={false}
           profileAppearance={profileAppearance}
           accountLevel={isAccountLevel}
+          studioHome={studioHome}
           theme={sidebarTheme}
           onChangeTheme={handleChangeSidebarTheme}
           artworkUrl={sidebarArtworkUrl}
@@ -926,7 +935,14 @@ export function AppShell({
                 <div className='h-5 w-px bg-studio-track mx-2.5' aria-hidden='true' />
               </div>
             )}
-            {isAccountLevel ? null : profileAppearance ? (
+            {isAccountLevel ? (
+              isDirectory && (
+                <span className='wd-context'>
+                  <Briefcase size={17} />
+                  {t('workspace.shelf.directory.title')}
+                </span>
+              )
+            ) : profileAppearance ? (
               <nav className='profile-breadcrumb' aria-label={t('profile.accountBreadcrumb')}>
                 <StudioSwitcher
                   activeWorkspaceId={activeWorkspace?.id || workspaceId}
@@ -1018,6 +1034,12 @@ export function AppShell({
                   }
                   onCreateNewStudio={() => navigate('/workspaces?create=true')}
                 />
+                {studioHome && (
+                  <span className='so-crumb'>
+                    <span aria-hidden='true'>/</span>
+                    {t('workspace.producerStudioOverview.home.overview')}
+                  </span>
+                )}
                 {isProducer
                   ? (() => {
                       const search = new URLSearchParams(location.search);

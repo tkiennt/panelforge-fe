@@ -11,6 +11,28 @@
   "subtitle": "Chọn Studio Workspace để bắt đầu làm việc hoặc tạo Studio mới",
   "catalog": "Không gian sáng tạo",
   "shelf": {
+    "directory": {
+      "title": "Không gian làm việc",
+      "members": "Thành viên",
+      "progress": "Tiến độ chương",
+      "activity": "Công việc",
+      "updated": "Cập nhật",
+      "more": "Chi tiết Studio",
+      "series": "{count} bộ truyện",
+      "tasks": "{count} việc cần làm",
+      "overdue": "{count} quá hạn",
+      "resources": "Tài nguyên",
+      "create": "Tạo Studio",
+      "all": "Tất cả",
+      "owned": "Sở hữu",
+      "joined": "Tham gia",
+      "search": "Tìm Studio",
+      "recent": "Mới cập nhật",
+      "empty": "Không có Studio trong nhóm này.",
+      "reset": "Xóa bộ lọc",
+      "active": "{count} chương đang làm",
+      "average": "Tiến độ trung bình của các chương đang làm"
+    },
     "title": "Studio của bạn",
     "subtitle": "Chọn không gian để tiếp tục sáng tạo.",
     "create": "Tạo studio",
@@ -363,6 +385,7 @@
       "contentLanguage": "Ngôn ngữ đọc",
       "sortNewest": "Mới nhất trước",
       "sortOldest": "Cũ nhất trước",
+      "newBadge": "Mới",
       "tabHome": "Trang chủ",
       "tabUpdates": "Mới cập nhật",
       "updatesPage": {
@@ -1753,6 +1776,26 @@
     "showMore": "Xem thêm {count} mục"
   },
   "producerStudioOverview": {
+    "home": {
+      "overview": "Tổng quan",
+      "series": "Bộ truyện",
+      "progress": "Tiến độ sản xuất",
+      "chapters": "Danh sách chương",
+      "active": "Đang sản xuất",
+      "review": "Chờ duyệt",
+      "overdue": "Quá hạn",
+      "revenue": "Doanh thu tháng",
+      "all": "Tất cả trạng thái",
+      "status": "Trạng thái",
+      "count": "Số chương",
+      "updated": "Cập nhật",
+      "resources": "Tài nguyên Studio",
+      "today": "Hôm nay",
+      "create": "+ Tạo bộ truyện",
+      "meta": "{series} bộ truyện · {chapters} chương",
+      "quiet": "Chưa có chương đang sản xuất.",
+      "empty": "Không có bộ truyện nào."
+    },
     "dashboard": {
       "title": "Bảng điều khiển chi tiết",
       "note": "tiến độ chương · thành viên · bán hàng",

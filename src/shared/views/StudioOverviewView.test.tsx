@@ -304,7 +304,32 @@ describe('StudioOverviewView Library UX/UI', () => {
     await waitFor(() => {
       expect(updateSeries).toHaveBeenCalledWith(
         'series-1',
-        expect.objectContaining({ aiEnabled: false }),
+        expect.objectContaining({ aiEnabled: false, aiImageLevel: undefined }),
+      );
+    });
+  });
+
+  it('sends aiImageLevel when Producer turns AI image generation on in EditSeriesModal (TASK-445)', async () => {
+    const updateSeries = vi
+      .spyOn(seriesService, 'updateSeries')
+      .mockResolvedValue({ ...mockSeriesList[0], aiImageLevel: 'DraftPerStep' } as any);
+    renderWithRouter();
+
+    await waitFor(() => {
+      expect(screen.getByTestId('series-card-series-1')).toBeInTheDocument();
+    });
+    const card = screen.getByTestId('series-card-series-1');
+    fireEvent.click(within(card).getByText('Chỉnh sửa thông tin'));
+
+    const toggle = await screen.findByTestId('edit-series-ai-image-switch');
+    expect(toggle).not.toBeChecked();
+    fireEvent.click(toggle);
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
+
+    await waitFor(() => {
+      expect(updateSeries).toHaveBeenCalledWith(
+        'series-1',
+        expect.objectContaining({ aiImageLevel: 'DraftPerStep' }),
       );
     });
   });

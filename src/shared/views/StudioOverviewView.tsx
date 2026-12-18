@@ -12,6 +12,7 @@ import {
 import {
   seriesService,
   SeriesDto,
+  type AiImageLevel,
   type ReaderLayout,
   type SeriesColorMode,
 } from '@/services/series.service';
@@ -120,6 +121,7 @@ export const StudioOverviewView: React.FC = () => {
   const [newSeriesColorFirstPageCount, setNewSeriesColorFirstPageCount] = useState(4);
   const [newSeriesGenre, setNewSeriesGenre] = useState('Shonen / Action');
   const [newSeriesSynopsis, setNewSeriesSynopsis] = useState('');
+  const [newSeriesAiImage, setNewSeriesAiImage] = useState(false);
   const [creatingSeries, setCreatingSeries] = useState(false);
 
   // Edit Series Modal State (F5)
@@ -136,6 +138,7 @@ export const StudioOverviewView: React.FC = () => {
   const [editSeriesColorMode, setEditSeriesColorMode] = useState<SeriesColorMode>('Monochrome');
   const [editSeriesColorFirstPageCount, setEditSeriesColorFirstPageCount] = useState(4);
   const [editSeriesAiEnabled, setEditSeriesAiEnabled] = useState(true);
+  const [editSeriesAiImageLevel, setEditSeriesAiImageLevel] = useState<AiImageLevel>('Off');
   const [updatingSeries, setUpdatingSeries] = useState(false);
 
   // Workspace Usage (NFR Resource Governance - Storage & AI Tokens)
@@ -421,6 +424,7 @@ export const StudioOverviewView: React.FC = () => {
         colorMode: newSeriesColorMode,
         colorFirstPageCount:
           newSeriesColorMode === 'ColorFirstPages' ? newSeriesColorFirstPageCount : undefined,
+        aiImageLevel: newSeriesAiImage ? 'DraftPerStep' : 'Off',
       });
 
       setSeriesList((prev) => [created, ...prev]);
@@ -436,6 +440,7 @@ export const StudioOverviewView: React.FC = () => {
       setNewSeriesReaderLayout('VerticalScroll');
       setNewSeriesColorMode('FullColor');
       setNewSeriesColorFirstPageCount(4);
+      setNewSeriesAiImage(false);
       showToast(
         t('workspace.overviewView.createSeriesSuccessTitle'),
         t('workspace.overviewView.createSeriesSuccessDesc', { title: created.title }),
@@ -507,6 +512,7 @@ export const StudioOverviewView: React.FC = () => {
     setEditSeriesColorMode(s.colorMode ?? 'Monochrome');
     setEditSeriesColorFirstPageCount(s.colorFirstPageCount ?? 4);
     setEditSeriesAiEnabled(s.aiEnabled ?? true);
+    setEditSeriesAiImageLevel(s.aiImageLevel ?? 'Off');
   };
 
   const handleUpdateSeries = async (e: React.FormEvent) => {
@@ -538,12 +544,19 @@ export const StudioOverviewView: React.FC = () => {
           isProducer && editSeriesAiEnabled !== (editingSeries.aiEnabled ?? true)
             ? editSeriesAiEnabled
             : undefined,
+        aiImageLevel:
+          isProducer && editSeriesAiImageLevel !== (editingSeries.aiImageLevel ?? 'Off')
+            ? editSeriesAiImageLevel
+            : undefined,
       });
 
       setSeriesList((prev) => prev.map((s) => (s.id === updated.id ? { ...s, ...updated } : s)));
       setEditingSeries(null);
       void queryClient?.invalidateQueries({
         queryKey: SERIES_QUERY_KEYS.all(activeWorkspace?.id || workspaceId || ''),
+      });
+      void queryClient?.invalidateQueries({
+        queryKey: SERIES_QUERY_KEYS.detail(updated.id),
       });
       showToast(
         t('workspace.overviewView.updateSeriesSuccessTitle'),
@@ -783,7 +796,7 @@ export const StudioOverviewView: React.FC = () => {
   );
 
   return (
-    <div className='flex-1 bg-studio-canvas min-h-full px-4 md:px-8 xl:px-12 py-5 text-studio-ink font-sans'>
+    <div className='so-page flex-1 bg-white min-h-full px-4 md:px-8 xl:px-12 py-5 text-studio-ink font-sans'>
       <div className='max-w-[1440px] mx-auto w-full space-y-5'>
         {/* Chọn ảnh bìa có sẵn của hệ thống */}
         <CoverPickerModal
@@ -824,6 +837,7 @@ export const StudioOverviewView: React.FC = () => {
               ) : (
                 <div className='space-y-5'>
                   <ProducerStudioOverview
+                    workspaceName={activeWorkspace?.name}
                     key={workspaceId || activeWorkspace?.id || ''}
                     workspaceId={activeWorkspace?.id || workspaceId || ''}
                     workspaceUsage={workspaceUsage}
@@ -935,6 +949,8 @@ export const StudioOverviewView: React.FC = () => {
           onGenreChange={setNewSeriesGenre}
           synopsis={newSeriesSynopsis}
           onSynopsisChange={setNewSeriesSynopsis}
+          aiImageEnabled={newSeriesAiImage}
+          onAiImageEnabledChange={setNewSeriesAiImage}
           creating={creatingSeries}
         />
 
@@ -979,6 +995,8 @@ export const StudioOverviewView: React.FC = () => {
           onColorFirstPageCountChange={setEditSeriesColorFirstPageCount}
           aiEnabled={editSeriesAiEnabled}
           onAiEnabledChange={isProducer ? setEditSeriesAiEnabled : undefined}
+          aiImageLevel={editSeriesAiImageLevel}
+          onAiImageLevelChange={isProducer ? setEditSeriesAiImageLevel : undefined}
           updating={updatingSeries}
         />
 

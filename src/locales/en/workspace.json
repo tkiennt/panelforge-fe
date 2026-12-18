@@ -11,6 +11,28 @@
   "subtitle": "Select a Studio Workspace to start collaborating or create a new one",
   "catalog": "Creative spaces",
   "shelf": {
+    "directory": {
+      "title": "Workspace",
+      "members": "Members",
+      "progress": "Chapter progress",
+      "activity": "Work",
+      "updated": "Updated",
+      "more": "Studio details",
+      "series": "{count} series",
+      "tasks": "{count} tasks",
+      "overdue": "{count} overdue",
+      "resources": "Resources",
+      "create": "Create studio",
+      "all": "All",
+      "owned": "Owned",
+      "joined": "Joined",
+      "search": "Find a studio",
+      "recent": "Last updated",
+      "empty": "No studios in this group.",
+      "reset": "Clear filters",
+      "active": "Chapters in progress: {count}",
+      "average": "Average progress of active chapters"
+    },
     "title": "Your studios",
     "subtitle": "Pick a space to keep creating.",
     "create": "Create studio",
@@ -363,6 +385,7 @@
       "contentLanguage": "Reading language",
       "sortNewest": "Newest first",
       "sortOldest": "Oldest first",
+      "newBadge": "New",
       "tabHome": "Home",
       "tabUpdates": "Updates",
       "updatesPage": {
@@ -1753,6 +1776,26 @@
     "showMore": "Show {count} more"
   },
   "producerStudioOverview": {
+    "home": {
+      "overview": "Overview",
+      "series": "Series",
+      "progress": "Production progress",
+      "chapters": "Chapters",
+      "active": "In production",
+      "review": "Awaiting review",
+      "overdue": "Overdue",
+      "revenue": "Monthly revenue",
+      "all": "All statuses",
+      "status": "Status",
+      "count": "Chapters",
+      "updated": "Updated",
+      "resources": "Studio resources",
+      "today": "Today",
+      "create": "+ New series",
+      "meta": "{series} series · {chapters} chapters",
+      "quiet": "No chapters in production.",
+      "empty": "No series yet."
+    },
     "dashboard": {
       "title": "Detailed dashboard",
       "note": "chapter progress · members · sales",

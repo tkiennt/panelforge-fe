@@ -166,6 +166,8 @@ const ArtistDeskView = lazy(() =>
   import('@/roles/artist/views/ArtistDeskView').then((m) => ({ default: m.ArtistDeskView })),
 );
 const LettererDeskView = lazy(() => import('@/roles/letterer/views/LettererDeskView'));
+const EditorAiStudioView = lazy(() => import('@/roles/editor/views/ai-studio/EditorAiStudioView'));
+const SeriesAiImagesView = lazy(() => import('@/roles/producer/views/SeriesAiImagesView'));
 
 function LettererTranslationRedirect() {
   const { workspaceId = '', seriesId = '', chapterId = '', lang } = useParams();
@@ -264,6 +266,7 @@ const NotificationCenterView = lazy(() =>
     default: m.NotificationCenterView,
   })),
 );
+const HomePage = lazy(() => import('@/roles/guest/landing/home/HomePage'));
 const PublicCatalogView = lazy(() =>
   import('@/roles/reader/views/PublicCatalogView').then((m) => ({ default: m.PublicCatalogView })),
 );
@@ -694,8 +697,8 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
   };
 
   // Đã đăng nhập mà vẫn mở /login?redirect=… (vd phiên vừa khôi phục): đi tiếp tới trang đó.
-  const redirectAfterAuth =
-    safeRedirectTarget(new URLSearchParams(location.search).get('redirect')) ?? defaultRedirectPath;
+  const routeParams = new URLSearchParams(location.search);
+  const redirectAfterAuth = safeRedirectTarget(routeParams.get('redirect')) ?? defaultRedirectPath;
 
   const readerLoginHandler = () => {
     const target = location.pathname + location.search;
@@ -720,9 +723,25 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
   return (
     <Suspense fallback={<RouteFallback variant='page' />}>
       <Routes>
-        <Route path='/' element={readerLayoutElement}>
-          <Route index element={<PublicCatalogView />} />
-        </Route>
+        <Route
+          path='/'
+          element={
+            ['tab', 'q', 'series', 'chapter'].some((key) => routeParams.has(key)) ? (
+              <Navigate replace to={'/catalog' + location.search} />
+            ) : (
+              <HomePage
+                signedIn={isAuthenticated}
+                userId={currentUserInfo?.id ?? firebaseUser?.uid}
+                studioPath={
+                  isAuthenticated && isReader === false
+                    ? defaultRedirectPath
+                    : '/catalog/open-studio'
+                }
+                onLogout={handleLogout}
+              />
+            )
+          }
+        />
 
         <Route path='/terms' element={<TermsPage />} />
 
@@ -1244,6 +1263,16 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                   <Route
                     path='settings'
                     element={<Navigate to='../overview' relative='path' replace />}
+                  />
+                  <Route
+                    path='ai-images'
+                    element={
+                      <ByRole
+                        {...rp}
+                        cases={{ EDITOR: <EditorAiStudioView /> }}
+                        fallback={guard(['PRODUCER'], <SeriesAiImagesView />)}
+                      />
+                    }
                   />
                   <Route
                     path='artist'

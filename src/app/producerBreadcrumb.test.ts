@@ -119,6 +119,21 @@ describe('getProducerBreadcrumb (§2.3)', () => {
       ]);
     });
 
+    it('series ai-images: › ‹Series› (link) › "AI sinh ảnh"', () => {
+      expect(
+        getProducerBreadcrumb({
+          pathname: `/workspaces/${workspaceId}/series/${seriesId}/ai-images`,
+          workspaceId,
+          seriesId,
+          seriesTitle,
+          t: mockT,
+        }),
+      ).toEqual([
+        { label: seriesTitle, href: `/workspaces/${workspaceId}/series/${seriesId}/overview` },
+        { label: 'AI sinh ảnh', current: true },
+      ]);
+    });
+
     it('series crew: › ‹Series› (link) › "Nhân sự"', () => {
       expect(
         getProducerBreadcrumb({

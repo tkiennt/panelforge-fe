@@ -158,3 +158,52 @@ describe('EditSeriesModal AI switch (plan 28 AIU-11)', () => {
     expect(screen.getByTestId('edit-series-ai-enabled')).not.toBeChecked();
   });
 });
+
+describe('EditSeriesModal AI image switch (TASK-445 / Q45)', () => {
+  beforeEach(() => {
+    localStorage.setItem('panelforge_lang', 'vi');
+  });
+
+  it('hides the AI image switch when the caller is not the Producer', () => {
+    render(modal(editProps({ aiImageLevel: 'DraftPerStep' })));
+
+    expect(screen.queryByTestId('edit-series-ai-image-switch')).not.toBeInTheDocument();
+  });
+
+  it('toggles aiImageLevel between Off and DraftPerStep for Producer', async () => {
+    const user = userEvent.setup();
+    const onAiImageLevelChange = vi.fn();
+    render(modal(editProps({ aiImageLevel: 'Off', onAiImageLevelChange })));
+
+    const toggle = screen.getByTestId('edit-series-ai-image-switch');
+    expect(toggle).not.toBeChecked();
+    await user.click(toggle);
+    expect(onAiImageLevelChange).toHaveBeenLastCalledWith('DraftPerStep');
+  });
+
+  it('shows checked state for DraftPerStep and reports Off when turned off', async () => {
+    const user = userEvent.setup();
+    const onAiImageLevelChange = vi.fn();
+    render(modal(editProps({ aiImageLevel: 'DraftPerStep', onAiImageLevelChange })));
+
+    const toggle = screen.getByTestId('edit-series-ai-image-switch');
+    expect(toggle).toBeChecked();
+    await user.click(toggle);
+    expect(onAiImageLevelChange).toHaveBeenLastCalledWith('Off');
+  });
+
+  it('shows the legacy SuggestOnly notice and disables when admin turned AI images off', () => {
+    render(
+      modal(
+        editProps({
+          series: { ...series, aiImageDisabledByAdmin: true },
+          aiImageLevel: 'SuggestOnly',
+          onAiImageLevelChange: vi.fn(),
+        }),
+      ),
+    );
+
+    expect(screen.getByTestId('edit-series-ai-legacy-suggest')).toBeInTheDocument();
+    expect(screen.getByTestId('edit-series-ai-image-switch')).toBeDisabled();
+  });
+});

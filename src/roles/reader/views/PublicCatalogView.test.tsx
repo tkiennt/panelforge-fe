@@ -1,0 +1,106 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { catalogService } from '@/services/catalog.service';
+import { catalogRankingService } from '@/services/catalogRanking.service';
+import { readerLibraryService } from '@/services/readerLibrary.service';
+import { PublicCatalogView } from './PublicCatalogView';
+
+const context = vi.hoisted(() => ({ isSignedIn: false, requestLogin: vi.fn() }));
+vi.mock('../layout/readerContext', () => ({ useReaderContext: () => context }));
+vi.mock('../components/CreatorPlansBanner', () => ({ CreatorPlansBanner: () => null }));
+vi.mock('@/services/catalog.service', () => ({
+  catalogService: { getPublicSeries: vi.fn(), getPublicSeriesDetail: vi.fn() },
+}));
+vi.mock('@/services/catalogRanking.service', () => ({
+  catalogRankingService: { getRankings: vi.fn() },
+}));
+vi.mock('@/services/readerLibrary.service', () => ({
+  readerLibraryService: { get: vi.fn(), set: vi.fn() },
+}));
+const series = (id: string) => ({
+  id,
+  title: 'Bộ ' + id,
+  studioName: 'Studio',
+  genre: 'Fantasy',
+  publishedChapterCount: 2,
+});
+function mount(ids: string[], url = '/catalog') {
+  vi.mocked(catalogService.getPublicSeries).mockResolvedValue({
+    items: ids.map(series),
+    totalPages: 1,
+    totalCount: ids.length,
+  } as never);
+  return render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <MemoryRouter initialEntries={[url]}>
+        <Routes>
+          <Route path='/catalog' element={<PublicCatalogView />} />
+          <Route path='/catalog/read/last' element={<p>Reader opened</p>} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+describe('Public catalog', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    context.isSignedIn = false;
+    vi.mocked(catalogService.getPublicSeriesDetail).mockResolvedValue({
+      chapters: [
+        { id: 'last', chapterNumber: 2, title: 'Chương 2: Cơn mưa' },
+        { id: 'first', chapterNumber: 1, title: 'Khởi đầu' },
+      ],
+    } as never);
+    vi.mocked(catalogRankingService.getRankings).mockResolvedValue({ items: [] } as never);
+  });
+  it('opens a real chapter directly and omits redundant lists in a small catalog', async () => {
+    const { container } = mount(['A']);
+    await screen.findByText('Cơn mưa');
+    expect(
+      container.querySelector('.pf-genre-ribbon,.pf-mini-ranking,.pf-studio-group'),
+    ).toBeNull();
+    fireEvent.click(screen.getByText('Cơn mưa'));
+    expect(await screen.findByText('Reader opened')).toBeInTheDocument();
+  });
+  it('uses the API rank and read count instead of the local list position', async () => {
+    vi.mocked(catalogRankingService.getRankings).mockResolvedValue({
+      items: [{ seriesId: 'B', seriesTitle: 'Bộ B', rank: 1, readCount: 42 }],
+    } as never);
+    const { container } = mount(['A', 'B', 'C']);
+    await waitFor(() =>
+      expect(container.querySelector('.pf-mini-ranking')).toHaveTextContent('Bộ B'),
+    );
+    expect(within(container.querySelector('aside')!).getByText('42')).toBeInTheDocument();
+    expect(catalogRankingService.getRankings).toHaveBeenCalledWith(
+      expect.objectContaining({ rankingType: 'series', period: 'week' }),
+      expect.anything(),
+    );
+  });
+  it('requires login for a guest bookmark and does not fabricate ranks', async () => {
+    const { container } = mount(['A', 'B', 'C'], '/catalog?tab=browse');
+    fireEvent.click(await screen.findByRole('button', { name: 'Đọc sau · Bộ A' }));
+    expect(context.requestLogin).toHaveBeenCalledOnce();
+    expect(container.querySelector('.pf-mini-ranking')).toBeNull();
+    expect(readerLibraryService.set).not.toHaveBeenCalled();
+  });
+  it('loads history and saves to the signed-in library', async () => {
+    context.isSignedIn = true;
+    vi.mocked(readerLibraryService.get).mockResolvedValue({
+      history: [
+        { seriesId: 'A', chapterId: 'last', lastPageNumber: 3, totalPages: 6, chapterNumber: 2 },
+      ],
+      readLater: [],
+    } as never);
+    vi.mocked(readerLibraryService.set).mockResolvedValue(undefined);
+    mount(['A']);
+    expect(await screen.findByText('50%')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Đọc sau' }));
+    await waitFor(() =>
+      expect(readerLibraryService.set).toHaveBeenCalledWith('read-later', 'A', true),
+    );
+  });
+});

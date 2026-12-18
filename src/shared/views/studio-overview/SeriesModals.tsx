@@ -1,6 +1,13 @@
 import React, { useRef } from 'react';
 import { X, Sparkles, Edit2, BookOpen, Check, Upload } from 'lucide-react';
-import { SeriesDto, type ReaderLayout, type SeriesColorMode } from '@/services/series.service';
+import {
+  SeriesDto,
+  type AiImageLevel,
+  type ReaderLayout,
+  type SeriesColorMode,
+} from '@/services/series.service';
+import { AiImageSeriesSwitch } from '@/shared/features/ai-agents/AiImageSeriesSwitch';
+import { AI_IMAGE_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
 import { SYSTEM_COVERS, type SystemImage } from '@/shared/utils/systemImages';
 import { Button, Modal, Spinner } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
@@ -271,6 +278,9 @@ export interface CreateSeriesModalProps {
   onGenreChange: (v: string) => void;
   synopsis: string;
   onSynopsisChange: (v: string) => void;
+  /** Q45 / TASK-445: bật AI sinh ảnh ngay khi tạo Series; không truyền onAiImageEnabledChange thì ẩn. */
+  aiImageEnabled?: boolean;
+  onAiImageEnabledChange?: (v: boolean) => void;
   creating: boolean;
 }
 
@@ -294,6 +304,8 @@ export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
   onGenreChange,
   synopsis,
   onSynopsisChange,
+  aiImageEnabled = false,
+  onAiImageEnabledChange,
   creating,
 }) => {
   const { t } = useTranslation();
@@ -446,6 +458,14 @@ export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
                 className='w-full bg-studio-paper-pure border border-studio-line-soft rounded-lg px-3 py-2 text-studio-ink text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:ring-1 focus:ring-orange-600 shadow-2xs resize-none'
               />
             </div>
+
+            {AI_IMAGE_UI_ENABLED && onAiImageEnabledChange && (
+              <AiImageSeriesSwitch
+                checked={aiImageEnabled}
+                onChange={onAiImageEnabledChange}
+                testId='create-series-ai-image-switch'
+              />
+            )}
           </div>
 
           <div className='pt-3 border-t border-studio-line-soft flex items-center justify-end gap-2.5'>
@@ -512,6 +532,9 @@ export interface EditSeriesModalProps {
   /** Plan 28 AIU-11: công tắc AI của Series; không truyền onAiEnabledChange thì ẩn (chỉ Producer đổi được). */
   aiEnabled?: boolean;
   onAiEnabledChange?: (v: boolean) => void;
+  /** Q45 / TASK-445: công tắc AI sinh ảnh của Series; không truyền onAiImageLevelChange thì ẩn (chỉ Producer đổi được). */
+  aiImageLevel?: AiImageLevel;
+  onAiImageLevelChange?: (v: AiImageLevel) => void;
   updating: boolean;
 }
 
@@ -544,6 +567,8 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
   onColorFirstPageCountChange,
   aiEnabled = true,
   onAiEnabledChange,
+  aiImageLevel = 'Off',
+  onAiImageLevelChange,
   updating,
 }) => {
   const { t, lang } = useTranslation();
@@ -730,6 +755,25 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
               <p id='edit-series-ai-enabled-hint' className='text-xs text-studio-ink-subtle'>
                 {t('workspace.seriesModals.aiEnabledHint')}
               </p>
+            </div>
+          )}
+
+          {AI_IMAGE_UI_ENABLED && onAiImageLevelChange && (
+            <div className='space-y-1.5'>
+              <AiImageSeriesSwitch
+                checked={aiImageLevel === 'DraftPerStep'}
+                onChange={(next) => onAiImageLevelChange(next ? 'DraftPerStep' : 'Off')}
+                adminDisabled={series.aiImageDisabledByAdmin === true}
+                testId='edit-series-ai-image-switch'
+              />
+              {aiImageLevel === 'SuggestOnly' && (
+                <p
+                  data-testid='edit-series-ai-legacy-suggest'
+                  className='text-xs text-amber-800 dark:text-amber-300'
+                >
+                  {t('features.aiStudio.switch.legacySuggest')}
+                </p>
+              )}
             </div>
           )}
         </form>

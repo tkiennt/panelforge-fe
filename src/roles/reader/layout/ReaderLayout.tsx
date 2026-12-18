@@ -4,7 +4,7 @@ import { MotionConfig, motion, useReducedMotion } from 'motion/react';
 import {
   ArrowLeft,
   Bell,
-  BookOpen,
+  PenTool,
   Building2,
   Compass,
   Library,
@@ -13,11 +13,44 @@ import {
   UserRound,
   Wallet,
 } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { catalogService } from '@/services/catalog.service';
+import { catalogSeriesPath } from '../readerPaths';
+import { SeriesCover } from '@/shared/components/SeriesCover';
 import { workspaceService } from '@/services/workspace.service';
 import { useTranslation } from '@/lib/i18n';
 import { ReaderInterfaceLanguage } from '../components/ReaderLanguagePicker';
 import type { ReaderContextValue } from './readerContext';
 import '../components/catalog-banner.css';
+
+function CatalogSuggestions({ term, onPick }: { term: string; onPick: () => void }) {
+  const { t } = useTranslation();
+  const suggestions = useQuery({
+    queryKey: ['catalog', 'suggestions', term],
+    queryFn: () => catalogService.getPublicSeries({ search: term, pageIndex: 1, pageSize: 4 }),
+    retry: false,
+  });
+  if (!suggestions.data?.items.length) return null;
+  return (
+    <div className='pf-search-suggestions'>
+      {suggestions.data.items.map((item) => (
+        <Link
+          to={catalogSeriesPath(item.id)}
+          state={{ catalogBackTo: '/catalog' }}
+          key={item.id}
+          onClick={onPick}
+        >
+          <SeriesCover title={item.title} coverUrl={item.coverUrl} className='w-9 shrink-0' />
+          <span>
+            {item.title}
+            <small>{item.studioName}</small>
+          </span>
+        </Link>
+      ))}
+      <button type='submit'>{t('landing.home.more')}</button>
+    </div>
+  );
+}
 
 interface ReaderLayoutProps {
   /** Đã đăng nhập: tên hiển thị trên header. */
@@ -86,8 +119,17 @@ export const ReaderLayout: React.FC<ReaderLayoutProps> = ({
   }, [userName, pathname]);
   const shownInviteCount = userName ? inviteCount : 0;
 
+  const [suggest, setSuggest] = useState(false);
+  const [term, setTerm] = useState('');
+  useEffect(() => {
+    if (!suggest || !catalogIndex) return;
+    const timer = window.setTimeout(() => setTerm(query.trim()), 280);
+    return () => window.clearTimeout(timer);
+  }, [query, suggest, catalogIndex]);
+
   const submitSearch = (e: React.FormEvent) => {
     e.preventDefault();
+    setSuggest(false);
     const q = query.trim();
     navigate(q ? `/catalog?tab=browse&q=${encodeURIComponent(q)}` : '/catalog?tab=browse');
   };
@@ -102,7 +144,10 @@ export const ReaderLayout: React.FC<ReaderLayoutProps> = ({
   );
 
   return (
-    <div className='pf-reader-shell flex min-h-screen flex-col bg-studio-canvas text-studio-ink'>
+    <div
+      data-catalog={catalogIndex}
+      className='pf-reader-shell flex min-h-screen flex-col bg-studio-canvas text-studio-ink'
+    >
       <header className='pf-reader-header'>
         <div className='pf-reader-header-inner pf-reader-frame'>
           {onBackToStudio && (
@@ -117,13 +162,20 @@ export const ReaderLayout: React.FC<ReaderLayoutProps> = ({
             </button>
           )}
           <Link
-            to='/catalog'
+            to='/'
             className='flex shrink-0 items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-2'
             aria-label={t('workspace.reader.layout.homeLink')}
           >
-            <span className='pf-reader-logo grid size-8 place-items-center rounded-lg bg-studio-accent-hover text-paper-canvas'>
-              <BookOpen className='w-4 h-4' aria-hidden='true' />
-            </span>
+            <svg
+              viewBox='0 0 256 256'
+              width='34'
+              height='34'
+              fill='currentColor'
+              aria-hidden='true'
+            >
+              <path d='M32 32H96V224H32Z M112 32H168A56 56 0 0 1 168 144H112Z' />
+              <path fill='#ff742e' d='M112 160H224V224H112Z' />
+            </svg>
             <span className='pf-reader-brand pf-reader-wide'>PanelForge</span>
           </Link>
 
@@ -145,15 +197,28 @@ export const ReaderLayout: React.FC<ReaderLayoutProps> = ({
             onSubmit={submitSearch}
             className='pf-reader-search pf-reader-header-search'
             role='search'
+            onBlur={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) setSuggest(false);
+            }}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape') setSuggest(false);
+            }}
           >
             <Search size={18} aria-hidden='true' />
             <input
               type='search'
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onFocus={() => setSuggest(true)}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setSuggest(true);
+              }}
               placeholder={t('workspace.reader.catalog.searchPlaceholder')}
               aria-label={t('workspace.reader.catalog.searchPlaceholder')}
             />
+            {catalogIndex && suggest && term && query.trim() === term && (
+              <CatalogSuggestions term={term} onPick={() => setSuggest(false)} />
+            )}
           </form>
 
           {userName && (
@@ -203,6 +268,12 @@ export const ReaderLayout: React.FC<ReaderLayoutProps> = ({
                   {t('workspace.reader.layout.login')}
                 </button>
               )}
+          {catalogIndex && !onBackToStudio && (
+            <Link className='pf-open-studio' to='/catalog/open-studio'>
+              <PenTool size={16} />
+              {t('landing.home.studio')}
+            </Link>
+          )}
         </div>
       </header>
 

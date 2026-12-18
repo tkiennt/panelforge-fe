@@ -125,6 +125,15 @@ export const SidebarItem = forwardRef<HTMLAnchorElement | HTMLButtonElement, Sid
             className={cn('w-2 h-2 rounded-[2px] shrink-0', squareClass)}
             aria-hidden='true'
             data-testid='sidebar-item-color-square'
+            data-initial={
+              typeof label === 'string'
+                ? label
+                    .trim()
+                    .replace(/^studio\s+/i, '')
+                    .charAt(0)
+                    .toUpperCase()
+                : undefined
+            }
           />
         ) : Icon ? (
           <Icon

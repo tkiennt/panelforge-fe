@@ -903,7 +903,7 @@ describe('ArtworkPanel Component', () => {
     });
   });
 
-  it('hides the AI source badge while AI_IMAGE_UI_ENABLED is off (TASK-82)', () => {
+  it('keeps the read-only AI source badge without a decline checkbox', () => {
     vi.mocked(artworkService.uploadArtwork).mockResolvedValueOnce({
       ...mockArtworks[0],
       id: 'art-new',
@@ -944,7 +944,7 @@ describe('ArtworkPanel Component', () => {
       />,
     );
 
-    expect(screen.queryByText(/Dựa trên AI #draft-/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/Dựa trên AI #draft-/i)).toBeInTheDocument();
     expect(screen.queryByTestId('artwork-panel-decline-ai-box')).not.toBeInTheDocument();
   });
 });

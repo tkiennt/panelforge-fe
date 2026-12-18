@@ -89,4 +89,21 @@ describe('CreateSeriesModal', () => {
     await user.selectOptions(screen.getByLabelText('Kiểu hiển thị'), 'Cuộn dọc');
     expect(onReaderLayoutChange).toHaveBeenLastCalledWith('VerticalScroll');
   });
+
+  it('shows the AI image switch when onAiImageEnabledChange is passed and reports toggles', async () => {
+    const user = userEvent.setup();
+    const onAiImageEnabledChange = vi.fn();
+    render(modal(createProps({ aiImageEnabled: false, onAiImageEnabledChange })));
+
+    const toggle = screen.getByTestId('create-series-ai-image-switch');
+    expect(toggle).not.toBeChecked();
+    await user.click(toggle);
+    expect(onAiImageEnabledChange).toHaveBeenLastCalledWith(true);
+  });
+
+  it('hides the AI image switch when no handler is passed', () => {
+    render(modal(createProps()));
+
+    expect(screen.queryByTestId('create-series-ai-image-switch')).not.toBeInTheDocument();
+  });
 });
