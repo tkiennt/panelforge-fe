@@ -45,6 +45,7 @@ export const API_ENDPOINTS = {
     ARC: (id: string, arcId: string) => `/series/${id}/story/arcs/${arcId}`,
     CLOSE: (id: string, arcId: string) => `/series/${id}/story/arcs/${arcId}/close`,
     REOPEN: (id: string, arcId: string) => `/series/${id}/story/arcs/${arcId}/reopen`,
+    SUMMARY: (id: string, chapterId: string) => `/series/${id}/story/chapters/${chapterId}/summary`,
     CHAPTER_ARCS: (id: string, chapterId: string) =>
       `/series/${id}/story/chapters/${chapterId}/arcs`,
     STORY_TIME: (id: string, chapterId: string) =>

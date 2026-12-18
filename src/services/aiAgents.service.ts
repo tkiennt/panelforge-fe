@@ -30,6 +30,7 @@ export type AiSuggestionKind =
   | 'SeriesMetadata'
   | 'Thumbnail'
   | 'BibleStub'
+  | 'ChapterRecap'
   | 'ImpactRipple';
 
 /** Các loại đề xuất AI khi Accept sẽ tạo thêm một ScriptVersion mới cho chương (BR-01 / BR-11). */

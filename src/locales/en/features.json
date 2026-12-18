@@ -1,5 +1,17 @@
 {
   "story": {
+    "summary": {
+      "title": "Chapter summary",
+      "create": "Write summary",
+      "edit": "Edit summary",
+      "draft": "Draft with AI",
+      "accept": "Accept",
+      "reject": "Reject",
+      "stale": "Stale",
+      "ai": "AI",
+      "acceptNote": "Accept the draft, then save the summary.",
+      "counter": "{count}/2000 characters"
+    },
     "create": "Create arc",
     "edit": "Edit arc",
     "close": "Close arc",

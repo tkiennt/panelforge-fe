@@ -3,10 +3,12 @@ import { useTranslation } from '@/lib/i18n';
 import { storyService, type StoryArcDto, type StoryChapterDto } from '@/services/story.service';
 import { Alert, Button, Field, Input, Modal, Select, Textarea } from '@/shared/ui';
 
+import { SummaryDialog } from './SummaryDialog';
+
 export type StoryEdit =
   | { kind: 'create' }
   | { kind: 'edit' | 'reopen'; arc: StoryArcDto }
-  | { kind: 'assign' | 'time'; chapter: StoryChapterDto };
+  | { kind: 'assign' | 'time' | 'summary'; chapter: StoryChapterDto };
 
 interface Props {
   seriesId: string;
@@ -63,6 +65,8 @@ export function StoryDialog({ seriesId, edit, arcs, busy, error, onClose, save }
         );
     }
   }
+  if (edit.kind === 'summary')
+    return <SummaryDialog {...{ seriesId, busy, error, onClose, save }} chapter={edit.chapter} />;
   return (
     <Modal
       isOpen

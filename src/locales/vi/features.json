@@ -1,5 +1,17 @@
 {
   "story": {
+    "summary": {
+      "title": "Tóm tắt chương",
+      "create": "Viết tóm tắt",
+      "edit": "Sửa tóm tắt",
+      "draft": "Nháp bằng AI",
+      "accept": "Chấp nhận",
+      "reject": "Từ chối",
+      "stale": "Đã lỗi thời",
+      "ai": "AI",
+      "acceptNote": "Chấp nhận bản nháp, sau đó lưu tóm tắt.",
+      "counter": "{count}/2000 ký tự"
+    },
     "create": "Tạo arc",
     "edit": "Sửa arc",
     "close": "Đóng arc",
