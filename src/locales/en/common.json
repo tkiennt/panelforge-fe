@@ -412,8 +412,7 @@
     },
     "startProduction": {
       "loadError": "Failed to load Gate 1 check data",
-      "submitError": "Unable to start chapter production.",
-      "aiSeriesNote": "This series uses AI image generation: starting production creates no task grid for Artists or Letterers. Editors make the images on the AI images screen and you review each page there."
+      "submitError": "Unable to start chapter production."
     },
     "previewLinks": {
       "toastCreatedTitle": "Preview link created",

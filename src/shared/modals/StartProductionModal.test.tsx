@@ -4,16 +4,9 @@ import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { StartProductionModal } from './StartProductionModal';
 import { chapterService } from '@/services/chapter.service';
 import { chapterCastService } from '@/services/chapterCast.service';
-import { seriesService } from '@/services/series.service';
 import { pageService } from '@/services/page.service';
 import { panelService } from '@/services/panel.service';
 import { bibleService } from '@/services/bible.service';
-
-// Tính năng AI sinh ảnh đang ẩn trên giao diện; test giữ hành vi khi bật lại.
-vi.mock('@/shared/features/ai-agents/aiImageFeature', () => ({
-  AI_IMAGE_UI_ENABLED: true,
-  isAiImageSeries: (level?: string | null) => !!level && level !== 'Off',
-}));
 
 vi.mock('@/shared/features/script-versions/ScriptVersionDiff', () => ({
   ScriptVersionDiff: ({ defaultFromId }: { defaultFromId?: string | null }) => (
@@ -41,12 +34,6 @@ vi.mock('@/services/chapterCast.service', () => ({
   },
 }));
 
-vi.mock('@/services/series.service', () => ({
-  seriesService: {
-    getSeriesById: vi.fn(),
-  },
-}));
-
 vi.mock('@/services/page.service', () => ({
   pageService: {
     getPagesByChapter: vi.fn(),
@@ -63,7 +50,6 @@ describe('StartProductionModal Component', () => {
   const defaultProps = {
     isOpen: true,
     workspaceId: 'ws-1',
-    seriesId: 'series-1',
     chapterId: 'chap-1',
     chapterNumber: 1,
     chapterTitle: 'Khởi đầu',
@@ -89,7 +75,6 @@ describe('StartProductionModal Component', () => {
     } as any);
 
     vi.mocked(chapterService.getScriptComments).mockResolvedValue([]);
-    vi.mocked(seriesService.getSeriesById).mockResolvedValue({ id: 'series-1' } as any);
     vi.mocked(pageService.getPagesByChapter).mockResolvedValue(mockPages);
   });
 
@@ -101,7 +86,6 @@ describe('StartProductionModal Component', () => {
       expect(screen.getByTestId('gate1-submit-btn')).toBeEnabled();
     });
     expect(screen.getByTestId('gate1-assign-on-grid-note')).toHaveTextContent('3 trang');
-    expect(screen.queryByTestId('gate1-ai-series-note')).not.toBeInTheDocument();
 
     const result = { chapter: { id: 'chap-1', status: 'InProduction' } as any };
     vi.mocked(chapterService.startProduction).mockResolvedValueOnce(result);
@@ -123,18 +107,6 @@ describe('StartProductionModal Component', () => {
     await screen.findByText('Chương chưa có trang nào để sản xuất.');
     expect(screen.getByTestId('gate1-submit-btn')).toBeDisabled();
     expect(screen.queryByTestId('gate1-assign-on-grid-note')).not.toBeInTheDocument();
-  });
-
-  it('Q45: Series AI sinh ảnh hiện ghi chú AI thay cho nhắc giao trên lưới', async () => {
-    vi.mocked(seriesService.getSeriesById).mockResolvedValueOnce({
-      id: 'series-1',
-      aiImageLevel: 'DraftPerStep',
-    } as any);
-    render(<StartProductionModal {...defaultProps} />);
-
-    expect(await screen.findByTestId('gate1-ai-series-note')).toBeInTheDocument();
-    expect(screen.queryByTestId('gate1-assign-on-grid-note')).not.toBeInTheDocument();
-    expect(screen.getByTestId('gate1-submit-btn')).toBeEnabled();
   });
 
   it('blocks submit and shows blocker list when Series Bible is not ready', async () => {

@@ -21,8 +21,6 @@ import {
 import { fetchPageArtworks } from '@/shared/features/lettering/pageArtworks';
 import { useLettererDeskFrame } from '@/roles/letterer/hooks/useLettererDeskFrame';
 import { resolveLetterStageIds } from '@/roles/letterer/lib/letterPageState';
-import { aiImageDraftsService } from '@/services/aiImageDrafts.service';
-import { aiSubmissionKey, isAiImageSeries } from '@/shared/features/ai-agents/aiImageFeature';
 
 interface DeskPagesData {
   pages: PageDto[];
@@ -33,7 +31,7 @@ const isOpenCell = (task: StageTaskDto) =>
   task.status === 'InProgress' || task.status === 'ReworkRequired';
 
 export type LettererReadOnlyReason =
-  'noCell' | 'notMine' | 'locked' | 'notStarted' | 'submitted' | 'done' | 'aiSubmitted';
+  'noCell' | 'notMine' | 'locked' | 'notStarted' | 'submitted' | 'done';
 
 const getReadOnlyReason = (
   cell: { task: StageTaskDto; isMine: boolean } | null,
@@ -71,7 +69,6 @@ export function useLettererDeskData(
   chapterId: string | null,
   pageNumber: number | null,
   pageId?: string | null,
-  options?: { isEditor?: boolean },
 ) {
   const { t } = useTranslation('pipeline');
   const queryClient = useQueryClient();
@@ -172,23 +169,8 @@ export function useLettererDeskData(
   }, [letterTasks, myLetterTasks]);
 
   const selectedCell = selectedPage ? (letterTaskByPageId.get(selectedPage.id) ?? null) : null;
-  // Plan 19 §6.4: Series bật AI không có ô Chữ; Editor đặt lớp chữ khi chương đang sản xuất và chưa nộp (BE vẫn kiểm quyền)
-  const aiEditor = Boolean(options?.isEditor) && isAiImageSeries(frame.series?.aiImageLevel);
-  const aiSubmissionQuery = useQuery({
-    queryKey: aiSubmissionKey(chapterId ?? ''),
-    queryFn: () => aiImageDraftsService.getAiSubmission(chapterId ?? ''),
-    enabled: aiEditor && Boolean(chapterId),
-  });
-  const aiEditable =
-    frame.chapter?.status === 'InProduction' && aiSubmissionQuery.data?.state === 'Editing';
-  const canEditSelectedPage = aiEditor
-    ? aiEditable
-    : Boolean(selectedCell?.isMine && isOpenCell(selectedCell.task));
-  const readOnlyReason: LettererReadOnlyReason | null = aiEditor
-    ? aiEditable
-      ? null
-      : 'aiSubmitted'
-    : getReadOnlyReason(selectedCell);
+  const canEditSelectedPage = Boolean(selectedCell?.isMine && isOpenCell(selectedCell.task));
+  const readOnlyReason = getReadOnlyReason(selectedCell);
 
   const panelPageMap = useMemo(() => {
     const map: Record<string, PanelPageRef> = {};
