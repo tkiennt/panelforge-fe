@@ -4,6 +4,17 @@
  * card bo 20px, chữ Be Vietnam Pro (số lớn: Bebas Neue như logo). Đè lên token --reader-* của catalog-banner.css.
  */
 :root:root {
+  /* Thang chữ chung cho trang chủ, chi tiết truyện, xếp hạng, mới cập nhật, trang con và trình đọc. */
+  --rd-fs-display: clamp(2rem, 3.6vw, 2.75rem);
+  --rd-fs-h2: clamp(1.375rem, 2vw, 1.625rem);
+  --rd-fs-h3: 1.0625rem;
+  --rd-fs-body: 1rem;
+  --rd-fs-meta: 0.875rem;
+  --rd-fs-label: 0.8125rem;
+  --rd-lh-tight: 1.15;
+  --rd-lh-body: 1.7;
+  --rd-fw-heading: 700;
+  --rd-fw-strong: 600;
   --rd-primary: #2a63f2;
   --rd-canvas: #f2f1ee;
   --rd-surface: #ffffff;
@@ -127,11 +138,9 @@
 }
 .pf-rd-nav-link {
   color: var(--rd-ink);
-  font-size: 1.125rem;
-  font-weight: 800;
-  letter-spacing: -0.3px;
+  font-size: 1rem;
+  font-weight: var(--rd-fw-strong);
   line-height: 1.3;
-  text-transform: uppercase;
   white-space: nowrap;
   transition: color 150ms;
 }
@@ -261,8 +270,7 @@
   gap: 0.35rem;
   color: var(--rd-ink);
   font-size: 0.875rem;
-  font-weight: 700;
-  text-transform: uppercase;
+  font-weight: var(--rd-fw-strong);
   white-space: nowrap;
 }
 .pf-rd-text-link:hover,
@@ -401,17 +409,17 @@
 }
 .pf-rd-hero-genre {
   color: var(--rd-genre-dark);
-  font-size: clamp(1.125rem, 2vw, 1.625rem);
-  font-weight: 800;
-  letter-spacing: 0.02em;
+  font-size: var(--rd-fs-label);
+  font-weight: var(--rd-fw-strong);
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 .pf-rd-hero-title {
   max-width: 42rem;
-  font-size: clamp(2.25rem, 4.5vw, 3.75rem);
-  font-weight: 800;
-  letter-spacing: -1px;
-  line-height: 1.08;
+  font-size: var(--rd-fs-display);
+  font-weight: var(--rd-fw-heading);
+  letter-spacing: -0.01em;
+  line-height: var(--rd-lh-tight);
   text-wrap: balance;
 }
 .pf-rd-hero-meta {
@@ -432,10 +440,10 @@
   max-width: 36rem;
   overflow: hidden;
   color: var(--rd-stage-meta);
-  font-size: clamp(1.0625rem, 1.4vw, 1.25rem);
-  line-height: 1.5;
+  font-size: var(--rd-fs-body);
+  line-height: var(--rd-lh-body);
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   text-wrap: pretty;
 }
 .pf-rd-hero-actions {
@@ -591,7 +599,7 @@
 }
 .pf-rd-card-title {
   font-size: clamp(1.5rem, 2.2vw, 1.75rem);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.02em;
 }
 .pf-rd-card-meta {
@@ -694,7 +702,7 @@
   background: var(--rd-ink);
   color: #ffffff;
   font-size: 1.125rem;
-  font-weight: 800;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1;
   pointer-events: none;
@@ -800,6 +808,7 @@
   --font-display: var(--rd-font);
   --font-heading: var(--rd-font);
   --font-sans: var(--rd-font);
+  --font-mono: var(--rd-font);
   --studio-ink: #18181b;
   --studio-ink-muted: #3b3a38;
   --studio-ink-subtle: #5e5c58;
@@ -876,7 +885,7 @@
 /* Khung trang con của khu độc giả: tiêu đề trang lớn, card trắng bo 20px. */
 .pf-reader-shell main :is(h1).font-serif,
 .pf-reader-shell .pf-rd-page-title {
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.02em;
 }
 
@@ -1011,7 +1020,7 @@
 }
 .pf-rd-series-heading h1 {
   font-size: clamp(2.125rem, 4.5vw, 3.5rem);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -1px;
   line-height: 1.1;
   text-wrap: balance;
@@ -1309,7 +1318,7 @@
 }
 .pf-rd-series-synopsis h2 {
   font-size: 1rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .pf-rd-series-synopsis p {
   color: var(--rd-secondary);
@@ -1392,7 +1401,7 @@
 }
 .pf-reader-shell .pf-rank-header h1,
 .pf-reader-shell .pf-updates-header h1 {
-  font: 800 clamp(2rem, 3.6vw, 2.75rem) / 1.1 var(--rd-font);
+  font: 700 clamp(2rem, 3.6vw, 2.75rem) / 1.1 var(--rd-font);
   letter-spacing: -0.02em;
   color: #ffffff;
 }
@@ -1457,7 +1466,7 @@
   border-radius: 999px;
 }
 .pf-reader-shell .pf-rank-section-title {
-  font: 800 clamp(1.5rem, 2.2vw, 1.75rem) / 1.2 var(--rd-font);
+  font: 700 clamp(1.5rem, 2.2vw, 1.75rem) / 1.2 var(--rd-font);
 }
 .pf-reader-shell .pf-rank-button,
 .pf-reader-shell .pf-rank-read,
@@ -1483,7 +1492,7 @@
   border-radius: var(--rd-radius-tile);
   background: var(--rd-surface-subtle);
   color: var(--rd-ink);
-  font: 800 1.0625rem / 1 var(--rd-font);
+  font: 700 1.0625rem / 1 var(--rd-font);
 }
 .pf-reader-shell .pf-rank-side-position {
   width: 2.25rem;
@@ -1548,7 +1557,7 @@
 }
 .pf-rd-stage-title {
   font-size: clamp(2rem, 3.6vw, 2.75rem);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: -0.02em;
   line-height: 1.1;
 }
@@ -1678,7 +1687,7 @@
 .pf-rd-stage-stat > strong {
   color: #ffffff;
   font-size: clamp(1.75rem, 3vw, 2.25rem);
-  font-weight: 800;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   line-height: 1.1;
 }
@@ -1716,7 +1725,7 @@
   color: inherit;
 }
 .pf-rd-notif-center > div > div:first-child h1 {
-  font: 800 clamp(1.75rem, 3.2vw, 2.5rem) / 1.1 var(--rd-font);
+  font: 700 clamp(1.75rem, 3.2vw, 2.5rem) / 1.1 var(--rd-font);
   letter-spacing: -0.02em;
 }
 .pf-rd-notif-center > div > div:first-child p {
@@ -1740,7 +1749,7 @@
 }
 .pf-reader-shell .profile-page .profile-heading h1 {
   color: #ffffff;
-  font: 800 clamp(1.75rem, 3.2vw, 2.5rem) / 1.1 var(--rd-font);
+  font: 700 clamp(1.75rem, 3.2vw, 2.5rem) / 1.1 var(--rd-font);
   letter-spacing: -0.02em;
 }
 .pf-reader-shell .profile-page .profile-heading p {
@@ -1814,7 +1823,7 @@
 }
 .pf-auth-lead {
   font-size: clamp(1.5rem, 2.4vw, 1.875rem);
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1.2;
   text-wrap: balance;
 }
@@ -1885,7 +1894,7 @@
 .pf-auth-panel h1,
 .pf-auth-panel h2 {
   font-family: var(--rd-font);
-  font-weight: 800;
+  font-weight: 700;
 }
 /* Form đăng nhập dùng "khung truyện cắt góc" (styles/modules/auth.css): đổi sang nút/ô bo tròn xanh. */
 .pf-auth-panel .pf-auth {
@@ -1971,7 +1980,7 @@
 }
 .pf-rd-creator h2 {
   font-size: 1.25rem;
-  font-weight: 800;
+  font-weight: 700;
 }
 .pf-rd-creator p {
   margin-top: 0.25rem;
@@ -2033,4 +2042,62 @@
 }
 .pf-chapter-reader .pf-chapter-number {
   font-size: 1.25rem;
+}
+
+/* ─── Typography thống nhất (thang chữ --rd-fs-*, tối đa 700, 2 họ font: Be Vietnam Pro + Bebas Neue) ─── */
+
+/* H1 của mọi trang: hero trang chủ, chi tiết truyện, xếp hạng, mới cập nhật, trang con, thông báo, hồ sơ. */
+.pf-rd-hero-title,
+.pf-rd-series-heading h1,
+.pf-rd-stage-title,
+.pf-reader-shell :is(.pf-rank-header h1, .pf-updates-header h1),
+.pf-rd-notif-center > div > div:first-child h1,
+.pf-reader-shell .profile-page .profile-heading h1 {
+  font-family: var(--rd-font);
+  font-size: var(--rd-fs-display);
+  font-weight: var(--rd-fw-heading);
+  letter-spacing: -0.01em;
+  line-height: var(--rd-lh-tight);
+}
+
+/* H2: tiêu đề card và khu vực. */
+.pf-rd-card-title,
+.pf-reader-shell :is(.pf-rank-section-title, .pf-updates-feature h2, .pf-updates-feature h3),
+.pf-chapter-end h2 {
+  font-family: var(--rd-font);
+  font-size: var(--rd-fs-h2);
+  font-weight: var(--rd-fw-heading);
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+/* H3: tên truyện / chương trong danh sách và lưới. */
+.pf-rd-tile-title,
+.pf-rd-series-row-title,
+.pf-reader-shell :is(.pf-rank-row-content h3, .pf-updates-card h3, .pf-updates-card h4) {
+  font-size: var(--rd-fs-h3);
+  font-weight: var(--rd-fw-strong);
+  line-height: 1.35;
+}
+
+/* Nhãn thể loại: nhỏ, cùng cỡ ở hero trang chủ và chi tiết truyện. */
+.pf-rd-hero-genre,
+.pf-rd-series-genre {
+  font-size: var(--rd-fs-label);
+  font-weight: var(--rd-fw-strong);
+  letter-spacing: 0.08em;
+}
+
+/* Mô tả truyện: giãn dòng rộng hơn để dễ đọc. */
+.pf-rd-series-synopsis p,
+.pf-reader-shell .pf-updates-synopsis {
+  font-size: var(--rd-fs-body);
+  line-height: var(--rd-lh-body);
+}
+
+/* Chữ phụ / meta. */
+.pf-rd-series-row-meta,
+.pf-rd-tile-sub,
+.pf-rd-card-meta {
+  font-size: var(--rd-fs-meta);
 }
