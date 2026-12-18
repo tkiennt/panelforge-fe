@@ -22,8 +22,7 @@ import { fetchPageArtworks } from '@/shared/features/lettering/pageArtworks';
 import { useLettererDeskFrame } from '@/roles/letterer/hooks/useLettererDeskFrame';
 import { resolveLetterStageIds } from '@/roles/letterer/lib/letterPageState';
 import { aiImageDraftsService } from '@/services/aiImageDrafts.service';
-import { aiSubmissionKey } from '@/roles/editor/views/ai-studio/aiStudioModel';
-import { isAiImageSeries } from '@/shared/features/ai-agents/aiImageFeature';
+import { aiSubmissionKey, isAiImageSeries } from '@/shared/features/ai-agents/aiImageFeature';
 
 interface DeskPagesData {
   pages: PageDto[];

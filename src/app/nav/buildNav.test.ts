@@ -129,15 +129,18 @@ describe('buildNav · cấp series', () => {
     }
   });
 
-  it('Q45: "AI sinh ảnh" chỉ hiện cho Producer/Editor khi Series bật AI', () => {
-    for (const role of ['PRODUCER', 'EDITOR'] as const) {
-      expect(item(series(role), 'aiImages')).toBeUndefined();
-      expect(item(series(role, { aiImage: true }), 'aiImages')?.href).toBe(
-        `/workspaces/${ws}/series/${sid}/ai-images`,
-      );
-    }
-    for (const role of ['WRITER', 'ARTIST', 'LETTERER', 'PUBLISHER'] as const) {
-      expect(item(series(role, { aiImage: true }), 'aiImages')).toBeUndefined();
+  it('không còn mục AI sinh ảnh trên thanh điều hướng cho mọi vai trò (TASK-456.17)', () => {
+    for (const role of [
+      'PRODUCER',
+      'EDITOR',
+      'WRITER',
+      'ARTIST',
+      'LETTERER',
+      'PUBLISHER',
+    ] as const) {
+      const sections = series(role);
+      const items = sections.flatMap((s) => s.items);
+      expect(items.some((entry) => entry.href.includes('ai-images'))).toBe(false);
     }
   });
 

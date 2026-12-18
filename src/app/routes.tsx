@@ -166,8 +166,6 @@ const ArtistDeskView = lazy(() =>
   import('@/roles/artist/views/ArtistDeskView').then((m) => ({ default: m.ArtistDeskView })),
 );
 const LettererDeskView = lazy(() => import('@/roles/letterer/views/LettererDeskView'));
-const EditorAiStudioView = lazy(() => import('@/roles/editor/views/ai-studio/EditorAiStudioView'));
-const SeriesAiImagesView = lazy(() => import('@/roles/producer/views/SeriesAiImagesView'));
 
 function LettererTranslationRedirect() {
   const { workspaceId = '', seriesId = '', chapterId = '', lang } = useParams();
@@ -1264,15 +1262,10 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                     path='settings'
                     element={<Navigate to='../overview' relative='path' replace />}
                   />
+                  {/* AI Studio / Q45 cũ đã gỡ (TASK-456.17): giữ đường dẫn cũ chuyển hướng về tổng quan bộ truyện. */}
                   <Route
                     path='ai-images'
-                    element={
-                      <ByRole
-                        {...rp}
-                        cases={{ EDITOR: <EditorAiStudioView /> }}
-                        fallback={guard(['PRODUCER'], <SeriesAiImagesView />)}
-                      />
-                    }
+                    element={<Navigate to='../overview' relative='path' replace />}
                   />
                   <Route
                     path='artist'

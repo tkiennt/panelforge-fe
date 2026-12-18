@@ -872,238 +872,42 @@
       "hint": "When on, assigned Artists use AI page drawing in Pencil, Ink, and Color. Artists review and pick drafts; Editors approve.",
       "studioOff": "AI is off for this studio. Turn it on under the studio's Storage & AI first.",
       "adminOff": "An Administrator has turned AI image generation off for the whole platform. New images cannot be generated until it is turned back on.",
-      "on": "On",
-      "off": "Off",
-      "legacySuggest": "This series uses the old \"Suggest only\" mode. Turn the switch on to move to AI image generation, or off to stop it.",
-      "legacySuggestShort": "Suggest only"
-    },
-    "state": {
-      "empty": "No image",
-      "running": "Generating",
-      "ready": "To pick",
-      "chosen": "Chosen",
-      "failed": "Failed"
+      "legacySuggest": "This series uses the old \"Suggest only\" mode. Turn the switch on to move to AI image generation, or off to stop it."
     },
     "draftStatus": {
       "Queued": "Queued",
       "Running": "Generating",
       "Ready": "Ready",
       "Failed": "Failed",
-      "Used": "Main image",
+      "Used": "Submitted",
       "Discarded": "Discarded"
     },
-    "panels": {
-      "empty": "This page has no panels yet.",
-      "listLabel": "Panels",
-      "panelLabel": "Panel {num}"
-    },
-    "editor": {
-      "title": "AI images",
-      "description": "Choose an image for each panel, add the text layer from the script, then submit the whole chapter for Producer review.",
-      "offTitle": "AI images are off for this series",
-      "offDescription": "AI image generation is off for this series.",
-      "noChapters": "This series has no chapters yet.",
-      "noPages": "This chapter has no pages yet.",
-      "chapter": "Chapter",
-      "page": "Page",
-      "chapterOption": "Chapter {num}",
-      "pageOption": "Page {num}",
-      "pageProgress": "{done}/{total} panels chosen",
-      "returnedTitle": "The Producer requested changes on page {page}"
-    },
     "viewer": {
-      "noPanel": "Pick a panel on the left.",
-      "heading": "Page {page} · panel {panel}",
-      "imageAlt": "AI image for panel {panel}",
       "queued": "Queued, position {pos}",
       "running": "Generating image…",
-      "empty": "This panel has no AI image yet. Press Generate on the right.",
-      "filmstrip": "Images generated for this panel"
-    },
-    "inspector": {
-      "script": "Panel script",
-      "direction": "Art direction",
-      "noScript": "This panel has no script lines.",
-      "prompt": "Prompt",
-      "previewPrompt": "Preview prompt",
-      "instruction": "Extra note for the AI",
-      "instructionHint": "For example: low camera angle, evening light.",
-      "editablePrompt": "Editable part of the prompt",
-      "lockedConstraints": "Fixed constraints (not editable)",
-      "generate": "Generate image",
-      "generating": "Generating…",
-      "decide": "Selected image",
-      "pickDraft": "No image to pick yet.",
-      "outdated": "Script changed after generation",
-      "use": "Use as main image",
-      "discard": "Discard",
-      "bible": "Panel Bible",
-      "fromParent": "Generate from the image on screen",
-      "fromParentHint": "Sends this image with the prompt so the AI keeps the layout and only applies your notes.",
-      "compare": "Compare versions",
-      "checkConsistency": "Check consistency",
-      "consistencyPassed": "Matches the model sheet",
-      "consistencyWarning": "Differs from the model sheet",
-      "consistencySkipped": "Not checked: the panel has no character with a model sheet.",
-      "consistencyScore": "Score {score} / threshold {threshold}",
-      "consistencyAdvisory": "For reference only; it does not block choosing the image."
-    },
-    "provenance": {
-      "model": "Model",
-      "seed": "Seed",
-      "createdAt": "Generated",
-      "instruction": "Note"
-    },
-    "toast": {
-      "queued": "Image generation requested",
-      "used": "Main image set for this panel",
-      "previewFailed": "Couldn't preview the prompt",
-      "generateFailed": "Couldn't generate the image",
-      "useFailed": "Couldn't set the main image",
-      "discardFailed": "Couldn't discard the image",
-      "consistencyFailed": "Couldn't check consistency"
-    },
-    "outdated": {
-      "title": "Image is based on an older script",
-      "description": "The panel's description or characters changed after this image was generated. Use it as the main image anyway?",
-      "confirm": "Use anyway"
-    },
-    "producer": {
-      "title": "AI images",
-      "description": "Editors generate images and submit each chapter. Review page by page or approve the whole chapter.",
-      "offTitle": "AI images are off for this series",
-      "offDescription": "Editors cannot generate panel images with AI for this series yet.",
-      "chapters": "Chapters",
-      "pagesCount": "{count} pages",
-      "chaptersHint": "Click a chapter to open its review queue.",
-      "colChapter": "Chapter",
-      "colScript": "Script",
-      "startProduction": "Start production",
-      "colPanels": "Panels with image",
-      "colAwaiting": "Awaiting review",
-      "colReturned": "Changes requested",
-      "colApproved": "Pages approved"
-    },
-    "pageState": {
-      "Empty": "No image",
-      "InProgress": "In progress",
-      "AwaitingReview": "Awaiting review",
-      "ChangesRequested": "Changes requested",
-      "Approved": "Approved"
-    },
-    "review": {
-      "title": "Review AI images by page",
-      "pagesLabel": "Pages of this chapter",
-      "imagesLabel": "Main image of each panel",
-      "noteLabel": "Reason for changes",
-      "approve": "Approve page",
-      "requestChanges": "Request changes",
-      "approvedToast": "Approved AI images of page {page}",
-      "returnedToast": "Requested changes on page {page}",
-      "failed": "Couldn't save the decision",
-      "latest": {
-        "Approved": "Approved at {at}",
-        "ChangesRequested": "Changes requested at {at}"
-      },
-      "notSubmitted": "The Editor has not submitted this chapter yet. You will be notified when it is.",
-      "approveAll": "Approve whole chapter",
-      "approvedAllToast": "Whole chapter approved",
-      "approveAllFailed": "Could not approve the whole chapter",
-      "compositeLabel": "Full page (images + text layer)",
-      "compositeAlt": "Page {page}, full page",
-      "compositeEmpty": "Could not build the full page; see the panel images below.",
-      "titleChapter": "Review chapter {num}",
-      "submittedHint": "Submitted by the Editor at {at}. Review each page, or \"Approve whole chapter\" to approve all and lock the chapter.",
-      "showPanels": "Show {count} separate panel images",
-      "notePlaceholder": "For example: Mai's hair must be orange as on the model sheet",
-      "sendReturn": "Request changes",
-      "langLabel": "View by language",
-      "langOriginal": "Original",
-      "compositeLabelLang": "Full page, {lang} edition",
-      "editionState": {
-        "Draft": "translating",
-        "InReview": "submitted",
-        "EditorApproved": "pages approved",
-        "Approved": "accepted",
-        "Published": "published"
-      }
-    },
-    "tabs": {
-      "panels": "Panel images",
-      "bible": "Bible model sheets",
-      "label": "AI Studio mode"
+      "filmstrip": "Images generated for this variant"
     },
     "bible": {
-      "entry": "Bible entry",
-      "noEntries": "The Bible has no Character, Location or Prop entries defined by the Writer yet.",
+      "openButton": "AI draw model sheet",
+      "drawerTitle": "AI model sheet · {name}",
+      "variantLabel": "Variant: {variant}",
       "description": "Writer's description",
       "instruction": "Extra request (optional)",
       "instructionPlaceholder": "e.g. add a winter coat, low-angle view",
       "generate": "Generate model sheet",
       "use": "Submit as concept",
       "discard": "Discard",
-      "note": "Press \"Submit as concept\" to put the image on the current Bible revision, then \"Lock Canon\".",
-      "locked": "The current revision is canon-locked. The Writer must create a replacement revision before a new design can be submitted.",
-      "empty": "No model sheets for this entry yet.",
+      "pendingCanon": "Submitted as concept. Waiting for an Editor to lock Canon.",
+      "note": "Select \"Submit as concept\" to attach the image to this variant; an Editor will review and lock Canon.",
+      "locked": "This variant is Canon-locked. The Writer needs to create a new revision before submitting a design.",
+      "empty": "No model sheets for this variant yet.",
       "imageAlt": "Model sheet for {name}",
       "usedBadge": "Submitted",
-      "category": {
-        "Character": "Character",
-        "Location": "Location",
-        "Prop": "Prop"
-      },
       "toast": {
         "queued": "Model sheet queued.",
-        "used": "Model sheet submitted as concept.",
-        "failed": "Action failed",
-        "locked": "Canon locked"
-      },
-      "lockCanon": "Lock Canon",
-      "lockHint": "AI series: you lock Canon yourself from this model sheet; the Producer is notified."
-    },
-    "submission": {
-      "submit": "Submit chapter",
-      "reopen": "Edit",
-      "readyHint": "All images chosen. Open the text desk to add the text layer, then submit. Images and text lock after you submit.",
-      "notReadyHint": "Images chosen on {ready}/{total} pages. Choose an image for every panel to continue.",
-      "submittedToast": "Chapter submitted to the Producer",
-      "reopenedToast": "Chapter withdrawn for editing",
-      "failed": "Action failed",
-      "state": {
-        "Editing": "In progress",
-        "Submitted": "Submitted",
-        "Returned": "Returned"
-      },
-      "readyHintTranslate": "All images chosen. Build the text layer, translate {langs} in the translation desk, then submit. Translations are submitted with the chapter; after that images, text and translations are locked.",
-      "openTranslateDesk": "Translate {lang}",
-      "openTextDesk": "Open text desk",
-      "submittedHint": "Submitted at {at}, waiting for the Producer. Press \"Edit\" if you need more changes.",
-      "returnedHint": "The Producer sent back {count} pages. Press \"Edit\", fix those pages and submit again."
-    },
-    "steps": {
-      "label": "Chapter steps",
-      "script": "Script",
-      "images": "Choose images",
-      "text": "Text layer",
-      "translate": "Translate",
-      "submit": "Submit",
-      "review": "Producer review",
-      "status": {
-        "done": "done",
-        "current": "in progress",
-        "todo": "not yet",
-        "attention": "needs changes"
+        "used": "Model sheet submitted as concept. Waiting for an Editor to lock Canon.",
+        "failed": "Action failed"
       }
-    },
-    "script": {
-      "status": {
-        "Draft": "Drafting",
-        "InReview": "In review",
-        "Frozen": "Locked"
-      },
-      "notStartedHint": "Chapter has not started production yet. Script: {status}. Writer writes, Editor reviews, and Producer locks Gate 1 before generating images.",
-      "openReview": "Open script review",
-      "notStartedError": "Chapter has not passed Gate 1 yet, cannot generate images."
     }
   }
 }

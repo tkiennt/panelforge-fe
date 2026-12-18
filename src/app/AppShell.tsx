@@ -71,7 +71,6 @@ import { NotificationBell } from '@/shared/features/collaboration/NotificationBe
 import { SidebarDrawer } from '@/shared/components/SidebarDrawer';
 import { getRoleDefaultPath } from '@/roles/roles';
 import { buildNav, isNavRole, markActiveNavItem, type NavSeriesRef } from './nav/buildNav';
-import { isAiImageSeries } from '@/shared/features/ai-agents/aiImageFeature';
 import { LanguageSwitcher, useTranslation } from '@/lib/i18n';
 import { notificationService } from '@/services/notification.service';
 import {
@@ -587,7 +586,6 @@ export function AppShell({
       },
       bible: navRole === 'PRODUCER' ? { pending: hasPendingBible } : { count: myBibleCount },
       productionHref,
-      aiImage: isAiImageSeries(currentSeriesDetail?.aiImageLevel),
     });
   };
 
