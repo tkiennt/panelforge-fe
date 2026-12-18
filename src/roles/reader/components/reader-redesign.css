@@ -970,6 +970,10 @@
   height: 100%;
   object-fit: cover;
   opacity: 0.55;
+  /* Bìa dọc phóng ra khung ngang: chỉ giữ tông màu, không để chữ/nét trên bìa
+   * tranh với tiêu đề. scale bù viền mờ ở mép. */
+  filter: blur(28px) saturate(1.2);
+  transform: scale(1.15);
 }
 .pf-rd-series-scrim {
   position: absolute;
@@ -2116,6 +2120,33 @@
 @media (max-width: 88rem) {
   .pf-rd-header:has(.pf-rd-avatar) .pf-rd-search input {
     display: none;
+  }
+}
+/* Màn vừa (48–80rem): menu chính rời header. Trang chủ/catalog có dải tab riêng
+ * (.pf-reader-controls); các trang khác (Thư viện, Ví, Hồ sơ, Thông báo, Chi tiết truyện)
+ * không có, nên đưa menu xuống hàng thứ hai của header thay vì để mất đường sang
+ * Xếp hạng / Mới cập nhật. Dưới 48rem đã có thanh tab đáy. */
+@media (min-width: 48.0625rem) and (max-width: 80rem) {
+  .pf-reader-shell:not(:has(.pf-reader-controls)) .pf-rd-header-inner {
+    flex-wrap: wrap;
+    row-gap: 0.25rem;
+    min-height: 0;
+    padding-top: 0.875rem;
+  }
+  .pf-reader-shell:not(:has(.pf-reader-controls)) .pf-rd-header-start {
+    display: contents;
+  }
+  .pf-reader-shell:not(:has(.pf-reader-controls)) .pf-rd-nav {
+    display: flex;
+    order: 3;
+    flex-basis: 100%;
+    min-height: 44px;
+    padding-bottom: 0.5rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .pf-reader-shell:not(:has(.pf-reader-controls)) .pf-rd-nav-link {
+    font-size: 0.9375rem;
   }
 }
 
