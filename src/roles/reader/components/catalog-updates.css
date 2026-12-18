@@ -120,27 +120,23 @@
 .pf-updates-cover {
   display: block;
   border-radius: 0.45rem;
-  box-shadow: var(--studio-shadow-1);
-  transition:
-    transform var(--updates-motion),
-    box-shadow var(--updates-motion);
+  transition: transform var(--updates-motion);
 }
 
 .pf-updates-feature .pf-updates-cover {
   width: clamp(7rem, 14vw, 10.4rem);
-  box-shadow: var(--studio-shadow-2);
 }
 
+/* Bìa nằm trong thẻ nên không đổ bóng riêng (tránh "thẻ trong thẻ"); chỉ nhích lên khi rê chuột. */
 .pf-updates :is(.pf-updates-card, .pf-updates-feature):is(:hover, :focus-within) .pf-updates-cover {
   transform: translateY(-3px);
-  box-shadow: var(--studio-shadow-2);
 }
 
 .pf-updates-cover .font-serif {
   font-family: var(--updates-display);
 }
 .pf-updates-card .pf-updates-cover .font-serif {
-  font-size: 0.68rem;
+  font-size: 0.75rem;
 }
 
 .pf-updates-feature-date {
@@ -151,14 +147,16 @@
   display: grid;
   justify-items: end;
   gap: 0.4rem;
-  color: color-mix(in srgb, var(--studio-ink) 17%, transparent);
-  font-size: 0.76rem;
+  /* Chữ tháng/năm cần 4.5:1, số ngày lớn cần 3:1 trên nền giấy. */
+  color: var(--studio-ink-subtle);
+  font-size: 0.78rem;
   font-weight: 750;
   text-transform: uppercase;
   pointer-events: none;
 }
 
 .pf-updates-feature-date > span:first-child {
+  color: #8a8782;
   font: 700 clamp(4rem, 11vw, 9.2rem) / 0.76 var(--updates-display);
   letter-spacing: -0.055em;
 }
@@ -429,14 +427,14 @@
 
 .pf-updates-marker time > span:first-of-type {
   color: var(--studio-ink);
-  font-size: 0.71rem;
+  font-size: 0.75rem;
   font-weight: 750;
   text-transform: uppercase;
 }
 
 .pf-updates-marker p {
   margin-top: 0.45rem;
-  font-size: 0.74rem;
+  font-size: 0.8125rem;
 }
 
 .pf-updates-entries {
