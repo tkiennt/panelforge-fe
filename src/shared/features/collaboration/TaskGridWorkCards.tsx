@@ -964,22 +964,6 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
                   <span>{t('taskGridV3.releaseReviewBtn', 'Nhả khoá duyệt')}</span>
                 </button>
               )}
-            {isProducer &&
-              item.status === 'UnderReview' &&
-              item.reviewerUserId &&
-              !isLockedByOtherReviewer &&
-              item.reviewerUserId !== currentUserId && (
-                <button
-                  type='button'
-                  data-testid={`force-release-review-${item.taskId}`}
-                  disabled={busy !== null}
-                  onClick={() => void handleReleaseReview()}
-                  className='inline-flex items-center gap-1.5 rounded-xl border border-indigo-300 bg-studio-paper-pure hover:bg-indigo-100 text-indigo-900 px-3 py-1.5 text-xs font-semibold cursor-pointer disabled:opacity-50'
-                >
-                  <Unlock className='w-3.5 h-3.5' />
-                  <span>{t('taskGridV3.forceReleaseReviewBtn', 'Gỡ khoá duyệt')}</span>
-                </button>
-              )}
           </>
         )}
 
