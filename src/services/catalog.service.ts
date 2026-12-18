@@ -135,6 +135,10 @@ export interface ChapterRatingSummaryDto {
   myRating: number | null;
 }
 
+/** Lọc trạng thái và thứ tự cho GET /api/catalog/series (`?status=` / `?sort=`). */
+export type PublicCatalogStatus = 'all' | 'ongoing' | 'completed';
+export type PublicCatalogSort = 'updated' | 'views' | 'newest';
+
 export const catalogService = {
   /**
    * Lấy danh sách truyện đã xuất bản công khai (AllowAnonymous) (BR-23 / BR-24)
@@ -145,6 +149,10 @@ export const catalogService = {
     genre?: string;
     pageIndex?: number;
     pageSize?: number;
+    /** all (mặc định) | ongoing | completed */
+    status?: PublicCatalogStatus;
+    /** updated (mặc định, chương mới nhất) | views | newest */
+    sort?: PublicCatalogSort;
   }): Promise<PublicCatalogPagedResult> => {
     try {
       const response = await axiosClient.get('/catalog/series', { params });

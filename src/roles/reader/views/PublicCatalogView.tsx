@@ -10,7 +10,13 @@ import {
   Search,
   Trophy,
 } from 'lucide-react';
-import { catalogService, PublicChapterDto, PublicSeriesDto } from '@/services/catalog.service';
+import {
+  catalogService,
+  PublicCatalogSort,
+  PublicCatalogStatus,
+  PublicChapterDto,
+  PublicSeriesDto,
+} from '@/services/catalog.service';
 import { AppDownloadStrip } from '../components/AppDownloadStrip';
 import { CatalogHero, GenreRibbon } from '../components/CatalogHero';
 import { CatalogUpdates } from '../components/CatalogUpdates';
@@ -55,6 +61,16 @@ const RANKING_PERIODS: { id: RankingPeriod; label: string }[] = [
   { id: 'day', label: 'workspace.reader.catalog.periodDay' },
   { id: 'week', label: 'workspace.reader.catalog.periodWeek' },
   { id: 'month', label: 'workspace.reader.catalog.periodMonth' },
+];
+const BROWSE_STATUSES: { id: PublicCatalogStatus; label: string }[] = [
+  { id: 'all', label: 'workspace.reader.catalog.statusAll' },
+  { id: 'ongoing', label: 'workspace.reader.catalog.statusOngoing' },
+  { id: 'completed', label: 'workspace.reader.catalog.statusCompleted' },
+];
+const BROWSE_SORTS: { id: PublicCatalogSort; label: string }[] = [
+  { id: 'updated', label: 'workspace.reader.catalog.sortUpdated' },
+  { id: 'views', label: 'workspace.reader.catalog.sortViews' },
+  { id: 'newest', label: 'workspace.reader.catalog.sortNewSeries' },
 ];
 
 /** Trang chủ khu độc giả (`/catalog`); header và tài khoản do `ReaderLayout` dựng. */
@@ -109,8 +125,19 @@ export const PublicCatalogView: React.FC = () => {
     setPageIndex(1);
   }
   const selectedSearch = isHome ? '' : appliedSearch;
+  // Lọc trạng thái / sắp xếp chỉ có ở Tất cả truyện; kết quả thể loại trên trang chủ giữ mặc định.
+  const [browseStatus, setBrowseStatus] = useState<PublicCatalogStatus>('all');
+  const [browseSort, setBrowseSort] = useState<PublicCatalogSort>('updated');
+  const selectedStatus: PublicCatalogStatus = isHome ? 'all' : browseStatus;
+  const selectedSort: PublicCatalogSort = isHome ? 'updated' : browseSort;
   const showBrowseResults = tab === 'browse' || (isHome && Boolean(selectedGenre));
-  const browseQueryKey = JSON.stringify([selectedSearch, selectedGenre, selectedPage]);
+  const browseQueryKey = JSON.stringify([
+    selectedSearch,
+    selectedGenre,
+    selectedPage,
+    selectedStatus,
+    selectedSort,
+  ]);
   const [browseResult, setBrowseResult] = useState<{
     key: string;
     items: PublicSeriesDto[];
@@ -189,6 +216,8 @@ export const PublicCatalogView: React.FC = () => {
       .getPublicSeries({
         search: selectedSearch || undefined,
         genre: selectedGenre || undefined,
+        status: selectedStatus === 'all' ? undefined : selectedStatus,
+        sort: selectedSort === 'updated' ? undefined : selectedSort,
         pageIndex: selectedPage,
         pageSize: BROWSE_PAGE_SIZE,
       })
@@ -208,7 +237,15 @@ export const PublicCatalogView: React.FC = () => {
     return () => {
       active = false;
     };
-  }, [showBrowseResults, selectedSearch, selectedGenre, selectedPage, browseQueryKey]);
+  }, [
+    showBrowseResults,
+    selectedSearch,
+    selectedGenre,
+    selectedPage,
+    selectedStatus,
+    selectedSort,
+    browseQueryKey,
+  ]);
 
   // Link cũ (?series= / ?chapter=, vd trang chủ gửi sang sau đăng nhập): chuyển sang trang riêng.
   const legacySeries = searchParams.get('series');
@@ -561,6 +598,14 @@ export const PublicCatalogView: React.FC = () => {
     setGenre(g);
     setPageIndex(1);
   };
+  const selectStatus = (next: PublicCatalogStatus) => {
+    setBrowseStatus(next);
+    setPageIndex(1);
+  };
+  const selectSort = (next: PublicCatalogSort) => {
+    setBrowseSort(next);
+    setPageIndex(1);
+  };
 
   const changeBrowsePage = (delta: number) => {
     if (isHome) {
@@ -688,6 +733,38 @@ export const PublicCatalogView: React.FC = () => {
             ))}
           </div>
         )}
+        <div className='pf-rd-browse-filters'>
+          <div
+            className='pf-rd-browse-status'
+            role='group'
+            aria-label={t('workspace.reader.catalog.statusFilterLabel')}
+          >
+            {BROWSE_STATUSES.map((option) => (
+              <button
+                key={option.id}
+                type='button'
+                aria-pressed={browseStatus === option.id}
+                onClick={() => selectStatus(option.id)}
+                className={`pf-rd-pill ${browseStatus === option.id ? 'pf-rd-pill-active' : ''}`}
+              >
+                {t(option.label)}
+              </button>
+            ))}
+          </div>
+          <div className='pf-rd-browse-sort' role='group' aria-labelledby='pf-rd-browse-sort-label'>
+            <span id='pf-rd-browse-sort-label'>{t('workspace.reader.catalog.sortLabel')}</span>
+            {BROWSE_SORTS.map((option) => (
+              <button
+                key={option.id}
+                type='button'
+                aria-pressed={browseSort === option.id}
+                onClick={() => selectSort(option.id)}
+              >
+                {t(option.label)}
+              </button>
+            ))}
+          </div>
+        </div>
         {browseResults}
       </div>
 
