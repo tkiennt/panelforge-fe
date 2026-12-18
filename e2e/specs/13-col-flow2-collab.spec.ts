@@ -2,6 +2,7 @@ import fs from 'fs';
 import { execFileSync } from 'child_process';
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import {
+  SHOTS,
   STUDIO,
   api,
   call,
@@ -18,6 +19,7 @@ import {
 /**
  * TASK-94.7 (E2E-COL) flow 2: Writer–Studio collaboration (spec V3 §15.1 steps 3-7, COL-02/04/06/07/09/15,
  * VER-1..4), plus a real-Postgres rollback check of the accept transaction. API :5045, FE :5173.
+ * Plan 34 §6C (WST-6): chapter 3 has no script at accept time, then is written and sent with a new character.
  */
 test.describe.configure({ mode: 'serial' });
 test.setTimeout(180_000);
@@ -25,6 +27,8 @@ test.setTimeout(180_000);
 const RUN = Date.now().toString(36);
 const NAMED = ['Lam Vũ', 'Hạ Vy'] as const;
 const CROWD = 'Dân chợ';
+const LATE = 'Ông Tư Đò';
+const LATE_TEXT = 'Người lái đò già, giữ kín chuyện lá thư.';
 const LINE = 'Chị Vy, lá thư này của ai?';
 const FIXED = 'Chị Vy, lá thư này của ai gửi vậy?';
 const COMMENT = 'Câu hỏi hơi cụt, thêm chủ ngữ "ai gửi".';
@@ -158,7 +162,8 @@ test('0. Setup: Writer has Personal series with Bible text entries and two saved
   });
   const ch1 = await newChapter(page, ids.sources.main, 1, 'Lá thư ở bến sông');
   const ch2 = await newChapter(page, ids.sources.main, 2, 'Người đưa đò');
-  ids.sourceChapters = [ch1, ch2];
+  const ch3 = await newChapter(page, ids.sources.main, 3, 'Chuyến đò đêm'); // no script yet (WST-1)
+  ids.sourceChapters = [ch1, ch2, ch3];
   await writeScript(page, ch1, [
     { kind: 'Action', text: 'Bến sông lúc chiều, ghe xuồng chen nhau.' },
     { kind: 'Action', text: 'Lam Vũ nhặt một lá thư ướt dưới sàn ghe.' },
@@ -236,7 +241,9 @@ test('2-3. Producer reads a sample read-only, accepts; CoProduced series shows "
   await open(page, `/workspaces/${STUDIO}`);
   const item = page.getByTestId(`collaboration-${ids.collab.main}`);
   await expect(item).toBeVisible({ timeout: 15_000 });
-  await shotN(page, '04-producer-inbox');
+  await expect(page.getByTestId('collaboration-inbox')).toBeInViewport(); // WST-7: no scrolling at 1440x900
+  await expect(page.getByTestId('collaboration-accept').first()).toBeInViewport();
+  await page.screenshot({ path: `${SHOTS}/flow2-04-producer-inbox.png` });
   await item.getByTestId('collaboration-sample-1').click();
   const reader = page.getByTestId('collaboration-sample-reader');
   await expect(reader).toContainText(LINE);
@@ -249,6 +256,11 @@ test('2-3. Producer reads a sample read-only, accepts; CoProduced series shows "
     r.url().endsWith(`/series-collaborations/${ids.collab.main}/accept`),
   );
   await item.getByTestId('collaboration-accept').click();
+  const confirm = page.getByTestId('collaboration-accept-dialog');
+  await expect(confirm).toContainText('2 chương'); // chapter 3 has no saved script
+  await expect(confirm).toContainText('3 mục Bible');
+  await shotN(page, '05b-producer-accept-confirm');
+  await confirm.getByTestId('collaboration-accept-confirm').click();
   const res = await accepted;
   expect(res.ok(), await res.text()).toBeTruthy();
   const dto = await res.json();
@@ -271,6 +283,7 @@ test('2-3. Producer reads a sample read-only, accepts; CoProduced series shows "
     'get',
     `/series/${ids.series}/chapters?page=1&pageSize=50`,
   );
+  expect(chapters.items.map((c) => c.chapterNumber).sort()).toEqual([1, 2]);
   ids.ch1 = chapters.items.find((c) => c.chapterNumber === 1)!.id;
   ids.ch2 = chapters.items.find((c) => c.chapterNumber === 2)!.id;
   for (const ch of [ids.ch1, ids.ch2]) {
@@ -279,6 +292,50 @@ test('2-3. Producer reads a sample read-only, accepts; CoProduced series shows "
     expect(list[0]).toMatchObject({ versionNumber: 1, source: 'Import' });
     expect(list[0].submittedAt).toBeTruthy();
   }
+});
+
+test('3b. Writer writes chapter 3 with a new character, sends it; state survives a reload', async ({
+  page,
+}) => {
+  const ch3 = ids.sourceChapters[2];
+  const row = page.getByTestId(`my-collaboration-${ids.collab.main}`);
+  await login(page, 'writer');
+  await open(page, `/workspaces/${ids.personal}`);
+  await expect(row.getByTestId('studio-chapter-state-1')).toContainText('Đã ở Studio');
+  await expect(row.getByTestId('studio-chapter-state-3')).toContainText('Chưa có kịch bản');
+  await expect(row.getByTestId('send-to-studio-3')).toHaveCount(0);
+  await shotN(page, '06b-writer-chapter-states');
+
+  await api(page, 'post', `/series/${ids.sources.main}/bible/entries`, {
+    category: 'Character',
+    name: LATE,
+    description: LATE_TEXT,
+  });
+  await writeScript(page, ch3, [
+    { kind: 'Action', text: 'Đêm, chuyến đò cuối rời bến.' },
+    { kind: 'Dialogue', speakerLabel: LATE, text: 'Thư đó để tôi giữ cho.' },
+    { kind: 'Dialogue', speakerLabel: 'Hạ Vy', text: 'Ông biết người gửi?' },
+  ]);
+  await page.reload();
+  const sent = page.waitForResponse((r) => r.url().endsWith(`/chapters/${ch3}/send-to-studio`));
+  await row.getByTestId('send-to-studio-3').click();
+  const res = await sent;
+  expect(res.ok(), await res.text()).toBeTruthy();
+  await expect(row).toContainText('Mọi chương đã ở Studio.');
+  await page.reload();
+  await expect(row).toContainText('Mọi chương đã ở Studio.');
+  await expect(row.getByTestId('send-to-studio-3')).toHaveCount(0);
+  await shotN(page, '06c-writer-all-in-studio');
+
+  const bible = await api<{ entries: { name: string; description: string; isStub: boolean }[] }>(
+    page,
+    'get',
+    `/series/${ids.series}/bible`,
+  );
+  expect(bible.entries.filter((e) => e.name === LATE)).toEqual([
+    expect.objectContaining({ description: LATE_TEXT, isStub: false }),
+  ]);
+  expect(bible.entries).toHaveLength(NAMED.length + 2); // named + crowd + the late character, no duplicates
 });
 
 test('4. Producer comments on a line of the imported chapter 1', async ({ page }) => {
@@ -293,6 +350,8 @@ test('4. Producer comments on a line of the imported chapter 1', async ({ page }
   await expect(page.getByTestId('script-comment-card').filter({ hasText: COMMENT })).toContainText(
     'trên bản v1',
   );
+  await page.getByTestId('version-open-comments-btn').click(); // VER-2
+  await expect(page.getByTestId('script-comments-filter')).toContainText('Góp ý mở trên v1');
   await shotN(page, '07-producer-comment-v1');
 });
 
