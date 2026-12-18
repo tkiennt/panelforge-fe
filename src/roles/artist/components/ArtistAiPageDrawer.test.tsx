@@ -1,6 +1,8 @@
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { ConfirmProvider } from '@/shared/context/ConfirmContext';
+import { downloadBlob } from '@/services/admin.service';
 import { ArtistAiPageDrawer } from './ArtistAiPageDrawer';
 import {
   AiImageApiError,
@@ -8,12 +10,20 @@ import {
   type AiImageDraftDto,
   type AiPageEstimateDto,
 } from '@/services/aiImageDrafts.service';
-import type { PanelDto } from '@/types/pipeline';
+import type { AssetReferenceDto, PanelDto } from '@/types/pipeline';
 
 vi.mock('@/shared/components/AuthenticatedImage', () => ({
   AuthenticatedImage: ({ alt }: { alt: string }) => <img alt={alt} data-testid='mock-auth-img' />,
   resolveImageUrl: vi.fn().mockResolvedValue('blob:mock-draft-preview'),
 }));
+
+vi.mock('@/services/admin.service', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/services/admin.service')>();
+  return {
+    ...actual,
+    downloadBlob: vi.fn(),
+  };
+});
 
 vi.mock('@/services/aiImageDrafts.service', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/services/aiImageDrafts.service')>();
@@ -27,6 +37,8 @@ vi.mock('@/services/aiImageDrafts.service', async (importOriginal) => {
       listPageDrafts: vi.fn(),
       regenerateDraft: vi.fn(),
       discardDraft: vi.fn(),
+      useDraft: vi.fn(),
+      downloadDraft: vi.fn(),
     },
   };
 });
@@ -105,10 +117,37 @@ function renderDrawer(over: Partial<React.ComponentProps<typeof ArtistAiPageDraw
     onUploadManualPage: vi.fn(),
     onOpenLayoutEditor: vi.fn(),
     onPreviewImage: vi.fn(),
+    onDraftUsed: vi.fn(),
     ...over,
   };
-  return { ...render(<ArtistAiPageDrawer {...props} />), props };
+  return {
+    ...render(
+      <ConfirmProvider>
+        <ArtistAiPageDrawer {...props} />
+      </ConfirmProvider>,
+    ),
+    props,
+  };
 }
+
+const makeAssetRef = (over: Partial<AssetReferenceDto> = {}): AssetReferenceDto => ({
+  id: 'asset-ref-1',
+  assetId: 'asset-1',
+  chapterId: 'chap-1',
+  pageId: 'page-1',
+  pipelineStageId: 'st-pencil',
+  versionNumber: 2,
+  fileName: 'ai-page-v2.png',
+  contentType: 'image/png',
+  sizeBytes: 4096,
+  sha256: 'abc',
+  reused: false,
+  uploadedByUserId: 'artist-1',
+  createdAt: '2026-12-01T10:30:00Z',
+  panelId: null,
+  sourceAiImageDraftId: 'draft-1',
+  ...over,
+});
 
 describe('ArtistAiPageDrawer (TASK-456.16)', () => {
   beforeEach(() => {
@@ -392,5 +431,410 @@ describe('ArtistAiPageDrawer (TASK-456.16)', () => {
       expect(aiImageDraftsService.discardDraft).toHaveBeenCalledWith('ser-1', 'd-rich');
       expect(screen.queryByTestId('ai-page-draft-card-d-rich')).not.toBeInTheDocument();
     });
+  });
+});
+
+describe('ArtistAiPageDrawer — Use & Download (TASK-456.21)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    vi.mocked(aiImageDraftsService.getPageEstimate).mockResolvedValue(makeEstimate());
+    vi.mocked(aiImageDraftsService.listPageDrafts).mockResolvedValue([]);
+  });
+
+  afterEach(() => {
+    document.getElementById('shared-overlay-root')?.remove();
+  });
+
+  it('locks Use on blocking errors or inputIsCurrent=false with aria-describedby, and controls visibility by status', async () => {
+    const readyBlocked = makeDraft({
+      id: 'd-blocked',
+      status: 'Ready',
+      createdAt: '2026-12-01T15:00:00Z',
+      checkResult: { blockingErrors: [{ code: 'SLOT_EMPTY', panelId: 'pan-1' }] },
+    });
+    const readyOutdated = makeDraft({
+      id: 'd-outdated',
+      status: 'Ready',
+      inputIsCurrent: false,
+      createdAt: '2026-12-01T14:00:00Z',
+    });
+    const usedOk = makeDraft({
+      id: 'd-used',
+      status: 'Used',
+      createdAt: '2026-12-01T13:00:00Z',
+    });
+    const queued = makeDraft({
+      id: 'd-queued',
+      status: 'Queued',
+      createdAt: '2026-12-01T12:00:00Z',
+    });
+    const running = makeDraft({
+      id: 'd-running',
+      status: 'Running',
+      createdAt: '2026-12-01T11:00:00Z',
+    });
+    const failed = makeDraft({
+      id: 'd-failed',
+      status: 'Failed',
+      createdAt: '2026-12-01T10:00:00Z',
+    });
+    const discarded = makeDraft({
+      id: 'd-discarded',
+      status: 'Discarded',
+      createdAt: '2026-12-01T09:00:00Z',
+    });
+
+    vi.mocked(aiImageDraftsService.listPageDrafts).mockResolvedValueOnce([
+      readyBlocked,
+      readyOutdated,
+      usedOk,
+      queued,
+      running,
+      failed,
+      discarded,
+    ]);
+
+    renderDrawer();
+
+    await waitFor(() => {
+      expect(screen.getByTestId('ai-page-draft-use-d-blocked')).toBeInTheDocument();
+    });
+
+    // Blocking errors -> Use locked with aria-describedby; Download remains enabled
+    const blockedUseBtn = screen.getByTestId('ai-page-draft-use-d-blocked');
+    expect(blockedUseBtn).toBeDisabled();
+    const blockedReason = screen.getByTestId('ai-page-draft-use-blocked-reason-d-blocked');
+    expect(blockedUseBtn.getAttribute('aria-describedby')).toContain(blockedReason.id);
+    expect(screen.getByTestId('ai-page-draft-download-d-blocked')).toBeEnabled();
+
+    // inputIsCurrent=false -> both Use and Download locked with explanation
+    const outdatedUseBtn = screen.getByTestId('ai-page-draft-use-d-outdated');
+    const outdatedDownloadBtn = screen.getByTestId('ai-page-draft-download-d-outdated');
+    const outdatedReason = screen.getByTestId('ai-page-draft-use-outdated-reason-d-outdated');
+    expect(outdatedUseBtn).toBeDisabled();
+    expect(outdatedDownloadBtn).toBeDisabled();
+    expect(outdatedUseBtn.getAttribute('aria-describedby')).toContain(outdatedReason.id);
+    expect(outdatedDownloadBtn.getAttribute('aria-describedby')).toContain(outdatedReason.id);
+
+    // Used -> Use hidden, Download enabled
+    expect(screen.queryByTestId('ai-page-draft-use-d-used')).not.toBeInTheDocument();
+    expect(screen.getByTestId('ai-page-draft-download-d-used')).toBeEnabled();
+
+    // Queued, Running, Failed, Discarded -> neither Use nor Download
+    for (const id of ['d-queued', 'd-running', 'd-failed', 'd-discarded']) {
+      expect(screen.queryByTestId(`ai-page-draft-use-${id}`)).not.toBeInTheDocument();
+      expect(screen.queryByTestId(`ai-page-draft-download-${id}`)).not.toBeInTheDocument();
+    }
+  });
+
+  it('asks confirmation when contentChanged=true, sends acceptOutdatedContent=true only when confirmed, and handles cancel', async () => {
+    const changedDraft = makeDraft({
+      id: 'd-changed',
+      status: 'Ready',
+      contentChanged: true,
+    });
+    vi.mocked(aiImageDraftsService.listPageDrafts)
+      .mockResolvedValueOnce([changedDraft])
+      .mockResolvedValueOnce([{ ...changedDraft, status: 'Used' }]);
+    vi.mocked(aiImageDraftsService.useDraft).mockResolvedValueOnce(
+      makeAssetRef({ versionNumber: 5 }),
+    );
+
+    const { props } = renderDrawer();
+    const useBtn = await screen.findByTestId('ai-page-draft-use-d-changed');
+    useBtn.focus();
+    fireEvent.click(useBtn);
+
+    expect(await screen.findByText('Nội dung trang đã đổi')).toBeInTheDocument();
+    expect(aiImageDraftsService.useDraft).not.toHaveBeenCalled();
+
+    // Cancel -> no API request, focus restored
+    fireEvent.click(screen.getByTestId('confirm-cancel-btn'));
+    await waitFor(() => {
+      expect(screen.queryByText('Nội dung trang đã đổi')).not.toBeInTheDocument();
+    });
+    expect(aiImageDraftsService.useDraft).not.toHaveBeenCalled();
+    expect(useBtn).toHaveFocus();
+
+    // Confirm -> sends acceptOutdatedContent: true
+    fireEvent.click(useBtn);
+    await screen.findByText('Nội dung trang đã đổi');
+    fireEvent.click(screen.getByTestId('confirm-accept-btn'));
+
+    await waitFor(() => {
+      expect(aiImageDraftsService.useDraft).toHaveBeenCalledWith('ser-1', 'd-changed', {
+        acceptOutdatedContent: true,
+      });
+      expect(screen.getByTestId('ai-page-use-success')).toHaveTextContent(/v5.*Editor/i);
+    });
+    expect(props.onDraftUsed).toHaveBeenCalledWith(
+      'page-1',
+      expect.objectContaining({ versionNumber: 5 }),
+    );
+  });
+
+  it('handles 409 AI_DRAFT_OUTDATED by prompting and retrying once, while 409 CONFLICT never retries and maps check issues', async () => {
+    const draft = makeDraft({ id: 'd-stale-server', status: 'Ready', contentChanged: false });
+    vi.mocked(aiImageDraftsService.listPageDrafts)
+      .mockResolvedValueOnce([draft])
+      .mockResolvedValueOnce([{ ...draft, status: 'Used' }]);
+    vi.mocked(aiImageDraftsService.useDraft).mockRejectedValueOnce(
+      new AiImageApiError('Kịch bản trang vừa cập nhật.', 'AI_DRAFT_OUTDATED', 409),
+    );
+
+    const { props, unmount } = renderDrawer();
+    const useBtn = await screen.findByTestId('ai-page-draft-use-d-stale-server');
+
+    // First attempt -> 409 AI_DRAFT_OUTDATED -> user cancels retry -> stays Ready
+    fireEvent.click(useBtn);
+    expect(await screen.findByText('Kịch bản trang vừa cập nhật.')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('confirm-cancel-btn'));
+    await waitFor(() => {
+      expect(screen.queryByText('Kịch bản trang vừa cập nhật.')).not.toBeInTheDocument();
+    });
+    expect(aiImageDraftsService.useDraft).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('ai-page-draft-status-d-stale-server')).toHaveTextContent('Sẵn sàng');
+
+    // Second attempt -> 409 AI_DRAFT_OUTDATED -> user confirms -> retries ONCE -> Used
+    vi.mocked(aiImageDraftsService.useDraft)
+      .mockRejectedValueOnce(
+        new AiImageApiError('Kịch bản trang vừa cập nhật.', 'AI_DRAFT_OUTDATED', 409),
+      )
+      .mockResolvedValueOnce(makeAssetRef({ id: 'ref-retried', versionNumber: 2 }));
+
+    fireEvent.click(useBtn);
+    await screen.findByText('Kịch bản trang vừa cập nhật.');
+    fireEvent.click(screen.getByTestId('confirm-accept-btn'));
+
+    await waitFor(() => {
+      expect(aiImageDraftsService.useDraft).toHaveBeenCalledTimes(3);
+      expect(aiImageDraftsService.useDraft).toHaveBeenLastCalledWith('ser-1', 'd-stale-server', {
+        acceptOutdatedContent: true,
+      });
+      expect(screen.getByTestId('ai-page-draft-status-d-stale-server')).toHaveTextContent(
+        'Đã dùng',
+      );
+    });
+    expect(props.onDraftUsed).toHaveBeenCalledWith(
+      'page-1',
+      expect.objectContaining({ id: 'ref-retried' }),
+    );
+    unmount();
+
+    // 409 CONFLICT with check-issue array -> no confirm, no retry, maps via mapDraftCheckIssue, reloads drafts
+    const conflictDraft = makeDraft({
+      id: 'd-conflict',
+      status: 'Ready',
+      triesUsed: 2,
+      triesLimit: 5,
+    });
+    vi.mocked(aiImageDraftsService.listPageDrafts)
+      .mockResolvedValueOnce([conflictDraft])
+      .mockResolvedValueOnce([
+        {
+          ...conflictDraft,
+          checkResult: { blockingErrors: [{ code: 'SLOT_EMPTY', panelId: 'pan-1' }] },
+        },
+      ]);
+    vi.mocked(aiImageDraftsService.useDraft).mockRejectedValueOnce(
+      new AiImageApiError('Draft blocked', 'CONFLICT', 409, [
+        { code: 'SLOT_EMPTY', message: 'Panel 1 is blank', panelId: 'pan-1' },
+      ]),
+    );
+
+    const secondRender = renderDrawer({ pageId: 'page-conflict' });
+    const conflictUseBtn = await screen.findByTestId('ai-page-draft-use-d-conflict');
+    fireEvent.click(conflictUseBtn);
+
+    await waitFor(() => {
+      const errorBox = screen.getByTestId('ai-page-submit-error');
+      expect(errorBox).toHaveTextContent('Khung #1');
+      expect(errorBox.textContent).not.toContain('{');
+    });
+    expect(screen.queryByTestId('lucian-confirm-modal')).not.toBeInTheDocument();
+    expect(aiImageDraftsService.useDraft).toHaveBeenCalledTimes(4);
+    expect(screen.getByTestId('ai-page-draft-use-d-conflict')).toBeDisabled();
+    secondRender.unmount();
+  });
+
+  it('asks confirmation before replacing unsaved manual artwork and blocks request on cancel', async () => {
+    const draft = makeDraft({ id: 'd-unsaved', status: 'Ready' });
+    vi.mocked(aiImageDraftsService.listPageDrafts)
+      .mockResolvedValueOnce([draft])
+      .mockResolvedValueOnce([{ ...draft, status: 'Used' }]);
+    vi.mocked(aiImageDraftsService.useDraft).mockResolvedValueOnce(makeAssetRef());
+
+    renderDrawer({ hasUnsavedManualArtwork: true });
+    const useBtn = await screen.findByTestId('ai-page-draft-use-d-unsaved');
+    fireEvent.click(useBtn);
+
+    expect(await screen.findByText('Thay ảnh tay chưa lưu?')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('confirm-cancel-btn'));
+    await waitFor(() => {
+      expect(screen.queryByText('Thay ảnh tay chưa lưu?')).not.toBeInTheDocument();
+    });
+    expect(aiImageDraftsService.useDraft).not.toHaveBeenCalled();
+
+    fireEvent.click(useBtn);
+    await screen.findByText('Thay ảnh tay chưa lưu?');
+    fireEvent.click(screen.getByTestId('confirm-accept-btn'));
+
+    await waitFor(() => {
+      expect(aiImageDraftsService.useDraft).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('prevents double-click on Use, locks sibling card buttons while busy, and ignores stale page state while notifying old pageId', async () => {
+    let resolveUse!: (asset: AssetReferenceDto) => void;
+    const draftPage1 = makeDraft({ id: 'd-p1', pageId: 'page-1', status: 'Ready' });
+    const draftPage2 = makeDraft({ id: 'd-p2', pageId: 'page-2', status: 'Ready' });
+
+    vi.mocked(aiImageDraftsService.listPageDrafts).mockImplementation(async (_c, pageId) =>
+      pageId === 'page-1' ? [draftPage1] : [draftPage2],
+    );
+    vi.mocked(aiImageDraftsService.useDraft).mockImplementation(
+      () =>
+        new Promise<AssetReferenceDto>((res) => {
+          resolveUse = res;
+        }),
+    );
+
+    const { rerender, props } = renderDrawer({ pageId: 'page-1', pageNumber: 1 });
+    const useBtn = await screen.findByTestId('ai-page-draft-use-d-p1');
+
+    fireEvent.click(useBtn);
+    fireEvent.click(useBtn);
+    expect(aiImageDraftsService.useDraft).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('ai-page-draft-download-d-p1')).toBeDisabled();
+    expect(screen.getByTestId('ai-page-draft-regen-toggle-d-p1')).toBeDisabled();
+    expect(screen.getByTestId('ai-page-draft-discard-d-p1')).toBeDisabled();
+
+    // Switch to page-2 while page-1 useDraft is still in flight
+    rerender(
+      <ConfirmProvider>
+        <ArtistAiPageDrawer {...props} pageId='page-2' pageNumber={2} />
+      </ConfirmProvider>,
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId('ai-page-draft-card-d-p2')).toBeInTheDocument();
+    });
+
+    const assetFromPage1 = makeAssetRef({ id: 'ref-p1', pageId: 'page-1' });
+    await act(async () => {
+      resolveUse(assetFromPage1);
+    });
+
+    // Old pageId still passed to onDraftUsed, and page-2 state stays untouched
+    expect(props.onDraftUsed).toHaveBeenCalledWith('page-1', assetFromPage1);
+    expect(screen.getByTestId('ai-page-draft-card-d-p2')).toBeInTheDocument();
+    expect(screen.getByTestId('ai-page-draft-status-d-p2')).toHaveTextContent('Sẵn sàng');
+    expect(screen.queryByTestId('ai-page-use-success')).not.toBeInTheDocument();
+  });
+
+  it('requires confirmation before Download original, skips API on cancel, and triggers downloadBlob on confirm', async () => {
+    const draft = makeDraft({ id: 'd-dl', status: 'Ready' });
+    const blob = new Blob(['raw-png'], { type: 'image/png' });
+    vi.mocked(aiImageDraftsService.listPageDrafts).mockResolvedValueOnce([draft]);
+    vi.mocked(aiImageDraftsService.downloadDraft).mockResolvedValueOnce({
+      blob,
+      fileName: 'ai-trang-1-1.png',
+    });
+
+    renderDrawer({ pageNumber: 1 });
+    const dlBtn = await screen.findByTestId('ai-page-draft-download-d-dl');
+
+    // Cancel -> neither downloadDraft nor downloadBlob called
+    fireEvent.click(dlBtn);
+    const modal = await screen.findByTestId('lucian-confirm-modal');
+    expect(modal).toHaveTextContent(/ghi lại.*nguồn AI.*Editor duyệt/i);
+    fireEvent.click(screen.getByTestId('confirm-cancel-btn'));
+    await waitFor(() => {
+      expect(screen.queryByTestId('lucian-confirm-modal')).not.toBeInTheDocument();
+    });
+    expect(aiImageDraftsService.downloadDraft).not.toHaveBeenCalled();
+    expect(downloadBlob).not.toHaveBeenCalled();
+
+    // Confirm -> called once + downloadBlob called
+    fireEvent.click(dlBtn);
+    await screen.findByTestId('lucian-confirm-modal');
+    fireEvent.click(screen.getByTestId('confirm-accept-btn'));
+
+    await waitFor(() => {
+      expect(aiImageDraftsService.downloadDraft).toHaveBeenCalledTimes(1);
+      expect(aiImageDraftsService.downloadDraft).toHaveBeenCalledWith('ser-1', 'd-dl', {
+        pageNumber: 1,
+        draftNumber: 1,
+      });
+      expect(downloadBlob).toHaveBeenCalledWith(blob, 'ai-trang-1-1.png');
+    });
+  });
+
+  it('renders ConfirmDialog above Drawer and Escape closes only the ConfirmDialog while restoring focus', async () => {
+    const draft = makeDraft({ id: 'd-esc', status: 'Ready', contentChanged: true });
+    vi.mocked(aiImageDraftsService.listPageDrafts).mockResolvedValueOnce([draft]);
+
+    const { props } = renderDrawer();
+    const useBtn = await screen.findByTestId('ai-page-draft-use-d-esc');
+    useBtn.focus();
+    fireEvent.click(useBtn);
+
+    const confirmModal = await screen.findByTestId('lucian-confirm-modal');
+    expect(confirmModal.className).toContain('z-[calc(var(--studio-z-modal)+1)]');
+
+    await act(async () => {
+      fireEvent.keyDown(document, { key: 'Escape' });
+    });
+
+    expect(screen.queryByTestId('lucian-confirm-modal')).not.toBeInTheDocument();
+    expect(props.onClose).not.toHaveBeenCalled();
+    expect(useBtn).toHaveFocus();
+  });
+
+  it('still calls downloadBlob once when page changes while downloadDraft is in flight, without touching new page state', async () => {
+    let resolveDownload!: (res: { blob: Blob; fileName: string }) => void;
+    const draftPage1 = makeDraft({ id: 'd-dl-p1', pageId: 'page-1', status: 'Ready' });
+    const draftPage2 = makeDraft({ id: 'd-dl-p2', pageId: 'page-2', status: 'Ready' });
+    const blob = new Blob(['raw-png'], { type: 'image/png' });
+
+    vi.mocked(aiImageDraftsService.listPageDrafts).mockImplementation(async (_c, pageId) =>
+      pageId === 'page-1' ? [draftPage1] : [draftPage2],
+    );
+    vi.mocked(aiImageDraftsService.downloadDraft).mockImplementation(
+      () =>
+        new Promise<{ blob: Blob; fileName: string }>((res) => {
+          resolveDownload = res;
+        }),
+    );
+
+    const { rerender, props } = renderDrawer({ pageId: 'page-1', pageNumber: 1 });
+    const dlBtn = await screen.findByTestId('ai-page-draft-download-d-dl-p1');
+    fireEvent.click(dlBtn);
+
+    await screen.findByTestId('lucian-confirm-modal');
+    fireEvent.click(screen.getByTestId('confirm-accept-btn'));
+
+    await waitFor(() => {
+      expect(aiImageDraftsService.downloadDraft).toHaveBeenCalledTimes(1);
+    });
+
+    // Switch to page-2 while page-1 download is still in flight
+    rerender(
+      <ConfirmProvider>
+        <ArtistAiPageDrawer {...props} pageId='page-2' pageNumber={2} />
+      </ConfirmProvider>,
+    );
+    await waitFor(() => {
+      expect(screen.getByTestId('ai-page-draft-card-d-dl-p2')).toBeInTheDocument();
+    });
+
+    await act(async () => {
+      resolveDownload({ blob, fileName: 'ai-trang-1-1.png' });
+    });
+
+    expect(downloadBlob).toHaveBeenCalledTimes(1);
+    expect(downloadBlob).toHaveBeenCalledWith(blob, 'ai-trang-1-1.png');
+    expect(screen.getByTestId('ai-page-draft-card-d-dl-p2')).toBeInTheDocument();
+    expect(screen.getByTestId('ai-page-draft-download-d-dl-p2')).toBeEnabled();
+    expect(screen.queryByTestId('ai-page-submit-error')).not.toBeInTheDocument();
   });
 });

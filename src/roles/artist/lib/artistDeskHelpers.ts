@@ -278,6 +278,41 @@ export function resolveArtworkVersionStripSlot(params: {
   return isSidebarDrawerOpen ? 'bottom' : 'inspector';
 }
 
+/**
+ * Luật mặc định chọn tab 'page' hay 'panel' khi Artist chưa tự bấm chọn chế độ cho trang.
+ * Trang có ảnh cả trang cùng công đoạn với createdAt >= mọi ảnh khung (và không có ảnh khung chờ lưu)
+ * mặc định hiện ảnh cả trang để khớp bản Backend chọn khi phát hành.
+ */
+export function resolveDefaultArtworkUploadMode(params: {
+  stageArtworks: ReadonlyArray<{ panelId?: string | null; createdAt?: string | null }>;
+  hasPersistedPanels: boolean;
+  hasPendingPanelUpload: boolean;
+}): 'page' | 'panel' {
+  const { stageArtworks, hasPersistedPanels, hasPendingPanelUpload } = params;
+  if (!hasPersistedPanels) return 'page';
+  if (hasPendingPanelUpload || stageArtworks.length === 0) return 'panel';
+
+  let latestPageCreatedAt: number | null = null;
+  let latestPanelCreatedAt: number | null = null;
+
+  for (const art of stageArtworks) {
+    const ts = art.createdAt ? Date.parse(art.createdAt) : Number.NaN;
+    if (!art.panelId) {
+      if (latestPageCreatedAt === null || (!Number.isNaN(ts) && ts > latestPageCreatedAt)) {
+        latestPageCreatedAt = Number.isNaN(ts) ? Number.NEGATIVE_INFINITY : ts;
+      }
+    } else if (latestPanelCreatedAt === null || (!Number.isNaN(ts) && ts > latestPanelCreatedAt)) {
+      latestPanelCreatedAt = Number.isNaN(ts) ? Number.NEGATIVE_INFINITY : ts;
+    }
+  }
+
+  if (latestPageCreatedAt === null) return 'panel';
+  if (latestPanelCreatedAt === null) return 'page';
+  if (!Number.isFinite(latestPageCreatedAt)) return 'panel';
+  if (!Number.isFinite(latestPanelCreatedAt)) return 'page';
+  return latestPageCreatedAt >= latestPanelCreatedAt ? 'page' : 'panel';
+}
+
 export const DEFAULT_CANVAS_WIDTH_PX = 1200;
 export const DEFAULT_CANVAS_HEIGHT_PX = 1697;
 export const DEFAULT_CANVAS_HEIGHT_OVER_WIDTH = 1.414;

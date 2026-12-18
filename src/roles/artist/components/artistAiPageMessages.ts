@@ -438,13 +438,26 @@ export function mapEstimateBlock(
   };
 }
 
-/** Ánh xạ lỗi API 4xx/5xx khi tạo hoặc vẽ lại nháp. */
+/** Ánh xạ lỗi API 4xx/5xx khi tạo, vẽ lại, dùng hoặc tải nháp. */
 export function mapApiErrorToMessages(
   error: unknown,
   ctx: AiPageMessageContext = {},
+  draft?: Pick<AiImageDraftDto, 'triesUsed' | 'triesLimit'>,
 ): MappedAiPageMessage[] {
   if (error instanceof AiImageApiError) {
-    const details = error.details;
+    if (Array.isArray(error.details) && error.details.length > 0) {
+      const issues = error.details.filter(
+        (item): item is AiImageCheckIssue =>
+          Boolean(item) &&
+          typeof item === 'object' &&
+          ('code' in item || 'message' in item || 'panelId' in item),
+      );
+      if (issues.length > 0) {
+        return issues.map((issue) => mapDraftCheckIssue(issue, 'blocking', draft ?? {}, ctx));
+      }
+    }
+
+    const details = error.details && !Array.isArray(error.details) ? error.details : undefined;
     const mergedCtx: AiPageMessageContext = {
       ...ctx,
       remainingTokens:

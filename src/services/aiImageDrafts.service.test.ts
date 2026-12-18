@@ -294,4 +294,119 @@ describe('aiImageDraftsService (TASK-425.10 / TASK-425.20)', () => {
       aiImageDraftsService.createPageDraft('chap-1', 'page-1', { stageId: 'st-pencil' }),
     ).rejects.toMatchObject({ status: 409, code: 'CONFLICT', details: undefined });
   });
+
+  it('calls useDraft with optional acceptOutdatedContent and maps 409 AI_DRAFT_OUTDATED / check-issue details', async () => {
+    vi.mocked(axiosClient.post).mockResolvedValueOnce({
+      data: { id: 'asset-ref-1', versionNumber: 3, fileName: 'ai-page.png' },
+    });
+    const usedDefault = await aiImageDraftsService.useDraft('ser-1', 'draft-1');
+    expect(usedDefault.id).toBe('asset-ref-1');
+    expect(axiosClient.post).toHaveBeenCalledWith('/series/ser-1/ai-image-drafts/draft-1/use', {});
+
+    vi.mocked(axiosClient.post).mockResolvedValueOnce({
+      data: { id: 'asset-ref-2', versionNumber: 4, fileName: 'ai-page.png' },
+    });
+    const usedAccepted = await aiImageDraftsService.useDraft('ser-1', 'draft-1', {
+      acceptOutdatedContent: true,
+    });
+    expect(usedAccepted.versionNumber).toBe(4);
+    expect(axiosClient.post).toHaveBeenLastCalledWith('/series/ser-1/ai-image-drafts/draft-1/use', {
+      acceptOutdatedContent: true,
+    });
+
+    vi.mocked(axiosClient.post).mockRejectedValueOnce({
+      response: {
+        status: 409,
+        data: { code: 'AI_DRAFT_OUTDATED', error: 'Kịch bản trang đã đổi.' },
+      },
+    });
+    await expect(aiImageDraftsService.useDraft('ser-1', 'draft-1')).rejects.toMatchObject({
+      status: 409,
+      code: 'AI_DRAFT_OUTDATED',
+      message: 'Kịch bản trang đã đổi.',
+    });
+
+    vi.mocked(axiosClient.post).mockRejectedValueOnce({
+      response: {
+        status: 409,
+        data: {
+          code: 'CONFLICT',
+          error: 'Nháp không đạt kiểm tra.',
+          details: [{ code: 'SLOT_EMPTY', message: 'Empty slot', panelId: 'pan-1' }],
+        },
+      },
+    });
+    await expect(aiImageDraftsService.useDraft('ser-1', 'draft-1')).rejects.toMatchObject({
+      status: 409,
+      code: 'CONFLICT',
+      details: [{ code: 'SLOT_EMPTY', message: 'Empty slot', panelId: 'pan-1' }],
+    });
+  });
+
+  it('calls downloadDraft, extracts Content-Disposition or mime fallback filename, and decodes 409 blob errors', async () => {
+    const pngBlob = new Blob(['png-data'], { type: 'image/png' });
+    vi.mocked(axiosClient.post).mockResolvedValueOnce({
+      data: pngBlob,
+      headers: { 'content-disposition': 'attachment; filename="trang-1-ban-2.png"' },
+    });
+    const withQuotedHeader = await aiImageDraftsService.downloadDraft('ser-1', 'draft-1', {
+      pageNumber: 1,
+      draftNumber: 2,
+    });
+    expect(axiosClient.post).toHaveBeenCalledWith(
+      '/series/ser-1/ai-image-drafts/draft-1/download',
+      null,
+      { responseType: 'blob' },
+    );
+    expect(withQuotedHeader).toEqual({ blob: pngBlob, fileName: 'trang-1-ban-2.png' });
+
+    vi.mocked(axiosClient.post).mockResolvedValueOnce({
+      data: pngBlob,
+      headers: {
+        'content-disposition':
+          "attachment; filename=fallback.png; filename*=UTF-8''ai%20trang%203.png",
+      },
+    });
+    const withUtf8Header = await aiImageDraftsService.downloadDraft('ser-1', 'draft-1');
+    expect(withUtf8Header.fileName).toBe('ai trang 3.png');
+
+    const webpBlob = new Blob(['webp-data'], { type: 'image/webp' });
+    vi.mocked(axiosClient.post).mockResolvedValueOnce({
+      data: webpBlob,
+      headers: {},
+    });
+    const withWebpFallback = await aiImageDraftsService.downloadDraft('ser-1', 'draft-1', {
+      pageNumber: 5,
+      draftNumber: 3,
+    });
+    expect(withWebpFallback.fileName).toBe('ai-trang-5-3.webp');
+
+    const jpgBlob = new Blob(['jpg-data'], { type: 'image/jpeg' });
+    vi.mocked(axiosClient.post).mockResolvedValueOnce({
+      data: jpgBlob,
+      headers: {},
+    });
+    const withJpgFallback = await aiImageDraftsService.downloadDraft('ser-1', 'draft-1', {
+      pageNumber: 2,
+      draftNumber: 1,
+    });
+    expect(withJpgFallback.fileName).toBe('ai-trang-2-1.jpg');
+
+    const errorJsonBlob = {
+      text: vi.fn().mockResolvedValue(
+        JSON.stringify({
+          code: 'CONFLICT',
+          error: 'Bản đã duyệt bước trước đã đổi.',
+        }),
+      ),
+    };
+    vi.mocked(axiosClient.post).mockRejectedValueOnce({
+      response: { status: 409, data: errorJsonBlob },
+    });
+    await expect(aiImageDraftsService.downloadDraft('ser-1', 'draft-1')).rejects.toMatchObject({
+      status: 409,
+      code: 'CONFLICT',
+      message: 'Bản đã duyệt bước trước đã đổi.',
+    });
+  });
 });
