@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   ImageIcon,
   MapPin,
+  Milestone,
   Palette,
   PenTool,
   Plus,
@@ -62,6 +63,7 @@ const categoryIcon = (category: BibleEntity['category']) => {
   if (category === 'characters') return User;
   if (category === 'locations') return MapPin;
   if (category === 'terminology') return Wrench;
+  if (category === 'plot') return Milestone;
   return ShieldCheck;
 };
 

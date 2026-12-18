@@ -1393,4 +1393,56 @@ describe('SeriesBibleView UX/UI improvements', () => {
       expect(screen.queryByTestId('glossary-save-entry-loc-1')).not.toBeInTheDocument();
     });
   });
+
+  describe('PlotFact filter tab', () => {
+    it('lọc mục PlotFact vào tab riêng thay vì gộp chung tab thuật ngữ', async () => {
+      const plotEntry = {
+        id: 'entry-plot-1',
+        seriesBibleId: 'bible-1',
+        category: 'PlotFact',
+        code: 'PLT-01',
+        name: 'Lời thề Huyết Nguyệt',
+        description: 'Sự kiện mở màn cuộc chiến.',
+        detailsJson: '{}',
+        priority: 1,
+        strictCheck: false,
+        isActive: true,
+        createdAt: '2026-10-15T00:00:00Z',
+        effectiveRevision: null,
+      };
+      const termEntry = {
+        id: 'entry-term-1',
+        seriesBibleId: 'bible-1',
+        category: 'Terminology',
+        code: 'TRM-01',
+        name: 'Huyền Thiết',
+        description: 'Kim loại hiếm.',
+        detailsJson: '{}',
+        priority: 1,
+        strictCheck: false,
+        isActive: true,
+        createdAt: '2026-10-15T00:00:00Z',
+        effectiveRevision: null,
+      };
+
+      (bibleService.getSeriesBible as any).mockResolvedValue({
+        id: 'bible-1',
+        seriesId: 'series-123',
+        entries: [plotEntry, termEntry],
+      });
+
+      render(<SeriesBibleView activeProject={mockSeries as any} onShowToast={vi.fn()} />);
+
+      const plotTab = await screen.findByTestId('tab-category-plot');
+      const termTab = screen.getByTestId('tab-category-terminology');
+
+      fireEvent.click(plotTab);
+      expect(await screen.findByText('Lời thề Huyết Nguyệt')).toBeInTheDocument();
+      expect(screen.queryByText('Huyền Thiết')).not.toBeInTheDocument();
+
+      fireEvent.click(termTab);
+      expect(await screen.findByText('Huyền Thiết')).toBeInTheDocument();
+      expect(screen.queryByText('Lời thề Huyết Nguyệt')).not.toBeInTheDocument();
+    });
+  });
 });

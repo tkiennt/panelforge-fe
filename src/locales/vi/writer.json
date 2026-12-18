@@ -878,12 +878,28 @@
     "deleteChapterBtn": "Xoá chương",
     "story": {
       "label": "Arc và tuyến truyện của chương",
+      "metaLabel": "Tiền đề Series và dàn ý chương",
       "arc": "Arc",
       "opened": "Mở ở chương này",
       "progress": "Tiến triển",
       "payoff": "Trả ở chương này",
       "due": "Dự kiến trả",
-      "carried": "Mang qua, chưa chạm"
+      "carried": "Mang qua, chưa chạm",
+      "seriesPremise": "Tiền đề Series",
+      "chapterOutline": "Dàn ý chương",
+      "emptyPremise": "Chưa có tiền đề",
+      "emptyOutline": "Chưa có dàn ý",
+      "editPremise": "Sửa tiền đề Series",
+      "editOutline": "Sửa dàn ý chương",
+      "premisePlaceholder": "Tóm tắt tiền đề, xung đột trung tâm và hướng đi của Series...",
+      "outlinePlaceholder": "Tóm tắt diễn biến chính của chương này...",
+      "lockedReadOnly": "Đã khóa",
+      "cancelBtn": "Hủy",
+      "saveBtn": "Lưu",
+      "saveFailed": "Không thể lưu thay đổi.",
+      "outlineConflictTitle": "Dữ liệu chương đã thay đổi",
+      "outlineConflictDesc": "Phiên bản chương trên máy chủ đã được cập nhật bởi người khác. Tải lại để xem bản mới nhất trước khi lưu.",
+      "reloadBtn": "Tải lại"
     }
   },
   "panelMode": {

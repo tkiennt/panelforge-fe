@@ -38,6 +38,7 @@ import {
   Lightbulb,
   MoreHorizontal,
   Languages,
+  Milestone,
 } from 'lucide-react';
 import { BibleEntity, MangaProject, normalizeWorkspaceRole } from '@/types';
 import {
@@ -241,7 +242,9 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
     if (tabParam === 'review') return 'review';
     if (
       tabParam &&
-      ['characters', 'locations', 'terminology', 'style', 'glossary', 'all'].includes(tabParam)
+      ['characters', 'locations', 'terminology', 'plot', 'style', 'glossary', 'all'].includes(
+        tabParam,
+      )
     ) {
       return tabParam;
     }
@@ -413,7 +416,9 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
       setActiveTab('review');
     } else if (
       tabParam &&
-      ['all', 'characters', 'locations', 'terminology', 'style', 'glossary'].includes(tabParam)
+      ['all', 'characters', 'locations', 'terminology', 'plot', 'style', 'glossary'].includes(
+        tabParam,
+      )
     ) {
       setActiveTab(tabParam);
     }
@@ -1228,6 +1233,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
       characters: 0,
       locations: 0,
       terminology: 0,
+      plot: 0,
       style: 0,
     };
     localEntities.forEach((item) => {
@@ -1311,6 +1317,8 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
         return t('bible.view.searchPlaceholderLocations', 'Tìm tên, mã hoặc mô tả địa điểm...');
       case 'terminology':
         return t('bible.view.searchPlaceholderTerminology', 'Tìm thuật ngữ, đạo cụ, cốt truyện...');
+      case 'plot':
+        return t('bible.view.searchPlaceholderPlot', 'Tìm tình tiết cốt truyện...');
       case 'style':
         return t('bible.view.searchPlaceholderStyle', 'Tìm quy tắc mỹ thuật, phong cách...');
       default:
@@ -1629,6 +1637,23 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                   </button>
                   <button
                     type='button'
+                    onClick={() => setActiveTab('plot')}
+                    className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
+                      activeTab === 'plot'
+                        ? 'bg-studio-paper-pure font-semibold text-studio-ink shadow-xs'
+                        : `text-stone-600 hover:text-stone-900 ${categoryCounts.plot === 0 ? 'opacity-50' : ''}`
+                    }`}
+                    data-testid='tab-category-plot'
+                  >
+                    <Milestone
+                      className={`w-3.5 h-3.5 ${activeTab === 'plot' ? 'text-orange-600' : 'text-studio-ink-subtle'}`}
+                    />
+                    <span>
+                      {t('bible.view.tabPlot', 'Cốt truyện')} ({categoryCounts.plot})
+                    </span>
+                  </button>
+                  <button
+                    type='button'
                     onClick={() => setActiveTab('style')}
                     className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
                       activeTab === 'style'
@@ -1884,7 +1909,9 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                         ? t('bible.view.listLabelLocations', 'DANH SÁCH ĐỊA ĐIỂM')
                         : activeTab === 'terminology'
                           ? t('bible.view.listLabelProps', 'DANH SÁCH ĐẠO CỤ & VŨ KHÍ')
-                          : activeTab === 'style'
+                          : activeTab === 'plot'
+                            ? t('bible.view.listLabelPlot', 'DANH SÁCH TÌNH TIẾT CỐT TRUYỆN')
+                            : activeTab === 'style'
                             ? t('bible.view.listLabelRules', 'DANH SÁCH QUY TẮC')
                             : t('bible.view.listLabelAll', 'TẤT CẢ THỰC THỂ')}
                   </span>
@@ -2137,6 +2164,8 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                             <MapPin className='w-6 h-6' />
                           ) : selectedEntity.category === 'terminology' ? (
                             <Wrench className='w-6 h-6' />
+                          ) : selectedEntity.category === 'plot' ? (
+                            <Milestone className='w-6 h-6' />
                           ) : (
                             <ShieldCheck className='w-6 h-6' />
                           )}
