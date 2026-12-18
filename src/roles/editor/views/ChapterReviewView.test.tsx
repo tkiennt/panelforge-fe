@@ -414,6 +414,7 @@ describe('ChapterReviewView Component', () => {
         {
           id: 'grid-cell-ink-p1',
           pipelineStageId: 'stage-ink',
+          currentSubmissionId: 'sub-ink-1',
           pageId: 'page-1',
           status: 'Submitted',
           lotId: 'lot-ink',
@@ -472,7 +473,12 @@ describe('ChapterReviewView Component', () => {
       // 1) Duyệt ô gọi approveStageTask + refetch getTaskGrid
       fireEvent.click(screen.getByTestId('gate2-approve-cell-grid-cell-ink-p1'));
       await waitFor(() => {
-        expect(approveStageTaskMock).toHaveBeenCalledWith('chap-1', 'grid-cell-ink-p1', undefined);
+        expect(approveStageTaskMock).toHaveBeenCalledWith(
+          'chap-1',
+          'grid-cell-ink-p1',
+          'sub-ink-1',
+          undefined,
+        );
         expect(getTaskGridMock).toHaveBeenCalledTimes(2);
         expect(
           screen.getByTestId('gate2-request-changes-toggle-grid-cell-ink-p1'),
@@ -641,7 +647,12 @@ describe('ChapterReviewView Component', () => {
     await user.click(within(suggestion).getByRole('button', { name: 'Duyệt trang' }));
 
     await waitFor(() =>
-      expect(assignmentService.approveStageTask).toHaveBeenCalledWith('chap-1', 'page-task-1', 'sub-letter-1'),
+      expect(assignmentService.approveStageTask).toHaveBeenCalledWith(
+        'chap-1',
+        'page-task-1',
+        'sub-letter-1',
+        undefined,
+      ),
     );
     expect(assignmentService.approveStageTask).toHaveBeenCalledOnce();
   });
