@@ -160,3 +160,265 @@ export function buildBoundingBoxJson(
     borderless: extra?.borderless,
   });
 }
+
+export type StrictBoundingBoxErrorCode =
+  | 'PANEL_BOX_INVALID'
+  | 'PANEL_UNIT_AMBIGUOUS'
+  | 'PANEL_ZERO_AREA'
+  | 'PANEL_NOT_RECTANGULAR'
+  | 'PANEL_BORDERLESS';
+
+export interface StrictNormalizedBox {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export type ParseStrictBoundingBoxResult =
+  { ok: true; box: StrictNormalizedBox } | { ok: false; code: StrictBoundingBoxErrorCode };
+
+const STRICT_EDGE_EPSILON = 1e-6;
+const STRICT_DUAL_TOLERANCE_PX = 1.5;
+const STRICT_DUAL_EPSILON = 1e-9;
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
+function isPositiveFinite(value: unknown): value is number {
+  return isFiniteNumber(value) && value > 0;
+}
+
+function normalizeZero(value: number): number {
+  return value === 0 ? 0 : value;
+}
+
+function readRawRect(obj: Record<string, unknown>): StrictNormalizedBox | null {
+  const x = obj.x;
+  const y = obj.y;
+  const w = obj.width !== undefined && obj.width !== null ? obj.width : obj.w;
+  const h = obj.height !== undefined && obj.height !== null ? obj.height : obj.h;
+  if (!isFiniteNumber(x) || !isFiniteNumber(y) || !isFiniteNumber(w) || !isFiniteNumber(h)) {
+    return null;
+  }
+  return {
+    x: normalizeZero(x),
+    y: normalizeZero(y),
+    w: normalizeZero(w),
+    h: normalizeZero(h),
+  };
+}
+
+function isWithinNormalizedBounds(box: StrictNormalizedBox): boolean {
+  return (
+    box.x >= 0 &&
+    box.y >= 0 &&
+    box.w >= 0 &&
+    box.h >= 0 &&
+    box.x <= 1 &&
+    box.y <= 1 &&
+    box.w <= 1 &&
+    box.h <= 1 &&
+    box.x + box.w <= 1 + STRICT_EDGE_EPSILON &&
+    box.y + box.h <= 1 + STRICT_EDGE_EPSILON
+  );
+}
+
+function resolvePxDenominator(rawVal: unknown, fallbackPx: number): number | null {
+  if (rawVal !== undefined && rawVal !== null) {
+    return isPositiveFinite(rawVal) ? rawVal : null;
+  }
+  return fallbackPx;
+}
+
+/**
+ * Đọc và kiểm tra một khung panel theo cùng quy tắc nghiêm ngặt với PageGeometry.Read ở Backend.
+ * Chỉ dùng cho AI và ghim; trả về toạ độ 0–1 theo trang hoặc mã lỗi theo thứ tự ưu tiên cố định.
+ */
+export function parseStrictBoundingBox(
+  json: string | null | undefined,
+  pageWidthPx: number,
+  pageHeightPx: number,
+): ParseStrictBoundingBoxResult {
+  if (!isPositiveFinite(pageWidthPx) || !isPositiveFinite(pageHeightPx)) {
+    return { ok: false, code: 'PANEL_BOX_INVALID' };
+  }
+  if (typeof json !== 'string' || !json.trim()) {
+    return { ok: false, code: 'PANEL_BOX_INVALID' };
+  }
+
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(json);
+  } catch {
+    return { ok: false, code: 'PANEL_BOX_INVALID' };
+  }
+
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    return { ok: false, code: 'PANEL_BOX_INVALID' };
+  }
+
+  const root = parsed as Record<string, unknown>;
+  if (root.unit !== undefined && root.unit !== null && typeof root.unit !== 'string') {
+    return { ok: false, code: 'PANEL_BOX_INVALID' };
+  }
+  if (
+    root.coordinateSpace !== undefined &&
+    root.coordinateSpace !== null &&
+    typeof root.coordinateSpace !== 'string'
+  ) {
+    return { ok: false, code: 'PANEL_BOX_INVALID' };
+  }
+  if (root.corners !== undefined && root.corners !== null && !Array.isArray(root.corners)) {
+    return { ok: false, code: 'PANEL_BOX_INVALID' };
+  }
+
+  const unitStr = typeof root.unit === 'string' ? root.unit.trim().toLowerCase() : '';
+  const spaceStr =
+    typeof root.coordinateSpace === 'string' ? root.coordinateSpace.trim().toLowerCase() : '';
+  const hasUnitLabel = unitStr.length > 0;
+  const hasSpaceLabel = spaceStr.length > 0;
+
+  const hasNormalized = root.normalized !== undefined && root.normalized !== null;
+  let normRaw: StrictNormalizedBox | null = null;
+  let normLabelValid = false;
+
+  if (hasNormalized) {
+    if (typeof root.normalized !== 'object' || Array.isArray(root.normalized)) {
+      return { ok: false, code: 'PANEL_BOX_INVALID' };
+    }
+    const normObj = root.normalized as Record<string, unknown>;
+    normRaw = readRawRect(normObj);
+    if (!normRaw || !isWithinNormalizedBounds(normRaw)) {
+      return { ok: false, code: 'PANEL_BOX_INVALID' };
+    }
+    if (
+      normObj.coordinateSpace !== undefined &&
+      normObj.coordinateSpace !== null &&
+      typeof normObj.coordinateSpace !== 'string'
+    ) {
+      return { ok: false, code: 'PANEL_BOX_INVALID' };
+    }
+    const normSpaceStr =
+      typeof normObj.coordinateSpace === 'string'
+        ? normObj.coordinateSpace.trim().toLowerCase()
+        : '';
+    normLabelValid = normSpaceStr === 'page' || normSpaceStr === 'page-normalized';
+  }
+
+  let ambiguous = false;
+  let rootBox: StrictNormalizedBox | null = null;
+
+  const parseRootLabeled = (): StrictBoundingBoxErrorCode | null => {
+    const rootRaw = readRawRect(root);
+    if (!rootRaw) {
+      return 'PANEL_BOX_INVALID';
+    }
+    if (rootRaw.x < 0 || rootRaw.y < 0 || rootRaw.w < 0 || rootRaw.h < 0) {
+      return 'PANEL_BOX_INVALID';
+    }
+    if ((!hasUnitLabel && !hasSpaceLabel) || (hasUnitLabel && hasSpaceLabel)) {
+      ambiguous = true;
+      return null;
+    }
+
+    if (hasUnitLabel) {
+      if (unitStr === 'px') {
+        const refW = resolvePxDenominator(root.pageWidthPx, pageWidthPx);
+        const refH = resolvePxDenominator(root.pageHeightPx, pageHeightPx);
+        if (refW === null || refH === null) {
+          return 'PANEL_BOX_INVALID';
+        }
+        const cand: StrictNormalizedBox = {
+          x: normalizeZero(rootRaw.x / refW),
+          y: normalizeZero(rootRaw.y / refH),
+          w: normalizeZero(rootRaw.w / refW),
+          h: normalizeZero(rootRaw.h / refH),
+        };
+        if (!isWithinNormalizedBounds(cand)) {
+          return 'PANEL_BOX_INVALID';
+        }
+        rootBox = cand;
+        return null;
+      }
+
+      if (unitStr === '%' || unitStr === 'percent') {
+        if (rootRaw.x > 100 || rootRaw.y > 100 || rootRaw.w > 100 || rootRaw.h > 100) {
+          return 'PANEL_BOX_INVALID';
+        }
+        const cand: StrictNormalizedBox = {
+          x: normalizeZero(rootRaw.x / 100),
+          y: normalizeZero(rootRaw.y / 100),
+          w: normalizeZero(rootRaw.w / 100),
+          h: normalizeZero(rootRaw.h / 100),
+        };
+        if (!isWithinNormalizedBounds(cand)) {
+          return 'PANEL_BOX_INVALID';
+        }
+        rootBox = cand;
+        return null;
+      }
+
+      ambiguous = true;
+      return null;
+    }
+
+    if (spaceStr === 'page-normalized') {
+      if (!isWithinNormalizedBounds(rootRaw)) {
+        return 'PANEL_BOX_INVALID';
+      }
+      rootBox = rootRaw;
+      return null;
+    }
+
+    ambiguous = true;
+    return null;
+  };
+
+  let box: StrictNormalizedBox;
+  if (!hasNormalized) {
+    const rootErr = parseRootLabeled();
+    if (rootErr) {
+      return { ok: false, code: rootErr };
+    }
+    if (ambiguous || !rootBox) {
+      return { ok: false, code: 'PANEL_UNIT_AMBIGUOUS' };
+    }
+    box = rootBox;
+  } else {
+    if (hasUnitLabel || hasSpaceLabel) {
+      const rootErr = parseRootLabeled();
+      if (rootErr) {
+        return { ok: false, code: rootErr };
+      }
+    }
+    if (!normLabelValid || ambiguous || !normRaw) {
+      return { ok: false, code: 'PANEL_UNIT_AMBIGUOUS' };
+    }
+    if (rootBox !== null) {
+      const maxDiff = Math.max(
+        Math.abs(rootBox.x * pageWidthPx - normRaw.x * pageWidthPx),
+        Math.abs(rootBox.y * pageHeightPx - normRaw.y * pageHeightPx),
+        Math.abs((rootBox.x + rootBox.w) * pageWidthPx - (normRaw.x + normRaw.w) * pageWidthPx),
+        Math.abs((rootBox.y + rootBox.h) * pageHeightPx - (normRaw.y + normRaw.h) * pageHeightPx),
+      );
+      if (maxDiff > STRICT_DUAL_TOLERANCE_PX + STRICT_DUAL_EPSILON) {
+        return { ok: false, code: 'PANEL_UNIT_AMBIGUOUS' };
+      }
+    }
+    box = normRaw;
+  }
+
+  if (box.w === 0 || box.h === 0) {
+    return { ok: false, code: 'PANEL_ZERO_AREA' };
+  }
+  if (Array.isArray(root.corners) && root.corners.length > 0) {
+    return { ok: false, code: 'PANEL_NOT_RECTANGULAR' };
+  }
+  if (root.borderless === true) {
+    return { ok: false, code: 'PANEL_BORDERLESS' };
+  }
+
+  return { ok: true, box };
+}

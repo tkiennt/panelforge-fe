@@ -31,10 +31,11 @@ import {
   getPanelRectCoords,
 } from '@/roles/producer/lib/chapterRead';
 import type { TaskStatus } from '@/shared/ui/dashboard/statusTokens';
-import type { StageTaskDto, TaskGridStageDto } from '@/types';
+import type { PanelDto, StageTaskDto, TaskGridStageDto } from '@/types';
 import { ChapterReviewBar } from './ChapterReviewBar';
 import { renderLetteredPage } from '@/shared/features/chapter-reader/letteredPage';
 import { useScriptPanelAlignment } from './scriptPanelAlignment';
+import { findPanelAtPoint } from '@/shared/features/series-reader/useChapterPagesLoader';
 import { Spinner } from '@/shared/ui';
 
 /** Khoảng cách tối thiểu giữa hai nhóm kịch bản khung liền nhau (px). */
@@ -71,6 +72,8 @@ export interface ReadTabProps {
 interface PinDraft {
   pageId: string;
   pageNumber: number;
+  pageWidthPx?: number;
+  pageHeightPx?: number;
   pinX: number;
   pinY: number;
   message: string;
@@ -455,13 +458,32 @@ export const ReadTab: React.FC<ReadTabProps> = ({
   });
 
   const addPinMutation = useMutation({
-    mutationFn: (draft: PinDraft) =>
-      pageCommentService.create(chapter.id, {
+    mutationFn: async (draft: PinDraft) => {
+      let targetPanels: PanelDto[] = [];
+      try {
+        const fetched = await queryClient.fetchQuery({
+          queryKey: ['pages', draft.pageId, 'panels'],
+          queryFn: () => panelService.getPanelsByPage(draft.pageId),
+          staleTime: 30_000,
+          retry: false,
+        });
+        targetPanels = Array.isArray(fetched) ? fetched : [];
+      } catch {
+        // Không để lỗi tải khung chặn việc ghim góp ý; rơi về ghim cấp trang.
+        targetPanels = [];
+      }
+      const pageW = draft.pageWidthPx && draft.pageWidthPx > 0 ? draft.pageWidthPx : 1200;
+      const pageH = draft.pageHeightPx && draft.pageHeightPx > 0 ? draft.pageHeightPx : 1800;
+      const validTargetPanels = targetPanels.filter((p) => hasValidBoundingBox(p.boundingBox));
+      const hitPanel = findPanelAtPoint(validTargetPanels, draft.pinX, draft.pinY, pageW, pageH);
+      return pageCommentService.create(chapter.id, {
         pageId: draft.pageId,
+        ...(hitPanel ? { panelId: hitPanel.id } : {}),
         pinX: draft.pinX,
         pinY: draft.pinY,
         message: draft.message.trim(),
-      }),
+      });
+    },
     onSuccess: () => {
       setPinDraft(null);
       setPinError(null);
@@ -477,9 +499,16 @@ export const ReadTab: React.FC<ReadTabProps> = ({
 
   const handlePlacePin = (page: PageDto, pinX: number, pinY: number) => {
     setPinError(null);
+    void queryClient.prefetchQuery({
+      queryKey: ['pages', page.id, 'panels'],
+      queryFn: () => panelService.getPanelsByPage(page.id),
+      staleTime: 30_000,
+    });
     setPinDraft((prev) => ({
       pageId: page.id,
       pageNumber: page.pageNumber,
+      pageWidthPx: page.widthPx,
+      pageHeightPx: page.heightPx,
       pinX,
       pinY,
       // Dời ghim trên cùng trang thì giữ nội dung đang gõ
