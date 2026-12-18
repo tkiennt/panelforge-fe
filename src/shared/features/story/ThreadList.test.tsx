@@ -116,7 +116,7 @@ describe('Plot threads in the story outline', () => {
     localStorage.setItem('panelforge_lang', 'en');
   });
 
-  it('lists beats in reading order with retracted beats struck through, read-only for an editor', async () => {
+  it('lists beats in reading order with retracted beats struck through, hiding writer-only status controls for an editor', async () => {
     show('EDITOR');
     await screen.findByText('The locket');
     const beats = screen.getAllByRole('listitem').filter((li) => li.closest('ol'));
@@ -128,7 +128,9 @@ describe('Plot threads in the story outline', () => {
     expect(screen.getByText('Flashback')).toBeVisible();
     expect(screen.getByText(/Red herring/).closest('span')).toHaveClass('line-through');
     expect(screen.getByText('Mira')).toBeVisible();
-    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Create thread' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Abandon' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Edit thread' })).toBeVisible();
   });
 
   it('creates a thread anchored to a setup chapter', async () => {

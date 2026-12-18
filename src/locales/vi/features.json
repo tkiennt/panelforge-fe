@@ -80,6 +80,28 @@
       "entry": "Mục Bible {name}",
       "appearsIn": "Xuất hiện ở {chapter}"
     },
+    "activity": {
+      "openFor": "Hoạt động: {title}",
+      "title": "Hoạt động",
+      "tabsLabel": "Hoạt động cốt truyện",
+      "historyTab": "Lịch sử",
+      "commentsTab": "Góp ý",
+      "emptyHistory": "Chưa có lịch sử thay đổi",
+      "initialVersion": "Bản đầu tiên",
+      "changedFields": "Thay đổi: {fields}",
+      "revertedBadge": "Hoàn tác",
+      "revertToThis": "Hoàn tác về bản này",
+      "revertConfirm": "Hoàn tác mục này về bản đã chọn?",
+      "emptyComments": "Chưa có góp ý",
+      "resolvedBy": "Đã xong · {name}",
+      "resolve": "Đánh dấu xong",
+      "replyPlaceholder": "Viết trả lời...",
+      "replySubmit": "Trả lời",
+      "newCommentLabel": "Góp ý mới",
+      "newCommentPlaceholder": "Thêm góp ý...",
+      "newCommentSubmit": "Gửi góp ý",
+      "commentCounter": "{count} / 2000"
+    },
     "beat": {
       "Setup": "Thiết lập",
       "Hint": "Gợi ý",
