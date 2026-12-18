@@ -1033,6 +1033,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
         catPayload = 'Location';
       else if (newEntity.category === 'prop') catPayload = 'Prop';
       else if (newEntity.category === 'terminology') catPayload = 'Terminology';
+      else if (newEntity.category === 'plot') catPayload = 'PlotFact';
       else if (newEntity.category === 'style' || newEntity.category === 'rule')
         catPayload = 'StyleRule';
 
@@ -1567,108 +1568,35 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                   className='inline-flex p-1 rounded-lg bg-studio-hover border border-studio-line-soft/80 text-xs flex-wrap gap-0.5'
                   data-testid='bible-sidebar'
                 >
-                  <button
-                    type='button'
-                    onClick={() => setActiveTab('all')}
-                    className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
-                      activeTab === 'all'
-                        ? 'bg-studio-paper-pure font-semibold text-studio-ink shadow-xs'
-                        : `text-stone-600 hover:text-stone-900 ${categoryCounts.all === 0 ? 'opacity-50' : ''}`
-                    }`}
-                    data-testid='tab-category-all'
-                  >
-                    <LayoutGrid
-                      className={`w-3.5 h-3.5 ${activeTab === 'all' ? 'text-orange-600' : 'text-studio-ink-subtle'}`}
-                    />
-                    <span>
-                      {t('bible.view.tabAll', 'Tất cả')} ({categoryCounts.all})
-                    </span>
-                  </button>
-                  <button
-                    type='button'
-                    onClick={() => setActiveTab('characters')}
-                    className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
-                      activeTab === 'characters'
-                        ? 'bg-studio-paper-pure font-semibold text-studio-ink shadow-xs'
-                        : `text-stone-600 hover:text-stone-900 ${categoryCounts.characters === 0 ? 'opacity-50' : ''}`
-                    }`}
-                    data-testid='tab-category-characters'
-                  >
-                    <User
-                      className={`w-3.5 h-3.5 ${activeTab === 'characters' ? 'text-orange-600' : 'text-studio-ink-subtle'}`}
-                    />
-                    <span>
-                      {t('bible.view.tabCharacters', 'Nhân vật')} ({categoryCounts.characters})
-                    </span>
-                  </button>
-                  <button
-                    type='button'
-                    onClick={() => setActiveTab('locations')}
-                    className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
-                      activeTab === 'locations'
-                        ? 'bg-studio-paper-pure font-semibold text-studio-ink shadow-xs'
-                        : `text-stone-600 hover:text-stone-900 ${categoryCounts.locations === 0 ? 'opacity-50' : ''}`
-                    }`}
-                    data-testid='tab-category-locations'
-                  >
-                    <MapPin
-                      className={`w-3.5 h-3.5 ${activeTab === 'locations' ? 'text-orange-600' : 'text-studio-ink-subtle'}`}
-                    />
-                    <span>
-                      {t('bible.view.tabLocations', 'Địa điểm')} ({categoryCounts.locations})
-                    </span>
-                  </button>
-                  <button
-                    type='button'
-                    onClick={() => setActiveTab('terminology')}
-                    className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
-                      activeTab === 'terminology'
-                        ? 'bg-studio-paper-pure font-semibold text-studio-ink shadow-xs'
-                        : `text-stone-600 hover:text-stone-900 ${categoryCounts.terminology === 0 ? 'opacity-50' : ''}`
-                    }`}
-                    data-testid='tab-category-terminology'
-                  >
-                    <Wrench
-                      className={`w-3.5 h-3.5 ${activeTab === 'terminology' ? 'text-orange-600' : 'text-studio-ink-subtle'}`}
-                    />
-                    <span>
-                      {t('bible.view.tabProps', 'Đạo cụ')} ({categoryCounts.terminology})
-                    </span>
-                  </button>
-                  <button
-                    type='button'
-                    onClick={() => setActiveTab('plot')}
-                    className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
-                      activeTab === 'plot'
-                        ? 'bg-studio-paper-pure font-semibold text-studio-ink shadow-xs'
-                        : `text-stone-600 hover:text-stone-900 ${categoryCounts.plot === 0 ? 'opacity-50' : ''}`
-                    }`}
-                    data-testid='tab-category-plot'
-                  >
-                    <Milestone
-                      className={`w-3.5 h-3.5 ${activeTab === 'plot' ? 'text-orange-600' : 'text-studio-ink-subtle'}`}
-                    />
-                    <span>
-                      {t('bible.view.tabPlot', 'Cốt truyện')} ({categoryCounts.plot})
-                    </span>
-                  </button>
-                  <button
-                    type='button'
-                    onClick={() => setActiveTab('style')}
-                    className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
-                      activeTab === 'style'
-                        ? 'bg-studio-paper-pure font-semibold text-studio-ink shadow-xs'
-                        : `text-stone-600 hover:text-stone-900 ${categoryCounts.style === 0 ? 'opacity-50' : ''}`
-                    }`}
-                    data-testid='tab-category-style'
-                  >
-                    <ShieldCheck
-                      className={`w-3.5 h-3.5 ${activeTab === 'style' ? 'text-orange-600' : 'text-studio-ink-subtle'}`}
-                    />
-                    <span>
-                      {t('bible.view.tabRules', 'Quy tắc')} ({categoryCounts.style})
-                    </span>
-                  </button>
+                  {(
+                    [
+                      ['all', LayoutGrid, t('bible.view.tabAll', 'Tất cả')],
+                      ['characters', User, t('bible.view.tabCharacters', 'Nhân vật')],
+                      ['locations', MapPin, t('bible.view.tabLocations', 'Địa điểm')],
+                      ['terminology', Wrench, t('bible.view.tabProps', 'Đạo cụ')],
+                      ['plot', Milestone, t('bible.view.tabPlot', 'Cốt truyện')],
+                      ['style', ShieldCheck, t('bible.view.tabRules', 'Quy tắc')],
+                    ] as const
+                  ).map(([tab, Icon, label]) => (
+                    <button
+                      key={tab}
+                      type='button'
+                      onClick={() => setActiveTab(tab)}
+                      className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors flex items-center gap-1.5 cursor-pointer ${
+                        activeTab === tab
+                          ? 'bg-studio-paper-pure font-semibold text-studio-ink shadow-xs'
+                          : `text-stone-600 hover:text-stone-900 ${categoryCounts[tab] === 0 ? 'opacity-50' : ''}`
+                      }`}
+                      data-testid={`tab-category-${tab}`}
+                    >
+                      <Icon
+                        className={`w-3.5 h-3.5 ${activeTab === tab ? 'text-orange-600' : 'text-studio-ink-subtle'}`}
+                      />
+                      <span>
+                        {label} ({categoryCounts[tab]})
+                      </span>
+                    </button>
+                  ))}
                   <button
                     type='button'
                     onClick={() => setActiveTab('glossary')}
@@ -1912,8 +1840,8 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                           : activeTab === 'plot'
                             ? t('bible.view.listLabelPlot', 'DANH SÁCH TÌNH TIẾT CỐT TRUYỆN')
                             : activeTab === 'style'
-                            ? t('bible.view.listLabelRules', 'DANH SÁCH QUY TẮC')
-                            : t('bible.view.listLabelAll', 'TẤT CẢ THỰC THỂ')}
+                              ? t('bible.view.listLabelRules', 'DANH SÁCH QUY TẮC')
+                              : t('bible.view.listLabelAll', 'TẤT CẢ THỰC THỂ')}
                   </span>
                   <span className='text-studio-ink-faint font-mono'>
                     {t(

@@ -1,6 +1,7 @@
 import React from 'react';
 import { BookOpen, User, MapPin, BookMarked, Palette, ShieldCheck, Milestone } from 'lucide-react';
 import type { BibleCategory } from '@/types';
+import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
 import { translate } from '@/lib/i18n';
 
 export const CATEGORIES: {
@@ -140,7 +141,7 @@ export const getCategoryBadgeStyle = (category: string | number): string => {
     return 'bg-blue-50 text-blue-800 border-blue-300';
   }
   if (catStr.includes('plot') || catStr.includes('fact') || catStr === '6') {
-    return 'bg-violet-50 text-violet-800 border-violet-300';
+    return toneTokens.ai.chip;
   }
   if (catStr.includes('style') || catStr.includes('rule') || catStr === '5') {
     return 'bg-studio-hover text-studio-ink border-studio-line';
