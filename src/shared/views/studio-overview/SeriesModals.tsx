@@ -1,6 +1,10 @@
 import React, { useRef } from 'react';
 import { X, Sparkles, Edit2, BookOpen, Check, Upload } from 'lucide-react';
 import {
+  AI_TRIES_MAX,
+  AI_TRIES_MIN,
+  DEFAULT_AI_TRIES_PER_PAGE_STAGE,
+  parseAiTriesPerPageStage,
   SeriesDto,
   type AiImageLevel,
   type ReaderLayout,
@@ -535,6 +539,9 @@ export interface EditSeriesModalProps {
   /** Q45 / TASK-445: công tắc AI sinh ảnh của Series; không truyền onAiImageLevelChange thì ẩn (chỉ Producer đổi được). */
   aiImageLevel?: AiImageLevel;
   onAiImageLevelChange?: (v: AiImageLevel) => void;
+  /** Giới hạn lượt AI vẽ cho mỗi trang ở mỗi công đoạn (chuỗi để cho phép xoá trống khi đang gõ); không truyền onAiTriesPerPageStageChange thì ẩn. */
+  aiTriesPerPageStage?: string;
+  onAiTriesPerPageStageChange?: (v: string) => void;
   updating: boolean;
 }
 
@@ -569,10 +576,27 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
   onAiEnabledChange,
   aiImageLevel = 'Off',
   onAiImageLevelChange,
+  aiTriesPerPageStage = String(DEFAULT_AI_TRIES_PER_PAGE_STAGE),
+  onAiTriesPerPageStageChange,
   updating,
 }) => {
-  const { t, lang } = useTranslation();
+  const { t } = useTranslation();
   if (!series) return null;
+
+  const showAiTriesField =
+    AI_IMAGE_UI_ENABLED &&
+    Boolean(onAiImageLevelChange) &&
+    Boolean(onAiTriesPerPageStageChange) &&
+    aiImageLevel === 'DraftPerStep';
+  const aiTriesInvalid = showAiTriesField && parseAiTriesPerPageStage(aiTriesPerPageStage) === null;
+
+  const handleFormSubmit = (event: React.FormEvent) => {
+    if (aiTriesInvalid) {
+      event.preventDefault();
+      return;
+    }
+    onSubmit(event);
+  };
 
   return (
     <Modal
@@ -593,7 +617,7 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
           <button
             type='submit'
             form='edit-series-form'
-            disabled={updating || !title.trim()}
+            disabled={updating || !title.trim() || aiTriesInvalid}
             className='px-4 py-1.5 rounded-lg bg-studio-accent hover:bg-studio-accent-hover text-xs text-studio-accent-ink font-semibold disabled:opacity-50'
           >
             {updating ? t('common.actions.saving') : t('workspace.seriesModals.saveChangesBtn')}
@@ -602,7 +626,7 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
       }
     >
       <div className='space-y-4'>
-        <form id='edit-series-form' onSubmit={onSubmit} className='space-y-3.5 text-xs'>
+        <form id='edit-series-form' onSubmit={handleFormSubmit} className='space-y-3.5 text-xs'>
           <div>
             <label className='block font-semibold text-studio-ink mb-1'>
               {t('workspace.seriesModals.editNameLabel')}
@@ -773,6 +797,52 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
                 >
                   {t('features.aiStudio.switch.legacySuggest')}
                 </p>
+              )}
+              {showAiTriesField && onAiTriesPerPageStageChange && (
+                <div className='flex flex-col gap-1 mt-1'>
+                  <label
+                    htmlFor='edit-series-ai-tries-per-page-stage'
+                    className='font-semibold text-studio-ink-muted'
+                  >
+                    {t('workspace.seriesModals.aiTriesPerPageStageLabel')}
+                  </label>
+                  <input
+                    id='edit-series-ai-tries-per-page-stage'
+                    data-testid='edit-series-ai-tries'
+                    type='number'
+                    inputMode='numeric'
+                    min={AI_TRIES_MIN}
+                    max={AI_TRIES_MAX}
+                    step={1}
+                    required
+                    value={aiTriesPerPageStage}
+                    onChange={(e) => onAiTriesPerPageStageChange(e.target.value)}
+                    aria-invalid={aiTriesInvalid || undefined}
+                    aria-describedby={
+                      aiTriesInvalid
+                        ? 'edit-series-ai-tries-hint edit-series-ai-tries-error'
+                        : 'edit-series-ai-tries-hint'
+                    }
+                    className={`w-full bg-studio-paper-pure border rounded-lg px-3 py-2 text-studio-ink text-xs focus:outline-none focus-visible:ring-2 shadow-2xs font-medium ${
+                      aiTriesInvalid
+                        ? 'border-rose-500 focus-visible:ring-rose-200 focus:ring-1 focus:ring-rose-500'
+                        : 'border-studio-line-soft focus-visible:ring-studio-accent/35 focus:ring-1 focus:ring-orange-600'
+                    }`}
+                  />
+                  <p id='edit-series-ai-tries-hint' className='text-xs text-studio-ink-subtle'>
+                    {t('workspace.seriesModals.aiTriesPerPageStageHint')}
+                  </p>
+                  {aiTriesInvalid && (
+                    <p
+                      id='edit-series-ai-tries-error'
+                      role='alert'
+                      data-testid='edit-series-ai-tries-error'
+                      className='text-xs font-medium text-rose-700'
+                    >
+                      {t('workspace.seriesModals.aiTriesPerPageStageError')}
+                    </p>
+                  )}
+                </div>
               )}
             </div>
           )}

@@ -869,7 +869,7 @@
   "aiStudio": {
     "switch": {
       "label": "Use AI image generation for this series",
-      "hint": "When on, Editors generate text-free panel images from the script and Bible, then pick one as the main image. Producers review chapters as usual.",
+      "hint": "When on, assigned Artists use AI page drawing in Pencil, Ink, and Color. Artists review and pick drafts; Editors approve.",
       "studioOff": "AI is off for this studio. Turn it on under the studio's Storage & AI first.",
       "adminOff": "An Administrator has turned AI image generation off for the whole platform. New images cannot be generated until it is turned back on.",
       "on": "On",

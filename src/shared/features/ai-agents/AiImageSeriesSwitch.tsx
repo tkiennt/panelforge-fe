@@ -17,7 +17,7 @@ export interface AiImageSeriesSwitchProps {
 
 /**
  * Q45 (Plan 19): công tắc "Cho phép dùng AI sinh ảnh" ở cấp Series, dùng chung cho modal tạo Series và Cài đặt Series.
- * Bật = Editor sinh ảnh thuần cho panel trên màn AI sinh ảnh, Producer duyệt; tắt = không gửi kịch bản/Bible ra ngoài.
+ * Bật = Artist được giao ô dùng AI vẽ trang ở bước Pencil, Ink, Color; Artist kiểm và chọn, Editor duyệt; tắt = không gửi kịch bản/Bible ra ngoài.
  */
 export const AiImageSeriesSwitch: React.FC<AiImageSeriesSwitchProps> = ({
   checked,
