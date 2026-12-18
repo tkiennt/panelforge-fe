@@ -107,6 +107,7 @@ export interface AiImageDraftDto {
   triesUsed?: number | null;
   triesLimit?: number | null;
   estimatedTokens?: number | null;
+  countsTowardTryLimit?: boolean | null;
 }
 
 export interface CreateAiImageDraftRequest {
@@ -365,13 +366,7 @@ function toError(error: any, fallback: string): AiImageApiError {
             ? 'AI_UNAVAILABLE'
             : undefined);
   const message = serverMsg || fallback;
-  const details =
-    data?.details && typeof data.details === 'object'
-      ? data.details
-      : data && typeof data === 'object' && Object.keys(data).length > 0
-        ? data
-        : undefined;
-  return new AiImageApiError(message, code, status, details);
+  return new AiImageApiError(message, code, status, data?.details);
 }
 
 /** Giải mã body JSON khi request dùng responseType: 'blob' trả lỗi (403/409/404...). */
@@ -702,11 +697,17 @@ export const aiImageDraftsService = {
       discardOldest?: boolean;
       editedPrompt?: string | null;
       useParentAsReference?: boolean;
+      allowEmptyInstruction?: boolean;
     },
   ): Promise<AiImageDraftDto> {
     try {
       const body: Record<string, unknown> = {};
-      if (instruction?.trim()) body.instruction = instruction.trim();
+      const trimmed = instruction?.trim() ?? '';
+      if (trimmed) {
+        body.instruction = trimmed;
+      } else if (options?.allowEmptyInstruction) {
+        body.instruction = '';
+      }
       if (options?.discardOldest) body.discardOldest = true;
       if (options?.editedPrompt?.trim()) body.editedPrompt = options.editedPrompt.trim();
       if (options?.useParentAsReference) body.useParentAsReference = true;

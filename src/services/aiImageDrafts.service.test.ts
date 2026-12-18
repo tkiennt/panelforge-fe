@@ -293,7 +293,9 @@ describe('aiImageDraftsService (TASK-425.10 / TASK-425.20)', () => {
     vi.mocked(axiosClient.post).mockResolvedValueOnce({
       data: { id: 'draft-page-3', status: 'Queued' },
     });
-    await aiImageDraftsService.regenerateDraft('ser-1', 'draft-page-1', 'tăng tương phản');
+    await aiImageDraftsService.regenerateDraft('ser-1', 'draft-page-1', 'tăng tương phản', {
+      allowEmptyInstruction: true,
+    });
     expect(axiosClient.post).toHaveBeenLastCalledWith(
       '/series/ser-1/ai-image-drafts/draft-page-1/regenerate',
       { instruction: 'tăng tương phản' },
@@ -305,13 +307,35 @@ describe('aiImageDraftsService (TASK-425.10 / TASK-425.20)', () => {
     expect(lastRegenPayload).not.toHaveProperty('editedPrompt');
     expect(lastRegenPayload).not.toHaveProperty('useParentAsReference');
 
+    // Khi xoá trống lời dặn với allowEmptyInstruction: true -> gửi instruction: "" để BE xoá lời dặn cũ
+    vi.mocked(axiosClient.post).mockResolvedValueOnce({
+      data: { id: 'draft-page-4', status: 'Queued' },
+    });
+    await aiImageDraftsService.regenerateDraft('ser-1', 'draft-page-1', '   ', {
+      allowEmptyInstruction: true,
+    });
+    expect(axiosClient.post).toHaveBeenLastCalledWith(
+      '/series/ser-1/ai-image-drafts/draft-page-1/regenerate',
+      { instruction: '' },
+    );
+
+    // Các màn panel / Model Sheet gọi regenerateDraft mặc định vẫn giữ cách bỏ field khi rỗng
+    vi.mocked(axiosClient.post).mockResolvedValueOnce({
+      data: { id: 'draft-panel-1', status: 'Queued' },
+    });
+    await aiImageDraftsService.regenerateDraft('ser-1', 'draft-panel-0', '   ');
+    expect(axiosClient.post).toHaveBeenLastCalledWith(
+      '/series/ser-1/ai-image-drafts/draft-panel-0/regenerate',
+      {},
+    );
+
     vi.mocked(axiosClient.post).mockRejectedValueOnce({
       response: {
         status: 400,
         data: {
           code: 'AI_BLOCKED_TERMS',
-          detail: 'Instruction blocked.',
-          terms: ['badword'],
+          error: 'Instruction blocked.',
+          details: { code: 'AI_BLOCKED_TERMS', terms: ['badword'] },
         },
       },
     });
@@ -324,7 +348,15 @@ describe('aiImageDraftsService (TASK-425.10 / TASK-425.20)', () => {
       status: 400,
       code: 'AI_BLOCKED_TERMS',
       message: 'Instruction blocked.',
-      details: { code: 'AI_BLOCKED_TERMS', detail: 'Instruction blocked.', terms: ['badword'] },
+      details: { code: 'AI_BLOCKED_TERMS', terms: ['badword'] },
     });
+
+    // Khi BE không trả data.details -> details giữ nguyên undefined (không gom cả data)
+    vi.mocked(axiosClient.post).mockRejectedValueOnce({
+      response: { status: 409, data: { code: 'CONFLICT', error: 'Conflict' } },
+    });
+    await expect(
+      aiImageDraftsService.createPageDraft('chap-1', 'page-1', { stageId: 'st-pencil' }),
+    ).rejects.toMatchObject({ status: 409, code: 'CONFLICT', details: undefined });
   });
 });

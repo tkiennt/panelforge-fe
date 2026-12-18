@@ -115,6 +115,34 @@ describe('canShowArtistAiPageButton', () => {
     expect(canShowArtistAiPageButton({ ...baseParams, isViewingPreviousStage: true })).toBe(false);
     expect(canShowArtistAiPageButton({ ...baseParams, isPreProduction: true })).toBe(false);
     expect(canShowArtistAiPageButton({ ...baseParams, stageId: undefined })).toBe(false);
+
+    // Ô cấp chương (pageId: null / undefined) -> KHÔNG hiện vì BE chỉ nhận ô đúng trang
+    expect(
+      canShowArtistAiPageButton({
+        ...baseParams,
+        gridTasks: [
+          {
+            pipelineStageId: 'st-1',
+            pageId: null,
+            status: 'InProgress',
+            assigneeUserId: 'artist-1',
+          },
+        ],
+      }),
+    ).toBe(false);
+    expect(
+      canShowArtistAiPageButton({
+        ...baseParams,
+        gridTasks: [
+          {
+            pipelineStageId: 'st-1',
+            pageId: undefined,
+            status: 'InProgress',
+            assigneeUserId: 'artist-1',
+          },
+        ],
+      }),
+    ).toBe(false);
   });
 });
 
@@ -173,6 +201,7 @@ describe('mapEstimateBlock', () => {
     );
     expect(missing.text).toContain('Hana');
     expect(missing.text).toContain('Đồng phục trường');
+    expect(missing.text).toContain('chưa được Editor khoá Canon hoặc thiếu ảnh concept');
     expect(missing.text).toContain('chưa trừ token');
     expect(missing.ctas).toEqual(['drawManual']);
 
@@ -198,9 +227,17 @@ describe('mapEstimateBlock', () => {
     expect(blocked.text).toContain('chưa trừ lượt hay token');
     expect(blocked.ctas).toEqual(['editInstruction', 'uploadManual']);
 
-    const disabled = mapEstimateBlock({ code: 'AI_DISABLED' }, baseCtx);
-    expect(disabled.text).toContain('đang tắt');
-    expect(disabled.ctas).toEqual(['uploadManual']);
+    const disabledWithBackendReason = mapEstimateBlock(
+      { code: 'AI_DISABLED', message: 'Studio chưa cấu hình khoá AI.' },
+      baseCtx,
+    );
+    expect(disabledWithBackendReason.text).toContain('Studio chưa cấu hình khoá AI.');
+    expect(disabledWithBackendReason.text).toContain('Chưa trừ lượt hay token.');
+    expect(disabledWithBackendReason.ctas).toEqual(['uploadManual']);
+
+    const disabledFallback = mapEstimateBlock({ code: 'AI_DISABLED' }, baseCtx);
+    expect(disabledFallback.text).toContain('Chưa trừ lượt hay token.');
+    expect(disabledFallback.ctas).toEqual(['uploadManual']);
 
     const notConfigured = mapEstimateBlock({ code: 'AI_NOT_CONFIGURED' }, baseCtx);
     expect(notConfigured.text).toContain('chưa cấu hình');
@@ -281,28 +318,135 @@ describe('mapEstimateBlock', () => {
 });
 
 describe('mapDraftFailure & mapDraftCheckIssue', () => {
-  it('maps SAFETY_BLOCKED, AI_UNAVAILABLE/timeout, AI_INTERRUPTED, and unknown error', () => {
-    const safety = mapDraftFailure({ errorCode: 'SAFETY_BLOCKED' }, baseCtx);
-    expect(safety.text).toContain('bộ lọc nội dung');
-    expect(safety.text).toContain('không tính lượt');
-    expect(safety.ctas).toEqual(['editInstruction', 'uploadManual']);
+  it('follows countsTowardTryLimit strictly across true, false, and omitted', () => {
+    const charged = mapDraftFailure(
+      {
+        errorCode: 'AI_IMAGE_PROCESSING_FAILED',
+        errorMessage: 'Không nén được ảnh kết quả.',
+        countsTowardTryLimit: true,
+        triesUsed: 3,
+        triesLimit: 5,
+      },
+      baseCtx,
+    );
+    expect(charged.text).toContain('Không nén được ảnh kết quả.');
+    expect(charged.text).toContain('Đã tính 1 lượt (3/5) và token thật.');
+    expect(charged.ctas).toEqual(['retryGenerate', 'uploadManual']);
 
-    const unavail = mapDraftFailure({ errorCode: 'AI_UNAVAILABLE' }, baseCtx);
-    expect(unavail.text).toContain('hoàn chỗ token');
-    expect(unavail.ctas).toEqual(['retryGenerate', 'uploadManual']);
+    const chargedNoCounts = mapDraftFailure(
+      { errorCode: 'INVALID_OUTPUT', countsTowardTryLimit: true },
+      {},
+    );
+    expect(chargedNoCounts.text).toContain('Đã tính 1 lượt và token thật.');
 
-    const timeout = mapDraftFailure({ errorCode: 'AI_TIMEOUT' }, baseCtx);
-    expect(timeout.text).toContain('hoàn chỗ token');
+    const refunded = mapDraftFailure(
+      {
+        errorCode: 'SAFETY_BLOCKED',
+        errorMessage: 'Bị chặn an toàn.',
+        countsTowardTryLimit: false,
+      },
+      baseCtx,
+    );
+    expect(refunded.text).toContain('Bị chặn an toàn.');
+    expect(refunded.text).toContain('Không tính lượt, token giữ chỗ đã hoàn.');
+    expect(refunded.ctas).toEqual(['editInstruction', 'uploadManual']);
 
-    const interrupted = mapDraftFailure({ errorCode: 'AI_INTERRUPTED' }, baseCtx);
+    // Khi DTO thiếu countsTowardTryLimit: KHÔNG nói gì về lượt hay token
+    const omitted = mapDraftFailure(
+      {
+        errorCode: 'AI_UNAVAILABLE',
+        errorMessage: 'Provider timeout.',
+      },
+      baseCtx,
+    );
+    expect(omitted.text).toContain('Provider timeout.');
+    expect(omitted.text).toContain('Thử vẽ lại hoặc tải bản vẽ tay.');
+    expect(omitted.text).not.toMatch(/lượt|token|try|refund/i);
+  });
+
+  it('groups Backend failure codes into clear causes, CTAs, and next actions', () => {
+    const providerCodes = [
+      'AI_UNAVAILABLE',
+      'AI_TIMEOUT',
+      'PROVIDER_ERROR',
+      'PROVIDER_UNAVAILABLE',
+      'NO_IMAGE',
+      'QUEUE_FULL',
+    ];
+    for (const code of providerCodes) {
+      const mapped = mapDraftFailure({ errorCode: code, countsTowardTryLimit: false }, baseCtx);
+      expect(mapped.ctas).toEqual(['retryGenerate', 'uploadManual']);
+      expect(mapped.text).toContain('Không tính lượt, token giữ chỗ đã hoàn.');
+      expect(mapped.text).toContain('Thử vẽ lại');
+    }
+
+    const dataChangedCodes = [
+      'IMAGE_LAYOUT_CHANGED',
+      'IMAGE_INPUT_CHANGED',
+      'IMAGE_ASSIGNMENT_CHANGED',
+      'IMAGE_STAGE_CHANGED',
+      'IMAGE_CANVAS_UNSUPPORTED',
+      'IMAGE_SNAPSHOT_INVALID',
+      'IMAGE_TARGET_MISSING',
+      'CHAPTER_NOT_EDITABLE',
+      'AI_SHEET_MISSING',
+      'AI_SHEET_LIMIT',
+    ];
+    for (const code of dataChangedCodes) {
+      const mapped = mapDraftFailure(
+        { errorCode: code, errorMessage: 'Bố cục đã đổi.', countsTowardTryLimit: false },
+        baseCtx,
+      );
+      expect(mapped.text).toContain('Bố cục đã đổi.');
+      expect(mapped.text).toContain('Không tính lượt, token giữ chỗ đã hoàn.');
+      expect(mapped.ctas).toEqual(['retryGenerate', 'uploadManual']);
+    }
+
+    const unreadable = mapDraftFailure(
+      { errorCode: 'IMAGE_INPUT_UNREADABLE', countsTowardTryLimit: false },
+      baseCtx,
+    );
+    expect(unreadable.text).toContain('ảnh của công đoạn trước');
+    expect(unreadable.ctas).toEqual(['retryGenerate', 'uploadManual']);
+
+    const storageCodes = [
+      'INVALID_OUTPUT',
+      'IMAGE_STORAGE_FAILED',
+      'STORAGE_QUOTA',
+      'IMAGE_TOO_LARGE',
+      'AI_IMAGE_PROCESSING_FAILED',
+    ];
+    for (const code of storageCodes) {
+      const mapped = mapDraftFailure({ errorCode: code, countsTowardTryLimit: true }, baseCtx);
+      expect(mapped.text).toContain('Đã tính 1 lượt');
+      expect(mapped.ctas).toEqual(['retryGenerate', 'uploadManual']);
+    }
+
+    const quota = mapDraftFailure(
+      { errorCode: 'AI_QUOTA_EXCEEDED', countsTowardTryLimit: false },
+      baseCtx,
+    );
+    expect(quota.text).toContain('không đủ token');
+    expect(quota.ctas).toEqual(['uploadManual']);
+
+    for (const code of ['AI_DISABLED', 'IMAGE_TOOL_DISABLED']) {
+      const disabled = mapDraftFailure({ errorCode: code, countsTowardTryLimit: false }, baseCtx);
+      expect(disabled.ctas).toEqual(['uploadManual']);
+    }
+
+    const interrupted = mapDraftFailure(
+      { errorCode: 'AI_INTERRUPTED', countsTowardTryLimit: false },
+      baseCtx,
+    );
     expect(interrupted.text).toContain('gián đoạn');
-    expect(interrupted.text).toContain('không tính vào lượt');
+    expect(interrupted.text).toContain('Không tính lượt, token giữ chỗ đã hoàn.');
 
-    const custom = mapDraftFailure(
+    const unknown = mapDraftFailure(
       { errorCode: 'WEIRD_ERR', errorMessage: 'Upstream gateway rejected frame.' },
       baseCtx,
     );
-    expect(custom.text).toBe('Upstream gateway rejected frame.');
+    expect(unknown.text).toContain('Upstream gateway rejected frame.');
+    expect(unknown.text).not.toMatch(/lượt|token/i);
   });
 
   it('maps checkResult blocking errors and warnings with tries info and clickable panels', () => {

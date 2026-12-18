@@ -466,11 +466,6 @@ export const ArtistAiPageDraftCard: React.FC<ArtistAiPageDraftCardProps> = ({
               })}
             </div>
           </div>
-          {previewFailed && (
-            <Alert tone='warning' className='text-xs'>
-              {t('aiPage.imageError')}
-            </Alert>
-          )}
           <div className='flex flex-wrap items-center justify-end gap-2'>
             <Button
               size='sm'

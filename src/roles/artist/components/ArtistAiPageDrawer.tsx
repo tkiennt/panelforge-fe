@@ -295,10 +295,12 @@ export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
     setSubmitErrors([]);
     try {
       // Bản vẽ cả trang luôn dựng lại trên toàn trang; không gửi editedPrompt hay useParentAsReference.
+      // Truyền allowEmptyInstruction để khi Artist xoá trống lời dặn, Backend ghi đè thành rỗng thay vì giữ lại lời dặn cũ.
       const regenerated = await aiImageDraftsService.regenerateDraft(
         seriesId,
         draftId,
         nextInstruction,
+        { allowEmptyInstruction: true },
       );
       if (activeContextRef.current !== reqKey || loadSeqRef.current !== seq) return false;
       const merged = sortPageDraftsNewestFirst([

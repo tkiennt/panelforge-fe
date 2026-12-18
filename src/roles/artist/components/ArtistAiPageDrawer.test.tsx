@@ -366,8 +366,24 @@ describe('ArtistAiPageDrawer (TASK-456.16)', () => {
         'ser-1',
         'd-rich',
         'Nét đậm hơn',
+        { allowEmptyInstruction: true },
       );
       expect(screen.getByTestId('ai-page-draft-card-d-regen')).toBeInTheDocument();
+    });
+
+    // Clearing instruction sends empty string + allowEmptyInstruction so BE clears previous note
+    vi.mocked(aiImageDraftsService.regenerateDraft).mockResolvedValueOnce(
+      makeDraft({ id: 'd-regen-empty', status: 'Queued', createdAt: '2026-12-01T13:00:00Z' }),
+    );
+    fireEvent.click(screen.getByTestId('ai-page-draft-regen-toggle-d-rich'));
+    fireEvent.change(screen.getByTestId('ai-page-draft-regen-input-d-rich'), {
+      target: { value: '' },
+    });
+    fireEvent.click(screen.getByTestId('ai-page-draft-regen-submit-d-rich'));
+    await waitFor(() => {
+      expect(aiImageDraftsService.regenerateDraft).toHaveBeenLastCalledWith('ser-1', 'd-rich', '', {
+        allowEmptyInstruction: true,
+      });
     });
 
     // Discard original draft

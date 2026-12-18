@@ -124,7 +124,7 @@ export function canShowArtistAiPageButton(params: CanShowAiPageButtonParams): bo
   return gridTasks.some(
     (task) =>
       task.pipelineStageId === stageId &&
-      (!task.pageId || task.pageId === pageId) &&
+      task.pageId === pageId &&
       HELD_CELL_STATUSES.has(task.status) &&
       task.assigneeUserId === currentUserId,
   );
@@ -336,10 +336,17 @@ export function mapEstimateBlock(
   }
 
   if (code === 'AI_DISABLED') {
+    const cause =
+      backendMessage || translate('artist.aiPage.messages.aiDisabledCause', undefined, lang);
+    const chargeAndNext = translate(
+      'artist.aiPage.messages.aiDisabledChargeAndNext',
+      undefined,
+      lang,
+    );
     return {
       code,
       tone: 'danger',
-      text: translate('artist.aiPage.messages.aiDisabled', undefined, lang),
+      text: `${ensureSentence(cause)} ${chargeAndNext}`.trim(),
       ctas: ['uploadManual'],
       panelRefs,
     };
@@ -472,56 +479,113 @@ export function mapApiErrorToMessages(
   ];
 }
 
-/** Ánh xạ lỗi khi nháp AI thất bại (`Failed`). */
+function ensureSentence(text: string): string {
+  const trimmed = text.trim();
+  if (!trimmed) return '';
+  return /[.!?…]$/.test(trimmed) ? trimmed : `${trimmed}.`;
+}
+
+const PROVIDER_FAILURE_CODES = new Set([
+  'AI_UNAVAILABLE',
+  'AI_TIMEOUT',
+  'PROVIDER_ERROR',
+  'PROVIDER_UNAVAILABLE',
+  'PROVIDER_TIMEOUT',
+  'TIMEOUT',
+  'NO_IMAGE',
+  'QUEUE_FULL',
+]);
+
+const DATA_CHANGED_FAILURE_CODES = new Set([
+  'IMAGE_LAYOUT_CHANGED',
+  'IMAGE_INPUT_CHANGED',
+  'IMAGE_ASSIGNMENT_CHANGED',
+  'IMAGE_STAGE_CHANGED',
+  'IMAGE_CANVAS_UNSUPPORTED',
+  'IMAGE_SNAPSHOT_INVALID',
+  'IMAGE_TARGET_MISSING',
+  'CHAPTER_NOT_EDITABLE',
+  'AI_SHEET_MISSING',
+  'AI_SHEET_LIMIT',
+]);
+
+const OUTPUT_STORAGE_FAILURE_CODES = new Set([
+  'INVALID_OUTPUT',
+  'IMAGE_STORAGE_FAILED',
+  'STORAGE_QUOTA',
+  'IMAGE_TOO_LARGE',
+  'AI_IMAGE_PROCESSING_FAILED',
+]);
+
+function formatDraftFailureCharge(
+  draft: Pick<AiImageDraftDto, 'countsTowardTryLimit' | 'triesUsed' | 'triesLimit'>,
+  ctx: AiPageMessageContext,
+): string {
+  if (draft.countsTowardTryLimit === true) {
+    const used = draft.triesUsed ?? ctx.triesUsed;
+    const limit = draft.triesLimit ?? ctx.triesLimit;
+    return used != null && limit != null
+      ? translate('artist.aiPage.messages.failedChargedWithTries', { used, limit }, ctx.lang)
+      : translate('artist.aiPage.messages.failedCharged', undefined, ctx.lang);
+  }
+  if (draft.countsTowardTryLimit === false) {
+    return translate('artist.aiPage.messages.failedRefunded', undefined, ctx.lang);
+  }
+  return '';
+}
+
+/** Ánh xạ lỗi khi nháp AI thất bại (`Failed`). Chỉ nêu lượt/token theo `countsTowardTryLimit`. */
 export function mapDraftFailure(
-  draft: Pick<AiImageDraftDto, 'errorCode' | 'errorMessage'>,
+  draft: Pick<
+    AiImageDraftDto,
+    'errorCode' | 'errorMessage' | 'countsTowardTryLimit' | 'triesUsed' | 'triesLimit'
+  >,
   ctx: AiPageMessageContext = {},
 ): MappedAiPageMessage {
   const code = (draft.errorCode ?? '').trim();
   const lang = ctx.lang;
   const backendMessage = draft.errorMessage?.trim() ?? '';
+  const chargeSentence = formatDraftFailureCharge(draft, ctx);
+
+  let causeKey = 'artist.aiPage.messages.failedGenericCause';
+  let nextKey = 'artist.aiPage.messages.failedRetryNext';
+  let ctas: AiPageCtaKind[] = ['retryGenerate', 'uploadManual'];
 
   if (code === 'SAFETY_BLOCKED') {
-    return {
-      code,
-      tone: 'danger',
-      text: translate('artist.aiPage.messages.safetyBlocked', undefined, lang),
-      ctas: ['editInstruction', 'uploadManual'],
-      panelRefs: [],
-    };
+    causeKey = 'artist.aiPage.messages.failedSafetyCause';
+    nextKey = 'artist.aiPage.messages.failedSafetyNext';
+    ctas = ['editInstruction', 'uploadManual'];
+  } else if (PROVIDER_FAILURE_CODES.has(code)) {
+    causeKey = 'artist.aiPage.messages.failedProviderCause';
+  } else if (code === 'AI_INTERRUPTED') {
+    causeKey = 'artist.aiPage.messages.failedInterruptedCause';
+  } else if (DATA_CHANGED_FAILURE_CODES.has(code)) {
+    causeKey = 'artist.aiPage.messages.failedDataChangedCause';
+    nextKey = 'artist.aiPage.messages.failedDataChangedNext';
+  } else if (code === 'IMAGE_INPUT_UNREADABLE') {
+    causeKey = 'artist.aiPage.messages.failedUnreadableInputCause';
+    nextKey = 'artist.aiPage.messages.failedUnreadableInputNext';
+  } else if (OUTPUT_STORAGE_FAILURE_CODES.has(code)) {
+    causeKey = 'artist.aiPage.messages.failedOutputStorageCause';
+  } else if (code === 'AI_QUOTA_EXCEEDED') {
+    causeKey = 'artist.aiPage.messages.failedQuotaCause';
+    nextKey = 'artist.aiPage.messages.failedManualNext';
+    ctas = ['uploadManual'];
+  } else if (code === 'AI_DISABLED' || code === 'IMAGE_TOOL_DISABLED') {
+    causeKey = 'artist.aiPage.messages.failedDisabledCause';
+    nextKey = 'artist.aiPage.messages.failedManualNext';
+    ctas = ['uploadManual'];
   }
 
-  if (
-    code === 'AI_UNAVAILABLE' ||
-    code === 'AI_TIMEOUT' ||
-    code === 'PROVIDER_TIMEOUT' ||
-    code === 'TIMEOUT'
-  ) {
-    return {
-      code,
-      tone: 'danger',
-      text: translate('artist.aiPage.messages.aiUnavailable', undefined, lang),
-      ctas: ['retryGenerate', 'uploadManual'],
-      panelRefs: [],
-    };
-  }
-
-  if (code === 'AI_INTERRUPTED') {
-    return {
-      code,
-      tone: 'danger',
-      text: translate('artist.aiPage.messages.aiInterrupted', undefined, lang),
-      ctas: ['retryGenerate', 'uploadManual'],
-      panelRefs: [],
-    };
-  }
+  const causeText = ensureSentence(backendMessage || translate(causeKey, undefined, lang));
+  const nextText = translate(nextKey, undefined, lang);
+  const text = [causeText, chargeSentence, nextText].filter(Boolean).join(' ');
 
   return {
     code: code || 'FAILED',
     tone: 'danger',
-    text:
-      backendMessage || translate('artist.aiPage.messages.failedGenericFallback', undefined, lang),
-    ctas: ['retryGenerate', 'uploadManual'],
+    text,
+    ctas,
     panelRefs: [],
   };
 }
