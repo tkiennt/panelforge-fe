@@ -74,7 +74,12 @@ function ReleaseCard({
           state={state}
           aria-label={release.seriesTitle}
         >
-          <SeriesCover title={release.seriesTitle} coverUrl={cover} priority={featured} />
+          <SeriesCover
+            title={release.seriesTitle}
+            coverUrl={cover}
+            priority={featured}
+            className='border-0'
+          />
         </Link>
       </div>
       <div className='pf-updates-card-content'>

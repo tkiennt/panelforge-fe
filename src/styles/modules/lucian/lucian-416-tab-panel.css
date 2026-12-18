@@ -3,7 +3,7 @@
    moved (--d = 1 to the right, -1 to the left) instead of swapping in place. The original's blur is
    left out because these panels are large. Layout stays in Tailwind. */
 
-/* #416 gốc: transform .6s cubic-bezier(.3,1.3,.45,1) — đường cong vượt quá 1 nên panel nảy ngược.
+/* #416 gốc dùng đường cong có điểm điều khiển vượt quá 1 nên panel nảy ngược.
    Dùng ease-out không vượt (quint) để panel trượt vào và dừng êm. Opacity .35s ease .06s, lệch 22px. */
 .u416p[data-moved='true'] {
   animation:

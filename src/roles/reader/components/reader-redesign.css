@@ -1933,10 +1933,21 @@
   color: var(--studio-accent-text);
 }
 
-/* Nút CTA dùng chung (btn-cta-primary) có bóng cam phát sáng; khu độc giả dùng nút phẳng. */
-.pf-reader-shell .btn-cta-primary,
-.pf-reader-shell .btn-cta-primary:hover {
+/* Nút CTA dùng chung (btn-cta-primary) có bóng cam phát sáng; khu độc giả và trình đọc dùng nút phẳng. */
+:is(.pf-reader-shell, .pf-chapter-reader) .btn-cta-primary,
+:is(.pf-reader-shell, .pf-chapter-reader) .btn-cta-primary:hover {
   box-shadow: none;
+}
+
+/* Nút xanh nằm trên dải navy: bỏ bóng màu để không thành quầng sáng trên nền tối. */
+.pf-rd-stage .pf-rd-btn-primary {
+  box-shadow: none;
+}
+
+/* Chữ gợi ý ô tìm kiếm lớn: #5E5C58 trên trắng 6.7:1 (mặc định trình duyệt chỉ 3.4:1). */
+.pf-rd-bigsearch input::placeholder {
+  color: var(--rd-meta);
+  opacity: 1;
 }
 
 /* Banner "Mở Studio" cuối trang chủ. */
