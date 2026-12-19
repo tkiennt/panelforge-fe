@@ -500,7 +500,7 @@ describe('buildArtworkProvenanceRows', () => {
       },
       {
         id: 'inp-panel',
-        label: 'Pencil v2 · Khung #3',
+        label: 'Pencil v2',
         title: panelSummary,
         stage: 'Pencil',
         versionNumber: 2,

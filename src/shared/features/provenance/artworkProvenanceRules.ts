@@ -172,11 +172,7 @@ function buildInputRef(inp: ProvenanceNode): ArtworkProvenanceInputRef {
   const panelNumber =
     asFiniteNumber(readProp(inpProd, 'panelNumber')) ?? asFiniteNumber(detail(inp, 'panelNumber'));
   const summary = asString(inp.summary) ?? inp.id;
-  const baseLabel = stage && versionNumber !== null ? `${stage} v${versionNumber}` : summary;
-  const label =
-    stage && versionNumber !== null && panelNumber !== null
-      ? `${baseLabel} · Khung #${panelNumber}`
-      : baseLabel;
+  const label = stage && versionNumber !== null ? `${stage} v${versionNumber}` : summary;
   return { id: inp.id, label, title: summary, stage, versionNumber, panelNumber };
 }
 

@@ -180,16 +180,6 @@ export const ArtworkProvenanceTable: React.FC<ArtworkProvenanceTableProps> = ({
                   ? formatDateTime(row.timestamp, undefined, locale) || row.timestamp
                   : '—';
 
-                const inputLabel = (inp: ArtworkProvenanceInputRef) => {
-                  if (inp.stage && inp.versionNumber !== null) {
-                    const base = `${inp.stage} v${inp.versionNumber}`;
-                    return inp.panelNumber !== null
-                      ? `${base}${t('provenance.report.panelNumberSuffix', { number: inp.panelNumber })}`
-                      : base;
-                  }
-                  return inp.label;
-                };
-
                 return (
                   <tr
                     key={row.revisionId}
