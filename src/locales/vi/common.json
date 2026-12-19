@@ -702,5 +702,9 @@
     "prevPage": "Trang trước",
     "nextPage": "Trang sau",
     "pageOf": "Trang {page} / {totalPages}"
+  },
+  "artwork": {
+    "inputOutdatedLabel": "Đầu vào cũ",
+    "inputOutdatedHint": "Bản này vẽ từ một phiên bản cũ của công đoạn trước; chỉ để tham khảo, không chặn nộp."
   }
 }

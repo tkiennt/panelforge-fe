@@ -89,14 +89,16 @@ const report: ProvenanceReportResponse = {
 };
 
 describe('canViewProvenanceReport (UC-19)', () => {
-  it('Producer, Editor và Writer xem được, không phân biệt hoa thường (F-19, DS-04a bước 5)', () => {
+  it('Producer, Editor, Writer và Publisher xem được, không phân biệt hoa thường (F-19, DS-04a bước 5)', () => {
     expect(canViewProvenanceReport('Producer')).toBe(true);
     expect(canViewProvenanceReport('EDITOR')).toBe(true);
     expect(canViewProvenanceReport('Writer')).toBe(true);
+    expect(canViewProvenanceReport('Publisher')).toBe(true);
+    expect(canViewProvenanceReport('PUBLISHER')).toBe(true);
   });
 
   it('role khác và chưa rõ role thì ẩn tab (BE trả 403)', () => {
-    for (const role of ['ARTIST', 'Publisher', 'Letterer', null, undefined])
+    for (const role of ['ARTIST', 'Letterer', null, undefined])
       expect(canViewProvenanceReport(role)).toBe(false);
   });
 });
@@ -143,12 +145,39 @@ describe('tiện ích hiển thị', () => {
     expect(detail(undefined, 'x')).toBeUndefined();
   });
 
-  it('revisionOrigin dựa vào sourceSuggestionId khi thiếu origin', () => {
+  it('revisionOrigin trả đủ AI | Human | NoAiDetected | Unassessed và fallback cho Artwork', () => {
     expect(
       revisionOrigin(
         node({ nodeType: 'Revision', id: 'r', details: { sourceSuggestionId: 'sug' } }),
       ),
     ).toBe('AI');
+    expect(
+      revisionOrigin(node({ nodeType: 'Revision', id: 'r', details: { origin: 'NoAiDetected' } })),
+    ).toBe('NoAiDetected');
+    expect(
+      revisionOrigin(node({ nodeType: 'Revision', id: 'r', details: { origin: 'Unassessed' } })),
+    ).toBe('Unassessed');
+    expect(
+      revisionOrigin(
+        node({
+          nodeType: 'Revision',
+          id: 'r',
+          details: { kind: 'Artwork', production: { aiSource: 'AiBackground' } },
+        }),
+      ),
+    ).toBe('AI');
+    expect(
+      revisionOrigin(
+        node({
+          nodeType: 'Revision',
+          id: 'r',
+          details: { kind: 'Artwork', production: { aiSource: 'NoAiDetected' } },
+        }),
+      ),
+    ).toBe('NoAiDetected');
+    expect(
+      revisionOrigin(node({ nodeType: 'Revision', id: 'r', details: { kind: 'Artwork' } })),
+    ).toBe('Unassessed');
     expect(revisionOrigin(node({ nodeType: 'Revision', id: 'r', details: null }))).toBe('Human');
   });
 
@@ -176,6 +205,7 @@ describe('canRestorePage (CF4 4.3, US-12)', () => {
     expect(canRestorePage('ARTIST')).toBe(true);
     expect(canRestorePage('Writer')).toBe(false);
     expect(canRestorePage('Editor')).toBe(false);
+    expect(canRestorePage('Publisher')).toBe(false);
     expect(canRestorePage(null)).toBe(false);
   });
 });

@@ -847,7 +847,9 @@
       "rateNone": "Chưa có đánh giá",
       "rateLogin": "Đăng nhập để đánh giá",
       "rateSaved": "Đã lưu đánh giá {stars} sao",
-      "rateError": "Không lưu được đánh giá, thử lại sau."
+      "rateError": "Không lưu được đánh giá, thử lại sau.",
+      "aiAssistedStages": "Có AI hỗ trợ: {stages}",
+      "translationAiAssisted": "Dịch có AI hỗ trợ"
     }
   },
   "formatters": {

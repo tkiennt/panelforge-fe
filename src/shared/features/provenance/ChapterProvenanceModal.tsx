@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { translate, useTranslation } from '@/lib/i18n';
 import {
   AlertTriangle,
@@ -49,6 +49,7 @@ import {
   traceRevision,
 } from './provenanceRules';
 import { PageHistoryPanel } from './PageHistoryPanel';
+import { ArtworkProvenanceTable } from './ArtworkProvenanceTable';
 import { workRoleLabel } from '@/shared/lib/workDisplay';
 
 type Tab = 'snapshots' | 'provenance' | 'runs' | 'pages';
@@ -219,6 +220,7 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
   const [traceId, setTraceId] = useState('');
   const [kindFilter, setKindFilter] = useState<RevisionKindFilter>('ALL');
   const [expandedTimeline, setExpandedTimeline] = useState<Record<number, boolean>>({});
+  const traceSectionRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (tab !== 'provenance' || !canProvenance) return;
@@ -270,6 +272,31 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
     setTraceId(id);
   };
 
+  const handleSelectTableRevision = (id: string) => {
+    jumpToNode(id);
+    traceSectionRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'nearest' });
+  };
+
+  const formatDraftScope = (node: ProvenanceNode): string | null => {
+    const draftKind = str(detail(node, 'draftKind'));
+    const panelNumber = detail(node, 'panelNumber');
+    const patchPanelNumber = detail(node, 'patchPanelNumber');
+    if (draftKind === 'Patch' || patchPanelNumber != null) {
+      return patchPanelNumber != null
+        ? t('provenance.report.draftKinds.PatchWithPanel', { number: String(patchPanelNumber) })
+        : t('provenance.report.draftKinds.Patch');
+    }
+    if (draftKind === 'Page') {
+      return t('provenance.report.draftKinds.Page');
+    }
+    if (draftKind === 'Panel') {
+      return panelNumber != null
+        ? t('provenance.report.draftKinds.PanelWithNumber', { number: String(panelNumber) })
+        : t('provenance.report.draftKinds.Panel');
+    }
+    return null;
+  };
+
   const renderAiImageDraftDetails = (
     draft: ProvenanceNode,
     parentDrafts: ProvenanceNode[],
@@ -286,9 +313,16 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
     const decidedBy = detail(draft, 'decidedBy');
     const decidedAt = str(detail(draft, 'decidedAt'));
     const backgroundOnly = detail(draft, 'backgroundOnly') === true;
+    const draftScope = formatDraftScope(draft);
 
     return (
       <div className='space-y-1.5' data-testid='ai-image-draft-details'>
+        {draftScope && (
+          <div className='flex justify-between gap-2 items-center'>
+            <span className='text-studio-ink-subtle'>{t('provenance.report.draftScopeLabel')}</span>
+            <span className='font-semibold text-studio-ink'>{draftScope}</span>
+          </div>
+        )}
         {tool && (
           <div className='flex justify-between gap-2 items-center'>
             <span className='text-studio-ink-subtle'>{t('provenance.report.draftToolLabel')}</span>
@@ -850,8 +884,18 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                     ))}
                   </div>
 
+                  {/* Bảng trang × công đoạn (CUJ 7) */}
+                  <ArtworkProvenanceTable
+                    report={report}
+                    selectedRevisionId={activeTraceId}
+                    onSelectRevision={handleSelectTableRevision}
+                  />
+
                   {/* Truy vết một revision (BR-10) */}
-                  <section className='p-4 rounded-xl border border-studio-line-soft bg-studio-paper-pure space-y-3 shadow-soft-xs'>
+                  <section
+                    ref={traceSectionRef}
+                    className='p-4 rounded-xl border border-studio-line-soft bg-studio-paper-pure space-y-3 shadow-soft-xs'
+                  >
                     <div className='flex items-center justify-between gap-2 flex-wrap border-b border-studio-line-soft pb-3'>
                       <div className='flex items-center gap-2'>
                         <div className='w-6 h-6 rounded-lg bg-orange-100 text-orange-700 flex items-center justify-center font-bold text-xs'>
@@ -974,9 +1018,15 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                                     {t('provenance.report.pageLabel', {
                                       number: String(detail(draftTrace.draft, 'pageNumber')),
                                     })}
-                                    {detail(draftTrace.draft, 'panelNumber') != null
-                                      ? ` · Panel ${String(detail(draftTrace.draft, 'panelNumber'))}`
-                                      : ''}
+                                    {(() => {
+                                      const scope = formatDraftScope(draftTrace.draft);
+                                      if (scope) return ` · ${scope}`;
+                                      return detail(draftTrace.draft, 'panelNumber') != null
+                                        ? t('provenance.report.panelNumberSuffix', {
+                                            number: String(detail(draftTrace.draft, 'panelNumber')),
+                                          })
+                                        : '';
+                                    })()}
                                   </span>
                                 </div>
                               )}
@@ -1025,11 +1075,22 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                           <div className='flex items-center gap-2'>
                             {trace.origin === 'AI' ? (
                               <Badge tone='ai' size='sm'>
-                                <Bot className='w-3.5 h-3.5' /> {t('provenance.report.originAi')}
+                                <Bot className='w-3.5 h-3.5' aria-hidden='true' />{' '}
+                                {t('provenance.report.originAi')}
+                              </Badge>
+                            ) : trace.origin === 'NoAiDetected' ? (
+                              <Badge tone='neutral' size='sm'>
+                                <ShieldCheck className='w-3.5 h-3.5' aria-hidden='true' />{' '}
+                                {t('provenance.report.originNoAiDetected')}
+                              </Badge>
+                            ) : trace.origin === 'Unassessed' ? (
+                              <Badge tone='warning' size='sm'>
+                                <Info className='w-3.5 h-3.5' aria-hidden='true' />{' '}
+                                {t('provenance.report.originUnassessed')}
                               </Badge>
                             ) : (
                               <Badge tone='success' size='sm'>
-                                <User className='w-3.5 h-3.5' />{' '}
+                                <User className='w-3.5 h-3.5' aria-hidden='true' />{' '}
                                 {t('provenance.report.originHuman')}
                               </Badge>
                             )}
@@ -1167,7 +1228,13 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                               </div>
                             ) : (
                               <p className='text-xs text-studio-ink-subtle italic'>
-                                {t('provenance.report.manualRevisionNote')}
+                                {trace.origin === 'NoAiDetected'
+                                  ? t('provenance.report.noAiDetectedNote')
+                                  : trace.origin === 'Unassessed'
+                                    ? t('provenance.report.unassessedRevisionNote')
+                                    : trace.origin === 'AI'
+                                      ? t('provenance.report.aiOriginNoDraftNote')
+                                      : t('provenance.report.manualRevisionNote')}
                               </p>
                             )}
                           </div>
@@ -1336,7 +1403,20 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                                           {t('provenance.report.pageLabel', {
                                             number: String(prod.pageNumber),
                                           })}
-                                          {prod.panelId ? t('provenance.report.panelSuffix') : ''}
+                                          {prod.patchPanelNumber != null
+                                            ? ` · ${t(
+                                                'provenance.report.draftKinds.PatchWithPanel',
+                                                {
+                                                  number: String(prod.patchPanelNumber),
+                                                },
+                                              )}`
+                                            : prod.panelNumber != null
+                                              ? t('provenance.report.panelNumberSuffix', {
+                                                  number: String(prod.panelNumber),
+                                                })
+                                              : prod.panelId
+                                                ? t('provenance.report.panelSuffix')
+                                                : ''}
                                         </span>
                                       </div>
                                     )}

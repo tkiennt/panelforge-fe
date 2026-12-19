@@ -9,13 +9,13 @@ import { translate } from '@/lib/i18n';
 
 /**
  * Hàm thuần cho màn Lịch sử & Provenance (CF4). Chỉ là UX: Backend vẫn kiểm quyền thật
- * (Provenance Report: Producer/Editor/Writer; snapshot và lịch sử AI: mọi thành viên Workspace).
+ * (Provenance Report: Producer/Editor/Writer/Publisher; snapshot và lịch sử AI: mọi thành viên Workspace).
  */
 
-/** UC-19 / F-19: Producer, Editor và Writer xem Provenance Report (chỉ đọc). Role khác BE trả 403 nên ẩn tab. */
+/** UC-19 / F-19: Producer, Editor, Writer và Publisher xem Provenance Report (chỉ đọc). Role khác BE trả 403 nên ẩn tab. */
 export const canViewProvenanceReport = (role?: string | null): boolean => {
   const r = normalizeRole(role);
-  return r === 'PRODUCER' || r === 'EDITOR' || r === 'WRITER';
+  return r === 'PRODUCER' || r === 'EDITOR' || r === 'WRITER' || r === 'PUBLISHER';
 };
 
 /** CF4 4.3 / US-12: chỉ Producer/Artist khôi phục canvas trang về bản cũ; mọi thành viên xem lịch sử. */
@@ -78,11 +78,42 @@ export const eventTone = (type: ProvenanceEventType): 'ai' | 'human' | 'error' |
   return 'ai';
 };
 
-/** Revision do AI hay người tạo (BE ghi `origin` trong details; fallback theo sourceSuggestionId). */
-export const revisionOrigin = (node: ProvenanceNode): 'AI' | 'Human' => {
-  const d = node.details ?? {};
-  if (d.origin === 'AI' || d.origin === 'Human') return d.origin;
-  return d.SourceSuggestionId || d.sourceSuggestionId ? 'AI' : 'Human';
+export type RevisionOrigin = 'AI' | 'Human' | 'NoAiDetected' | 'Unassessed';
+
+const AI_ARTWORK_SOURCES = new Set(['AiDraft', 'AiThumbnail', 'AiDownload', 'AiBackground']);
+
+const readRecordField = (obj: unknown, key: string): unknown => {
+  if (!obj || typeof obj !== 'object') return undefined;
+  const rec = obj as Record<string, unknown>;
+  if (key in rec) return rec[key];
+  const alt =
+    key[0] === key[0].toUpperCase()
+      ? key[0].toLowerCase() + key.slice(1)
+      : key[0].toUpperCase() + key.slice(1);
+  return rec[alt];
+};
+
+/** Nguồn gốc revision: AI | Human | NoAiDetected | Unassessed (không gộp NoAiDetected/Unassessed vào Human). */
+export const revisionOrigin = (node: ProvenanceNode): RevisionOrigin => {
+  const origin = detail(node, 'origin');
+  if (
+    origin === 'AI' ||
+    origin === 'Human' ||
+    origin === 'NoAiDetected' ||
+    origin === 'Unassessed'
+  ) {
+    return origin;
+  }
+  if (detail(node, 'sourceSuggestionId')) return 'AI';
+  if (String(detail(node, 'kind') ?? '') === 'Artwork') {
+    const aiSource = readRecordField(detail(node, 'production'), 'aiSource');
+    if (typeof aiSource === 'string') {
+      if (AI_ARTWORK_SOURCES.has(aiSource)) return 'AI';
+      if (aiSource === 'NoAiDetected' || aiSource === 'Unassessed') return aiSource;
+    }
+    return 'Unassessed';
+  }
+  return 'Human';
 };
 
 /** Đọc một trường trong details không phân biệt PascalCase/camelCase (BE trả object ẩn danh). */
@@ -99,7 +130,7 @@ export const detail = (node: ProvenanceNode | undefined, key: string): unknown =
 
 export interface RevisionTrace {
   revision: ProvenanceNode;
-  origin: 'AI' | 'Human';
+  origin: RevisionOrigin;
   suggestion?: ProvenanceNode;
   decision?: ProvenanceNode;
   step?: ProvenanceNode;

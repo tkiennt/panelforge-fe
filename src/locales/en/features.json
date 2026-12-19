@@ -543,6 +543,11 @@
       "noRevisionsInScope": "No content revisions in this scope and filter.",
       "originAi": "From AI suggestion",
       "originHuman": "Written/edited by human",
+      "originNoAiDetected": "No AI detected",
+      "originUnassessed": "Unassessed",
+      "noAiDetectedNote": "Checked with no AI trace detected on this artwork; not proof of authorship.",
+      "unassessedRevisionNote": "This artwork has not been assessed for AI trace.",
+      "aiOriginNoDraftNote": "This revision has an AI origin without linked draft details.",
       "aiGenesisTitle": "AI genesis",
       "workflowLabel": "Workflow:",
       "aiModelLabel": "AI Model:",
@@ -565,11 +570,41 @@
       "aiDownloadTitle": "Downloaded original AI image",
       "aiDownloadDeclinedNote": "Artist confirmed not using the downloaded AI image; download trace is preserved.",
       "aiSourceLabel": "AI source:",
+      "draftScopeLabel": "Draft scope:",
+      "panelNumberSuffix": " · Panel #{number}",
+      "draftKinds": {
+        "Panel": "Single panel",
+        "PanelWithNumber": "Panel #{number}",
+        "Page": "Full page",
+        "Patch": "Panel patch",
+        "PatchWithPanel": "Patch panel #{number}"
+      },
       "aiSources": {
-        "Manual": "Manual",
         "AiDraft": "AI Image Draft",
         "AiThumbnail": "AI Thumbnail",
-        "AiDownload": "Downloaded AI PNG"
+        "AiDownload": "Downloaded AI PNG",
+        "AiBackground": "AI background kept",
+        "NoAiDetected": "No AI detected",
+        "Unassessed": "Unassessed"
+      },
+      "artworkTable": {
+        "title": "Artwork provenance",
+        "regionAria": "Artwork provenance by page and stage",
+        "empty": "No selected artwork in this report yet.",
+        "noDecision": "No decision yet",
+        "autoApproved": "Auto-approved",
+        "approvedStatus": "Approved",
+        "rejectedStatus": "Returned",
+        "selectRowAria": "Inspect trace for {label}",
+        "columns": {
+          "page": "Page",
+          "stage": "Stage",
+          "source": "Source",
+          "model": "Model",
+          "inputs": "Inputs",
+          "decision": "Decision",
+          "timestamp": "Time"
+        }
       },
       "draftStatuses": {
         "Pending": "Pending",
