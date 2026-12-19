@@ -1,5 +1,8 @@
+import React, { useState } from 'react';
+import { flushSync } from 'react-dom';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { useEscapeKey } from '@/shared/ui';
 import { ChapterReadingMode } from './ChapterReadingMode';
 import { isVerticalScroll, pageStepForKey, toReadingDirection } from './readingDirection';
 
@@ -82,5 +85,45 @@ describe('ChapterReadingMode', () => {
     expect(await screen.findByTestId('reading-page-1')).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('reading-page-1'));
     expect(onReviewPage).toHaveBeenCalledWith('p1');
+  });
+
+  it('TASK-456.26 LỖI 3: nhấn Esc khi có lớp phủ useEscapeKey phía trên chỉ đóng lớp trên cùng', () => {
+    const onClose = vi.fn();
+
+    const TopOverlay: React.FC<{ onClose: () => void }> = ({ onClose: closeTop }) => {
+      useEscapeKey(true, closeTop);
+      return <div role='dialog' data-testid='reading-top-overlay' />;
+    };
+
+    const Wrapper: React.FC = () => {
+      const [topOpen, setTopOpen] = useState(false);
+      return (
+        <>
+          <ChapterReadingMode
+            chapterId='c1'
+            seriesId='s1'
+            readingDirection='RightToLeft'
+            pages={pages}
+            onClose={onClose}
+            onReviewPage={vi.fn()}
+          />
+          <button type='button' onClick={() => setTopOpen(true)}>
+            Mở lớp trên
+          </button>
+          {topOpen && <TopOverlay onClose={() => flushSync(() => setTopOpen(false))} />}
+        </>
+      );
+    };
+
+    render(<Wrapper />);
+    fireEvent.click(screen.getByRole('button', { name: 'Mở lớp trên' }));
+    expect(screen.getByTestId('reading-top-overlay')).toBeInTheDocument();
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }));
+    expect(screen.queryByTestId('reading-top-overlay')).not.toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }));
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

@@ -90,11 +90,12 @@ export function usePublicReaderScroll(options: ScrollOptions) {
       if (anchor) {
         const exact = chapter.pages.findIndex((page) => page.id === anchor.pageId);
         const byNumber = chapter.pages.findIndex((page) => page.pageNumber >= anchor.pageNumber);
-        const target = frames[exact >= 0 ? exact : byNumber >= 0 ? byNumber : frames.length - 1];
-        const top = Math.max(
-          0,
-          origin + target.offsetTop + target.offsetHeight * anchor.offset - inset,
-        );
+        const targetIndex = exact >= 0 ? exact : byNumber >= 0 ? byNumber : frames.length - 1;
+        const target = frames[targetIndex];
+        const isChapterTop = targetIndex === 0 && anchor.offset <= 0;
+        const top = isChapterTop
+          ? 0
+          : Math.max(0, origin + target.offsetTop + target.offsetHeight * anchor.offset - inset);
         if (Math.abs(viewport.scrollTop - top) > 1) viewport.scrollTop = top;
         referenceTop = viewport.scrollTop;
       }

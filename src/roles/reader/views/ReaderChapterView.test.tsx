@@ -7,6 +7,7 @@ import { catalogService } from '@/services/catalog.service';
 import { readerLibraryService } from '@/services/readerLibrary.service';
 import { I18nProvider } from '@/lib/i18n';
 import { ReaderLayout } from '../layout/ReaderLayout';
+import { saveReaderPosition } from './readerReadingState';
 
 const { CATALOG } = vi.hoisted(() => ({
   CATALOG: [
@@ -439,5 +440,107 @@ describe('ReaderChapterView', () => {
     expect(await screen.findByTestId('reader-ai-disclosure')).toHaveTextContent(
       'AI-assisted: Ink, Pencil · AI-assisted translation',
     );
+  });
+
+  it('TASK-456.26 LỖI 2: mở chương từ đầu giữ scrollTop = 0 để thấy nhãn AI, còn mở trang 2 hoặc trang 1 đọc dở vẫn cuộn đúng vị trí', async () => {
+    const origGetComputedStyle = window.getComputedStyle;
+    const origOffsetTop = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetTop');
+    const origOffsetHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight');
+
+    Object.defineProperty(HTMLElement.prototype, 'offsetTop', {
+      configurable: true,
+      get() {
+        if (this.classList?.contains('pf-chapter-pages')) return 97;
+        const pageNum = this.getAttribute?.('data-page-number');
+        if (pageNum === '1') return 0;
+        if (pageNum === '2') return 1000;
+        return 0;
+      },
+    });
+    Object.defineProperty(HTMLElement.prototype, 'offsetHeight', {
+      configurable: true,
+      get() {
+        return this.classList?.contains('pf-manga-page') ? 1000 : 2000;
+      },
+    });
+    const styleSpy = vi.spyOn(window, 'getComputedStyle').mockImplementation((el, pseudo) => {
+      const style = origGetComputedStyle(el, pseudo);
+      if (el instanceof HTMLElement && el.classList.contains('pf-chapter-stage')) {
+        return new Proxy(style, {
+          get(target, prop) {
+            if (prop === 'scrollPaddingTop') return '56px';
+            const value = Reflect.get(target, prop, target);
+            return typeof value === 'function' ? value.bind(target) : value;
+          },
+        });
+      }
+      return style;
+    });
+
+    try {
+      vi.mocked(catalogService.getPublicChapter).mockResolvedValue({
+        ...chap1,
+        aiStages: [{ slug: 'pencil', name: 'Pencil' }],
+      });
+
+      const firstRender = render(
+        <MemoryRouter initialEntries={['/catalog/read/chap-1']}>
+          <Routes>
+            <Route
+              path='/catalog/read/:chapterId'
+              element={<ReaderChapterView isSignedIn={false} onLogin={vi.fn()} />}
+            />
+          </Routes>
+        </MemoryRouter>,
+      );
+
+      expect(await screen.findByTestId('reader-ai-disclosure')).toBeInTheDocument();
+      expect(screen.getByRole('main').scrollTop).toBe(0);
+      firstRender.unmount();
+
+      const secondRender = render(
+        <MemoryRouter initialEntries={['/catalog/read/chap-1?page=2']}>
+          <Routes>
+            <Route
+              path='/catalog/read/:chapterId'
+              element={<ReaderChapterView isSignedIn={false} onLogin={vi.fn()} />}
+            />
+          </Routes>
+        </MemoryRouter>,
+      );
+      await screen.findByAltText('Trang 2');
+      expect(screen.getByRole('main').scrollTop).toBe(1041);
+      secondRender.unmount();
+
+      saveReaderPosition({
+        seriesId: 'series-1',
+        chapterId: 'chap-1',
+        language: 'vi',
+        pageId: 'p1',
+        pageNumber: 1,
+        pageIndex: 0,
+        offset: 0.5,
+        percent: 25,
+        completed: false,
+        updatedAt: '2026-12-19T00:00:00Z',
+      });
+      render(
+        <MemoryRouter initialEntries={['/catalog/read/chap-1']}>
+          <Routes>
+            <Route
+              path='/catalog/read/:chapterId'
+              element={<ReaderChapterView isSignedIn={false} onLogin={vi.fn()} />}
+            />
+          </Routes>
+        </MemoryRouter>,
+      );
+      await screen.findByAltText('Trang 1');
+      expect(screen.getByRole('main').scrollTop).toBe(541);
+    } finally {
+      styleSpy.mockRestore();
+      if (origOffsetTop) Object.defineProperty(HTMLElement.prototype, 'offsetTop', origOffsetTop);
+      if (origOffsetHeight)
+        Object.defineProperty(HTMLElement.prototype, 'offsetHeight', origOffsetHeight);
+    }
   });
 });

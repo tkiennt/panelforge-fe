@@ -8,7 +8,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import { buildArtistDeskUrl } from '@/app/routePaths';
 import { ArtistDeskView } from './ArtistDeskView';
 import { chapterService } from '@/services/chapter.service';
@@ -4812,6 +4812,188 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
       } finally {
         localStorage.removeItem('user');
       }
+    });
+  });
+
+  describe('TASK-456.26 LỖI 4: đồng bộ tham số ?page= trên URL', () => {
+    const p1 = '11111111-1111-1111-1111-111111111111';
+    const p2 = '22222222-2222-2222-2222-222222222222';
+    const p3 = '33333333-3333-3333-3333-333333333333';
+    const mockPages = [
+      {
+        id: p1,
+        chapterId: 'chap-1',
+        pageNumber: 1,
+        layoutFormat: 'B5',
+        widthPx: 1200,
+        heightPx: 1800,
+        dpi: 600,
+        elementsCount: 0,
+      },
+      {
+        id: p2,
+        chapterId: 'chap-1',
+        pageNumber: 2,
+        layoutFormat: 'B5',
+        widthPx: 1200,
+        heightPx: 1800,
+        dpi: 600,
+        elementsCount: 0,
+      },
+      {
+        id: p3,
+        chapterId: 'chap-1',
+        pageNumber: 3,
+        layoutFormat: 'B5',
+        widthPx: 1200,
+        heightPx: 1800,
+        dpi: 600,
+        elementsCount: 0,
+      },
+    ];
+
+    beforeEach(() => {
+      vi.spyOn(pageService, 'getPagesByChapter').mockResolvedValue(mockPages as any);
+      vi.spyOn(panelService, 'getPanelsByPage').mockResolvedValue([]);
+      vi.spyOn(chapterService, 'getChaptersBySeries').mockResolvedValue({
+        items: [{ id: 'chap-1', seriesId: 'ser-1', chapterNumber: 1, title: 'Chương 1' } as any],
+        totalCount: 1,
+        pageIndex: 1,
+        pageSize: 50,
+        totalPages: 1,
+      });
+      vi.spyOn(seriesService, 'getSeriesById').mockResolvedValue({
+        id: 'ser-1',
+        workspaceId: 'ws-1',
+        title: 'Series Test',
+        readingDirection: 0,
+        genre: 'Action',
+        format: 'Manga',
+        createdAt: '2026-01-01T00:00:00Z',
+        chaptersCount: 1,
+        chapters: [],
+      } as any);
+    });
+
+    it('chọn đúng trang theo số trang (?page=3), GUID (?page=<guid>) và giữ trang 1 khi số trang không tồn tại', async () => {
+      const r1 = render(
+        <MemoryRouter
+          initialEntries={[buildArtistDeskUrl('ws-1', 'ser-1', { chapterId: 'chap-1', page: 3 })]}
+        >
+          <ToastProvider>
+            <ConfirmProvider>
+              <Routes>
+                <Route
+                  path='/workspaces/:workspaceId/series/:seriesId/artist/desk'
+                  element={<ArtistDeskView workspaceRole='ARTIST' />}
+                />
+              </Routes>
+            </ConfirmProvider>
+          </ToastProvider>
+        </MemoryRouter>,
+      );
+      await waitFor(() =>
+        expect(screen.getByTestId('canva-page-counter')).toHaveTextContent('3 / 3'),
+      );
+      r1.unmount();
+
+      const r2 = render(
+        <MemoryRouter
+          initialEntries={[buildArtistDeskUrl('ws-1', 'ser-1', { chapterId: 'chap-1', page: p2 })]}
+        >
+          <ToastProvider>
+            <ConfirmProvider>
+              <Routes>
+                <Route
+                  path='/workspaces/:workspaceId/series/:seriesId/artist/desk'
+                  element={<ArtistDeskView workspaceRole='ARTIST' />}
+                />
+              </Routes>
+            </ConfirmProvider>
+          </ToastProvider>
+        </MemoryRouter>,
+      );
+      await waitFor(() =>
+        expect(screen.getByTestId('canva-page-counter')).toHaveTextContent('2 / 3'),
+      );
+      r2.unmount();
+
+      render(
+        <MemoryRouter
+          initialEntries={[buildArtistDeskUrl('ws-1', 'ser-1', { chapterId: 'chap-1', page: 99 })]}
+        >
+          <ToastProvider>
+            <ConfirmProvider>
+              <Routes>
+                <Route
+                  path='/workspaces/:workspaceId/series/:seriesId/artist/desk'
+                  element={<ArtistDeskView workspaceRole='ARTIST' />}
+                />
+              </Routes>
+            </ConfirmProvider>
+          </ToastProvider>
+        </MemoryRouter>,
+      );
+      await waitFor(() =>
+        expect(screen.getByTestId('canva-page-counter')).toHaveTextContent('1 / 3'),
+      );
+    });
+
+    it('không kéo ngược về trang trên URL sau khi Artist tự đổi trang, nhưng vẫn chọn khi ?page= đổi mới', async () => {
+      const Host: React.FC = () => {
+        const navigate = useNavigate();
+        const [, setTick] = React.useState(0);
+        return (
+          <>
+            <button type='button' onClick={() => setTick((t) => t + 1)}>
+              Render lại
+            </button>
+            <button
+              type='button'
+              onClick={() =>
+                navigate(buildArtistDeskUrl('ws-1', 'ser-1', { chapterId: 'chap-1', page: 2 }))
+              }
+            >
+              Tới trang 2 qua URL
+            </button>
+            <Routes>
+              <Route
+                path='/workspaces/:workspaceId/series/:seriesId/artist/desk'
+                element={<ArtistDeskView workspaceRole='ARTIST' />}
+              />
+            </Routes>
+          </>
+        );
+      };
+
+      render(
+        <MemoryRouter
+          initialEntries={[buildArtistDeskUrl('ws-1', 'ser-1', { chapterId: 'chap-1', page: 3 })]}
+        >
+          <ToastProvider>
+            <ConfirmProvider>
+              <Host />
+            </ConfirmProvider>
+          </ToastProvider>
+        </MemoryRouter>,
+      );
+
+      await waitFor(() =>
+        expect(screen.getByTestId('canva-page-counter')).toHaveTextContent('3 / 3'),
+      );
+
+      fireEvent.click(within(screen.getByTestId('canva-page-card-1')).getByRole('button'));
+      await waitFor(() =>
+        expect(screen.getByTestId('canva-page-counter')).toHaveTextContent('1 / 3'),
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: 'Render lại' }));
+      expect(screen.getByTestId('canva-page-counter')).toHaveTextContent('1 / 3');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Tới trang 2 qua URL' }));
+      await waitFor(() =>
+        expect(screen.getByTestId('canva-page-counter')).toHaveTextContent('2 / 3'),
+      );
     });
   });
 });

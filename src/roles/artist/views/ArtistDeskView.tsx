@@ -178,6 +178,22 @@ function formatAspectRatio(width: number, height: number): string {
     .replace(/(\.\d)0$/, '$1');
 }
 
+function matchRequestedPage(
+  pageList: readonly PageDto[],
+  pageParam: string | null,
+): PageDto | undefined {
+  if (!pageParam) return undefined;
+  if (isGuid(pageParam)) {
+    const lower = pageParam.toLowerCase();
+    return pageList.find((p) => p.id.toLowerCase() === lower);
+  }
+  if (/^\d+$/.test(pageParam)) {
+    const num = Number(pageParam);
+    return num > 0 ? pageList.find((p) => p.pageNumber === num) : undefined;
+  }
+  return undefined;
+}
+
 /**
  * Artist desk: script and bible reference on the left, a B5 manga sheet in the centre,
  * the page filmstrip along the bottom. Stage submission lives in the focus header.
@@ -218,6 +234,10 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   const chapterIdFromUrl = chapterIdFromParam || searchParams.get('chapterId');
   const assignmentIdFromUrl = searchParams.get('assignmentId');
   const stageIdFromUrl = searchParams.get('stage') || searchParams.get('stageId');
+  const pageParamFromUrl = searchParams.get('page')?.trim() || null;
+  const pageParamRef = useRef<string | null>(pageParamFromUrl);
+  pageParamRef.current = pageParamFromUrl;
+  const appliedUrlPageKeyRef = useRef<string | null>(null);
 
   const [currentChapterId, setCurrentChapterId] = useState<string | null>(chapterIdFromUrl);
   const [chapters, setChapters] = useState<ChapterDto[]>([]);
@@ -226,6 +246,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   const [seriesLoadError, setSeriesLoadError] = useState<boolean>(false);
   const [pipelineStagesMeta, setPipelineStagesMeta] = useState<PipelineStageDto[]>([]);
   const [pages, setPages] = useState<PageDto[]>(DEFAULT_INITIAL_PAGES);
+  const [loadedPagesChapterId, setLoadedPagesChapterId] = useState<string | null>(null);
   const [selectedPageId, setSelectedPageId] = useState<string | null>(DEFAULT_INITIAL_PAGES[0].id);
 
   // BC-03: trang đã duyệt thì không sửa thẳng. Editor/Producer có lối mở lại ngay ở màn duyệt trang; vai khác chỉ đọc lời nhắn.
@@ -482,6 +503,22 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     }
   }, [chapterIdFromUrl, currentChapterId]);
 
+  useEffect(() => {
+    if (!pageParamFromUrl) {
+      appliedUrlPageKeyRef.current = null;
+      return;
+    }
+    if (currentChapterId && loadedPagesChapterId !== currentChapterId) return;
+    const urlPageKey = `${currentChapterId ?? ''}|${pageParamFromUrl}`;
+    if (appliedUrlPageKeyRef.current === urlPageKey) return;
+    appliedUrlPageKeyRef.current = urlPageKey;
+    const matched = matchRequestedPage(pages, pageParamFromUrl);
+    if (matched) {
+      setSelectedPageId(matched.id);
+      handleSelectPanelById(null);
+    }
+  }, [pageParamFromUrl, currentChapterId, loadedPagesChapterId, pages, handleSelectPanelById]);
+
   // Nạp các công đoạn sản xuất dành cho Họa sĩ từ quy trình bộ truyện
   useEffect(() => {
     let alive = true;
@@ -654,9 +691,22 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
         if (Array.isArray(fetched) && (fetched.length > 0 || background)) {
           const sortedPages = [...fetched].sort((a, b) => a.pageNumber - b.pageNumber);
           setPages(sortedPages);
-          setSelectedPageId((prev) =>
-            sortedPages.some((p) => p.id === prev) ? prev : (sortedPages[0]?.id ?? null),
+          setLoadedPagesChapterId(chapId);
+          const requestedPageParam = pageParamRef.current;
+          const urlPageKey = requestedPageParam ? `${chapId}|${requestedPageParam}` : null;
+          const shouldApplyUrlPage = Boolean(
+            urlPageKey && appliedUrlPageKeyRef.current !== urlPageKey,
           );
+          const matchedFromUrl = shouldApplyUrlPage
+            ? matchRequestedPage(sortedPages, requestedPageParam)
+            : undefined;
+          if (urlPageKey && shouldApplyUrlPage) {
+            appliedUrlPageKeyRef.current = urlPageKey;
+          }
+          setSelectedPageId((prev) => {
+            if (matchedFromUrl) return matchedFromUrl.id;
+            return sortedPages.some((p) => p.id === prev) ? prev : (sortedPages[0]?.id ?? null);
+          });
 
           // Tải danh sách khung của từng trang để đồng bộ chính xác dòng kịch bản thuộc về trang & khung nào
           let resolvedPanelsByPage: Record<string, PanelDto[]> = {};
@@ -1145,6 +1195,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       if (chapterIdFromParam && workspaceId && seriesId) {
         const nextSearch = new URLSearchParams(searchParams);
         nextSearch.delete('chapterId');
+        nextSearch.delete('page');
         const qs = nextSearch.toString();
         navigate(
           `/workspaces/${workspaceId}/series/${seriesId}/chapters/${chapId}/artist${qs ? `?${qs}` : ''}`,
@@ -1153,6 +1204,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
         setSearchParams((prev) => {
           const next = new URLSearchParams(prev);
           next.set('chapterId', chapId);
+          next.delete('page');
           return next;
         });
       }

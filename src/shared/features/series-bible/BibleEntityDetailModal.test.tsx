@@ -1,7 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { flushSync } from 'react-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useEscapeKey } from '@/shared/ui';
 import { BibleEntityDetailModal } from './BibleEntityDetailModal';
 import { BibleEntity } from '@/types';
 import { BibleEntryDto, BibleEntryRevisionDto, bibleService } from '@/services/bible.service';
@@ -1865,6 +1867,84 @@ describe('BibleEntityDetailModal UX/UI', () => {
       );
       await waitFor(() => expect(onRefreshBible).toHaveBeenCalled());
       expect(historySpy).toHaveBeenCalledWith('ser-1', 'ent-1');
+    });
+
+    it('TASK-456.26 LỖI 3: lớp con dùng useEscapeKey gỡ DOM đồng bộ khi nhấn Esc vẫn không đóng workbench', () => {
+      const onWorkbenchClose = vi.fn();
+
+      const ChildEscapeLayer: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+        useEscapeKey(true, onClose);
+        return <div role='dialog' data-testid='child-escape-layer' />;
+      };
+
+      const Wrapper: React.FC = () => {
+        const [childOpen, setChildOpen] = useState(false);
+        const [closeHandler, setCloseHandler] = useState<() => void>(
+          () => () => onWorkbenchClose(),
+        );
+        return (
+          <>
+            <button type='button' onClick={() => setChildOpen(true)}>
+              Mở lớp con
+            </button>
+            <button type='button' onClick={() => setCloseHandler(() => () => onWorkbenchClose())}>
+              Cập nhật cha
+            </button>
+            <BibleEntityDetailModal {...defaultProps} onClose={closeHandler} />
+            {childOpen && <ChildEscapeLayer onClose={() => flushSync(() => setChildOpen(false))} />}
+          </>
+        );
+      };
+
+      render(<Wrapper />);
+
+      fireEvent.click(screen.getByRole('button', { name: 'Mở lớp con' }));
+      expect(screen.getByTestId('child-escape-layer')).toBeInTheDocument();
+
+      // Re-render cha đổi tham chiếu onClose SAU khi lớp con đã đăng ký handleWindowEscape
+      fireEvent.click(screen.getByRole('button', { name: 'Cập nhật cha' }));
+
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }));
+      expect(screen.queryByTestId('child-escape-layer')).not.toBeInTheDocument();
+      expect(onWorkbenchClose).not.toHaveBeenCalled();
+
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }));
+      expect(onWorkbenchClose).toHaveBeenCalledTimes(1);
+    });
+
+    it('TASK-456.26 LỖI 3: nhấn Esc lần đầu chỉ đóng ngăn AI vẽ model sheet, lần hai mới đóng trang chi tiết', async () => {
+      vi.spyOn(bibleService, 'getEntryHistory').mockResolvedValue([
+        artistDraftEntry.effectiveRevision!,
+      ]);
+      vi.spyOn(aiImageDraftsService, 'listBibleDrafts').mockResolvedValue([]);
+      const onCloseSpy = vi.fn();
+      const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+      render(
+        <QueryClientProvider client={client}>
+          <BibleEntityDetailModal
+            {...defaultProps}
+            isProducer={false}
+            isArtist
+            workspaceRole='ARTIST'
+            seriesId='ser-1'
+            aiImageLevel='DraftPerStep'
+            entity={artistEntityNoArt}
+            rawEntry={artistDraftEntry}
+            onClose={onCloseSpy}
+          />
+        </QueryClientProvider>,
+      );
+
+      fireEvent.click(screen.getByTestId('bible-ai-sheet-open-btn'));
+      expect(await screen.findByTestId('bible-ai-sheet-drawer')).toBeInTheDocument();
+
+      fireEvent.keyDown(window, { key: 'Escape' });
+      expect(screen.queryByTestId('bible-ai-sheet-drawer')).not.toBeInTheDocument();
+      expect(onCloseSpy).not.toHaveBeenCalled();
+
+      fireEvent.keyDown(window, { key: 'Escape' });
+      expect(onCloseSpy).toHaveBeenCalledTimes(1);
     });
   });
 });

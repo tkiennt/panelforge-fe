@@ -12,6 +12,10 @@ import {
 export interface ArtworkProvenanceInputRef {
   id: string;
   label: string;
+  title: string;
+  stage: string | null;
+  versionNumber: number | null;
+  panelNumber: number | null;
 }
 
 export interface ArtworkProvenanceDecision {
@@ -158,6 +162,24 @@ function compareRows(a: ArtworkProvenanceRow, b: ArtworkProvenanceRow): number {
   return a.revisionId.localeCompare(b.revisionId);
 }
 
+function buildInputRef(inp: ProvenanceNode): ArtworkProvenanceInputRef {
+  const inpProd = detail(inp, 'production');
+  const stage = asString(readProp(inpProd, 'stage')) ?? asString(detail(inp, 'stage'));
+  const rawVersion =
+    asFiniteNumber(detail(inp, 'versionNumber')) ??
+    asFiniteNumber(readProp(inpProd, 'versionNumber'));
+  const versionNumber = rawVersion !== null && rawVersion > 0 ? rawVersion : null;
+  const panelNumber =
+    asFiniteNumber(readProp(inpProd, 'panelNumber')) ?? asFiniteNumber(detail(inp, 'panelNumber'));
+  const summary = asString(inp.summary) ?? inp.id;
+  const baseLabel = stage && versionNumber !== null ? `${stage} v${versionNumber}` : summary;
+  const label =
+    stage && versionNumber !== null && panelNumber !== null
+      ? `${baseLabel} · Khung #${panelNumber}`
+      : baseLabel;
+  return { id: inp.id, label, title: summary, stage, versionNumber, panelNumber };
+}
+
 /**
  * Dựng bảng trang × công đoạn chỉ từ các Revision Artwork đang được chọn (details.production.isSelected === true).
  * Người quyết định chỉ lấy từ node Review khớp artworkReferenceIds, không lấy node Decision hay Suggestion.decidedBy.
@@ -203,19 +225,21 @@ export function buildArtworkProvenanceRows(
       draftTrace = traceAiImageDraft(report, draft.id);
     }
 
-    const modelSource = draft ?? trace?.run ?? trace?.step ?? trace?.suggestion;
+    const origin = trace?.origin ?? revisionOrigin(rev);
+    const modelSource =
+      origin === 'AI' ? (draft ?? trace?.run ?? trace?.step ?? trace?.suggestion) : undefined;
     const modelParts = [
       asString(detail(modelSource, 'provider')),
       asString(detail(modelSource, 'model')),
     ].filter((v): v is string => Boolean(v));
-    const model = modelParts.length > 0 ? modelParts.join(' • ') : null;
+    const model = origin === 'AI' && modelParts.length > 0 ? modelParts.join(' • ') : null;
 
     const seenInputIds = new Set<string>();
     const inputs: ArtworkProvenanceInputRef[] = [];
     for (const inp of draftTrace?.draftInputs ?? trace?.draftInputs ?? []) {
       if (seenInputIds.has(inp.id)) continue;
       seenInputIds.add(inp.id);
-      inputs.push({ id: inp.id, label: asString(inp.summary) ?? inp.id });
+      inputs.push(buildInputRef(inp));
     }
 
     const matchedReviews = reviewsByArtworkId.get(rev.id) ?? [];
@@ -252,7 +276,7 @@ export function buildArtworkProvenanceRows(
       draftKind: asDraftKind(detail(draft, 'draftKind')),
       stage: asString(readProp(prod, 'stage')),
       stageOrder: asFiniteNumber(readProp(prod, 'stageOrder')),
-      origin: trace?.origin ?? revisionOrigin(rev),
+      origin,
       aiSource: asString(readProp(prod, 'aiSource')),
       model,
       inputs,

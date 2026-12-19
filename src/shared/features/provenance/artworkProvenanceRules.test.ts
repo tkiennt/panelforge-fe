@@ -345,7 +345,16 @@ describe('buildArtworkProvenanceRows', () => {
     expect(patch.draftKind).toBe('Patch');
     expect(patch.patchPanelNumber).toBe(3);
     expect(patch.model).toBe('Gemini • imagen-3');
-    expect(patch.inputs).toEqual([{ id: 'base-page', label: 'Pencil v1 (Trang 1)' }]);
+    expect(patch.inputs).toEqual([
+      {
+        id: 'base-page',
+        label: 'Pencil v1 (Trang 1)',
+        title: 'Pencil v1 (Trang 1)',
+        stage: null,
+        versionNumber: null,
+        panelNumber: null,
+      },
+    ]);
     expect(patch.inputFreshness).toBe('Outdated');
     expect(patch.decision).toEqual({
       status: 'Approved',
@@ -393,5 +402,122 @@ describe('buildArtworkProvenanceRows', () => {
     expect(row.aiSource).toBe('AiBackground');
     expect(row.origin).toBe('AI');
     expect(row.model).toBe('OpenAI • gpt-image-1');
+  });
+
+  it('TASK-456.26 LỖI 5: nhãn đầu vào ngắn gọn kèm title đầy đủ, và ẩn model khi origin không phải AI', () => {
+    const fullSummary =
+      'v1 [Artwork] Artwork Pencil — Trang 1: ai-draft-707cd5cf4c97... (dùng nguyên nháp ảnh AI)';
+    const panelSummary = 'v2 [Artwork] Artwork Pencil — Trang 1 Khung 3: panel3.png';
+    const fallbackSummary = 'Nguồn tự do không có stage/version';
+
+    const report: ProvenanceReportResponse = {
+      chapterId: 'c1',
+      generatedAtUtc: '2026-12-10T12:00:00Z',
+      stats: baseStats,
+      nodes: [
+        node({
+          nodeType: 'Revision',
+          id: 'inp-page',
+          summary: fullSummary,
+          details: {
+            kind: 'Artwork',
+            versionNumber: 1,
+            production: { stage: 'Pencil', pageNumber: 1, panelNumber: null, isSelected: false },
+          },
+        }),
+        node({
+          nodeType: 'Revision',
+          id: 'inp-panel',
+          summary: panelSummary,
+          details: {
+            kind: 'Artwork',
+            versionNumber: 2,
+            production: { stage: 'Pencil', pageNumber: 1, panelNumber: 3, isSelected: false },
+          },
+        }),
+        node({
+          nodeType: 'Revision',
+          id: 'inp-fallback',
+          summary: fallbackSummary,
+          details: { kind: 'Artwork', production: { isSelected: false } },
+        }),
+        node({
+          nodeType: 'Suggestion',
+          id: 'draft-ai',
+          details: { kind: 'AiImage', draftKind: 'Page', provider: 'Gemini', model: 'imagen-3' },
+        }),
+        node({
+          nodeType: 'Revision',
+          id: 'art-ai',
+          details: {
+            kind: 'Artwork',
+            origin: 'AI',
+            production: {
+              pageNumber: 1,
+              stage: 'Ink',
+              isSelected: true,
+              aiSource: 'AiDraft',
+              sourceAiImageDraftId: 'draft-ai',
+            },
+          },
+        }),
+        node({
+          nodeType: 'Revision',
+          id: 'art-noai-download',
+          details: {
+            kind: 'Artwork',
+            origin: 'NoAiDetected',
+            production: {
+              pageNumber: 2,
+              stage: 'Ink',
+              isSelected: true,
+              aiSource: 'NoAiDetected',
+            },
+          },
+        }),
+      ],
+      edges: [
+        { fromId: 'inp-page', toId: 'draft-ai', relationship: 'basedOn' },
+        { fromId: 'inp-panel', toId: 'draft-ai', relationship: 'basedOn' },
+        { fromId: 'inp-fallback', toId: 'draft-ai', relationship: 'basedOn' },
+        { fromId: 'draft-ai', toId: 'art-ai', relationship: 'originatedFrom' },
+        { fromId: 'draft-ai', toId: 'art-noai-download', relationship: 'aiDownload' },
+      ],
+      timeline: [],
+    };
+
+    const byId = new Map(buildArtworkProvenanceRows(report).map((r) => [r.revisionId, r]));
+    const aiRow = byId.get('art-ai')!;
+    expect(aiRow.model).toBe('Gemini • imagen-3');
+    expect(aiRow.inputs).toEqual([
+      {
+        id: 'inp-page',
+        label: 'Pencil v1',
+        title: fullSummary,
+        stage: 'Pencil',
+        versionNumber: 1,
+        panelNumber: null,
+      },
+      {
+        id: 'inp-panel',
+        label: 'Pencil v2 · Khung #3',
+        title: panelSummary,
+        stage: 'Pencil',
+        versionNumber: 2,
+        panelNumber: 3,
+      },
+      {
+        id: 'inp-fallback',
+        label: fallbackSummary,
+        title: fallbackSummary,
+        stage: null,
+        versionNumber: null,
+        panelNumber: null,
+      },
+    ]);
+
+    const noAiRow = byId.get('art-noai-download')!;
+    expect(noAiRow.origin).toBe('NoAiDetected');
+    expect(noAiRow.model).toBeNull();
   });
 });

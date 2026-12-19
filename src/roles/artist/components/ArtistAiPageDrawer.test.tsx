@@ -1196,4 +1196,54 @@ describe('ArtistAiPageDrawer — Patch mode (TASK-456.22)', () => {
     expect(screen.getByTestId('ai-page-estimated-tokens')).toHaveTextContent('4.500');
     expect(screen.getByTestId('ai-page-tries-usage')).toHaveTextContent('3/7');
   });
+
+  it('TASK-456.26 LỖI 6: khoá nút xác nhận trong form Vẽ lại kèm lý do khi hết lượt hoặc đang có nháp vá chạy', async () => {
+    const readyDraft = makeDraft({ id: 'd-regen-lock', status: 'Ready' });
+    vi.mocked(aiImageDraftsService.getPageEstimate).mockResolvedValueOnce(
+      makeEstimate({
+        triesUsed: 5,
+        triesLimit: 5,
+        canGenerate: false,
+        reasons: [{ code: 'AI_TRIES_EXHAUSTED' }],
+      }),
+    );
+    vi.mocked(aiImageDraftsService.listPageDrafts).mockResolvedValueOnce([readyDraft]);
+
+    const first = renderDrawer({ patchTarget: null });
+    fireEvent.click(await screen.findByTestId('ai-page-draft-regen-toggle-d-regen-lock'));
+
+    const submitBtn = screen.getByTestId('ai-page-draft-regen-submit-d-regen-lock');
+    const reasonEl = screen.getByTestId('ai-page-draft-regen-blocked-reason-d-regen-lock');
+    expect(submitBtn).toBeDisabled();
+    expect(reasonEl).toHaveTextContent('5/5');
+    expect(submitBtn).toHaveAttribute('aria-describedby', reasonEl.id);
+
+    fireEvent.submit(screen.getByTestId('ai-page-draft-regen-form-d-regen-lock'));
+    expect(aiImageDraftsService.regenerateDraft).not.toHaveBeenCalled();
+    first.unmount();
+
+    const activePatch = makeDraft({
+      id: 'patch-running',
+      kind: 'Patch',
+      status: 'Running',
+      patchPanelId: 'pan-2',
+      changeRequestId: 'cr-1',
+    });
+    vi.mocked(aiImageDraftsService.getPageEstimate).mockResolvedValueOnce(
+      makeEstimate({ canGenerate: true }),
+    );
+    vi.mocked(aiImageDraftsService.listPageDrafts).mockResolvedValueOnce([readyDraft, activePatch]);
+
+    renderDrawer({ patchTarget: null });
+    fireEvent.click(await screen.findByTestId('ai-page-draft-regen-toggle-d-regen-lock'));
+
+    const submitBtn2 = screen.getByTestId('ai-page-draft-regen-submit-d-regen-lock');
+    const reasonEl2 = screen.getByTestId('ai-page-draft-regen-blocked-reason-d-regen-lock');
+    expect(submitBtn2).toBeDisabled();
+    expect(reasonEl2).toHaveTextContent(/Đang chờ nháp vá/i);
+    expect(submitBtn2).toHaveAttribute('aria-describedby', reasonEl2.id);
+
+    fireEvent.submit(screen.getByTestId('ai-page-draft-regen-form-d-regen-lock'));
+    expect(aiImageDraftsService.regenerateDraft).not.toHaveBeenCalled();
+  });
 });

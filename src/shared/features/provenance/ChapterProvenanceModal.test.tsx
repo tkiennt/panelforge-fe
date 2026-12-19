@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { chapterService } from '@/services/chapter.service';
 import { aiAgentsService } from '@/services/aiAgents.service';
@@ -694,5 +694,168 @@ describe('ChapterProvenanceModal (CF4)', () => {
     const select = screen.getByLabelText('Chọn revision để truy vết');
     await userEvent.selectOptions(select, 'draft-page');
     expect(screen.getByTestId('ai-image-draft-details')).toHaveTextContent('Cả trang');
+  });
+
+  it('TASK-456.26 LỖI 5: bảng hiển thị nhãn đầu vào ngắn kèm title đầy đủ, ẩn model ở dòng NoAiDetected và giữ cuộn ngang', async () => {
+    const fullSummary =
+      'v1 [Artwork] Artwork Pencil — Trang 1: ai-draft-707cd5cf4c97... (dùng nguyên nháp ảnh AI)';
+    const panelSummary = 'v2 [Artwork] Artwork Pencil — Trang 1 Khung 3: panel3.png';
+
+    vi.mocked(aiAgentsService.getProvenanceReport).mockResolvedValue({
+      chapterId: 'c1',
+      generatedAtUtc: '2026-12-10T10:00:00Z',
+      stats: {
+        totalRuns: 0,
+        totalSteps: 0,
+        totalSuggestions: 1,
+        acceptedSuggestions: 0,
+        rejectedSuggestions: 0,
+        pendingSuggestions: 0,
+        modifiedByHumanDecisions: 0,
+        totalRevisions: 4,
+        aiOriginatedRevisions: 1,
+        manualRevisions: 0,
+        totalSnapshots: 0,
+        totalPromptTokens: 0,
+        totalCompletionTokens: 0,
+      },
+      nodes: [
+        {
+          nodeType: 'Revision',
+          id: 'inp-page',
+          timestamp: '2026-12-10T07:00:00Z',
+          summary: fullSummary,
+          details: {
+            kind: 'Artwork',
+            versionNumber: 1,
+            production: { stage: 'Pencil', pageNumber: 1, panelNumber: null, isSelected: false },
+          },
+        },
+        {
+          nodeType: 'Revision',
+          id: 'inp-panel',
+          timestamp: '2026-12-10T07:30:00Z',
+          summary: panelSummary,
+          details: {
+            kind: 'Artwork',
+            versionNumber: 2,
+            production: { stage: 'Pencil', pageNumber: 1, panelNumber: 3, isSelected: false },
+          },
+        },
+        {
+          nodeType: 'Suggestion',
+          id: 'draft-ai',
+          timestamp: '2026-12-10T08:00:00Z',
+          summary: 'Nháp ảnh AI',
+          details: {
+            kind: 'AiImage',
+            draftKind: 'Page',
+            provider: 'Gemini',
+            model: 'imagen-3',
+          },
+        },
+        {
+          nodeType: 'Revision',
+          id: 'art-ai',
+          timestamp: '2026-12-10T09:00:00Z',
+          summary: 'v1 [Artwork] Ink — Trang 1',
+          details: {
+            kind: 'Artwork',
+            versionNumber: 1,
+            origin: 'AI',
+            production: {
+              stage: 'Ink',
+              pageNumber: 1,
+              isSelected: true,
+              aiSource: 'AiDraft',
+              sourceAiImageDraftId: 'draft-ai',
+            },
+          },
+        },
+        {
+          nodeType: 'Revision',
+          id: 'art-noai-dl',
+          timestamp: '2026-12-10T09:30:00Z',
+          summary: 'v1 [Artwork] Ink — Trang 2',
+          details: {
+            kind: 'Artwork',
+            versionNumber: 1,
+            origin: 'NoAiDetected',
+            production: {
+              stage: 'Ink',
+              pageNumber: 2,
+              isSelected: true,
+              aiSource: 'NoAiDetected',
+            },
+          },
+        },
+      ],
+      edges: [
+        { fromId: 'inp-page', toId: 'draft-ai', relationship: 'basedOn' },
+        { fromId: 'inp-panel', toId: 'draft-ai', relationship: 'basedOn' },
+        { fromId: 'draft-ai', toId: 'art-ai', relationship: 'originatedFrom' },
+        { fromId: 'draft-ai', toId: 'art-noai-dl', relationship: 'aiDownload' },
+      ],
+      timeline: [],
+    });
+
+    open('Producer');
+    await userEvent.click(await screen.findByRole('tab', { name: /Provenance/ }));
+
+    const aiRow = await screen.findByTestId('artwork-provenance-row-art-ai');
+    const aiCells = within(aiRow).getAllByRole('cell');
+    expect(aiCells[3]).toHaveTextContent('Gemini • imagen-3');
+    expect(aiCells[3]).toHaveClass('min-w-[10rem]');
+    expect(aiCells[4]).toHaveTextContent('Pencil v1');
+    expect(aiCells[4]).toHaveTextContent('Pencil v2 · Khung #3');
+    expect(aiCells[4]).not.toHaveTextContent('ai-draft-707cd5cf4c97');
+    expect(within(aiCells[4]).getByTitle(fullSummary)).toBeInTheDocument();
+    expect(within(aiCells[4]).getByTitle(panelSummary)).toBeInTheDocument();
+
+    const noAiRow = screen.getByTestId('artwork-provenance-row-art-noai-dl');
+    const noAiCells = within(noAiRow).getAllByRole('cell');
+    expect(noAiCells[3]).toHaveTextContent('—');
+    expect(noAiCells[3]).not.toHaveTextContent('Gemini');
+
+    const region = screen.getByRole('region', {
+      name: 'Nguồn gốc tranh theo trang',
+    });
+    expect(region).toHaveClass('overflow-x-auto');
+  });
+
+  it('TASK-456.26 LỖI 8: chỉ hiển thị một tiêu đề, một nút đóng ở đầu và nút Đóng ở chân modal', async () => {
+    const onClose = vi.fn();
+    render(
+      <ChapterProvenanceModal
+        seriesId='s1'
+        chapterId='c1'
+        chapterNumber={1}
+        chapterTitle='Đêm trăng máu'
+        viewerRole='Producer'
+        onClose={onClose}
+      />,
+    );
+
+    const dialog = await screen.findByRole('dialog');
+    expect(screen.getAllByText('Lịch sử & nguồn gốc nội dung')).toHaveLength(1);
+
+    const header = dialog.querySelector('header');
+    expect(header).not.toBeNull();
+    expect(within(header!).getAllByRole('heading')).toHaveLength(1);
+    expect(
+      within(header!).getByRole('heading', { name: 'Lịch sử & nguồn gốc nội dung' }),
+    ).toBeInTheDocument();
+    expect(within(header!).getAllByRole('button', { name: 'Đóng' })).toHaveLength(1);
+    expect(within(header!).getByText('Chương 1: Đêm trăng máu')).toBeInTheDocument();
+
+    const describedBy = dialog.getAttribute('aria-describedby');
+    expect(describedBy).toBeTruthy();
+    expect(document.getElementById(describedBy!)).toHaveTextContent('Chương 1: Đêm trăng máu');
+
+    const footer = dialog.querySelector('footer');
+    expect(footer).not.toBeNull();
+    const footerCloseBtn = within(footer!).getByRole('button', { name: 'Đóng' });
+    await userEvent.click(footerCloseBtn);
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

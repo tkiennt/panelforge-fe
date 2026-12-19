@@ -106,6 +106,8 @@ export interface ArtistAiPageDraftCardProps {
   isDownloading?: boolean;
   isRegenerating: boolean;
   isDiscarding: boolean;
+  regenerateDisabled?: boolean;
+  regenerateBlockedReason?: string | null;
   onSelectPanel: (panelId: string) => void;
   onUploadManualPage: () => void;
   onOpenLayoutEditor?: () => void;
@@ -177,6 +179,8 @@ export const ArtistAiPageDraftCard: React.FC<ArtistAiPageDraftCardProps> = ({
   isDownloading = false,
   isRegenerating,
   isDiscarding,
+  regenerateDisabled = false,
+  regenerateBlockedReason = null,
   onSelectPanel,
   onUploadManualPage,
   onOpenLayoutEditor,
@@ -240,9 +244,12 @@ export const ArtistAiPageDraftCard: React.FC<ArtistAiPageDraftCardProps> = ({
     }
   };
 
+  const isRegenerateBlocked = Boolean(regenerateDisabled);
+  const regenBlockedReasonId = `ai-page-draft-regen-blocked-reason-${draft.id}`;
+
   const handleRegenSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (isCardBusy) return;
+    if (isCardBusy || isRegenerateBlocked) return;
     const ok = await onRegenerate(draft.id, regenInstruction);
     if (ok) {
       setIsRegenOpen(false);
@@ -571,6 +578,15 @@ export const ArtistAiPageDraftCard: React.FC<ArtistAiPageDraftCardProps> = ({
               })}
             </div>
           </div>
+          {isRegenerateBlocked && regenerateBlockedReason && (
+            <p
+              id={regenBlockedReasonId}
+              data-testid={`ai-page-draft-regen-blocked-reason-${draft.id}`}
+              className='text-xs font-medium text-rose-700'
+            >
+              {regenerateBlockedReason}
+            </p>
+          )}
           <div className='flex flex-wrap items-center justify-end gap-2'>
             <Button
               size='sm'
@@ -586,7 +602,10 @@ export const ArtistAiPageDraftCard: React.FC<ArtistAiPageDraftCardProps> = ({
               size='sm'
               variant='primary'
               loading={isRegenerating}
-              disabled={isCardBusy}
+              disabled={isCardBusy || isRegenerateBlocked}
+              aria-describedby={
+                isRegenerateBlocked && regenerateBlockedReason ? regenBlockedReasonId : undefined
+              }
               data-testid={`ai-page-draft-regen-submit-${draft.id}`}
               className='rounded-md'
             >

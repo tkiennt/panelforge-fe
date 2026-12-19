@@ -209,14 +209,14 @@ export function SeriesFilterBar<S extends string = SeriesSortBy>({
         {onStatusFilterChange && compactStatus ? (
           <select
             className='so-select'
-            aria-label={t('producerStudioOverview.home.status')}
+            aria-label={t('workspace.producerStudioOverview.home.status')}
             value={statusFilter}
             onChange={(e) => onStatusFilterChange(e.target.value as SeriesStatusFilter)}
           >
             {statusTabs.map((tab) => (
               <option key={tab.id} value={tab.id}>
                 {tab.id === 'ALL'
-                  ? t('producerStudioOverview.home.all')
+                  ? t('workspace.producerStudioOverview.home.all')
                   : tab.label + ' (' + tab.count + ')'}
               </option>
             ))}
