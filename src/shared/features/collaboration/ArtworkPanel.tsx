@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Spinner } from '@/shared/ui';
+import { Alert, Spinner, useEscapeKey } from '@/shared/ui';
 import { createPortal } from 'react-dom';
 import {
   AlertTriangle,
@@ -277,20 +277,15 @@ const ArtworkLightboxModal: React.FC<ArtworkLightboxModalProps> = ({
   const [scale, setScale] = useState<number>(1);
   const [naturalSize, setNaturalSize] = useState<{ width: number; height: number } | null>(null);
 
+  useEscapeKey(true, onClose);
+
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKey);
     return () => {
-      window.removeEventListener('keydown', onKey);
       if (zoomed.triggerEl && typeof zoomed.triggerEl.focus === 'function') {
         zoomed.triggerEl.focus();
       }
     };
-  }, [onClose, zoomed.triggerEl]);
+  }, [zoomed.triggerEl]);
 
   const handleZoomIn = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -552,13 +547,6 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
   const [detailsExpanded, setDetailsExpanded] = useState<Record<string, boolean>>({});
   const activePreviewRequests = useRef<Record<string, number>>({});
   const requestCounter = useRef(0);
-
-  useEffect(() => {
-    if (!zoomed) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setZoomed(null);
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [zoomed]);
 
   useEffect(() => {
     if (assignedPanelId) {

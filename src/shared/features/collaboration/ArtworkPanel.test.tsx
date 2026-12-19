@@ -1,4 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { flushSync } from 'react-dom';
+import { useEscapeKey } from '@/shared/ui';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { ArtworkPanel } from './ArtworkPanel';
@@ -946,5 +948,53 @@ describe('ArtworkPanel Component', () => {
 
     expect(screen.getByText(/Dựa trên AI #draft-/i)).toBeInTheDocument();
     expect(screen.queryByTestId('artwork-panel-decline-ai-box')).not.toBeInTheDocument();
+  });
+
+  it('TASK-456.26 LỖI 3: lightbox Artwork dùng chung ngăn xếp useEscapeKey khi có lớp phủ ở trên', async () => {
+    vi.mocked(artworkService.getArtworkAccessLink).mockResolvedValueOnce({
+      url: 'https://cdn.example.com/artworks/page1_v1.png',
+      expiresAtUtc: '2026-10-08T11:00:00Z',
+    });
+
+    const TopOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+      useEscapeKey(true, onClose);
+      return <div role='dialog' data-testid='artwork-top-overlay' />;
+    };
+
+    const Wrapper: React.FC = () => {
+      const [topOpen, setTopOpen] = useState(false);
+      return (
+        <>
+          <button type='button' onClick={() => setTopOpen(true)}>
+            Mở lớp trên
+          </button>
+          <ArtworkPanel
+            chapterId='chap-1'
+            pageId='page-101'
+            stageId='stage-thumbnail'
+            artworks={mockArtworks}
+            canUpload={false}
+            onChanged={vi.fn()}
+          />
+          {topOpen && <TopOverlay onClose={() => flushSync(() => setTopOpen(false))} />}
+        </>
+      );
+    };
+
+    render(<Wrapper />);
+    fireEvent.click(screen.getByRole('button', { name: /Xem/i }));
+    await waitFor(() => expect(screen.getByTitle('Bấm để phóng to')).toBeInTheDocument());
+    fireEvent.click(screen.getByTitle('Bấm để phóng to'));
+    expect(screen.getByTestId('artwork-zoom')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mở lớp trên' }));
+    expect(screen.getByTestId('artwork-top-overlay')).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: 'Escape', cancelable: true });
+    expect(screen.queryByTestId('artwork-top-overlay')).not.toBeInTheDocument();
+    expect(screen.getByTestId('artwork-zoom')).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: 'Escape', cancelable: true });
+    expect(screen.queryByTestId('artwork-zoom')).not.toBeInTheDocument();
   });
 });

@@ -448,7 +448,15 @@ export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
   };
 
   const handleRegenerate = async (draftId: string, nextInstruction: string): Promise<boolean> => {
-    if (regeneratingIdRef.current || isDraftBusy(draftId)) return false;
+    if (
+      regeneratingIdRef.current ||
+      isDraftBusy(draftId) ||
+      !estimate?.canGenerate ||
+      Boolean(activePatchDraft) ||
+      isLoading
+    ) {
+      return false;
+    }
     const reqKey = activeContextRef.current;
     const seq = loadSeqRef.current;
     regeneratingIdRef.current = draftId;
@@ -711,6 +719,14 @@ export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
     () => (estimate?.reasons ?? []).map((reason) => mapEstimateBlock(reason, messageContext)),
     [estimate?.reasons, messageContext],
   );
+
+  const isGenerateBlocked = !estimate?.canGenerate || Boolean(activePatchDraft) || isLoading;
+  const regenerateBlockedReason = useMemo(() => {
+    if (!isGenerateBlocked || isLoading) return null;
+    if (activePatchNotice) return activePatchNotice;
+    if (mappedEstimateReasons.length === 1) return mappedEstimateReasons[0].text;
+    return t(isPatchMode ? 'aiPage.patch.blockedGenerateHint' : 'aiPage.blockedGenerateHint');
+  }, [isGenerateBlocked, isLoading, activePatchNotice, mappedEstimateReasons, isPatchMode, t]);
 
   const triggerMappedCta = (cta: AiPageCtaKind) => {
     if (cta === 'uploadManual' || cta === 'drawManual') {
@@ -1015,6 +1031,8 @@ export const ArtistAiPageDrawer: React.FC<ArtistAiPageDrawerProps> = ({
                     isDownloading={downloadingDraftId === draft.id}
                     isRegenerating={regeneratingDraftId === draft.id}
                     isDiscarding={discardingDraftId === draft.id}
+                    regenerateDisabled={isGenerateBlocked}
+                    regenerateBlockedReason={regenerateBlockedReason}
                     onSelectPanel={onSelectPanel}
                     onUploadManualPage={onUploadManualPage}
                     onOpenLayoutEditor={onOpenLayoutEditor}

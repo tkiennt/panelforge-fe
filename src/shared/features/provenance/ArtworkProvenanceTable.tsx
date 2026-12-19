@@ -5,7 +5,11 @@ import { formatDateTime, LOCALE_MAP } from '@/lib/format';
 import type { ProvenanceReportResponse } from '@/services/aiAgents.service';
 import { Badge, type BadgeProps } from '@/shared/ui';
 import { InputFreshnessBadge } from '@/shared/components/InputFreshnessBadge';
-import { buildArtworkProvenanceRows, type ArtworkProvenanceRow } from './artworkProvenanceRules';
+import {
+  buildArtworkProvenanceRows,
+  type ArtworkProvenanceInputRef,
+  type ArtworkProvenanceRow,
+} from './artworkProvenanceRules';
 
 export interface ArtworkProvenanceTableProps {
   report: ProvenanceReportResponse;
@@ -105,6 +109,16 @@ export const ArtworkProvenanceTable: React.FC<ArtworkProvenanceTableProps> = ({
     return actor === '—' ? statusText : `${actor} · ${statusText}`;
   };
 
+  const inputLabel = (inp: ArtworkProvenanceInputRef) => {
+    if (inp.stage && inp.versionNumber !== null) {
+      const base = `${inp.stage} v${inp.versionNumber}`;
+      return inp.panelNumber !== null
+        ? `${base}${t('provenance.report.panelNumberSuffix', { number: inp.panelNumber })}`
+        : base;
+    }
+    return inp.label;
+  };
+
   return (
     <section
       className='space-y-2.5 rounded-xl border border-studio-line-soft bg-studio-paper-pure p-4 shadow-soft-xs'
@@ -131,28 +145,28 @@ export const ArtworkProvenanceTable: React.FC<ArtworkProvenanceTableProps> = ({
           aria-label={t('provenance.report.artworkTable.regionAria')}
           className='max-w-full overflow-x-auto rounded-lg border border-studio-line-soft'
         >
-          <table className='w-full min-w-[46rem] border-collapse text-left text-xs'>
+          <table className='w-full min-w-[54rem] border-collapse text-left text-xs'>
             <thead className='border-b border-studio-line-soft bg-studio-paper-warm text-studio-ink-muted'>
               <tr>
-                <th scope='col' className='whitespace-nowrap px-3 py-2 font-semibold'>
+                <th scope='col' className='whitespace-nowrap px-2.5 py-2 font-semibold'>
                   {t('provenance.report.artworkTable.columns.page')}
                 </th>
-                <th scope='col' className='whitespace-nowrap px-3 py-2 font-semibold'>
+                <th scope='col' className='whitespace-nowrap px-2.5 py-2 font-semibold'>
                   {t('provenance.report.artworkTable.columns.stage')}
                 </th>
-                <th scope='col' className='whitespace-nowrap px-3 py-2 font-semibold'>
+                <th scope='col' className='whitespace-nowrap px-2.5 py-2 font-semibold'>
                   {t('provenance.report.artworkTable.columns.source')}
                 </th>
-                <th scope='col' className='whitespace-nowrap px-3 py-2 font-semibold'>
+                <th scope='col' className='whitespace-nowrap px-2.5 py-2 font-semibold'>
                   {t('provenance.report.artworkTable.columns.model')}
                 </th>
-                <th scope='col' className='whitespace-nowrap px-3 py-2 font-semibold'>
+                <th scope='col' className='whitespace-nowrap px-2.5 py-2 font-semibold'>
                   {t('provenance.report.artworkTable.columns.inputs')}
                 </th>
-                <th scope='col' className='whitespace-nowrap px-3 py-2 font-semibold'>
+                <th scope='col' className='whitespace-nowrap px-2.5 py-2 font-semibold'>
                   {t('provenance.report.artworkTable.columns.decision')}
                 </th>
-                <th scope='col' className='whitespace-nowrap px-3 py-2 font-semibold'>
+                <th scope='col' className='whitespace-nowrap px-2.5 py-2 font-semibold'>
                   {t('provenance.report.artworkTable.columns.timestamp')}
                 </th>
               </tr>
@@ -177,7 +191,7 @@ export const ArtworkProvenanceTable: React.FC<ArtworkProvenanceTableProps> = ({
                         : 'bg-studio-paper-pure hover:bg-studio-paper-warm/70'
                     }`}
                   >
-                    <td className='whitespace-nowrap px-3 py-2 font-semibold text-studio-ink'>
+                    <td className='whitespace-nowrap px-2.5 py-2 font-semibold text-studio-ink'>
                       <button
                         type='button'
                         aria-pressed={isSelected}
@@ -191,31 +205,42 @@ export const ArtworkProvenanceTable: React.FC<ArtworkProvenanceTableProps> = ({
                         {label}
                       </button>
                     </td>
-                    <td className='whitespace-nowrap px-3 py-2 text-studio-ink'>
+                    <td className='whitespace-nowrap px-2.5 py-2 text-studio-ink'>
                       {row.stage ?? '—'}
                     </td>
-                    <td className='whitespace-nowrap px-3 py-2'>
+                    <td className='whitespace-nowrap px-2.5 py-2'>
                       <Badge tone={badgeMeta.tone} size='sm' icon={badgeMeta.icon}>
                         {sourceLabel(row)}
                       </Badge>
                     </td>
-                    <td className='px-3 py-2 font-mono text-studio-ink-muted'>
-                      {row.model ?? '—'}
+                    <td className='min-w-[10rem] max-w-[16rem] break-words px-2.5 py-2 font-mono text-studio-ink-muted'>
+                      {row.origin === 'AI' && row.model ? row.model : '—'}
                     </td>
-                    <td className='px-3 py-2 text-studio-ink-muted'>
+                    <td className='max-w-[14rem] px-2.5 py-2 text-studio-ink-muted'>
                       <div className='flex flex-wrap items-center gap-1.5'>
-                        <span>
-                          {row.inputs.length > 0
-                            ? row.inputs.map((inp) => inp.label).join(', ')
-                            : '—'}
-                        </span>
+                        {row.inputs.length > 0 ? (
+                          <span className='inline-flex max-w-full flex-wrap items-center gap-x-1.5 gap-y-0.5'>
+                            {row.inputs.map((inp, idx) => (
+                              <span
+                                key={inp.id}
+                                title={inp.title}
+                                className='inline-block max-w-full truncate align-middle'
+                              >
+                                {inputLabel(inp)}
+                                {idx < row.inputs.length - 1 ? ',' : ''}
+                              </span>
+                            ))}
+                          </span>
+                        ) : (
+                          <span>—</span>
+                        )}
                         <InputFreshnessBadge freshness={row.inputFreshness} />
                       </div>
                     </td>
-                    <td className='whitespace-nowrap px-3 py-2 text-studio-ink'>
+                    <td className='whitespace-nowrap px-2.5 py-2 text-studio-ink'>
                       {decisionLabel(row)}
                     </td>
-                    <td className='whitespace-nowrap px-3 py-2 font-mono text-studio-ink-subtle'>
+                    <td className='whitespace-nowrap px-2.5 py-2 font-mono tabular-nums text-studio-ink-subtle'>
                       {formattedTime}
                     </td>
                   </tr>

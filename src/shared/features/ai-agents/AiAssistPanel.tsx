@@ -34,7 +34,7 @@ import { StepOutputView } from './StepOutputView';
 import { SuggestionCard } from './SuggestionCard';
 import { collectLines, formatMs, toAiReadingDirection } from './aiViewUtils';
 import { aiStreamService } from '@/services/aiStream.service';
-import { Badge, CountChip, Spinner } from '@/shared/ui';
+import { Badge, CountChip, Spinner, useEscapeKey } from '@/shared/ui';
 
 export const BRIEF_MAX_LENGTH = 4000;
 export const POLL_INTERVAL_MS = 2000;
@@ -841,14 +841,8 @@ export const AiAssistPanel: React.FC<Props> = ({
 
   const toggleTech = useCallback(() => setShowTech((v) => !v), []);
 
-  // Nhấn Esc để đóng panel (không phụ thuộc vào việc nút X có bị che hay không)
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  // Nhấn Esc để đóng panel khi panel là lớp trên cùng (dùng chung ngăn xếp useEscapeKey)
+  useEscapeKey(true, onClose);
 
   // Render ở cấp <body> với z-index cao hơn thanh header của AppShell: trước đây header che mất nút đóng ở góc trên panel
   return createPortal(

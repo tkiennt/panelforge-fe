@@ -35,7 +35,17 @@ import {
 } from '@/services/bible.service';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { useConfirm } from '@/shared/context/ConfirmContext';
-import { Alert, Badge, Button, Card, CountChip, Drawer, Modal, Spinner } from '@/shared/ui';
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  CountChip,
+  Drawer,
+  Modal,
+  Spinner,
+  useEscapeKey,
+} from '@/shared/ui';
 import { isAiImageSeries } from '@/shared/features/ai-agents/aiImageFeature';
 import { translate, useTranslation } from '@/lib/i18n';
 import { useUploadLimit } from '@/hooks/useUploadLimit';
@@ -1272,29 +1282,16 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
   const modalContainerRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
-  // Workbench lives inside App Shell; Escape only navigates back when no child dialog is open.
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const hasOpenChildModal =
-        document.querySelector('[data-child-modal="true"]') ||
-        document.querySelector('[role="dialog"]');
-
-      if (e.key === 'Escape') {
-        if (hasOpenChildModal) {
-          // Let the top child modal handle Escape instead of closing the entire workbench
-          return;
-        }
-        e.preventDefault();
-        onClose();
-        return;
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [onClose]);
+  // Workbench lives inside App Shell; Escape only navigates back when it is the topmost layer.
+  useEscapeKey(true, () => {
+    if (
+      document.querySelector('[data-child-modal="true"]') ||
+      document.querySelector('[role="dialog"]')
+    ) {
+      return;
+    }
+    onClose();
+  });
 
   // Artist owns artwork submission; Writer owns the specification on the left.
   useEffect(() => {
