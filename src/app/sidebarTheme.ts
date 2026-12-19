@@ -14,12 +14,12 @@ export const SIDEBAR_ID = 'app-shell-sidebar';
 export const isSidebarTheme = (value: unknown): value is SidebarTheme =>
   SIDEBAR_THEMES.some((theme) => theme.id === value);
 
-export const readSidebarTheme = (): SidebarTheme => {
-  if (typeof window === 'undefined') return DEFAULT_SIDEBAR_THEME;
+export const readSidebarTheme = (): SidebarTheme | null => {
+  if (typeof window === 'undefined') return null;
   try {
     const saved = window.localStorage.getItem(SIDEBAR_THEME_STORAGE_KEY);
-    return isSidebarTheme(saved) ? saved : DEFAULT_SIDEBAR_THEME;
+    return isSidebarTheme(saved) ? saved : null;
   } catch {
-    return DEFAULT_SIDEBAR_THEME;
+    return null;
   }
 };

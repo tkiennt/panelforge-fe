@@ -106,7 +106,6 @@ export interface BuildNavInput {
   bible?: { pending?: boolean; needsDrawing?: boolean; count?: number };
   /** Đích "Sản xuất chương" khi nơi gọi đã chọn sẵn chương mặc định. */
   productionHref?: string;
-  /** Q45: Series đang bật AI sinh ảnh → Producer/Editor có mục "AI sinh ảnh". */
 }
 
 const CREATOR_ROLES: NavRole[] = ['WRITER', 'ARTIST', 'LETTERER', 'MEMBER'];

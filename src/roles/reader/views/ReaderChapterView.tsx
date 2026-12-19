@@ -16,6 +16,7 @@ import { useTranslation } from '@/lib/i18n';
 import { useReadHeartbeat } from '@/hooks/useReadHeartbeat';
 import { UnlockEditionModal, type UnlockTarget } from '../components/UnlockEditionModal';
 import { ChapterRatingStars } from '../components/ChapterRatingStars';
+import { ChapterAiDisclosure } from '@/shared/components/ChapterAiDisclosure';
 import { catalogBackPath, catalogReadPath, catalogSeriesPath } from '../readerPaths';
 import {
   ORIGINAL_READER_LANGUAGE,
@@ -532,6 +533,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
             })}
           </p>
         )}
+        {chapter && <ChapterAiDisclosure chapter={chapter} variant='reader' />}
         {chapter && !pages.length && chapter.isUnlocked === false && (
           <div className='pf-manga-placeholder'>
             <Lock size={22} aria-hidden='true' />

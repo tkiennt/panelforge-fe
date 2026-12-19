@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
-import { Spinner } from '@/shared/ui';
+import { Spinner, useEscapeKey } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 import type { PageDto } from '@/services/page.service';
 import { renderLetteredPage } from './letteredPage';
@@ -68,15 +68,16 @@ export const ChapterReadingMode: React.FC<ChapterReadingModeProps> = ({
     }
   }, [vertical, index, ordered, loadPage]);
 
+  useEscapeKey(true, onClose);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') return onClose();
       const step = vertical ? 0 : pageStepForKey(e.key, direction);
       if (step !== 0) setIndex((i) => Math.min(ordered.length - 1, Math.max(0, i + step)));
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [direction, vertical, ordered.length, onClose]);
+  }, [direction, vertical, ordered.length]);
 
   const renderPage = (page: PageDto) => {
     const src = images[page.id];

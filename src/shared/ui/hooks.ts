@@ -1,4 +1,4 @@
-import { type RefObject, useEffect } from 'react';
+import { type RefObject, useEffect, useRef } from 'react';
 
 const FOCUSABLE = [
   'a[href]',
@@ -9,17 +9,35 @@ const FOCUSABLE = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(',');
 
+const escapeStack: Array<{ handler: () => void }> = [];
+
+function handleWindowEscape(event: KeyboardEvent) {
+  if (event.key !== 'Escape' || event.defaultPrevented) return;
+  const top = escapeStack[escapeStack.length - 1];
+  if (!top) return;
+  event.preventDefault();
+  top.handler();
+}
+
 export function useEscapeKey(enabled: boolean, onEscape: () => void) {
+  const onEscapeRef = useRef(onEscape);
+  onEscapeRef.current = onEscape;
+
   useEffect(() => {
     if (!enabled) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      event.preventDefault();
-      onEscape();
+    const entry = { handler: () => onEscapeRef.current() };
+    if (escapeStack.length === 0) {
+      window.addEventListener('keydown', handleWindowEscape);
+    }
+    escapeStack.push(entry);
+    return () => {
+      const index = escapeStack.lastIndexOf(entry);
+      if (index !== -1) escapeStack.splice(index, 1);
+      if (escapeStack.length === 0) {
+        window.removeEventListener('keydown', handleWindowEscape);
+      }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [enabled, onEscape]);
+  }, [enabled]);
 }
 
 export function useBodyScrollLock(_locked: boolean) {
@@ -69,7 +87,13 @@ export function useFocusTrap<T extends HTMLElement>(
     document.addEventListener('keydown', handleKeyDown);
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
-      previouslyFocused?.focus();
+      if (
+        previouslyFocused &&
+        previouslyFocused !== document.body &&
+        previouslyFocused.isConnected
+      ) {
+        previouslyFocused.focus();
+      }
     };
   }, [active, containerRef, initialFocusRef]);
 }

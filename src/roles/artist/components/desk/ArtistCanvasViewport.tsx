@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { ImageUp, LayoutTemplate } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { ArtistLayoutToolbar } from './ArtistLayoutToolbar';
+import { resolveCanvasPageFrame } from '../../lib/artistDeskHelpers';
 import { Spinner } from '@/shared/ui';
 
 export interface PageSketch {
@@ -12,6 +13,8 @@ export interface PageSketch {
 
 interface ArtistCanvasViewportProps {
   pageKey: string;
+  pageWidth?: number | null;
+  pageHeight?: number | null;
   zoomScale: number;
   sketch: PageSketch | null;
   hasPanels: boolean;
@@ -35,6 +38,7 @@ interface ArtistCanvasViewportProps {
   /** TASK-429: mở Inspector Drawer ở màn hình <1280px. */
   onOpenInspector?: () => void;
   inspectorLabel?: string;
+  onOpenAiPageDrawer?: () => void;
   children?: React.ReactNode;
 }
 
@@ -47,6 +51,8 @@ const CROP_MARKS = [
 
 export const ArtistCanvasViewport: React.FC<ArtistCanvasViewportProps> = ({
   pageKey,
+  pageWidth,
+  pageHeight,
   zoomScale,
   sketch,
   hasPanels,
@@ -68,12 +74,14 @@ export const ArtistCanvasViewport: React.FC<ArtistCanvasViewportProps> = ({
   onSaveLayout,
   onOpenInspector,
   inspectorLabel,
+  onOpenAiPageDrawer,
   children,
 }) => {
   const { t } = useTranslation('artist');
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const acceptDrop = !hideArtTools && uploadMode === 'page' && !readOnly && !hasPanels;
+  const pageFrame = resolveCanvasPageFrame(pageWidth, pageHeight);
 
   return (
     <main
@@ -100,6 +108,7 @@ export const ArtistCanvasViewport: React.FC<ArtistCanvasViewportProps> = ({
           onSaveLayout={onSaveLayout}
           onOpenInspector={onOpenInspector}
           inspectorLabel={inspectorLabel}
+          onOpenAiPageDrawer={onOpenAiPageDrawer}
         />
       )}
       {!hideArtTools && uploadMode === 'page' && sketch && (
@@ -114,6 +123,7 @@ export const ArtistCanvasViewport: React.FC<ArtistCanvasViewportProps> = ({
         }`}
         style={{ containerType: 'size' }}
         data-testid='artist-canvas-fit-area'
+        onClick={onCanvasClick}
       >
         <div
           className='m-auto flex shrink-0 items-center justify-center transition-transform duration-200 ease-out'
@@ -123,8 +133,14 @@ export const ArtistCanvasViewport: React.FC<ArtistCanvasViewportProps> = ({
           }}
         >
           <div
-            className='relative flex aspect-[1/1.414] max-h-[1132px] w-auto shrink-0 items-center justify-center'
-            style={{ height: 'min(calc(100cqh - 1rem), calc((100cqw - 1rem) * 1.414))' }}
+            data-testid='artist-canvas-frame'
+            data-aspect-ratio={pageFrame.aspectRatio}
+            data-height-css={pageFrame.heightCss}
+            className='relative flex max-h-[1132px] w-auto shrink-0 items-center justify-center'
+            style={{
+              aspectRatio: pageFrame.aspectRatio,
+              height: pageFrame.heightCss,
+            }}
           >
             <div
               key={pageKey}
@@ -134,7 +150,6 @@ export const ArtistCanvasViewport: React.FC<ArtistCanvasViewportProps> = ({
               <div
                 className={`relative h-full w-full overflow-hidden bg-studio-paper-pure ${isDragging ? 'ring-2 ring-inset ring-orange-500' : ''}`}
                 data-testid='artist-canvas-surface'
-                onClick={onCanvasClick}
                 onDragEnter={(event) => {
                   if (!acceptDrop || !event.dataTransfer.types.includes('Files')) return;
                   event.preventDefault();
@@ -172,8 +187,8 @@ export const ArtistCanvasViewport: React.FC<ArtistCanvasViewportProps> = ({
                   <img
                     src={sketch.imageUrl}
                     alt={sketch.fileName}
-                    width={1200}
-                    height={1697}
+                    width={pageFrame.widthPx}
+                    height={pageFrame.heightPx}
                     className='pointer-events-none absolute inset-0 z-5 h-full w-full select-none object-contain transition-opacity duration-300'
                     style={{ opacity: sketch.isVisible ? 1 : 0 }}
                   />
@@ -226,7 +241,10 @@ export const ArtistCanvasViewport: React.FC<ArtistCanvasViewportProps> = ({
                     {!hideArtTools && !readOnly && !isInkOrColorStage && (
                       <button
                         type='button'
-                        onClick={onOpenTemplates}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          onOpenTemplates();
+                        }}
                         className='focus-ring mt-3 inline-flex h-8 items-center rounded-md border border-studio-accent-border bg-studio-paper-pure px-3 text-xs font-semibold text-orange-700 hover:bg-studio-accent-soft'
                       >
                         {t('layoutToolbar.chooseTemplate')}

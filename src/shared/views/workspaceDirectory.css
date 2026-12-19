@@ -1,0 +1,567 @@
+[data-workspace-directory='true'] .pf-sidebar[data-sb-theme='paper'] {
+  --sb-bg: #f8f7f6;
+  --sb-muted: #393532;
+  --sb-active-bg: #e9e7e5;
+  --sb-border: #e3e1df;
+  --sb-accent: var(--sb-text);
+}
+[data-workspace-directory='true'] .pf-sidebar [data-initial] {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--sb-border);
+  border-radius: 5px;
+  background: var(--sb-surface);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sb-text);
+}
+[data-workspace-directory='true'] .pf-sidebar [data-initial]::before {
+  content: attr(data-initial);
+}
+[data-workspace-directory='true'] .pf-sidebar .pf-sb-label {
+  font-size: 14px;
+}
+[data-workspace-directory='true'] .pf-sidebar .pf-sb-item {
+  min-height: 41px;
+  border-radius: 7px;
+}
+[data-workspace-directory='true']
+  .pf-sidebar[data-collapsed='false']:not([data-testid='mobile-sidebar-nav']) {
+  width: clamp(228px, 18.5vw, 284px);
+}
+[data-workspace-directory='true'] .pf-sidebar .font-serif {
+  font-family: inherit;
+  font-weight: 750;
+  font-size: 20px;
+}
+[data-workspace-directory='true'] header {
+  box-shadow: none;
+}
+.wd-context,
+.wd-metrics,
+.wd-tools,
+.wd-fields,
+.wd-actions,
+.wd-tabs,
+.wd-info-body :is(p, button),
+.wd-enter,
+.wd-tools button,
+.wd-fields label,
+.wd-identity,
+.wd-meta {
+  display: flex;
+  align-items: center;
+}
+.wd-context {
+  gap: 12px;
+  font-size: 16px;
+  font-weight: 650;
+}
+.wd-directory {
+  --line: #e6e4e1;
+  --muted: #625f5a;
+  --ink: #211f1d;
+  --brand: #bf410c;
+  color: var(--ink);
+  background: white;
+  container-type: inline-size;
+  min-width: 0;
+}
+.wd-directory .wd-content {
+  padding: clamp(24px, 3vw, 50px) clamp(22px, 3vw, 56px);
+  max-width: 1620px;
+  margin: auto;
+}
+.wd-directory button,
+.wd-directory select,
+.wd-directory summary {
+  cursor: pointer;
+}
+.wd-directory :is(button, summary, input, select):focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 3px;
+}
+.wd-top,
+.wd-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 18px;
+}
+.wd-top h1 {
+  font:
+    750 clamp(28px, 3vw, 40px)/1.25 'Be Vietnam Pro',
+    sans-serif;
+  letter-spacing: -0.045em;
+}
+.wd-metrics {
+  font-size: 15px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  gap: 6px 0;
+  color: var(--muted);
+}
+.wd-metrics > :not(:first-child)::before,
+.wd-meta > span + span::before {
+  content: '·';
+  margin-inline: 11px;
+  color: #928c87;
+}
+.wd-danger,
+.wd-metrics button:hover,
+.wd-name h3:hover,
+.wd-empty button {
+  color: var(--brand);
+  font-weight: 600;
+}
+.wd-tools,
+.wd-fields {
+  gap: 14px;
+}
+.wd-tools button,
+.wd-fields label {
+  gap: 9px;
+  min-height: 42px;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 7px;
+  padding: 8px 14px;
+}
+.wd-tools button:hover,
+.wd-enter:hover,
+.wd-more:hover {
+  background: #f4f3f1;
+}
+.wd-tools .wd-primary {
+  background: var(--brand);
+  color: white;
+  padding-inline: 18px;
+}
+.wd-tools .wd-primary:hover {
+  background: #a43809;
+}
+.wd-toolbar {
+  margin: 32px 0 18px;
+  border-bottom: 1px solid var(--line);
+}
+.wd-tabs {
+  gap: 30px;
+}
+.wd-tabs button {
+  min-height: 60px;
+  font-size: 15px;
+  font-weight: 550;
+  border-bottom: 3px solid transparent;
+  color: var(--muted);
+}
+.wd-tabs button[aria-pressed='true'] {
+  color: var(--brand);
+  border-color: var(--brand);
+  font-weight: 700;
+}
+.wd-fields label {
+  border: 1px solid #dcdad7;
+  position: relative;
+  font-weight: 400;
+  padding: 0;
+  min-width: 0;
+}
+.wd-fields label:focus-within {
+  border-color: var(--brand);
+}
+.wd-fields svg {
+  position: absolute;
+  left: 13px;
+  pointer-events: none;
+}
+.wd-fields input,
+.wd-fields select {
+  height: 40px;
+  min-width: 0;
+  background: transparent;
+  border-radius: 7px;
+}
+.wd-fields input {
+  width: clamp(175px, 18vw, 300px);
+  padding: 0 12px 0 39px;
+}
+.wd-fields select {
+  appearance: none;
+  padding: 0 36px 0 14px;
+  max-width: 200px;
+}
+.wd-fields select + svg {
+  left: auto;
+  right: 12px;
+}
+.wd-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(86px, 0.48fr) minmax(185px, 1.1fr) minmax(
+      96px,
+      0.58fr
+    ) auto;
+  gap: clamp(15px, 2vw, 36px);
+  align-items: center;
+}
+.wd-columns:after {
+  display: none;
+}
+.wd-head {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+  min-height: 54px;
+  border-bottom: 1px solid var(--line);
+}
+.wd-head::after {
+  content: '';
+  display: block;
+  width: 88px;
+}
+.wd-row {
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+  transition: background 0.16s;
+}
+.wd-row:hover {
+  background: #fbfaf9;
+}
+.wd-row .wd-columns {
+  padding-block: 17px;
+  min-height: 106px;
+}
+.wd-identity {
+  min-width: 0;
+  gap: 18px;
+}
+.wd-thumb {
+  position: relative;
+  flex: none;
+  width: clamp(90px, 9vw, 148px);
+  aspect-ratio: 1.68;
+  overflow: hidden;
+  border-radius: 7px;
+  background: #efedea;
+}
+.wd-thumb .wd-camera {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  color: white;
+  background: #0007;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.wd-thumb:hover .wd-camera,
+.wd-camera:focus-visible {
+  opacity: 1;
+}
+.wd-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.wd-name h3 {
+  font-family: inherit;
+  font-size: clamp(16px, 1.36vw, 20px);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.wd-meta {
+  flex-wrap: wrap;
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.wd-meta > span + span::before {
+  margin-inline: 6px;
+}
+.wd-member-label,
+.wd-date span:first-child {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.wd-date span:last-child {
+  display: block;
+}
+.wd-date span:last-child::first-letter {
+  text-transform: uppercase;
+}
+.wd-date,
+.wd-progress {
+  font-size: 14px;
+  color: var(--muted);
+}
+.wd-members {
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  padding-left: 12px;
+}
+.wd-chapters summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.wd-chapters summary:hover {
+  color: var(--brand);
+}
+.wd-chapters progress {
+  width: 100%;
+  height: 6px;
+  appearance: none;
+  border: none;
+  border-radius: 5px;
+  background: #e8e6e4;
+  overflow: hidden;
+  accent-color: #353330;
+}
+.wd-chapters progress::-webkit-progress-bar {
+  background: #e8e6e4;
+}
+.wd-chapters progress::-webkit-progress-value {
+  background: #353330;
+  border-radius: 5px;
+}
+.wd-chapters .wd-overdue::-webkit-progress-value {
+  background: #b9321f;
+}
+.wd-chapters li {
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  font-size: 12px;
+  gap: 5px;
+}
+.wd-chapters li span:first-child {
+  grid-column: 1/-1;
+  overflow-wrap: anywhere;
+}
+.wd-actions {
+  min-width: 88px;
+  justify-content: end;
+  gap: 6px;
+}
+.wd-enter,
+.wd-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 40px;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 7px;
+}
+.wd-more::-webkit-details-marker,
+.wd-chapters summary::-webkit-details-marker {
+  display: none;
+}
+.wd-more[aria-expanded='true'] {
+  background: #efedeb;
+}
+.wd-info-body {
+  display: flex;
+  align-items: center;
+  gap: 12px 30px;
+  flex-wrap: wrap;
+  color: var(--muted);
+  font-size: 13px;
+  background: #f8f7f5;
+  padding: 16px;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.wd-info-body :is(p, button) {
+  gap: 8px;
+}
+.wd-info-body button {
+  color: var(--brand);
+  font-weight: 600;
+}
+.wd-info-body[hidden] {
+  display: none;
+}
+.wd-info-body {
+  margin-bottom: 16px;
+}
+.wd-group {
+  font:
+    600 13px/1.5 'Be Vietnam Pro',
+    sans-serif;
+  margin-top: 22px;
+  color: var(--muted);
+}
+.wd-empty {
+  padding: 42px 0;
+  text-align: center;
+}
+.wd-invitations,
+.wd-directory [data-testid='open-own-studio-card'] {
+  margin-top: 24px;
+}
+@container (max-width:980px) {
+  .wd-row .wd-columns,
+  .wd-head {
+    grid-template-columns: minmax(0, 1.6fr) 78px minmax(160px, 1fr) 92px auto;
+    gap: 12px;
+  }
+  .wd-identity {
+    gap: 10px;
+  }
+  .wd-thumb {
+    width: 76px;
+  }
+  .wd-meta,
+  .wd-head,
+  .wd-date,
+  .wd-progress {
+    font-size: 13px;
+  }
+  .wd-toolbar {
+    gap: 12px;
+  }
+  .wd-tabs {
+    gap: 18px;
+  }
+  .wd-fields {
+    gap: 8px;
+  }
+}
+@container (max-width:820px) {
+  .wd-head {
+    display: none;
+  }
+  .wd-toolbar {
+    margin-top: 18px;
+    padding-bottom: 14px;
+  }
+  .wd-tabs button {
+    min-height: 46px;
+  }
+  .wd-fields {
+    width: 100%;
+  }
+  .wd-fields label:first-child {
+    flex: 1;
+  }
+  .wd-fields input {
+    width: 100%;
+  }
+  .wd-row .wd-columns {
+    grid-template-columns: 1fr auto;
+    gap: 12px;
+  }
+  .wd-identity {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .wd-actions {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .wd-row {
+    position: relative;
+  }
+  .wd-date {
+    grid-column: 2;
+    grid-row: 2;
+    text-align: right;
+  }
+  .wd-progress {
+    grid-column: 1/-1;
+    grid-row: 3;
+  }
+  .wd-members {
+    padding: 0;
+    font-size: 13px;
+    grid-column: 1;
+    grid-row: 2;
+    color: var(--muted);
+  }
+  .wd-members > span:first-child {
+    display: none;
+  }
+  .wd-member-label {
+    position: static;
+    clip-path: none;
+    width: auto;
+    height: auto;
+  }
+}
+@container (max-width:500px) {
+  .wd-directory .wd-content {
+    padding: 24px 16px;
+  }
+  .wd-metrics {
+    font-size: 13px;
+  }
+  .wd-metrics > :not(:first-child)::before {
+    margin-inline: 6px;
+  }
+  .wd-tools {
+    width: 100%;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .wd-tools button,
+  .wd-fields label {
+    font-size: 13px;
+  }
+  .wd-tools button {
+    padding-inline: 4px;
+  }
+  .wd-tools .wd-primary {
+    padding-inline: 14px;
+  }
+  .wd-fields select {
+    max-width: 136px;
+  }
+  .wd-tabs {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .wd-tabs button {
+    font-size: 14px;
+  }
+  .wd-thumb {
+    width: 56px;
+    height: 52px;
+  }
+  .wd-enter,
+  .wd-more {
+    min-width: 34px;
+  }
+  .wd-actions {
+    min-width: 68px;
+    gap: 0;
+  }
+  .wd-enter span {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .wd-name h3 {
+    font-size: 14px;
+  }
+  .wd-meta {
+    font-size: 12px;
+  }
+}

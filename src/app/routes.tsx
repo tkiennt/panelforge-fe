@@ -264,6 +264,7 @@ const NotificationCenterView = lazy(() =>
     default: m.NotificationCenterView,
   })),
 );
+const HomePage = lazy(() => import('@/roles/guest/landing/home/HomePage'));
 const PublicCatalogView = lazy(() =>
   import('@/roles/reader/views/PublicCatalogView').then((m) => ({ default: m.PublicCatalogView })),
 );
@@ -694,8 +695,8 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
   };
 
   // Đã đăng nhập mà vẫn mở /login?redirect=… (vd phiên vừa khôi phục): đi tiếp tới trang đó.
-  const redirectAfterAuth =
-    safeRedirectTarget(new URLSearchParams(location.search).get('redirect')) ?? defaultRedirectPath;
+  const routeParams = new URLSearchParams(location.search);
+  const redirectAfterAuth = safeRedirectTarget(routeParams.get('redirect')) ?? defaultRedirectPath;
 
   const readerLoginHandler = () => {
     const target = location.pathname + location.search;
@@ -720,9 +721,25 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
   return (
     <Suspense fallback={<RouteFallback variant='page' />}>
       <Routes>
-        <Route path='/' element={readerLayoutElement}>
-          <Route index element={<PublicCatalogView />} />
-        </Route>
+        <Route
+          path='/'
+          element={
+            ['tab', 'q', 'series', 'chapter'].some((key) => routeParams.has(key)) ? (
+              <Navigate replace to={'/catalog' + location.search} />
+            ) : (
+              <HomePage
+                signedIn={isAuthenticated}
+                userId={currentUserInfo?.id ?? firebaseUser?.uid}
+                studioPath={
+                  isAuthenticated && isReader === false
+                    ? defaultRedirectPath
+                    : '/catalog/open-studio'
+                }
+                onLogout={handleLogout}
+              />
+            )
+          }
+        />
 
         <Route path='/terms' element={<TermsPage />} />
 
@@ -1243,6 +1260,11 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                   {/* Cài đặt Series đã bỏ (quyết định 2026-12-10): mọi Series theo một luồng chung. */}
                   <Route
                     path='settings'
+                    element={<Navigate to='../overview' relative='path' replace />}
+                  />
+                  {/* AI Studio / Q45 cũ đã gỡ (TASK-456.17): giữ đường dẫn cũ chuyển hướng về tổng quan bộ truyện. */}
+                  <Route
+                    path='ai-images'
                     element={<Navigate to='../overview' relative='path' replace />}
                   />
                   <Route

@@ -1,8 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { chapterService } from '@/services/chapter.service';
 import { aiAgentsService } from '@/services/aiAgents.service';
+import { pageService } from '@/services/page.service';
 import { ChapterProvenanceModal } from './ChapterProvenanceModal';
 
 vi.mock('@/services/chapter.service', () => ({
@@ -12,6 +13,14 @@ vi.mock('@/services/aiAgents.service', () => ({
   aiAgentsService: {
     getProvenanceReport: vi.fn(),
     getRunHistory: vi.fn(),
+  },
+}));
+vi.mock('@/services/page.service', () => ({
+  pageService: {
+    getPagesByChapter: vi.fn(),
+    getPageHistory: vi.fn(),
+    comparePageVersions: vi.fn(),
+    restorePageVersion: vi.fn(),
   },
 }));
 
@@ -70,6 +79,36 @@ describe('ChapterProvenanceModal (CF4)', () => {
       pageSize: 50,
       items: [],
     });
+    vi.mocked(pageService.getPagesByChapter).mockResolvedValue([
+      { id: 'p1', chapterId: 'c1', pageNumber: 1 } as any,
+    ]);
+    vi.mocked(pageService.getPageHistory).mockResolvedValue({
+      pageId: 'p1',
+      currentVersion: 2,
+      page: 1,
+      pageSize: 100,
+      totalCount: 2,
+      items: [
+        {
+          version: 2,
+          eventType: 'ElementMoved',
+          elementId: 'e1',
+          actorUserId: 'u1',
+          actorName: 'Artist Minh',
+          occurredAtUtc: '2026-10-17T03:00:00Z',
+          summary: 'Di chuyển bóng',
+        },
+        {
+          version: 1,
+          eventType: 'PageCreated',
+          elementId: null,
+          actorUserId: null,
+          actorName: null,
+          occurredAtUtc: '2026-10-17T02:00:00Z',
+          summary: 'Tạo trang 1',
+        },
+      ],
+    });
   });
 
   it('liệt kê bản duyệt mới nhất trước, đánh dấu bản hiện hành và kết quả kiểm hash', async () => {
@@ -84,12 +123,62 @@ describe('ChapterProvenanceModal (CF4)', () => {
     expect(await screen.findByText(/hash manifest không khớp/)).toBeInTheDocument();
   });
 
-  it('Publisher không thấy tab Provenance (chỉ Producer/Editor, UC-19)', async () => {
+  it('Publisher xem được tab Provenance chỉ đọc và không có nút khôi phục', async () => {
+    vi.mocked(aiAgentsService.getProvenanceReport).mockResolvedValue({
+      chapterId: 'c1',
+      generatedAtUtc: '2026-10-17T04:00:00Z',
+      stats: {
+        totalRuns: 0,
+        totalSteps: 0,
+        totalSuggestions: 0,
+        acceptedSuggestions: 0,
+        rejectedSuggestions: 0,
+        pendingSuggestions: 0,
+        modifiedByHumanDecisions: 0,
+        totalRevisions: 1,
+        aiOriginatedRevisions: 0,
+        manualRevisions: 0,
+        totalSnapshots: 1,
+        totalPromptTokens: 0,
+        totalCompletionTokens: 0,
+      },
+      nodes: [
+        {
+          nodeType: 'Revision',
+          id: 'art-pub',
+          timestamp: '2026-10-17T02:00:00Z',
+          summary: 'v1 [Artwork] Pencil — Trang 1',
+          details: {
+            kind: 'Artwork',
+            origin: 'Unassessed',
+            versionNumber: 1,
+            production: {
+              stage: 'Pencil',
+              pageNumber: 1,
+              panelNumber: null,
+              isSelected: true,
+              aiSource: 'Unassessed',
+            },
+          },
+        },
+      ],
+      edges: [],
+      timeline: [],
+    });
     open('Publisher');
-    await screen.findByText('Bản duyệt #2');
+    const reportTab = await screen.findByRole('tab', { name: /Provenance/ });
+    await userEvent.click(reportTab);
 
-    expect(screen.queryByRole('tab', { name: /Provenance/ })).not.toBeInTheDocument();
-    expect(aiAgentsService.getProvenanceReport).not.toHaveBeenCalled();
+    await waitFor(() =>
+      expect(aiAgentsService.getProvenanceReport).toHaveBeenCalledWith('s1', 'c1'),
+    );
+    expect(await screen.findByTestId('artwork-provenance-row-art-pub')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Khôi phục/i })).not.toBeInTheDocument();
+    expect(screen.queryByText(/thực hiện thủ công/i)).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('tab', { name: /Trang|Lịch sử trang|canvas/i }));
+    expect(await screen.findByText('Tạo trang 1')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Khôi phục/i })).not.toBeInTheDocument();
   });
 
   it('Editor mở tab Provenance: thấy thống kê, truy vết và dòng thời gian', async () => {
@@ -472,5 +561,301 @@ describe('ChapterProvenanceModal (CF4)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Nháp ảnh AI (Artist)' }));
     expect(select.querySelectorAll('option')).toHaveLength(2);
     expect(screen.getByText('Nháp ảnh AI sinh lại #2')).toBeInTheDocument();
+  });
+
+  it('hiển thị đủ 4 giá trị origin, AiBackground, nháp vá/cả trang và chọn dòng bảng chuyển truy vết', async () => {
+    vi.mocked(aiAgentsService.getProvenanceReport).mockResolvedValue({
+      chapterId: 'c1',
+      generatedAtUtc: '2026-12-10T10:00:00Z',
+      stats: {
+        totalRuns: 0,
+        totalSteps: 0,
+        totalSuggestions: 2,
+        acceptedSuggestions: 0,
+        rejectedSuggestions: 0,
+        pendingSuggestions: 0,
+        modifiedByHumanDecisions: 0,
+        totalRevisions: 3,
+        aiOriginatedRevisions: 1,
+        manualRevisions: 0,
+        totalSnapshots: 0,
+        totalPromptTokens: 0,
+        totalCompletionTokens: 0,
+      },
+      nodes: [
+        {
+          nodeType: 'Suggestion',
+          id: 'draft-patch',
+          timestamp: '2026-12-10T08:00:00Z',
+          summary: 'Nháp vá AI',
+          details: {
+            kind: 'AiImage',
+            draftKind: 'Patch',
+            patchPanelNumber: 4,
+            provider: 'Gemini',
+            model: 'imagen-3',
+            pageNumber: 1,
+          },
+        },
+        {
+          nodeType: 'Suggestion',
+          id: 'draft-page',
+          timestamp: '2026-12-10T08:10:00Z',
+          summary: 'Nháp cả trang',
+          details: {
+            kind: 'AiImage',
+            draftKind: 'Page',
+            provider: 'OpenAI',
+            model: 'gpt-image-1',
+            pageNumber: 2,
+          },
+        },
+        {
+          nodeType: 'Revision',
+          id: 'art-noai',
+          timestamp: '2026-12-10T09:00:00Z',
+          summary: 'v1 [Artwork] Pencil — Trang 1',
+          details: {
+            kind: 'Artwork',
+            versionNumber: 1,
+            origin: 'NoAiDetected',
+            production: {
+              stage: 'Pencil',
+              pageNumber: 1,
+              panelNumber: null,
+              isSelected: true,
+              aiSource: 'NoAiDetected',
+              inputFreshness: 'Outdated',
+            },
+          },
+        },
+        {
+          nodeType: 'Revision',
+          id: 'art-unassessed',
+          timestamp: '2026-12-10T08:30:00Z',
+          summary: 'v1 [Artwork] Ink — Trang 1',
+          details: {
+            kind: 'Artwork',
+            versionNumber: 1,
+            origin: 'Unassessed',
+            production: {
+              stage: 'Ink',
+              pageNumber: 1,
+              panelNumber: null,
+              isSelected: true,
+              aiSource: 'Unassessed',
+            },
+          },
+        },
+        {
+          nodeType: 'Revision',
+          id: 'art-bg',
+          timestamp: '2026-12-10T08:20:00Z',
+          summary: 'v1 [Artwork] Color — Trang 1',
+          details: {
+            kind: 'Artwork',
+            versionNumber: 1,
+            origin: 'AI',
+            production: {
+              stage: 'Color',
+              pageNumber: 1,
+              patchPanelNumber: 4,
+              isSelected: true,
+              aiSource: 'AiBackground',
+              sourceAiImageDraftId: 'draft-patch',
+            },
+          },
+        },
+      ],
+      edges: [{ fromId: 'draft-patch', toId: 'art-bg', relationship: 'originatedFrom' }],
+      timeline: [],
+    });
+
+    open('Producer');
+    await userEvent.click(await screen.findByRole('tab', { name: /Provenance/ }));
+
+    // Mặc định chọn art-noai: không được ghi "thực hiện thủ công"
+    expect(await screen.findByTestId('artwork-provenance-table-section')).toBeInTheDocument();
+    expect(screen.getByText(/không thấy dấu AI trên bản ảnh này/i)).toBeInTheDocument();
+    expect(screen.queryByText(/thực hiện thủ công/i)).not.toBeInTheDocument();
+    expect(screen.getByTestId('input-freshness-outdated-badge')).toHaveTextContent('Đầu vào cũ');
+
+    // Nhấp dòng art-unassessed: không được ghi "thực hiện thủ công"
+    await userEvent.click(screen.getByTestId('artwork-provenance-row-art-unassessed'));
+    expect(screen.getByText(/chưa được đối chiếu dấu AI/i)).toBeInTheDocument();
+    expect(screen.queryByText(/thực hiện thủ công/i)).not.toBeInTheDocument();
+
+    // Nhấp dòng art-bg: thấy nhãn Giữ nền AI và Vá khung #4
+    await userEvent.click(screen.getByTestId('artwork-provenance-row-art-bg'));
+    expect(screen.getAllByText('Giữ nền AI').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getAllByText(/Vá khung #4/).length).toBeGreaterThanOrEqual(1);
+
+    // Chọn draft-page từ dropdown: thấy "Cả trang"
+    const select = screen.getByLabelText('Chọn revision để truy vết');
+    await userEvent.selectOptions(select, 'draft-page');
+    expect(screen.getByTestId('ai-image-draft-details')).toHaveTextContent('Cả trang');
+  });
+
+  it('TASK-456.26 LỖI 5: bảng hiển thị nhãn đầu vào ngắn kèm title đầy đủ, ẩn model ở dòng NoAiDetected và giữ cuộn ngang', async () => {
+    const fullSummary =
+      'v1 [Artwork] Artwork Pencil — Trang 1: ai-draft-707cd5cf4c97... (dùng nguyên nháp ảnh AI)';
+    const panelSummary = 'v2 [Artwork] Artwork Pencil — Trang 1 Khung 3: panel3.png';
+
+    vi.mocked(aiAgentsService.getProvenanceReport).mockResolvedValue({
+      chapterId: 'c1',
+      generatedAtUtc: '2026-12-10T10:00:00Z',
+      stats: {
+        totalRuns: 0,
+        totalSteps: 0,
+        totalSuggestions: 1,
+        acceptedSuggestions: 0,
+        rejectedSuggestions: 0,
+        pendingSuggestions: 0,
+        modifiedByHumanDecisions: 0,
+        totalRevisions: 4,
+        aiOriginatedRevisions: 1,
+        manualRevisions: 0,
+        totalSnapshots: 0,
+        totalPromptTokens: 0,
+        totalCompletionTokens: 0,
+      },
+      nodes: [
+        {
+          nodeType: 'Revision',
+          id: 'inp-page',
+          timestamp: '2026-12-10T07:00:00Z',
+          summary: fullSummary,
+          details: {
+            kind: 'Artwork',
+            versionNumber: 1,
+            production: { stage: 'Pencil', pageNumber: 1, panelNumber: null, isSelected: false },
+          },
+        },
+        {
+          nodeType: 'Revision',
+          id: 'inp-panel',
+          timestamp: '2026-12-10T07:30:00Z',
+          summary: panelSummary,
+          details: {
+            kind: 'Artwork',
+            versionNumber: 2,
+            production: { stage: 'Pencil', pageNumber: 1, panelNumber: 3, isSelected: false },
+          },
+        },
+        {
+          nodeType: 'Suggestion',
+          id: 'draft-ai',
+          timestamp: '2026-12-10T08:00:00Z',
+          summary: 'Nháp ảnh AI',
+          details: {
+            kind: 'AiImage',
+            draftKind: 'Page',
+            provider: 'Gemini',
+            model: 'imagen-3',
+          },
+        },
+        {
+          nodeType: 'Revision',
+          id: 'art-ai',
+          timestamp: '2026-12-10T09:00:00Z',
+          summary: 'v1 [Artwork] Ink — Trang 1',
+          details: {
+            kind: 'Artwork',
+            versionNumber: 1,
+            origin: 'AI',
+            production: {
+              stage: 'Ink',
+              pageNumber: 1,
+              isSelected: true,
+              aiSource: 'AiDraft',
+              sourceAiImageDraftId: 'draft-ai',
+            },
+          },
+        },
+        {
+          nodeType: 'Revision',
+          id: 'art-noai-dl',
+          timestamp: '2026-12-10T09:30:00Z',
+          summary: 'v1 [Artwork] Ink — Trang 2',
+          details: {
+            kind: 'Artwork',
+            versionNumber: 1,
+            origin: 'NoAiDetected',
+            production: {
+              stage: 'Ink',
+              pageNumber: 2,
+              isSelected: true,
+              aiSource: 'NoAiDetected',
+            },
+          },
+        },
+      ],
+      edges: [
+        { fromId: 'inp-page', toId: 'draft-ai', relationship: 'basedOn' },
+        { fromId: 'inp-panel', toId: 'draft-ai', relationship: 'basedOn' },
+        { fromId: 'draft-ai', toId: 'art-ai', relationship: 'originatedFrom' },
+        { fromId: 'draft-ai', toId: 'art-noai-dl', relationship: 'aiDownload' },
+      ],
+      timeline: [],
+    });
+
+    open('Producer');
+    await userEvent.click(await screen.findByRole('tab', { name: /Provenance/ }));
+
+    const aiRow = await screen.findByTestId('artwork-provenance-row-art-ai');
+    const aiCells = within(aiRow).getAllByRole('cell');
+    expect(aiCells[3]).toHaveTextContent('Gemini • imagen-3');
+    expect(aiCells[3]).toHaveClass('min-w-[10rem]');
+    expect(aiCells[4]).toHaveTextContent('Pencil v1');
+    expect(aiCells[4]).toHaveTextContent('Pencil v2 · Khung #3');
+    expect(aiCells[4]).not.toHaveTextContent('ai-draft-707cd5cf4c97');
+    expect(within(aiCells[4]).getByTitle(fullSummary)).toBeInTheDocument();
+    expect(within(aiCells[4]).getByTitle(panelSummary)).toBeInTheDocument();
+
+    const noAiRow = screen.getByTestId('artwork-provenance-row-art-noai-dl');
+    const noAiCells = within(noAiRow).getAllByRole('cell');
+    expect(noAiCells[3]).toHaveTextContent('—');
+    expect(noAiCells[3]).not.toHaveTextContent('Gemini');
+
+    const region = screen.getByRole('region', {
+      name: 'Nguồn gốc tranh theo trang',
+    });
+    expect(region).toHaveClass('overflow-x-auto');
+  });
+
+  it('TASK-456.26 LỖI 8: chỉ hiển thị một tiêu đề, một nút đóng ở đầu và nút Đóng ở chân modal', async () => {
+    const onClose = vi.fn();
+    render(
+      <ChapterProvenanceModal
+        seriesId='s1'
+        chapterId='c1'
+        chapterNumber={1}
+        chapterTitle='Đêm trăng máu'
+        viewerRole='Producer'
+        onClose={onClose}
+      />,
+    );
+
+    const dialog = await screen.findByRole('dialog');
+    expect(screen.getAllByText('Lịch sử & nguồn gốc nội dung')).toHaveLength(1);
+
+    const header = dialog.querySelector('header');
+    expect(header).not.toBeNull();
+    expect(within(header!).getAllByRole('heading')).toHaveLength(1);
+    expect(
+      within(header!).getByRole('heading', { name: 'Lịch sử & nguồn gốc nội dung' }),
+    ).toBeInTheDocument();
+    expect(within(header!).getAllByRole('button', { name: 'Đóng' })).toHaveLength(1);
+    expect(within(header!).getByText('Chương 1: Đêm trăng máu')).toBeInTheDocument();
+
+    const describedBy = dialog.getAttribute('aria-describedby');
+    expect(describedBy).toBeTruthy();
+    expect(document.getElementById(describedBy!)).toHaveTextContent('Chương 1: Đêm trăng máu');
+
+    const footer = dialog.querySelector('footer');
+    expect(footer).not.toBeNull();
+    const footerCloseBtn = within(footer!).getByRole('button', { name: 'Đóng' });
+    await userEvent.click(footerCloseBtn);
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

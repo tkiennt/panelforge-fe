@@ -72,6 +72,8 @@ import { SeriesInsightsPanel } from './series-overview/SeriesInsightsPanel';
 import { StageLoadChart } from './series-overview/StageLoadChart';
 import { NeedsYouPanel, type NeedsYouSourceError } from '@/shared/features/needs-you/NeedsYouPanel';
 import { StageGateMarker } from '@/shared/features/production/StageGateMarker';
+import { AiImageUsagePanel } from '@/shared/features/ai-agents/AiImageUsagePanel';
+import { isAiImageSeries } from '@/shared/features/ai-agents/aiImageFeature';
 
 interface PreProductionRowProps {
   chapter: ChapterDto;
@@ -1147,6 +1149,10 @@ export const SeriesOverviewView: React.FC = () => {
         crReasons={crReasons}
         originalLanguage={series?.originalLanguage}
       />
+
+      {seriesId && isAiImageSeries(series?.aiImageLevel) && (
+        <AiImageUsagePanel scope='series' seriesId={seriesId} />
+      )}
 
       {/* Modal tạo chương */}
       {createChapterOpen && (

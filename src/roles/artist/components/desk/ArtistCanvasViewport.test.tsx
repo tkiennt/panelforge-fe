@@ -121,4 +121,77 @@ describe('ArtistCanvasViewport + PanelFrameOverlay — Page mode composed view (
     fireEvent.click(screen.getByTestId('confirm-cancel-btn'));
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
+
+  it('4) trang có khung + ảnh cả trang: hiện ảnh cả trang kèm viền khung, chọn được khung và bấm ra ngoài để bỏ chọn', () => {
+    const onSelectPanel = vi.fn();
+    const onCanvasClick = vi.fn();
+    render(
+      <ArtistCanvasViewport
+        {...baseProps}
+        pageWidth={2400}
+        pageHeight={1600}
+        sketch={{ imageUrl: 'blob:full-page', fileName: 'full-page.png', isVisible: true }}
+        hasPanels={true}
+        hasPanelArtworks={true}
+        onCanvasClick={onCanvasClick}
+      >
+        <PanelFrameOverlay
+          panels={panels}
+          pageWidth={2400}
+          pageHeight={1600}
+          artworks={artworks}
+          isLayoutSaved={true}
+          mode='page'
+          showArtworksInPageMode={false}
+          canUploadArtwork={false}
+          canSelectPanel={true}
+          selectedPanelId={null}
+          onSelectPanel={onSelectPanel}
+        />
+      </ArtistCanvasViewport>,
+    );
+
+    const fullImg = screen.getByAltText('full-page.png') as HTMLImageElement;
+    expect(fullImg).toHaveAttribute('src', 'blob:full-page');
+    expect(fullImg).toHaveAttribute('width', '2400');
+    expect(fullImg).toHaveAttribute('height', '1600');
+    expect(fullImg.className).toContain('object-contain');
+    expect(screen.queryByTestId('composed-panel-image-1')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('canvas-panel-frame-1'));
+    expect(onSelectPanel).toHaveBeenCalledWith('pan-1');
+    expect(onCanvasClick).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId('artist-canvas-fit-area'));
+    expect(onCanvasClick).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ['1600x2400', 1600, 2400, '1600 / 2400', '1.5'],
+    ['2400x1600', 2400, 1600, '2400 / 1600', '0.666666'],
+    ['800x4000 (webtoon)', 800, 4000, '800 / 4000', '5'],
+    ['thiếu kích thước', undefined, undefined, '1 / 1.414', '1.414'],
+    ['kích thước <= 0', 0, -200, '1 / 1.414', '1.414'],
+  ])(
+    '5) khung xem dùng tỉ lệ thật của trang (%s)',
+    (_label, width, height, expectedAspect, expectedFactor) => {
+      render(
+        <ArtistCanvasViewport
+          {...baseProps}
+          pageWidth={width}
+          pageHeight={height}
+          hasPanels={false}
+          hasPanelArtworks={false}
+        />,
+      );
+
+      const frame = screen.getByTestId('artist-canvas-frame');
+      expect(frame).toHaveAttribute('data-aspect-ratio', expectedAspect);
+      expect(frame.style.aspectRatio).toBe(expectedAspect);
+      expect(frame).toHaveAttribute(
+        'data-height-css',
+        `min(calc(100cqh - 1rem), calc((100cqw - 1rem) * ${expectedFactor}))`,
+      );
+    },
+  );
 });

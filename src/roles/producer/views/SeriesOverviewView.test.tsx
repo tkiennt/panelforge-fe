@@ -11,6 +11,7 @@ import { assignmentService } from '@/services/assignment.service';
 import { monetizationService } from '@/services/payment.service';
 import { pipelineService } from '@/services/pipeline.service';
 import { bibleService } from '@/services/bible.service';
+import { aiImageDraftsService } from '@/services/aiImageDrafts.service';
 import { bibleCell } from '@/test/bibleCells';
 
 vi.mock('@/services/series.service', () => ({
@@ -562,5 +563,52 @@ describe('SeriesOverviewView.test.tsx', () => {
     expect(mockNavigate).toHaveBeenCalledWith(
       '/workspaces/ws-1/series/ser-1/production?chapter=chap-3&tab=postproduction',
     );
+  });
+
+  it('hiển thị AiImageUsagePanel khi bộ truyện bật AI vẽ ảnh và ẩn khi tắt (TASK-456.17)', async () => {
+    const usageSpy = vi.spyOn(aiImageDraftsService, 'getSeriesUsage').mockResolvedValue({
+      from: '2026-12-01',
+      to: '2026-12-18',
+      requested: 3,
+      generated: 3,
+      used: 1,
+      discarded: 0,
+      failed: 0,
+      pending: 0,
+      regenerations: 0,
+      thumbnailsGenerated: 0,
+      useRate: 0.33,
+      returnedAiSubmissions: 0,
+      usersReusingAcrossChapters: 1,
+      estimatedCostUsd: 0.12,
+      monthlyImageQuota: 100,
+      usedImagesCurrentMonth: 3,
+      dailyImageQuota: 20,
+      usedImagesToday: 1,
+      imageQuotaWarning: false,
+      bySeries: [],
+      byUser: [],
+      byTool: [],
+    });
+
+    vi.mocked(seriesService.getSeriesById).mockResolvedValueOnce({
+      ...mockSeries,
+      aiImageLevel: 'DraftPerStep',
+    } as any);
+    renderView();
+
+    expect(await screen.findByTestId('ai-image-usage-panel-series')).toBeInTheDocument();
+    expect(usageSpy).toHaveBeenCalledWith('ser-1', { from: undefined, to: undefined });
+
+    queryClient.clear();
+    usageSpy.mockClear();
+    vi.mocked(seriesService.getSeriesById).mockResolvedValueOnce({
+      ...mockSeries,
+      aiImageLevel: 'Off',
+    } as any);
+    renderView();
+
+    await waitFor(() => expect(screen.getAllByTestId('series-overview-view').length).toBe(2));
+    expect(usageSpy).not.toHaveBeenCalled();
   });
 });

@@ -900,7 +900,7 @@ describe('ReviewView (CF3: duyệt bản nộp tranh)', () => {
     expect(screen.queryByTestId('visual-triage-conflict')).not.toBeInTheDocument();
   });
 
-  it('ẩn nhãn nguồn ảnh AI và nút Đồ thị AI khi AI_IMAGE_UI_ENABLED tắt (TASK-82)', async () => {
+  it('hiện nhãn "Dựa trên AI" và dấu nhỏ "từng tải AI" trên màn duyệt Editor kèm nút Đồ thị AI (TASK-425.39)', async () => {
     vi.mocked(artworkService.getArtworks).mockResolvedValueOnce([
       {
         ...art('r2', 2, 'pnl-1'),
@@ -931,10 +931,34 @@ describe('ReviewView (CF3: duyệt bản nộp tranh)', () => {
       </MemoryRouter>,
     );
 
-    await screen.findByTestId('review-current-image');
-    expect(screen.queryByTestId('review-stage-ai-badge')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('review-ai-download-based-badge')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('review-ai-download-declined-badge')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('review-ai-version-graph-btn')).not.toBeInTheDocument();
+    expect(await screen.findByTestId('review-stage-ai-badge')).toBeInTheDocument();
+    expect(screen.getByTestId('review-ai-download-based-badge')).toHaveTextContent(
+      /Dựa trên AI #draft-/i,
+    );
+    expect(screen.getByTestId('review-ai-download-declined-badge')).toHaveTextContent(
+      /từng tải AI #draft-/i,
+    );
+    expect(await screen.findByTestId('review-ai-version-graph-btn')).toBeInTheDocument();
+  });
+
+  it('hiện nhãn Đầu vào cũ khi bản ảnh đang duyệt có inputFreshness=Outdated', async () => {
+    vi.mocked(artworkService.getArtworks).mockResolvedValueOnce([
+      { ...art('r3', 3), inputFreshness: 'Outdated' },
+    ]);
+
+    render(
+      <MemoryRouter initialEntries={['/workspaces/ws-1/series/series-1/chapters/c1/review/a1']}>
+        <Routes>
+          <Route
+            path='/workspaces/:workspaceId/series/:seriesId/chapters/:chapterId/review/:taskId'
+            element={<ReviewView currentUserId='editor-1' workspaceRole='EDITOR' />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByTestId('review-artwork-input-outdated-badge')).toHaveTextContent(
+      'Đầu vào cũ',
+    );
   });
 });

@@ -186,7 +186,7 @@ describe('StudioOverviewView Library UX/UI', () => {
     });
 
     // Số bộ và số chương
-    expect(screen.getByText(/2 bộ · 17 chương/)).toBeInTheDocument();
+    expect(screen.getByText(/2 bộ truyện · 17 chương/)).toBeInTheDocument();
 
     // Không còn ô "Tạo bộ truyện" dashed khi đã có bộ truyện
     expect(screen.queryByTestId('series-create-tile')).not.toBeInTheDocument();
@@ -205,7 +205,7 @@ describe('StudioOverviewView Library UX/UI', () => {
 
     // Check PageHeader primary CTA
     const createBtn = screen.getByTestId('btn-create-series');
-    expect(createBtn).toHaveTextContent('+ Series mới');
+    expect(createBtn).toHaveTextContent('+ Tạo bộ truyện');
 
     // Menu 3 chấm trên thẻ bộ truyện dùng Popover API cho Producer
     const optionsBtn = screen.getByTestId('series-options-btn-series-1');
@@ -304,7 +304,104 @@ describe('StudioOverviewView Library UX/UI', () => {
     await waitFor(() => {
       expect(updateSeries).toHaveBeenCalledWith(
         'series-1',
-        expect.objectContaining({ aiEnabled: false }),
+        expect.objectContaining({ aiEnabled: false, aiImageLevel: undefined }),
+      );
+    });
+  });
+
+  it('sends aiImageLevel when Producer turns AI image generation on in EditSeriesModal (TASK-445)', async () => {
+    const updateSeries = vi
+      .spyOn(seriesService, 'updateSeries')
+      .mockResolvedValue({ ...mockSeriesList[0], aiImageLevel: 'DraftPerStep' } as any);
+    renderWithRouter();
+
+    await waitFor(() => {
+      expect(screen.getByTestId('series-card-series-1')).toBeInTheDocument();
+    });
+    const card = screen.getByTestId('series-card-series-1');
+    fireEvent.click(within(card).getByText('Chỉnh sửa thông tin'));
+
+    const toggle = await screen.findByTestId('edit-series-ai-image-switch');
+    expect(toggle).not.toBeChecked();
+    fireEvent.click(toggle);
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
+
+    await waitFor(() => {
+      expect(updateSeries).toHaveBeenCalledWith(
+        'series-1',
+        expect.objectContaining({ aiImageLevel: 'DraftPerStep' }),
+      );
+    });
+  });
+
+  it('sends aiTriesPerPageStage only when changed and AI switch is on, omitting when unchanged or off (TASK-456.18)', async () => {
+    const aiSeries = [
+      {
+        ...mockSeriesList[0],
+        aiImageLevel: 'DraftPerStep',
+        aiTriesPerPageStage: 5,
+      },
+      mockSeriesList[1],
+    ];
+    vi.spyOn(seriesService, 'getSeriesList').mockResolvedValue(aiSeries as any);
+    vi.spyOn(seriesService, 'fetchSeriesList').mockResolvedValue(aiSeries as any);
+    const updateSeries = vi
+      .spyOn(seriesService, 'updateSeries')
+      .mockResolvedValue({ ...aiSeries[0], aiTriesPerPageStage: 12 } as any);
+
+    renderWithRouter();
+
+    await waitFor(() => {
+      expect(screen.getByTestId('series-card-series-1')).toBeInTheDocument();
+    });
+
+    // 1. Không đổi giá trị -> không gửi aiTriesPerPageStage
+    fireEvent.click(
+      within(screen.getByTestId('series-card-series-1')).getByText('Chỉnh sửa thông tin'),
+    );
+    const triesInput1 = await screen.findByTestId('edit-series-ai-tries');
+    expect(triesInput1).toHaveValue(5);
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
+
+    await waitFor(() => {
+      expect(updateSeries).toHaveBeenLastCalledWith(
+        'series-1',
+        expect.objectContaining({ aiTriesPerPageStage: undefined }),
+      );
+    });
+
+    // 2. Đổi sang 12 khi công tắc đang bật -> gửi aiTriesPerPageStage: 12
+    fireEvent.click(
+      within(screen.getByTestId('series-card-series-1')).getByText('Chỉnh sửa thông tin'),
+    );
+    const triesInput2 = await screen.findByTestId('edit-series-ai-tries');
+    fireEvent.change(triesInput2, { target: { value: '12' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
+
+    await waitFor(() => {
+      expect(updateSeries).toHaveBeenLastCalledWith(
+        'series-1',
+        expect.objectContaining({ aiTriesPerPageStage: 12 }),
+      );
+    });
+
+    // 3. Tắt công tắc AI vẽ ảnh dù vừa gõ số mới -> không gửi aiTriesPerPageStage
+    fireEvent.click(
+      within(screen.getByTestId('series-card-series-1')).getByText('Chỉnh sửa thông tin'),
+    );
+    const triesInput3 = await screen.findByTestId('edit-series-ai-tries');
+    fireEvent.change(triesInput3, { target: { value: '20' } });
+    fireEvent.click(screen.getByTestId('edit-series-ai-image-switch'));
+    expect(screen.queryByTestId('edit-series-ai-tries')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu thay đổi' }));
+
+    await waitFor(() => {
+      expect(updateSeries).toHaveBeenLastCalledWith(
+        'series-1',
+        expect.objectContaining({
+          aiImageLevel: 'Off',
+          aiTriesPerPageStage: undefined,
+        }),
       );
     });
   });

@@ -6,7 +6,7 @@ import { GB, quotaService, QuotaPolicyDto } from '@/services/quota.service';
 import { AdminButton, AdminCard, AdminField } from '../../components/AdminUi';
 import { adminFieldClass } from '../../components/adminUiStyles';
 import { useLocale } from './resourceFormat';
-import { AI_IMAGE_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
+import { AI_IMAGE_STUDIO_QUOTA_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
 
 type Form = {
   storageGb: string;
@@ -93,7 +93,7 @@ export const ResourcePolicyPanel: React.FC<{ onSaved: (message: string) => void 
     if (form.tokens.trim() === '' || !Number.isInteger(tokens) || tokens <= 0)
       next.tokens = t('admin.resources.validation.positiveInt');
     if (
-      AI_IMAGE_UI_ENABLED &&
+      AI_IMAGE_STUDIO_QUOTA_UI_ENABLED &&
       (form.images.trim() === '' || !Number.isInteger(images) || images <= 0)
     )
       next.images = t('admin.resources.validation.positiveInt');
@@ -189,7 +189,7 @@ export const ResourcePolicyPanel: React.FC<{ onSaved: (message: string) => void 
               className={cn(adminFieldClass, 'tabular-nums')}
             />
           </AdminField>
-          {AI_IMAGE_UI_ENABLED && (
+          {AI_IMAGE_STUDIO_QUOTA_UI_ENABLED && (
             <AdminField
               label={t('admin.resources.policy.images')}
               htmlFor='pol-images'

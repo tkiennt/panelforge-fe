@@ -67,7 +67,7 @@ export const PanelFrameOverlay: React.FC<PanelFrameOverlayProps> = ({
   showArtworksInPageMode = false,
   uploadingPanelId = null,
   canUploadArtwork = true,
-  canSelectPanel = true,
+  canSelectPanel,
   selectedPanelId = null,
   flaggedPanelIds,
   onSelectPanel,
@@ -78,6 +78,7 @@ export const PanelFrameOverlay: React.FC<PanelFrameOverlayProps> = ({
   const { t } = useTranslation('artist');
   const fileInputs = useRef<Record<string, HTMLInputElement | null>>({});
   const boxes = panels.map((p) => parseBoundingBox(p.boundingBox, pageWidth, pageHeight));
+  const effectiveCanSelectPanel = canSelectPanel ?? mode === 'panel';
 
   return (
     <div
@@ -107,9 +108,10 @@ export const PanelFrameOverlay: React.FC<PanelFrameOverlayProps> = ({
           fileInputs.current[pnl.id]?.click();
         };
 
+        const isSelectable = !isHighlightMode && effectiveCanSelectPanel;
         const isSelected = isHighlightMode
           ? !selectedPanelId || selectedPanelId === pnl.id
-          : !isPageMode && canSelectPanel && selectedPanelId === pnl.id;
+          : isSelectable && selectedPanelId === pnl.id;
         const needsBalloonCheck = !isHighlightMode && Boolean(pnl.balloonCheckRequired);
         const isFlagged = !isHighlightMode && Boolean(flaggedPanelIds?.has(pnl.id));
 
@@ -121,11 +123,14 @@ export const PanelFrameOverlay: React.FC<PanelFrameOverlayProps> = ({
             data-panel-flagged={isFlagged ? 'true' : undefined}
             data-balloon-check={needsBalloonCheck ? 'true' : undefined}
             onClick={(e) => {
+              if (isPageMode && !isSelectable) return;
               e.stopPropagation();
-              if (isPageMode || !canSelectPanel) return;
+              if (!isSelectable) return;
               onSelectPanel?.(isSelected ? null : pnl.id);
             }}
-            className={`absolute overflow-hidden ${isInset && !isPageMode ? 'z-30 shadow-md bg-white' : 'z-20'} ${
+            className={`absolute overflow-hidden ${
+              isInset ? (isPageMode ? 'z-30' : 'z-30 shadow-md bg-white') : 'z-20'
+            } ${
               corners
                 ? ''
                 : isHighlightMode
@@ -143,7 +148,13 @@ export const PanelFrameOverlay: React.FC<PanelFrameOverlayProps> = ({
               !isFlagged && needsBalloonCheck
                 ? 'outline-2 outline-dashed -outline-offset-2 outline-orange-500'
                 : ''
-            } ${isPageMode ? 'pointer-events-none' : 'pointer-events-auto'}`}
+            } ${
+              isPageMode && !isSelectable
+                ? 'pointer-events-none'
+                : isPageMode
+                  ? 'pointer-events-auto cursor-pointer'
+                  : 'pointer-events-auto'
+            }`}
             style={{
               left: `${box.percentX}%`,
               top: `${box.percentY}%`,
@@ -180,7 +191,9 @@ export const PanelFrameOverlay: React.FC<PanelFrameOverlayProps> = ({
                       : isFlagged
                         ? '#e11d48'
                         : isPageMode
-                          ? '#78716c'
+                          ? isSelected
+                            ? '#f97316'
+                            : '#78716c'
                           : box.borderless
                             ? '#f97316'
                             : isLayoutSaved
@@ -196,7 +209,7 @@ export const PanelFrameOverlay: React.FC<PanelFrameOverlayProps> = ({
               </svg>
             )}
 
-            {isPageMode || !canSelectPanel ? (
+            {!isSelectable ? (
               <span
                 data-testid={`canvas-panel-badge-${panelNum}`}
                 className={`absolute left-2 top-2 z-20 flex h-6 min-w-6 items-center justify-center rounded-full px-1.5 text-xs font-bold shadow-2xs ${
@@ -220,7 +233,7 @@ export const PanelFrameOverlay: React.FC<PanelFrameOverlayProps> = ({
                 className={`focus-ring absolute left-2 top-2 z-20 flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold shadow-2xs transition-colors ${
                   isFlagged
                     ? 'bg-rose-600 text-white'
-                    : isSelected || !artwork
+                    : isSelected || (!isPageMode && !artwork)
                       ? 'bg-[#EA580C] text-white'
                       : 'border border-stone-200 bg-white text-stone-900 hover:border-[#EA580C]'
                 }`}

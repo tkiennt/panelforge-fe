@@ -6,8 +6,6 @@ import { ProgressBar } from '@/shared/ui/ProgressBar';
 import { seriesService } from '@/services/series.service';
 import { buildChapterRows } from '@/roles/producer/lib/studioDashboard';
 
-const VISIBLE = 3;
-
 /**
  * Khung nhỏ dưới thẻ studio (Producer): tiến độ các chương đang làm.
  * shortcut: 1 + số series request cho mỗi thẻ (cùng cache với Tổng quan studio);
@@ -43,58 +41,57 @@ export const StudioChapterProgress: React.FC<{ workspaceId: string }> = ({ works
   const pending = seriesQuery.isPending || progressQueries.some((q) => q.isPending);
   const failed = seriesQuery.isError || progressQueries.some((q) => q.isError);
 
+  const percent = active.length
+    ? Math.round(active.reduce((sum, row) => sum + row.percentComplete, 0) / active.length)
+    : 0;
+  const overdue = active.some((row) => row.overdueAssignments > 0);
   return (
-    <div
-      className='rounded-lg border border-studio-line-soft/80 bg-studio-paper-warm/60 px-2.5 py-2'
-      data-testid={`ws-card-chapter-progress-${workspaceId}`}
-    >
-      <p className='mb-1.5 text-xs font-semibold text-studio-ink-muted'>
-        {t('shelf.chapterProgress.title')}
-      </p>
+    <div data-testid={'ws-card-chapter-progress-' + workspaceId}>
       {pending ? (
-        <div className='space-y-1.5' aria-busy='true'>
-          <Skeleton className='h-3 rounded' />
-          <Skeleton className='h-3 w-3/4 rounded' />
-        </div>
-      ) : failed && active.length === 0 ? (
-        <p className='text-xs text-rose-700'>{t('shelf.chapterProgress.loadError')}</p>
+        <Skeleton className='h-3 w-3/4' />
       ) : active.length === 0 ? (
-        <p className='text-xs text-studio-ink-subtle'>{t('shelf.chapterProgress.empty')}</p>
+        <span>{t(failed ? 'shelf.chapterProgress.loadError' : 'shelf.chapterProgress.empty')}</span>
       ) : (
-        <ul className='space-y-1'>
-          {active.slice(0, VISIBLE).map((r) => {
-            const pct = Math.round(r.percentComplete);
-            const name = `${r.seriesTitle} · ${t('producerStudioOverview.dashboard.chapters.chapterNo', { number: r.chapterNumber })}`;
-            return (
-              <li
-                key={r.chapterId}
-                className='grid grid-cols-[minmax(0,1fr)_4rem_2.25rem] items-center gap-2 text-xs'
-              >
-                <span className='truncate text-studio-ink' title={name}>
-                  {name}
-                </span>
-                <ProgressBar
-                  className='h-1.5'
-                  value={pct}
+        <details className='wd-chapters'>
+          <summary title={t('shelf.chapterProgress.title')}>
+            <span>{t('shelf.directory.active', { count: active.length })}</span>
+            {!failed && (
+              <>
+                <span>{percent}%</span>
+                <progress
+                  className={overdue ? 'wd-overdue' : ''}
+                  value={percent}
                   max={100}
-                  tone={pct >= 100 ? 'success' : r.overdueAssignments > 0 ? 'danger' : 'brand'}
-                  label={t('producerStudioOverview.dashboard.chapters.progressLabel', {
-                    number: r.chapterNumber,
-                    percent: pct,
-                  })}
+                  aria-label={t('shelf.directory.average')}
                 />
-                <span className='text-right font-mono tabular-nums text-studio-ink-muted'>
-                  {pct}%
-                </span>
-              </li>
-            );
-          })}
-          {active.length > VISIBLE && (
-            <li className='text-xs text-studio-ink-subtle'>
-              {t('shelf.chapterProgress.more', { count: active.length - VISIBLE })}
-            </li>
-          )}
-        </ul>
+              </>
+            )}
+          </summary>
+          {failed && <small role='alert'>{t('shelf.chapterProgress.loadError')}</small>}
+          <ul>
+            {active.map((r) => {
+              const pct = Math.round(r.percentComplete);
+              const name =
+                r.seriesTitle +
+                ' · ' +
+                t('producerStudioOverview.dashboard.chapters.chapterNo', {
+                  number: r.chapterNumber,
+                });
+              return (
+                <li key={r.chapterId}>
+                  <span title={name}>{name}</span>
+                  <ProgressBar
+                    value={pct}
+                    max={100}
+                    tone={pct >= 100 ? 'success' : r.overdueAssignments > 0 ? 'danger' : 'brand'}
+                    label={name}
+                  />
+                  <span>{pct}%</span>
+                </li>
+              );
+            })}
+          </ul>
+        </details>
       )}
     </div>
   );

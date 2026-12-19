@@ -33,6 +33,7 @@ export interface SeriesFilterBarProps<S extends string = SeriesSortBy> {
   isFiltering?: boolean;
   onClearFilters?: () => void;
   /** Ẩn nút "Bộ lọc" (thể loại, định dạng đọc) cho bản rút gọn. */
+  compactStatus?: boolean;
   showFilters?: boolean;
   /** Dính đầu trang khi cuộn (mặc định bật). */
   sticky?: boolean;
@@ -90,6 +91,7 @@ export function SeriesFilterBar<S extends string = SeriesSortBy>({
   sortOptions,
   isFiltering = false,
   onClearFilters = noop,
+  compactStatus = false,
   showFilters = true,
   sticky = true,
   viewMode = 'list',
@@ -204,7 +206,22 @@ export function SeriesFilterBar<S extends string = SeriesSortBy>({
       id='series-filters-wrapper'
     >
       <div className='flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-studio-line-soft/80 dark:border-stone-800'>
-        {onStatusFilterChange ? (
+        {onStatusFilterChange && compactStatus ? (
+          <select
+            className='so-select'
+            aria-label={t('workspace.producerStudioOverview.home.status')}
+            value={statusFilter}
+            onChange={(e) => onStatusFilterChange(e.target.value as SeriesStatusFilter)}
+          >
+            {statusTabs.map((tab) => (
+              <option key={tab.id} value={tab.id}>
+                {tab.id === 'ALL'
+                  ? t('workspace.producerStudioOverview.home.all')
+                  : tab.label + ' (' + tab.count + ')'}
+              </option>
+            ))}
+          </select>
+        ) : onStatusFilterChange ? (
           <div className='-mb-px flex flex-wrap items-center gap-x-5 text-sm font-medium'>
             {statusTabs.map((tab) => {
               const isSelected = statusFilter === tab.id;
@@ -392,6 +409,7 @@ export function SeriesFilterBar<S extends string = SeriesSortBy>({
                 return (
                   <button
                     key={opt.id}
+                    title={opt.label}
                     type='button'
                     aria-pressed={isSelected}
                     onClick={() => onViewModeChange(opt.id)}
@@ -403,7 +421,7 @@ export function SeriesFilterBar<S extends string = SeriesSortBy>({
                     }`}
                   >
                     {opt.icon}
-                    <span>{opt.label}</span>
+                    <span className={compactStatus ? 'sr-only' : ''}>{opt.label}</span>
                   </button>
                 );
               })}

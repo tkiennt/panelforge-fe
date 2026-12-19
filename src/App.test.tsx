@@ -683,4 +683,212 @@ describe('App Integration Smoke Test', () => {
       { timeout: 5000 },
     );
   });
+
+  const createDeferred = <T,>() => {
+    let resolve!: (value: T) => void;
+    let reject!: (reason?: unknown) => void;
+    const promise = new Promise<T>((res, rej) => {
+      resolve = res;
+      reject = rej;
+    });
+    return { promise, resolve, reject };
+  };
+
+  it('TASK-456.26 LỖI 1: mở thẳng link /artist/desk khi chưa có activeWorkspace, vai series về TRƯỚC /Auth/me vẫn không bị xoá vai', async () => {
+    window.history.pushState({}, '', '/workspaces/ws-1/series/s-1/artist/desk');
+    localStorage.setItem('token', unsignedJwt('User'));
+    localStorage.setItem('userRole', 'USER');
+    localStorage.setItem(
+      'user',
+      JSON.stringify({
+        id: 'u-artist',
+        fullName: 'Artist',
+        email: 'artist@panelforge.com',
+      }),
+    );
+
+    const deferredMe = createDeferred<any>();
+    const deferredWs = createDeferred<WorkspaceDto>();
+    vi.spyOn(authService, 'getMe').mockReturnValue(deferredMe.promise);
+    vi.spyOn(authService, 'getLandingContext').mockResolvedValue({
+      suggestedLanding: 'YourWorkspaces',
+    } as never);
+    vi.spyOn(workspaceService, 'getWorkspaceById').mockReturnValue(deferredWs.promise);
+    vi.spyOn(seriesService, 'getSeriesById').mockResolvedValue({
+      id: 's-1',
+      workspaceId: 'ws-1',
+      title: 'Series One',
+      currentUserRole: 'Artist',
+      createdAt: '2026-01-01T00:00:00Z',
+    } as never);
+
+    renderApp();
+
+    // Đợi effect vai series áp vai ARTIST trước khi /Auth/me phản hồi
+    await waitFor(() => {
+      expect(localStorage.getItem('workspaceRole')).toBe('ARTIST');
+    });
+
+    await act(async () => {
+      deferredMe.resolve({
+        id: 'u-artist',
+        fullName: 'Artist',
+        email: 'artist@panelforge.com',
+        role: 'User',
+        avatarUrl: 'https://example.com/a.png',
+      });
+      await deferredMe.promise;
+    });
+
+    await act(async () => {
+      deferredWs.resolve({
+        id: 'ws-1',
+        name: 'Studio',
+        ownerId: 'u-owner',
+        ownerName: 'Owner',
+        ownerEmail: 'o@panelforge.com',
+        storageQuotaBytes: 1024,
+        usedStorageBytes: 0,
+        createdAt: '2026-01-01T00:00:00Z',
+        isOwner: false,
+        currentUserRole: null,
+        memberCount: 2,
+      });
+      await deferredWs.promise;
+    });
+
+    await waitFor(
+      () => {
+        expect(screen.getByTestId('artist-desk')).toBeInTheDocument();
+      },
+      { timeout: 10000 },
+    );
+    expect(screen.queryByTestId('workspace-role-forbidden')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Vai trò USER không mở được trang này/i)).not.toBeInTheDocument();
+  }, 15000);
+
+  it('TASK-456.26 LỖI 1: mở thẳng link /artist/desk khi chưa có activeWorkspace, /Auth/me về TRƯỚC vai series vẫn vào được bàn vẽ', async () => {
+    window.history.pushState({}, '', '/workspaces/ws-1/series/s-1/artist/desk');
+    localStorage.setItem('token', unsignedJwt('User'));
+    localStorage.setItem('userRole', 'USER');
+    localStorage.setItem(
+      'user',
+      JSON.stringify({
+        id: 'u-artist',
+        fullName: 'Artist',
+        email: 'artist@panelforge.com',
+      }),
+    );
+
+    const deferredMe = createDeferred<any>();
+    const deferredWs = createDeferred<WorkspaceDto>();
+    const deferredSeries = createDeferred<any>();
+    vi.spyOn(authService, 'getMe').mockReturnValue(deferredMe.promise);
+    vi.spyOn(authService, 'getLandingContext').mockResolvedValue({
+      suggestedLanding: 'YourWorkspaces',
+    } as never);
+    vi.spyOn(workspaceService, 'getWorkspaceById').mockReturnValue(deferredWs.promise);
+    vi.spyOn(seriesService, 'getSeriesById').mockReturnValue(deferredSeries.promise);
+
+    renderApp();
+
+    await act(async () => {
+      deferredMe.resolve({
+        id: 'u-artist',
+        fullName: 'Artist',
+        email: 'artist@panelforge.com',
+        role: 'User',
+        avatarUrl: 'https://example.com/a.png',
+      });
+      await deferredMe.promise;
+    });
+    await waitFor(() => expect(authService.getMe).toHaveBeenCalled());
+
+    await act(async () => {
+      deferredSeries.resolve({
+        id: 's-1',
+        workspaceId: 'ws-1',
+        title: 'Series One',
+        currentUserRole: 'Artist',
+        createdAt: '2026-01-01T00:00:00Z',
+      });
+      await deferredSeries.promise;
+    });
+
+    await act(async () => {
+      deferredWs.resolve({
+        id: 'ws-1',
+        name: 'Studio',
+        ownerId: 'u-owner',
+        ownerName: 'Owner',
+        ownerEmail: 'o@panelforge.com',
+        storageQuotaBytes: 1024,
+        usedStorageBytes: 0,
+        createdAt: '2026-01-01T00:00:00Z',
+        isOwner: false,
+        currentUserRole: null,
+        memberCount: 2,
+      });
+      await deferredWs.promise;
+    });
+
+    await waitFor(
+      () => {
+        expect(screen.getByTestId('artist-desk')).toBeInTheDocument();
+      },
+      { timeout: 10000 },
+    );
+    expect(screen.queryByTestId('workspace-role-forbidden')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Vai trò USER không mở được trang này/i)).not.toBeInTheDocument();
+  }, 15000);
+
+  it('TASK-456.26 LỖI 1: cache activeWorkspace của NGƯỜI KHÁC vẫn bị xoá khi /Auth/me trả về user hiện tại', async () => {
+    window.history.pushState({}, '', '/workspaces');
+    localStorage.setItem('token', unsignedJwt('User'));
+    localStorage.setItem('userRole', 'USER');
+    localStorage.setItem(
+      'user',
+      JSON.stringify({
+        id: 'u-other',
+        fullName: 'Other',
+        email: 'other@panelforge.com',
+      }),
+    );
+    writeCachedWorkspace(
+      {
+        id: 'ws-1',
+        name: 'Other Studio',
+        ownerId: 'u-other',
+        ownerName: 'Other',
+        ownerEmail: 'other@panelforge.com',
+        storageQuotaBytes: 1024,
+        usedStorageBytes: 0,
+        createdAt: '2026-01-01T00:00:00Z',
+        isOwner: true,
+        currentUserRole: 'PRODUCER',
+        memberCount: 2,
+      },
+      'u-other',
+    );
+    localStorage.setItem('workspaceRole', 'PRODUCER');
+
+    vi.spyOn(authService, 'getMe').mockResolvedValue({
+      id: 'u-me',
+      fullName: 'Current User',
+      email: 'me@panelforge.com',
+      role: 'User',
+      avatarUrl: 'https://example.com/me.png',
+    } as never);
+    vi.spyOn(authService, 'getLandingContext').mockResolvedValue({
+      suggestedLanding: 'YourWorkspaces',
+    } as never);
+    vi.spyOn(workspaceService, 'getMyWorkspaces').mockResolvedValue([]);
+
+    renderApp();
+
+    await waitFor(() => {
+      expect(localStorage.getItem('activeWorkspace')).toBeNull();
+      expect(localStorage.getItem('workspaceRole')).toBeNull();
+    });
+  });
 });

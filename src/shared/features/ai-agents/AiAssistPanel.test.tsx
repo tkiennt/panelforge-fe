@@ -1,6 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import React from 'react';
+import React, { useState } from 'react';
+import { flushSync } from 'react-dom';
+import { useEscapeKey } from '@/shared/ui';
 import {
   AiApiError,
   AiRunDto,
@@ -1807,5 +1809,52 @@ describe('AiAssistPanel (Editor · báo cáo review, FE #31)', () => {
 
     await waitFor(() => expect(getRun).toHaveBeenCalledTimes(3), { timeout: 4000 });
     expect(sessionStorage.getItem('ai-run:c1:Artist')).toBeNull();
+  });
+
+  it('TASK-456.26 LỖI 3: nhấn Esc khi có lớp phủ useEscapeKey phía trên chỉ đóng lớp trên cùng', () => {
+    const onPanelClose = vi.fn();
+
+    const TopOverlay: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+      useEscapeKey(true, onClose);
+      return <div role='dialog' data-testid='top-overlay' />;
+    };
+
+    const Wrapper: React.FC = () => {
+      const [topOpen, setTopOpen] = useState(false);
+      return (
+        <>
+          <button type='button' onClick={() => setTopOpen(true)}>
+            Mở lớp trên
+          </button>
+          <AiAssistPanel
+            seriesId='s1'
+            chapterId='c1'
+            workflowType='Script'
+            suggestionKind='Script'
+            title='Trợ lý AI'
+            briefLabel='Brief'
+            briefPlaceholder='Nhập brief'
+            runLabel='Chạy'
+            readingDirection='RightToLeft'
+            chapterVersion={1}
+            nameById={{}}
+            onClose={onPanelClose}
+            onReload={onReload}
+          />
+          {topOpen && <TopOverlay onClose={() => flushSync(() => setTopOpen(false))} />}
+        </>
+      );
+    };
+
+    render(<Wrapper />);
+    fireEvent.click(screen.getByRole('button', { name: 'Mở lớp trên' }));
+    expect(screen.getByTestId('top-overlay')).toBeInTheDocument();
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }));
+    expect(screen.queryByTestId('top-overlay')).not.toBeInTheDocument();
+    expect(onPanelClose).not.toHaveBeenCalled();
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }));
+    expect(onPanelClose).toHaveBeenCalledTimes(1);
   });
 });
