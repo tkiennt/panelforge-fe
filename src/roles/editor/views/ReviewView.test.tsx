@@ -940,4 +940,25 @@ describe('ReviewView (CF3: duyệt bản nộp tranh)', () => {
     );
     expect(await screen.findByTestId('review-ai-version-graph-btn')).toBeInTheDocument();
   });
+
+  it('hiện nhãn Đầu vào cũ khi bản ảnh đang duyệt có inputFreshness=Outdated', async () => {
+    vi.mocked(artworkService.getArtworks).mockResolvedValueOnce([
+      { ...art('r3', 3), inputFreshness: 'Outdated' },
+    ]);
+
+    render(
+      <MemoryRouter initialEntries={['/workspaces/ws-1/series/series-1/chapters/c1/review/a1']}>
+        <Routes>
+          <Route
+            path='/workspaces/:workspaceId/series/:seriesId/chapters/:chapterId/review/:taskId'
+            element={<ReviewView currentUserId='editor-1' workspaceRole='EDITOR' />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByTestId('review-artwork-input-outdated-badge')).toHaveTextContent(
+      'Đầu vào cũ',
+    );
+  });
 });

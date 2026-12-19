@@ -543,6 +543,11 @@
       "noRevisionsInScope": "Chưa có phiên bản nội dung nào trong phạm vi và bộ lọc này.",
       "originAi": "Từ đề xuất AI",
       "originHuman": "Do người viết/sửa",
+      "originNoAiDetected": "Không thấy dấu AI",
+      "originUnassessed": "Chưa đối chiếu",
+      "noAiDetectedNote": "Hệ thống đã đối chiếu và không thấy dấu AI trên bản ảnh này; không phải bằng chứng về nguồn gốc.",
+      "unassessedRevisionNote": "Bản ảnh này chưa được đối chiếu dấu AI.",
+      "aiOriginNoDraftNote": "Phiên bản có nguồn AI nhưng không có chi tiết nháp kèm theo.",
       "aiGenesisTitle": "Nguồn gốc sinh AI",
       "workflowLabel": "Workflow:",
       "aiModelLabel": "Mô hình AI:",
@@ -565,11 +570,41 @@
       "aiDownloadTitle": "Đã tải ảnh AI gốc",
       "aiDownloadDeclinedNote": "Hoạ sĩ xác nhận không dùng ảnh AI đã tải; hệ thống vẫn lưu vết tải PNG.",
       "aiSourceLabel": "Nguồn AI:",
+      "draftScopeLabel": "Phạm vi nháp:",
+      "panelNumberSuffix": " · Khung #{number}",
+      "draftKinds": {
+        "Panel": "Từng khung",
+        "PanelWithNumber": "Khung #{number}",
+        "Page": "Cả trang",
+        "Patch": "Vá khung",
+        "PatchWithPanel": "Vá khung #{number}"
+      },
       "aiSources": {
-        "Manual": "Thủ công",
         "AiDraft": "Nháp ảnh AI",
         "AiThumbnail": "AI Thumbnail",
-        "AiDownload": "Tải PNG ảnh AI"
+        "AiDownload": "Tải PNG ảnh AI",
+        "AiBackground": "Giữ nền AI",
+        "NoAiDetected": "Không thấy dấu AI",
+        "Unassessed": "Chưa đối chiếu"
+      },
+      "artworkTable": {
+        "title": "Nguồn gốc tranh theo trang",
+        "regionAria": "Bảng nguồn gốc tranh theo trang và công đoạn",
+        "empty": "Chưa có ảnh nào được chọn trong báo cáo này.",
+        "noDecision": "Chưa có quyết định",
+        "autoApproved": "Tự động duyệt",
+        "approvedStatus": "Đã duyệt",
+        "rejectedStatus": "Trả về",
+        "selectRowAria": "Xem truy vết {label}",
+        "columns": {
+          "page": "Trang",
+          "stage": "Công đoạn",
+          "source": "Nguồn",
+          "model": "Model",
+          "inputs": "Đầu vào",
+          "decision": "Người quyết định",
+          "timestamp": "Thời điểm"
+        }
       },
       "draftStatuses": {
         "Pending": "Chờ quyết định",

@@ -24,6 +24,7 @@ import { useReadHeartbeat } from '@/hooks/useReadHeartbeat';
 import { readerLibraryService } from '@/services/readerLibrary.service';
 import { Modal, Spinner } from '@/shared/ui';
 import { LanguageSelector } from '@/shared/components/LanguageSelector';
+import { ChapterAiDisclosure } from '@/shared/components/ChapterAiDisclosure';
 import { userService } from '@/services/user.service';
 import { useTranslation } from '@/lib/i18n';
 import { formatContentLanguageName } from '@/shared/lib/multilingual';
@@ -418,6 +419,8 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
           </button>
         </div>
       </div>
+
+      {!loading && !error && <ChapterAiDisclosure chapter={data} variant='modal' />}
 
       {/* Vùng đọc: không căn giữa bằng flex trên khung cuộn (sẽ cắt mép trên khi trang cao hơn màn hình);
           dùng m-auto ở con để vừa căn giữa khi nhỏ, vừa cuộn được từ đầu khi lớn */}

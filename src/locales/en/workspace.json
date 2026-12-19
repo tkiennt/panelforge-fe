@@ -847,7 +847,9 @@
       "rateNone": "No ratings yet",
       "rateLogin": "Sign in to rate",
       "rateSaved": "Saved your {stars}-star rating",
-      "rateError": "Couldn't save your rating. Try again later."
+      "rateError": "Couldn't save your rating. Try again later.",
+      "aiAssistedStages": "AI-assisted: {stages}",
+      "translationAiAssisted": "AI-assisted translation"
     }
   },
   "formatters": {
