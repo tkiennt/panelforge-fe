@@ -10,10 +10,7 @@ import {
   seriesService,
   type SeriesProgressDto,
 } from '@/services/series.service';
-import {
-  pickCurrentChapter,
-  stageCountsOf,
-} from '@/roles/editor/utils/chapterProgress';
+import { pickCurrentChapter, stageCountsOf } from '@/roles/editor/utils/chapterProgress';
 import { useEditorQueue, filterEditorSeries } from '@/roles/editor/hooks';
 import { queueToNeedsYouItems } from '@/roles/editor/utils/queueNeedsYou';
 import { buildChapterProductionUrl, buildEditorReviewQueueUrl } from '@/app/routePaths';
@@ -49,7 +46,7 @@ type EditorSeriesSort = 'waiting' | 'az';
 /** Chờ lâu hơn mức này thì việc lên mức gấp trong "Làm ngay". */
 
 const KPI_LINK_CLASS = 'focus-ring block rounded-xl';
-const KPI_CARD_LINK_CLASS = 'h-full hover:border-stone-400 dark:hover:border-stone-600';
+const KPI_CARD_LINK_CLASS = 'h-full hover:border-studio-line-control';
 
 export interface EditorStudioOverviewProps {
   currentUserId?: string | null;
@@ -279,7 +276,7 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
 
   return (
     <div
-      className='space-y-4 max-w-7xl mx-auto px-4 py-5 text-studio-ink dark:text-stone-100'
+      className='space-y-4 max-w-7xl mx-auto px-4 py-5 text-studio-ink'
       data-testid='editor-studio-overview'
     >
       {/* 1. Header chào mừng & hành động */}
@@ -419,11 +416,7 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
             {disputed != null && (
               <KpiCard
                 label={t('editorOverview.kpi.disputed', 'Đang tranh luận')}
-                value={
-                  <span className={cn(disputed > 0 && 'text-rose-700 dark:text-rose-300')}>
-                    {disputed}
-                  </span>
-                }
+                value={<span className={cn(disputed > 0 && 'text-studio-danger')}>{disputed}</span>}
                 subLine={
                   disputed > 0
                     ? t('editorOverview.kpi.needDecision', 'Cần bạn quyết định')
@@ -530,7 +523,7 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
                 {t('editorOverview.loadSeriesErrorDesc', 'Không thể nạp tiến độ series.')}
               </Alert>
             ) : assignedSeries.length === 0 ? (
-              <div className='py-8 text-center text-xs text-studio-ink-subtle dark:text-stone-500'>
+              <div className='py-8 text-center text-xs text-studio-ink-subtle'>
                 {t(
                   'editorOverview.noAssignedSeries',
                   'Bạn chưa được phân công làm Editor cho series nào.',
@@ -548,10 +541,10 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
                         key={s.id}
                         className='flex items-center justify-between gap-2 py-1 text-xs'
                       >
-                        <span className='truncate font-medium text-studio-ink-muted dark:text-stone-300'>
+                        <span className='truncate font-medium text-studio-ink-muted'>
                           {s.title}
                         </span>
-                        <span className='flex shrink-0 items-center gap-2 text-rose-600 dark:text-rose-400'>
+                        <span className='flex shrink-0 items-center gap-2 text-studio-danger'>
                           {t('editorOverview.progressError', 'Không tải được tiến độ')}
                           <Button
                             size='sm'
@@ -576,12 +569,12 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
                     return (
                       <div
                         key={s.id}
-                        className='flex items-center justify-between py-1 text-xs text-studio-ink-subtle dark:text-stone-400'
+                        className='flex items-center justify-between py-1 text-xs text-studio-ink-subtle'
                       >
-                        <span className='font-medium text-studio-ink-muted dark:text-stone-300 truncate'>
+                        <span className='font-medium text-studio-ink-muted truncate'>
                           {s.title}
                         </span>
-                        <span className='text-studio-ink-subtle dark:text-stone-500'>
+                        <span className='text-studio-ink-subtle'>
                           {t('editorOverview.noActiveTasks', 'Chưa có việc')}
                         </span>
                       </div>
@@ -592,7 +585,7 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
                     <Link
                       key={s.id}
                       to={buildChapterProductionUrl(workspaceId, s.id)}
-                      className='focus-ring block rounded-md px-1 -mx-1 hover:bg-studio-paper-warm dark:hover:bg-stone-800/60'
+                      className='focus-ring block rounded-md px-1 -mx-1 hover:bg-studio-hover'
                       data-testid={`series-progress-link-${s.id}`}
                     >
                       <StageStackBar
@@ -632,7 +625,7 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
                 data-testid='processed-by-day-chart'
               />
             ) : (
-              <div className='py-8 text-center text-xs text-studio-ink-subtle dark:text-stone-500'>
+              <div className='py-8 text-center text-xs text-studio-ink-subtle'>
                 {t('editorOverview.noData', 'Chưa có dữ liệu')}
               </div>
             )}
@@ -665,7 +658,7 @@ export const EditorStudioOverview: React.FC<EditorStudioOverviewProps> = ({
       </div>
 
       {!isLoadingSeries && !isSeriesError && assignedSeries.length === 0 && (
-        <p className='rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-6 text-center text-xs text-studio-ink-subtle dark:border-stone-800 dark:bg-studio-paper-pure dark:text-stone-500'>
+        <p className='rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-6 text-center text-xs text-studio-ink-subtle'>
           {t(
             'editorOverview.noAssignedSeries',
             'Bạn chưa được phân công làm Editor cho series nào.',

@@ -1068,7 +1068,7 @@ describe('EditorChapterProductionView', () => {
 
     // Bấm nút trước -> Trang 1
     fireEvent.click(prevBtn);
-    expect(await screen.findByText('Trang 1')).toBeInTheDocument();
+    expect((await screen.findAllByText('Trang 1')).length).toBeGreaterThan(0);
 
     // Breadcrumb với URL chapter=ch-2
     queryClient.setQueryData(['chapters', 'ser-1'], mockChapters);

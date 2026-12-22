@@ -28,13 +28,13 @@ const waitTone = (waitingSince: string | null | undefined, now: number) => {
 };
 
 const WAIT_TONE_CLASS: Record<string, string> = {
-  muted: 'text-studio-ink-faint dark:text-stone-500',
-  warn: 'font-medium text-amber-800 dark:text-amber-300',
-  bad: 'rounded-full border border-rose-200 bg-rose-50 px-1.5 font-semibold text-rose-700 dark:border-rose-800/60 dark:bg-rose-950/40 dark:text-rose-300',
+  muted: 'text-studio-ink-subtle',
+  warn: 'font-medium text-studio-warning',
+  bad: 'rounded-full border border-studio-danger/30 bg-studio-danger-soft px-1.5 font-semibold text-studio-danger',
 };
 
 const filterFieldClass =
-  'h-9 w-48 max-w-full min-w-0 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2.5 text-xs font-medium text-studio-ink transition-colors hover:border-stone-400 focus-visible:border-orange-500 focus-visible:outline-2 focus-visible:outline-orange-500/40 disabled:cursor-not-allowed disabled:bg-studio-hover disabled:text-studio-ink-subtle dark:border-stone-700 dark:bg-studio-paper-pure dark:text-stone-200 dark:hover:border-stone-500';
+  'h-9 w-48 max-w-full min-w-0 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2.5 text-xs font-medium text-studio-ink transition-colors hover:border-studio-line-control focus-visible:border-studio-accent focus-visible:outline-2 focus-visible:outline-studio-accent disabled:cursor-not-allowed disabled:bg-studio-hover disabled:text-studio-ink-subtle';
 
 const COLUMN_PAGE_SIZE = 12;
 
@@ -82,7 +82,7 @@ const QueueFilterSelect: React.FC<{
   const id = useId();
   return (
     <div className='flex min-w-0 flex-col gap-1'>
-      <label htmlFor={id} className='text-xs font-medium text-studio-ink-muted dark:text-stone-400'>
+      <label htmlFor={id} className='text-xs font-medium text-studio-ink-muted'>
         {label}
       </label>
       <select
@@ -134,22 +134,19 @@ const PHASES: Array<{
     key: 'PreProduction',
     labelKey: 'editorReviewQueue.phases.preProduction',
     defaultLabel: 'Tiền sản xuất',
-    chipClass:
-      'bg-violet-50 text-violet-700 border-violet-200 dark:bg-violet-950/40 dark:text-violet-300 dark:border-violet-800/60',
+    chipClass: 'bg-studio-track text-studio-ink border-studio-line',
   },
   {
     key: 'Production',
     labelKey: 'editorReviewQueue.phases.production',
     defaultLabel: 'Sản xuất',
-    chipClass:
-      'bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-300 dark:border-blue-800/60',
+    chipClass: 'bg-studio-info/10 text-studio-info border-studio-info/30',
   },
   {
     key: 'Translation',
     labelKey: 'editorReviewQueue.phases.translation',
     defaultLabel: 'Bản dịch',
-    chipClass:
-      'bg-studio-accent-soft text-orange-700 border-orange-200 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800/60',
+    chipClass: 'bg-studio-accent-soft text-studio-accent-text border-studio-accent-border',
   },
 ];
 
@@ -354,7 +351,7 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
         key={item.id ?? `queue-card-${idx}`}
         to={targetHref}
         className={cn(
-          'block p-3.5 rounded-lg border border-studio-line-soft/90 bg-studio-paper-pure hover:border-stone-400 hover:shadow-xs transition-all focus-visible:outline-2 focus-visible:outline-orange-500 cursor-pointer text-studio-ink group dark:border-stone-800 dark:bg-studio-paper-pure dark:text-stone-100 dark:hover:border-stone-600',
+          'block p-3.5 rounded-lg border border-studio-line-soft/90 bg-studio-paper-pure hover:border-studio-line-control hover:shadow-xs transition-all focus-visible:outline-2 focus-visible:outline-studio-accent cursor-pointer text-studio-ink group',
           heldByOther && 'opacity-60 hover:opacity-100',
         )}
         data-testid={`queue-card-${item.id ?? idx}`}
@@ -385,20 +382,18 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
         </div>
 
         {/* Dòng 2: Tiêu đề */}
-        <div className='text-sm font-semibold leading-snug text-studio-ink dark:text-stone-100 mt-2.5 line-clamp-1 group-hover:text-orange-700 dark:group-hover:text-orange-400 transition-colors'>
+        <div className='text-sm font-semibold leading-snug text-studio-ink mt-2.5 line-clamp-1 group-hover:text-studio-accent-text transition-colors'>
           {displayTitle}
         </div>
 
         {/* Dòng 3: Phụ đề */}
-        <div className='text-xs text-studio-ink-muted dark:text-stone-400 mt-0.5 line-clamp-2'>
-          {displaySubtitle}
-        </div>
+        <div className='text-xs text-studio-ink-muted mt-0.5 line-clamp-2'>{displaySubtitle}</div>
 
         {/* Chân thẻ: ẩn tên series khi đang ở trong chính series đó để tránh lặp thông tin */}
         {showFooter && (
-          <div className='flex items-center justify-between text-xs text-studio-ink-muted dark:text-stone-400 mt-3 pt-2 border-t border-studio-line-soft dark:border-stone-800/60'>
+          <div className='flex items-center justify-between text-xs text-studio-ink-muted mt-3 pt-2 border-t border-studio-line-soft'>
             {showSeries ? (
-              <span className='font-medium truncate max-w-[140px] text-studio-ink-muted dark:text-stone-400'>
+              <span className='font-medium truncate max-w-[140px] text-studio-ink-muted'>
                 {item.seriesTitle || '—'}
               </span>
             ) : (
@@ -412,7 +407,7 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
                     id={item.fromUserId ?? item.fromUserName}
                     size={20}
                   />
-                  <span className='text-studio-ink-muted dark:text-stone-300 text-xs truncate max-w-[120px]'>
+                  <span className='text-studio-ink-muted text-xs truncate max-w-[120px]'>
                     {item.fromUserName}
                   </span>
                 </>
@@ -422,7 +417,7 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
         )}
         {heldByOther && (
           <div
-            className='mt-2 text-xs font-medium text-amber-800 dark:text-amber-400'
+            className='mt-2 text-xs font-medium text-studio-warning'
             data-testid={`held-by-${item.id ?? idx}`}
           >
             {t('editorReviewQueue.heldBy', { name: heldByOther }, `${heldByOther} đang duyệt`)}
@@ -449,7 +444,7 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
         className='group/lane space-y-2'
         data-testid={`queue-lane-${seriesId}`}
       >
-        <summary className='flex cursor-pointer list-none items-center justify-between gap-2 rounded px-1 py-0.5 text-xs font-semibold text-studio-ink-muted hover:text-studio-ink dark:text-stone-300 dark:hover:text-stone-100'>
+        <summary className='flex cursor-pointer list-none items-center justify-between gap-2 rounded px-1 py-0.5 text-xs font-semibold text-studio-ink-muted hover:text-studio-ink'>
           <span className='truncate'>
             {t(
               'editorReviewQueue.laneTitle',
@@ -471,7 +466,7 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
 
   return (
     <div
-      className='space-y-4 px-7 pb-10 pt-5 max-md:p-4 text-studio-ink dark:text-stone-100'
+      className='space-y-4 px-7 pb-10 pt-5 max-md:p-4 text-studio-ink'
       data-testid='editor-review-queue-view'
     >
       {/* 1. Header */}
@@ -481,14 +476,14 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
         actions={
           !editorQueue.isLoading && filteredQueue.length > 0 ? (
             <p
-              className='text-sm tabular-nums text-studio-ink-muted dark:text-stone-300'
+              className='text-sm tabular-nums text-studio-ink-muted'
               data-testid='review-queue-totals'
             >
               {t('editorReviewQueue.totalPending', { count: filteredQueue.length })}
               {overdueCount > 0 && (
                 <>
                   {' · '}
-                  <span className='font-semibold text-rose-700 dark:text-rose-300'>
+                  <span className='font-semibold text-studio-danger'>
                     {t('editorReviewQueue.overdueCount', { count: overdueCount })}
                   </span>
                 </>
@@ -558,7 +553,7 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
           {Array.from({ length: 3 }).map((_, i) => (
             <div
               key={i}
-              className='space-y-3 bg-studio-paper-warm/60 dark:bg-studio-paper-pure/60 rounded-xl p-3 border border-studio-line-soft/80 dark:border-stone-800'
+              className='space-y-3 bg-studio-hover rounded-xl p-3 border border-studio-line-soft/80'
             >
               <Skeleton className='h-8 w-2/3 rounded-lg' />
               <Skeleton className='h-24 w-full rounded-lg' />
@@ -582,11 +577,11 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
             return (
               <div
                 key={phase.key}
-                className='flex flex-col bg-studio-paper-warm/70 dark:bg-studio-paper-pure/60 rounded-xl p-3 border border-studio-line-soft/80 dark:border-stone-800 min-h-[180px]'
+                className='flex flex-col bg-studio-hover rounded-xl p-3 border border-studio-line-soft/80 min-h-[180px]'
                 data-testid={`queue-column-${phase.key}`}
               >
                 {/* Header cột */}
-                <div className='flex items-center justify-between pb-3 border-b border-studio-line-soft/60 dark:border-stone-800/60 mb-3'>
+                <div className='flex items-center justify-between pb-3 border-b border-studio-line-soft/60 mb-3'>
                   <div className='flex items-center gap-2'>
                     <span
                       className={cn(
@@ -597,7 +592,7 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
                       {t(phase.labelKey, phase.defaultLabel)}
                     </span>
                     <span
-                      className='text-xs font-semibold tabular-nums text-studio-ink-subtle dark:text-stone-400'
+                      className='text-xs font-semibold tabular-nums text-studio-ink-subtle'
                       data-testid={`column-count-${phase.key}`}
                     >
                       {phaseItems.length}
@@ -609,7 +604,7 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
                 <div className='space-y-2.5 flex-1'>
                   {cards.length === 0 ? (
                     <div
-                      className='py-8 text-center text-xs text-studio-ink-faint dark:text-stone-500'
+                      className='py-8 text-center text-xs text-studio-ink-subtle'
                       data-testid={`column-empty-${phase.key}`}
                     >
                       {t('editorReviewQueue.emptyColumn', 'Không có mục nào chờ bạn')}
@@ -628,10 +623,10 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
                 {/* Mục gập: Đang chờ người khác · k */}
                 {waitingOthers.length > 0 && (
                   <details
-                    className='mt-3 pt-2.5 border-t border-studio-line-soft/60 dark:border-stone-800/60 group/wait'
+                    className='mt-3 pt-2.5 border-t border-studio-line-soft/60 group/wait'
                     data-testid={`waiting-others-${phase.key}`}
                   >
-                    <summary className='text-xs text-studio-ink-subtle dark:text-stone-400 cursor-pointer select-none py-1 hover:text-studio-ink dark:hover:text-stone-200 font-medium list-none flex items-center justify-between'>
+                    <summary className='text-xs text-studio-ink-subtle cursor-pointer select-none py-1 hover:text-studio-ink font-medium list-none flex items-center justify-between'>
                       <span>
                         {t(
                           'editorReviewQueue.waitingOnOthers',
@@ -640,7 +635,7 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
                         )}
                       </span>
                       <ChevronDown
-                        className='h-3.5 w-3.5 shrink-0 text-studio-ink-faint transition-transform group-open/wait:rotate-180 dark:text-stone-500'
+                        className='h-3.5 w-3.5 shrink-0 text-studio-ink-subtle transition-transform group-open/wait:rotate-180'
                         aria-hidden='true'
                       />
                     </summary>
@@ -656,17 +651,17 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
                           <Link
                             key={item.id ?? `wait-other-${idx}`}
                             to={targetHref}
-                            className='block p-2.5 rounded-lg border border-studio-line-soft/70 dark:border-stone-800 bg-studio-hover/60 dark:bg-stone-800/60 opacity-85 hover:opacity-100 hover:border-studio-line dark:hover:border-stone-700 transition-all text-studio-ink dark:text-stone-200'
+                            className='block p-2.5 rounded-lg border border-studio-line-soft/70 bg-studio-hover/60 opacity-85 hover:opacity-100 hover:border-studio-line transition-all text-studio-ink'
                             data-testid={`waiting-other-card-${idx}`}
                           >
-                            <div className='text-xs font-semibold text-studio-ink dark:text-stone-100 truncate'>
+                            <div className='text-xs font-semibold text-studio-ink truncate'>
                               {displayTitle}
                             </div>
-                            <div className='text-xs text-studio-ink-subtle dark:text-stone-400 mt-0.5 line-clamp-1'>
+                            <div className='text-xs text-studio-ink-subtle mt-0.5 line-clamp-1'>
                               {displaySubtitle}
                             </div>
                             {!isSeriesScoped && item.seriesTitle && (
-                              <div className='text-xs text-studio-ink-subtle dark:text-stone-400 mt-1 truncate'>
+                              <div className='text-xs text-studio-ink-subtle mt-1 truncate'>
                                 {item.seriesTitle}
                               </div>
                             )}

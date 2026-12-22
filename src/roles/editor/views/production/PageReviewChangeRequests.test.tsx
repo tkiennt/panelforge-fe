@@ -613,7 +613,7 @@ describe('PageReviewChangeRequests', () => {
 
     const layerContainer = screen.getByTestId('layer-selection-container');
     expect(within(layerContainer).getByText('Bố cục')).toBeInTheDocument();
-    const letterBtn = within(layerContainer).getByText('Chữ');
+    const letterBtn = within(layerContainer).getByText('Chữ thoại');
     fireEvent.click(letterBtn);
     expect(onLayerChange).toHaveBeenCalledWith('Lettering');
 

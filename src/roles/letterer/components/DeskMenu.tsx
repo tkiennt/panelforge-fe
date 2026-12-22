@@ -67,7 +67,7 @@ export const DeskMenu: React.FC<{
         {active && (
           <span
             aria-hidden='true'
-            className='absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-studio-accent-soft0'
+            className='absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-studio-accent'
           />
         )}
       </Button>

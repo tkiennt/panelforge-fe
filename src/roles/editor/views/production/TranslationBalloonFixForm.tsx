@@ -114,7 +114,7 @@ export const TranslationBalloonFixForm: React.FC<TranslationBalloonFixFormProps>
 
   return (
     <div className='space-y-2.5' data-testid='translation-balloon-fix'>
-      <p className='text-xs text-studio-ink-subtle dark:text-stone-400'>
+      <p className='text-xs text-studio-ink-subtle'>
         {t('production.translationsTab.balloonFix.hint')}
       </p>
       <ul className='space-y-1.5'>
@@ -127,8 +127,8 @@ export const TranslationBalloonFixForm: React.FC<TranslationBalloonFixFormProps>
               className={cn(
                 'rounded-lg border p-2',
                 picked
-                  ? 'border-rose-300 bg-rose-50 dark:border-rose-800 dark:bg-rose-950/30'
-                  : 'border-studio-line-soft dark:border-stone-800',
+                  ? 'border-studio-danger/30 bg-studio-danger-soft'
+                  : 'border-studio-line-soft',
               )}
             >
               <label className='flex cursor-pointer items-start gap-2 text-xs'>
@@ -140,23 +140,19 @@ export const TranslationBalloonFixForm: React.FC<TranslationBalloonFixFormProps>
                   aria-label={label}
                 />
                 <span className='min-w-0 flex-1 space-y-0.5'>
-                  <span className='block font-semibold text-studio-ink dark:text-stone-100'>
+                  <span className='block font-semibold text-studio-ink'>
                     {label}
                     {b.sourceElementId && (
-                      <span className='ml-1.5 font-normal text-rose-700 dark:text-rose-400'>
+                      <span className='ml-1.5 font-normal text-studio-danger'>
                         {t('production.translationsTab.balloonFix.untranslated')}
                       </span>
                     )}
                   </span>
                   {b.sourceText && (
-                    <span className='block truncate text-studio-ink-subtle dark:text-stone-400'>
-                      {b.sourceText}
-                    </span>
+                    <span className='block truncate text-studio-ink-subtle'>{b.sourceText}</span>
                   )}
                   {b.targetText && (
-                    <span className='block truncate text-studio-ink dark:text-stone-200'>
-                      {b.targetText}
-                    </span>
+                    <span className='block truncate text-studio-ink'>{b.targetText}</span>
                   )}
                 </span>
               </label>
@@ -187,7 +183,7 @@ export const TranslationBalloonFixForm: React.FC<TranslationBalloonFixFormProps>
         />
       </Field>
       {blocker && (
-        <p id={blockerId} className='text-xs text-amber-800 dark:text-amber-300'>
+        <p id={blockerId} className='text-xs text-studio-warning'>
           {blocker}
         </p>
       )}

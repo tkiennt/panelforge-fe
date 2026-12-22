@@ -793,7 +793,8 @@
     "panelOpenCrs": "{count} change requests",
     "panelMatched": "Matched",
     "panelDirectionFallback": "Panel content from the script...",
-    "staleVisualBadge": "Stale image"
+    "staleVisualBadge": "Stale image",
+    "pagesTab": "Pages ({count})"
   },
   "readerView": {
     "chapterLabel": "Chapter {number}",

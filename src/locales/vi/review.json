@@ -793,7 +793,8 @@
     "panelOpenCrs": "{count} góp ý sửa",
     "panelMatched": "Đã khớp",
     "panelDirectionFallback": "Nội dung khung tranh theo kịch bản...",
-    "staleVisualBadge": "Ảnh cũ"
+    "staleVisualBadge": "Ảnh cũ",
+    "pagesTab": "Trang ({count})"
   },
   "readerView": {
     "chapterLabel": "Chương {number}",

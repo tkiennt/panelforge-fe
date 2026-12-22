@@ -189,7 +189,7 @@
     "clickPanelToSelect": "Click panel to select",
     "selectedPanels": "Selected panels",
     "noPanelsSelected": "No panels selected",
-    "layer": "Layer",
+    "layer": "Layer to fix",
     "layerArtwork": "Artwork",
     "layerLettering": "Lettering",
     "layerReturnHint": {
@@ -386,7 +386,8 @@
       "pageItem": "Page {page}",
       "acceptAction": "Approve current canvas",
       "returnAction": "Return for changes"
-    }
+    },
+    "commentLabel": "Fix note"
   },
   "tabs": {
     "script": "Script",

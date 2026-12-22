@@ -610,15 +610,15 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
                     }}
                     onError={(message) => toast.danger(t('common.error', 'Lỗi'), message)}
                   />
-                  <details className='group rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-3 dark:border-stone-800 dark:bg-studio-paper-pure'>
-                    <summary className='flex cursor-pointer list-none items-center gap-1.5 text-xs font-semibold text-studio-ink-muted dark:text-stone-300'>
+                  <details className='group rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-3'>
+                    <summary className='flex cursor-pointer list-none items-center gap-1.5 text-xs font-semibold text-studio-ink-muted'>
                       <ChevronRight
                         className='h-3.5 w-3.5 transition-transform group-open:rotate-90'
                         aria-hidden='true'
                       />
                       {t('production.seriesBible.historyTitle', 'Lịch sử phiên bản')}
                       {historyQuery.data && (
-                        <span className='font-normal text-studio-ink-subtle dark:text-stone-400'>
+                        <span className='font-normal text-studio-ink-subtle'>
                           {`(${historyQuery.data.length})`}
                         </span>
                       )}
@@ -644,11 +644,11 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
                           }
                         />
                       ) : history.length === 0 ? (
-                        <p className='text-xs text-studio-ink-subtle dark:text-stone-400'>
+                        <p className='text-xs text-studio-ink-subtle'>
                           {t('production.seriesBible.historyEmpty', 'Chưa có phiên bản nào')}
                         </p>
                       ) : (
-                        <ol className='divide-y divide-studio-line-soft dark:divide-stone-800'>
+                        <ol className='divide-y divide-studio-line-soft'>
                           {history.map((rev) => {
                             const status = rev.reviewStatus
                               ? REVIEW_STATUS_LABEL[rev.reviewStatus]
@@ -667,28 +667,22 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
                                     {`v${rev.versionNumber}`}
                                   </Button>
                                   {rev.stageName && (
-                                    <span className='text-studio-ink-muted dark:text-stone-300'>
-                                      {rev.stageName}
-                                    </span>
+                                    <span className='text-studio-ink-muted'>{rev.stageName}</span>
                                   )}
                                   {status && (
-                                    <span className='text-studio-ink-subtle dark:text-stone-400'>
+                                    <span className='text-studio-ink-subtle'>
                                       {t(status.key, status.fallback)}
                                     </span>
                                   )}
-                                  <span className='ml-auto tabular-nums text-studio-ink-subtle dark:text-stone-400'>
+                                  <span className='ml-auto tabular-nums text-studio-ink-subtle'>
                                     {formatDate(rev.createdAt)}
                                   </span>
                                 </div>
                                 {rev.summary && (
-                                  <p className='mt-0.5 text-studio-ink-muted dark:text-stone-400'>
-                                    {rev.summary}
-                                  </p>
+                                  <p className='mt-0.5 text-studio-ink-muted'>{rev.summary}</p>
                                 )}
                                 {rev.reworkFeedback && (
-                                  <p className='mt-0.5 text-rose-700 dark:text-rose-400'>
-                                    {rev.reworkFeedback}
-                                  </p>
+                                  <p className='mt-0.5 text-studio-danger'>{rev.reworkFeedback}</p>
                                 )}
                               </li>
                             );

@@ -17,9 +17,7 @@ export const EditorSeriesWorkTable: React.FC<{
 }> = ({ workspaceId, rows, loading, queueReady }) => {
   const { t } = useTranslation('workspace');
   const none = (
-    <span className='text-studio-ink-subtle dark:text-stone-500'>
-      {t('editorOverview.seriesWork.none')}
-    </span>
+    <span className='text-studio-ink-subtle'>{t('editorOverview.seriesWork.none')}</span>
   );
 
   return (
@@ -37,7 +35,7 @@ export const EditorSeriesWorkTable: React.FC<{
       ) : (
         <table className='w-full table-fixed text-sm'>
           <thead>
-            <tr className='border-b border-studio-line-soft text-left text-xs text-studio-ink-muted dark:border-stone-800 dark:text-stone-400'>
+            <tr className='border-b border-studio-line-soft text-left text-xs text-studio-ink-muted'>
               <th scope='col' className='px-4 py-2 font-medium'>
                 {t('editorOverview.seriesWork.colSeries')}
               </th>
@@ -62,13 +60,13 @@ export const EditorSeriesWorkTable: React.FC<{
               return (
                 <tr
                   key={row.id}
-                  className='border-b border-studio-line-soft last:border-0 dark:border-stone-800'
+                  className='border-b border-studio-line-soft last:border-0'
                   data-testid={`series-work-${row.id}`}
                 >
                   <th scope='row' className='px-4 py-2.5 text-left font-medium'>
                     <Link
                       to={buildSeriesPath(workspaceId, row.id, 'overview')}
-                      className='focus-ring block truncate rounded text-studio-ink hover:underline dark:text-stone-100'
+                      className='focus-ring block truncate rounded text-studio-ink hover:underline'
                     >
                       {row.title}
                     </Link>
@@ -77,7 +75,7 @@ export const EditorSeriesWorkTable: React.FC<{
                     {row.unassigned === undefined ? (
                       <Skeleton className='h-4 w-16 rounded' />
                     ) : row.unassigned === null ? (
-                      <span className='text-xs text-rose-700 dark:text-rose-300'>
+                      <span className='text-xs text-studio-danger'>
                         {t('editorOverview.seriesWork.loadError')}
                       </span>
                     ) : row.unassigned > 0 ? (

@@ -141,11 +141,9 @@ export const ScriptBibleSubTab: React.FC<ScriptBibleSubTabProps> = ({
             label: categoryLabel(key),
             count: (
               <span className='inline-flex items-center gap-1'>
-                <span className='text-xs text-studio-ink-subtle dark:text-stone-400'>
-                  {entries.length}
-                </span>
+                <span className='text-xs text-studio-ink-subtle'>{entries.length}</span>
                 {pending > 0 && (
-                  <span className='rounded-full bg-amber-100 dark:bg-amber-950/40 px-1.5 text-xs font-semibold text-amber-800 dark:text-amber-300'>
+                  <span className='rounded-full bg-studio-warning-soft px-1.5 text-xs font-semibold text-studio-warning'>
                     {pending}
                   </span>
                 )}
@@ -164,7 +162,7 @@ export const ScriptBibleSubTab: React.FC<ScriptBibleSubTabProps> = ({
         />
       ) : (
         <div className='grid grid-cols-1 gap-4 md:grid-cols-[260px_1fr] items-start'>
-          <ul className='space-y-1 rounded-xl border border-studio-line-soft/80 dark:border-stone-800 bg-studio-paper-pure dark:bg-studio-paper-pure p-2'>
+          <ul className='space-y-1 rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-2'>
             {list.map((item) => {
               const active = item.bibleEntryId === selected?.bibleEntryId;
               const canon = isCanon(item);
@@ -177,13 +175,13 @@ export const ScriptBibleSubTab: React.FC<ScriptBibleSubTabProps> = ({
                     className={cn(
                       'flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-xs',
                       active
-                        ? 'bg-studio-accent-soft dark:bg-orange-950/30 text-studio-ink dark:text-stone-100'
-                        : 'hover:bg-studio-paper-warm dark:hover:bg-stone-800/50 text-studio-ink-muted dark:text-stone-300',
+                        ? 'bg-studio-accent-soft text-studio-ink'
+                        : 'hover:bg-studio-hover text-studio-ink-muted',
                     )}
                   >
                     <span className='min-w-0'>
                       <span className='block truncate font-semibold'>{item.name}</span>
-                      <span className='block text-studio-ink-subtle dark:text-stone-400'>
+                      <span className='block text-studio-ink-subtle'>
                         {t(
                           'production.scriptBible.mentions',
                           { count: item.mentions.length },
@@ -193,11 +191,11 @@ export const ScriptBibleSubTab: React.FC<ScriptBibleSubTabProps> = ({
                     </span>
                     {canon ? (
                       <Check
-                        className='h-3.5 w-3.5 shrink-0 text-studio-ink-faint dark:text-stone-500'
+                        className='h-3.5 w-3.5 shrink-0 text-studio-ink-subtle'
                         aria-hidden='true'
                       />
                     ) : (
-                      <span className='shrink-0 rounded-full bg-amber-100 dark:bg-amber-950/40 px-1.5 text-xs font-bold text-amber-800 dark:text-amber-300'>
+                      <span className='shrink-0 rounded-full bg-studio-warning-soft px-1.5 text-xs font-bold text-studio-warning'>
                         !
                       </span>
                     )}

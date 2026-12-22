@@ -82,7 +82,7 @@ export const VisualChecksTab: React.FC<{
         <div
           role='alert'
           data-testid='visual-triage-conflict'
-          className='flex items-start justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-900'
+          className='flex items-start justify-between gap-2 rounded-lg border border-studio-warning-line bg-studio-warning-soft p-2.5 text-xs text-studio-warning'
         >
           <span className='min-w-0 flex-1'>{triageConflict}</span>
           {onReload && (
@@ -90,7 +90,7 @@ export const VisualChecksTab: React.FC<{
               type='button'
               data-testid='visual-triage-reload-btn'
               onClick={onReload}
-              className='shrink-0 rounded-full border border-amber-400 bg-studio-paper-pure px-2.5 py-0.5 text-xs font-semibold text-amber-900 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-950/60'
+              className='shrink-0 rounded-full border border-studio-warning-line bg-studio-paper-pure px-2.5 py-0.5 text-xs font-semibold text-studio-warning hover:bg-studio-warning-soft'
             >
               {t('scriptReview.common.retry')}
             </button>
@@ -150,7 +150,7 @@ export const VisualChecksTab: React.FC<{
                           <img
                             src={img.url}
                             alt={img.label}
-                            className='h-24 w-full rounded border border-studio-line-soft bg-studio-paper-warm object-contain'
+                            className='h-24 w-full rounded border border-studio-line-soft bg-studio-hover object-contain'
                           />
                         ) : (
                           <div className='h-24 rounded border border-dashed border-studio-line' />
@@ -252,13 +252,13 @@ export const VisualChecksTab: React.FC<{
                 key={d.findingId}
                 data-testid={`visual-stale-${d.findingId}`}
                 data-panel-id={d.panelId ?? undefined}
-                className='rounded-lg border border-stone-200 border-l-2 border-l-amber-400 bg-stone-50/70 p-3 opacity-75 space-y-1'
+                className='rounded-lg border border-studio-line-soft border-l-2 border-l-studio-warning bg-studio-hover p-3 opacity-75 space-y-1'
               >
                 <div className='flex items-start justify-between gap-2'>
-                  <p className='text-sm font-semibold text-stone-800'>
+                  <p className='text-sm font-semibold text-studio-ink'>
                     {d.characterName}
                     {panelLabel ? (
-                      <span className='ml-1 font-mono text-xs font-normal text-stone-500'>
+                      <span className='ml-1 font-mono text-xs font-normal text-studio-ink-subtle'>
                         {panelLabel}
                       </span>
                     ) : null}
@@ -267,13 +267,13 @@ export const VisualChecksTab: React.FC<{
                     {t('artworkReview.checks.staleVisualBadge')}
                   </Badge>
                 </div>
-                <p className='font-mono text-xs text-stone-500'>
+                <p className='font-mono text-xs text-studio-ink-subtle'>
                   {t('artworkReview.checks.similarity', {
                     score: Math.round(d.similarityScore * 100),
                     threshold: Math.round(d.threshold * 100),
                   })}
                 </p>
-                <p className='text-xs leading-relaxed text-stone-700'>{d.message}</p>
+                <p className='text-xs leading-relaxed text-studio-ink'>{d.message}</p>
               </li>
             );
           })}

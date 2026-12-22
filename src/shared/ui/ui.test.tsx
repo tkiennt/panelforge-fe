@@ -427,7 +427,7 @@ describe('UIQ-10 shared primitives', () => {
       </>,
     );
     expect(screen.getByText('AI')).toHaveClass('bg-violet-50');
-    expect(screen.getByTestId('approved-status')).toHaveClass('bg-emerald-50');
+    expect(screen.getByTestId('approved-status')).toHaveClass('bg-studio-mint-soft');
   });
 
   it('keeps soft md badge by default and supports solid, small and dot options', () => {
@@ -443,10 +443,10 @@ describe('UIQ-10 shared primitives', () => {
       </>,
     );
     const def = screen.getByTestId('default');
-    expect(def).toHaveClass('bg-stone-100', 'px-2.5');
+    expect(def).toHaveClass('bg-studio-hover', 'px-2.5');
     expect(def.querySelector('[aria-hidden="true"]')).toBeNull();
     const solid = screen.getByTestId('solid');
-    expect(solid).toHaveClass('bg-rose-600', 'text-white', 'px-2');
+    expect(solid).toHaveClass('bg-studio-danger', 'text-studio-paper-pure', 'px-2');
     expect(solid.querySelector('[aria-hidden="true"]')).toHaveClass('bg-current');
     expect(screen.getByTestId('custom-dot').querySelector('[aria-hidden="true"]')).toHaveClass(
       'bg-pink-500',
@@ -671,8 +671,14 @@ describe('UIQ-10 shared primitives', () => {
           <Input aria-label='Dark input' />
         </>,
       );
-      expect(screen.getByText('Soft')).toHaveClass('dark:bg-orange-950/40', 'dark:text-orange-300');
-      expect(screen.getByText('Solid')).toHaveClass('dark:bg-orange-500', 'dark:text-stone-950');
+      expect(screen.getByText('Soft')).toHaveClass(
+        'bg-studio-accent-soft',
+        'text-studio-accent-text',
+      );
+      expect(screen.getByText('Solid')).toHaveClass(
+        'bg-studio-accent-text',
+        'text-studio-paper-pure',
+      );
       expect(screen.getByTestId('dark-card')).toHaveClass(
         'bg-studio-raised',
         'border-studio-line-card',
@@ -740,7 +746,10 @@ describe('UIQ-10 shared primitives', () => {
     expect(screen.getByRole('link', { name: 'Write' })).toHaveAttribute('href', '/write');
     expect(screen.getByRole('link', { name: 'Write' })).toHaveAttribute('data-variant', 'primary');
     expect(screen.getByRole('link', { name: 'View' })).toHaveAttribute('data-variant', 'ghost');
-    expect(screen.getByText('Tới lượt bạn')).toHaveClass('bg-orange-700', 'text-white');
+    expect(screen.getByText('Tới lượt bạn')).toHaveClass(
+      'bg-studio-accent-text',
+      'text-studio-paper-pure',
+    );
     expect(screen.getByText('Chờ duyệt')).toBeInTheDocument();
   });
 });

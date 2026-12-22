@@ -374,7 +374,7 @@ describe('Duyệt trang · chế độ xem và khoanh vùng (369a3efd)', () => {
 
     renderTab({ taskGrid: grid });
     const layers = await screen.findByTestId('layer-selection-container');
-    fireEvent.click(within(layers).getByRole('button', { name: 'Chữ' }));
+    fireEvent.click(within(layers).getByRole('tab', { name: 'Chữ thoại' }));
     expect(screen.getByTestId('balloon-pick-hint')).toBeInTheDocument();
 
     const balloon = await screen.findByRole('button', { name: 'Bóng 1: Chào' });

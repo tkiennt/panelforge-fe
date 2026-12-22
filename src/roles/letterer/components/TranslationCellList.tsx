@@ -761,7 +761,7 @@ const TranslationCellItem = memo(function TranslationCellItem({
         selected
           ? 'border-l-4 border-studio-accent bg-studio-accent-soft/40'
           : conflict
-            ? 'border-l-4 border-amber-500'
+            ? 'border-l-4 border-studio-warning'
             : requests
               ? 'border-l-4 border-studio-danger/30'
               : fit?.overflow
