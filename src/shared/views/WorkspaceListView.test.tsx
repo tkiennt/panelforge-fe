@@ -666,6 +666,22 @@ describe('WorkspaceListView Component', () => {
     ).toBeInTheDocument();
     expect(screen.queryByTestId('open-studio-resources')).not.toBeInTheDocument();
   });
+  it('does not list or count the personal space as a studio', async () => {
+    vi.spyOn(workspaceService, 'getMyWorkspaces').mockResolvedValue([
+      ws(),
+      ws({ id: 'ws-p', name: 'Brian', kind: 'Personal', currentUserRole: 'WRITER' }),
+    ] as any);
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <WorkspaceListView onSelectWorkspace={vi.fn()} />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText('1 Studio')).toBeInTheDocument();
+    expect(screen.queryByTestId('ws-card-enter-ws-p')).not.toBeInTheDocument();
+    expect(screen.getByTestId('write-alone-btn')).toHaveTextContent('Mở không gian viết riêng');
+  });
   it('COL-01: creating the personal space refreshes the cached workspace list before opening it', async () => {
     vi.spyOn(workspaceService, 'getMyWorkspaces').mockResolvedValue([ws()] as any);
     vi.spyOn(workspaceService, 'createPersonalWorkspace').mockResolvedValue(

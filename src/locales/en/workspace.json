@@ -568,8 +568,7 @@
       "viewsShort": "{count} views",
       "appStripTitle": "PanelForge on your phone",
       "appStripDesc": "The mobile reading app is on its way. Keep reading in your browser meanwhile.",
-      "appStripSoon": "Coming soon",
-      "creatorDescFree": "Open a Studio for free and invite writers, artists, letterers and editors to work on each chapter."
+      "appStripSoon": "Coming soon"
     },
     "layout": {
       "interfaceLanguage": "Interface language",
@@ -797,13 +796,6 @@
       "confirm": "Buy plan",
       "cancel": "Cancel",
       "reload": "Reload prices",
-      "free": "Free",
-      "freeOnce": "Claim once to open your first Studio",
-      "useFree": "Use for free",
-      "freeUsed": "The Free plan only opens your first Studio.",
-      "confirmFreeTitle": "Claim the Free plan",
-      "confirmFreeDesc": "Nothing is charged to your Wallet. You get the right to create a Studio and the plan's resources. Each account can claim it once.",
-      "confirmFree": "Claim plan",
       "maxStudios_one": "Open {count} Studio",
       "maxStudios_other": "Open up to {count} Studios"
     },
@@ -2646,7 +2638,6 @@
   "personal": {
     "create": "Write alone",
     "open": "Open my writing space",
-    "badge": "Writing space",
     "title": "My writing space",
     "desc": "Write series, story, Bible and script on your own. When ready, propose a collaboration to a Studio.",
     "newSeries": "Create series",

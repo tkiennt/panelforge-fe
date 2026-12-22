@@ -10,6 +10,7 @@ import {
   Kanban,
   Layers,
   LayoutDashboard,
+  PenLine,
   Plus,
   Settings,
   Tag,
@@ -42,6 +43,7 @@ export type NavItemId =
   | 'overview'
   | 'writerDashboard'
   | 'myWork'
+  | 'personalSpace'
   | 'taskBoard'
   | 'schedule'
   | 'people'
@@ -101,6 +103,8 @@ export interface BuildNavInput {
   studios?: NavStudioRef[];
   /** Cấp `account`: Writer có dashboard riêng; `withOtherRoles` khi tài khoản còn vai sản xuất khác. */
   writer?: { withOtherRoles: boolean };
+  /** Cấp `account`: không gian viết riêng của người xem, nếu đã mở. Không tính là studio. */
+  personalWorkspaceId?: string;
   /** Cấp `account`, chưa thuộc studio nào: mở thẳng hộp tạo studio thay vì trang gói. */
   canCreateStudio?: boolean;
   /**
@@ -207,6 +211,16 @@ const accountNav = (input: BuildNavInput): NavSection[] => {
               },
             ]
           : []),
+        ...(input.personalWorkspaceId
+          ? [
+              {
+                id: 'personalSpace' as const,
+                icon: PenLine,
+                label: t('navigation.nav.items.personalSpace'),
+                href: buildStudioOverviewUrl(input.personalWorkspaceId),
+              },
+            ]
+          : []),
         {
           id: 'notifications',
           icon: Bell,
@@ -286,7 +300,7 @@ const studioNav = (input: BuildNavInput): NavSection[] => {
 
   const sections: NavSection[] = [
     {
-      section: t('navigation.nav.groups.studio'),
+      section: t(input.personal ? 'navigation.nav.groups.mine' : 'navigation.nav.groups.studio'),
       items: input.personal ? studio.filter((item) => item.id === 'overview') : studio,
     },
   ];
@@ -600,10 +614,18 @@ export const buildBackLink = (
   workspaceId: string | undefined,
   seriesId: string | undefined,
   t: (key: string) => string,
+  personal = false,
 ): { href: string; label: string } =>
   workspaceId && seriesId
-    ? { href: buildStudioOverviewUrl(workspaceId), label: t('navigation.nav.back.studioOverview') }
-    : { href: '/workspaces', label: t('navigation.nav.back.allStudios') };
+    ? {
+        href: buildStudioOverviewUrl(workspaceId),
+        label: t(
+          personal ? 'navigation.nav.items.personalSpace' : 'navigation.nav.back.studioOverview',
+        ),
+      }
+    : personal
+      ? { href: '/writer', label: t('navigation.nav.items.myOverview') }
+      : { href: '/workspaces', label: t('navigation.nav.back.allStudios') };
 
 /**
  * Chọn mục đang sáng: mục đã tính sẵn `isActive: true` thắng; còn lại lấy mục có đường dẫn khớp dài

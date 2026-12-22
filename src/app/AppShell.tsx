@@ -71,7 +71,7 @@ import {
 import { NotificationBell } from '@/shared/features/collaboration/NotificationBell';
 import { SidebarDrawer } from '@/shared/components/SidebarDrawer';
 import { getRoleDefaultPath } from '@/roles/roles';
-import { isWriterSomewhere, isWriterWorkspace } from '@/types/workspace';
+import { isPersonalWorkspace, isWriterSomewhere, isWriterWorkspace } from '@/types/workspace';
 import { buildNav, isNavRole, markActiveNavItem, type NavSeriesRef } from './nav/buildNav';
 import { LanguageSwitcher, useTranslation } from '@/lib/i18n';
 import { notificationService } from '@/services/notification.service';
@@ -134,7 +134,6 @@ interface GlobalAppShellProps {
   onOpenCommandPalette?: () => void;
   onOpenNotifications?: () => void;
   onOpenActivityHistory?: () => void;
-  onSelectSeries?: (seriesId: string) => void;
 }
 
 const matchesAdminPath = (pathname: string, prefixes: string[]) =>
@@ -226,7 +225,6 @@ export function AppShell({
   onOpenCommandPalette,
   onOpenNotifications,
   onOpenActivityHistory,
-  onSelectSeries,
 }: GlobalAppShellProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -491,11 +489,15 @@ export function AppShell({
         pathname: location.pathname,
         search: location.search,
         t,
-        studios: accountStudios.map((ws) => ({
-          id: ws.id,
-          name: ws.name,
-          count: countsReady ? todoCounts.byStudio.get(ws.id) : undefined,
-        })),
+        // Không gian viết riêng không phải studio: có mục riêng ở nhóm CỦA TÔI.
+        personalWorkspaceId: accountStudios.find(isPersonalWorkspace)?.id,
+        studios: accountStudios
+          .filter((ws) => !isPersonalWorkspace(ws))
+          .map((ws) => ({
+            id: ws.id,
+            name: ws.name,
+            count: countsReady ? todoCounts.byStudio.get(ws.id) : undefined,
+          })),
         writer: isWriterSomewhere(accountStudios)
           ? {
               withOtherRoles:
@@ -846,10 +848,9 @@ export function AppShell({
             activeSeries={effectiveActiveSeries}
             workspaceId={workspaceId}
             seriesId={seriesId}
-            isProducer={isProducer}
+            personal={isPersonal}
             navSections={navSections}
             handleNavClick={handleNavClick}
-            onNavigate={onNavigate}
             renderBadge={renderBadge}
             unreadNotificationCount={unreadNotifications}
             onOpenNotifications={handleOpenNotifications}
@@ -863,7 +864,6 @@ export function AppShell({
               setIsMobileDrawerOpen(false);
               onLogout?.();
             }}
-            onSelectSeries={onSelectSeries}
             isRailExpanded={true}
             isMobileDrawer={true}
             profileAppearance={profileAppearance}
@@ -885,13 +885,11 @@ export function AppShell({
           activeSeries={effectiveActiveSeries}
           workspaceId={workspaceId}
           seriesId={seriesId}
-          isProducer={isProducer}
+          personal={isPersonal}
           navSections={navSections}
           handleNavClick={handleNavClick}
-          onNavigate={onNavigate}
           renderBadge={renderBadge}
           onLogout={onLogout}
-          onSelectSeries={onSelectSeries}
           isCollapsed={isSidebarCollapsed}
           onToggleSidebar={handleToggleSidebar}
           isMobileDrawer={false}

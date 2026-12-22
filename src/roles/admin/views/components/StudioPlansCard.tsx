@@ -39,12 +39,12 @@ const toDraft = (plan: AdminStudioPlanDto | null, kind: StudioPlanKind): Draft =
   maxStudios: plan?.maxStudios != null ? String(plan.maxStudios) : '1',
   sortOrder: plan ? String(plan.sortOrder) : '',
   isHighlighted: plan?.isHighlighted ?? false,
-  isActive: plan?.isActive ?? true,
+  isActive: plan ? plan.isActive && plan.priceVnd > 0 : true,
 });
 
 /**
  * Danh mục gói Studio (D13, OPS-43): Admin tạo, sửa, ẩn hai loại gói, mỗi lần lưu có audit.
- * Gói mở Studio có số Studio tối đa và được giá 0đ (gói Miễn phí, mỗi tài khoản nhận một lần);
+ * Gói mở Studio có số Studio tối đa. Gói 0đ có từ trước đã ngừng cấp (Q67): còn hiện để xem lượt nhận, chỉ lưu được khi ẩn;
  * gói mua thêm cộng token AI kịch bản và dung lượng vào kho. Admin chỉ đặt giá bán, không cấp tài nguyên cho ai (C7).
  */
 export const StudioPlansCard: React.FC<{
@@ -91,6 +91,7 @@ export const StudioPlansCard: React.FC<{
   const studiosMax = data?.maxStudiosLimit ?? 100;
 
   const isOpenStudio = draft.kind === 'OpenStudio';
+  const isLegacyFree = editing?.plan?.priceVnd === 0;
   const price = Number(draft.priceVnd);
   const storageGb = Number(draft.storageGb || 0);
   const tokenMillions = Number(draft.tokenMillions || 0);
@@ -100,7 +101,10 @@ export const StudioPlansCard: React.FC<{
     price:
       draft.priceVnd === '' ||
       !Number.isInteger(price) ||
-      !((isOpenStudio && price === 0) || (price >= minPrice && price <= maxPrice)),
+      !(
+        (isLegacyFree && price === 0 && !draft.isActive) ||
+        (price >= minPrice && price <= maxPrice)
+      ),
     resources: !(storageGb >= 0 && tokenMillions >= 0) || storageGb + tokenMillions <= 0,
     studios:
       isOpenStudio &&
@@ -187,7 +191,7 @@ export const StudioPlansCard: React.FC<{
                   plan.isHighlighted
                     ? 'border-studio-accent ring-1 ring-studio-accent shadow-soft-sm'
                     : 'border-studio-line',
-                  !plan.isActive && 'opacity-70',
+                  (!plan.isActive || plan.priceVnd === 0) && 'opacity-70',
                 )}
               >
                 <div className='flex items-start justify-between gap-2'>
@@ -201,7 +205,7 @@ export const StudioPlansCard: React.FC<{
                         {t('admin.studioPlans.highlighted')}
                       </Badge>
                     )}
-                    {!plan.isActive && (
+                    {(!plan.isActive || plan.priceVnd === 0) && (
                       <Badge radius='md' wrap tone='neutral'>{t('admin.studioPlans.hidden')}</Badge>
                     )}
                   </div>
@@ -383,17 +387,10 @@ export const StudioPlansCard: React.FC<{
               label={t('admin.studioPlans.price')}
               htmlFor='plan-price'
               required
-              hint={
-                isOpenStudio
-                  ? t('admin.studioPlans.priceRangeFree', {
-                      min: money.format(minPrice),
-                      max: money.format(maxPrice),
-                    })
-                  : t('admin.studioPlans.priceRange', {
-                      min: money.format(minPrice),
-                      max: money.format(maxPrice),
-                    })
-              }
+              hint={t('admin.studioPlans.priceRange', {
+                min: money.format(minPrice),
+                max: money.format(maxPrice),
+              })}
               error={
                 draft.priceVnd !== '' && errors.price ? t('admin.studioPlans.priceInvalid') : null
               }
@@ -402,7 +399,7 @@ export const StudioPlansCard: React.FC<{
                 id='plan-price'
                 type='number'
                 inputMode='numeric'
-                min={isOpenStudio ? 0 : minPrice}
+                min={isLegacyFree ? 0 : minPrice}
                 max={maxPrice}
                 step={1000}
                 value={draft.priceVnd}

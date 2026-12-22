@@ -298,6 +298,13 @@ describe('buildNav · cấp 1 (account)', () => {
     expect(item(multi, 'myWork')).toMatchObject({ isActive: true, badge: { count: 5 } });
   });
 
+  it('không gian viết riêng nằm ở CỦA TÔI, không tính là studio', () => {
+    expect(ids(account({ personalWorkspaceId: 'p' })).slice(0, 2)).toEqual([
+      ['mine', ['myWork', 'personalSpace', 'notifications']],
+      ['studio', ['allStudios', 'openStudio']],
+    ]);
+  });
+
   it('chưa thuộc studio nào: nhóm STUDIO chỉ còn lối mở studio hoặc xem gói', () => {
     expect(item(account({ canCreateStudio: true }), 'openStudio')?.href).toBe(
       '/workspaces?create=1',
@@ -367,9 +374,14 @@ describe('buildNav · không gian viết riêng (COL-01)', () => {
     expect(
       ids(studio('WRITER', { personal: true, series: [{ id: sid, title: 'Đèn Lồng' }] })),
     ).toEqual([
-      ['studio', ['overview']],
+      ['mine', ['overview']],
       ['series', [`series:${sid}`]],
     ]);
+  });
+
+  it('lối về không dẫn tới danh sách studio', () => {
+    expect(buildBackLink(ws, undefined, t, true).href).toBe('/writer');
+    expect(buildBackLink(ws, sid, t, true).label).toBe('navigation.nav.items.personalSpace');
   });
 
   it('cấp series: Tổng quan series, Kịch bản, Bible; ẩn Sản xuất chương, Lịch, Đọc series', () => {
