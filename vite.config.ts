@@ -40,7 +40,8 @@ export default defineConfig(({ mode }) => {
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
       hmr: process.env.DISABLE_HMR !== 'true',
       // Disable file watching when DISABLE_HMR is true to save CPU during agent edits.
-      watch: process.env.DISABLE_HMR === 'true' ? null : {},
+      // Bỏ qua các git worktree lồng trong repo: quét chúng làm dev server treo mọi request.
+      watch: process.env.DISABLE_HMR === 'true' ? null : { ignored: ['**/.worktrees/**'] },
     },
     preview: {
       headers: {
