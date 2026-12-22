@@ -20,11 +20,11 @@
   opacity: 1;
 }
 
-/* The first placement lands without motion; later picks spring over (#417: .55s overshoot). */
+/* The first placement lands without motion; later picks slide over. */
 .u417s-pill[data-ready='true'] {
   transition:
-    transform 0.55s cubic-bezier(0.3, 1.45, 0.5, 1),
-    height 0.55s cubic-bezier(0.3, 1.45, 0.5, 1),
+    transform 0.55s var(--ux-ease),
+    height 0.55s var(--ux-ease),
     opacity 0.2s;
 }
 

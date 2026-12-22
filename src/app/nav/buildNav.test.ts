@@ -183,7 +183,7 @@ describe('buildNav · cấp series', () => {
       expect(sections[0].items[0]).toMatchObject({
         id: 'seriesOverview',
         href: `/workspaces/${ws}/series/${sid}/overview`,
-        badge: { type: 'count', count: 2, color: 'bg-rose-500 text-white' },
+        badge: { type: 'count', count: 2, color: 'bg-rose-600 text-white' },
       });
     }
   });

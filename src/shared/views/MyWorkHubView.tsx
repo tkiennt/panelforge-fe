@@ -270,6 +270,7 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
           <Panel
             icon={ClipboardList}
             title={t('bible.productionBoard.bibleTab')}
+            headingLevel='h2'
             count={bibleAssignments.length}
           >
             {bibleQueries.some((query) => query.isError) && (
@@ -308,6 +309,7 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
             <Panel
               icon={ClipboardList}
               title={t('workspace.myWorkHub.todoTitle')}
+              headingLevel='h2'
               count={loading || isError ? undefined : shown.length}
               emphasis={shown.length > 0 ? 'attention' : 'default'}
               actions={

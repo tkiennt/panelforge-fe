@@ -90,6 +90,7 @@ export const MyDueSummary: React.FC<MyDueSummaryProps> = ({
   return (
     <Panel
       title={t('workspace.myWorkHub.calendar.title')}
+      headingLevel='h2'
       icon={CalendarClock}
       data-testid='my-due-summary'
     >

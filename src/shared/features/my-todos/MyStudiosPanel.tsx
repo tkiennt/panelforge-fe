@@ -67,6 +67,7 @@ export const MyStudiosPanel: React.FC<MyStudiosPanelProps> = ({
   return (
     <Panel
       title={t(onSelect ? 'workspace.myWorkHub.byStudio' : 'workspace.myWorkHub.activeStudios')}
+      headingLevel='h2'
       icon={Building2}
       count={loading || error ? undefined : studios.length}
       loading={loading}

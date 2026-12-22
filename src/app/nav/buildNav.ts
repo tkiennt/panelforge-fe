@@ -123,7 +123,7 @@ export const isNavRole = (role: string): role is NavRole =>
   ).includes(role);
 
 const alertCount = (count?: number): SidebarNavItem['badge'] =>
-  count && count > 0 ? { type: 'count', count, color: 'bg-rose-500 text-white' } : undefined;
+  count && count > 0 ? { type: 'count', count, color: 'bg-rose-600 text-white' } : undefined;
 
 const neutralCount = (count: number | undefined, active: boolean): SidebarNavItem['badge'] =>
   count && count > 0

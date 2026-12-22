@@ -2,11 +2,13 @@ import React, { forwardRef, useState } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { CountChip } from '@/shared/ui/CountChip';
-import { Card, toneTileClasses, type CardProps } from '@/shared/ui/Surface';
+import { Card, toneTileClasses, type CardProps, type HeadingLevel } from '@/shared/ui/Surface';
 import { SkeletonBone } from './Skeleton';
 
 export interface PanelProps extends Omit<CardProps, 'title'> {
   title?: React.ReactNode;
+  /** Use `h2` when the panel sits directly under the page's `h1`. */
+  headingLevel?: HeadingLevel;
   note?: React.ReactNode;
   actions?: React.ReactNode;
   headerClassName?: string;
@@ -35,6 +37,7 @@ export interface PanelProps extends Omit<CardProps, 'title'> {
 export const Panel = forwardRef<HTMLDivElement, PanelProps>(function Panel(
   {
     title,
+    headingLevel: Heading = 'h3',
     note,
     actions,
     headerClassName,
@@ -109,7 +112,7 @@ export const Panel = forwardRef<HTMLDivElement, PanelProps>(function Panel(
           {/* Wraps instead of truncating, so a narrow panel moves its note below a full title. */}
           <div className='flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0'>
             {title && (
-              <h3
+              <Heading
                 className={cn(
                   'flex items-center gap-2 leading-6 tracking-tight',
                   quiet
@@ -139,7 +142,7 @@ export const Panel = forwardRef<HTMLDivElement, PanelProps>(function Panel(
                     </span>
                   ))}
                 {title}
-              </h3>
+              </Heading>
             )}
             {count != null && (
               <CountChip

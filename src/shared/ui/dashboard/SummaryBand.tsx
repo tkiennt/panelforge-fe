@@ -235,7 +235,7 @@ export const SummaryBand: React.FC<SummaryBandProps> = ({
               'rounded-xl border transition-colors max-sm:gap-2 max-sm:px-3 max-sm:py-3',
               TINT_CELL[item.tone ?? 'default'],
             ],
-            item.muted && !isSelected && !tinted && 'opacity-60',
+            item.muted && !isSelected && !tinted && 'opacity-75',
           );
           if (!interactive && item.onActivate) {
             return (

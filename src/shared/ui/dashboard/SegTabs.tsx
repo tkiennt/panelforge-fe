@@ -80,7 +80,7 @@ export const SegTabs = forwardRef<HTMLDivElement, SegTabsProps>(function SegTabs
           className={cn(
             'absolute top-[3px] bottom-[3px] rounded-[7px] bg-studio-paper-pure dark:bg-stone-900 shadow-[0_1px_2px_rgba(0,0,0,0.06)] ring-1 ring-inset ring-studio-ink-subtle motion-reduce:transition-none',
             thumb.moved &&
-              'transition-[left,width] duration-300 ease-[cubic-bezier(0.34,1.45,0.64,1)]',
+              'transition-[left,width] duration-300 ease-[var(--ux-ease)]',
           )}
           style={{ left: thumb.left, width: thumb.width }}
         />
