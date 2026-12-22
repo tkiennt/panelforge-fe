@@ -74,6 +74,8 @@ export interface SeriesDto {
   updatedAt?: string | null;
   createdBy?: string | null;
   chaptersCount: number;
+  /** Hướng đọc đã khoá (COL-19); BE tính vì Series nhập từ Writer khoá muộn hơn. */
+  readingDirectionLocked?: boolean;
   /** `/api/series/{id}/cover?v=…` (cần Bearer → hiển thị qua AuthenticatedImage); null = chưa có bìa. */
   coverUrl?: string | null;
   /** Avatar vuông của Series (GET cần Bearer, dùng AuthenticatedImage); null = dùng fallback. */

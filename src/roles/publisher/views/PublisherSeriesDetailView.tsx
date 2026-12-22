@@ -401,7 +401,7 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
               <span>
                 {detail.genres && detail.genres.length > 0
                   ? detail.genres.join(' · ')
-                  : detail.genre || t('detail.defaultGenre', 'Manga')}
+                  : detail.genre || '—'}
               </span>
             </div>
 
