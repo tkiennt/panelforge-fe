@@ -20,6 +20,7 @@ import {
   AssistantRosterItem,
 } from './types';
 import { BrowserRouter, useNavigate, useLocation } from 'react-router-dom';
+import { UiKitScope } from './app/UiKitScope';
 import { buildSeriesPath } from './app/routePaths';
 import { resolveMemberLanding } from './app/memberLanding';
 import { AppRoutes, SignedOutByUserContext } from './app/routes';
@@ -1177,6 +1178,7 @@ export default function App() {
   useColorMode();
   return (
     <BrowserRouter>
+      <UiKitScope />
       <ErrorBoundary>
         <ConfirmProvider>
           <ToastProvider>

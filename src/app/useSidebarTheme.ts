@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  DEFAULT_SIDEBAR_THEME,
+  getDefaultSidebarTheme,
   isSidebarTheme,
   readSidebarTheme,
   SIDEBAR_THEME_CHANGE_EVENT,
@@ -13,7 +13,7 @@ export const useSidebarTheme = () => {
 
   useEffect(() => {
     const syncTheme = (value: unknown) => {
-      setSidebarThemeState(isSidebarTheme(value) ? value : DEFAULT_SIDEBAR_THEME);
+      setSidebarThemeState(isSidebarTheme(value) ? value : getDefaultSidebarTheme());
     };
     const handleStorage = (event: StorageEvent) => {
       if (event.key === SIDEBAR_THEME_STORAGE_KEY) syncTheme(event.newValue);

@@ -2,9 +2,11 @@
 @import './tokens/index.css';
 @import './modules/lucian/lucian-070.css';
 @import './modules/sidebar-theme.css';
+@import './modules/studio-shell-v3.css';
 
 /* dark: chỉ bật khi chọn data-theme="dark" (cùng quy ước với studio-tokens.css), không theo chế độ tối của hệ điều hành */
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+@custom-variant v3 (&:where([data-kit='v3'] *));
 
 @theme {
   --font-serif: 'Playfair Display', 'Lora', 'Be Vietnam Pro', Georgia, serif;

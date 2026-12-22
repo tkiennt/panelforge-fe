@@ -1,0 +1,87 @@
+/* Khung Studio của bộ v3 (plan 35, PUI-12): sidebar trắng 248px, mục đang mở có vạch cam,
+   thanh trên 64px với breadcrumb 13px. Màu vẫn lấy từ --sb-* nên bộ chọn màu sidebar còn nguyên. */
+[data-kit='v3'] .pf-sidebar[data-collapsed='false'] {
+  width: var(--pf-sidebar-width) !important;
+}
+
+[data-kit='v3'] .pf-sidebar .pf-sb-item {
+  min-height: 2.25rem;
+  gap: 0.75rem;
+  border: 0;
+  border-radius: 0.5rem;
+  box-shadow: none;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+}
+
+[data-kit='v3'] .pf-sidebar .pf-sb-item[aria-current='page'] {
+  color: var(--sb-accent);
+  font-weight: 600;
+}
+
+[data-kit='v3'] .u417s-pill {
+  border-left: 2px solid var(--studio-accent);
+  border-radius: 0.5rem;
+}
+
+/* Mẫu không có hiệu ứng nảy: vạch chọn trượt thẳng tới mục mới. */
+[data-kit='v3'] .u417s-pill[data-ready='true'] {
+  transition:
+    transform 200ms var(--studio-ease-standard),
+    height 200ms var(--studio-ease-standard),
+    opacity 200ms;
+}
+
+[data-kit='v3'] .pf-topbar {
+  box-shadow: none;
+  border-color: var(--studio-line);
+  padding-inline: 2rem;
+}
+
+[data-kit='v3'] .pf-topbar nav,
+[data-kit='v3'] .pf-topbar nav :is(button, a, span, select) {
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+}
+
+/* Mắt xích hiện tại là chữ đậm thường, không phải nhãn cam. */
+[data-kit='v3'] .pf-crumb-current {
+  border: 0;
+  background: none;
+  padding-inline: 0;
+  color: var(--studio-ink);
+}
+
+[data-kit='v3'] .pf-topbar nav .pf-crumb-current svg {
+  display: none;
+}
+
+/* Tên màn: Playfair 32/40 như mẫu. */
+[data-kit='v3'] .pf-page-title {
+  font-size: 2rem;
+  line-height: 2.5rem;
+  letter-spacing: -0.5px;
+}
+
+/* Khung chờ tải trùng bề rộng và nền với sidebar thật để không chớp đen. */
+[data-kit='v3'] .pf-fallback-sidebar {
+  width: var(--pf-sidebar-width);
+  border-right: 1px solid var(--studio-line);
+  background: var(--studio-sb-paper-bg);
+}
+
+/* Bàn làm việc: nút ở thanh trên là viên tròn, nút chính cùng màu với Button primary. */
+[data-kit='v3'] .pf-topbar-actions > :is(a, button),
+[data-kit='v3'] .pf-topbar-actions > div > button {
+  border-radius: 9999px;
+}
+
+[data-kit='v3'] .pf-topbar-actions [data-testid='focus-submit-stage-btn'] {
+  padding-inline: 1rem;
+  background: var(--studio-action);
+}
+
+[data-kit='v3'] .pf-topbar-actions [data-testid='focus-submit-stage-btn']:hover:not(:disabled) {
+  background: var(--studio-action-hover);
+}
