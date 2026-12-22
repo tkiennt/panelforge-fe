@@ -568,8 +568,7 @@
       "viewsShort": "{count} views",
       "appStripTitle": "PanelForge on your phone",
       "appStripDesc": "The mobile reading app is on its way. Keep reading in your browser meanwhile.",
-      "appStripSoon": "Coming soon",
-      "creatorDescFree": "Open a Studio for free and invite writers, artists, letterers and editors to work on each chapter."
+      "appStripSoon": "Coming soon"
     },
     "layout": {
       "interfaceLanguage": "Interface language",
@@ -797,13 +796,6 @@
       "confirm": "Buy plan",
       "cancel": "Cancel",
       "reload": "Reload prices",
-      "free": "Free",
-      "freeOnce": "Claim once to open your first Studio",
-      "useFree": "Use for free",
-      "freeUsed": "The Free plan only opens your first Studio.",
-      "confirmFreeTitle": "Claim the Free plan",
-      "confirmFreeDesc": "Nothing is charged to your Wallet. You get the right to create a Studio and the plan's resources. Each account can claim it once.",
-      "confirmFree": "Claim plan",
       "maxStudios_one": "Open {count} Studio",
       "maxStudios_other": "Open up to {count} Studios"
     },
@@ -1078,6 +1070,7 @@
   "seriesModals": {
     "formatMangaB5": "Manga B5",
     "formatWebtoon": "Webtoon",
+    "genreUnset": "Not set",
     "genreAction": "Action",
     "genreFantasy": "Fantasy",
     "genreMystery": "Mystery",
@@ -1454,7 +1447,7 @@
     "unreadTitle": "Unread notifications",
     "myStudios": "My studios",
     "activeStudios": "Active studios",
-    "openCount": "{count} open tasks",
+    "openCount": "{count} unfinished tasks",
     "enterStudio": "Open studio",
     "studiosLoadError": "Could not load your studios",
     "descriptionStudio": "Your work at {name}, by deadline.",
@@ -1466,9 +1459,25 @@
       "dayCount": "{count} tasks due",
       "title": "Calendar",
       "soon": "Within 7 days",
-      "later": "Later"
+      "later": "After 7 days",
+      "dueScript": "Script due",
+      "dueStage": "{stage} due",
+      "onDay": "{date}",
+      "moreDue": "{count} more tasks due",
+      "dueTranslation": "Translation due"
     },
-    "needsYou": "{count} tasks need you"
+    "needsYou": "{count} tasks need you",
+    "titleStudio": "Work at {name}",
+    "responsible": "You are in charge of {work} for {count} series.",
+    "breadcrumb": "Current location",
+    "responsibleWork": {
+      "WRITER": "scripts",
+      "ARTIST": "artwork",
+      "LETTERER": "lettering",
+      "EDITOR": "review",
+      "PRODUCER": "production"
+    },
+    "clearDeadline": "Clear filter: {label}"
   },
   "contributorSeries": {
     "turn": {
@@ -1587,8 +1596,9 @@
       "overdue": "Overdue",
       "today": "Today",
       "week": "Next 7 days",
-      "later": "Later",
-      "none": "No due date"
+      "later": "After 7 days",
+      "none": "No deadline",
+      "nearest": "Next deadline"
     },
     "state": {
       "rework": "Needs changes",
@@ -1608,11 +1618,13 @@
       "review": "Review",
       "view": "View",
       "openTranslation": "Open translate",
-      "openBible": "Open Bible"
+      "openBible": "Open Bible",
+      "continueScript": "Continue writing",
+      "viewScript": "View script"
     },
     "bible": {
       "chip": "Bible",
-      "folded": "{count} Bible tasks to draw or review",
+      "folded": "{count} Series Bible tasks",
       "kind": {
         "ArtistDesign": "Draw concept",
         "EditorLock": "Waiting for Canon lock",
@@ -1620,7 +1632,8 @@
         "GateBlock": "Bible blocks Gate 1"
       },
       "waitingChapters": "Waiting chapters: {chapters}",
-      "reworkReason": "Rework reason: {reason}"
+      "reworkReason": "Rework reason: {reason}",
+      "foldedFlat": "Series Bible ({count} tasks)"
     },
     "deadline": {
       "none": "No deadline",
@@ -1639,7 +1652,7 @@
     "view": {
       "label": "View",
       "list": "List",
-      "board": "Kanban"
+      "board": "Board"
     },
     "progress": {
       "title": "Progress on assigned work",
@@ -1662,11 +1675,16 @@
       "brief": "Brief",
       "feedback": "Latest feedback"
     },
-    "boardEmpty": "Empty",
+    "boardEmpty": "No tasks",
     "taskCount": "{count} tasks",
     "filter": {
       "label": "Filter by status",
-      "all": "All"
+      "all": "All",
+      "ready": "Ready to start"
+    },
+    "script": {
+      "waitingReview": "Script awaiting review",
+      "inProgress": "Writing the script"
     }
   },
   "editorOverview": {
@@ -1954,7 +1972,7 @@
       "activeCount": "{count} in progress",
       "chapterCount": "{count} chapters",
       "noChapters": "No chapters yet",
-      "noDue": "No due date",
+      "noDue": "No deadline",
       "openCr": "{count} change requests",
       "noOpenCr": "No change requests"
     },
@@ -2014,7 +2032,7 @@
       "seriesLoadError": "Failed to load chapter schedule",
       "noDueDate": "No deadline",
       "dueSoon": "≤ 7 days",
-      "noDueDateShort": "No due date",
+      "noDueDateShort": "No deadline",
       "chapterShort": "Ch.{number}",
       "barAria": "{chapter}: {start} to {end}, {phase}",
       "todayLegend": "Today",
@@ -2600,7 +2618,7 @@
     "chapterWork": "Chapter work",
     "bibleWorkCount": "{count} Bible tasks",
     "openSeries": "Open series",
-    "noDue": "No due date",
+    "noDue": "No deadline",
     "openMyWork": "My work",
     "band": {
       "label": "Your work in this studio",
@@ -2622,7 +2640,14 @@
     "open": "Open my writing space",
     "title": "My writing space",
     "desc": "Write series, story, Bible and script on your own. When ready, propose a collaboration to a Studio.",
-    "newSeries": "New series",
+    "newSeries": "Create series",
+    "createSeries": {
+      "name": "Series name",
+      "namePlaceholder": "e.g. Moonlight Street",
+      "nameRequired": "Enter a series name.",
+      "synopsis": "Synopsis (optional)",
+      "created": "Series created"
+    },
     "seriesTitle": "My series",
     "emptyTitle": "No series yet",
     "emptyDesc": "Create your first series to start writing.",

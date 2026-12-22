@@ -13,10 +13,13 @@ interface PageInfo {
 }
 
 function readPages(editor: Editor, comments: ScriptCommentDto[]): PageInfo[] {
-  const open = new Set(comments.filter((c) => !c.resolvedAt && c.scriptLineId).map((c) => c.scriptLineId));
+  const open = new Set(
+    comments.filter((c) => !c.resolvedAt && c.scriptLineId).map((c) => c.scriptLineId),
+  );
   const pages: PageInfo[] = [];
   editor.state.doc.forEach((node, pos) => {
-    if (node.attrs.el === 'page') pages.push({ number: pages.length + 1, pos, panels: 0, comments: 0 });
+    if (node.attrs.el === 'page')
+      pages.push({ number: pages.length + 1, pos, panels: 0, comments: 0 });
     const page = pages.at(-1);
     if (!page) return;
     if (node.attrs.el === 'panel') page.panels += 1;
@@ -80,7 +83,7 @@ export function ScriptPageJump({ editor, comments, title, atLimit, className, ch
         popover='auto'
         data-testid='script-page-menu'
         style={{ position: 'fixed', inset: 'auto', top: place.top, right: place.right }}
-        className='m-0 w-60 rounded-lg border border-studio-line bg-studio-paper-pure p-1 text-studio-ink shadow-soft-md'
+        className='m-0 w-60 rounded-lg border border-studio-line-strong bg-studio-paper-pure p-1 text-studio-ink'
       >
         <Button
           size='sm'
@@ -102,7 +105,9 @@ export function ScriptPageJump({ editor, comments, title, atLimit, className, ch
                 onClick={() => jump(page)}
               >
                 <span>
-                  <span className='font-semibold'>{t('scriptStudio.pageJump.page', { number: page.number })}</span>
+                  <span className='font-semibold'>
+                    {t('scriptStudio.pageJump.page', { number: page.number })}
+                  </span>
                   <span className='text-studio-ink-subtle'>
                     {' · '}
                     {t('scriptStudio.pageJump.panels', { count: page.panels })}
@@ -118,7 +123,9 @@ export function ScriptPageJump({ editor, comments, title, atLimit, className, ch
           ))}
           {shown.length === 0 && (
             <li className='px-3 py-2 text-xs text-studio-ink-subtle'>
-              {t(onlyCommented ? 'scriptStudio.pageJump.noCommented' : 'scriptStudio.pageJump.empty')}
+              {t(
+                onlyCommented ? 'scriptStudio.pageJump.noCommented' : 'scriptStudio.pageJump.empty',
+              )}
             </li>
           )}
         </ul>

@@ -411,7 +411,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
 
     renderView({ workspaceRole: 'WRITER' });
     await user.click(await screen.findByTestId('rail-characters-btn'));
-    await user.click(await screen.findByRole('button', { name: 'Đặt theo Panel' }));
+    await user.click(await screen.findByRole('button', { name: 'Đặt theo khung' }));
     const dialog = await screen.findByRole('dialog');
     await user.click(within(dialog).getByRole('checkbox'));
     await user.click(within(dialog).getByRole('radio', { name: 'Akira' }));
@@ -520,7 +520,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
 
     const topBanner = await screen.findByTestId('script-frozen-banner');
     expect(topBanner).toBeInTheDocument();
-    expect(topBanner).toHaveTextContent('Thẻ xem nhanh vẫn mở bằng rê chuột hoặc Ctrl+.');
+    expect(topBanner).toHaveTextContent('Rê chuột hoặc nhấn Ctrl+. để xem nhanh.');
     // RDS-V23: nhãn Sổ nhãn, không khẳng định đã giao việc khi task còn chưa giao.
     expect(topBanner).toHaveTextContent('Kịch bản đã khoá');
     expect(topBanner).toHaveTextContent(

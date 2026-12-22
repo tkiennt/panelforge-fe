@@ -1196,7 +1196,7 @@
     "saved": "Đã lưu gói {name}.",
     "openStudio": {
       "title": "Gói mở Studio",
-      "hint": "Hiện trên trang Bảng giá. Mua hoặc nhận gói được quyền tạo Studio, số Studio tối đa theo gói cao nhất đã có. Giá 0đ là gói Miễn phí, mỗi tài khoản nhận một lần.",
+      "hint": "Hiện trên trang Bảng giá. Mua gói được quyền tạo Studio, số Studio tối đa theo gói cao nhất đã có.",
       "add": "Thêm gói mở Studio",
       "empty": "Chưa có gói mở Studio",
       "emptyHint": "Trang Bảng giá báo chưa mở bán cho tới khi có gói đang bán."
@@ -1213,7 +1213,6 @@
     "free": "Miễn phí",
     "kind": "Loại gói",
     "kindLocked": "Không đổi loại gói sau khi tạo.",
-    "priceRangeFree": "0đ (Miễn phí) hoặc từ {min} đến {max}",
     "maxStudios": "Số Studio tối đa",
     "maxStudiosHint": "Mua nhiều gói thì lấy số lớn nhất, không cộng dồn.",
     "maxStudiosInvalid": "Số Studio từ 1 đến {max}."

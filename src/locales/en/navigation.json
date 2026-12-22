@@ -254,7 +254,7 @@
     "resubmitTooltip": "Submit your revision in place of the version waiting for review; the old version stays in history",
     "resubmitLockedBadge": "Editor is reviewing",
     "submittedBadge": "Submitted for review",
-    "submitCustomTooltip": "{label} for review",
+    "submitCustomTooltip": "{label} and wait for the result",
     "submitFinalTooltip": "Submit completed draft for review",
     "submitStageTooltip": "Submit current stage draft",
     "submitting": "Submitting...",

@@ -145,7 +145,7 @@ export const PanelStageModal: React.FC<PanelStageModalProps> = ({
               <button
                 type='button'
                 onClick={toggleAll}
-                className='text-xs font-medium text-studio-accent hover:underline cursor-pointer'
+                className='text-xs font-medium text-studio-accent-text hover:underline cursor-pointer'
               >
                 {allSelected
                   ? t('production.cast.deselectAll', 'Bỏ chọn tất cả')
@@ -289,7 +289,7 @@ export const PanelStageModal: React.FC<PanelStageModalProps> = ({
                   type='button'
                   disabled={selectedKeys.length === 0}
                   onClick={() => setShowNewEraForm((v) => !v)}
-                  className='inline-flex items-center gap-1 text-xs font-semibold text-studio-accent hover:underline disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer'
+                  className='inline-flex items-center gap-1 text-xs font-semibold text-studio-accent-text hover:underline disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer'
                 >
                   <Plus className='h-3 w-3' aria-hidden='true' />
                   <span>

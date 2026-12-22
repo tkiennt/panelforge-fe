@@ -100,30 +100,36 @@ describe('StudioPlansCard', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('creates a free open Studio plan with a studio count', async () => {
+  it('rejects a new open Studio plan priced at 0', async () => {
     vi.mocked(adminService.getStudioPlans).mockResolvedValue(catalog());
-    vi.mocked(adminService.saveStudioPlan).mockResolvedValue(catalog([FREE]));
     renderCard();
 
     await screen.findByText('Chưa có gói mở Studio');
     fireEvent.click(screen.getByRole('button', { name: 'Thêm gói mở Studio' }));
-    fireEvent.change(screen.getByLabelText(/Tên gói/), { target: { value: 'Miễn phí' } });
+    fireEvent.change(screen.getByLabelText(/Tên gói/), { target: { value: 'Dùng thử' } });
+    fireEvent.change(screen.getByLabelText('Token AI (triệu)'), { target: { value: '1' } });
     fireEvent.change(screen.getByLabelText(/Giá \(VNĐ\)/), { target: { value: '0' } });
-    fireEvent.change(screen.getByLabelText(/Số Studio tối đa/), { target: { value: '1' } });
-    fireEvent.change(screen.getByLabelText('Token AI (triệu)'), {
-      target: { value: '0.2' },
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Lưu gói' }));
+    expect(screen.getByRole('button', { name: 'Lưu gói' })).toBeDisabled();
 
+    fireEvent.change(screen.getByLabelText(/Giá \(VNĐ\)/), { target: { value: '1000' } });
+    expect(screen.getByRole('button', { name: 'Lưu gói' })).toBeEnabled();
+  });
+
+  it('only lets an old free plan be saved as hidden', async () => {
+    vi.mocked(adminService.getStudioPlans).mockResolvedValue(catalog([FREE]));
+    vi.mocked(adminService.saveStudioPlan).mockResolvedValue(catalog([FREE]));
+    renderCard();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Sửa' }));
+    fireEvent.click(screen.getByLabelText('Đang bán'));
+    expect(screen.getByRole('button', { name: 'Lưu gói' })).toBeDisabled();
+
+    fireEvent.click(screen.getByLabelText('Đang bán'));
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu gói' }));
     await waitFor(() =>
       expect(adminService.saveStudioPlan).toHaveBeenCalledWith(
-        null,
-        expect.objectContaining({
-          kind: 'OpenStudio',
-          priceVnd: 0,
-          maxStudios: 1,
-          aiTokens: 200_000,
-        }),
+        'p0',
+        expect.objectContaining({ priceVnd: 0, isActive: false }),
       ),
     );
   });

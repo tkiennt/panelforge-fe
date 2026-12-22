@@ -217,7 +217,7 @@ export const EntityEraPickerModal: React.FC<EntityEraPickerModalProps> = ({
                 <button
                   type='button'
                   onClick={() => setShowNewEraForm((v) => !v)}
-                  className='inline-flex items-center gap-1 text-xs font-semibold text-studio-accent hover:underline cursor-pointer'
+                  className='inline-flex items-center gap-1 text-xs font-semibold text-studio-accent-text hover:underline cursor-pointer'
                 >
                   <Plus className='h-3.5 w-3.5' aria-hidden='true' />
                   <span>

@@ -1199,7 +1199,7 @@
     "success": "Đã giao người vẽ.",
     "chapterShort": "Ch.{number}",
     "chapterRef": "Chương đang chờ: {chapters} · hạn chương sớm nhất {due}",
-    "chapterRefNoDue": "Chương đang chờ: {chapters} · chương chưa đặt hạn",
+    "chapterRefNoDue": "Chương đang chờ: {chapters} · chương chưa có hạn",
     "noWaitingChapter": "Chưa có chương nào cần mục này."
   },
   "overview": {

@@ -254,7 +254,7 @@
     "resubmitTooltip": "Nộp bản sửa thay cho bản đang chờ duyệt; bản cũ vẫn giữ trong lịch sử",
     "resubmitLockedBadge": "Editor đang duyệt",
     "submittedBadge": "Đã nộp chờ duyệt",
-    "submitCustomTooltip": "{label} để chờ duyệt",
+    "submitCustomTooltip": "{label} và chờ kết quả",
     "submitFinalTooltip": "Nộp hoàn thiện bản thảo để chờ duyệt",
     "submitStageTooltip": "Nộp bản thảo công đoạn hiện tại",
     "submitting": "Đang nộp...",

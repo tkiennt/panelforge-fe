@@ -109,10 +109,10 @@ export const SidebarItem = forwardRef<HTMLAnchorElement | HTMLButtonElement, Sid
             normalizedHref !== '/' &&
             normalizedPath.includes(normalizedHref))));
     const classes = cn(
-      'pf-sb-item group relative flex items-center text-xs transition-colors cursor-pointer rounded-xl focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-orange-500',
+      'pf-sb-item group relative flex items-center border border-transparent text-xs transition-colors cursor-pointer rounded-xl focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-orange-500',
       collapsed ? 'size-10 justify-center mx-auto' : 'gap-2.5 px-3 py-2 min-h-9',
       active
-        ? 'bg-orange-50 text-orange-600 font-semibold border border-orange-200/60 shadow-2xs'
+        ? 'bg-orange-50 text-orange-600 font-semibold border-orange-200/60 shadow-2xs'
         : 'text-stone-600 hover:bg-stone-100 hover:text-stone-900 font-medium',
       disabled && 'cursor-not-allowed opacity-50',
       className,

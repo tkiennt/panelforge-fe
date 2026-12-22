@@ -52,11 +52,9 @@ export const CreatorPlansBanner: React.FC = () => {
             {t('workspace.reader.catalog.creatorTitle')}
           </h2>
           <p className='mt-1 text-sm text-studio-ink-muted'>
-            {lowestPrice === 0
-              ? t('workspace.reader.catalog.creatorDescFree')
-              : priceText
-                ? t('workspace.reader.catalog.creatorDescFrom', { price: priceText })
-                : t('workspace.reader.catalog.creatorDesc')}
+            {priceText
+              ? t('workspace.reader.catalog.creatorDescFrom', { price: priceText })
+              : t('workspace.reader.catalog.creatorDesc')}
           </p>
         </div>
       </div>

@@ -4,6 +4,8 @@ import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { Panel } from '@/shared/ui';
 import type { MyTodo, MyTodoDueGroup } from '@/shared/lib/myTodos';
+import { formatWorkDeadline, workStageLabel } from '@/shared/lib/workDisplay';
+import { todoTitle } from './myWorkBoard';
 
 export const MY_DUE_GROUPS: readonly MyTodoDueGroup[] = [
   'overdue',
@@ -29,6 +31,8 @@ export interface MyDueSummaryProps {
   selectedDay?: string | null;
   onSelectDay?: (day: string | null) => void;
   now?: Date;
+  /** Kiểu phẳng của Tổng quan: không thẻ, hôm nay là chấm cam đặc, kèm hạn gần nhất. */
+  flat?: boolean;
 }
 
 /** Lịch tháng: mỗi ngày hiện số việc đến hạn; bấm một ngày để lọc, bấm lại để bỏ lọc. */
@@ -39,6 +43,7 @@ export const MyDueSummary: React.FC<MyDueSummaryProps> = ({
   selectedDay = null,
   onSelectDay,
   now = new Date(),
+  flat = false,
 }) => {
   const { t, lang } = useTranslation();
   const todayKey = localDayKey(now);
@@ -87,13 +92,30 @@ export const MyDueSummary: React.FC<MyDueSummaryProps> = ({
   const shiftMonth = (delta: number) =>
     setMonth(new Date(month.getFullYear(), month.getMonth() + delta, 1));
 
-  return (
-    <Panel
-      title={t('workspace.myWorkHub.calendar.title')}
-      headingLevel='h2'
-      icon={CalendarClock}
-      data-testid='my-due-summary'
-    >
+  const groups = (['overdue', 'none'] as const).filter(
+    (group) => !flat || selected === group || (groupCounts.get(group) ?? 0) > 0,
+  );
+  const monthHasDue = [...byDay.keys()].some((key) =>
+    key.startsWith(localDayKey(month).slice(0, 7)),
+  );
+  // Ngày đang chọn, hoặc hạn gần nhất từ hôm nay.
+  const nextDay = selectedDay ?? [...byDay.keys()].filter((key) => key >= todayKey).sort()[0];
+  const nextTodos = nextDay
+    ? todos.filter((todo) => todo.dueDate && localDayKey(todo.dueDate) === nextDay)
+    : [];
+  const dueLabel = (todo: MyTodo) =>
+    todo.bibleCell
+      ? t(`workspace.myTodos.bible.kind.${todo.bibleCell.kind}`)
+      : todo.kind === 'script'
+        ? t('workspace.myWorkHub.calendar.dueScript')
+        : todo.edition
+          ? t('workspace.myWorkHub.calendar.dueTranslation')
+          : t('workspace.myWorkHub.calendar.dueStage', {
+              stage: workStageLabel(todo.stageName, lang),
+            });
+
+  const body = (
+    <>
       <div className='mb-2 flex items-center justify-between'>
         <button
           type='button'
@@ -103,7 +125,15 @@ export const MyDueSummary: React.FC<MyDueSummaryProps> = ({
         >
           <ChevronLeft className='h-4 w-4' aria-hidden='true' />
         </button>
-        <span className='text-sm font-semibold capitalize text-studio-ink' aria-live='polite'>
+        <span
+          className={cn(
+            'text-studio-ink',
+            flat
+              ? 'inline-block text-base font-bold first-letter:uppercase'
+              : 'text-sm font-semibold capitalize',
+          )}
+          aria-live='polite'
+        >
           {monthLabel}
         </span>
         <button
@@ -151,17 +181,28 @@ export const MyDueSummary: React.FC<MyDueSummaryProps> = ({
               }
               data-testid={`my-due-day-${key}`}
               className={cn(
-                'focus-ring relative flex h-9 flex-col items-center justify-center rounded-md text-xs tabular-nums',
+                'focus-ring relative flex flex-col items-center justify-center rounded-md tabular-nums',
+                flat ? 'h-11 text-sm' : 'h-9 text-xs',
                 'cursor-pointer disabled:cursor-default',
                 active
                   ? 'bg-studio-accent-soft font-semibold text-studio-ink ring-1 ring-inset ring-studio-accent'
                   : count > 0
                     ? 'font-semibold text-studio-ink hover:bg-studio-hover'
-                    : 'text-studio-ink-subtle',
-                isToday && !active && 'ring-1 ring-inset ring-studio-accent',
+                    : flat
+                      ? 'text-studio-ink-muted'
+                      : 'text-studio-ink-subtle',
+                isToday && !active && !flat && 'ring-1 ring-inset ring-studio-accent',
               )}
             >
-              <span>{day.getDate()}</span>
+              <span
+                className={cn(
+                  flat &&
+                    isToday &&
+                    'grid size-8 place-items-center rounded-full bg-[var(--studio-action)] font-bold text-studio-accent-ink',
+                )}
+              >
+                {day.getDate()}
+              </span>
               {count > 0 && (
                 <span className='mt-0.5 flex gap-0.5' aria-hidden='true' data-tone={tone}>
                   {Array.from({ length: Math.min(count, 3) }, (_, n) => (
@@ -173,44 +214,94 @@ export const MyDueSummary: React.FC<MyDueSummaryProps> = ({
           );
         })}
       </div>
-      <ul className='mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-studio-ink-muted'>
-        {(['overdue', 'soon', 'later'] as const).map((tone) => (
-          <li key={tone} className='inline-flex items-center gap-1.5'>
-            <span className={cn('size-2 rounded-full', DOT[tone])} aria-hidden='true' />
-            {tone === 'overdue'
-              ? t('workspace.myTodos.group.overdue')
-              : t(`workspace.myWorkHub.calendar.${tone}`)}
-          </li>
-        ))}
-      </ul>
-      <div className='mt-3 flex flex-wrap gap-1.5 border-t border-studio-line-soft pt-2.5'>
-        {(['overdue', 'none'] as const).map((group) => {
-          const count = groupCounts.get(group) ?? 0;
-          const active = selected === group;
-          return (
-            <button
-              key={group}
-              type='button'
-              aria-pressed={active}
-              disabled={count === 0 && !active}
-              onClick={() => onChange(active ? null : group)}
-              data-testid={`my-due-${group}`}
-              className={cn(
-                'focus-ring inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold',
-                'cursor-pointer disabled:cursor-default disabled:opacity-50',
-                active
-                  ? 'border-studio-accent bg-studio-accent-soft text-studio-ink'
-                  : group === 'overdue' && count > 0
-                    ? 'border-rose-200 text-rose-700 hover:bg-rose-50'
-                    : 'border-studio-line-soft text-studio-ink-muted hover:bg-studio-hover',
-              )}
-            >
-              {t(`workspace.myTodos.group.${group}`)}
-              <span className='tabular-nums'>{count}</span>
-            </button>
-          );
-        })}
-      </div>
+      {(!flat || monthHasDue) && (
+        <ul className='mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-studio-ink-muted'>
+          {(['overdue', 'soon', 'later'] as const).map((tone) => (
+            <li key={tone} className='inline-flex items-center gap-1.5'>
+              <span className={cn('size-2 rounded-full', DOT[tone])} aria-hidden='true' />
+              {tone === 'overdue'
+                ? t('workspace.myTodos.group.overdue')
+                : t(`workspace.myWorkHub.calendar.${tone}`)}
+            </li>
+          ))}
+        </ul>
+      )}
+      {groups.length > 0 && (
+        <div className='mt-3 flex flex-wrap gap-1.5 border-t border-studio-line-soft pt-2.5'>
+          {groups.map((group) => {
+            const count = groupCounts.get(group) ?? 0;
+            const active = selected === group;
+            return (
+              <button
+                key={group}
+                type='button'
+                aria-pressed={active}
+                disabled={count === 0 && !active}
+                onClick={() => onChange(active ? null : group)}
+                data-testid={`my-due-${group}`}
+                className={cn(
+                  'focus-ring inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold',
+                  'cursor-pointer disabled:cursor-default disabled:opacity-50',
+                  active
+                    ? 'border-studio-accent bg-studio-accent-soft text-studio-ink'
+                    : group === 'overdue' && count > 0
+                      ? 'border-rose-200 text-rose-700 hover:bg-rose-50'
+                      : 'border-studio-line-soft text-studio-ink-muted hover:bg-studio-hover',
+                )}
+              >
+                {t(`workspace.myTodos.group.${group}`)}
+                <span className='tabular-nums'>{count}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {flat && nextTodos.length > 0 && (
+        <div className='mt-5 border-t border-studio-line-strong pt-5' data-testid='my-due-next'>
+          <p className='text-sm text-studio-ink'>
+            {t('workspace.myWorkHub.calendar.onDay', {
+              date: formatWorkDeadline(nextTodos[0].dueDate, lang),
+            })}
+          </p>
+          <ul className='mt-1 space-y-3'>
+            {nextTodos.slice(0, 3).map((todo) => (
+              <li key={todo.key}>
+                <p className='text-lg font-bold text-studio-accent-text'>{dueLabel(todo)}</p>
+                <p className='text-sm text-studio-ink-muted'>
+                  {todoTitle({ ...todo, chapterTitle: null }, (n) =>
+                    t('workspace.myWorkHub.chapter', { n }),
+                  )}
+                </p>
+              </li>
+            ))}
+          </ul>
+          {nextTodos.length > 3 && (
+            <p className='mt-2 text-sm text-studio-ink-muted'>
+              {t('workspace.myWorkHub.calendar.moreDue', { count: nextTodos.length - 3 })}
+            </p>
+          )}
+        </div>
+      )}
+    </>
+  );
+  if (flat)
+    return (
+      <section
+        aria-label={t('workspace.myWorkHub.calendar.title')}
+        className='min-w-0'
+        data-testid='my-due-summary'
+      >
+        {body}
+      </section>
+    );
+  return (
+    <Panel
+      title={t('workspace.myWorkHub.calendar.title')}
+      headingLevel='h2'
+      icon={CalendarClock}
+      data-testid='my-due-summary'
+    >
+      {body}
     </Panel>
   );
 };

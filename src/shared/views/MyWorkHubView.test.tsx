@@ -288,8 +288,39 @@ describe('MyWorkHubView', () => {
     expect(gg).toHaveTextContent('GG');
     // Artist (1 series) · Editor (1 series): one chip per role held in that studio
     expect(gg.textContent?.match(/\(1 series\)/g)).toHaveLength(2);
-    expect(gg).toHaveTextContent('3 việc mở');
-    expect(screen.getByTestId('my-studio-w2')).toHaveTextContent('1 việc mở');
+    expect(gg).toHaveTextContent('3 việc chưa xong');
+    expect(screen.getByTestId('my-studio-w2')).toHaveTextContent('1 việc chưa xong');
+  });
+
+  it('names the filtered studio, hides the studio list and links back to all studios', async () => {
+    vi.mocked(assignmentService.getMyWork).mockResolvedValue(studios);
+    renderHub('/my-work?studio=w2');
+    expect(await screen.findByTestId('my-todo-lot-c')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Moonlight');
+    expect(screen.queryByTestId('my-studios')).toBeNull();
+    fireEvent.click(screen.getByRole('link', { name: 'Tất cả studio' }));
+    expect(await screen.findByTestId('my-todo-lot-a')).toBeInTheDocument();
+    expect(screen.getByTestId('my-studios')).toBeInTheDocument();
+  });
+
+  it('shows a removable chip for a deadline filter that came from a link', async () => {
+    vi.mocked(assignmentService.getMyWork).mockResolvedValue(studios);
+    renderHub('/my-work?due=week');
+    fireEvent.click(await screen.findByTestId('my-work-clear-deadline'));
+    expect(await screen.findByTestId('my-todo-lot-a')).toBeInTheDocument();
+    expect(screen.queryByTestId('my-work-clear-deadline')).toBeNull();
+  });
+
+  it('shows the total on the "all" tab and switches to the board', async () => {
+    vi.mocked(assignmentService.getMyWork).mockResolvedValue(studios);
+    renderHub();
+    expect(await screen.findByTestId('my-todo-state-all')).toHaveTextContent('Tất cả4');
+    fireEvent.click(screen.getByTestId('my-todo-state-rework'));
+    expect(screen.queryByTestId('my-todo-lot-a')).toBeNull();
+    fireEvent.click(screen.getByTestId('my-todo-state-all'));
+    expect(screen.getByTestId('my-todo-lot-a')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Bảng' }));
+    expect(screen.getByTestId('my-work-board')).toBeInTheDocument();
   });
 
   it('CTR-03: hides notifications and studios inside one studio', async () => {

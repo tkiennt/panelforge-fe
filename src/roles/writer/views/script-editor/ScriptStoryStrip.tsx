@@ -180,7 +180,7 @@ export function ScriptStoryStrip({
         <section
           aria-label={t('writer.scriptEditor.story.label')}
           data-testid='script-story-strip'
-          className='flex shrink-0 items-center gap-x-4 gap-y-1 overflow-x-auto whitespace-nowrap border-b border-studio-line-soft bg-studio-paper px-4 py-1.5 text-xs [&>*]:shrink-0'
+          className='flex shrink-0 items-center gap-x-4 gap-y-1 overflow-x-auto whitespace-nowrap border-b border-studio-line-soft bg-studio-paper-pure px-4 py-1.5 text-xs [&>*]:shrink-0'
         >
           {arcs.length > 0 && (
             <span className='flex items-center gap-1.5'>
@@ -223,7 +223,7 @@ export function ScriptStoryStrip({
         <section
           aria-label={t('writer.scriptEditor.story.metaLabel')}
           data-testid='script-story-meta'
-          className='flex shrink-0 flex-wrap items-center gap-x-6 gap-y-1 border-b border-studio-line-soft bg-studio-paper px-4 py-1.5 text-xs'
+          className='flex shrink-0 flex-wrap items-center gap-x-6 gap-y-1 border-b border-studio-line-soft bg-studio-paper-pure px-4 py-1.5 text-xs'
         >
           <span className='flex min-w-0 items-center gap-1.5' data-testid='story-meta-premise'>
             <span className='shrink-0 text-studio-ink-subtle'>

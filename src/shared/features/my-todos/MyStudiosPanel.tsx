@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, Building2 } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { Button, Panel } from '@/shared/ui';
@@ -70,7 +70,9 @@ export const MyStudiosPanel: React.FC<MyStudiosPanelProps> = ({
     <Panel
       title={t(onSelect ? 'workspace.myWorkHub.byStudio' : 'workspace.myWorkHub.activeStudios')}
       headingLevel='h2'
-      icon={Building2}
+      emphasis='quiet'
+      className='rounded-none border-0 bg-transparent p-0 shadow-none!'
+      headerClassName='[&_h2]:text-lg [&_h2]:font-bold [&_h2]:text-studio-ink'
       count={loading || error ? undefined : studios.length}
       loading={loading}
       data-testid='my-studios'

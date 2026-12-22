@@ -298,7 +298,7 @@ export const SeriesDetailView: React.FC = () => {
                     : t('workspace.reader.catalog.statusOngoing')}
                 </Badge>
                 <span className='text-white/80'>
-                  {series.genre} · {directionLabel(series)}
+                  {[series.genre, directionLabel(series)].filter(Boolean).join(' · ')}
                 </span>
               </div>
               <h1 className='font-serif text-3xl font-bold leading-tight sm:text-4xl'>

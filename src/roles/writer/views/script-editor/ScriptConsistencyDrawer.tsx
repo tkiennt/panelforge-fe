@@ -1,5 +1,6 @@
 import { AlertTriangle, RotateCcw, ShieldAlert } from 'lucide-react';
 import { Badge, Button, CountChip, Drawer } from '@/shared/ui';
+import { SCRIPT_TOOL_TILE } from '../../components/script/scriptToolTone';
 import type { SelectedChapterScriptInfo } from './useChapterScriptInfo';
 import type { ScriptConsistency } from './useScriptConsistency';
 
@@ -33,16 +34,17 @@ export function ScriptConsistencyDrawer({ chapter, consistency }: ScriptConsiste
       data-testid='script-consistency-drawer'
       title={
         <span className='inline-flex items-center gap-2'>
-          <ShieldAlert
-            className={`w-4 h-4 ${
+          <span
+            className={`${SCRIPT_TOOL_TILE} ${
               blockingFindingsCount > 0
-                ? 'text-rose-600'
+                ? 'bg-rose-600'
                 : openConsistencyFindings.length > 0
-                  ? 'text-amber-600'
-                  : 'text-stone-600'
+                  ? 'bg-amber-700'
+                  : 'bg-stone-600'
             }`}
-            aria-hidden='true'
-          />
+          >
+            <ShieldAlert aria-hidden='true' />
+          </span>
           <span>{t('scriptStudio.consistency.drawerTitle')}</span>
           {openConsistencyFindings.length > 0 && (
             <CountChip className='font-mono'>{openConsistencyFindings.length}</CountChip>
@@ -51,8 +53,8 @@ export function ScriptConsistencyDrawer({ chapter, consistency }: ScriptConsiste
       }
     >
       <div className='p-4 space-y-4'>
-        <div className='flex items-center justify-between gap-2 pb-3 border-b border-stone-200'>
-          <p className='text-xs text-stone-600'>
+        <div className='flex items-center justify-between gap-2 pb-3 border-b border-studio-line-soft'>
+          <p className='text-xs text-studio-ink-muted'>
             {openConsistencyFindings.length > 0
               ? t('scriptStudio.consistency.summaryOpen', {
                   open: openConsistencyFindings.length,
@@ -89,7 +91,7 @@ export function ScriptConsistencyDrawer({ chapter, consistency }: ScriptConsiste
         )}
 
         {openConsistencyFindings.length === 0 ? (
-          <div className='rounded-xl border border-dashed border-studio-line-soft bg-studio-paper p-6 text-center text-xs text-studio-ink-muted'>
+          <div className='rounded-xl border border-dashed border-studio-line-soft bg-studio-paper-warm p-6 text-center text-xs text-studio-ink-muted'>
             {t('scriptStudio.consistency.emptyOpen')}
           </div>
         ) : (
@@ -164,7 +166,7 @@ export function ScriptConsistencyDrawer({ chapter, consistency }: ScriptConsiste
                   <li
                     key={f.id}
                     data-testid={`consistency-muted-item-${f.id}`}
-                    className='rounded-lg border border-studio-line-soft bg-studio-paper-warm p-2.5 opacity-60 space-y-1'
+                    className='rounded-lg border border-studio-line-soft bg-studio-paper-warm p-2.5 space-y-1'
                   >
                     <Badge tone='neutral' size='sm'>
                       {statusStr === 'Stale'

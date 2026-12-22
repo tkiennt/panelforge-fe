@@ -135,7 +135,7 @@ describe('ScriptPanelMode', () => {
     const { onSelectPanel } = renderMode();
     const links = await screen.findByRole('complementary');
     expect(
-      within(links).getByText('Khung này chưa nối mục Bible hay tuyến nào.'),
+      within(links).getByText('Khung này chưa gắn mục Bible hay tuyến truyện nào.'),
     ).toBeInTheDocument();
     expect(within(links).queryByText('Mục Series Bible')).not.toBeInTheDocument();
     expect(onSelectPanel).toHaveBeenCalledWith({ pageNumber: 1, panelNumber: 1 }, 'p1');

@@ -63,7 +63,6 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
   const [balance, setBalance] = useState<number | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [selected, setSelected] = useState<StudioPlanDto | null>(null);
-  const selectedIsFree = selected?.priceVnd === 0;
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   const faqButtons = useRef<Array<HTMLButtonElement | null>>([]);
 
@@ -164,7 +163,6 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
   // Giá đơn vị chỉ có nghĩa khi có từ 2 gói để so: giá mỗi GB (hoặc mỗi 1 triệu token nếu gói không có dung lượng).
   const comparing = (plans?.length ?? 0) >= 2;
   const unitPrice = (plan: StudioPlanDto) => {
-    if (plan.priceVnd === 0) return null;
     if (plan.storageBytes > 0)
       return t('workspace.reader.pricing.perGb', {
         amount: money.format(plan.priceVnd / (plan.storageBytes / GB)),
@@ -176,7 +174,7 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
     return null;
   };
   const bestValueId = useMemo(() => {
-    const withStorage = (plans ?? []).filter((p) => p.storageBytes > 0 && p.priceVnd > 0);
+    const withStorage = (plans ?? []).filter((p) => p.storageBytes > 0);
     if (withStorage.length < 2) return null;
     return withStorage.reduce((best, p) =>
       p.priceVnd / p.storageBytes < best.priceVnd / best.storageBytes ? p : best,
@@ -193,22 +191,6 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
           onClick={requestLogin}
         >
           {t('workspace.reader.pricing.loginToBuy')}
-        </Button>
-      );
-    }
-    // Gói Miễn phí chỉ để mở Studio đầu tiên (OPS-43): đã có quyền tạo Studio thì không nhận được nữa.
-    if (plan.priceVnd === 0) {
-      return canCreateStudio ? (
-        <p className='text-center text-xs text-studio-ink-subtle'>
-          {t('workspace.reader.pricing.freeUsed')}
-        </p>
-      ) : (
-        <Button
-          variant={primary ? 'primary' : 'secondary'}
-          className='w-full'
-          onClick={() => openConfirm(plan)}
-        >
-          {t('workspace.reader.pricing.useFree')}
         </Button>
       );
     }
@@ -389,11 +371,7 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
                     {money.format(plan.priceVnd)}
                   </p>
                   <p className='text-xs text-studio-ink-subtle'>
-                    {t(
-                      plan.priceVnd === 0
-                        ? 'workspace.reader.pricing.freeOnce'
-                        : 'workspace.reader.pricing.oneTime',
-                    )}
+                    {t('workspace.reader.pricing.oneTime')}
                   </p>
                   {comparing && unitPrice(plan) && (
                     <p
@@ -438,8 +416,7 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
                     )}
                   </ul>
                   <div className='mt-auto space-y-2 pt-6'>
-                    {/* Gói 0đ không trừ Ví nên không nói chuyện số dư. */}
-                    {isSignedIn && balance !== null && plan.priceVnd > 0 && (
+                    {isSignedIn && balance !== null && (
                       <p
                         className={cn(
                           'flex items-center justify-center gap-1.5 text-xs font-semibold tabular-nums',
@@ -596,11 +573,7 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
         isOpen={selected !== null}
         onClose={() => !buying && setSelected(null)}
         size='sm'
-        title={t(
-          selectedIsFree
-            ? 'workspace.reader.pricing.confirmFreeTitle'
-            : 'workspace.reader.pricing.confirmTitle',
-        )}
+        title={t('workspace.reader.pricing.confirmTitle')}
         closeLabel={t('workspace.reader.catalog.close')}
         footer={
           priceChanged ? (
@@ -619,11 +592,7 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
                 {t('workspace.reader.pricing.cancel')}
               </Button>
               <Button variant='primary' loading={buying} onClick={() => void buy()}>
-                {t(
-                  selectedIsFree
-                    ? 'workspace.reader.pricing.confirmFree'
-                    : 'workspace.reader.pricing.confirm',
-                )}
+                {t('workspace.reader.pricing.confirm')}
               </Button>
             </>
           )
@@ -646,7 +615,7 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
                   {money.format(selected.priceVnd)}
                 </dd>
               </div>
-              {balance !== null && !selectedIsFree && (
+              {balance !== null && (
                 <div className='flex justify-between gap-4'>
                   <dt className='text-studio-ink-subtle'>
                     {t('workspace.reader.pricing.confirmAfter')}
@@ -659,11 +628,9 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
             </dl>
             <p>
               {t(
-                selectedIsFree
-                  ? 'workspace.reader.pricing.confirmFreeDesc'
-                  : canCreateStudio
-                    ? 'workspace.reader.pricing.confirmDescMore'
-                    : 'workspace.reader.pricing.confirmDesc',
+                canCreateStudio
+                  ? 'workspace.reader.pricing.confirmDescMore'
+                  : 'workspace.reader.pricing.confirmDesc',
               )}
             </p>
             {buyError && (

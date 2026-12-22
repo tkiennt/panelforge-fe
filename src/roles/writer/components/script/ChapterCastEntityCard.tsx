@@ -144,13 +144,13 @@ export const ChapterCastEntityCard: React.FC<ChapterCastEntityCardProps> = ({
   return (
     <div
       data-testid={`chapter-cast-entity-${entity.bibleEntryId}`}
-      className='bg-studio-paper-pure border border-studio-line-soft/80 rounded-xl p-2.5 shadow-2xs space-y-2'
+      className='bg-studio-paper-pure border border-studio-line-soft/80 rounded-xl p-2.5 space-y-2'
     >
       <div className='flex items-start justify-between gap-2'>
         <button
           type='button'
           onClick={onSelect}
-          className='min-w-0 text-left font-headline-sm text-xs font-bold text-studio-ink hover:text-studio-accent-hover truncate cursor-pointer'
+          className='min-w-0 text-left font-headline-sm text-xs font-bold text-studio-ink hover:text-studio-accent-text truncate cursor-pointer'
         >
           {entity.name}
         </button>

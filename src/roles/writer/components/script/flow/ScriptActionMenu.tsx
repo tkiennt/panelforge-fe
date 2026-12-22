@@ -57,11 +57,12 @@ export function ScriptActionMenu({
       close(true);
       return;
     }
-    const direction =
-      event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
+    const direction = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
     if (!direction) return;
     const buttons = Array.from(
-      event.currentTarget.querySelectorAll<HTMLButtonElement>('[data-script-action]:not([disabled])'),
+      event.currentTarget.querySelectorAll<HTMLButtonElement>(
+        '[data-script-action]:not([disabled])',
+      ),
     );
     if (buttons.length === 0) return;
     event.preventDefault();
@@ -92,7 +93,9 @@ export function ScriptActionMenu({
         aria-label={label}
         className={cn(
           'flex flex-col items-end gap-2 transition-[opacity,translate] duration-150 ease-out motion-reduce:transition-none',
-          isOpen ? 'translate-y-0 opacity-100' : 'pointer-events-none invisible translate-y-2 opacity-0',
+          isOpen
+            ? 'translate-y-0 opacity-100'
+            : 'pointer-events-none invisible translate-y-2 opacity-0',
         )}
       >
         {actions.map((action) => (
@@ -101,7 +104,6 @@ export function ScriptActionMenu({
             data-script-action=''
             variant={action.variant ?? 'secondary'}
             size='sm'
-            className='shadow-soft-md'
             leadingIcon={action.icon}
             title={action.hint}
             tabIndex={isOpen ? 0 : -1}
@@ -120,7 +122,7 @@ export function ScriptActionMenu({
         ref={triggerRef}
         variant='primary'
         size='icon'
-        className='h-14 w-14 shadow-soft-md [&_svg]:size-6'
+        className='h-14 w-14 [&_svg]:size-6'
         aria-label={isOpen ? closeLabel : openLabel}
         title={isOpen ? closeLabel : openLabel}
         aria-expanded={isOpen}

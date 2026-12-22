@@ -162,7 +162,7 @@ export function ScreenplayBody({
       ) : (loadingScript || loadingChapters) && chapterScriptLines.length === 0 ? (
         <div className='flex-1 flex flex-col items-center justify-center text-center p-12 text-studio-ink-subtle'>
           <Spinner size='lg' tone='brand' className='mx-auto mb-3 flex w-fit' />
-          <p className='font-serif text-base text-studio-ink'>
+          <p className='text-base font-semibold text-studio-ink'>
             {t('writer.scriptEditor.loadingScript')}
           </p>
         </div>

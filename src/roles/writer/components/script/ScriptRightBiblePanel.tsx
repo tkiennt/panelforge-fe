@@ -31,6 +31,7 @@ import { visibleRevisionOptions } from './ChapterCastEntityCard';
 import { LucianPanelSelect } from './LucianPanelSelect';
 import { NewEraForm, type NewEraFormValues } from './NewEraForm';
 import { panelStageKey, type PanelStageCast, type PanelStageTarget } from './chapterCastStage';
+import { SCRIPT_TOOL_TILE, SCRIPT_TOOL_TONE } from './scriptToolTone';
 
 const getCategoryKey = (category?: BibleCategory): BibleCategoryKey =>
   toCategoryKey(category ?? 'Character');
@@ -199,20 +200,20 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
     <div
       id='right-panel-bible'
       data-testid='script-right-bible-panel'
-      className='flex-1 flex flex-col overflow-hidden bg-[#FBF9F4]'
+      className='flex-1 flex flex-col overflow-hidden bg-studio-paper-pure'
     >
       {/* Header bar */}
-      <div className='p-3 border-b border-studio-line-soft/80 bg-studio-paper-pure flex items-center justify-between select-none'>
+      <div className='px-4 py-3 border-b border-studio-line-soft flex items-center justify-between select-none'>
         <div className='flex items-center gap-2'>
-          <div className='w-7 h-7 rounded-lg bg-studio-accent-hover/10 text-studio-accent-hover flex items-center justify-center font-bold'>
-            <BookOpen className='w-4 h-4' />
+          <div className={`${SCRIPT_TOOL_TILE} ${SCRIPT_TOOL_TONE.bible.tile}`}>
+            <BookOpen aria-hidden='true' />
           </div>
-          <h3 className='font-headline-sm text-xs font-bold text-studio-ink'>{t('bible.title')}</h3>
+          <h3 className='text-sm font-bold text-studio-ink'>{t('bible.title')}</h3>
         </div>
         {onClose && (
           <button
             type='button'
-            className='p-1 text-studio-ink-subtle hover:text-studio-ink-muted hover:bg-studio-hover rounded transition-colors cursor-pointer'
+            className='p-1.5 text-studio-ink-muted hover:text-studio-ink hover:bg-studio-hover rounded-lg transition-colors cursor-pointer'
             onClick={onClose}
             title={t('common.close', 'Đóng')}
             aria-label={t('common.close', 'Đóng')}
@@ -223,8 +224,8 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
       </div>
 
       {/* Subtabs bar: Trong chương | Toàn bộ | Vault đầy đủ */}
-      <div className='p-2.5 border-b border-studio-line-soft/80 bg-[#FDFBF7] flex items-center justify-between gap-1 select-none'>
-        <div className='flex items-center gap-1 bg-studio-paper-warm p-0.5 rounded-lg border border-studio-line-soft/80'>
+      <div className='p-2.5 border-b border-studio-line-soft flex items-center justify-between gap-1 select-none'>
+        <div className='flex items-center gap-1'>
           <button
             type='button'
             id='bible-subtab-chapter'
@@ -255,7 +256,7 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
 
         <Link
           to={vaultUrl}
-          className='whitespace-nowrap px-1 py-1 rounded text-xs font-semibold text-studio-accent-hover hover:underline flex items-center gap-1'
+          className='whitespace-nowrap px-1 py-1 rounded text-xs font-semibold text-studio-accent-text hover:underline flex items-center gap-1'
         >
           <span>{t('collaboration.writerStudio.fullVaultLink', 'Vault đầy đủ')}</span>
           <ExternalLink className='w-3 h-3' />
@@ -268,7 +269,7 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
           <div className='space-y-2.5'>
             <div className='flex items-center justify-between px-0.5 select-none'>
               <span className='text-xs font-semibold text-studio-ink-muted flex items-center gap-1'>
-                <ShieldCheck className='w-3.5 h-3.5 text-studio-accent-hover' />
+                <ShieldCheck className='w-3.5 h-3.5 text-studio-accent-text' aria-hidden='true' />
                 <span>
                   {t('collaboration.writerStudio.charactersInChapter', {
                     count: shownCount,
@@ -282,14 +283,14 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
               <div className='space-y-1.5'>
                 <div className='flex items-center justify-between gap-2'>
                   <span className='text-xs font-semibold text-studio-ink-muted flex items-center gap-1'>
-                    <Layers className='w-3.5 h-3.5 text-studio-accent' aria-hidden='true' />
+                    <Layers className='w-3.5 h-3.5 text-studio-accent-text' aria-hidden='true' />
                     {t('production.cast.followingPanel', 'Panel đang theo dõi')}
                   </span>
                   {onOpenPanelStage && (
                     <button
                       type='button'
                       onClick={onOpenPanelStage}
-                      className='text-xs font-semibold text-studio-accent hover:underline cursor-pointer'
+                      className='text-xs font-semibold text-studio-accent-text hover:underline cursor-pointer'
                     >
                       {t('production.cast.setPanelStageBtn', 'Đặt theo Panel')}
                     </button>
@@ -503,7 +504,7 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
                                   <button
                                     type='button'
                                     onClick={() => setShowNewEraForId(entity.bibleEntryId)}
-                                    className='flex w-full items-center gap-1.5 rounded-lg px-2 py-1.5 text-left text-xs font-semibold text-studio-accent hover:bg-studio-paper-pure cursor-pointer'
+                                    className='flex w-full items-center gap-1.5 rounded-lg px-2 py-1.5 text-left text-xs font-semibold text-studio-accent-text hover:bg-studio-paper-pure cursor-pointer'
                                   >
                                     <Plus className='h-3.5 w-3.5 shrink-0' aria-hidden='true' />
                                     <span>
@@ -555,15 +556,15 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
                       type='button'
                       key={char.id}
                       onClick={() => onSelectEntity?.(char)}
-                      className='w-full text-left bg-studio-paper-pure border border-studio-line-soft/80 rounded-xl p-2.5 shadow-2xs hover:border-studio-accent-hover/40 transition-all relative overflow-hidden group cursor-pointer'
+                      className='w-full text-left bg-studio-paper-pure border border-studio-line-soft/80 rounded-xl p-2.5 hover:border-studio-accent-border transition-colors relative overflow-hidden group cursor-pointer'
                     >
                       <div className='flex items-start justify-between gap-2'>
                         <div className='flex items-center gap-2 min-w-0'>
-                          <div className='w-7 h-7 rounded-lg bg-stone-900 text-[#FAF9F5] flex items-center justify-center font-bold text-xs shrink-0'>
+                          <div className='w-7 h-7 rounded-lg bg-violet-600 text-white flex items-center justify-center font-bold text-xs shrink-0'>
                             {initials || 'CH'}
                           </div>
                           <div className='min-w-0'>
-                            <h4 className='font-headline-sm text-xs font-bold text-studio-ink leading-tight group-hover:text-studio-accent-hover transition-colors truncate'>
+                            <h4 className='font-headline-sm text-xs font-bold text-studio-ink leading-tight group-hover:text-studio-accent-text transition-colors truncate'>
                               <span>{char.name}</span>
                               <span className='font-normal text-studio-ink-subtle font-sans'>
                                 {' '}
@@ -593,7 +594,7 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
                         <div className='mt-2 pt-2 border-t border-studio-line-soft/60 text-xs text-studio-ink-muted space-y-1'>
                           <p className='line-clamp-2 leading-relaxed'>{char.description}</p>
                           <div className='flex items-center justify-between pt-0.5'>
-                            <span className='text-studio-accent-hover font-semibold text-xs flex items-center gap-0.5'>
+                            <span className='text-studio-accent-text font-semibold text-xs flex items-center gap-0.5'>
                               <span>{t('common.details', 'Chi tiết')}</span>
                               <ArrowRight className='w-3 h-3' />
                             </span>
@@ -628,7 +629,7 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
                     type='button'
                     key={crowd.id}
                     onClick={() => onSelectEntity?.(crowd)}
-                    className='w-full text-left bg-studio-paper-pure border border-studio-line-soft/80 rounded-lg p-2.5 space-y-1 hover:border-studio-accent-hover/30 transition-all cursor-pointer'
+                    className='w-full text-left bg-studio-paper-pure border border-studio-line-soft/80 rounded-lg p-2.5 space-y-1 hover:border-studio-accent-border transition-colors cursor-pointer'
                   >
                     <div className='flex items-center justify-between'>
                       <span className='font-headline-sm text-xs font-bold text-studio-ink'>
@@ -671,7 +672,7 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
                 {groupedAllEntries.flatMap(([category, entries]) => [
                   <li
                     key={`category-${category}`}
-                    className='px-2.5 pb-1 pt-3 text-xs font-semibold uppercase text-stone-500 first:pt-0'
+                    className='px-2.5 pb-1 pt-3 text-xs font-semibold text-studio-ink-subtle first:pt-0'
                   >
                     {t(`production.scriptBible.category.${category}`)}
                   </li>,

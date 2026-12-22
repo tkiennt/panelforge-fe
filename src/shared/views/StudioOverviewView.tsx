@@ -31,6 +31,7 @@ import {
   readCachedWorkspace,
   writeCachedWorkspace,
 } from '@/types/workspace';
+import { CreatePersonalSeriesModal } from './studio-overview/CreatePersonalSeriesModal';
 import { PersonalWorkspaceOverview } from './studio-overview/PersonalWorkspaceOverview';
 import { CollaborationInboxPanel } from '@/shared/features/series-collaboration/CollaborationInboxPanel';
 import { StudioGovernanceBar } from './studio-overview/StudioGovernanceBar';
@@ -513,7 +514,7 @@ export const StudioOverviewView: React.FC = () => {
     setEditSeriesTitle(s.title);
     setEditSeriesSynopsis(s.synopsis || '');
     setEditSeriesStoryArc(s.storyArc || '');
-    setEditSeriesGenre(s.genre || 'Action / Sci-Fi');
+    setEditSeriesGenre(s.genre);
     setEditSeriesFormat(s.format || 'MANGA');
     // Khớp enum BE ReadingDirection (0 RightToLeft, 1 LeftToRight); BE trả chuỗi tên enum.
     setEditSeriesDirection(
@@ -548,7 +549,7 @@ export const StudioOverviewView: React.FC = () => {
     try {
       const updated = await seriesService.updateSeries(editingSeries.id, {
         title: editSeriesTitle.trim(),
-        synopsis: editSeriesSynopsis.trim() === '' ? '' : editSeriesSynopsis.trim(),
+        synopsis: editSeriesSynopsis.trim() || null,
         storyArc: editSeriesStoryArc.trim() === '' ? '' : editSeriesStoryArc.trim(),
         genre: editSeriesGenre || undefined,
         format: editSeriesFormat || undefined,
@@ -819,8 +820,7 @@ export const StudioOverviewView: React.FC = () => {
       synopsis={newSeriesSynopsis}
       onSynopsisChange={setNewSeriesSynopsis}
       aiImageEnabled={newSeriesAiImage}
-      // COL-01: không gian viết riêng chỉ có chữ nên không có AI vẽ ảnh
-      onAiImageEnabledChange={isPersonal ? undefined : setNewSeriesAiImage}
+      onAiImageEnabledChange={setNewSeriesAiImage}
       creating={creatingSeries}
     />
   );
@@ -836,7 +836,20 @@ export const StudioOverviewView: React.FC = () => {
           loading={loading && !loadedOnce}
           onCreateSeries={() => setCreateSeriesModalOpen(true)}
         />
-        {createSeriesModal}
+        {createSeriesModalOpen && (
+          <CreatePersonalSeriesModal
+            workspaceId={activeWorkspace.id}
+            onClose={() => setCreateSeriesModalOpen(false)}
+            onCreated={(created) => {
+              setSeriesList((prev) => [created, ...prev]);
+              setCreateSeriesModalOpen(false);
+              void queryClient?.invalidateQueries({
+                queryKey: SERIES_QUERY_KEYS.all(activeWorkspace.id),
+              });
+              showToast(t('workspace.personal.createSeries.created'), created.title);
+            }}
+          />
+        )}
       </>
     );
   }
@@ -1033,7 +1046,9 @@ export const StudioOverviewView: React.FC = () => {
           onFormatChange={setEditSeriesFormat}
           direction={editSeriesDirection}
           onDirectionChange={setEditSeriesDirection}
-          directionLocked={(editingSeries?.chaptersCount ?? 0) > 0}
+          directionLocked={
+            editingSeries?.readingDirectionLocked ?? (editingSeries?.chaptersCount ?? 0) > 0
+          }
           readerLayout={editSeriesReaderLayout}
           onReaderLayoutChange={setEditSeriesReaderLayout}
           schedule={editSeriesSchedule}

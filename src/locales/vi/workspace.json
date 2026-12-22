@@ -111,7 +111,7 @@
       "overdue": "Quá hạn",
       "dueSoon": "Hạn {date}",
       "due": "Hạn {date}",
-      "noDue": "Chưa đặt hạn",
+      "noDue": "Chưa có hạn",
       "more": "Còn {count} việc khác trong Công việc của tôi",
       "error": "Không tải được danh sách việc.",
       "pageShort": "Trang",
@@ -568,8 +568,7 @@
       "viewsShort": "{count} lượt đọc",
       "appStripTitle": "PanelForge trên điện thoại",
       "appStripDesc": "Ứng dụng đọc truyện PanelForge cho di động đang được hoàn thiện. Bạn vẫn có thể đọc ngay trên trình duyệt.",
-      "appStripSoon": "Sắp ra mắt",
-      "creatorDescFree": "Mở Studio miễn phí, mời biên kịch, hoạ sĩ, người chèn chữ và biên tập viên cùng làm từng chương."
+      "appStripSoon": "Sắp ra mắt"
     },
     "layout": {
       "interfaceLanguage": "Ngôn ngữ giao diện",
@@ -797,13 +796,6 @@
       "confirm": "Mua gói",
       "cancel": "Huỷ",
       "reload": "Tải lại bảng giá",
-      "free": "Miễn phí",
-      "freeOnce": "Nhận một lần để mở Studio đầu tiên",
-      "useFree": "Dùng miễn phí",
-      "freeUsed": "Gói Miễn phí chỉ dùng để mở Studio đầu tiên.",
-      "confirmFreeTitle": "Nhận gói Miễn phí",
-      "confirmFreeDesc": "Không trừ tiền trong Ví. Bạn có quyền tạo Studio và nhận tài nguyên của gói. Mỗi tài khoản chỉ nhận một lần.",
-      "confirmFree": "Nhận gói",
       "maxStudios_one": "Mở {count} Studio",
       "maxStudios_other": "Mở tối đa {count} Studio"
     },
@@ -1078,6 +1070,7 @@
   "seriesModals": {
     "formatMangaB5": "Manga khổ B5",
     "formatWebtoon": "Webtoon",
+    "genreUnset": "Chưa chọn",
     "genreAction": "Hành động",
     "genreFantasy": "Giả tưởng",
     "genreMystery": "Trinh thám",
@@ -1450,11 +1443,11 @@
     "chipDoing": "Đang làm",
     "chipStart": "Bắt đầu",
     "chipReview": "Chờ duyệt",
-    "emptyFiltered": "Không có việc nào ở trạng thái này.",
+    "emptyFiltered": "Không có việc nào khớp bộ lọc.",
     "unreadTitle": "Thông báo chưa đọc",
     "myStudios": "Studio của tôi",
     "activeStudios": "Studio có việc",
-    "openCount": "{count} việc mở",
+    "openCount": "{count} việc chưa xong",
     "enterStudio": "Vào studio",
     "studiosLoadError": "Không tải được danh sách studio của bạn",
     "descriptionStudio": "Việc của bạn ở {name}, xếp theo hạn.",
@@ -1466,9 +1459,25 @@
       "dayCount": "{count} việc đến hạn",
       "title": "Lịch",
       "soon": "Trong 7 ngày",
-      "later": "Sau đó"
+      "later": "Sau 7 ngày",
+      "dueScript": "Hạn nộp kịch bản",
+      "dueStage": "Hạn {stage}",
+      "onDay": "Ngày {date}",
+      "moreDue": "Còn {count} việc nữa đến hạn",
+      "dueTranslation": "Hạn bản dịch"
     },
-    "needsYou": "{count} việc cần bạn"
+    "needsYou": "{count} việc cần bạn",
+    "titleStudio": "Việc ở {name}",
+    "responsible": "Bạn phụ trách {work} cho {count} series.",
+    "breadcrumb": "Vị trí hiện tại",
+    "responsibleWork": {
+      "WRITER": "kịch bản",
+      "ARTIST": "phần vẽ",
+      "LETTERER": "phần chữ",
+      "EDITOR": "phần duyệt",
+      "PRODUCER": "sản xuất"
+    },
+    "clearDeadline": "Bỏ lọc: {label}"
   },
   "contributorSeries": {
     "turn": {
@@ -1587,8 +1596,9 @@
       "overdue": "Quá hạn",
       "today": "Hôm nay",
       "week": "Trong 7 ngày",
-      "later": "Sau đó",
-      "none": "Chưa có hạn"
+      "later": "Sau 7 ngày",
+      "none": "Chưa có hạn",
+      "nearest": "Hạn gần nhất"
     },
     "state": {
       "rework": "Cần sửa",
@@ -1608,11 +1618,13 @@
       "review": "Duyệt",
       "view": "Xem",
       "openTranslation": "Mở bàn dịch",
-      "openBible": "Mở Bible"
+      "openBible": "Mở Bible",
+      "continueScript": "Viết tiếp",
+      "viewScript": "Xem kịch bản"
     },
     "bible": {
       "chip": "Bible",
-      "folded": "{count} việc Bible cần vẽ hoặc duyệt",
+      "folded": "{count} việc trong Series Bible",
       "kind": {
         "ArtistDesign": "Cần vẽ concept",
         "EditorLock": "Chờ khoá Canon",
@@ -1620,7 +1632,8 @@
         "GateBlock": "Bible chặn Gate 1"
       },
       "waitingChapters": "Chương chờ: {chapters}",
-      "reworkReason": "Lý do vẽ lại: {reason}"
+      "reworkReason": "Lý do vẽ lại: {reason}",
+      "foldedFlat": "Series Bible ({count} việc)"
     },
     "deadline": {
       "none": "Chưa có hạn",
@@ -1639,7 +1652,7 @@
     "view": {
       "label": "Chế độ xem",
       "list": "Danh sách",
-      "board": "Kanban"
+      "board": "Bảng"
     },
     "progress": {
       "title": "Tiến độ việc đang giao",
@@ -1659,14 +1672,19 @@
     "notes": {
       "show": "Xem ghi chú",
       "hide": "Ẩn ghi chú",
-      "brief": "Brief",
+      "brief": "Yêu cầu",
       "feedback": "Nhận xét gần nhất"
     },
-    "boardEmpty": "Trống",
+    "boardEmpty": "Không có việc",
     "taskCount": "{count} việc",
     "filter": {
       "label": "Lọc theo trạng thái",
-      "all": "Tất cả"
+      "all": "Tất cả",
+      "ready": "Có thể bắt đầu"
+    },
+    "script": {
+      "waitingReview": "Kịch bản đang chờ duyệt",
+      "inProgress": "Đang viết kịch bản"
     }
   },
   "editorOverview": {
@@ -1903,7 +1921,7 @@
       "waitingReviewSub": "việc đã nộp, chờ Editor",
       "dueSoon": "Chương sắp đến hạn",
       "dueSoonSub": "hạn phát hành trong 7 ngày",
-      "noDue": "{count} chương chưa đặt hạn"
+      "noDue": "{count} chương chưa có hạn"
     },
     "todos": {
       "panelTitle": "Cần bạn làm",
@@ -2041,7 +2059,7 @@
       "bandLabel": "Tóm tắt hạn chương",
       "bandOverdue": "Chương trễ hạn",
       "bandDueSoon": "Đến hạn trong 7 ngày",
-      "bandNoDue": "Chưa đặt hạn",
+      "bandNoDue": "Chưa có hạn",
       "bandOnTrack": "Còn trong hạn",
       "bandOfActive": "{value} trên {max} chương chưa xuất bản"
     },
@@ -2537,7 +2555,7 @@
       "assignee": "Người làm",
       "reviewer": "Người duyệt",
       "due": "Hạn",
-      "noDue": "Chưa đặt hạn",
+      "noDue": "Chưa có hạn",
       "openCr": "Yêu cầu sửa",
       "awaiting": "Đang chờ công đoạn",
       "outdatedNotice": "Đầu vào của ô này đã thay đổi sau khi giao việc.",
@@ -2622,7 +2640,14 @@
     "open": "Mở không gian viết riêng",
     "title": "Không gian viết riêng",
     "desc": "Viết Series, cốt truyện, Bible và kịch bản một mình. Khi sẵn sàng, đề nghị hợp tác với một Studio.",
-    "newSeries": "Tạo Series",
+    "newSeries": "Tạo series",
+    "createSeries": {
+      "name": "Tên series",
+      "namePlaceholder": "vd: Ánh trăng cuối phố",
+      "nameRequired": "Nhập tên series.",
+      "synopsis": "Tóm tắt (không bắt buộc)",
+      "created": "Đã tạo series"
+    },
     "seriesTitle": "Series của tôi",
     "emptyTitle": "Chưa có Series nào",
     "emptyDesc": "Tạo Series đầu tiên để bắt đầu viết.",

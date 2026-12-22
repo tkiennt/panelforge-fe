@@ -41,7 +41,7 @@ export const EditSeriesBasicsDialog: React.FC<{
     try {
       await seriesService.updateSeries(series.id, {
         title: title.trim(),
-        synopsis: synopsis.trim(),
+        synopsis: synopsis.trim() || null,
         storyArc: series.storyArc ?? undefined,
         genre: series.genre,
         format: series.format,

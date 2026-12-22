@@ -26,6 +26,7 @@ import { ScriptVersionDiff } from '@/shared/features/script-versions/ScriptVersi
 import type { VersionCommentKind } from '@/shared/features/script-review/versionCommentFilter';
 import { EMPTY_BASE, WORKING_COPY, shortHash } from '@/shared/features/script-versions/versionDiff';
 import { Badge, Button, Spinner, useClientPagination } from '@/shared/ui';
+import { SCRIPT_TOOL_TILE, SCRIPT_TOOL_TONE } from '../scriptToolTone';
 
 const VERSION_CHUNK = 20;
 
@@ -162,15 +163,15 @@ export const ScriptVersionsDrawer: React.FC<ScriptVersionsDrawerProps> = ({
   return (
     <div
       data-testid='script-versions-drawer'
-      className='flex h-full w-full shrink-0 flex-col border-l border-studio-line bg-studio-paper-card shadow-lg md:w-96 xl:w-[460px] 2xl:w-[520px]'
+      className='flex h-full w-full shrink-0 flex-col border-l border-studio-line bg-studio-paper-pure md:w-96 xl:w-[460px] 2xl:w-[520px]'
     >
-      <div className='flex items-center justify-between gap-3 border-b border-studio-line bg-studio-paper-warm p-4'>
+      <div className='flex items-center justify-between gap-3 border-b border-studio-line-soft px-4 py-3'>
         <div className='flex min-w-0 items-center gap-2.5'>
-          <div className='shrink-0 rounded-xl border border-studio-accent/20 bg-studio-accent-soft p-2 text-studio-accent-text'>
-            <History className='h-4 w-4' />
+          <div className={`${SCRIPT_TOOL_TILE} ${SCRIPT_TOOL_TONE.versions.tile}`}>
+            <History aria-hidden='true' />
           </div>
           <div className='min-w-0'>
-            <h3 className='truncate font-serif text-sm font-bold text-studio-ink'>
+            <h3 className='truncate text-sm font-bold text-studio-ink'>
               {t('scriptStudio.versions.title')}
             </h3>
           </div>
@@ -179,7 +180,7 @@ export const ScriptVersionsDrawer: React.FC<ScriptVersionsDrawerProps> = ({
           type='button'
           onClick={onClose}
           aria-label={t('scriptStudio.versions.close')}
-          className='cursor-pointer rounded-lg p-1.5 text-studio-ink-muted transition-colors hover:bg-studio-paper hover:text-studio-ink'
+          className='cursor-pointer rounded-lg p-1.5 text-studio-ink-muted transition-colors hover:bg-studio-hover hover:text-studio-ink'
         >
           <X className='h-4 w-4' />
         </button>

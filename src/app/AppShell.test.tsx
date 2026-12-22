@@ -579,6 +579,15 @@ describe('AppShell Component', () => {
     expect(localStorage.getItem('pf.sidebar.theme')).toBe('ocean');
   });
 
+  it('danh sách studio dùng cùng theme sidebar với Tổng quan', () => {
+    localStorage.clear();
+    renderInRouter(
+      { name: 'Brian Writer', role: 'USER', avatarInitials: 'BW' } as CurrentUser,
+      '/workspaces',
+    );
+    expect(screen.getByTestId('app-shell-sidebar')).toHaveAttribute('data-sb-theme', 'ink');
+  });
+
   it('không còn hiển thị chữ AI: Sẵn sàng và nút Export trên navbar header', () => {
     const producerUser: CurrentUser = {
       name: 'Phạm Nhà Sản Xuất',

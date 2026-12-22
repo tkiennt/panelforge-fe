@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { X } from 'lucide-react';
+import { GitCompareArrows, X } from 'lucide-react';
 import { ScriptReviewSidePanel } from '@/shared/features/script-review/ScriptReviewSidePanel';
 import {
   filterCommentsByVersion,
@@ -9,6 +9,7 @@ import { ScriptVersionDiff } from '@/shared/features/script-versions/ScriptVersi
 import { ScriptRightBiblePanel } from '../../components/script/ScriptRightBiblePanel';
 import { PanelStageModal } from '../../components/script/PanelStageModal';
 import { ScriptVersionsDrawer } from '../../components/script/versions/ScriptVersionsDrawer';
+import { SCRIPT_TOOL_TILE, SCRIPT_TOOL_TONE } from '../../components/script/scriptToolTone';
 import type { SelectedChapterScriptInfo } from './useChapterScriptInfo';
 import type { ScriptVersions } from './useScriptVersions';
 import type { ScriptComments } from './useScriptComments';
@@ -207,14 +208,17 @@ export function ScriptSidePanels({
           className='w-96 border-l border-studio-line-soft/80 bg-studio-raised flex flex-col shrink-0 h-full z-20 overflow-y-auto'
         >
           <div className='flex items-center justify-between px-4 py-3 border-b border-studio-line-soft shrink-0'>
-            <span className='text-xs font-bold text-studio-ink'>
+            <span className='flex items-center gap-2 text-sm font-bold text-studio-ink'>
+              <span className={`${SCRIPT_TOOL_TILE} ${SCRIPT_TOOL_TONE.changes.tile}`}>
+                <GitCompareArrows aria-hidden='true' />
+              </span>
               {tReview('scriptReview.tabs.versions')}
             </span>
             <button
               type='button'
               onClick={() => setActiveRightDrawer(null)}
               aria-label={t('writer.scriptEditor.close')}
-              className='p-1 rounded hover:bg-studio-hover text-studio-ink-subtle cursor-pointer'
+              className='p-1.5 rounded-lg hover:bg-studio-hover text-studio-ink-muted cursor-pointer'
             >
               <X className='w-4 h-4' />
             </button>
