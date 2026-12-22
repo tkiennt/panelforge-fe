@@ -429,6 +429,13 @@ describe('Producer Routes & Redirects (prod-01)', () => {
       expect(screen.getByTestId('focus-workspace-layout')).toBeInTheDocument();
 
       fireEvent.click(screen.getByTestId('focus-series-link'));
+      // Spec V3 §13: Writer về Tổng quan series; vai khác về chương vừa mở.
+      if (role === 'WRITER') {
+        expect(
+          await screen.findByTestId('contributor-series-overview', {}, routeWait),
+        ).toBeInTheDocument();
+        return;
+      }
       expect(await selectedChapterRadio()).toBeInTheDocument();
     },
     35_000,

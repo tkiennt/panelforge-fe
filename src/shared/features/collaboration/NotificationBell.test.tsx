@@ -11,7 +11,7 @@ import { seriesService } from '@/services/series.service';
 import { workspaceService } from '@/services/workspace.service';
 import type { ComponentProps } from 'react';
 import { NotificationBell } from './NotificationBell';
-import { getNotificationBadge } from './notificationBadge';
+import { getNotificationBadge, resolveNotificationTargetPath } from './notificationBadge';
 import { formatRelativeTime } from './collaborationRules';
 
 vi.mock('@/services/notification.service', () => ({
@@ -37,6 +37,7 @@ vi.mock('@/services/assignment.service', () => ({
 vi.mock('@/services/workspace.service', () => ({
   workspaceService: {
     getPendingInvitations: vi.fn(),
+    getMyWorkspaces: vi.fn(),
   },
 }));
 
@@ -1044,4 +1045,17 @@ describe('NotificationBell — thông báo của studio khác (TASK-42.6 #3, pla
       expect(screen.getByTestId('location').textContent).not.toContain('ai-images');
     },
   );
+});
+
+describe('resolveNotificationTargetPath — hợp tác (COL-05)', () => {
+  it('đề nghị bị từ chối mở nguyên tác ở không gian viết riêng', async () => {
+    vi.mocked(workspaceService.getMyWorkspaces).mockResolvedValue([
+      { id: 'ws-own', kind: 'Personal' },
+    ] as never);
+    await expect(
+      resolveNotificationTargetPath(
+        notification({ type: 'CollaborationDeclined', seriesId: 'se-1', chapterId: null }),
+      ),
+    ).resolves.toBe('/workspaces/ws-own/series/se-1/overview');
+  });
 });

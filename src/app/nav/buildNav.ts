@@ -10,7 +10,6 @@ import {
   Kanban,
   Layers,
   LayoutDashboard,
-  PenLine,
   Plus,
   Settings,
   Tag,
@@ -20,7 +19,6 @@ import {
 import type { SidebarNavItem } from '../AppShellSidebar';
 import {
   buildChapterProductionUrl,
-  buildScriptEditorUrl,
   buildEditorReviewQueueUrl,
   buildSeriesOverviewUrl,
   buildSeriesPath,
@@ -43,7 +41,6 @@ export type NavItemId =
   | 'overview'
   | 'writerDashboard'
   | 'myWork'
-  | 'personalSpace'
   | 'taskBoard'
   | 'schedule'
   | 'people'
@@ -103,8 +100,6 @@ export interface BuildNavInput {
   studios?: NavStudioRef[];
   /** Cấp `account`: Writer có dashboard riêng; `withOtherRoles` khi tài khoản còn vai sản xuất khác. */
   writer?: { withOtherRoles: boolean };
-  /** Cấp `account`: không gian viết riêng của người xem, nếu đã mở. Không tính là studio. */
-  personalWorkspaceId?: string;
   /** Cấp `account`, chưa thuộc studio nào: mở thẳng hộp tạo studio thay vì trang gói. */
   canCreateStudio?: boolean;
   /**
@@ -115,15 +110,14 @@ export interface BuildNavInput {
   /** Đích "Sản xuất chương" khi nơi gọi đã chọn sẵn chương mặc định. */
   productionHref?: string;
   /**
-   * COL-01: không gian viết riêng chỉ có chữ: bỏ Bảng việc, Lịch, Sản xuất chương, Đọc series,
-   * Ê-kíp và Doanh thu; còn Tổng quan, Kịch bản và Bible.
+   * COL-01: không gian viết riêng chỉ có chữ: bỏ Bảng việc, Lịch, Đọc series, Ê-kíp và Doanh thu.
    */
   personal?: boolean;
 }
 
 const CREATOR_ROLES: NavRole[] = ['WRITER', 'ARTIST', 'LETTERER', 'MEMBER'];
-/** Q6 (Kiên 05/12): vai sáng tác đã được gán đều đọc được chương đã duyệt. */
-const READER_ROLES: NavRole[] = ['WRITER', 'ARTIST', 'LETTERER'];
+/** Q6 (Kiên 05/12): vai sáng tác đã được gán đều đọc được chương đã duyệt; Writer có menu riêng. */
+const READER_ROLES: NavRole[] = ['ARTIST', 'LETTERER'];
 
 export const isNavRole = (role: string): role is NavRole =>
   (
@@ -211,16 +205,6 @@ const accountNav = (input: BuildNavInput): NavSection[] => {
               },
             ]
           : []),
-        ...(input.personalWorkspaceId
-          ? [
-              {
-                id: 'personalSpace' as const,
-                icon: PenLine,
-                label: t('navigation.nav.items.personalSpace'),
-                href: buildStudioOverviewUrl(input.personalWorkspaceId),
-              },
-            ]
-          : []),
         {
           id: 'notifications',
           icon: Bell,
@@ -229,7 +213,10 @@ const accountNav = (input: BuildNavInput): NavSection[] => {
         },
       ],
     },
-    { section: t('navigation.nav.groups.studio'), items: studioItems },
+    // Spec V3 §13: với người chỉ làm Writer, Studio là nhãn và bộ lọc trên `/writer`.
+    ...(input.writer && !input.writer.withOtherRoles
+      ? []
+      : [{ section: t('navigation.nav.groups.studio'), items: studioItems }]),
     {
       section: t('navigation.nav.groups.account'),
       items: [
@@ -380,7 +367,10 @@ const seriesNav = (input: BuildNavInput): NavSection[] => {
   // RDS-V01: ba tab của SeriesHeader là route con, cùng giữ mục Tổng quan Series sáng.
   const isSeriesTabPath = [overviewPath, series('script-pool'), series('story')].includes(pathname);
 
-  if (input.personal) {
+  // Writer (spec V3 §13): Series → Soạn kịch bản. Chương mở từ Tổng quan series, nên mọi màn khác
+  // của series (kho, cốt truyện, trình soạn, sản xuất, góp ý) đều sáng mục này.
+  if (role === 'WRITER' || input.personal) {
+    const resourcePaths = [series('bible'), series('read')];
     return [
       {
         section: t('navigation.nav.groups.seriesResources'),
@@ -390,16 +380,8 @@ const seriesNav = (input: BuildNavInput): NavSection[] => {
             icon: LayoutDashboard,
             label: t('navigation.nav.items.seriesOverview'),
             href: overviewPath,
-            isActive: isSeriesTabPath,
-          },
-          {
-            id: 'script',
-            icon: FileText,
-            label: t('navigation.nav.items.script'),
-            href: input.chapterId
-              ? buildScriptEditorUrl(ws, sid, { chapterId: input.chapterId })
-              : series('script'),
-            isActive: pathname.startsWith(series('script')),
+            isActive: !resourcePaths.some((path) => pathname.startsWith(path)),
+            badge: alertCount(counts.myWork),
           },
           {
             id: 'bible',
@@ -408,6 +390,16 @@ const seriesNav = (input: BuildNavInput): NavSection[] => {
             href: series('bible'),
             isActive: pathname.startsWith(series('bible')),
           },
+          ...(input.personal
+            ? []
+            : [
+                {
+                  id: 'readSeries' as const,
+                  icon: BookOpen,
+                  label: t('navigation.nav.items.readSeries'),
+                  href: series('read'),
+                },
+              ]),
         ],
       },
     ];
@@ -446,8 +438,7 @@ const seriesNav = (input: BuildNavInput): NavSection[] => {
     ];
   }
   const isCreator = CREATOR_ROLES.includes(role);
-  const isCreatorOverview = role === 'WRITER' || role === 'ARTIST' || role === 'LETTERER';
-  const isWriter = role === 'WRITER';
+  const isCreatorOverview = role === 'ARTIST' || role === 'LETTERER';
   const sections: NavSection[] = [];
 
   // CỦA TÔI: hàng việc của người xem trong series (Producer quản lý cả series nên không có nhóm này).
@@ -573,16 +564,11 @@ const seriesNav = (input: BuildNavInput): NavSection[] => {
       id: 'script',
       icon: FileText,
       label: t('navigation.nav.items.script'),
-      // Mở đúng chương đang xem; Writer vào thẳng trình soạn.
-      href: isWriter
-        ? input.chapterId
-          ? buildScriptEditorUrl(ws, sid, { chapterId: input.chapterId })
-          : series('script')
-        : buildChapterProductionUrl(ws, sid, { chapterId: input.chapterId, tab: 'script' }),
+      // Mở đúng chương đang xem.
+      href: buildChapterProductionUrl(ws, sid, { chapterId: input.chapterId, tab: 'script' }),
       isActive: onScript || onScriptTab,
-      ...(isWriter
-        ? {}
-        : { readOnly: true, tooltip: t('navigation.sidebar.scriptReadOnlyTooltip') }),
+      readOnly: true,
+      tooltip: t('navigation.sidebar.scriptReadOnlyTooltip'),
     });
   }
   const productionSection: NavSection = {
@@ -609,22 +595,20 @@ export const buildNav = (input: BuildNavInput): NavSection[] =>
       ? seriesNav(input)
       : studioNav(input);
 
-/** Nút quay lại đầu sidebar: luôn lên đúng một cấp. */
+/** Nút quay lại đầu sidebar: luôn lên đúng một cấp. Writer không có tầng Studio nên về `/writer`. */
 export const buildBackLink = (
   workspaceId: string | undefined,
   seriesId: string | undefined,
   t: (key: string) => string,
-  personal = false,
+  toWriter = false,
 ): { href: string; label: string } =>
-  workspaceId && seriesId
-    ? {
-        href: buildStudioOverviewUrl(workspaceId),
-        label: t(
-          personal ? 'navigation.nav.items.personalSpace' : 'navigation.nav.back.studioOverview',
-        ),
-      }
-    : personal
-      ? { href: '/writer', label: t('navigation.nav.items.myOverview') }
+  toWriter
+    ? { href: '/writer', label: t('navigation.nav.items.myOverview') }
+    : workspaceId && seriesId
+      ? {
+          href: buildStudioOverviewUrl(workspaceId),
+          label: t('navigation.nav.back.studioOverview'),
+        }
       : { href: '/workspaces', label: t('navigation.nav.back.allStudios') };
 
 /**

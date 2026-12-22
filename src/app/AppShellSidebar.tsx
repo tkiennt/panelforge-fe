@@ -80,8 +80,8 @@ export interface AppShellSidebarProps {
   } | null;
   workspaceId?: string;
   seriesId?: string;
-  /** Không gian viết riêng: không phải studio, nên lối về không dẫn tới danh sách studio. */
-  personal?: boolean;
+  /** Writer không có tầng Studio: lối về dẫn tới `/writer` (spec V3 §13). */
+  backToWriter?: boolean;
   navSections: Array<{
     section: string;
     items: SidebarNavItem[];
@@ -186,7 +186,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
   activeSeries,
   workspaceId,
   seriesId,
-  personal = false,
+  backToWriter = false,
   navSections,
   handleNavClick,
   renderBadge,
@@ -493,12 +493,12 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
   const colorModeIcons: Record<ColorMode, typeof Sun> = { light: Sun, dark: Moon, system: Monitor };
   const profileSettingsLabel = t('navigation.sidebar.profileAndSettings', 'Hồ sơ & cài đặt');
   const logoutLabel = t('navigation.menu.logout', 'Đăng xuất');
-  // Lối về luôn lên đúng một cấp: series → tổng quan studio, studio → tất cả studio (plan 17 §3.7).
+  // Lối về lên đúng một cấp (plan 17 §3.7); Writer trong series về `/writer`.
   const { href: backToStudioHref, label: backLabel } = buildBackLink(
     workspaceId,
     seriesId,
     t,
-    personal,
+    backToWriter,
   );
   // Tiêu đề đầu sidebar: tên series khi ở trong series, còn lại là tên studio.
   const contextTitle = seriesId

@@ -1,7 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, within, act } from '@testing-library/react';
-import { MemoryRouter, Routes, Route } from 'react-router-dom';
+import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AppShell, CurrentUser } from './AppShell';
 import { I18nProvider } from '@/lib/i18n';
@@ -21,6 +21,12 @@ vi.mock('@/services/series.service', () => ({
 vi.mock('@/shared/features/collaboration/NotificationBell', () => ({
   NotificationBell: () => <div data-testid='notification-bell' />,
 }));
+
+const Content = () => (
+  <div data-testid='outlet-content' data-path={useLocation().pathname}>
+    Content
+  </div>
+);
 
 describe('AppShell Component', () => {
   beforeEach(() => {
@@ -49,7 +55,7 @@ describe('AppShell Component', () => {
                 path='/workspaces/:workspaceId/series/:seriesId/*'
                 element={
                   <AppShell currentUser={user} {...props}>
-                    <div data-testid='outlet-content'>Content</div>
+                    <Content />
                   </AppShell>
                 }
               />
@@ -57,7 +63,7 @@ describe('AppShell Component', () => {
                 path='/workspaces/:workspaceId/*'
                 element={
                   <AppShell currentUser={user} {...props}>
-                    <div data-testid='outlet-content'>Content</div>
+                    <Content />
                   </AppShell>
                 }
               />
@@ -65,7 +71,7 @@ describe('AppShell Component', () => {
                 path='/*'
                 element={
                   <AppShell currentUser={user} {...props}>
-                    <div data-testid='outlet-content'>Content</div>
+                    <Content />
                   </AppShell>
                 }
               />
@@ -128,7 +134,7 @@ describe('AppShell Component', () => {
     expect(screen.queryByText('Bàn vẽ Khung tranh')).not.toBeInTheDocument();
   });
 
-  it('vai trò WRITER có mục kịch bản và điều hướng công việc trong series', () => {
+  it('vai trò WRITER trong series: chỉ mục của Series, nút quay lại về /writer (spec V3 §13)', () => {
     const writerUser: CurrentUser = {
       name: 'Trần Văn Kịch Bản',
       role: 'USER',
@@ -139,15 +145,8 @@ describe('AppShell Component', () => {
 
     renderInRouter(writerUser, '/workspaces/ws-1/series/ser-1/my-work');
 
-    expect(screen.getByRole('link', { name: 'Kịch bản' })).toHaveAttribute(
-      'href',
-      expect.stringContaining('/workspaces/ws-1/series/ser-1/script'),
-    );
-    // Cùng khung SẢN XUẤT với Artist/Letterer: Sản xuất chương rồi Kịch bản.
-    expect(screen.getByRole('link', { name: 'Sản xuất chương' })).toHaveAttribute(
-      'href',
-      expect.stringContaining('/workspaces/ws-1/series/ser-1/production'),
-    );
+    expect(screen.queryByRole('link', { name: 'Kịch bản' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Sản xuất chương' })).not.toBeInTheDocument();
     expect(screen.getByText('Đọc bộ truyện')).toBeInTheDocument();
     expect(screen.getByText('Series Bible')).toBeInTheDocument();
     expect(
@@ -159,9 +158,11 @@ describe('AppShell Component', () => {
     );
     expect(screen.queryByText('Bàn vẽ Khung tranh')).not.toBeInTheDocument();
     expect(screen.queryByText('Chèn chữ & Bóng thoại')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('sidebar-workspace-switcher'));
+    expect(screen.getByTestId('outlet-content')).toHaveAttribute('data-path', '/writer');
   });
 
-  it.each(['WRITER', 'ARTIST', 'LETTERER'] as const)(
+  it.each(['ARTIST', 'LETTERER'] as const)(
     'hiển thị lịch hạn lọc theo series và quay lại việc của tôi cho %s',
     (workspaceRole) => {
       renderInRouter(

@@ -94,14 +94,7 @@ describe('buildNav · cấp series', () => {
         ['production', ['chapterProduction']],
       ],
     ],
-    [
-      'WRITER',
-      [
-        ['mine', ['seriesOverview', 'schedule']],
-        ['production', ['chapterProduction', 'script']],
-        ['seriesResources', ['bible', 'readSeries']],
-      ],
-    ],
+    ['WRITER', [['seriesResources', ['seriesOverview', 'bible', 'readSeries']]]],
     [
       'ARTIST',
       [
@@ -157,7 +150,6 @@ describe('buildNav · cấp series', () => {
     const artist = series('ARTIST', { pathname: `/workspaces/${ws}/series/${sid}/artist` });
     expect(item(artist, 'chapterProduction')?.isActive).toBe(true);
     expect(item(artist, 'script')?.readOnly).toBe(true);
-    expect(item(series('WRITER'), 'script')?.readOnly).toBeUndefined();
   });
 
   it.each(['PRODUCER', 'EDITOR', 'WRITER', 'ARTIST'] as const)(
@@ -298,10 +290,15 @@ describe('buildNav · cấp 1 (account)', () => {
     expect(item(multi, 'myWork')).toMatchObject({ isActive: true, badge: { count: 5 } });
   });
 
-  it('không gian viết riêng nằm ở CỦA TÔI, không tính là studio', () => {
-    expect(ids(account({ personalWorkspaceId: 'p' })).slice(0, 2)).toEqual([
-      ['mine', ['myWork', 'personalSpace', 'notifications']],
-      ['studio', ['allStudios', 'openStudio']],
+  it('spec V3 §13: người chỉ làm Writer không có nhóm STUDIO; còn vai khác thì có', () => {
+    const studios = [{ id: 'a', name: 'Kodansha' }];
+    expect(ids(account({ studios, writer: { withOtherRoles: false } }))).toEqual([
+      ['mine', ['writerDashboard', 'notifications']],
+      ['account', ['profile']],
+    ]);
+    expect(ids(account({ studios, writer: { withOtherRoles: true } }))[1]).toEqual([
+      'studio',
+      ['allStudios', 'studio:a'],
     ]);
   });
 
@@ -363,30 +360,35 @@ describe('buildNav · badge Bible (TASK-44.4)', () => {
     expect(item(onTab, 'script')).toMatchObject({ isActive: true });
     expect(item(onTab, 'script')?.href).toContain('chapter=c7');
     expect(item(onTab, 'chapterProduction')?.isActive).toBe(false);
-    expect(item(series('WRITER', { chapterId: 'c3' }), 'script')?.href).toBe(
-      `/workspaces/${ws}/series/${sid}/script/editor?chapterId=c3`,
-    );
   });
 });
 
-describe('buildNav · không gian viết riêng (COL-01)', () => {
-  it('cấp studio: chỉ còn Tổng quan và nhóm SERIES, không Bảng việc, Lịch hay quản trị', () => {
-    expect(
-      ids(studio('WRITER', { personal: true, series: [{ id: sid, title: 'Đèn Lồng' }] })),
-    ).toEqual([
-      ['mine', ['overview']],
-      ['series', [`series:${sid}`]],
+describe('buildNav · Writer trong series (spec V3 §13)', () => {
+  it('không gian viết riêng: chỉ Tổng quan series và Bible', () => {
+    expect(ids(series('WRITER', { personal: true }))).toEqual([
+      ['seriesResources', ['seriesOverview', 'bible']],
     ]);
   });
 
-  it('lối về không dẫn tới danh sách studio', () => {
-    expect(buildBackLink(ws, undefined, t, true).href).toBe('/writer');
-    expect(buildBackLink(ws, sid, t, true).label).toBe('navigation.nav.items.personalSpace');
+  it.each(['overview', 'story', 'script-pool', 'script/editor', 'production', 'my-work'])(
+    '%s sáng Tổng quan series',
+    (path) => {
+      const nav = series('WRITER', { pathname: `/workspaces/${ws}/series/${sid}/${path}` });
+      expect(nav.flatMap((x) => x.items).filter((x) => x.isActive)).toMatchObject([
+        { id: 'seriesOverview' },
+      ]);
+    },
+  );
+
+  it.each(['bible', 'read'])('%s không sáng Tổng quan series', (path) => {
+    const nav = series('WRITER', { pathname: `/workspaces/${ws}/series/${sid}/${path}` });
+    expect(item(nav, 'seriesOverview')?.isActive).toBe(false);
   });
 
-  it('cấp series: Tổng quan series, Kịch bản, Bible; ẩn Sản xuất chương, Lịch, Đọc series', () => {
-    const sections = series('WRITER', { personal: true, chapterId: 'ch-1' });
-    expect(ids(sections)).toEqual([['seriesResources', ['seriesOverview', 'script', 'bible']]]);
-    expect(item(sections, 'script')?.href).toContain('chapterId=ch-1');
+  it('lối về của Writer là dashboard, không qua Studio', () => {
+    expect(buildBackLink(ws, sid, t, true)).toEqual({
+      href: '/writer',
+      label: 'navigation.nav.items.myOverview',
+    });
   });
 });

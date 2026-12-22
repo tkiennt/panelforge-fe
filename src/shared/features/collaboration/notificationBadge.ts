@@ -232,17 +232,17 @@ const CREATOR_ROLES = new Set<WorkspaceRole>(['WRITER', 'ARTIST', 'LETTERER']);
  */
 export async function resolveNotificationTargetPath(n: NotificationDto): Promise<string> {
   // COL-05: đề nghị hợp tác gắn Series viết riêng của Writer, Producer không xem được Series đó.
-  // Producer mở Tổng quan studio (hộp đề nghị), Writer mở không gian viết riêng (danh sách đề nghị).
-  if (
-    n.type === 'CollaborationProposed' ||
-    n.type === 'CollaborationDeclined' ||
-    n.type === 'CollaborationAccepted'
-  ) {
+  // Producer mở Tổng quan studio (hộp đề nghị), Writer mở nguyên tác (lý do từ chối). Được chấp nhận
+  // thì thông báo mang Series ở Studio, đi theo nhánh chung bên dưới.
+  if (n.type === 'CollaborationProposed' || n.type === 'CollaborationDeclined') {
     const list = await workspaceService.getMyWorkspaces();
     const target = list.find((ws) =>
       n.type === 'CollaborationProposed' ? isWorkspaceProducer(ws) : isPersonalWorkspace(ws),
     );
-    return target ? buildStudioOverviewUrl(target.id) : '/workspaces';
+    if (!target) return '/workspaces';
+    return n.type === 'CollaborationDeclined' && n.seriesId
+      ? buildSeriesOverviewUrl(target.id, n.seriesId)
+      : buildStudioOverviewUrl(target.id);
   }
   const target = await resolveTarget(n);
   if (!target) return '/my-work';

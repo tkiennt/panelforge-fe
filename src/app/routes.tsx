@@ -35,6 +35,7 @@ import {
   toSeriesSubPath,
   toStudioBoard,
   toStudioHome,
+  toWriterScript,
   useEffectiveRole,
   type RouteRoleProps,
 } from './legacyRedirectTargets';
@@ -149,6 +150,13 @@ const StudioHome: React.FC<
       />
     );
   }
+  if (role === 'WRITER') {
+    return (
+      <WriterStudioGate>
+        <StudioOverviewView />
+      </WriterStudioGate>
+    );
+  }
   return <StudioOverviewView />;
 };
 
@@ -173,7 +181,7 @@ const ChapterProductionView = lazy(() =>
 
 import { useAccountSeries, useAccountWorkspaces } from '@/hooks/queries/useWorkspaces';
 import { useMyTodos } from '@/shared/features/my-todos/useMyTodos';
-import { hasNonWriterWork } from '@/types/workspace';
+import { hasNonWriterWork, isPersonalWorkspace } from '@/types/workspace';
 const StudioOverviewView = lazy(() =>
   import('@/shared/views/StudioOverviewView').then((m) => ({ default: m.StudioOverviewView })),
 );
@@ -318,13 +326,12 @@ const WriterDashboardView = lazy(() =>
     default: m.WriterDashboardView,
   })),
 );
-/** `/my-work` xuyên studio. Người chỉ làm Writer có dashboard riêng nên link cũ chuyển sang đó. */
-const AccountMyWork: React.FC = () => {
-  const { search } = useLocation();
+/** Tài khoản chỉ làm Writer; `undefined` khi dữ liệu chưa đủ để kết luận. */
+const useOnlyWriter = (): boolean | undefined => {
   const workspaces = useAccountWorkspaces();
   const series = useAccountSeries();
   const work = useMyTodos();
-  if (workspaces.isLoading || series.isLoading || work.isLoading) return <RouteFallback />;
+  if (workspaces.isLoading || series.isLoading || work.isLoading) return undefined;
   const onlyWriter =
     Boolean(workspaces.data?.length && series.data) &&
     !work.isError &&
@@ -334,8 +341,44 @@ const AccountMyWork: React.FC = () => {
     onlyWriter &&
     [workspaces, series, work.workQuery, work.editionQuery].some((query) => query.isFetching)
   )
-    return <RouteFallback />;
+    return undefined;
+  return onlyWriter;
+};
+/** `/my-work` xuyên studio. Người chỉ làm Writer có dashboard riêng nên link cũ chuyển sang đó. */
+const AccountMyWork: React.FC = () => {
+  const { search } = useLocation();
+  const onlyWriter = useOnlyWriter();
+  if (onlyWriter === undefined) return <RouteFallback />;
   return onlyWriter ? <Navigate to={`/writer${search}`} replace /> : <MyWorkHubView />;
+};
+/**
+ * Spec V3 §13: Writer không có tầng Studio. Trang cấp studio của người chỉ làm Writer, và của không
+ * gian viết riêng, chuyển về `/writer`; tài khoản còn vai khác vẫn mở trang của Studio.
+ */
+const WriterStudioGate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { workspaceId = '' } = useParams();
+  const { search } = useLocation();
+  const { data: workspaces, isFetching } = useAccountWorkspaces();
+  const onlyWriter = useOnlyWriter();
+  const workspace = workspaces?.find((ws) => ws.id === workspaceId);
+  if (isPersonalWorkspace(workspace)) return <Navigate to='/writer' replace />;
+  // Không gian vừa tạo chưa có trong cache: chờ tải lại rồi mới biết loại.
+  if (onlyWriter === undefined || (!workspace && isFetching)) return <RouteFallback />;
+  if (!onlyWriter) return <>{children}</>;
+  const next = new URLSearchParams(search);
+  next.set('studio', workspaceId);
+  return <Navigate to={`/writer?${next}`} replace />;
+};
+/** Không gian viết riêng không có sản xuất (COL-01): khung chương chuyển sang trình soạn. */
+const WriterProduction: React.FC<RouteRoleProps> = (roleProps) => {
+  const { workspaceId } = useParams();
+  const { data: workspaces, isLoading } = useAccountWorkspaces();
+  if (isLoading) return <RouteFallback />;
+  return isPersonalWorkspace(workspaces?.find((ws) => ws.id === workspaceId)) ? (
+    <LegacyRedirect {...roleProps} resolve={toWriterScript} />
+  ) : (
+    <ContributorChapterFrame role='WRITER' />
+  );
 };
 /** "Việc của tôi" mở trong khung studio, lọc sẵn studio đang xem. */
 const StudioMyWork: React.FC = () => {
@@ -977,7 +1020,14 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                   element={
                     <ByRole
                       {...rp}
-                      cases={{ PUBLISHER: <PublisherDeskView onShowToast={showToast} /> }}
+                      cases={{
+                        PUBLISHER: <PublisherDeskView onShowToast={showToast} />,
+                        WRITER: (
+                          <WriterStudioGate>
+                            <StudioMyWork />
+                          </WriterStudioGate>
+                        ),
+                      }}
                       fallback={<StudioMyWork />}
                     />
                   }
@@ -1007,6 +1057,11 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                         PUBLISHER: (
                           <PublisherDeskView onShowToast={showToast} initialTab='published' />
                         ),
+                        WRITER: (
+                          <WriterStudioGate>
+                            <StudioScheduleView readOnly defaultScope='mine' />
+                          </WriterStudioGate>
+                        ),
                       }}
                       fallback={
                         <StudioScheduleView
@@ -1031,9 +1086,18 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                         {...rp}
                         cases={{
                           EDITOR: <LegacyRedirect {...rp} resolve={fromEditorStudioBoard} />,
+                          WRITER: (
+                            <WriterStudioGate>
+                              <TaskBoard
+                                scope='studio'
+                                viewerRole='WRITER'
+                                currentUserId={currentUserInfo?.id}
+                              />
+                            </WriterStudioGate>
+                          ),
                         }}
                         fallback={guard(
-                          ['PRODUCER', 'ARTIST', 'LETTERER', 'WRITER'],
+                          ['PRODUCER', 'ARTIST', 'LETTERER'],
                           <TaskBoard
                             scope='studio'
                             viewerRole={effectiveRole}
@@ -1162,7 +1226,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                             />
                           ),
                           EDITOR: <EditorChapterProductionView workspaceRole='EDITOR' />,
-                          WRITER: <ContributorChapterFrame role='WRITER' />,
+                          WRITER: <WriterProduction {...rp} />,
                           ARTIST: <ContributorChapterFrame role='ARTIST' />,
                           LETTERER: <ContributorChapterFrame role='LETTERER' />,
                         }}
@@ -1316,9 +1380,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                         {...rp}
                         cases={{
                           PRODUCER: <LegacyRedirect {...rp} resolve={toProductionTab('script')} />,
-                          WRITER: (
-                            <LegacyRedirect {...rp} resolve={toContributorChapter('script')} />
-                          ),
+                          WRITER: <LegacyRedirect {...rp} resolve={toWriterScript} />,
                           ARTIST: (
                             <LegacyRedirect {...rp} resolve={toContributorChapter('script')} />
                           ),
@@ -1645,11 +1707,15 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                 <Route
                   path='script/editor'
                   element={
-                    <ScriptEditorView
-                      currentUserId={currentUserInfo?.id}
-                      onShowToast={showToast}
-                      workspaceRole={effectiveRole}
-                    />
+                    effectiveRole === 'WRITER' && !routeParams.has('chapterId') ? (
+                      <LegacyRedirect {...rp} resolve={toWriterScript} />
+                    ) : (
+                      <ScriptEditorView
+                        currentUserId={currentUserInfo?.id}
+                        onShowToast={showToast}
+                        workspaceRole={effectiveRole}
+                      />
+                    )
                   }
                 />
               </Route>
