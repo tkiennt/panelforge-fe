@@ -79,16 +79,21 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
     string,
     { tasks: number; reviews: number }
   > | null>(null);
+  // Không gian viết riêng không phải studio: không nằm trong danh sách hay số đếm, chỉ mở bằng nút riêng.
+  const studios = useMemo(
+    () => loadedWorkspaces.filter((workspace) => !isPersonalWorkspace(workspace)),
+    [loadedWorkspaces],
+  );
   const workspaces = useMemo(
     () =>
       !personalCounts
-        ? loadedWorkspaces
-        : loadedWorkspaces.map((workspace) => ({
+        ? studios
+        : studios.map((workspace) => ({
             ...workspace,
             pendingTasks: personalCounts[workspace.id]?.tasks ?? 0,
             pendingEditorReviews: personalCounts[workspace.id]?.reviews ?? 0,
           })),
-    [loadedWorkspaces, personalCounts],
+    [studios, personalCounts],
   );
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState(false);
@@ -313,7 +318,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
   };
 
   // Thống kê số lượng thực tế
-  const ownedCount = workspaces.filter((w) => w.isOwner && !isPersonalWorkspace(w)).length;
+  const ownedCount = workspaces.filter((w) => w.isOwner).length;
   const pendingTotal = workspaces.reduce((n, w) => n + (w.pendingTasks ?? 0), 0);
   const reviewTotal = workspaces.reduce((n, w) => n + (w.pendingEditorReviews ?? 0), 0);
   // Khi bạn sở hữu mọi studio, câu tóm tắt chỉ lặp lại con số ở tiêu đề nên bỏ đi
@@ -403,9 +408,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
   const filteredByRole = useMemo(() => {
     if (!showFilter || selectedRoleFilter === 'all') return workspaces;
     if (selectedRoleFilter === 'Producer') {
-      return workspaces.filter(
-        isWorkspaceProducer,
-      );
+      return workspaces.filter(isWorkspaceProducer);
     }
     if (selectedRoleFilter === 'Editor') {
       return workspaces.filter((w) => String(w.currentUserRole || '').toUpperCase() === 'EDITOR');
@@ -468,7 +471,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
   }, [searched, sort, lang]);
 
   // COL-01: mỗi người tối đa 1 không gian viết riêng; đã có thì nút mở thẳng nó.
-  const personalWorkspace = workspaces.find(isPersonalWorkspace) ?? null;
+  const personalWorkspace = loadedWorkspaces.find(isPersonalWorkspace) ?? null;
   const [personalBusy, setPersonalBusy] = useState(false);
   const [personalError, setPersonalError] = useState<string | null>(null);
   const queryClient = useQueryClient();
@@ -702,11 +705,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
               </h3>
               <div className='wd-meta'>
                 <span>
-                  {isPersonalWorkspace(ws)
-                    ? t('workspace.personal.badge')
-                    : ws.isOwner
-                      ? t('workspace.shelf.ownerBadge')
-                      : roleLabel(ws.currentUserRole)}
+                  {ws.isOwner ? t('workspace.shelf.ownerBadge') : roleLabel(ws.currentUserRole)}
                 </span>
                 <span>
                   {ws.seriesCount

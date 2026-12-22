@@ -175,17 +175,11 @@
     "expand": "Expand navigation",
     "appearance": "Sidebar appearance",
     "chooseWorkspace": "Select Workspace",
-    "chooseSeries": "Select Series...",
-    "seriesInStudio": "Series in Studio",
     "allSeries": "View all",
-    "loading": "Loading...",
-    "noSeries": "No series yet",
-    "chaptersCount": "chapters",
     "mainNav": "Main navigation",
     "currentChapterSubtitle": "Current chapter",
     "seriesListSubtitle": "Series list",
     "activeSeriesFallback": "Series",
-    "seriesLabel": "Series: {title}",
     "themes": {
       "paper": "Light Paper",
       "ink": "Deep Ink",
@@ -367,7 +361,8 @@
       "openStudio": "Open a studio",
       "viewPlans": "View studio plans",
       "publishing": "Editions & pricing",
-      "myOverview": "Overview"
+      "myOverview": "Overview",
+      "personalSpace": "My writing space"
     },
     "back": {
       "studioOverview": "Studio overview",

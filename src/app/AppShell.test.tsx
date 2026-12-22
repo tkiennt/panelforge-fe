@@ -203,8 +203,9 @@ describe('AppShell Component', () => {
     expect(within(sidebar).getByText('TÀI NGUYÊN SERIES')).toBeInTheDocument();
     expect(within(sidebar).getByText('Series Bible')).toBeInTheDocument();
 
-    // Cùng một thẻ đổi series như mọi vai
-    expect(within(sidebar).getByTestId('sidebar-series-selector')).toBeInTheDocument();
+    // Đầu sidebar chỉ có tên series, không còn thẻ đổi series
+    expect(within(sidebar).getByTestId('sidebar-context-title')).toBeInTheDocument();
+    expect(within(sidebar).queryByTestId('sidebar-series-selector')).not.toBeInTheDocument();
 
     // Nút quay lại tổng quan studio
     expect(within(sidebar).getByText('Tổng quan studio')).toBeInTheDocument();
@@ -252,116 +253,23 @@ describe('AppShell Component', () => {
     expect(crumb).toHaveTextContent('Duyệt trang');
   });
 
-  it('đổi series qua select loại bỏ chapter, page, lang, sub của series cũ', async () => {
-    vi.spyOn(seriesService, 'getSeriesList').mockResolvedValue([
-      { id: 'ser-1', title: 'Series 1' } as any,
-      { id: 'ser-2', title: 'Series 2' } as any,
-    ]);
-
-    const editorUser: CurrentUser = {
-      name: 'Vũ Biên Tập',
+  it('đầu sidebar là tiêu đề: tên series khi trong series, tên studio khi ở studio', () => {
+    const writer: CurrentUser = {
+      name: 'Vũ',
       role: 'USER',
-      workspaceRole: 'EDITOR' as any,
-      activeRoles: ['EDITOR'],
-      avatarInitials: 'VB',
+      workspaceRole: 'WRITER' as any,
+      activeRoles: ['WRITER'],
+      avatarInitials: 'V',
     };
-
-    const mockNavigate = vi.fn();
-    render(
-      <AppShell
-        currentUser={editorUser}
-        activeWorkspace={{ id: 'ws-1', name: 'Studio Test' }}
-        activeSeries={{ title: 'Series 1', subtitle: '' }}
-        onNavigate={mockNavigate}
-      />,
-      {
-        wrapper: ({ children }) => (
-          <QueryClientProvider
-            client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-          >
-            <MemoryRouter
-              initialEntries={[
-                '/workspaces/ws-1/series/ser-1/production?chapter=ch-1&page=3&lang=vi&sub=script&tab=review',
-              ]}
-            >
-              <Routes>
-                <Route
-                  path='/workspaces/:workspaceId/series/:seriesId/production'
-                  element={children}
-                />
-              </Routes>
-            </MemoryRouter>
-          </QueryClientProvider>
-        ),
-      },
-    );
-
-    fireEvent.click(screen.getByTestId('sidebar-series-selector'));
-    fireEvent.click(await screen.findByTestId('sidebar-series-option-ser-2'));
-
-    expect(mockNavigate).toHaveBeenCalled();
-    const navigatedUrl = mockNavigate.mock.calls[0][0];
-    expect(navigatedUrl).toContain('/workspaces/ws-1/series/ser-2/production');
-    expect(navigatedUrl).not.toContain('chapter=');
-    expect(navigatedUrl).not.toContain('page=');
-    expect(navigatedUrl).not.toContain('lang=');
-    expect(navigatedUrl).not.toContain('sub=');
-    expect(navigatedUrl).toContain('tab=review');
-  });
-
-  it('menu đổi series có lối về tổng quan studio, Producer dùng cùng thẻ đổi series', async () => {
-    vi.spyOn(seriesService, 'getSeriesList').mockResolvedValue([
-      { id: 'ser-1', title: 'Series 1' } as any,
-      { id: 'ser-2', title: 'Series 2' } as any,
-    ]);
-    const editorUser: CurrentUser = {
-      name: 'Vũ Biên Tập',
-      role: 'USER',
-      workspaceRole: 'EDITOR' as any,
-      activeRoles: ['EDITOR'],
-      avatarInitials: 'VB',
-    };
-    const mockNavigate = vi.fn();
-    const { unmount } = render(
-      <QueryClientProvider
-        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-      >
-        <MemoryRouter initialEntries={['/workspaces/ws-1/series/ser-1/production']}>
-          <Routes>
-            <Route
-              path='/workspaces/:workspaceId/series/:seriesId/production'
-              element={
-                <AppShell
-                  currentUser={editorUser}
-                  activeWorkspace={{ id: 'ws-1', name: 'Studio Test' }}
-                  activeSeries={{ title: 'Series 1', subtitle: '' }}
-                  onNavigate={mockNavigate}
-                />
-              }
-            />
-          </Routes>
-        </MemoryRouter>
-      </QueryClientProvider>,
-    );
-
-    fireEvent.click(screen.getByTestId('sidebar-series-selector'));
-    expect(await screen.findByTestId('sidebar-series-option-ser-1')).toHaveAttribute(
-      'aria-checked',
-      'true',
-    );
-    const studioRow = screen.getByTestId('sidebar-series-menu-studio');
-    expect(studioRow).toHaveTextContent('Tổng quan studio');
-    expect(studioRow).toHaveTextContent('Studio Test');
-    fireEvent.click(studioRow);
-    expect(mockNavigate).toHaveBeenCalledWith('/workspaces/ws-1');
+    const props = { activeWorkspace: { id: 'ws-1', name: 'Studio Test' } } as any;
+    const { unmount } = renderInRouter(writer, '/workspaces/ws-1/series/ser-1/my-work', {
+      ...props,
+      activeSeries: { id: 'ser-1', title: 'Đốm Lửa', subtitle: '' },
+    });
+    expect(screen.getByTestId('sidebar-context-title')).toHaveTextContent('Đốm Lửa');
     unmount();
-
-    renderInRouter(
-      { ...editorUser, workspaceRole: 'PRODUCER' as any, activeRoles: ['PRODUCER'] },
-      '/workspaces/ws-1/series/ser-1/overview',
-    );
-    expect(screen.getByTestId('sidebar-series-selector')).toBeInTheDocument();
-    expect(screen.queryByTestId('producer-series-select')).not.toBeInTheDocument();
+    renderInRouter(writer, '/workspaces/ws-1/my-work', props);
+    expect(screen.getByTestId('sidebar-context-title')).toHaveTextContent('Studio Test');
   });
 
   it('vai trò PRODUCER trong Series thấy chính xác các menu quản lý và sản xuất theo Stitch', () => {
@@ -669,67 +577,6 @@ describe('AppShell Component', () => {
     fireEvent.click(ocean);
     expect(sidebar).toHaveAttribute('data-sb-theme', 'ocean');
     expect(localStorage.getItem('pf.sidebar.theme')).toBe('ocean');
-  });
-
-  it('thẻ BỘ TRUYỆN ĐANG MỞ hiển thị trạng thái thật của series hoặc vai trò thay vì chữ Active cứng', () => {
-    const artistUser: CurrentUser = {
-      name: 'Minh Họa',
-      role: 'USER',
-      workspaceRole: 'PUBLISHER' as any,
-      activeRoles: ['PUBLISHER'],
-      avatarInitials: 'MH',
-    };
-
-    const { rerender } = renderInRouter(artistUser, '/workspaces/ws-1/series/ser-1/my-work', {
-      activeSeries: {
-        id: 'ser-1',
-        title: 'Đốm Lửa Trường An',
-        subtitle: '',
-        isCompleted: false,
-        chaptersCount: 3,
-      } as any,
-    });
-
-    const sidebar = screen.getByTestId('app-shell-sidebar');
-    expect(within(sidebar).queryByText('Active')).not.toBeInTheDocument();
-    expect(within(sidebar).getByTestId('sidebar-series-status-badge')).toHaveTextContent(
-      'Đang sản xuất',
-    );
-
-    rerender(
-      <QueryClientProvider
-        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-      >
-        <I18nProvider>
-          <MemoryRouter initialEntries={['/workspaces/ws-1/series/ser-1/my-work']}>
-            <Routes>
-              <Route
-                path='/workspaces/:workspaceId/series/:seriesId/*'
-                element={
-                  <AppShell
-                    currentUser={artistUser}
-                    activeSeries={
-                      {
-                        id: 'ser-1',
-                        title: 'Đốm Lửa Trường An',
-                        subtitle: '',
-                        isCompleted: true,
-                        chaptersCount: 12,
-                      } as any
-                    }
-                  >
-                    <div />
-                  </AppShell>
-                }
-              />
-            </Routes>
-          </MemoryRouter>
-        </I18nProvider>
-      </QueryClientProvider>,
-    );
-    expect(
-      within(screen.getByTestId('app-shell-sidebar')).getByTestId('sidebar-series-status-badge'),
-    ).toHaveTextContent('Hoàn thành');
   });
 
   it('không còn hiển thị chữ AI: Sẵn sàng và nút Export trên navbar header', () => {
