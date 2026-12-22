@@ -99,8 +99,13 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
     else bibleBySeriesRole.set(key, { count: 1, href: todo.href });
   }
   const myWorkPath = buildWorkspacePath(workspaceId, 'my-work');
+  // Chỉ viết ở studio này thì mở dashboard của Writer.
+  const hubPath =
+    mySeries.length > 0 && mySeries.every((s) => s.myRole.toUpperCase() === 'WRITER')
+      ? '/writer'
+      : '/my-work';
   // Trang Tổng quan cấp 1 lọc được theo studio, mốc hạn, ngày và loại việc.
-  const hubUrl = (query: string) => `/my-work?studio=${workspaceId}${query ? `&${query}` : ''}`;
+  const hubUrl = (query: string) => `${hubPath}?studio=${workspaceId}${query ? `&${query}` : ''}`;
   const actionable = todos.filter((item) => !item.waitingPrevStage);
   const overdueCount = todos.filter((item) => item.dueGroup === 'overdue').length;
   const soonCount = todos.filter(

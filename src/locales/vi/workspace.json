@@ -568,8 +568,7 @@
       "viewsShort": "{count} lượt đọc",
       "appStripTitle": "PanelForge trên điện thoại",
       "appStripDesc": "Ứng dụng đọc truyện PanelForge cho di động đang được hoàn thiện. Bạn vẫn có thể đọc ngay trên trình duyệt.",
-      "appStripSoon": "Sắp ra mắt",
-      "creatorDescFree": "Mở Studio miễn phí, mời biên kịch, hoạ sĩ, người chèn chữ và biên tập viên cùng làm từng chương."
+      "appStripSoon": "Sắp ra mắt"
     },
     "layout": {
       "interfaceLanguage": "Ngôn ngữ giao diện",
@@ -797,13 +796,6 @@
       "confirm": "Mua gói",
       "cancel": "Huỷ",
       "reload": "Tải lại bảng giá",
-      "free": "Miễn phí",
-      "freeOnce": "Nhận một lần để mở Studio đầu tiên",
-      "useFree": "Dùng miễn phí",
-      "freeUsed": "Gói Miễn phí chỉ dùng để mở Studio đầu tiên.",
-      "confirmFreeTitle": "Nhận gói Miễn phí",
-      "confirmFreeDesc": "Không trừ tiền trong Ví. Bạn có quyền tạo Studio và nhận tài nguyên của gói. Mỗi tài khoản chỉ nhận một lần.",
-      "confirmFree": "Nhận gói",
       "maxStudios_one": "Mở {count} Studio",
       "maxStudios_other": "Mở tối đa {count} Studio"
     },
@@ -2647,7 +2639,6 @@
   "personal": {
     "create": "Viết riêng",
     "open": "Mở không gian viết riêng",
-    "badge": "Viết riêng",
     "title": "Không gian viết riêng",
     "desc": "Viết Series, cốt truyện, Bible và kịch bản một mình. Khi sẵn sàng, đề nghị hợp tác với một Studio.",
     "newSeries": "Tạo series",
@@ -2655,6 +2646,7 @@
       "name": "Tên series",
       "namePlaceholder": "vd: Ánh trăng cuối phố",
       "nameRequired": "Nhập tên series.",
+      "synopsis": "Tóm tắt (không bắt buộc)",
       "created": "Đã tạo series"
     },
     "seriesTitle": "Series của tôi",
@@ -2691,6 +2683,9 @@
       "acceptTitle": "Nhận \"{title}\" vào Studio?",
       "importSummary": "Studio sẽ nhập {chapters} chương và {entries} mục Bible. Mục Bible vào Studio ở trạng thái Nháp.",
       "acceptConsequences": "Người gửi được thêm vào Studio và ê-kíp Series với vai Writer. Chấp nhận rồi thì không hoàn tác được.",
+      "readingDirection": "Hướng đọc",
+      "readingDirectionPlaceholder": "Chọn hướng đọc",
+      "readingDirectionHint": "Quyết định thứ tự khung khi vẽ. Khoá khi có chương vào sản xuất.",
       "declineTitle": "Từ chối \"{title}\"",
       "reason": "Lý do",
       "readOnly": "Chương mẫu, chỉ đọc."
@@ -2714,5 +2709,29 @@
       "Declined": "Bị từ chối",
       "Withdrawn": "Đã rút"
     }
+  },
+  "writerDashboard": {
+    "atStudio": "Series ở Studio",
+    "search": "Tìm theo tên hoặc studio",
+    "searchIn": "Tìm trong {group}",
+    "loading": "Đang tải series…",
+    "seriesLoadError": "Không tải được danh sách series",
+    "loadError": "Không tải được không gian làm việc của bạn",
+    "collabError": "Không tải được trạng thái hợp tác",
+    "noMatch": "Không có series nào khớp.",
+    "showAll": "Xem tất cả {count} series",
+    "collapse": "Thu gọn",
+    "openStudioCopy": "Mở bản ở Studio",
+    "openOriginal": "Mở nguyên tác",
+    "fromMine": "Nguyên tác của bạn",
+    "assigned": "Studio giao",
+    "emptyStudio": "Bạn chưa viết series nào cho Studio.",
+    "noPersonal": "Mở không gian viết riêng để viết series của bạn.",
+    "clearSearch": "Xoá từ khoá tìm",
+    "title": "Tổng quan",
+    "description": "Series của bạn và phần viết cần làm tiếp.",
+    "work": "Việc viết cần làm tiếp",
+    "workEmpty": "Bạn không có việc viết nào đang mở.",
+    "showAllWork": "Xem tất cả {count} việc"
   }
 }

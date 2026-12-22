@@ -1,10 +1,10 @@
 import React, { useId, useRef, useState } from 'react';
 import { useTranslation } from '@/lib/i18n';
 import { seriesService, type SeriesDto } from '@/services/series.service';
-import { Button, Field, Input, Modal } from '@/shared/ui';
+import { Button, Field, Input, Modal, Textarea } from '@/shared/ui';
 
 /**
- * Writer tạo Series ở không gian viết riêng chỉ bằng tên. Định dạng, hướng đọc, màu, thể loại do Producer đặt
+ * Writer tạo Series ở không gian viết riêng bằng tên, thêm tóm tắt nếu muốn. Định dạng, hướng đọc, màu, thể loại do Producer đặt
  * khi Studio nhận truyện (COL-19). Mount khi mở, unmount khi đóng để ô nhập luôn trống.
  */
 export const CreatePersonalSeriesModal: React.FC<{
@@ -16,6 +16,7 @@ export const CreatePersonalSeriesModal: React.FC<{
   const formId = useId();
   const nameRef = useRef<HTMLInputElement>(null);
   const [name, setName] = useState('');
+  const [synopsis, setSynopsis] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -31,7 +32,9 @@ export const CreatePersonalSeriesModal: React.FC<{
     setSaving(true);
     setError(null);
     try {
-      onCreated(await seriesService.createSeries(workspaceId, { title }));
+      onCreated(
+        await seriesService.createSeries(workspaceId, { title, synopsis: synopsis.trim() || null }),
+      );
     } catch (err) {
       setError((err as Error).message);
       setSaving(false);
@@ -60,7 +63,7 @@ export const CreatePersonalSeriesModal: React.FC<{
         </>
       }
     >
-      <form id={formId} onSubmit={submit} noValidate>
+      <form id={formId} className='space-y-4' onSubmit={submit} noValidate>
         <Field label={t('workspace.personal.createSeries.name')} error={error} required>
           <Input
             ref={nameRef}
@@ -73,6 +76,14 @@ export const CreatePersonalSeriesModal: React.FC<{
             maxLength={150}
             autoComplete='off'
             aria-required='true'
+            readOnly={saving}
+          />
+        </Field>
+        <Field label={t('workspace.personal.createSeries.synopsis')}>
+          <Textarea
+            rows={4}
+            value={synopsis}
+            onChange={(e) => setSynopsis(e.target.value)}
             readOnly={saving}
           />
         </Field>

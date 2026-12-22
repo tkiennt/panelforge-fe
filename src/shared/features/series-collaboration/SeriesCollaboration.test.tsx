@@ -148,9 +148,17 @@ describe('CollaborationInboxPanel (COL-05 Studio side)', () => {
     const dialog = screen.getByTestId('collaboration-accept-dialog');
     expect(dialog).toHaveTextContent('7 chương');
     expect(dialog).toHaveTextContent('3 mục Bible');
-    await user.dblClick(within(dialog).getByTestId('collaboration-accept-confirm'));
+    const confirm = within(dialog).getByTestId('collaboration-accept-confirm');
+    expect(confirm).toBeDisabled();
+    await user.selectOptions(
+      within(dialog).getByTestId('collaboration-accept-direction'),
+      'LeftToRight',
+    );
+    await user.dblClick(confirm);
     expect(seriesCollaborationService.accept).toHaveBeenCalledTimes(1);
-    await waitFor(() => expect(seriesCollaborationService.accept).toHaveBeenCalledWith('col-1'));
+    await waitFor(() =>
+      expect(seriesCollaborationService.accept).toHaveBeenCalledWith('col-1', 'LeftToRight'),
+    );
   });
 
   it('keeps an accept error inside the dialog', async () => {
@@ -158,6 +166,7 @@ describe('CollaborationInboxPanel (COL-05 Studio side)', () => {
     vi.mocked(seriesCollaborationService.accept).mockRejectedValueOnce(new Error('Conflict'));
     wrap(<CollaborationInboxPanel workspaceId='ws-1' />);
     await user.click(await screen.findByTestId('collaboration-accept'));
+    await user.selectOptions(screen.getByTestId('collaboration-accept-direction'), 'RightToLeft');
     await user.click(screen.getByTestId('collaboration-accept-confirm'));
     expect(
       await within(screen.getByTestId('collaboration-accept-dialog')).findByText('Conflict'),

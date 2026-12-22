@@ -568,8 +568,7 @@
       "viewsShort": "{count} views",
       "appStripTitle": "PanelForge on your phone",
       "appStripDesc": "The mobile reading app is on its way. Keep reading in your browser meanwhile.",
-      "appStripSoon": "Coming soon",
-      "creatorDescFree": "Open a Studio for free and invite writers, artists, letterers and editors to work on each chapter."
+      "appStripSoon": "Coming soon"
     },
     "layout": {
       "interfaceLanguage": "Interface language",
@@ -797,13 +796,6 @@
       "confirm": "Buy plan",
       "cancel": "Cancel",
       "reload": "Reload prices",
-      "free": "Free",
-      "freeOnce": "Claim once to open your first Studio",
-      "useFree": "Use for free",
-      "freeUsed": "The Free plan only opens your first Studio.",
-      "confirmFreeTitle": "Claim the Free plan",
-      "confirmFreeDesc": "Nothing is charged to your Wallet. You get the right to create a Studio and the plan's resources. Each account can claim it once.",
-      "confirmFree": "Claim plan",
       "maxStudios_one": "Open {count} Studio",
       "maxStudios_other": "Open up to {count} Studios"
     },
@@ -2647,7 +2639,6 @@
   "personal": {
     "create": "Write alone",
     "open": "Open my writing space",
-    "badge": "Writing space",
     "title": "My writing space",
     "desc": "Write series, story, Bible and script on your own. When ready, propose a collaboration to a Studio.",
     "newSeries": "Create series",
@@ -2655,6 +2646,7 @@
       "name": "Series name",
       "namePlaceholder": "e.g. Moonlight Street",
       "nameRequired": "Enter a series name.",
+      "synopsis": "Synopsis (optional)",
       "created": "Series created"
     },
     "seriesTitle": "My series",
@@ -2691,6 +2683,9 @@
       "acceptTitle": "Bring \"{title}\" into the Studio?",
       "importSummary": "The Studio will import {chapters} chapters and {entries} Bible entries. Bible entries arrive as drafts.",
       "acceptConsequences": "The sender joins the Studio and the series crew as Writer. This cannot be undone.",
+      "readingDirection": "Reading direction",
+      "readingDirectionPlaceholder": "Choose a reading direction",
+      "readingDirectionHint": "Sets the panel order. Locked once a chapter enters production.",
       "declineTitle": "Decline \"{title}\"",
       "reason": "Reason",
       "readOnly": "Sample chapter, read only."
@@ -2714,5 +2709,29 @@
       "Declined": "Declined",
       "Withdrawn": "Withdrawn"
     }
+  },
+  "writerDashboard": {
+    "atStudio": "Series at studios",
+    "search": "Search by title or studio",
+    "searchIn": "Search in {group}",
+    "loading": "Loading series…",
+    "seriesLoadError": "Could not load the series list",
+    "loadError": "Could not load your workspaces",
+    "collabError": "Could not load collaboration status",
+    "noMatch": "No matching series.",
+    "showAll": "Show all {count} series",
+    "collapse": "Show less",
+    "openStudioCopy": "Open studio version",
+    "openOriginal": "Open original",
+    "fromMine": "Your original",
+    "assigned": "Studio assigned",
+    "emptyStudio": "You are not writing any series for a studio yet.",
+    "noPersonal": "Open a personal writing space to write your own series.",
+    "clearSearch": "Clear search",
+    "title": "Overview",
+    "description": "Your series and the writing to pick up next.",
+    "work": "Writing to continue",
+    "workEmpty": "You have no open writing work.",
+    "showAllWork": "Show all {count} tasks"
   }
 }

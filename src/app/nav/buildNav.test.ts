@@ -283,6 +283,28 @@ describe('buildNav · cấp 1 (account)', () => {
     expect(item(sections, 'myWork')).toMatchObject({ href: '/my-work', isActive: true });
   });
 
+  it('Writer có dashboard riêng; thêm mục mở /my-work khi còn vai sản xuất khác', () => {
+    const only = account({ pathname: '/writer', writer: { withOtherRoles: false } });
+    expect(only[0].items.map((i) => i.href)).toEqual(['/writer', '/notifications']);
+    expect(item(only, 'writerDashboard')?.isActive).toBe(true);
+
+    const multi = account({
+      pathname: '/my-work',
+      writer: { withOtherRoles: true },
+      counts: { writerWork: 2, myWork: 5 },
+    });
+    expect(multi[0].items.map((i) => i.href)).toEqual(['/writer', '/my-work', '/notifications']);
+    expect(item(multi, 'writerDashboard')?.badge).toMatchObject({ count: 2 });
+    expect(item(multi, 'myWork')).toMatchObject({ isActive: true, badge: { count: 5 } });
+  });
+
+  it('không gian viết riêng nằm ở CỦA TÔI, không tính là studio', () => {
+    expect(ids(account({ personalWorkspaceId: 'p' })).slice(0, 2)).toEqual([
+      ['mine', ['myWork', 'personalSpace', 'notifications']],
+      ['studio', ['allStudios', 'openStudio']],
+    ]);
+  });
+
   it('chưa thuộc studio nào: nhóm STUDIO chỉ còn lối mở studio hoặc xem gói', () => {
     expect(item(account({ canCreateStudio: true }), 'openStudio')?.href).toBe(
       '/workspaces?create=1',
@@ -352,9 +374,14 @@ describe('buildNav · không gian viết riêng (COL-01)', () => {
     expect(
       ids(studio('WRITER', { personal: true, series: [{ id: sid, title: 'Đèn Lồng' }] })),
     ).toEqual([
-      ['studio', ['overview']],
+      ['mine', ['overview']],
       ['series', [`series:${sid}`]],
     ]);
+  });
+
+  it('lối về không dẫn tới danh sách studio', () => {
+    expect(buildBackLink(ws, undefined, t, true).href).toBe('/writer');
+    expect(buildBackLink(ws, sid, t, true).label).toBe('navigation.nav.items.personalSpace');
   });
 
   it('cấp series: Tổng quan series, Kịch bản, Bible; ẩn Sản xuất chương, Lịch, Đọc series', () => {

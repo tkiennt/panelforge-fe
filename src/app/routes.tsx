@@ -171,7 +171,9 @@ const ChapterProductionView = lazy(() =>
   })),
 );
 
-import { seriesService } from '@/services/series.service';
+import { useAccountSeries, useAccountWorkspaces } from '@/hooks/queries/useWorkspaces';
+import { useMyTodos } from '@/shared/features/my-todos/useMyTodos';
+import { hasNonWriterWork } from '@/types/workspace';
 const StudioOverviewView = lazy(() =>
   import('@/shared/views/StudioOverviewView').then((m) => ({ default: m.StudioOverviewView })),
 );
@@ -311,6 +313,30 @@ import { TermsPage } from '@/roles/guest/landing/studio/TermsPage';
 const MyWorkHubView = lazy(() =>
   import('@/shared/views/MyWorkHubView').then((m) => ({ default: m.MyWorkHubView })),
 );
+const WriterDashboardView = lazy(() =>
+  import('@/roles/writer/views/WriterDashboardView').then((m) => ({
+    default: m.WriterDashboardView,
+  })),
+);
+/** `/my-work` xuyên studio. Người chỉ làm Writer có dashboard riêng nên link cũ chuyển sang đó. */
+const AccountMyWork: React.FC = () => {
+  const { search } = useLocation();
+  const workspaces = useAccountWorkspaces();
+  const series = useAccountSeries();
+  const work = useMyTodos();
+  if (workspaces.isLoading || series.isLoading || work.isLoading) return <RouteFallback />;
+  const onlyWriter =
+    Boolean(workspaces.data?.length && series.data) &&
+    !work.isError &&
+    !hasNonWriterWork(workspaces.data!, series.data!, work.todos);
+  // Dữ liệu cũ đang tải lại (vừa nhận thêm vai) thì chờ, đừng chuyển nhầm.
+  if (
+    onlyWriter &&
+    [workspaces, series, work.workQuery, work.editionQuery].some((query) => query.isFetching)
+  )
+    return <RouteFallback />;
+  return onlyWriter ? <Navigate to={`/writer${search}`} replace /> : <MyWorkHubView />;
+};
 /** "Việc của tôi" mở trong khung studio, lọc sẵn studio đang xem. */
 const StudioMyWork: React.FC = () => {
   const { workspaceId } = useParams();
@@ -898,28 +924,6 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                 onOpenCommandPalette={() => setIsCommandPaletteOpen?.(true)}
                 onOpenActivityHistory={() => setIsAuditLogOpen?.(true)}
                 onOpenNotifications={() => navigate('/notifications')}
-                onSelectSeries={(newSeriesId) => {
-                  seriesService
-                    .getSeriesById(newSeriesId)
-                    .then((series) => {
-                      const adapted: MangaProject = {
-                        id: series.id,
-                        title: series.title,
-                        subtitle: series.synopsis || '',
-                        arc: 'Arc 01',
-                        chapter: 1,
-                        format: series.format || 'B5 Tankōbon Master (600 DPI)',
-                        status: 'In Production',
-                        genres: [series.genre || 'Manga'],
-                        coverStyle: 'halftone-cyber',
-                        coverText: series.title,
-                        tagline: series.synopsis || 'Studio Production',
-                        lastUpdated: new Date(series.createdAt).toLocaleDateString(),
-                      };
-                      setActiveProject(adapted);
-                    })
-                    .catch((err) => console.warn('Failed to load series on select:', err));
-                }}
               />
             }
           >
@@ -944,7 +948,8 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
               }
             />
             {/* UIQ-11q: việc của tôi xuyên mọi Studio */}
-            <Route path='my-work' element={<MyWorkHubView />} />
+            <Route path='my-work' element={<AccountMyWork />} />
+            <Route path='writer' element={<WriterDashboardView />} />
 
             <Route element={<StudioAdminGate {...rp} />}>
               <Route path='workspaces/:workspaceId'>
@@ -1085,34 +1090,38 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                   <Route element={seriesUnavailable ? <Outlet /> : <SeriesHeaderLayout {...rp} />}>
                     <Route
                       path='overview'
-                      element={seriesUnavailable ? <SeriesEntryNotice unavailable /> : (
-                        <ByRole
-                          {...rp}
-                          cases={{
-                            EDITOR: <EditorSeriesOverview workspaceRole='EDITOR' />,
-                            PUBLISHER: <PublisherSeriesDetailView onShowToast={showToast} />,
-                            WRITER: (
-                              <ContributorSeriesOverview
-                                role='WRITER'
-                                currentUserId={currentUserInfo?.id}
-                              />
-                            ),
-                            ARTIST: (
-                              <ContributorSeriesOverview
-                                role='ARTIST'
-                                currentUserId={currentUserInfo?.id}
-                              />
-                            ),
-                            LETTERER: (
-                              <ContributorSeriesOverview
-                                role='LETTERER'
-                                currentUserId={currentUserInfo?.id}
-                              />
-                            ),
-                          }}
-                          fallback={guard(['PRODUCER'], <SeriesOverviewView />)}
-                        />
-                      )}
+                      element={
+                        seriesUnavailable ? (
+                          <SeriesEntryNotice unavailable />
+                        ) : (
+                          <ByRole
+                            {...rp}
+                            cases={{
+                              EDITOR: <EditorSeriesOverview workspaceRole='EDITOR' />,
+                              PUBLISHER: <PublisherSeriesDetailView onShowToast={showToast} />,
+                              WRITER: (
+                                <ContributorSeriesOverview
+                                  role='WRITER'
+                                  currentUserId={currentUserInfo?.id}
+                                />
+                              ),
+                              ARTIST: (
+                                <ContributorSeriesOverview
+                                  role='ARTIST'
+                                  currentUserId={currentUserInfo?.id}
+                                />
+                              ),
+                              LETTERER: (
+                                <ContributorSeriesOverview
+                                  role='LETTERER'
+                                  currentUserId={currentUserInfo?.id}
+                                />
+                              ),
+                            }}
+                            fallback={guard(['PRODUCER'], <SeriesOverviewView />)}
+                          />
+                        )
+                      }
                     />
                     <Route
                       path='script-pool'

@@ -26,6 +26,8 @@ import { Spinner } from '@/shared/ui/Spinner';
 import { Alert } from '@/shared/ui/Alert';
 import '@/styles/modules/auth.css';
 import { safeRedirectTarget } from '../redirectTarget';
+import { resolveMemberLanding } from '@/app/memberLanding';
+import { workspaceService } from '@/services/workspace.service';
 
 /** Decorative clipped layers (shadow, ink frame, fill) for a cut-corner comic panel. */
 const PanelLayers = () => (
@@ -121,8 +123,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
         // Độc giả (không thuộc Studio nào, không được tạo Studio) vào thẳng thư viện truyện.
         navigate('/catalog');
       } else {
-        // Spec §5.3 Bước 2: sau đăng nhập luôn vào màn chọn Studio, không tự vào studio gần nhất.
-        navigate('/workspaces');
+        navigate(resolveMemberLanding(await workspaceService.getMyWorkspaces()));
       }
     } catch {
       if (role === 'ADMINISTRATOR') {

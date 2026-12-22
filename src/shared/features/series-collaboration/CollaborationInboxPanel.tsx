@@ -8,8 +8,9 @@ import {
   type SeriesCollaborationDto,
   type SeriesCollaborationSampleDto,
 } from '@/services/seriesCollaboration.service';
+import type { ReadingDirection } from '@/services/aiAgents.service';
 import { buildSeriesOverviewUrl } from '@/app/routePaths';
-import { Alert, Button, Field, Modal, Panel, Spinner, Textarea } from '@/shared/ui';
+import { Alert, Button, Field, Modal, Panel, Select, Spinner, Textarea } from '@/shared/ui';
 import { SubmittedScriptPane } from '@/shared/features/script-review/SubmittedScriptPane';
 import { useToast } from '@/shared/context/ToastContext';
 
@@ -86,6 +87,8 @@ export const CollaborationInboxPanel: React.FC<{ workspaceId: string }> = ({ wor
     sample: SeriesCollaborationSampleDto;
   } | null>(null);
   const [accepting, setAccepting] = useState<SeriesCollaborationDto | null>(null);
+  // COL-19: hướng đọc chốt lúc nhận để vẽ, nên không chọn sẵn.
+  const [direction, setDirection] = useState<ReadingDirection | ''>('');
   const acceptingRequest = React.useRef(false);
   const closeAccept = () => {
     if (!acceptingRequest.current) {
@@ -108,12 +111,12 @@ export const CollaborationInboxPanel: React.FC<{ workspaceId: string }> = ({ wor
   };
 
   const accept = async (c: SeriesCollaborationDto) => {
-    if (acceptingRequest.current) return;
+    if (acceptingRequest.current || !direction) return;
     acceptingRequest.current = true;
     setBusyId(c.id);
     setError(null);
     try {
-      const done = await seriesCollaborationService.accept(c.id);
+      const done = await seriesCollaborationService.accept(c.id, direction);
       setAccepting(null);
       refresh();
       toast.success(t('workspace.collab.inbox.accepted', { title: c.seriesTitle }));
@@ -204,6 +207,7 @@ export const CollaborationInboxPanel: React.FC<{ workspaceId: string }> = ({ wor
                   disabled={busyId === c.id}
                   onClick={() => {
                     setError(null);
+                    setDirection('');
                     setAccepting(c);
                   }}
                   data-testid='collaboration-accept'
@@ -231,6 +235,7 @@ export const CollaborationInboxPanel: React.FC<{ workspaceId: string }> = ({ wor
               </Button>
               <Button
                 loading={Boolean(busyId)}
+                disabled={!direction}
                 onClick={() => void accept(accepting)}
                 data-testid='collaboration-accept-confirm'
               >
@@ -239,7 +244,7 @@ export const CollaborationInboxPanel: React.FC<{ workspaceId: string }> = ({ wor
             </div>
           }
         >
-          <div className='space-y-2 text-sm text-studio-ink'>
+          <div className='space-y-3 text-sm text-studio-ink'>
             <p>
               {t('workspace.collab.inbox.importSummary', {
                 chapters: accepting.importChapterCount ?? 0,
@@ -247,6 +252,28 @@ export const CollaborationInboxPanel: React.FC<{ workspaceId: string }> = ({ wor
               })}
             </p>
             <p>{t('workspace.collab.inbox.acceptConsequences')}</p>
+            <Field
+              label={t('workspace.collab.inbox.readingDirection')}
+              hint={t('workspace.collab.inbox.readingDirectionHint')}
+              required
+            >
+              <Select
+                value={direction}
+                onChange={(e) => setDirection(e.target.value as ReadingDirection | '')}
+                disabled={Boolean(busyId)}
+                data-testid='collaboration-accept-direction'
+              >
+                <option value='' disabled>
+                  {t('workspace.collab.inbox.readingDirectionPlaceholder')}
+                </option>
+                <option value='RightToLeft'>
+                  {t('production.seriesOverview.direction.RightToLeft')}
+                </option>
+                <option value='LeftToRight'>
+                  {t('production.seriesOverview.direction.LeftToRight')}
+                </option>
+              </Select>
+            </Field>
             {error && <Alert tone='danger'>{error}</Alert>}
           </div>
         </Modal>

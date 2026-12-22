@@ -17,6 +17,10 @@ export function prefetchRoute(href: string, role?: string) {
     prefetchOnce('WorkspaceListView', () => import('@/shared/views/WorkspaceListView'));
     return;
   }
+  if (pathname === '/writer') {
+    prefetchOnce('WriterDashboardView', () => import('@/roles/writer/views/WriterDashboardView'));
+    return;
+  }
   if (pathname === '/my-work' || pathname.endsWith('/my-work')) {
     if (normalizedRole === 'PUBLISHER') {
       prefetchOnce('PublisherDeskView', () => import('@/roles/publisher/views/PublisherDeskView'));

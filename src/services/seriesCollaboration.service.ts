@@ -1,5 +1,6 @@
 import axiosClient from '../api/axiosClient';
 import { translate } from '@/lib/i18n';
+import type { ReadingDirection } from './aiAgents.service';
 import type { ScriptVersionRow } from './chapter.service';
 
 /** Spec V3 §15: Writer đề nghị hợp tác một Series viết riêng với một Studio. */
@@ -128,9 +129,9 @@ export const seriesCollaborationService = {
       FAILED,
     ),
 
-  accept: (id: string) =>
+  accept: (id: string, readingDirection: ReadingDirection) =>
     call<SeriesCollaborationDto>(
-      () => axiosClient.post(`/series-collaborations/${id}/accept`),
+      () => axiosClient.post(`/series-collaborations/${id}/accept`, { readingDirection }),
       FAILED,
     ),
 

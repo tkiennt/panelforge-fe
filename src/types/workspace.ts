@@ -52,6 +52,30 @@ export const isWorkspaceProducer = (
   (normalizeWorkspaceRole(ws.currentUserRole) === 'PRODUCER' ||
     (!!ws.isOwner && !isPersonalWorkspace(ws)));
 
+/** Writer ở ít nhất một workspace; chủ không gian viết riêng luôn là Writer (COL-01). */
+export const isWriterSomewhere = (
+  workspaces: ReadonlyArray<{ kind?: string | null; currentUserRole?: unknown }>,
+): boolean => workspaces.some(isWriterWorkspace);
+
+export const isWriterWorkspace = (ws: {
+  kind?: string | null;
+  currentUserRole?: unknown;
+}): boolean => isPersonalWorkspace(ws) || normalizeWorkspaceRole(ws.currentUserRole) === 'WRITER';
+
+/**
+ * Tài khoản còn việc ngoài vai Writer. Menu và `/my-work` dùng chung luật này: lệch nhau thì có
+ * việc hiện trên menu mà không mở được.
+ */
+export const hasNonWriterWork = (
+  workspaces: ReadonlyArray<{ kind?: string | null; currentUserRole?: unknown }>,
+  series: ReadonlyArray<{ myRole: string }>,
+  todos: ReadonlyArray<{ role: string }>,
+): boolean =>
+  !workspaces.every(isWriterWorkspace) ||
+  [...series.map((s) => s.myRole), ...todos.map((x) => x.role)].some(
+    (role) => role.toUpperCase() !== 'WRITER',
+  );
+
 export function getStoredCurrentUserId(): string | null {
   if (typeof window === 'undefined' || typeof localStorage === 'undefined') return null;
   try {
