@@ -139,8 +139,6 @@
     "quickPick": "Quick pick:",
     "minPrice": "Minimum price is {min}.",
     "free": "Free",
-    "freeTitle": "Free chapter",
-    "paidTitle": "Paid chapter: {price}",
     "notConfigured": "Not priced"
   },
   "readerStats": {

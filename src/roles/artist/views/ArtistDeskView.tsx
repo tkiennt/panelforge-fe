@@ -85,7 +85,7 @@ import {
   DEFAULT_SCRIPT_LINES,
 } from '../components/desk/artistSidebarDefaults';
 import { ArtistBottomPageStrip } from '../components/desk/ArtistBottomPageStrip';
-import { PageStage } from '../components/desk/ArtistPageSidebar';
+import type { PageStage } from '../lib/artistDeskHelpers';
 import { ArtistCanvasViewport, type PageSketch } from '../components/desk/ArtistCanvasViewport';
 import { PanelFrameOverlay, type PanelArtworkData } from '../components/desk/PanelFrameOverlay';
 import { ChangeRequestRegionOverlay } from '../components/desk/ChangeRequestRegionOverlay';

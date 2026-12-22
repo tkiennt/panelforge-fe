@@ -7,10 +7,11 @@ import type { FocusStageItem } from '@/app/FocusWorkspaceLayout';
 import { stageKindOf } from '@/shared/features/pipeline-board/productionBoard.utils';
 import { getArtistStageKind } from '../utils/artistStage';
 import { mapBibleCategory } from '@/shared/lib/bibleColoring';
+
+export type PageStage = 'pencil' | 'ink' | 'lettering' | 'completed';
 export { mapBibleCategory };
 
 export { getDeterministicColor } from '@/shared/features/lettering/deskScript';
-import type { PageStage } from '../components/desk/ArtistPageSidebar';
 
 export const getArtistChapterBlockKey = (chapter: ChapterDto): string | null => {
   const status = String(chapter.status);

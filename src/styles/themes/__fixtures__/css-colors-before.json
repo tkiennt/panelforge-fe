@@ -124,28 +124,6 @@
       "mode": "both"
     }
   ],
-  "src/styles/modules/lucian/lucian-011.css": [
-    {
-      "original": "#fff",
-      "token": "--studio-legacy-paper-canvas",
-      "mode": "both"
-    },
-    {
-      "original": "#fff",
-      "token": "--studio-legacy-paper-canvas",
-      "mode": "both"
-    },
-    {
-      "original": "#1c1917",
-      "token": "--studio-legacy-landing-ink",
-      "mode": "both"
-    },
-    {
-      "original": "#fcfbf8",
-      "token": "--studio-surface-ink-text",
-      "mode": "both"
-    }
-  ],
   "src/styles/modules/lucian/lucian-031-panel-select.css": [
     {
       "original": "#fff",

@@ -252,18 +252,6 @@
       "hex": 0,
       "rawElement": 1
     },
-    "src/roles/artist/components/ArtistAuxiliaryRadialMenu.tsx": {
-      "palette": 7,
-      "arbitrary": 0,
-      "hex": 15,
-      "rawElement": 10
-    },
-    "src/roles/artist/components/ArtworkCanvas.tsx": {
-      "palette": 7,
-      "arbitrary": 0,
-      "hex": 0,
-      "rawElement": 4
-    },
     "src/roles/artist/components/desk/ArtistBottomPageStrip.tsx": {
       "palette": 13,
       "arbitrary": 1,
@@ -288,23 +276,11 @@
       "hex": 0,
       "rawElement": 2
     },
-    "src/roles/artist/components/desk/ArtistPageSidebar.tsx": {
-      "palette": 50,
-      "arbitrary": 103,
-      "hex": 106,
-      "rawElement": 23
-    },
     "src/roles/artist/components/desk/ArtistScriptReader.tsx": {
       "palette": 0,
       "arbitrary": 51,
       "hex": 0,
       "rawElement": 7
-    },
-    "src/roles/artist/components/desk/ArtistScriptReferenceSidebar.tsx": {
-      "palette": 0,
-      "arbitrary": 0,
-      "hex": 0,
-      "rawElement": 3
     },
     "src/roles/artist/components/desk/artistSidebarDefaults.ts": {
       "palette": 0,
@@ -335,42 +311,6 @@
       "arbitrary": 0,
       "hex": 0,
       "rawElement": 5
-    },
-    "src/roles/artist/components/InkStageWorkspaceBar.tsx": {
-      "palette": 16,
-      "arbitrary": 0,
-      "hex": 0,
-      "rawElement": 5
-    },
-    "src/roles/artist/components/PanelLayoutControls.tsx": {
-      "palette": 31,
-      "arbitrary": 0,
-      "hex": 0,
-      "rawElement": 11
-    },
-    "src/roles/artist/components/PencilStageWorkspaceBar.tsx": {
-      "palette": 28,
-      "arbitrary": 0,
-      "hex": 0,
-      "rawElement": 9
-    },
-    "src/roles/artist/components/SafeZoneOverlay.tsx": {
-      "palette": 6,
-      "arbitrary": 0,
-      "hex": 0,
-      "rawElement": 0
-    },
-    "src/roles/artist/components/workspace/ArtworkCanvasDropzone.tsx": {
-      "palette": 23,
-      "arbitrary": 1,
-      "hex": 1,
-      "rawElement": 9
-    },
-    "src/roles/artist/components/workspace/ScriptReaderPanel.tsx": {
-      "palette": 8,
-      "arbitrary": 2,
-      "hex": 2,
-      "rawElement": 0
     },
     "src/roles/artist/lib/panelDetection.ts": {
       "palette": 0,
@@ -1247,12 +1187,6 @@
       "arbitrary": 0,
       "hex": 0,
       "rawElement": 1
-    },
-    "src/shared/components/ChapterPriceBadge.tsx": {
-      "palette": 6,
-      "arbitrary": 0,
-      "hex": 0,
-      "rawElement": 0
     },
     "src/shared/components/ErrorBoundary.tsx": {
       "palette": 6,
@@ -2416,12 +2350,6 @@
       "palette": 0,
       "arbitrary": 0,
       "hex": 13,
-      "rawElement": 0
-    },
-    "src/styles/modules/lucian/lucian-011.css": {
-      "palette": 0,
-      "arbitrary": 0,
-      "hex": 6,
       "rawElement": 0
     },
     "src/styles/modules/lucian/lucian-036.css": {

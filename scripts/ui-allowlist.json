@@ -27,18 +27,8 @@
     },
     {
       "rule": "clickableDivSpan",
-      "file": "src/roles/artist/components/ArtistAuxiliaryRadialMenu\\.tsx",
-      "reason": "Radial menu popover container."
-    },
-    {
-      "rule": "clickableDivSpan",
-      "file": "src/roles/artist/components/desk/(ArtistCanvaSidebar|ArtistPageSidebar|ArtistScriptReferenceSidebar)\\.tsx",
+      "file": "src/roles/artist/components/desk/ArtistCanvaSidebar\\.tsx",
       "reason": "Desk card/row containers with nested action controls."
-    },
-    {
-      "rule": "clickableDivSpan",
-      "file": "src/roles/artist/components/workspace/ScriptReaderPanel\\.tsx",
-      "reason": "Script reference line container with nested action controls."
     },
     {
       "rule": "clickableDivSpan",
@@ -107,7 +97,7 @@
     },
     {
       "rule": "clickableDivSpan",
-      "file": "src/roles/artist/components/(ArtworkCanvas|desk/ArtistCanvasViewport)\\.tsx",
+      "file": "src/roles/artist/components/desk/ArtistCanvasViewport\\.tsx",
       "reason": "Drawing/artwork canvas container handling pointer and file-drop events."
     },
     {

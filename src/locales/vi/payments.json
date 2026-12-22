@@ -139,8 +139,6 @@
     "quickPick": "Chọn nhanh:",
     "minPrice": "Giá tối thiểu là {min}.",
     "free": "Miễn phí",
-    "freeTitle": "Chương miễn phí",
-    "paidTitle": "Chương trả phí: {price}",
     "notConfigured": "Chưa đặt giá"
   },
   "readerStats": {
