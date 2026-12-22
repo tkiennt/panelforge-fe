@@ -1484,7 +1484,28 @@
       "EDITOR": "review",
       "PRODUCER": "production"
     },
-    "clearDeadline": "Clear filter: {label}"
+    "clearDeadline": "Clear filter: {label}",
+    "series": {
+      "atStudio": "Series at studios",
+      "search": "Search by title or studio",
+      "searchIn": "Search in {group}",
+      "loading": "Loading series…",
+      "loadError": "Could not load the series list",
+      "collabError": "Could not load collaboration status",
+      "noMatch": "No matching series.",
+      "showAll": "Show all {count} series",
+      "collapse": "Show less",
+      "active": "Working with {studio}",
+      "pending": "Waiting for {studio}",
+      "declined": "{studio} declined",
+      "openStudioCopy": "Open studio version",
+      "openOriginal": "Open original",
+      "fromMine": "From your original",
+      "assigned": "Assigned by the studio",
+      "emptyStudio": "You are not writing any series for a studio yet.",
+      "noPersonal": "Open a personal writing space to write your own series.",
+      "clearSearch": "Clear search"
+    }
   },
   "contributorSeries": {
     "turn": {

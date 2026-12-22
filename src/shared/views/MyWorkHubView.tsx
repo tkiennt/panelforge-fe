@@ -18,6 +18,9 @@ import {
 import { formatWorkDeadline, workRoleLabel } from '@/shared/lib/workDisplay';
 import { Badge, OverviewLayout, Panel } from '@/shared/ui';
 import { cn } from '@/lib/utils';
+import { workspaceService } from '@/services/workspace.service';
+import { normalizeWorkspaceRole } from '@/types/auth';
+import { isPersonalWorkspace } from '@/types/workspace';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
 import { useMyTodos } from '@/shared/features/my-todos/useMyTodos';
 import { MyTodoList } from '@/shared/features/my-todos/MyTodoList';
@@ -25,6 +28,7 @@ import { MyTodoStateTabs } from '@/shared/features/my-todos/MyTodoStateTabs';
 import { MY_DUE_GROUPS, MyDueSummary, localDayKey } from '@/shared/features/my-todos/MyDueSummary';
 import { MyWorkBoard } from '@/shared/features/my-todos/MyWorkParts';
 import { pickFocusTodo } from '@/shared/features/my-todos/myWorkBoard';
+import { WriterSeriesSection } from '@/shared/features/my-todos/WriterSeriesSection';
 import { MyStudiosPanel } from '@/shared/features/my-todos/MyStudiosPanel';
 import { BlockError } from '@/shared/features/my-todos/BlockError';
 import { summarizeStudios } from '@/shared/features/my-todos/mySeriesSummary';
@@ -97,6 +101,17 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
       workspaceId ? seriesService.getMySeries(workspaceId) : seriesService.getMySeries(),
     staleTime: 60 * 1000,
   });
+  const { data: myWorkspaces = [] } = useQuery({
+    queryKey: ['workspaces', 'mine'],
+    queryFn: () => workspaceService.getMyWorkspaces(),
+    enabled: accountLevel,
+    staleTime: 60 * 1000,
+  });
+  const personalWorkspace = myWorkspaces.find(isPersonalWorkspace);
+  const isWriter =
+    Boolean(personalWorkspace) ||
+    myWorkspaces.some((ws) => normalizeWorkspaceRole(ws.currentUserRole) === 'WRITER') ||
+    (seriesQuery.data ?? []).some((series) => series.myRole.toUpperCase() === 'WRITER');
   const artistSeriesById = new Map(
     (seriesQuery.data ?? [])
       .filter((series) => series.myRole.toUpperCase() === 'ARTIST')
@@ -216,7 +231,10 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
 
   const viewMode = searchParams.get('view') === 'board' ? 'board' : 'list';
   // Id studio lạ trong link cũ: vẫn hiện danh sách studio để người dùng bỏ lọc.
-  const showStudios = accountLevel && !selectedStudio;
+  const showStudios =
+    accountLevel &&
+    !selectedStudio &&
+    (seriesQuery.isLoading || loading || seriesQuery.isError || studioSummaries.length > 0);
   const deadlineFilterLabel = dayFilter
     ? formatWorkDeadline(`${dayFilter}T12:00:00`, lang)
     : dueFilter
@@ -294,6 +312,15 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
         }
         turn={
           <>
+            {accountLevel && !studioFilter && !isBibleTab && isWriter && (
+              <WriterSeriesSection
+                personalWorkspaceId={personalWorkspace?.id ?? null}
+                mySeries={seriesQuery.data ?? []}
+                mySeriesLoading={seriesQuery.isLoading}
+                mySeriesError={seriesQuery.isError}
+                onRetryMySeries={() => void seriesQuery.refetch()}
+              />
+            )}
             {!isBibleTab && roles.length >= 2 && (
               <div className='flex flex-wrap items-center gap-2'>
                 <select

@@ -8,6 +8,7 @@ import { assignmentService } from '@/services/assignment.service';
 import { panelService } from '@/services/panel.service';
 import { chapterEditionService, type EditionTaskDto } from '@/services/chapter-edition.service';
 import { seriesService } from '@/services/series.service';
+import { workspaceService } from '@/services/workspace.service';
 import { notificationService } from '@/services/notification.service';
 import { bibleCell } from '@/test/bibleCells';
 import { bibleService } from '@/services/bible.service';
@@ -20,7 +21,16 @@ vi.mock('@/services/chapter-edition.service', () => ({
   chapterEditionService: { getMyEditionTasks: vi.fn().mockResolvedValue([]) },
 }));
 vi.mock('@/services/series.service', () => ({
-  seriesService: { getMySeries: vi.fn().mockResolvedValue([]) },
+  seriesService: {
+    getMySeries: vi.fn().mockResolvedValue([]),
+    fetchSeriesList: vi.fn().mockResolvedValue([]),
+  },
+}));
+vi.mock('@/services/workspace.service', () => ({
+  workspaceService: { getMyWorkspaces: vi.fn().mockResolvedValue([]) },
+}));
+vi.mock('@/services/seriesCollaboration.service', () => ({
+  seriesCollaborationService: { mine: vi.fn().mockResolvedValue([]) },
 }));
 vi.mock('@/services/notification.service', () => ({
   notificationService: {
@@ -606,5 +616,27 @@ describe('MyWorkHubView', () => {
     const blockedRow = screen.getByTestId('my-todo-lot-blocked-1');
     expect(blockedRow).toHaveTextContent('Đang chờ');
     expect(within(blockedRow).getByTestId('my-todo-open-lot-blocked-1')).toHaveTextContent('Xem');
+  });
+});
+
+describe('MyWorkHubView series của Writer', () => {
+  const personal = { id: 'p1', isOwner: true, kind: 'Personal', currentUserRole: 'Writer' } as any;
+
+  it('hiện khối series cho Writer chỉ có không gian viết riêng, kể cả khi chưa có việc', async () => {
+    vi.mocked(assignmentService.getMyWork).mockResolvedValue([]);
+    vi.mocked(workspaceService.getMyWorkspaces).mockResolvedValueOnce([personal]);
+    renderHub();
+    expect(await screen.findByTestId('writer-series')).toBeTruthy();
+  });
+
+  it('không hiện khối series cho người không phải Writer', async () => {
+    vi.mocked(assignmentService.getMyWork).mockResolvedValue([]);
+    vi.mocked(workspaceService.getMyWorkspaces).mockResolvedValueOnce([
+      { id: 'w1', isOwner: false, currentUserRole: 'Artist' } as any,
+    ]);
+    renderHub();
+    await waitFor(() => expect(workspaceService.getMyWorkspaces).toHaveBeenCalled());
+    await screen.findByText('Bạn không có việc nào đang mở.');
+    expect(screen.queryByTestId('writer-series')).toBeNull();
   });
 });

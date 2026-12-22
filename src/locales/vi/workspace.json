@@ -1484,7 +1484,28 @@
       "EDITOR": "phần duyệt",
       "PRODUCER": "sản xuất"
     },
-    "clearDeadline": "Bỏ lọc: {label}"
+    "clearDeadline": "Bỏ lọc: {label}",
+    "series": {
+      "atStudio": "Series ở Studio",
+      "search": "Tìm theo tên hoặc studio",
+      "searchIn": "Tìm trong {group}",
+      "loading": "Đang tải series…",
+      "loadError": "Không tải được danh sách series",
+      "collabError": "Không tải được trạng thái hợp tác",
+      "noMatch": "Không có series nào khớp.",
+      "showAll": "Xem tất cả {count} series",
+      "collapse": "Thu gọn",
+      "active": "Đang hợp tác với {studio}",
+      "pending": "Chờ {studio} trả lời",
+      "declined": "{studio} đã từ chối",
+      "openStudioCopy": "Mở bản ở Studio",
+      "openOriginal": "Mở nguyên tác",
+      "fromMine": "Từ nguyên tác của bạn",
+      "assigned": "Studio giao bạn viết",
+      "emptyStudio": "Bạn chưa viết series nào cho Studio.",
+      "noPersonal": "Mở không gian viết riêng để viết series của bạn.",
+      "clearSearch": "Xoá từ khoá tìm"
+    }
   },
   "contributorSeries": {
     "turn": {
