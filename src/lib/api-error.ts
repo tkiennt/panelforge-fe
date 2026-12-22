@@ -14,7 +14,21 @@ interface ApiErrorResponse {
  * 2. Nếu không có mã hoặc key chưa dịch, fallback về `error.response?.data?.error` hoặc `message`.
  * 3. Cuối cùng fallback về `translate(fallbackKey)`.
  */
+const STATUS_KEYS: Record<number, string> = {
+  400: 'errors.VALIDATION_FAILED',
+  401: 'errors.UNAUTHORIZED',
+  403: 'errors.FORBIDDEN',
+  404: 'errors.NOT_FOUND',
+  409: 'errors.CONFLICT',
+  413: 'errors.FILE_TOO_LARGE',
+  429: 'errors.RATE_LIMIT_EXCEEDED',
+};
+
 export function getApiErrorMessage(error: unknown, fallbackKey = 'common.errors.unknown'): string {
+  // Không có phản hồi: mất mạng hoặc máy chủ không trả lời. Chữ gốc của axios ("Network Error") là tiếng Anh kỹ thuật.
+  if (axios.isAxiosError(error) && !error.response && !axios.isCancel(error)) {
+    return translate('errors.NETWORK_UNREACHABLE');
+  }
   if (axios.isAxiosError(error) && error.response?.data) {
     const data = error.response.data as ApiErrorResponse;
 
@@ -53,6 +67,12 @@ export function getApiErrorMessage(error: unknown, fallbackKey = 'common.errors.
     if (typeof data.message === 'string' && data.message.trim()) {
       return data.message;
     }
+  }
+  // Phản hồi không kèm mã hay lời nhắn: nói theo mã HTTP thay vì "Request failed with status code …".
+  if (axios.isAxiosError(error) && error.response) {
+    const status = error.response.status;
+    const key = STATUS_KEYS[status] ?? (status >= 500 ? 'errors.INTERNAL_SERVER_ERROR' : undefined);
+    if (key) return translate(key);
   } else if (error instanceof Error && error.message) {
     return error.message;
   }
