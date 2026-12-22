@@ -13,7 +13,16 @@ import {
 import { LanguageFilter, StatCards } from '../components/MonetizationWidgets';
 import { useMoney } from '../components/useMoney';
 import { formatContentLanguageName } from '@/shared/lib/multilingual';
-import { Card, CardBody, CardHeader, DataTable, PageHeader, Spinner } from '@/shared/ui';
+import {
+  Badge,
+  ButtonLink,
+  Card,
+  CardBody,
+  CardHeader,
+  DataTable,
+  PageHeader,
+  Spinner,
+} from '@/shared/ui';
 import { StatBarChart, type StatBarDatum } from '@/shared/ui/charts/StatBarChart';
 import { hasAnyValue } from '@/shared/ui/charts/chartData';
 import { calculateRpm } from '../lib/rpm';
@@ -81,7 +90,7 @@ export const PublisherSeriesInsightsView: React.FC = () => {
   }, [seriesId, language, t]);
 
   return (
-    <div className='p-6 max-w-7xl mx-auto space-y-6'>
+    <div className='w-full space-y-6 px-8 py-8'>
       <PageHeader
         eyebrow={
           <Link
@@ -97,27 +106,27 @@ export const PublisherSeriesInsightsView: React.FC = () => {
         actions={
           <div className='flex flex-wrap items-center gap-2'>
             <LanguageFilter value={language} onChange={handleLanguageChange} />
-            <Link
+            <ButtonLink
               to={publisherPaths.series(workspaceId, seriesId)}
-              className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-studio-line-soft text-xs font-medium hover:bg-studio-paper-warm'
+              size='sm'
+              leadingIcon={<Grid3X3 />}
             >
-              <Grid3X3 className='w-3.5 h-3.5 text-studio-accent' />
               {t('insights.publishingMatrix')}
-            </Link>
+            </ButtonLink>
             {data && (
-              <Link
+              <ButtonLink
                 to={`${publisherPaths.payments(workspaceId)}?seriesId=${data.seriesId}`}
-                className='px-3 py-1.5 rounded-xl border border-studio-line-soft text-xs font-medium hover:bg-studio-paper-warm'
+                size='sm'
               >
                 {t('insights.transactions')}
-              </Link>
+              </ButtonLink>
             )}
           </div>
         }
       />
 
       {error && (
-        <div className='flex items-center gap-2 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm'>
+        <div className='flex items-center gap-2 p-3 rounded-xl bg-studio-danger-soft border border-studio-danger/30 text-studio-danger text-sm'>
           <AlertTriangle className='w-4 h-4' />
           {error}
         </div>
@@ -226,7 +235,7 @@ export const PublisherSeriesInsightsView: React.FC = () => {
 
             {!language && (
               <section>
-                <h2 className='text-sm font-bold text-studio-ink mb-2'>
+                <h2 className='mb-3 text-base font-semibold text-studio-ink'>
                   {t('insights.byLanguage')}
                 </h2>
                 <DataTable
@@ -269,7 +278,7 @@ export const PublisherSeriesInsightsView: React.FC = () => {
             )}
 
             <section>
-              <h2 className='text-sm font-bold text-studio-ink mb-2'>
+              <h2 className='mb-3 text-base font-semibold text-studio-ink'>
                 {t('insights.chapterList')}
               </h2>
               {data.chapters.length === 0 ? (
@@ -317,22 +326,12 @@ export const PublisherSeriesInsightsView: React.FC = () => {
                             )}
                           </div>
                           <div className='flex gap-1.5 mt-0.5 text-xs'>
-                            <span
-                              className={`px-1.5 py-0.5 rounded ${
-                                c.isLocked
-                                  ? 'bg-studio-accent-soft text-orange-700'
-                                  : 'bg-emerald-50 text-emerald-700'
-                              }`}
-                            >
+                            <Badge size='sm' tone={c.isLocked ? 'brand' : 'success'}>
                               {c.isLocked
                                 ? `${t('insights.paid')} · ${vnd(c.priceVnd)}`
                                 : t('insights.free')}
-                            </span>
-                            {!c.isPublished && (
-                              <span className='px-1.5 py-0.5 rounded bg-studio-hover text-studio-ink-subtle'>
-                                {t('insights.unpublished')}
-                              </span>
-                            )}
+                            </Badge>
+                            {!c.isPublished && <Badge size='sm'>{t('insights.unpublished')}</Badge>}
                           </div>
                         </td>
                         <td className='px-4 py-2.5 text-xs uppercase tracking-wide text-studio-ink-muted'>
@@ -341,7 +340,7 @@ export const PublisherSeriesInsightsView: React.FC = () => {
                         <td className='px-4 py-2.5 text-right tabular-nums'>
                           {c.isLocked ? (
                             <span className='inline-flex items-center gap-1'>
-                              <Eye className='w-3 h-3 text-emerald-600' />
+                              <Eye className='w-3 h-3 text-studio-success' />
                               {c.previewPages}/{c.pageCount}
                             </span>
                           ) : (
@@ -358,7 +357,7 @@ export const PublisherSeriesInsightsView: React.FC = () => {
                           {vnd(c.stats.revenueVnd)}
                         </td>
                         <td className='px-4 py-2.5 text-right'>
-                          <span className='inline-flex items-center gap-1 text-xs font-medium text-studio-accent'>
+                          <span className='inline-flex items-center gap-1 text-xs font-medium text-studio-accent-text'>
                             {t('insights.manage')}
                             <ChevronRight className='w-3.5 h-3.5' />
                           </span>

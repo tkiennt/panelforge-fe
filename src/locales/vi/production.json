@@ -2688,7 +2688,8 @@
       "readsByChapterAria": "Lượt đọc theo từng chương",
       "trendTitle": "Doanh thu theo chương",
       "trendTotal": "Mọi ngôn ngữ",
-      "languageShareAria": "Tỉ trọng doanh thu theo ngôn ngữ"
+      "languageShareAria": "Tỉ trọng doanh thu theo ngôn ngữ",
+      "readsCount": "{count} lượt đọc"
     },
     "seriesSettings": {
       "title": "Lưu trữ & AI",

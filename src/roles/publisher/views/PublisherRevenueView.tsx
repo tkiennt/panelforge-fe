@@ -2,7 +2,7 @@ import { calculateRpm } from '../lib/rpm';
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { publisherPaths } from '../lib/publisherPaths';
-import { CreditCard, AlertTriangle, ChevronRight } from 'lucide-react';
+import { AlertTriangle, ChevronRight } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { getApiErrorMessage } from '@/lib/api-error';
 import { monetizationService, type PublisherRevenueDto } from '@/services/payment.service';
@@ -116,12 +116,8 @@ export const PublisherRevenueView: React.FC = () => {
   );
 
   return (
-    <div className='p-6 max-w-7xl mx-auto space-y-6'>
-      <PageHeader
-        icon={<CreditCard className='w-6 h-6' />}
-        title={t('revenue.title')}
-        description={t('revenue.subtitle')}
-      />
+    <div className='w-full space-y-6 px-8 py-8'>
+      <PageHeader title={t('revenue.title')} description={t('revenue.subtitle')} />
 
       <div className='flex flex-wrap gap-2.5'>
         <SearchInput
@@ -149,7 +145,7 @@ export const PublisherRevenueView: React.FC = () => {
       </div>
 
       {error && (
-        <div className='flex items-center gap-2 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm'>
+        <div className='flex items-center gap-2 p-3 rounded-xl bg-studio-danger-soft border border-studio-danger/30 text-studio-danger text-sm'>
           <AlertTriangle className='w-4 h-4' />
           {error}
         </div>

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { publisherPaths } from '../lib/publisherPaths';
-import { BookMarked, BookOpen, ChevronRight, ArrowUpDown, X } from 'lucide-react';
+import { BookOpen, ChevronRight, ArrowUpDown, X } from 'lucide-react';
 import { publisherService } from '@/services/publisher.service';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { useTranslation } from '@/lib/i18n';
@@ -81,20 +81,17 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
   );
 
   return (
-    <div className='min-h-full bg-studio-paper p-4 sm:p-6 lg:p-8 space-y-6'>
+    <div className='min-h-full w-full space-y-6 px-8 py-8'>
       {/* Top Banner */}
       <PageHeader
-        variant='card'
-        icon={<BookMarked className='w-6 h-6' />}
         title={t('catalog.title')}
         description={t('catalog.subtitle')}
         actions={
           <div className='flex items-center gap-2.5 flex-wrap'>
             <Button
               variant='secondary'
-              size='sm'
               onClick={() => navigate('/catalog')}
-              leadingIcon={<BookOpen className='w-3.5 h-3.5 text-studio-ink-subtle' />}
+              leadingIcon={<BookOpen />}
             >
               {t('catalog.publicCatalog')}
             </Button>
@@ -164,7 +161,7 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
       )}
 
       {/* Filter Tabs and Search Bar */}
-      <div className='bg-studio-zone border border-studio-line-card rounded-2xl p-4 space-y-4'>
+      <div className='space-y-4'>
         {/* Tabs */}
         <div className='-mx-1 overflow-x-auto px-1'>
           <SegTabs
@@ -293,7 +290,7 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
                     to={seriesHref}
                     tabIndex={-1}
                     aria-hidden='true'
-                    className='w-12 shrink-0 overflow-hidden rounded-md border border-studio-line-soft bg-studio-paper-warm aspect-[3/4] flex items-center justify-center'
+                    className='w-12 shrink-0 overflow-hidden rounded-md border border-studio-line-soft bg-studio-hover aspect-[3/4] flex items-center justify-center'
                   >
                     {coverSrc ? (
                       <AuthenticatedImage
@@ -301,10 +298,10 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
                         alt=''
                         loading='lazy'
                         className='h-full w-full object-cover'
-                        fallback={<BookOpen className='h-5 w-5 text-studio-ink-faint' />}
+                        fallback={<BookOpen className='h-5 w-5 text-studio-ink-subtle' />}
                       />
                     ) : (
-                      <BookOpen className='h-5 w-5 text-studio-ink-faint' />
+                      <BookOpen className='h-5 w-5 text-studio-ink-subtle' />
                     )}
                   </Link>
                   <div className='min-w-[12rem] flex-1 space-y-0.5'>

@@ -217,11 +217,9 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
   };
 
   return (
-    <div className='min-h-full bg-studio-paper p-4 sm:p-6 space-y-4 sm:space-y-6'>
+    <div className='min-h-full w-full space-y-6 px-8 py-8'>
       {/* Header Banner */}
       <PageHeader
-        variant='card'
-        icon={<Send className='w-6 h-6' />}
         title={t(isSchedulePage ? 'desk.scheduleTitle' : 'desk.title')}
         description={t(isSchedulePage ? 'desk.scheduleSubtitle' : 'desk.subtitle', {
           studio:
@@ -239,7 +237,7 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
               {t('shared.refresh')}
             </Button>
             <Button
-              variant='primary'
+              variant='secondary'
               size='sm'
               onClick={() =>
                 navigate(
@@ -260,8 +258,8 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
         data-testid='publisher-desk-release-queue'
         className='bg-studio-paper-card border border-studio-line rounded-2xl overflow-hidden shadow-2xs'
       >
-        <div className='p-4 bg-studio-paper-warm border-b border-studio-line flex items-center justify-between flex-wrap gap-2'>
-          <h2 className='text-sm font-serif font-bold text-studio-ink'>
+        <div className='p-4 border-b border-studio-line flex items-center justify-between flex-wrap gap-2'>
+          <h2 className='text-base font-semibold text-studio-ink'>
             {activeTab === 'approved'
               ? t('desk.tableTitleApproved')
               : activeTab === 'published'
@@ -307,7 +305,7 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
                     setSelectedWorkspaceId(e.target.value);
                     setSelectedSeriesId('');
                   }}
-                  className='text-xs font-medium bg-studio-paper-warm border border-studio-line rounded-xl px-3 py-2 text-studio-ink focus:outline-none focus:ring-2 focus:ring-studio-accent/30 cursor-pointer min-w-[160px]'
+                  className='text-xs font-medium bg-studio-hover border border-studio-line rounded-xl px-3 py-2 text-studio-ink focus:outline-none focus:ring-2 focus:ring-studio-accent/30 cursor-pointer min-w-[160px]'
                 >
                   <option value=''>{t('desk.studioFilter')}</option>
                   {workspaces.map((ws) => (
@@ -328,7 +326,7 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
               <select
                 value={selectedSeriesId}
                 onChange={(e) => setSelectedSeriesId(e.target.value)}
-                className='text-xs font-medium bg-studio-paper-warm border border-studio-line rounded-xl px-3 py-2 text-studio-ink focus:outline-none focus:ring-2 focus:ring-studio-accent/30 cursor-pointer min-w-[180px]'
+                className='text-xs font-medium bg-studio-hover border border-studio-line rounded-xl px-3 py-2 text-studio-ink focus:outline-none focus:ring-2 focus:ring-studio-accent/30 cursor-pointer min-w-[180px]'
               >
                 <option value=''>{t('desk.seriesFilter')}</option>
                 {seriesList.map((s) => (
@@ -346,7 +344,7 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
                 aria-label={t('matrix.filterByLanguage')}
                 value={selectedLanguage}
                 onChange={(e) => setSelectedLanguage(e.target.value)}
-                className='text-xs font-medium bg-studio-paper-warm border border-studio-line rounded-xl px-3 py-2 text-studio-ink focus:outline-none focus:ring-2 focus:ring-studio-accent/30 cursor-pointer min-w-[160px]'
+                className='text-xs font-medium bg-studio-hover border border-studio-line rounded-xl px-3 py-2 text-studio-ink focus:outline-none focus:ring-2 focus:ring-studio-accent/30 cursor-pointer min-w-[160px]'
               >
                 <option value='all'>{t('matrix.allLanguages')}</option>
                 {CONTENT_LANGUAGES.map((code) => (
@@ -392,7 +390,7 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
           />
         ) : filteredChapters.length === 0 ? (
           <div className='p-12 text-center text-studio-ink-muted space-y-2'>
-            <CheckCircle2 className='w-8 h-8 text-studio-ink-faint mx-auto' />
+            <CheckCircle2 className='w-8 h-8 text-studio-ink-subtle mx-auto' />
             <div className='font-serif font-bold text-sm text-studio-ink'>
               {activeTab === 'approved' ? t('desk.emptyApprovedTitle') : t('desk.emptyOtherTitle')}
             </div>

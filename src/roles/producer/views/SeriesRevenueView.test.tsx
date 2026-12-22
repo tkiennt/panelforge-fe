@@ -177,7 +177,7 @@ describe('SeriesRevenueView (P09)', () => {
     renderView();
 
     const group = await screen.findByRole('group', { name: 'Lọc theo ngôn ngữ' });
-    expect(group.querySelector('[aria-pressed="true"]')).not.toBeNull();
+    expect(group.querySelector('[aria-selected="true"]')).not.toBeNull();
   });
 
   it('ô ngôn ngữ dịch chưa có bản dịch hiện chip "Chưa có bản" (spec P09)', async () => {

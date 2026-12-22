@@ -2688,7 +2688,8 @@
       "readsByChapterAria": "Reads per chapter",
       "trendTitle": "Revenue by chapter",
       "trendTotal": "All languages",
-      "languageShareAria": "Revenue share by language"
+      "languageShareAria": "Revenue share by language",
+      "readsCount": "{count} reads"
     },
     "seriesSettings": {
       "title": "Storage & AI",

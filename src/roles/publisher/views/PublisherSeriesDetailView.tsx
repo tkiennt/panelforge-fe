@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams, useNavigate } from 'react-router-dom';
 import { publisherPaths } from '../lib/publisherPaths';
 import {
   BookMarked,
@@ -252,7 +252,7 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
   if (!detail) {
     return (
       <div className='min-h-full bg-studio-paper p-12 text-center space-y-4'>
-        <BookOpen className='w-10 h-10 text-studio-ink-faint mx-auto' />
+        <BookOpen className='w-10 h-10 text-studio-ink-subtle mx-auto' />
         <p className='text-studio-ink-muted font-serif font-bold text-base'>
           {t('detail.notFound')}
         </p>
@@ -266,25 +266,37 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
   const coverSrc = detail.coverImageUrl || detail.coverUrl;
 
   return (
-    <div className='min-h-full bg-studio-paper p-4 sm:p-6 lg:p-8 space-y-6'>
-      {/* Top Navigation Bar */}
-      <div className='flex items-center justify-between gap-4'>
-        <Button
-          size='sm'
-          onClick={() => navigate(publisherPaths.overview(workspaceId))}
-          leadingIcon={<ArrowLeft />}
-        >
-          {t('publisher.detail.backToSeries', 'Danh sách bộ truyện')}
-        </Button>
-
-        <div className='flex items-center gap-2.5'>
-          <Button size='sm' onClick={fetchDetail} leadingIcon={<RefreshCw />}>
-            {t('shared.refresh')}
-          </Button>
-        </div>
-      </div>
-
-      <PageHeader title={detail.title} description={detail.workspaceName} />
+    <div className='min-h-full w-full space-y-6 px-8 py-8'>
+      <PageHeader
+        eyebrow={
+          <Link
+            to={publisherPaths.overview(workspaceId)}
+            className='inline-flex items-center gap-1 text-xs font-medium normal-case tracking-normal text-studio-accent-text hover:underline'
+          >
+            <ArrowLeft className='size-3.5' aria-hidden='true' />
+            {t('publisher.detail.backToSeries', 'Danh sách bộ truyện')}
+          </Link>
+        }
+        title={detail.title}
+        description={detail.workspaceName}
+        actions={
+          <>
+            <Button size='sm' onClick={fetchDetail} leadingIcon={<RefreshCw />}>
+              {t('shared.refresh')}
+            </Button>
+            <Button size='sm' onClick={handleOpenBible} leadingIcon={<BookMarked />}>
+              {t('publisher.detail.viewBible', 'Xem Series Bible')}
+            </Button>
+            <Button
+              size='sm'
+              onClick={() => navigate(publisherPaths.seriesRevenue(workspaceId, seriesId))}
+              leadingIcon={<Layers />}
+            >
+              {t('detail.performance')}
+            </Button>
+          </>
+        }
+      />
 
       <Panel
         title={t('detail.releaseQueueTitle')}
@@ -338,14 +350,14 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
                 alt={detail.title}
                 className='w-full h-full object-cover'
                 fallback={
-                  <div className='w-full h-full bg-studio-paper-warm flex flex-col items-center justify-center p-3 text-studio-ink-subtle'>
+                  <div className='w-full h-full bg-studio-hover flex flex-col items-center justify-center p-3 text-studio-ink-subtle'>
                     <BookOpen className='w-6 h-6 opacity-40 mb-2' />
                     <span className='text-xs text-center font-bold font-serif'>{detail.title}</span>
                   </div>
                 }
               />
             ) : (
-              <div className='w-full h-full bg-studio-paper-warm flex flex-col items-center justify-center p-4 text-studio-ink-subtle'>
+              <div className='w-full h-full bg-studio-hover flex flex-col items-center justify-center p-4 text-studio-ink-subtle'>
                 <BookOpen className='w-6 h-6 text-studio-accent-text/40 mb-2' />
                 <span className='text-xs text-center font-bold font-serif text-studio-ink-muted'>
                   {detail.title}
@@ -379,20 +391,6 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
                   languages: releaseLanguages.length,
                 })}
               </span>
-              <Button
-                size='sm'
-                onClick={handleOpenBible}
-                leadingIcon={<BookMarked className='text-studio-accent-text' />}
-              >
-                {t('publisher.detail.viewBible', 'Xem Series Bible')}
-              </Button>
-              <Button
-                size='sm'
-                onClick={() => navigate(publisherPaths.seriesRevenue(workspaceId, seriesId))}
-                leadingIcon={<Layers />}
-              >
-                {t('detail.performance')}
-              </Button>
             </div>
 
             {/* Thể loại */}
@@ -407,7 +405,7 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
 
             {/* Logline */}
             {detail.logline && (
-              <div className='p-3.5 rounded-xl bg-studio-accent-soft border border-studio-accent-border text-xs text-[#9A3412] dark:text-studio-accent-text leading-relaxed space-y-1'>
+              <div className='p-3.5 rounded-xl bg-studio-accent-soft border border-studio-accent-border text-xs text-studio-accent-text leading-relaxed space-y-1'>
                 <div className='font-bold'>{t('detail.loglineTitle')}</div>
                 <p className='text-studio-ink'>{detail.logline}</p>
               </div>
@@ -415,7 +413,7 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
 
             {/* Tóm tắt phát hành (Synopsis) */}
             {detail.synopsis && (
-              <div className='text-xs text-studio-ink-muted leading-relaxed space-y-1 bg-studio-paper-warm p-3 rounded-xl border border-[#E7E2D7]'>
+              <div className='text-xs text-studio-ink-muted leading-relaxed space-y-1 bg-studio-hover p-3 rounded-xl border border-studio-line'>
                 <span className='font-bold text-studio-ink block'>
                   {t('publisher.detail.synopsis', 'Tóm tắt phát hành')}:
                 </span>
@@ -429,7 +427,7 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
       {/* 2. Phần Dưới: Multilingual Publishing Workspace (Matrix / Language Editions / Pricing / Chapter Queue) */}
       <div className='bg-studio-paper-card border border-studio-line rounded-2xl p-5 sm:p-6 shadow-2xs space-y-4'>
         {/* Primary Series Publishing Workspace Tabs */}
-        <div className='flex flex-wrap items-center justify-between gap-3 border-b border-[#E7E2D7] pb-3.5'>
+        <div className='flex flex-wrap items-center justify-between gap-3 border-b border-studio-line pb-3.5'>
           <Tabs
             aria-label={t('detail.workspaceTabs')}
             className='border-b-0'
@@ -514,7 +512,7 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
         ) : /* Danh Sách Từng Chương */
         filteredChapters.length === 0 ? (
           <div className='py-12 text-center text-studio-ink-subtle space-y-2'>
-            <BookOpen className='w-8 h-8 text-studio-ink-faint mx-auto' />
+            <BookOpen className='w-8 h-8 text-studio-ink-subtle mx-auto' />
             <p className='text-xs'>
               {t(
                 'publisher.detail.emptyChapters',
@@ -679,7 +677,7 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
             </div>
           ) : filteredBibleEntries.length === 0 ? (
             <div className='py-12 text-center text-studio-ink-subtle space-y-2'>
-              <BookOpen className='w-8 h-8 text-studio-ink-faint mx-auto' />
+              <BookOpen className='w-8 h-8 text-studio-ink-subtle mx-auto' />
               <p className='text-xs'>{t('detail.bibleEmpty')}</p>
             </div>
           ) : (
@@ -687,10 +685,10 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
               {filteredBibleEntries.map((entry) => (
                 <div
                   key={entry.id}
-                  className='bg-studio-paper-pure border border-[#E7E2D7] rounded-xl p-3.5 shadow-2xs space-y-2'
+                  className='bg-studio-paper-pure border border-studio-line rounded-xl p-3.5 shadow-2xs space-y-2'
                 >
                   <div className='flex items-center justify-between gap-2'>
-                    <span className='font-mono font-bold text-xs text-orange-700 bg-studio-accent-soft border border-orange-200 px-2 py-0.5 rounded'>
+                    <span className='font-mono font-bold text-xs text-studio-accent-text bg-studio-accent-soft border border-studio-accent-border px-2 py-0.5 rounded'>
                       {entry.code}
                     </span>
                     <span className='text-xs font-medium text-studio-ink-subtle bg-studio-hover px-2 py-0.5 rounded'>

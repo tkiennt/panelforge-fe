@@ -388,7 +388,7 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
             <button
               type='button'
               onClick={() => setCreateChapterOpen(true)}
-              className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-studio-line-soft dark:border-stone-700 hover:bg-studio-paper-warm dark:hover:bg-stone-800 text-studio-ink-muted dark:text-stone-300 text-xs font-semibold cursor-pointer transition-colors'
+              className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-studio-line-soft hover:bg-studio-hover text-studio-ink-muted text-xs font-semibold cursor-pointer transition-colors'
             >
               <Plus className='w-3.5 h-3.5' />
               <span>{t('production.chapterProduction.newChapterBtn', '+ Chương mới')}</span>
@@ -407,7 +407,7 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
               <button
                 type='button'
                 onClick={() => setCreateChapterOpen(true)}
-                className='inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold cursor-pointer transition-colors shadow-sm'
+                className='inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-studio-action text-studio-accent-ink hover:bg-studio-action-hover text-xs font-semibold cursor-pointer transition-colors shadow-sm'
               >
                 <Plus className='w-4 h-4' />
                 <span>{t('production.chapterProduction.newChapterBtn', '+ Chương mới')}</span>
@@ -471,7 +471,7 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
           <button
             type='button'
             onClick={() => setCreateChapterOpen(true)}
-            className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-studio-line-soft dark:border-stone-700 hover:bg-studio-paper-warm dark:hover:bg-stone-800 text-studio-ink-muted dark:text-stone-300 text-xs font-semibold cursor-pointer transition-colors'
+            className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-studio-line-soft hover:bg-studio-hover text-studio-ink-muted text-xs font-semibold cursor-pointer transition-colors'
           >
             <Plus className='w-3.5 h-3.5' />
             <span>{t('production.chapterProduction.newChapterBtn', '+ Chương mới')}</span>
@@ -506,7 +506,7 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
                   : 'production.chapterProduction.showChapters',
               )}
               data-testid='chapter-rail-toggle'
-              className='focus-ring inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-studio-line-soft text-studio-ink-muted hover:bg-studio-paper-warm dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800'
+              className='focus-ring inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-studio-line-soft text-studio-ink-muted hover:bg-studio-hover'
             >
               {railOpen ? (
                 <PanelLeftClose className='size-4' aria-hidden='true' />
@@ -517,12 +517,13 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
           }
           meta={
             <>
-              {selectedChapter.pageCount} {t('production.chapterProduction.pagesCount', 'trang')} ·{' '}
+              {selectedChapter.pageCount} {t('production.chapterProduction.pagesCount', 'trang')}
               {selectedChapter.phase === 'published'
-                ? `${t('production.chapterProduction.releaseDateLabel', 'Phát hành')} ${formatDate(
+                ? ` · ${t('production.chapterProduction.releaseDateLabel', 'Phát hành')} ${formatDate(
                     selectedChapter.targetReleaseDate || selectedChapter.chapter.publishedAt || '',
                   )}`
-                : `${t('production.chapterProduction.dueDateShort', 'Hạn')} ${formatDate(selectedChapter.targetReleaseDate || '')}`}
+                : selectedChapter.targetReleaseDate &&
+                  ` · ${t('production.chapterProduction.dueDateShort', 'Hạn')} ${formatDate(selectedChapter.targetReleaseDate)}`}
             </>
           }
           stepper={
@@ -595,7 +596,7 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
                       type='button'
                       onClick={() => handleTabChange('translations')}
                       data-testid='open-translations-tab'
-                      className='inline-flex h-7 items-center gap-1 rounded-md border border-studio-line-soft bg-studio-paper-pure px-2 text-xs font-semibold text-studio-ink-muted hover:border-studio-accent-border hover:text-orange-700 cursor-pointer dark:border-stone-700 dark:bg-studio-paper-pure dark:text-stone-200'
+                      className='inline-flex h-7 items-center gap-1 rounded-md border border-studio-line-soft bg-studio-paper-pure px-2 text-xs font-semibold text-studio-ink-muted hover:border-studio-accent-border hover:text-studio-accent-text cursor-pointer'
                     >
                       {t('production.productionTabs.translations', 'Bản dịch')}
                     </button>

@@ -299,7 +299,12 @@
       "confirm": "Send edition back",
       "toast": "Edition sent back",
       "sentNote": "Sent back to the Producer: {reason}"
-    }
+    },
+    "pricingTitle": "Pricing and preview pages · {language}",
+    "releaseTitle": "Release",
+    "releaseLanguage": "Edition",
+    "releasePrice": "Price",
+    "releasePages": "Pages"
   },
   "charts": {
     "viewsBySeries": "Reads by series",

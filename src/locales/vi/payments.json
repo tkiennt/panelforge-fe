@@ -299,7 +299,12 @@
       "confirm": "Trả lại ấn bản",
       "toast": "Đã trả lại ấn bản",
       "sentNote": "Đã trả lại Producer: {reason}"
-    }
+    },
+    "pricingTitle": "Giá và trang xem trước · {language}",
+    "releaseTitle": "Phát hành",
+    "releaseLanguage": "Ấn bản",
+    "releasePrice": "Giá",
+    "releasePages": "Trang"
   },
   "charts": {
     "viewsBySeries": "Lượt đọc theo bộ truyện",

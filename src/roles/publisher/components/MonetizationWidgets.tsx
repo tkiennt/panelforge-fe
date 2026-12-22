@@ -1,7 +1,7 @@
 import React from 'react';
 import { useTranslation } from '@/lib/i18n';
 import { useMoney } from './useMoney';
-import { SummaryBand, type SummaryBandItem } from '@/shared/ui';
+import { SegTabs, SummaryBand, type SummaryBandItem } from '@/shared/ui';
 import {
   CONTENT_LANGUAGES,
   type ContentLanguage,
@@ -14,28 +14,15 @@ export const LanguageFilter: React.FC<{
 }> = ({ value, onChange }) => {
   const { t } = useTranslation('payments');
   return (
-    <div
-      role='radiogroup'
+    <SegTabs
       aria-label={t('insights.filterLabel')}
-      className='inline-flex rounded-xl border border-studio-line-soft bg-studio-paper-pure p-0.5'
-    >
-      {(['', ...CONTENT_LANGUAGES] as const).map((l) => (
-        <button
-          key={l || 'all'}
-          type='button'
-          role='radio'
-          aria-checked={value === l}
-          onClick={() => onChange(l)}
-          className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
-            value === l
-              ? 'bg-studio-accent text-studio-accent-ink'
-              : 'text-studio-ink-muted hover:bg-studio-paper-warm'
-          }`}
-        >
-          {l ? t(`lang.${l}`) : t('lang.all')}
-        </button>
-      ))}
-    </div>
+      value={value || 'all'}
+      onChange={(id) => onChange(id === 'all' ? '' : (id as ContentLanguage))}
+      items={(['', ...CONTENT_LANGUAGES] as const).map((l) => ({
+        id: l || 'all',
+        label: l ? t(`lang.${l}`) : t('lang.all'),
+      }))}
+    />
   );
 };
 
@@ -80,5 +67,5 @@ export const StatCards: React.FC<{ stats: InsightStatsDto; showRating?: boolean 
       muted: stats.revenueVnd === 0,
     },
   ];
-  return <SummaryBand aria-label={t('insights.statsLabel')} items={items} />;
+  return <SummaryBand variant='tinted' aria-label={t('insights.statsLabel')} items={items} />;
 };
