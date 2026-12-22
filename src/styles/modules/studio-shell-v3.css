@@ -64,6 +64,11 @@
   letter-spacing: -0.5px;
 }
 
+/* Hộp thoại và menu gắn thẳng vào body nên body cũng phải dùng font của bộ v3. */
+[data-kit='v3'] body {
+  font-family: var(--font-sans);
+}
+
 /* Khung chờ tải trùng bề rộng và nền với sidebar thật để không chớp đen. */
 [data-kit='v3'] .pf-fallback-sidebar {
   width: var(--pf-sidebar-width);

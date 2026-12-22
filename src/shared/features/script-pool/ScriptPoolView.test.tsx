@@ -113,9 +113,9 @@ describe('Script pool', () => {
     expect(await tier('NeedsWriter')).toHaveTextContent(
       'Latest save differs from the submitted script',
     );
-    expect(
-      within(await tier('WaitingBible')).getByRole('button', { name: 'Start production' }),
-    ).toBeDisabled();
+    const waiting = within(await tier('WaitingBible'));
+    expect(waiting.queryByRole('button', { name: 'Start production' })).not.toBeInTheDocument();
+    expect(waiting.getByText('Waiting for Editor to lock Canon')).toBeInTheDocument();
     expect(screen.queryByText(/Scripts outside the pool/)).not.toBeInTheDocument();
 
     await user.click(within(ready).getByRole('button', { name: 'Start production' }));
@@ -126,7 +126,7 @@ describe('Script pool', () => {
     const user = userEvent.setup();
     vi.mocked(scriptPoolService.setReminderDays).mockResolvedValue({ days: 3 });
     show('PRODUCER');
-    const input = await screen.findByRole('spinbutton', { name: 'Remind after N days' });
+    const input = await screen.findByRole('spinbutton', { name: 'Remind Producer after' });
     await user.clear(input);
     await user.type(input, '3');
     await user.click(screen.getByRole('button', { name: 'Save' }));

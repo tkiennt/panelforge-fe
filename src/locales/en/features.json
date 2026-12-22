@@ -1189,26 +1189,36 @@
       "CHAPTER_PAGES_READY": "The chapter has no pages",
       "BIBLE_CANON_LOCKED": "Some Series Bible entries are not Canon locked"
     },
-    "ready": "Ready",
     "outOfOrder": "Out of order: {chapters} not locked yet",
     "submitted": "Submitted {date}",
-    "openComments": "{comments} open comments",
     "bible": "Bible {locked}/{total} Canon locked",
     "pagesOfTarget": "{pages} of {target} pages",
     "pages": "{pages} pages",
     "start": "Start production",
     "comment": "Comment on script",
     "recall": "Withdraw to draft",
-    "outside": "Scripts outside the pool ({chapters})",
+    "outside": "Scripts outside the pool",
     "empty": "No chapter has a script submitted for review",
     "tierEmpty": "No chapters",
-    "reminderLabel": "Remind after N days",
-    "reminderHint": "0 turns reminders off, max 365",
+    "reminderLabel": "Remind Producer after",
+    "reminderHint": "(0 turns it off)",
     "reminderInvalid": "Enter a whole number from 0 to 365",
     "reminderSaved": "Saved",
     "reminderText": "Producer is reminded after {days} days",
     "reminderOff": "No Producer reminder",
     "loadFailed": "Couldn’t load the script pool.",
-    "failed": "Couldn’t save the change."
+    "failed": "Couldn’t save the change.",
+    "col": {
+      "chapter": "Chapter",
+      "script": "Script status",
+      "comments": "Open comments",
+      "pages": "Pages",
+      "actions": "Actions"
+    },
+    "waiting": {
+      "WaitingBible": "Waiting for Editor to lock Canon",
+      "NeedsWriter": "Waiting for Writer to resubmit"
+    },
+    "reminderUnit": "days"
   }
 }

@@ -1189,26 +1189,36 @@
       "CHAPTER_PAGES_READY": "Chương chưa có trang nào",
       "BIBLE_CANON_LOCKED": "Còn mục Series Bible chưa khoá Canon"
     },
-    "ready": "Sẵn sàng",
     "outOfOrder": "Lệch thứ tự: {chapters} chưa khoá kịch bản",
     "submitted": "Gửi {date}",
-    "openComments": "{comments} góp ý mở",
     "bible": "Bible {locked}/{total} đã khoá Canon",
     "pagesOfTarget": "{pages} trên {target} trang",
     "pages": "{pages} trang",
     "start": "Bắt đầu sản xuất",
     "comment": "Góp ý kịch bản",
     "recall": "Rút về bản thảo",
-    "outside": "Kịch bản ngoài kho ({chapters})",
+    "outside": "Kịch bản ngoài kho",
     "empty": "Chưa có chương nào gửi duyệt kịch bản",
     "tierEmpty": "Không có chương",
-    "reminderLabel": "Nhắc sau N ngày",
-    "reminderHint": "0 là tắt nhắc, tối đa 365",
+    "reminderLabel": "Nhắc Producer sau",
+    "reminderHint": "(0 là tắt)",
     "reminderInvalid": "Nhập số nguyên từ 0 đến 365",
     "reminderSaved": "Đã lưu",
     "reminderText": "Nhắc Producer sau {days} ngày",
     "reminderOff": "Không nhắc Producer",
     "loadFailed": "Không tải được Kho kịch bản.",
-    "failed": "Không lưu được thay đổi."
+    "failed": "Không lưu được thay đổi.",
+    "col": {
+      "chapter": "Chương",
+      "script": "Tình trạng kịch bản",
+      "comments": "Góp ý mở",
+      "pages": "Trang",
+      "actions": "Hành động"
+    },
+    "waiting": {
+      "WaitingBible": "Chờ Editor khoá Canon",
+      "NeedsWriter": "Chờ Writer gửi lại"
+    },
+    "reminderUnit": "ngày"
   }
 }

@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
-import { FileText, Lock } from 'lucide-react';
+import { ChevronRight, FileText, Lock } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { formatDate } from '@/lib/format';
 import { buildChapterProductionUrl, buildScriptEditorUrl } from '@/app/routePaths';
@@ -20,14 +20,18 @@ import {
   Button,
   ButtonLink,
   Card,
+  CountChip,
+  DataTable,
+  DataTableGroupRow,
   ConfirmDialog,
   EmptyState,
-  Field,
   Input,
-  PageHeader,
-  SectionHeader,
 } from '@/shared/ui';
+import { cn } from '@/lib/utils';
 import { chapterList } from './chapterList';
+
+const textLinkClass =
+  'focus-ring whitespace-nowrap rounded text-xs font-semibold text-studio-accent-text hover:underline';
 
 const tiers: { tier: ScriptPoolTier; label: string; tone: 'success' | 'warning' | 'danger' }[] = [
   { tier: 'Ready', label: 'features.scriptPool.tier.Ready', tone: 'success' },
@@ -102,7 +106,6 @@ function Pool({
   };
   return (
     <div className='min-w-0 space-y-4 px-4 py-5 text-studio-ink [overflow-wrap:anywhere] md:px-7'>
-      <PageHeader as='h2' title={t('navigation.seriesHeader.tabs.scriptPool')} />
       <Reminder seriesId={seriesId} data={data} editable={role === 'PRODUCER'} />
       {recall.error && (
         <Alert tone='danger'>{recall.error.message || t('features.scriptPool.failed')}</Alert>
@@ -110,31 +113,37 @@ function Pool({
       {!data.chapters.length ? (
         <EmptyState icon={<FileText />} title={t('features.scriptPool.empty')} />
       ) : (
-        tiers.map(({ tier, label, tone }) => {
-          const rows = data.chapters.filter((c) => c.tier === tier);
-          return (
-            <section key={tier} aria-label={t(label)} data-testid={`script-pool-tier-${tier}`}>
-              <Card className='min-w-0 space-y-3'>
-                <SectionHeader
-                  level='h3'
-                  title={t(label)}
-                  actions={<Badge tone={tone}>{rows.length}</Badge>}
-                />
-                {rows.length ? (
-                  <ul className='divide-y divide-studio-line'>
-                    {rows.map((row) => (
-                      <PoolRow key={row.chapterId} row={row} {...actions} />
-                    ))}
-                  </ul>
-                ) : (
-                  <p className='text-sm text-studio-ink-subtle'>
-                    {t('features.scriptPool.tierEmpty')}
-                  </p>
-                )}
-              </Card>
-            </section>
-          );
-        })
+        <Card className='overflow-hidden p-0'>
+          <DataTable minWidth={860} aria-label={t('navigation.seriesHeader.tabs.scriptPool')}>
+            <thead>
+              <tr>
+                <th scope='col'>{t('features.scriptPool.col.chapter')}</th>
+                <th scope='col'>{t('features.scriptPool.col.script')}</th>
+                <th scope='col'>{t('features.scriptPool.col.comments')}</th>
+                <th scope='col'>{t('features.scriptPool.col.pages')}</th>
+                <th scope='col' className='!text-right'>
+                  {t('features.scriptPool.col.actions')}
+                </th>
+              </tr>
+            </thead>
+            {(role === 'WRITER' ? [...tiers].reverse() : tiers).map(({ tier, label, tone }) => {
+              const rows = data.chapters.filter((c) => c.tier === tier);
+              if (rows.length === 0) return null;
+              return (
+                <tbody
+                  key={tier}
+                  className='border-t border-studio-line-soft first-of-type:border-t-0'
+                  data-testid={`script-pool-tier-${tier}`}
+                >
+                  <DataTableGroupRow label={t(label)} count={rows.length} tone={tone} colSpan={5} />
+                  {rows.map((row) => (
+                    <PoolRow key={row.chapterId} row={row} {...actions} />
+                  ))}
+                </tbody>
+              );
+            })}
+          </DataTable>
+        </Card>
       )}
       {role === 'WRITER' && data.outsidePool && (
         <OutsidePool workspaceId={workspaceId} seriesId={seriesId} rows={data.outsidePool} />
@@ -201,43 +210,51 @@ function Reminder({
     );
   const value = Number(days);
   const valid = days.trim() !== '' && Number.isInteger(value) && value >= 0 && value <= 365;
+  const error =
+    (!valid && t('features.scriptPool.reminderInvalid')) ||
+    (save.error && (errorText(save.error) || t('features.scriptPool.failed')));
   return (
     <form
-      className='flex flex-wrap items-end gap-2'
+      className='flex flex-wrap items-center justify-end gap-2 text-sm text-studio-ink-muted'
       onSubmit={(e) => {
         e.preventDefault();
         if (valid) save.mutate(value);
       }}
     >
-      <Field
-        className='w-48'
-        label={t('features.scriptPool.reminderLabel')}
-        hint={t('features.scriptPool.reminderHint')}
-        error={
-          (!valid && t('features.scriptPool.reminderInvalid')) ||
-          (save.error && (errorText(save.error) || t('features.scriptPool.failed')))
-        }
-      >
-        <Input
-          type='number'
-          inputMode='numeric'
-          min={0}
-          max={365}
-          value={days}
-          onChange={(e) => {
-            setDays(e.target.value);
-            save.reset();
-          }}
-        />
-      </Field>
-      <Button type='submit' size='sm' disabled={!valid || save.isPending}>
-        {t('common.actions.save')}
-      </Button>
-      {save.isSuccess && (
-        <span role='status' className='text-xs text-studio-ink-muted'>
-          {t('features.scriptPool.reminderSaved')}
-        </span>
+      <label htmlFor='script-pool-reminder-days'>{t('features.scriptPool.reminderLabel')}</label>
+      <Input
+        id='script-pool-reminder-days'
+        type='number'
+        inputMode='numeric'
+        min={0}
+        max={365}
+        value={days}
+        aria-invalid={!valid || undefined}
+        aria-describedby='script-pool-reminder-note'
+        onChange={(e) => {
+          setDays(e.target.value);
+          save.reset();
+        }}
+        className='w-20 text-center font-mono'
+      />
+      <span>{t('features.scriptPool.reminderUnit')}</span>
+      {(value !== data.reminderDays || !valid) && !save.isSuccess && (
+        <Button type='submit' size='sm' disabled={!valid || save.isPending}>
+          {t('common.actions.save')}
+        </Button>
       )}
+      <span
+        id='script-pool-reminder-note'
+        role={error ? 'alert' : 'status'}
+        className={cn('text-xs font-medium', error && 'text-studio-danger')}
+      >
+        {error ||
+          t(
+            save.isSuccess
+              ? 'features.scriptPool.reminderSaved'
+              : 'features.scriptPool.reminderHint',
+          )}
+      </span>
     </form>
   );
 }
@@ -261,89 +278,111 @@ function PoolRow({
   onRecall,
 }: RowActions & { row: ScriptPoolChapterDto }) {
   const { t } = useTranslation();
+  const outOfOrder = row.outOfOrderChapterNumbers.length > 0;
   const reasons =
     row.tier !== 'Ready'
       ? row.failedChecks.map(({ code }) => t(`features.scriptPool.check.${code}`))
-      : [
-          row.outOfOrderChapterNumbers.length
-            ? t('features.scriptPool.outOfOrder', {
-                chapters: chapterList(t, row.outOfOrderChapterNumbers),
-              })
-            : t('features.scriptPool.ready'),
-        ];
+      : outOfOrder
+        ? [
+            t('features.scriptPool.outOfOrder', {
+              chapters: chapterList(t, row.outOfOrderChapterNumbers),
+            }),
+          ]
+        : [];
+  const bibleDone = row.bibleLocked >= row.bibleTotal;
+  const scriptTabUrl = buildChapterProductionUrl(workspaceId, seriesId, {
+    chapterId: row.chapterId,
+    tab: 'script',
+  });
   return (
-    <li className='min-w-0 space-y-2 py-3' data-testid={`script-pool-row-${row.chapterId}`}>
-      <div className='flex flex-wrap items-baseline gap-x-3 gap-y-1'>
-        <strong className='text-sm'>
+    <tr data-testid={`script-pool-row-${row.chapterId}`} className='[&>td]:!align-middle'>
+      <td>
+        <div className='font-semibold'>
           {t('features.scriptPool.chapter', { number: row.chapterNumber })}
-        </strong>
-        {row.title && <span className='text-sm font-medium'>{row.title}</span>}
-        {row.arcs.map((arc) => (
-          <Badge key={arc.id} size='sm'>
-            {arc.title}
-          </Badge>
-        ))}
-      </div>
-      <div className='flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-studio-ink-muted'>
-        {row.submittedAt && (
-          <span>{t('features.scriptPool.submitted', { date: formatDate(row.submittedAt) })}</span>
-        )}
-        <span>{t('features.scriptPool.openComments', { comments: row.openCommentCount })}</span>
-        <span className='inline-flex items-center gap-1'>
-          <Lock className='size-3.5' aria-hidden='true' />
+          {row.title && <span className='font-medium'> · {row.title}</span>}
+        </div>
+        <div className='text-xs text-studio-ink-subtle'>
+          {[
+            ...row.arcs.map((arc) => arc.title),
+            row.submittedAt &&
+              t('features.scriptPool.submitted', { date: formatDate(row.submittedAt) }),
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </div>
+      </td>
+      <td>
+        <span
+          className={cn(
+            'inline-flex items-center gap-1.5 font-medium',
+            bibleDone ? 'text-studio-success' : 'text-studio-warning',
+          )}
+        >
+          {bibleDone && <Lock className='size-3.5' aria-hidden='true' />}
           {t('features.scriptPool.bible', { locked: row.bibleLocked, total: row.bibleTotal })}
         </span>
-        <span>
-          {row.targetPageCount != null
-            ? t('features.scriptPool.pagesOfTarget', {
-                pages: row.pageCount,
-                target: row.targetPageCount,
-              })
-            : t('features.scriptPool.pages', { pages: row.pageCount })}
-        </span>
-      </div>
-      <ul className='list-inside list-disc text-sm text-studio-ink'>
         {reasons.map((reason) => (
-          <li key={reason}>{reason}</li>
+          <div
+            key={reason}
+            className={cn(
+              'text-xs font-medium',
+              row.tier === 'NeedsWriter' ? 'text-studio-danger' : 'text-studio-ink-muted',
+              row.tier === 'Ready' && 'text-studio-warning',
+            )}
+          >
+            {reason}
+          </div>
         ))}
-      </ul>
-      <div className='flex flex-wrap gap-2'>
-        {role === 'PRODUCER' && (
-          <Button
-            variant='primary'
-            size='sm'
-            disabled={row.tier !== 'Ready'}
-            onClick={() => onStart(row)}
-          >
-            {t('features.scriptPool.start')}
-          </Button>
-        )}
-        {role === 'EDITOR' && (
-          <ButtonLink
-            size='sm'
-            to={buildChapterProductionUrl(workspaceId, seriesId, {
-              chapterId: row.chapterId,
-              tab: 'script',
-            })}
-          >
-            {t('features.scriptPool.comment')}
-          </ButtonLink>
-        )}
-        {role === 'WRITER' && (
-          <>
-            <ButtonLink
-              size='sm'
-              to={buildScriptEditorUrl(workspaceId, seriesId, { chapterId: row.chapterId })}
-            >
-              {t('common.actions.writeScript')}
+      </td>
+      <td className='tabular-nums'>{row.openCommentCount}</td>
+      <td className='whitespace-nowrap font-mono text-xs tabular-nums'>
+        {row.targetPageCount != null
+          ? t('features.scriptPool.pagesOfTarget', {
+              pages: row.pageCount,
+              target: row.targetPageCount,
+            })
+          : t('features.scriptPool.pages', { pages: row.pageCount })}
+      </td>
+      <td>
+        <div className='flex items-center justify-end gap-3'>
+          {role === 'PRODUCER' && (
+            <>
+              <Link to={scriptTabUrl} className={textLinkClass}>
+                {t('common.actions.openScript')}
+              </Link>
+              {row.tier === 'Ready' ? (
+                <Button variant='primary' size='sm' onClick={() => onStart(row)}>
+                  {t('features.scriptPool.start')}
+                </Button>
+              ) : (
+                <span className='whitespace-nowrap text-xs font-medium text-studio-ink-muted'>
+                  {t(`features.scriptPool.waiting.${row.tier}`)}
+                </span>
+              )}
+            </>
+          )}
+          {role === 'EDITOR' && (
+            <ButtonLink size='sm' to={scriptTabUrl}>
+              {t('features.scriptPool.comment')}
             </ButtonLink>
-            <Button size='sm' disabled={busy} onClick={() => onRecall(row)}>
-              {t('features.scriptPool.recall')}
-            </Button>
-          </>
-        )}
-      </div>
-    </li>
+          )}
+          {role === 'WRITER' && (
+            <>
+              <ButtonLink
+                size='sm'
+                variant={row.tier === 'NeedsWriter' ? 'primary' : 'secondary'}
+                to={buildScriptEditorUrl(workspaceId, seriesId, { chapterId: row.chapterId })}
+              >
+                {t('common.actions.writeScript')}
+              </ButtonLink>
+              <Button size='sm' disabled={busy} onClick={() => onRecall(row)}>
+                {t('features.scriptPool.recall')}
+              </Button>
+            </>
+          )}
+        </div>
+      </td>
+    </tr>
   );
 }
 
@@ -358,15 +397,20 @@ function OutsidePool({
 }) {
   const { t } = useTranslation();
   return (
-    <Card className='min-w-0'>
-      <details data-testid='script-pool-outside'>
-        <summary className='cursor-pointer text-sm font-semibold'>
-          {t('features.scriptPool.outside', { chapters: rows.length })}
+    <Card className='overflow-hidden p-0'>
+      <details className='group' data-testid='script-pool-outside'>
+        <summary className='focus-ring flex cursor-pointer list-none items-center gap-2 bg-studio-zone px-4 py-3 text-sm font-semibold [&::-webkit-details-marker]:hidden'>
+          <ChevronRight
+            className='size-4 transition-transform group-open:rotate-90 motion-reduce:transition-none'
+            aria-hidden='true'
+          />
+          {t('features.scriptPool.outside')}
+          <CountChip>{rows.length}</CountChip>
         </summary>
         {rows.length ? (
-          <ul className='mt-3 divide-y divide-studio-line'>
+          <ul className='divide-y divide-studio-line border-t border-studio-line'>
             {rows.map((row) => (
-              <li key={row.chapterId} className='flex flex-wrap items-center gap-2 py-2'>
+              <li key={row.chapterId} className='flex flex-wrap items-center gap-2 px-4 py-3'>
                 <strong className='text-sm'>
                   {t('features.scriptPool.chapter', { number: row.chapterNumber })}
                 </strong>
@@ -387,9 +431,7 @@ function OutsidePool({
             ))}
           </ul>
         ) : (
-          <p className='mt-3 text-sm text-studio-ink-subtle'>
-            {t('features.scriptPool.tierEmpty')}
-          </p>
+          <p className='p-4 text-sm text-studio-ink-subtle'>{t('features.scriptPool.tierEmpty')}</p>
         )}
       </details>
     </Card>
