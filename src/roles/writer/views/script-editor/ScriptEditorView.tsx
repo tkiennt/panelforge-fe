@@ -119,7 +119,7 @@ function ScriptWorkspace({
   const panels = usePanelMode(chapter, cast, versions);
 
   return (
-    <div className='flex-1 flex flex-col bg-studio-paper h-[calc(100dvh-64px)] overflow-hidden text-studio-ink'>
+    <div className='flex-1 flex flex-col bg-studio-paper-pure h-[calc(100dvh-64px)] overflow-hidden text-studio-ink'>
       <h1 className='sr-only'>
         {isArtistReference
           ? t('writer.scriptEditor.referenceSrHeading')

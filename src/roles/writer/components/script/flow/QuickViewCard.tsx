@@ -1,14 +1,6 @@
 // src/roles/writer/components/script/flow/QuickViewCard.tsx
 import React, { useState, useEffect } from 'react';
-import {
-  BookOpen,
-  Palette,
-  Plus,
-  Lock,
-  AlertCircle,
-  ImageOff,
-  LayoutGrid,
-} from 'lucide-react';
+import { BookOpen, Palette, Plus, Lock, AlertCircle, ImageOff, LayoutGrid } from 'lucide-react';
 import axiosClient from '@/api/axiosClient';
 import { Badge, Button } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
@@ -136,7 +128,7 @@ export const QuickViewCard: React.FC<QuickViewCardProps> = ({
       style={stylePosition}
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
-      className={`w-72 bg-studio-paper-card border border-studio-line rounded-xl shadow-xl p-3.5 text-studio-ink font-sans text-xs select-none animate-in fade-in zoom-in-95 duration-150 ${className}`}
+      className={`w-72 bg-studio-paper-pure border border-studio-line-strong rounded-xl p-3.5 text-studio-ink font-sans text-xs select-none animate-in fade-in zoom-in-95 duration-150 ${className}`}
     >
       {/* 1. Header: Loại & Mã định danh */}
       <div className='flex items-center justify-between gap-1.5 pb-2 mb-2 border-b border-studio-line-soft'>
@@ -181,7 +173,7 @@ export const QuickViewCard: React.FC<QuickViewCardProps> = ({
               <img
                 src={imageSrc}
                 alt={data.name}
-                className='w-14 h-14 rounded-lg object-cover shrink-0 border border-studio-line shadow-2xs'
+                className='w-14 h-14 rounded-lg object-cover shrink-0 border border-studio-line'
               />
             ) : (
               <div className='w-14 h-14 rounded-lg bg-studio-accent-soft text-studio-accent-text text-lg font-bold flex items-center justify-center shrink-0 border border-studio-accent-border'>

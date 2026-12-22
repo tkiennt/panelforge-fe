@@ -1,10 +1,11 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
-import { X } from 'lucide-react';
+import { Compass, X } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { Badge } from '@/shared/ui';
 import { storyService, type StoryFactDto } from '@/services/story.service';
 import type { ChapterCastItemDto } from '@/services/chapterCast.service';
+import { SCRIPT_TOOL_TILE, SCRIPT_TOOL_TONE } from '../../components/script/scriptToolTone';
 
 const facts = 'features.story.facts.';
 const characterCategories: (string | number)[] = ['Character', 0, 1];
@@ -101,14 +102,17 @@ export function ScriptContextPanel({
       className='z-20 flex h-full w-80 shrink-0 flex-col overflow-y-auto border-l border-studio-line-soft/80 bg-studio-raised'
     >
       <div className='flex shrink-0 items-center justify-between border-b border-studio-line-soft px-4 py-3'>
-        <span className='text-xs font-bold text-studio-ink'>
+        <span className='flex items-center gap-2 text-sm font-bold text-studio-ink'>
+          <span className={`${SCRIPT_TOOL_TILE} ${SCRIPT_TOOL_TONE.context.tile}`}>
+            <Compass aria-hidden='true' />
+          </span>
           {t('writer.scriptEditor.context.title')}
         </span>
         <button
           type='button'
           onClick={onClose}
           aria-label={t('writer.scriptEditor.close')}
-          className='cursor-pointer rounded p-1 text-studio-ink-subtle hover:bg-studio-hover'
+          className='cursor-pointer rounded-lg p-1.5 text-studio-ink-muted hover:bg-studio-hover'
         >
           <X className='h-4 w-4' />
         </button>
@@ -170,7 +174,7 @@ export function ScriptContextPanel({
                   <span
                     className={
                       th.plannedPayoffChapter <= chapterNumber
-                        ? 'text-xs text-studio-warning'
+                        ? 'text-xs text-amber-800'
                         : 'text-xs text-studio-ink-subtle'
                     }
                   >
@@ -225,7 +229,7 @@ export function ScriptContextPanel({
       {workspaceId && (
         <Link
           to={`/workspaces/${workspaceId}/series/${seriesId}/story`}
-          className='px-4 py-3 text-sm font-medium text-studio-accent-ink underline-offset-2 hover:underline'
+          className='px-4 py-3 text-sm font-medium text-studio-accent-text underline-offset-2 hover:underline'
         >
           {t('writer.scriptEditor.context.openStory')}
         </Link>

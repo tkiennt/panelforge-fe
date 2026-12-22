@@ -288,7 +288,7 @@ export const BibleRefFloatingMenu: React.FC<BibleRefFloatingMenuProps> = ({
           onClick={() => setMenuOpen(true)}
           title={i18nT('writer.bibleRefMenu.openTooltip')}
           style={{ position: 'fixed', top: anchor.top, left: anchor.left }}
-          className='z-40 -translate-x-1/2 -translate-y-full inline-flex items-center gap-1.5 rounded-full border border-orange-200 bg-studio-paper-pure px-2.5 py-1 text-xs font-semibold text-orange-700 shadow-md hover:bg-studio-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500'
+          className='z-40 -translate-x-1/2 -translate-y-full inline-flex items-center gap-1.5 rounded-full border border-orange-200 bg-studio-paper-pure px-2.5 py-1 text-xs font-semibold text-orange-700 hover:bg-studio-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500'
         >
           <Tag className='h-3 w-3' aria-hidden='true' />
           {anchor.recognizedEntry
@@ -308,12 +308,12 @@ export const BibleRefFloatingMenu: React.FC<BibleRefFloatingMenuProps> = ({
             top: Math.max(8, Math.min(anchor.top + 12, window.innerHeight - 328)),
             left: Math.min(Math.max(anchor.left, 168), window.innerWidth - 168),
           }}
-          className='z-50 w-80 -translate-x-1/2 rounded-xl border border-studio-line-soft/90 bg-studio-paper-pure p-3 text-studio-ink shadow-xl animate-in fade-in zoom-in-95 duration-150'
+          className='z-50 w-80 -translate-x-1/2 rounded-xl border border-studio-line-strong bg-studio-paper-pure p-3 text-studio-ink animate-in fade-in zoom-in-95 duration-150'
         >
           <div className='flex items-center justify-between border-b border-studio-line-soft pb-2'>
             <div className='flex items-center gap-1.5'>
               <Tag className='h-4 w-4 text-orange-600' aria-hidden='true' />
-              <span className='font-serif text-xs font-bold'>
+              <span className='text-xs font-bold'>
                 {t('production.cast.referenceTitle', 'Tham chiếu Series Bible')}
               </span>
             </div>
@@ -321,7 +321,7 @@ export const BibleRefFloatingMenu: React.FC<BibleRefFloatingMenuProps> = ({
               type='button'
               onClick={closeSelectionUi}
               aria-label={t('common.close', 'Đóng')}
-              className='rounded p-0.5 text-studio-ink-faint hover:text-studio-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500'
+              className='rounded p-0.5 text-studio-ink-subtle hover:text-studio-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500'
             >
               <X className='h-3.5 w-3.5' aria-hidden='true' />
             </button>
@@ -363,7 +363,7 @@ export const BibleRefFloatingMenu: React.FC<BibleRefFloatingMenuProps> = ({
                   </span>
                   <span className='shrink-0 flex items-center gap-1.5'>
                     <span className={`w-1.5 h-1.5 rounded-full ${style.dot}`} title={style.label} />
-                    <span className='font-mono text-xs text-studio-ink-faint'>
+                    <span className='font-mono text-xs text-studio-ink-subtle'>
                       {entry.code || getCategoryLabel(entry.category)}
                     </span>
                   </span>
@@ -371,7 +371,7 @@ export const BibleRefFloatingMenu: React.FC<BibleRefFloatingMenuProps> = ({
               );
             })}
             {filteredEntries.length === 0 && (
-              <p className='py-2 text-center text-xs text-studio-ink-faint'>
+              <p className='py-2 text-center text-xs text-studio-ink-subtle'>
                 {t('production.cast.noMatchingEntry', 'Không tìm thấy mục trùng khớp')}
               </p>
             )}
@@ -391,7 +391,7 @@ export const BibleRefFloatingMenu: React.FC<BibleRefFloatingMenuProps> = ({
                     aria-pressed={selectedCategory === category}
                     className={`rounded px-1.5 py-0.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${
                       selectedCategory === category
-                        ? 'bg-orange-500 text-white'
+                        ? 'bg-[var(--studio-action)] text-[color:var(--studio-accent-ink)]'
                         : 'bg-studio-hover text-studio-ink-muted hover:bg-studio-track'
                     }`}
                   >
@@ -403,7 +403,7 @@ export const BibleRefFloatingMenu: React.FC<BibleRefFloatingMenuProps> = ({
             <button
               type='button'
               onClick={handleCreateDraft}
-              className='flex w-full items-center justify-center gap-1.5 rounded-lg bg-orange-500 px-2 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-orange-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2'
+              className='flex w-full items-center justify-center gap-1.5 rounded-lg bg-[var(--studio-action)] px-2 py-1.5 text-xs font-semibold text-[color:var(--studio-accent-ink)] transition-colors hover:bg-[var(--studio-action-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2'
             >
               <Plus className='h-3.5 w-3.5' aria-hidden='true' />
               <span>
@@ -418,7 +418,7 @@ export const BibleRefFloatingMenu: React.FC<BibleRefFloatingMenuProps> = ({
         <div
           ref={hoverRef}
           style={{ position: 'fixed', top: hoveredRef.top, left: hoveredRef.left }}
-          className='gn-ref-popover z-40 flex items-center gap-2 rounded-lg bg-stone-900 px-2.5 py-1.5 text-xs text-white shadow-lg animate-in fade-in duration-100'
+          className='gn-ref-popover z-40 flex items-center gap-2 rounded-lg bg-stone-900 px-2.5 py-1.5 text-xs text-white animate-in fade-in duration-100'
         >
           <span className='flex items-center gap-1.5 font-semibold'>
             <Tag className='h-3 w-3 text-orange-400' aria-hidden='true' />
