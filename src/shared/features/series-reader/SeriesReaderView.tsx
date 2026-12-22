@@ -9,12 +9,9 @@ import {
   Layers,
   MapPin,
   MessageSquare,
-  PanelLeftClose,
-  PanelLeftOpen,
   Unlock,
 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { ProducerSharedHeader } from '@/shared/features/production-workspace/ProducerSharedHeader';
 import { chapterService, type ChapterDto } from '@/services/chapter.service';
 import { seriesService, type SeriesDetailDto } from '@/services/series.service';
 import { workspaceService } from '@/services/workspace.service';
@@ -50,6 +47,9 @@ import {
   type CommentScopeFilter,
   type DraftPinTarget,
 } from './CommentPanelContent';
+import { toReadingDirection } from '@/shared/features/chapter-reader/readingDirection';
+import { ReaderTopBar, type ReaderPageLayout } from './ReaderTopBar';
+import { chapterCredits, countApprovedPages } from './readerProgress';
 import { ReworkFromCommentModal } from './ReworkFromCommentModal';
 
 const CHAPTER_PAGE_SIZE = 20;
@@ -66,9 +66,9 @@ const WIDE_QUERY = '(min-width: 1280px)';
 const LATEST_STAGE_TAB_ID = '__latest__';
 
 const PIN_COLOR_CLASS: Record<PageCommentStatus, string> = {
-  Open: 'bg-orange-500 text-white border-white',
+  Open: 'bg-studio-action text-studio-accent-ink border-white',
   Resolved: 'bg-stone-500 text-white border-white',
-  ConvertedToRework: 'bg-rose-600 text-white border-white',
+  ConvertedToRework: 'bg-studio-danger text-studio-paper-pure border-white',
 };
 
 const APPROVED_CHAPTER_STATUSES = new Set(['ChapterApproved', 'HandedOffAndPublished']);
@@ -105,7 +105,8 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
   const [memberNamesById, setMemberNamesById] = useState<Record<string, string>>({});
 
   // Layout & filters
-  const [tocCollapsed, setTocCollapsed] = useState(false);
+  const [tocCollapsed, setTocCollapsed] = useState(true);
+  const [pageLayout, setPageLayout] = useState<ReaderPageLayout>('scroll');
   const [chapterStatusFilter, setChapterStatusFilter] = useState<string>('ALL');
   const [showEmptyChapters, setShowEmptyChapters] = useState(false);
   const [pinMode, setPinMode] = useState(false);
@@ -365,6 +366,27 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
     if (target !== current) go(target);
   }, [activeChapterId, loading, chapterStatusFilter, showEmptyChapters]);
 
+  const readingData = readingChapter ? chapterDataMap[readingChapter.id] : undefined;
+  const approvedPages = useMemo(
+    () =>
+      countApprovedPages(
+        readingChapter?.status,
+        (readingData?.pages ?? []).map((p) => p.page.id),
+        readingData?.taskGrid,
+      ),
+    [readingChapter?.status, readingData],
+  );
+  const creditLine = useMemo(() => {
+    const { artists, letterers } = chapterCredits(readingData?.taskGrid, memberNamesById);
+    return [
+      artists.length > 0 && t('seriesReader.credits.art', { names: artists.join(', ') }),
+      letterers.length > 0 && t('seriesReader.credits.lettering', { names: letterers.join(', ') }),
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  }, [readingData, memberNamesById, t]);
+  const isRtl = toReadingDirection(series?.readingDirection) === 'RightToLeft';
+
   const availableStages = useMemo(() => {
     const preferredGrid = activeChapterId ? chapterDataMap[activeChapterId]?.taskGrid : null;
     const grid =
@@ -466,17 +488,20 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
   // Initial scroll to URL chapterId / pageId once available
   useEffect(() => {
     if (loading || didInitialScrollRef.current) return;
-    if (initialPageParam && pageRefs.current[initialPageParam]) {
+    // Chỉ theo link lúc mở màn: observer ghi pageId lên URL khi đọc không được kéo người xem qua tên chương.
+    const linkedPageId = initialPageParamRef.current;
+    const linkedChapterId = initialChapterParamRef.current;
+    if (linkedPageId && pageRefs.current[linkedPageId]) {
       didInitialScrollRef.current = true;
-      pageRefs.current[initialPageParam]?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
-    } else if (initialChapterParam && sectionRefs.current[initialChapterParam]) {
+      pageRefs.current[linkedPageId]?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    } else if (linkedChapterId && sectionRefs.current[linkedChapterId]) {
       didInitialScrollRef.current = true;
-      sectionRefs.current[initialChapterParam]?.scrollIntoView?.({
+      sectionRefs.current[linkedChapterId]?.scrollIntoView?.({
         behavior: 'smooth',
         block: 'start',
       });
     }
-  }, [loading, chapterDataMap, initialChapterParam, initialPageParam]);
+  }, [loading, chapterDataMap]);
 
   const handleJumpToChapter = (chap: ChapterDto) => {
     readingChapterIdRef.current = chap.id;
@@ -783,16 +808,19 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
 
   return (
     <div
-      className='w-full h-screen overflow-hidden bg-studio-paper-warm font-sans text-studio-ink flex flex-col'
+      className='w-full h-screen overflow-hidden bg-studio-canvas font-sans text-studio-ink flex flex-col'
       data-testid='series-reader-view'
     >
-      <ProducerSharedHeader
-        mode='series'
-        workspaceId={workspaceId}
-        seriesId={seriesId}
-        seriesTitle={series?.title}
-        seriesFormat={series?.format}
-        actionCta={
+      <ReaderTopBar
+        chapters={visibleChapters}
+        chapterId={readingChapter?.id ?? null}
+        onSelectChapter={handleJumpToChapter}
+        tocOpen={!tocCollapsed}
+        onToggleToc={() => setTocCollapsed((prev) => !prev)}
+        approvedPages={approvedPages}
+        layout={pageLayout}
+        onLayoutChange={setPageLayout}
+        actions={
           // Artist, Letterer (Q6) chỉ đọc: PageCommentsController trả 403 nên không mở góp ý.
           canViewComments && (
             <div className='flex items-center gap-2'>
@@ -853,130 +881,103 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
         </div>
       ) : (
         <div className='flex flex-1 min-h-0 overflow-hidden'>
-          {/* Left Column: Table of Contents (~240px, collapsible) */}
-          <aside
-            data-testid='series-reader-toc'
-            className={`shrink-0 border-r border-studio-line-soft bg-studio-paper-pure flex flex-col transition-all ${
-              tocCollapsed ? 'w-12' : 'w-[240px]'
-            }`}
-          >
-            <div className='p-2.5 border-b border-studio-line-soft flex items-center justify-between gap-2'>
-              {!tocCollapsed && (
-                <span className='text-xs font-bold uppercase tracking-wider text-studio-ink-muted truncate'>
-                  {t('seriesReader.toc.title')}
-                </span>
-              )}
-              <button
-                type='button'
-                onClick={() => setTocCollapsed((prev) => !prev)}
-                aria-label={
-                  tocCollapsed ? t('seriesReader.toc.expand') : t('seriesReader.toc.collapse')
-                }
-                className='p-1 rounded-lg text-studio-ink-subtle hover:bg-studio-hover hover:text-studio-ink cursor-pointer'
-              >
-                {tocCollapsed ? (
-                  <PanelLeftOpen className='w-4 h-4' aria-hidden='true' />
-                ) : (
-                  <PanelLeftClose className='w-4 h-4' aria-hidden='true' />
-                )}
-              </button>
-            </div>
-
-            {!tocCollapsed && (
-              <>
-                <div className='p-2.5 border-b border-studio-line-soft space-y-2 bg-studio-paper-warm'>
-                  <select
-                    aria-label={t('seriesReader.toc.statusFilterLabel')}
-                    value={chapterStatusFilter}
-                    onChange={(e) => setChapterStatusFilter(e.target.value)}
-                    className='w-full rounded-lg border border-studio-line bg-studio-paper-pure px-2 py-1.5 text-xs text-studio-ink focus:border-orange-500 focus:outline-none'
-                  >
-                    <option value='ALL'>{t('seriesReader.toc.allStatuses')}</option>
-                    <option value='PreProduction'>
-                      {t('seriesReader.toc.statusPreProduction')}
-                    </option>
-                    <option value='InProduction'>{t('seriesReader.toc.statusInProduction')}</option>
-                    <option value='ChapterApproved'>{t('seriesReader.toc.statusApproved')}</option>
-                    <option value='HandedOffAndPublished'>
-                      {t('seriesReader.toc.statusPublished')}
-                    </option>
-                  </select>
-
-                  <label className='flex items-center gap-2 text-xs text-studio-ink-muted cursor-pointer select-none'>
-                    <input
-                      type='checkbox'
-                      checked={showEmptyChapters}
-                      onChange={(e) => setShowEmptyChapters(e.target.checked)}
-                      className='accent-orange-600'
-                    />
-                    <span>{t('seriesReader.toc.showEmptyChapters')}</span>
-                  </label>
-                </div>
-
-                <nav
-                  aria-label={t('seriesReader.toc.title')}
-                  className='flex-1 overflow-y-auto p-2 space-y-1'
+          {/* Mục lục có bộ lọc: mở từ thanh trên */}
+          {!tocCollapsed && (
+            <aside
+              data-testid='series-reader-toc'
+              className='flex w-[256px] shrink-0 flex-col border-r border-studio-line-soft bg-studio-paper-pure'
+            >
+              <p className='px-4 pt-4 pb-2 text-xs font-semibold tracking-wide text-studio-ink-muted uppercase'>
+                {t('seriesReader.toc.title')}
+              </p>
+              <div className='px-4 pb-3 border-b border-studio-line-soft space-y-2'>
+                <select
+                  aria-label={t('seriesReader.toc.statusFilterLabel')}
+                  value={chapterStatusFilter}
+                  onChange={(e) => setChapterStatusFilter(e.target.value)}
+                  className='w-full rounded-lg border border-studio-line bg-studio-paper-pure px-2 py-1.5 text-xs text-studio-ink focus:border-studio-accent focus:outline-none'
                 >
-                  {visibleChapters.length === 0 ? (
-                    <p className='p-3 text-xs text-studio-ink-subtle text-center'>
-                      {t('seriesReader.toc.empty')}
-                    </p>
-                  ) : (
-                    pagedChapters.map((chap) => {
-                      const isActive = activeChapterId === chap.id;
-                      const openCount = openCountByChapter[chap.id] ?? 0;
-                      return (
-                        <button
-                          key={chap.id}
-                          type='button'
-                          data-testid={`toc-chapter-${chap.id}`}
-                          onClick={() => handleJumpToChapter(chap)}
-                          className={`w-full text-left px-2.5 py-2 rounded-lg border-l-[3px] transition-colors cursor-pointer space-y-1 ${
-                            isActive
-                              ? 'bg-studio-accent-soft border-l-studio-accent text-studio-ink'
-                              : 'border-l-transparent hover:bg-studio-paper-warm text-studio-ink'
-                          }`}
-                        >
-                          <div className='flex items-center justify-between gap-1.5'>
-                            <span className='text-xs font-bold truncate'>
-                              {t('seriesReader.toc.chapterLabel', { number: chap.chapterNumber })}
-                            </span>
-                            {openCount > 0 && <CountChip>{openCount}</CountChip>}
-                          </div>
-                          {chap.title && (
-                            <div className='text-xs text-studio-ink-muted truncate'>
-                              {chap.title}
-                            </div>
-                          )}
-                          <div className='flex items-center justify-between gap-1'>
-                            <StatusBadge kind='chapter' status={chap.status || 'PreProduction'} />
-                            <span className='text-xs tabular-nums text-studio-ink-subtle'>
-                              {t('seriesReader.toc.pagesCount', { count: chap.pagesCount })}
-                            </span>
-                          </div>
-                        </button>
-                      );
-                    })
-                  )}
-                </nav>
-                {chapterPageCount > 1 && (
-                  <Pagination
-                    compact
-                    page={chapterPage}
-                    totalPages={chapterPageCount}
-                    onPageChange={setChapterPage}
-                    className='px-2 py-2'
+                  <option value='ALL'>{t('seriesReader.toc.allStatuses')}</option>
+                  <option value='PreProduction'>{t('seriesReader.toc.statusPreProduction')}</option>
+                  <option value='InProduction'>{t('seriesReader.toc.statusInProduction')}</option>
+                  <option value='ChapterApproved'>{t('seriesReader.toc.statusApproved')}</option>
+                  <option value='HandedOffAndPublished'>
+                    {t('seriesReader.toc.statusPublished')}
+                  </option>
+                </select>
+
+                <label className='flex items-center gap-2 text-xs text-studio-ink-muted cursor-pointer select-none'>
+                  <input
+                    type='checkbox'
+                    checked={showEmptyChapters}
+                    onChange={(e) => setShowEmptyChapters(e.target.checked)}
+                    className='accent-studio-accent'
                   />
+                  <span>{t('seriesReader.toc.showEmptyChapters')}</span>
+                </label>
+              </div>
+
+              <nav
+                aria-label={t('seriesReader.toc.title')}
+                className='flex-1 overflow-y-auto p-2 space-y-1'
+              >
+                {visibleChapters.length === 0 ? (
+                  <p className='p-3 text-xs text-studio-ink-subtle text-center'>
+                    {t('seriesReader.toc.empty')}
+                  </p>
+                ) : (
+                  pagedChapters.map((chap) => {
+                    const isActive = activeChapterId === chap.id;
+                    const openCount = openCountByChapter[chap.id] ?? 0;
+                    return (
+                      <button
+                        key={chap.id}
+                        type='button'
+                        data-testid={`toc-chapter-${chap.id}`}
+                        onClick={() => handleJumpToChapter(chap)}
+                        className={`w-full text-left px-2.5 py-2 rounded-lg border-l-[3px] transition-colors cursor-pointer space-y-1 ${
+                          isActive
+                            ? 'bg-studio-accent-soft border-l-studio-accent text-studio-ink'
+                            : 'border-l-transparent hover:bg-studio-hover text-studio-ink'
+                        }`}
+                      >
+                        <div className='flex items-center justify-between gap-1.5'>
+                          <span className='text-xs font-bold truncate'>
+                            {t('seriesReader.toc.chapterLabel', { number: chap.chapterNumber })}
+                          </span>
+                          {openCount > 0 && <CountChip>{openCount}</CountChip>}
+                        </div>
+                        {chap.title && (
+                          <div className='text-xs text-studio-ink-muted truncate'>{chap.title}</div>
+                        )}
+                        <div className='flex items-center justify-between gap-1'>
+                          <StatusBadge kind='chapter' status={chap.status || 'PreProduction'} />
+                          <span className='text-xs tabular-nums text-studio-ink-subtle'>
+                            {t('seriesReader.toc.pagesCount', { count: chap.pagesCount })}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })
                 )}
-              </>
-            )}
-          </aside>
+              </nav>
+              {chapterPageCount > 1 && (
+                <Pagination
+                  compact
+                  page={chapterPage}
+                  totalPages={chapterPageCount}
+                  onPageChange={setChapterPage}
+                  className='px-2 py-2'
+                />
+              )}
+            </aside>
+          )}
 
           {/* Center: one chapter at a time, pages scroll vertically */}
           <main
             ref={readerMainRef}
             data-testid='series-reader-canvas'
-            className='flex-1 min-w-0 overflow-y-auto px-4 sm:px-8 py-6 space-y-10 bg-studio-hover/70'
+            className='flex-1 min-w-0 overflow-y-auto px-8 py-8 space-y-8 bg-studio-canvas'
           >
             {visibleChapters.length === 0 ? (
               <div className='max-w-lg mx-auto py-16'>
@@ -999,23 +1000,21 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                       }}
                       data-chapter-id={chap.id}
                       data-testid={`reader-chapter-section-${chap.id}`}
-                      className='max-w-[900px] mx-auto space-y-4'
+                      className={`mx-auto space-y-6 rounded-xl border border-studio-line-card bg-studio-paper-pure p-6 ${
+                        pageLayout === 'double' ? 'max-w-[1240px]' : 'max-w-[660px]'
+                      }`}
                     >
                       {/* Chapter Section Header */}
-                      <div className='sticky -top-6 z-10 bg-studio-paper-pure border-b border-studio-line-soft px-1 py-3 flex flex-wrap items-center justify-between gap-2'>
-                        <div className='flex items-center gap-2.5 min-w-0'>
-                          <BookOpen
-                            className='w-4 h-4 text-orange-600 shrink-0'
-                            aria-hidden='true'
-                          />
-                          <h3 className='text-sm font-bold text-studio-ink truncate'>
-                            {t('seriesReader.chapterSectionTitle', {
-                              number: chap.chapterNumber,
-                              title: chap.title || t('seriesReader.untitledChapter'),
-                            })}
-                          </h3>
-                          <StatusBadge kind='chapter' status={chap.status || 'PreProduction'} />
-                        </div>
+                      <header className='flex flex-col items-center gap-1 border-b border-studio-line pt-2 pb-6 text-center'>
+                        <p className='text-xs font-semibold tracking-wide text-studio-accent-text uppercase'>
+                          {t('seriesReader.toc.chapterLabel', { number: chap.chapterNumber })}
+                        </p>
+                        <h2 className='font-serif text-3xl font-bold text-studio-ink'>
+                          {chap.title || t('seriesReader.untitledChapter')}
+                        </h2>
+                        {creditLine && (
+                          <p className='text-sm text-studio-ink-muted'>{creditLine}</p>
+                        )}
 
                         {isProducer && chap.status !== 'InProduction' && (
                           <Button
@@ -1030,7 +1029,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                             {t('seriesReader.comments.reopenChapterBtn')}
                           </Button>
                         )}
-                      </div>
+                      </header>
 
                       {/* Chapter Pages */}
                       {!loaded || loaded.status === 'idle' || loaded.status === 'loading' ? (
@@ -1043,7 +1042,16 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                           {t('seriesReader.noPagesInChapter')}
                         </div>
                       ) : (
-                        <div className='space-y-4'>
+                        <div
+                          dir={pageLayout === 'double' && isRtl ? 'rtl' : undefined}
+                          data-testid='reader-pages'
+                          data-layout={pageLayout}
+                          className={
+                            pageLayout === 'double'
+                              ? 'grid grid-cols-2 items-start gap-x-1 gap-y-6'
+                              : 'space-y-6'
+                          }
+                        >
                           {loaded.pages.map((loadedPage) => {
                             const { page, panels, imageUrl, panelImageUrls, currentStageName } =
                               loadedPage;
@@ -1093,11 +1101,12 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                                 data-chapter-id={chap.id}
                                 data-page-id={page.id}
                                 data-testid={`reader-page-${page.id}`}
-                                className='bg-studio-paper-pure border border-studio-line-soft/80 rounded-xl overflow-hidden shadow-xs'
+                                dir='ltr'
+                                className='min-w-0'
                               >
                                 {/* Page strip */}
-                                <div className='px-3.5 py-2 bg-studio-paper-warm border-b border-studio-line-soft/70 flex items-center justify-between gap-2 text-xs text-studio-ink-muted'>
-                                  <span className='tabular-nums font-semibold text-studio-ink'>
+                                <div className='flex min-h-8 items-center justify-between gap-2 pb-1.5 text-xs text-studio-ink-muted'>
+                                  <span className='font-mono whitespace-nowrap text-studio-ink-muted'>
                                     {t('seriesReader.pageHeader', { number: page.pageNumber })}
                                   </span>
                                   <div className='flex items-center gap-2'>
@@ -1127,9 +1136,15 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                                         openCommentPanel();
                                         setTimeout(() => textareaRef.current?.focus(), 60);
                                       }}
-                                      className='text-xs font-medium text-orange-700 hover:underline cursor-pointer'
+                                      aria-label={t('seriesReader.commentOnPageBtn')}
+                                      title={t('seriesReader.commentOnPageBtn')}
+                                      className='text-xs font-medium text-studio-accent-text hover:underline cursor-pointer'
                                     >
-                                      {t('seriesReader.commentOnPageBtn')}
+                                      {pageLayout === 'double' ? (
+                                        <MessageSquare className='h-4 w-4' aria-hidden='true' />
+                                      ) : (
+                                        t('seriesReader.commentOnPageBtn')
+                                      )}
                                     </button>
                                   </div>
                                 </div>
@@ -1144,7 +1159,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                                       prev?.pageId === page.id ? null : prev,
                                     )
                                   }
-                                  className={`relative w-full bg-studio-paper-warm ${
+                                  className={`relative w-full overflow-hidden rounded-lg border border-studio-line bg-studio-hover ${
                                     pinMode
                                       ? 'cursor-crosshair'
                                       : activeHoveredPanel
@@ -1192,7 +1207,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                                                 : undefined,
                                             }}
                                             className={`absolute overflow-hidden ${
-                                              panelUrl ? 'bg-white' : 'bg-stone-50'
+                                              panelUrl ? 'bg-white' : 'bg-studio-hover'
                                             } ${
                                               corners || box.borderless
                                                 ? ''
@@ -1211,7 +1226,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                                                 className='w-full h-full object-contain block select-none'
                                               />
                                             ) : (
-                                              <div className='w-full h-full flex items-center justify-center text-xs font-mono text-stone-400'>
+                                              <div className='w-full h-full flex items-center justify-center text-xs font-mono text-studio-ink-subtle'>
                                                 #{pnl.panelNumber}
                                               </div>
                                             )}
@@ -1240,10 +1255,10 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                                   ) : (
                                     <div
                                       style={{ aspectRatio: '16 / 9' }}
-                                      className='w-full flex flex-col items-center justify-center gap-2 p-8 text-center text-studio-ink-subtle bg-studio-paper-warm'
+                                      className='w-full flex flex-col items-center justify-center gap-2 p-8 text-center text-studio-ink-subtle bg-studio-hover'
                                     >
                                       <ImageOff
-                                        className='w-6 h-6 text-studio-ink-faint'
+                                        className='w-6 h-6 text-studio-ink-subtle'
                                         aria-hidden='true'
                                       />
                                       <p className='text-xs font-semibold text-studio-ink-muted'>
@@ -1278,7 +1293,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                                       className={`pointer-events-none absolute z-10 ${
                                         selectedCorners
                                           ? ''
-                                          : 'ring-[3px] ring-inset ring-orange-600 bg-orange-500/12'
+                                          : 'ring-[3px] ring-inset ring-studio-accent bg-studio-accent'
                                       }`}
                                     >
                                       {selectedCorners && (
@@ -1298,7 +1313,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                                           />
                                         </svg>
                                       )}
-                                      <span className='absolute left-1.5 top-1.5 rounded bg-orange-600 px-1.5 py-0.5 text-xs font-semibold text-white shadow-xs'>
+                                      <span className='absolute left-1.5 top-1.5 rounded bg-studio-action px-1.5 py-0.5 text-xs font-semibold text-white shadow-xs'>
                                         {t('seriesReader.comments.panelShort', {
                                           number: activeSelectedPanel.panelNumber,
                                         })}
@@ -1320,7 +1335,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                                       className={`pointer-events-none absolute z-10 ${
                                         hoveredCorners
                                           ? ''
-                                          : 'ring-2 ring-inset ring-orange-500/75 bg-orange-500/5'
+                                          : 'ring-2 ring-inset ring-studio-accent bg-studio-accent'
                                       }`}
                                     >
                                       {hoveredCorners && (
@@ -1358,7 +1373,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                                           left: `${draftTarget.pinX * 100}%`,
                                           top: `${draftTarget.pinY * 100}%`,
                                         }}
-                                        className='absolute z-20 -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-orange-600 text-white border-2 border-white shadow-md flex items-center justify-center text-xs font-bold pointer-events-none ring-4 ring-orange-400/50'
+                                        className='absolute z-20 -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-studio-action text-studio-accent-ink hover:bg-studio-action-hover border-2 border-white shadow-md flex items-center justify-center text-xs font-bold pointer-events-none ring-4 ring-studio-accent'
                                       >
                                         +
                                       </div>
@@ -1388,7 +1403,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                                         }}
                                         className={`absolute z-20 -translate-x-1/2 -translate-y-1/2 w-6 h-6 rounded-full border-2 shadow-md flex items-center justify-center text-xs font-bold cursor-pointer transition-transform ${
                                           PIN_COLOR_CLASS[pin.status]
-                                        } ${isSelected ? 'scale-125 ring-4 ring-orange-300' : 'hover:scale-110'} ${
+                                        } ${isSelected ? 'scale-125 ring-4 ring-studio-accent-border' : 'hover:scale-110'} ${
                                           isFlashing ? 'animate-ping' : ''
                                         }`}
                                       >
@@ -1410,12 +1425,11 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
               <nav
                 aria-label={t('seriesReader.chapterNav.label')}
                 data-testid='reader-chapter-nav'
-                className='max-w-[900px] mx-auto flex flex-wrap items-center justify-between gap-3'
+                className='max-w-[660px] mx-auto flex flex-wrap items-center justify-between gap-3'
               >
                 {prevChapter ? (
                   <Button
                     variant='secondary'
-                    size='sm'
                     leadingIcon={<ChevronLeft aria-hidden='true' />}
                     onClick={() => handleJumpToChapter(prevChapter)}
                     data-testid='reader-chapter-prev'
@@ -1433,8 +1447,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                 </span>
                 {nextChapter ? (
                   <Button
-                    variant='secondary'
-                    size='sm'
+                    variant='primary'
                     trailingIcon={<ChevronRight aria-hidden='true' />}
                     onClick={() => handleJumpToChapter(nextChapter)}
                     data-testid='reader-chapter-next'
@@ -1534,7 +1547,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
               }
             }}
             placeholder={t('seriesReader.reopenChapterDialog.reasonPlaceholder')}
-            className='w-full rounded-xl border border-studio-line bg-studio-paper-pure px-3 py-2 text-xs text-studio-ink focus:border-orange-500 focus:outline-none'
+            className='w-full rounded-xl border border-studio-line bg-studio-paper-pure px-3 py-2 text-xs text-studio-ink focus:border-studio-accent focus:outline-none'
           />
         </div>
       </ConfirmDialog>

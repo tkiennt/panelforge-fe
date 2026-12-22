@@ -132,6 +132,7 @@ export const CommentPanelContent: React.FC<CommentPanelContentProps> = ({
       {/* Filters */}
       <div className='p-3 border-b border-studio-line-soft space-y-2.5 bg-studio-paper-pure shrink-0'>
         <Tabs
+          className='v3:gap-3 v3:[&_[role=tab]]:text-xs'
           aria-label={t('seriesReader.comments.drawerTitle')}
           value={statusFilter}
           onChange={(val) => onStatusFilterChange(val as PageCommentStatus)}
@@ -158,7 +159,7 @@ export const CommentPanelContent: React.FC<CommentPanelContentProps> = ({
               onClick={() => onScopeFilterChange(scope)}
               className={`flex-1 px-2 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
                 scopeFilter === scope
-                  ? 'bg-studio-accent-soft text-orange-800 border border-orange-200'
+                  ? 'bg-studio-accent-soft text-studio-accent-text border border-studio-accent-border'
                   : 'bg-studio-hover text-studio-ink-muted border border-transparent hover:bg-studio-track/70'
               }`}
             >
@@ -169,7 +170,7 @@ export const CommentPanelContent: React.FC<CommentPanelContentProps> = ({
       </div>
 
       {/* Comment List */}
-      <div className='flex-1 overflow-y-auto p-3 space-y-2.5 bg-studio-paper-warm'>
+      <div className='flex-1 overflow-y-auto p-3 space-y-2.5'>
         {visibleComments.length === 0 ? (
           <EmptyState
             icon={<MessageSquare className='w-5 h-5' aria-hidden='true' />}
@@ -196,7 +197,7 @@ export const CommentPanelContent: React.FC<CommentPanelContentProps> = ({
                 onClick={() => onSelectComment(comment)}
                 className={`rounded-xl border p-3 bg-studio-paper-pure transition-all cursor-pointer space-y-2 ${
                   isSelected
-                    ? 'border-orange-500 ring-2 ring-orange-200 shadow-xs'
+                    ? 'border-studio-accent ring-2 ring-studio-accent-border shadow-xs'
                     : 'border-studio-line-soft/80 hover:border-studio-accent-border'
                 }`}
               >
@@ -233,7 +234,10 @@ export const CommentPanelContent: React.FC<CommentPanelContentProps> = ({
                     </>
                   )}
                   {comment.pinX != null && comment.pinY != null && (
-                    <MapPin className='w-3.5 h-3.5 text-orange-600 shrink-0' aria-hidden='true' />
+                    <MapPin
+                      className='w-3.5 h-3.5 text-studio-accent-text shrink-0'
+                      aria-hidden='true'
+                    />
                   )}
                 </div>
 
@@ -242,13 +246,13 @@ export const CommentPanelContent: React.FC<CommentPanelContentProps> = ({
                 </p>
 
                 {comment.stageName && comment.status === 'ConvertedToRework' && (
-                  <div className='text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-2 py-1'>
+                  <div className='text-xs text-studio-danger bg-studio-danger-soft border border-studio-danger/30 rounded-lg px-2 py-1'>
                     {t('seriesReader.comments.convertedStage', { stage: comment.stageName })}
                   </div>
                 )}
 
                 {comment.resolutionNote && comment.status === 'Resolved' && (
-                  <div className='text-xs text-studio-ink-muted bg-studio-paper-warm border border-studio-line-soft rounded-lg px-2 py-1'>
+                  <div className='text-xs text-studio-ink-muted bg-studio-hover border border-studio-line-soft rounded-lg px-2 py-1'>
                     {t('seriesReader.comments.resolutionNotePrefix')} {comment.resolutionNote}
                   </div>
                 )}
@@ -266,7 +270,7 @@ export const CommentPanelContent: React.FC<CommentPanelContentProps> = ({
                           value={resolutionNote}
                           onChange={(e) => setResolutionNote(e.target.value)}
                           placeholder={t('seriesReader.comments.resolveNotePlaceholder')}
-                          className='w-full rounded-lg border border-studio-line px-2.5 py-1.5 text-xs text-studio-ink focus:border-orange-500 focus:outline-none'
+                          className='w-full rounded-lg border border-studio-line px-2.5 py-1.5 text-xs text-studio-ink focus:border-studio-accent focus:outline-none'
                         />
                         <div className='flex items-center justify-end gap-1.5'>
                           <Button
@@ -331,7 +335,7 @@ export const CommentPanelContent: React.FC<CommentPanelContentProps> = ({
                         </div>
 
                         {canModerate && !isInProduction && chapter && (
-                          <div className='flex items-center justify-between gap-2 rounded-lg bg-amber-50 border border-amber-200 px-2.5 py-1.5 text-xs text-amber-900'>
+                          <div className='flex items-center justify-between gap-2 rounded-lg bg-studio-warning-soft border border-studio-warning-line px-2.5 py-1.5 text-xs text-studio-warning'>
                             <span>
                               {isProducer
                                 ? t('seriesReader.comments.reopenChapterFirst')
@@ -375,7 +379,7 @@ export const CommentPanelContent: React.FC<CommentPanelContentProps> = ({
       <div className='p-3 border-t border-studio-line-soft bg-studio-paper-pure space-y-2 shrink-0'>
         <div className='flex items-center justify-between gap-2 text-xs text-studio-ink-muted'>
           <div className='flex items-center gap-1.5 min-w-0 truncate'>
-            <MapPin className='w-3.5 h-3.5 text-orange-600 shrink-0' aria-hidden='true' />
+            <MapPin className='w-3.5 h-3.5 text-studio-accent-text shrink-0' aria-hidden='true' />
             {draftTarget ? (
               <span data-testid='series-reader-comment-target' className='truncate'>
                 {t('seriesReader.comments.chapterShort', { number: draftTarget.chapterNumber })}
@@ -420,7 +424,7 @@ export const CommentPanelContent: React.FC<CommentPanelContentProps> = ({
           onKeyDown={handleKeyDown}
           placeholder={t('seriesReader.comments.inputPlaceholder')}
           data-testid='series-reader-comment-input'
-          className='w-full rounded-xl border border-studio-line bg-studio-paper-pure px-3 py-2 text-xs text-studio-ink placeholder:text-studio-ink-faint focus:border-orange-500 focus:outline-none resize-none'
+          className='w-full rounded-xl border border-studio-line bg-studio-paper-pure px-3 py-2 text-xs text-studio-ink placeholder:text-studio-ink-faint focus:border-studio-accent focus:outline-none resize-none'
         />
 
         <div className='flex items-center justify-between gap-2'>

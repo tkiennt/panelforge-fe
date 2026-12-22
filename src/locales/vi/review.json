@@ -930,7 +930,13 @@
     "toolbar": {
       "addCommentMode": "Thêm góp ý (C)",
       "pinModeActive": "Đang ghim góp ý (C)",
-      "commentsBtn": "Góp ý ({count})"
+      "commentsBtn": "Góp ý ({count})",
+      "selectChapter": "Chọn chương",
+      "chapterOption": "Chương {number} · {title} ({status})",
+      "approvedPages": "{done}/{total} trang đã duyệt",
+      "layoutLabel": "Kiểu đọc",
+      "layoutScroll": "Đọc dọc",
+      "layoutDouble": "Trang đôi"
     },
     "chapterNav": {
       "label": "Chuyển chương",
@@ -1028,7 +1034,11 @@
       "actionFailedTitle": "Thao tác thất bại",
       "actionFailed": "Chưa hoàn tất thao tác. Thử lại sau."
     },
-    "panelAlt": "Chương {chapter} - Trang {page} - Khung {panel}"
+    "panelAlt": "Chương {chapter} - Trang {page} - Khung {panel}",
+    "credits": {
+      "art": "Tranh: {names}",
+      "lettering": "Dàn chữ: {names}"
+    }
   },
   "reopenForm": {
     "regionsLabel": "Khoanh vùng cần sửa (tuỳ chọn)",

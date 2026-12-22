@@ -138,7 +138,7 @@ export const ReworkFromCommentModal: React.FC<ReworkFromCommentModalProps> = ({
         )}
 
         {comment?.panelNumber != null && (
-          <div className='rounded-lg border border-orange-200 bg-studio-accent-soft px-2.5 py-1.5 text-xs text-orange-900'>
+          <div className='rounded-lg border border-studio-accent-border bg-studio-accent-soft px-2.5 py-1.5 text-xs text-studio-accent-text'>
             {t('seriesReader.reworkModal.pinnedPanelNote', { panel: comment.panelNumber })}
           </div>
         )}
@@ -164,9 +164,9 @@ export const ReworkFromCommentModal: React.FC<ReworkFromCommentModalProps> = ({
                     key={task.id}
                     className={`flex items-center justify-between gap-3 p-2.5 rounded-xl border text-xs transition-colors ${
                       !eligible
-                        ? 'bg-studio-paper-warm border-studio-line-soft/70 text-studio-ink-faint cursor-not-allowed opacity-70'
+                        ? 'bg-studio-hover border-studio-line-soft/70 text-studio-ink-subtle cursor-not-allowed opacity-70'
                         : checked
-                          ? 'bg-studio-accent-soft/70 border-orange-400 text-studio-ink cursor-pointer'
+                          ? 'bg-studio-accent-soft/70 border-studio-accent-border text-studio-ink cursor-pointer'
                           : 'bg-studio-paper-pure border-studio-line-soft hover:border-studio-accent-border text-studio-ink cursor-pointer'
                     }`}
                   >
@@ -178,7 +178,7 @@ export const ReworkFromCommentModal: React.FC<ReworkFromCommentModalProps> = ({
                         disabled={!eligible}
                         checked={checked}
                         onChange={() => setSelectedTaskId(task.id)}
-                        className='accent-orange-600'
+                        className='accent-studio-accent'
                       />
                       <div className='min-w-0'>
                         <div className='font-semibold truncate'>
@@ -227,7 +227,7 @@ export const ReworkFromCommentModal: React.FC<ReworkFromCommentModalProps> = ({
               }
             }}
             placeholder={t('seriesReader.reworkModal.reasonPlaceholder')}
-            className='w-full rounded-xl border border-studio-line bg-studio-paper-pure px-3 py-2 text-xs text-studio-ink placeholder:text-studio-ink-faint focus:border-orange-500 focus:outline-none'
+            className='w-full rounded-xl border border-studio-line bg-studio-paper-pure px-3 py-2 text-xs text-studio-ink placeholder:text-studio-ink-faint focus:border-studio-accent focus:outline-none'
           />
           <p className='text-xs text-studio-ink-subtle'>
             {t('seriesReader.reworkModal.reasonHint')}

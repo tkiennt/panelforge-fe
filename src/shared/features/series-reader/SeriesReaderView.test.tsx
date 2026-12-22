@@ -109,6 +109,9 @@ function renderView(
   return { onShowToast };
 }
 
+/** Mục lục đóng sẵn, mở bằng nút trên thanh trên (mock 25). */
+const openToc = () => fireEvent.click(screen.getByRole('button', { name: 'Mở rộng mục lục' }));
+
 const SAMPLE_STAGES: TaskGridStageDto[] = [
   {
     id: 'st-letter',
@@ -258,6 +261,7 @@ describe('SeriesReaderView', () => {
     vi.mocked(pageCommentService.listBySeries).mockResolvedValue([]);
 
     renderView('PRODUCER');
+    openToc();
 
     expect(await screen.findByTestId('toc-chapter-chap-1')).toBeInTheDocument();
     expect(screen.getByTestId('toc-chapter-chap-2')).toBeInTheDocument();
@@ -301,6 +305,7 @@ describe('SeriesReaderView', () => {
 
     it('shows 20 chapters per TOC page without changing the chapter being read', async () => {
       renderView('PRODUCER');
+      openToc();
 
       expect(await screen.findByTestId('toc-chapter-chap-20')).toBeInTheDocument();
       expect(screen.queryByTestId('toc-chapter-chap-21')).not.toBeInTheDocument();
@@ -314,6 +319,7 @@ describe('SeriesReaderView', () => {
 
     it('moves the TOC to the next page when reading past chapter 20', async () => {
       renderView('PRODUCER', '/workspaces/ws-1/series/series-1/read?chapterId=chap-20');
+      openToc();
 
       expect(await screen.findByTestId('reader-chapter-section-chap-20')).toBeInTheDocument();
 
@@ -326,6 +332,7 @@ describe('SeriesReaderView', () => {
 
     it('opens the page that holds a ?chapterId= deep link', async () => {
       renderView('PRODUCER', '/workspaces/ws-1/series/series-1/read?chapterId=chap-23');
+      openToc();
 
       expect(await screen.findByTestId('toc-chapter-chap-23')).toBeInTheDocument();
       expect(screen.getByTestId('reader-chapter-section-chap-23')).toBeInTheDocument();
@@ -333,8 +340,29 @@ describe('SeriesReaderView', () => {
     });
   });
 
+  it('switches chapter from the top bar and shows pages side by side, right to left', async () => {
+    renderView('EDITOR');
+
+    const select = await screen.findByTestId('series-reader-chapter-select');
+    await waitFor(() => expect(select).toHaveValue('chap-1'));
+    expect(screen.queryByTestId('series-reader-toc')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('series-reader-approved-pages')).not.toBeInTheDocument();
+
+    fireEvent.change(select, { target: { value: 'chap-2' } });
+    expect(await screen.findByRole('heading', { name: 'Locked Chapter' })).toBeInTheDocument();
+    expect(await screen.findByTestId('series-reader-approved-pages')).toHaveTextContent(
+      '1/1 trang đã duyệt',
+    );
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Trang đôi' }));
+    const pages = screen.getByTestId('reader-pages');
+    expect(pages).toHaveAttribute('data-layout', 'double');
+    expect(pages).toHaveAttribute('dir', 'rtl');
+  });
+
   it('Q6: Artist reads only approved chapters, without the comment tools', async () => {
     renderView('ARTIST', undefined, true);
+    openToc();
 
     expect(await screen.findByTestId('toc-chapter-chap-2')).toBeInTheDocument();
     expect(screen.queryByTestId('toc-chapter-chap-1')).not.toBeInTheDocument();

@@ -147,7 +147,8 @@ export { chapterStatusToPhase };
 
 /**
  * Màu cho `Badge`/`StatusBadge` theo `SurfaceTone`. Mọi pill trạng thái (Badge, StatusBadge,
- * StatusPill, PhasePill) lấy màu từ file này; `soft` giữ đúng màu Badge trước khi gom.
+ * StatusPill, PhasePill) lấy màu từ file này. Trang reader cũng dùng `Badge`, nên màu Studio mới
+ * chỉ áp ở bộ `v3`; lớp không có tiền tố giữ nguyên như trước.
  */
 export interface SurfaceToneToken {
   soft: string;
@@ -157,9 +158,10 @@ export interface SurfaceToneToken {
 
 export const surfaceToneTokens: Record<SurfaceTone, SurfaceToneToken> = {
   brand: {
-    soft: 'bg-studio-accent-soft text-studio-accent-text border-studio-accent-border',
-    solid: 'border-transparent bg-studio-accent-text text-studio-paper-pure',
-    dot: 'bg-studio-accent',
+    soft: 'border-orange-200 bg-orange-50 text-orange-800 dark:border-orange-800/60 dark:bg-orange-950/40 dark:text-orange-300 v3:bg-studio-accent-soft v3:text-studio-accent-text v3:border-studio-accent-border',
+    solid:
+      'border-transparent bg-orange-700 text-white dark:bg-orange-500 dark:text-stone-950 v3:border-transparent v3:bg-studio-accent-text v3:text-studio-paper-pure',
+    dot: 'bg-orange-500 dark:bg-orange-400 v3:bg-studio-accent',
   },
   ai: {
     soft: 'border-violet-200 bg-violet-50 text-violet-800 dark:border-violet-800/60 dark:bg-violet-950/40 dark:text-violet-300',
@@ -167,29 +169,34 @@ export const surfaceToneTokens: Record<SurfaceTone, SurfaceToneToken> = {
     dot: 'bg-violet-500 dark:bg-violet-400',
   },
   success: {
-    soft: 'bg-studio-mint-soft text-studio-success border-studio-success/30',
-    solid: 'border-transparent bg-studio-success text-studio-paper-pure',
-    dot: 'bg-studio-success',
+    soft: 'border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300 v3:bg-studio-mint-soft v3:text-studio-success v3:border-studio-success/30',
+    solid:
+      'border-transparent bg-emerald-700 text-white dark:bg-emerald-500 dark:text-stone-950 v3:border-transparent v3:bg-studio-success v3:text-studio-paper-pure',
+    dot: 'bg-emerald-500 dark:bg-emerald-400 v3:bg-studio-success',
   },
   warning: {
-    soft: 'bg-studio-warning-soft text-studio-warning border-studio-warning-line',
-    solid: 'border-transparent bg-studio-warning text-studio-paper-pure',
-    dot: 'bg-studio-warning',
+    soft: 'border-amber-200 bg-amber-50 text-amber-800 dark:border-amber-800/60 dark:bg-amber-950/40 dark:text-amber-300 v3:bg-studio-warning-soft v3:text-studio-warning v3:border-studio-warning-line',
+    solid:
+      'border-transparent bg-amber-700 text-white dark:bg-amber-400 dark:text-stone-950 v3:border-transparent v3:bg-studio-warning v3:text-studio-paper-pure',
+    dot: 'bg-amber-500 dark:bg-amber-400 v3:bg-studio-warning',
   },
   danger: {
-    soft: 'bg-studio-danger-soft text-studio-danger border-studio-danger/30',
-    solid: 'border-transparent bg-studio-danger text-studio-paper-pure',
-    dot: 'bg-studio-danger',
+    soft: 'border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-800/60 dark:bg-rose-950/40 dark:text-rose-300 v3:bg-studio-danger-soft v3:text-studio-danger v3:border-studio-danger/30',
+    solid:
+      'border-transparent bg-rose-600 text-white v3:border-transparent v3:bg-studio-danger v3:text-studio-paper-pure',
+    dot: 'bg-rose-500 dark:bg-rose-400 v3:bg-studio-danger',
   },
   info: {
-    soft: 'bg-studio-info/10 text-studio-info border-studio-info/30',
-    solid: 'border-transparent bg-studio-info text-studio-paper-pure',
-    dot: 'bg-studio-info',
+    soft: 'border-blue-200 bg-blue-50 text-blue-800 dark:border-blue-800/60 dark:bg-blue-950/40 dark:text-blue-300 v3:bg-studio-info/10 v3:text-studio-info v3:border-studio-info/30',
+    solid:
+      'border-transparent bg-blue-600 text-white v3:border-transparent v3:bg-studio-info v3:text-studio-paper-pure',
+    dot: 'bg-blue-500 dark:bg-blue-400 v3:bg-studio-info',
   },
   neutral: {
-    soft: 'border-studio-line bg-studio-hover text-studio-ink-muted v3:bg-kraft',
-    solid: 'border-transparent bg-studio-ink-muted text-studio-paper-pure',
-    dot: 'bg-studio-ink-faint',
+    soft: 'border-stone-200 bg-stone-100 text-stone-700 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300 v3:border-studio-line v3:bg-studio-hover v3:text-studio-ink-muted',
+    solid:
+      'border-transparent bg-stone-700 text-white dark:bg-stone-300 dark:text-stone-950 v3:border-transparent v3:bg-studio-ink-muted v3:text-studio-paper-pure',
+    dot: 'bg-stone-400 dark:bg-stone-500 v3:bg-studio-ink-faint',
   },
 };
 

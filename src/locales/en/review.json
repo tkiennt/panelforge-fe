@@ -930,7 +930,13 @@
     "toolbar": {
       "addCommentMode": "Add comment (C)",
       "pinModeActive": "Pinning comment (C)",
-      "commentsBtn": "Comments ({count})"
+      "commentsBtn": "Comments ({count})",
+      "selectChapter": "Choose chapter",
+      "chapterOption": "Chapter {number} · {title} ({status})",
+      "approvedPages": "{done}/{total} pages approved",
+      "layoutLabel": "Reading layout",
+      "layoutScroll": "Vertical",
+      "layoutDouble": "Two pages"
     },
     "chapterNav": {
       "label": "Chapter navigation",
@@ -1028,7 +1034,11 @@
       "actionFailedTitle": "Action failed",
       "actionFailed": "Couldn't complete the action. Try again."
     },
-    "panelAlt": "Chapter {chapter} - Page {page} - Panel {panel}"
+    "panelAlt": "Chapter {chapter} - Page {page} - Panel {panel}",
+    "credits": {
+      "art": "Art: {names}",
+      "lettering": "Lettering: {names}"
+    }
   },
   "reopenForm": {
     "regionsLabel": "Mark areas to fix (optional)",
