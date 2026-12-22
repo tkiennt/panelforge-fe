@@ -2682,6 +2682,9 @@
       "acceptTitle": "Nhận \"{title}\" vào Studio?",
       "importSummary": "Studio sẽ nhập {chapters} chương và {entries} mục Bible. Mục Bible vào Studio ở trạng thái Nháp.",
       "acceptConsequences": "Người gửi được thêm vào Studio và ê-kíp Series với vai Writer. Chấp nhận rồi thì không hoàn tác được.",
+      "readingDirection": "Hướng đọc",
+      "readingDirectionPlaceholder": "Chọn hướng đọc",
+      "readingDirectionHint": "Quyết định thứ tự khung khi vẽ. Khoá khi có chương vào sản xuất.",
       "declineTitle": "Từ chối \"{title}\"",
       "reason": "Lý do",
       "readOnly": "Chương mẫu, chỉ đọc."

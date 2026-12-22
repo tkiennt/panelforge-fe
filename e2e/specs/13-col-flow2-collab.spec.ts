@@ -260,6 +260,7 @@ test('2-3. Producer reads a sample read-only, accepts; CoProduced series shows "
   await expect(confirm).toContainText('2 chương'); // chapter 3 has no saved script
   await expect(confirm).toContainText('3 mục Bible');
   await shotN(page, '05b-producer-accept-confirm');
+  await confirm.getByTestId('collaboration-accept-direction').selectOption('RightToLeft');
   await confirm.getByTestId('collaboration-accept-confirm').click();
   const res = await accepted;
   expect(res.ok(), await res.text()).toBeTruthy();
@@ -612,7 +613,9 @@ test('9. Rollback: a late failure in accept leaves no trace on real Postgres', a
     const before = counts();
     console.log(`[rollback] before: ${before}`);
     await login(page, 'producer');
-    const res = await call(page, 'post', `/series-collaborations/${ids.collab.rollback}/accept`);
+    const res = await call(page, 'post', `/series-collaborations/${ids.collab.rollback}/accept`, {
+      readingDirection: 'RightToLeft',
+    });
     console.log(`[rollback] accept -> ${res.status()} ${(await res.text()).slice(0, 200)}`);
     expect(res.ok()).toBeFalsy();
     const after = counts();

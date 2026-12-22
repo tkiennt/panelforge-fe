@@ -2682,6 +2682,9 @@
       "acceptTitle": "Bring \"{title}\" into the Studio?",
       "importSummary": "The Studio will import {chapters} chapters and {entries} Bible entries. Bible entries arrive as drafts.",
       "acceptConsequences": "The sender joins the Studio and the series crew as Writer. This cannot be undone.",
+      "readingDirection": "Reading direction",
+      "readingDirectionPlaceholder": "Choose a reading direction",
+      "readingDirectionHint": "Sets the panel order. Locked once a chapter enters production.",
       "declineTitle": "Decline \"{title}\"",
       "reason": "Reason",
       "readOnly": "Sample chapter, read only."
