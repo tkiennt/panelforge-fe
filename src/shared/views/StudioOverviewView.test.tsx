@@ -121,6 +121,7 @@ describe('StudioOverviewView Library UX/UI', () => {
     vi.spyOn(workspaceService, 'getMyWorkspaces').mockResolvedValue([mockWorkspace as any]);
     vi.spyOn(workspaceService, 'getMembers').mockResolvedValue([]);
     vi.spyOn(workspaceService, 'getWorkspaceUsage').mockResolvedValue(mockUsage as any);
+    vi.spyOn(workspaceService, 'getWorkspaceAuditLogs').mockResolvedValue({ items: [] });
     vi.spyOn(workspaceService, 'getReaderStats').mockResolvedValue({
       totalViews: 1280,
       totalUniqueReaders: 450,
@@ -204,7 +205,7 @@ describe('StudioOverviewView Library UX/UI', () => {
 
     // Check PageHeader primary CTA
     const createBtn = screen.getByTestId('btn-create-series');
-    expect(createBtn).toHaveTextContent('+ Series mới');
+    expect(createBtn).toHaveTextContent('Tạo Series');
 
     // Menu 3 chấm trên thẻ bộ truyện dùng Popover API cho Producer
     const optionsBtn = screen.getByTestId('series-options-btn-series-1');

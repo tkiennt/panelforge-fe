@@ -64,7 +64,7 @@ const SelectField: React.FC<{
         {children}
       </select>
       <ChevronDown
-        className='pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-studio-ink-faint'
+        className='pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-studio-ink-subtle'
         aria-hidden='true'
       />
     </div>
@@ -200,7 +200,7 @@ export function SeriesFilterBar<S extends string = SeriesSortBy>({
 
   return (
     <div
-      className={`${sticky ? 'sticky top-0 z-20 border-b border-studio-line-soft/70 pb-2.5' : ''} -mx-1 space-y-3 bg-studio-paper-warm px-1 pt-2 font-sans`}
+      className={`${sticky ? 'sticky top-0 z-20 -mx-1 border-b border-studio-line-soft/70 bg-studio-canvas px-1 pt-2 pb-2.5' : ''} space-y-3 font-sans`}
       id='series-filters-wrapper'
     >
       <div className='flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-studio-line-soft/80 dark:border-stone-800'>
@@ -218,7 +218,7 @@ export function SeriesFilterBar<S extends string = SeriesSortBy>({
                     isSelected
                       ? 'border-accent font-semibold text-studio-ink'
                       : `border-transparent hover:border-stone-300 hover:text-stone-900 ${
-                          tab.count === 0 ? 'text-studio-ink-faint' : 'text-studio-ink-muted'
+                          tab.count === 0 ? 'text-studio-ink-subtle' : 'text-studio-ink-muted'
                         }`
                   }`}
                 >
@@ -243,7 +243,7 @@ export function SeriesFilterBar<S extends string = SeriesSortBy>({
         <div className='flex flex-wrap items-center gap-2 min-w-0 pb-2'>
           <div className='relative w-full sm:w-64'>
             <Search
-              className='w-4 h-4 text-studio-ink-faint absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none'
+              className='w-4 h-4 text-studio-ink-subtle absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none'
               aria-hidden='true'
             />
             {!searchQuery && (
@@ -263,13 +263,13 @@ export function SeriesFilterBar<S extends string = SeriesSortBy>({
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder={t('workspace.studioHub.series.searchPlaceholder')}
-              className='focus-ring w-full min-h-9 bg-studio-paper-pure pl-9 pr-8 py-1.5 rounded-lg border border-studio-line-soft focus:border-accent text-studio-ink placeholder:text-studio-ink-faint text-xs font-medium shadow-2xs transition-studio font-sans dark:border-stone-700 dark:bg-studio-paper-pure dark:text-stone-100 dark:placeholder:text-stone-500'
+              className='focus-ring w-full min-h-9 bg-studio-paper-pure pl-9 pr-8 py-1.5 rounded-lg border border-studio-line-soft focus:border-accent text-studio-ink placeholder:text-studio-ink-subtle text-xs font-medium shadow-2xs transition-studio font-sans dark:border-stone-700 dark:bg-studio-paper-pure dark:text-stone-100 dark:placeholder:text-stone-500'
             />
             {searchQuery && (
               <button
                 type='button'
                 onClick={onClearSearch}
-                className='focus-ring absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded text-studio-ink-faint hover:text-studio-ink-muted cursor-pointer'
+                className='focus-ring absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded text-studio-ink-subtle hover:text-studio-ink-muted cursor-pointer'
                 aria-label={t('workspace.portal.clearSearch')}
               >
                 <X className='w-3.5 h-3.5' aria-hidden='true' />

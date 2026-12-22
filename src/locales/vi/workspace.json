@@ -1855,9 +1855,9 @@
       "incomplete": "Một số series chưa có đủ dữ liệu chương để đánh giá."
     },
     "header": {
-      "greeting": "Chào {name}",
       "defaultTitle": "Tổng quan studio",
-      "newSeriesBtn": "+ Series mới"
+      "newSeriesBtn": "Tạo Series",
+      "eyebrow": "Studio"
     },
     "kpi": {
       "inProgress": "Chương đang làm",
@@ -1931,7 +1931,11 @@
       "noChapters": "Chưa có chương",
       "noDue": "Chưa có hạn",
       "openCr": "{count} yêu cầu sửa",
-      "noOpenCr": "Không có yêu cầu sửa"
+      "noOpenCr": "Không có yêu cầu sửa",
+      "heading": "Series ({count})",
+      "showAll": "Xem tất cả {count} Series",
+      "showLess": "Thu gọn",
+      "originAuthor": "Nguyên tác: {name}"
     },
     "formats": {
       "manga": "Manga",
@@ -1970,6 +1974,19 @@
     "chaptersChart": {
       "title": "Chương theo bộ truyện",
       "empty": "Chưa có chương nào."
+    },
+    "activity": {
+      "title": "Hoạt động Studio gần đây",
+      "viewAll": "Xem nhật ký",
+      "loadError": "Chưa tải được hoạt động gần đây.",
+      "times": "({count} lần)"
+    },
+    "deadlines": {
+      "title": "Hạn chót tuần này",
+      "schedule": "Lịch",
+      "empty": "Không có chương nào tới hạn trong bảy ngày.",
+      "overdue": "Quá hạn",
+      "more": "Còn {count} chương nữa trong Lịch"
     }
   },
   "producer": {
@@ -2024,7 +2041,7 @@
       "memberUnit": "thành viên",
       "title": "Nhân sự",
       "subtitle": "Đội ngũ của studio · khối lượng và vai trò",
-      "inviteBtn": "+ Mời thành viên",
+      "inviteBtn": "Mời thành viên",
       "kpiTotal": "Tổng nhân sự",
       "kpiActive": "Đang hoạt động",
       "kpiOverdue": "Có việc trễ",
@@ -2050,7 +2067,7 @@
       "viewWorkBtn": "Xem việc",
       "viewWorkMockTitle": "Mở việc của thành viên",
       "viewWorkMockDesc": "Xem việc cho {name}",
-      "deleteMember": "Xoá thành viên",
+      "deleteMember": "Gỡ thành viên",
       "changeRoleConfirm": "Xác nhận",
       "colActions": "Hành động",
       "changeRoleTitle": "Đổi vai trò thành viên",
@@ -2064,11 +2081,9 @@
       "resendSuccessDesc": "Đã gửi lại lời mời cho {name}",
       "resendError": "Lỗi gửi lời mời",
       "resendErrorDesc": "Không thể gửi lại lời mời",
-      "deleteMemberTitle": "Xoá thành viên",
-      "deleteMemberDesc": "Xoá {name} khỏi studio",
-      "deleteSuccess": "Đã xoá thành viên",
+      "deleteSuccess": "Đã gỡ thành viên",
       "deleteSuccessDesc": "Đã xoá {name} khỏi studio",
-      "deleteError": "Lỗi xoá thành viên",
+      "deleteError": "Chưa gỡ được thành viên",
       "deleteErrorDesc": "Không thể xoá thành viên khỏi studio",
       "allRoles": "Tất cả",
       "filterAll": "Tất cả",
@@ -2095,7 +2110,15 @@
       "bandLabel": "Tóm tắt nhân sự",
       "meterActive": "{value} trên {max} thành viên đã nhận lời mời",
       "meterOverdue": "{value} trên {max} việc đang mở",
-      "meterOverloaded": "{value} trên {max} thành viên"
+      "meterOverloaded": "{value} trên {max} thành viên",
+      "removeTitle": "Gỡ {name} khỏi Studio?",
+      "removeDesc": "{name} mất quyền vào Studio ngay. Bài đã nộp vẫn giữ.",
+      "removeOpenWork": "{count} việc đang mở sẽ thành chưa giao.",
+      "removeNoWork": "Không còn việc dở.",
+      "removeConfirm": "Gỡ thành viên",
+      "removeCancel": "Giữ lại",
+      "removeAria": "Gỡ {name}",
+      "roleOf": "Vai trò của {name}"
     },
     "revenue": {
       "seriesUnit": "series",
@@ -2156,7 +2179,7 @@
       "title": "Cài đặt studio",
       "subtitle": "Áp dụng cho mọi series của studio",
       "studioInfoTitle": "Studio",
-      "studioNameLabel": "Tên studio *",
+      "studioNameLabel": "Tên studio",
       "studioNameRequired": "Tên studio không được trống",
       "saveBtn": "Lưu cài đặt",
       "saveSuccess": "Đã lưu cài đặt studio",
@@ -2190,7 +2213,8 @@
             "Image": "Ảnh"
           }
         }
-      }
+      },
+      "unlimited": "không giới hạn"
     }
   },
   "charts": {

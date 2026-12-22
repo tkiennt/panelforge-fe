@@ -92,7 +92,7 @@ describe('StudioSettingsView (P05)', () => {
   it('validates required name: shows error and focuses input when empty', async () => {
     renderComponent();
 
-    const input = (await screen.findByLabelText(/Tên studio \*/i)) as HTMLInputElement;
+    const input = (await screen.findByLabelText(/Tên studio/i)) as HTMLInputElement;
     expect(input.value).toBe('Manga Studio X');
 
     // Clear input
@@ -124,7 +124,7 @@ describe('StudioSettingsView (P05)', () => {
 
     renderComponent();
 
-    const input = await screen.findByLabelText(/Tên studio \*/i);
+    const input = await screen.findByLabelText(/Tên studio/i);
     fireEvent.change(input, { target: { value: 'New Studio Name' } });
 
     const saveBtn = screen.getByRole('button', { name: /Lưu cài đặt/i });
@@ -141,7 +141,7 @@ describe('StudioSettingsView (P05)', () => {
     });
     // Tải lại xong thì ô tên hiện giá trị mới trên server
     await waitFor(() => {
-      expect(screen.getByLabelText(/Tên studio \*/i)).toHaveValue('Studio Do Người Khác Sửa');
+      expect(screen.getByLabelText(/Tên studio/i)).toHaveValue('Studio Do Người Khác Sửa');
     });
   });
 
@@ -151,7 +151,7 @@ describe('StudioSettingsView (P05)', () => {
 
     renderComponent();
 
-    const input = await screen.findByLabelText(/Tên studio \*/i);
+    const input = await screen.findByLabelText(/Tên studio/i);
     fireEvent.change(input, { target: { value: 'New Studio Name' } });
     fireEvent.click(screen.getByRole('button', { name: /Lưu cài đặt/i }));
 
@@ -178,7 +178,7 @@ describe('StudioSettingsView (P05)', () => {
 
     renderComponent();
 
-    const input = await screen.findByLabelText(/Tên studio \*/i);
+    const input = await screen.findByLabelText(/Tên studio/i);
     fireEvent.change(input, { target: { value: 'Studio Updated' } });
 
     const saveBtn = screen.getByRole('button', { name: /Lưu cài đặt/i });

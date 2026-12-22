@@ -1855,9 +1855,9 @@
       "incomplete": "Some series lack chapter data for a complete assessment."
     },
     "header": {
-      "greeting": "Hello {name}",
       "defaultTitle": "Studio overview",
-      "newSeriesBtn": "+ New Series"
+      "newSeriesBtn": "New series",
+      "eyebrow": "Studio"
     },
     "kpi": {
       "inProgress": "Chapters in Progress",
@@ -1931,7 +1931,11 @@
       "noChapters": "No chapters yet",
       "noDue": "No due date",
       "openCr": "{count} change requests",
-      "noOpenCr": "No change requests"
+      "noOpenCr": "No change requests",
+      "heading": "Series ({count})",
+      "showAll": "Show all {count} series",
+      "showLess": "Show less",
+      "originAuthor": "Original author: {name}"
     },
     "formats": {
       "manga": "Manga",
@@ -1970,6 +1974,19 @@
     "chaptersChart": {
       "title": "Chapters by series",
       "empty": "No chapters yet."
+    },
+    "activity": {
+      "title": "Recent studio activity",
+      "viewAll": "Open log",
+      "loadError": "Could not load recent activity.",
+      "times": "({count} times)"
+    },
+    "deadlines": {
+      "title": "Deadlines this week",
+      "schedule": "Schedule",
+      "empty": "No chapters due in the next seven days.",
+      "overdue": "Overdue",
+      "more": "{count} more chapters in the schedule"
     }
   },
   "producer": {
@@ -2024,7 +2041,7 @@
       "memberUnit": "members",
       "title": "Team",
       "subtitle": "Studio crew · workload and roles",
-      "inviteBtn": "+ Invite member",
+      "inviteBtn": "Invite member",
       "kpiTotal": "Total Members",
       "kpiActive": "Active",
       "kpiOverdue": "Has Overdue",
@@ -2064,11 +2081,9 @@
       "resendSuccessDesc": "Resent invitation to {name}",
       "resendError": "Failed to resend invitation",
       "resendErrorDesc": "Could not resend invitation",
-      "deleteMemberTitle": "Remove member",
-      "deleteMemberDesc": "Remove {name} from studio",
       "deleteSuccess": "Member removed",
       "deleteSuccessDesc": "Removed {name} from studio",
-      "deleteError": "Failed to remove member",
+      "deleteError": "Could not remove member",
       "deleteErrorDesc": "Could not remove member from studio",
       "allRoles": "All",
       "filterAll": "All",
@@ -2095,7 +2110,15 @@
       "bandLabel": "Team summary",
       "meterActive": "{value} of {max} members joined",
       "meterOverdue": "{value} of {max} open tasks",
-      "meterOverloaded": "{value} of {max} members"
+      "meterOverloaded": "{value} of {max} members",
+      "removeTitle": "Remove {name} from the studio?",
+      "removeDesc": "{name} loses access right away. Submitted work stays.",
+      "removeOpenWork": "{count} open tasks will become unassigned.",
+      "removeNoWork": "No unfinished work.",
+      "removeConfirm": "Remove member",
+      "removeCancel": "Keep",
+      "removeAria": "Remove {name}",
+      "roleOf": "Role of {name}"
     },
     "revenue": {
       "seriesUnit": "series",
@@ -2156,7 +2179,7 @@
       "title": "Studio settings",
       "subtitle": "Applies to all series in the studio",
       "studioInfoTitle": "Studio information",
-      "studioNameLabel": "Studio Name *",
+      "studioNameLabel": "Studio name",
       "studioNameRequired": "Studio name is required",
       "saveBtn": "Save settings",
       "saveSuccess": "Studio settings saved",
@@ -2190,7 +2213,8 @@
             "Image": "Image"
           }
         }
-      }
+      },
+      "unlimited": "unlimited"
     }
   },
   "charts": {

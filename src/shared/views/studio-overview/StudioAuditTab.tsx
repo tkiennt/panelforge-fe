@@ -2,6 +2,7 @@ import React from 'react';
 import { ArrowRight, Download, RefreshCw, Search, X } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { Skeleton } from '@/shared/ui';
+import { auditActionKind, auditTime, type AuditActionKind } from './auditEntry';
 
 export interface StudioAuditTabProps {
   logs: any[];
@@ -17,7 +18,7 @@ export interface StudioAuditTabProps {
 const GUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ISO_DATETIME_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
 
-type ActionKind = 'CREATE' | 'UPDATE' | 'DELETE' | 'OTHER';
+type ActionKind = AuditActionKind;
 type ActionFilter = 'ALL' | 'CREATE' | 'UPDATE' | 'DELETE';
 
 const ACTION_STYLE: Record<ActionKind, string> = {
@@ -25,14 +26,6 @@ const ACTION_STYLE: Record<ActionKind, string> = {
   UPDATE: 'bg-blue-50 text-blue-700 border-blue-200',
   DELETE: 'bg-rose-50 text-rose-700 border-rose-200',
   OTHER: 'bg-studio-hover text-studio-ink-muted border-studio-line-soft',
-};
-
-const logTime = (log: any): string | undefined =>
-  log.timestampUtc || log.timestamp || log.createdAt || log.createdUtc;
-
-const actionKindOf = (action: string): ActionKind => {
-  const head = action.split('_')[0]?.toUpperCase();
-  return head === 'CREATE' || head === 'UPDATE' || head === 'DELETE' ? head : 'OTHER';
 };
 
 const initialsOf = (name: string): string =>
@@ -127,7 +120,7 @@ export const StudioAuditTab: React.FC<StudioAuditTabProps> = ({
         ? t('members.audit.actionUpdate')
         : kind === 'DELETE'
           ? t('members.audit.actionDelete')
-          : raw;
+          : t(`members.audit.actions.${raw}`, raw);
   const fieldLabel = (field: string) => t(`members.audit.fields.${field}`, field);
 
   const entityOptions = React.useMemo(
@@ -139,7 +132,7 @@ export const StudioAuditTab: React.FC<StudioAuditTabProps> = ({
     const q = query.toLowerCase().trim();
     return logs.filter((log) => {
       const action: string = log.action || log.operation || '';
-      if (actionFilter !== 'ALL' && actionKindOf(action) !== actionFilter) return false;
+      if (actionFilter !== 'ALL' && auditActionKind(action) !== actionFilter) return false;
       if (entityFilter !== 'ALL' && log.entityName !== entityFilter) return false;
       if (!q) return true;
       const haystack = [
@@ -204,7 +197,7 @@ export const StudioAuditTab: React.FC<StudioAuditTabProps> = ({
   const groups = React.useMemo(() => {
     const out: Array<{ key: string; iso?: string; items: any[] }> = [];
     for (const log of filteredLogs) {
-      const iso = logTime(log);
+      const iso = auditTime(log);
       const key = dayKey(iso);
       const last = out[out.length - 1];
       if (last && last.key === key) last.items.push(log);
@@ -224,7 +217,7 @@ export const StudioAuditTab: React.FC<StudioAuditTabProps> = ({
       t('workspace.auditTab.csvDetails'),
     ];
     const rows = filteredLogs.map((log) => [
-      esc(logTime(log)),
+      esc(auditTime(log)),
       esc(actorOf(log)),
       esc(log.action || log.operation),
       esc(log.entityName || log.targetType),
@@ -383,9 +376,9 @@ export const StudioAuditTab: React.FC<StudioAuditTabProps> = ({
               <ul className='divide-y divide-studio-line-soft'>
                 {group.items.map((log, idx) => {
                   const action: string = log.action || log.operation || '';
-                  const kind = actionKindOf(action);
+                  const kind = auditActionKind(action);
                   const actor = actorOf(log);
-                  const iso = logTime(log);
+                  const iso = auditTime(log);
                   const changes = parseChanges(log.changesJson);
                   const entityId: string = log.entityId || '';
                   return (

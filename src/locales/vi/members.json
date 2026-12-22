@@ -298,6 +298,22 @@
       "ReviewerUserId": "Người duyệt",
       "AssignedUserId": "Người nhận",
       "CurrentSubmissionId": "Bài nộp hiện tại"
+    },
+    "actions": {
+      "START_CHAPTER_PRODUCTION": "Bắt đầu sản xuất",
+      "STAGE_TASK_REOPENED": "Mở lại",
+      "SERIES_COLLABORATION_ACCEPTED": "Nhận hợp tác",
+      "CANON_LOCK_SELF_APPROVED": "Tự duyệt khoá Canon",
+      "BIBLE_DESIGN_ASSIGNED": "Giao thiết kế",
+      "BIBLE_DESIGN_UNASSIGNED": "Bỏ giao thiết kế",
+      "SET_EDITION_MONETIZATION": "Đổi giá bán",
+      "SET_EDITION_COVER": "Đổi bìa",
+      "SET_EDITION_METADATA": "Đổi thông tin",
+      "UNSCHEDULE_EDITION": "Huỷ lịch phát hành",
+      "PENCIL_REOPENED": "Mở lại phác thảo",
+      "SET_CHAPTER_CAST_REVISION": "Chọn bản thiết kế nhân vật cho",
+      "STUDIO_RESOURCES_PURCHASED": "Mua tài nguyên cho",
+      "STUDIO_RESOURCES_ALLOCATED": "Phân bổ tài nguyên cho"
     }
   }
 }

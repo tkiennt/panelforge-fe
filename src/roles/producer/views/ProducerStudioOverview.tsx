@@ -5,16 +5,7 @@ import { chapterReadinessQueryKey, taskGridQueryKey } from '@/shared/lib/chapter
 import { Link, useNavigate } from 'react-router-dom';
 import { useQuery, useQueries, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
-import {
-  AlertTriangle,
-  CalendarClock,
-  CheckCircle2,
-  ChevronRight,
-  ClipboardCheck,
-  Coins,
-  Users,
-  X,
-} from 'lucide-react';
+import { AlertTriangle, CalendarClock, CheckCircle2, ClipboardCheck, Coins, X } from 'lucide-react';
 import { PageHeader } from '@/shared/ui/Surface';
 import { Button } from '@/shared/ui/Button';
 import { Badge, Card, Skeleton } from '@/shared/ui';
@@ -75,7 +66,7 @@ import {
   buildStudioScheduleUrl,
 } from '@/app/routePaths';
 import { parseScheduleDate } from '@/shared/lib/schedule';
-import { formatWorkDeadline } from '@/shared/lib/workDisplay';
+import { formatWorkDeadline, workDeadlineBucket } from '@/shared/lib/workDisplay';
 import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
 import {
   SeriesCompactList,
@@ -84,12 +75,17 @@ import {
 } from '@/shared/features/series-list/SeriesCompactList';
 import { NeedsYouPanel, type NeedsYouItem } from '@/shared/features/needs-you/NeedsYouPanel';
 import { StudioDashboardTables } from '../components/StudioDashboardTables';
+import { StudioDeadlinesPanel, type StudioDeadline } from '../components/StudioDeadlinesPanel';
+import { StudioRecentActivity } from '../components/StudioRecentActivity';
 
 const SERIES_VIEW_STORAGE_KEY = 'pf.studioSeriesView';
+/** Số thẻ Series hiện trước khi bấm xem tất cả. */
+const SERIES_PREVIEW = 6;
 
 export interface ProducerStudioOverviewProps {
   notice?: React.ReactNode;
   workspaceId: string;
+  workspaceName?: string | null;
   workspaceUsage?: WorkspaceUsageDto | null;
   isPendingUsage?: boolean;
   isErrorUsage?: boolean;
@@ -110,6 +106,7 @@ const CHART_PHASES = ['preProduction', 'production', 'postProduction', 'publishe
 export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
   notice,
   workspaceId,
+  workspaceName,
   workspaceUsage: initialUsage,
   isPendingUsage = false,
   isErrorUsage: initialErrorUsage,
@@ -137,31 +134,21 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
     }
   };
 
-  // User info for greeting
-  const userName = useMemo(() => {
-    try {
-      const u = JSON.parse(localStorage.getItem('user') || '{}');
-      return u.fullName || u.email?.split('@')[0] || '';
-    } catch {
-      return '';
-    }
-  }, []);
-
   // Filter & View Mode states for Series Library Section
   const [searchQuery, setSearchQuery] = useState('');
   const [genreFilter, setGenreFilter] = useState('ALL');
   const [directionFilter, setDirectionFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState<SeriesStatusFilter>('ALL');
+  const [showAllSeries, setShowAllSeries] = useState(false);
   const [progressTab, setProgressTab] = useState<'stages' | 'series'>('stages');
   const [sortBy, setSortBy] = useState<'recent' | 'az' | 'za' | 'chapters'>('recent');
   const [resendingMemberId, setResendingMemberId] = useState<string | null>(null);
-  // Mặc định dạng hàng: trang này đã có bảng tiến độ phía trên, lưới bìa chỉ khi người dùng chọn.
-  // Dùng chung khoá nhớ với thư viện series.
+  // Mặc định là thẻ bìa; nhớ lựa chọn của người dùng, dùng chung khoá với thư viện series.
   const [seriesViewMode, setSeriesViewMode] = useState<SeriesViewMode>(() => {
     try {
-      return localStorage.getItem(SERIES_VIEW_STORAGE_KEY) === 'grid' ? 'grid' : 'list';
+      return localStorage.getItem(SERIES_VIEW_STORAGE_KEY) === 'list' ? 'list' : 'grid';
     } catch {
-      return 'list';
+      return 'grid';
     }
   });
   const handleSeriesViewMode = (mode: SeriesViewMode) => {
@@ -743,7 +730,8 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
     return {
       id: s.id,
       title: s.title,
-      coverUrl: s.coverUrl || s.avatarUrl || null,
+      coverUrl: s.bannerUrl || s.coverUrl || s.avatarUrl || null,
+      originAuthor: s.originAuthorName ?? null,
       colorClass: getSeriesToken(s.id, seriesIds).bgClass,
       status: isCompleted ? 'completed' : isPreProd ? 'pre-prod' : 'in-prod',
       statusLabel: isCompleted
@@ -768,6 +756,34 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
       openCr: sData?.openCrCount ?? null,
     };
   });
+
+  const visibleSeriesRows =
+    showAllSeries || isFiltering ? seriesRows : seriesRows.slice(0, SERIES_PREVIEW);
+
+  const deadlines: StudioDeadline[] = seriesList
+    .flatMap((s) =>
+      (seriesDataMap.get(s.id)?.chapters ?? []).flatMap((c) => {
+        if (isChapterTrulyPublished(c.chapter)) return [];
+        const due = parseScheduleDate(c.targetReleaseDate);
+        const bucket = workDeadlineBucket(c.targetReleaseDate, now);
+        if (!due || (bucket !== 'overdue' && bucket !== 'soon')) return [];
+        return [
+          {
+            seriesId: s.id,
+            seriesTitle: s.title,
+            chapterId: c.chapter.id,
+            chapterNumber: c.chapter.chapterNumber,
+            phaseLabel: t(
+              phaseTokens[c.phase].shortLabelKey,
+              phaseTokens[c.phase].defaultShortLabel,
+            ),
+            due,
+            overdue: bucket === 'overdue',
+          },
+        ];
+      }),
+    )
+    .sort((a, b) => a.due.getTime() - b.due.getTime());
 
   const studioIsQuiet =
     !hasTodosPending &&
@@ -936,22 +952,25 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
   return (
     <div className='space-y-5 text-xs' data-testid='producer-studio-overview'>
       <PageHeader
-        title={
-          userName
-            ? t('producerStudioOverview.header.greeting', { name: userName })
-            : t('producerStudioOverview.header.defaultTitle')
-        }
-        actions={
-          canCreateSeries ? (
-            <Button
-              variant='primary'
-              size='sm'
-              onClick={onCreateSeries}
-              data-testid='btn-create-series'
+        eyebrow={t('producerStudioOverview.header.eyebrow')}
+        title={workspaceName || t('producerStudioOverview.header.defaultTitle')}
+        description={
+          <span className='inline-flex flex-wrap items-center gap-x-2 tabular-nums'>
+            {t('workspace.studioHub.series.metaContent', {
+              series: numberFmt.format(seriesList.length),
+              chapters: numberFmt.format(totalChapters),
+            })}
+            <span aria-hidden='true'>·</span>
+            <Link
+              to={`/workspaces/${workspaceId}/members`}
+              data-testid='studio-hub-members-link'
+              className='focus-ring rounded-sm font-semibold text-studio-accent-text hover:underline'
             >
-              {t('producerStudioOverview.header.newSeriesBtn')}
-            </Button>
-          ) : undefined
+              {t('workspace.studioHub.series.metaMembers', {
+                members: numberFmt.format(members.length),
+              })}
+            </Link>
+          </span>
         }
       />
       {notice}
@@ -966,10 +985,159 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
         </p>
       )}
 
+      <div className='grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_350px]'>
+        <section className='min-w-0 space-y-3' aria-labelledby='studio-series-heading'>
+          <div className='flex flex-wrap items-center justify-between gap-2'>
+            <h2 id='studio-series-heading' className='text-lg font-semibold text-studio-ink'>
+              {t('producerStudioOverview.series.heading', {
+                count: numberFmt.format(seriesList.length),
+              })}
+            </h2>
+            {canCreateSeries && (
+              <Button variant='primary' onClick={onCreateSeries} data-testid='btn-create-series'>
+                {t('producerStudioOverview.header.newSeriesBtn')}
+              </Button>
+            )}
+          </div>
+
+          <SeriesFilterBar
+            sticky={false}
+            viewMode={seriesViewMode}
+            onViewModeChange={handleSeriesViewMode}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            onClearSearch={() => setSearchQuery('')}
+            genreFilter={genreFilter}
+            onGenreFilterChange={setGenreFilter}
+            availableGenres={availableGenres}
+            directionFilter={directionFilter}
+            onDirectionFilterChange={setDirectionFilter}
+            statusFilter={statusFilter}
+            onStatusFilterChange={setStatusFilter}
+            statusCounts={statusCounts}
+            sortBy={sortBy}
+            onSortByChange={setSortBy}
+            isFiltering={isFiltering}
+            onClearFilters={handleClearFilters}
+          />
+
+          {isPendingSeriesList && !seriesListFailed ? (
+            <SeriesCompactListSkeleton variant={seriesViewMode} />
+          ) : seriesListFailed ? (
+            <Card>
+              <DashboardErrorState
+                title={t('producerStudioOverview.kpi.seriesListError')}
+                onRetry={() => refetchSeriesList({ throwOnError: true })}
+              />
+            </Card>
+          ) : seriesList.length === 0 ? (
+            <DashboardEmptyState
+              testId='series-empty-card'
+              title={t('workspace.seriesShelf.emptyTitle')}
+              description={t('workspace.seriesShelf.emptyDesc')}
+              actionLabel={canCreateSeries ? t('workspace.seriesShelf.createNow') : undefined}
+              actionTestId='btn-create-series-now'
+              onAction={onCreateSeries}
+            />
+          ) : filteredAndSortedSeries.length === 0 ? (
+            <Card className='border-dashed p-4'>
+              <div className='flex flex-col sm:flex-row items-center justify-between gap-3'>
+                <div className='flex-1'>
+                  <h3 className='text-sm font-bold text-studio-ink dark:text-stone-100'>
+                    {t('workspace.seriesShelf.noMatchTitle')}
+                  </h3>
+                  <p className='text-studio-ink-muted dark:text-stone-400'>
+                    {t('workspace.seriesShelf.noMatchDesc')}
+                  </p>
+                </div>
+                <Button variant='secondary' size='sm' onClick={handleClearFilters}>
+                  <X className='size-3.5 mr-1' aria-hidden='true' />
+                  <span>{t('workspace.seriesShelf.clearAllFilters')}</span>
+                </Button>
+              </div>
+            </Card>
+          ) : (
+            <SeriesCompactList
+              rows={visibleSeriesRows}
+              variant={seriesViewMode}
+              onOpen={handleOpen}
+              renderMenu={(seriesId) => {
+                const s = seriesById.get(seriesId);
+                return s ? (
+                  <SeriesOptionsMenu
+                    series={s}
+                    onOpenMembers={onOpenMembers}
+                    onPickCover={onPickCover}
+                    onClearCover={onClearCover}
+                    onEditSeries={onEditSeries}
+                    onDeleteSeries={onDeleteSeries}
+                  />
+                ) : null;
+              }}
+            />
+          )}
+          {seriesRows.length > SERIES_PREVIEW && !isFiltering && (
+            <Button
+              variant='ghost'
+              size='sm'
+              aria-expanded={showAllSeries}
+              onClick={() => setShowAllSeries((prev) => !prev)}
+              data-testid='series-show-all'
+            >
+              {showAllSeries
+                ? t('producerStudioOverview.series.showLess')
+                : t('producerStudioOverview.series.showAll', {
+                    count: numberFmt.format(seriesRows.length),
+                  })}
+            </Button>
+          )}
+        </section>
+        <div className='min-w-0 space-y-4'>
+          {!studioIsQuiet && (
+            <NeedsYouPanel
+              items={todoItems}
+              isLoading={hasTodosPending}
+              error={hasTodosError ? { onRetry: refetchAllErrored } : null}
+              labels={{
+                title: t('producerStudioOverview.todos.panelTitle'),
+                note: t('producerStudioOverview.todos.panelNote'),
+                empty: t('producerStudioOverview.todos.empty'),
+                showAll: t('producerStudioOverview.todos.viewAll', {
+                  count: numberFmt.format(todos.length),
+                }),
+                showLess: t('producerStudioOverview.todos.showLess'),
+                loadError: t('producerStudioOverview.todos.loadError'),
+                partialError: t('producerStudioOverview.todos.partialWarning'),
+                retry: retryLabel,
+              }}
+              emphasis
+              limit={3}
+              testIds={{
+                panel: 'panel-todos',
+                item: (id) => `todo-item-${id}`,
+                toggle: 'todos-toggle-all',
+              }}
+            />
+          )}
+          <StudioDeadlinesPanel
+            workspaceId={workspaceId}
+            deadlines={deadlines}
+            loading={hasAnySeriesPending}
+          />
+        </div>
+      </div>
+
+      <SummaryBand
+        aria-label={t('producerStudioOverview.band.label')}
+        variant='tinted'
+        items={summaryItems}
+        data-testid='overview-kpi-scope'
+      />
+
       <div className='grid grid-cols-1 items-start gap-5 lg:grid-cols-12'>
         <Panel
           data-testid='panel-work-status'
-          className={studioIsQuiet ? 'lg:col-span-12' : 'lg:col-span-8'}
+          className='lg:col-span-7'
           headerClassName='flex-wrap'
           title={t('producerStudioOverview.progress.title')}
           actions={
@@ -1186,46 +1354,14 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
           )}
         </Panel>
 
-        {!studioIsQuiet && (
-          <div className='min-w-0 lg:col-span-4'>
-            <NeedsYouPanel
-              items={todoItems}
-              isLoading={hasTodosPending}
-              error={hasTodosError ? { onRetry: refetchAllErrored } : null}
-              labels={{
-                title: t('producerStudioOverview.todos.panelTitle'),
-                note: t('producerStudioOverview.todos.panelNote'),
-                empty: t('producerStudioOverview.todos.empty'),
-                showAll: t('producerStudioOverview.todos.viewAll', {
-                  count: numberFmt.format(todos.length),
-                }),
-                showLess: t('producerStudioOverview.todos.showLess'),
-                loadError: t('producerStudioOverview.todos.loadError'),
-                partialError: t('producerStudioOverview.todos.partialWarning'),
-                retry: retryLabel,
-              }}
-              emphasis
-              limit={3}
-              testIds={{
-                panel: 'panel-todos',
-                item: (id) => `todo-item-${id}`,
-                toggle: 'todos-toggle-all',
-              }}
-            />
-          </div>
-        )}
+        <div className='min-w-0 lg:col-span-5'>
+          <StudioRecentActivity workspaceId={workspaceId} members={members} />
+        </div>
       </div>
-
-      <SummaryBand
-        aria-label={t('producerStudioOverview.band.label')}
-        variant='tinted'
-        items={summaryItems}
-        data-testid='overview-kpi-scope'
-      />
 
       <section
         aria-label={t('producerStudioOverview.band.detailZone')}
-        className='grid grid-cols-1 items-start gap-4 rounded-2xl bg-[var(--studio-zone-tint)] p-4 lg:grid-cols-2'
+        className='grid grid-cols-1 items-start gap-5 lg:grid-cols-2'
       >
         <Panel
           title={t('producerStudioOverview.risks.title')}
@@ -1348,117 +1484,6 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
       {seriesList.length > 0 && (
         <StudioDashboardTables workspaceId={workspaceId} seriesList={seriesList} />
       )}
-
-      <section className='space-y-3 pt-1' aria-labelledby='studio-series-heading'>
-        <div className='flex flex-wrap items-center justify-between gap-2'>
-          <div className='flex flex-wrap items-center gap-2'>
-            <h2
-              id='studio-series-heading'
-              className='text-base font-bold text-studio-ink dark:text-stone-100'
-            >
-              {t('producerStudioOverview.series.sectionTitle')}
-            </h2>
-            <span className='text-xs font-medium text-studio-ink-muted tabular-nums'>
-              {t('workspace.studioHub.series.metaContent', {
-                series: numberFmt.format(seriesList.length),
-                chapters: numberFmt.format(totalChapters),
-              })}
-            </span>
-            <Link
-              to={`/workspaces/${workspaceId}/members`}
-              data-testid='studio-hub-members-link'
-              className='focus-ring inline-flex items-center gap-1 rounded-sm font-semibold text-studio-ink-muted hover:text-accent-dark transition-studio tabular-nums'
-            >
-              <Users className='size-3.5 shrink-0 text-studio-ink-faint' aria-hidden='true' />
-              <span>
-                {t('workspace.studioHub.series.metaMembers', {
-                  members: numberFmt.format(members.length),
-                })}
-              </span>
-              <ChevronRight
-                className='size-3.5 shrink-0 text-studio-ink-faint'
-                aria-hidden='true'
-              />
-            </Link>
-          </div>
-        </div>
-
-        <SeriesFilterBar
-          viewMode={seriesViewMode}
-          onViewModeChange={handleSeriesViewMode}
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          onClearSearch={() => setSearchQuery('')}
-          genreFilter={genreFilter}
-          onGenreFilterChange={setGenreFilter}
-          availableGenres={availableGenres}
-          directionFilter={directionFilter}
-          onDirectionFilterChange={setDirectionFilter}
-          statusFilter={statusFilter}
-          onStatusFilterChange={setStatusFilter}
-          statusCounts={statusCounts}
-          sortBy={sortBy}
-          onSortByChange={setSortBy}
-          isFiltering={isFiltering}
-          onClearFilters={handleClearFilters}
-        />
-
-        {isPendingSeriesList && !seriesListFailed ? (
-          <SeriesCompactListSkeleton variant={seriesViewMode} />
-        ) : seriesListFailed ? (
-          <Card>
-            <DashboardErrorState
-              title={t('producerStudioOverview.kpi.seriesListError')}
-              onRetry={() => refetchSeriesList({ throwOnError: true })}
-            />
-          </Card>
-        ) : seriesList.length === 0 ? (
-          <DashboardEmptyState
-            testId='series-empty-card'
-            title={t('workspace.seriesShelf.emptyTitle')}
-            description={t('workspace.seriesShelf.emptyDesc')}
-            actionLabel={canCreateSeries ? t('workspace.seriesShelf.createNow') : undefined}
-            actionTestId='btn-create-series-now'
-            onAction={onCreateSeries}
-          />
-        ) : filteredAndSortedSeries.length === 0 ? (
-          <Card className='border-dashed p-4'>
-            <div className='flex flex-col sm:flex-row items-center justify-between gap-3'>
-              <div className='flex-1'>
-                <h3 className='text-sm font-bold text-studio-ink dark:text-stone-100'>
-                  {t('workspace.seriesShelf.noMatchTitle')}
-                </h3>
-                <p className='text-studio-ink-muted dark:text-stone-400'>
-                  {t('workspace.seriesShelf.noMatchDesc')}
-                </p>
-              </div>
-              <Button variant='secondary' size='sm' onClick={handleClearFilters}>
-                <X className='size-3.5 mr-1' aria-hidden='true' />
-                <span>{t('workspace.seriesShelf.clearAllFilters')}</span>
-              </Button>
-            </div>
-          </Card>
-        ) : (
-          <SeriesCompactList
-            rows={seriesRows}
-            variant={seriesViewMode}
-            onOpen={handleOpen}
-            renderMenu={(seriesId) => {
-              const s = seriesById.get(seriesId);
-              return s ? (
-                <SeriesOptionsMenu
-                  series={s}
-                  onOpenMembers={onOpenMembers}
-                  onPickCover={onPickCover}
-                  onClearCover={onClearCover}
-                  onEditSeries={onEditSeries}
-                  onDeleteSeries={onDeleteSeries}
-                />
-              ) : null;
-            }}
-          />
-        )}
-      </section>
     </div>
   );
 };

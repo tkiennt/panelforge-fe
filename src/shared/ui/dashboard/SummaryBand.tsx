@@ -25,7 +25,10 @@ export interface SummaryBandItem {
   testId?: string;
 }
 
-export interface SummaryBandProps extends Omit<React.HTMLAttributes<HTMLElement>, 'onSelect' | 'title'> {
+export interface SummaryBandProps extends Omit<
+  React.HTMLAttributes<HTMLElement>,
+  'onSelect' | 'title'
+> {
   items: SummaryBandItem[];
   /** Có `onSelect` thì mỗi ô là nút lọc, ô đang chọn nổi nền. */
   selected?: string;
@@ -164,7 +167,9 @@ export const SummaryBand: React.FC<SummaryBandProps> = ({
                     (tinted ? TINT_ICON : ICON_TONE)[
                       anchor && item.tone !== 'danger' && item.tone !== 'warning'
                         ? 'default'
-                        : (item.tone ?? 'default')
+                        : tinted && item.muted
+                          ? 'default'
+                          : (item.tone ?? 'default')
                     ],
                   )}
                   aria-hidden='true'
@@ -233,7 +238,7 @@ export const SummaryBand: React.FC<SummaryBandProps> = ({
             anchor && 'gap-3.5 px-6 py-5',
             tinted && [
               'rounded-xl border transition-colors max-sm:gap-2 max-sm:px-3 max-sm:py-3',
-              TINT_CELL[item.tone ?? 'default'],
+              TINT_CELL[item.muted ? 'default' : (item.tone ?? 'default')],
             ],
             item.muted && !isSelected && !tinted && 'opacity-60',
           );

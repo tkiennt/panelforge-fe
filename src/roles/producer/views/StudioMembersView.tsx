@@ -13,7 +13,15 @@ import { MiniBars } from '@/shared/ui/dashboard/MiniBars';
 import { FilterChips } from '@/shared/ui/dashboard/FilterChips';
 import { AvatarInitials } from '@/shared/ui/dashboard/AvatarInitials';
 import { BulletBar } from '@/shared/ui/dashboard/BulletBar';
-import { Badge, Pagination, useClientPagination } from '@/shared/ui';
+import {
+  Badge,
+  Button,
+  DataTable,
+  IconButton,
+  Pagination,
+  Select,
+  useClientPagination,
+} from '@/shared/ui';
 import { workspaceService, type WorkspaceMemberDto } from '@/services/workspace.service';
 import { seriesService, type SeriesDto } from '@/services/series.service';
 import { useConfirm } from '@/shared/context/ConfirmContext';
@@ -282,15 +290,20 @@ export const StudioMembersView: React.FC = () => {
 
   // Hành động: Xoá thành viên có xác nhận
   const handleDelete = async (member: WorkspaceMemberDto) => {
+    const name = member.fullName || member.email;
+    const open = memberWorkloadMap.get(member.userId)?.open ?? 0;
     const confirmed = await confirm({
-      title: t('producer.members.deleteMemberTitle', 'Xóa thành viên'),
-      description: t(
-        'producer.members.deleteMemberDesc',
-        { name: member.fullName || member.email },
-        `Bạn có chắc muốn xóa ${member.fullName || member.email} khỏi studio?`,
+      title: t('producer.members.removeTitle', { name }),
+      description: t('producer.members.removeDesc', { name }),
+      confirmText: t('producer.members.removeConfirm'),
+      cancelText: t('producer.members.removeCancel'),
+      children: (
+        <p className='mt-3 text-sm text-studio-ink'>
+          {open > 0
+            ? t('producer.members.removeOpenWork', { count: open })
+            : t('producer.members.removeNoWork')}
+        </p>
       ),
-      confirmText: t('common.delete', 'Xóa'),
-      cancelText: t('common.cancel', 'Hủy'),
       variant: 'danger',
     });
 
@@ -304,10 +317,10 @@ export const StudioMembersView: React.FC = () => {
       );
       void refetchMembers();
       void queryClient.invalidateQueries({ queryKey: ['workspace', workspaceId, 'members'] });
-    } catch {
+    } catch (err) {
       showToast(
-        t('producer.members.deleteError', 'Lỗi xóa thành viên'),
-        t('producer.members.deleteErrorDesc', 'Không thể xóa thành viên khỏi studio'),
+        t('producer.members.deleteError'),
+        err instanceof Error && err.message ? err.message : t('producer.members.deleteErrorDesc'),
       );
     }
   };
@@ -327,16 +340,16 @@ export const StudioMembersView: React.FC = () => {
     >
       {/* Header với nút + Mời thành viên */}
       <PageHeader
+        eyebrow={t('producerStudioOverview.header.eyebrow')}
         title={t('producer.members.title', 'Nhân sự')}
         actions={
-          <button
-            type='button'
+          <Button
+            variant='primary'
+            leadingIcon={<UserPlus aria-hidden='true' />}
             onClick={() => setIsInviteModalOpen(true)}
-            className='inline-flex items-center gap-1.5 bg-[var(--studio-accent)] hover:bg-orange-600 text-white px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-colors shadow-xs cursor-pointer'
           >
-            <UserPlus className='w-4 h-4' />
-            <span>{t('producer.members.inviteBtn', '+ Mời thành viên')}</span>
-          </button>
+            {t('producer.members.inviteBtn')}
+          </Button>
         }
         accentRule
       />
@@ -459,245 +472,226 @@ export const StudioMembersView: React.FC = () => {
       </div>
 
       {/* Bảng 6 cột */}
-      <Panel className='p-0'>
-        <div className='overflow-x-auto'>
-          <table className='w-full text-sm text-left border-collapse min-w-[760px]'>
-            <thead className='text-xs font-medium text-studio-ink-subtle dark:text-stone-400 border-b border-studio-line-soft dark:border-stone-800 bg-studio-paper-warm/50 dark:bg-studio-paper-pure/50'>
+      <Panel flush className='overflow-hidden'>
+        <DataTable minWidth={760} className='[&_td]:align-middle'>
+          <thead>
+            <tr>
+              <th scope='col'>{t('producer.members.colMember', 'Thành viên')}</th>
+              <th scope='col'>{t('producer.members.colRole', 'Vai trò')}</th>
+              <th scope='col'>{t('producer.members.colSeries', 'Series')}</th>
+              <th scope='col' className='w-[24%]'>
+                {t('producer.members.colWorkload', 'Khối lượng')}
+                <span className='ml-1.5 font-normal text-studio-ink-subtle dark:text-stone-500'>
+                  {t('producer.members.workloadTargetNote', { limit: OVERLOAD_THRESHOLD })}
+                </span>
+              </th>
+              <th scope='col'>{t('producer.members.colStatus', 'Trạng thái')}</th>
+              <th scope='col' className='text-right'>
+                <span className='sr-only'>{t('producer.members.colActions', 'Hành động')}</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody data-testid='members-table-body'>
+            {isMembersLoading && !membersFailed ? (
               <tr>
-                <th scope='col' className='py-2.5 px-4'>
-                  {t('producer.members.colMember', 'Thành viên')}
-                </th>
-                <th scope='col' className='py-2.5 px-3'>
-                  {t('producer.members.colRole', 'Vai trò')}
-                </th>
-                <th scope='col' className='py-2.5 px-3'>
-                  {t('producer.members.colSeries', 'Series')}
-                </th>
-                <th scope='col' className='py-2.5 px-3 w-[24%]'>
-                  {t('producer.members.colWorkload', 'Khối lượng')}
-                  <span className='ml-1.5 font-normal text-studio-ink-subtle dark:text-stone-500'>
-                    {t('producer.members.workloadTargetNote', { limit: OVERLOAD_THRESHOLD })}
-                  </span>
-                </th>
-                <th scope='col' className='py-2.5 px-3'>
-                  {t('producer.members.colStatus', 'Trạng thái')}
-                </th>
-                <th scope='col' className='py-2.5 px-4 text-right'>
-                  <span className='sr-only'>{t('producer.members.colActions', 'Hành động')}</span>
-                </th>
+                <td colSpan={6} className='py-12 text-center text-studio-ink-subtle'>
+                  {t('common.loading', 'Đang tải dữ liệu...')}
+                </td>
               </tr>
-            </thead>
-            <tbody
-              className='divide-y divide-studio-line-soft dark:divide-stone-800'
-              data-testid='members-table-body'
-            >
-              {isMembersLoading && !membersFailed ? (
-                <tr>
-                  <td colSpan={6} className='py-12 text-center text-studio-ink-subtle'>
-                    {t('common.loading', 'Đang tải dữ liệu...')}
-                  </td>
-                </tr>
-              ) : membersFailed ? (
-                <tr>
-                  <td colSpan={6}>
-                    <DashboardErrorState
-                      title={t('producer.members.loadError', 'Không tải được danh sách thành viên')}
-                      onRetry={() => refetchMembers({ throwOnError: true })}
-                    />
-                  </td>
-                </tr>
-              ) : filteredMembers.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className='py-12 text-center text-studio-ink-subtle'>
-                    {t('producer.members.empty', 'Không có ai')}
-                  </td>
-                </tr>
-              ) : (
-                memberPage.pageItems.map((member) => {
-                  const isInvited = isMemberPending(member);
-                  const isSelf = member.userId === currentUserId;
-                  const wl = memberWorkloadMap.get(member.userId) || {
-                    open: 0,
-                    overdue: 0,
-                    waitingReview: 0,
-                    seriesMap: new Map(),
-                  };
+            ) : membersFailed ? (
+              <tr>
+                <td colSpan={6}>
+                  <DashboardErrorState
+                    title={t('producer.members.loadError', 'Không tải được danh sách thành viên')}
+                    onRetry={() => refetchMembers({ throwOnError: true })}
+                  />
+                </td>
+              </tr>
+            ) : filteredMembers.length === 0 ? (
+              <tr>
+                <td colSpan={6} className='py-12 text-center text-studio-ink-subtle'>
+                  {t('producer.members.empty', 'Không có ai')}
+                </td>
+              </tr>
+            ) : (
+              memberPage.pageItems.map((member) => {
+                const isInvited = isMemberPending(member);
+                const isSelf = member.userId === currentUserId;
+                const wl = memberWorkloadMap.get(member.userId) || {
+                  open: 0,
+                  overdue: 0,
+                  waitingReview: 0,
+                  seriesMap: new Map(),
+                };
 
-                  // Series tham gia
-                  const seriesNames = Array.from(wl.seriesMap.values());
+                // Series tham gia
+                const seriesNames = Array.from(wl.seriesMap.values());
 
-                  const invitedDaysText = member.joinedAt
-                    ? t('producer.members.invited')
-                    : t('producer.members.invitedPending');
+                const invitedDaysText = member.joinedAt
+                  ? t('producer.members.invited')
+                  : t('producer.members.invitedPending');
 
-                  return (
-                    <tr
-                      key={member.userId}
-                      className='hover:bg-studio-paper-warm/70 dark:hover:bg-stone-800/40 transition-colors'
-                      data-testid={`member-row-${member.userId}`}
-                    >
-                      {/* Cột 1: Thành viên */}
-                      <td className='py-3 px-4'>
-                        <div className='flex items-center gap-3'>
-                          <AvatarInitials
-                            id={member.userId}
-                            name={member.fullName || member.email}
-                            size={28}
-                          />
-                          <div className='min-w-0'>
-                            <div className='font-semibold text-studio-ink dark:text-stone-100 truncate'>
-                              {member.fullName || member.email}
+                return (
+                  <tr key={member.userId} data-testid={`member-row-${member.userId}`}>
+                    {/* Cột 1: Thành viên */}
+                    <td>
+                      <div className='flex items-center gap-3'>
+                        <AvatarInitials
+                          id={member.userId}
+                          name={member.fullName || member.email}
+                          size={28}
+                        />
+                        <div className='min-w-0'>
+                          <div className='font-semibold text-studio-ink dark:text-stone-100 truncate'>
+                            {member.fullName || member.email}
+                          </div>
+                          {member.email && member.fullName && (
+                            <div className='text-xs text-studio-ink-subtle dark:text-stone-400 truncate'>
+                              {member.email}
                             </div>
-                            {member.email && member.fullName && (
-                              <div className='text-xs text-studio-ink-subtle dark:text-stone-400 truncate'>
-                                {member.email}
-                              </div>
-                            )}
-                          </div>
+                          )}
                         </div>
-                      </td>
+                      </div>
+                    </td>
 
-                      {/* Cột 2: Vai trò */}
-                      <td className='py-3 px-3'>
-                        <select
-                          value={String(member.role || 'Member')}
-                          disabled={isSelf}
-                          onChange={(e) => handleRoleChange(member, e.target.value)}
-                          aria-label={`Vai trò của ${member.fullName || member.email}`}
-                          className='text-xs rounded-lg border border-studio-line-soft dark:border-stone-700 bg-studio-paper-pure dark:bg-studio-paper-pure py-1 px-2 focus-ring disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed'
-                        >
-                          {/* Vai cũ (Producer, vai sáng tác) vẫn hiện nhưng không chọn lại được. */}
-                          {member.role &&
-                            !STUDIO_ROLES.includes(
-                              String(member.role) as (typeof STUDIO_ROLES)[number],
-                            ) && (
-                              <option value={String(member.role)} disabled>
-                                {String(member.role)}
-                              </option>
-                            )}
-                          {STUDIO_ROLES.map((role) => (
-                            <option key={role} value={role}>
-                              {role}
+                    {/* Cột 2: Vai trò */}
+                    <td>
+                      <Select
+                        value={String(member.role || 'Member')}
+                        disabled={isSelf}
+                        onChange={(e) => handleRoleChange(member, e.target.value)}
+                        aria-label={t('producer.members.roleOf', {
+                          name: member.fullName || member.email,
+                        })}
+                        className='h-8 w-32 py-0 text-xs'
+                      >
+                        {/* Vai cũ (Producer, vai sáng tác) vẫn hiện nhưng không chọn lại được. */}
+                        {member.role &&
+                          !STUDIO_ROLES.includes(
+                            String(member.role) as (typeof STUDIO_ROLES)[number],
+                          ) && (
+                            <option value={String(member.role)} disabled>
+                              {String(member.role)}
                             </option>
-                          ))}
-                        </select>
-                      </td>
+                          )}
+                        {STUDIO_ROLES.map((role) => (
+                          <option key={role} value={role}>
+                            {role}
+                          </option>
+                        ))}
+                      </Select>
+                    </td>
 
-                      {/* Cột 3: Series */}
-                      <td className='py-3 px-3'>
-                        {seriesNames.length > 0 ? (
-                          <div className='flex flex-wrap gap-1'>
-                            {seriesNames.map((name) => (
-                              <span
-                                key={name}
-                                className='inline-block px-1.5 py-0.5 rounded text-xs font-medium bg-studio-hover dark:bg-stone-800 text-studio-ink-muted dark:text-stone-400'
-                              >
-                                {name}
-                              </span>
-                            ))}
-                          </div>
-                        ) : (
-                          <span className='text-studio-ink-subtle'>—</span>
-                        )}
-                      </td>
-
-                      {/* Cột 4: Khối lượng */}
-                      <td className='py-3 px-3'>
-                        {isInvited ? (
-                          <span className='text-studio-ink-subtle'>—</span>
-                        ) : (
-                          <div className='flex items-center gap-2'>
-                            <BulletBar
-                              segments={[
-                                {
-                                  value: wl.open - wl.overdue,
-                                  className:
-                                    wl.open > OVERLOAD_THRESHOLD ? 'bg-amber-500' : 'bg-blue-500',
-                                },
-                                { value: wl.overdue, className: 'bg-rose-500' },
-                              ]}
-                              target={OVERLOAD_THRESHOLD}
-                              max={workloadScale}
-                              label={t('producer.members.workloadAria', {
-                                open: wl.open,
-                                overdue: wl.overdue,
-                                limit: OVERLOAD_THRESHOLD,
-                              })}
-                            />
-                            <span className='text-xs text-studio-ink-subtle dark:text-stone-400 tabular-nums w-[72px] text-right shrink-0'>
-                              {wl.open} {t('producer.members.tasksUnit', 'việc')}
-                              {wl.overdue > 0 && (
-                                <span className='text-rose-600 font-medium'>
-                                  {' '}
-                                  · {wl.overdue} {t('producer.members.lateUnit', 'trễ')}
-                                </span>
-                              )}
+                    {/* Cột 3: Series */}
+                    <td>
+                      {seriesNames.length > 0 ? (
+                        <div className='flex flex-wrap gap-1'>
+                          {seriesNames.map((name) => (
+                            <span
+                              key={name}
+                              className='inline-block px-1.5 py-0.5 rounded text-xs font-medium bg-studio-hover dark:bg-stone-800 text-studio-ink-muted dark:text-stone-400'
+                            >
+                              {name}
                             </span>
-                          </div>
-                        )}
-                      </td>
-
-                      {/* Cột 5: Trạng thái */}
-                      <td className='py-3 px-3'>
-                        {isInvited ? (
-                          <Badge tone='warning' size='sm'>
-                            {invitedDaysText}
-                          </Badge>
-                        ) : wl.open > OVERLOAD_THRESHOLD ? (
-                          <Badge tone='warning' size='sm' className='font-semibold'>
-                            {t('producer.members.overloaded', 'Quá tải')}
-                          </Badge>
-                        ) : (
-                          <span className='text-xs font-medium text-emerald-700 dark:text-emerald-400'>
-                            {t('producer.members.active', 'Đang hoạt động')}
-                          </span>
-                        )}
-                      </td>
-
-                      {/* Cột 6: Hành động */}
-                      <td className='py-3 px-4 text-right'>
-                        <div className='flex items-center justify-end gap-1.5'>
-                          {isInvited ? (
-                            <button
-                              type='button'
-                              onClick={() => handleResend(member)}
-                              className='inline-flex items-center justify-center whitespace-nowrap shrink-0 px-2.5 py-1 text-xs font-semibold rounded-lg border border-studio-line-soft hover:bg-studio-hover dark:border-stone-700 dark:hover:bg-stone-800 transition-colors cursor-pointer'
-                            >
-                              {t('producer.members.resendBtn', 'Gửi lại')}
-                            </button>
-                          ) : isSelf ? null : (
-                            <button
-                              type='button'
-                              onClick={() =>
-                                navigate(
-                                  buildStudioBoardUrl(workspaceId, { assigneeId: member.userId }),
-                                )
-                              }
-                              className='inline-flex items-center justify-center whitespace-nowrap shrink-0 px-2.5 py-1 text-xs font-medium rounded-lg border border-studio-line-soft hover:bg-studio-hover dark:border-stone-700 dark:hover:bg-stone-800 transition-colors cursor-pointer'
-                            >
-                              {t('producer.members.viewWorkBtn', 'Xem việc')}
-                            </button>
-                          )}
-
-                          {!isSelf && (
-                            <button
-                              type='button'
-                              onClick={() => handleDelete(member)}
-                              title={t('producer.members.deleteMember', 'Xóa thành viên')}
-                              className='inline-flex items-center justify-center shrink-0 p-1 text-studio-ink-subtle hover:text-rose-600 rounded-md transition-colors cursor-pointer'
-                            >
-                              <Trash2 className='w-3.5 h-3.5' />
-                            </button>
-                          )}
+                          ))}
                         </div>
-                      </td>
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
+                      ) : (
+                        <span className='text-studio-ink-subtle'>—</span>
+                      )}
+                    </td>
+
+                    {/* Cột 4: Khối lượng */}
+                    <td>
+                      {isInvited ? (
+                        <span className='text-studio-ink-subtle'>—</span>
+                      ) : (
+                        <div className='flex items-center gap-2'>
+                          <BulletBar
+                            segments={[
+                              {
+                                value: wl.open - wl.overdue,
+                                className:
+                                  wl.open > OVERLOAD_THRESHOLD ? 'bg-amber-500' : 'bg-blue-500',
+                              },
+                              { value: wl.overdue, className: 'bg-rose-500' },
+                            ]}
+                            target={OVERLOAD_THRESHOLD}
+                            max={workloadScale}
+                            label={t('producer.members.workloadAria', {
+                              open: wl.open,
+                              overdue: wl.overdue,
+                              limit: OVERLOAD_THRESHOLD,
+                            })}
+                          />
+                          <span className='text-xs text-studio-ink-muted tabular-nums w-[72px] text-right shrink-0'>
+                            {wl.open} {t('producer.members.tasksUnit', 'việc')}
+                            {wl.overdue > 0 && (
+                              <span className='font-medium text-studio-danger'>
+                                {' '}
+                                · {wl.overdue} {t('producer.members.lateUnit', 'trễ')}
+                              </span>
+                            )}
+                          </span>
+                        </div>
+                      )}
+                    </td>
+
+                    {/* Cột 5: Trạng thái */}
+                    <td>
+                      {isInvited ? (
+                        <Badge tone='warning' size='sm'>
+                          {invitedDaysText}
+                        </Badge>
+                      ) : wl.open > OVERLOAD_THRESHOLD ? (
+                        <Badge tone='warning' size='sm' className='font-semibold'>
+                          {t('producer.members.overloaded', 'Quá tải')}
+                        </Badge>
+                      ) : (
+                        <span className='text-xs font-medium text-studio-success'>
+                          {t('producer.members.active', 'Đang hoạt động')}
+                        </span>
+                      )}
+                    </td>
+
+                    {/* Cột 6: Hành động */}
+                    <td className='text-right'>
+                      <div className='flex items-center justify-end gap-1.5'>
+                        {isInvited ? (
+                          <Button size='sm' onClick={() => handleResend(member)}>
+                            {t('producer.members.resendBtn', 'Gửi lại')}
+                          </Button>
+                        ) : isSelf ? null : (
+                          <Button
+                            size='sm'
+                            onClick={() =>
+                              navigate(
+                                buildStudioBoardUrl(workspaceId, { assigneeId: member.userId }),
+                              )
+                            }
+                          >
+                            {t('producer.members.viewWorkBtn', 'Xem việc')}
+                          </Button>
+                        )}
+                        {!isSelf && (
+                          <IconButton
+                            size='sm'
+                            variant='ghost'
+                            icon={<Trash2 aria-hidden='true' />}
+                            aria-label={t('producer.members.removeAria', {
+                              name: member.fullName || member.email,
+                            })}
+                            title={t('producer.members.deleteMember')}
+                            onClick={() => handleDelete(member)}
+                          />
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })
+            )}
+          </tbody>
+        </DataTable>
         {memberPage.totalPages > 1 && (
           <Pagination
             page={memberPage.page}

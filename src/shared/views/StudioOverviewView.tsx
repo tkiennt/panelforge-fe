@@ -874,6 +874,7 @@ export const StudioOverviewView: React.FC = () => {
                     }
                     key={workspaceId || activeWorkspace?.id || ''}
                     workspaceId={activeWorkspace?.id || workspaceId || ''}
+                    workspaceName={activeWorkspace?.name}
                     workspaceUsage={workspaceUsage}
                     isPendingUsage={isPendingUsage}
                     isErrorUsage={isErrorUsage}
