@@ -52,11 +52,11 @@ function stripDuplicatePrefix(rendered: string, row: ScriptVersionRow): string {
     return doubleStripped || rawBody;
   }
   if (row.type === 'Narration') {
-    const stripped = rendered.replace(/^(?:DẪN TRUYỆN|CAPTION|NARRATION)\s*:\s*/i, '');
+    const stripped = rawBody.replace(/^(?:DẪN TRUYỆN|CAPTION|NARRATION)\s*:\s*/i, '');
     return stripped || rawBody;
   }
   if (row.type === 'Sfx') {
-    const stripped = rendered.replace(/^SFX\s*:\s*/i, '');
+    const stripped = rawBody.replace(/^SFX\s*:\s*/i, '');
     return stripped || rawBody;
   }
   return rendered;

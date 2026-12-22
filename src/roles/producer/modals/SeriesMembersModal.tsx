@@ -491,7 +491,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                         }
                         disabled={isAdding}
                         data-testid={`candidate-role-${candidate.userId}`}
-                        className='w-36'
+                        className='w-56'
                       >
                         <option value='Writer'>{tProd('members.roles.writer')}</option>
                         <option value='Artist'>{tProd('members.roles.artist')}</option>
@@ -562,7 +562,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                         }
                         disabled={isRowActionLoading}
                         onChange={(e) => void handleUpdateMemberRole(m, e.target.value)}
-                        className='w-44'
+                        className='w-56'
                       >
                         {ASSIGNABLE_ROLES.map((r) => (
                           <option key={r} value={r}>
