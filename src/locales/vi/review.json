@@ -733,7 +733,6 @@
       "triageReason": "Nhập lý do cho quyết định \"{decision}\":"
     },
     "toast": {
-      "errorTitle": "Lỗi",
       "blockedTitle": "Bị chặn",
       "loadErrorTitle": "Lỗi nạp dữ liệu",
       "loadErrorDesc": "Không thể tải dữ liệu duyệt chương",
@@ -755,10 +754,10 @@
       "verifyDefaultNote": "Xác minh đạt từ màn duyệt chương",
       "verifiedTitle": "Đã xác minh",
       "verifiedDesc": "Yêu cầu sửa đã được đánh dấu hoàn thành.",
-      "verifyErrorDesc": "Không thể xác minh yêu cầu.",
+      "verifyErrorDesc": "Không thể xác minh yêu cầu",
       "reopenedCrTitle": "Đã mở lại yêu cầu",
       "reopenedCrDesc": "Công đoạn cần tiếp tục chỉnh sửa.",
-      "reopenErrorDesc": "Không thể mở lại yêu cầu.",
+      "reopenErrorDesc": "Không thể mở lại yêu cầu",
       "startedTitle": "Đã bắt đầu",
       "startedDesc": "Bắt đầu kiểm duyệt trang.",
       "startErrorDesc": "Không thể bắt đầu kiểm duyệt trang.",

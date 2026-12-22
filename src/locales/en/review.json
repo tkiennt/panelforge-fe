@@ -733,7 +733,6 @@
       "triageReason": "Enter reason for decision \"{decision}\":"
     },
     "toast": {
-      "errorTitle": "Error",
       "blockedTitle": "Blocked",
       "loadErrorTitle": "Failed to load data",
       "loadErrorDesc": "Could not load chapter review data",
@@ -755,10 +754,10 @@
       "verifyDefaultNote": "Verified from chapter review",
       "verifiedTitle": "Verified",
       "verifiedDesc": "Change request has been marked as verified.",
-      "verifyErrorDesc": "Could not verify the change request.",
+      "verifyErrorDesc": "Could not verify the change request",
       "reopenedCrTitle": "Change request reopened",
       "reopenedCrDesc": "The stage needs further edits.",
-      "reopenErrorDesc": "Could not reopen the change request.",
+      "reopenErrorDesc": "Could not reopen the change request",
       "startedTitle": "Started",
       "startedDesc": "Started page review.",
       "startErrorDesc": "Could not start page review.",

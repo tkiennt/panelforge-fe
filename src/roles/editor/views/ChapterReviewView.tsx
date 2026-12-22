@@ -1185,8 +1185,8 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
       );
     } catch (err: any) {
       toast(
-        t('chapterReview.toast.errorTitle'),
-        extractError(err, t('chapterReview.toast.verifyErrorDesc')),
+        t('chapterReview.toast.verifyErrorDesc'),
+        extractError(err, ''),
       );
     }
   };
@@ -1203,8 +1203,8 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
       setReopenPromptCrId(null);
     } catch (err: any) {
       toast(
-        t('chapterReview.toast.errorTitle'),
-        extractError(err, t('chapterReview.toast.reopenErrorDesc')),
+        t('chapterReview.toast.reopenErrorDesc'),
+        extractError(err, ''),
       );
     } finally {
       setActionBusy(false);
@@ -1333,8 +1333,8 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
         toast(t('scriptReview.toast.triageConflictTitle'), msg);
       } else {
         toast(
-          t('chapterReview.toast.errorTitle'),
-          extractError(err, t('chapterReview.toast.triageErrorDesc')),
+          t('chapterReview.toast.triageErrorDesc'),
+          extractError(err, ''),
         );
       }
     } finally {
@@ -1354,8 +1354,8 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
       setTriageConflict(null);
     } catch (err: any) {
       toast(
-        t('chapterReview.toast.errorTitle'),
-        extractError(err, t('chapterReview.toast.consistencyErrorDesc')),
+        t('chapterReview.toast.consistencyErrorDesc'),
+        extractError(err, ''),
       );
     } finally {
       setActionBusy(false);
@@ -1379,8 +1379,8 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
       setFindings(updated);
     } catch (err: any) {
       toast(
-        t('chapterReview.toast.errorTitle'),
-        extractError(err, t('chapterReview.toast.consistencyErrorDesc')),
+        t('chapterReview.toast.consistencyErrorDesc'),
+        extractError(err, ''),
       );
     } finally {
       setActionBusy(false);
@@ -1400,8 +1400,8 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
       );
     } catch (err: any) {
       toast(
-        t('chapterReview.toast.errorTitle'),
-        extractError(err, t('chapterReview.toast.visualErrorDesc')),
+        t('chapterReview.toast.visualErrorDesc'),
+        extractError(err, ''),
       );
     } finally {
       setActionBusy(false);
