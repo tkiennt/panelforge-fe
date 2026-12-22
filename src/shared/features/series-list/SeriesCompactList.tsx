@@ -1,5 +1,6 @@
 import React, { useMemo } from 'react';
 import { Eye } from 'lucide-react';
+import { formatWorkDayMonth } from '@/shared/lib/workDisplay';
 import { useTranslation } from '@/lib/i18n';
 import { Badge, Card, Skeleton } from '@/shared/ui';
 import { PhaseBar } from '@/shared/ui/dashboard/PhaseBar';
@@ -111,10 +112,6 @@ export const SeriesCompactList: React.FC<SeriesCompactListProps> = ({
 }) => {
   const { t, lang } = useTranslation('workspace');
   const numberFmt = useMemo(() => new Intl.NumberFormat(lang), [lang]);
-  const dayMonthFmt = useMemo(
-    () => new Intl.DateTimeFormat(lang, { day: '2-digit', month: '2-digit' }),
-    [lang],
-  );
   const openLabel = t('workspace.library.open.default');
 
   if (variant === 'grid') {
@@ -195,7 +192,7 @@ export const SeriesCompactList: React.FC<SeriesCompactListProps> = ({
                     <span className={row.isDueOverdue ? 'font-semibold text-studio-danger' : ''}>
                       ·{' '}
                       {t('producerStudioOverview.series.due', {
-                        date: dayMonthFmt.format(new Date(row.nearestDue)),
+                        date: formatWorkDayMonth(row.nearestDue, lang),
                       })}
                     </span>
                   )}
@@ -317,7 +314,7 @@ export const SeriesCompactList: React.FC<SeriesCompactListProps> = ({
               ? '…'
               : row.nearestDue !== null
                 ? t('producerStudioOverview.series.due', {
-                    date: dayMonthFmt.format(new Date(row.nearestDue)),
+                    date: formatWorkDayMonth(row.nearestDue, lang),
                   })
                 : t('producerStudioOverview.series.noDue')}
           </span>

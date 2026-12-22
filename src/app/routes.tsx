@@ -376,6 +376,11 @@ const SeriesOverviewView = lazy(() =>
     default: m.SeriesOverviewView,
   })),
 );
+const StudioBoardView = lazy(() =>
+  import('@/roles/producer/views/StudioBoardView').then((m) => ({
+    default: m.StudioBoardView,
+  })),
+);
 const StudioScheduleView = lazy(() =>
   import('@/roles/producer/views/StudioScheduleView').then((m) => ({
     default: m.StudioScheduleView,
@@ -1036,6 +1041,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                         {...rp}
                         cases={{
                           EDITOR: <LegacyRedirect {...rp} resolve={fromEditorStudioBoard} />,
+                          PRODUCER: <StudioBoardView currentUserId={currentUserInfo?.id} />,
                         }}
                         fallback={guard(
                           ['PRODUCER', 'ARTIST', 'LETTERER', 'WRITER'],

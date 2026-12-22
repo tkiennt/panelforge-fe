@@ -4,7 +4,7 @@ import { Columns3, Inbox, List, SearchX } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 import { workStageLabel } from '@/shared/lib/workDisplay';
-import { Alert, Button, EmptyState, PageHeader } from '@/shared/ui';
+import { Alert, Button, EmptyState, PageHeader, Select } from '@/shared/ui';
 import { AssignBar } from './AssignBar';
 import { formatPageRanges } from '@/shared/lib/taskGridSelection';
 import { TaskAssignForm } from './TaskAssignForm';
@@ -67,6 +67,8 @@ export interface TaskBoardProps {
   columnActions?: Partial<Record<BoardColumnId, React.ReactNode>>;
   /** Nút thêm ở đầu bảng, trước chọn nhóm và kiểu xem. */
   headerActions?: React.ReactNode;
+  /** Hiện nhãn nhóm "Điều phối Studio" trên tiêu đề (bảng studio của Producer). */
+  eyebrow?: boolean;
 }
 
 /**
@@ -106,6 +108,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
   currentUserId,
   columnActions,
   headerActions,
+  eyebrow = false,
 }) => {
   const { workspaceId = '', seriesId } = useParams<{ workspaceId: string; seriesId: string }>();
   const navigate = useNavigate();
@@ -475,9 +478,8 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
     >
       <BoardHeader
         embedded={embedded}
-        icon={<Columns3 className='size-5' />}
-        eyebrow={lockedSeries?.title || undefined}
-        title={t('taskBoard.title')}
+        eyebrow={lockedSeries?.title || (eyebrow ? t('chapterBoard.eyebrow') : undefined)}
+        title={eyebrow ? t('chapterBoard.title') : t('taskBoard.title')}
         description={
           embedded
             ? t('taskBoard.chapterNote')
@@ -491,24 +493,26 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
             {view === 'board' && (
               <label className='inline-flex items-center gap-1.5 text-xs text-studio-ink-muted dark:text-stone-400'>
                 {t('taskBoard.group.label')}
-                <select
+                <Select
                   data-testid='task-board-group'
                   value={group}
                   onChange={(event) => updateParams({ group: event.target.value })}
-                  className='h-8 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 text-xs text-studio-ink focus-visible:outline-2 focus-visible:outline-orange-500 dark:border-stone-700 dark:bg-studio-paper-pure dark:text-stone-200'
+                  className='h-8 w-32 py-0 text-xs'
                 >
                   {boardGroupsFor(scope, creatorMode).map((g: BoardGroup) => (
                     <option key={g} value={g}>
                       {t(`taskBoard.group.${g}`)}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
             )}
             <SegTabs
               aria-label={t('taskBoard.view.aria')}
               value={view}
-              onChange={(id) => updateParams({ view: id === 'list' ? 'list' : null })}
+              onChange={(id) =>
+                updateParams({ view: id === 'list' ? 'list' : eyebrow ? 'board' : null })
+              }
               items={[
                 {
                   id: 'board',

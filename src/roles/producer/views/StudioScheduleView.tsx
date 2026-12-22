@@ -7,7 +7,9 @@ import { Panel } from '@/shared/ui/dashboard/Panel';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
 import { SummaryBand, type SummaryBandItem } from '@/shared/ui/dashboard/SummaryBand';
 import { X, AlertTriangle, CalendarClock, CalendarX, CalendarCheck } from 'lucide-react';
+import { Button } from '@/shared/ui';
 import { EmptyState } from '@/shared/ui/EmptyState';
+import { StudioBoardTabs } from '../components/StudioBoardTabs';
 import { StudioScheduleTab } from '@/shared/views/studio-overview/StudioScheduleTab';
 import { ChapterDueDateForm } from '@/shared/views/studio-overview/ChapterDueDateForm';
 import { MyDeadlinesPanel } from '@/shared/features/my-todos/MyDeadlinesPanel';
@@ -287,31 +289,36 @@ export const StudioScheduleView: React.FC<StudioScheduleViewProps> = ({
       data-testid='studio-schedule-view'
     >
       <PageHeader
+        eyebrow={scope === 'studio' ? t('chapterBoard.eyebrow') : undefined}
         title={t('producer.schedule.pageTitle')}
         description={scope === 'mine' ? t('producer.schedule.subtitleMine') : undefined}
         actions={
-          <div className='flex flex-wrap items-center gap-2'>
-            <SegTabs
-              aria-label={t('producer.schedule.viewAria')}
-              value={view}
-              onChange={setView}
-              items={[
-                {
-                  id: 'production',
-                  label: t('producer.schedule.tabProduction'),
-                  testId: 'schedule-tab-production',
-                },
-                {
-                  id: 'release',
-                  label: t('producer.schedule.tabRelease'),
-                  testId: 'schedule-tab-release',
-                },
-              ]}
-            />
-          </div>
+          scope === 'studio' ? (
+            <StudioBoardTabs workspaceId={workspaceId} value='schedule' />
+          ) : undefined
         }
         accentRule
       />
+
+      <div>
+        <SegTabs
+          aria-label={t('producer.schedule.viewAria')}
+          value={view}
+          onChange={setView}
+          items={[
+            {
+              id: 'production',
+              label: t('producer.schedule.tabProduction'),
+              testId: 'schedule-tab-production',
+            },
+            {
+              id: 'release',
+              label: t('producer.schedule.tabRelease'),
+              testId: 'schedule-tab-release',
+            },
+          ]}
+        />
+      </div>
 
       {showScheduleBand && (
         <SummaryBand
@@ -354,13 +361,9 @@ export const StudioScheduleView: React.FC<StudioScheduleViewProps> = ({
           ) : isSeriesError ? (
             <div className='py-6 text-center text-sm text-rose-700 flex flex-col items-center gap-2'>
               <span>{t('producer.schedule.loadError')}</span>
-              <button
-                type='button'
-                onClick={() => refetchSeries()}
-                className='focus-ring px-3 py-1.5 text-xs font-medium text-studio-ink-muted bg-studio-hover hover:bg-studio-track rounded-lg cursor-pointer'
-              >
+              <Button size='sm' onClick={() => refetchSeries()}>
                 {t('common.retry')}
-              </button>
+              </Button>
             </div>
           ) : (
             <StudioScheduleTab
@@ -386,13 +389,9 @@ export const StudioScheduleView: React.FC<StudioScheduleViewProps> = ({
             ) : isSeriesError ? (
               <div className='py-8 text-center text-sm text-rose-700 flex flex-col items-center gap-2'>
                 <span>{t('producer.schedule.loadError')}</span>
-                <button
-                  type='button'
-                  onClick={() => refetchSeries()}
-                  className='focus-ring px-3 py-1.5 text-xs font-medium text-studio-ink-muted bg-studio-hover hover:bg-studio-track rounded-lg cursor-pointer'
-                >
+                <Button size='sm' onClick={() => refetchSeries()}>
                   {t('common.retry')}
-                </button>
+                </Button>
               </div>
             ) : (
               <GanttTimeline
@@ -455,17 +454,13 @@ export const StudioScheduleView: React.FC<StudioScheduleViewProps> = ({
                       </div>
 
                       {/* Button */}
-                      <button
-                        type='button'
+                      <Button
+                        size='sm'
+                        className={item.isOverdue ? 'text-studio-danger' : undefined}
                         onClick={() => handleSelectChapter(item.seriesId, item.chapter, item.phase)}
-                        className={`px-2.5 py-1 text-xs font-semibold rounded-lg border transition-colors cursor-pointer shrink-0 ${
-                          item.isOverdue
-                            ? 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800'
-                            : 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800'
-                        }`}
                       >
                         {actionLabel}
-                      </button>
+                      </Button>
                     </div>
                   );
                 })}

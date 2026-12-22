@@ -70,7 +70,7 @@ const SINGLE_STAGE_COLUMNS: ReadonlySet<BoardColumnId> = new Set([
 /** Trạng thái hiển thị trong tóm tắt làn, theo thứ tự tiến độ. */
 const SUMMARY_STATUSES: readonly { status: string; dotClass: string }[] = [
   { status: 'Unassigned', dotClass: taskStatusTokens.todo.dot },
-  { status: 'Assigned', dotClass: 'bg-violet-500 dark:bg-violet-400' },
+  { status: 'Assigned', dotClass: 'bg-studio-ink-subtle' },
   { status: 'InProgress', dotClass: taskStatusTokens.doing.dot },
   { status: 'Submitted', dotClass: taskStatusTokens.review.dot },
   { status: 'UnderReview', dotClass: taskStatusTokens.review.dot },

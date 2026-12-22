@@ -39,6 +39,19 @@ export const formatWorkDeadline = (value?: Date | string | null, lang?: string) 
     lang,
   );
 
+/** Ngày/tháng gọn cho thẻ hẹp. Intl tiếng Việt cho "27-12" nên ghép tay thành "27/12". */
+export const formatWorkDayMonth = (value: Date | string | number, lang?: string) => {
+  const parts = new Intl.DateTimeFormat(lang === 'en' ? 'en-US' : 'vi-VN', {
+    day: '2-digit',
+    month: '2-digit',
+    timeZone: workTimeZone,
+  }).formatToParts(new Date(value));
+  return parts
+    .filter((p) => p.type !== 'literal')
+    .map((p) => p.value)
+    .join('/');
+};
+
 /** Giờ hạn (HH:mm) theo múi giờ làm việc của studio. */
 export const formatWorkDeadlineTime = (value?: Date | string | null, lang?: string) =>
   formatDate(value, { hour: '2-digit', minute: '2-digit', timeZone: workTimeZone }, lang);

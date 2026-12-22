@@ -2707,5 +2707,50 @@
       "Declined": "Declined",
       "Withdrawn": "Withdrawn"
     }
+  },
+  "chapterBoard": {
+    "tabsAria": "Choose a coordination view",
+    "tabs": {
+      "chapters": "By chapter",
+      "tasks": "By task",
+      "schedule": "Deadlines"
+    },
+    "eyebrow": "Studio coordination",
+    "title": "Production board",
+    "allSeries": "All series ({count})",
+    "chapter": "Chapter {number}",
+    "pages": "Pages: {count}",
+    "columns": {
+      "script": "Pre-production · Script",
+      "drawing": "Drawing",
+      "lettering": "Lettering & page review",
+      "ready": "Ready to release"
+    },
+    "columnEmpty": "No chapters.",
+    "showMore": "Show {count} more",
+    "empty": "No chapters in production",
+    "loadError": "Could not load chapters of some series",
+    "status": {
+      "drafting": "Drafting",
+      "scriptReview": "Waiting for Editor",
+      "scriptLocked": "Script locked",
+      "rework": "{count} tasks need fixes",
+      "waitingReview": "{count} tasks waiting for review",
+      "progress": "{done} / {total} tasks approved",
+      "notStarted": "No tasks yet",
+      "awaitingApproval": "Waiting for chapter approval",
+      "approved": "Chapter approved",
+      "handedOff": "Handed to Publisher"
+    },
+    "load": {
+      "title": "Workload by member",
+      "note": "{count} members with open work",
+      "role": "Filter by role",
+      "allRoles": "All roles",
+      "empty": "Nobody has open work.",
+      "open": "{count} open",
+      "waiting": "{count} waiting for review",
+      "overdue": "{count} overdue"
+    }
   }
 }

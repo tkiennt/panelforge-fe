@@ -2707,5 +2707,50 @@
       "Declined": "Bị từ chối",
       "Withdrawn": "Đã rút"
     }
+  },
+  "chapterBoard": {
+    "tabsAria": "Chọn góc nhìn điều phối",
+    "tabs": {
+      "chapters": "Theo chương",
+      "tasks": "Theo ô việc",
+      "schedule": "Lịch hạn chót"
+    },
+    "eyebrow": "Điều phối Studio",
+    "title": "Bảng việc sản xuất",
+    "allSeries": "Tất cả Series ({count})",
+    "chapter": "Chương {number}",
+    "pages": "{count} trang",
+    "columns": {
+      "script": "Tiền kỳ · Kịch bản",
+      "drawing": "Đang vẽ",
+      "lettering": "Dàn chữ & Duyệt trang",
+      "ready": "Sẵn sàng phát hành"
+    },
+    "columnEmpty": "Chưa có chương.",
+    "showMore": "Xem thêm {count} chương",
+    "empty": "Không có chương nào đang sản xuất",
+    "loadError": "Chưa tải được chương của một số Series",
+    "status": {
+      "drafting": "Đang viết nháp",
+      "scriptReview": "Chờ Editor duyệt",
+      "scriptLocked": "Đã khoá kịch bản",
+      "rework": "{count} ô cần sửa",
+      "waitingReview": "{count} ô chờ duyệt",
+      "progress": "{done} / {total} ô đạt",
+      "notStarted": "Chưa có ô việc",
+      "awaitingApproval": "Chờ duyệt chương",
+      "approved": "Đã duyệt chương",
+      "handedOff": "Đã giao Publisher"
+    },
+    "load": {
+      "title": "Tải công việc theo thành viên",
+      "note": "{count} thành viên đang nhận việc",
+      "role": "Lọc theo vai trò",
+      "allRoles": "Tất cả vai trò",
+      "empty": "Chưa có ai nhận việc.",
+      "open": "{count} việc mở",
+      "waiting": "{count} chờ duyệt",
+      "overdue": "{count} trễ"
+    }
   }
 }

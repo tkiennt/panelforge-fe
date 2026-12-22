@@ -1,6 +1,6 @@
 import { useCallback, useMemo } from 'react';
 import { useTranslation } from '@/lib/i18n';
-import { formatWorkDeadline } from '@/shared/lib/workDisplay';
+import { formatWorkDayMonth, formatWorkDeadline } from '@/shared/lib/workDisplay';
 import type { SurfaceTone } from '@/shared/ui';
 import type { BibleWorkCellDto, SeriesActiveTaskDto } from '@/types/pipeline';
 
@@ -38,8 +38,10 @@ export function useBoardFormat() {
 
   // Cùng định dạng hạn với mọi màn khác (dd/MM/yyyy theo múi giờ studio).
   const formatShort = useCallback((value: string) => formatWorkDeadline(value, lang), [lang]);
+  /** Trên thẻ hẹp: chỉ ngày/tháng, năm nằm ở gợi ý khi rê chuột. */
+  const formatDayMonth = useCallback((value: string) => formatWorkDayMonth(value, lang), [lang]);
   const formatLong = useCallback((value: string) => longDate.format(new Date(value)), [longDate]);
   const statusLabel = useCallback((status: string) => t(`taskBoard.status.${status}`), [t]);
 
-  return { t, cellLabel, formatShort, formatLong, statusLabel };
+  return { t, cellLabel, formatShort, formatDayMonth, formatLong, statusLabel };
 }

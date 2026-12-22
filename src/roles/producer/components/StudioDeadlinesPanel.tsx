@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { formatWorkDayMonth } from '@/shared/lib/workDisplay';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { buildChapterProductionUrl, buildStudioScheduleUrl } from '@/app/routePaths';
 
@@ -30,7 +31,6 @@ export const StudioDeadlinesPanel: React.FC<StudioDeadlinesPanelProps> = ({
   loading,
 }) => {
   const { t, lang } = useTranslation('workspace');
-  const dayMonth = new Intl.DateTimeFormat(lang, { day: '2-digit', month: '2-digit' });
   const hidden = deadlines.length - ROWS;
   return (
     <Panel
@@ -74,7 +74,7 @@ export const StudioDeadlinesPanel: React.FC<StudioDeadlinesPanelProps> = ({
                     d.overdue ? 'text-studio-danger' : 'text-studio-ink-muted',
                   )}
                 >
-                  {dayMonth.format(d.due)}
+                  {formatWorkDayMonth(d.due, lang)}
                 </time>
               </Link>
             </li>
