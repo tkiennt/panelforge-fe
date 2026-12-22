@@ -586,7 +586,9 @@
     "unsavedBadge": "Chưa lưu phiên bản",
     "refresh": "Làm mới (F5)",
     "aiDraftBtn": "Viết nháp kịch bản",
-    "aiStoryboardBtn": "Tách khung AI"
+    "aiStoryboardBtn": "Tách khung AI",
+    "bibleDraft": "Nháp",
+    "notCanon": "Chưa khoá"
   },
   "notificationBell": {
     "listAria": "Danh sách thông báo",

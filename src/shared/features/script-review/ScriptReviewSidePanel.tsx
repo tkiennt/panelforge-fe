@@ -36,6 +36,8 @@ export interface ScriptReviewSidePanelProps {
   /** VER-2: danh sách đang lọc theo một phiên bản; hiện nhãn lọc và nút bỏ lọc. */
   filterLabel?: string;
   onClearFilter?: () => void;
+  /** Nằm trong cột có sẵn tab: bỏ thanh tab, viền và bề rộng riêng, chỉ còn danh sách góp ý. */
+  embedded?: boolean;
 }
 
 export const ScriptReviewSidePanel: React.FC<ScriptReviewSidePanelProps> = ({
@@ -56,6 +58,7 @@ export const ScriptReviewSidePanel: React.FC<ScriptReviewSidePanelProps> = ({
   initialTab = 'comments',
   filterLabel,
   onClearFilter,
+  embedded = false,
 }) => {
   const { t } = useTranslation('features');
   const [tab, setTab] = useState<'comments' | 'changes'>(initialTab);
@@ -100,50 +103,55 @@ export const ScriptReviewSidePanel: React.FC<ScriptReviewSidePanelProps> = ({
   return (
     <aside
       data-testid='script-review-side-panel'
-      className={`flex flex-col h-full bg-studio-raised border-l border-studio-line-card shrink-0 w-full lg:w-[28rem] min-h-0 select-none ${className}`}
+      className={`flex min-h-0 flex-col select-none ${
+        embedded
+          ? 'flex-1'
+          : 'h-full w-full shrink-0 border-l border-studio-line-card bg-studio-raised lg:w-[28rem]'
+      } ${className}`}
     >
-      {/* Tab bar */}
-      <div className='flex items-center justify-between border-b border-studio-line-soft px-2 shrink-0 bg-studio-paper-pure'>
-        <div role='tablist' className='flex gap-1'>
-          <button
-            type='button'
-            role='tab'
-            aria-selected={tab === 'comments'}
-            onClick={() => setTab('comments')}
-            className={`-mb-px border-b-2 px-3 py-2.5 text-sm font-semibold transition-colors duration-150 cursor-pointer ${
-              tab === 'comments'
-                ? 'border-orange-500 text-orange-800'
-                : 'border-transparent text-studio-ink-muted hover:text-studio-ink'
-            }`}
-          >
-            {t('scriptReview.tabs.comments', { count: openCommentsCount })}
-          </button>
-          <button
-            type='button'
-            role='tab'
-            aria-selected={tab === 'changes'}
-            onClick={() => setTab('changes')}
-            className={`-mb-px border-b-2 px-3 py-2.5 text-sm font-semibold transition-colors duration-150 cursor-pointer ${
-              tab === 'changes'
-                ? 'border-orange-500 text-orange-800'
-                : 'border-transparent text-studio-ink-muted hover:text-studio-ink'
-            }`}
-          >
-            {t('scriptReview.tabs.changes')}
-          </button>
-        </div>
+      {!embedded && (
+        <div className='flex items-center justify-between border-b border-studio-line-soft px-2 shrink-0 bg-studio-paper-pure'>
+          <div role='tablist' className='flex gap-1'>
+            <button
+              type='button'
+              role='tab'
+              aria-selected={tab === 'comments'}
+              onClick={() => setTab('comments')}
+              className={`-mb-px border-b-2 px-3 py-2.5 text-sm font-semibold transition-colors duration-150 cursor-pointer ${
+                tab === 'comments'
+                  ? 'border-orange-500 text-orange-800'
+                  : 'border-transparent text-studio-ink-muted hover:text-studio-ink'
+              }`}
+            >
+              {t('scriptReview.tabs.comments', { count: openCommentsCount })}
+            </button>
+            <button
+              type='button'
+              role='tab'
+              aria-selected={tab === 'changes'}
+              onClick={() => setTab('changes')}
+              className={`-mb-px border-b-2 px-3 py-2.5 text-sm font-semibold transition-colors duration-150 cursor-pointer ${
+                tab === 'changes'
+                  ? 'border-orange-500 text-orange-800'
+                  : 'border-transparent text-studio-ink-muted hover:text-studio-ink'
+              }`}
+            >
+              {t('scriptReview.tabs.changes')}
+            </button>
+          </div>
 
-        {onClose && (
-          <button
-            type='button'
-            onClick={onClose}
-            title={t('scriptReview.closePanelTitle')}
-            className='p-1.5 text-studio-ink-subtle hover:text-studio-ink-muted hover:bg-studio-hover rounded-lg cursor-pointer transition-colors mr-1'
-          >
-            <X className='w-4 h-4' />
-          </button>
-        )}
-      </div>
+          {onClose && (
+            <button
+              type='button'
+              onClick={onClose}
+              title={t('scriptReview.closePanelTitle')}
+              className='p-1.5 text-studio-ink-subtle hover:text-studio-ink-muted hover:bg-studio-hover rounded-lg cursor-pointer transition-colors mr-1'
+            >
+              <X className='w-4 h-4' />
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Tab Content */}
       <div className='flex min-h-0 flex-1 flex-col overflow-y-auto'>

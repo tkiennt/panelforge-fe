@@ -145,4 +145,18 @@ describe('ScriptVersionsDrawer (SCR-23)', () => {
     expect(onShowComments).toHaveBeenCalledWith(expect.objectContaining({ id: 'ver-1' }), 'open');
     expect(screen.getByTestId('version-resolved-comments-ver-1')).toHaveTextContent('1 đã sửa');
   });
+
+  it('đánh dấu hai bản rồi so sánh bản cũ với bản mới', async () => {
+    vi.mocked(chapterService.getScriptVersions).mockResolvedValue(mockVersions as any);
+    render(<ScriptVersionsDrawer chapterId='chap-1' onClose={vi.fn()} />);
+
+    const compare = await screen.findByTestId('compare-picked-versions-btn');
+    expect(compare).toBeDisabled();
+    expect(compare).toHaveTextContent('Chọn 2 bản để so sánh');
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Chọn v2 để so sánh' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Chọn v1 để so sánh' }));
+    expect(compare).toHaveTextContent('So sánh v1 và v2');
+    fireEvent.click(compare);
+    expect(await screen.findByRole('button', { name: 'Danh sách phiên bản' })).toBeInTheDocument();
+  });
 });

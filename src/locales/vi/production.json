@@ -931,7 +931,7 @@
       "withdrawFailed": "Không rút được góp ý"
     },
     "versions": {
-      "title": "Phiên bản kịch bản",
+      "title": "Lịch sử phiên bản",
       "open": "Xem thay đổi",
       "close": "Đóng",
       "from": "So với",
@@ -951,7 +951,7 @@
       "drawerSubtitle": "Lưu = commit · Gửi duyệt = push",
       "compareWithPushed": "So với bản đã gửi duyệt",
       "pushedBadge": "Đã gửi duyệt",
-      "head": "Mới nhất",
+      "head": "Bản hiện tại",
       "unpushed": "Có thay đổi chưa gửi duyệt",
       "noMessage": "(không ghi chú)",
       "back": "Danh sách phiên bản",
@@ -975,7 +975,11 @@
       "openComments": "{n} góp ý mở",
       "resolvedComments": "{n} đã sửa",
       "commentFilterOpen": "Góp ý mở trên v{n}",
-      "commentFilterResolved": "Góp ý đã sửa trong v{n}"
+      "commentFilterResolved": "Góp ý đã sửa trong v{n}",
+      "saved": "Đã lưu",
+      "pick": "Chọn v{n} để so sánh",
+      "pickTwo": "Chọn 2 bản để so sánh",
+      "comparePair": "So sánh v{from} và v{to}"
     },
     "chapters": {
       "title": "Chương"
@@ -1006,7 +1010,14 @@
       "panels": "{count} khung",
       "comments": "{count} góp ý",
       "noCommented": "Không trang nào có góp ý mở.",
-      "empty": "Chưa có trang nào."
+      "empty": "Chưa có trang nào.",
+      "title": "Cấu trúc trang",
+      "panel": "Khung {number}",
+      "toggle": "Mở hoặc thu gọn trang {number}",
+      "addPage": "Thêm trang"
+    },
+    "toolbar": {
+      "draftDiffers": "Bản nháp khác v{number}"
     }
   },
   "createProjectModal": {

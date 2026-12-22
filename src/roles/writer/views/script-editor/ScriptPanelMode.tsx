@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useQuery } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
-import { ChevronLeft, ChevronRight, PencilLine } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Lock, PencilLine } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
 import {
+  beatLetter,
   storyService,
   type ChapterStoryboard,
   type StoryboardLine,
@@ -32,6 +35,8 @@ interface Props {
   onSelectPanel: (panel: PanelRef, panelId: string | null) => void;
   onEditPanel: (panel: PanelRef) => void;
   onCreateEntry: CreateEntry;
+  /** Cột phải của bàn viết để vẽ Liên kết khung vào; không truyền thì cột nằm ngay cạnh các khung. */
+  linksHost?: HTMLElement | null;
 }
 
 /** MIG-11: read-only "Theo khung" view of the chapter script. Editing happens in text mode (MIG-Q3). */
@@ -47,6 +52,7 @@ export function ScriptPanelMode({
   onSelectPanel,
   onEditPanel,
   onCreateEntry,
+  linksHost,
 }: Props) {
   const { t } = useTranslation();
   const storyboard = useQuery({
@@ -107,6 +113,7 @@ export function ScriptPanelMode({
       onSelectPanel={onSelectPanel}
       onEditPanel={onEditPanel}
       onCreateEntry={onCreateEntry}
+      linksHost={linksHost}
     />
   );
 }
@@ -120,6 +127,7 @@ function Board({
   onSelectPanel,
   onEditPanel,
   onCreateEntry,
+  linksHost,
   beatContext,
 }: Omit<Props, 'chapterId' | 'seriesId' | 'isWriter' | 'savedLines'> & {
   data: ChapterStoryboard;
@@ -160,10 +168,21 @@ function Board({
     select(pages[index].pageNumber);
   };
 
+  const links = (
+    <PanelLinksColumn
+      panel={panel}
+      line={line}
+      chapterBeats={data.chapterBeats}
+      canEdit={canEdit}
+      onCreateEntry={onCreateEntry}
+      beatContext={beatContext}
+    />
+  );
+
   return (
-    <div className='flex-1 min-h-0 min-w-0 overflow-y-auto bg-studio-paper-warm'>
-      <div className='mx-auto flex max-w-6xl flex-col gap-4 px-4 py-4 lg:flex-row lg:items-start sm:px-6'>
-        <div className='min-w-0 flex-1 space-y-4'>
+    <div className='flex min-h-0 min-w-0 flex-1'>
+      <div className='min-w-0 flex-1 overflow-y-auto bg-studio-canvas px-6 py-6'>
+        <div className='mx-auto max-w-[680px] space-y-4'>
           {hasUnsavedText && <Alert tone='info'>{t('writer.panelMode.unsavedHint')}</Alert>}
           {data.chapter.versionShown && (
             <Badge tone='neutral' size='sm'>
@@ -174,7 +193,7 @@ function Board({
             <p className='text-sm text-studio-ink-subtle'>{t('writer.panelMode.empty')}</p>
           ) : (
             <>
-              <div className='flex items-center justify-between gap-2'>
+              <div className='flex items-center gap-4'>
                 <IconButton
                   size='sm'
                   variant='secondary'
@@ -202,12 +221,12 @@ function Board({
                   <Card
                     key={card.panelNumber}
                     as='section'
-                    featured={isSelected}
+
                     data-testid='panel-mode-card'
                     aria-current={isSelected || undefined}
-                    className='min-w-0'
+                    className={cn('min-w-0', isSelected && 'ring-2 ring-studio-accent')}
                   >
-                    <div className='flex flex-wrap items-center justify-between gap-2 border-b border-studio-line-soft px-4 py-2'>
+                    <div className='flex flex-wrap items-center justify-between gap-2 px-4 pt-3'>
                       <Button
                         size='sm'
                         variant='ghost'
@@ -229,7 +248,7 @@ function Board({
                     </div>
                     {card.direction && (
                       <p
-                        className='border-b border-studio-line-soft px-4 py-2 text-sm text-studio-ink-muted'
+                        className='px-6 py-1 text-sm italic text-studio-ink-muted'
                         data-testid='panel-mode-direction'
                       >
                         {card.direction}
@@ -258,6 +277,38 @@ function Board({
                         ))}
                       </ul>
                     )}
+                    {(card.bibleEntries.length > 0 || card.beats.length > 0) && (
+                      <ul
+                        aria-label={t('writer.panelMode.links')}
+                        className='mx-4 flex flex-wrap gap-1.5 border-t border-studio-line-soft py-3'
+                      >
+                        {card.bibleEntries.map((entry) => (
+                          <li key={entry.id}>
+                            <Badge
+                              tone={entry.canonStatus === 'CanonLocked' ? 'neutral' : 'warning'}
+                              size='sm'
+                              icon={
+                                entry.canonStatus === 'CanonLocked' ? (
+                                  <Lock aria-hidden='true' />
+                                ) : undefined
+                              }
+                            >
+                              {entry.name}
+                            </Badge>
+                          </li>
+                        ))}
+                        {card.beats.map((beat) => (
+                          <li key={beat.beatId}>
+                            <Badge tone='neutral' size='sm' radius='md' title={beat.threadTitle}>
+                              <span className='font-mono font-bold'>
+                                {beatLetter[beat.beatKind]}
+                              </span>
+                              {t(`features.story.beat.${beat.beatKind}`)}
+                            </Badge>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
                   </Card>
                 );
               })}
@@ -275,17 +326,12 @@ function Board({
             </Card>
           )}
         </div>
-        <div className='min-w-0 lg:sticky lg:top-4 lg:w-80 lg:shrink-0'>
-          <PanelLinksColumn
-            panel={panel}
-            line={line}
-            chapterBeats={data.chapterBeats}
-            canEdit={canEdit}
-            onCreateEntry={onCreateEntry}
-            beatContext={beatContext}
-          />
-        </div>
       </div>
+      {linksHost === undefined ? (
+        <div className='w-80 shrink-0 overflow-y-auto border-l border-studio-line'>{links}</div>
+      ) : (
+        linksHost && createPortal(links, linksHost)
+      )}
     </div>
   );
 }

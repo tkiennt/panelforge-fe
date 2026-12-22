@@ -1,26 +1,33 @@
-import {
-  BookOpen,
-  Compass,
-  FileText,
-  LayoutGrid,
-  MessageSquare,
-  History,
-  AlertTriangle,
-  Sparkles,
-  Play,
-  Trash2,
-  GitCompareArrows,
-  Network,
-} from 'lucide-react';
 import { useState } from 'react';
-import { Badge, Button } from '@/shared/ui';
+import { Link } from 'react-router-dom';
+import { AlertTriangle, History, Network, Play, Sparkles, Trash2 } from 'lucide-react';
+import { buildBibleUrl } from '@/app/routePaths';
+import type { ScriptStatus } from '@/services/chapter.service';
+import {
+  DEFAULT_TARGET_PAGE_COUNT,
+  MAX_CHAPTER_PAGES,
+} from '@/shared/features/script-list/scriptListModel';
+import { Badge, Button, IconButton, LockedButton, type SurfaceTone } from '@/shared/ui';
 import { ChapterStoryboardBoard } from '@/shared/features/story/ChapterStoryboardBoard';
+import { formatChapterOption } from '../../utils/chapterFormat';
 import type { SelectedChapterScriptInfo } from './useChapterScriptInfo';
 import type { ScriptComments } from './useScriptComments';
+import type { ScriptHeaderActions } from './useScriptHeader';
+import type { ScriptVersions } from './useScriptVersions';
+
+const statusTone: Record<ScriptStatus, SurfaceTone> = {
+  Draft: 'neutral',
+  InReview: 'info',
+  Frozen: 'success',
+};
 
 interface ScriptEditorToolbarProps {
   chapter: SelectedChapterScriptInfo;
   comments: ScriptComments;
+  versions: ScriptVersions;
+  actions: ScriptHeaderActions;
+  /** Số trang đang viết; null khi chưa đọc được (đang tải, hoặc bản đã gửi cho Editor). */
+  pageCount: number | null;
   /** D3: chương đã có dòng kịch bản đã lưu thì không còn trống, ẩn nút xoá. */
   hasScriptLines: boolean;
   panels: { isOn: boolean; switchTo: (mode: 'text' | 'panels') => void };
@@ -29,6 +36,9 @@ interface ScriptEditorToolbarProps {
 export function ScriptEditorToolbar({
   chapter,
   comments,
+  versions,
+  actions,
+  pageCount,
   hasScriptLines,
   panels,
 }: ScriptEditorToolbarProps) {
@@ -42,6 +52,11 @@ export function ScriptEditorToolbar({
     selfUserId,
     currentChapter,
     isScriptInReview,
+    isScriptFrozen,
+    scriptStatus,
+    chapterCast,
+    isStartBlocked,
+    workspaceId,
     isChapterLocked,
     setChapterToDelete,
     activeRightDrawer,
@@ -50,12 +65,9 @@ export function ScriptEditorToolbar({
     seriesId,
   } = chapter;
   const [storyboardOpen, setStoryboardOpen] = useState(false);
-  const { openScriptComments, setAiReviewOpen } = comments;
-
-  const toggleTone = (active: boolean) =>
-    active
-      ? 'bg-studio-accent-soft text-studio-accent-text hover:bg-studio-accent-soft'
-      : 'text-studio-ink-muted';
+  const { openScriptComments, setAiReviewOpen, pushedVersion } = comments;
+  const { hasUnpushedChanges, hasFlowDirty } = versions;
+  const title = formatChapterOption(currentChapter.chapterNumber, currentChapter.title);
 
   // D3 (spec V3 §5.1): chỉ xoá chương trống còn PreProduction (chưa dòng, chưa trang, chưa gửi duyệt),
   // khỏi bấm rồi nhận 409. X1: Writer chỉ xoá chương do mình tạo khi DTO cho biết người tạo.
@@ -72,186 +84,180 @@ export function ScriptEditorToolbar({
       (effectiveRole === 'WRITER' &&
         (!currentChapter.createdBy || currentChapter.createdBy === selfUserId)));
 
+  const pushedNumber = pushedVersion?.version.versionNumber;
+  const statusLabel = [
+    pushedNumber != null && `v${pushedNumber}`,
+    t(`writer.scriptEditor.status.${scriptStatus}`),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  const differsFromPushed = pushedNumber != null && (hasUnpushedChanges || hasFlowDirty);
+  const blockerCount = isStartBlocked ? (chapterCast?.gate?.blockers?.length ?? 0) : 0;
+
   return (
-    <div className='w-full bg-studio-paper border-b border-studio-line-soft px-4 py-2 flex min-w-0 flex-wrap items-center gap-2 whitespace-nowrap select-none shrink-0 z-30 [&>*]:max-w-full [&>*]:shrink-0'>
+    <div className='z-30 flex w-full min-w-0 shrink-0 select-none flex-wrap items-center gap-x-3 gap-y-2 border-b border-studio-line bg-studio-raised px-6 py-3'>
+      <h2 className='min-w-0 max-w-80 truncate text-lg font-bold text-studio-ink' title={title}>
+        {title}
+      </h2>
+      <Badge tone={statusTone[scriptStatus]} data-testid='script-status-badge'>
+        {statusLabel}
+      </Badge>
+      {!isScriptFrozen && differsFromPushed && (
+        <Badge tone='warning' data-testid='script-draft-differs-badge'>
+          {t('scriptStudio.toolbar.draftDiffers', { number: pushedNumber })}
+        </Badge>
+      )}
+      {pageCount !== null && (
+        <span
+          data-testid='script-page-count'
+          data-at-limit={pageCount >= MAX_CHAPTER_PAGES || undefined}
+          title={
+            pageCount >= MAX_CHAPTER_PAGES
+              ? t('scriptStudio.gn.pageLimitReached')
+              : t('scriptStudio.gn.pageCountTitle')
+          }
+          className='rounded-full bg-studio-zone px-3 py-1 text-xs font-medium tabular-nums text-studio-ink-muted data-at-limit:font-semibold data-at-limit:text-studio-accent-text'
+        >
+          {t('scriptStudio.gn.pageCount', {
+            count: pageCount,
+            target: currentChapter.targetPageCount ?? DEFAULT_TARGET_PAGE_COUNT,
+          })}
+        </span>
+      )}
       <div
         role='group'
         aria-label={t('writer.panelMode.modeLabel')}
-        className='mr-auto flex items-center gap-0.5 rounded-lg border border-studio-line-soft bg-studio-paper-warm p-0.5'
+        className='flex items-center gap-0.5 rounded-full border border-studio-line bg-studio-zone p-1'
       >
-        <Button
-          size='sm'
-          variant='ghost'
-          radius='xl'
-          data-testid='script-mode-text'
-          aria-pressed={!panels.isOn}
-          className={toggleTone(!panels.isOn)}
-          leadingIcon={<FileText aria-hidden='true' />}
-          onClick={() => panels.switchTo('text')}
-        >
-          {t('writer.panelMode.modeText')}
-        </Button>
-        <Button
-          size='sm'
-          variant='ghost'
-          radius='xl'
-          data-testid='script-mode-panels'
-          aria-pressed={panels.isOn}
-          className={toggleTone(panels.isOn)}
-          leadingIcon={<LayoutGrid aria-hidden='true' />}
-          onClick={() => panels.switchTo('panels')}
-        >
-          {t('writer.panelMode.modePanels')}
-        </Button>
+        {(['text', 'panels'] as const).map((mode) => (
+          <button
+            key={mode}
+            type='button'
+            data-testid={`script-mode-${mode}`}
+            aria-pressed={panels.isOn === (mode === 'panels')}
+            onClick={() => panels.switchTo(mode)}
+            className='focus-ring cursor-pointer whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold text-studio-ink-muted hover:text-studio-ink aria-pressed:bg-studio-raised aria-pressed:text-studio-accent-text'
+          >
+            {t(mode === 'text' ? 'writer.panelMode.modeText' : 'writer.panelMode.modePanels')}
+          </button>
+        ))}
       </div>
 
-      {isProducer && isScriptInReview && currentChapter.status !== 'InProduction' && (
-        <div className='flex items-center gap-2 mr-1'>
-          {openScriptComments.length > 0 && (
-            <Badge
-              tone='warning'
-              data-testid='open-comments-warning'
-              icon={<AlertTriangle aria-hidden='true' />}
-            >
-              {tReview('scriptReview.lifecycle.openCommentsWarning', {
-                count: openScriptComments.length,
-              })}
-            </Badge>
-          )}
-          <Button
-            variant='primary'
-            size='sm'
-            data-testid='producer-start-production-btn'
-            leadingIcon={<Play aria-hidden='true' />}
-            onClick={handleStartProduction}
+      <div className='ml-auto flex min-w-0 flex-col items-end gap-1.5'>
+        {blockerCount > 0 && (
+          <p
+            role='status'
+            data-testid='start-blocked-banner'
+            className='flex items-center gap-1.5 text-xs font-medium text-studio-warning'
           >
-            {tReview('scriptReview.lifecycle.startProduction')}
-          </Button>
-        </div>
-      )}
-
-      {isReviewRole && currentChapter && (
-        <Button
-          variant='ai'
-          size='sm'
-          data-testid='editor-ai-review-open'
-          leadingIcon={<Sparkles aria-hidden='true' />}
-          onClick={() => setAiReviewOpen(true)}
-        >
-          {tf('aiAgents.editorReview.button')}
-        </Button>
-      )}
-
-      {seriesId && currentChapter && (
-        <>
-          <Button
-            size='sm'
-            variant='ghost'
-            data-testid='open-chapter-storyboard-btn'
-            onClick={() => setStoryboardOpen(true)}
-            leadingIcon={<Network aria-hidden='true' />}
-          >
-            {tf('story.storyboard.open')}
-          </Button>
-          {storyboardOpen && (
-            <ChapterStoryboardBoard
-              seriesId={seriesId}
-              chapterId={currentChapter.id}
-              isOpen
-              onClose={() => setStoryboardOpen(false)}
+            <AlertTriangle className='size-3.5 shrink-0' aria-hidden='true' />
+            {t('writer.statusDrawer.startBlockedCount', { count: blockerCount })}
+            {workspaceId && seriesId && (
+              <Link
+                to={buildBibleUrl(workspaceId, seriesId)}
+                className='focus-ring rounded font-semibold underline'
+              >
+                {t('writer.statusDrawer.openBibleForCanon')}
+              </Link>
+            )}
+          </p>
+        )}
+        <div className='flex flex-wrap items-center justify-end gap-2'>
+          {canDeleteChapter && (
+            <IconButton
+              variant='ghost'
+              data-testid='delete-current-chapter-btn'
+              className='text-studio-danger'
+              icon={<Trash2 aria-hidden='true' />}
+              aria-label={t('scriptStudio.deleteChapter')}
+              title={t('scriptStudio.deleteChapter')}
+              onClick={() => setChapterToDelete(currentChapter)}
             />
           )}
-        </>
-      )}
-
-      <div
-        className='flex items-center gap-0.5 overflow-x-auto bg-studio-paper-warm p-0.5 rounded-lg border border-studio-line-soft'
-        id='toolbar-drawer-tabs'
-      >
-        <Button
-          size='sm'
-          variant='ghost'
-          radius='xl'
-          id='right-tab-btn-context'
-          data-testid='rail-context-btn'
-          aria-pressed={activeRightDrawer === 'context'}
-          className={toggleTone(activeRightDrawer === 'context')}
-          leadingIcon={<Compass aria-hidden='true' />}
-          onClick={() => toggleRightDrawer('context')}
-        >
-          {t('writer.scriptEditor.context.tab')}
-        </Button>
-        <Button
-          size='sm'
-          variant='ghost'
-          radius='xl'
-          id='right-tab-btn-bible'
-          data-testid='rail-characters-btn'
-          aria-pressed={activeRightDrawer === 'bible'}
-          className={toggleTone(activeRightDrawer === 'bible')}
-          leadingIcon={<BookOpen aria-hidden='true' />}
-          onClick={() => toggleRightDrawer('bible')}
-        >
-          {t('bible.title')}
-        </Button>
-        <Button
-          size='sm'
-          variant='ghost'
-          radius='xl'
-          id='right-tab-btn-feedback'
-          data-testid='rail-comments-btn'
-          aria-pressed={activeRightDrawer === 'comments'}
-          className={toggleTone(activeRightDrawer === 'comments')}
-          leadingIcon={<MessageSquare aria-hidden='true' />}
-          onClick={() => toggleRightDrawer('comments')}
-        >
-          {tReview('scriptReview.comments.tab', { count: openScriptComments.length })}
-        </Button>
-        {isReviewRole && (
+          {seriesId && (
+            <>
+              <IconButton
+                variant='secondary'
+                data-testid='open-chapter-storyboard-btn'
+                icon={<Network aria-hidden='true' />}
+                aria-label={tf('story.storyboard.open')}
+                title={tf('story.storyboard.open')}
+                onClick={() => setStoryboardOpen(true)}
+              />
+              {storyboardOpen && (
+                <ChapterStoryboardBoard
+                  seriesId={seriesId}
+                  chapterId={currentChapter.id}
+                  isOpen
+                  onClose={() => setStoryboardOpen(false)}
+                />
+              )}
+            </>
+          )}
+          {isReviewRole && (
+            <Button
+              variant='ai'
+              data-testid='editor-ai-review-open'
+              leadingIcon={<Sparkles aria-hidden='true' />}
+              onClick={() => setAiReviewOpen(true)}
+            >
+              {tf('aiAgents.editorReview.button')}
+            </Button>
+          )}
           <Button
-            size='sm'
-            variant='ghost'
-            radius='xl'
-            id='right-tab-btn-changes'
-            data-testid='right-tab-btn-changes'
-            aria-pressed={activeRightDrawer === 'changes'}
-            className={toggleTone(activeRightDrawer === 'changes')}
-            leadingIcon={<GitCompareArrows aria-hidden='true' />}
-            onClick={() => toggleRightDrawer('changes')}
+            data-testid='open-script-history-btn'
+            aria-pressed={activeRightDrawer === 'versions'}
+            leadingIcon={<History aria-hidden='true' />}
+            onClick={() => toggleRightDrawer('versions')}
           >
-            {tReview('scriptReview.tabs.versions')}
+            {t('scriptStudio.versions.title')}
           </Button>
-        )}
-        <Button
-          size='sm'
-          variant='ghost'
-          radius='xl'
-          id='right-tab-btn-history'
-          data-testid='open-script-history-btn'
-          aria-pressed={activeRightDrawer === 'versions'}
-          className={toggleTone(activeRightDrawer === 'versions')}
-          leadingIcon={<History aria-hidden='true' />}
-          onClick={() => toggleRightDrawer('versions')}
-        >
-          {t('scriptStudio.versions.title')}
-        </Button>
-      </div>
-
-      {canDeleteChapter && (
-        <div className='flex items-center gap-2'>
-          <span aria-hidden='true' className='mx-1 h-5 w-px bg-studio-line' />
-          <Button
-            size='sm'
-            variant='ghost'
-            data-testid='delete-current-chapter-btn'
-            className='text-studio-danger hover:bg-studio-danger-soft'
-            leadingIcon={<Trash2 aria-hidden='true' />}
-            onClick={() => setChapterToDelete(currentChapter)}
-          >
-            {t('scriptStudio.deleteChapter')}
-          </Button>
+          {actions.withdraw && (
+            <Button
+              data-testid='script-withdraw-btn'
+              loading={actions.withdraw.loading}
+              onClick={actions.withdraw.onClick}
+            >
+              {t('scriptStudio.recall.button')}
+            </Button>
+          )}
+          {actions.submit && (
+            <LockedButton
+              variant='primary'
+              reasonPlacement='before'
+              data-testid='script-submit-btn'
+              loading={actions.submit.loading}
+              lockedReason={actions.submit.lockedReason}
+              onClick={actions.submit.onClick}
+            >
+              {t('scriptStudio.submit.writer')}
+            </LockedButton>
+          )}
+          {isProducer && isScriptInReview && currentChapter.status !== 'InProduction' && (
+            <>
+              {openScriptComments.length > 0 && (
+                <Badge
+                  tone='warning'
+                  data-testid='open-comments-warning'
+                  icon={<AlertTriangle aria-hidden='true' />}
+                >
+                  {tReview('scriptReview.lifecycle.openCommentsWarning', {
+                    count: openScriptComments.length,
+                  })}
+                </Badge>
+              )}
+              <Button
+                variant='primary'
+                data-testid='producer-start-production-btn'
+                leadingIcon={<Play aria-hidden='true' />}
+                onClick={handleStartProduction}
+              >
+                {tReview('scriptReview.lifecycle.startProduction')}
+              </Button>
+            </>
+          )}
         </div>
-      )}
+      </div>
     </div>
   );
 }

@@ -180,10 +180,10 @@ export function ScriptStoryStrip({
         <section
           aria-label={t('writer.scriptEditor.story.label')}
           data-testid='script-story-strip'
-          className='flex shrink-0 items-center gap-x-4 gap-y-1 overflow-x-auto whitespace-nowrap border-b border-studio-line-soft bg-studio-paper px-4 py-1.5 text-xs [&>*]:shrink-0'
+          className='space-y-2 border-b border-studio-line-soft px-4 py-3 text-xs'
         >
           {arcs.length > 0 && (
-            <span className='flex items-center gap-1.5'>
+            <span className='flex flex-wrap items-center gap-1.5'>
               <span className='text-studio-ink-subtle'>{t('writer.scriptEditor.story.arc')}</span>
               {storyHref ? (
                 <Link
@@ -200,12 +200,16 @@ export function ScriptStoryStrip({
             </span>
           )}
           {GROUPS.filter((g) => grouped.has(g)).map((g) => (
-            <span key={g} className='flex items-center gap-1.5' data-testid={`story-strip-${g}`}>
+            <span
+              key={g}
+              className='flex flex-wrap items-center gap-1.5'
+              data-testid={`story-strip-${g}`}
+            >
               <span className='text-studio-ink-subtle'>{t(`writer.scriptEditor.story.${g}`)}</span>
               {grouped.get(g)!.map(({ thread, kind }) => (
                 <Badge
                   key={thread.id}
-                  tone={g === 'carried' ? 'neutral' : 'ai'}
+                  tone={g === 'carried' ? 'neutral' : 'brand'}
                   size='sm'
                   radius='md'
                   title={kind ? t(`features.story.beat.${kind}`) : undefined}
@@ -223,67 +227,68 @@ export function ScriptStoryStrip({
         <section
           aria-label={t('writer.scriptEditor.story.metaLabel')}
           data-testid='script-story-meta'
-          className='flex shrink-0 flex-wrap items-center gap-x-6 gap-y-1 border-b border-studio-line-soft bg-studio-paper px-4 py-1.5 text-xs'
+          className='divide-y divide-studio-line-soft border-b border-studio-line-soft text-sm'
         >
-          <span className='flex min-w-0 items-center gap-1.5' data-testid='story-meta-premise'>
-            <span className='shrink-0 text-studio-ink-subtle'>
-              {t('writer.scriptEditor.story.seriesPremise')}:
-            </span>
-            <span
+          <div className='space-y-1 px-4 py-3' data-testid='story-meta-premise'>
+            <div className='flex items-center justify-between gap-2'>
+              <h3 className='text-xs font-semibold text-studio-ink-muted'>
+                {t('writer.scriptEditor.story.seriesPremise')}
+              </h3>
+              {canEditPremise && (
+                <Button
+                  size='sm'
+                  variant='ghost'
+                  data-testid='edit-series-premise-btn'
+                  aria-label={t('writer.scriptEditor.story.editPremise')}
+                  onClick={() => openEditor('premise')}
+                >
+                  <Pencil className='size-3.5' aria-hidden='true' />
+                </Button>
+              )}
+            </div>
+            <p
               className={
                 seriesStoryArc?.trim()
-                  ? 'max-w-[32rem] truncate font-medium text-studio-ink'
+                  ? 'whitespace-pre-line text-studio-ink'
                   : 'italic text-studio-ink-subtle'
               }
-              title={seriesStoryArc?.trim() || undefined}
             >
               {seriesStoryArc?.trim() || t('writer.scriptEditor.story.emptyPremise')}
-            </span>
-            {canEditPremise && (
-              <Button
-                size='sm'
-                variant='ghost'
-                data-testid='edit-series-premise-btn'
-                aria-label={t('writer.scriptEditor.story.editPremise')}
-                onClick={() => openEditor('premise')}
-              >
-                <Pencil className='size-3.5' aria-hidden='true' />
-              </Button>
-            )}
-          </span>
-
-          <span className='flex min-w-0 items-center gap-1.5' data-testid='story-meta-outline'>
-            <span className='shrink-0 text-studio-ink-subtle'>
-              {t('writer.scriptEditor.story.chapterOutline')}:
-            </span>
-            <span
+            </p>
+          </div>
+          <div className='space-y-1 px-4 py-3' data-testid='story-meta-outline'>
+            <div className='flex items-center justify-between gap-2'>
+              <h3 className='text-xs font-semibold text-studio-ink-muted'>
+                {t('writer.scriptEditor.story.chapterOutline')}
+              </h3>
+              {canEditOutline && (
+                <Button
+                  size='sm'
+                  variant='ghost'
+                  data-testid='edit-chapter-outline-btn'
+                  aria-label={t('writer.scriptEditor.story.editOutline')}
+                  onClick={() => openEditor('outline')}
+                >
+                  <Pencil className='size-3.5' aria-hidden='true' />
+                </Button>
+              )}
+              {canEditStoryMeta && isChapterLocked && (
+                <Badge tone='neutral' size='sm' data-testid='chapter-outline-locked-badge'>
+                  <Lock className='size-3' aria-hidden='true' />
+                  {t('writer.scriptEditor.story.lockedReadOnly')}
+                </Badge>
+              )}
+            </div>
+            <p
               className={
                 chapterOutline?.trim()
-                  ? 'max-w-[32rem] truncate font-medium text-studio-ink'
+                  ? 'whitespace-pre-line text-studio-ink'
                   : 'italic text-studio-ink-subtle'
               }
-              title={chapterOutline?.trim() || undefined}
             >
               {chapterOutline?.trim() || t('writer.scriptEditor.story.emptyOutline')}
-            </span>
-            {canEditOutline && (
-              <Button
-                size='sm'
-                variant='ghost'
-                data-testid='edit-chapter-outline-btn'
-                aria-label={t('writer.scriptEditor.story.editOutline')}
-                onClick={() => openEditor('outline')}
-              >
-                <Pencil className='size-3.5' aria-hidden='true' />
-              </Button>
-            )}
-            {canEditStoryMeta && isChapterLocked && (
-              <Badge tone='neutral' size='sm' data-testid='chapter-outline-locked-badge'>
-                <Lock className='size-3' aria-hidden='true' />
-                {t('writer.scriptEditor.story.lockedReadOnly')}
-              </Badge>
-            )}
-          </span>
+            </p>
+          </div>
         </section>
       )}
 

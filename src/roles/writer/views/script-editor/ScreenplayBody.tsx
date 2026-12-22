@@ -7,7 +7,7 @@ import {
 } from '../../components/script/flow/ScreenplayFlowEditor';
 import { SubmittedScriptPane } from '@/shared/features/script-review/SubmittedScriptPane';
 import { Spinner } from '@/shared/ui';
-import { formatChapterOption } from '../../utils/chapterFormat';
+import type { ScriptOutlinePage } from '../../components/script/flow/scriptOutline';
 import type { ScriptEditorViewProps, SelectedChapterScriptInfo } from './useChapterScriptInfo';
 import type { ScriptPages } from './useScriptPages';
 import type { ScriptVersions } from './useScriptVersions';
@@ -33,6 +33,8 @@ interface ScreenplayBodyProps {
   /** Chế độ Theo khung đang mở: ẩn bàn viết nhưng giữ nó sống để chỉ có một trình soạn. */
   hidden?: boolean;
   registerLinkNewEntry?: (link: LinkNewEntry | null) => void;
+  onOutlineChange: (pages: ScriptOutlinePage[]) => void;
+  registerAddPage: (addPage: (() => void) | null) => void;
 }
 
 export function ScreenplayBody({
@@ -48,6 +50,8 @@ export function ScreenplayBody({
   copilot,
   hidden = false,
   registerLinkNewEntry,
+  onOutlineChange,
+  registerAddPage,
 }: ScreenplayBodyProps) {
   const {
     t,
@@ -62,6 +66,7 @@ export function ScreenplayBody({
     chapterCast,
     loadingChapters,
     activeRightDrawer,
+    columnTab,
     toggleRightDrawer,
     isWriterRole,
   } = chapter;
@@ -175,13 +180,12 @@ export function ScreenplayBody({
           panels={flowPanels}
           canEditScript={canEditScript}
           registerSetPanelStage={canEditCast ? registerSetPanelStage : undefined}
-          targetPageCount={currentChapter?.targetPageCount}
           isChapterLocked={isChapterLocked}
           comments={openScriptComments}
           canResolveComment={isWriterRole && scriptStatus !== 'Frozen'}
           onResolveComment={handleResolveComment}
-          isCommentsSidePanelOpen={activeRightDrawer === 'comments'}
-          onToggleCommentsSidePanel={() => toggleRightDrawer('comments')}
+          isCommentsSidePanelOpen={columnTab === 'comments'}
+          onToggleCommentsSidePanel={() => setActiveRightDrawer('comments')}
           activeLineId={activeCommentLineId}
           activePanel={activePanelJump}
           onCursorPanelChange={setCursorPanel}
@@ -296,8 +300,9 @@ export function ScreenplayBody({
           }}
           registerLoadDraft={registerEditorLoadDraft}
           registerLinkNewEntry={registerLinkNewEntry}
+          onOutlineChange={onOutlineChange}
+          registerAddPage={registerAddPage}
           onShowToast={onShowToast}
-          manuscriptTitle={formatChapterOption(currentChapter.chapterNumber, currentChapter.title)}
           onRunNextLine={canEditScript && !isChapterLocked ? handleRunNextLine : undefined}
           runningNextLineKind={runningNextLineKind}
           onOpenAiDraft={

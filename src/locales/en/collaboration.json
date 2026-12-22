@@ -586,7 +586,9 @@
     "unsavedBadge": "Version not saved",
     "refresh": "Refresh (F5)",
     "aiDraftBtn": "Draft script",
-    "aiStoryboardBtn": "AI split panels"
+    "aiStoryboardBtn": "AI split panels",
+    "bibleDraft": "Draft",
+    "notCanon": "Not locked"
   },
   "notificationBell": {
     "listAria": "Notification list",

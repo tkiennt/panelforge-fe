@@ -1585,18 +1585,8 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
           <FocusHeaderContext.Provider value={headerCtx}>
             <div data-testid='test-header-script-status'>{config?.chapterMeta}</div>
             <div data-testid='test-header-series-path'>{config?.seriesPath}</div>
-            {config?.onWithdrawStage && <button type='button'>Rút về bản thảo</button>}
             {config && !config.showScriptSuffix && (
               <div data-testid='test-header-script-title'>{config.chapters?.[0]?.title}</div>
-            )}
-            {config?.onSubmitStage && (
-              <button
-                type='button'
-                data-testid='test-header-submit-script-btn'
-                onClick={config.onSubmitStage}
-              >
-                {config.submitButtonLabel}
-              </button>
             )}
             <MemoryRouter initialEntries={['/workspaces/ws-1/series/se-1/script?chapterId=chap-1']}>
               <Routes>
@@ -1613,10 +1603,9 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
       render(<FocusHeaderHost />);
       await screen.findByText(/Họ đang di chuyển/);
 
-      const submitBtn = await screen.findByTestId('test-header-submit-script-btn');
-      expect(screen.getByTestId('test-header-script-status')).toHaveTextContent(
-        /Đang viết.*27\/12/,
-      );
+      const submitBtn = await screen.findByTestId('script-submit-btn');
+      expect(screen.getByTestId('test-header-script-status')).toHaveTextContent(/27\/12/);
+      expect(screen.getByTestId('script-status-badge')).toHaveTextContent('Đang viết');
       expect(screen.getByTestId('test-header-script-title')).not.toHaveTextContent('(Kịch bản)');
       // CTR-05: nút quay về của bàn viết đưa về đúng chương, tab Việc của tôi của khung chương.
       expect(screen.getByTestId('test-header-series-path')).toHaveTextContent(
@@ -2067,11 +2056,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
 
     await screen.findByText(/Họ đang di chuyển/);
     expect(await screen.findByTestId('start-blocked-banner')).not.toHaveTextContent(/duyệt Canon/i);
-    await waitFor(() => expect(headerRef.current?.onSubmitStage).toBeDefined());
-
-    await act(async () => {
-      headerRef.current?.onSubmitStage?.();
-    });
+    await userEvent.click(await screen.findByTestId('script-submit-btn'));
 
     const dialog = await screen.findByRole('dialog');
     expect(dialog).toHaveTextContent('Kaito: Chưa khoá Canon');
@@ -2118,13 +2103,10 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
     );
 
     await screen.findByText(/Họ đang di chuyển/);
-    await waitFor(() => expect(headerRef.current?.onWithdrawStage).toBeDefined());
     // MK-5: nhãn nút luôn là "Gửi duyệt" kể cả khi đang InReview.
-    expect(headerRef.current?.submitButtonLabel).toBe('Gửi duyệt');
+    expect(await screen.findByTestId('script-submit-btn')).toHaveTextContent('Gửi duyệt');
 
-    await act(async () => {
-      headerRef.current?.onWithdrawStage?.();
-    });
+    await userEvent.click(screen.getByTestId('script-withdraw-btn'));
     let dialog = await screen.findByRole('dialog');
     expect(dialog).toHaveTextContent('Rút Chương 1 về bản thảo?');
     expect(dialog).toHaveTextContent(
@@ -2135,9 +2117,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
     await userEvent.click(keep);
     expect(chapterService.recallScript).not.toHaveBeenCalled();
 
-    await act(async () => {
-      headerRef.current?.onWithdrawStage?.();
-    });
+    await userEvent.click(screen.getByTestId('script-withdraw-btn'));
     dialog = await screen.findByRole('dialog');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Rút về bản thảo' }));
     await waitFor(() => expect(chapterService.recallScript).toHaveBeenCalledWith('chap-1'));
@@ -2230,10 +2210,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
     );
 
     await screen.findByText(/Họ đang di chuyển/);
-    await waitFor(() => expect(headerRef.current?.onSubmitStage).toBeDefined());
-    await act(async () => {
-      headerRef.current?.onSubmitStage?.();
-    });
+    await userEvent.click(await screen.findByTestId('script-submit-btn'));
 
     const list = await screen.findByTestId('submit-draft-entries');
     expect(list).toHaveTextContent('Producer chưa khoá được kịch bản');

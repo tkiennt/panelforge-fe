@@ -931,7 +931,7 @@
       "withdrawFailed": "Could not withdraw the comment"
     },
     "versions": {
-      "title": "Script versions",
+      "title": "Version history",
       "open": "View changes",
       "close": "Close",
       "from": "Compare",
@@ -951,7 +951,7 @@
       "drawerSubtitle": "Save = commit · Submit = push",
       "compareWithPushed": "Compare with submitted version",
       "pushedBadge": "Submitted",
-      "head": "Latest",
+      "head": "Current version",
       "unpushed": "Changes not yet submitted",
       "noMessage": "(no note)",
       "back": "All versions",
@@ -975,7 +975,11 @@
       "openComments": "{n} open comments",
       "resolvedComments": "{n} fixed",
       "commentFilterOpen": "Open comments on v{n}",
-      "commentFilterResolved": "Comments fixed in v{n}"
+      "commentFilterResolved": "Comments fixed in v{n}",
+      "saved": "Saved",
+      "pick": "Select v{n} to compare",
+      "pickTwo": "Select 2 versions to compare",
+      "comparePair": "Compare v{from} and v{to}"
     },
     "chapters": {
       "title": "Chapters"
@@ -1006,7 +1010,14 @@
       "panels": "{count} panels",
       "comments": "{count} comments",
       "noCommented": "No page has open comments.",
-      "empty": "No pages yet."
+      "empty": "No pages yet.",
+      "title": "Page structure",
+      "panel": "Panel {number}",
+      "toggle": "Expand or collapse page {number}",
+      "addPage": "Add page"
+    },
+    "toolbar": {
+      "draftDiffers": "Draft differs from v{number}"
     }
   },
   "createProjectModal": {

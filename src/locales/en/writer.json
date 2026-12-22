@@ -913,7 +913,10 @@
       "outlineConflictTitle": "Chapter data has changed",
       "outlineConflictDesc": "This chapter was updated on the server. Reload to get the latest version before saving.",
       "reloadBtn": "Reload"
-    }
+    },
+    "bibleTab": "Bible",
+    "commentsTab": "Comments",
+    "sideColumn": "Bible, comments and context"
   },
   "panelMode": {
     "modeLabel": "Editor mode",
@@ -956,6 +959,7 @@
     "pickThread": "Pick a thread",
     "newThread": "New thread, set up on this line",
     "attach": "Attach beat",
-    "createThread": "Create thread from line"
+    "createThread": "Create thread from line",
+    "linksTab": "Panel"
   }
 }

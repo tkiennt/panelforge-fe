@@ -376,7 +376,7 @@ test('5. Writer (Studio member) sees v1 "Nhập từ nguyên tác", fixes the li
   await page.getByTestId('open-script-history-btn').click();
   const drawer = page.getByTestId('script-versions-drawer');
   await expect(drawer.getByText('Nhập từ nguyên tác').first()).toBeVisible();
-  await expect(drawer).toContainText('đã gửi duyệt');
+  await expect(drawer).toContainText('Đã gửi duyệt');
   await shotN(page, '08-writer-history-import');
   await page.getByTestId('open-script-history-btn').click();
 

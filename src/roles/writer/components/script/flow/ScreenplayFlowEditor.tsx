@@ -34,14 +34,11 @@ import { PageDto } from '@/services/page.service';
 import { ConsistencyFindingDto, PanelDto } from '@/types/pipeline';
 import { OPEN_FINDING_STATUSES } from '@/shared/features/script-review/reviewModel';
 import { ScriptCommentDto } from '@/services/chapter.service';
-import {
-  DEFAULT_TARGET_PAGE_COUNT,
-  MAX_CHAPTER_PAGES,
-} from '@/shared/features/script-list/scriptListModel';
+import { MAX_CHAPTER_PAGES } from '@/shared/features/script-list/scriptListModel';
 import { BibleCategory, BibleEntryDto } from '@/services/bible.service';
 import { GN_ELEMENTS, GnElement } from './grammar/scriptGrammar';
 import { ScriptActionMenu } from './ScriptActionMenu';
-import { ScriptPageJump } from './ScriptPageJump';
+import { readScriptOutline, type ScriptOutlinePage } from './scriptOutline';
 import {
   BibleRefMark,
   BibleSpeakerRef,
@@ -108,6 +105,9 @@ interface ScreenplayFlowEditorProps {
   registerGetPayload?: (getPayload: (() => ChapterScriptBody) | null) => void;
   /** MIG-11: chế độ Theo khung gắn mục Bible mới vào một dòng đã lưu qua chính bàn viết này (một trình soạn). */
   registerLinkNewEntry?: (link: LinkNewEntry | null) => void;
+  /** Cây trang và khung đổi (kể cả chữ chưa lưu), để màn cha vẽ cột Cấu trúc trang. */
+  onOutlineChange?: (pages: ScriptOutlinePage[]) => void;
+  registerAddPage?: (addPage: (() => void) | null) => void;
   comments?: ScriptCommentDto[];
   canResolveComment?: boolean;
   onResolveComment?: (commentId: string) => Promise<void>;
@@ -134,8 +134,6 @@ interface ScreenplayFlowEditorProps {
   onCursorPanelChange?: (panel: { pageNumber: number; panelNumber: number } | null) => void;
   onRunNextLine?: (params: { kind: NextLineKind; afterLineId: string | null }) => void;
   runningNextLineKind?: NextLineKind | null;
-  /** PG-3: số trang mục tiêu của chương, hiện "x trên y trang" ở thanh trên. */
-  targetPageCount?: number;
   registerSetPanelStage?: (
     fn:
       | ((
@@ -207,6 +205,20 @@ const SHEET_CSS = `
 .gn-sheet .gn-diff .gn-parens { margin-left: 2rem; }
 .gn-sheet .gn-diff [data-diff='added'] { background: #dcfce7; box-shadow: inset 3px 0 #16a34a; }
 .gn-sheet .gn-diff [data-diff='removed'] { background: #fee2e2; box-shadow: inset 3px 0 #dc2626; text-decoration: line-through; color: #7f1d1d; }
+[data-kit='v3'] .gn-sheet .ProseMirror { font-family: var(--font-sans); font-size: 15px; color: var(--studio-ink); }
+[data-kit='v3'] .gn-sheet :is(.gn-character, .gn-dialogue) { color: var(--studio-ink); }
+[data-kit='v3'] .gn-sheet .gn-page { margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid var(--studio-line); font-size: 13px; }
+[data-kit='v3'] .gn-sheet .gn-page:first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+[data-kit='v3'] .gn-sheet .gn-page::before { color: var(--studio-ink-muted); font-weight: 700; }
+[data-kit='v3'] .gn-sheet .gn-panel { margin-top: 1rem; padding-top: 1rem; border-top: 0; font-size: 13px; }
+[data-kit='v3'] .gn-sheet .gn-panel, [data-kit='v3'] .gn-sheet .gn-panel::before { color: var(--studio-accent-text); }
+[data-kit='v3'] .gn-sheet .gn-action { font-style: italic; color: var(--studio-ink-muted); }
+[data-kit='v3'] .gn-sheet .gn-character.gn-char-tone-approved_artwork { color: var(--studio-status-success) !important; }
+[data-kit='v3'] .gn-sheet .gn-character.gn-char-tone-defined_no_artwork { color: var(--studio-status-warning) !important; }
+[data-kit='v3'] .gn-sheet .gn-character.gn-char-tone-undefined_no_artwork { color: var(--studio-accent-text) !important; }
+[data-kit='v3'] .gn-sheet .gn-character { width: auto; margin-right: .4rem; }
+[data-kit='v3'] .gn-sheet :is(.gn-dialogue, .gn-parens) { margin-left: 0; }
+[data-kit='v3'] .gn-sheet :is(.gn-caption, .gn-sfx) { grid-template-columns: 7rem 1fr; }
 .gn-sheet .gn-ghost { color: var(--studio-legacy-muted-soft); pointer-events: none; user-select: none; }
 `;
 
@@ -229,6 +241,8 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
   registerSave,
   registerGetPayload,
   registerLinkNewEntry,
+  onOutlineChange,
+  registerAddPage,
   comments,
   canResolveComment,
   onResolveComment,
@@ -255,7 +269,6 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
   onRunNextLine,
   runningNextLineKind,
   registerSetPanelStage,
-  targetPageCount = DEFAULT_TARGET_PAGE_COUNT,
 }) => {
   const { t } = useTranslation('production');
   const isReadOnly = !canEditScript || isChapterLocked || Boolean(diffPreview);
@@ -279,6 +292,17 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
   const onCursorPanelChangeRef = useRef(onCursorPanelChange);
   onCursorPanelChangeRef.current = onCursorPanelChange;
   const lastCursorPanelKeyRef = useRef<string | null>(null);
+  const onOutlineChangeRef = useRef(onOutlineChange);
+  onOutlineChangeRef.current = onOutlineChange;
+  const lastOutlineRef = useRef<string | null>(null);
+  const reportOutline = (doc: Parameters<typeof readScriptOutline>[0]) => {
+    if (!onOutlineChangeRef.current) return;
+    const outline = readScriptOutline(doc);
+    const key = JSON.stringify(outline);
+    if (key === lastOutlineRef.current) return;
+    lastOutlineRef.current = key;
+    onOutlineChangeRef.current(outline);
+  };
 
   const savedLineIds = useMemo(
     () =>
@@ -552,6 +576,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
       onCreate: ({ editor: ed }) => {
         setActive(activeElement(ed));
         setPageCount(countPages(ed.state.doc));
+        reportOutline(ed.state.doc);
       },
       onUpdate: ({ transaction }) => {
         if (transaction.docChanged && !loadingRef.current) {
@@ -562,9 +587,10 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
       onSelectionUpdate: ({ editor: ed }) => {
         setActive(activeElement(ed));
       },
-      onTransaction: ({ editor: ed }) => {
+      onTransaction: ({ editor: ed, transaction }) => {
         setActive(activeElement(ed));
         setPageCount(countPages(ed.state.doc));
+        if (transaction.docChanged) reportOutline(ed.state.doc);
         const map = savedLineIdsRef.current;
         const doc = ed.state.doc;
         if (doc.childCount > 0) {
@@ -696,7 +722,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
   }, [highlightedFindingLineId, findingJumpSeq, scrollToLine]);
 
   useEffect(() => {
-    if (activePanel?.pageNumber && activePanel?.panelNumber && editor) {
+    if (activePanel?.pageNumber && editor) {
       let targetPos: number | null = null;
       let curPage = 0;
       let curPanel = 0;
@@ -704,6 +730,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
         if (node.attrs.el === 'page') {
           curPage += 1;
           curPanel = 0;
+          if (curPage === activePanel.pageNumber && !activePanel.panelNumber) targetPos = pos;
         } else if (node.attrs.el === 'panel') {
           curPanel += 1;
           if (curPage === activePanel.pageNumber && curPanel === activePanel.panelNumber) {
@@ -857,6 +884,26 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
   }, [registerLinkNewEntry, editor]);
 
   useEffect(() => {
+    if (!registerAddPage || !editor || isReadOnly) return;
+    registerAddPage(() => {
+      const { state, view } = editor;
+      const lineType = state.schema.nodes[GN_LINE];
+      const end = state.doc.content.size;
+      const page = lineType.create({ el: 'page', refId: null });
+      const tr = state.tr.insert(end, [
+        page,
+        lineType.create({ el: 'panel', refId: null }),
+        lineType.create({ el: 'action', refId: null }),
+      ]);
+      // Con trỏ vào dòng lời dẫn trống của khung 1 trên trang mới.
+      tr.setSelection(TextSelection.create(tr.doc, tr.doc.content.size - 1)).scrollIntoView();
+      view.dispatch(tr);
+      view.focus();
+    });
+    return () => registerAddPage(null);
+  }, [registerAddPage, editor, isReadOnly]);
+
+  useEffect(() => {
     if (!registerLoadDraft || !editor) return;
     registerLoadDraft((draftPages: ScriptTreePage[]) => {
       loadingRef.current = true;
@@ -999,19 +1046,6 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
         </div>
 
         <div className='ml-auto flex min-w-0 items-center gap-2'>
-          <ScriptPageJump
-            editor={editor}
-            comments={comments ?? []}
-            atLimit={atPageLimit}
-            title={
-              atPageLimit
-                ? t('scriptStudio.gn.pageLimitReached')
-                : t('scriptStudio.gn.pageCountTitle')
-            }
-            className={`shrink-0 font-mono text-xs ${atPageLimit ? 'text-studio-accent-text font-semibold' : 'text-studio-ink-muted'}`}
-          >
-            {t('scriptStudio.gn.pageCount', { count: pageCount, target: targetPageCount })}
-          </ScriptPageJump>
           {autosaveStatusNode}
           {isDirty && (
             <Badge tone='warning' size='sm'>
@@ -1078,34 +1112,36 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
       {/* Center Paper Sheet Surface: Nền bàn làm việc #F4EFE8/70, Trang giấy trắng tinh bg-white với viền & đổ bóng */}
       <main
         id='script-editor-content'
-        className='flex-1 min-h-0 overflow-y-auto bg-[#F4EFE8]/70 px-4 sm:px-8 py-6 sm:py-8 flex flex-col items-center pb-32 custom-scrollbar'
+        className='flex-1 min-h-0 overflow-y-auto bg-studio-canvas px-4 sm:px-8 py-6 sm:py-8 flex flex-col items-center pb-32 custom-scrollbar'
         onClick={() => {
           if (editor && !editor.isFocused) editor.commands.focus();
         }}
       >
         <div
           data-testid='paper-editor-sheet'
-          className='gn-sheet paper-editor-sheet w-full max-w-3xl shrink-0 bg-studio-paper-pure rounded-lg shadow-[0_2px_16px_rgba(0,0,0,0.06)] border border-[#E8E3DA] px-6 sm:px-14 py-12 sm:py-16 my-2 sm:my-4 transition-all duration-150 min-h-[960px] cursor-text'
+          className='gn-sheet paper-editor-sheet w-full max-w-3xl shrink-0 bg-studio-paper-pure rounded-lg shadow-[0_2px_16px_rgba(0,0,0,0.06)] border border-studio-line-soft px-6 sm:px-14 py-12 sm:py-16 my-2 sm:my-4 v3:my-0 transition-all duration-150 min-h-[960px] v3:min-h-[70vh] v3:max-w-[700px] v3:rounded-xl v3:border-studio-line v3:px-8 v3:py-8 cursor-text'
         >
-          <div className='border-b border-studio-line-soft/80 pb-3 mb-6 select-none w-full space-y-1.5'>
-            <div className='flex flex-wrap items-center justify-between gap-2 font-sans'>
-              <div className='flex flex-wrap items-center gap-2 min-w-0 text-xs text-studio-ink-muted'>
-                {manuscriptTitle && (
-                  <span className='font-serif font-semibold text-studio-ink'>
-                    {manuscriptTitle}
-                  </span>
-                )}
+          {(manuscriptTitle || !isReadOnly) && (
+            <div className='border-b border-studio-line-soft/80 pb-3 mb-6 select-none w-full space-y-1.5'>
+              <div className='flex flex-wrap items-center justify-between gap-2 font-sans'>
+                <div className='flex flex-wrap items-center gap-2 min-w-0 text-xs text-studio-ink-muted'>
+                  {manuscriptTitle && (
+                    <span className='font-serif font-semibold text-studio-ink'>
+                      {manuscriptTitle}
+                    </span>
+                  )}
+                </div>
               </div>
+              {!isReadOnly && (
+                <p className='font-sans text-xs text-studio-ink-subtle'>
+                  {t(
+                    'scriptStudio.gn.keyboardHint',
+                    'Enter: dòng kế tiếp · Tab: nhân vật / ( ) · Ctrl+1..8: đổi loại dòng · Ctrl+S: lưu',
+                  )}
+                </p>
+              )}
             </div>
-            {!isReadOnly && (
-              <p className='font-sans text-xs text-studio-ink-subtle'>
-                {t(
-                  'scriptStudio.gn.keyboardHint',
-                  'Enter: dòng kế tiếp · Tab: nhân vật / ( ) · Ctrl+1..8: đổi loại dòng · Ctrl+S: lưu',
-                )}
-              </p>
-            )}
-          </div>
+          )}
           {diffPreview}
           <div className={diffPreview ? 'hidden' : undefined}>
             <EditorContent editor={editor} />

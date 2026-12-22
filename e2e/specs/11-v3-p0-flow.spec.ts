@@ -480,7 +480,7 @@ test('Role case: Writer in Kho kịch bản', async ({ page }) => {
   await expect(row.getByRole('button', { name: 'Rút về bản thảo' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Bắt đầu sản xuất' })).toHaveCount(0);
   const outside = page.getByTestId('script-pool-outside');
-  await expect(outside).toContainText('Kịch bản ngoài kho (1)');
+  await expect(outside).toContainText(/Kịch bản ngoài kho\s*1/);
   await outside.locator('summary').click();
   await expect(outside).toContainText('Chương 6');
   await expect(page.getByTestId('script-pool-reminder')).toHaveText('Nhắc Producer sau 7 ngày');
@@ -514,7 +514,7 @@ test('Role case: Producer in Kho kịch bản (Waiting Bible, then Ready after C
   await expect(row).toContainText('Còn mục Series Bible chưa khoá Canon');
   await expect(page.getByRole('link', { name: 'Viết kịch bản' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Rút về bản thảo' })).toHaveCount(0);
-  const days = page.getByLabel('Nhắc sau N ngày');
+  const days = page.getByLabel('Nhắc Producer sau');
   await days.fill('5');
   await page.getByRole('button', { name: 'Lưu', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Đã lưu' })).toBeVisible();
@@ -559,7 +559,7 @@ test('Role case: Producer in Kho kịch bản (Waiting Bible, then Ready after C
   await expect(row.getByRole('button', { name: 'Bắt đầu sản xuất' })).toBeEnabled();
   await expect(row).toContainText('Lệch thứ tự: Chương 6 chưa khoá kịch bản');
   await expect(row).toContainText('1 góp ý mở');
-  await expect(page.getByLabel('Nhắc sau N ngày')).toHaveValue('5');
+  await expect(page.getByLabel('Nhắc Producer sau')).toHaveValue('5');
   await shot(page, '21-role-producer-pool-ready');
 });
 

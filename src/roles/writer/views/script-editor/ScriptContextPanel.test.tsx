@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { I18nProvider } from '@/lib/i18n';
@@ -29,7 +28,6 @@ vi.mock('@/services/story.service', () => ({
 }));
 
 function renderPanel(chapterNumber = 2) {
-  const onClose = vi.fn();
   const cast = [
     { name: 'Lan', category: 'Character' },
     { name: 'Harbor', category: 'Location' },
@@ -57,13 +55,11 @@ function renderPanel(chapterNumber = 2) {
             chapterNumber={chapterNumber}
             cast={cast}
             entryNames={new Map()}
-            onClose={onClose}
           />
         </MemoryRouter>
       </I18nProvider>
     </QueryClientProvider>,
   );
-  return onClose;
 }
 
 describe('ScriptContextPanel', () => {
@@ -96,11 +92,5 @@ describe('ScriptContextPanel', () => {
     );
     expect(screen.getByText('Lan')).toBeInTheDocument();
     expect(screen.queryByText('Harbor')).not.toBeInTheDocument();
-  });
-
-  it('closes from the drawer header', async () => {
-    const onClose = renderPanel();
-    await userEvent.click(screen.getByRole('button', { name: 'Đóng' }));
-    expect(onClose).toHaveBeenCalledOnce();
   });
 });

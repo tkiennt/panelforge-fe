@@ -11,12 +11,12 @@ import {
   Plus,
   Users,
   User,
-  X,
   ArrowRight,
   ShieldCheck,
   MapPin,
   Package,
   Layers,
+  Lock,
 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import type { BibleEntryDto, BibleCategory } from '@/services/bible.service';
@@ -25,7 +25,7 @@ import type {
   SetChapterCastRevisionResultDto,
 } from '@/services/chapterCast.service';
 import { buildBibleUrl } from '@/app/routePaths';
-import { Button, SearchInput } from '@/shared/ui';
+import { Badge, Button, SearchInput } from '@/shared/ui';
 import { toCategoryKey, type BibleCategoryKey } from '@/shared/features/production/bibleCategory';
 import { visibleRevisionOptions } from './ChapterCastEntityCard';
 import { LucianPanelSelect } from './LucianPanelSelect';
@@ -41,7 +41,6 @@ export interface ScriptRightBiblePanelProps {
   allBibleEntries?: BibleEntryDto[];
   seriesId?: string;
   workspaceId?: string;
-  onClose?: () => void;
   onSelectEntity?: (entity: BibleEntryDto) => void;
   /** Q18/Q23: chỉ Writer khi kịch bản chưa Frozen mới đổi được bản của chương. */
   canEditCast?: boolean;
@@ -70,7 +69,6 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
   allBibleEntries = [],
   seriesId,
   workspaceId,
-  onClose,
   onSelectEntity,
   canEditCast = false,
   onChangeChapterRevision,
@@ -199,31 +197,10 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
     <div
       id='right-panel-bible'
       data-testid='script-right-bible-panel'
-      className='flex-1 flex flex-col overflow-hidden bg-[#FBF9F4]'
+      className='flex min-h-0 flex-1 flex-col overflow-hidden'
     >
-      {/* Header bar */}
-      <div className='p-3 border-b border-studio-line-soft/80 bg-studio-paper-pure flex items-center justify-between select-none'>
-        <div className='flex items-center gap-2'>
-          <div className='w-7 h-7 rounded-lg bg-studio-accent-hover/10 text-studio-accent-hover flex items-center justify-center font-bold'>
-            <BookOpen className='w-4 h-4' />
-          </div>
-          <h3 className='font-headline-sm text-xs font-bold text-studio-ink'>{t('bible.title')}</h3>
-        </div>
-        {onClose && (
-          <button
-            type='button'
-            className='p-1 text-studio-ink-subtle hover:text-studio-ink-muted hover:bg-studio-hover rounded transition-colors cursor-pointer'
-            onClick={onClose}
-            title={t('common.close', 'Đóng')}
-            aria-label={t('common.close', 'Đóng')}
-          >
-            <X className='w-4 h-4' />
-          </button>
-        )}
-      </div>
-
       {/* Subtabs bar: Trong chương | Toàn bộ | Vault đầy đủ */}
-      <div className='p-2.5 border-b border-studio-line-soft/80 bg-[#FDFBF7] flex items-center justify-between gap-1 select-none'>
+      <div className='p-2.5 border-b border-studio-line-soft/80 flex items-center justify-between gap-1 select-none'>
         <div className='flex items-center gap-1 bg-studio-paper-warm p-0.5 rounded-lg border border-studio-line-soft/80'>
           <button
             type='button'
@@ -391,6 +368,19 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
                                 : eraName}
                             </p>
                           </div>
+                          {entity.isStub ? (
+                            <Badge tone='warning' size='sm'>
+                              {t('collaboration.writerStudio.bibleDraft')}
+                            </Badge>
+                          ) : entity.boundRevision?.isCanonLocked ? (
+                            <Badge tone='success' size='sm' icon={<Lock aria-hidden='true' />}>
+                              Canon
+                            </Badge>
+                          ) : (
+                            <Badge tone='warning' size='sm'>
+                              {t('collaboration.writerStudio.notCanon')}
+                            </Badge>
+                          )}
                           {canEditCast &&
                             (isExpanded ? (
                               <ChevronDown
