@@ -1436,9 +1436,23 @@
       "dayCount": "{count} tasks due",
       "title": "Calendar",
       "soon": "Within 7 days",
-      "later": "Later"
+      "later": "Later",
+      "dueScript": "Script due",
+      "dueStage": "{stage} due",
+      "onDay": "{date}",
+      "moreDue": "{count} more tasks due"
     },
-    "needsYou": "{count} tasks need you"
+    "needsYou": "{count} tasks need you",
+    "titleStudio": "Work at {name}",
+    "responsible": "You handle {work} for {count} series.",
+    "breadcrumb": "Current studio",
+    "responsibleWork": {
+      "WRITER": "scripts",
+      "ARTIST": "artwork",
+      "LETTERER": "lettering",
+      "EDITOR": "review",
+      "PRODUCER": "production"
+    }
   },
   "contributorSeries": {
     "turn": {
@@ -1558,7 +1572,9 @@
       "today": "Today",
       "week": "Next 7 days",
       "later": "Later",
-      "none": "No due date"
+      "none": "No due date",
+      "nearest": "Nearest deadline",
+      "noneFlat": "No deadline set"
     },
     "state": {
       "rework": "Needs changes",
@@ -1578,7 +1594,9 @@
       "review": "Review",
       "view": "View",
       "openTranslation": "Open translate",
-      "openBible": "Open Bible"
+      "openBible": "Open Bible",
+      "continueScript": "Keep writing",
+      "viewScript": "View script"
     },
     "bible": {
       "chip": "Bible",
@@ -1590,7 +1608,8 @@
         "GateBlock": "Bible blocks Gate 1"
       },
       "waitingChapters": "Waiting chapters: {chapters}",
-      "reworkReason": "Rework reason: {reason}"
+      "reworkReason": "Rework reason: {reason}",
+      "foldedFlat": "Draw or review Bible ({count} tasks)"
     },
     "deadline": {
       "none": "No deadline",
@@ -1609,7 +1628,7 @@
     "view": {
       "label": "View",
       "list": "List",
-      "board": "Kanban"
+      "board": "Board"
     },
     "progress": {
       "title": "Progress on assigned work",
@@ -1636,7 +1655,12 @@
     "taskCount": "{count} tasks",
     "filter": {
       "label": "Filter by status",
-      "all": "All"
+      "all": "All",
+      "ready": "Ready to start"
+    },
+    "script": {
+      "waitingReview": "Script awaiting review",
+      "inProgress": "Writing the script"
     }
   },
   "editorOverview": {

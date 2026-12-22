@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useQueries, useQuery } from '@tanstack/react-query';
-import { ClipboardList, LayoutDashboard } from 'lucide-react';
+import { ArrowLeft, ClipboardList } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { panelService } from '@/services/panel.service';
 import { seriesService } from '@/services/series.service';
@@ -16,11 +16,12 @@ import {
   type MyTodoState,
 } from '@/shared/lib/myTodos';
 import { workRoleLabel } from '@/shared/lib/workDisplay';
-import { Badge, OverviewLayout, PageHeader, Panel } from '@/shared/ui';
+import { Badge, OverviewLayout, Panel } from '@/shared/ui';
+import { cn } from '@/lib/utils';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
 import { useMyTodos } from '@/shared/features/my-todos/useMyTodos';
 import { MyTodoList } from '@/shared/features/my-todos/MyTodoList';
-import { MyTodoStateBand } from '@/shared/features/my-todos/MyTodoStateBand';
+import { MyTodoStateTabs } from '@/shared/features/my-todos/MyTodoStateTabs';
 import { MY_DUE_GROUPS, MyDueSummary, localDayKey } from '@/shared/features/my-todos/MyDueSummary';
 import { MyWorkBoard } from '@/shared/features/my-todos/MyWorkParts';
 import { pickFocusTodo } from '@/shared/features/my-todos/myWorkBoard';
@@ -162,9 +163,12 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
   );
   // Tổng quan xuyên studio: mỗi việc ghi rõ studio nguồn, trừ khi đang lọc một studio.
   const showStudio = accountLevel && !studioFilter;
-  const selectedStudioName = studioSummaries.find(
-    (s) => s.workspaceId === studioFilter,
-  )?.workspaceName;
+  const selectedStudio = studioSummaries.find((s) => s.workspaceId === studioFilter);
+  const selectedStudioName = selectedStudio?.workspaceName;
+  const onlyRole = selectedStudio?.roles.length === 1 ? selectedStudio.roles[0] : null;
+  const responsibleWork = onlyRole
+    ? t(`workspace.myWorkHub.responsibleWork.${onlyRole.role.toUpperCase()}`, undefined, '')
+    : '';
 
   // TASK-381.4: số Panel bị gắn cờ cần sửa trên từng dòng việc
   useEffect(() => {
@@ -211,119 +215,143 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
   };
 
   const viewMode = searchParams.get('view') === 'board' ? 'board' : 'list';
-  const hasAside = accountLevel || scoped.length > 0;
+  const showStudios = accountLevel && !studioFilter;
+  const hasAside = showStudios || (!loading && scoped.length > 0);
   const stateCounts = countTodoStates(dueScoped);
   const focusKey = stateFilter || dueFilter ? null : (pickFocusTodo(shown)?.key ?? null);
   const selectClass =
     'h-8 rounded-lg border border-studio-line-control bg-studio-paper-pure px-2 text-xs font-semibold text-studio-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--studio-focus-ring)]';
 
-  return (
-    <OverviewLayout
-      className='mx-auto w-full max-w-[1440px]'
-      header={
-        <PageHeader
-          icon={<LayoutDashboard className='h-5 w-5' aria-hidden='true' />}
-          title={t('workspace.myWorkHub.title')}
-          description={
-            selectedStudioName
-              ? t('workspace.myWorkHub.descriptionStudio', { name: selectedStudioName })
-              : t('workspace.myWorkHub.description')
-          }
-        />
-      }
-      turn={
-        <>
-          {!isBibleTab && roles.length >= 2 && (
-            <div className='flex flex-wrap items-center gap-2'>
-              <select
-                aria-label={t('workspace.myWorkHub.filterRole')}
-                value={roleFilter}
-                onChange={(e) => setParam('role', e.target.value || null)}
-                className={`${selectClass} ml-auto`}
-              >
-                <option value=''>{t('workspace.myWorkHub.allRoles')}</option>
-                {roles.map((r) => (
-                  <option key={r} value={r}>
-                    {workRoleLabel(r, lang)}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
+  const viewButton = (id: 'list' | 'board') => (
+    <button
+      type='button'
+      aria-pressed={viewMode === id}
+      onClick={() => setParam('view', id === 'board' ? 'board' : null)}
+      className={cn(
+        'focus-ring min-h-11 cursor-pointer px-3 text-sm transition-colors',
+        viewMode === id
+          ? 'font-bold text-studio-accent-text'
+          : 'font-medium text-studio-ink-muted hover:text-studio-ink',
+      )}
+    >
+      {t(`workspace.myTodos.view.${id}`)}
+    </button>
+  );
 
-          {showBibleTab && (
-            <SegTabs
-              aria-label={t('bible.productionBoard.workTypes')}
-              value={workKind}
-              onChange={(id) => setParam('kind', id === 'all' ? null : id)}
-              items={[
-                { id: 'all', label: t('bible.productionBoard.allWork') },
-                { id: 'bible', label: t('bible.productionBoard.bibleTab') },
-                { id: 'chapter', label: t('bible.productionBoard.chapterWork') },
-              ]}
-            />
-          )}
-        </>
-      }
-      main={
-        isBibleTab ? (
-          <Panel
-            icon={ClipboardList}
-            title={t('bible.productionBoard.bibleTab')}
-            headingLevel='h2'
-            count={bibleAssignments.length}
-          >
-            {bibleQueries.some((query) => query.isError) && (
-              <BlockError
-                testId='my-bible-work-error'
-                message={t('production.scriptBible.bibleError')}
-                onRetry={refetchBible}
+  return (
+    <div className='min-h-full bg-studio-paper-pure'>
+      <OverviewLayout
+        className='mx-auto w-full max-w-[1440px]'
+        header={
+          <div>
+            {accountLevel && studioFilter && (
+              <Link
+                to='/my-work'
+                className='focus-ring mb-2 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-studio-accent-text hover:underline lg:hidden'
+              >
+                <ArrowLeft className='size-4' aria-hidden='true' />
+                {t('workspace.myWorkHub.allStudios')}
+              </Link>
+            )}
+            <div className='flex flex-wrap items-end justify-between gap-x-6 gap-y-2'>
+              <div className='min-w-0'>
+                <h1 className='text-3xl font-bold tracking-tight text-studio-ink'>
+                  {selectedStudioName
+                    ? t('workspace.myWorkHub.titleStudio', { name: selectedStudioName })
+                    : t('workspace.myWorkHub.title')}
+                </h1>
+                <p className='mt-1 text-base text-studio-ink-muted'>
+                  {responsibleWork && onlyRole
+                    ? t('workspace.myWorkHub.responsible', {
+                        work: responsibleWork,
+                        count: onlyRole.count,
+                      })
+                    : selectedStudioName
+                      ? t('workspace.myWorkHub.descriptionStudio', { name: selectedStudioName })
+                      : t('workspace.myWorkHub.description')}
+                </p>
+              </div>
+              {!isBibleTab && (
+                <div
+                  role='group'
+                  aria-label={t('workspace.myTodos.view.label')}
+                  className='flex items-center'
+                  data-testid='my-work-view'
+                >
+                  {viewButton('list')}
+                  <span className='h-5 w-px bg-studio-line-strong' aria-hidden='true' />
+                  {viewButton('board')}
+                </div>
+              )}
+            </div>
+          </div>
+        }
+        turn={
+          <>
+            {!isBibleTab && roles.length >= 2 && (
+              <div className='flex flex-wrap items-center gap-2'>
+                <select
+                  aria-label={t('workspace.myWorkHub.filterRole')}
+                  value={roleFilter}
+                  onChange={(e) => setParam('role', e.target.value || null)}
+                  className={`${selectClass} ml-auto`}
+                >
+                  <option value=''>{t('workspace.myWorkHub.allRoles')}</option>
+                  {roles.map((r) => (
+                    <option key={r} value={r}>
+                      {workRoleLabel(r, lang)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {showBibleTab && (
+              <SegTabs
+                aria-label={t('bible.productionBoard.workTypes')}
+                value={workKind}
+                onChange={(id) => setParam('kind', id === 'all' ? null : id)}
+                items={[
+                  { id: 'all', label: t('bible.productionBoard.allWork') },
+                  { id: 'bible', label: t('bible.productionBoard.bibleTab') },
+                  { id: 'chapter', label: t('bible.productionBoard.chapterWork') },
+                ]}
               />
             )}
-            {bibleQueries.some((query) => query.isLoading) ? (
-              <p role='status'>{t('workspace.myWorkHub.loading')}</p>
-            ) : (
-              <BibleArtistAssignments assignments={bibleAssignments} onChanged={refetchBible} />
-            )}
-          </Panel>
-        ) : (
-          <>
-            {viewMode === 'list' && !loading && !isError && scoped.length > 0 && (
-              <MyTodoStateBand
+            {!isBibleTab && !loading && !isError && scoped.length > 0 && (
+              <MyTodoStateTabs
                 counts={stateCounts}
                 selected={stateFilter}
-                onChange={(state) =>
-                  setSearchParams(
-                    (prev) => {
-                      const next = new URLSearchParams(prev);
-                      next.delete('bucket');
-                      if (state) next.set('state', state);
-                      else next.delete('state');
-                      return next;
-                    },
-                    { replace: true },
-                  )
-                }
+                onChange={(state) => setFilters({ bucket: null, state })}
               />
             )}
+          </>
+        }
+        main={
+          isBibleTab ? (
             <Panel
               icon={ClipboardList}
-              title={t('workspace.myWorkHub.todoTitle')}
+              title={t('bible.productionBoard.bibleTab')}
               headingLevel='h2'
-              count={loading || isError ? undefined : shown.length}
-              emphasis={shown.length > 0 ? 'attention' : 'default'}
-              actions={
-                <SegTabs
-                  aria-label={t('workspace.myTodos.view.label')}
-                  value={viewMode}
-                  onChange={(id) => setParam('view', id === 'board' ? 'board' : null)}
-                  items={[
-                    { id: 'list', label: t('workspace.myTodos.view.list') },
-                    { id: 'board', label: t('workspace.myTodos.view.board') },
-                  ]}
-                  data-testid='my-work-view'
+              count={bibleAssignments.length}
+            >
+              {bibleQueries.some((query) => query.isError) && (
+                <BlockError
+                  testId='my-bible-work-error'
+                  message={t('production.scriptBible.bibleError')}
+                  onRetry={refetchBible}
                 />
-              }
+              )}
+              {bibleQueries.some((query) => query.isLoading) ? (
+                <p role='status'>{t('workspace.myWorkHub.loading')}</p>
+              ) : (
+                <BibleArtistAssignments assignments={bibleAssignments} onChanged={refetchBible} />
+              )}
+            </Panel>
+          ) : (
+            <section
+              aria-label={t('workspace.myWorkHub.todoTitle')}
+              className='min-w-0'
               data-testid='my-work-list'
               aria-busy={loading || undefined}
             >
@@ -354,6 +382,7 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
                   showStudio={showStudio}
                   showRole={roles.length > 1}
                   groupByChapter
+                  flat
                   renderExtra={flaggedBadge}
                   focusKey={focusKey}
                   emptyTitle={
@@ -363,38 +392,43 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
                   }
                 />
               ) : null}
-            </Panel>
-          </>
-        )
-      }
-      aside={
-        hasAside && !isBibleTab ? (
-          <div className='space-y-4 lg:sticky lg:top-4'>
-            {accountLevel && (
-              <MyStudiosPanel
-                studios={studioSummaries}
-                loading={seriesQuery.isLoading || loading}
-                error={seriesQuery.isError ? t('workspace.myWorkHub.studiosLoadError') : null}
-                onRetry={() => void seriesQuery.refetch()}
-                selectedId={studioFilter}
-                onSelect={
-                  studioSummaries.length >= 2 ? (id) => setParam('studio', id || null) : undefined
-                }
-                totalOpen={roleScoped.length}
-              />
-            )}
-            {!loading && scoped.length > 0 && (
-              <MyDueSummary
-                todos={scoped}
-                selected={dueFilter}
-                onChange={(group) => setFilters({ due: group, day: null })}
-                selectedDay={dayFilter}
-                onSelectDay={(day) => setFilters({ day, due: null })}
-              />
-            )}
-          </div>
-        ) : undefined
-      }
-    />
+            </section>
+          )
+        }
+        aside={
+          hasAside && !isBibleTab ? (
+            <div className='flex-1 border-studio-line max-@5xl:border-t max-@5xl:pt-6 @5xl:border-l @5xl:pl-8'>
+              <div className='space-y-8 lg:sticky lg:top-4'>
+                {!loading && scoped.length > 0 && (
+                  <MyDueSummary
+                    todos={scoped}
+                    selected={dueFilter}
+                    onChange={(group) => setFilters({ due: group, day: null })}
+                    selectedDay={dayFilter}
+                    onSelectDay={(day) => setFilters({ day, due: null })}
+                    flat
+                  />
+                )}
+                {showStudios && (
+                  <MyStudiosPanel
+                    studios={studioSummaries}
+                    loading={seriesQuery.isLoading || loading}
+                    error={seriesQuery.isError ? t('workspace.myWorkHub.studiosLoadError') : null}
+                    onRetry={() => void seriesQuery.refetch()}
+                    selectedId={studioFilter}
+                    onSelect={
+                      studioSummaries.length >= 2
+                        ? (id) => setParam('studio', id || null)
+                        : undefined
+                    }
+                    totalOpen={roleScoped.length}
+                  />
+                )}
+              </div>
+            </div>
+          ) : undefined
+        }
+      />
+    </div>
   );
 };

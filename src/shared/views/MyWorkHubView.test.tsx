@@ -292,6 +292,29 @@ describe('MyWorkHubView', () => {
     expect(screen.getByTestId('my-studio-w2')).toHaveTextContent('1 việc mở');
   });
 
+  it('names the filtered studio, hides the studio list and links back to all studios', async () => {
+    vi.mocked(assignmentService.getMyWork).mockResolvedValue(studios);
+    renderHub('/my-work?studio=w2');
+    expect(await screen.findByTestId('my-todo-lot-c')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Moonlight');
+    expect(screen.queryByTestId('my-studios')).toBeNull();
+    fireEvent.click(screen.getByRole('link', { name: 'Tất cả studio' }));
+    expect(await screen.findByTestId('my-todo-lot-a')).toBeInTheDocument();
+    expect(screen.getByTestId('my-studios')).toBeInTheDocument();
+  });
+
+  it('shows the total on the "all" tab and switches to the board', async () => {
+    vi.mocked(assignmentService.getMyWork).mockResolvedValue(studios);
+    renderHub();
+    expect(await screen.findByTestId('my-todo-state-all')).toHaveTextContent('Tất cả4');
+    fireEvent.click(screen.getByTestId('my-todo-state-rework'));
+    expect(screen.queryByTestId('my-todo-lot-a')).toBeNull();
+    fireEvent.click(screen.getByTestId('my-todo-state-all'));
+    expect(screen.getByTestId('my-todo-lot-a')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Bảng' }));
+    expect(screen.getByTestId('my-work-board')).toBeInTheDocument();
+  });
+
   it('CTR-03: hides notifications and studios inside one studio', async () => {
     vi.mocked(assignmentService.getMyWork).mockResolvedValue(studios);
     renderHub('/workspaces/w1/my-work', { workspaceId: 'w1' });

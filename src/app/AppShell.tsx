@@ -460,6 +460,10 @@ export function AppShell({
     enabled: isAccountLevel,
     staleTime: 60 * 1000,
   });
+  // Tổng quan đang lọc một studio: thanh trên ghi rõ studio và có lối về mọi studio.
+  const myWorkStudio = /^\/my-work\/?$/.test(location.pathname)
+    ? accountStudios.find((ws) => ws.id === searchParams.get('studio'))
+    : undefined;
   const todoCounts = useMemo(() => {
     const byStudio = new Map<string, number>();
     const bySeries = new Map<string, number>();
@@ -929,7 +933,27 @@ export function AppShell({
                 <div className='h-5 w-px bg-studio-track mx-2.5' aria-hidden='true' />
               </div>
             )}
-            {isAccountLevel ? null : profileAppearance ? (
+            {isAccountLevel ? (
+              myWorkStudio && (
+                <nav
+                  className='flex min-w-0 items-center gap-3 text-sm'
+                  aria-label={t('workspace.myWorkHub.breadcrumb')}
+                >
+                  <Link
+                    to='/my-work'
+                    className='focus-ring font-medium text-studio-ink hover:text-studio-accent-text'
+                  >
+                    {t('workspace.myWorkHub.title')}
+                  </Link>
+                  <span className='text-studio-ink-subtle' aria-hidden='true'>
+                    /
+                  </span>
+                  <span className='truncate font-bold text-studio-accent-text' aria-current='page'>
+                    {myWorkStudio.name}
+                  </span>
+                </nav>
+              )
+            ) : profileAppearance ? (
               <nav className='profile-breadcrumb' aria-label={t('profile.accountBreadcrumb')}>
                 <StudioSwitcher
                   activeWorkspaceId={activeWorkspace?.id || workspaceId}

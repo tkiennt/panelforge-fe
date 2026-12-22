@@ -1436,9 +1436,23 @@
       "dayCount": "{count} việc đến hạn",
       "title": "Lịch",
       "soon": "Trong 7 ngày",
-      "later": "Sau đó"
+      "later": "Sau đó",
+      "dueScript": "Hạn nộp kịch bản",
+      "dueStage": "Hạn {stage}",
+      "onDay": "Ngày {date}",
+      "moreDue": "Còn {count} việc nữa đến hạn"
     },
-    "needsYou": "{count} việc cần bạn"
+    "needsYou": "{count} việc cần bạn",
+    "titleStudio": "Việc ở {name}",
+    "responsible": "Bạn phụ trách {work} cho {count} series.",
+    "breadcrumb": "Đang xem studio",
+    "responsibleWork": {
+      "WRITER": "kịch bản",
+      "ARTIST": "phần vẽ",
+      "LETTERER": "phần chữ",
+      "EDITOR": "phần duyệt",
+      "PRODUCER": "sản xuất"
+    }
   },
   "contributorSeries": {
     "turn": {
@@ -1558,7 +1572,9 @@
       "today": "Hôm nay",
       "week": "Trong 7 ngày",
       "later": "Sau đó",
-      "none": "Chưa có hạn"
+      "none": "Chưa có hạn",
+      "nearest": "Hạn gần nhất",
+      "noneFlat": "Chưa đặt hạn"
     },
     "state": {
       "rework": "Cần sửa",
@@ -1578,7 +1594,9 @@
       "review": "Duyệt",
       "view": "Xem",
       "openTranslation": "Mở bàn dịch",
-      "openBible": "Mở Bible"
+      "openBible": "Mở Bible",
+      "continueScript": "Viết tiếp",
+      "viewScript": "Xem kịch bản"
     },
     "bible": {
       "chip": "Bible",
@@ -1590,7 +1608,8 @@
         "GateBlock": "Bible chặn Gate 1"
       },
       "waitingChapters": "Chương chờ: {chapters}",
-      "reworkReason": "Lý do vẽ lại: {reason}"
+      "reworkReason": "Lý do vẽ lại: {reason}",
+      "foldedFlat": "Vẽ hoặc duyệt Bible ({count} việc)"
     },
     "deadline": {
       "none": "Chưa có hạn",
@@ -1609,7 +1628,7 @@
     "view": {
       "label": "Chế độ xem",
       "list": "Danh sách",
-      "board": "Kanban"
+      "board": "Bảng"
     },
     "progress": {
       "title": "Tiến độ việc đang giao",
@@ -1636,7 +1655,12 @@
     "taskCount": "{count} việc",
     "filter": {
       "label": "Lọc theo trạng thái",
-      "all": "Tất cả"
+      "all": "Tất cả",
+      "ready": "Có thể bắt đầu"
+    },
+    "script": {
+      "waitingReview": "Kịch bản đang chờ duyệt",
+      "inProgress": "Đang viết kịch bản"
     }
   },
   "editorOverview": {
