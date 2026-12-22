@@ -750,7 +750,7 @@ const PreviewGrid: React.FC<{
                   onClick={() => onPick?.(i)}
                   className={`relative w-full aspect-[1/1.414] bg-studio-paper-pure shadow-sm overflow-hidden cursor-pointer disabled:cursor-default transition ${
                     isPreview
-                      ? 'ring-2 ring-studio-success/30'
+                      ? 'ring-2 ring-studio-success'
                       : locked
                         ? 'ring-1 ring-studio-accent/60'
                         : 'ring-1 ring-black/5'

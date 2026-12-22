@@ -626,7 +626,7 @@ export const SuggestionCard: React.FC<Props> = ({
                   disabled={busy || !!acceptDisabledReason}
                   title={acceptDisabledReason || meta.applyNote}
                   onClick={() => onDecide('accept')}
-                  className='flex items-center gap-1 rounded border-[1.5px] border-studio-success/40 bg-studio-success px-3 py-1 text-xs font-semibold text-studio-paper-pure disabled:cursor-not-allowed disabled:opacity-40'
+                  className='flex items-center gap-1 rounded border-[1.5px] border-studio-success bg-studio-success px-3 py-1 text-xs font-semibold text-studio-paper-pure disabled:cursor-not-allowed disabled:opacity-40'
                 >
                   <Check size={13} /> {meta.applyLabel}
                 </button>
@@ -643,7 +643,7 @@ export const SuggestionCard: React.FC<Props> = ({
                 type='button'
                 disabled={busy}
                 onClick={() => setForm('reject')}
-                className='flex items-center gap-1 rounded border-[1.5px] border-studio-danger/40 px-3 py-1 text-xs font-semibold text-studio-danger hover:bg-studio-danger-soft disabled:opacity-50'
+                className='flex items-center gap-1 rounded border-[1.5px] border-studio-danger px-3 py-1 text-xs font-semibold text-studio-danger hover:bg-studio-danger-soft disabled:opacity-50'
               >
                 <X size={13} /> Reject
               </button>

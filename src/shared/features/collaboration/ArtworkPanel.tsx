@@ -862,16 +862,15 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
           const st = String(cr.status);
           const isHighlighted = highlightedChangeRequestId === cr.id;
 
-          let borderClass =
-            'border-2 border-studio-danger/40 bg-studio-danger/15 text-studio-danger';
+          let borderClass = 'border-2 border-studio-danger bg-studio-danger/15 text-studio-danger';
           let badgeBg = 'bg-studio-danger text-studio-paper-pure';
           if (st === 'Resolved' || st === 'Verified') {
-            borderClass = 'border-2 border-studio-success/40 bg-emerald-500/15 text-studio-success';
+            borderClass = 'border-2 border-studio-success bg-studio-success/15 text-studio-success';
             badgeBg = 'bg-studio-success text-studio-paper-pure';
           } else if (st === 'Rejected') {
             borderClass =
               'border-2 border-dashed border-studio-line-control bg-studio-ink-faint/15 text-studio-ink-muted';
-            badgeBg = 'bg-stone-600 text-white';
+            badgeBg = 'bg-studio-ink-muted text-studio-paper-pure';
           }
 
           const left = `${(box.x * 100).toFixed(2)}%`;

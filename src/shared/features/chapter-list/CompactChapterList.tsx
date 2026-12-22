@@ -46,7 +46,7 @@ const FILTER_TONES: Record<ChapterFilterTone, { idle: string; active: string }> 
   },
   emerald: {
     idle: 'border-studio-success/40 text-studio-success hover:bg-studio-mint-soft',
-    active: 'border-studio-success/40 bg-studio-success text-studio-paper-pure',
+    active: 'border-studio-success bg-studio-success text-studio-paper-pure',
   },
 };
 

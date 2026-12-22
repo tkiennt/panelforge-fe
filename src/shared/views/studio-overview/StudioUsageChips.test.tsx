@@ -37,7 +37,7 @@ describe('StudioUsageChips usage meters (#299)', () => {
     const warning = screen.getByTestId('studio-usage-near-limit');
     expect(warning.textContent).toContain('86%');
     expect(warning.textContent).toContain('97%');
-    expect(screen.getByTestId('studio-usage-storage').className).toContain('amber');
-    expect(screen.getByTestId('studio-usage-ai').className).toContain('rose');
+    expect(screen.getByTestId('studio-usage-storage').className).toContain('studio-warning');
+    expect(screen.getByTestId('studio-usage-ai').className).toContain('studio-danger');
   });
 });

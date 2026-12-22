@@ -2237,7 +2237,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                       title={`#${idx + 1}: ${cr.description} (${cr.status})`}
                       className={`absolute border-2 transition-all cursor-pointer z-20 flex items-start justify-between p-0.5 ${
                         isOp
-                          ? 'border-studio-danger/40 bg-studio-danger/20'
+                          ? 'border-studio-danger bg-studio-danger/20'
                           : isVer
                             ? 'border-studio-success/40 bg-studio-success/20'
                             : 'border-studio-warning bg-studio-warning/20'
