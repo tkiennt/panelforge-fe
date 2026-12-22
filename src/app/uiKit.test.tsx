@@ -47,6 +47,11 @@ describe('UI kit scope', () => {
     expect(kit()).toBe('v3');
   });
 
+  it('starts Studio in v3 when nothing was chosen', () => {
+    localStorage.removeItem(UI_KIT_STORAGE_KEY);
+    expect(initUiKit()).toBe('v3');
+  });
+
   it('uses the white sidebar by default in v3', () => {
     expect(getDefaultSidebarTheme()).toBe('paper');
   });
