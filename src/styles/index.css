@@ -1,6 +1,5 @@
 @import 'tailwindcss';
 @import './tokens/index.css';
-@import './modules/lucian/lucian-070.css';
 @import './modules/sidebar-theme.css';
 
 /* dark: chỉ bật khi chọn data-theme="dark" (cùng quy ước với studio-tokens.css), không theo chế độ tối của hệ điều hành */

@@ -143,9 +143,9 @@ export const Modal = forwardRef<HTMLDialogElement, ModalProps>(function Modal(
       className={cn(
         'pf-modal-dialog ux fixed inset-0 m-auto flex flex-col p-0',
         'border border-[var(--studio-line)] bg-[var(--studio-surface-3)] text-[var(--studio-ink)]',
-        'rounded-[var(--studio-radius-lg)] shadow-[var(--studio-shadow-3)]',
+        'rounded-[var(--studio-radius-lg)]',
         'max-h-[calc(100dvh-32px)] w-full overflow-hidden',
-        'backdrop:bg-[var(--studio-scrim)] backdrop:backdrop-blur-xs',
+        'backdrop:bg-[var(--studio-scrim)]',
         'backdrop:overscroll-contain overscroll-contain',
         layer === 'confirm' ? 'z-[calc(var(--studio-z-modal)+1)]' : 'z-[var(--studio-z-modal)]',
         sizeClasses[size],
@@ -154,7 +154,7 @@ export const Modal = forwardRef<HTMLDialogElement, ModalProps>(function Modal(
     >
       <header className='relative bg-head-wash border-b border-head-line px-6 py-5 pr-14'>
         <div className='flex flex-wrap items-center justify-between gap-x-3 gap-y-2'>
-          <h2 id={titleId} className='font-serif text-lg font-bold'>
+          <h2 id={titleId} className='text-lg font-semibold'>
             {title}
           </h2>
           {headerActions}

@@ -8,7 +8,7 @@ import { AdminUserTable } from './components/AdminUserTable';
 import { AdminAssignRoleModal } from './components/AdminAssignRoleModal';
 import { AdminCreateUserModal } from './components/AdminCreateUserModal';
 import {
-  SummaryBand, Badge, Button, Card, PageHeader, ToastPortal } from '@/shared/ui';
+  SummaryBand, Badge, Button, Card, PageHeader } from '@/shared/ui';
 import { StatBarChart } from '@/shared/ui/charts/StatBarChart';
 import { adminFieldClass, adminFocusRing, useAdminToast } from './components/adminUiStyles';
 import { SegTabs } from '@/shared/ui';
@@ -47,7 +47,7 @@ export const AdminUserManagementView: React.FC<{
   const [assigningUser, setAssigningUser] = useState<AdminUserItem | null>(null);
   const [creatingUser, setCreatingUser] = useState(false);
   const [selectedNewRoles, setSelectedNewRoles] = useState<string[]>(['Producer']);
-  const { toast, show: showToast, clear: clearToast } = useAdminToast(4000);
+  const { show: showToast } = useAdminToast();
 
   const { data, isLoading, isError, refetch, isFetching } = useQuery({
     queryKey: ['adminUsers', page, pageSize],
@@ -142,7 +142,6 @@ export const AdminUserManagementView: React.FC<{
 
   return (
     <>
-      <ToastPortal className='pf-admin' toast={toast} onClose={clearToast} />
 
       <PageHeader accentRule={false}
         title={t('admin.users.title')}

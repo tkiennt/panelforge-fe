@@ -45,7 +45,8 @@ const inferType = (title: string, description: string): ToastType => {
   if (/cảnh báo|warning|hết hạn|chưa thể|not yet/.test(content)) return 'warning';
   if (/đăng xuất|logout/.test(content)) return 'logout';
   if (/thông tin|info/.test(content)) return 'info';
-  return 'success';
+  // Không đoán được thì trung tính: tô xanh "thành công" cho một lỗi chưa rõ là sai nghiêm trọng hơn.
+  return 'neutral';
 };
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {

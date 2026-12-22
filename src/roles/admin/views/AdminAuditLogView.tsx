@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 import { formatActionLabel, formatEntityLabel, getActionTone } from '@/shared/utils/auditLogUtils';
 import {
-  Badge, Button, Modal, PageHeader, Pagination, TableStateRow, ToastPortal, SurfaceTone } from '@/shared/ui';
+  Badge, Button, Modal, PageHeader, Pagination, TableStateRow, SurfaceTone } from '@/shared/ui';
 import { adminFieldClass, adminTable, useAdminToast } from './components/adminUiStyles';
 
 const ENTITY_OPTIONS = [
@@ -69,7 +69,7 @@ export const AdminAuditLogView: React.FC<{ initialUserEmail?: string }> = ({
   const [pageSize, setPageSize] = useState(25);
 
   const [inspectLog, setInspectLog] = useState<AuditLogDto | null>(null);
-  const { toast, show: showToast, clear: clearToast } = useAdminToast();
+  const { show: showToast } = useAdminToast();
 
   const requestId = useRef(0);
   const buildFilterParams = useCallback((): AuditLogFilterParams | null => {
@@ -219,7 +219,6 @@ export const AdminAuditLogView: React.FC<{ initialUserEmail?: string }> = ({
 
   return (
     <>
-      <ToastPortal className='pf-admin' toast={toast} onClose={clearToast} />
 
       <PageHeader accentRule={false}
         title={t('admin.auditLog.title')}

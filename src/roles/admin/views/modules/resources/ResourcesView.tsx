@@ -9,7 +9,7 @@ import { StorageReconcileCard } from '../StorageReconcileCard';
 import { HBarList, Panel } from '@/shared/ui/dashboard';
 import { Pagination, SegTabs, useClientPagination } from '@/shared/ui';
 import {
-  SummaryBand, Badge, Button, PageHeader, TableStateRow, ToastPortal } from '@/shared/ui';
+  SummaryBand, Badge, Button, PageHeader, TableStateRow } from '@/shared/ui';
 import {
   adminFieldClass,
   adminFocusRing,
@@ -41,7 +41,7 @@ export const ResourcesView: React.FC<{ onOpenStudio?: (id: string) => void }> = 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
-  const { toast, show: showToast, clear: clearToast } = useAdminToast();
+  const { show: showToast } = useAdminToast();
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -99,7 +99,6 @@ export const ResourcesView: React.FC<{ onOpenStudio?: (id: string) => void }> = 
 
   return (
     <>
-      <ToastPortal className='pf-admin' toast={toast} onClose={clearToast} />
       <PageHeader accentRule={false}
         title={t('admin.resources.title')}
         actions={

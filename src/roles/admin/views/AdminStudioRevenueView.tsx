@@ -11,7 +11,7 @@ import {
 import { EmptyState, Pagination, useClientPagination } from '@/shared/ui';
 import { StatBarChart } from '@/shared/ui/charts/StatBarChart';
 import { DashboardErrorState } from '@/shared/ui/dashboard';
-import { SummaryBand, Button, Card, PageHeader, ToastPortal } from '@/shared/ui';
+import { SummaryBand, Button, Card, PageHeader } from '@/shared/ui';
 import { adminFieldClass, adminTable, useAdminToast } from './components/adminUiStyles';
 import { useTranslation } from '@/lib/i18n';
 
@@ -125,7 +125,7 @@ const StudioLanguageCard: React.FC<{ studio: AdminStudioRevenueRowDto; onClose: 
 
 export const AdminStudioRevenueView: React.FC = () => {
   const { t } = useTranslation();
-  const { toast, show: showToast, clear: clearToast } = useAdminToast();
+  const { show: showToast } = useAdminToast();
   const [month, setMonth] = useState(defaultMonth);
   const [ownerId, setOwnerId] = useState('');
   const [data, setData] = useState<AdminStudioRevenueResponseDto | null>(null);
@@ -209,7 +209,6 @@ export const AdminStudioRevenueView: React.FC = () => {
 
   return (
     <div className='space-y-6'>
-      <ToastPortal className='pf-admin' toast={toast} onClose={clearToast} />
       <PageHeader
         accentRule={false}
         title={t('admin.studioRevenue.title')}

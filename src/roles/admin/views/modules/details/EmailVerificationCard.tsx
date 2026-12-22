@@ -4,7 +4,7 @@ import { MailCheck, Send } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { adminDetailService, type AdminUserDetailDto } from '@/services/adminDetail.service';
 import {
-  Button, Card, Field, Modal, ToastPortal } from '@/shared/ui';
+  Button, Card, Field, Modal } from '@/shared/ui';
 import { adminFieldClass, useAdminToast } from '../../components/adminUiStyles';
 
 const REASON_MAX = 500;
@@ -16,7 +16,7 @@ const REASON_MAX = 500;
 export const EmailVerificationCard: React.FC<{ user: AdminUserDetailDto }> = ({ user }) => {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const { toast, show: showToast, clear: clearToast } = useAdminToast();
+  const { show: showToast } = useAdminToast();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [reason, setReason] = useState('');
   const [touched, setTouched] = useState(false);
@@ -63,7 +63,6 @@ export const EmailVerificationCard: React.FC<{ user: AdminUserDetailDto }> = ({ 
 
   return (
     <>
-      <ToastPortal className='pf-admin' toast={toast} onClose={clearToast} />
       <Card radius='2xl'
         title={t('admin.details.user.emailUnverifiedTitle')}
         className='border-amber-200 bg-amber-50/60'

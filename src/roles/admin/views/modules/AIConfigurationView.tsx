@@ -5,7 +5,7 @@ import {
 import { AI_IMAGE_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
 import { useTranslation } from '@/lib/i18n';
 import { SegTabs } from '@/shared/ui';
-import { Button, PageHeader, ToastPortal } from '@/shared/ui';
+import { Button, PageHeader } from '@/shared/ui';
 import { useAdminToast } from '../components/adminUiStyles';
 import { AiProvidersPanel, type ShowToast } from './ai-config/AiProvidersPanel';
 import { AiRoutesPanel } from './ai-config/AiRoutesPanel';
@@ -74,7 +74,7 @@ export const AIConfigurationView: React.FC<{
       ? view
       : 'credentials'
     : local;
-  const { toast, show: showToast, clear: clearToast } = useAdminToast();
+  const { show: showToast } = useAdminToast();
   const [reloadKey, setReloadKey] = useState(0);
 
   const tabs: { id: SubTab; label: string }[] = [
@@ -85,7 +85,6 @@ export const AIConfigurationView: React.FC<{
 
   return (
     <>
-      <ToastPortal className='pf-admin' toast={toast} onClose={clearToast} />
       <PageHeader accentRule={false}
         title={
           onView

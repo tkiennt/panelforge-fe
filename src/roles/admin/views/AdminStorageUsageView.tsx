@@ -5,7 +5,7 @@ import { quotaService } from '@/services/quota.service';
 import { ConfirmDialog, EmptyState, Pagination, useClientPagination } from '@/shared/ui';
 import { DashboardErrorState } from '@/shared/ui/dashboard';
 import {
-  SummaryBand, Button, Card, PageHeader, ToastPortal } from '@/shared/ui';
+  SummaryBand, Button, Card, PageHeader } from '@/shared/ui';
 import { adminTable, useAdminToast } from './components/adminUiStyles';
 import { useTranslation } from '@/lib/i18n';
 
@@ -20,7 +20,7 @@ function formatBytes(bytes: number): string {
 
 export const AdminStorageUsageView: React.FC = () => {
   const { t } = useTranslation();
-  const { toast, show: showToast, clear: clearToast } = useAdminToast();
+  const { show: showToast } = useAdminToast();
   const [data, setData] = useState<StorageUsageDto | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -91,7 +91,6 @@ export const AdminStorageUsageView: React.FC = () => {
 
   return (
     <div className='space-y-6'>
-      <ToastPortal className='pf-admin' toast={toast} onClose={clearToast} />
       <PageHeader accentRule={false}
         title={t('admin.storageUsage.title')}
         actions={

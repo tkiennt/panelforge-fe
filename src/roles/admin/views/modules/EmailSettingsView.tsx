@@ -5,7 +5,7 @@ import {
   adminService, EMAIL_LOGS_QUERY_KEY, EmailDeliveryError, type AdminEmailSettingsDto, type UpdateEmailSettingsRequest, } from '@/services/admin.service';
 import { useTranslation } from '@/lib/i18n';
 import {
-  Badge, Button, Card, Field, PageHeader, ToastPortal } from '@/shared/ui';
+  Badge, Button, Card, Field, PageHeader } from '@/shared/ui';
 import { adminFieldClass, useAdminToast } from '../components/adminUiStyles';
 import { EMAIL_SETTINGS_HISTORY_KEY, EmailSettingsHistoryCard } from './EmailSettingsHistoryCard';
 import { EmailTemplatesCard } from './EmailTemplatesCard';
@@ -37,7 +37,7 @@ const toDraft = (s?: AdminEmailSettingsDto): Draft => ({
 export const EmailSettingsView: React.FC<{ onLogs?: () => void }> = ({ onLogs }) => {
   const { t, lang } = useTranslation();
   const queryClient = useQueryClient();
-  const { toast, show: showToast, clear: clearToast } = useAdminToast(5000);
+  const { show: showToast } = useAdminToast();
   const dateTime = useMemo(
     () => new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' }),
     [lang],
@@ -114,7 +114,6 @@ export const EmailSettingsView: React.FC<{ onLogs?: () => void }> = ({ onLogs })
 
   return (
     <div className='space-y-6'>
-      <ToastPortal className='pf-admin' toast={toast} onClose={clearToast} />
       <PageHeader accentRule={false}
         title={t('admin.emailSettings.title')}
         actions={

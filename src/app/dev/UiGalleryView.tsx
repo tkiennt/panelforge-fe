@@ -37,7 +37,6 @@ import {
   Textarea,
   Toast,
   ToastStack,
-  ToastPortal,
   type ToastType,
 } from '@/shared/ui';
 import { GalleryDashboard } from './GalleryDashboard';
@@ -156,7 +155,7 @@ function GalleryFields() {
 
 function GalleryFeedback() {
   const [dismissed, setDismissed] = useState<string[]>([]);
-  const [toastType, setToastType] = useState<'stack' | 'portal' | null>(null);
+  const [toastType, setToastType] = useState<'stack' | null>(null);
   const dismiss = (id: string) => setDismissed((previous) => [...previous, id]);
   const toastTypes: ToastType[] = [...alertTones, 'error', 'logout'];
   return (
@@ -206,7 +205,7 @@ function GalleryFeedback() {
         <Skeleton className='h-5 w-1/2' />
         <Skeleton className='h-12 w-full' />
       </GallerySection>
-      <GallerySection title='Toast, ToastStack and ToastPortal'>
+      <GallerySection title='Toast and ToastStack'>
         <div className='grid gap-3 md:grid-cols-2'>
           {toastTypes
             .filter((type) => !dismissed.includes(`toast-${type}`))
@@ -230,9 +229,6 @@ function GalleryFeedback() {
           <Button variant='secondary' onClick={() => setToastType('stack')}>
             Open toast stack
           </Button>
-          <Button variant='secondary' onClick={() => setToastType('portal')}>
-            Open toast portal
-          </Button>
         </div>
         <ToastStack
           closeLabel='Dismiss'
@@ -250,10 +246,6 @@ function GalleryFeedback() {
                 ]
               : []
           }
-        />
-        <ToastPortal
-          onClose={() => setToastType(null)}
-          toast={toastType === 'portal' ? { type: 'warning', message: 'Review the draft' } : null}
         />
       </GallerySection>
     </>
