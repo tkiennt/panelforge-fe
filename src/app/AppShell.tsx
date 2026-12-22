@@ -57,7 +57,7 @@ import { useMyTodos } from '@/shared/features/my-todos/useMyTodos';
 import { bibleService } from '@/services/bible.service';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { SERIES_QUERY_KEYS } from '@/hooks/queries/useSeries';
-import { useIsPersonalWorkspace } from '@/hooks/queries/useWorkspaces';
+import { useAccountSeries, useIsPersonalWorkspace } from '@/hooks/queries/useWorkspaces';
 import { getProducerBreadcrumb } from './producerBreadcrumb';
 import { AppShellSidebar } from './AppShellSidebar';
 import { isSidebarTheme, SIDEBAR_ID, SIDEBAR_THEMES } from './sidebarTheme';
@@ -71,7 +71,7 @@ import {
 import { NotificationBell } from '@/shared/features/collaboration/NotificationBell';
 import { SidebarDrawer } from '@/shared/components/SidebarDrawer';
 import { getRoleDefaultPath } from '@/roles/roles';
-import { isPersonalWorkspace, isWriterSomewhere, isWriterWorkspace } from '@/types/workspace';
+import { isPersonalWorkspace, isWriterSomewhere, hasNonWriterWork } from '@/types/workspace';
 import { buildNav, isNavRole, markActiveNavItem, type NavSeriesRef } from './nav/buildNav';
 import { LanguageSwitcher, useTranslation } from '@/lib/i18n';
 import { notificationService } from '@/services/notification.service';
@@ -459,6 +459,7 @@ export function AppShell({
     enabled: isAccountLevel,
     staleTime: 60 * 1000,
   });
+  const { data: accountSeries = [] } = useAccountSeries(isAccountLevel);
   // Tổng quan đang lọc một studio: thanh trên ghi rõ studio và có lối về mọi studio.
   const myWorkStudio = /^\/my-work\/?$/.test(location.pathname)
     ? accountStudios.find((ws) => ws.id === searchParams.get('studio'))
@@ -499,10 +500,7 @@ export function AppShell({
             count: countsReady ? todoCounts.byStudio.get(ws.id) : undefined,
           })),
         writer: isWriterSomewhere(accountStudios)
-          ? {
-              withOtherRoles:
-                !accountStudios.every(isWriterWorkspace) || todos.some((x) => x.role !== 'WRITER'),
-            }
+          ? { withOtherRoles: hasNonWriterWork(accountStudios, accountSeries, todos) }
           : undefined,
         counts: {
           writerWork: countsReady ? todos.filter((x) => x.role === 'WRITER').length : undefined,

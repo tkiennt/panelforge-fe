@@ -2711,6 +2711,7 @@
     "search": "Tìm theo tên hoặc studio",
     "searchIn": "Tìm trong {group}",
     "loading": "Đang tải series…",
+    "seriesLoadError": "Không tải được danh sách series",
     "loadError": "Không tải được không gian làm việc của bạn",
     "collabError": "Không tải được trạng thái hợp tác",
     "noMatch": "Không có series nào khớp.",

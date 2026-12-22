@@ -238,7 +238,9 @@ export const WriterSeriesSection: React.FC<{
           rows={ownRows}
           loading={Boolean(personalWorkspaceId) && ownQuery.isLoading}
           error={
-            ownQuery.isError && !ownQuery.data ? t('workspace.writerDashboard.loadError') : null
+            ownQuery.isError && !ownQuery.data
+              ? t('workspace.writerDashboard.seriesLoadError')
+              : null
           }
           onRetry={() => void ownQuery.refetch()}
           empty={
@@ -268,7 +270,7 @@ export const WriterSeriesSection: React.FC<{
           title={t('workspace.writerDashboard.atStudio')}
           rows={studioRows}
           loading={mySeriesLoading}
-          error={mySeriesError ? t('workspace.writerDashboard.loadError') : null}
+          error={mySeriesError ? t('workspace.writerDashboard.seriesLoadError') : null}
           onRetry={onRetryMySeries}
           empty={t('workspace.writerDashboard.emptyStudio')}
         />

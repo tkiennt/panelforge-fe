@@ -171,10 +171,9 @@ const ChapterProductionView = lazy(() =>
   })),
 );
 
-import { useQuery } from '@tanstack/react-query';
-import { useAccountWorkspaces } from '@/hooks/queries/useWorkspaces';
-import { isWriterWorkspace } from '@/types/workspace';
-import { seriesService } from '@/services/series.service';
+import { useAccountSeries, useAccountWorkspaces } from '@/hooks/queries/useWorkspaces';
+import { useMyTodos } from '@/shared/features/my-todos/useMyTodos';
+import { hasNonWriterWork } from '@/types/workspace';
 const StudioOverviewView = lazy(() =>
   import('@/shared/views/StudioOverviewView').then((m) => ({ default: m.StudioOverviewView })),
 );
@@ -323,16 +322,19 @@ const WriterDashboardView = lazy(() =>
 const AccountMyWork: React.FC = () => {
   const { search } = useLocation();
   const workspaces = useAccountWorkspaces();
-  const series = useQuery({
-    queryKey: ['me', 'series', null],
-    queryFn: () => seriesService.getMySeries(),
-    staleTime: 60 * 1000,
-  });
-  if (workspaces.isLoading || series.isLoading) return <RouteFallback />;
+  const series = useAccountSeries();
+  const work = useMyTodos();
+  if (workspaces.isLoading || series.isLoading || work.isLoading) return <RouteFallback />;
   const onlyWriter =
     Boolean(workspaces.data?.length && series.data) &&
-    workspaces.data!.every(isWriterWorkspace) &&
-    series.data!.every((s) => s.myRole.toUpperCase() === 'WRITER');
+    !work.isError &&
+    !hasNonWriterWork(workspaces.data!, series.data!, work.todos);
+  // Dữ liệu cũ đang tải lại (vừa nhận thêm vai) thì chờ, đừng chuyển nhầm.
+  if (
+    onlyWriter &&
+    [workspaces, series, work.workQuery, work.editionQuery].some((query) => query.isFetching)
+  )
+    return <RouteFallback />;
   return onlyWriter ? <Navigate to={`/writer${search}`} replace /> : <MyWorkHubView />;
 };
 /** "Việc của tôi" mở trong khung studio, lọc sẵn studio đang xem. */

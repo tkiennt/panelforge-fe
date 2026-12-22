@@ -39,11 +39,12 @@ const lot = (id: string, role: string, chapterNumber: number, status = 'InProgre
 const work = (lots: any[]) =>
   [{ workspaceId: 'w1', workspaceName: 'Moonlight', lots, reviewQueue: [] }] as any;
 
-const renderView = (path = '/writer') =>
+const renderView = (
+  path = '/writer',
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+) =>
   render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
+    <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[path]}>
         <Routes>
           <Route path='/writer' element={<WriterDashboardView />} />
@@ -101,5 +102,33 @@ describe('WriterDashboardView', () => {
     ]);
     renderView();
     expect(await screen.findByText('my-work')).toBeTruthy();
+  });
+
+  it('dữ liệu cũ nói chưa phải Writer thì chờ tải lại, không đẩy sang /my-work', async () => {
+    const client = new QueryClient();
+    client.setQueryData(
+      ['workspaces', 'mine', 'strict'],
+      [{ id: 'w1', isOwner: false, currentUserRole: 'Artist' }],
+      { updatedAt: 1 },
+    );
+    renderView('/writer', client);
+    expect(await screen.findByTestId('writer-series')).toBeTruthy();
+    expect(screen.queryByText('my-work')).toBeNull();
+  });
+
+  it('chương đang chờ duyệt không đẩy chương đang viết khỏi các dòng đầu', async () => {
+    vi.mocked(assignmentService.getMyWork).mockResolvedValue(
+      work([
+        ...Array.from({ length: 9 }, (_, i) => ({
+          ...lot(`r${i}`, 'WRITER', i + 10, 'Submitted'),
+          dueDate: '2026-01-01T00:00:00Z',
+        })),
+        lot('draft', 'WRITER', 3),
+      ]),
+    );
+    renderView();
+    expect(
+      await within(screen.getByTestId('writer-work')).findByText(/Chương 3(?!\d)/),
+    ).toBeTruthy();
   });
 });

@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { seriesService } from '@/services/series.service';
 import { workspaceService, CreateWorkspaceRequest } from '@/services/workspace.service';
 
 export const WORKSPACE_QUERY_KEYS = {
@@ -21,6 +22,16 @@ export function useAccountWorkspaces() {
   return useQuery({
     queryKey: ['workspaces', 'mine', 'strict'],
     queryFn: () => workspaceService.fetchMyWorkspaces(),
+    staleTime: 60 * 1000,
+  });
+}
+
+/** Series của tôi ở mọi workspace. */
+export function useAccountSeries(enabled = true) {
+  return useQuery({
+    queryKey: ['me', 'series', null],
+    queryFn: () => seriesService.getMySeries(),
+    enabled,
     staleTime: 60 * 1000,
   });
 }

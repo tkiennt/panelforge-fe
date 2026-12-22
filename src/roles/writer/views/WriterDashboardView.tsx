@@ -1,10 +1,8 @@
 import React, { useState } from 'react';
 import { Navigate, useSearchParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
 import { X } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { useAccountWorkspaces } from '@/hooks/queries/useWorkspaces';
-import { seriesService } from '@/services/series.service';
+import { useAccountSeries, useAccountWorkspaces } from '@/hooks/queries/useWorkspaces';
 import { isPersonalWorkspace, isWriterSomewhere } from '@/types/workspace';
 import {
   countTodoStates,
@@ -26,8 +24,9 @@ import { WriterSeriesSection } from '../components/dashboard/WriterSeriesSection
 
 const INITIAL_TODOS = 8;
 
-/** Hạn gần trước; cùng hạn thì việc cần sửa rồi việc đang viết. */
+/** Việc đang chờ người khác xuống cuối; còn lại hạn gần trước, rồi việc cần sửa, việc đang viết. */
 const byUrgency = (a: MyTodo, b: MyTodo) =>
+  Number(todoState(a) === 'waiting') - Number(todoState(b) === 'waiting') ||
   (a.dueDate ?? '9999').localeCompare(b.dueDate ?? '9999') ||
   Number(b.bucket === 'rework') - Number(a.bucket === 'rework') ||
   Number(Boolean(b.isInProgress)) - Number(Boolean(a.isInProgress));
@@ -40,14 +39,12 @@ export const WriterDashboardView: React.FC = () => {
   const [expanded, setExpanded] = useState(false);
 
   const workspacesQuery = useAccountWorkspaces();
-  const seriesQuery = useQuery({
-    queryKey: ['me', 'series', null],
-    queryFn: () => seriesService.getMySeries(),
-    staleTime: 60 * 1000,
-  });
+  const seriesQuery = useAccountSeries();
   const { todos: allTodos, workQuery } = useMyTodos();
 
-  if (workspacesQuery.data && !isWriterSomewhere(workspacesQuery.data))
+  const isWriter = isWriterSomewhere(workspacesQuery.data ?? []);
+  // Dữ liệu cũ đang tải lại (vừa mở không gian viết) thì chờ, đừng chuyển nhầm.
+  if (workspacesQuery.data && !isWriter && !workspacesQuery.isFetching)
     return <Navigate to={`/my-work?${searchParams}`} replace />;
 
   const studioId = searchParams.get('studio') ?? '';
@@ -90,7 +87,7 @@ export const WriterDashboardView: React.FC = () => {
           </div>
         }
         turn={
-          workspacesQuery.data ? (
+          workspacesQuery.data && isWriter ? (
             <WriterSeriesSection
               personalWorkspaceId={workspacesQuery.data.find(isPersonalWorkspace)?.id ?? null}
               mySeries={seriesQuery.data ?? []}

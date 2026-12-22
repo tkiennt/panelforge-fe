@@ -2711,6 +2711,7 @@
     "search": "Search by title or studio",
     "searchIn": "Search in {group}",
     "loading": "Loading series…",
+    "seriesLoadError": "Could not load the series list",
     "loadError": "Could not load your workspaces",
     "collabError": "Could not load collaboration status",
     "noMatch": "No matching series.",
