@@ -1196,7 +1196,7 @@
     "saved": "Saved plan {name}.",
     "openStudio": {
       "title": "Open Studio plans",
-      "hint": "Shown on the Pricing page. Buying or claiming one grants Studio creation, up to the studio count of the highest plan owned. A 0 VND plan is the Free plan, claimable once per account.",
+      "hint": "Shown on the Pricing page. Buying one grants Studio creation, up to the studio count of the highest plan owned.",
       "add": "Add open Studio plan",
       "empty": "No open Studio plans yet",
       "emptyHint": "The Pricing page shows 'not on sale' until a plan is active."
@@ -1213,7 +1213,6 @@
     "free": "Free",
     "kind": "Plan type",
     "kindLocked": "The plan type can't change after creation.",
-    "priceRangeFree": "0 VND (Free) or from {min} to {max}",
     "maxStudios": "Max Studios",
     "maxStudiosHint": "Owning several plans gives the highest count, not the sum.",
     "maxStudiosInvalid": "Studio count must be 1 to {max}."

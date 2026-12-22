@@ -349,10 +349,10 @@ function extractError(error: any, defaultMsg: string): string {
 
 /** Gói mở Studio (spec D11) cho Admin: giá hiện hành (null = chưa bán) và số lượt đã mua. */
 
-/** OPS-43: gói mở Studio (có thể 0đ, kèm số Studio) hoặc gói mua thêm token AI + dung lượng. */
+/** OPS-43: gói mở Studio (kèm số Studio) hoặc gói mua thêm token AI + dung lượng. */
 export type StudioPlanKind = 'OpenStudio' | 'TopUp';
 
-/** Gói Studio (D13) cho màn Admin: cả gói đã ẩn, kèm số lượt mua (gồm lượt nhận gói Miễn phí). */
+/** Gói Studio (D13) cho màn Admin: cả gói đã ẩn, kèm số lượt mua (gồm lượt nhận gói Miễn phí cũ). */
 export interface AdminStudioPlanDto {
   id: string;
   kind: StudioPlanKind;
