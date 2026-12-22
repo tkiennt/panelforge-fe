@@ -130,7 +130,6 @@
       "PlotFact": "Plot Facts"
     },
     "ageAll": "All ages",
-    "defaultGenre": "Manga",
     "producerLine": "Producer: {name}",
     "approvedByLine": "Approved by {name}"
   },

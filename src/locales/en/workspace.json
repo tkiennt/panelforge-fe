@@ -1078,6 +1078,7 @@
   "seriesModals": {
     "formatMangaB5": "Manga B5",
     "formatWebtoon": "Webtoon",
+    "genreUnset": "Not set",
     "genreAction": "Action",
     "genreFantasy": "Fantasy",
     "genreMystery": "Mystery",
@@ -2669,7 +2670,14 @@
     "badge": "Writing space",
     "title": "My writing space",
     "desc": "Write series, story, Bible and script on your own. When ready, propose a collaboration to a Studio.",
-    "newSeries": "New series",
+    "newSeries": "Create series",
+    "createSeries": {
+      "name": "Series name",
+      "namePlaceholder": "e.g. Moonlight Street",
+      "nameRequired": "Enter a series name.",
+      "synopsis": "Synopsis (optional)",
+      "created": "Series created"
+    },
     "seriesTitle": "My series",
     "emptyTitle": "No series yet",
     "emptyDesc": "Create your first series to start writing.",

@@ -520,7 +520,7 @@ export interface EditSeriesModalProps {
   onFormatChange: (v: string) => void;
   direction: number;
   onDirectionChange: (v: number) => void;
-  /** Series đã có chương thì không đổi hướng đọc. */
+  /** BE quyết định: Series đã có chương; Series nhập từ Writer thì khi có chương vào sản xuất. */
   directionLocked?: boolean;
   readerLayout?: ReaderLayout;
   onReaderLayoutChange?: (v: ReaderLayout) => void;
@@ -681,6 +681,7 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
                 onChange={(e) => onGenreChange(e.target.value)}
                 className='w-full px-3 py-2 bg-studio-paper-warm border border-studio-line-soft rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:border-studio-accent'
               >
+                {!genre && <option value=''>{t('workspace.seriesModals.genreUnset')}</option>}
                 <option value='Action / Sci-Fi'>{t('workspace.seriesModals.genreAction')}</option>
                 <option value='Fantasy / Isekai'>{t('workspace.seriesModals.genreFantasy')}</option>
                 <option value='Mystery / Detective'>

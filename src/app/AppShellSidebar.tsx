@@ -900,8 +900,8 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
                         {s.title}
                       </span>
                       <span className='block truncate pf-sb-muted text-xs tabular-nums'>
-                        {s.genre || 'Manga'} · {s.chaptersCount || 0}{' '}
-                        {t('navigation.sidebar.chaptersCount', 'chương')}
+                        {s.genre && `${s.genre} · `}
+                        {s.chaptersCount || 0} {t('navigation.sidebar.chaptersCount', 'chương')}
                       </span>
                     </span>
                     {isSelected && (

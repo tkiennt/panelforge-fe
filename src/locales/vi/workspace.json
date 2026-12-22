@@ -1078,6 +1078,7 @@
   "seriesModals": {
     "formatMangaB5": "Manga khổ B5",
     "formatWebtoon": "Webtoon",
+    "genreUnset": "Chưa chọn",
     "genreAction": "Hành động",
     "genreFantasy": "Giả tưởng",
     "genreMystery": "Trinh thám",
@@ -2669,7 +2670,14 @@
     "badge": "Viết riêng",
     "title": "Không gian viết riêng",
     "desc": "Viết Series, cốt truyện, Bible và kịch bản một mình. Khi sẵn sàng, đề nghị hợp tác với một Studio.",
-    "newSeries": "Tạo Series",
+    "newSeries": "Tạo series",
+    "createSeries": {
+      "name": "Tên series",
+      "namePlaceholder": "vd: Ánh trăng cuối phố",
+      "nameRequired": "Nhập tên series.",
+      "synopsis": "Tóm tắt (không bắt buộc)",
+      "created": "Đã tạo series"
+    },
     "seriesTitle": "Series của tôi",
     "emptyTitle": "Chưa có Series nào",
     "emptyDesc": "Tạo Series đầu tiên để bắt đầu viết.",
