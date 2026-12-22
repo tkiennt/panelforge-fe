@@ -1,5 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { ToastProvider } from '@/shared/context/ToastContext';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { EmailSettingsView } from './EmailSettingsView';
@@ -61,7 +62,9 @@ const renderView = () =>
     <QueryClientProvider
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
-      <EmailSettingsView />
+      <ToastProvider>
+        <EmailSettingsView />
+      </ToastProvider>
     </QueryClientProvider>,
   );
 
