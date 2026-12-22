@@ -105,7 +105,7 @@ export const MyTodoList: React.FC<MyTodoListProps> = ({
                 {items.length}
               </span>
             </h3>
-            <ul className='divide-y divide-studio-line-soft overflow-hidden rounded-xl border border-studio-line-soft bg-studio-paper-pure'>
+            <ul className='-mx-4 divide-y divide-studio-line-soft border-t border-studio-line-soft'>
               {displayItems.map(({ primary: todo, extras }) => {
                 if (foldBibleItems && todo.kind === 'bible') {
                   if (todo.key !== firstBibleKey) return null;

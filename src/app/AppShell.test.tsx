@@ -215,9 +215,9 @@ describe('AppShell Component', () => {
     expect(within(sidebar).queryByText('SẢN XUẤT CHƯƠNG')).not.toBeInTheDocument();
     expect(within(sidebar).queryByText('QUẢN LÝ SERIES')).not.toBeInTheDocument();
     expect(within(sidebar).queryByText('Kiểm tra & Hiệu đính')).not.toBeInTheDocument();
-    // E04: TÀI NGUYÊN SERIES có Tổng quan series · Series Bible · Nhân sự
+    // RDS-V02: ê-kíp mở bằng popup trên thanh tiêu đề Series, sidebar không còn mục Nhân sự.
     expect(within(sidebar).getByText('Tổng quan series')).toBeInTheDocument();
-    expect(within(sidebar).getByText('Nhân sự')).toBeInTheDocument();
+    expect(within(sidebar).queryByText('Nhân sự')).not.toBeInTheDocument();
     expect(within(sidebar).queryByText('Việc đang làm')).not.toBeInTheDocument();
     // K1: Editor có "Việc của tôi" như mọi vai, mở màn Cần duyệt trong ngữ cảnh series.
     expect(within(sidebar).getByRole('link', { name: 'Việc của tôi' })).toHaveAttribute(
@@ -449,16 +449,17 @@ describe('AppShell Component', () => {
 
     // Header Admin Portal giống Publisher Portal
     expect(screen.getByTestId('admin-portal-header')).toHaveTextContent('Cổng quản trị');
-    // Đủ các mục quản trị, mục đang mở được đánh dấu
-    for (const label of [
-      'Bảng điều khiển',
-      'Người dùng & Studio',
-      'Doanh thu',
-      'AI',
-      'Hệ thống',
-      'Giám sát',
+    // Plan 27 §4a: mỗi nhóm một mục; các màn trong nhóm là tab ở đầu trang.
+    const sidebar = screen.getByTestId('app-shell-sidebar');
+    for (const [name, href] of [
+      ['Bảng điều khiển', '#/admin'],
+      ['Người dùng & Studio', '#/admin/users'],
+      ['Doanh thu', '#/admin/transactions'],
+      ['AI', '#/admin/ai/providers'],
+      ['Hệ thống', '#/admin/storage'],
+      ['Giám sát', '#/admin/health'],
     ]) {
-      expect(screen.getAllByText(label).length).toBeGreaterThan(0);
+      expect(within(sidebar).getByRole('link', { name })).toHaveAttribute('href', href);
     }
     expect(screen.queryByText('Thống kê độc giả')).not.toBeInTheDocument();
     expect(screen.queryByText('Studio Workspaces')).not.toBeInTheDocument();
@@ -526,7 +527,7 @@ describe('AppShell Component', () => {
   });
 
   it.each(['WRITER', 'ARTIST', 'LETTERER'] as const)(
-    'breadcrumb %s hiển thị tab Bảng việc cùng chương đang mở',
+    'breadcrumb %s link tab Lưới chương cũ hiện Bảng việc cùng chương đang mở',
     (role) => {
       renderInRouter(
         {
@@ -1136,7 +1137,7 @@ describe('AppShell Component', () => {
     expect(
       within(sidebar).getByRole('link', { name: 'Tổng quan series' }).getAttribute('href'),
     ).toContain('/workspaces/ws-1/series/ser-1/overview');
-    expect(within(sidebar).getByText('Nhân sự')).toBeInTheDocument();
+    expect(within(sidebar).queryByText('Nhân sự')).not.toBeInTheDocument();
     expect(within(sidebar).queryByText('Tiền sản xuất')).not.toBeInTheDocument();
   });
 

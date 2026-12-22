@@ -12,7 +12,7 @@ describe('SummaryBand', () => {
     render(<SummaryBand aria-label='Tóm tắt' items={items} />);
     expect(screen.getByRole('region', { name: 'Tóm tắt' })).toBeInTheDocument();
     expect(screen.queryByRole('button')).toBeNull();
-    expect(screen.getByTestId('cell-b')).toHaveClass('opacity-60');
+    expect(screen.getByTestId('cell-b')).toHaveClass('opacity-75');
   });
 
   it('makes cells toggle buttons and marks the selected one', () => {

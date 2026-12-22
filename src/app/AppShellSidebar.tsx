@@ -341,7 +341,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
     if (!tile?.animate || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     tile.animate([{ transform: 'scale(.6) rotate(-20deg)' }, { transform: 'none' }], {
       duration: 450,
-      easing: 'cubic-bezier(.34,1.45,.64,1)',
+      easing: 'cubic-bezier(.2,.8,.2,1)',
     });
   }, [seriesId]);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
@@ -1425,7 +1425,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
                 aria-label={`${currentUser.name} — ${profileSettingsLabel}`}
                 className='flex-1 flex items-center gap-2.5 p-1 rounded-lg text-left min-w-0 pf-sb-action cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-orange-500'
               >
-                <SidebarUserAvatar user={currentUser} className='bg-[#EA580C] font-semibold' />
+                <SidebarUserAvatar user={currentUser} className='bg-[#C2410C] font-semibold' />
                 <div className='flex flex-col min-w-0'>
                   <span className='pf-sb-text text-xs font-semibold truncate leading-tight'>
                     {currentUser.name}
