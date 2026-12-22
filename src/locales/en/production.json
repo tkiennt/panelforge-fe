@@ -1737,7 +1737,7 @@
       "defaultMemberTitle": "Member",
       "closeLabel": "Close modal",
       "closeAlertLabel": "Dismiss alert",
-      "memberCount": "{count} members",
+      "memberCount": "{count} members in this series",
       "personCount": "{count} people",
       "loadingCandidates": "Loading candidates...",
       "manageWorkspaceMembers": "Manage Workspace Members →",
@@ -1758,8 +1758,8 @@
       "updateRoleErrorTitle": "Unable to update role",
       "memberRoleLabel": "Change role in this series",
       "removeErrorTitle": "Unable to remove member from series",
-      "modalTitle": "Series production team",
-      "modalSubtitle": "Series: {seriesTitle}",
+      "modalTitle": "Series crew",
+      "modalSubtitle": "Series roles are separate from Studio roles.",
       "candidatePoolTitle": "Workspace members",
       "candidatePoolSubtitle": "Select role and add directly to Series",
       "candidatePoolSearch": "Search members...",
@@ -1782,7 +1782,11 @@
       "producerLockTooltip": "Producer is a default admin member (cannot be edited or removed)",
       "removeMemberTooltip": "Remove member",
       "footerStatus": "Participating: {seriesCount}",
-      "footerClose": "Close"
+      "footerClose": "Close",
+      "addPeople": "Add people",
+      "doneAdding": "Done",
+      "you": "You",
+      "clearSearch": "Clear search"
     },
     "seriesBurndown": {
       "today": "Today",
@@ -3874,13 +3878,14 @@
       }
     },
     "bible": {
-      "title": "Bible",
-      "note": "{locked}/{entries} entries canon locked",
+      "title": "Series Bible",
+      "note": "{locked} of {entries} entries locked as Canon",
       "draft": "Draft",
       "review": "In review",
       "rework": "Rework",
       "canon": "Canon",
-      "byEra": "Canon by era"
+      "byEra": "Canon by era",
+      "openState": "{state}: {count}"
     },
     "stageLoads": {
       "open": "Open",
@@ -3892,7 +3897,7 @@
       "chapter": "By chapter",
       "remaining": "Outstanding"
     },
-    "createChapterBtn": "Chapter",
+    "createChapterBtn": "Add chapter",
     "workBoard": "Task board",
     "publishedChapters": "{count} published chapters",
     "inProgressChapters": "{count} in progress",
@@ -4044,6 +4049,39 @@
         "approvedWaitingHandoff": "Producer approved, awaiting handoff",
         "handedOff": "Handed off"
       }
+    },
+    "chapters": {
+      "title": "Chapters",
+      "empty": "No chapters yet. Create the first one to get started.",
+      "untitled": "Untitled",
+      "number": "Chapter {number}",
+      "noArc": "No arc",
+      "col": {
+        "number": "Chapter",
+        "title": "Title",
+        "arc": "Arc",
+        "script": "Script",
+        "pages": "Pages",
+        "status": "Status",
+        "open": "Open chapter"
+      },
+      "script": {
+        "draft": "Draft",
+        "inReview": "Submitted",
+        "frozen": "Locked"
+      },
+      "pagesOfTarget": "{count} of {target} pages",
+      "phase": {
+        "preProduction": "Pre-production",
+        "production": "In production",
+        "postProduction": "Acceptance",
+        "published": "Published"
+      },
+      "bibleRemaining": "Bible: {count} left to lock",
+      "bibleReady": "Bible ready",
+      "pagesFinished": "{done}/{total} pages finished",
+      "progressTitle": "Production progress",
+      "chapterCount": "{count} chapters"
     }
   },
   "stageStepper": {

@@ -939,7 +939,7 @@
     "createChapter1Btn": "Create chapter 1",
     "create": {
       "openBtn": "New chapter",
-      "modalTitle": "Create a new chapter",
+      "modalTitle": "Add chapter",
       "close": "Close",
       "numberLabel": "Chapter number",
       "titleLabel": "Chapter title",
@@ -960,7 +960,12 @@
       "successTitle": "Chapter created",
       "successDesc": "Created Chapter {number} for the series.",
       "errorTitle": "Failed to create chapter",
-      "errorFallback": "Could not create a new chapter."
+      "errorFallback": "Could not create a new chapter.",
+      "numberHint": "Decimals such as 7.5 are allowed.",
+      "arcLabel": "Arc",
+      "arcHint": "Leave empty if the chapter sits outside any arc.",
+      "arcFailedTitle": "Arc not assigned",
+      "arcFailedDesc": "The chapter was created. Assign its arc in the Story tab."
     },
     "renumber": {
       "button": "Change chapter number",

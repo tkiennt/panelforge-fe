@@ -939,10 +939,10 @@
     "createChapter1Btn": "Tạo Chương 1",
     "create": {
       "openBtn": "Tạo chương mới",
-      "modalTitle": "Tạo chương mới",
+      "modalTitle": "Thêm chương",
       "close": "Đóng",
-      "numberLabel": "Số thứ tự chương",
-      "titleLabel": "Tiêu đề chương",
+      "numberLabel": "Số chương",
+      "titleLabel": "Tên chương",
       "titlePlaceholder": "vd: Khởi đầu mới, Đêm tuyết Shibuya",
       "outlineLabel": "Đề cương chương",
       "outlinePlaceholder": "vd: Cuộc chạm trán tại cổng thành",
@@ -960,7 +960,12 @@
       "successTitle": "Đã tạo chương",
       "successDesc": "Đã tạo Chương {number} cho series.",
       "errorTitle": "Lỗi tạo chương",
-      "errorFallback": "Không thể tạo chương mới."
+      "errorFallback": "Không thể tạo chương mới.",
+      "numberHint": "Có thể dùng số lẻ như 7.5.",
+      "arcLabel": "Arc",
+      "arcHint": "Bỏ trống nếu chương nằm ngoài arc.",
+      "arcFailedTitle": "Chưa xếp được arc",
+      "arcFailedDesc": "Chương đã tạo. Xếp arc lại ở tab Cốt truyện."
     },
     "renumber": {
       "button": "Đổi số chương",

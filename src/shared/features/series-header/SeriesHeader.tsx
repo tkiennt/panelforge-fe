@@ -4,6 +4,11 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Handshake, PenLine, Users } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { seriesService } from '@/services/series.service';
+import { scriptPoolService } from '@/services/scriptPool.service';
+import {
+  isVerticalScroll,
+  toReadingDirection,
+} from '@/shared/features/chapter-reader/readingDirection';
 import { buildSeriesPath } from '@/app/routePaths';
 import { Badge, Button, PageHeader, Tabs } from '@/shared/ui';
 import { SeriesCrewDialog } from '@/shared/features/series-crew/SeriesCrewDialog';
@@ -59,6 +64,12 @@ export const SeriesHeader: React.FC<{ role: string }> = ({ role }) => {
   });
 
   const tabs = seriesHeaderTabs(role, isPersonal);
+  const { data: pool } = useQuery({
+    queryKey: ['script-pool', seriesId],
+    queryFn: () => scriptPoolService.get(seriesId),
+    enabled: Boolean(seriesId) && tabs.includes('script-pool'),
+  });
+  const poolCount = pool?.chapters.length ?? 0;
   // COL-16: Producer sửa ở Tổng quan studio; Writer có `canEditBasics` sửa tên, mô tả, bìa ở đây.
   const canEditBasics = Boolean(series?.canEditBasics) && role !== 'PRODUCER';
   const activeTab = tabs.find((tab) => pathname === buildSeriesPath(workspaceId, seriesId, tab));
@@ -74,6 +85,30 @@ export const SeriesHeader: React.FC<{ role: string }> = ({ role }) => {
       { replace: true },
     );
 
+  // Dòng dưới tên: nguyên tác (COL-07), thể loại, hướng đọc, số chương.
+  const meta: React.ReactNode[] = series
+    ? [
+        series.ownershipMode === 'CoProduced' && series.originAuthorName && (
+          <span key='origin' data-testid='series-origin-author'>
+            {t('navigation.seriesHeader.originAuthor', { name: series.originAuthorName })}
+          </span>
+        ),
+        series.genre,
+        series.readerLayout &&
+          t(
+            `navigation.seriesHeader.reading.${
+              isVerticalScroll(series.readerLayout)
+                ? 'VerticalScroll'
+                : toReadingDirection(series.readingDirection)
+            }`,
+          ),
+        typeof series.chaptersCount === 'number' &&
+          t('navigation.seriesHeader.chapters', { count: series.chaptersCount }),
+      ]
+        .filter(Boolean)
+        .flatMap((part, index) => (index > 0 ? [' · ', part] : [part]))
+    : [];
+
   const memberCount = members?.length ?? 0;
 
   return (
@@ -81,13 +116,8 @@ export const SeriesHeader: React.FC<{ role: string }> = ({ role }) => {
       <div className='px-7 pt-5 max-md:px-4 max-md:pt-4' data-testid='series-header'>
         <PageHeader
           title={series?.title ?? ''}
-          description={
-            series?.ownershipMode === 'CoProduced' && series.originAuthorName ? (
-              <span data-testid='series-origin-author'>
-                {t('navigation.seriesHeader.originAuthor', { name: series.originAuthorName })}
-              </span>
-            ) : undefined
-          }
+          eyebrow={t('navigation.seriesHeader.eyebrow')}
+          description={meta.length > 0 ? meta : undefined}
           actions={
             <div className='flex flex-wrap items-center gap-2'>
               {canEditBasics && series && (
@@ -139,6 +169,7 @@ export const SeriesHeader: React.FC<{ role: string }> = ({ role }) => {
           items={tabs.map((tab) => ({
             id: tab,
             label: t(TAB_LABEL_KEY[tab]),
+            count: tab === 'script-pool' && poolCount > 0 ? poolCount : undefined,
             testId: `series-header-tab-${tab}`,
           }))}
         />

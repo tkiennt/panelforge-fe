@@ -1737,7 +1737,7 @@
       "defaultMemberTitle": "Thành viên",
       "closeLabel": "Đóng modal",
       "closeAlertLabel": "Đóng thông báo",
-      "memberCount": "{count} thành viên",
+      "memberCount": "{count} thành viên trong Series",
       "personCount": "{count} người",
       "loadingCandidates": "Đang nạp danh sách nhân sự...",
       "manageWorkspaceMembers": "Quản lý thành viên Workspace →",
@@ -1758,8 +1758,8 @@
       "updateRoleErrorTitle": "Không thể đổi vai trò",
       "memberRoleLabel": "Đổi vai trò trong bộ truyện",
       "removeErrorTitle": "Không thể xoá thành viên khỏi bộ truyện",
-      "modalTitle": "Đội ngũ sản xuất Series",
-      "modalSubtitle": "Bộ truyện: {seriesTitle}",
+      "modalTitle": "Ê-kíp Series",
+      "modalSubtitle": "Vai trong Series độc lập với vai ở Studio.",
       "candidatePoolTitle": "Thành viên Workspace",
       "candidatePoolSubtitle": "Chọn vai trò và thêm trực tiếp vào Series",
       "candidatePoolSearch": "Tìm thành viên...",
@@ -1782,7 +1782,11 @@
       "producerLockTooltip": "Producer là thành viên quản trị mặc định (không thể sửa hoặc xoá)",
       "removeMemberTooltip": "Xoá thành viên",
       "footerStatus": "Đang tham gia: {seriesCount}",
-      "footerClose": "Đóng"
+      "footerClose": "Đóng",
+      "addPeople": "Thêm người",
+      "doneAdding": "Xong",
+      "you": "Bạn",
+      "clearSearch": "Xoá tìm kiếm"
     },
     "seriesBurndown": {
       "today": "Hôm nay",
@@ -3874,13 +3878,14 @@
       }
     },
     "bible": {
-      "title": "Bible",
-      "note": "{locked}/{entries} mục đã khóa Canon",
+      "title": "Series Bible",
+      "note": "{locked} trên {entries} mục đã khoá Canon",
       "draft": "Bản nháp",
       "review": "Chờ duyệt",
       "rework": "Cần sửa",
       "canon": "Canon",
-      "byEra": "Canon theo Era"
+      "byEra": "Canon theo Era",
+      "openState": "{state}: {count}"
     },
     "stageLoads": {
       "open": "Đang xử lý",
@@ -3892,7 +3897,7 @@
       "chapter": "Theo chương",
       "remaining": "Việc còn lại"
     },
-    "createChapterBtn": "Chương",
+    "createChapterBtn": "Thêm chương",
     "workBoard": "Bảng việc",
     "publishedChapters": "{count} chương đã phát hành",
     "inProgressChapters": "{count} đang làm",
@@ -4044,6 +4049,39 @@
         "approvedWaitingHandoff": "Producer đã chốt, chờ bàn giao",
         "handedOff": "Đã bàn giao"
       }
+    },
+    "chapters": {
+      "title": "Chương",
+      "empty": "Chưa có chương nào. Tạo chương đầu tiên để bắt đầu.",
+      "untitled": "Chưa đặt tên",
+      "number": "Chương {number}",
+      "noArc": "Ngoài arc",
+      "col": {
+        "number": "Chương",
+        "title": "Tên",
+        "arc": "Arc",
+        "script": "Kịch bản",
+        "pages": "Trang",
+        "status": "Trạng thái",
+        "open": "Mở chương"
+      },
+      "script": {
+        "draft": "Nháp",
+        "inReview": "Đã gửi",
+        "frozen": "Đã khoá"
+      },
+      "pagesOfTarget": "{count} trên {target} trang",
+      "phase": {
+        "preProduction": "Tiền kỳ",
+        "production": "Đang sản xuất",
+        "postProduction": "Nghiệm thu",
+        "published": "Đã phát hành"
+      },
+      "bibleRemaining": "Bible: còn {count} mục cần chốt",
+      "bibleReady": "Bible đã đủ",
+      "pagesFinished": "Xong hết {done}/{total} trang",
+      "progressTitle": "Tiến độ sản xuất",
+      "chapterCount": "{count} chương"
     }
   },
   "stageStepper": {

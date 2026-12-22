@@ -16,6 +16,7 @@ import {
   type ScriptRowStatus,
 } from './scriptListModel';
 import { CreateChapterModal, type CreateChapterHandler } from './CreateChapterModal';
+import type { StoryArcDto } from '@/services/story.service';
 import { RenumberChapterModal } from './RenumberChapterModal';
 
 export interface ScriptChapterListProps {
@@ -29,6 +30,8 @@ export interface ScriptChapterListProps {
   /** Producer và Writer của Series (X1): bật nút và hộp thoại tạo chương. */
   canCreateChapter?: boolean;
   onCreateChapter?: CreateChapterHandler;
+  /** Arc cho hộp Thêm chương. */
+  arcs?: Pick<StoryArcDto, 'id' | 'title' | 'status'>[];
   /** RDS-V20: có thì Producer/Writer của Series (canCreateChapter) đổi số chương PreProduction. */
   onChapterRenumbered?: (chapter: ChapterDto) => void;
   onShowToast?: (title: string, desc: string) => void;
@@ -58,6 +61,7 @@ export const ScriptChapterList: React.FC<ScriptChapterListProps> = ({
   onReadChapter,
   canCreateChapter = false,
   onCreateChapter,
+  arcs,
   onChapterRenumbered,
   onShowToast,
   presentationMode = 'editor',
@@ -244,6 +248,7 @@ export const ScriptChapterList: React.FC<ScriptChapterListProps> = ({
             chapters.length > 0 ? Math.max(...chapters.map((c) => c.chapterNumber || 0)) + 1 : 1
           }
           onCreateChapter={onCreateChapter}
+          arcs={arcs}
           onShowToast={onShowToast}
         />
       )}

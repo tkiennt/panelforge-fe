@@ -1,5 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Button, Field, Input, Modal } from '@/shared/ui';
+import { Check } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { Button, Field, Input, Modal, Textarea } from '@/shared/ui';
+import type { StoryArcDto } from '@/services/story.service';
 import type { CreateChapterRequest } from '@/services/chapter.service';
 import {
   DEFAULT_TARGET_PAGE_COUNT,
@@ -8,26 +11,27 @@ import {
 } from './scriptListModel';
 import { useTranslation } from '@/lib/i18n';
 
-export type CreateChapterHandler = (data: CreateChapterRequest) => Promise<void>;
+export type CreateChapterHandler = (data: CreateChapterRequest, arcIds?: string[]) => Promise<void>;
 
 interface CreateChapterModalProps {
   isOpen: boolean;
   onClose: () => void;
   nextChapterNumber: number;
   onCreateChapter: CreateChapterHandler;
+  /** Có thì hiện chọn Arc; arc đã đóng bị ẩn. Bỏ trống là chương ngoài arc. */
+  arcs?: Pick<StoryArcDto, 'id' | 'title' | 'status'>[];
   onShowToast?: (title: string, desc: string) => void;
 }
-
-const inputClass =
-  'w-full rounded-xl border border-studio-line-soft bg-studio-paper-pure px-3 py-2 text-xs text-studio-ink outline-none focus:border-studio-accent-dark';
 
 export const CreateChapterModal: React.FC<CreateChapterModalProps> = ({
   isOpen,
   onClose,
   nextChapterNumber,
   onCreateChapter,
+  arcs: allArcs = [],
   onShowToast,
 }) => {
+  const arcs = allArcs.filter((arc) => arc.status !== 'Closed');
   const { t: tf } = useTranslation('features');
   const t = (key: string, params?: Record<string, string | number>) =>
     tf(`scriptList.create.${key}`, params);
@@ -39,6 +43,7 @@ export const CreateChapterModal: React.FC<CreateChapterModalProps> = ({
   const [targetReleaseDate, setTargetReleaseDate] = useState('');
   const [targetPageCount, setTargetPageCount] = useState(String(DEFAULT_TARGET_PAGE_COUNT));
   const [targetPageError, setTargetPageError] = useState<string | null>(null);
+  const [arcIds, setArcIds] = useState<string[]>([]);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -50,6 +55,7 @@ export const CreateChapterModal: React.FC<CreateChapterModalProps> = ({
     setTargetReleaseDate('');
     setTargetPageCount(String(DEFAULT_TARGET_PAGE_COUNT));
     setTargetPageError(null);
+    setArcIds([]);
   }, [isOpen, nextChapterNumber]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -67,13 +73,16 @@ export const CreateChapterModal: React.FC<CreateChapterModalProps> = ({
     setTargetPageError(null);
     setSubmitting(true);
     try {
-      await onCreateChapter({
-        chapterNumber: number,
-        title: title.trim() || null,
-        outline: outline.trim() || null,
-        targetReleaseDate: targetReleaseDate || null,
-        targetPageCount: target,
-      });
+      await onCreateChapter(
+        {
+          chapterNumber: number,
+          title: title.trim() || null,
+          outline: outline.trim() || null,
+          targetReleaseDate: targetReleaseDate || null,
+          targetPageCount: target,
+        },
+        arcIds,
+      );
       onClose();
       onShowToast?.(t('successTitle'), t('successDesc', { number }));
     } catch (err: any) {
@@ -92,7 +101,7 @@ export const CreateChapterModal: React.FC<CreateChapterModalProps> = ({
       title={t('modalTitle')}
       footer={
         <>
-          <Button type='button' size='sm' variant='ghost' onClick={onClose}>
+          <Button type='button' size='sm' variant='secondary' onClick={onClose}>
             {t('cancel')}
           </Button>
           <Button
@@ -108,7 +117,12 @@ export const CreateChapterModal: React.FC<CreateChapterModalProps> = ({
       }
     >
       <form id='script-list-create-chapter-form' onSubmit={handleSubmit} className='space-y-4'>
-        <Field label={t('numberLabel')} required error={numberError ?? undefined}>
+        <Field
+          label={t('numberLabel')}
+          required
+          hint={numberError ? undefined : t('numberHint')}
+          error={numberError ?? undefined}
+        >
           <Input
             type='text'
             inputMode='decimal'
@@ -122,16 +136,48 @@ export const CreateChapterModal: React.FC<CreateChapterModalProps> = ({
             className='font-mono'
           />
         </Field>
-        <label className='block text-xs font-bold text-studio-ink'>
-          <span className='mb-1 block'>{t('titleLabel')}</span>
-          <input
+        <Field label={t('titleLabel')}>
+          <Input
             type='text'
             placeholder={t('titlePlaceholder')}
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            className={inputClass}
           />
-        </label>
+        </Field>
+        {arcs.length > 0 && (
+          <fieldset>
+            <legend className='mb-1.5 text-xs font-semibold text-studio-ink'>
+              {t('arcLabel')}
+            </legend>
+            <div className='flex flex-wrap gap-2'>
+              {arcs.map((arc) => {
+                const selected = arcIds.includes(arc.id);
+                return (
+                  <button
+                    key={arc.id}
+                    type='button'
+                    aria-pressed={selected}
+                    onClick={() =>
+                      setArcIds((prev) =>
+                        selected ? prev.filter((id) => id !== arc.id) : [...prev, arc.id],
+                      )
+                    }
+                    className={cn(
+                      'focus-ring inline-flex min-h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold',
+                      selected
+                        ? 'border-studio-accent bg-studio-accent-soft text-studio-accent-text'
+                        : 'border-studio-line bg-studio-raised text-studio-ink-muted hover:bg-studio-hover',
+                    )}
+                  >
+                    {selected && <Check className='size-3.5' aria-hidden='true' />}
+                    {arc.title}
+                  </button>
+                );
+              })}
+            </div>
+            <p className='mt-1.5 text-xs text-studio-ink-subtle'>{t('arcHint')}</p>
+          </fieldset>
+        )}
         <Field
           label={t('targetPagesLabel')}
           required
@@ -153,25 +199,21 @@ export const CreateChapterModal: React.FC<CreateChapterModalProps> = ({
             className='font-mono'
           />
         </Field>
-        <label className='block text-xs font-bold text-studio-ink'>
-          <span className='mb-1 block'>{t('outlineLabel')}</span>
-          <textarea
+        <Field label={t('outlineLabel')}>
+          <Textarea
             rows={3}
             placeholder={t('outlinePlaceholder')}
             value={outline}
             onChange={(e) => setOutline(e.target.value)}
-            className={`${inputClass} resize-none`}
           />
-        </label>
-        <label className='block text-xs font-bold text-studio-ink'>
-          <span className='mb-1 block'>{t('targetDateLabel')}</span>
-          <input
+        </Field>
+        <Field label={t('targetDateLabel')}>
+          <Input
             type='date'
             value={targetReleaseDate}
             onChange={(e) => setTargetReleaseDate(e.target.value)}
-            className={`${inputClass} font-mono`}
           />
-        </label>
+        </Field>
       </form>
     </Modal>
   );

@@ -1,6 +1,8 @@
 import React, { useState, useMemo, useEffect, useCallback, useSyncExternalStore } from 'react';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import { storyService } from '@/services/story.service';
+import { useCreateChapterInArcs } from '@/shared/features/script-list/useCreateChapterInArcs';
 import { useTranslation } from '@/lib/i18n';
 import { Plus, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { PageHeader } from '@/shared/ui/Surface';
@@ -78,6 +80,12 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
 
   // Modal states
   const [createChapterOpen, setCreateChapterOpen] = useState(false);
+  const createChapterInArcs = useCreateChapterInArcs();
+  const { data: storyOutline } = useQuery({
+    queryKey: ['story-outline', seriesId],
+    queryFn: () => storyService.outline(seriesId),
+    enabled: createChapterOpen && Boolean(seriesId),
+  });
   const [railPref, setRailPref] = useState(() => localStorage.getItem(RAIL_OPEN_KEY) !== 'false');
   const [gridRailOpen, setGridRailOpen] = useState(false);
   const midScreen = useSyncExternalStore(subscribeMidScreen, isMidScreen);
@@ -412,8 +420,9 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
           isOpen={createChapterOpen}
           onClose={() => setCreateChapterOpen(false)}
           nextChapterNumber={1}
-          onCreateChapter={async (data) =>
-            handleChapterCreated(await chapterService.createChapter(seriesId, data))
+          arcs={storyOutline?.arcs}
+          onCreateChapter={async (data, arcIds) =>
+            handleChapterCreated(await createChapterInArcs(seriesId, data, arcIds))
           }
           onShowToast={onShowToast}
         />
@@ -659,8 +668,9 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
         isOpen={createChapterOpen}
         onClose={() => setCreateChapterOpen(false)}
         nextChapterNumber={nextChapterNumber}
-        onCreateChapter={async (data) =>
-          handleChapterCreated(await chapterService.createChapter(seriesId, data))
+        arcs={storyOutline?.arcs}
+        onCreateChapter={async (data, arcIds) =>
+          handleChapterCreated(await createChapterInArcs(seriesId, data, arcIds))
         }
         onShowToast={onShowToast}
       />

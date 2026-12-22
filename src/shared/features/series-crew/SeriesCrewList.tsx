@@ -10,6 +10,8 @@ import { Button } from '@/shared/ui/Button';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { Card } from '@/shared/ui';
 import { AvatarInitials } from '@/shared/ui/dashboard';
+import { getStoredCurrentUserId } from '@/types/workspace';
+import { CrewRow, crewListClass } from './CrewRow';
 
 export interface SeriesCrewColumn {
   key: string;
@@ -96,6 +98,28 @@ export const SeriesCrewList: React.FC<SeriesCrewListProps> = ({
       />
     );
   }
+
+  if (columns.length === 0)
+    return (
+      <ul className={crewListClass}>
+        {members.map((m) => (
+          <CrewRow
+            key={m.userId}
+            id={m.userId}
+            name={m.fullName}
+            detail={m.email}
+            avatarUrl={m.avatarUrl}
+            tag={
+              m.userId === getStoredCurrentUserId()
+                ? t('production.producer.seriesMembersModal.you')
+                : undefined
+            }
+          >
+            <span className='text-sm text-studio-ink-muted'>{roleLabel(m.seriesRole)}</span>
+          </CrewRow>
+        ))}
+      </ul>
+    );
 
   return (
     <Card className='overflow-hidden p-0'>

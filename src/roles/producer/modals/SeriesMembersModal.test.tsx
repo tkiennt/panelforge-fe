@@ -8,6 +8,7 @@ import { workspaceService } from '@/services/workspace.service';
 vi.mock('@/services/series.service', () => ({
   seriesService: {
     getSeriesMembers: vi.fn(),
+    getSeriesCandidates: vi.fn(),
     addSeriesMember: vi.fn(),
     updateSeriesMember: vi.fn(),
     removeSeriesMember: vi.fn(),
@@ -34,6 +35,8 @@ vi.mock('@/shared/context/ToastContext', () => ({
     showToast: vi.fn(),
   }),
 }));
+
+const openCandidates = async () => fireEvent.click(await screen.findByTestId('crew-toggle-add'));
 
 describe('SeriesMembersModal - Phân quyền và gán nhân sự 2 cấp', () => {
   const mockSeriesMembers = [
@@ -74,6 +77,20 @@ describe('SeriesMembersModal - Phân quyền và gán nhân sự 2 cấp', () =>
     vi.clearAllMocks();
     vi.mocked(seriesService.getSeriesMembers).mockResolvedValue([...mockSeriesMembers]);
     vi.mocked(workspaceService.getMembers).mockResolvedValue([...mockWorkspaceMembers]);
+    // API ứng viên: thành viên Studio đang hoạt động, kèm cờ đã ở trong Series.
+    vi.mocked(seriesService.getSeriesCandidates).mockImplementation(async (seriesId) => {
+      const crew = await seriesService.getSeriesMembers('ws-1', seriesId);
+      const studio = await workspaceService.getMembers('ws-1');
+      return studio
+        .filter((m) => m.status === 'Active')
+        .map((m) => ({
+          userId: m.userId,
+          fullName: m.fullName,
+          email: m.email,
+          workspaceRole: m.role,
+          isAlreadyMember: crew.some((c) => c.userId === m.userId),
+        })) as never;
+    });
     vi.mocked(seriesService.addSeriesMember).mockResolvedValue({
       id: 'sm-2',
       seriesId: 'series-123',
@@ -167,6 +184,7 @@ describe('SeriesMembersModal - Phân quyền và gán nhân sự 2 cấp', () =>
         onClose={vi.fn()}
       />,
     );
+    await openCandidates();
 
     await waitFor(() => {
       expect(screen.getByText('Tatsuki Fujimoto')).toBeInTheDocument();
@@ -198,13 +216,14 @@ describe('SeriesMembersModal - Phân quyền và gán nhân sự 2 cấp', () =>
         onClose={vi.fn()}
       />,
     );
+    await openCandidates();
 
     const roleSelect = (await screen.findByTestId(
       'candidate-role-user-writer-2',
     )) as HTMLSelectElement;
     expect(roleSelect.value).toBe('Writer');
 
-    const addBtn = screen.getByRole('button', { name: /Thêm thành viên/i });
+    const addBtn = screen.getByRole('button', { name: /^Thêm/ });
     fireEvent.click(addBtn);
 
     await waitFor(() => {
@@ -225,6 +244,7 @@ describe('SeriesMembersModal - Phân quyền và gán nhân sự 2 cấp', () =>
         onClose={vi.fn()}
       />,
     );
+    await openCandidates();
 
     await waitFor(() => {
       expect(screen.getByText(/1 người/i)).toBeInTheDocument();
@@ -244,13 +264,14 @@ describe('SeriesMembersModal - Phân quyền và gán nhân sự 2 cấp', () =>
         onClose={vi.fn()}
       />,
     );
+    await openCandidates();
 
     await waitFor(() => {
       expect(screen.getByText('Aka Akasaka')).toBeInTheDocument();
       expect(screen.getByText('Tatsuki Fujimoto')).toBeInTheDocument();
     });
 
-    const addBtn = screen.getByRole('button', { name: /Thêm thành viên/i });
+    const addBtn = screen.getByRole('button', { name: /^Thêm/ });
     fireEvent.click(addBtn);
 
     await waitFor(() => {
@@ -317,8 +338,7 @@ describe('SeriesMembersModal - Phân quyền và gán nhân sự 2 cấp', () =>
       expect(screen.getByText('Makoto Shinkai')).toBeInTheDocument();
     });
 
-    // Makoto Shinkai có badge Quản trị và lock icon
-    expect(screen.getByText('Quản trị')).toBeInTheDocument();
+    // Vai Producer chỉ là chữ, kèm lý do không đổi được
     expect(
       screen.getByTitle('Producer là thành viên quản trị mặc định (không thể sửa hoặc xoá)'),
     ).toBeInTheDocument();
@@ -377,6 +397,7 @@ describe('SeriesMembersModal - Phân quyền và gán nhân sự 2 cấp', () =>
         onClose={vi.fn()}
       />,
     );
+    await openCandidates();
 
     await waitFor(() => {
       expect(

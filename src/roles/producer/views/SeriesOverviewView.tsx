@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useCallback } from 'react';
 import { chapterReadinessQueryKey, taskGridQueryKey } from '@/shared/lib/chapterQueryKeys';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useQueries, type UseQueryResult } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
 import {
@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { Card } from '@/shared/ui/Surface';
 import { Button } from '@/shared/ui/Button';
-import { Skeleton } from '@/shared/ui';
+import { ButtonLink, EmptyState, SectionHeader, Skeleton } from '@/shared/ui';
 import { DashboardErrorState } from '@/shared/ui/dashboard/DashboardErrorState';
 import { SummaryBand, type SummaryBandItem } from '@/shared/ui/dashboard/SummaryBand';
 import { PhaseBar } from '@/shared/ui/dashboard/PhaseBar';
@@ -42,6 +42,7 @@ import {
 import { assignmentService } from '@/services/assignment.service';
 import { monetizationService } from '@/services/payment.service';
 import { pipelineService } from '@/services/pipeline.service';
+import { storyService } from '@/services/story.service';
 import { reviewReasons } from '@/shared/lib/reviewReasons';
 import {
   computeProducerChaptersList,
@@ -61,10 +62,12 @@ import {
 } from '../lib/seriesOverview';
 import { computeAttentionKpis } from '../lib/studioOverview';
 import { CreateChapterModal } from '@/shared/features/script-list/CreateChapterModal';
+import { useCreateChapterInArcs } from '@/shared/features/script-list/useCreateChapterInArcs';
 import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
-import { ChapterPhaseTabs } from './series-overview/ChapterPhaseTabs';
+import { SeriesChapterTable } from './series-overview/SeriesChapterTable';
 import { SeriesBiblePanel } from './series-overview/SeriesBiblePanel';
 import { SeriesInsightsPanel } from './series-overview/SeriesInsightsPanel';
+import { SeriesPhaseCounts } from './series-overview/SeriesPhaseCounts';
 import { StageLoadChart } from './series-overview/StageLoadChart';
 import { NeedsYouPanel, type NeedsYouSourceError } from '@/shared/features/needs-you/NeedsYouPanel';
 import { StageGateMarker } from '@/shared/features/production/StageGateMarker';
@@ -189,6 +192,7 @@ export const SeriesOverviewView: React.FC = () => {
   }>();
 
   const [createChapterOpen, setCreateChapterOpen] = useState(false);
+  const createChapterInArcs = useCreateChapterInArcs();
   const [renderTime] = useState(() => Date.now());
 
   const numberFmt = useMemo(() => new Intl.NumberFormat(lang === 'vi' ? 'vi-VN' : 'en-US'), [lang]);
@@ -221,6 +225,13 @@ export const SeriesOverviewView: React.FC = () => {
   const chapters: ChapterDto[] = useMemo(() => {
     return Array.isArray(chaptersData) ? chaptersData : (chaptersData?.items ?? []);
   }, [chaptersData]);
+
+  // Cột Arc của bảng chương; lỗi thì bảng vẫn hiện, chỉ thiếu tên arc.
+  const { data: storyOutline } = useQuery({
+    queryKey: ['story-outline', seriesId],
+    queryFn: () => storyService.outline(seriesId),
+    enabled: Boolean(seriesId),
+  });
 
   // 3. Series Progress
   const {
@@ -754,34 +765,86 @@ export const SeriesOverviewView: React.FC = () => {
 
   return (
     <div
-      className='space-y-4 px-7 pt-5 pb-10 min-w-0 text-xs max-md:p-4'
+      className='min-w-0 space-y-6 px-7 pt-6 pb-10 text-xs max-md:p-4'
       data-testid='series-overview-view'
     >
-      {/* Việc cần làm ở series: vùng chính đầu trang */}
+      <div className='grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_348px]'>
+        <section className='min-w-0 space-y-3' data-testid='panel-series-chapters'>
+          <SectionHeader
+            title={t('producerOverview.chapters.title')}
+            count={!isPendingChapters && !isErrorChapters ? overviewChapters.length : undefined}
+            actions={
+              <>
+                <ButtonLink
+                  size='sm'
+                  to={buildSeriesWorkBoardUrl(workspaceId, seriesId)}
+                  data-testid='link-work-board'
+                >
+                  {t('producerOverview.workBoard')}
+                </ButtonLink>
+                <Button
+                  variant='primary'
+                  size='sm'
+                  disabled={isPendingChapters || isErrorChapters}
+                  onClick={() => setCreateChapterOpen(true)}
+                  leadingIcon={<Plus className='size-4' aria-hidden='true' />}
+                  data-testid='btn-create-chapter'
+                >
+                  {t('producerOverview.createChapterBtn')}
+                </Button>
+              </>
+            }
+          />
+          {isErrorReviewStats && (
+            <InlineRetry
+              block
+              data-testid='table-review-stats-error'
+              message={t('producerOverview.errors.loadReviewStatsFailed')}
+              onRetry={() => void refetchReviewStats()}
+            />
+          )}
+          {isErrorChapters ? (
+            <InlineRetry
+              block
+              message={t('producerOverview.errors.loadChaptersFailed')}
+              onRetry={() => void refetchChapters()}
+            />
+          ) : isPendingChapters || (isPendingReviewStats && !isErrorReviewStats) ? (
+            <Skeleton className='h-64 w-full rounded-xl' />
+          ) : overviewChapters.length === 0 ? (
+            <EmptyState title={t('producerOverview.chapters.empty')} />
+          ) : (
+            <Card className='overflow-hidden p-0'>
+              <SeriesChapterTable
+                workspaceId={workspaceId}
+                seriesId={seriesId}
+                chapters={overviewChapters}
+                arcs={storyOutline?.arcs ?? []}
+                readiness={readinessMaps.readinessMap}
+                readinessErrors={readinessMaps.readinessErrorMap}
+                onRetryReadiness={readinessMaps.refetchFailed}
+                now={renderTime}
+              />
+            </Card>
+          )}
+        </section>
+        <div className='min-w-0 space-y-4'>
+          {seriesId && (
+            <SeriesBiblePanel
+              seriesId={seriesId}
+              stats={seriesReviewStats}
+              onOpenChapter={handleOpenPreChapter}
+            />
+          )}
+          {!isPendingChapters &&
+            !isErrorChapters &&
+            !isPendingReviewStats &&
+            !isErrorReviewStats && <SeriesPhaseCounts chapters={overviewChapters} />}
+        </div>
+      </div>
+
       <NeedsYouPanel
         emphasis
-        headerClassName='flex-wrap'
-        actions={
-          <div className='flex items-center gap-2'>
-            <Link
-              to={buildSeriesWorkBoardUrl(workspaceId, seriesId)}
-              className='focus-ring text-xs text-studio-ink-muted hover:text-studio-ink px-2.5 py-1.5 rounded-lg border border-studio-line-soft dark:border-stone-800 bg-studio-paper-pure dark:bg-studio-paper-pure hover:bg-studio-paper-warm dark:hover:bg-stone-850 transition-colors font-medium'
-              data-testid='link-work-board'
-            >
-              {t('producerOverview.workBoard', 'Bảng việc')}
-            </Link>
-            <Button
-              variant='primary'
-              size='sm'
-              disabled={isPendingChapters || isErrorChapters}
-              onClick={() => setCreateChapterOpen(true)}
-              data-testid='btn-create-chapter'
-            >
-              <Plus className='size-3.5 mr-1' aria-hidden='true' />
-              {t('producerOverview.createChapterBtn', '+ Chương')}
-            </Button>
-          </div>
-        }
         items={seriesTodos.map(({ targetUrl, ...item }) => ({ ...item, href: targetUrl }))}
         isLoading={isTodoLoading}
         sourceErrors={todoErrors}
@@ -805,285 +868,151 @@ export const SeriesOverviewView: React.FC = () => {
         items={summaryItems}
       />
 
-      <div className='grid grid-cols-1 items-start gap-3.5 lg:grid-cols-12'>
-        <div className='min-w-0 space-y-3.5 lg:col-span-4 lg:col-start-9 lg:row-start-1'>
-          <div data-testid='panel-stage-or-readiness'>
-            {isErrorChapters ? (
-              <Panel title={t('producerOverview.panels.preProductionReady', 'Sẵn sàng sản xuất')}>
-                <InlineRetry
-                  className='p-4'
-                  message={t('producerOverview.errors.loadProgressFailed')}
-                  onRetry={() => void refetchChapters()}
-                />
-              </Panel>
-            ) : isPendingChapters ? (
-              <Panel title={t('producerOverview.panels.preProductionReady', 'Sẵn sàng sản xuất')}>
-                <div className='py-6 text-center text-studio-ink-faint'>…</div>
-              </Panel>
-            ) : isErrorReviewStats ? (
-              <Panel title={t('producerOverview.panels.preProductionReady', 'Sẵn sàng sản xuất')}>
-                <InlineRetry
-                  className='p-4'
-                  message={t('producerOverview.errors.loadProgressFailed')}
-                  onRetry={() => void refetchReviewStats()}
-                />
-              </Panel>
-            ) : isPendingReviewStats ? (
-              <Panel title={t('producerOverview.panels.preProductionReady', 'Sẵn sàng sản xuất')}>
-                <div className='py-6 text-center text-studio-ink-faint'>…</div>
-              </Panel>
-            ) : targetChapter ? (
-              <Panel
-                title={t('producerOverview.panels.stageProgress', 'Tiến độ công đoạn')}
-                note={
-                  targetChapter.pageCount > 0
-                    ? t(
-                        'producerOverview.panels.stageProgressNote',
-                        {
-                          number: targetChapter.chapter.chapterNumber,
-                          count: targetChapter.pageCount,
-                        },
-                        `Ch.${targetChapter.chapter.chapterNumber} · ${targetChapter.pageCount} trang`,
-                      )
-                    : t(
-                        'producerOverview.panels.stageProgressNoteNoPages',
-                        { number: targetChapter.chapter.chapterNumber },
-                        `Ch.${targetChapter.chapter.chapterNumber} · —`,
-                      )
-                }
-                actions={
-                  stageProgressChapters.length > 1 ? (
-                    <select
-                      aria-label={t(
-                        'producerOverview.panels.selectStageChapter',
-                        'Chọn chương xem tiến độ',
-                      )}
-                      value={targetChapter.chapter.id}
-                      onChange={(e) => setPickedStageChapterId(e.target.value)}
-                      data-testid='stage-progress-chapter-select'
-                      className='rounded-lg border border-studio-line-control bg-studio-paper-pure px-2 py-1 text-xs font-medium text-studio-ink cursor-pointer'
-                    >
-                      {stageProgressChapters.map((c) => (
-                        <option key={c.chapter.id} value={c.chapter.id}>
-                          Ch.{c.chapter.chapterNumber}
-                        </option>
-                      ))}
-                    </select>
-                  ) : undefined
-                }
-              >
-                {stageLoads.length > 0 && (
-                  <Tabs
-                    className='mb-3'
-                    aria-label={t('producerOverview.panels.stageProgress')}
-                    value={stageTab}
-                    onChange={(id) => setStageTab(id as 'chapter' | 'remaining')}
-                    items={[
-                      {
-                        id: 'chapter',
-                        label: t('producerOverview.stageTabs.chapter'),
-                        testId: 'stage-tab-chapter',
-                      },
-                      {
-                        id: 'remaining',
-                        label: t('producerOverview.stageTabs.remaining'),
-                        testId: 'stage-tab-remaining',
-                      },
-                    ]}
-                  />
-                )}
-                {stageLoads.length > 0 && stageTab === 'remaining' ? (
-                  <StageLoadChart stageLoads={stageLoads} />
-                ) : isErrorTaskGrid ? (
-                  <InlineRetry
-                    className='p-3'
-                    message={t('producerOverview.errors.loadProgressFailed')}
-                    onRetry={() => void refetchTaskGrid()}
-                  />
-                ) : isPendingTaskGrid ? (
-                  <div className='py-6 text-center text-studio-ink-faint'>…</div>
-                ) : isErrorPipelineStages && (!taskGrid?.stages || taskGrid.stages.length === 0) ? (
-                  <InlineRetry
-                    className='p-3'
-                    message={t('producerOverview.panels.pipelineStagesError')}
-                    onRetry={() => void refetchPipelineStages()}
-                  />
-                ) : isPendingPipelineStages ? (
-                  <div className='py-6 text-center text-studio-ink-faint'>…</div>
-                ) : pipelineSummary && pipelineSummary.allStages.length > 0 ? (
-                  <>
-                    <div className='space-y-2 py-1'>
-                      {pipelineSummary.stagesBeforeGate.map((stg) =>
-                        renderStageBar(stg, targetChapter.chapter.id),
-                      )}
-                      {pipelineSummary.layoutGate && (
-                        <StageGateMarker
-                          label={t('pipelineTab.layoutGate')}
-                          approved={pipelineSummary.layoutGate.approvedCount}
-                          waiting={pipelineSummary.layoutGate.waitingReviewCount}
-                          total={pipelineSummary.layoutGate.total}
-                        />
-                      )}
-                      {pipelineSummary.stagesAfterGate.map((stg) =>
-                        renderStageBar(stg, targetChapter.chapter.id),
-                      )}
-                    </div>
-                    <StageLegend />
-                  </>
-                ) : (
-                  <div className='text-xs text-studio-ink-faint py-6 text-center'>
-                    {t('producerOverview.panels.noTasks', 'Chưa có việc')}
-                  </div>
-                )}
-              </Panel>
-            ) : preProductionChapters.length > 0 ? (
-              <Panel
-                title={t('producerOverview.panels.preProductionReady', 'Sẵn sàng sản xuất')}
-                note={t('producerOverview.panels.preProductionReadyNote', 'chương ở tiền sản xuất')}
-              >
-                <div className='divide-y divide-studio-line-soft dark:divide-stone-800'>
-                  {preProductionChapters.map((ch) => (
-                    <PreProductionRow
-                      key={ch.chapter.id}
-                      chapter={ch.chapter}
-                      onNavigate={handleOpenPreChapter}
-                    />
-                  ))}
-                </div>
-              </Panel>
-            ) : null}
-          </div>
-          {seriesId && (
-            <SeriesBiblePanel
-              seriesId={seriesId}
-              stats={seriesReviewStats}
-              onOpenChapter={handleOpenPreChapter}
+      <div data-testid='panel-stage-or-readiness'>
+        {isErrorChapters ? (
+          <Panel title={t('producerOverview.panels.preProductionReady', 'Sẵn sàng sản xuất')}>
+            <InlineRetry
+              className='p-4'
+              message={t('producerOverview.errors.loadProgressFailed')}
+              onRetry={() => void refetchChapters()}
             />
-          )}
-        </div>
-        <div className='min-w-0 lg:col-span-8 lg:col-start-1 lg:row-start-1'>
-          {/* Panel 5: Các chương đang làm */}
+          </Panel>
+        ) : isPendingChapters ? (
+          <Panel title={t('producerOverview.panels.preProductionReady', 'Sẵn sàng sản xuất')}>
+            <div className='py-6 text-center text-studio-ink-faint'>…</div>
+          </Panel>
+        ) : isErrorReviewStats ? (
+          <Panel title={t('producerOverview.panels.preProductionReady', 'Sẵn sàng sản xuất')}>
+            <InlineRetry
+              className='p-4'
+              message={t('producerOverview.errors.loadProgressFailed')}
+              onRetry={() => void refetchReviewStats()}
+            />
+          </Panel>
+        ) : isPendingReviewStats ? (
+          <Panel title={t('producerOverview.panels.preProductionReady', 'Sẵn sàng sản xuất')}>
+            <div className='py-6 text-center text-studio-ink-faint'>…</div>
+          </Panel>
+        ) : targetChapter ? (
           <Panel
-            data-testid='panel-in-progress-chapters'
-            title={t('producerOverview.panels.inProgressChapters', 'Các chương đang làm')}
-            note={t('producerOverview.panels.inProgressChaptersNote', 'bấm để mở chương')}
-          >
-            {isErrorChapters ? (
-              <InlineRetry
-                className='p-4'
-                message={t('producerOverview.errors.loadProgressFailed')}
-                onRetry={() => void refetchChapters()}
-              />
-            ) : isPendingChapters || (isPendingReviewStats && !isErrorReviewStats) ? (
-              <div className='py-6 text-center text-studio-ink-faint'>…</div>
-            ) : (
-              <>
-                {isErrorReviewStats && (
-                  <InlineRetry
-                    block
-                    data-testid='table-review-stats-error'
-                    className='mb-3'
-                    message={t('producerOverview.errors.loadReviewStatsFailed')}
-                    onRetry={() => void refetchReviewStats()}
-                  />
-                )}
-                <ChapterPhaseTabs
-                  workspaceId={workspaceId}
-                  seriesId={seriesId}
-                  chapters={inProgressChapters}
-                  readiness={readinessMaps.readinessMap}
-                  readinessErrors={readinessMaps.readinessErrorMap}
-                  onRetryReadiness={readinessMaps.refetchFailed}
-                  now={renderTime}
-                />
-              </>
-            )}
-
-            {/* Collapsible Published Chapters Section */}
-            {(isPendingChapters || isErrorChapters || publishedChapters.length > 0) && (
-              <details
-                open={isQuietSeries}
-                className='mt-3.5 pt-3 border-t border-studio-line-soft dark:border-stone-800 text-xs'
-              >
-                <summary
-                  className='text-studio-ink-subtle hover:text-studio-ink dark:hover:text-stone-200 cursor-pointer font-medium select-none'
-                  data-testid='details-published-summary'
+            title={t('producerOverview.panels.stageProgress', 'Tiến độ công đoạn')}
+            note={
+              targetChapter.pageCount > 0
+                ? t(
+                    'producerOverview.panels.stageProgressNote',
+                    {
+                      number: targetChapter.chapter.chapterNumber,
+                      count: targetChapter.pageCount,
+                    },
+                    `Ch.${targetChapter.chapter.chapterNumber} · ${targetChapter.pageCount} trang`,
+                  )
+                : t(
+                    'producerOverview.panels.stageProgressNoteNoPages',
+                    { number: targetChapter.chapter.chapterNumber },
+                    `Ch.${targetChapter.chapter.chapterNumber} · —`,
+                  )
+            }
+            actions={
+              stageProgressChapters.length > 1 ? (
+                <select
+                  aria-label={t(
+                    'producerOverview.panels.selectStageChapter',
+                    'Chọn chương xem tiến độ',
+                  )}
+                  value={targetChapter.chapter.id}
+                  onChange={(e) => setPickedStageChapterId(e.target.value)}
+                  data-testid='stage-progress-chapter-select'
+                  className='rounded-lg border border-studio-line-control bg-studio-paper-pure px-2 py-1 text-xs font-medium text-studio-ink cursor-pointer'
                 >
-                  {isPendingChapters
-                    ? '…'
-                    : isErrorChapters
-                      ? t('producerOverview.panels.publishedChaptersHeader', 'Chương đã phát hành')
-                      : t(
-                          'producerOverview.panels.publishedChaptersCount',
-                          { count: publishedChapters.length },
-                          `${publishedChapters.length} chương đã phát hành`,
-                        )}
-                </summary>
-                {isErrorChapters ? (
-                  <div className='py-2 text-rose-600 flex items-center gap-2'>
-                    <span>
-                      {t('producerOverview.errors.loadProgressFailed', 'Không thể tải tiến độ')}
-                    </span>
-                    <button
-                      type='button'
-                      onClick={() => void refetchChapters()}
-                      className='underline cursor-pointer'
-                    >
-                      {t('producerOverview.errors.retry', 'Thử lại')}
-                    </button>
-                  </div>
-                ) : isPendingChapters ? (
-                  <div className='py-2 text-studio-ink-faint'>…</div>
-                ) : publishedChapters.length === 0 ? (
-                  <div className='py-2 text-studio-ink-faint'>
-                    {t(
-                      'producerOverview.panels.noPublishedChapters',
-                      'Chưa có chương đã phát hành.',
-                    )}
-                  </div>
-                ) : (
-                  <table className='w-full mt-2 text-left text-xs'>
-                    <tbody className='divide-y divide-studio-line-soft dark:divide-stone-800'>
-                      {[...publishedChapters]
-                        .sort((a, b) => b.chapter.chapterNumber - a.chapter.chapterNumber)
-                        .map((c) => {
-                          const views = viewsByChapterMap.get(c.chapter.id);
-                          const relDate = c.chapter.publishedAt;
-
-                          return (
-                            <tr key={c.chapter.id} className='py-2'>
-                              <td className='py-2 font-medium text-studio-ink dark:text-stone-200'>
-                                Ch.{c.chapter.chapterNumber}
-                                {c.chapter.title ? ` · ${c.chapter.title}` : ''}
-                              </td>
-                              <td className='py-2 text-studio-ink-subtle dark:text-stone-400'>
-                                {relDate
-                                  ? t(
-                                      'producerOverview.table.publishedOn',
-                                      { date: formatDate(relDate) },
-                                      `Phát hành ${formatDate(relDate)}`,
-                                    )
-                                  : '—'}
-                              </td>
-                              <td className='py-2 text-right font-medium text-studio-ink dark:text-stone-200 tabular-nums'>
-                                {views != null
-                                  ? t(
-                                      'producerOverview.table.readsUnit',
-                                      { count: numberFmt.format(views) },
-                                      `${numberFmt.format(views)} lượt đọc`,
-                                    )
-                                  : '—'}
-                              </td>
-                            </tr>
-                          );
-                        })}
-                    </tbody>
-                  </table>
-                )}
-              </details>
+                  {stageProgressChapters.map((c) => (
+                    <option key={c.chapter.id} value={c.chapter.id}>
+                      Ch.{c.chapter.chapterNumber}
+                    </option>
+                  ))}
+                </select>
+              ) : undefined
+            }
+          >
+            {stageLoads.length > 0 && (
+              <Tabs
+                className='mb-3'
+                aria-label={t('producerOverview.panels.stageProgress')}
+                value={stageTab}
+                onChange={(id) => setStageTab(id as 'chapter' | 'remaining')}
+                items={[
+                  {
+                    id: 'chapter',
+                    label: t('producerOverview.stageTabs.chapter'),
+                    testId: 'stage-tab-chapter',
+                  },
+                  {
+                    id: 'remaining',
+                    label: t('producerOverview.stageTabs.remaining'),
+                    testId: 'stage-tab-remaining',
+                  },
+                ]}
+              />
+            )}
+            {stageLoads.length > 0 && stageTab === 'remaining' ? (
+              <StageLoadChart stageLoads={stageLoads} />
+            ) : isErrorTaskGrid ? (
+              <InlineRetry
+                className='p-3'
+                message={t('producerOverview.errors.loadProgressFailed')}
+                onRetry={() => void refetchTaskGrid()}
+              />
+            ) : isPendingTaskGrid ? (
+              <div className='py-6 text-center text-studio-ink-faint'>…</div>
+            ) : isErrorPipelineStages && (!taskGrid?.stages || taskGrid.stages.length === 0) ? (
+              <InlineRetry
+                className='p-3'
+                message={t('producerOverview.panels.pipelineStagesError')}
+                onRetry={() => void refetchPipelineStages()}
+              />
+            ) : isPendingPipelineStages ? (
+              <div className='py-6 text-center text-studio-ink-faint'>…</div>
+            ) : pipelineSummary && pipelineSummary.allStages.length > 0 ? (
+              <>
+                <div className='space-y-2 py-1'>
+                  {pipelineSummary.stagesBeforeGate.map((stg) =>
+                    renderStageBar(stg, targetChapter.chapter.id),
+                  )}
+                  {pipelineSummary.layoutGate && (
+                    <StageGateMarker
+                      label={t('pipelineTab.layoutGate')}
+                      approved={pipelineSummary.layoutGate.approvedCount}
+                      waiting={pipelineSummary.layoutGate.waitingReviewCount}
+                      total={pipelineSummary.layoutGate.total}
+                    />
+                  )}
+                  {pipelineSummary.stagesAfterGate.map((stg) =>
+                    renderStageBar(stg, targetChapter.chapter.id),
+                  )}
+                </div>
+                <StageLegend />
+              </>
+            ) : (
+              <div className='text-xs text-studio-ink-faint py-6 text-center'>
+                {t('producerOverview.panels.noTasks', 'Chưa có việc')}
+              </div>
             )}
           </Panel>
-        </div>
+        ) : preProductionChapters.length > 0 ? (
+          <Panel
+            title={t('producerOverview.panels.preProductionReady', 'Sẵn sàng sản xuất')}
+            note={t('producerOverview.panels.preProductionReadyNote', 'chương ở tiền sản xuất')}
+          >
+            <div className='divide-y divide-studio-line-soft dark:divide-stone-800'>
+              {preProductionChapters.map((ch) => (
+                <PreProductionRow
+                  key={ch.chapter.id}
+                  chapter={ch.chapter}
+                  onNavigate={handleOpenPreChapter}
+                />
+              ))}
+            </div>
+          </Panel>
+        ) : null}
       </div>
 
       <SeriesInsightsPanel
@@ -1099,8 +1028,9 @@ export const SeriesOverviewView: React.FC = () => {
           isOpen={createChapterOpen}
           onClose={() => setCreateChapterOpen(false)}
           nextChapterNumber={suggestedChapterNumber}
-          onCreateChapter={async (data) => {
-            const created = await chapterService.createChapter(seriesId, data);
+          arcs={storyOutline?.arcs}
+          onCreateChapter={async (data, arcIds) => {
+            const created = await createChapterInArcs(seriesId, data, arcIds);
             void refetchChapters();
             navigate(
               `/workspaces/${workspaceId}/series/${seriesId}/production?chapter=${created.id}&tab=pre`,
