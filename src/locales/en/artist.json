@@ -1087,5 +1087,24 @@
     "tabVision": "Vision",
     "panelsEmpty": "This page has no panels yet.",
     "versionsEmpty": "No artwork versions for this panel yet."
+  },
+  "pageList": {
+    "title": "Pages",
+    "handedIn": "{done}/{total} submitted",
+    "searchPlaceholder": "Find a page number",
+    "noMatch": "No such page.",
+    "unsaved": "Unsaved",
+    "panelMismatch": "{actual}/{expected} panels"
+  },
+  "pageBrief": {
+    "requestsTitle": "Changes requested on this page ({count})",
+    "locate": "Show location",
+    "openRequests": "Open change requests",
+    "scriptTitle": "Page {page} script",
+    "scriptLocked": "Locked",
+    "scriptEmpty": "The script has nothing for this page yet.",
+    "panel": "Panel {panel}",
+    "noPanel": "No panel linked",
+    "bibleTitle": "Bible entries on this page"
   }
 }

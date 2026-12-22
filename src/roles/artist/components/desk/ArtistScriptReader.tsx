@@ -4,7 +4,7 @@ import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { useTranslation } from '@/lib/i18n';
 import type { BibleEntityItem, ScriptLineItem } from './ArtistCanvaSidebar';
 import type { ChapterPanelRef } from '@/shared/features/lettering/types';
-import { isDefaultVariant } from './scriptLabels';
+import { isDefaultVariant, lineKind, mentionedEntities } from './scriptLabels';
 
 export type { ChapterPanelRef };
 
@@ -59,30 +59,12 @@ function formatNarrationMode(mode?: string, t?: (key: string) => string): string
   return null;
 }
 
-function lineKind(line: ScriptLineItem): 'sfx' | 'caption' | 'dialogue' | 'action' {
-  const mode = (line.narrationMode || '').toLowerCase();
-  if (mode.includes('sfx') || mode.includes('sound')) return 'sfx';
-  if (mode.includes('caption') || mode.includes('narrat') || mode.includes('voice'))
-    return 'caption';
-  if (line.dialogueText) return 'dialogue';
-  return 'action';
-}
-
 function matchesSearch(line: ScriptLineItem, query: string): boolean {
   const haystack = [line.dialogueText, line.stageDirection, line.characterName]
     .filter(Boolean)
     .join(' ')
     .toLocaleLowerCase('vi');
   return haystack.includes(query.toLocaleLowerCase('vi'));
-}
-
-function mentionedEntities(lines: ScriptLineItem[], entities: BibleEntityItem[]) {
-  const text = lines
-    .flatMap((line) => [line.characterName, line.dialogueText, line.stageDirection])
-    .filter(Boolean)
-    .join(' ')
-    .toLocaleLowerCase('vi');
-  return entities.filter((entity) => text.includes(entity.name.toLocaleLowerCase('vi')));
 }
 
 const EntityChip: React.FC<{ entity: BibleEntityItem }> = ({ entity }) => (

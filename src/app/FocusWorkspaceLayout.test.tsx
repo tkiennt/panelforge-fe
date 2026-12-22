@@ -329,7 +329,7 @@ describe('FocusStudioHeaderBar stage stepper', () => {
     );
     const meta = screen.getByTestId('focus-chapter-meta');
     expect(meta).toHaveAttribute('data-overdue', 'true');
-    expect(meta).toHaveClass('text-rose-700');
+    expect(meta).toHaveClass('text-studio-danger');
   });
 
   it('keeps an earlier stage completed when no approval info is given', () => {

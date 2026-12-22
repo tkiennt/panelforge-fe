@@ -306,7 +306,7 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
               <span
                 className={
                   headerConfig.isChapterMetaOverdue
-                    ? 'text-xs font-semibold text-rose-700'
+                    ? 'text-xs font-semibold text-studio-danger'
                     : 'text-xs text-studio-ink-muted'
                 }
                 data-testid='focus-chapter-meta'
@@ -362,11 +362,14 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
                 <>
                   {isCompleted ? (
                     <CheckCircle2
-                      className='w-3.5 h-3.5 text-emerald-600 shrink-0'
+                      className='w-3.5 h-3.5 text-studio-success shrink-0'
                       aria-hidden='true'
                     />
                   ) : isAwaitingApproval ? (
-                    <Clock className='w-3.5 h-3.5 text-amber-600 shrink-0' aria-hidden='true' />
+                    <Clock
+                      className='w-3.5 h-3.5 text-studio-warning shrink-0'
+                      aria-hidden='true'
+                    />
                   ) : isCurrent ? (
                     <span
                       className='w-1.5 h-1.5 rounded-full bg-studio-accent-ink shrink-0'
@@ -374,7 +377,7 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
                     />
                   ) : (
                     <span
-                      className='w-1.5 h-1.5 rounded-full bg-stone-300 shrink-0'
+                      className='w-1.5 h-1.5 rounded-full bg-studio-line-control shrink-0'
                       aria-hidden='true'
                     />
                   )}
@@ -413,13 +416,13 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
                       aria-current={isViewing ? 'step' : isCurrent ? 'step' : undefined}
                       className={`flex items-center gap-1 transition-all whitespace-nowrap select-none cursor-pointer rounded-full ${
                         isViewing && !isCurrent
-                          ? 'bg-amber-100 text-amber-900 ring-1 ring-amber-400 px-2 py-0.5 font-semibold shadow-2xs'
+                          ? 'bg-studio-warning-soft text-studio-warning ring-1 ring-studio-warning-line px-2 py-0.5 font-semibold shadow-2xs'
                           : isCurrent
                             ? 'bg-studio-accent-hover text-studio-accent-ink px-2 py-0.5 font-semibold shadow-2xs'
                             : isCompleted
-                              ? 'text-emerald-600 hover:bg-studio-track/60 font-medium px-1.5 py-0.5'
+                              ? 'text-studio-success hover:bg-studio-track/60 font-medium px-1.5 py-0.5'
                               : isAwaitingApproval
-                                ? 'text-amber-700 hover:bg-studio-track/60 font-medium px-1.5 py-0.5'
+                                ? 'text-studio-warning hover:bg-studio-track/60 font-medium px-1.5 py-0.5'
                                 : 'text-studio-ink-subtle font-medium px-0.5 cursor-not-allowed'
                       }`}
                     >
@@ -436,9 +439,9 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
                         isCurrent
                           ? 'bg-studio-accent-hover text-studio-accent-ink px-2 py-0.5 rounded-full font-semibold shadow-2xs'
                           : isCompleted
-                            ? 'text-emerald-600 font-medium px-0.5'
+                            ? 'text-studio-success font-medium px-0.5'
                             : isAwaitingApproval
-                              ? 'text-amber-700 font-medium px-0.5'
+                              ? 'text-studio-warning font-medium px-0.5'
                               : 'text-studio-ink-faint font-medium px-0.5'
                       }`}
                     >
@@ -462,7 +465,7 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
             title={t('navigation.focus.readChapterTooltip', 'Đọc thử toàn bộ chương')}
             className='inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-studio-paper-pure hover:bg-studio-paper-warm border border-studio-line-soft text-studio-ink-muted text-xs font-medium active:scale-95 transition-all cursor-pointer shrink-0 whitespace-nowrap'
           >
-            <BookOpen className='w-3.5 h-3.5 text-orange-600' />
+            <BookOpen className='w-3.5 h-3.5 text-studio-accent-text' />
             <span className='hidden sm:inline'>
               {t('navigation.focus.readChapterBtn', 'Đọc thử')}
             </span>
@@ -556,9 +559,9 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
           (isStageFlowCompleted ? (
             <div
               data-testid='focus-stage-completed-badge'
-              className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-emerald-50 border border-emerald-300 text-emerald-800 text-xs font-semibold shrink-0'
+              className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-studio-success-soft border border-studio-success/40 text-studio-success text-xs font-semibold shrink-0'
             >
-              <CheckCircle2 className='w-3.5 h-3.5 text-emerald-600' />
+              <CheckCircle2 className='w-3.5 h-3.5 text-studio-success' />
               <span>{t('navigation.focus.submittedBadge')}</span>
             </div>
           ) : (
@@ -873,7 +876,9 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
     }
     if (badge.type === 'dot') {
       return (
-        <span className={`w-1.5 h-1.5 rounded-full ${badge.color || 'bg-orange-600'} shrink-0`} />
+        <span
+          className={`w-1.5 h-1.5 rounded-full ${badge.color || 'bg-studio-action'} shrink-0`}
+        />
       );
     }
     if (badge.type === 'text') {
@@ -918,7 +923,7 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
               className='flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-studio-paper-pure/95 backdrop-blur-md border border-studio-line-soft text-xs text-studio-ink hover:bg-studio-paper-warm shadow-md cursor-pointer transition-all active:scale-95'
               title={t('navigation.focus.exitZenTooltip')}
             >
-              <Minimize2 className='w-3.5 h-3.5 text-orange-600' />
+              <Minimize2 className='w-3.5 h-3.5 text-studio-accent-text' />
               <span className='font-semibold'>{t('navigation.focus.exitZenBtn')}</span>
             </button>
           </div>
@@ -967,7 +972,7 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
           {isAuthoringDeskRoute && (
             <p
               data-testid='focus-desk-narrow-notice'
-              className='md:hidden shrink-0 border-b border-amber-200 bg-amber-50 px-3 py-1.5 text-xs text-amber-900'
+              className='md:hidden shrink-0 border-b border-amber-200 bg-amber-50 px-3 py-1.5 text-xs text-studio-warning'
             >
               {t('navigation.focus.narrowScreenNotice')}
             </p>

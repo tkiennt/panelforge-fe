@@ -24,6 +24,8 @@ export interface ArtistBottomPageStripProps {
   onAddPage?: () => void;
   onDeletePage?: (pageId: string) => void;
   onDuplicatePage?: (page: PageDto) => void;
+  /** Danh sách trang đã hiện ở cột trái: ẩn dải trang và nút mở dải. */
+  hidePages?: boolean;
   isFilmstripOpen: boolean;
   onToggleFilmstrip: () => void;
   zoomScale: number;
@@ -54,6 +56,7 @@ export const ArtistBottomPageStrip: React.FC<ArtistBottomPageStripProps> = ({
   onAddPage,
   onDeletePage,
   onDuplicatePage,
+  hidePages = false,
   isFilmstripOpen,
   onToggleFilmstrip,
   zoomScale,
@@ -84,7 +87,7 @@ export const ArtistBottomPageStrip: React.FC<ArtistBottomPageStripProps> = ({
         className='flex-1 min-w-0 flex items-center justify-start gap-1.5 overflow-x-auto py-1'
         data-testid='canva-page-filmstrip'
       >
-        {isFilmstripOpen && (
+        {!hidePages && isFilmstripOpen && (
           <>
             {pages.map((page, index) => {
               const isSelected = page.id === selectedPageId;
@@ -112,7 +115,7 @@ export const ArtistBottomPageStrip: React.FC<ArtistBottomPageStripProps> = ({
                     className={`relative w-7 h-8 rounded-sm cursor-pointer transition-colors flex items-center justify-center text-xs ${
                       isSelected
                         ? 'bg-studio-accent-soft border-2 border-studio-accent-hover font-bold text-studio-accent-hover'
-                        : 'bg-studio-paper-warm border border-studio-line-soft text-studio-ink-faint group-hover:border-stone-400 group-hover:text-studio-ink-muted'
+                        : 'bg-studio-paper-warm border border-studio-line-soft text-studio-ink-faint group-hover:border-studio-line-control group-hover:text-studio-ink-muted'
                     }`}
                     aria-label={t('bottomPageStrip.pageAria', { pageNumber: page.pageNumber })}
                   >
@@ -120,7 +123,7 @@ export const ArtistBottomPageStrip: React.FC<ArtistBottomPageStripProps> = ({
                     {dirtyPageIds?.has(page.id) && (
                       <span
                         aria-label={t('bottomPageStrip.unsavedChanges')}
-                        className='absolute -left-1 -top-1 h-2 w-2 rounded-full border border-white bg-orange-500'
+                        className='absolute -left-1 -top-1 h-2 w-2 rounded-full border border-white bg-studio-accent'
                       />
                     )}
                     {hasPanelMismatch && (
@@ -131,7 +134,7 @@ export const ArtistBottomPageStrip: React.FC<ArtistBottomPageStripProps> = ({
                           actual: actualCount,
                           expected: expectedCount,
                         })}
-                        className='absolute -bottom-1 -right-1 px-1 rounded text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-300 leading-none shadow-xs'
+                        className='absolute -bottom-1 -right-1 px-1 rounded text-xs font-semibold bg-studio-warning-soft text-studio-warning border border-studio-warning-line leading-none shadow-xs'
                       >
                         {actualCount}≠{expectedCount}
                       </span>
@@ -161,7 +164,7 @@ export const ArtistBottomPageStrip: React.FC<ArtistBottomPageStripProps> = ({
                               e.stopPropagation();
                               onDeletePage(page.id);
                             }}
-                            className='p-0.5 text-white hover:text-rose-400 rounded cursor-pointer'
+                            className='p-0.5 text-white hover:text-studio-danger rounded cursor-pointer'
                           >
                             <Trash2 className='w-2.5 h-2.5' />
                           </button>
@@ -213,7 +216,7 @@ export const ArtistBottomPageStrip: React.FC<ArtistBottomPageStripProps> = ({
           </>
         )}
 
-        {!isFilmstripOpen && (
+        {!hidePages && !isFilmstripOpen && (
           <button
             type='button'
             onClick={onToggleFilmstrip}
@@ -242,7 +245,7 @@ export const ArtistBottomPageStrip: React.FC<ArtistBottomPageStripProps> = ({
             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded border text-xs font-medium transition-colors cursor-pointer shadow-2xs ${
               dialogueVisible
                 ? 'border-accent bg-accent-soft text-accent-dark'
-                : 'border-studio-line-soft bg-studio-paper-warm text-studio-ink-muted hover:border-orange-300'
+                : 'border-studio-line-soft bg-studio-paper-warm text-studio-ink-muted hover:border-studio-accent-border'
             }`}
           >
             <MessageSquare className='w-3.5 h-3.5' aria-hidden='true' />
@@ -257,7 +260,7 @@ export const ArtistBottomPageStrip: React.FC<ArtistBottomPageStripProps> = ({
             className='inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-studio-paper-warm border border-studio-line-soft text-xs font-medium text-studio-ink-muted hover:text-studio-accent-hover hover:border-studio-accent-border transition-colors cursor-pointer shadow-2xs'
             title={t('bottomPageStrip.readChapterTooltip', 'Đọc thử toàn bộ chương')}
           >
-            <BookOpen className='w-3.5 h-3.5 text-orange-600' />
+            <BookOpen className='w-3.5 h-3.5 text-studio-accent-text' />
             <span>{t('bottomPageStrip.readChapterLabel', 'Đọc thử')}</span>
           </button>
         )}
@@ -296,7 +299,7 @@ export const ArtistBottomPageStrip: React.FC<ArtistBottomPageStripProps> = ({
 
           {onToggleFullscreen && (
             <>
-              <span className='w-px h-3.5 bg-stone-300 mx-0.5' aria-hidden='true' />
+              <span className='w-px h-3.5 bg-studio-line-control mx-0.5' aria-hidden='true' />
               <button
                 type='button'
                 onClick={onToggleFullscreen}

@@ -3,26 +3,16 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { ArtistCanvaSidebar } from './ArtistCanvaSidebar';
-import { ArtistPageItem } from './ArtistPageSidebar';
+import type { ArtistPageListItem } from './ArtistPageList';
 
-const MOCK_PAGES: ArtistPageItem[] = [
-  {
-    id: 'page-1',
-    pageNumber: 1,
-    title: 'Cổng Thành Phía Nam',
-    stage: 'pencil',
-    panelsCount: 4,
-    format: 'B5 Master',
-    isVisible: true,
-  },
+const MOCK_PAGES: ArtistPageListItem[] = [
+  { id: 'page-1', pageNumber: 1, status: 'Approved' },
   {
     id: 'page-2',
     pageNumber: 2,
-    title: 'Cơn Bão Cát',
-    stage: 'ink',
-    panelsCount: 5,
-    format: 'B5 Master',
-    isVisible: true,
+    status: 'ReworkRequired',
+    isDirty: true,
+    panelMismatch: { actual: 2, expected: 5 },
   },
 ];
 
@@ -33,16 +23,7 @@ const renderWithRouter = (ui: React.ReactElement) => {
 describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () => {
   it('renders Canva primary dock, keeping drawer initially closed for clean canvas entrance', () => {
     renderWithRouter(
-      <ArtistCanvaSidebar
-        pages={MOCK_PAGES}
-        selectedPageId='page-1'
-        onSelectPage={vi.fn()}
-        onAddPage={vi.fn()}
-        onDuplicatePage={vi.fn()}
-        onDeletePage={vi.fn()}
-        onMovePage={vi.fn()}
-        onToggleVisibility={vi.fn()}
-      />,
+      <ArtistCanvaSidebar pages={MOCK_PAGES} selectedPageId='page-1' onSelectPage={vi.fn()} />,
     );
 
     // Primary dock is rendered
@@ -59,25 +40,16 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
 
     // Clicking Pages tab opens drawer
     fireEvent.click(screen.getByTestId('canva-tab-pages'));
-    expect(drawer).toHaveClass('w-[340px]');
+    expect(drawer).toHaveClass('w-[248px]');
     expect(drawer).toHaveAttribute('aria-hidden', 'false');
     expect(screen.getByTestId('canva-tab-pages')).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByTestId('canva-tab-pages')).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByText('Trang (2)')).toBeInTheDocument();
+    expect(screen.getByTestId('page-list-handed-in')).toHaveTextContent('1/2 đã nộp');
   });
 
   it('switches to Script tab and displays scene slugline, character dialogue and stage directions', () => {
     renderWithRouter(
-      <ArtistCanvaSidebar
-        pages={MOCK_PAGES}
-        selectedPageId='page-1'
-        onSelectPage={vi.fn()}
-        onAddPage={vi.fn()}
-        onDuplicatePage={vi.fn()}
-        onDeletePage={vi.fn()}
-        onMovePage={vi.fn()}
-        onToggleVisibility={vi.fn()}
-      />,
+      <ArtistCanvaSidebar pages={MOCK_PAGES} selectedPageId='page-1' onSelectPage={vi.fn()} />,
     );
 
     // Click Script tab in dock to open it
@@ -87,23 +59,12 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
     const drawer = screen.getByTestId('canva-secondary-drawer');
     expect(drawer).toHaveStyle({ width: '400px' });
     expect(screen.getByTestId('canva-drawer-script')).toBeInTheDocument();
-    expect(screen.getByText('Phân cảnh 1: Cổng Thành Phía Nam')).toBeInTheDocument();
-    expect(screen.getByText('NGOẠI · CỔNG THÀNH · SÁNG')).toBeInTheDocument();
     expect(screen.getAllByText('Minh Triết').length).toBeGreaterThan(0);
   });
 
   it('switches to Series Bible tab and displays character and location lore cards', () => {
     renderWithRouter(
-      <ArtistCanvaSidebar
-        pages={MOCK_PAGES}
-        selectedPageId='page-1'
-        onSelectPage={vi.fn()}
-        onAddPage={vi.fn()}
-        onDuplicatePage={vi.fn()}
-        onDeletePage={vi.fn()}
-        onMovePage={vi.fn()}
-        onToggleVisibility={vi.fn()}
-      />,
+      <ArtistCanvaSidebar pages={MOCK_PAGES} selectedPageId='page-1' onSelectPage={vi.fn()} />,
     );
 
     // Click Bible tab in dock to open it
@@ -120,16 +81,7 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
 
   it('toggles drawer collapse when clicking active tab again or drawer toggle button', () => {
     renderWithRouter(
-      <ArtistCanvaSidebar
-        pages={MOCK_PAGES}
-        selectedPageId='page-1'
-        onSelectPage={vi.fn()}
-        onAddPage={vi.fn()}
-        onDuplicatePage={vi.fn()}
-        onDeletePage={vi.fn()}
-        onMovePage={vi.fn()}
-        onToggleVisibility={vi.fn()}
-      />,
+      <ArtistCanvaSidebar pages={MOCK_PAGES} selectedPageId='page-1' onSelectPage={vi.fn()} />,
     );
 
     const drawer = screen.getByTestId('canva-secondary-drawer');
@@ -137,7 +89,7 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
 
     // Click tab 'pages' -> Drawer opens
     fireEvent.click(screen.getByTestId('canva-tab-pages'));
-    expect(drawer).toHaveClass('w-[340px]');
+    expect(drawer).toHaveClass('w-[248px]');
 
     // Click tab 'pages' again -> Drawer closes (Canva behavior)
     fireEvent.click(screen.getByTestId('canva-tab-pages'));
@@ -145,21 +97,12 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
 
     // Click drawer toggle button at bottom -> Drawer opens back
     fireEvent.click(screen.getByTestId('canva-drawer-toggle'));
-    expect(drawer).toHaveClass('w-[340px]');
+    expect(drawer).toHaveClass('w-[248px]');
   });
 
   it('supports vertical toolbar navigation and closes the drawer with Escape', () => {
     renderWithRouter(
-      <ArtistCanvaSidebar
-        pages={MOCK_PAGES}
-        selectedPageId='page-1'
-        onSelectPage={vi.fn()}
-        onAddPage={vi.fn()}
-        onDuplicatePage={vi.fn()}
-        onDeletePage={vi.fn()}
-        onMovePage={vi.fn()}
-        onToggleVisibility={vi.fn()}
-      />,
+      <ArtistCanvaSidebar pages={MOCK_PAGES} selectedPageId='page-1' onSelectPage={vi.fn()} />,
     );
 
     const pagesButton = screen.getByTestId('canva-tab-pages');
@@ -176,75 +119,26 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
     expect(drawer).toHaveClass('w-0');
   });
 
-  it('handles page selection, addition, and eye visibility toggle', () => {
+  it('lists every page with its work status and warnings, and selects one', () => {
     const handleSelect = vi.fn();
-    const handleAdd = vi.fn();
-    const handleToggleVis = vi.fn();
-
     renderWithRouter(
-      <ArtistCanvaSidebar
-        pages={MOCK_PAGES}
-        selectedPageId='page-1'
-        onSelectPage={handleSelect}
-        onAddPage={handleAdd}
-        onDuplicatePage={vi.fn()}
-        onDeletePage={vi.fn()}
-        onMovePage={vi.fn()}
-        onToggleVisibility={handleToggleVis}
-      />,
+      <ArtistCanvaSidebar pages={MOCK_PAGES} selectedPageId='page-1' onSelectPage={handleSelect} />,
     );
-
-    // Open pages drawer
     fireEvent.click(screen.getByTestId('canva-tab-pages'));
 
-    // Select Page 2
-    fireEvent.click(screen.getByTestId('canva-page-card-2'));
+    expect(screen.getByTestId('canva-page-card-1')).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByTestId('page-list-status-1')).toHaveTextContent('Đã duyệt');
+    const second = screen.getByTestId('canva-page-card-2');
+    expect(second).toHaveTextContent('Cần sửa');
+    expect(second).toHaveTextContent('Chưa lưu');
+    expect(second).toHaveTextContent('2/5 khung');
+    fireEvent.click(second);
     expect(handleSelect).toHaveBeenCalledWith('page-2');
-
-    // Add page
-    fireEvent.click(screen.getByTestId('canva-btn-add-page-header'));
-    expect(handleAdd).toHaveBeenCalledTimes(1);
-
-    // Toggle eye on Page 1
-    fireEvent.click(screen.getByTestId('canva-btn-eye-1'));
-    expect(handleToggleVis).toHaveBeenCalledWith('page-1');
-  });
-
-  it('hides add, duplicate, and delete page buttons when canEditPages is false', () => {
-    renderWithRouter(
-      <ArtistCanvaSidebar
-        pages={MOCK_PAGES}
-        selectedPageId='page-1'
-        canEditPages={false}
-        onSelectPage={vi.fn()}
-        onAddPage={vi.fn()}
-        onDuplicatePage={vi.fn()}
-        onDeletePage={vi.fn()}
-        onMovePage={vi.fn()}
-        onToggleVisibility={vi.fn()}
-      />,
-    );
-
-    // Open pages drawer
-    fireEvent.click(screen.getByTestId('canva-tab-pages'));
-
-    expect(screen.queryByTestId('canva-btn-add-page-header')).not.toBeInTheDocument();
-    expect(screen.queryByTitle(/nhân bản trang|duplicate page/i)).not.toBeInTheDocument();
-    expect(screen.queryByTitle(/xóa trang|delete page/i)).not.toBeInTheDocument();
   });
 
   it('keeps the artist tool drawer on its independent paper theme', () => {
     renderWithRouter(
-      <ArtistCanvaSidebar
-        pages={MOCK_PAGES}
-        selectedPageId='page-1'
-        onSelectPage={vi.fn()}
-        onAddPage={vi.fn()}
-        onDuplicatePage={vi.fn()}
-        onDeletePage={vi.fn()}
-        onMovePage={vi.fn()}
-        onToggleVisibility={vi.fn()}
-      />,
+      <ArtistCanvaSidebar pages={MOCK_PAGES} selectedPageId='page-1' onSelectPage={vi.fn()} />,
     );
 
     const sidebar = screen.getByTestId('artist-desk-sidebar');
@@ -253,16 +147,7 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
 
   it('defaults the script reader to the current page and can search the whole chapter', () => {
     renderWithRouter(
-      <ArtistCanvaSidebar
-        pages={MOCK_PAGES}
-        selectedPageId='page-1'
-        onSelectPage={vi.fn()}
-        onAddPage={vi.fn()}
-        onDuplicatePage={vi.fn()}
-        onDeletePage={vi.fn()}
-        onMovePage={vi.fn()}
-        onToggleVisibility={vi.fn()}
-      />,
+      <ArtistCanvaSidebar pages={MOCK_PAGES} selectedPageId='page-1' onSelectPage={vi.fn()} />,
     );
 
     // Open Script tab
@@ -298,11 +183,6 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
         pages={MOCK_PAGES}
         selectedPageId='page-1'
         onSelectPage={vi.fn()}
-        onAddPage={vi.fn()}
-        onDuplicatePage={vi.fn()}
-        onDeletePage={vi.fn()}
-        onMovePage={vi.fn()}
-        onToggleVisibility={vi.fn()}
         bibleEntities={customBible}
       />,
     );
@@ -349,11 +229,6 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
         pages={MOCK_PAGES}
         selectedPageId='page-1'
         onSelectPage={vi.fn()}
-        onAddPage={vi.fn()}
-        onDuplicatePage={vi.fn()}
-        onDeletePage={vi.fn()}
-        onMovePage={vi.fn()}
-        onToggleVisibility={vi.fn()}
         bibleEntities={bible}
       />,
     );
@@ -383,11 +258,6 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
         pages={MOCK_PAGES}
         selectedPageId='page-1'
         onSelectPage={vi.fn()}
-        onAddPage={vi.fn()}
-        onDuplicatePage={vi.fn()}
-        onDeletePage={vi.fn()}
-        onMovePage={vi.fn()}
-        onToggleVisibility={vi.fn()}
         activeTemplateId='f0000000-0000-0000-0000-000000000004'
         hasPagePanels={true}
         onSelectTemplate={handleSelectTemplate}
@@ -430,11 +300,6 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
         pages={MOCK_PAGES}
         selectedPageId='page-1'
         onSelectPage={vi.fn()}
-        onAddPage={vi.fn()}
-        onDuplicatePage={vi.fn()}
-        onDeletePage={vi.fn()}
-        onMovePage={vi.fn()}
-        onToggleVisibility={vi.fn()}
         activeTemplateId='f0000000-0000-0000-0000-000000000004'
         hasPagePanels={true}
         onSelectTemplate={handleSelectTemplate}
@@ -467,11 +332,6 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
         pages={MOCK_PAGES}
         selectedPageId='page-1'
         onSelectPage={vi.fn()}
-        onAddPage={vi.fn()}
-        onDuplicatePage={vi.fn()}
-        onDeletePage={vi.fn()}
-        onMovePage={vi.fn()}
-        onToggleVisibility={vi.fn()}
         templates={[mk('a2', 2), mk('a3', 3), mk('a4', 4)]}
         suggestedPanelCount={3}
       />,
@@ -522,11 +382,6 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
         pages={MOCK_PAGES}
         selectedPageId='page-1'
         onSelectPage={vi.fn()}
-        onAddPage={vi.fn()}
-        onDuplicatePage={vi.fn()}
-        onDeletePage={vi.fn()}
-        onMovePage={vi.fn()}
-        onToggleVisibility={vi.fn()}
         changeRequests={mockCRs}
         onResolveChangeRequest={handleResolve}
         onNavigateToChangeRequestTarget={handleNavigate}
@@ -586,11 +441,6 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
         pages={MOCK_PAGES}
         selectedPageId='page-1'
         onSelectPage={vi.fn()}
-        onAddPage={vi.fn()}
-        onDuplicatePage={vi.fn()}
-        onDeletePage={vi.fn()}
-        onMovePage={vi.fn()}
-        onToggleVisibility={vi.fn()}
         changeRequests={mockCRs}
         markNumberById={{ 'cr-1': 1 }}
       />,
@@ -644,11 +494,6 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
         pages={MOCK_PAGES}
         selectedPageId='page-1'
         onSelectPage={vi.fn()}
-        onAddPage={vi.fn()}
-        onDuplicatePage={vi.fn()}
-        onDeletePage={vi.fn()}
-        onMovePage={vi.fn()}
-        onToggleVisibility={vi.fn()}
         pageHistory={mockHistory}
         onRestoreVersion={handleRestore}
         onRefreshHistory={handleRefresh}
@@ -729,11 +574,6 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
         pages={MOCK_PAGES}
         selectedPageId='page-1'
         onSelectPage={vi.fn()}
-        onAddPage={vi.fn()}
-        onDuplicatePage={vi.fn()}
-        onDeletePage={vi.fn()}
-        onMovePage={vi.fn()}
-        onToggleVisibility={vi.fn()}
         activeTab='lettering'
         isDrawerOpen={true}
         letteringReadOnly={true}

@@ -1087,5 +1087,24 @@
     "tabVision": "Vision",
     "panelsEmpty": "Trang này chưa có khung nào.",
     "versionsEmpty": "Chưa có phiên bản ảnh nào cho khung này."
+  },
+  "pageList": {
+    "title": "Danh sách trang",
+    "handedIn": "{done}/{total} đã nộp",
+    "searchPlaceholder": "Tìm số trang",
+    "noMatch": "Không có trang này.",
+    "unsaved": "Chưa lưu",
+    "panelMismatch": "{actual}/{expected} khung"
+  },
+  "pageBrief": {
+    "requestsTitle": "Yêu cầu sửa trang này ({count})",
+    "locate": "Xem vị trí",
+    "openRequests": "Mở yêu cầu sửa",
+    "scriptTitle": "Kịch bản trang {page}",
+    "scriptLocked": "Đã khoá",
+    "scriptEmpty": "Kịch bản chưa có nội dung cho trang này.",
+    "panel": "Khung {panel}",
+    "noPanel": "Chưa gắn khung",
+    "bibleTitle": "Mục Bible trong trang"
   }
 }

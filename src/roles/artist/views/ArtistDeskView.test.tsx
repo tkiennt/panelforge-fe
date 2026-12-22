@@ -112,7 +112,7 @@ describe('ArtistDeskView - Integrated Canva Sidebar (Script & Bible) + Bottom Pa
     expect(screen.getByTestId('canva-page-counter')).toHaveTextContent('1 / 6');
   });
 
-  it('opens the script drawer by default on wide screens', () => {
+  it('opens the page list beside the panel column on desktop widths', () => {
     const original = window.innerWidth;
     Object.defineProperty(window, 'innerWidth', { value: 1600, configurable: true });
     try {
@@ -144,7 +144,6 @@ describe('ArtistDeskView - Integrated Canva Sidebar (Script & Bible) + Bottom Pa
       </MemoryRouter>,
     );
 
-    // Script is the default tab; the drawer opens from the rail on laptop widths.
     fireEvent.click(screen.getByTestId('canva-tab-script'));
     expect(screen.getByTestId('canva-secondary-drawer')).not.toHaveClass('w-0');
 
@@ -191,6 +190,7 @@ describe('ArtistDeskView - Integrated Canva Sidebar (Script & Bible) + Bottom Pa
     );
 
     // Script opens as one continuous chapter.
+    fireEvent.click(screen.getByTestId('canva-tab-script'));
     expect(screen.getByTestId('canva-script-mode-all')).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByTestId('script-line-line-1')).toBeInTheDocument();
     expect(screen.getByTestId('script-line-line-6')).toBeInTheDocument();
@@ -229,6 +229,7 @@ describe('ArtistDeskView - Real API Series Bible & Continuous Script Integration
           seriesId: 'ser-real',
           chapterNumber: 1,
           title: 'Khởi Hành Lúc Bình Minh',
+          isScriptFrozen: true,
           versionVector: 1,
           createdAt: '2026-01-01T00:00:00Z',
           pagesCount: 2,
@@ -370,6 +371,7 @@ describe('ArtistDeskView - Real API Series Bible & Continuous Script Integration
       </MemoryRouter>,
     );
 
+    fireEvent.click(await screen.findByTestId('canva-tab-script'));
     await waitFor(() => {
       expect(screen.getByTestId('script-line-ln-1')).toBeInTheDocument();
     });
@@ -380,7 +382,11 @@ describe('ArtistDeskView - Real API Series Bible & Continuous Script Integration
     expect(screen.getByTestId('script-passage-2-2')).toBeInTheDocument();
     // Character name resolved from Bible entry ID
     expect(screen.getAllByText('Kurogane').length).toBeGreaterThanOrEqual(2);
-    expect(screen.getByText(/Thanh kiếm này vẫn chưa đủ sắc\./i)).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('canva-drawer-script')).getByText(
+        /Thanh kiếm này vẫn chưa đủ sắc\./i,
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByText(/Chúng ta cần thêm tinh thể băng\./i)).toBeInTheDocument();
     // Unpaged line still flows cleanly under the unpaged section
     expect(screen.getByTestId('script-unpaged-lines')).toBeInTheDocument();
@@ -1794,12 +1800,31 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
       expect(screen.queryByTestId('artist-script-ref-sidebar')).not.toBeInTheDocument();
       expect(screen.queryByTestId('artist-script-ref-collapsed')).not.toBeInTheDocument();
 
+      fireEvent.click(screen.getByTestId('canva-tab-script'));
       expect(screen.getByTestId('canva-drawer-script')).toBeInTheDocument();
       expect(screen.getByTestId('script-line-line-1')).toBeInTheDocument();
       expect(screen.getByTestId('script-line-line-2')).toBeInTheDocument();
     });
 
     it('filters by pageId/pageNumber from GET /api/chapters/{chapterId}/script-lines (TASK-6)', async () => {
+      vi.spyOn(chapterService, 'getChaptersBySeries').mockResolvedValue({
+        items: [
+          {
+            id: 'chap-t6',
+            seriesId: 'ser-1',
+            chapterNumber: 1,
+            title: 'Chương 1',
+            isScriptFrozen: true,
+            versionVector: 1,
+            createdAt: '2026-01-01T00:00:00Z',
+            pagesCount: 3,
+          },
+        ],
+        totalCount: 1,
+        pageIndex: 1,
+        pageSize: 20,
+        totalPages: 1,
+      } as any);
       Element.prototype.scrollIntoView = vi.fn();
       vi.spyOn(artworkService, 'getArtworks').mockResolvedValue([]);
       vi.spyOn(elementService, 'getPageSnapshot').mockResolvedValue({
@@ -1913,6 +1938,7 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
         </MemoryRouter>,
       );
 
+      fireEvent.click(await screen.findByTestId('canva-tab-script'));
       // Page 1 shows only Page 1 lines (filtered by pageId/pageNumber)
       await waitFor(() => {
         expect(screen.getByTestId('script-line-ln-p1-k1')).toBeInTheDocument();
@@ -1939,6 +1965,39 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
       expect(screen.getByTestId('script-unpaged-lines')).toBeInTheDocument();
       expect(screen.getByTestId('script-line-ln-unpaged')).toBeInTheDocument();
     });
+  });
+
+  it('opens the page named in the link instead of always page 1', async () => {
+    vi.spyOn(panelService, 'getPanelsByPage').mockResolvedValue([]);
+    vi.spyOn(artworkService, 'getArtworks').mockResolvedValue([]);
+    vi.spyOn(pageService, 'getPagesByChapter').mockResolvedValue(
+      [1, 2, 3].map((pageNumber) => ({
+        id: `pg-${pageNumber}`,
+        chapterId: 'chap-link',
+        pageNumber,
+        layoutFormat: 'B5',
+        widthPx: 1200,
+        heightPx: 1800,
+        dpi: 600,
+        elementsCount: 0,
+      })),
+    );
+    render(
+      <MemoryRouter
+        initialEntries={['/workspaces/ws-1/series/ser-1/artist?chapterId=chap-link&page=2']}
+      >
+        <Routes>
+          <Route
+            path='/workspaces/:workspaceId/series/:seriesId/artist'
+            element={<ArtistDeskView workspaceRole='ARTIST' />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+    fireEvent.click(await screen.findByTestId('canva-tab-pages'));
+    await waitFor(() =>
+      expect(screen.getByTestId('canva-page-card-2')).toHaveAttribute('aria-current', 'page'),
+    );
   });
 
   describe('ArtistDeskView - Task Grid V3 Guards (Items A, B, C)', () => {

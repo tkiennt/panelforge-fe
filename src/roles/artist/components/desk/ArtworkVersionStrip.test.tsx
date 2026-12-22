@@ -167,5 +167,4 @@ describe('ArtworkVersionStrip (ART-16)', () => {
     expect(screen.queryByTestId('artwork-version-restore-ref-1')).not.toBeInTheDocument();
     expect(screen.getByTestId('artwork-version-approved-hint')).toBeInTheDocument();
   });
-
 });
