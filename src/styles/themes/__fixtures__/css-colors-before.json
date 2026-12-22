@@ -217,50 +217,6 @@
       "mode": "both"
     }
   ],
-  "src/styles/modules/lucian/lucian-070.css": [
-    {
-      "original": "rgba(0, 0, 0, 0.08)",
-      "token": "--studio-legacy-shadow-editorial",
-      "mode": "both"
-    },
-    {
-      "original": "#1c1917",
-      "token": "--studio-legacy-landing-ink",
-      "mode": "both"
-    },
-    {
-      "original": "#fcfbf8",
-      "token": "--studio-surface-ink-text",
-      "mode": "both"
-    },
-    {
-      "original": "#1c1917",
-      "token": "--studio-legacy-landing-ink",
-      "mode": "both"
-    },
-    {
-      "original": "#fcfbf8",
-      "token": "--studio-surface-ink-text",
-      "mode": "both"
-    },
-    {
-      "original": "rgba(255, 255, 255, 0.1)",
-      "token": "--studio-surface-ink-line",
-      "mode": "both"
-    },
-    {
-      "original": "#fcfbf8",
-      "token": "--studio-surface-ink-text",
-      "mode": "both"
-    }
-  ],
-  "src/styles/modules/lucian/lucian-072.css": [
-    {
-      "original": "#ffffff",
-      "token": "--studio-legacy-paper-canvas",
-      "mode": "both"
-    }
-  ],
   "src/styles/modules/lucian/lucian-088.css": [
     {
       "original": "#d8d2c5",
@@ -296,11 +252,6 @@
     }
   ],
   "src/styles/modules/lucian/lucian-104.css": [
-    {
-      "original": "rgba(249, 115, 22, 0.25)",
-      "token": "--studio-legacy-shadow-glow-orange",
-      "mode": "both"
-    },
     {
       "original": "#fcfbf8",
       "token": "--studio-surface-ink-text",
