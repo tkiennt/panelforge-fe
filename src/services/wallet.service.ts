@@ -69,7 +69,7 @@ function toWalletError(error: any, fallbackKey: string): WalletApiError {
 /** Gói Studio đang bán (D13), do Admin cấu hình; danh sách rỗng = chưa bán gói nào. */
 export interface StudioPlanDto {
   id: string;
-  /** OPS-43: `OpenStudio` hiện ở Bảng giá (0đ = Miễn phí), `TopUp` hiện ở màn Tài nguyên Studio. */
+  /** OPS-43: `OpenStudio` hiện ở Bảng giá, `TopUp` hiện ở màn Tài nguyên Studio. */
   kind: 'OpenStudio' | 'TopUp';
   maxStudios: number | null;
   name: string;

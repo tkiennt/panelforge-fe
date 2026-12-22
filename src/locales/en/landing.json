@@ -507,9 +507,6 @@
       "yes": "Yes",
       "no": "No",
       "addOn": "Buy more storage and AI tokens when needed",
-      "planFree": "Free",
-      "planFreeOnce": "claim once",
-      "planFreeCta": "Use for free",
       "maxStudios_one": "Open {count} Studio",
       "maxStudios_other": "Open up to {count} Studios"
     },
