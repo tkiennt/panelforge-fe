@@ -50,6 +50,8 @@
   --color-studio-accent-border: var(--studio-accent-border);
   --color-studio-accent-ink: var(--studio-accent-ink);
   --color-studio-accent-text: var(--studio-accent-text);
+  --color-studio-action: var(--studio-action);
+  --color-studio-action-hover: var(--studio-action-hover);
 
   --color-studio-mint: var(--studio-mint);
   --color-studio-mint-soft: var(--studio-mint-soft);

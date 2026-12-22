@@ -261,7 +261,7 @@ export const ArtistBibleOverview: React.FC<ArtistBibleOverviewProps> = ({
                       <button
                         type='button'
                         onClick={() => onOpenEntity(entity, primaryItem.revisionId)}
-                        className='inline-flex shrink-0 items-center gap-1.5 rounded-full bg-orange-600 px-3.5 py-1.5 text-xs font-bold text-white transition-colors hover:bg-orange-700'
+                        className='inline-flex shrink-0 items-center gap-1.5 rounded-full bg-studio-action px-3.5 py-1.5 text-xs font-bold text-studio-accent-ink transition-colors hover:bg-studio-action-hover'
                         data-testid={`open-concept-${entryId}`}
                       >
                         {role === 'artist' ? (

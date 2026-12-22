@@ -1520,7 +1520,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
       className='flex min-w-0 flex-col overflow-hidden rounded-xl border border-studio-line/80 bg-studio-paper-pure shadow-sm xl:min-h-0'
       data-testid='bible-versions-card'
     >
-      <div className='flex items-center justify-between gap-2 relative rounded-t-xl border-b border-studio-line-soft bg-studio-paper-pure before:absolute before:inset-y-2.5 before:left-0 before:w-1 before:rounded-r before:bg-orange-500 px-4 py-3'>
+      <div className='flex items-center justify-between gap-2 rounded-t-xl border-b border-studio-line-soft bg-studio-paper-pure px-4 py-3'>
         <div className='font-bold text-sm text-studio-ink flex items-center gap-1.5 min-w-0'>
           <History className='w-4 h-4 text-accent-dark shrink-0' />
           <span className='truncate'>
@@ -2033,7 +2033,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                     data-testid={`variant-tab-${variant.variantKey}`}
                     className={`px-3 py-1.5 rounded-lg border text-xs font-semibold transition-all cursor-pointer flex items-center gap-2 shrink-0 ${
                       isActive
-                        ? 'bg-stone-900 text-white border-stone-900 shadow-xs'
+                        ? 'border-studio-accent-border bg-studio-accent-soft text-studio-accent-text'
                         : 'bg-studio-paper-pure text-studio-ink-muted border-studio-line-soft hover:border-studio-line hover:bg-studio-paper-warm'
                     }`}
                   >
@@ -2127,7 +2127,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                   className='flex min-w-0 flex-col overflow-hidden rounded-xl border border-studio-line/80 bg-studio-paper-pure shadow-sm xl:min-h-0'
                   data-testid='bible-usages'
                 >
-                  <div className='flex items-center gap-1.5 relative rounded-t-xl border-b border-studio-line-soft bg-studio-paper-pure before:absolute before:inset-y-2.5 before:left-0 before:w-1 before:rounded-r before:bg-orange-500 px-4 py-3 text-sm font-bold text-studio-ink'>
+                  <div className='flex items-center gap-1.5 rounded-t-xl border-b border-studio-line-soft bg-studio-paper-pure px-4 py-3 text-sm font-bold text-studio-ink'>
                     <FileText className='w-4 h-4 text-accent-dark shrink-0' />
                     <span className='truncate'>{t('bible.detailModal.scriptAppearances')}</span>
                   </div>
@@ -2246,7 +2246,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                       className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-bold ${
                         isStubEntity
                           ? 'bg-studio-accent-soft text-studio-accent-text'
-                          : 'bg-stone-900 text-white'
+                          : 'bg-studio-ink text-studio-raised'
                       }`}
                     >
                       1
@@ -2305,7 +2305,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                     isVisualDesign || isArtistUser ? '' : 'xl:h-full xl:min-h-0'
                   }`}
                 >
-                  <div className='flex items-center justify-between relative rounded-t-xl border-b border-studio-line-soft bg-studio-paper-pure before:absolute before:inset-y-2.5 before:left-0 before:w-1 before:rounded-r before:bg-orange-500 px-5 py-3'>
+                  <div className='flex items-center justify-between rounded-t-xl border-b border-studio-line-soft bg-studio-paper-pure px-5 py-3'>
                     <div className='font-bold text-base text-studio-ink flex items-center gap-1.5'>
                       <FileText className='w-4 h-4 text-accent-dark' />
                       <span>{card1Title}</span>
@@ -2437,7 +2437,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                 >
                   <div className='flex h-fit flex-col overflow-hidden rounded-xl border border-studio-line/80 bg-studio-paper-pure shadow-sm xl:h-full xl:min-h-0'>
                     {/* Artwork Header: Tab Turnaround vs Action / Expressions + Zoom button */}
-                    <div className='flex flex-wrap items-center gap-2 relative rounded-t-xl border-b border-studio-line-soft bg-studio-paper-pure before:absolute before:inset-y-2.5 before:left-0 before:w-1 before:rounded-r before:bg-orange-500 px-5 py-3.5'>
+                    <div className='flex flex-wrap items-center gap-2 rounded-t-xl border-b border-studio-line-soft bg-studio-paper-pure px-5 py-3.5'>
                       <div className='flex min-w-fit shrink-0 items-center gap-2'>
                         <Palette className='w-4 h-4 text-studio-ink-subtle shrink-0' />
                         <span className='whitespace-nowrap font-bold text-sm sm:text-base text-studio-ink'>
@@ -2492,7 +2492,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                   type='button'
                                   onClick={() => void handleSubmitConceptFile()}
                                   disabled={isSubmittingConcept}
-                                  className='inline-flex items-center gap-1.5 rounded-full bg-orange-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-orange-700 disabled:opacity-50'
+                                  className='inline-flex items-center gap-1.5 rounded-full bg-studio-action px-3 py-1.5 text-xs font-bold text-studio-accent-ink hover:bg-studio-action-hover disabled:opacity-50'
                                 >
                                   {isSubmittingConcept ? (
                                     <Spinner size='sm' tone='current' />
@@ -2779,7 +2779,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                   disabled={Boolean(artistBlockedReason)}
                                   title={artistBlockedReason ?? undefined}
                                   onClick={() => conceptFileInputRef.current?.click()}
-                                  className='px-3.5 py-1.5 bg-orange-600 hover:bg-orange-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-sm hover:shadow transition-all cursor-pointer active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50'
+                                  className='px-3.5 py-1.5 bg-studio-action hover:bg-studio-action-hover text-studio-accent-ink rounded-full text-xs font-bold flex items-center gap-1.5 shadow-sm hover:shadow transition-all cursor-pointer active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50'
                                   data-testid='detail-artist-rework-btn'
                                 >
                                   <RotateCcw className='w-3.5 h-3.5' />
@@ -2805,7 +2805,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                 className={`px-3.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer active:scale-[0.98] disabled:opacity-60 ${
                                   activeRevision.writerEndorsement?.endorsed
                                     ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300'
-                                    : 'bg-emerald-600 hover:bg-emerald-700 text-white'
+                                    : 'bg-studio-action hover:bg-studio-action-hover text-studio-accent-ink'
                                 }`}
                                 data-testid='detail-writer-endorse-btn'
                               >
@@ -2848,7 +2848,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                 className={`px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-xs transition-all ${
                                   activeRevision.reviewStatus === 'ReworkRequired'
                                     ? 'bg-studio-track text-studio-ink-subtle cursor-not-allowed opacity-60'
-                                    : 'bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer active:scale-[0.98]'
+                                    : 'bg-studio-action hover:bg-studio-action-hover text-studio-accent-ink cursor-pointer active:scale-[0.98]'
                                 }`}
                                 title={
                                   activeRevision.reviewStatus === 'ReworkRequired'
@@ -3174,7 +3174,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                                       type='button'
                                       disabled={submittingComment || !replyTextMap[c.id]?.trim()}
                                       onClick={() => void handleReplyComment(c.id)}
-                                      className='shrink-0 px-3 py-1.5 bg-stone-800 hover:bg-stone-900 disabled:opacity-50 text-white text-xs font-semibold rounded-lg transition cursor-pointer flex items-center gap-1'
+                                      className='shrink-0 px-3 py-1.5 bg-studio-action hover:bg-studio-action-hover disabled:opacity-50 text-studio-accent-ink text-xs font-semibold rounded-full transition cursor-pointer flex items-center gap-1'
                                       data-testid={`submit-reply-btn-${c.id}`}
                                     >
                                       <Send className='w-3 h-3' />
@@ -3214,7 +3214,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                             type='button'
                             disabled={submittingComment || !newCommentText.trim()}
                             onClick={() => void handleCreateComment()}
-                            className='shrink-0 px-3 py-2 bg-orange-600 hover:bg-orange-700 disabled:opacity-50 text-white text-xs font-bold rounded-xl shadow-xs transition cursor-pointer flex items-center gap-1.5 active:scale-[0.98]'
+                            className='shrink-0 px-3 py-2 bg-studio-action hover:bg-studio-action-hover disabled:opacity-50 text-studio-accent-ink text-xs font-bold rounded-full shadow-xs transition cursor-pointer flex items-center gap-1.5 active:scale-[0.98]'
                             data-testid='create-concept-comment-btn'
                           >
                             <Send className='w-3.5 h-3.5' />

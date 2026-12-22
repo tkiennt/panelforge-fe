@@ -1042,7 +1042,9 @@
       "Draft": "Draft",
       "ConceptSubmitted": "Awaiting review",
       "ReworkRequired": "Needs redraw",
-      "CanonLocked": "Canon locked"
+      "CanonLocked": "Canon locked",
+      "filter": "Filter by status",
+      "all": "All statuses"
     },
     "quickFilters": {
       "label": "Series Bible quick filters",
@@ -1104,7 +1106,22 @@
     },
     "setDefaultStageSuccess": "Default era changed",
     "setDefaultStageSuccessDesc": "{name}: the default era is now {era}. Unlocked chapters with no earlier chapter use this era.",
-    "setDefaultStageError": "Could not change the default era"
+    "setDefaultStageError": "Could not change the default era",
+    "waiting": {
+      "message": "{count} entries not locked as Canon ({names}) are needed for chapter {chapters}. Lock them before production starts.",
+      "show": "Show these entries"
+    },
+    "card": {
+      "neededIn": "Needed for Ch. {chapters}",
+      "lockedOn": "Locked {date}"
+    },
+    "libraryTitle": "{title} library",
+    "lead": "One shared reference for the whole team. Entries locked as Canon cannot be edited directly.",
+    "addEntry": "Add Bible entry",
+    "noConceptHint": "The Artist uploads a sketch and an Editor locks it as Canon.",
+    "usedInScript": "Appears in the script",
+    "panelUsage": "Ch. {chapter} · Page {page} · Panel {panel}",
+    "readOnly": "View only"
   },
   "isCrowdHelp": "Crowd entities do not require a Model Sheet",
   "crowd": {

@@ -1376,7 +1376,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
 
   return (
     <PageContainer
-      className={`space-y-5 pb-12 font-sans ${workbenchOpen || isArtist || isWriter || isEditor ? 'min-h-full bg-studio-track/50 pt-4' : 'pt-2'}`}
+      className={`space-y-5 pb-12 font-sans ${workbenchOpen || isArtist || isWriter || isEditor ? 'pt-4' : 'pt-2'}`}
     >
       {isProducer ? (
         !workbenchOpen && (
@@ -1406,7 +1406,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
       ) : !workbenchOpen && (isArtist || isWriter) && renderContributorOverview ? (
         renderContributorOverview({
           workspaceRole: currentUserRole,
-          description: effectiveSeries?.title,
+          description: t('bible.view.lead'),
           headerActions: canCreateDraft ? (
             <Button
               size='sm'
@@ -1415,7 +1415,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
               onClick={() => setAddEntityOpen(true)}
               data-testid='add-bible-entry-btn'
             >
-              {t('bible.view.createDraftBtn', 'Tạo mục nháp')}
+              {t('bible.view.addEntry')}
             </Button>
           ) : undefined,
           isEntryActionable: (entry) =>
@@ -1843,7 +1843,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                               ? t('bible.view.listLabelRules', 'DANH SÁCH QUY TẮC')
                               : t('bible.view.listLabelAll', 'TẤT CẢ THỰC THỂ')}
                   </span>
-                  <span className='text-studio-ink-faint font-mono'>
+                  <span className='text-studio-ink-subtle font-mono'>
                     {t(
                       'bible.view.itemsShown',
                       { count: filteredEntities.length },
@@ -1974,7 +1974,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                                 <ChevronRight className='w-3.5 h-3.5' />
                               </span>
                             ) : (
-                              <ChevronRight className='w-3.5 h-3.5 text-studio-ink-faint' />
+                              <ChevronRight className='w-3.5 h-3.5 text-studio-ink-subtle' />
                             )}
                           </div>
 
@@ -2161,7 +2161,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                               'bible.view.endorseTitle',
                               'Writer/Editor duyệt concept art này',
                             )}
-                            className='px-3.5 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white font-medium text-xs flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer whitespace-nowrap'
+                            className='px-3.5 py-1.5 rounded-full bg-studio-action hover:bg-studio-action-hover text-studio-accent-ink font-medium text-xs flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer whitespace-nowrap'
                             data-testid={`btn-lock-canon-${activeEffRev.id}`}
                           >
                             <Lock className='w-3.5 h-3.5 shrink-0' />
@@ -2333,8 +2333,8 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                                 />
                               </div>
                             ) : (
-                              <div className='text-center p-8 text-studio-ink-faint space-y-2'>
-                                <Box className='w-12 h-12 mx-auto text-studio-ink-faint' />
+                              <div className='text-center p-8 text-studio-ink-subtle space-y-2'>
+                                <Box className='w-12 h-12 mx-auto text-studio-ink-subtle' />
                                 <p className='text-xs'>
                                   {t(
                                     'bible.detailModal.noReferenceImage',
@@ -2680,7 +2680,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                         </Badge>
                       ) : null}
                     </div>
-                    <span className='text-xs text-studio-ink-faint font-mono'>
+                    <span className='text-xs text-studio-ink-subtle font-mono'>
                       {new Date(rev.createdAt).toLocaleString()}
                     </span>
                   </div>
@@ -2697,7 +2697,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                   )}
 
                   <div className='flex items-center justify-between pt-2 border-t border-studio-line-soft/60'>
-                    <span className='text-xs text-studio-ink-faint'>
+                    <span className='text-xs text-studio-ink-subtle'>
                       {t('bible.view.revisionRecordedLabel', 'Đã lưu phiên bản')}
                     </span>
                     <div className='flex items-center gap-1.5'>
@@ -2705,7 +2705,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                         <button
                           type='button'
                           onClick={() => void handleConfirmCanon(rev)}
-                          className='px-3 py-1 rounded-lg bg-orange-600 hover:bg-orange-700 text-white text-xs font-semibold'
+                          className='px-3 py-1 rounded-full bg-studio-action hover:bg-studio-action-hover text-studio-accent-ink text-xs font-semibold'
                           data-testid={`btn-lock-canon-${rev.id}`}
                         >
                           {t('bible.view.lockCanonBtn', 'Khóa chuẩn')}

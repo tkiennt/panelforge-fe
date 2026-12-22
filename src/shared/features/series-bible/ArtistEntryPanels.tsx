@@ -233,7 +233,7 @@ export const ArtistEntryProgress: React.FC<{
               <button
                 type='button'
                 onClick={onUpload}
-                className='inline-flex shrink-0 items-center gap-1.5 rounded-full bg-orange-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-orange-700'
+                className='inline-flex shrink-0 items-center gap-1.5 rounded-full bg-studio-action px-3 py-1.5 text-xs font-bold text-studio-accent-ink hover:bg-studio-action-hover'
               >
                 <Upload className='size-3.5' aria-hidden='true' />
                 {t('bible.detailModal.chooseArtworkInline')}

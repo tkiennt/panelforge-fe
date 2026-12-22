@@ -1,26 +1,18 @@
-import {
-  BibleOverviewStatusBadge,
-  BibleOverviewStatusSummary,
-  getBibleEntryOverviewStatuses,
-  getBibleOverviewStatus,
-} from '@/shared/features/series-bible/BibleOverviewStatuses';
 import React, { useState, useMemo, useCallback, useEffect } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
-import {
-  Plus,
-  User,
-  MapPin,
-  Wrench,
-  FileText,
-  Palette,
-  Milestone,
-  Image as ImageIcon,
-  ArrowLeft,
-  BookOpen,
-} from 'lucide-react';
+import { BookOpen, ImagePlus, Plus, X } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { PageHeader } from '@/shared/ui/Surface';
-import { Alert, Badge, Button, EmptyState, SearchInput, Skeleton } from '@/shared/ui';
+import { cn } from '@/lib/utils';
+import {
+  Alert,
+  Badge,
+  Button,
+  EmptyState,
+  IconButton,
+  PageHeader,
+  Pressable,
+  Skeleton,
+} from '@/shared/ui';
 import type { BibleEntity } from '@/types';
 import {
   bibleService,
@@ -29,10 +21,24 @@ import {
   type BibleEntryRevisionDto,
 } from '@/services/bible.service';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
+import type { BibleCategoryKey } from '@/shared/features/production/bibleCategory';
 import { getBibleRevisionPreview } from './bibleRevisionPreview';
 import { getRevisionVariantLabel } from './revisionVariants';
 import { BibleOverviewEntryCard } from './BibleOverviewEntryCard';
 import { BibleOverviewQuickFilters, indexBibleDesignQueue } from './BibleOverviewQuickFilters';
+import {
+  BibleOverviewStatusBadge,
+  getBibleEntryOverviewStatuses,
+  getBibleOverviewStatus,
+} from './BibleOverviewStatuses';
+import {
+  BIBLE_CATEGORIES,
+  BibleOverviewToolbar,
+  BibleWaitingNotice,
+  readBibleCategory,
+  readBibleStatus,
+  type BibleCategoryFilter,
+} from './BibleOverviewToolbar';
 
 export interface ProducerBibleChapterRef {
   id: string;
@@ -53,15 +59,7 @@ export interface ProducerBibleLayoutProps {
   onOpenDetail?: (entity: BibleEntity, revisionId?: string) => void;
 }
 
-export type ProducerBibleCategoryKey = 'char' | 'loc' | 'prop' | 'term' | 'style' | 'plot';
-
-export interface CategoryTabConfig {
-  key: ProducerBibleCategoryKey;
-  label: string;
-  icon: React.FC<{ className?: string }>;
-}
-
-function getCategoryFromEntity(e: BibleEntity, raw?: BibleEntryDto): ProducerBibleCategoryKey {
+function getCategoryFromEntity(e: BibleEntity, raw?: BibleEntryDto): BibleCategoryKey {
   const cat = String(raw?.category || e.category || '').toLowerCase();
   if (cat.includes('char')) return 'char';
   if (cat.includes('loc')) return 'loc';
@@ -81,6 +79,9 @@ function parseDetails(rawJson?: string | null): Record<string, any> {
   }
 }
 
+/** Số khung hiện sẵn ở mục "Xuất hiện trong kịch bản". */
+const USAGE_PREVIEW = 8;
+
 export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
   seriesTitle,
   entities,
@@ -96,34 +97,11 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
   const [searchParams, setSearchParams] = useSearchParams();
   const { seriesId } = useParams();
 
-  const categoryConfigs: CategoryTabConfig[] = useMemo(
-    () => [
-      { key: 'char', label: t('producer.bible.categories.char', 'Nhân vật'), icon: User },
-      { key: 'loc', label: t('producer.bible.categories.loc', 'Bối cảnh'), icon: MapPin },
-      { key: 'prop', label: t('producer.bible.categories.prop', 'Đạo cụ'), icon: Wrench },
-      { key: 'term', label: t('producer.bible.categories.term', 'Thuật ngữ'), icon: FileText },
-      {
-        key: 'style',
-        label: t('producer.bible.categories.style', 'Quy tắc phong cách'),
-        icon: Palette,
-      },
-      {
-        key: 'plot',
-        label: t('producer.bible.categories.plot', 'Sự kiện cốt truyện'),
-        icon: Milestone,
-      },
-    ],
-    [t],
-  );
-
-  const urlCat = searchParams.get('cat');
   const urlEntryId = searchParams.get('entry');
   const urlEraIndex = searchParams.get('era');
   const selectedEraIdx = urlEraIndex === null ? null : Number(urlEraIndex);
-  const linkedEntry = urlEntryId ? entities.find((entry) => entry.id === urlEntryId) : undefined;
-  const activeCat =
-    categoryConfigs.find((category) => category.key === urlCat)?.key ??
-    (linkedEntry ? getCategoryFromEntity(linkedEntry, rawEntries[linkedEntry.id]) : 'char');
+  const activeCat = readBibleCategory(searchParams.get('cat'));
+  const activeStatus = readBibleStatus(searchParams.get('status'));
 
   const getChapterDisplay = useCallback(
     (chapterId?: string | null) => {
@@ -134,54 +112,50 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
     [chapters, t],
   );
 
-  // Group entities by category
-  const categorized = useMemo(() => {
-    const map: Record<ProducerBibleCategoryKey, BibleEntity[]> = {
-      char: [],
-      loc: [],
-      prop: [],
-      term: [],
-      style: [],
-      plot: [],
-    };
-    entities.forEach((ent) => {
-      const catKey = getCategoryFromEntity(ent, rawEntries[ent.id]);
-      map[catKey].push(ent);
-    });
-    return map;
-  }, [entities, rawEntries]);
+  const categoryOf = useCallback(
+    (entry: BibleEntity) => getCategoryFromEntity(entry, rawEntries[entry.id]),
+    [rawEntries],
+  );
+  const queueByEntry = useMemo(() => indexBibleDesignQueue(designQueue ?? []), [designQueue]);
 
   const entryStatuses = useMemo(() => {
-    const queueByEntry = indexBibleDesignQueue(designQueue ?? []);
     return new Map(
       entities.map((entry) => [
         entry.id,
         getBibleEntryOverviewStatuses(rawEntries[entry.id], queueByEntry.get(entry.id)),
       ]),
     );
-  }, [entities, rawEntries, designQueue]);
-  const pendingCounts = useMemo(
-    () =>
-      Object.fromEntries(
-        Object.entries(categorized).map(([category, entries]) => [
-          category,
-          entries.filter((entry) => {
-            const statuses = entryStatuses.get(entry.id);
-            return statuses?.includes('ConceptSubmitted') || statuses?.includes('ReworkRequired');
-          }).length,
-        ]),
-      ),
-    [categorized, entryStatuses],
-  );
+  }, [entities, rawEntries, queueByEntry]);
+  const categoryCounts = useMemo(() => {
+    const counts = Object.fromEntries(
+      BIBLE_CATEGORIES.map((key) => [key, { total: 0, pending: 0 }]),
+    ) as Record<BibleCategoryKey, { total: number; pending: number }>;
+    for (const entry of entities) {
+      const count = counts[categoryOf(entry)];
+      const statuses = entryStatuses.get(entry.id);
+      count.total++;
+      if (statuses?.includes('ConceptSubmitted') || statuses?.includes('ReworkRequired')) {
+        count.pending++;
+      }
+    }
+    return counts;
+  }, [entities, entryStatuses, categoryOf]);
 
-  // Sync category change with URL
-  const handleSelectCategory = (catKey: ProducerBibleCategoryKey) => {
+  /** Đổi bộ lọc thì đóng mục đang mở nếu nó không còn trong danh sách. */
+  const setFilter = (patch: { cat?: BibleCategoryFilter; status?: string | null }) => {
     const next = new URLSearchParams(searchParams);
-    next.set('cat', catKey);
+    if (patch.cat) {
+      if (patch.cat === 'all') next.delete('cat');
+      else next.set('cat', patch.cat);
+    }
+    if (patch.status !== undefined) {
+      if (patch.status) next.set('status', patch.status);
+      else next.delete('status');
+    }
     next.delete('entry');
     next.delete('era');
     next.delete('rev');
-    setSearchParams(next);
+    setSearchParams(next, { replace: true });
   };
 
   // Get active items list
@@ -192,14 +166,20 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
     else next.delete('search');
     setSearchParams(next, { replace: true });
   };
-  const categoryItems = categorized[activeCat];
+  const categoryItems = useMemo(
+    () =>
+      activeCat === 'all' ? entities : entities.filter((entry) => categoryOf(entry) === activeCat),
+    [entities, categoryOf, activeCat],
+  );
   const needle = search.trim().toLocaleLowerCase();
   const searchedItems = useMemo(
     () =>
-      categoryItems.filter((entity) =>
-        `${entity.name} ${entity.code}`.toLocaleLowerCase().includes(needle),
+      categoryItems.filter(
+        (entity) =>
+          `${entity.name} ${entity.code}`.toLocaleLowerCase().includes(needle) &&
+          (!activeStatus || entryStatuses.get(entity.id)?.includes(activeStatus)),
       ),
-    [categoryItems, needle],
+    [categoryItems, needle, activeStatus, entryStatuses],
   );
   const waitingByEntry = useMemo(
     () =>
@@ -217,6 +197,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
 
   const selectedItem = currentItems.find((entry) => entry.id === urlEntryId);
 
+  const selectedCategory = selectedItem && categoryOf(selectedItem);
   const selectedRaw = selectedItem ? rawEntries[selectedItem.id] : null;
   const ownsSelection = selectedItem?.id === urlEntryId;
   const explicitRevisionId = ownsSelection ? searchParams.get('rev') : null;
@@ -266,7 +247,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
     revision: BibleEntryRevisionDto | null;
     imageUrl?: string | null;
   }> = useMemo(() => {
-    if (!selectedItem || activeCat !== 'char') return [];
+    if (!selectedItem || selectedCategory !== 'char') return [];
 
     const list: Array<{
       index: number;
@@ -343,7 +324,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
     }
 
     return list;
-  }, [selectedItem, activeCat, selectedRaw, revisionFromLink, getChapterDisplay, t]);
+  }, [selectedItem, selectedCategory, selectedRaw, revisionFromLink, getChapterDisplay, t]);
 
   // Active era for character: default = era cuối (last era)
   const currentEra = useMemo(() => {
@@ -384,135 +365,158 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
   const selectedDetails = parseDetails(selectedRaw?.detailsJson);
   const selectedRevision =
     revisionFromLink ??
-    (activeCat === 'char'
+    (selectedCategory === 'char'
       ? currentEra?.revision
       : (selectedRaw?.effectiveRevision ?? selectedRaw?.pendingReviewRevision));
   const preview = selectedRaw ? getBibleRevisionPreview(selectedRaw, selectedRevision) : null;
-  const openDossier = selectedItem && onOpenDetail && (
-    <Button
-      size='sm'
-      variant='primary'
-      leadingIcon={<BookOpen className='size-4' />}
-      onClick={() => onOpenDetail(selectedItem, selectedRevision?.id)}
-    >
-      {t('bible.view.openDossier')}
-    </Button>
-  );
-
   const previewImage = preview ? preview.imageUrl : selectedItem?.imageUrl;
+  const closeEntry = () => {
+    const next = new URLSearchParams(searchParams);
+    next.delete('entry');
+    next.delete('era');
+    next.delete('rev');
+    setSearchParams(next);
+  };
+  const setQueueFilter = (filter: string) => {
+    if (filter === queueFilter) return;
+    const next = new URLSearchParams(searchParams);
+    if (filter === 'chapters') next.set('queue', filter);
+    else next.delete('queue');
+    if (selectedItem && (filter === 'all' || waitingByEntry.has(selectedItem.id))) {
+      next.set('entry', selectedItem.id);
+    } else {
+      next.delete('entry');
+    }
+    if (next.get('entry') !== urlEntryId) {
+      next.delete('era');
+      next.delete('rev');
+    }
+    setSearchParams(next, { replace: true });
+  };
+
+  const isCharacter = selectedCategory === 'char';
+  const selectedQueue = selectedItem ? (queueByEntry.get(selectedItem.id) ?? []) : [];
+  const panelUsages =
+    selectedQueue.find((item) => item.revisionId === selectedRevision?.id)?.panelUsages ??
+    selectedQueue.find((item) => item.panelUsages?.length)?.panelUsages ??
+    [];
+  const usedIn = Array.isArray(selectedDetails.chapters)
+    ? selectedDetails.chapters.map((n: number) => `Ch.${n}`).join(', ')
+    : t('producer.bible.allSeries');
+  const rows: [label: string, value: React.ReactNode][] = !selectedItem
+    ? []
+    : isCharacter
+      ? [
+          [t('producer.bible.applyScope'), currentEra?.range || t('producer.bible.allSeries')],
+          [
+            t('producer.bible.appearance'),
+            selectedDetails.appearance ||
+              (preview ? preview.description : selectedItem.description) ||
+              t('producer.bible.appearanceEmpty'),
+          ],
+          [
+            t('producer.bible.personality'),
+            selectedDetails.personality ||
+              preview?.artistNotes ||
+              t('producer.bible.personalityEmpty'),
+          ],
+        ]
+      : [
+          [t('producer.bible.description'), selectedItem.description || '—'],
+          [t('producer.bible.usedIn'), usedIn],
+          [
+            t('producer.bible.priority'),
+            String(selectedRaw?.priority || t('producer.bible.priorityStandard')),
+          ],
+          [
+            t('producer.bible.strictCheck'),
+            t(
+              selectedRaw?.strictCheck
+                ? 'producer.bible.strictCheckOn'
+                : 'producer.bible.strictCheckOff',
+            ),
+          ],
+        ];
+  const reworkFeedback =
+    selectedRevision?.reviewStatus === 'ReworkRequired' ? selectedRevision.reworkFeedback : null;
+  const awaitingEditor =
+    Boolean(selectedRaw?.pendingReviewRevision) ||
+    selectedRaw?.effectiveRevision?.reviewStatus === 'ConceptSubmitted';
 
   return (
-    <div
-      className='flex flex-col gap-3.5 px-7 pt-5 pb-10 min-w-0 max-md:p-4 font-sans'
-      data-testid='producer-bible-view'
-    >
+    <div className='flex min-w-0 flex-col gap-4 px-7 pt-5 pb-10' data-testid='producer-bible-view'>
       <PageHeader
-        title={t('producer.bible.title', 'Series Bible')}
-        description={seriesTitle}
-        accentRule
-      />
-
-      <BibleOverviewStatusSummary
-        entries={entryStatuses}
-        loading={loading && entryStatuses.size === 0}
-      />
-
-      {/* SegTabs 6 loại kèm số và chip chờ */}
-      <div
-        className='flex items-center gap-1.5 p-1 bg-studio-hover dark:bg-stone-800 rounded-xl border border-studio-line-soft/80 dark:border-stone-700 overflow-x-auto select-none'
-        role='tablist'
-        aria-label={t('producer.bible.categoryAria', 'Loại mục Series Bible')}
-      >
-        {categoryConfigs.map((c) => {
-          const isSelected = activeCat === c.key;
-          const count = (categorized[c.key] || []).length;
-          const pending = pendingCounts[c.key] || 0;
-          const Icon = c.icon;
-
-          return (
-            <button
-              key={c.key}
-              type='button'
-              role='tab'
-              aria-selected={isSelected}
-              onClick={() => handleSelectCategory(c.key)}
-              className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
-                isSelected
-                  ? 'bg-studio-paper-pure dark:bg-studio-paper-pure text-studio-ink dark:text-stone-100 shadow-xs'
-                  : 'text-studio-ink-muted dark:text-stone-400 hover:text-studio-ink dark:hover:text-stone-200'
-              }`}
+        eyebrow={t('producer.bible.title')}
+        title={
+          seriesTitle
+            ? t('bible.view.libraryTitle', { title: seriesTitle })
+            : t('producer.bible.title')
+        }
+        description={t('bible.view.lead')}
+        actions={
+          onAddEntity && (
+            <Button
+              variant='primary'
+              leadingIcon={<Plus />}
+              onClick={onAddEntity}
+              aria-label={t('producer.bible.addEntityAria')}
             >
-              <Icon
-                className={`w-3.5 h-3.5 ${isSelected ? 'text-orange-600' : 'text-studio-ink-faint'}`}
+              {t('bible.view.addEntry')}
+            </Button>
+          )
+        }
+      />
+
+      <div className={cn('grid items-start gap-4', selectedItem && 'lg:grid-cols-[1fr_22rem]')}>
+        <div className='flex min-w-0 flex-col gap-4'>
+          <BibleOverviewToolbar
+            category={activeCat}
+            onCategoryChange={(cat) => setFilter({ cat })}
+            counts={categoryCounts}
+            entryStatuses={entryStatuses}
+            status={activeStatus}
+            onStatusChange={(status) => setFilter({ status })}
+            search={search}
+            onSearchChange={setSearch}
+          >
+            {designQueue && (
+              <BibleOverviewQuickFilters
+                filters={['all', 'chapters']}
+                value={queueFilter}
+                count={(filter) =>
+                  filter === 'chapters' ? waitingItems.length : searchedItems.length
+                }
+                onChange={setQueueFilter}
               />
-              <span>{c.label}</span>
-              <span className='font-mono text-studio-ink-faint'>{count}</span>
-              {pending > 0 && (
-                <Badge tone='warning' size='sm'>
-                  {t('producer.bible.pendingBadge', { count: pending }, '{count} chờ')}
-                </Badge>
-              )}
-            </button>
-          );
-        })}
-      </div>
-
-      {designQueue && (
-        <BibleOverviewQuickFilters
-          filters={['all', 'chapters']}
-          value={queueFilter}
-          count={(filter) => (filter === 'chapters' ? waitingItems.length : searchedItems.length)}
-          onChange={(filter) => {
-            if (filter === queueFilter) return;
-            const next = new URLSearchParams(searchParams);
-            if (filter === 'chapters') next.set('queue', filter);
-            else next.delete('queue');
-            if (selectedItem && (filter === 'all' || waitingByEntry.has(selectedItem.id))) {
-              next.set('entry', selectedItem.id);
-            } else {
-              next.delete('entry');
-            }
-            if (next.get('entry') !== urlEntryId) {
-              next.delete('era');
-              next.delete('rev');
-            }
-            setSearchParams(next, { replace: true });
-          }}
-        />
-      )}
-
-      {!selectedItem ? (
-        <>
-          <div className='flex flex-wrap items-center justify-between gap-3'>
-            <SearchInput
-              className='w-full sm:max-w-sm'
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              onClear={() => setSearch('')}
-              clearLabel={t('production.seriesBible.clearSearch')}
-              placeholder={t('production.seriesBible.searchPlaceholder')}
-              aria-label={t('production.seriesBible.searchPlaceholder')}
-            />
-            {onAddEntity && (
-              <Button
-                variant='secondary'
-                leadingIcon={<Plus className='size-4' />}
-                onClick={onAddEntity}
-                aria-label={t('producer.bible.addEntityAria')}
-              >
-                {t('producer.bible.newEntry')}
-              </Button>
             )}
-          </div>
-          {currentItems.length ? (
-            <ul className='grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4'>
+          </BibleOverviewToolbar>
+          {designQueue && (
+            <BibleWaitingNotice
+              queue={designQueue}
+              onShow={queueFilter === 'all' ? () => setQueueFilter('chapters') : undefined}
+            />
+          )}
+
+          {loading && entities.length === 0 ? (
+            <div className='grid gap-3 sm:grid-cols-2'>
+              {[0, 1, 2, 3].map((n) => (
+                <Skeleton key={n} className='h-36 rounded-xl' />
+              ))}
+            </div>
+          ) : currentItems.length ? (
+            <ul className={cn('grid gap-3 sm:grid-cols-2', !selectedItem && 'xl:grid-cols-3')}>
               {currentItems.map((item) => (
                 <li key={item.id}>
                   <BibleOverviewEntryCard
                     name={item.name}
+                    category={categoryOf(item)}
                     subtitle={item.subtitle}
+                    description={item.description}
                     imageUrl={item.imageUrl}
                     statuses={entryStatuses.get(item.id)}
+                    revision={rawEntries[item.id]?.effectiveRevision}
+                    queueItems={queueByEntry.get(item.id)}
+                    selected={item.id === selectedItem?.id}
                     onSelect={() => handleSelectItem(item)}
                   />
                 </li>
@@ -527,352 +531,165 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
               )}
             />
           )}
-        </>
-      ) : (
-        <>
-          <div>
-            <Button
-              size='sm'
-              variant='ghost'
-              leadingIcon={<ArrowLeft className='size-4' />}
-              onClick={() => {
-                const next = new URLSearchParams(searchParams);
-                next.set('cat', activeCat);
-                next.delete('entry');
-                next.delete('era');
-                next.delete('rev');
-                setSearchParams(next);
-              }}
-            >
-              {t('bible.view.backToOverview')}
-            </Button>
-          </div>
-          <div className='rounded-xl border border-studio-line-soft bg-studio-paper-pure p-4 sm:p-5 shadow-xs'>
+        </div>
+
+        {selectedItem && (
+          <aside
+            aria-label={selectedItem.name}
+            data-testid='producer-bible-entry'
+            className='flex flex-col gap-4 rounded-xl border border-studio-line-card bg-studio-raised p-5 shadow-xs lg:sticky lg:top-4 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto'
+          >
+            <header className='border-b border-studio-line pb-3'>
+              <div className='flex items-start justify-between gap-2'>
+                <BibleOverviewStatusBadge
+                  status={getBibleOverviewStatus(selectedRaw ?? undefined, selectedRevision)}
+                />
+                <IconButton
+                  size='sm'
+                  variant='ghost'
+                  icon={<X />}
+                  aria-label={t('bible.view.backToOverview')}
+                  onClick={closeEntry}
+                />
+              </div>
+              <h2 className='text-lg font-semibold text-studio-ink'>{selectedItem.name}</h2>
+              <p className='text-xs text-studio-ink-muted'>
+                {[
+                  isCharacter && currentEra?.name,
+                  selectedRevision && `v${selectedRevision.versionNumber}`,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </p>
+            </header>
+
             {awaitingLink ? (
               <Skeleton className='h-40 rounded-lg' />
             ) : requestedRevisionId && !revisionFromLink ? (
               <Alert tone='warning' title={t('bible.view.overviewRevisionUnavailable')} />
-            ) : activeCat === 'char' ? (
-              <div className='space-y-4'>
-                {/* Header nhân vật */}
-                <div className='flex flex-wrap items-start justify-between gap-3 border-b border-studio-line-soft dark:border-stone-800 pb-3'>
-                  <div>
-                    <h2 className='font-serif text-2xl font-bold text-studio-ink dark:text-stone-100'>
-                      {selectedItem.name}
-                    </h2>
-                    <p className='text-xs text-studio-ink-subtle mt-0.5'>
-                      {[currentEra?.name, selectedRevision && `v${selectedRevision.versionNumber}`]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </p>
-                  </div>
-                  <div className='flex flex-wrap items-center gap-2'>
-                    <BibleOverviewStatusBadge
-                      status={getBibleOverviewStatus(selectedRaw ?? undefined, selectedRevision)}
-                    />
-                    {openDossier}
-                    {onAddEra && (
-                      <button
-                        type='button'
-                        onClick={() => onAddEra(selectedItem)}
-                        className='inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-studio-line-soft dark:border-stone-700 hover:bg-studio-paper-warm dark:hover:bg-stone-800 text-xs font-semibold text-studio-ink-muted dark:text-stone-300 cursor-pointer shadow-2xs'
-                      >
-                        <Plus className='w-3.5 h-3.5' />
-                        <span>{t('producer.bible.newEra', '+ Era')}</span>
-                      </button>
-                    )}
-                  </div>
-                </div>
-
-                {/* Khối chọn era (era-tabs chia đều) */}
-                <div className='grid grid-flow-col auto-cols-fr gap-2 border border-studio-line-soft dark:border-stone-700 rounded-xl p-1 bg-studio-paper-warm/60 dark:bg-stone-800/40'>
-                  {characterEras.map((era) => {
-                    const isEraSel = currentEra?.index === era.index;
-                    return (
-                      <button
-                        key={era.index}
-                        type='button'
-                        onClick={() => handleSelectEra(era.index)}
-                        className={`py-2 px-3 rounded-lg text-center cursor-pointer transition-all ${
-                          isEraSel
-                            ? 'bg-studio-paper-pure dark:bg-studio-paper-pure text-orange-600 font-bold border border-orange-500/40 shadow-xs'
-                            : 'text-studio-ink-muted dark:text-stone-400 hover:text-studio-ink'
-                        }`}
-                      >
-                        <div className='text-xs font-semibold truncate'>{era.name}</div>
-                        <div className='text-xs text-studio-ink-faint font-mono truncate mt-0.5'>
-                          {era.range}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {/* Lưới 200px 1fr: ảnh concept 3/4 · bảng */}
-                <div className='grid grid-cols-1 md:grid-cols-[200px_1fr] gap-4 items-start pt-1'>
-                  {/* Ảnh concept 3/4 */}
-                  <div className='aspect-[3/4] rounded-lg overflow-hidden border border-studio-line-soft dark:border-stone-700 bg-studio-hover dark:bg-stone-800 flex items-center justify-center relative'>
-                    {previewImage ? (
-                      <AuthenticatedImage
-                        src={previewImage}
-                        alt={selectedItem.name}
-                        className='w-full h-full object-cover'
-                      />
-                    ) : (
-                      <div className='flex flex-col items-center justify-center p-4 text-center text-studio-ink-faint gap-1.5'>
-                        <ImageIcon className='w-8 h-8 opacity-40' />
-                        <span className='text-xs font-medium'>
-                          {t('producer.bible.noConcept', 'Chưa có concept')}
-                        </span>
-                        <span className='text-xs opacity-60'>
-                          {currentEra?.name}
-                          {currentEra?.revision?.versionNumber
-                            ? ` · v${currentEra.revision.versionNumber}`
-                            : ''}
-                        </span>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Bảng thông tin */}
-                  <div className='overflow-x-auto'>
-                    <table className='w-full text-xs text-left border-collapse'>
-                      <tbody className='divide-y divide-studio-line-soft dark:divide-stone-800'>
-                        <tr>
-                          <td className='py-2.5 pr-3 font-medium text-studio-ink-faint w-[120px]'>
-                            {t('producer.bible.applyScope', 'Áp dụng')}
-                          </td>
-                          <td className='py-2.5'>
-                            <Badge tone='brand'>
-                              {currentEra?.range || t('producer.bible.allSeries', 'Toàn series')}
-                            </Badge>
-                          </td>
-                        </tr>
-                        <tr>
-                          <td className='py-2.5 pr-3 font-medium text-studio-ink-faint'>
-                            {t('producer.bible.appearance', 'Ngoại hình')}
-                          </td>
-                          <td className='py-2.5 text-studio-ink dark:text-stone-200'>
-                            {selectedDetails.appearance ||
-                              (preview ? preview.description : selectedItem.description) ||
-                              t('producer.bible.appearanceEmpty', 'Chưa có đặc tả ngoại hình.')}
-                          </td>
-                        </tr>
-                        <tr>
-                          <td className='py-2.5 pr-3 font-medium text-studio-ink-faint'>
-                            {t('producer.bible.personality', 'Tính cách')}
-                          </td>
-                          <td className='py-2.5 text-studio-ink dark:text-stone-200'>
-                            {selectedDetails.personality ||
-                              preview?.artistNotes ||
-                              t('producer.bible.personalityEmpty', 'Chưa có đặc tả tính cách.')}
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-
-                {characterEras.length > 1 && (
-                  <p className='text-xs text-studio-ink-faint pt-2 border-t border-studio-line-soft dark:border-stone-800'>
-                    {t(
-                      'producer.bible.artistEraHint',
-                      'Artist vẽ chương nào sẽ thấy era tương ứng với chương đó.',
-                    )}
-                  </p>
-                )}
-              </div>
             ) : (
-              <div className='space-y-4'>
-                {/* Header mục */}
-                <header className='flex flex-wrap items-start justify-between gap-3 border-b border-studio-line-soft dark:border-stone-800 pb-3'>
-                  <div>
-                    <h2 className='font-serif text-2xl font-bold text-studio-ink dark:text-stone-100'>
-                      {selectedItem.name}
-                    </h2>
-                    <p className='text-xs text-studio-ink-subtle mt-0.5 font-mono'>
-                      {selectedRevision && `v${selectedRevision.versionNumber}`}
-                    </p>
-                  </div>
-                  <div className='flex items-center gap-2'>
-                    {openDossier}
-                    <BibleOverviewStatusBadge
-                      status={getBibleOverviewStatus(selectedRaw ?? undefined, selectedRevision)}
+              <>
+                {(isCharacter || selectedCategory === 'loc' || selectedCategory === 'prop') &&
+                  (previewImage ? (
+                    <AuthenticatedImage
+                      src={previewImage}
+                      alt={selectedItem.name}
+                      className='max-h-72 w-full rounded-lg border border-studio-line bg-studio-zone object-contain'
                     />
-                  </div>
-                </header>
+                  ) : (
+                    <div className='flex flex-col items-center gap-1 rounded-lg border border-dashed border-studio-line-control bg-studio-zone p-5 text-center text-xs text-studio-ink-muted'>
+                      <ImagePlus className='size-5' aria-hidden='true' />
+                      <span className='font-semibold text-studio-ink'>
+                        {t(
+                          isCharacter
+                            ? 'producer.bible.noConcept'
+                            : 'producer.bible.noReferenceImage',
+                        )}
+                      </span>
+                      {isCharacter && <span>{t('bible.view.noConceptHint')}</span>}
+                    </div>
+                  ))}
 
-                {/* Bối cảnh / Đạo cụ: 180px ảnh tham chiếu + bảng; loại khác chỉ bảng */}
-                {activeCat === 'loc' || activeCat === 'prop' ? (
-                  <div className='grid grid-cols-1 md:grid-cols-[180px_1fr] gap-4 items-start'>
-                    <div
-                      className={`rounded-lg overflow-hidden border border-studio-line-soft dark:border-stone-700 bg-studio-hover dark:bg-stone-800 flex items-center justify-center relative ${
-                        activeCat === 'loc' ? 'aspect-[4/3]' : 'aspect-square'
-                      }`}
-                    >
-                      {previewImage ? (
-                        <AuthenticatedImage
-                          src={previewImage}
-                          alt={selectedItem.name}
-                          className='w-full h-full object-cover'
-                        />
-                      ) : (
-                        <div className='flex flex-col items-center justify-center p-3 text-center text-studio-ink-faint gap-1'>
-                          <ImageIcon className='w-6 h-6 opacity-40' />
-                          <span className='text-xs font-medium'>
-                            {t('producer.bible.referenceImage', 'Ảnh tham chiếu')}
-                          </span>
-                          <span className='text-xs opacity-60 truncate max-w-[140px]'>
-                            {selectedItem.name}
-                          </span>
-                        </div>
+                {isCharacter && (characterEras.length > 1 || onAddEra) && (
+                  <section className='space-y-1.5'>
+                    <h3 className='text-xs font-medium text-studio-ink-muted'>
+                      {t('production.seriesBible.erasAria')}
+                    </h3>
+                    <div className='flex flex-wrap gap-1.5'>
+                      {characterEras.map((era) => {
+                        const active = currentEra?.index === era.index;
+                        return (
+                          <Pressable
+                            key={era.index}
+                            aria-pressed={active}
+                            onClick={() => handleSelectEra(era.index)}
+                            className={cn(
+                              'rounded-lg border px-2.5 py-1.5 text-left text-xs',
+                              active
+                                ? 'border-studio-accent-border bg-studio-accent-soft font-semibold text-studio-accent-text'
+                                : 'border-studio-line bg-studio-zone text-studio-ink-muted hover:bg-studio-hover',
+                            )}
+                          >
+                            <span className='block'>{era.name}</span>
+                            <span className='block font-normal'>{era.range}</span>
+                          </Pressable>
+                        );
+                      })}
+                      {onAddEra && (
+                        <Button size='sm' onClick={() => onAddEra(selectedItem)}>
+                          {t('producer.bible.newEra')}
+                        </Button>
                       )}
                     </div>
-
-                    <div className='overflow-x-auto'>
-                      <table className='w-full text-xs text-left border-collapse'>
-                        <tbody className='divide-y divide-studio-line-soft dark:divide-stone-800'>
-                          <tr>
-                            <td className='py-2.5 pr-3 font-medium text-studio-ink-faint w-[130px]'>
-                              {t('producer.bible.description', 'Mô tả')}
-                            </td>
-                            <td className='py-2.5 text-studio-ink dark:text-stone-200'>
-                              {selectedItem.description || '—'}
-                            </td>
-                          </tr>
-                          <tr>
-                            <td className='py-2.5 pr-3 font-medium text-studio-ink-faint'>
-                              {t('producer.bible.usedIn', 'Dùng ở')}
-                            </td>
-                            <td className='py-2.5 text-studio-ink dark:text-stone-200'>
-                              {selectedDetails.chapters
-                                ? selectedDetails.chapters.map((n: number) => `Ch.${n}`).join(', ')
-                                : t('producer.bible.allSeries', 'Toàn series')}
-                            </td>
-                          </tr>
-                          <tr>
-                            <td className='py-2.5 pr-3 font-medium text-studio-ink-faint'>
-                              {t('producer.bible.priority', 'Ưu tiên')}
-                            </td>
-                            <td className='py-2.5 text-studio-ink dark:text-stone-200'>
-                              {String(
-                                selectedRaw?.priority ||
-                                  t('producer.bible.priorityStandard', 'Chuẩn'),
-                              )}
-                            </td>
-                          </tr>
-                          <tr>
-                            <td className='py-2.5 pr-3 font-medium text-studio-ink-faint'>
-                              {t('producer.bible.strictCheck', 'Kiểm tra nhất quán')}
-                            </td>
-                            <td className='py-2.5 text-studio-ink dark:text-stone-200'>
-                              {selectedRaw?.strictCheck
-                                ? t(
-                                    'producer.bible.strictCheckOn',
-                                    'Bật — AI cảnh báo khi tranh / chữ lệch mục này',
-                                  )
-                                : t('producer.bible.strictCheckOff', 'Tắt')}
-                            </td>
-                          </tr>
-                          <tr>
-                            <td className='py-2.5 pr-3 font-medium text-studio-ink-faint'>
-                              {t('producer.bible.version', 'Phiên bản')}
-                            </td>
-                            <td className='py-2.5 text-studio-ink dark:text-stone-200 font-mono'>
-                              {selectedRevision ? `v${selectedRevision.versionNumber}` : '—'}
-                            </td>
-                          </tr>
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                ) : (
-                  <div className='overflow-x-auto'>
-                    <table className='w-full text-xs text-left border-collapse'>
-                      <tbody className='divide-y divide-studio-line-soft dark:divide-stone-800'>
-                        <tr>
-                          <td className='py-2.5 pr-3 font-medium text-studio-ink-faint w-[130px]'>
-                            {t('producer.bible.description', 'Mô tả')}
-                          </td>
-                          <td className='py-2.5 text-studio-ink dark:text-stone-200'>
-                            {selectedItem.description || '—'}
-                          </td>
-                        </tr>
-                        <tr>
-                          <td className='py-2.5 pr-3 font-medium text-studio-ink-faint'>
-                            {t('producer.bible.usedIn', 'Dùng ở')}
-                          </td>
-                          <td className='py-2.5 text-studio-ink dark:text-stone-200'>
-                            {selectedDetails.chapters
-                              ? selectedDetails.chapters.map((n: number) => `Ch.${n}`).join(', ')
-                              : t('producer.bible.allSeries', 'Toàn series')}
-                          </td>
-                        </tr>
-                        <tr>
-                          <td className='py-2.5 pr-3 font-medium text-studio-ink-faint'>
-                            {t('producer.bible.priority', 'Ưu tiên')}
-                          </td>
-                          <td className='py-2.5 text-studio-ink dark:text-stone-200'>
-                            {String(
-                              selectedRaw?.priority ||
-                                t('producer.bible.priorityStandard', 'Chuẩn'),
-                            )}
-                          </td>
-                        </tr>
-                        <tr>
-                          <td className='py-2.5 pr-3 font-medium text-studio-ink-faint'>
-                            {t('producer.bible.strictCheck', 'Kiểm tra nhất quán')}
-                          </td>
-                          <td className='py-2.5 text-studio-ink dark:text-stone-200'>
-                            {selectedRaw?.strictCheck
-                              ? t(
-                                  'producer.bible.strictCheckOn',
-                                  'Bật — AI cảnh báo khi tranh / chữ lệch mục này',
-                                )
-                              : t('producer.bible.strictCheckOff', 'Tắt')}
-                          </td>
-                        </tr>
-                        <tr>
-                          <td className='py-2.5 pr-3 font-medium text-studio-ink-faint'>
-                            {t('producer.bible.version', 'Phiên bản')}
-                          </td>
-                          <td className='py-2.5 text-studio-ink dark:text-stone-200 font-mono'>
-                            v{selectedRaw?.effectiveRevision?.versionNumber || 1}
-                          </td>
-                        </tr>
-                      </tbody>
-                    </table>
-                  </div>
+                    {characterEras.length > 1 && (
+                      <p className='text-xs text-studio-ink-muted'>
+                        {t('producer.bible.artistEraHint')}
+                      </p>
+                    )}
+                  </section>
                 )}
 
-                {/* Rework reason */}
-                {selectedRaw?.effectiveRevision?.reviewStatus === 'ReworkRequired' &&
-                  selectedRaw.effectiveRevision.reworkFeedback && (
-                    <div className='p-3 bg-rose-50 dark:bg-rose-950/20 border-l-4 border-rose-500 rounded-r-lg text-xs space-y-1'>
-                      <div className='font-bold text-rose-800 dark:text-rose-200'>
-                        {t('producer.bible.reworkReason', 'Lý do trả về')}
-                      </div>
-                      <div className='text-rose-700 dark:text-rose-300'>
-                        {selectedRaw.effectiveRevision.reworkFeedback}
-                      </div>
+                <dl className='space-y-3 text-sm'>
+                  {rows.map(([label, value]) => (
+                    <div key={label}>
+                      <dt className='text-xs font-medium text-studio-ink-muted'>{label}</dt>
+                      <dd className='mt-0.5 whitespace-pre-line text-studio-ink'>{value}</dd>
                     </div>
-                  )}
+                  ))}
+                </dl>
 
-                {/* Pending notice for Producer (read-only, no canon/rework buttons) */}
-                {(Boolean(selectedRaw?.pendingReviewRevision) ||
-                  selectedRaw?.effectiveRevision?.reviewStatus === 'ConceptSubmitted') && (
-                  <p className='text-xs text-studio-ink-faint pt-2 border-t border-studio-line-soft dark:border-stone-800'>
-                    {t(
-                      'producer.bible.pendingNotice',
-                      'Mục này đang chờ Editor xác nhận trước khi có thể sử dụng chính thức trong sản xuất.',
-                    )}
+                {panelUsages.length > 0 && (
+                  <section className='space-y-1.5'>
+                    <h3 className='text-xs font-medium text-studio-ink-muted'>
+                      {t('bible.view.usedInScript')}
+                    </h3>
+                    <ul className='flex flex-wrap gap-1.5'>
+                      {panelUsages.slice(0, USAGE_PREVIEW).map((usage) => (
+                        <li key={`${usage.chapterNumber}-${usage.pageNumber}-${usage.panelNumber}`}>
+                          <Badge size='sm' tone='neutral' className='font-mono'>
+                            {t('bible.view.panelUsage', {
+                              chapter: usage.chapterNumber,
+                              page: usage.pageNumber,
+                              panel: usage.panelNumber,
+                            })}
+                          </Badge>
+                        </li>
+                      ))}
+                      {panelUsages.length > USAGE_PREVIEW && (
+                        <li className='text-xs text-studio-ink-muted'>
+                          {`+${panelUsages.length - USAGE_PREVIEW}`}
+                        </li>
+                      )}
+                    </ul>
+                  </section>
+                )}
+
+                {reworkFeedback && (
+                  <Alert tone='danger' title={t('producer.bible.reworkReason')}>
+                    {reworkFeedback}
+                  </Alert>
+                )}
+                {awaitingEditor && (
+                  <p className='text-xs text-studio-ink-muted'>
+                    {t('producer.bible.pendingNotice')}
                   </p>
                 )}
-              </div>
+              </>
             )}
-          </div>
-        </>
-      )}
+
+            {onOpenDetail && (
+              <Button
+                variant='primary'
+                className='mt-auto w-full'
+                leadingIcon={<BookOpen />}
+                onClick={() => onOpenDetail(selectedItem, selectedRevision?.id)}
+              >
+                {t('bible.view.openDossier')}
+              </Button>
+            )}
+          </aside>
+        )}
+      </div>
     </div>
   );
 };
