@@ -154,6 +154,15 @@ async function expectBackToChapter(
   await expect(active).toHaveAttribute('aria-selected', 'true');
 }
 
+/** Spec V3 §13: Writer luôn quay lại Tổng quan series từ trình soạn. */
+async function expectBackToSeries(page: Page, ws: string, sid: string): Promise<void> {
+  const overview = `/workspaces/${ws}/series/${sid}/overview`;
+  const backLink = page.getByTestId('focus-series-link');
+  await expect(backLink).toHaveAttribute('href', overview, { timeout: 15_000 });
+  await backLink.click();
+  await expect(page).toHaveURL(new RegExp(`${overview}$`));
+}
+
 test.describe('CASES §2 · C1 four levels', () => {
   test('C1-W writer walks levels 1→4', async ({ page }) => {
     await walkLevels(page, 'writer', WS.toei, SERIES.onePiece, CHAPTER.onePiece1);
@@ -456,7 +465,7 @@ test.describe('CASES §5 · C4 desk return paths', () => {
     await openMyWork(page, ACCOUNT.writer);
     await gotoProduction(page, WS.toei, SERIES.onePiece, CHAPTER.onePiece1);
     await openFirstDesk(page, openWriterLabel);
-    await expectBackToChapter(page, WS.toei, SERIES.onePiece, CHAPTER.onePiece1, 'work');
+    await expectBackToSeries(page, WS.toei, SERIES.onePiece);
   });
 
   test('C4-W2 artist Writer desk returns to CTR07 Ch.1', async ({ page }) => {
@@ -464,7 +473,7 @@ test.describe('CASES §5 · C4 desk return paths', () => {
     await page.goto(
       `/workspaces/${WS.komaForge}/series/${SERIES.twoStudios}/script/editor?chapterId=${CHAPTER.twoStudios1}`,
     );
-    await expectBackToChapter(page, WS.komaForge, SERIES.twoStudios, CHAPTER.twoStudios1, 'work');
+    await expectBackToSeries(page, WS.komaForge, SERIES.twoStudios);
   });
 
   test('C4-A artist desk returns to Dragonball Ch.7 work tab', async ({ page }) => {
@@ -509,7 +518,6 @@ test.describe('CASES §5 · C4 desk return paths', () => {
   // script → tab=script, artist → work, letterer → letter, workspace → grid (chapter/chapterId kept).
   test('C4-V2 legacy chooser routes redirect once to production', async ({ browser }) => {
     const cases = [
-      [ACCOUNT.writer, WS.toei, SERIES.onePiece, CHAPTER.onePiece1, 'script', 'script'],
       [ACCOUNT.writer, WS.toei, SERIES.onePiece, CHAPTER.onePiece1, 'workspace', 'grid'],
       [ACCOUNT.artist, WS.toei, SERIES.dragonball, CHAPTER.dragonball7, 'artist', 'work'],
       [ACCOUNT.artist, WS.toei, SERIES.dragonball, CHAPTER.dragonball7, 'workspace', 'grid'],

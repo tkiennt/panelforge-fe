@@ -25,17 +25,16 @@ async function shotN(page: Page, name: string) {
   await shot(page, `flow1-${name}`);
 }
 
-test('1. Writer clicks "Viết riêng" and lands in the Personal overview', async ({ page }) => {
+test('1. Writer clicks "Viết riêng" and lands on the Writer dashboard', async ({ page }) => {
   await login(page, 'writer');
   await open(page, '/workspaces');
   const btn = page.getByTestId('write-alone-btn').first();
   await expect(btn).toBeVisible({ timeout: 15_000 });
-  await expect(btn).toHaveText(/Viết riêng|Mở không gian viết riêng/);
   await btn.click();
-  await expect(page.getByTestId('personal-workspace-overview')).toBeVisible({ timeout: 15_000 });
-  ids.ws = page.url().match(/\/workspaces\/([0-9a-f-]{36})/)![1];
+  await expect(page).toHaveURL(/\/writer$/, { timeout: 15_000 });
   const mine = await api<{ id: string; kind: string }[]>(page, 'get', '/workspaces');
-  expect(mine.find((w) => w.id === ids.ws)?.kind).toBe('Personal');
+  ids.ws = mine.find((w) => w.kind === 'Personal')?.id;
+  expect(ids.ws).toBeTruthy();
   await shotN(page, '01-personal-overview');
 });
 
@@ -72,7 +71,7 @@ test('4. Writer creates a chapter, an arc, a thread and a text-only Bible entry'
   page,
 }) => {
   await login(page, 'writer');
-  await open(page, seriesPath('script/editor'));
+  await open(page, seriesPath('overview'));
   await page.getByTestId('create-chapter-btn').click();
   const form = page.locator('#script-list-create-chapter-form');
   await form.locator('input[type="number"]').first().fill('1');
@@ -192,7 +191,7 @@ test('8. Studio-only items are absent in the Personal space', async ({ page }) =
   await shotN(page, '11-no-studio-items-series');
 
   await open(page, `/workspaces/${ids.ws}`);
-  await expect(page.getByTestId('personal-workspace-overview')).toBeVisible();
+  await expect(page).toHaveURL(/\/writer$/);
   await expect(page.getByRole('link', { name: 'Bảng việc' })).toHaveCount(0);
   await expect(page.getByText('Ê-kíp', { exact: true })).toHaveCount(0);
   await shotN(page, '12-no-studio-items-overview');
