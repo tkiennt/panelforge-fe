@@ -850,12 +850,12 @@
       "reopen": "Reopen",
       "reason": "Reason for reopening",
       "frozenOpen": "Not handled before lock",
-      "compare": "Compare line",
+      "compare": "Compare line v{from} ↔ v{to}",
       "reopenFailed": "Could not reopen the comment.",
       "compareFailed": "Could not load the two versions.",
-      "inputPlaceholder": "Write a comment...",
+      "inputPlaceholder": "Write a comment…",
       "cancel": "Cancel",
-      "submit": "Comment",
+      "submit": "Send comment",
       "editorFallback": "Editor",
       "resolved": "Resolved",
       "resolve": "Resolve",
@@ -867,7 +867,11 @@
       "replyPlaceholder": "Short reply (optional)...",
       "confirmClose": "Confirm",
       "replyPrefix": "Reply",
-      "previousReplyPrefix": "First reply"
+      "previousReplyPrefix": "First reply",
+      "targetLine": "Commenting on:",
+      "clearLine": "Clear selected line",
+      "more": "Show more",
+      "less": "Show less"
     }
   },
   "scriptVersions": {

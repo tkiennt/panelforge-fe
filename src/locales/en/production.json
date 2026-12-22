@@ -3202,7 +3202,7 @@
     "loadError": "Could not load the script",
     "commentsTitle": "Comments · {count} open",
     "commentsError": "Could not load comments",
-    "pickLine": "Click a script line to comment.",
+    "pickLine": "Comment on the whole chapter, or use “Comment” on a line to target that line.",
     "noComments": "No comments yet.",
     "statusTitle": "Status",
     "statusOpen": "{count} open comments — the writer needs to address them.",
@@ -3296,7 +3296,12 @@
     "canonMissing": "No Canon yet",
     "canonReady": "Canon ready",
     "dialogue": "Dialogue",
-    "viewBibleWhileWaiting": "View Series Bible"
+    "viewBibleWhileWaiting": "View Series Bible",
+    "commentsHeading": "Comments",
+    "tabsAria": "Filter comments by status",
+    "tabOpen": "Open ({n})",
+    "tabClosed": "Closed ({n})",
+    "tabUnresolved": "Not handled ({n})"
   },
   "scriptBible": {
     "castError": "Could not load the chapter cast",

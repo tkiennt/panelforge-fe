@@ -56,8 +56,6 @@ const SampleReaderDialog: React.FC<{
           onSelectLine={noop}
           composer={null}
           onStartComment={noop}
-          onSaveComment={noop}
-          onCancelComment={noop}
           variant='embedded'
         />
       ) : null}

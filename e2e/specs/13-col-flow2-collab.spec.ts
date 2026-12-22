@@ -247,7 +247,7 @@ test('2-3. Producer reads a sample read-only, accepts; CoProduced series shows "
   await item.getByTestId('collaboration-sample-1').click();
   const reader = page.getByTestId('collaboration-sample-reader');
   await expect(reader).toContainText(LINE);
-  await expect(reader.getByRole('button', { name: 'Nhận xét' })).toHaveCount(0); // COL-02
+  await expect(reader.getByRole('button', { name: 'Góp ý', exact: true })).toHaveCount(0); // COL-02
   await shotN(page, '05-producer-sample-readonly');
   await page.keyboard.press('Escape');
   await expect(reader).toHaveCount(0);
@@ -344,7 +344,7 @@ test('4. Producer comments on a line of the imported chapter 1', async ({ page }
   const sheet = page.getByTestId('submitted-script-sheet');
   const line = sheet.locator('div.group').filter({ hasText: LINE }).last();
   await line.hover();
-  await line.getByRole('button', { name: 'Nhận xét' }).click();
+  await line.getByRole('button', { name: 'Góp ý', exact: true }).click();
   await page.getByTestId('script-comment-composer').getByRole('textbox').fill(COMMENT);
   await page.getByTestId('comment-submit-btn').click();
   await expect(page.getByTestId('script-comment-card').filter({ hasText: COMMENT })).toContainText(

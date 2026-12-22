@@ -3202,7 +3202,7 @@
     "loadError": "Không tải được kịch bản",
     "commentsTitle": "Góp ý · {count} đang mở",
     "commentsError": "Không tải được góp ý",
-    "pickLine": "Bấm một dòng kịch bản để góp ý.",
+    "pickLine": "Góp ý chung cho cả chương. Bấm “Góp ý” ở một dòng để góp ý đúng dòng đó.",
     "noComments": "Chưa có góp ý.",
     "statusTitle": "Trạng thái",
     "statusOpen": "Còn {count} góp ý mở — Writer cần xử lý.",
@@ -3296,7 +3296,12 @@
     "canonMissing": "Chưa có Canon",
     "canonReady": "Đã có Canon",
     "dialogue": "Thoại",
-    "viewBibleWhileWaiting": "Xem Series Bible"
+    "viewBibleWhileWaiting": "Xem Series Bible",
+    "commentsHeading": "Góp ý",
+    "tabsAria": "Lọc góp ý theo tình trạng",
+    "tabOpen": "Đang mở ({n})",
+    "tabClosed": "Đã đóng ({n})",
+    "tabUnresolved": "Không xử lý ({n})"
   },
   "scriptBible": {
     "castError": "Không tải được nhân vật của chương",

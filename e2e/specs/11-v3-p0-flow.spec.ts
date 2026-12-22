@@ -421,7 +421,7 @@ test('6b. Editor comments on the submitted v1', async ({ page }) => {
   const sheet = page.getByTestId('submitted-script-sheet');
   const line = sheet.locator('div.group').filter({ hasText: 'Ai đã tắt ngọn đèn này?' }).last();
   await line.hover();
-  await line.getByRole('button', { name: 'Nhận xét' }).click();
+  await line.getByRole('button', { name: 'Góp ý', exact: true }).click();
   await page.getByTestId('script-comment-composer').getByRole('textbox').fill(COMMENT);
   await page.getByTestId('comment-submit-btn').click();
   const card = page.getByTestId('script-comment-card').filter({ hasText: COMMENT });
@@ -456,9 +456,8 @@ test('6d. Editor reopens the comment once', async ({ page }) => {
   await open(page, `${seriesPath('production')}?chapter=${ids.ch7}&tab=script`);
   const card = page.getByTestId('script-comment-card').filter({ hasText: COMMENT });
   await card.getByRole('button', { name: 'Mở lại' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Mở lại' });
-  await dialog.getByLabel('Lý do mở lại').fill('Dòng thoại vẫn chưa có dấu ba chấm.');
-  await dialog.getByRole('button', { name: 'Mở lại' }).click();
+  await card.getByLabel('Lý do mở lại').fill('Dòng thoại vẫn chưa có dấu ba chấm.');
+  await card.getByRole('button', { name: 'Mở lại' }).click();
   await expect(card).toContainText('Lý do mở lại · Dòng thoại vẫn chưa có dấu ba chấm.');
   await expect(card.getByRole('button', { name: 'Mở lại' })).toHaveCount(0); // only once
   await shot(page, '16-editor-comment-reopened');

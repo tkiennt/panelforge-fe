@@ -199,8 +199,8 @@ describe('E07–E08 · ScriptTab', () => {
   it('InReview: chip Chờ bạn duyệt, góp ý được, khối Trạng thái thay cho nút duyệt (5.1)', async () => {
     renderTab(chapterOf({ scriptStatus: 'InReview' }));
     expect(await screen.findByText('Chờ bạn duyệt')).toBeInTheDocument();
-    expect(await screen.findAllByRole('button', { name: /Nhận xét/ })).toHaveLength(2);
-    expect(screen.getByText('Bấm một dòng kịch bản để góp ý.')).toBeInTheDocument();
+    expect(await screen.findAllByRole('button', { name: 'Góp ý' })).toHaveLength(2);
+    expect(screen.getByText(/Góp ý chung cho cả chương/)).toBeInTheDocument();
     const status = screen.getByTestId('script-status-block');
     expect(status).toHaveTextContent('Còn 1 góp ý mở — Writer cần xử lý.');
     expect(screen.queryByRole('button', { name: /Duyệt kịch bản|Trả về/ })).not.toBeInTheDocument();
@@ -208,9 +208,9 @@ describe('E07–E08 · ScriptTab', () => {
 
   it('InReview: gửi góp ý cho một dòng gọi addScriptComment', async () => {
     renderTab(chapterOf({ scriptStatus: 'InReview' }));
-    const buttons = await screen.findAllByRole('button', { name: /Nhận xét/ });
+    const buttons = await screen.findAllByRole('button', { name: 'Góp ý' });
     fireEvent.click(buttons[1]);
-    const input = await screen.findByPlaceholderText('Nhập nhận xét...');
+    const input = await screen.findByPlaceholderText('Viết góp ý…');
     fireEvent.change(input, { target: { value: 'Thêm dấu chấm than' } });
     fireEvent.click(screen.getByTestId('comment-submit-btn'));
     await waitFor(() =>
@@ -222,11 +222,28 @@ describe('E07–E08 · ScriptTab', () => {
     );
   });
 
+  it('InReview: không chọn dòng thì gửi góp ý chung; gửi lỗi vẫn giữ chữ đã viết', async () => {
+    vi.mocked(chapterService.addScriptComment).mockRejectedValueOnce(new Error('Mất mạng'));
+    renderTab(chapterOf({ scriptStatus: 'InReview' }));
+    const input = await screen.findByPlaceholderText('Viết góp ý…');
+    fireEvent.change(input, { target: { value: 'Nhịp chương hơi nhanh' } });
+    fireEvent.click(screen.getByTestId('comment-submit-btn'));
+    await waitFor(() =>
+      expect(chapterService.addScriptComment).toHaveBeenCalledWith('ch-13', {
+        scriptLineId: undefined,
+        quotedText: undefined,
+        body: 'Nhịp chương hơi nhanh',
+      }),
+    );
+    await waitFor(() => expect(screen.getByTestId('comment-submit-btn')).toBeEnabled());
+    expect(screen.getByPlaceholderText('Viết góp ý…')).toHaveValue('Nhịp chương hơi nhanh');
+  });
+
   it('InReview: Enter trong ô góp ý không gửi — chỉ nút (đặc tả E07)', async () => {
     renderTab(chapterOf({ scriptStatus: 'InReview' }));
-    const buttons = await screen.findAllByRole('button', { name: /Nhận xét/ });
+    const buttons = await screen.findAllByRole('button', { name: 'Góp ý' });
     fireEvent.click(buttons[1]);
-    const input = await screen.findByPlaceholderText('Nhập nhận xét...');
+    const input = await screen.findByPlaceholderText('Viết góp ý…');
     fireEvent.change(input, { target: { value: 'Thêm dấu chấm than' } });
     fireEvent.keyDown(input, { key: 'Enter', code: 'Enter' });
     await new Promise((r) => setTimeout(r, 20));
@@ -238,15 +255,15 @@ describe('E07–E08 · ScriptTab', () => {
     expect(await screen.findByText('Kịch bản đã khoá')).toBeInTheDocument();
     const script = await screen.findByTestId('editor-script-tab');
     await within(script).findByText(/Bão sắp tới rồi/);
-    expect(screen.queryByRole('button', { name: /Nhận xét/ })).not.toBeInTheDocument();
-    expect(screen.queryByText('Bấm một dòng kịch bản để góp ý.')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Góp ý' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/Góp ý chung cho cả chương/)).not.toBeInTheDocument();
     expect(screen.queryByTestId('script-status-block')).not.toBeInTheDocument();
   });
 
   it('người xem không phải Editor không góp ý được dù InReview', async () => {
     renderTab(chapterOf({ scriptStatus: 'InReview' }), false);
     await screen.findByText(/Bão sắp tới rồi/);
-    expect(screen.queryByRole('button', { name: /Nhận xét/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Góp ý' })).not.toBeInTheDocument();
   });
 
   it('VER-2: counts open/fixed comments per version, filters on click, clears on button or version change', async () => {
@@ -304,12 +321,14 @@ describe('E07–E08 · ScriptTab', () => {
     expect(commentList.queryByText('Fixed in v3 comment')).not.toBeInTheDocument();
     expect(commentList.queryByText('V2 reopened comment')).not.toBeInTheDocument();
 
-    // Clear restores all comments
+    // Clear goes back to the status tabs, open comments first
     fireEvent.click(screen.getByTestId('clear-version-comment-filter-btn'));
     expect(screen.queryByTestId('script-comments-filter')).not.toBeInTheDocument();
     expect(commentList.getByText('V3 open comment')).toBeInTheDocument();
-    expect(commentList.getByText('Fixed in v3 comment')).toBeInTheDocument();
     expect(commentList.getByText('V2 reopened comment')).toBeInTheDocument();
+    expect(commentList.queryByText('Fixed in v3 comment')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('tab', { name: 'Đã đóng (1)' }));
+    expect(commentList.getByText('Fixed in v3 comment')).toBeInTheDocument();
 
     // Filter by fixed comments in v3
     fireEvent.click(resolvedBtn);

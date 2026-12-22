@@ -201,8 +201,8 @@
     },
     "manuscript": {
       "unknownSpeaker": "No character linked",
-      "noteCount": "{count} notes",
-      "commentLine": "Note",
+      "noteCount": "{count} comments",
+      "commentLine": "Comment",
       "commentLineTitle": "Comment on this line",
       "emptyTitle": "No script yet",
       "emptyBody": "The submitted version has no lines.",
@@ -221,7 +221,12 @@
       "legendArtworkLocked": "Artwork locked",
       "legendNoArtwork": "No artwork yet",
       "legendUndefined": "Not defined",
-      "defaultWriter": "Writer"
+      "defaultWriter": "Writer",
+      "selected": "Selected",
+      "prevPage": "Previous page",
+      "nextPage": "Next page",
+      "pageNav": "Choose page",
+      "pageShort": "P{page}"
     },
     "location": {
       "general": "General note",

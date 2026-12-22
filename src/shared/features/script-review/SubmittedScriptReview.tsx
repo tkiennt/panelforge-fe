@@ -4,10 +4,11 @@ import { useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ChevronRight } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { Select } from '@/shared/ui';
+import { CountChip, Select } from '@/shared/ui';
 import {
   chapterService,
   type ChapterDto,
+  type ScriptCommentDto,
   type ScriptStatus,
   type ScriptVersionRow,
   type ScriptVersionSummaryDto,
@@ -74,6 +75,14 @@ const errorText = (err: unknown, fallback: string) =>
 const OPEN_FINDING = new Set<string>(OPEN_FINDING_STATUSES);
 
 type ScriptViewMode = 'read' | 'compare';
+type CommentTab = 'open' | 'closed' | 'unresolved';
+
+const commentTabOf = (c: ScriptCommentDto): CommentTab =>
+  c.status === 'UnresolvedAtFreeze'
+    ? 'unresolved'
+    : c.status === 'Open' || c.status === 'Reopened'
+      ? 'open'
+      : 'closed';
 
 export const SubmittedScriptReview: React.FC<ScriptTabProps> = ({
   chapter,
@@ -92,7 +101,8 @@ export const SubmittedScriptReview: React.FC<ScriptTabProps> = ({
   const [focusEntryId, setFocusEntryId] = useState<string | null>(null);
   const [activeLineId, setActiveLineId] = useState<string | null>(null);
   const [composer, setComposer] = useState<ComposerTarget | null>(null);
-  const [generalComment, setGeneralComment] = useState(false);
+  const [composerKey, setComposerKey] = useState(0);
+  const [pickedTab, setPickedTab] = useState<CommentTab | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [pickedVersion, setPickedVersion] = useState<{
     chapterId: string;
@@ -198,12 +208,23 @@ export const SubmittedScriptReview: React.FC<ScriptTabProps> = ({
         : { openCount: 0, resolvedCount: 0 },
     [comments, selectedVersionId],
   );
+  const liveComments = useMemo(() => comments.filter((c) => !c.withdrawnAt), [comments]);
+  const tabCounts = useMemo(() => {
+    const counts: Record<CommentTab, number> = { open: 0, closed: 0, unresolved: 0 };
+    for (const c of liveComments) counts[commentTabOf(c)] += 1;
+    return counts;
+  }, [liveComments]);
+  // Chưa chọn thì mở nhóm đầu tiên có góp ý (kịch bản đã khoá không còn góp ý mở).
+  const commentTab =
+    pickedTab ??
+    (['open', 'closed', 'unresolved'] as const).find((tab) => tabCounts[tab] > 0) ??
+    'open';
   const visibleComments = useMemo(
     () =>
       activeCommentFilter && selectedVersionId
         ? filterCommentsByVersion(comments, selectedVersionId, activeCommentFilter)
-        : comments.filter((c) => !c.withdrawnAt),
-    [comments, activeCommentFilter, selectedVersionId],
+        : liveComments.filter((c) => commentTabOf(c) === commentTab),
+    [comments, liveComments, commentTab, activeCommentFilter, selectedVersionId],
   );
   const canComment =
     (isEditor || isProducer) && scriptStatus !== 'Frozen' && Boolean(pushed) && isLatestVersion;
@@ -340,7 +361,7 @@ export const SubmittedScriptReview: React.FC<ScriptTabProps> = ({
   };
 
   const handleSaveComment = async (text: string) => {
-    if (!canComment || (!composer && !generalComment) || isSaving) return;
+    if (!canComment || isSaving) return;
     setIsSaving(true);
     try {
       await chapterService.addScriptComment(chapter.id, {
@@ -349,7 +370,9 @@ export const SubmittedScriptReview: React.FC<ScriptTabProps> = ({
         body: text,
       });
       setComposer(null);
-      setGeneralComment(false);
+      setComposerKey((k) => k + 1);
+      setPickedTab('open');
+      setCommentFilter(null);
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['script-comments', chapter.id] }),
         queryClient.invalidateQueries({ queryKey: [EDITOR_DASHBOARD_QUERY_KEY, workspaceId] }),
@@ -447,9 +470,9 @@ export const SubmittedScriptReview: React.FC<ScriptTabProps> = ({
       ) : !hasSubmission || (versionsQuery.error as { status?: number } | null)?.status === 409 ? (
         <EmptyState title={t('features.scriptReview.comment.firstDraft')} />
       ) : (
-        <div className='grid grid-cols-1 gap-4 lg:grid-cols-[1fr_320px] items-start'>
-          <section className='min-w-0 rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure'>
-            <header className='flex flex-wrap items-center justify-between gap-2 border-b border-studio-line-soft px-4 py-2.5'>
+        <div className='grid grid-cols-1 gap-4 items-start lg:grid-cols-[minmax(0,1fr)_360px]'>
+          <section className='min-w-0 overflow-hidden rounded-xl border border-studio-line bg-studio-canvas'>
+            <header className='flex flex-wrap items-center justify-between gap-2 border-b border-studio-line bg-studio-raised px-4 py-2.5'>
               <div className='flex items-center gap-2'>
                 <h3 className='text-sm font-bold text-studio-ink'>
                   {t('production.scriptTab.script', 'Kịch bản')}
@@ -470,11 +493,10 @@ export const SubmittedScriptReview: React.FC<ScriptTabProps> = ({
                     onChange={(e) => {
                       setPickedVersion({ chapterId: chapter.id, versionId: e.target.value });
                       setCommentFilter(null);
-                      setGeneralComment(false);
                       setComposer(null);
                       setActiveLineId(null);
                     }}
-                    className='rounded-md border border-studio-line-soft bg-studio-paper-pure px-2 py-1 text-xs text-studio-ink'
+                    className='w-auto text-xs'
                   >
                     {submittedVersions.map((v) => (
                       <option key={v.id} value={v.id}>
@@ -549,12 +571,14 @@ export const SubmittedScriptReview: React.FC<ScriptTabProps> = ({
               </div>
             </header>
             {scriptStatus === 'Draft' && isLatestVersion && pushed && (
-              <Alert
-                tone='info'
-                title={t('features.scriptReview.comment.draftBanner', {
-                  n: pushed.version.versionNumber,
-                })}
-              />
+              <div className='mx-auto max-w-[740px] px-4 pt-4'>
+                <Alert
+                  tone='warning'
+                  title={t('features.scriptReview.comment.draftBanner', {
+                    n: pushed.version.versionNumber,
+                  })}
+                />
+              </div>
             )}
             {versionsQuery.isError && (
               <div className='px-4 pt-3'>
@@ -617,277 +641,282 @@ export const SubmittedScriptReview: React.FC<ScriptTabProps> = ({
                 </Alert>
               </div>
             ) : (
-              <SubmittedScriptPane
-                variant='embedded'
-                rows={rows}
-                renderText={renderText}
-                marks={marks}
-                comments={comments}
-                canComment={canComment}
-                activeLineId={activeLineId}
-                onSelectLine={setActiveLineId}
-                composer={canComment ? composer : null}
-                onStartComment={(target) => {
-                  setGeneralComment(false);
-                  setComposer(target);
-                }}
-                onSaveComment={(text) => void handleSaveComment(text)}
-                onCancelComment={() => setComposer(null)}
-                writerName={writerName}
-                cast={castQuery.data ?? null}
-                bibleEntries={bibleQuery.data?.entries ?? null}
-                onSelectEntity={(entryId: string) => {
-                  setFocusEntryId(entryId);
-                  setSub('bible');
-                }}
-              />
+              <div className='p-4'>
+                <SubmittedScriptPane
+                  variant='embedded'
+                  rows={rows}
+                  renderText={renderText}
+                  marks={marks}
+                  comments={comments}
+                  canComment={canComment}
+                  activeLineId={activeLineId}
+                  onSelectLine={setActiveLineId}
+                  composer={canComment ? composer : null}
+                  onStartComment={setComposer}
+                  writerName={writerName}
+                  cast={castQuery.data ?? null}
+                  bibleEntries={bibleQuery.data?.entries ?? null}
+                  onSelectEntity={(entryId: string) => {
+                    setFocusEntryId(entryId);
+                    setSub('bible');
+                  }}
+                />
+              </div>
             )}
           </section>
 
-          <aside className='space-y-3 lg:sticky lg:top-3'>
-            {(castQuery.error || bibleQuery.error) && (
-              <Alert
-                tone='danger'
-                title={(castQuery.error || bibleQuery.error)?.message}
-                action={
-                  <Button
-                    onClick={() => {
-                      void castQuery.refetch();
-                      void bibleQuery.refetch();
-                    }}
-                  >
-                    {t('production.retry')}
-                  </Button>
-                }
-              />
-            )}
-            <section className='rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-4'>
-              <div className='mb-2 flex items-center justify-between gap-2'>
-                <h3 className='text-sm font-bold text-studio-ink'>
-                  {t('production.scriptTab.charactersPanelTitle', 'Nhân vật trong chương')}
-                </h3>
-                <span className='text-xs text-studio-ink-subtle'>
-                  {(castQuery.data?.entities ?? []).length}
-                </span>
-              </div>
-              {(castQuery.data?.entities ?? []).length === 0 ? (
-                <p className='text-xs text-studio-ink-subtle'>
-                  {t('production.scriptTab.noCharactersFound', 'Không tìm thấy nhân vật nào.')}
-                </p>
-              ) : (
-                <div className='space-y-1.5'>
-                  {(castQuery.data?.entities ?? []).map((char) => {
-                    const hasCanon = Boolean(
-                      char.isCanonLocked || char.boundRevision?.isCanonLocked,
-                    );
-                    return (
-                      <Button
-                        size='sm'
-                        variant='ghost'
-                        key={char.bibleEntryId || char.name}
-                        type='button'
-                        onClick={() => {
-                          if (char.bibleEntryId) setFocusEntryId(char.bibleEntryId);
-                          setSub('bible');
-                        }}
-                        className='w-full flex items-center justify-between gap-2 rounded-lg border border-studio-line-soft/80 bg-studio-paper-warm/50 px-2.5 py-1.5 text-left text-xs hover:border-studio-accent-border hover:bg-studio-accent-soft/40 cursor-pointer transition-colors'
-                      >
-                        <span className='font-semibold text-studio-ink truncate'>{char.name}</span>
-                        {/* Mục quần chúng được miễn Canon (spec V3 §5.4), không báo "Chưa có Canon". */}
-                        {char.isCrowd && !hasCanon ? (
-                          <Badge tone='neutral' size='sm'>
-                            {t('bible.crowd.badge')}
-                          </Badge>
-                        ) : (
-                          <Badge tone={hasCanon ? 'success' : 'warning'} size='sm'>
-                            {hasCanon
-                              ? t('production.scriptTab.canonReady', 'Đã có canon')
-                              : t('production.scriptTab.canonMissing', 'Chưa canon')}
-                          </Badge>
-                        )}
-                      </Button>
-                    );
-                  })}
-                </div>
-              )}
-            </section>
-
-            <section
-              className='rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-4'
-              data-testid='script-comments-section'
-            >
-              <h3 className='mb-2 text-sm font-bold text-studio-ink'>
-                {t(
-                  'production.scriptTab.commentsTitle',
-                  { count: openComments.length },
-                  `Góp ý · ${openComments.length} đang mở`,
-                )}
+          <aside className='flex flex-col overflow-hidden rounded-xl border border-studio-line bg-studio-raised lg:sticky lg:top-3 lg:max-h-[calc(100dvh-1.5rem)]'>
+            <div className='shrink-0 space-y-2 border-b border-studio-line p-4'>
+              <h3 className='flex items-center gap-2 text-base font-bold text-studio-ink'>
+                {t('production.scriptTab.commentsHeading')}
+                <CountChip>{openComments.length}</CountChip>
               </h3>
-              {commentsQuery.isLoading ? (
-                <Skeleton className='h-16 w-full' />
-              ) : commentsQuery.isError ? (
+              {scriptStatus === 'InReview' && (
+                <p className='text-xs text-studio-ink-muted' data-testid='script-status-block'>
+                  {openComments.length > 0
+                    ? t('production.scriptTab.statusOpen', { count: openComments.length })
+                    : t('production.scriptTab.statusClear')}
+                </p>
+              )}
+              <SegTabs
+                aria-label={t('production.scriptTab.tabsAria')}
+                value={activeCommentFilter ? '' : commentTab}
+                onChange={(id) => {
+                  setPickedTab(id as CommentTab);
+                  setCommentFilter(null);
+                }}
+                items={[
+                  { id: 'open', label: t('production.scriptTab.tabOpen', { n: tabCounts.open }) },
+                  {
+                    id: 'closed',
+                    label: t('production.scriptTab.tabClosed', { n: tabCounts.closed }),
+                  },
+                  {
+                    id: 'unresolved',
+                    label: t('production.scriptTab.tabUnresolved', { n: tabCounts.unresolved }),
+                  },
+                ]}
+              />
+            </div>
+            <div className='min-h-0 flex-1 overflow-y-auto'>
+              {(castQuery.error || bibleQuery.error) && (
                 <Alert
                   tone='danger'
-                  title={t('production.scriptTab.commentsError', 'Không tải được góp ý')}
+                  title={(castQuery.error || bibleQuery.error)?.message}
                   action={
-                    <Button size='sm' variant='secondary' onClick={() => commentsQuery.refetch()}>
-                      {t('production.retry', 'Thử lại')}
+                    <Button
+                      onClick={() => {
+                        void castQuery.refetch();
+                        void bibleQuery.refetch();
+                      }}
+                    >
+                      {t('production.retry')}
                     </Button>
                   }
-                >
-                  {errorText(commentsQuery.error, '')}
-                </Alert>
-              ) : (
-                <div className='space-y-2'>
-                  {canComment &&
-                    !composer &&
-                    (generalComment ? (
-                      <ScriptCommentComposer
-                        onSave={handleSaveComment}
-                        onCancel={() => setGeneralComment(false)}
-                      />
-                    ) : (
-                      <Button size='sm' variant='secondary' onClick={() => setGeneralComment(true)}>
-                        {t('production.scriptTab.locationGeneral')}
-                      </Button>
-                    ))}
-                  {canComment && !composer && !generalComment && (
-                    <p className='text-xs text-studio-ink-subtle'>
-                      {t('production.scriptTab.pickLine', 'Bấm một dòng kịch bản để góp ý.')}
-                    </p>
-                  )}
-                  {activeCommentFilter && selectedVersion && (
-                    <div
-                      data-testid='script-comments-filter'
-                      className='flex items-center justify-between gap-2 rounded-lg border border-studio-line-soft bg-studio-paper-warm px-2.5 py-1.5 text-xs text-studio-ink-muted'
-                    >
-                      <span className='font-semibold'>
-                        {t(
-                          activeCommentFilter === 'open'
-                            ? 'production.scriptStudio.versions.commentFilterOpen'
-                            : 'production.scriptStudio.versions.commentFilterResolved',
-                          { n: selectedVersion.versionNumber },
-                        )}
-                      </span>
-                      <Button
-                        size='sm'
-                        variant='ghost'
-                        data-testid='clear-version-comment-filter-btn'
-                        onClick={() => setCommentFilter(null)}
-                      >
-                        {t('features.scriptReview.clearVersionFilter')}
-                      </Button>
-                    </div>
-                  )}
-                  {visibleComments.length === 0 ? (
-                    <p className='text-xs text-studio-ink-subtle'>
-                      {t('production.scriptTab.noComments', 'Chưa có góp ý.')}
-                    </p>
-                  ) : (
-                    visibleComments.map((c) => (
-                      <ScriptCommentItemCard
-                        key={c.id}
-                        comment={c}
-                        frozen={scriptStatus === 'Frozen'}
-                        onReopenComment={async (id, reason) => {
-                          await chapterService.reopenScriptComment(chapter.id, id, reason);
-                          await queryClient.invalidateQueries({
-                            queryKey: ['script-comments', chapter.id],
-                          });
-                        }}
-                        currentUserId={currentUserId ?? undefined}
-                        onWithdrawComment={handleWithdrawComment}
-                        isSelected={Boolean(c.scriptLineId && c.scriptLineId === activeLineId)}
-                        onSelect={(cm) =>
-                          cm.scriptLineId && lineIds.has(cm.scriptLineId)
-                            ? setActiveLineId(cm.scriptLineId)
-                            : undefined
-                        }
-                      />
-                    ))
-                  )}
-                </div>
-              )}
-            </section>
-
-            <details
-              className='group rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure'
-              data-testid='script-checks-section'
-            >
-              <summary className='flex cursor-pointer list-none items-center gap-1.5 px-4 py-3 text-sm font-bold text-studio-ink [&::-webkit-details-marker]:hidden'>
-                <ChevronRight
-                  className='h-4 w-4 text-studio-ink-subtle transition-transform group-open:rotate-90'
-                  aria-hidden='true'
                 />
-                {findingsQuery.isSuccess
-                  ? t(
-                      'production.scriptTab.checksTitle',
-                      { count: openFindingCount },
-                      `Kiểm tra nhất quán · ${openFindingCount} đang mở`,
-                    )
-                  : t('production.scriptTab.checksTitlePlain', 'Kiểm tra nhất quán')}
-              </summary>
-              {findingsQuery.isLoading ? (
-                <div className='px-4 pb-4'>
+              )}
+              <section className='p-4' data-testid='script-comments-section'>
+                {commentsQuery.isLoading ? (
                   <Skeleton className='h-16 w-full' />
-                </div>
-              ) : findingsQuery.isError ? (
-                <div className='px-4 pb-4'>
+                ) : commentsQuery.isError ? (
                   <Alert
                     tone='danger'
-                    title={t(
-                      'production.scriptTab.findingsError',
-                      'Không tải được kết quả kiểm tra',
-                    )}
+                    title={t('production.scriptTab.commentsError', 'Không tải được góp ý')}
                     action={
-                      <Button size='sm' variant='secondary' onClick={() => findingsQuery.refetch()}>
+                      <Button size='sm' variant='secondary' onClick={() => commentsQuery.refetch()}>
                         {t('production.retry', 'Thử lại')}
                       </Button>
                     }
                   >
-                    {errorText(findingsQuery.error, '')}
+                    {errorText(commentsQuery.error, '')}
                   </Alert>
-                </div>
-              ) : (
-                <ChecksTab
-                  chapter={chapter}
-                  cast={castQuery.data ?? null}
-                  findings={findings}
-                  locateLabel={locateLabel}
-                  onSelectAnchor={(key) => {
-                    if (key.startsWith('line:')) setActiveLineId(key.slice(5));
-                  }}
-                  canTriage={isEditor}
-                  canComment={canComment}
-                  isProducer={isProducer}
-                  busy={checksBusy}
-                  onRunCheck={handleRunCheck}
-                  checkedAt={checkedAt}
-                  onTriage={handleTriage}
-                  onFindingToComment={handleFindingToComment}
-                />
-              )}
-            </details>
-
-            {scriptStatus === 'InReview' && (
-              <section
-                className='rounded-xl border border-studio-line-soft/80 bg-studio-paper-warm p-4 text-xs text-studio-ink-muted'
-                data-testid='script-status-block'
-              >
-                <h3 className='mb-1 text-sm font-bold text-studio-ink'>
-                  {t('production.scriptTab.statusTitle', 'Trạng thái')}
-                </h3>
-                {openComments.length > 0
-                  ? t(
-                      'production.scriptTab.statusOpen',
-                      { count: openComments.length },
-                      `Còn ${openComments.length} góp ý mở — Writer cần xử lý.`,
-                    )
-                  : t(
-                      'production.scriptTab.statusClear',
-                      'Không còn góp ý mở · chờ Producer bắt đầu sản xuất.',
+                ) : (
+                  <div className='space-y-3'>
+                    {activeCommentFilter && selectedVersion && (
+                      <div
+                        data-testid='script-comments-filter'
+                        className='flex items-center justify-between gap-2 rounded-lg border border-studio-line-soft bg-studio-paper-warm px-2.5 py-1.5 text-xs text-studio-ink-muted'
+                      >
+                        <span className='font-semibold'>
+                          {t(
+                            activeCommentFilter === 'open'
+                              ? 'production.scriptStudio.versions.commentFilterOpen'
+                              : 'production.scriptStudio.versions.commentFilterResolved',
+                            { n: selectedVersion.versionNumber },
+                          )}
+                        </span>
+                        <Button
+                          size='sm'
+                          variant='ghost'
+                          data-testid='clear-version-comment-filter-btn'
+                          onClick={() => setCommentFilter(null)}
+                        >
+                          {t('features.scriptReview.clearVersionFilter')}
+                        </Button>
+                      </div>
                     )}
+                    {visibleComments.length === 0 ? (
+                      <p className='text-xs text-studio-ink-subtle'>
+                        {t('production.scriptTab.noComments', 'Chưa có góp ý.')}
+                      </p>
+                    ) : (
+                      visibleComments.map((c) => (
+                        <ScriptCommentItemCard
+                          key={c.id}
+                          comment={c}
+                          frozen={scriptStatus === 'Frozen'}
+                          onReopenComment={async (id, reason) => {
+                            await chapterService.reopenScriptComment(chapter.id, id, reason);
+                            await queryClient.invalidateQueries({
+                              queryKey: ['script-comments', chapter.id],
+                            });
+                          }}
+                          currentUserId={currentUserId ?? undefined}
+                          onWithdrawComment={handleWithdrawComment}
+                          isSelected={Boolean(c.scriptLineId && c.scriptLineId === activeLineId)}
+                          onSelect={(cm) =>
+                            cm.scriptLineId && lineIds.has(cm.scriptLineId)
+                              ? setActiveLineId(cm.scriptLineId)
+                              : undefined
+                          }
+                        />
+                      ))
+                    )}
+                  </div>
+                )}
               </section>
+
+              <details className='group border-t border-studio-line'>
+                <summary className='flex cursor-pointer list-none items-center gap-1.5 px-4 py-3 text-sm font-bold text-studio-ink [&::-webkit-details-marker]:hidden'>
+                  <ChevronRight
+                    className='h-4 w-4 text-studio-ink-subtle transition-transform group-open:rotate-90'
+                    aria-hidden='true'
+                  />
+                  {t('production.scriptTab.charactersPanelTitle')}
+                  <CountChip>{(castQuery.data?.entities ?? []).length}</CountChip>
+                </summary>
+                <div className='px-4 pb-4'>
+                  {(castQuery.data?.entities ?? []).length === 0 ? (
+                    <p className='text-xs text-studio-ink-subtle'>
+                      {t('production.scriptTab.noCharactersFound', 'Không tìm thấy nhân vật nào.')}
+                    </p>
+                  ) : (
+                    <div className='space-y-1.5'>
+                      {(castQuery.data?.entities ?? []).map((char) => {
+                        const hasCanon = Boolean(
+                          char.isCanonLocked || char.boundRevision?.isCanonLocked,
+                        );
+                        return (
+                          <Button
+                            size='sm'
+                            variant='ghost'
+                            key={char.bibleEntryId || char.name}
+                            type='button'
+                            onClick={() => {
+                              if (char.bibleEntryId) setFocusEntryId(char.bibleEntryId);
+                              setSub('bible');
+                            }}
+                            className='w-full flex items-center justify-between gap-2 rounded-lg border border-studio-line bg-studio-raised px-2.5 py-1.5 text-left text-xs hover:border-studio-accent-border hover:bg-studio-accent-soft/40 cursor-pointer transition-colors'
+                          >
+                            <span className='font-semibold text-studio-ink truncate'>
+                              {char.name}
+                            </span>
+                            {/* Mục quần chúng được miễn Canon (spec V3 §5.4), không báo "Chưa có Canon". */}
+                            {char.isCrowd && !hasCanon ? (
+                              <Badge tone='neutral' size='sm'>
+                                {t('bible.crowd.badge')}
+                              </Badge>
+                            ) : (
+                              <Badge tone={hasCanon ? 'success' : 'warning'} size='sm'>
+                                {hasCanon
+                                  ? t('production.scriptTab.canonReady', 'Đã có canon')
+                                  : t('production.scriptTab.canonMissing', 'Chưa canon')}
+                              </Badge>
+                            )}
+                          </Button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </details>
+
+              <details
+                className='group border-t border-studio-line'
+                data-testid='script-checks-section'
+              >
+                <summary className='flex cursor-pointer list-none items-center gap-1.5 px-4 py-3 text-sm font-bold text-studio-ink [&::-webkit-details-marker]:hidden'>
+                  <ChevronRight
+                    className='h-4 w-4 text-studio-ink-subtle transition-transform group-open:rotate-90'
+                    aria-hidden='true'
+                  />
+                  {findingsQuery.isSuccess
+                    ? t(
+                        'production.scriptTab.checksTitle',
+                        { count: openFindingCount },
+                        `Kiểm tra nhất quán · ${openFindingCount} đang mở`,
+                      )
+                    : t('production.scriptTab.checksTitlePlain', 'Kiểm tra nhất quán')}
+                </summary>
+                {findingsQuery.isLoading ? (
+                  <div className='px-4 pb-4'>
+                    <Skeleton className='h-16 w-full' />
+                  </div>
+                ) : findingsQuery.isError ? (
+                  <div className='px-4 pb-4'>
+                    <Alert
+                      tone='danger'
+                      title={t(
+                        'production.scriptTab.findingsError',
+                        'Không tải được kết quả kiểm tra',
+                      )}
+                      action={
+                        <Button
+                          size='sm'
+                          variant='secondary'
+                          onClick={() => findingsQuery.refetch()}
+                        >
+                          {t('production.retry', 'Thử lại')}
+                        </Button>
+                      }
+                    >
+                      {errorText(findingsQuery.error, '')}
+                    </Alert>
+                  </div>
+                ) : (
+                  <ChecksTab
+                    chapter={chapter}
+                    cast={castQuery.data ?? null}
+                    findings={findings}
+                    locateLabel={locateLabel}
+                    onSelectAnchor={(key) => {
+                      if (key.startsWith('line:')) setActiveLineId(key.slice(5));
+                    }}
+                    canTriage={isEditor}
+                    canComment={canComment}
+                    isProducer={isProducer}
+                    busy={checksBusy}
+                    onRunCheck={handleRunCheck}
+                    checkedAt={checkedAt}
+                    onTriage={handleTriage}
+                    onFindingToComment={handleFindingToComment}
+                  />
+                )}
+              </details>
+            </div>
+            {canComment && (
+              <div className='shrink-0 border-t border-studio-line bg-studio-zone p-4'>
+                <ScriptCommentComposer
+                  key={composerKey}
+                  autoFocus={false}
+                  busy={isSaving}
+                  initialText={composer?.initialText}
+                  quotedText={composer?.quotedText}
+                  hint={t('production.scriptTab.pickLine')}
+                  onSave={(text) => void handleSaveComment(text)}
+                  onCancel={() => setComposer(null)}
+                />
+              </div>
             )}
           </aside>
         </div>

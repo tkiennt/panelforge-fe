@@ -850,12 +850,12 @@
       "reopen": "Mở lại",
       "reason": "Lý do mở lại",
       "frozenOpen": "Không xử lý trước khi khoá",
-      "compare": "So sánh dòng",
+      "compare": "So dòng v{from} ↔ v{to}",
       "reopenFailed": "Không mở lại được góp ý.",
       "compareFailed": "Không tải được hai phiên bản.",
-      "inputPlaceholder": "Nhập nhận xét...",
+      "inputPlaceholder": "Viết góp ý…",
       "cancel": "Huỷ",
-      "submit": "Nhận xét",
+      "submit": "Gửi góp ý",
       "editorFallback": "Biên tập viên",
       "resolved": "Đã giải quyết",
       "resolve": "Giải quyết",
@@ -867,7 +867,11 @@
       "replyPlaceholder": "Phản hồi ngắn (tùy chọn)...",
       "confirmClose": "Xác nhận",
       "replyPrefix": "Phản hồi",
-      "previousReplyPrefix": "Phản hồi lần 1"
+      "previousReplyPrefix": "Phản hồi lần 1",
+      "targetLine": "Đang góp ý dòng:",
+      "clearLine": "Bỏ chọn dòng",
+      "more": "Xem thêm",
+      "less": "Thu gọn"
     }
   },
   "scriptVersions": {

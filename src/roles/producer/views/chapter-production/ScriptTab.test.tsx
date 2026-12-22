@@ -251,7 +251,7 @@ describe('ScriptTab (P12)', () => {
       screen.queryByRole('button', { name: /^Duyệt$|^Phê duyệt$|^Approve$/i }),
     ).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Xác nhận canon/i })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Nhận xét/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Góp ý' })).toBeInTheDocument();
   });
 
   it('lỗi tải cast hiện lỗi, không hiện "Thiếu Bible", kịch bản vẫn hiện', async () => {
