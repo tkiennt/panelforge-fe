@@ -196,7 +196,7 @@ export const ScriptVersionsDrawer: React.FC<ScriptVersionsDrawerProps> = ({
         <div className='flex min-h-0 flex-1 flex-col'>
           <Pressable
             onClick={() => setSelection(null)}
-            className='flex items-center gap-1.5 border-b border-studio-line-soft px-3 py-2 text-xs font-semibold text-studio-ink-muted hover:bg-studio-paper-warm'
+            className='flex items-center gap-1.5 border-b border-studio-line-soft px-3 py-2 text-xs font-semibold text-studio-ink-muted hover:bg-studio-hover'
           >
             <ArrowLeft className='h-3.5 w-3.5' />
             {t('scriptStudio.versions.back')}
@@ -216,14 +216,14 @@ export const ScriptVersionsDrawer: React.FC<ScriptVersionsDrawerProps> = ({
               <div
                 role='alert'
                 data-testid='script-versions-restore-error'
-                className='mx-3 mt-3 space-y-2 rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-800'
+                className='mx-3 mt-3 space-y-2 rounded-lg border border-studio-danger/30 bg-studio-danger-soft p-2.5 text-xs text-studio-danger'
               >
                 <div className='flex items-start gap-1.5'>
                   <AlertTriangle className='mt-0.5 h-3.5 w-3.5 shrink-0' />
                   <div className='min-w-0 flex-1 space-y-1'>
                     <p>{restoreError}</p>
                     {restoreIsConflict && (
-                      <p className='text-rose-700'>
+                      <p className='text-studio-danger'>
                         {t('scriptStudio.versions.restoreConflictHint')}
                       </p>
                     )}
@@ -234,7 +234,7 @@ export const ScriptVersionsDrawer: React.FC<ScriptVersionsDrawerProps> = ({
                     data-testid='script-versions-reload-btn'
                     disabled={reloading}
                     onClick={() => void handleReloadAfterConflict()}
-                    className='inline-flex items-center gap-1 rounded-md border border-rose-300 bg-studio-paper-pure px-2.5 py-1 text-xs font-semibold text-rose-800 hover:bg-rose-100'
+                    className='inline-flex items-center gap-1 rounded-md border border-studio-danger/30 bg-studio-paper-pure px-2.5 py-1 text-xs font-semibold text-studio-danger hover:bg-studio-danger-soft'
                   >
                     {reloading ? (
                       <Spinner size='xs' tone='current' label={t('common.loading')} />
@@ -251,10 +251,10 @@ export const ScriptVersionsDrawer: React.FC<ScriptVersionsDrawerProps> = ({
               <div
                 role='status'
                 data-testid='script-versions-restore-warnings'
-                className='mx-3 mt-3 space-y-1 rounded-lg border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-950'
+                className='mx-3 mt-3 space-y-1 rounded-lg border border-studio-warning-line bg-studio-warning-soft p-2.5 text-xs text-studio-warning'
               >
                 <div className='flex items-center gap-1.5 font-semibold'>
-                  <AlertTriangle className='h-3.5 w-3.5 shrink-0 text-amber-700' />
+                  <AlertTriangle className='h-3.5 w-3.5 shrink-0 text-studio-warning' />
                   <span>{t('scriptStudio.versions.restoreWarningsTitle')}</span>
                 </div>
                 <ul className='list-disc space-y-0.5 pl-4'>
@@ -266,7 +266,7 @@ export const ScriptVersionsDrawer: React.FC<ScriptVersionsDrawerProps> = ({
             )}
 
             {error ? (
-              <p className='p-4 text-xs text-rose-700'>{error}</p>
+              <p className='p-4 text-xs text-studio-danger'>{error}</p>
             ) : !versions ? (
               <div className='flex items-center gap-2 p-4 text-xs text-studio-ink-subtle'>
                 <Spinner size='sm' tone='muted' /> {t('scriptStudio.versions.loading')}

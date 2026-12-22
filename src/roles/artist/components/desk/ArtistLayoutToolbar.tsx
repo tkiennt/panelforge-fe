@@ -91,7 +91,7 @@ export const ArtistLayoutToolbar: React.FC<ArtistLayoutToolbarProps> = ({
       data-testid='artist-layout-toolbar'
     >
       {readOnly ? (
-        <span className='rounded-md border border-studio-line-soft bg-studio-paper-warm px-2.5 py-1 text-xs font-semibold text-studio-ink-muted'>
+        <span className='rounded-md border border-studio-line-soft bg-studio-hover px-2.5 py-1 text-xs font-semibold text-studio-ink-muted'>
           {t('layoutToolbar.readOnly')}
         </span>
       ) : (

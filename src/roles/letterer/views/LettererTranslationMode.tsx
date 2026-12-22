@@ -804,7 +804,7 @@ export default function LettererTranslationMode({
           onSelect={() => setShowSourceText((v) => !v)}
         >
           {t('production.lettererTranslate.sourceLayer')}
-          <kbd className='ml-1 text-studio-ink-faint'>{'\\'}</kbd>
+          <kbd className='ml-1 text-studio-ink-subtle'>{'\\'}</kbd>
         </DeskMenuItem>
         {cells.some((c) => c.isSfx) && (
           <div role='group' aria-label={t('production.lettererTranslate.sfxView.label')}>

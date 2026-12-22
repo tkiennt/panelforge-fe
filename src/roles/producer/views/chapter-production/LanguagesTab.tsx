@@ -54,15 +54,15 @@ export const LanguagesTab: React.FC<LanguagesTabProps> = ({
 
   if (isSeriesError) {
     return (
-      <div className='p-8 rounded-xl border border-rose-200 dark:border-rose-900 bg-rose-50/50 dark:bg-rose-950/20 text-center space-y-3'>
-        <p className='text-xs text-rose-800 dark:text-rose-200'>
+      <div className='p-8 rounded-xl border border-studio-danger/30 bg-studio-danger-soft text-center space-y-3'>
+        <p className='text-xs text-studio-danger'>
           {t('production.langTab.errorSeries', 'Không thể tải thông tin ngôn ngữ của series.')}
         </p>
         {onRetrySeries && (
           <button
             type='button'
             onClick={onRetrySeries}
-            className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-studio-paper-pure dark:bg-stone-800 border border-studio-line-soft dark:border-stone-700 text-xs font-medium text-studio-ink-muted dark:text-stone-300 hover:bg-studio-paper-warm dark:hover:bg-stone-700 cursor-pointer'
+            className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-studio-paper-pure border border-studio-line-soft text-xs font-medium text-studio-ink-muted hover:bg-studio-hover cursor-pointer'
           >
             <RotateCcw className='w-3.5 h-3.5' />
             <span>{t('production.langTab.retryBtn', 'Thử lại')}</span>
@@ -75,16 +75,16 @@ export const LanguagesTab: React.FC<LanguagesTabProps> = ({
   if (!canOpenEditionFor(chapter.status)) {
     if (embedded) return null;
     return (
-      <div className='p-8 rounded-xl border border-studio-line-soft dark:border-stone-800 bg-studio-paper-pure dark:bg-studio-paper-pure text-center'>
-        <Languages className='w-10 h-10 mx-auto mb-3 text-studio-ink-faint dark:text-stone-600' />
-        <h3 className='text-sm font-semibold text-studio-ink dark:text-stone-200 mb-1'>
+      <div className='p-8 rounded-xl border border-studio-line-soft bg-studio-paper-pure text-center'>
+        <Languages className='w-10 h-10 mx-auto mb-3 text-studio-ink-subtle' />
+        <h3 className='text-sm font-semibold text-studio-ink mb-1'>
           {t(
             'production.langTab.notReadyTitle',
             { number: chapter.chapterNumber },
             'Chương {number} đã lưu trữ, không mở được bản dịch.',
           )}
         </h3>
-        <p className='text-xs text-studio-ink-subtle dark:text-stone-400 mb-4 max-w-md mx-auto'>
+        <p className='text-xs text-studio-ink-subtle mb-4 max-w-md mx-auto'>
           {t(
             'production.langTab.notReadyDesc',
             'Producer mở ấn bản và giao Letterer lúc nào cũng được, trừ chương đã lưu trữ. Letterer dịch từng trang khi Editor đã duyệt Pencil và Letterer bản gốc đã nộp trang đó.',
@@ -93,7 +93,7 @@ export const LanguagesTab: React.FC<LanguagesTabProps> = ({
         <button
           type='button'
           onClick={() => onNavigateTab('pre')}
-          className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-studio-line-soft dark:border-stone-700 hover:bg-studio-paper-warm dark:hover:bg-stone-800 text-studio-ink-muted dark:text-stone-300 text-xs font-medium cursor-pointer transition-colors'
+          className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-studio-line-soft hover:bg-studio-hover text-studio-ink-muted text-xs font-medium cursor-pointer transition-colors'
         >
           <span>{t('production.langTab.viewProgressBtn', 'Xem tiến độ')}</span>
           <ArrowRight className='w-3.5 h-3.5' />

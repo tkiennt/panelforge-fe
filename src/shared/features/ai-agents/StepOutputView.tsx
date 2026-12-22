@@ -58,7 +58,7 @@ const ScriptView: React.FC<Props> = ({ step, allSteps, nameById }) => {
               }`}
             >
               <div className='flex items-start gap-2'>
-                <span className='mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#171717] text-xs font-bold text-white'>
+                <span className='mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-studio-ink text-xs font-bold text-studio-paper-pure'>
                   {l.order}
                 </span>
                 <div className='min-w-0 flex-1'>
@@ -100,8 +100,8 @@ const ContinuityView: React.FC<Props> = ({ step, nameById, lines }) => {
       <div
         className={`flex items-center gap-2 rounded-lg border p-2 text-xs font-semibold ${
           report.findings.length === 0
-            ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
-            : 'border-red-300 bg-red-50 text-red-700'
+            ? 'border-studio-success/40 bg-studio-mint-soft text-studio-success'
+            : 'border-studio-danger/40 bg-studio-danger-soft text-studio-danger'
         }`}
       >
         {report.findings.length === 0 ? <CheckCircle2 size={14} /> : <AlertTriangle size={14} />}
@@ -175,12 +175,12 @@ const SupervisorView: React.FC<Props> = ({ step }) => {
   const d = step.output as SupervisorDecision;
   return (
     <div className='space-y-2 text-xs'>
-      <div className='flex flex-wrap items-center gap-2 rounded-lg bg-[#171717] p-2 text-white'>
+      <div className='flex flex-wrap items-center gap-2 rounded-lg bg-studio-ink p-2 text-studio-paper-pure'>
         <Brain size={14} />
         <span>{t('aiAgents.stepOutput.supervisorChose')}</span>
         <span className='rounded bg-studio-accent px-2 py-0.5 text-xs font-bold'>→ {d.action}</span>
         {d.guardrailOverridden && (
-          <span className='rounded bg-amber-400 px-1.5 py-0.5 text-xs font-bold text-[#171717]'>
+          <span className='rounded bg-studio-warning px-1.5 py-0.5 text-xs font-bold text-[#171717]'>
             {t('aiAgents.stepOutput.guardrailOverridden')}
           </span>
         )}
@@ -222,7 +222,7 @@ export const StepOutputView: React.FC<Props> = (props) => {
 
   if (step.status === 'Failed') {
     return (
-      <div className='rounded-lg border border-red-300 bg-red-50 p-3 text-xs text-red-700'>
+      <div className='rounded-lg border border-studio-danger/40 bg-studio-danger-soft p-3 text-xs text-studio-danger'>
         <b>{step.errorCode}</b>
         <p className='mt-1'>{step.errorMessage}</p>
       </div>

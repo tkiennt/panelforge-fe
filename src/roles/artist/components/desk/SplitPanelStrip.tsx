@@ -121,7 +121,7 @@ export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
                     className={`focus-ring shrink-0 rounded-full border px-2 py-0.5 text-xs font-semibold cursor-pointer ${
                       showOnlyMissing
                         ? 'border-accent bg-accent-soft text-accent-dark'
-                        : 'border-studio-line-soft text-studio-ink-muted hover:bg-studio-paper-warm'
+                        : 'border-studio-line-soft text-studio-ink-muted hover:bg-studio-hover'
                     }`}
                   >
                     {t('splitStrip.filterMissing', { count: missing })}
@@ -147,7 +147,7 @@ export const SplitPanelStrip: React.FC<SplitPanelStripProps> = ({
                       onClick={() => onSelectPanel(isSelected ? null : panel.id)}
                       aria-pressed={isSelected}
                       aria-label={t('splitStrip.selectAria', { panelNum })}
-                      className={`focus-ring relative block aspect-[4/5] w-full cursor-pointer overflow-hidden rounded-md border bg-studio-paper-warm ${
+                      className={`focus-ring relative block aspect-[4/5] w-full cursor-pointer overflow-hidden rounded-md border bg-studio-hover ${
                         isFlagged
                           ? 'border-studio-danger ring-1 ring-studio-danger'
                           : isSelected

@@ -29,7 +29,7 @@ import { useTranslation } from '@/lib/i18n';
 const WALLET_QUERY_KEY = ['studioResourcesWallet'];
 
 const inputClass =
-  'w-full bg-studio-paper-pure border border-studio-line-soft rounded-xl px-3 py-2 text-studio-ink text-sm tabular-nums focus:outline-none focus:ring-1 focus:ring-orange-600 shadow-2xs';
+  'w-full bg-studio-paper-pure border border-studio-line-soft rounded-xl px-3 py-2 text-studio-ink text-sm tabular-nums focus:outline-none focus:ring-1 focus:ring-studio-accent shadow-2xs';
 
 /**
  * D12: kho tài nguyên của Producer (dung lượng + token AI mua một lần). Chia cho từng Studio mình sở hữu,
@@ -71,7 +71,7 @@ export const StudioResourcesView: React.FC = () => {
   const data = resources.data;
 
   return (
-    <div className='min-h-screen bg-studio-paper-warm text-studio-ink font-sans'>
+    <div className='min-h-screen bg-studio-hover text-studio-ink font-sans'>
       <PageContainer className='py-6 md:py-8 flex flex-col gap-6 max-w-6xl mx-auto'>
         <button
           type='button'
@@ -286,7 +286,9 @@ const AllocationRow: React.FC<{
               })}
             </p>
             {unlimited && (
-              <p className='mt-1 text-xs text-amber-800'>{t('workspace.resources.unlimited')}</p>
+              <p className='mt-1 text-xs text-studio-warning'>
+                {t('workspace.resources.unlimited')}
+              </p>
             )}
           </div>
           <div className='grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2'>
@@ -435,7 +437,7 @@ const BuyMoreCard = React.forwardRef<
               </label>
             </div>
 
-            <div className='flex flex-col gap-3 rounded-xl bg-studio-paper-warm border border-studio-line-soft/80 p-4 sm:flex-row sm:items-center sm:justify-between'>
+            <div className='flex flex-col gap-3 rounded-xl bg-studio-hover border border-studio-line-soft/80 p-4 sm:flex-row sm:items-center sm:justify-between'>
               <dl className='flex flex-wrap gap-x-8 gap-y-1 text-xs'>
                 <div>
                   <dt className='text-studio-ink-subtle'>{t('workspace.resources.buy.total')}</dt>

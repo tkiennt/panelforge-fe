@@ -281,7 +281,7 @@ export function ThreadDrawer({
               );
             })}
             {open && (
-              <li className='flex items-center gap-2 rounded-lg border border-dashed border-studio-line-control bg-studio-paper-warm p-2 text-studio-ink-muted'>
+              <li className='flex items-center gap-2 rounded-lg border border-dashed border-studio-line-control bg-studio-hover p-2 text-studio-ink-muted'>
                 <MilestoneChip
                   size='md'
                   planned

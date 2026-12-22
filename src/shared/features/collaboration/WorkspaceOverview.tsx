@@ -16,21 +16,21 @@ import type { BibleDesignQueueItemDto, BibleReviewStatus } from '@/services/bibl
 const metricIconTone: Record<SurfaceTone, string> = {
   brand: 'bg-accent-soft text-accent-dark',
   ai: 'bg-violet-100 text-violet-700',
-  success: 'bg-emerald-100 text-emerald-700',
-  warning: 'bg-amber-100 text-amber-700',
-  danger: 'bg-rose-100 text-rose-700',
-  info: 'bg-blue-100 text-blue-700',
+  success: 'bg-studio-mint-soft text-studio-success',
+  warning: 'bg-studio-warning-soft text-studio-warning',
+  danger: 'bg-studio-danger-soft text-studio-danger',
+  info: 'bg-studio-info/10 text-studio-info',
   neutral: 'bg-studio-hover text-studio-ink-muted',
 };
 
 const metricAlertBar: Record<SurfaceTone, string> = {
   brand: 'before:bg-accent',
   ai: 'before:bg-violet-500',
-  success: 'before:bg-emerald-500',
-  warning: 'before:bg-amber-500',
-  danger: 'before:bg-rose-500',
-  info: 'before:bg-blue-500',
-  neutral: 'before:bg-stone-400',
+  success: 'before:bg-studio-success',
+  warning: 'before:bg-studio-warning',
+  danger: 'before:bg-studio-danger',
+  info: 'before:bg-studio-info',
+  neutral: 'before:bg-studio-ink-faint',
 };
 
 const focusRing =
@@ -75,7 +75,7 @@ export function OverviewMetrics({
               </span>
               {(item.to || item.onClick) && (
                 <ChevronRight
-                  className='size-4 text-studio-ink-faint transition-transform group-hover:translate-x-0.5 group-hover:text-studio-ink-muted'
+                  className='size-4 text-studio-ink-subtle transition-transform group-hover:translate-x-0.5 group-hover:text-studio-ink-muted'
                   aria-hidden='true'
                 />
               )}
@@ -229,7 +229,7 @@ export function OverviewRow({
         to={to}
         className={cn(
           'group flex items-center gap-3 px-5 py-3 transition-colors',
-          tone === 'danger' ? 'hover:bg-rose-50' : 'hover:bg-head-wash',
+          tone === 'danger' ? 'hover:bg-studio-danger-soft' : 'hover:bg-head-wash',
           focusRing,
         )}
       >
@@ -242,7 +242,7 @@ export function OverviewRow({
             <span
               className={cn(
                 'mt-0.5 block truncate text-xs',
-                tone === 'danger' ? 'text-rose-700' : 'text-studio-ink-muted',
+                tone === 'danger' ? 'text-studio-danger' : 'text-studio-ink-muted',
               )}
             >
               {meta}
@@ -251,7 +251,7 @@ export function OverviewRow({
         </span>
         {status && <span className='shrink-0 text-xs font-semibold'>{status}</span>}
         <ChevronRight
-          className='size-4 shrink-0 text-studio-ink-faint transition-transform group-hover:translate-x-0.5 group-hover:text-studio-ink-muted'
+          className='size-4 shrink-0 text-studio-ink-subtle transition-transform group-hover:translate-x-0.5 group-hover:text-studio-ink-muted'
           aria-hidden='true'
         />
       </Link>
@@ -298,7 +298,7 @@ export function OverviewLinkButton({
       className={cn(
         'inline-flex min-h-9 items-center justify-center gap-2 rounded-lg px-4 py-2 text-xs font-bold transition-colors active:scale-[0.98] [&_svg]:size-4',
         variant === 'primary'
-          ? 'bg-orange-600 text-white hover:bg-orange-700'
+          ? 'bg-studio-action text-studio-accent-ink hover:bg-studio-action-hover hover:bg-studio-action-hover'
           : 'border border-studio-line bg-studio-paper-pure text-studio-ink hover:bg-studio-hover',
         focusRing,
       )}
@@ -311,10 +311,10 @@ export function OverviewLinkButton({
 }
 
 const designStatusClass: Record<BibleReviewStatus, string> = {
-  Draft: 'text-blue-700',
-  ConceptSubmitted: 'text-amber-800',
-  ReworkRequired: 'text-rose-700',
-  CanonLocked: 'text-emerald-700',
+  Draft: 'text-studio-info',
+  ConceptSubmitted: 'text-studio-warning',
+  ReworkRequired: 'text-studio-danger',
+  CanonLocked: 'text-studio-success',
 };
 
 /** Trạng thái thiết kế Series Bible — cùng màu/nhãn cho Writer và Artist. */

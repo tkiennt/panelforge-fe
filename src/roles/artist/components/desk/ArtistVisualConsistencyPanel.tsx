@@ -105,7 +105,7 @@ export const ArtistVisualConsistencyPanel: React.FC<ArtistVisualConsistencyPanel
         <header>
           <div className='flex items-center justify-between gap-2'>
             <h3 className='flex items-center gap-1.5 text-xs font-bold text-studio-ink'>
-              <ScanSearch className='h-3.5 w-3.5 text-amber-600' aria-hidden='true' />
+              <ScanSearch className='h-3.5 w-3.5 text-studio-warning' aria-hidden='true' />
               <span>{t('visualConsistency.panelTitle')}</span>
             </h3>
             <CountChip>{visibleDeviations.length}</CountChip>
@@ -143,10 +143,10 @@ export const ArtistVisualConsistencyPanel: React.FC<ArtistVisualConsistencyPanel
               <div
                 role='alert'
                 data-testid='artist-self-check-error'
-                className='rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-2 text-xs text-rose-800 flex items-start gap-1.5'
+                className='rounded-lg border border-studio-danger/30 bg-studio-danger-soft px-2.5 py-2 text-xs text-studio-danger flex items-start gap-1.5'
               >
                 <AlertTriangle
-                  className='h-3.5 w-3.5 shrink-0 mt-0.5 text-rose-600'
+                  className='h-3.5 w-3.5 shrink-0 mt-0.5 text-studio-danger'
                   aria-hidden='true'
                 />
                 <span>{selfCheckError}</span>
@@ -165,7 +165,7 @@ export const ArtistVisualConsistencyPanel: React.FC<ArtistVisualConsistencyPanel
                 </p>
 
                 {selfCheckResult.skipped ? (
-                  <div className='rounded-lg border border-studio-line-soft bg-studio-paper-warm p-2 text-xs text-studio-ink-muted space-y-1'>
+                  <div className='rounded-lg border border-studio-line-soft bg-studio-hover p-2 text-xs text-studio-ink-muted space-y-1'>
                     <Badge tone='neutral' size='sm'>
                       {t('visualConsistency.selfCheck.skippedBadge')}
                     </Badge>
@@ -179,10 +179,10 @@ export const ArtistVisualConsistencyPanel: React.FC<ArtistVisualConsistencyPanel
                         data-testid={`artist-self-check-char-${entry.characterId ?? idx}`}
                         className={`rounded-lg border p-2 text-xs space-y-1 ${
                           entry.skipped
-                            ? 'border-studio-line-soft bg-studio-paper-warm'
+                            ? 'border-studio-line-soft bg-studio-hover'
                             : entry.passed
-                              ? 'border-emerald-200 bg-emerald-50/60'
-                              : 'border-amber-300 bg-amber-50/70'
+                              ? 'border-studio-success/40 bg-studio-mint-soft'
+                              : 'border-studio-warning-line bg-studio-warning-soft'
                         }`}
                       >
                         <div className='flex items-center justify-between gap-1.5'>
@@ -256,10 +256,10 @@ export const ArtistVisualConsistencyPanel: React.FC<ArtistVisualConsistencyPanel
                   data-status={status}
                   className={`rounded-xl border p-3 space-y-2 transition-colors ${
                     isConfirmed
-                      ? 'border-rose-300 border-l-4 border-l-rose-600 bg-rose-50/70 ring-1 ring-rose-200'
+                      ? 'border-studio-danger/30 border-l-4 border-l-studio-danger bg-studio-danger-soft ring-1 ring-studio-danger/40'
                       : isStale
-                        ? 'border-studio-line-soft bg-studio-paper-warm opacity-60'
-                        : 'border-amber-200 border-l-4 border-l-amber-500 bg-studio-paper-pure'
+                        ? 'border-studio-line-soft bg-studio-hover opacity-60'
+                        : 'border-studio-warning-line border-l-4 border-l-studio-warning bg-studio-paper-pure'
                   }`}
                 >
                   <div className='flex items-start justify-between gap-2'>
@@ -333,7 +333,7 @@ export const ArtistVisualConsistencyPanel: React.FC<ArtistVisualConsistencyPanel
                               )}
                             </button>
                           ) : (
-                            <div className='h-24 rounded-md border border-dashed border-studio-line-soft bg-studio-paper-warm' />
+                            <div className='h-24 rounded-md border border-dashed border-studio-line-soft bg-studio-hover' />
                           )}
                           <figcaption className='text-xs text-studio-ink-subtle'>
                             {img.label}
@@ -354,9 +354,9 @@ export const ArtistVisualConsistencyPanel: React.FC<ArtistVisualConsistencyPanel
                   {d.triageNote && (
                     <div
                       data-testid={`artist-vision-triage-note-${d.findingId}`}
-                      className='rounded-lg border border-orange-200 bg-orange-50/80 px-2.5 py-1.5 text-xs text-studio-ink-muted'
+                      className='rounded-lg border border-studio-accent-border bg-studio-accent-soft px-2.5 py-1.5 text-xs text-studio-ink-muted'
                     >
-                      <span className='font-semibold text-orange-900'>
+                      <span className='font-semibold text-studio-accent-text'>
                         {t('visualConsistency.editorNoteLabel')}:{' '}
                       </span>
                       <span>{d.triageNote}</span>

@@ -331,14 +331,14 @@ export const StudioScheduleView: React.FC<StudioScheduleViewProps> = ({
 
       {filteredSeries && (
         <div
-          className='flex items-center gap-2 text-xs text-studio-ink-muted dark:text-stone-300'
+          className='flex items-center gap-2 text-xs text-studio-ink-muted'
           data-testid='schedule-series-filter'
         >
           <span>{t('producer.schedule.filteredBySeries', { title: filteredSeries.title })}</span>
           <button
             type='button'
             onClick={clearSeriesFilter}
-            className='focus-ring inline-flex cursor-pointer items-center gap-1 rounded-full border border-studio-line-soft/80 bg-studio-paper-pure px-2 py-0.5 font-medium text-studio-ink-muted hover:bg-studio-paper-warm dark:border-stone-700 dark:bg-studio-paper-pure dark:text-stone-200'
+            className='focus-ring inline-flex cursor-pointer items-center gap-1 rounded-full border border-studio-line-soft/80 bg-studio-paper-pure px-2 py-0.5 font-medium text-studio-ink-muted hover:bg-studio-hover'
           >
             <X className='size-3.5' aria-hidden='true' />
             {t('producer.schedule.clearSeriesFilter')}
@@ -359,7 +359,7 @@ export const StudioScheduleView: React.FC<StudioScheduleViewProps> = ({
               {t('common.loading')}
             </div>
           ) : isSeriesError ? (
-            <div className='py-6 text-center text-sm text-rose-700 flex flex-col items-center gap-2'>
+            <div className='py-6 text-center text-sm text-studio-danger flex flex-col items-center gap-2'>
               <span>{t('producer.schedule.loadError')}</span>
               <Button size='sm' onClick={() => refetchSeries()}>
                 {t('common.retry')}
@@ -387,7 +387,7 @@ export const StudioScheduleView: React.FC<StudioScheduleViewProps> = ({
                 {t('common.loading')}
               </div>
             ) : isSeriesError ? (
-              <div className='py-8 text-center text-sm text-rose-700 flex flex-col items-center gap-2'>
+              <div className='py-8 text-center text-sm text-studio-danger flex flex-col items-center gap-2'>
                 <span>{t('producer.schedule.loadError')}</span>
                 <Button size='sm' onClick={() => refetchSeries()}>
                   {t('common.retry')}
@@ -418,10 +418,7 @@ export const StudioScheduleView: React.FC<StudioScheduleViewProps> = ({
             note={t('producer.schedule.attentionNote')}
           >
             {attentionItems.length > 0 ? (
-              <div
-                className='divide-y divide-studio-line-soft dark:divide-stone-800'
-                data-testid='attention-list'
-              >
+              <div className='divide-y divide-studio-line-soft' data-testid='attention-list'>
                 {attentionItems.map((item) => {
                   const token = phaseTokens[item.phase] || phaseTokens.preProduction;
                   const phaseLabel = t(token.fullLabelKey, token.defaultFullLabel);
@@ -437,18 +434,18 @@ export const StudioScheduleView: React.FC<StudioScheduleViewProps> = ({
                       {/* Dot */}
                       <span
                         className={`size-2 rounded-full shrink-0 ${
-                          item.isOverdue ? 'bg-rose-500' : 'bg-amber-500'
+                          item.isOverdue ? 'bg-studio-danger' : 'bg-studio-warning'
                         }`}
                         aria-hidden='true'
                       />
 
                       {/* Title & Description */}
                       <div className='min-w-0'>
-                        <div className='text-sm font-bold text-studio-ink dark:text-stone-100 truncate'>
+                        <div className='text-sm font-bold text-studio-ink truncate'>
                           {item.seriesName} · Ch.{item.chapter.chapterNumber}
                           {item.chapter.title ? ` · ${item.chapter.title}` : ''}
                         </div>
-                        <div className='text-xs text-studio-ink-subtle dark:text-stone-400 truncate mt-0.5'>
+                        <div className='text-xs text-studio-ink-subtle truncate mt-0.5'>
                           {phaseLabel} · {item.waitText}
                         </div>
                       </div>
@@ -466,7 +463,7 @@ export const StudioScheduleView: React.FC<StudioScheduleViewProps> = ({
                 })}
               </div>
             ) : (
-              <p className='text-xs text-studio-ink-subtle dark:text-stone-400 py-2 m-0'>
+              <p className='text-xs text-studio-ink-subtle py-2 m-0'>
                 {t('producer.schedule.noAttention')}
               </p>
             )}

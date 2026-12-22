@@ -115,7 +115,7 @@ export const LayoutPreview: React.FC<{
               }`}
             >
               <div className='flex flex-wrap items-center gap-2'>
-                <span className='flex h-5 w-5 items-center justify-center rounded-full bg-[#171717] text-xs font-bold text-white'>
+                <span className='flex h-5 w-5 items-center justify-center rounded-full bg-studio-ink text-xs font-bold text-studio-paper-pure'>
                   {p.readingOrder}
                 </span>
                 <span className='font-semibold'>Panel {p.panelNumber}</span>

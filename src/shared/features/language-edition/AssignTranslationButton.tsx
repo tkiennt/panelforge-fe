@@ -174,7 +174,7 @@ export const AssignTranslationButton: React.FC<AssignTranslationButtonProps> = (
                     data-testid={`assign-translation-row-${code}`}
                     className={`rounded-xl border p-3 space-y-2 ${
                       error
-                        ? 'border-rose-200 bg-rose-50/40'
+                        ? 'border-studio-danger/30 bg-studio-danger-soft'
                         : 'border-studio-line-soft bg-studio-paper-pure'
                     }`}
                   >
@@ -230,7 +230,7 @@ export const AssignTranslationButton: React.FC<AssignTranslationButtonProps> = (
                       </div>
                     )}
                     {error && (
-                      <p role='alert' className='text-rose-700'>
+                      <p role='alert' className='text-studio-danger'>
                         {error}
                       </p>
                     )}

@@ -158,7 +158,7 @@ export function DueThreadsDialog({
           return (
             <fieldset
               key={thread.threadId}
-              className='min-w-0 rounded-xl border border-studio-line bg-studio-paper-warm p-4'
+              className='min-w-0 rounded-xl border border-studio-line bg-studio-hover p-4'
             >
               <legend className='sr-only'>{thread.title}</legend>
               <p className='text-sm font-semibold text-studio-ink' aria-hidden='true'>

@@ -610,16 +610,16 @@ export const ReadTab: React.FC<ReadTabProps> = ({
   // Trạng thái trống: không có trang ở bất kỳ giai đoạn nào (không hiện điều hướng "Trang 1")
   if (totalPages === 0) {
     return (
-      <div className='p-8 rounded-xl border border-studio-line-soft dark:border-stone-800 bg-studio-paper-pure dark:bg-stone-900 text-center'>
-        <BookOpen className='w-10 h-10 mx-auto mb-3 text-studio-ink-faint dark:text-stone-600' />
-        <h3 className='text-sm font-semibold text-studio-ink dark:text-stone-200 mb-1'>
+      <div className='p-8 rounded-xl border border-studio-line-soft bg-studio-paper-pure text-center'>
+        <BookOpen className='w-10 h-10 mx-auto mb-3 text-studio-ink-subtle' />
+        <h3 className='text-sm font-semibold text-studio-ink mb-1'>
           {t(
             'production.readTab.noPagesTitle',
             { number: chapter.chapterNumber },
             `Chương ${chapter.chapterNumber} chưa có trang vẽ.`,
           )}
         </h3>
-        <p className='text-xs text-studio-ink-subtle dark:text-stone-400 max-w-md mx-auto'>
+        <p className='text-xs text-studio-ink-subtle max-w-md mx-auto'>
           {t('production.readTab.noPagesDesc', 'Chương chưa có bản vẽ để đọc.')}
         </p>
         {onNavigateTab && (
@@ -652,9 +652,9 @@ export const ReadTab: React.FC<ReadTabProps> = ({
           {sortedPages.map((pg) => {
             const isSelected = pg.pageNumber === activePageNumber;
             const dotClass = isErrorTaskGrid
-              ? 'bg-stone-300 dark:bg-stone-700'
+              ? 'bg-studio-line-control'
               : isLoadingTaskGrid
-                ? 'bg-studio-track dark:bg-stone-800'
+                ? 'bg-studio-track'
                 : pageStatuses.get(pg.pageNumber) === 'done'
                   ? toneTokens.ok.dot
                   : pageStatuses.get(pg.pageNumber) === 'fix'
@@ -683,10 +683,10 @@ export const ReadTab: React.FC<ReadTabProps> = ({
                 onClick={() => handleSelectPage(pg.pageNumber)}
                 onKeyDown={(e) => handleKeyDownTab(e, pg.pageNumber)}
                 className={cn(
-                  'min-w-[38px] px-2 py-1.5 rounded-lg border text-xs font-semibold flex flex-col items-center justify-center transition-all cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-orange-500 focus-visible:outline-offset-1',
+                  'min-w-[38px] px-2 py-1.5 rounded-lg border text-xs font-semibold flex flex-col items-center justify-center transition-all cursor-pointer shrink-0 focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-1',
                   isSelected
-                    ? 'border-orange-500 bg-studio-accent-soft/80 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300 shadow-2xs'
-                    : 'border-studio-line-soft dark:border-stone-800 bg-studio-paper-pure dark:bg-stone-900 text-studio-ink-muted dark:text-stone-300 hover:border-stone-400 dark:hover:border-stone-600',
+                    ? 'border-studio-accent bg-studio-accent-soft/80 text-studio-accent-text shadow-2xs'
+                    : 'border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted hover:border-studio-line-control',
                 )}
               >
                 <span>{pg.pageNumber}</span>
@@ -701,7 +701,7 @@ export const ReadTab: React.FC<ReadTabProps> = ({
         <div
           role='group'
           aria-label={t('production.readTab.viewMode.aria')}
-          className='flex rounded-lg border border-studio-line-soft dark:border-stone-800 p-0.5 bg-studio-paper-warm dark:bg-stone-800/50'
+          className='flex rounded-lg border border-studio-line-soft p-0.5 bg-studio-hover'
         >
           {(['page', 'chapter'] as const).map((mode) => (
             <button
@@ -713,8 +713,8 @@ export const ReadTab: React.FC<ReadTabProps> = ({
               className={cn(
                 'px-3 py-1 text-xs font-semibold rounded-md cursor-pointer',
                 viewMode === mode
-                  ? 'bg-studio-paper-pure dark:bg-stone-900 text-studio-ink dark:text-stone-100 shadow-xs'
-                  : 'text-studio-ink-subtle dark:text-stone-400 hover:text-studio-ink-muted',
+                  ? 'bg-studio-paper-pure text-studio-ink shadow-xs'
+                  : 'text-studio-ink-subtle hover:text-studio-ink-muted',
               )}
             >
               {t(`production.readTab.viewMode.${mode}`)}
@@ -740,7 +740,7 @@ export const ReadTab: React.FC<ReadTabProps> = ({
                 : t('production.readTab.pin.modeBtn')}
             </Button>
             {pinMode && (
-              <span className='text-xs text-studio-ink-subtle dark:text-stone-400'>
+              <span className='text-xs text-studio-ink-subtle'>
                 {t('production.readTab.pin.hint')}
               </span>
             )}
@@ -780,7 +780,7 @@ export const ReadTab: React.FC<ReadTabProps> = ({
               />
               {pinDraft?.pageId === pg.id && (
                 <div
-                  className='mx-auto mt-2 w-full max-w-3xl space-y-2 rounded-lg border border-orange-300 bg-studio-paper-pure p-2.5 dark:border-orange-800 dark:bg-stone-900'
+                  className='mx-auto mt-2 w-full max-w-3xl space-y-2 rounded-lg border border-studio-accent-border bg-studio-paper-pure p-2.5'
                   data-testid='read-pin-draft'
                 >
                   <textarea
@@ -793,10 +793,10 @@ export const ReadTab: React.FC<ReadTabProps> = ({
                       const message = e.target.value;
                       setPinDraft((prev) => (prev ? { ...prev, message } : prev));
                     }}
-                    className='w-full resize-none rounded-lg border border-studio-line-soft bg-studio-paper-pure p-2 text-xs text-studio-ink focus:outline-none focus:ring-1 focus:ring-orange-500 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100'
+                    className='w-full resize-none rounded-lg border border-studio-line-soft bg-studio-paper-pure p-2 text-xs text-studio-ink focus:outline-none focus:ring-1 focus:ring-studio-accent'
                   />
                   {pinError && (
-                    <p role='alert' className='m-0 text-xs text-rose-600 dark:text-rose-400'>
+                    <p role='alert' className='m-0 text-xs text-studio-danger'>
                       {pinError}
                     </p>
                   )}
@@ -848,7 +848,7 @@ export const ReadTab: React.FC<ReadTabProps> = ({
               {t('production.readTab.prevPage', '‹ Trang trước')}
             </Button>
 
-            <span className='text-sm font-bold text-studio-ink dark:text-stone-100'>
+            <span className='text-sm font-bold text-studio-ink'>
               {t(
                 'production.readTab.pageTitle',
                 { page: activePageNumber },
@@ -857,12 +857,12 @@ export const ReadTab: React.FC<ReadTabProps> = ({
             </span>
 
             {isErrorTaskGrid ? (
-              <div className='flex items-center gap-1.5 text-xs text-rose-600 dark:text-rose-400'>
+              <div className='flex items-center gap-1.5 text-xs text-studio-danger'>
                 <span>{t('production.readTab.stageLoadError', 'Lỗi tải tiến độ')}</span>
                 <button
                   type='button'
                   onClick={() => void refetchTaskGrid()}
-                  className='p-0.5 rounded hover:bg-rose-100 dark:hover:bg-rose-950/50 cursor-pointer'
+                  className='p-0.5 rounded hover:bg-studio-danger-soft cursor-pointer'
                   title={t('production.readTab.retryBtn', 'Thử lại')}
                 >
                   <RefreshCw className='w-3 h-3' />
@@ -919,7 +919,7 @@ export const ReadTab: React.FC<ReadTabProps> = ({
                   </Button>
                 </div>
               ) : pageScriptRows.length === 0 ? (
-                <p className='text-xs text-studio-ink-subtle dark:text-stone-400 italic p-3 m-0'>
+                <p className='text-xs text-studio-ink-subtle italic p-3 m-0'>
                   {t('production.readTab.noScriptForPage', 'Chưa có kịch bản cho trang này.')}
                 </p>
               ) : (
@@ -938,12 +938,11 @@ export const ReadTab: React.FC<ReadTabProps> = ({
                         {group.panel > 0 && (
                           <div
                             className={cn(
-                              'flex items-center gap-2 pb-1 text-xs font-semibold text-studio-ink-muted dark:text-stone-300',
-                              groupIdx > 0 &&
-                                'border-t border-studio-line-soft pt-2.5 dark:border-stone-800',
+                              'flex items-center gap-2 pb-1 text-xs font-semibold text-studio-ink-muted',
+                              groupIdx > 0 && 'border-t border-studio-line-soft pt-2.5',
                             )}
                           >
-                            <span className='inline-flex size-5 items-center justify-center rounded-full bg-stone-900 text-xs font-bold text-white dark:bg-stone-100 dark:text-stone-900'>
+                            <span className='inline-flex size-5 items-center justify-center rounded-full bg-studio-ink text-xs font-bold text-studio-paper-pure'>
                               {group.panel}
                             </span>
                             {t('production.readTab.panelHeading', { number: group.panel })}
@@ -957,9 +956,9 @@ export const ReadTab: React.FC<ReadTabProps> = ({
                             row.type.toLowerCase() === 'description';
                           return (
                             <div key={row.key || idx} className='py-1 pl-7 text-xs'>
-                              <div className='min-w-0 text-studio-ink dark:text-stone-200'>
+                              <div className='min-w-0 text-studio-ink'>
                                 {isDesc ? (
-                                  <i className='text-xs text-studio-ink-subtle dark:text-stone-400 italic'>
+                                  <i className='text-xs text-studio-ink-subtle italic'>
                                     {row.text}
                                   </i>
                                 ) : (
@@ -1033,8 +1032,8 @@ export const ReadTab: React.FC<ReadTabProps> = ({
               )}
 
               {isLoadingArt || isLoadingLettered ? (
-                <div className='flex items-center justify-center aspect-[300/420] w-full bg-studio-paper-warm dark:bg-stone-900 rounded-lg'>
-                  <Spinner size='lg' tone='current' className='text-studio-ink-faint' />
+                <div className='flex items-center justify-center aspect-[300/420] w-full bg-studio-hover rounded-lg'>
+                  <Spinner size='lg' tone='current' className='text-studio-ink-subtle' />
                 </div>
               ) : isErrorArt ? (
                 <div className='p-3'>
@@ -1047,9 +1046,9 @@ export const ReadTab: React.FC<ReadTabProps> = ({
                   </Button>
                 </div>
               ) : !displayUrl ? (
-                <div className='flex flex-col items-center justify-center bg-studio-paper-warm dark:bg-stone-900/60 border border-studio-line-soft dark:border-stone-800 rounded-lg aspect-[300/420] w-full text-center p-4'>
-                  <BookOpen className='w-8 h-8 text-studio-ink-faint dark:text-stone-600 mb-2' />
-                  <span className='text-xs text-studio-ink-subtle dark:text-stone-400 font-medium'>
+                <div className='flex flex-col items-center justify-center bg-studio-hover border border-studio-line-soft rounded-lg aspect-[300/420] w-full text-center p-4'>
+                  <BookOpen className='w-8 h-8 text-studio-ink-subtle mb-2' />
+                  <span className='text-xs text-studio-ink-subtle font-medium'>
                     {t('production.readTab.noArtDrawn', 'Chưa có ảnh vẽ')}
                   </span>
                 </div>
@@ -1058,7 +1057,7 @@ export const ReadTab: React.FC<ReadTabProps> = ({
                   ref={pageArtRef}
                   style={hasValidDimensions ? { aspectRatio: `${pageW} / ${pageH}` } : undefined}
                   className={cn(
-                    'relative w-full rounded-lg overflow-hidden border border-studio-line-soft dark:border-stone-800 flex items-center justify-center bg-studio-hover dark:bg-stone-900',
+                    'relative w-full rounded-lg overflow-hidden border border-studio-line-soft flex items-center justify-center bg-studio-hover',
                     !hasValidDimensions && 'aspect-[300/420]',
                   )}
                 >
@@ -1097,17 +1096,13 @@ export const ReadTab: React.FC<ReadTabProps> = ({
                               height={rect.height}
                               fill='transparent'
                               strokeWidth='2'
-                              className={
-                                isBad ? 'stroke-rose-500' : 'stroke-stone-900 dark:stroke-stone-100'
-                              }
+                              className={isBad ? 'stroke-studio-danger' : 'stroke-studio-ink'}
                             />
                             <circle
                               cx={rect.x + badge * 1.4}
                               cy={rect.y + badge * 1.4}
                               r={badge}
-                              className={
-                                isBad ? 'fill-rose-500' : 'fill-stone-900 dark:fill-stone-100'
-                              }
+                              className={isBad ? 'fill-studio-danger' : 'fill-studio-ink'}
                             />
                             <text
                               x={rect.x + badge * 1.4}
@@ -1209,7 +1204,7 @@ export const ReadTab: React.FC<ReadTabProps> = ({
                 })}
 
               {/* Ô nhập ghi chú và các nút hành động: luôn dùng được dù API tải có lỗi */}
-              <div className='pt-2 mt-3 border-t border-studio-line-soft dark:border-stone-800 space-y-2'>
+              <div className='pt-2 mt-3 border-t border-studio-line-soft space-y-2'>
                 {canSendNote && (
                   <>
                     <textarea
@@ -1229,11 +1224,11 @@ export const ReadTab: React.FC<ReadTabProps> = ({
                         'production.readTab.notePlaceholder',
                         'Ghi chú cho Editor (tuỳ chọn)',
                       )}
-                      className='w-full p-2 text-xs rounded-lg border border-studio-line-soft dark:border-stone-700 bg-studio-paper-pure dark:bg-stone-800 text-studio-ink dark:text-stone-100 focus:outline-none focus:ring-1 focus:ring-orange-500 resize-none'
+                      className='w-full p-2 text-xs rounded-lg border border-studio-line-soft bg-studio-paper-pure text-studio-ink focus:outline-none focus:ring-1 focus:ring-studio-accent resize-none'
                     />
 
                     {currentPageObj && sendErrorsByPage[currentPageObj.id] && (
-                      <p role='alert' className='text-xs text-rose-600 dark:text-rose-400 m-0'>
+                      <p role='alert' className='text-xs text-studio-danger m-0'>
                         {sendErrorsByPage[currentPageObj.id]}
                       </p>
                     )}
@@ -1307,18 +1302,16 @@ const LetteredPageFigure: React.FC<LetteredPageFigureProps> = ({
   const label = t('production.readTab.chapterReview.pageLabel', { page: page.pageNumber });
   return (
     <figure className='mx-auto w-full max-w-3xl'>
-      <figcaption className='mb-1 text-xs font-semibold text-studio-ink-subtle dark:text-stone-400'>
-        {label}
-      </figcaption>
+      <figcaption className='mb-1 text-xs font-semibold text-studio-ink-subtle'>{label}</figcaption>
       <div className='pf-paper-light relative w-full rounded-lg border border-studio-line-soft bg-studio-paper-pure overflow-hidden'>
         {isLoading ? (
           <div className='flex aspect-[2/3] items-center justify-center'>
-            <Spinner size='md' tone='current' className='text-studio-ink-faint' />
+            <Spinner size='md' tone='current' className='text-studio-ink-subtle' />
           </div>
         ) : src ? (
           <img src={src} alt={label} className='block w-full' loading='lazy' />
         ) : (
-          <div className='flex aspect-[2/3] items-center justify-center text-sm text-studio-ink-subtle dark:text-stone-400'>
+          <div className='flex aspect-[2/3] items-center justify-center text-sm text-studio-ink-subtle'>
             {t('production.readTab.chapterReview.emptyPage', { page: page.pageNumber })}
           </div>
         )}
@@ -1343,7 +1336,7 @@ const LetteredPageFigure: React.FC<LetteredPageFigureProps> = ({
             onPlacePin(Number(nx.toFixed(4)), Number(ny.toFixed(4)));
           }}
           className={cn(
-            'absolute inset-0 focus-visible:outline-2 focus-visible:outline-orange-500',
+            'absolute inset-0 focus-visible:outline-2 focus-visible:outline-studio-accent',
             pinMode ? 'cursor-crosshair' : 'cursor-pointer',
           )}
         />

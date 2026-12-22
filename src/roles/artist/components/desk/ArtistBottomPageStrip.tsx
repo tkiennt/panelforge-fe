@@ -115,7 +115,7 @@ export const ArtistBottomPageStrip: React.FC<ArtistBottomPageStripProps> = ({
                     className={`relative w-7 h-8 rounded-sm cursor-pointer transition-colors flex items-center justify-center text-xs ${
                       isSelected
                         ? 'bg-studio-accent-soft border-2 border-studio-accent-hover font-bold text-studio-accent-hover'
-                        : 'bg-studio-paper-warm border border-studio-line-soft text-studio-ink-faint group-hover:border-studio-line-control group-hover:text-studio-ink-muted'
+                        : 'bg-studio-hover border border-studio-line-soft text-studio-ink-subtle group-hover:border-studio-line-control group-hover:text-studio-ink-muted'
                     }`}
                     aria-label={t('bottomPageStrip.pageAria', { pageNumber: page.pageNumber })}
                   >
@@ -151,7 +151,7 @@ export const ArtistBottomPageStrip: React.FC<ArtistBottomPageStripProps> = ({
                               e.stopPropagation();
                               onDuplicatePage(page);
                             }}
-                            className='p-0.5 text-white hover:text-orange-300 rounded cursor-pointer'
+                            className='p-0.5 text-white hover:text-studio-accent-text rounded cursor-pointer'
                           >
                             <Copy className='w-2.5 h-2.5' />
                           </button>
@@ -205,7 +205,7 @@ export const ArtistBottomPageStrip: React.FC<ArtistBottomPageStripProps> = ({
                 data-testid='canva-add-page-btn'
                 className='flex flex-col items-center gap-0.5 shrink-0 group cursor-pointer'
               >
-                <div className='w-7 h-8 rounded-sm border border-dashed border-studio-line group-hover:border-studio-accent-hover group-hover:bg-studio-accent-soft/50 text-studio-ink-faint group-hover:text-studio-accent-hover flex items-center justify-center transition-colors'>
+                <div className='w-7 h-8 rounded-sm border border-dashed border-studio-line group-hover:border-studio-accent-hover group-hover:bg-studio-accent-soft/50 text-studio-ink-subtle group-hover:text-studio-accent-hover flex items-center justify-center transition-colors'>
                   <Plus className='w-3.5 h-3.5' />
                 </div>
                 <span className='text-xs leading-tight text-studio-ink-subtle group-hover:text-studio-accent-hover whitespace-nowrap'>
@@ -221,7 +221,7 @@ export const ArtistBottomPageStrip: React.FC<ArtistBottomPageStripProps> = ({
             type='button'
             onClick={onToggleFilmstrip}
             data-testid='canva-toggle-pages-btn'
-            className='inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-studio-paper-warm border border-studio-line-soft text-xs font-medium text-studio-ink-muted hover:text-studio-accent-hover cursor-pointer'
+            className='inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-studio-hover border border-studio-line-soft text-xs font-medium text-studio-ink-muted hover:text-studio-accent-hover cursor-pointer'
             title={t('bottomPageStrip.expandFilmstrip')}
           >
             <LayoutGrid className='w-3.5 h-3.5' />
@@ -245,7 +245,7 @@ export const ArtistBottomPageStrip: React.FC<ArtistBottomPageStripProps> = ({
             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded border text-xs font-medium transition-colors cursor-pointer shadow-2xs ${
               dialogueVisible
                 ? 'border-accent bg-accent-soft text-accent-dark'
-                : 'border-studio-line-soft bg-studio-paper-warm text-studio-ink-muted hover:border-studio-accent-border'
+                : 'border-studio-line-soft bg-studio-hover text-studio-ink-muted hover:border-studio-accent-border'
             }`}
           >
             <MessageSquare className='w-3.5 h-3.5' aria-hidden='true' />
@@ -257,7 +257,7 @@ export const ArtistBottomPageStrip: React.FC<ArtistBottomPageStripProps> = ({
             type='button'
             onClick={onOpenReader}
             data-testid='artist-bottom-strip-read-btn'
-            className='inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-studio-paper-warm border border-studio-line-soft text-xs font-medium text-studio-ink-muted hover:text-studio-accent-hover hover:border-studio-accent-border transition-colors cursor-pointer shadow-2xs'
+            className='inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-studio-hover border border-studio-line-soft text-xs font-medium text-studio-ink-muted hover:text-studio-accent-hover hover:border-studio-accent-border transition-colors cursor-pointer shadow-2xs'
             title={t('bottomPageStrip.readChapterTooltip', 'Đọc thử toàn bộ chương')}
           >
             <BookOpen className='w-3.5 h-3.5 text-studio-accent-text' />
@@ -266,7 +266,7 @@ export const ArtistBottomPageStrip: React.FC<ArtistBottomPageStripProps> = ({
         )}
 
         <div
-          className='flex items-center gap-0.5 shrink-0 bg-studio-paper-warm border border-studio-line-soft px-1.5 py-1 rounded text-xs text-studio-ink-muted'
+          className='flex items-center gap-0.5 shrink-0 bg-studio-hover border border-studio-line-soft px-1.5 py-1 rounded text-xs text-studio-ink-muted'
           data-testid='canva-bottom-bar'
         >
           <span className='sr-only' data-testid='canva-page-counter'>

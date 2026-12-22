@@ -3659,7 +3659,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   return (
     <div
       ref={containerRef}
-      className='flex-1 basis-0 min-h-0 w-full h-full flex flex-col bg-studio-paper-warm text-studio-ink overflow-hidden select-none relative animate-in fade-in duration-300'
+      className='flex-1 basis-0 min-h-0 w-full h-full flex flex-col bg-studio-hover text-studio-ink overflow-hidden select-none relative animate-in fade-in duration-300'
       data-testid='artist-desk'
     >
       {/* Fallback Header khi màn hình ArtistDeskView được render độc lập bên ngoài FocusWorkspaceLayout */}
@@ -4181,7 +4181,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
               return (
                 <label
                   key={task.id}
-                  className='flex items-center justify-between gap-3 px-3 py-2.5 text-xs hover:bg-studio-paper-warm cursor-pointer select-none'
+                  className='flex items-center justify-between gap-3 px-3 py-2.5 text-xs hover:bg-studio-hover cursor-pointer select-none'
                 >
                   <div className='flex items-center gap-2.5 min-w-0'>
                     <input

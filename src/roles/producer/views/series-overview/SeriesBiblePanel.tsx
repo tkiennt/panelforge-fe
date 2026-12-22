@@ -9,7 +9,7 @@ import { ProgressBar } from '@/shared/ui/ProgressBar';
 import { HBarList } from '@/shared/ui/dashboard/HBarList';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 
-const sectionTitle = 'mb-1.5 text-xs font-semibold text-studio-ink-muted dark:text-stone-300';
+const sectionTitle = 'mb-1.5 text-xs font-semibold text-studio-ink-muted';
 
 /**
  * Một panel Bible cho Tổng quan Series: chương đang bị Bible chặn Gate 1 (TASK-44.9), trạng thái
@@ -67,7 +67,7 @@ export const SeriesBiblePanel: React.FC<{
                   ({blocked.length})
                 </span>
               </h3>
-              <ul className='divide-y divide-studio-line-soft dark:divide-stone-800'>
+              <ul className='divide-y divide-studio-line-soft'>
                 {blocked.map((cell) => (
                   <li key={cell.chapterId}>
                     <button
@@ -76,7 +76,7 @@ export const SeriesBiblePanel: React.FC<{
                       data-testid={`bible-gate-block-${cell.chapterId}`}
                       className='flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 py-2 text-left text-xs hover:text-studio-accent-hover'
                     >
-                      <span className='min-w-0 truncate font-semibold text-studio-ink dark:text-stone-100'>
+                      <span className='min-w-0 truncate font-semibold text-studio-ink'>
                         {cell.chapterTitle
                           ? k('panels.bibleGateBlockChapter', {
                               number: cell.chapterNumber ?? 0,
@@ -86,7 +86,7 @@ export const SeriesBiblePanel: React.FC<{
                               number: cell.chapterNumber ?? 0,
                             })}
                       </span>
-                      <span className='flex shrink-0 items-center gap-1 font-medium text-amber-700 dark:text-amber-400'>
+                      <span className='flex shrink-0 items-center gap-1 font-medium text-studio-warning'>
                         {k('panels.bibleGateBlockCount', { count: cell.blockerCount ?? 0 })}
                         <ChevronRight className='size-3.5' aria-hidden='true' />
                       </span>

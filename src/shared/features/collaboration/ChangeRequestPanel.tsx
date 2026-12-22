@@ -24,15 +24,15 @@ type Form = { id: string; kind: 'resolve' | 'reopen' | 'reject' | 'object' };
 const STATUS_STYLE: Record<string, { labelKey: string; className: string }> = {
   Open: {
     labelKey: 'changeRequest.status.Open',
-    className: 'bg-red-50 text-red-700 border-red-200',
+    className: 'bg-studio-danger-soft text-studio-danger border-studio-danger/40',
   },
   Resolved: {
     labelKey: 'changeRequest.status.Resolved',
-    className: 'bg-amber-50 text-amber-700 border-amber-200',
+    className: 'bg-studio-warning-soft text-studio-warning border-studio-warning-line',
   },
   Verified: {
     labelKey: 'changeRequest.status.Verified',
-    className: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    className: 'bg-studio-mint-soft text-studio-success border-studio-success/40',
   },
   Rejected: {
     labelKey: 'changeRequest.status.Rejected',
@@ -147,7 +147,7 @@ export const ChangeRequestPanel: React.FC<ChangeRequestPanelProps> = ({
   return (
     <div className='space-y-2' data-testid='change-request-panel'>
       <div className='flex items-center gap-1.5 text-xs font-bold text-studio-ink'>
-        <MessageSquareWarning className='w-3.5 h-3.5 text-orange-600' />
+        <MessageSquareWarning className='w-3.5 h-3.5 text-studio-accent-text' />
         <span>{t('changeRequest.title', { count: changeRequests.length })}</span>
       </div>
 
@@ -188,7 +188,7 @@ export const ChangeRequestPanel: React.FC<ChangeRequestPanelProps> = ({
                     {targetVersion != null && (
                       <span
                         data-testid={`cr-version-badge-${cr.id}`}
-                        className='px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-xs font-semibold'
+                        className='px-1.5 py-0.5 rounded bg-studio-info/10 text-studio-info border border-studio-info/30 text-xs font-semibold'
                       >
                         {t('changeRequest.regionOnVersion', { version: targetVersion })}
                       </span>
@@ -204,7 +204,7 @@ export const ChangeRequestPanel: React.FC<ChangeRequestPanelProps> = ({
                     {cr.reason === 'AiDeviatesFromPreviousStage' && (
                       <span
                         data-testid={`cr-reason-ai-deviates-${cr.id}`}
-                        className='px-1.5 py-0.5 rounded bg-rose-50 text-rose-800 border border-rose-200 text-xs font-semibold'
+                        className='px-1.5 py-0.5 rounded bg-studio-danger-soft text-studio-danger border border-studio-danger/30 text-xs font-semibold'
                       >
                         {t('changeRequest.deviatesBadge')}
                       </span>
@@ -217,7 +217,7 @@ export const ChangeRequestPanel: React.FC<ChangeRequestPanelProps> = ({
                       type='button'
                       data-testid={`view-cr-on-artwork-${cr.id}`}
                       onClick={() => onSelectChangeRequest(cr)}
-                      className='px-2 py-0.5 rounded bg-studio-accent-soft hover:bg-orange-100 text-orange-700 border border-orange-200 text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors'
+                      className='px-2 py-0.5 rounded bg-studio-accent-soft hover:bg-studio-accent-soft text-studio-accent-text border border-studio-accent-border text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors'
                       title={t('changeRequest.viewOnArtworkTooltip')}
                     >
                       <Eye className='w-3 h-3' />
@@ -236,7 +236,7 @@ export const ChangeRequestPanel: React.FC<ChangeRequestPanelProps> = ({
                 <div className='flex flex-wrap gap-x-3 text-studio-ink-subtle font-mono'>
                   {region && <span>{t('changeRequest.regionLabel', { region })}</span>}
                   {cr.dueDate && (
-                    <span className={overdue ? 'text-red-600 font-bold' : ''}>
+                    <span className={overdue ? 'text-studio-danger font-bold' : ''}>
                       {t('changeRequest.dueLabel', {
                         date: formatWorkDeadline(cr.dueDate, lang),
                       })}
@@ -257,7 +257,7 @@ export const ChangeRequestPanel: React.FC<ChangeRequestPanelProps> = ({
                 </p>
               )}
               {cr.objectionReason && (
-                <div className='p-2 rounded bg-amber-50 border border-amber-200 text-amber-900 text-xs'>
+                <div className='p-2 rounded bg-studio-warning-soft border border-studio-warning-line text-studio-warning text-xs'>
                   <span className='font-semibold'>{t('changeRequest.objectionReason')}</span>{' '}
                   {cr.objectionReason}
                   {cr.objectedAt && (
@@ -276,7 +276,7 @@ export const ChangeRequestPanel: React.FC<ChangeRequestPanelProps> = ({
                     placeholder={t(FORM_LABEL[active.kind].placeholderKey)}
                     rows={2}
                     aria-label={t(FORM_LABEL[active.kind].placeholderKey)}
-                    className='w-full p-2 border border-studio-line-soft rounded-lg text-xs focus:outline-none focus:border-orange-500'
+                    className='w-full p-2 border border-studio-line-soft rounded-lg text-xs focus:outline-none focus:border-studio-accent'
                   />
                   <div className='flex gap-2'>
                     <button
@@ -285,7 +285,7 @@ export const ChangeRequestPanel: React.FC<ChangeRequestPanelProps> = ({
                       disabled={
                         busyId === cr.id || (FORM_LABEL[active.kind].required && text.trim() === '')
                       }
-                      className='px-2.5 py-1 rounded-lg bg-stone-900 text-white font-semibold disabled:opacity-40 cursor-pointer flex items-center gap-1 text-xs'
+                      className='px-2.5 py-1 rounded-lg bg-studio-ink text-studio-paper-pure font-semibold disabled:opacity-40 cursor-pointer flex items-center gap-1 text-xs'
                     >
                       {busyId === cr.id && <Spinner size='xs' tone='current' />}
                       {t(FORM_LABEL[active.kind].confirmKey)}
@@ -314,7 +314,7 @@ export const ChangeRequestPanel: React.FC<ChangeRequestPanelProps> = ({
                       <button
                         type='button'
                         onClick={() => openForm(cr.id, 'object')}
-                        className='px-2.5 py-1 rounded-lg border border-amber-300 text-amber-800 hover:bg-amber-50 font-semibold cursor-pointer'
+                        className='px-2.5 py-1 rounded-lg border border-studio-warning-line text-studio-warning hover:bg-studio-warning-soft font-semibold cursor-pointer'
                       >
                         {t('changeRequest.objectBtn')}
                       </button>
@@ -339,7 +339,7 @@ export const ChangeRequestPanel: React.FC<ChangeRequestPanelProps> = ({
                       <button
                         type='button'
                         onClick={() => openForm(cr.id, 'reopen')}
-                        className='px-2.5 py-1 rounded-lg border border-red-200 text-red-700 hover:bg-red-50 font-semibold cursor-pointer'
+                        className='px-2.5 py-1 rounded-lg border border-studio-danger/40 text-studio-danger hover:bg-studio-danger-soft font-semibold cursor-pointer'
                       >
                         {t('changeRequest.reopenBtn')}
                       </button>
@@ -349,7 +349,7 @@ export const ChangeRequestPanel: React.FC<ChangeRequestPanelProps> = ({
                     <button
                       type='button'
                       onClick={() => openForm(cr.id, 'reject')}
-                      className='px-2.5 py-1 rounded-lg border border-studio-line-soft hover:bg-studio-paper-warm text-studio-ink-muted font-semibold cursor-pointer'
+                      className='px-2.5 py-1 rounded-lg border border-studio-line-soft hover:bg-studio-hover text-studio-ink-muted font-semibold cursor-pointer'
                       title={t('changeRequest.rejectTitle')}
                     >
                       {t('changeRequest.rejectBtn')}

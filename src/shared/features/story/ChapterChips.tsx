@@ -48,7 +48,7 @@ export function ChapterChips({ chapters, ...actions }: Props) {
         })}
       </ul>
       {open && (
-        <div className='rounded-lg border border-studio-line bg-studio-paper-warm px-3'>
+        <div className='rounded-lg border border-studio-line bg-studio-hover px-3'>
           <ChapterRows chapters={[open]} {...actions} />
         </div>
       )}

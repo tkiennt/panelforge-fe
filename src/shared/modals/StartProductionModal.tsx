@@ -451,36 +451,36 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
               <div
                 role='alert'
                 data-testid='gate1-bible-blockers'
-                className='rounded-xl border border-rose-300 bg-rose-50 p-3.5 text-rose-900'
+                className='rounded-xl border border-studio-danger/30 bg-studio-danger-soft p-3.5 text-studio-danger'
               >
                 <div className='flex items-start gap-2.5'>
-                  <ShieldAlert className='w-4 h-4 text-rose-600 mt-0.5 shrink-0' />
+                  <ShieldAlert className='w-4 h-4 text-studio-danger mt-0.5 shrink-0' />
                   <div className='space-y-1 flex-1'>
-                    <h4 className='font-bold text-xs text-rose-800'>
+                    <h4 className='font-bold text-xs text-studio-danger'>
                       {t(
                         'seriesChaptersModal.startProductionModal.bibleGateBlocked',
                         'Series Bible chưa sẵn sàng (Chặn Gate 1)',
                       )}
                     </h4>
-                    <p className='text-xs text-rose-700 leading-relaxed'>
+                    <p className='text-xs text-studio-danger leading-relaxed'>
                       {t(
                         'seriesChaptersModal.startProductionModal.bibleGateBlockedDesc',
                         'Cần khóa Canon cho các nhân vật/thực thể trước khi bắt đầu sản xuất tranh.',
                       )}
                     </p>
                     {cast?.gate?.blockers && cast.gate.blockers.length > 0 && (
-                      <ul className='mt-2 space-y-1.5 text-xs bg-studio-paper-pure/80 rounded-lg p-2.5 border border-rose-200'>
+                      <ul className='mt-2 space-y-1.5 text-xs bg-studio-paper-pure/80 rounded-lg p-2.5 border border-studio-danger/30'>
                         {cast.gate.blockers.map((b, idx) => (
                           <li
                             key={b.bibleEntryId || idx}
-                            className='text-rose-800 font-medium flex items-center justify-between gap-2 flex-wrap'
+                            className='text-studio-danger font-medium flex items-center justify-between gap-2 flex-wrap'
                           >
                             <span className='font-mono'>
                               <span className='font-bold'>{b.entryName}</span>: {b.reason}
                               {b.sourceExplanation ? ` (${b.sourceExplanation})` : ''}
                             </span>
                             {b.bibleEntryId && (
-                              <span className='text-xs font-sans font-semibold text-amber-800 shrink-0'>
+                              <span className='text-xs font-sans font-semibold text-studio-warning shrink-0'>
                                 {t(
                                   'seriesChaptersModal.startProductionModal.writerResolvesBlocker',
                                   'Writer gắn Bible hoặc đặt Quần chúng',
@@ -495,7 +495,7 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
                 </div>
               </div>
             ) : (
-              <ul className='space-y-2.5 rounded-xl border border-studio-line bg-studio-paper-warm p-3 text-sm text-studio-ink'>
+              <ul className='space-y-2.5 rounded-xl border border-studio-line bg-studio-hover p-3 text-sm text-studio-ink'>
                 {poolRow?.lastSubmittedVersionNumber != null &&
                   !poolRow.failedChecks.some((check) => check.code === 'SCRIPT_HASH_SYNCED') && (
                     <CheckedItem>
@@ -599,9 +599,9 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
             {pages.length === 0 && (
               <div
                 role='alert'
-                className='rounded-xl border border-rose-200 bg-rose-50 p-3 flex items-center gap-2 text-rose-800'
+                className='rounded-xl border border-studio-danger/30 bg-studio-danger-soft p-3 flex items-center gap-2 text-studio-danger'
               >
-                <AlertCircle className='w-4 h-4 text-rose-600 shrink-0' />
+                <AlertCircle className='w-4 h-4 text-studio-danger shrink-0' />
                 <span className='font-medium text-xs'>
                   {t(
                     'seriesChaptersModal.startProductionModal.noPagesWarning',
@@ -615,7 +615,7 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
             {pages.length > 0 && (
               <div
                 data-testid='gate1-assign-on-grid-note'
-                className='rounded-xl border border-studio-line-soft bg-studio-paper-warm p-3 flex items-start gap-2 text-studio-ink-muted'
+                className='rounded-xl border border-studio-line-soft bg-studio-hover p-3 flex items-start gap-2 text-studio-ink-muted'
               >
                 <Info className='w-4 h-4 text-studio-ink-subtle mt-0.5 shrink-0' />
                 <span className='text-xs leading-relaxed'>
@@ -631,10 +631,10 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
               <div
                 role='alert'
                 data-testid='gate1-version-outdated'
-                className='rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-amber-900 space-y-3'
+                className='rounded-xl border border-studio-warning-line bg-studio-warning-soft p-3.5 text-studio-warning space-y-3'
               >
                 <div className='flex items-start gap-2'>
-                  <AlertTriangle className='w-4 h-4 text-amber-600 mt-0.5 shrink-0' />
+                  <AlertTriangle className='w-4 h-4 text-studio-warning mt-0.5 shrink-0' />
                   <div className='space-y-1'>
                     <p className='font-semibold text-xs leading-relaxed'>
                       {t('seriesChaptersModal.startProductionModal.versionOutdatedTitle', {
@@ -663,18 +663,18 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
               <div
                 role='alert'
                 data-testid='gate1-manifest-outdated'
-                className='rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-amber-950 space-y-2.5'
+                className='rounded-xl border border-studio-warning-line bg-studio-warning-soft p-3.5 text-studio-warning space-y-2.5'
               >
                 <div className='flex items-start gap-2'>
-                  <AlertTriangle className='w-4 h-4 text-amber-600 mt-0.5 shrink-0' />
+                  <AlertTriangle className='w-4 h-4 text-studio-warning mt-0.5 shrink-0' />
                   <div className='space-y-1 flex-1'>
-                    <p className='font-bold text-xs text-amber-900 leading-relaxed'>
+                    <p className='font-bold text-xs text-studio-warning leading-relaxed'>
                       {t(
                         'seriesChaptersModal.startProductionModal.manifestOutdatedTitle',
                         'Series Bible của chương đã đổi sau khi Writer gửi duyệt.',
                       )}
                     </p>
-                    <p className='text-xs text-amber-800 leading-relaxed'>
+                    <p className='text-xs text-studio-warning leading-relaxed'>
                       {t(
                         'seriesChaptersModal.startProductionModal.manifestOutdatedDesc',
                         'Writer cần gửi duyệt lại kịch bản để Editor đọc và duyệt đúng bản thiết kế đang dùng trước khi bắt đầu sản xuất.',
@@ -685,7 +685,7 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
                 {manifestOutdated.changes.length > 0 && (
                   <ul
                     data-testid='gate1-manifest-outdated-list'
-                    className='space-y-1.5 text-xs bg-studio-paper-pure/85 rounded-lg p-2.5 border border-amber-200'
+                    className='space-y-1.5 text-xs bg-studio-paper-pure/85 rounded-lg p-2.5 border border-studio-warning-line'
                   >
                     {manifestOutdated.changes.map((change, idx) => (
                       <li
@@ -703,7 +703,7 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
                           {change.panelId ? (
                             <span
                               data-testid='gate1-manifest-change-panel'
-                              className='px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-200 font-medium text-xs'
+                              className='px-1.5 py-0.5 rounded bg-studio-warning-soft text-studio-warning border border-studio-warning-line font-medium text-xs'
                             >
                               {formatManifestPanelScope(change.panelId)}
                             </span>
@@ -716,7 +716,7 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
                             </span>
                           )}
                         </div>
-                        <span className='font-mono text-xs text-amber-900 bg-amber-50 border border-amber-200/80 rounded px-1.5 py-0.5 shrink-0'>
+                        <span className='font-mono text-xs text-studio-warning bg-studio-warning-soft border border-studio-warning-line rounded px-1.5 py-0.5 shrink-0'>
                           {formatManifestChangeVersion(change)}
                         </span>
                       </li>
@@ -731,25 +731,25 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
               <div
                 role='alert'
                 data-testid='gate1-submit-error'
-                className='rounded-xl border border-rose-300 bg-rose-50 p-3.5 text-rose-900 space-y-2'
+                className='rounded-xl border border-studio-danger/30 bg-studio-danger-soft p-3.5 text-studio-danger space-y-2'
               >
                 <div className='flex items-start gap-2'>
-                  <AlertCircle className='w-4 h-4 text-rose-600 mt-0.5 shrink-0' />
+                  <AlertCircle className='w-4 h-4 text-studio-danger mt-0.5 shrink-0' />
                   <span className='font-semibold text-xs leading-relaxed'>{submitError}</span>
                 </div>
                 {submitBlockers.length > 0 && (
-                  <ul className='space-y-1.5 text-xs bg-studio-paper-pure/80 rounded-lg p-2.5 border border-rose-200'>
+                  <ul className='space-y-1.5 text-xs bg-studio-paper-pure/80 rounded-lg p-2.5 border border-studio-danger/30'>
                     {submitBlockers.map((b, idx) => (
                       <li
                         key={b.bibleEntryId || idx}
-                        className='text-rose-800 font-medium flex items-center justify-between gap-2 flex-wrap'
+                        className='text-studio-danger font-medium flex items-center justify-between gap-2 flex-wrap'
                       >
                         <span className='font-mono'>
                           <span className='font-bold'>{b.entryName}</span>: {b.reason}
                           {b.sourceExplanation ? ` (${b.sourceExplanation})` : ''}
                         </span>
                         {b.bibleEntryId && (
-                          <span className='text-xs font-sans font-semibold text-amber-800 shrink-0'>
+                          <span className='text-xs font-sans font-semibold text-studio-warning shrink-0'>
                             {t(
                               'seriesChaptersModal.startProductionModal.writerResolvesBlocker',
                               'Writer gắn Bible hoặc đặt Quần chúng',

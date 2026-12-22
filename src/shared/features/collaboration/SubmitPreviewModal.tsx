@@ -104,7 +104,7 @@ export const SubmitPreviewModal: React.FC<SubmitPreviewModalProps> = ({
           <button
             type='button'
             onClick={onClose}
-            className='inline-flex items-center gap-1.5 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-3 py-1.5 text-xs font-semibold text-studio-ink-muted hover:bg-studio-paper-warm cursor-pointer'
+            className='inline-flex items-center gap-1.5 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-3 py-1.5 text-xs font-semibold text-studio-ink-muted hover:bg-studio-hover cursor-pointer'
           >
             <ArrowLeft className='size-3.5' /> {t('submitPreview.backToEdit')}
           </button>
@@ -113,7 +113,7 @@ export const SubmitPreviewModal: React.FC<SubmitPreviewModalProps> = ({
             data-testid='submit-preview-confirm'
             disabled={busy || !canSubmit}
             onClick={onConfirm}
-            className='inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer'
+            className='inline-flex items-center gap-1.5 rounded-lg bg-studio-success px-3 py-1.5 text-xs font-semibold text-studio-paper-pure hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-40 cursor-pointer'
           >
             {busy ? <Spinner size='sm' tone='current' /> : <Send className='size-3.5' />}
             {t('submitPreview.confirmSubmit')}
@@ -142,11 +142,11 @@ export const SubmitPreviewModal: React.FC<SubmitPreviewModalProps> = ({
           )}
         </div>
 
-        <div className='space-y-2 rounded-xl border border-studio-line-soft/90 bg-studio-paper-warm p-3'>
+        <div className='space-y-2 rounded-xl border border-studio-line-soft/90 bg-studio-hover p-3'>
           <div
             data-testid='submit-preview-checklist'
             className={`text-xs flex items-center gap-1.5 font-semibold ${
-              coverage.complete ? 'text-emerald-700' : 'text-amber-700'
+              coverage.complete ? 'text-studio-success' : 'text-studio-warning'
             }`}
           >
             {coverage.complete ? (
@@ -167,12 +167,12 @@ export const SubmitPreviewModal: React.FC<SubmitPreviewModalProps> = ({
             </p>
           )}
           {failedImages > 0 && (
-            <p className='text-xs text-amber-700' data-testid='submit-preview-failed'>
+            <p className='text-xs text-studio-warning' data-testid='submit-preview-failed'>
               {t('submitPreview.failedImages', { count: failedImages })}
             </p>
           )}
           {!canSubmit && submitBlockedReason && (
-            <p className='text-xs text-amber-700'>{submitBlockedReason}</p>
+            <p className='text-xs text-studio-warning'>{submitBlockedReason}</p>
           )}
         </div>
       </div>

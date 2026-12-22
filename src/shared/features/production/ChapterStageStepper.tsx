@@ -224,7 +224,7 @@ export const ChapterStageStepper: React.FC<ChapterStageStepperProps> = ({
             step.state === 'current' && 'border-studio-accent-text bg-studio-accent-soft/70',
             step.state === 'parallel' && 'border-blue-400 bg-studio-paper-pure',
             step.state === 'done' && 'border-studio-line-soft/80 bg-studio-paper-pure',
-            step.state === 'todo' && 'border-studio-line-soft/80 bg-studio-paper-warm/60',
+            step.state === 'todo' && 'border-studio-line-soft/80 bg-studio-hover',
           )}
         >
           <div className='flex items-start gap-1.5'>

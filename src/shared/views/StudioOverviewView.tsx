@@ -849,7 +849,10 @@ export const StudioOverviewView: React.FC = () => {
               {loadError && (
                 <Alert tone='danger' className='text-xs sm:text-sm'>
                   <div className='flex items-center gap-2.5'>
-                    <AlertTriangle className='w-5 h-5 text-rose-600 shrink-0' aria-hidden='true' />
+                    <AlertTriangle
+                      className='w-5 h-5 text-studio-danger shrink-0'
+                      aria-hidden='true'
+                    />
                     <span>{loadError}</span>
                   </div>
                   <button
@@ -863,7 +866,7 @@ export const StudioOverviewView: React.FC = () => {
               )}
 
               {isSwitchingWorkspace ? (
-                <div className='py-12 text-center text-studio-ink-faint animate-pulse'>…</div>
+                <div className='py-12 text-center text-studio-ink-subtle animate-pulse'>…</div>
               ) : (
                 <div className='space-y-5'>
                   <ProducerStudioOverview

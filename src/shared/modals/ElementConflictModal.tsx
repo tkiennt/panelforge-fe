@@ -52,25 +52,25 @@ export const ElementConflictModal: React.FC<ElementConflictModalProps> = ({
       <div className='space-y-4'>
         {/* Content */}
         <div className='space-y-3 text-xs'>
-          <div className='p-3.5 bg-amber-50/70 border border-amber-200 rounded-xl text-amber-900 space-y-1.5'>
+          <div className='p-3.5 bg-studio-warning-soft border border-studio-warning-line rounded-xl text-studio-warning space-y-1.5'>
             <div className='font-bold flex items-center gap-1.5'>
-              <ShieldAlert className='w-4 h-4 text-amber-600' />
+              <ShieldAlert className='w-4 h-4 text-studio-warning' />
               <span>
                 {t('common.modals.elementConflict.updatedByOther', { entity: currentEntity })}
               </span>
             </div>
-            <p className='text-xs text-amber-800 leading-relaxed'>
+            <p className='text-xs text-studio-warning leading-relaxed'>
               {t('common.modals.elementConflict.description')}
             </p>
             {elementId && (
-              <div className='text-xs font-mono text-amber-700 bg-amber-100/60 px-2 py-0.5 rounded'>
+              <div className='text-xs font-mono text-studio-warning bg-studio-warning-soft px-2 py-0.5 rounded'>
                 {entityType ? `${entityType} ID:` : 'Element ID:'} {elementId}
               </div>
             )}
           </div>
 
           {errorMessage && (
-            <div className='p-2.5 bg-studio-paper-warm border border-studio-line-soft rounded-lg text-studio-ink-muted font-mono text-xs'>
+            <div className='p-2.5 bg-studio-hover border border-studio-line-soft rounded-lg text-studio-ink-muted font-mono text-xs'>
               {t('common.modals.elementConflict.serverMessage', { message: errorMessage })}
             </div>
           )}
@@ -81,43 +81,45 @@ export const ElementConflictModal: React.FC<ElementConflictModalProps> = ({
 
           <div className='space-y-2 pt-1'>
             {/* Option 1: Reload */}
-            <button type='button'
+            <button
+              type='button'
               onClick={() => {
                 onReload();
                 onClose();
               }}
-              className='w-full p-3 bg-blue-50/60 hover:bg-blue-100/70 border border-blue-200 rounded-xl text-left flex items-center justify-between group transition-all cursor-pointer'
+              className='w-full p-3 bg-studio-info/10 hover:bg-studio-info/10 border border-studio-info/30 rounded-xl text-left flex items-center justify-between group transition-all cursor-pointer'
             >
               <div>
-                <div className='font-bold text-blue-900 flex items-center gap-1.5'>
-                  <RefreshCw className='w-3.5 h-3.5 text-blue-600 group-hover:rotate-180 transition-transform duration-300' />
+                <div className='font-bold text-studio-info flex items-center gap-1.5'>
+                  <RefreshCw className='w-3.5 h-3.5 text-studio-info group-hover:rotate-180 transition-transform duration-300' />
                   <span>{t('common.modals.elementConflict.reloadTitle')}</span>
                 </div>
-                <div className='text-xs text-blue-700 mt-0.5'>
+                <div className='text-xs text-studio-info mt-0.5'>
                   {t('common.modals.elementConflict.reloadDesc')}
                 </div>
               </div>
-              <ArrowRight className='w-4 h-4 text-blue-600 group-hover:translate-x-1 transition-transform' />
+              <ArrowRight className='w-4 h-4 text-studio-info group-hover:translate-x-1 transition-transform' />
             </button>
 
             {/* Option 2: Force Overwrite (if supported) */}
             {onForceOverwrite && (
-              <button type='button'
+              <button
+                type='button'
                 onClick={() => {
                   onForceOverwrite();
                   onClose();
                 }}
-                className='w-full p-3 bg-red-50/50 hover:bg-red-100/60 border border-red-200 rounded-xl text-left flex items-center justify-between group transition-all cursor-pointer'
+                className='w-full p-3 bg-studio-danger-soft hover:bg-studio-danger-soft border border-studio-danger/40 rounded-xl text-left flex items-center justify-between group transition-all cursor-pointer'
               >
                 <div>
-                  <div className='font-bold text-red-900'>
+                  <div className='font-bold text-studio-danger'>
                     {t('common.modals.elementConflict.overwriteTitle')}
                   </div>
-                  <div className='text-xs text-red-700 mt-0.5'>
+                  <div className='text-xs text-studio-danger mt-0.5'>
                     {t('common.modals.elementConflict.overwriteDesc')}
                   </div>
                 </div>
-                <ArrowRight className='w-4 h-4 text-red-600 group-hover:translate-x-1 transition-transform' />
+                <ArrowRight className='w-4 h-4 text-studio-danger group-hover:translate-x-1 transition-transform' />
               </button>
             )}
           </div>

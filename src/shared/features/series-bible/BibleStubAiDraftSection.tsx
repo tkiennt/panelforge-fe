@@ -92,7 +92,7 @@ export const BibleStubAiDraftSection: React.FC<BibleStubAiDraftSectionProps> = (
   return (
     <div
       data-testid={`bible-stub-ai-draft-${entryId}`}
-      className='rounded-xl border border-orange-200/80 bg-studio-paper-warm p-2.5 space-y-2'
+      className='rounded-xl border border-studio-accent-border bg-studio-hover p-2.5 space-y-2'
     >
       <div className='flex items-center justify-between gap-2 flex-wrap'>
         <span className='text-xs text-studio-ink-muted'>
@@ -103,7 +103,7 @@ export const BibleStubAiDraftSection: React.FC<BibleStubAiDraftSectionProps> = (
           data-testid='bible-stub-ai-draft-btn'
           onClick={() => void handleRequestDraft()}
           disabled={loading || deciding}
-          className='inline-flex items-center gap-1.5 rounded-lg border border-studio-accent-border bg-studio-accent-soft hover:bg-orange-100 px-2.5 py-1 text-xs font-semibold text-studio-accent-text cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
+          className='inline-flex items-center gap-1.5 rounded-lg border border-studio-accent-border bg-studio-accent-soft hover:bg-studio-accent-soft px-2.5 py-1 text-xs font-semibold text-studio-accent-text cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
         >
           {loading ? <Spinner size='sm' tone='current' /> : <Sparkles className='w-3.5 h-3.5' />}
           <span>{t('bible.defineStub.aiDraftBtn', 'Soạn nháp từ kịch bản')}</span>
@@ -113,7 +113,7 @@ export const BibleStubAiDraftSection: React.FC<BibleStubAiDraftSectionProps> = (
       {error && (
         <div
           role='alert'
-          className='rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs text-rose-800'
+          className='rounded-lg border border-studio-danger/30 bg-studio-danger-soft px-2.5 py-1.5 text-xs text-studio-danger'
         >
           {error}
         </div>

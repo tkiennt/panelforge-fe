@@ -325,9 +325,9 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
     >
       <div className='bg-studio-paper-pure rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl border border-studio-line-soft overflow-hidden text-xs text-studio-ink'>
         {/* Header */}
-        <div className='px-6 py-4 border-b border-studio-line-soft flex items-center justify-between bg-studio-paper-warm'>
+        <div className='px-6 py-4 border-b border-studio-line-soft flex items-center justify-between bg-studio-hover'>
           <div className='flex items-center gap-3'>
-            <div className='w-9 h-9 rounded-xl bg-studio-accent-soft border border-orange-200 flex items-center justify-center text-studio-accent shadow-2xs'>
+            <div className='w-9 h-9 rounded-xl bg-studio-accent-soft border border-studio-accent-border flex items-center justify-center text-studio-accent shadow-2xs'>
               <Share2 className='w-5 h-5' />
             </div>
             <div>
@@ -394,8 +394,8 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
             <div className='space-y-5'>
               {/* Cảnh báo nếu chương chưa Approved */}
               {canManageLinks && !isApproved && (
-                <div className='p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 flex items-start gap-2.5'>
-                  <AlertTriangle className='w-4 h-4 shrink-0 text-amber-600 mt-0.5' />
+                <div className='p-3.5 rounded-xl bg-studio-warning-soft border border-studio-warning-line text-studio-warning flex items-start gap-2.5'>
+                  <AlertTriangle className='w-4 h-4 shrink-0 text-studio-warning mt-0.5' />
                   <div className='text-xs'>
                     <strong>{t('common.modals.previewLinks.br09NoteTitle')}</strong>{' '}
                     {t('common.modals.previewLinks.br09NoteBefore')}
@@ -409,7 +409,7 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
               {canManageLinks && isApproved && (
                 <form
                   onSubmit={handleCreateLink}
-                  className='p-4 rounded-xl bg-studio-paper-warm border border-studio-line-soft space-y-3'
+                  className='p-4 rounded-xl bg-studio-hover border border-studio-line-soft space-y-3'
                 >
                   <div className='flex items-center gap-1.5 font-bold text-studio-ink'>
                     <Sparkles className='w-4 h-4 text-studio-accent' />
@@ -477,24 +477,24 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
               {/* Banner hiển thị link vừa tạo (Chỉ hiện MỘT lần) */}
               {createdLink && (
                 <div
-                  className='p-4 rounded-xl bg-studio-accent-soft/80 border border-studio-accent-border text-orange-950 space-y-2.5 animate-in fade-in duration-200'
+                  className='p-4 rounded-xl bg-studio-accent-soft/80 border border-studio-accent-border text-studio-accent-text space-y-2.5 animate-in fade-in duration-200'
                   data-testid='created-link-banner'
                 >
                   <div className='flex items-center justify-between'>
-                    <div className='font-bold flex items-center gap-1.5 text-orange-900'>
-                      <CheckCircle2 className='w-4 h-4 text-orange-600' />
+                    <div className='font-bold flex items-center gap-1.5 text-studio-accent-text'>
+                      <CheckCircle2 className='w-4 h-4 text-studio-accent-text' />
                       <span>{t('common.modals.previewLinks.createdBannerTitle')}</span>
                     </div>
                     <button
                       type='button'
                       onClick={() => setCreatedLink(null)}
-                      className='text-orange-700 hover:text-orange-950 text-xs font-semibold underline cursor-pointer'
+                      className='text-studio-accent-text hover:text-studio-accent-text text-xs font-semibold underline cursor-pointer'
                     >
                       {t('common.modals.previewLinks.dismissBanner')}
                     </button>
                   </div>
 
-                  <div className='p-2.5 bg-studio-paper-pure rounded-lg border border-orange-200 flex items-center justify-between gap-2'>
+                  <div className='p-2.5 bg-studio-paper-pure rounded-lg border border-studio-accent-border flex items-center justify-between gap-2'>
                     <span
                       className='font-mono text-xs text-studio-ink break-all select-all'
                       data-testid='created-preview-link-url'
@@ -520,8 +520,11 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
                     </button>
                   </div>
 
-                  <div className='text-xs text-amber-800 bg-amber-100/60 p-2.5 rounded-lg border border-amber-200/80 flex items-start gap-2'>
-                    <AlertTriangle className='w-4 h-4 shrink-0 mt-0.5 text-amber-700' aria-hidden='true' />
+                  <div className='text-xs text-studio-warning bg-studio-warning-soft p-2.5 rounded-lg border border-studio-warning-line flex items-start gap-2'>
+                    <AlertTriangle
+                      className='w-4 h-4 shrink-0 mt-0.5 text-studio-warning'
+                      aria-hidden='true'
+                    />
                     <div>
                       <strong>{t('common.modals.previewLinks.securityWarningLabel')}</strong>{' '}
                       {t('common.modals.previewLinks.securityWarningText')}
@@ -549,7 +552,7 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
 
               {/* Bảng danh sách liên kết đã tạo */}
               <div className='border border-studio-line-soft rounded-xl overflow-hidden'>
-                <div className='p-3 bg-studio-paper-warm border-b border-studio-line-soft flex items-center justify-between'>
+                <div className='p-3 bg-studio-hover border-b border-studio-line-soft flex items-center justify-between'>
                   <div className='font-bold text-xs text-studio-ink flex items-center gap-1.5'>
                     <span>{t('common.modals.previewLinks.linksTableTitle')}</span>
                   </div>
@@ -567,7 +570,7 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
                 </div>
 
                 <table className='w-full text-left border-collapse text-xs'>
-                  <thead className='bg-studio-paper-warm border-b border-studio-line-soft font-mono text-xs text-studio-ink-subtle uppercase'>
+                  <thead className='bg-studio-hover border-b border-studio-line-soft font-mono text-xs text-studio-ink-subtle uppercase'>
                     <tr>
                       <th className='py-2.5 px-3'>{t('common.modals.previewLinks.colEmail')}</th>
                       <th className='py-2.5 px-3'>{t('common.modals.previewLinks.colStatus')}</th>
@@ -601,9 +604,9 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
                         const isExpired = new Date(item.expiresAt) < new Date();
                         const statusClass =
                           item.status === 'Active' && !isExpired
-                            ? 'bg-emerald-50 text-emerald-700 border-emerald-300'
+                            ? 'bg-studio-mint-soft text-studio-success border-studio-success/40'
                             : item.status === 'Revoked'
-                              ? 'bg-red-50 text-red-700 border-red-300'
+                              ? 'bg-studio-danger-soft text-studio-danger border-studio-danger/40'
                               : 'bg-studio-hover text-studio-ink-muted border-studio-line';
                         const statusLabel =
                           item.status === 'Active' && !isExpired
@@ -613,10 +616,7 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
                               : t('common.modals.previewLinks.statusExpired');
 
                         return (
-                          <tr
-                            key={item.id}
-                            className='hover:bg-studio-paper-warm transition-colors'
-                          >
+                          <tr key={item.id} className='hover:bg-studio-hover transition-colors'>
                             <td className='py-2.5 px-3 font-medium text-studio-ink'>
                               {item.recipientEmail}
                             </td>
@@ -647,7 +647,7 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
                                   type='button'
                                   onClick={() => handleRevokeLink(item.id)}
                                   disabled={revokingId === item.id}
-                                  className='px-2 py-1 rounded bg-red-50 hover:bg-red-100 border border-red-200 text-red-700 font-semibold text-xs transition-colors cursor-pointer disabled:opacity-50'
+                                  className='px-2 py-1 rounded bg-studio-danger-soft hover:bg-studio-danger-soft border border-studio-danger/40 text-studio-danger font-semibold text-xs transition-colors cursor-pointer disabled:opacity-50'
                                   data-testid={`revoke-link-btn-${item.id}`}
                                 >
                                   {revokingId === item.id
@@ -682,7 +682,7 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
                       className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all cursor-pointer ${
                         filterStatus === st
                           ? 'bg-[#171717] text-white border-[#171717]'
-                          : 'bg-studio-paper-pure hover:bg-studio-paper-warm border-studio-line-soft text-studio-ink-muted'
+                          : 'bg-studio-paper-pure hover:bg-studio-hover border-studio-line-soft text-studio-ink-muted'
                       }`}
                       data-testid={`filter-feedback-${st}`}
                     >
@@ -701,7 +701,7 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
                   type='button'
                   onClick={fetchFeedback}
                   disabled={loadingFeedback}
-                  className='p-1 rounded hover:bg-studio-paper-warm text-studio-ink-subtle hover:text-studio-ink transition-colors cursor-pointer'
+                  className='p-1 rounded hover:bg-studio-hover text-studio-ink-subtle hover:text-studio-ink transition-colors cursor-pointer'
                   title={t('common.modals.previewLinks.reloadFeedbackTitle')}
                 >
                   <RefreshCw
@@ -776,7 +776,7 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
                       >
                         <div className='flex items-center justify-between flex-wrap gap-2'>
                           <div className='flex items-center gap-2'>
-                            <span className='px-2 py-0.5 rounded bg-studio-accent-soft border border-orange-200 text-studio-accent font-mono text-xs font-bold'>
+                            <span className='px-2 py-0.5 rounded bg-studio-accent-soft border border-studio-accent-border text-studio-accent font-mono text-xs font-bold'>
                               {scopeLabel}
                             </span>
                             <span className='font-semibold text-studio-ink'>
@@ -817,19 +817,19 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
                         </div>
 
                         {/* Nội dung phản hồi */}
-                        <div className='p-3 bg-studio-paper-warm border border-studio-line-soft rounded-lg text-xs text-studio-ink leading-relaxed'>
+                        <div className='p-3 bg-studio-hover border border-studio-line-soft rounded-lg text-xs text-studio-ink leading-relaxed'>
                           &ldquo;{fb.message}&rdquo;
                         </div>
 
                         {/* Ghi chú triage đã có */}
                         {fb.triageNote && (
-                          <div className='text-xs text-[#555555] bg-blue-50/60 border border-blue-200/80 p-2.5 rounded-lg'>
-                            <strong className='text-blue-900'>
+                          <div className='text-xs text-[#555555] bg-studio-info/10 border border-studio-info/30 p-2.5 rounded-lg'>
+                            <strong className='text-studio-info'>
                               {t('common.modals.previewLinks.triageNoteLabel')}
                             </strong>{' '}
                             {fb.triageNote}
                             {fb.triagedAt && (
-                              <span className='text-xs text-blue-700 font-mono ml-2'>
+                              <span className='text-xs text-studio-info font-mono ml-2'>
                                 ({new Date(fb.triagedAt).toLocaleString('vi-VN')})
                               </span>
                             )}
@@ -839,10 +839,10 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
                         {/* Đã thành yêu cầu sửa (ô Lưới V3): không phân loại lại được (BE trả 409) */}
                         {Boolean(fb.changeRequestId || fb.stageTaskId) && (
                           <div
-                            className='pt-2 border-t border-studio-line-soft flex items-center gap-1.5 text-xs text-emerald-800'
+                            className='pt-2 border-t border-studio-line-soft flex items-center gap-1.5 text-xs text-studio-success'
                             data-testid={`feedback-cr-linked-${fb.id}`}
                           >
-                            <CheckCircle2 className='w-3.5 h-3.5 text-emerald-600' />
+                            <CheckCircle2 className='w-3.5 h-3.5 text-studio-success' />
                             <span>
                               {fb.stageTaskId
                                 ? t('common.modals.previewLinks.crLinkedGrid')
@@ -874,7 +874,7 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
                                 type='button'
                                 disabled={isTriaging}
                                 onClick={() => handleTriage(fb.id, 'Noted')}
-                                className='px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 font-semibold text-xs transition-colors cursor-pointer disabled:opacity-50'
+                                className='px-3 py-1.5 rounded-lg bg-studio-mint-soft hover:bg-studio-mint-soft border border-studio-success/40 text-studio-success font-semibold text-xs transition-colors cursor-pointer disabled:opacity-50'
                                 data-testid={`triage-noted-btn-${fb.id}`}
                               >
                                 {t('common.modals.previewLinks.triageNotedBtn')}
@@ -884,7 +884,7 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
                                 type='button'
                                 disabled={isTriaging || !noteValue.trim()}
                                 onClick={() => handleTriage(fb.id, 'NeedsChange')}
-                                className='px-3 py-1.5 rounded-lg bg-studio-accent-soft hover:bg-orange-100 border border-studio-accent-border text-orange-800 font-semibold text-xs transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed'
+                                className='px-3 py-1.5 rounded-lg bg-studio-accent-soft hover:bg-studio-accent-soft border border-studio-accent-border text-studio-accent-text font-semibold text-xs transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed'
                                 title={
                                   !noteValue.trim()
                                     ? t('common.modals.previewLinks.triageNeedsChangeTitleDisabled')
@@ -904,9 +904,12 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
                           (fb.status === 'NeedsChange' || noteValue) &&
                           isApproved &&
                           onReopenChapter && (
-                            <div className='p-2.5 bg-amber-50/70 border border-amber-200 rounded-lg flex items-center justify-between gap-3 text-amber-900'>
+                            <div className='p-2.5 bg-studio-warning-soft border border-studio-warning-line rounded-lg flex items-center justify-between gap-3 text-studio-warning'>
                               <span className='text-xs inline-flex items-center gap-1.5'>
-                                <Lightbulb className='w-3.5 h-3.5 shrink-0 text-amber-700' aria-hidden='true' />
+                                <Lightbulb
+                                  className='w-3.5 h-3.5 shrink-0 text-studio-warning'
+                                  aria-hidden='true'
+                                />
                                 <span>{t('common.modals.previewLinks.reopenHint')}</span>
                               </span>
                               <button
@@ -914,7 +917,7 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
                                 onClick={() =>
                                   onReopenChapter(fb.triageNote || noteValue || fb.message)
                                 }
-                                className='px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs flex items-center gap-1 shrink-0 transition-colors cursor-pointer shadow-2xs'
+                                className='px-3 py-1 rounded-lg bg-studio-warning hover:opacity-90 text-studio-paper-pure font-semibold text-xs flex items-center gap-1 shrink-0 transition-colors cursor-pointer shadow-2xs'
                                 data-testid={`reopen-chapter-from-feedback-btn-${fb.id}`}
                               >
                                 <RotateCcw className='w-3.5 h-3.5' />
@@ -928,7 +931,7 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
                           !fb.stageTaskId &&
                           fb.status === 'NeedsChange' &&
                           isInProduction && (
-                            <div className='p-2.5 bg-studio-accent-soft/70 border border-orange-200 rounded-lg flex flex-col sm:flex-row sm:items-center gap-2 text-orange-950'>
+                            <div className='p-2.5 bg-studio-accent-soft/70 border border-studio-accent-border rounded-lg flex flex-col sm:flex-row sm:items-center gap-2 text-studio-accent-text'>
                               <label
                                 htmlFor={`cr-assignment-${fb.id}`}
                                 className='text-xs shrink-0'
@@ -941,7 +944,7 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
                                 onChange={(e) =>
                                   setCrAssignment((prev) => ({ ...prev, [fb.id]: e.target.value }))
                                 }
-                                className='flex-1 min-w-0 px-2 py-1.5 bg-studio-paper-pure border border-orange-200 rounded-lg text-xs focus:outline-none focus:border-studio-accent'
+                                className='flex-1 min-w-0 px-2 py-1.5 bg-studio-paper-pure border border-studio-accent-border rounded-lg text-xs focus:outline-none focus:border-studio-accent'
                                 data-testid={`cr-assignment-select-${fb.id}`}
                               >
                                 <option value=''>

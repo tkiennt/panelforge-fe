@@ -284,14 +284,14 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                   style={{ padding: '10px 14px', background: 'rgba(249, 115, 22, 0.05)' }}
                 >
                   <span
-                    className='w-9 h-9 rounded-full flex items-center justify-center shrink-0 border bg-studio-accent-soft border-orange-200 text-orange-700 shadow-xs mt-0.5 text-sm font-bold'
+                    className='w-9 h-9 rounded-full flex items-center justify-center shrink-0 border bg-studio-accent-soft border-studio-accent-border text-studio-accent-text shadow-xs mt-0.5 text-sm font-bold'
                     aria-hidden='true'
                   >
                     <Mail className='w-4 h-4' />
                   </span>
                   <div className='u074-tx' style={{ flex: 1 }}>
                     <div className='flex items-center justify-between text-xs mb-0.5'>
-                      <span className='text-orange-700 font-bold'>
+                      <span className='text-studio-accent-text font-bold'>
                         {t('notifications.types.WorkspaceInvitation')}
                       </span>
                       <small className='font-mono text-xs text-studio-ink-subtle'>
@@ -367,19 +367,19 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                           <span
                             className={
                               isOverdue
-                                ? 'text-rose-600 font-bold flex items-center gap-1'
+                                ? 'text-studio-danger font-bold flex items-center gap-1'
                                 : isDueSoon
-                                  ? 'text-amber-600 font-bold flex items-center gap-1'
+                                  ? 'text-studio-warning font-bold flex items-center gap-1'
                                   : n.readAt
                                     ? 'text-studio-ink-subtle'
                                     : `${badge.text} font-bold flex items-center gap-1`
                             }
                           >
                             {isOverdue && (
-                              <span className='w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0' />
+                              <span className='w-1.5 h-1.5 rounded-full bg-studio-danger shrink-0' />
                             )}
                             {isDueSoon && (
-                              <span className='w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0' />
+                              <span className='w-1.5 h-1.5 rounded-full bg-studio-warning shrink-0' />
                             )}
                             {KNOWN_NOTIFICATION_TYPES.has(String(n.type))
                               ? t(`notifications.types.${String(n.type)}`)

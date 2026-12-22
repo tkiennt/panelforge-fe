@@ -136,7 +136,7 @@ export const TranslationBalloonFixForm: React.FC<TranslationBalloonFixFormProps>
                   type='checkbox'
                   checked={picked}
                   onChange={() => toggle(b.key)}
-                  className='mt-0.5 h-4 w-4 accent-rose-600'
+                  className='mt-0.5 h-4 w-4 accent-studio-danger'
                   aria-label={label}
                 />
                 <span className='min-w-0 flex-1 space-y-0.5'>

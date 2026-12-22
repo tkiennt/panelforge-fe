@@ -54,7 +54,7 @@ export const PageCommentList: React.FC<PageCommentListProps> = ({
 
   if (changeRequests.length + comments.length === 0) {
     return showEmpty ? (
-      <p className='text-xs text-studio-ink-subtle dark:text-stone-400 italic m-0 py-2'>
+      <p className='text-xs text-studio-ink-subtle italic m-0 py-2'>
         {emptyText ?? t('production.readTab.noComments', 'Chưa có nhận xét cho trang này.')}
       </p>
     ) : null;
@@ -102,10 +102,10 @@ export const PageCommentList: React.FC<PageCommentListProps> = ({
         return (
           <div
             key={cr.id}
-            className='p-2.5 rounded-lg border border-studio-line-soft dark:border-stone-800 bg-studio-paper-pure dark:bg-stone-900 shadow-2xs text-xs'
+            className='p-2.5 rounded-lg border border-studio-line-soft bg-studio-paper-pure shadow-2xs text-xs'
           >
             <div className='flex items-center justify-between gap-2 mb-1'>
-              <span className='font-bold text-studio-ink dark:text-stone-100'>{headerText}</span>
+              <span className='font-bold text-studio-ink'>{headerText}</span>
               <span
                 className={cn(
                   'font-medium text-xs rounded-full px-2 py-0.5 border whitespace-nowrap',
@@ -115,11 +115,9 @@ export const PageCommentList: React.FC<PageCommentListProps> = ({
                 {chipText}
               </span>
             </div>
-            <div className='text-xs text-studio-ink dark:text-stone-200 my-1 leading-relaxed'>
-              {cr.description}
-            </div>
+            <div className='text-xs text-studio-ink my-1 leading-relaxed'>{cr.description}</div>
             {cr.objectionReason && (
-              <div className='text-xs text-stone-600 dark:text-stone-300 mt-1.5 pl-2 border-l-2 border-rose-500 bg-rose-50/40 dark:bg-rose-950/20 py-0.5 rounded-r'>
+              <div className='text-xs text-studio-ink-muted mt-1.5 pl-2 border-l-2 border-studio-danger bg-studio-danger-soft py-0.5 rounded-r'>
                 {cr.objectionReason}
               </div>
             )}
@@ -132,11 +130,11 @@ export const PageCommentList: React.FC<PageCommentListProps> = ({
         return (
           <div
             key={comment.id}
-            className='p-2.5 rounded-lg border border-studio-line-soft dark:border-stone-800 bg-studio-paper-pure dark:bg-stone-900 shadow-2xs text-xs'
+            className='p-2.5 rounded-lg border border-studio-line-soft bg-studio-paper-pure shadow-2xs text-xs'
             data-testid={`page-comment-${comment.id}`}
           >
             <div className='flex items-center justify-between gap-2 mb-1'>
-              <span className='font-bold text-studio-ink dark:text-stone-100'>
+              <span className='font-bold text-studio-ink'>
                 {comment.panelNumber
                   ? `K${comment.panelNumber} · ${t('production.readTab.commentLabel', 'Ghi chú')}`
                   : t('production.readTab.pageCommentHeader', 'Ghi chú trang')}
@@ -152,16 +150,12 @@ export const PageCommentList: React.FC<PageCommentListProps> = ({
                   : t('production.readTab.commentLabel', 'Ghi chú')}
               </span>
             </div>
-            <div className='text-xs text-studio-ink dark:text-stone-200 my-1 leading-relaxed'>
-              {comment.message}
-            </div>
+            <div className='text-xs text-studio-ink my-1 leading-relaxed'>{comment.message}</div>
             {comment.authorName && (
-              <div className='text-xs text-studio-ink-faint dark:text-stone-500'>
-                {comment.authorName}
-              </div>
+              <div className='text-xs text-studio-ink-subtle'>{comment.authorName}</div>
             )}
             {showStatus && comment.resolutionNote && (
-              <div className='text-xs text-studio-ink-subtle dark:text-stone-400 mt-1 italic'>
+              <div className='text-xs text-studio-ink-subtle mt-1 italic'>
                 {comment.resolutionNote}
               </div>
             )}

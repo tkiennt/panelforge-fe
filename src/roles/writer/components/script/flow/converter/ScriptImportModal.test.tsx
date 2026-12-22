@@ -121,7 +121,7 @@ describe('ScriptImportModal Component', () => {
     expect(onApplyScript).not.toHaveBeenCalled();
     const confirmBtn = screen.getByRole('button', { name: 'Xác nhận ghi đè' });
     expect(confirmBtn).toBeDefined();
-    expect(confirmBtn.className).toContain('bg-rose-600');
+    expect(confirmBtn.className).toContain('bg-studio-danger');
 
     // Blurring cancels pending confirmation
     fireEvent.blur(confirmBtn);

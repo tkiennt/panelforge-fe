@@ -229,7 +229,7 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
         {isApprovedCell && (
           <span
             data-testid='artwork-version-approved-hint'
-            className='inline-flex items-center gap-1 text-xs font-medium text-amber-800'
+            className='inline-flex items-center gap-1 text-xs font-medium text-studio-warning'
           >
             <Lock className='w-3 h-3 shrink-0' aria-hidden='true' />
             <span>{t('artworkVersions.approvedLockedHint')}</span>
@@ -238,7 +238,7 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
         {forbidden && (
           <span
             data-testid='artwork-version-forbidden-hint'
-            className='inline-flex items-center gap-1 text-xs font-medium text-rose-700'
+            className='inline-flex items-center gap-1 text-xs font-medium text-studio-danger'
           >
             <Lock className='w-3 h-3 shrink-0' aria-hidden='true' />
             <span>{t('artworkVersions.forbiddenError')}</span>
@@ -250,10 +250,10 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
         <div
           role='alert'
           data-testid='artwork-version-conflict-alert'
-          className='flex items-start gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-xs text-amber-950'
+          className='flex items-start gap-1.5 rounded-lg border border-studio-warning-line bg-studio-warning-soft px-2.5 py-1.5 text-xs text-studio-warning'
         >
           <AlertTriangle
-            className='w-3.5 h-3.5 text-amber-700 shrink-0 mt-0.5'
+            className='w-3.5 h-3.5 text-studio-warning shrink-0 mt-0.5'
             aria-hidden='true'
           />
           <span>{conflictMessage}</span>
@@ -284,7 +284,7 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
                 {isLatest && (
                   <CheckCircle2
                     data-testid={`artwork-version-latest-badge-${ver.id}`}
-                    className='h-3 w-3 text-emerald-600'
+                    className='h-3 w-3 text-studio-success'
                     aria-label={t('artworkVersions.latestBadge')}
                   />
                 )}
@@ -297,7 +297,7 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
       <div
         data-testid='artwork-version-detail'
         className={`flex items-center justify-between gap-2 ${
-          isSingle ? '' : 'rounded-md bg-studio-paper-warm px-2 py-1.5'
+          isSingle ? '' : 'rounded-md bg-studio-hover px-2 py-1.5'
         }`}
       >
         <span
@@ -334,7 +334,7 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
           )}
           {activeVersion.id === latestVersion.id
             ? !isSingle && (
-                <span className='text-xs font-semibold text-emerald-700'>
+                <span className='text-xs font-semibold text-studio-success'>
                   {t('artworkVersions.latestBadge')}
                 </span>
               )
@@ -344,7 +344,7 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
                   data-testid={`artwork-version-restore-${activeVersion.id}`}
                   disabled={restoringId !== null}
                   onClick={() => void handleRestore(activeVersion)}
-                  className='focus-ring inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-md border border-studio-accent-border bg-studio-accent-soft px-2 text-xs font-semibold text-orange-900 transition-colors hover:bg-orange-100 disabled:cursor-not-allowed disabled:opacity-50'
+                  className='focus-ring inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-md border border-studio-accent-border bg-studio-accent-soft px-2 text-xs font-semibold text-studio-accent-text transition-colors hover:bg-studio-accent-soft disabled:cursor-not-allowed disabled:opacity-50'
                 >
                   {restoringId === activeVersion.id ? (
                     <Spinner size='xs' tone='current' />

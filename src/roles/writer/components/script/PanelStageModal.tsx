@@ -72,8 +72,7 @@ export const PanelStageModal: React.FC<PanelStageModalProps> = ({
     );
 
   const allSelected = targets.length > 0 && selectedKeys.length === targets.length;
-  const toggleAll = () =>
-    setSelectedKeys(allSelected ? [] : targets.map((target) => target.key));
+  const toggleAll = () => setSelectedKeys(allSelected ? [] : targets.map((target) => target.key));
 
   const apply = (rev: string | null, createdStage?: PanelStageCast) => {
     if (createdStage) {
@@ -87,9 +86,7 @@ export const PanelStageModal: React.FC<PanelStageModalProps> = ({
   const canApply = selectedKeys.length > 0 && !!entryId;
   const selectedHasOverride =
     canApply &&
-    selectedKeys.some((key) =>
-      currentStages(key).some((stage) => stage.bibleEntryId === entryId),
-    );
+    selectedKeys.some((key) => currentStages(key).some((stage) => stage.bibleEntryId === entryId));
 
   return (
     <Modal
@@ -137,7 +134,10 @@ export const PanelStageModal: React.FC<PanelStageModalProps> = ({
         {/* Cột trái: Danh sách Trang & Panel */}
         <fieldset aria-labelledby={groupId} className='md:col-span-7 space-y-2'>
           <div className='flex items-center justify-between gap-2'>
-            <legend id={groupId} className='text-xs font-semibold text-studio-ink-muted flex items-center gap-1.5'>
+            <legend
+              id={groupId}
+              className='text-xs font-semibold text-studio-ink-muted flex items-center gap-1.5'
+            >
               <Layers className='h-3.5 w-3.5 text-studio-accent' aria-hidden='true' />
               {t('production.cast.selectPanel', 'Chọn Trang & Panel')}
             </legend>
@@ -155,11 +155,11 @@ export const PanelStageModal: React.FC<PanelStageModalProps> = ({
           </div>
 
           {targets.length === 0 ? (
-            <p className='rounded-xl border border-dashed border-studio-line p-4 text-center text-xs text-studio-ink-faint'>
+            <p className='rounded-xl border border-dashed border-studio-line p-4 text-center text-xs text-studio-ink-subtle'>
               {t('production.cast.noPanelsSaved', 'Chương chưa có Panel đã lưu.')}
             </p>
           ) : (
-            <div className='max-h-80 overflow-y-auto space-y-3 rounded-xl border border-studio-line-soft bg-studio-paper-warm p-2.5 custom-scrollbar'>
+            <div className='max-h-80 overflow-y-auto space-y-3 rounded-xl border border-studio-line-soft bg-studio-hover p-2.5 custom-scrollbar'>
               {targetsByPage.map(([pageNumber, pageTargets]) => (
                 <div key={pageNumber} className='space-y-1.5'>
                   <div className='px-1 text-xs font-bold uppercase tracking-wider text-studio-ink-subtle'>
@@ -205,7 +205,7 @@ export const PanelStageModal: React.FC<PanelStageModalProps> = ({
                               {stages.map((stage) => (
                                 <span
                                   key={`${stage.bibleEntryId}-${stage.revisionId}`}
-                                  className='inline-flex items-center gap-1 rounded-md border border-studio-line-soft bg-studio-paper-warm px-1.5 py-0.5 text-xs text-studio-ink'
+                                  className='inline-flex items-center gap-1 rounded-md border border-studio-line-soft bg-studio-hover px-1.5 py-0.5 text-xs text-studio-ink'
                                 >
                                   <span className='font-medium'>
                                     {entityName(stage.bibleEntryId)} · {revisionText(stage)}
@@ -215,7 +215,7 @@ export const PanelStageModal: React.FC<PanelStageModalProps> = ({
                                     type='button'
                                     aria-label={`Gỡ ${entityName(stage.bibleEntryId)}`}
                                     onClick={() => onApply([target.key], stage.bibleEntryId, null)}
-                                    className='ml-0.5 rounded p-0.5 text-studio-ink-subtle hover:bg-rose-50 hover:text-rose-600 cursor-pointer'
+                                    className='ml-0.5 rounded p-0.5 text-studio-ink-subtle hover:bg-studio-danger-soft hover:text-studio-danger cursor-pointer'
                                   >
                                     <X className='h-3 w-3' aria-hidden='true' />
                                   </button>
@@ -240,11 +240,18 @@ export const PanelStageModal: React.FC<PanelStageModalProps> = ({
               {t('production.cast.selectEntity', '1. Chọn nhân vật / thực thể')}
             </span>
             {entities.length === 0 ? (
-              <p className='text-xs text-studio-ink-faint'>
-                {t('production.cast.noEntitiesInChapter', 'Chưa có tài liệu tham chiếu nào trong chương.')}
+              <p className='text-xs text-studio-ink-subtle'>
+                {t(
+                  'production.cast.noEntitiesInChapter',
+                  'Chưa có tài liệu tham chiếu nào trong chương.',
+                )}
               </p>
             ) : (
-              <div className='flex flex-wrap gap-1.5' role='radiogroup' aria-label={t('production.cast.selectEntity', 'Tài liệu tham chiếu Series Bible')}>
+              <div
+                className='flex flex-wrap gap-1.5'
+                role='radiogroup'
+                aria-label={t('production.cast.selectEntity', 'Tài liệu tham chiếu Series Bible')}
+              >
                 {entities.map((item) => {
                   const active = item.bibleEntryId === entryId;
                   return (
@@ -285,18 +292,26 @@ export const PanelStageModal: React.FC<PanelStageModalProps> = ({
                   className='inline-flex items-center gap-1 text-xs font-semibold text-studio-accent hover:underline disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer'
                 >
                   <Plus className='h-3 w-3' aria-hidden='true' />
-                  <span>{t('production.cast.newEraOption', '+ Thời kỳ mới…').replace(/^\+\s*/, '')}</span>
+                  <span>
+                    {t('production.cast.newEraOption', '+ Thời kỳ mới…').replace(/^\+\s*/, '')}
+                  </span>
                 </button>
               )}
             </div>
 
             {!entity ? (
-              <p className='rounded-xl border border-dashed border-studio-line-soft p-3 text-xs text-studio-ink-faint'>
-                {t('production.cast.selectEntityFirst', 'Chọn một nhân vật ở trên để xem các thời kỳ.')}
+              <p className='rounded-xl border border-dashed border-studio-line-soft p-3 text-xs text-studio-ink-subtle'>
+                {t(
+                  'production.cast.selectEntityFirst',
+                  'Chọn một nhân vật ở trên để xem các thời kỳ.',
+                )}
               </p>
             ) : entity.availableRevisions.length === 0 && !showNewEraForm ? (
-              <p className='rounded-xl border border-dashed border-studio-line-soft p-3 text-xs text-studio-ink-faint'>
-                {t('production.cast.noRevisionsYet', 'Chưa có thời kỳ nào. Bấm "Thời kỳ mới…" để tạo nhanh.')}
+              <p className='rounded-xl border border-dashed border-studio-line-soft p-3 text-xs text-studio-ink-subtle'>
+                {t(
+                  'production.cast.noRevisionsYet',
+                  'Chưa có thời kỳ nào. Bấm "Thời kỳ mới…" để tạo nhanh.',
+                )}
               </p>
             ) : (
               <div className='max-h-48 overflow-y-auto space-y-1.5 custom-scrollbar'>
@@ -318,7 +333,9 @@ export const PanelStageModal: React.FC<PanelStageModalProps> = ({
                     >
                       <div className='min-w-0 flex-1'>
                         <div className='flex items-center gap-1.5 font-semibold'>
-                          {selected && <Check className='h-3.5 w-3.5 text-studio-accent shrink-0' />}
+                          {selected && (
+                            <Check className='h-3.5 w-3.5 text-studio-accent shrink-0' />
+                          )}
                           <span className='truncate'>{revisionText(rev)}</span>
                         </div>
                         <span className='text-xs text-studio-ink-subtle'>

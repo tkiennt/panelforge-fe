@@ -121,15 +121,15 @@ export const ReopenStageTaskForm: React.FC<ReopenStageTaskFormProps> = ({
   return (
     <div
       data-testid={`${testIdPrefix}-form`}
-      className='w-full min-w-0 box-border rounded-lg border border-amber-300 bg-amber-50/90 p-3 space-y-2.5 text-xs'
+      className='w-full min-w-0 box-border rounded-lg border border-studio-warning-line bg-studio-warning-soft p-3 space-y-2.5 text-xs'
     >
       <div className='space-y-1'>
         <label
           htmlFor={`${testIdPrefix}-reason-input`}
-          className='block font-semibold text-amber-950'
+          className='block font-semibold text-studio-warning'
         >
           {t('reopenForm.reasonLabel')}{' '}
-          <span aria-hidden='true' className='text-rose-600'>
+          <span aria-hidden='true' className='text-studio-danger'>
             *
           </span>
         </label>
@@ -141,19 +141,19 @@ export const ReopenStageTaskForm: React.FC<ReopenStageTaskFormProps> = ({
           value={reason}
           onChange={(e) => setReason(e.target.value)}
           placeholder={t('reopenForm.reasonPlaceholder')}
-          className='block w-full min-w-0 box-border resize-y rounded border border-amber-300 bg-studio-paper-pure px-2.5 py-1.5 text-xs leading-snug text-studio-ink focus:border-amber-500 focus:outline-none'
+          className='block w-full min-w-0 box-border resize-y rounded border border-studio-warning-line bg-studio-paper-pure px-2.5 py-1.5 text-xs leading-snug text-studio-ink focus:border-studio-warning focus:outline-none'
         />
       </div>
 
       {orderedPanels.length > 0 && (
         <div className='space-y-1.5' role='group' aria-label={t('reopenForm.panelsLabel')}>
           <div className='flex items-center justify-between gap-2'>
-            <span className='font-semibold text-amber-950'>{t('reopenForm.panelsLabel')}</span>
+            <span className='font-semibold text-studio-warning'>{t('reopenForm.panelsLabel')}</span>
             {selectedPanelIds.length > 0 && (
               <button
                 type='button'
                 onClick={() => setSelectedPanelIds([])}
-                className='text-xs font-medium text-amber-800 hover:underline cursor-pointer'
+                className='text-xs font-medium text-studio-warning hover:underline cursor-pointer'
               >
                 {t('reopenForm.clearPanelsBtn')}
               </button>
@@ -169,22 +169,22 @@ export const ReopenStageTaskForm: React.FC<ReopenStageTaskFormProps> = ({
                   data-testid={`${testIdPrefix}-panel-${panel.id}`}
                   className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-semibold cursor-pointer select-none transition-colors ${
                     checked
-                      ? 'border-rose-500 bg-rose-50 text-rose-900'
-                      : 'border-amber-200 bg-studio-paper-pure text-studio-ink-muted hover:border-amber-400'
+                      ? 'border-studio-danger bg-studio-danger-soft text-studio-danger'
+                      : 'border-studio-warning-line bg-studio-paper-pure text-studio-ink-muted hover:border-studio-warning-line'
                   }`}
                 >
                   <input
                     type='checkbox'
                     checked={checked}
                     onChange={() => togglePanel(panel.id)}
-                    className='accent-rose-600'
+                    className='accent-studio-danger'
                   />
                   <span>{t('reopenForm.panelOption', { number: panelNum })}</span>
                 </label>
               );
             })}
           </div>
-          <p className='text-xs text-amber-900/80'>
+          <p className='text-xs text-studio-warning/80'>
             {selectedPanelNumbers.length > 0
               ? t('reopenForm.selectedPanelsHint', { panels: selectedPanelNumbers.join(', ') })
               : t('reopenForm.wholePageHint')}
@@ -194,9 +194,9 @@ export const ReopenStageTaskForm: React.FC<ReopenStageTaskFormProps> = ({
 
       {pageImageUrl && orderedPanels.length > 0 && (
         <div className='space-y-1.5' data-testid={`${testIdPrefix}-regions`}>
-          <span className='font-semibold text-amber-950'>{t('reopenForm.regionsLabel')}</span>
-          <p className='text-xs text-amber-900/80'>{t('reopenForm.regionsHint')}</p>
-          <div className='max-h-80 overflow-auto rounded border border-amber-200 bg-studio-paper-pure'>
+          <span className='font-semibold text-studio-warning'>{t('reopenForm.regionsLabel')}</span>
+          <p className='text-xs text-studio-warning/80'>{t('reopenForm.regionsHint')}</p>
+          <div className='max-h-80 overflow-auto rounded border border-studio-warning-line bg-studio-paper-pure'>
             <ArtworkCanvas
               currentUrl={pageImageUrl}
               currentCaption={t('reopenForm.regionsCanvasCaption')}
@@ -215,7 +215,7 @@ export const ReopenStageTaskForm: React.FC<ReopenStageTaskFormProps> = ({
             />
           </div>
           {regionError && (
-            <p role='alert' className='text-xs text-rose-700'>
+            <p role='alert' className='text-xs text-studio-danger'>
               {regionError}
             </p>
           )}
@@ -224,7 +224,7 @@ export const ReopenStageTaskForm: React.FC<ReopenStageTaskFormProps> = ({
               {regions.map((r, i) => (
                 <li
                   key={`${r.panelId}-${i}`}
-                  className='inline-flex items-center gap-1 rounded-md border border-orange-300 bg-orange-50 px-2 py-0.5 text-xs font-semibold text-orange-900'
+                  className='inline-flex items-center gap-1 rounded-md border border-studio-accent-border bg-studio-accent-soft px-2 py-0.5 text-xs font-semibold text-studio-accent-text'
                 >
                   <span>
                     {t('reopenForm.regionItem', { index: i + 1, panel: panelNumberOf(r.panelId) })}
@@ -233,7 +233,7 @@ export const ReopenStageTaskForm: React.FC<ReopenStageTaskFormProps> = ({
                     type='button'
                     aria-label={t('reopenForm.removeRegion', { index: i + 1 })}
                     onClick={() => setRegions((prev) => prev.filter((_, j) => j !== i))}
-                    className='cursor-pointer rounded p-0.5 hover:bg-orange-100'
+                    className='cursor-pointer rounded p-0.5 hover:bg-studio-accent-soft'
                   >
                     <X className='w-3.5 h-3.5' aria-hidden='true' />
                   </button>
@@ -248,9 +248,12 @@ export const ReopenStageTaskForm: React.FC<ReopenStageTaskFormProps> = ({
         <div
           role='alert'
           data-testid={`${testIdPrefix}-error`}
-          className='flex items-start gap-1.5 rounded-md border border-rose-200 bg-rose-50 p-2 text-xs text-rose-900'
+          className='flex items-start gap-1.5 rounded-md border border-studio-danger/30 bg-studio-danger-soft p-2 text-xs text-studio-danger'
         >
-          <AlertTriangle className='w-3.5 h-3.5 text-rose-600 shrink-0 mt-0.5' aria-hidden='true' />
+          <AlertTriangle
+            className='w-3.5 h-3.5 text-studio-danger shrink-0 mt-0.5'
+            aria-hidden='true'
+          />
           <div className='space-y-0.5'>
             {isGate3Conflict && <p className='font-semibold'>{t('reopenForm.gate3Conflict')}</p>}
             {errorMessage && <p>{errorMessage}</p>}
@@ -273,7 +276,7 @@ export const ReopenStageTaskForm: React.FC<ReopenStageTaskFormProps> = ({
           data-testid={`${testIdPrefix}-confirm-btn`}
           disabled={busy || !reason.trim()}
           onClick={handleSubmit}
-          className='inline-flex items-center gap-1 shrink-0 whitespace-nowrap rounded bg-amber-700 hover:bg-amber-800 text-white px-2.5 py-1 text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer'
+          className='inline-flex items-center gap-1 shrink-0 whitespace-nowrap rounded bg-studio-warning hover:opacity-90 text-studio-paper-pure px-2.5 py-1 text-xs font-semibold disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer'
         >
           {busy ? (
             <Spinner size='xs' tone='current' />

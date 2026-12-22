@@ -978,7 +978,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
       {studioIsQuiet && (
         <p
           data-testid='studio-quiet-strip'
-          className='flex items-center gap-2 rounded-xl border border-emerald-200/80 bg-emerald-50/60 px-4 py-2.5 text-xs font-medium text-emerald-800 dark:border-emerald-900/50 dark:bg-emerald-950/20 dark:text-emerald-300'
+          className='flex items-center gap-2 rounded-xl border border-studio-success/40 bg-studio-mint-soft px-4 py-2.5 text-xs font-medium text-studio-success'
         >
           <CheckCircle2 className='size-4 shrink-0' aria-hidden='true' />
           {t('producerStudioOverview.status.quietStrip')}
@@ -1043,12 +1043,10 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
             <Card className='border-dashed p-4'>
               <div className='flex flex-col sm:flex-row items-center justify-between gap-3'>
                 <div className='flex-1'>
-                  <h3 className='text-sm font-bold text-studio-ink dark:text-stone-100'>
+                  <h3 className='text-sm font-bold text-studio-ink'>
                     {t('workspace.seriesShelf.noMatchTitle')}
                   </h3>
-                  <p className='text-studio-ink-muted dark:text-stone-400'>
-                    {t('workspace.seriesShelf.noMatchDesc')}
-                  </p>
+                  <p className='text-studio-ink-muted'>{t('workspace.seriesShelf.noMatchDesc')}</p>
                 </div>
                 <Button variant='secondary' size='sm' onClick={handleClearFilters}>
                   <X className='size-3.5 mr-1' aria-hidden='true' />
@@ -1270,10 +1268,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
                     key={s.id}
                     className='grid grid-cols-[110px_1fr_auto] max-md:grid-cols-[80px_1fr_auto] items-center gap-2.5 py-0.5'
                   >
-                    <span
-                      className='truncate font-medium text-studio-ink-muted dark:text-stone-300'
-                      title={s.title}
-                    >
+                    <span className='truncate font-medium text-studio-ink-muted' title={s.title}>
                       {s.title}
                     </span>
                     {content}
@@ -1292,7 +1287,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
                 if (data?.hasError || data?.isReviewError || tq?.isError) {
                   return statusRow(
                     <>
-                      <span className='text-rose-700 dark:text-rose-300'>
+                      <span className='text-studio-danger'>
                         {t('producerStudioOverview.status.gridError')}
                       </span>
                       <button
@@ -1309,7 +1304,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
                           if (reviewStatsQueries[idx]?.isError)
                             void reviewStatsQueries[idx].refetch();
                         }}
-                        className='focus-ring underline text-rose-700 hover:text-rose-800 cursor-pointer font-medium'
+                        className='focus-ring underline text-studio-danger hover:text-studio-danger cursor-pointer font-medium'
                       >
                         {retryLabel}
                       </button>
@@ -1340,10 +1335,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
               <StageLegend />
 
               {mostFixChapter && (
-                <p
-                  data-testid='most-fix-note'
-                  className='text-studio-ink-muted dark:text-stone-400'
-                >
+                <p data-testid='most-fix-note' className='text-studio-ink-muted'>
                   {t('producerStudioOverview.status.mostFix', {
                     series: mostFixChapter.seriesTitle,
                     chapter: mostFixChapter.chapterNumber,

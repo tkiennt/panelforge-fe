@@ -58,12 +58,12 @@ export const ChapterDueDateForm: React.FC<ChapterDueDateFormProps> = ({ seriesId
         value={date}
         onChange={(event) => setDate(event.target.value)}
         aria-label={t('producer.schedule.setDueAria', { number: chapter.chapterNumber })}
-        className='focus-ring h-7 rounded-md border border-studio-line-soft/80 bg-studio-paper-pure px-1.5 text-xs text-studio-ink-muted dark:border-stone-700 dark:bg-studio-paper-pure dark:text-stone-200'
+        className='focus-ring h-7 rounded-md border border-studio-line-soft/80 bg-studio-paper-pure px-1.5 text-xs text-studio-ink-muted'
       />
       <button
         type='submit'
         disabled={!date || mutation.isPending}
-        className='focus-ring inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-studio-line-soft/80 bg-studio-paper-pure px-2 text-xs font-semibold text-studio-ink-muted hover:bg-studio-paper-warm disabled:cursor-not-allowed disabled:opacity-50 dark:border-stone-700 dark:bg-studio-paper-pure dark:text-stone-200'
+        className='focus-ring inline-flex h-7 cursor-pointer items-center gap-1 rounded-md border border-studio-line-soft/80 bg-studio-paper-pure px-2 text-xs font-semibold text-studio-ink-muted hover:bg-studio-hover disabled:cursor-not-allowed disabled:opacity-50'
       >
         {mutation.isPending && <Spinner size='xs' className='text-current' />}
         {t('producer.schedule.setDueSave')}

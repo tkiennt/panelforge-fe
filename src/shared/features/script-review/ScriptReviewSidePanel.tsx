@@ -119,7 +119,7 @@ export const ScriptReviewSidePanel: React.FC<ScriptReviewSidePanelProps> = ({
               onClick={() => setTab('comments')}
               className={`-mb-px border-b-2 px-3 py-2.5 text-sm font-semibold transition-colors duration-150 cursor-pointer ${
                 tab === 'comments'
-                  ? 'border-orange-500 text-orange-800'
+                  ? 'border-studio-accent text-studio-accent-text'
                   : 'border-transparent text-studio-ink-muted hover:text-studio-ink'
               }`}
             >
@@ -132,7 +132,7 @@ export const ScriptReviewSidePanel: React.FC<ScriptReviewSidePanelProps> = ({
               onClick={() => setTab('changes')}
               className={`-mb-px border-b-2 px-3 py-2.5 text-sm font-semibold transition-colors duration-150 cursor-pointer ${
                 tab === 'changes'
-                  ? 'border-orange-500 text-orange-800'
+                  ? 'border-studio-accent text-studio-accent-text'
                   : 'border-transparent text-studio-ink-muted hover:text-studio-ink'
               }`}
             >

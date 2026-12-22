@@ -256,17 +256,17 @@ export const ReaderStatsView: React.FC = () => {
         <>
           <div className='grid grid-cols-2 lg:grid-cols-4 gap-4 items-stretch'>
             <Kpi
-              icon={<Eye className='w-4 h-4 text-blue-600' />}
+              icon={<Eye className='w-4 h-4 text-studio-info' />}
               label={t('readerStats.totalViews')}
               value={fmt(totals.views)}
             />
             <Kpi
-              icon={<Users className='w-4 h-4 text-blue-600' />}
+              icon={<Users className='w-4 h-4 text-studio-info' />}
               label={t('readerStats.uniqueReaders')}
               value={fmt(totals.uniqueReaders)}
             />
             <Kpi
-              icon={<BookOpenCheck className='w-4 h-4 text-emerald-600' />}
+              icon={<BookOpenCheck className='w-4 h-4 text-studio-success' />}
               label={t('readerStats.completion')}
               value={sessionMetric(fmtPct(totals.completionRate))}
               hint={t('readerStats.completionHint', {
@@ -289,13 +289,13 @@ export const ReaderStatsView: React.FC = () => {
               })}
             />
             <Kpi
-              icon={<Star className='w-4 h-4 text-amber-500' />}
+              icon={<Star className='w-4 h-4 text-studio-warning' />}
               label={t('readerStats.rating')}
               value={totals.ratingCount > 0 ? `${num.format(totals.ratingAverage)} / 5` : '—'}
               hint={t('readerStats.ratingHint', { count: fmt(totals.ratingCount) })}
             />
             <Kpi
-              icon={<Coins className='w-4 h-4 text-emerald-600' />}
+              icon={<Coins className='w-4 h-4 text-studio-success' />}
               label={t('readerStats.revenue')}
               value={vnd.format(totals.revenueVnd)}
               hint={t('readerStats.unlocksHint', { count: fmt(totals.unlocks) })}
@@ -481,7 +481,7 @@ export const ReaderStatsView: React.FC = () => {
                       const open = !!expanded[s.seriesId];
                       return (
                         <React.Fragment key={s.seriesId}>
-                          <tr className='hover:bg-studio-paper-warm/70'>
+                          <tr className='hover:bg-studio-hover'>
                             <td className='px-4 py-2.5'>
                               <button
                                 type='button'
@@ -510,7 +510,7 @@ export const ReaderStatsView: React.FC = () => {
                             s.chapters.map((c) => (
                               <tr
                                 key={c.chapterId}
-                                className='bg-studio-paper-warm/60 text-xs text-studio-ink-muted'
+                                className='bg-studio-hover text-xs text-studio-ink-muted'
                               >
                                 <td className='pl-10 pr-4 py-2'>
                                   <span className='font-medium text-studio-ink'>

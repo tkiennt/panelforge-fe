@@ -81,8 +81,8 @@ const SECTION_TITLE = 'text-xs font-semibold text-studio-ink flex items-center g
 const ICON_BTN = (active: boolean) =>
   `h-8 min-w-8 px-2 inline-flex items-center justify-center rounded-lg border text-xs cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
     active
-      ? 'bg-studio-accent-soft border-orange-400 text-orange-700'
-      : 'bg-studio-paper-pure border-studio-line-soft text-studio-ink-muted hover:bg-studio-paper-warm'
+      ? 'bg-studio-accent-soft border-studio-accent-border text-studio-accent-text'
+      : 'bg-studio-paper-pure border-studio-line-soft text-studio-ink-muted hover:bg-studio-hover'
   }`;
 
 /**
@@ -157,7 +157,7 @@ export const LetteringPropertyPanel: React.FC<LetteringPropertyPanelProps> = ({
     <aside
       data-testid='lettering-property-panel'
       aria-label={t('letteringProperty.panelAriaLabel')}
-      className='w-72 shrink-0 h-full overflow-y-auto custom-scrollbar border-l border-studio-line-soft bg-studio-paper-warm/60 p-2'
+      className='w-72 shrink-0 h-full overflow-y-auto custom-scrollbar border-l border-studio-line-soft bg-studio-hover p-2'
     >
       <div className='rounded-xl border border-studio-line-soft bg-studio-paper-pure shadow-sm p-3 space-y-4'>
         <header className='flex items-center justify-between'>
@@ -170,7 +170,7 @@ export const LetteringPropertyPanel: React.FC<LetteringPropertyPanelProps> = ({
               type='button'
               aria-label={t('letteringProperty.closeAriaLabel')}
               onClick={onClose}
-              className='p-1 rounded-md text-studio-ink-faint hover:text-studio-ink hover:bg-studio-hover cursor-pointer'
+              className='p-1 rounded-md text-studio-ink-subtle hover:text-studio-ink hover:bg-studio-hover cursor-pointer'
             >
               <X className='w-4 h-4' />
             </button>
@@ -178,8 +178,8 @@ export const LetteringPropertyPanel: React.FC<LetteringPropertyPanelProps> = ({
         </header>
 
         {/* Tên + trạng thái liên kết */}
-        <div className='flex items-center gap-3 rounded-xl border border-orange-200 bg-studio-accent-soft/60 p-2.5'>
-          <span className='w-9 h-9 rounded-lg bg-orange-500 text-white flex items-center justify-center'>
+        <div className='flex items-center gap-3 rounded-xl border border-studio-accent-border bg-studio-accent-soft/60 p-2.5'>
+          <span className='w-9 h-9 rounded-lg bg-studio-action text-studio-accent-ink hover:bg-studio-action-hover flex items-center justify-center'>
             <MessageCircle className='w-4 h-4' aria-hidden='true' />
           </span>
           <span
@@ -202,10 +202,10 @@ export const LetteringPropertyPanel: React.FC<LetteringPropertyPanelProps> = ({
         {keepOutCollision && (
           <div
             data-testid='keepout-callout'
-            className='p-3 bg-red-50 border border-red-300 rounded-xl space-y-2 text-red-900'
+            className='p-3 bg-studio-danger-soft border border-studio-danger/40 rounded-xl space-y-2 text-studio-danger'
           >
             <div className='font-bold flex items-center gap-1.5 text-xs'>
-              <ShieldAlert className='w-4 h-4 text-red-600 shrink-0' aria-hidden='true' />
+              <ShieldAlert className='w-4 h-4 text-studio-danger shrink-0' aria-hidden='true' />
               <span>{t('letteringProperty.keepOut.collisionTitle')}</span>
             </div>
             <p className='text-xs leading-relaxed'>
@@ -220,7 +220,7 @@ export const LetteringPropertyPanel: React.FC<LetteringPropertyPanelProps> = ({
                 type='button'
                 onClick={onSuggestPosition}
                 data-testid='suggest-position-btn-collision'
-                className='w-full py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg font-semibold text-xs transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs'
+                className='w-full py-1.5 bg-studio-danger hover:opacity-90 text-studio-paper-pure rounded-lg font-semibold text-xs transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs'
               >
                 <Compass className='w-3.5 h-3.5' aria-hidden='true' />{' '}
                 {t('letteringProperty.keepOut.suggestPositionBtn')}
@@ -268,9 +268,9 @@ export const LetteringPropertyPanel: React.FC<LetteringPropertyPanelProps> = ({
               {element.isStale && (
                 <details
                   data-testid='lettering-stale-diff'
-                  className='rounded-lg border border-amber-200 bg-amber-50 p-2 text-xs text-stone-700'
+                  className='rounded-lg border border-studio-warning-line bg-studio-warning-soft p-2 text-xs text-studio-ink'
                 >
-                  <summary className='cursor-pointer list-none font-medium text-amber-800'>
+                  <summary className='cursor-pointer list-none font-medium text-studio-warning'>
                     <Badge tone='warning' size='sm'>
                       {t('letteringProperty.staleBadge')}
                     </Badge>
@@ -301,7 +301,7 @@ export const LetteringPropertyPanel: React.FC<LetteringPropertyPanelProps> = ({
                           setIsSyncingScript(false);
                         }
                       }}
-                      className='inline-flex items-center rounded-md border border-amber-300 bg-studio-paper-pure px-2.5 py-1.5 text-xs font-medium text-amber-800 hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50'
+                      className='inline-flex items-center rounded-md border border-studio-warning-line bg-studio-paper-pure px-2.5 py-1.5 text-xs font-medium text-studio-warning hover:bg-studio-warning-soft disabled:cursor-not-allowed disabled:opacity-50'
                     >
                       {isSyncingScript
                         ? t('letteringProperty.syncingScriptText')
@@ -315,7 +315,7 @@ export const LetteringPropertyPanel: React.FC<LetteringPropertyPanelProps> = ({
                   <button
                     type='button'
                     onClick={onViewScript}
-                    className='inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border border-studio-line-soft text-xs font-semibold text-studio-ink-muted hover:bg-studio-paper-warm cursor-pointer'
+                    className='inline-flex items-center gap-1.5 px-3 py-1 rounded-lg border border-studio-line-soft text-xs font-semibold text-studio-ink-muted hover:bg-studio-hover cursor-pointer'
                   >
                     {t('letteringProperty.viewScript')}{' '}
                     <ExternalLink className='w-3 h-3' aria-hidden='true' />
@@ -382,7 +382,7 @@ export const LetteringPropertyPanel: React.FC<LetteringPropertyPanelProps> = ({
                 onChange={(e) =>
                   onChangeStyle({ balloonShape: e.target.value as TextStyleDto['balloonShape'] })
                 }
-                className='flex-1 h-9 px-2 rounded-lg border border-studio-line-soft bg-studio-paper-pure text-xs focus:outline-none focus:border-orange-500 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
+                className='flex-1 h-9 px-2 rounded-lg border border-studio-line-soft bg-studio-paper-pure text-xs focus:outline-none focus:border-studio-accent cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
               >
                 {BALLOON_SHAPES.map((s) => (
                   <option key={s.value} value={s.value}>
@@ -431,7 +431,7 @@ export const LetteringPropertyPanel: React.FC<LetteringPropertyPanelProps> = ({
               disabled={styleReadOnly}
               value={text.fontFamily}
               onChange={(e) => onChangeStyle({ fontFamily: e.target.value })}
-              className='w-full h-9 px-2 rounded-lg border border-studio-line-soft bg-studio-paper-pure text-xs focus:outline-none focus:border-orange-500 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
+              className='w-full h-9 px-2 rounded-lg border border-studio-line-soft bg-studio-paper-pure text-xs focus:outline-none focus:border-studio-accent cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
               style={{ fontFamily: `'${text.fontFamily}', sans-serif` }}
             >
               {TEXT_FONTS.map((f) => (
@@ -465,7 +465,7 @@ export const LetteringPropertyPanel: React.FC<LetteringPropertyPanelProps> = ({
                     (e.currentTarget as HTMLInputElement).blur();
                   }
                 }}
-                className='w-12 h-8 text-center rounded-lg border border-studio-line-soft text-xs font-bold focus:outline-none focus:border-orange-500 disabled:opacity-50 disabled:cursor-not-allowed'
+                className='w-12 h-8 text-center rounded-lg border border-studio-line-soft text-xs font-bold focus:outline-none focus:border-studio-accent disabled:opacity-50 disabled:cursor-not-allowed'
               />
               <button
                 type='button'
@@ -481,7 +481,7 @@ export const LetteringPropertyPanel: React.FC<LetteringPropertyPanelProps> = ({
                 <span
                   data-testid='lettering-font-shown'
                   title={t('letteringProperty.fontShrunkTitle', { size: shown })}
-                  className='h-8 px-2 inline-flex items-center rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs font-semibold'
+                  className='h-8 px-2 inline-flex items-center rounded-lg bg-studio-warning-soft border border-studio-warning-line text-studio-warning text-xs font-semibold'
                 >
                   {shown}px
                 </span>
@@ -569,7 +569,7 @@ export const LetteringPropertyPanel: React.FC<LetteringPropertyPanelProps> = ({
               type='button'
               data-testid='lettering-property-delete'
               onClick={onDelete}
-              className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-rose-200 bg-rose-50 text-xs font-semibold text-rose-600 hover:bg-rose-100 cursor-pointer'
+              className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-studio-danger/30 bg-studio-danger-soft text-xs font-semibold text-studio-danger hover:bg-studio-danger-soft cursor-pointer'
             >
               <Trash2 className='w-3.5 h-3.5' aria-hidden='true' />{' '}
               {t('letteringProperty.deleteBalloon')}

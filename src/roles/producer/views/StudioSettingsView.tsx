@@ -201,7 +201,7 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
 
       {section === 'info' &&
         (isLoading ? (
-          <div className='py-12 flex flex-col items-center justify-center text-sm text-studio-ink-faint gap-2'>
+          <div className='py-12 flex flex-col items-center justify-center text-sm text-studio-ink-subtle gap-2'>
             <Spinner size='md' tone='muted' />
             <span>{t('producer.revenue.loading')}</span>
           </div>
@@ -235,9 +235,9 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
                   </Field>
 
                   {workspace?.ownerName && (
-                    <div className='pt-2 border-t border-studio-line-soft dark:border-stone-800 text-xs text-studio-ink-subtle flex justify-between'>
+                    <div className='pt-2 border-t border-studio-line-soft text-xs text-studio-ink-subtle flex justify-between'>
                       <span>{t('producer.settings.ownerLabel')}</span>
-                      <span className='font-medium text-studio-ink-muted dark:text-stone-300'>
+                      <span className='font-medium text-studio-ink-muted'>
                         {workspace.ownerName} ({workspace.ownerEmail})
                       </span>
                     </div>
@@ -254,20 +254,18 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
               {/* Cột phải: Gói & hạn mức */}
               <Panel title={t('producer.settings.planAndLimitsTitle')} className='p-4 space-y-3.5'>
                 <div className='flex items-center justify-between text-xs'>
-                  <span className='text-studio-ink-muted dark:text-stone-300 font-medium'>
+                  <span className='text-studio-ink-muted font-medium'>
                     {t('producer.settings.membersLabel')}
                   </span>
-                  <span className='font-bold text-studio-ink dark:text-stone-100 font-mono'>
-                    {totalMembersCount}
-                  </span>
+                  <span className='font-bold text-studio-ink font-mono'>{totalMembersCount}</span>
                 </div>
 
                 <div className='space-y-1.5 pt-1'>
                   <div className='flex items-center justify-between text-xs'>
-                    <span className='text-studio-ink-muted dark:text-stone-300 font-medium'>
+                    <span className='text-studio-ink-muted font-medium'>
                       {t('producer.settings.storageLabel')}
                     </span>
-                    <span className='font-bold text-studio-ink dark:text-stone-100 font-mono'>
+                    <span className='font-bold text-studio-ink font-mono'>
                       {usedGb !== null ? `${usedGb} GB` : '—'}
                       {usage?.storage?.isUnlimited
                         ? ` · ${t('producer.settings.unlimited')}`

@@ -61,12 +61,9 @@ const Chip: React.FC<{
       )}
     >
       <span className='text-studio-ink-subtle'>{icon}</span>
-      <span className='font-semibold text-studio-ink dark:text-stone-100'>{label}</span>
+      <span className='font-semibold text-studio-ink'>{label}</span>
       <span
-        className={cn(
-          'tabular-nums text-right',
-          alert ? 'font-semibold' : 'text-studio-ink-muted dark:text-stone-300',
-        )}
+        className={cn('tabular-nums text-right', alert ? 'font-semibold' : 'text-studio-ink-muted')}
       >
         {value}
       </span>
@@ -146,7 +143,7 @@ export const StudioUsageChips: React.FC<StudioUsageChipsProps> = ({ usage }) => 
       {nearLimit.length > 0 && (
         <p
           role='status'
-          className='u299-wn flex items-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-300 [&_svg]:size-3.5 [&_svg]:shrink-0'
+          className='u299-wn flex items-center gap-1.5 text-xs font-medium text-studio-warning [&_svg]:size-3.5 [&_svg]:shrink-0'
           data-testid='studio-usage-near-limit'
         >
           <AlertTriangle aria-hidden='true' />

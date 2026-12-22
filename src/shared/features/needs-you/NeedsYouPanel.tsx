@@ -105,22 +105,22 @@ const severityCard: Record<
 > = {
   bad: {
     icon: OctagonAlert,
-    border: 'border-l-rose-500 dark:border-l-rose-400',
-    text: 'text-rose-700 dark:text-rose-300',
+    border: 'border-l-studio-danger dark:border-l-studio-danger',
+    text: 'text-studio-danger',
     labelKey: 'needsYou.severity.bad',
     defaultLabel: 'Gấp',
   },
   warn: {
     icon: CircleAlert,
-    border: 'border-l-amber-500 dark:border-l-amber-400',
-    text: 'text-amber-700 dark:text-amber-300',
+    border: 'border-l-studio-warning dark:border-l-studio-warning',
+    text: 'text-studio-warning',
     labelKey: 'needsYou.severity.warn',
     defaultLabel: 'Cần xử lý',
   },
   info: {
     icon: Info,
     border: 'border-l-blue-500 dark:border-l-blue-400',
-    text: 'text-blue-700 dark:text-blue-300',
+    text: 'text-studio-info',
     labelKey: 'needsYou.severity.info',
     defaultLabel: 'Lưu ý',
   },
@@ -131,7 +131,7 @@ const compactActionClass = (severity: NeedsYouSeverity) =>
     'focus-ring shrink-0 rounded-full border px-3 py-1 text-xs font-semibold transition-colors',
     severity === 'bad'
       ? 'border-transparent bg-[var(--studio-accent)] text-white hover:opacity-90'
-      : 'border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted hover:bg-studio-paper-warm dark:border-stone-700 dark:bg-studio-paper-pure dark:text-stone-200 dark:hover:bg-stone-800',
+      : 'border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted hover:bg-studio-hover',
   );
 
 export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
@@ -176,7 +176,7 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
     return (
       <p
         data-testid={testIds.empty}
-        className='flex items-center gap-2 px-1 text-xs font-medium text-emerald-700 dark:text-emerald-300'
+        className='flex items-center gap-2 px-1 text-xs font-medium text-studio-success'
       >
         {doneLine('size-4')}
       </p>
@@ -237,7 +237,7 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
   };
 
   const list = (
-    <ul className='divide-y divide-studio-line-soft dark:divide-stone-800'>
+    <ul className='divide-y divide-studio-line-soft'>
       {visible.map((item) => (
         <li
           key={item.id}
@@ -254,23 +254,19 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
             aria-hidden='true'
           />
           <div className='min-w-0 flex-1'>
-            <div className='text-xs font-semibold text-studio-ink dark:text-stone-100 truncate'>
-              {item.title}
-            </div>
+            <div className='text-xs font-semibold text-studio-ink truncate'>{item.title}</div>
             {compact ? (
               item.description && (
-                <div className='text-xs text-studio-ink-subtle dark:text-stone-400 truncate'>
-                  {item.description}
-                </div>
+                <div className='text-xs text-studio-ink-subtle truncate'>{item.description}</div>
               )
             ) : (
-              <div className='text-xs text-studio-ink-subtle dark:text-stone-400 truncate'>
+              <div className='text-xs text-studio-ink-subtle truncate'>
                 <span>{item.description}</span>
                 {item.onRetryDescription && (
                   <button
                     type='button'
                     onClick={item.onRetryDescription}
-                    className='focus-ring underline text-rose-700 hover:text-rose-800 cursor-pointer ml-1.5 font-medium'
+                    className='focus-ring underline text-studio-danger hover:text-studio-danger cursor-pointer ml-1.5 font-medium'
                   >
                     {labels.retry}
                   </button>
@@ -302,7 +298,7 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
             data-severity={item.severity}
             onClick={rowAction && item.actionLabel ? handleRowClick(item) : undefined}
             className={cn(
-              'group flex min-w-0 flex-col gap-2 rounded-lg border border-studio-line-soft/80 border-l-4 bg-studio-paper-pure p-3 shadow-xs transition-[border-color,box-shadow] hover:border-orange-200 hover:shadow-sm focus-within:border-orange-200 dark:border-stone-800 dark:bg-studio-paper-pure',
+              'group flex min-w-0 flex-col gap-2 rounded-lg border border-studio-line-soft/80 border-l-4 bg-studio-paper-pure p-3 shadow-xs transition-[border-color,box-shadow] hover:border-studio-accent-border hover:shadow-sm focus-within:border-studio-accent-border',
               rowAction && 'sm:flex-row sm:items-center sm:gap-4',
               rowAction && item.actionLabel && !item.actionDisabled && 'cursor-pointer',
               sev.border,
@@ -319,17 +315,15 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
               {t(sev.labelKey, sev.defaultLabel)}
             </span>
             <div className='min-w-0 flex-1'>
-              <div className='text-sm font-semibold text-studio-ink dark:text-stone-100'>
-                {item.title}
-              </div>
+              <div className='text-sm font-semibold text-studio-ink'>{item.title}</div>
               {(item.description || item.onRetryDescription) && (
-                <div className='mt-0.5 text-xs text-studio-ink-muted dark:text-stone-400'>
+                <div className='mt-0.5 text-xs text-studio-ink-muted'>
                   <span>{item.description}</span>
                   {item.onRetryDescription && (
                     <button
                       type='button'
                       onClick={item.onRetryDescription}
-                      className='focus-ring underline text-rose-700 hover:text-rose-800 cursor-pointer ml-1.5 font-medium'
+                      className='focus-ring underline text-studio-danger hover:text-studio-danger cursor-pointer ml-1.5 font-medium'
                     >
                       {labels.retry}
                     </button>
@@ -352,7 +346,7 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
       data-testid={testIds.toggle}
       className={
         compact
-          ? 'focus-ring mt-2 rounded text-xs font-medium text-studio-ink-muted underline hover:text-studio-ink dark:text-stone-300 dark:hover:text-stone-100'
+          ? 'focus-ring mt-2 rounded text-xs font-medium text-studio-ink-muted underline hover:text-studio-ink'
           : 'focus-ring mt-2 inline-flex items-center gap-1 rounded-sm text-xs font-semibold text-accent-dark hover:underline cursor-pointer'
       }
     >
@@ -390,7 +384,7 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
       return (
         <p
           data-testid={testIds.empty}
-          className='flex items-center gap-2 py-2 text-xs text-emerald-700 dark:text-emerald-300 font-medium'
+          className='flex items-center gap-2 py-2 text-xs text-studio-success font-medium'
         >
           {doneLine('size-4')}
         </p>
@@ -399,7 +393,7 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
     return (
       <div>
         {error && (
-          <div className='mb-2 px-2.5 py-1.5 rounded-lg border border-amber-200 dark:border-amber-900/50 bg-amber-50 dark:bg-amber-950/20 text-xs text-amber-800 dark:text-amber-200 flex items-center justify-between gap-2'>
+          <div className='mb-2 px-2.5 py-1.5 rounded-lg border border-studio-warning-line bg-studio-warning-soft text-xs text-studio-warning flex items-center justify-between gap-2'>
             <span>{labels.partialError}</span>
             <button
               type='button'

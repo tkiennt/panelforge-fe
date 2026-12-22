@@ -265,7 +265,7 @@ export const AuditLogModal: React.FC<AuditLogModalProps> = ({
     >
       <div className='space-y-4'>
         {/* Toolbar: Search, Filters & Refresh */}
-        <div className='p-3 bg-studio-paper-warm border-b border-studio-line flex flex-wrap items-center justify-between gap-2 text-xs'>
+        <div className='p-3 bg-studio-hover border-b border-studio-line flex flex-wrap items-center justify-between gap-2 text-xs'>
           <div className='flex items-center gap-2 flex-1 min-w-[240px]'>
             <div className='relative flex-1'>
               <Search className='w-3.5 h-3.5 text-studio-ink-subtle absolute left-3 top-1/2 -translate-y-1/2' />
@@ -316,7 +316,7 @@ export const AuditLogModal: React.FC<AuditLogModalProps> = ({
               type='button'
               onClick={handleExport}
               disabled={filteredLogs.length === 0}
-              className='px-3 py-1.5 bg-[#1C1917] hover:bg-black text-[#FCFBF8] text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50'
+              className='px-3 py-1.5 bg-studio-ink hover:opacity-90 text-studio-paper-pure text-xs font-semibold rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer disabled:opacity-50'
             >
               <Download className='w-3.5 h-3.5' />
               <span>{t('common.modals.auditLog.exportJson')}</span>
@@ -343,7 +343,7 @@ export const AuditLogModal: React.FC<AuditLogModalProps> = ({
             </div>
           ) : filteredLogs.length === 0 ? (
             <div className='py-16 text-center text-studio-ink-subtle flex flex-col items-center justify-center gap-2'>
-              <Activity className='w-8 h-8 text-studio-ink-faint' />
+              <Activity className='w-8 h-8 text-studio-ink-subtle' />
               <span className='text-sm font-medium text-studio-ink-muted'>
                 {t('common.modals.auditLog.emptyTitle')}
               </span>

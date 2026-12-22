@@ -113,9 +113,9 @@ export const ContributorStudioOverview: React.FC<ContributorStudioOverviewProps>
   const dueTone = (date: string | null) => {
     const bucket = workDeadlineBucket(date);
     return bucket === 'overdue'
-      ? 'text-rose-700 font-semibold'
+      ? 'text-studio-danger font-semibold'
       : bucket === 'soon'
-        ? 'text-amber-700 font-semibold'
+        ? 'text-studio-warning font-semibold'
         : 'text-studio-ink-subtle';
   };
   const reviewCount = todos.filter((i) => i.kind === 'review').length;

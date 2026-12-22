@@ -78,13 +78,11 @@ export const ChapterEraTable: React.FC<{ data: ChapterEraRows }> = ({ data }) =>
         <tbody>
           {data.rows.map((row) => (
             <tr key={row.key}>
-              <td className='py-2 font-semibold text-studio-ink dark:text-stone-200'>{row.name}</td>
-              <td className='py-2 text-studio-ink-muted dark:text-stone-300'>
+              <td className='py-2 font-semibold text-studio-ink'>{row.name}</td>
+              <td className='py-2 text-studio-ink-muted'>
                 {row.era} v{row.version}
               </td>
-              <td className='py-2 text-studio-ink-muted dark:text-stone-300'>
-                {sourceLabel(row.source)}
-              </td>
+              <td className='py-2 text-studio-ink-muted'>{sourceLabel(row.source)}</td>
               <td className='py-2'>
                 <Badge tone={STATUS_TONE[row.status] ?? 'neutral'} size='sm'>
                   {statusLabel(row.status)}

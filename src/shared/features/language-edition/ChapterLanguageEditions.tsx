@@ -188,7 +188,7 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
   const tabClass = (active: boolean) =>
     `inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold cursor-pointer ${
       active
-        ? 'border-orange-600 bg-orange-600 text-white'
+        ? 'border-studio-accent bg-studio-action text-studio-accent-ink hover:bg-studio-action-hover'
         : 'border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted hover:border-studio-accent-border'
     }`;
 
@@ -241,7 +241,7 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
             actions={<PhasePill chapterStatus={chapter.status} />}
           />
           <CardBody className='flex flex-wrap items-center justify-between gap-3'>
-            <div className='flex flex-wrap items-center gap-2 text-xs text-studio-ink-muted dark:text-stone-300'>
+            <div className='flex flex-wrap items-center gap-2 text-xs text-studio-ink-muted'>
               {originalEdition && <EditionHandoverStatus edition={originalEdition} />}
               {translated.length > 0 && (
                 <span>
@@ -402,7 +402,7 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
                   <React.Fragment key={s}>
                     {idx > 0 && (
                       <ChevronRight
-                        className='w-3.5 h-3.5 text-studio-ink-faint'
+                        className='w-3.5 h-3.5 text-studio-ink-subtle'
                         aria-hidden='true'
                       />
                     )}
@@ -410,9 +410,9 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
                       aria-current={s === step ? 'step' : undefined}
                       className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold ${
                         s === step
-                          ? 'bg-orange-600 text-white'
+                          ? 'bg-studio-action text-studio-accent-ink hover:bg-studio-action-hover'
                           : reached
-                            ? 'border border-emerald-200 bg-emerald-50 text-emerald-700'
+                            ? 'border border-studio-success/40 bg-studio-mint-soft text-studio-success'
                             : 'bg-studio-hover text-studio-ink-subtle'
                       }`}
                     >
@@ -437,7 +437,7 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
             )}
 
             {edition?.isSourceOutdated && (
-              <p className='rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900'>
+              <p className='rounded-lg border border-studio-warning-line bg-studio-warning-soft px-3 py-2 text-xs text-studio-warning'>
                 {t('translationEdition.sourceOutdated')}
               </p>
             )}
@@ -447,7 +447,7 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
               </div>
             )}
             {step === 'Draft' && edition?.lastReviewComment && (
-              <p className='rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-900'>
+              <p className='rounded-lg border border-studio-danger/30 bg-studio-danger-soft px-3 py-2 text-xs text-studio-danger'>
                 {t('translationEdition.lastReview', { comment: edition.lastReviewComment })}
               </p>
             )}

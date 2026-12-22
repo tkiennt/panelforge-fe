@@ -117,7 +117,10 @@ export const LettererDeskShell: React.FC<LettererDeskShellProps> = ({
               ? t('navigation.focus.backToChapter', { number: activeChapter.chapterNumber })
               : t('production.lettererDesk.exit')}
           </button>
-          <ChevronRight className='h-3.5 w-3.5 shrink-0 text-studio-ink-faint' aria-hidden='true' />
+          <ChevronRight
+            className='h-3.5 w-3.5 shrink-0 text-studio-ink-subtle'
+            aria-hidden='true'
+          />
           <select
             aria-label={t('production.lettererDesk.selectChapter', 'Chọn chương')}
             data-testid='letterer-chapter-select'

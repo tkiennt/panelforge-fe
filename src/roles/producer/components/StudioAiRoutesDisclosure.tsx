@@ -45,7 +45,7 @@ export function StudioAiRoutesDisclosure({ routes }: { routes: AiRouteDto[] | un
   return (
     <div
       data-testid='studio-ai-routes'
-      className='space-y-2 rounded-lg border border-studio-line-soft bg-studio-paper-warm px-3 py-2 text-xs text-studio-ink-muted'
+      className='space-y-2 rounded-lg border border-studio-line-soft bg-studio-hover px-3 py-2 text-xs text-studio-ink-muted'
     >
       <p className='font-semibold text-studio-ink'>{t(`${key}.title`)}</p>
       <dl className='space-y-2'>

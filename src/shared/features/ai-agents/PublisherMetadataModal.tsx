@@ -112,12 +112,12 @@ export const PublisherMetadataModal: React.FC<PublisherMetadataModalProps> = ({
           {running ? t('aiAgents.metadata.running') : t('aiAgents.metadata.run')}
         </button>
         {error && (
-          <p role='alert' className='text-xs text-rose-700'>
+          <p role='alert' className='text-xs text-studio-danger'>
             {error}
           </p>
         )}
         {notice && (
-          <p role='status' className='text-xs text-emerald-700'>
+          <p role='status' className='text-xs text-studio-success'>
             {notice}
           </p>
         )}

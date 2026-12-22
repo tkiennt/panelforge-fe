@@ -103,18 +103,18 @@ const PreProductionRow: React.FC<PreProductionRowProps> = ({ chapter, onNavigate
     return (
       <div
         data-testid={`pre-row-error-${chapter.id}`}
-        className='py-2.5 flex items-center justify-between text-xs border-b border-studio-line-soft dark:border-stone-800'
+        className='py-2.5 flex items-center justify-between text-xs border-b border-studio-line-soft'
       >
-        <span className='font-semibold text-studio-ink dark:text-stone-100'>
+        <span className='font-semibold text-studio-ink'>
           Ch.{chapter.chapterNumber} · {chapter.title}
         </span>
-        <span className='text-rose-600 dark:text-rose-400 font-medium flex items-center gap-1.5'>
+        <span className='text-studio-danger font-medium flex items-center gap-1.5'>
           <AlertCircle className='size-3.5 shrink-0' aria-hidden='true' />
           <span>{t('producerOverview.panels.preReadinessError', 'Lỗi tải điều kiện')}</span>
           <button
             type='button'
             onClick={() => void refetch()}
-            className='underline ml-1 cursor-pointer hover:text-rose-700'
+            className='underline ml-1 cursor-pointer hover:text-studio-danger'
           >
             {t('producerOverview.errors.retry', 'Thử lại')}
           </button>
@@ -126,7 +126,7 @@ const PreProductionRow: React.FC<PreProductionRowProps> = ({ chapter, onNavigate
   const { conditions, allMandatoryPassed, passedCount, totalMandatoryCount } =
     evaluateChapterPreProductionConditions(chapter, readiness, t);
 
-  const dotClass = allMandatoryPassed ? 'bg-emerald-500' : 'bg-amber-500';
+  const dotClass = allMandatoryPassed ? 'bg-studio-success' : 'bg-studio-warning';
 
   const handleClick = () => {
     onNavigate(chapter.id);
@@ -146,12 +146,12 @@ const PreProductionRow: React.FC<PreProductionRowProps> = ({ chapter, onNavigate
           }
         }
       }}
-      className='py-2.5 px-2 -mx-2 rounded-lg hover:bg-studio-paper-warm dark:hover:bg-stone-850/60 transition-colors cursor-pointer border-b border-studio-line-soft dark:border-stone-800 last:border-b-0 flex items-center justify-between gap-3 text-xs'
+      className='py-2.5 px-2 -mx-2 rounded-lg hover:bg-studio-hover transition-colors cursor-pointer border-b border-studio-line-soft last:border-b-0 flex items-center justify-between gap-3 text-xs'
     >
       <div className='flex items-center gap-2 min-w-0'>
         <span className={`size-2 rounded-full shrink-0 ${dotClass}`} aria-hidden='true' />
         <div className='min-w-0'>
-          <div className='font-semibold text-studio-ink dark:text-stone-100 truncate'>
+          <div className='font-semibold text-studio-ink truncate'>
             Ch.{chapter.chapterNumber} · {chapter.title}
           </div>
           <div className='flex flex-wrap items-center gap-1.5 mt-1'>
@@ -171,7 +171,7 @@ const PreProductionRow: React.FC<PreProductionRowProps> = ({ chapter, onNavigate
           </div>
         </div>
       </div>
-      <div className='text-studio-ink-subtle dark:text-stone-400 font-medium shrink-0'>
+      <div className='text-studio-ink-subtle font-medium shrink-0'>
         {t(
           'producerOverview.panels.readyCount',
           { passed: passedCount, total: totalMandatoryCount },
@@ -535,7 +535,7 @@ export const SeriesOverviewView: React.FC = () => {
           type='button'
           onClick={() => openStageGrid(chapterId, stg.id)}
           title={t('producerOverview.panels.openStageGrid', { stage: stg.name })}
-          className='focus-ring max-w-full truncate rounded text-left hover:text-studio-ink hover:underline dark:hover:text-stone-100 cursor-pointer'
+          className='focus-ring max-w-full truncate rounded text-left hover:text-studio-ink hover:underline cursor-pointer'
         >
           {stg.name}
         </button>
@@ -879,7 +879,7 @@ export const SeriesOverviewView: React.FC = () => {
           </Panel>
         ) : isPendingChapters ? (
           <Panel title={t('producerOverview.panels.preProductionReady', 'Sẵn sàng sản xuất')}>
-            <div className='py-6 text-center text-studio-ink-faint'>…</div>
+            <div className='py-6 text-center text-studio-ink-subtle'>…</div>
           </Panel>
         ) : isErrorReviewStats ? (
           <Panel title={t('producerOverview.panels.preProductionReady', 'Sẵn sàng sản xuất')}>
@@ -891,7 +891,7 @@ export const SeriesOverviewView: React.FC = () => {
           </Panel>
         ) : isPendingReviewStats ? (
           <Panel title={t('producerOverview.panels.preProductionReady', 'Sẵn sàng sản xuất')}>
-            <div className='py-6 text-center text-studio-ink-faint'>…</div>
+            <div className='py-6 text-center text-studio-ink-subtle'>…</div>
           </Panel>
         ) : targetChapter ? (
           <Panel
@@ -962,7 +962,7 @@ export const SeriesOverviewView: React.FC = () => {
                 onRetry={() => void refetchTaskGrid()}
               />
             ) : isPendingTaskGrid ? (
-              <div className='py-6 text-center text-studio-ink-faint'>…</div>
+              <div className='py-6 text-center text-studio-ink-subtle'>…</div>
             ) : isErrorPipelineStages && (!taskGrid?.stages || taskGrid.stages.length === 0) ? (
               <InlineRetry
                 className='p-3'
@@ -970,7 +970,7 @@ export const SeriesOverviewView: React.FC = () => {
                 onRetry={() => void refetchPipelineStages()}
               />
             ) : isPendingPipelineStages ? (
-              <div className='py-6 text-center text-studio-ink-faint'>…</div>
+              <div className='py-6 text-center text-studio-ink-subtle'>…</div>
             ) : pipelineSummary && pipelineSummary.allStages.length > 0 ? (
               <>
                 <div className='space-y-2 py-1'>
@@ -992,7 +992,7 @@ export const SeriesOverviewView: React.FC = () => {
                 <StageLegend />
               </>
             ) : (
-              <div className='text-xs text-studio-ink-faint py-6 text-center'>
+              <div className='text-xs text-studio-ink-subtle py-6 text-center'>
                 {t('producerOverview.panels.noTasks', 'Chưa có việc')}
               </div>
             )}
@@ -1002,7 +1002,7 @@ export const SeriesOverviewView: React.FC = () => {
             title={t('producerOverview.panels.preProductionReady', 'Sẵn sàng sản xuất')}
             note={t('producerOverview.panels.preProductionReadyNote', 'chương ở tiền sản xuất')}
           >
-            <div className='divide-y divide-studio-line-soft dark:divide-stone-800'>
+            <div className='divide-y divide-studio-line-soft'>
               {preProductionChapters.map((ch) => (
                 <PreProductionRow
                   key={ch.chapter.id}

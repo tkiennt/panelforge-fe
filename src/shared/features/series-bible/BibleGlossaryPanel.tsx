@@ -216,13 +216,13 @@ export const BibleGlossaryPanel: React.FC<BibleGlossaryPanelProps> = ({
       className={
         compact
           ? 'space-y-2.5'
-          : 'rounded-xl border border-stone-200/80 bg-white p-4 shadow-xs space-y-4'
+          : 'rounded-xl border border-studio-line-soft bg-white p-4 shadow-xs space-y-4'
       }
     >
       <div className='flex flex-wrap items-center justify-between gap-2'>
         <div className='flex flex-wrap items-center gap-2'>
-          <span className='inline-flex items-center gap-1.5 text-sm font-bold text-stone-900'>
-            <Languages className='h-4 w-4 text-orange-600' aria-hidden='true' />
+          <span className='inline-flex items-center gap-1.5 text-sm font-bold text-studio-ink'>
+            <Languages className='h-4 w-4 text-studio-accent-text' aria-hidden='true' />
             {t('bible.glossary.title')}
           </span>
           {!fixedLang && translationLangs.length > 1 ? (
@@ -231,7 +231,7 @@ export const BibleGlossaryPanel: React.FC<BibleGlossaryPanelProps> = ({
               data-testid='glossary-lang-select'
               value={activeLang}
               onChange={(e) => setSelectedLang(e.target.value)}
-              className='rounded-lg border border-stone-200 bg-stone-50 px-2.5 py-1 text-xs font-semibold text-stone-700 focus:border-orange-500 focus:outline-none cursor-pointer'
+              className='rounded-lg border border-studio-line-soft bg-studio-hover px-2.5 py-1 text-xs font-semibold text-studio-ink focus:border-studio-accent focus:outline-none cursor-pointer'
             >
               {translationLangs.map((code) => (
                 <option key={code} value={code}>
@@ -244,7 +244,7 @@ export const BibleGlossaryPanel: React.FC<BibleGlossaryPanelProps> = ({
               {langLabel}
             </Badge>
           )}
-          <span className='text-xs text-stone-500' data-testid='glossary-summary-count'>
+          <span className='text-xs text-studio-ink-subtle' data-testid='glossary-summary-count'>
             {t('bible.glossary.progress', { set: counts.set, total: counts.total })}
           </span>
         </div>
@@ -263,7 +263,7 @@ export const BibleGlossaryPanel: React.FC<BibleGlossaryPanelProps> = ({
         </Button>
       </div>
 
-      <p className='text-xs text-stone-500'>
+      <p className='text-xs text-studio-ink-subtle'>
         {canEdit
           ? t('bible.glossary.hintEditable')
           : fixedLang
@@ -285,7 +285,7 @@ export const BibleGlossaryPanel: React.FC<BibleGlossaryPanelProps> = ({
         />
 
         <div
-          className='inline-flex rounded-lg border border-stone-200/80 bg-stone-100 p-0.5 text-xs'
+          className='inline-flex rounded-lg border border-studio-line-soft bg-studio-hover p-0.5 text-xs'
           role='group'
           aria-label={t('bible.glossary.filterAria')}
         >
@@ -301,8 +301,8 @@ export const BibleGlossaryPanel: React.FC<BibleGlossaryPanelProps> = ({
                 data-testid={`glossary-filter-${key}`}
                 className={`rounded-md px-2 py-1 text-xs font-medium cursor-pointer transition-colors ${
                   active
-                    ? 'bg-white font-semibold text-stone-900 shadow-xs'
-                    : 'text-stone-600 hover:text-stone-900'
+                    ? 'bg-white font-semibold text-studio-ink shadow-xs'
+                    : 'text-studio-ink-muted hover:text-studio-ink'
                 }`}
               >
                 {t(`bible.glossary.filter.${key}`, { count })}
@@ -316,10 +316,10 @@ export const BibleGlossaryPanel: React.FC<BibleGlossaryPanelProps> = ({
         <div
           role='alert'
           data-testid='glossary-error-banner'
-          className='flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900'
+          className='flex items-start gap-2 rounded-lg border border-studio-warning-line bg-studio-warning-soft px-3 py-2 text-xs text-studio-warning'
         >
           <AlertTriangle
-            className='mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600'
+            className='mt-0.5 h-3.5 w-3.5 shrink-0 text-studio-warning'
             aria-hidden='true'
           />
           <span>{actionError}</span>
@@ -327,13 +327,13 @@ export const BibleGlossaryPanel: React.FC<BibleGlossaryPanelProps> = ({
       )}
 
       {loading && rows.length === 0 ? (
-        <div className='flex items-center justify-center gap-2 py-8 text-xs text-stone-500'>
+        <div className='flex items-center justify-center gap-2 py-8 text-xs text-studio-ink-subtle'>
           <Spinner size='sm' tone='current' />
           <span>{t('bible.glossary.loading')}</span>
         </div>
       ) : loadError ? (
-        <div className='rounded-xl border border-rose-200 bg-rose-50/70 p-4 text-center space-y-2'>
-          <p className='text-xs text-rose-800'>{loadError}</p>
+        <div className='rounded-xl border border-studio-danger/30 bg-studio-danger-soft p-4 text-center space-y-2'>
+          <p className='text-xs text-studio-danger'>{loadError}</p>
           <Button size='sm' variant='secondary' onClick={() => void loadGlossary()}>
             {t('bible.glossary.retry')}
           </Button>
@@ -344,7 +344,9 @@ export const BibleGlossaryPanel: React.FC<BibleGlossaryPanelProps> = ({
           description={t('bible.glossary.emptyDesc')}
         />
       ) : filteredRows.length === 0 ? (
-        <p className='py-6 text-center text-xs text-stone-500'>{t('bible.glossary.noMatch')}</p>
+        <p className='py-6 text-center text-xs text-studio-ink-subtle'>
+          {t('bible.glossary.noMatch')}
+        </p>
       ) : compact ? (
         <div className='space-y-2' data-testid='glossary-rows'>
           {filteredRows.map((row) => {
@@ -358,10 +360,10 @@ export const BibleGlossaryPanel: React.FC<BibleGlossaryPanelProps> = ({
               <div
                 key={row.entryId}
                 data-testid={`glossary-row-${row.entryId}`}
-                className='space-y-1.5 rounded-xl border border-stone-200 bg-white p-2.5'
+                className='space-y-1.5 rounded-xl border border-studio-line-soft bg-white p-2.5'
               >
                 <div className='flex items-center justify-between gap-1.5'>
-                  <span className='min-w-0 truncate text-xs font-semibold text-stone-900'>
+                  <span className='min-w-0 truncate text-xs font-semibold text-studio-ink'>
                     {row.entryName}
                   </span>
                   <div className='flex shrink-0 items-center gap-1'>
@@ -403,7 +405,7 @@ export const BibleGlossaryPanel: React.FC<BibleGlossaryPanelProps> = ({
                           clearDraft(row.entryId);
                         }
                       }}
-                      className='min-w-0 flex-1 rounded-lg border border-stone-200 bg-white px-2 py-1 text-xs text-stone-900 focus:border-orange-500 focus:outline-none'
+                      className='min-w-0 flex-1 rounded-lg border border-studio-line-soft bg-white px-2 py-1 text-xs text-studio-ink focus:border-studio-accent focus:outline-none'
                     />
                     <Button
                       size='sm'
@@ -427,9 +429,9 @@ export const BibleGlossaryPanel: React.FC<BibleGlossaryPanelProps> = ({
                     )}
                   </div>
                 ) : (
-                  <p className='text-xs text-stone-700'>
+                  <p className='text-xs text-studio-ink'>
                     {row.term ?? (
-                      <span className='italic text-stone-400'>
+                      <span className='italic text-studio-ink-subtle'>
                         {catKey === 'character'
                           ? t('bible.glossary.characterFallback', { name: row.entryName })
                           : t('bible.glossary.unset')}
@@ -442,9 +444,9 @@ export const BibleGlossaryPanel: React.FC<BibleGlossaryPanelProps> = ({
           })}
         </div>
       ) : (
-        <div className='overflow-x-auto rounded-lg border border-stone-200/80'>
+        <div className='overflow-x-auto rounded-lg border border-studio-line-soft'>
           <table className='w-full border-collapse text-left text-xs' data-testid='glossary-rows'>
-            <thead className='border-b border-stone-200 bg-stone-50 text-stone-600'>
+            <thead className='border-b border-studio-line-soft bg-studio-hover text-studio-ink-muted'>
               <tr>
                 <th className='px-3 py-2 font-semibold'>{t('bible.glossary.colOriginal')}</th>
                 <th className='px-3 py-2 font-semibold'>{t('bible.glossary.colCategory')}</th>
@@ -458,7 +460,7 @@ export const BibleGlossaryPanel: React.FC<BibleGlossaryPanelProps> = ({
                 )}
               </tr>
             </thead>
-            <tbody className='divide-y divide-stone-100'>
+            <tbody className='divide-y divide-studio-line-soft'>
               {filteredRows.map((row) => {
                 const draft = drafts[row.entryId] ?? row.term ?? '';
                 const trimmed = draft.trim();
@@ -470,12 +472,12 @@ export const BibleGlossaryPanel: React.FC<BibleGlossaryPanelProps> = ({
                   <tr
                     key={row.entryId}
                     data-testid={`glossary-row-${row.entryId}`}
-                    className='hover:bg-stone-50/60'
+                    className='hover:bg-studio-hover'
                   >
-                    <td className='px-3 py-2.5 font-semibold text-stone-900'>
+                    <td className='px-3 py-2.5 font-semibold text-studio-ink'>
                       <div>{row.entryName}</div>
                       {row.term === null && catKey === 'character' && (
-                        <div className='text-xs font-normal text-studio-ink-faint'>
+                        <div className='text-xs font-normal text-studio-ink-subtle'>
                           {t('bible.glossary.characterFallback', { name: row.entryName })}
                         </div>
                       )}
@@ -513,7 +515,7 @@ export const BibleGlossaryPanel: React.FC<BibleGlossaryPanelProps> = ({
                                 clearDraft(row.entryId);
                               }
                             }}
-                            className='w-full max-w-sm rounded-lg border border-stone-200 bg-white px-2.5 py-1.5 text-xs text-stone-900 focus:border-orange-500 focus:outline-none'
+                            className='w-full max-w-sm rounded-lg border border-studio-line-soft bg-white px-2.5 py-1.5 text-xs text-studio-ink focus:border-studio-accent focus:outline-none'
                           />
                           {row.term === null && (
                             <Badge tone='warning' data-testid={`glossary-unset-${row.entryId}`}>
@@ -522,7 +524,7 @@ export const BibleGlossaryPanel: React.FC<BibleGlossaryPanelProps> = ({
                           )}
                         </div>
                       ) : row.term !== null ? (
-                        <span className='font-medium text-stone-900'>{row.term}</span>
+                        <span className='font-medium text-studio-ink'>{row.term}</span>
                       ) : (
                         <Badge tone='warning' data-testid={`glossary-unset-${row.entryId}`}>
                           {t('bible.glossary.unset')}

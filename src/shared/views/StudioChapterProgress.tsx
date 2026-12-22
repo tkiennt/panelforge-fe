@@ -45,7 +45,7 @@ export const StudioChapterProgress: React.FC<{ workspaceId: string }> = ({ works
 
   return (
     <div
-      className='rounded-lg border border-studio-line-soft/80 bg-studio-paper-warm/60 px-2.5 py-2'
+      className='rounded-lg border border-studio-line-soft/80 bg-studio-hover px-2.5 py-2'
       data-testid={`ws-card-chapter-progress-${workspaceId}`}
     >
       <p className='mb-1.5 text-xs font-semibold text-studio-ink-muted'>
@@ -57,7 +57,7 @@ export const StudioChapterProgress: React.FC<{ workspaceId: string }> = ({ works
           <Skeleton className='h-3 w-3/4 rounded' />
         </div>
       ) : failed && active.length === 0 ? (
-        <p className='text-xs text-rose-700'>{t('shelf.chapterProgress.loadError')}</p>
+        <p className='text-xs text-studio-danger'>{t('shelf.chapterProgress.loadError')}</p>
       ) : active.length === 0 ? (
         <p className='text-xs text-studio-ink-subtle'>{t('shelf.chapterProgress.empty')}</p>
       ) : (

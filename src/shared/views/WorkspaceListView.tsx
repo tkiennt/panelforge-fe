@@ -1029,7 +1029,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
                     <div className='flex items-center gap-2 xl:ml-auto'>
                       <div className='relative w-full xl:w-72'>
                         <Search
-                          className='pointer-events-none absolute left-3 top-1/2 w-4 h-4 -translate-y-1/2 text-studio-ink-faint'
+                          className='pointer-events-none absolute left-3 top-1/2 w-4 h-4 -translate-y-1/2 text-studio-ink-subtle'
                           aria-hidden='true'
                         />
                         <input
@@ -1055,7 +1055,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
                           <option value='recent'>{t('workspace.shelf.search.recent')}</option>
                         </select>
                         <ArrowUpDown
-                          className='pointer-events-none absolute right-2.5 top-1/2 w-3 h-3 -translate-y-1/2 text-studio-ink-faint'
+                          className='pointer-events-none absolute right-2.5 top-1/2 w-3 h-3 -translate-y-1/2 text-studio-ink-subtle'
                           aria-hidden='true'
                         />
                       </div>

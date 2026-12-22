@@ -203,7 +203,7 @@ export function SeriesFilterBar<S extends string = SeriesSortBy>({
       className={`${sticky ? 'sticky top-0 z-20 -mx-1 border-b border-studio-line-soft/70 bg-studio-canvas px-1 pt-2 pb-2.5' : ''} space-y-3 font-sans`}
       id='series-filters-wrapper'
     >
-      <div className='flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-studio-line-soft/80 dark:border-stone-800'>
+      <div className='flex flex-wrap items-end justify-between gap-x-4 gap-y-2 border-b border-studio-line-soft/80'>
         {onStatusFilterChange ? (
           <div className='-mb-px flex flex-wrap items-center gap-x-5 text-sm font-medium'>
             {statusTabs.map((tab) => {
@@ -217,7 +217,7 @@ export function SeriesFilterBar<S extends string = SeriesSortBy>({
                   className={`series-filter-pill focus-ring inline-flex items-center gap-1.5 border-b-2 py-2.5 transition-studio cursor-pointer whitespace-nowrap ${
                     isSelected
                       ? 'border-accent font-semibold text-studio-ink'
-                      : `border-transparent hover:border-stone-300 hover:text-stone-900 ${
+                      : `border-transparent hover:border-studio-line-control hover:text-studio-ink ${
                           tab.count === 0 ? 'text-studio-ink-subtle' : 'text-studio-ink-muted'
                         }`
                   }`}
@@ -249,7 +249,7 @@ export function SeriesFilterBar<S extends string = SeriesSortBy>({
             {!searchQuery && (
               <kbd
                 title={t('workspace.studioHub.series.searchShortcutHint')}
-                className='pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-studio-line-soft bg-studio-paper-warm px-1.5 font-mono text-xs text-studio-ink-subtle'
+                className='pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 rounded border border-studio-line-soft bg-studio-hover px-1.5 font-mono text-xs text-studio-ink-subtle'
               >
                 /
               </kbd>
@@ -263,7 +263,7 @@ export function SeriesFilterBar<S extends string = SeriesSortBy>({
               value={searchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
               placeholder={t('workspace.studioHub.series.searchPlaceholder')}
-              className='focus-ring w-full min-h-9 bg-studio-paper-pure pl-9 pr-8 py-1.5 rounded-lg border border-studio-line-soft focus:border-accent text-studio-ink placeholder:text-studio-ink-subtle text-xs font-medium shadow-2xs transition-studio font-sans dark:border-stone-700 dark:bg-studio-paper-pure dark:text-stone-100 dark:placeholder:text-stone-500'
+              className='focus-ring w-full min-h-9 bg-studio-paper-pure pl-9 pr-8 py-1.5 rounded-lg border border-studio-line-soft focus:border-accent text-studio-ink placeholder:text-studio-ink-faint text-xs font-medium shadow-2xs transition-studio font-sans'
             />
             {searchQuery && (
               <button
@@ -286,7 +286,7 @@ export function SeriesFilterBar<S extends string = SeriesSortBy>({
               if (next) onSortByChange(next.value);
               else onSortByChange(e.target.value as S);
             }}
-            className='focus-ring min-h-9 shrink-0 cursor-pointer rounded-lg border border-studio-line-soft bg-studio-paper-pure py-1.5 pl-3 pr-8 text-xs font-medium text-studio-ink-muted shadow-2xs transition-studio hover:border-head-line font-sans dark:border-stone-700 dark:bg-studio-paper-pure dark:text-stone-300'
+            className='focus-ring min-h-9 shrink-0 cursor-pointer rounded-lg border border-studio-line-soft bg-studio-paper-pure py-1.5 pl-3 pr-8 text-xs font-medium text-studio-ink-muted shadow-2xs transition-studio hover:border-head-line font-sans'
           >
             {sortOptions ? (
               sortOptions.map((o) => (
@@ -372,7 +372,7 @@ export function SeriesFilterBar<S extends string = SeriesSortBy>({
                   type='button'
                   onClick={onClearFilters}
                   disabled={!isFiltering}
-                  className='focus-ring inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-head-line bg-accent-soft px-3.5 text-xs font-semibold text-accent-dark transition-studio hover:bg-orange-100 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer'
+                  className='focus-ring inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-head-line bg-accent-soft px-3.5 text-xs font-semibold text-accent-dark transition-studio hover:bg-studio-accent-soft disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer'
                 >
                   <X className='w-3.5 h-3.5' aria-hidden='true' />
                   <span>{t('workspace.studioHub.series.clearFilters')}</span>
@@ -426,7 +426,7 @@ export function SeriesFilterBar<S extends string = SeriesSortBy>({
                 aria-label={t('workspace.studioHub.series.removeFilterAria', {
                   label: chip.label,
                 })}
-                className='focus-ring inline-flex size-5 items-center justify-center rounded-full hover:bg-orange-100 cursor-pointer'
+                className='focus-ring inline-flex size-5 items-center justify-center rounded-full hover:bg-studio-accent-soft cursor-pointer'
               >
                 <X className='size-3' aria-hidden='true' />
               </button>

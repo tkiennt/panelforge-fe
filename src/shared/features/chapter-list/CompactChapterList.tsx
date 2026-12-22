@@ -37,16 +37,16 @@ const FILTER_TONES: Record<ChapterFilterTone, { idle: string; active: string }> 
     active: 'border-studio-ink bg-studio-ink text-studio-paper-pure',
   },
   amber: {
-    idle: 'border-amber-200 text-amber-800 hover:bg-amber-50',
-    active: 'border-amber-700 bg-amber-700 text-white',
+    idle: 'border-studio-warning-line text-studio-warning hover:bg-studio-warning-soft',
+    active: 'border-transparent bg-studio-warning text-studio-paper-pure',
   },
   indigo: {
-    idle: 'border-indigo-200 text-indigo-700 hover:bg-indigo-50',
+    idle: 'border-studio-info/30 text-studio-info hover:bg-studio-info/10',
     active: 'border-indigo-700 bg-indigo-700 text-white',
   },
   emerald: {
-    idle: 'border-emerald-200 text-emerald-700 hover:bg-emerald-50',
-    active: 'border-emerald-700 bg-emerald-700 text-white',
+    idle: 'border-studio-success/40 text-studio-success hover:bg-studio-mint-soft',
+    active: 'border-studio-success/40 bg-studio-success text-studio-paper-pure',
   },
 };
 
@@ -161,7 +161,10 @@ export const CompactChapterList: React.FC<CompactChapterListProps> = ({
           <span>{columnLabel(sortKey)}</span>
           <Icon
             aria-hidden='true'
-            className={cn('size-3.5', active ? 'text-studio-accent-text' : 'text-studio-ink-faint')}
+            className={cn(
+              'size-3.5',
+              active ? 'text-studio-accent-text' : 'text-studio-ink-subtle',
+            )}
           />
         </button>
       </th>
@@ -181,7 +184,7 @@ export const CompactChapterList: React.FC<CompactChapterListProps> = ({
       return (
         <EmptyState
           className='py-12'
-          icon={<AlertCircle className='text-rose-600' />}
+          icon={<AlertCircle className='text-studio-danger' />}
           title={t('errorTitle')}
           description={error}
           action={

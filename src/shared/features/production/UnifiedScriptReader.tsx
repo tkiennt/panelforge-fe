@@ -84,7 +84,7 @@ export const UnifiedScriptReader: React.FC<UnifiedScriptReaderProps> = ({
 
   if (pages.length === 0) {
     return (
-      <p className='text-xs text-studio-ink-subtle dark:text-stone-400'>
+      <p className='text-xs text-studio-ink-subtle'>
         {emptyText ?? t('production.scriptTab.noScriptAvailable', 'Chưa có nội dung kịch bản.')}
       </p>
     );
@@ -93,21 +93,19 @@ export const UnifiedScriptReader: React.FC<UnifiedScriptReaderProps> = ({
   return (
     <div
       data-testid='unified-script-reader'
-      className='rounded-xl border border-stone-200/90 dark:border-stone-800 bg-white dark:bg-studio-paper-pure shadow-xs px-6 sm:px-9 py-6 text-[14px] leading-relaxed text-[#18181B] dark:text-stone-100'
+      className='rounded-xl border border-studio-line-soft bg-white shadow-xs px-6 sm:px-9 py-6 text-[14px] leading-relaxed text-[#18181B]'
     >
       {pages.map(({ pageNumber, panels }, pageIdx) => (
         <section
           key={pageNumber}
-          className={cn(
-            pageIdx > 0 && 'mt-10 pt-4 border-t-2 border-[#D4CBBF] dark:border-stone-700',
-          )}
+          className={cn(pageIdx > 0 && 'mt-10 pt-4 border-t-2 border-[#D4CBBF]')}
         >
           {showPageHeaders && (
             <div className='flex items-baseline justify-between gap-2 mb-3'>
-              <h3 className='font-extrabold text-base tracking-wider uppercase text-[#18181B] dark:text-stone-100'>
+              <h3 className='font-extrabold text-base tracking-wider uppercase text-[#18181B]'>
                 {t('production.scriptTab.pageHeading', { page: pageNumber }, `Trang ${pageNumber}`)}
               </h3>
-              <span className='text-xs font-medium text-stone-500 dark:text-stone-400'>
+              <span className='text-xs font-medium text-studio-ink-subtle'>
                 {t(
                   'production.scriptTab.panelsCount',
                   { count: panels.length },
@@ -122,12 +120,11 @@ export const UnifiedScriptReader: React.FC<UnifiedScriptReaderProps> = ({
               <div
                 key={`${pageNumber}-${panelNumber}`}
                 className={cn(
-                  panelIdx > 0 &&
-                    'mt-5 pt-3.5 border-t border-dashed border-[#E7E5E4] dark:border-stone-800',
+                  panelIdx > 0 && 'mt-5 pt-3.5 border-t border-dashed border-[#E7E5E4]',
                 )}
               >
                 {panelNumber > 0 && (
-                  <h4 className='font-extrabold text-sm tracking-wide uppercase text-[#18181B] dark:text-stone-100'>
+                  <h4 className='font-extrabold text-sm tracking-wide uppercase text-[#18181B]'>
                     {t(
                       'production.lettererScript.panel',
                       { n: panelNumber },
@@ -149,7 +146,7 @@ export const UnifiedScriptReader: React.FC<UnifiedScriptReaderProps> = ({
                       return (
                         <p
                           key={row.key || `row-${pageNumber}-${panelNumber}-${idx}`}
-                          className='text-[#18181B] dark:text-stone-200 break-words'
+                          className='text-[#18181B] break-words'
                         >
                           {row.text}
                         </p>
@@ -190,12 +187,10 @@ export const UnifiedScriptReader: React.FC<UnifiedScriptReaderProps> = ({
                           key={row.key || `row-${pageNumber}-${panelNumber}-${idx}`}
                           className='grid grid-cols-1 sm:grid-cols-[10rem_minmax(0,1fr)] gap-x-4 items-baseline'
                         >
-                          <span className='font-bold uppercase text-stone-600 dark:text-stone-400'>
+                          <span className='font-bold uppercase text-studio-ink-muted'>
                             {t('production.lettererScript.kind.narration', 'Dẫn truyện')}:
                           </span>
-                          <span className='text-[#18181B] dark:text-stone-200 break-words'>
-                            {row.text}
-                          </span>
+                          <span className='text-[#18181B] break-words'>{row.text}</span>
                         </div>
                       );
                     }
@@ -213,9 +208,7 @@ export const UnifiedScriptReader: React.FC<UnifiedScriptReaderProps> = ({
                                 onClick={() => onSelectCharacter(charName)}
                                 className={cn(
                                   'font-bold uppercase text-left cursor-pointer hover:underline truncate max-w-full',
-                                  showWarning
-                                    ? 'text-amber-700 dark:text-amber-400'
-                                    : 'text-[#18181B] dark:text-stone-100',
+                                  showWarning ? 'text-studio-warning' : 'text-[#18181B]',
                                 )}
                                 title={t(
                                   'production.scriptTab.viewInBibleTitle',
@@ -227,15 +220,11 @@ export const UnifiedScriptReader: React.FC<UnifiedScriptReaderProps> = ({
                                 {showWarning && ' !'}
                               </button>
                             ) : (
-                              <span className='font-bold uppercase text-[#18181B] dark:text-stone-100'>
-                                {charName}
-                              </span>
+                              <span className='font-bold uppercase text-[#18181B]'>{charName}</span>
                             )
                           ) : null}
                         </div>
-                        <div className='text-[#18181B] dark:text-stone-100 break-words'>
-                          {row.text}
-                        </div>
+                        <div className='text-[#18181B] break-words'>{row.text}</div>
                       </div>
                     );
                   })}

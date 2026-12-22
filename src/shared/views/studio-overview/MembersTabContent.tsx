@@ -67,7 +67,7 @@ export const MembersTabContent: React.FC<MembersTabContentProps> = ({
           <button
             type='button'
             onClick={onOpenInviteModal}
-            className='inline-flex items-center gap-1.5 bg-orange-600 text-white px-3.5 py-1.5 rounded-lg text-xs font-semibold hover:bg-orange-700 transition-colors shadow-xs cursor-pointer'
+            className='inline-flex items-center gap-1.5 bg-studio-action text-studio-accent-ink hover:bg-studio-action-hover px-3.5 py-1.5 rounded-lg text-xs font-semibold hover:bg-studio-action-hover transition-colors shadow-xs cursor-pointer'
           >
             <UserPlus className='w-4 h-4' />
             <span>{t('members.crewTab.inviteBtn')}</span>
@@ -79,7 +79,7 @@ export const MembersTabContent: React.FC<MembersTabContentProps> = ({
       <div className='bg-studio-paper-pure border border-studio-line-soft rounded-xl shadow-xs overflow-x-auto'>
         <table className='w-full text-left border-collapse text-xs'>
           <thead>
-            <tr className='border-b border-studio-line-soft bg-studio-paper-warm text-studio-ink-subtle font-semibold uppercase tracking-wider text-xs'>
+            <tr className='border-b border-studio-line-soft bg-studio-hover text-studio-ink-subtle font-semibold uppercase tracking-wider text-xs'>
               <th className='py-3 px-4'>{t('members.crewTab.colMember')}</th>
               <th className='py-3 px-4'>{t('members.crewTab.colRole')}</th>
               <th className='py-3 px-4'>{t('members.crewTab.colSeries')}</th>
@@ -106,11 +106,11 @@ export const MembersTabContent: React.FC<MembersTabContentProps> = ({
                 const memberId: string = member.userId || member.id;
 
                 const roleBadgeClass = isProducer
-                  ? 'bg-orange-100 text-orange-700'
+                  ? 'bg-studio-accent-soft text-studio-accent-text'
                   : isEditor
-                    ? 'bg-sky-100 text-sky-700'
+                    ? 'bg-studio-info/10 text-studio-info'
                     : isArtist
-                      ? 'bg-amber-100 text-amber-800'
+                      ? 'bg-studio-warning-soft text-studio-warning'
                       : isWriter
                         ? 'bg-studio-hover text-studio-ink-muted'
                         : isLetterer
@@ -132,11 +132,11 @@ export const MembersTabContent: React.FC<MembersTabContentProps> = ({
                             : member.role || t('members.crewTab.roleDefault');
 
                 const avatarColorClass = isProducer
-                  ? 'bg-orange-100 text-orange-700'
+                  ? 'bg-studio-accent-soft text-studio-accent-text'
                   : isEditor
-                    ? 'bg-sky-100 text-sky-700'
+                    ? 'bg-studio-info/10 text-studio-info'
                     : isArtist
-                      ? 'bg-amber-100 text-amber-800'
+                      ? 'bg-studio-warning-soft text-studio-warning'
                       : isWriter
                         ? 'bg-studio-track text-studio-ink-muted'
                         : 'bg-studio-hover text-studio-ink-muted';
@@ -151,7 +151,7 @@ export const MembersTabContent: React.FC<MembersTabContentProps> = ({
                 return (
                   <tr
                     key={member.userId || member.id || member.email}
-                    className='hover:bg-studio-paper-warm transition-colors'
+                    className='hover:bg-studio-hover transition-colors'
                   >
                     <td className='py-3 px-4 flex items-center gap-3'>
                       <div
@@ -163,12 +163,12 @@ export const MembersTabContent: React.FC<MembersTabContentProps> = ({
                         <div className='font-semibold text-studio-ink text-xs flex items-center gap-1.5'>
                           <span>{memberName}</span>
                           {member.isOwner && (
-                            <span className='px-1.5 py-0.2 rounded text-xs bg-orange-100 text-orange-700 font-bold'>
+                            <span className='px-1.5 py-0.2 rounded text-xs bg-studio-accent-soft text-studio-accent-text font-bold'>
                               {t('members.crewTab.ownerBadge')}
                             </span>
                           )}
                           {member.isYou && (
-                            <span className='px-1.5 py-0.2 rounded text-xs bg-blue-100 text-blue-700 font-bold'>
+                            <span className='px-1.5 py-0.2 rounded text-xs bg-studio-info/10 text-studio-info font-bold'>
                               {t('members.crewTab.youBadge')}
                             </span>
                           )}
@@ -199,8 +199,11 @@ export const MembersTabContent: React.FC<MembersTabContentProps> = ({
                           {t('members.crewTab.statusPending')}
                         </Badge>
                       ) : (
-                        <span className='inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400'>
-                          <span className='size-1.5 rounded-full bg-emerald-500' aria-hidden='true' />
+                        <span className='inline-flex items-center gap-1.5 text-xs font-medium text-studio-success'>
+                          <span
+                            className='size-1.5 rounded-full bg-studio-success'
+                            aria-hidden='true'
+                          />
                           {t('members.crewTab.statusActive')}
                         </span>
                       )}
@@ -219,7 +222,7 @@ export const MembersTabContent: React.FC<MembersTabContentProps> = ({
                     <td className='py-3 px-4 text-right'>
                       {member.isOwner ? (
                         <span
-                          className='inline-flex items-center gap-1 text-studio-ink-faint'
+                          className='inline-flex items-center gap-1 text-studio-ink-subtle'
                           title={t('members.crewTab.ownerLockedHint')}
                         >
                           <Lock className='size-3.5' aria-hidden='true' />
@@ -232,7 +235,7 @@ export const MembersTabContent: React.FC<MembersTabContentProps> = ({
                               type='button'
                               onClick={() => onResendInvitation(memberId)}
                               disabled={isResending}
-                              className='focus-ring inline-flex min-h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold text-amber-700 hover:bg-amber-50 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
+                              className='focus-ring inline-flex min-h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold text-studio-warning hover:bg-studio-warning-soft cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
                             >
                               <Send className='size-3.5' aria-hidden='true' />
                               {isResending
@@ -245,7 +248,10 @@ export const MembersTabContent: React.FC<MembersTabContentProps> = ({
                             onClick={() => onOpenEditAccess(member)}
                             className='focus-ring inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2.5 text-xs font-semibold text-studio-ink-muted shadow-2xs hover:border-head-line hover:text-studio-ink cursor-pointer'
                           >
-                            <ShieldCheck className='size-3.5 text-orange-600' aria-hidden='true' />
+                            <ShieldCheck
+                              className='size-3.5 text-studio-accent-text'
+                              aria-hidden='true'
+                            />
                             {t('members.crewTab.actionEditAccess')}
                           </button>
                           {onDeleteMember && (
@@ -254,14 +260,14 @@ export const MembersTabContent: React.FC<MembersTabContentProps> = ({
                               onClick={() => onDeleteMember({ id: memberId, email: member.email })}
                               aria-label={`${t('members.crewTab.actionDelete')} ${memberName}`}
                               title={t('members.crewTab.actionDelete')}
-                              className='focus-ring inline-flex size-8 items-center justify-center rounded-lg text-studio-ink-faint hover:bg-rose-50 hover:text-rose-600 cursor-pointer'
+                              className='focus-ring inline-flex size-8 items-center justify-center rounded-lg text-studio-ink-subtle hover:bg-studio-danger-soft hover:text-studio-danger cursor-pointer'
                             >
                               <Trash2 className='size-3.5' aria-hidden='true' />
                             </button>
                           )}
                         </div>
                       ) : (
-                        <span className='text-studio-ink-faint font-medium'>—</span>
+                        <span className='text-studio-ink-subtle font-medium'>—</span>
                       )}
                     </td>
                   </tr>

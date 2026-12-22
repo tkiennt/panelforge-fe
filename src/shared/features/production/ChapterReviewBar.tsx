@@ -90,34 +90,34 @@ export const ChapterReviewBar: React.FC<ChapterReviewBarProps> = ({
       className={cn(
         'flex flex-wrap items-center gap-3 rounded-xl border px-4 py-3 transition-colors',
         isConfirmed
-          ? 'border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/30'
+          ? 'border-studio-success/40 bg-studio-mint-soft'
           : allFinal
-            ? 'border-orange-300 bg-studio-accent-soft/80 shadow-xs dark:border-orange-800 dark:bg-orange-950/30'
-            : 'border-studio-line-soft bg-studio-paper-pure dark:border-stone-800 dark:bg-stone-900',
+            ? 'border-studio-accent-border bg-studio-accent-soft/80 shadow-xs'
+            : 'border-studio-line-soft bg-studio-paper-pure',
       )}
     >
       <span
         className={cn(
           'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
           isConfirmed
-            ? 'bg-emerald-600 text-white'
+            ? 'bg-studio-success text-studio-paper-pure'
             : allFinal
-              ? 'bg-orange-500 text-white'
-              : 'bg-studio-paper-warm text-studio-ink-muted dark:bg-stone-800 dark:text-stone-300',
+              ? 'bg-studio-action text-studio-accent-ink hover:bg-studio-action-hover'
+              : 'bg-studio-hover text-studio-ink-muted',
         )}
         aria-hidden='true'
       >
         <BookCheck className='w-4 h-4' />
       </span>
       <div className='min-w-0 flex-1'>
-        <p className='text-sm font-semibold text-studio-ink dark:text-stone-100'>
+        <p className='text-sm font-semibold text-studio-ink'>
           {t('production.readTab.chapterReview.title')}
-          <span className='ml-2 text-xs font-medium text-studio-ink-subtle dark:text-stone-400'>
+          <span className='ml-2 text-xs font-medium text-studio-ink-subtle'>
             {t('production.readTab.chapterReview.pagesFinal', { done, total })}
           </span>
         </p>
         {!isConfirmed && (
-          <p className='text-xs text-studio-ink-muted dark:text-stone-300'>
+          <p className='text-xs text-studio-ink-muted'>
             {!allFinal
               ? t('production.readTab.chapterReview.waitingPages')
               : canConfirm && assignedToOther
@@ -126,13 +126,13 @@ export const ChapterReviewBar: React.FC<ChapterReviewBarProps> = ({
           </p>
         )}
         {confirm.isError && (
-          <p role='alert' className='mt-1 text-xs text-rose-600 dark:text-rose-400'>
+          <p role='alert' className='mt-1 text-xs text-studio-danger'>
             {(confirm.error as Error).message}
           </p>
         )}
       </div>
       {isConfirmed ? (
-        <span className='inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300'>
+        <span className='inline-flex items-center gap-1 text-xs font-semibold text-studio-success'>
           <CheckCircle2 className='w-3.5 h-3.5' aria-hidden='true' />
           {t('production.readTab.chapterReview.confirmed')}
         </span>

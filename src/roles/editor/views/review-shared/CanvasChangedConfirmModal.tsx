@@ -36,8 +36,8 @@ export const CanvasChangedConfirmModal: React.FC<CanvasChangedConfirmModalProps>
       dismissible={!busy}
       data-testid='canvas-changed-confirm-modal'
       title={
-        <span className='inline-flex items-center gap-2 text-amber-800'>
-          <AlertTriangle className='h-4 w-4 shrink-0 text-amber-600' aria-hidden='true' />
+        <span className='inline-flex items-center gap-2 text-studio-warning'>
+          <AlertTriangle className='h-4 w-4 shrink-0 text-studio-warning' aria-hidden='true' />
           <span>{t('production.review.canvasChanged.title')}</span>
         </span>
       }
@@ -103,7 +103,7 @@ export const CanvasChangedConfirmModal: React.FC<CanvasChangedConfirmModalProps>
         </p>
         {sortedPages.length > 0 && (
           <ul
-            className='space-y-1 rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs text-amber-950'
+            className='space-y-1 rounded-lg border border-studio-warning-line bg-studio-warning-soft px-3 py-2 text-xs text-studio-warning'
             data-testid='canvas-changed-pages-list'
           >
             {sortedPages.map((p) => (
@@ -111,11 +111,9 @@ export const CanvasChangedConfirmModal: React.FC<CanvasChangedConfirmModalProps>
                 key={p.pageId || p.pageNumber}
                 className='flex items-center justify-between gap-2 font-medium'
               >
-                <span>
-                  {t('production.review.canvasChanged.pageItem', { page: p.pageNumber })}
-                </span>
+                <span>{t('production.review.canvasChanged.pageItem', { page: p.pageNumber })}</span>
                 {p.submittedVersion !== undefined && p.currentVersion !== undefined && (
-                  <span className='font-mono text-xs text-amber-800'>
+                  <span className='font-mono text-xs text-studio-warning'>
                     v{p.submittedVersion} → v{p.currentVersion}
                   </span>
                 )}

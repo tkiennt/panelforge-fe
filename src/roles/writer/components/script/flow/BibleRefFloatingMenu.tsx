@@ -288,7 +288,7 @@ export const BibleRefFloatingMenu: React.FC<BibleRefFloatingMenuProps> = ({
           onClick={() => setMenuOpen(true)}
           title={i18nT('writer.bibleRefMenu.openTooltip')}
           style={{ position: 'fixed', top: anchor.top, left: anchor.left }}
-          className='z-40 -translate-x-1/2 -translate-y-full inline-flex items-center gap-1.5 rounded-full border border-orange-200 bg-studio-paper-pure px-2.5 py-1 text-xs font-semibold text-orange-700 shadow-md hover:bg-studio-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500'
+          className='z-40 -translate-x-1/2 -translate-y-full inline-flex items-center gap-1.5 rounded-full border border-studio-accent-border bg-studio-paper-pure px-2.5 py-1 text-xs font-semibold text-studio-accent-text shadow-md hover:bg-studio-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent'
         >
           <Tag className='h-3 w-3' aria-hidden='true' />
           {anchor.recognizedEntry
@@ -312,7 +312,7 @@ export const BibleRefFloatingMenu: React.FC<BibleRefFloatingMenuProps> = ({
         >
           <div className='flex items-center justify-between border-b border-studio-line-soft pb-2'>
             <div className='flex items-center gap-1.5'>
-              <Tag className='h-4 w-4 text-orange-600' aria-hidden='true' />
+              <Tag className='h-4 w-4 text-studio-accent-text' aria-hidden='true' />
               <span className='font-serif text-xs font-bold'>
                 {t('production.cast.referenceTitle', 'Tham chiếu Series Bible')}
               </span>
@@ -321,7 +321,7 @@ export const BibleRefFloatingMenu: React.FC<BibleRefFloatingMenuProps> = ({
               type='button'
               onClick={closeSelectionUi}
               aria-label={t('common.close', 'Đóng')}
-              className='rounded p-0.5 text-studio-ink-faint hover:text-studio-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500'
+              className='rounded p-0.5 text-studio-ink-subtle hover:text-studio-ink-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent'
             >
               <X className='h-3.5 w-3.5' aria-hidden='true' />
             </button>
@@ -329,7 +329,7 @@ export const BibleRefFloatingMenu: React.FC<BibleRefFloatingMenuProps> = ({
 
           <div className='relative mt-2'>
             <Search
-              className='absolute left-2.5 top-2 h-3.5 w-3.5 text-studio-ink-faint'
+              className='absolute left-2.5 top-2 h-3.5 w-3.5 text-studio-ink-subtle'
               aria-hidden='true'
             />
             <input
@@ -338,7 +338,7 @@ export const BibleRefFloatingMenu: React.FC<BibleRefFloatingMenuProps> = ({
               onChange={(event) => setSearchQuery(event.target.value)}
               aria-label={t('production.cast.searchPlaceholder', 'Tìm theo tên')}
               placeholder={t('production.cast.searchPlaceholder', 'Tìm theo tên...')}
-              className='w-full rounded-lg border border-studio-line-soft bg-studio-paper-warm py-1 pl-8 pr-2 text-xs text-studio-ink outline-none focus:border-orange-500'
+              className='w-full rounded-lg border border-studio-line-soft bg-studio-hover py-1 pl-8 pr-2 text-xs text-studio-ink outline-none focus:border-studio-accent'
               autoFocus
             />
           </div>
@@ -352,18 +352,18 @@ export const BibleRefFloatingMenu: React.FC<BibleRefFloatingMenuProps> = ({
                   key={entry.id}
                   type='button'
                   onClick={() => handleSelectEntry(entry)}
-                  className='flex w-full items-center justify-between gap-2 rounded-lg border border-transparent p-1.5 text-left transition-colors hover:border-orange-200/60 hover:bg-studio-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500'
+                  className='flex w-full items-center justify-between gap-2 rounded-lg border border-transparent p-1.5 text-left transition-colors hover:border-studio-accent-border hover:bg-studio-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent'
                 >
                   <span className='flex min-w-0 items-center gap-2'>
                     {getCategoryIcon(
                       mapCategoryToTab(entry.category),
-                      'h-3.5 w-3.5 text-orange-600',
+                      'h-3.5 w-3.5 text-studio-accent-text',
                     )}
                     <span className='truncate text-xs font-semibold'>{entry.name}</span>
                   </span>
                   <span className='shrink-0 flex items-center gap-1.5'>
                     <span className={`w-1.5 h-1.5 rounded-full ${style.dot}`} title={style.label} />
-                    <span className='font-mono text-xs text-studio-ink-faint'>
+                    <span className='font-mono text-xs text-studio-ink-subtle'>
                       {entry.code || getCategoryLabel(entry.category)}
                     </span>
                   </span>
@@ -371,7 +371,7 @@ export const BibleRefFloatingMenu: React.FC<BibleRefFloatingMenuProps> = ({
               );
             })}
             {filteredEntries.length === 0 && (
-              <p className='py-2 text-center text-xs text-studio-ink-faint'>
+              <p className='py-2 text-center text-xs text-studio-ink-subtle'>
                 {t('production.cast.noMatchingEntry', 'Không tìm thấy mục trùng khớp')}
               </p>
             )}
@@ -389,9 +389,9 @@ export const BibleRefFloatingMenu: React.FC<BibleRefFloatingMenuProps> = ({
                     type='button'
                     onClick={() => setSelectedCategory(category)}
                     aria-pressed={selectedCategory === category}
-                    className={`rounded px-1.5 py-0.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 ${
+                    className={`rounded px-1.5 py-0.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent ${
                       selectedCategory === category
-                        ? 'bg-orange-500 text-white'
+                        ? 'bg-studio-action text-studio-accent-ink hover:bg-studio-action-hover'
                         : 'bg-studio-hover text-studio-ink-muted hover:bg-studio-track'
                     }`}
                   >
@@ -403,7 +403,7 @@ export const BibleRefFloatingMenu: React.FC<BibleRefFloatingMenuProps> = ({
             <button
               type='button'
               onClick={handleCreateDraft}
-              className='flex w-full items-center justify-center gap-1.5 rounded-lg bg-orange-500 px-2 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-orange-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2'
+              className='flex w-full items-center justify-center gap-1.5 rounded-lg bg-studio-accent px-2 py-1.5 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-studio-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent focus-visible:ring-offset-2'
             >
               <Plus className='h-3.5 w-3.5' aria-hidden='true' />
               <span>
@@ -418,10 +418,10 @@ export const BibleRefFloatingMenu: React.FC<BibleRefFloatingMenuProps> = ({
         <div
           ref={hoverRef}
           style={{ position: 'fixed', top: hoveredRef.top, left: hoveredRef.left }}
-          className='gn-ref-popover z-40 flex items-center gap-2 rounded-lg bg-stone-900 px-2.5 py-1.5 text-xs text-white shadow-lg animate-in fade-in duration-100'
+          className='gn-ref-popover z-40 flex items-center gap-2 rounded-lg bg-studio-ink px-2.5 py-1.5 text-xs text-studio-paper-pure shadow-lg animate-in fade-in duration-100'
         >
           <span className='flex items-center gap-1.5 font-semibold'>
-            <Tag className='h-3 w-3 text-orange-400' aria-hidden='true' />
+            <Tag className='h-3 w-3 text-studio-accent-text' aria-hidden='true' />
             {hoveredRef.newDraft
               ? `${t('production.cast.draftBadge', '[Bản nháp]')} ${hoveredRef.newDraft.name}`
               : allBibleEntries.find((entry) => entry.id === hoveredRef.entryId)?.name ||
@@ -431,7 +431,7 @@ export const BibleRefFloatingMenu: React.FC<BibleRefFloatingMenuProps> = ({
             <button
               type='button'
               onClick={handleRemoveRef}
-              className='ml-1 rounded border border-rose-500/20 bg-stone-800 px-1.5 py-0.5 text-xs text-rose-300 transition-colors hover:bg-rose-900/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400'
+              className='ml-1 rounded border border-studio-danger/20 bg-stone-800 px-1.5 py-0.5 text-xs text-rose-300 transition-colors hover:bg-rose-900/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-danger/40'
             >
               {t('production.cast.removeRef', 'Gỡ')}
             </button>

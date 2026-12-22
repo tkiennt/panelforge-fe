@@ -164,8 +164,8 @@ export const StudioSwitcher: React.FC<StudioSwitcherProps> = ({
             title={t('navigation.header.switchStudio', 'Chuyển đổi Studio làm việc')}
           >
             <ChevronDown
-              className={`w-4 h-4 text-studio-ink-faint transition-transform duration-200 ${
-                isOpen ? 'rotate-180 text-orange-600' : ''
+              className={`w-4 h-4 text-studio-ink-subtle transition-transform duration-200 ${
+                isOpen ? 'rotate-180 text-studio-accent-text' : ''
               }`}
             />
           </button>
@@ -184,8 +184,8 @@ export const StudioSwitcher: React.FC<StudioSwitcherProps> = ({
             {triggerLabel ?? displayName}
           </span>
           <ChevronDown
-            className={`w-4 h-4 text-studio-ink-faint shrink-0 transition-transform duration-200 ${
-              isOpen ? 'rotate-180 text-orange-600' : ''
+            className={`w-4 h-4 text-studio-ink-subtle shrink-0 transition-transform duration-200 ${
+              isOpen ? 'rotate-180 text-studio-accent-text' : ''
             }`}
           />
         </button>
@@ -198,7 +198,7 @@ export const StudioSwitcher: React.FC<StudioSwitcherProps> = ({
           className='absolute left-0 mt-2 w-80 sm:w-88 rounded-xl bg-studio-paper-pure border border-studio-line-soft shadow-2xl py-2 z-50 text-xs animate-in fade-in zoom-in-95 duration-150 origin-top-left'
         >
           {/* Header */}
-          <div className='px-3.5 py-1.5 text-xs font-semibold text-studio-ink-faint uppercase tracking-wider flex items-center justify-between border-b border-studio-line-soft pb-2 mb-1'>
+          <div className='px-3.5 py-1.5 text-xs font-semibold text-studio-ink-subtle uppercase tracking-wider flex items-center justify-between border-b border-studio-line-soft pb-2 mb-1'>
             <span>{t('workspace.studioHub.switcher.title')}</span>
             <span className='text-xs text-studio-ink-subtle font-normal'>
               {t('workspace.studioHub.switcher.countStudios', { count: workspaces.length })}
@@ -237,14 +237,14 @@ export const StudioSwitcher: React.FC<StudioSwitcherProps> = ({
                     className={`w-full px-3 py-2 rounded-lg text-left flex items-center justify-between transition-colors cursor-pointer ${
                       isActive
                         ? 'bg-studio-accent-soft/80 text-studio-ink font-medium'
-                        : 'text-studio-ink hover:bg-studio-paper-warm'
+                        : 'text-studio-ink hover:bg-studio-hover'
                     }`}
                   >
                     <div className='flex items-center gap-2.5 min-w-0'>
                       {/* Ảnh bìa studio; chưa có/ảnh lỗi thì ô screentone cùng tông với màn chọn studio */}
                       <div
                         className={`size-10 shrink-0 overflow-hidden rounded-lg ring-1 ring-inset ring-black/10 ${
-                          isActive ? 'ring-2 ring-orange-400' : ''
+                          isActive ? 'ring-2 ring-studio-accent' : ''
                         }`}
                       >
                         {ws.coverUrl ? (
@@ -281,7 +281,7 @@ export const StudioSwitcher: React.FC<StudioSwitcherProps> = ({
                       </div>
                     </div>
                     {isActive && (
-                      <Check className='w-4 h-4 text-orange-600 shrink-0 ml-2 stroke-[2.5]' />
+                      <Check className='w-4 h-4 text-studio-accent-text shrink-0 ml-2 stroke-[2.5]' />
                     )}
                   </button>
                 );
@@ -296,7 +296,7 @@ export const StudioSwitcher: React.FC<StudioSwitcherProps> = ({
               type='button'
               data-testid='studio-switcher-create-btn'
               onClick={handleCreateNew}
-              className='w-full px-2.5 py-2 text-left flex items-center gap-2 text-orange-600 hover:bg-studio-accent-soft font-medium rounded-lg cursor-pointer transition-colors'
+              className='w-full px-2.5 py-2 text-left flex items-center gap-2 text-studio-accent-text hover:bg-studio-accent-soft font-medium rounded-lg cursor-pointer transition-colors'
             >
               <Plus className='w-4 h-4' />
               <span>{t('workspace.studioHub.switcher.createNew')}</span>
@@ -305,9 +305,9 @@ export const StudioSwitcher: React.FC<StudioSwitcherProps> = ({
               type='button'
               data-testid='studio-switcher-view-all-btn'
               onClick={handleViewAll}
-              className='w-full px-2.5 py-2 text-left flex items-center gap-2 text-studio-ink-muted hover:bg-studio-paper-warm hover:text-studio-ink font-medium rounded-lg cursor-pointer transition-colors'
+              className='w-full px-2.5 py-2 text-left flex items-center gap-2 text-studio-ink-muted hover:bg-studio-hover hover:text-studio-ink font-medium rounded-lg cursor-pointer transition-colors'
             >
-              <Grid className='w-4 h-4 text-studio-ink-faint' />
+              <Grid className='w-4 h-4 text-studio-ink-subtle' />
               <span>{t('workspace.studioHub.switcher.viewAll')}</span>
             </button>
             <button
@@ -317,9 +317,9 @@ export const StudioSwitcher: React.FC<StudioSwitcherProps> = ({
                 setIsOpen(false);
                 navigate('/my-work');
               }}
-              className='w-full px-2.5 py-2 text-left flex items-center gap-2 text-studio-ink-muted hover:bg-studio-paper-warm hover:text-studio-ink font-medium rounded-lg cursor-pointer transition-colors'
+              className='w-full px-2.5 py-2 text-left flex items-center gap-2 text-studio-ink-muted hover:bg-studio-hover hover:text-studio-ink font-medium rounded-lg cursor-pointer transition-colors'
             >
-              <Briefcase className='w-4 h-4 text-studio-ink-faint' />
+              <Briefcase className='w-4 h-4 text-studio-ink-subtle' />
               <span>{t('workspace.myWorkHub.openMyWork')}</span>
             </button>
           </div>

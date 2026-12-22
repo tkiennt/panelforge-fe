@@ -90,8 +90,8 @@ const BoardHeader: React.FC<React.ComponentProps<typeof PageHeader> & { embedded
 }) =>
   embedded ? (
     <div className='flex flex-wrap items-center gap-x-3 gap-y-2'>
-      <h3 className='text-sm font-bold text-studio-ink dark:text-stone-100'>{props.title}</h3>
-      <div className='text-xs text-studio-ink-subtle dark:text-stone-400'>{props.description}</div>
+      <h3 className='text-sm font-bold text-studio-ink'>{props.title}</h3>
+      <div className='text-xs text-studio-ink-subtle'>{props.description}</div>
       <div className='ml-auto'>{props.actions}</div>
     </div>
   ) : (
@@ -363,14 +363,12 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
                   className={cn('size-2 shrink-0 rounded-full', task.seriesColorClass)}
                   aria-hidden='true'
                 />
-                <span className='font-medium text-studio-ink-muted dark:text-stone-400'>
-                  {task.seriesTitle}
-                </span>
+                <span className='font-medium text-studio-ink-muted'>{task.seriesTitle}</span>
               </>
             )}
             <span>{t('taskBoard.cell.chapter', { chapter: task.chapterNumber })}</span>
             {task.chapterTitle && (
-              <span className='truncate font-medium text-studio-ink-muted dark:text-stone-400'>
+              <span className='truncate font-medium text-studio-ink-muted'>
                 · {task.chapterTitle}
               </span>
             )}
@@ -491,7 +489,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
           <div className='flex flex-wrap items-center gap-2'>
             {headerActions}
             {view === 'board' && (
-              <label className='inline-flex items-center gap-1.5 text-xs text-studio-ink-muted dark:text-stone-400'>
+              <label className='inline-flex items-center gap-1.5 text-xs text-studio-ink-muted'>
                 {t('taskBoard.group.label')}
                 <Select
                   data-testid='task-board-group'

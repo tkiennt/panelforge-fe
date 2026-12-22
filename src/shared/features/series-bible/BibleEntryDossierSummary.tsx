@@ -98,7 +98,7 @@ export const BibleEntryDossierSummary: React.FC<BibleEntryDossierSummaryProps> =
             <h4 className='flex items-center gap-2 text-sm font-bold text-studio-ink'>
               <MessageSquare className='size-4 text-studio-ink-subtle' aria-hidden='true' />
               {t('bible.detailModal.conceptCommentsTitle')}
-              <span className='rounded-full bg-studio-paper-warm px-1.5 text-xs font-semibold text-studio-ink-muted'>
+              <span className='rounded-full bg-studio-hover px-1.5 text-xs font-semibold text-studio-ink-muted'>
                 {comments.length}
               </span>
             </h4>
@@ -107,9 +107,9 @@ export const BibleEntryDossierSummary: React.FC<BibleEntryDossierSummaryProps> =
                 {t('bible.detailModal.loadingComments')}
               </p>
             ) : commentsQuery.isError ? (
-              <p className='text-xs text-rose-700'>{t('bible.view.summaryCommentsError')}</p>
+              <p className='text-xs text-studio-danger'>{t('bible.view.summaryCommentsError')}</p>
             ) : comments.length === 0 ? (
-              <p className='rounded-lg bg-studio-paper-warm/60 p-3 text-center text-xs italic text-studio-ink-subtle'>
+              <p className='rounded-lg bg-studio-hover p-3 text-center text-xs italic text-studio-ink-subtle'>
                 {t('bible.detailModal.noCommentsYet')}
               </p>
             ) : (

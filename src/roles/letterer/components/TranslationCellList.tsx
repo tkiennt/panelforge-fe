@@ -438,7 +438,7 @@ export const TranslationCellList: React.FC<TranslationCellListProps> = (props) =
 
         <div className='flex items-center gap-1.5'>
           <label className='flex min-w-0 flex-1 items-center gap-1.5 rounded-md border border-studio-line-soft/80 bg-studio-paper-pure px-2 py-1 focus-within:border-studio-accent focus-within:ring-2 focus-within:ring-studio-accent'>
-            <Search className='h-3.5 w-3.5 text-studio-ink-faint' aria-hidden='true' />
+            <Search className='h-3.5 w-3.5 text-studio-ink-subtle' aria-hidden='true' />
             <input
               type='search'
               value={search}

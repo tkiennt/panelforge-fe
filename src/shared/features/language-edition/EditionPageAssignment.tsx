@@ -149,7 +149,7 @@ export const EditionPageAssignment: React.FC<EditionPageAssignmentProps> = ({
   }
   if (pagesQuery.isError) {
     return (
-      <div className='flex items-center justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800'>
+      <div className='flex items-center justify-between gap-3 rounded-lg border border-studio-danger/30 bg-studio-danger-soft px-3 py-2 text-xs text-studio-danger'>
         <span>{t('translationEdition.pages.loadError')}</span>
         <Button size='sm' variant='secondary' onClick={() => void pagesQuery.refetch()}>
           {t('translationEdition.pages.retry')}
@@ -252,10 +252,10 @@ export const EditionPageAssignment: React.FC<EditionPageAssignmentProps> = ({
                 className={cn(
                   'flex w-full flex-col gap-1 rounded-lg border bg-studio-paper-pure px-2.5 py-2 text-left text-xs',
                   isSelected
-                    ? 'border-orange-500 ring-2 ring-orange-500/30'
+                    ? 'border-studio-accent ring-2 ring-studio-accent'
                     : 'border-studio-line-soft/80',
                   canAssign && !locked && 'cursor-pointer hover:border-studio-accent-border',
-                  locked && 'bg-studio-paper-warm',
+                  locked && 'bg-studio-hover',
                 )}
               >
                 <span className='flex items-center justify-between gap-1'>
@@ -263,7 +263,7 @@ export const EditionPageAssignment: React.FC<EditionPageAssignmentProps> = ({
                     {t('translationEdition.pages.pageLabel', { n: p.pageNumber })}
                   </span>
                   {locked && (
-                    <Lock className='h-3.5 w-3.5 text-studio-ink-faint' aria-hidden='true' />
+                    <Lock className='h-3.5 w-3.5 text-studio-ink-subtle' aria-hidden='true' />
                   )}
                 </span>
                 <span className='truncate text-studio-ink-muted'>
@@ -286,7 +286,7 @@ export const EditionPageAssignment: React.FC<EditionPageAssignmentProps> = ({
 
       {canAssign && selected.size > 0 && (
         <div
-          className='flex flex-wrap items-center gap-2 rounded-lg border border-orange-200 bg-studio-accent-soft px-3 py-2'
+          className='flex flex-wrap items-center gap-2 rounded-lg border border-studio-accent-border bg-studio-accent-soft px-3 py-2'
           data-testid='edition-page-assign-bar'
         >
           <span className='text-xs font-semibold text-studio-ink'>
@@ -329,7 +329,7 @@ export const EditionPageAssignment: React.FC<EditionPageAssignmentProps> = ({
         </div>
       )}
       {membersQuery.isError && canAssign && (
-        <p className='text-xs text-rose-700'>{t('translationEdition.pages.membersError')}</p>
+        <p className='text-xs text-studio-danger'>{t('translationEdition.pages.membersError')}</p>
       )}
     </section>
   );

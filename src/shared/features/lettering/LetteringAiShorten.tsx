@@ -163,7 +163,7 @@ export const LetteringAiShorten: React.FC<LetteringAiShortenProps> = ({
       {aiError && (
         <div
           role='alert'
-          className='rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs text-rose-800'
+          className='rounded-lg border border-studio-danger/30 bg-studio-danger-soft px-2.5 py-1.5 text-xs text-studio-danger'
         >
           {aiError}
         </div>

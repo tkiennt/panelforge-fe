@@ -18,10 +18,10 @@ export const StageGateMarker: React.FC<StageGateMarkerProps> = ({
 }) => {
   const tone =
     total > 0 && approved >= total
-      ? 'text-emerald-700 dark:text-emerald-300'
+      ? 'text-studio-success'
       : waiting > 0
-        ? 'text-amber-700 dark:text-amber-300'
-        : 'text-studio-ink-subtle dark:text-stone-400';
+        ? 'text-studio-warning'
+        : 'text-studio-ink-subtle';
   return (
     <div
       className={cn('flex items-center gap-2 py-0.5 text-xs', tone)}

@@ -54,7 +54,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
       } ${className}`}
     >
       <div className='flex items-center gap-1 px-1.5 text-studio-ink-muted'>
-        <Globe className='w-3.5 h-3.5 text-orange-600 shrink-0' />
+        <Globe className='w-3.5 h-3.5 text-studio-accent-text shrink-0' />
         <span className='text-xs font-medium font-mono text-studio-ink-subtle whitespace-nowrap hidden sm:inline'>
           {t('production.lettering.languageLabel', 'Ngôn ngữ')}:
         </span>
@@ -76,7 +76,7 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
               title={`${fullName} (${lang.toUpperCase()})`}
               className={`relative flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
                 isActive
-                  ? 'bg-stone-900 text-white font-bold shadow-xs'
+                  ? 'bg-studio-ink text-studio-paper-pure font-bold shadow-xs'
                   : 'text-studio-ink-muted hover:bg-studio-track hover:text-studio-ink'
               } ${isSmall ? 'text-xs' : 'text-sm'}`}
             >
@@ -89,7 +89,9 @@ export const LanguageSelector: React.FC<LanguageSelectorProps> = ({
                     '{count} bóng thoại chưa dịch',
                   )}
                   className={`inline-flex items-center justify-center px-1 py-0.2 rounded-full text-xs font-bold leading-none ${
-                    isActive ? 'bg-amber-400 text-stone-950' : 'bg-amber-200 text-amber-900'
+                    isActive
+                      ? 'bg-studio-warning text-stone-950'
+                      : 'bg-amber-200 text-studio-warning'
                   }`}
                 >
                   {count}

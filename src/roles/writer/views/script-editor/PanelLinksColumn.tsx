@@ -58,7 +58,7 @@ interface Props {
 export function BeatRow({ beat, context }: { beat: StoryboardBeat; context?: StoryWriteContext }) {
   const { t } = useTranslation();
   return (
-    <div className='rounded-xl border border-studio-line bg-studio-paper-warm p-3'>
+    <div className='rounded-xl border border-studio-line bg-studio-hover p-3'>
       <p className='flex items-center gap-2 text-xs font-medium text-studio-ink-muted'>
         <MilestoneChip
           item={{
@@ -223,9 +223,7 @@ function LineTools({
 
   return (
     <div className='space-y-3'>
-      <p className='rounded-lg bg-studio-paper-warm px-3 py-2 text-sm text-studio-ink'>
-        {line.text}
-      </p>
+      <p className='rounded-lg bg-studio-hover px-3 py-2 text-sm text-studio-ink'>{line.text}</p>
       <Field
         label={t('writer.panelMode.excerpt')}
         hint={t('writer.panelMode.excerptHint')}

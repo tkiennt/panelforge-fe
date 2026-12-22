@@ -379,7 +379,7 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
                   translationReadOnly
                 }
                 title={!canAutoTranslate ? unsupportedPairTooltip : undefined}
-                className='inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-white bg-studio-accent hover:bg-orange-700 disabled:bg-studio-line-control disabled:text-studio-ink-subtle rounded-lg transition-colors cursor-pointer disabled:cursor-not-allowed shadow-2xs'
+                className='inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-white bg-studio-accent hover:bg-studio-action-hover disabled:bg-studio-line-control disabled:text-studio-ink-subtle rounded-lg transition-colors cursor-pointer disabled:cursor-not-allowed shadow-2xs'
               >
                 {isBatchTranslating ? (
                   <>
@@ -413,7 +413,7 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
             {batchError && (
               <p
                 data-testid='lettering-batch-translate-error'
-                className='text-xs text-red-600 bg-red-50 p-1.5 rounded border border-red-200'
+                className='text-xs text-studio-danger bg-studio-danger-soft p-1.5 rounded border border-studio-danger/40'
               >
                 {batchError}
               </p>
@@ -697,7 +697,7 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
                           {lineError[line.id] && (
                             <span
                               data-testid={`lettering-translate-error-${line.id}`}
-                              className='text-xs text-red-600 font-medium truncate'
+                              className='text-xs text-studio-danger font-medium truncate'
                             >
                               {lineError[line.id]}
                             </span>
@@ -763,7 +763,7 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
                               title={
                                 !targetElement ? t('lettering.translate.needBalloon') : undefined
                               }
-                              className='inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-white bg-studio-accent hover:bg-orange-700 disabled:bg-studio-line-control disabled:text-studio-ink-subtle rounded-md transition-colors cursor-pointer disabled:cursor-not-allowed shadow-2xs'
+                              className='inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-white bg-studio-accent hover:bg-studio-action-hover disabled:bg-studio-line-control disabled:text-studio-ink-subtle rounded-md transition-colors cursor-pointer disabled:cursor-not-allowed shadow-2xs'
                             >
                               {isApplyingLine[line.id] ? (
                                 <>
@@ -795,7 +795,7 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
                           {lineError[line.id] && (
                             <p
                               data-testid={`lettering-apply-error-${line.id}`}
-                              className='text-xs text-red-600'
+                              className='text-xs text-studio-danger'
                             >
                               {lineError[line.id]}
                             </p>

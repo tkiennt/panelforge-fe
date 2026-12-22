@@ -33,7 +33,7 @@ export const SpecFieldsEditor: React.FC<SpecFieldsEditorProps> = ({
         return (
           <fieldset
             key={group.key}
-            className='p-3 bg-studio-paper-warm border border-studio-line-soft rounded-xl space-y-2'
+            className='p-3 bg-studio-hover border border-studio-line-soft rounded-xl space-y-2'
           >
             <legend className='px-1 text-xs font-semibold uppercase tracking-wider text-studio-ink-subtle'>
               {getGroupTitle(group.key, t)}
@@ -61,7 +61,7 @@ export const SpecFieldsEditor: React.FC<SpecFieldsEditorProps> = ({
                         value={value}
                         placeholder={getFieldPlaceholder(field, t)}
                         onChange={(e) => onChange?.(field.key, e.target.value)}
-                        className='w-full min-h-44 max-h-96 px-3 py-2 bg-studio-paper-pure border border-studio-line rounded-lg text-sm leading-relaxed text-studio-ink focus:outline-none focus:border-orange-500 resize-y [field-sizing:content]'
+                        className='w-full min-h-44 max-h-96 px-3 py-2 bg-studio-paper-pure border border-studio-line rounded-lg text-sm leading-relaxed text-studio-ink focus:outline-none focus:border-studio-accent resize-y [field-sizing:content]'
                       />
                     ) : (
                       <input
@@ -70,7 +70,7 @@ export const SpecFieldsEditor: React.FC<SpecFieldsEditorProps> = ({
                         value={value}
                         placeholder={getFieldPlaceholder(field, t)}
                         onChange={(e) => onChange?.(field.key, e.target.value)}
-                        className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line rounded-lg text-sm text-studio-ink focus:outline-none focus:border-orange-500'
+                        className='w-full px-3 py-1.5 bg-studio-paper-pure border border-studio-line rounded-lg text-sm text-studio-ink focus:outline-none focus:border-studio-accent'
                       />
                     )}
                   </div>

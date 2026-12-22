@@ -481,7 +481,7 @@ export const StudioMembersView: React.FC = () => {
               <th scope='col'>{t('producer.members.colSeries', 'Series')}</th>
               <th scope='col' className='w-[24%]'>
                 {t('producer.members.colWorkload', 'Khối lượng')}
-                <span className='ml-1.5 font-normal text-studio-ink-subtle dark:text-stone-500'>
+                <span className='ml-1.5 font-normal text-studio-ink-subtle'>
                   {t('producer.members.workloadTargetNote', { limit: OVERLOAD_THRESHOLD })}
                 </span>
               </th>
@@ -542,11 +542,11 @@ export const StudioMembersView: React.FC = () => {
                           size={28}
                         />
                         <div className='min-w-0'>
-                          <div className='font-semibold text-studio-ink dark:text-stone-100 truncate'>
+                          <div className='font-semibold text-studio-ink truncate'>
                             {member.fullName || member.email}
                           </div>
                           {member.email && member.fullName && (
-                            <div className='text-xs text-studio-ink-subtle dark:text-stone-400 truncate'>
+                            <div className='text-xs text-studio-ink-subtle truncate'>
                               {member.email}
                             </div>
                           )}
@@ -589,7 +589,7 @@ export const StudioMembersView: React.FC = () => {
                           {seriesNames.map((name) => (
                             <span
                               key={name}
-                              className='inline-block px-1.5 py-0.5 rounded text-xs font-medium bg-studio-hover dark:bg-stone-800 text-studio-ink-muted dark:text-stone-400'
+                              className='inline-block px-1.5 py-0.5 rounded text-xs font-medium bg-studio-hover text-studio-ink-muted'
                             >
                               {name}
                             </span>
@@ -611,9 +611,11 @@ export const StudioMembersView: React.FC = () => {
                               {
                                 value: wl.open - wl.overdue,
                                 className:
-                                  wl.open > OVERLOAD_THRESHOLD ? 'bg-amber-500' : 'bg-blue-500',
+                                  wl.open > OVERLOAD_THRESHOLD
+                                    ? 'bg-studio-warning'
+                                    : 'bg-studio-info',
                               },
-                              { value: wl.overdue, className: 'bg-rose-500' },
+                              { value: wl.overdue, className: 'bg-studio-danger' },
                             ]}
                             target={OVERLOAD_THRESHOLD}
                             max={workloadScale}

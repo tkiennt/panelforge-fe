@@ -48,14 +48,14 @@ export interface TaskBoardFiltersProps {
 
 const chipClass = (pressed: boolean) =>
   cn(
-    'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-orange-500',
+    'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs whitespace-nowrap transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-studio-accent',
     pressed
-      ? 'border-stone-800 bg-stone-900 font-semibold text-white dark:border-stone-200 dark:bg-stone-100 dark:text-stone-900'
-      : 'border-studio-line-soft font-medium text-studio-ink-muted hover:border-stone-400 dark:border-stone-700 dark:text-stone-400',
+      ? 'border-studio-ink bg-studio-ink font-semibold text-studio-paper-pure'
+      : 'border-studio-line-soft font-medium text-studio-ink-muted hover:border-studio-line-control',
   );
 
 const fieldClass =
-  'h-8 min-w-0 rounded-lg border border-studio-line-control bg-studio-paper-pure px-2 text-xs text-studio-ink focus-visible:border-orange-500 focus-visible:outline-2 focus-visible:outline-orange-500/40 disabled:cursor-not-allowed disabled:bg-studio-hover disabled:text-studio-ink-subtle';
+  'h-8 min-w-0 rounded-lg border border-studio-line-control bg-studio-paper-pure px-2 text-xs text-studio-ink focus-visible:border-studio-accent focus-visible:outline-2 focus-visible:outline-studio-accent disabled:cursor-not-allowed disabled:bg-studio-hover disabled:text-studio-ink-subtle';
 
 const FilterSelect: React.FC<{
   label: string;
@@ -69,7 +69,7 @@ const FilterSelect: React.FC<{
   const id = useId();
   return (
     <div className='flex min-w-0 flex-col gap-1'>
-      <label htmlFor={id} className='text-xs font-medium text-studio-ink-muted dark:text-stone-400'>
+      <label htmlFor={id} className='text-xs font-medium text-studio-ink-muted'>
         {label}
       </label>
       <select
@@ -121,7 +121,7 @@ export const TaskBoardFilters: React.FC<TaskBoardFiltersProps> = ({
       <div className='flex flex-wrap items-end gap-3'>
         {creator && (
           <div className='flex min-w-0 flex-col gap-1'>
-            <span className='text-xs font-medium text-studio-ink-muted dark:text-stone-400'>
+            <span className='text-xs font-medium text-studio-ink-muted'>
               {t('taskBoard.filters.who')}
             </span>
             <SegTabs
@@ -180,10 +180,7 @@ export const TaskBoardFilters: React.FC<TaskBoardFiltersProps> = ({
           onChange={(value) => onChange({ assignee: value })}
         />
         <div className='flex min-w-0 flex-col gap-1'>
-          <label
-            htmlFor={searchId}
-            className='text-xs font-medium text-studio-ink-muted dark:text-stone-400'
-          >
+          <label htmlFor={searchId} className='text-xs font-medium text-studio-ink-muted'>
             {t('taskBoard.filters.search')}
           </label>
           <SearchInput
@@ -215,7 +212,7 @@ export const TaskBoardFilters: React.FC<TaskBoardFiltersProps> = ({
           aria-label={t('taskBoard.filters.statusAria')}
           className='flex flex-wrap items-center gap-1.5'
         >
-          <span className='mr-1 text-xs font-medium text-studio-ink-muted dark:text-stone-400'>
+          <span className='mr-1 text-xs font-medium text-studio-ink-muted'>
             {t('taskBoard.filters.status')}
           </span>
           {STATUS_LANES.map((lane) => {

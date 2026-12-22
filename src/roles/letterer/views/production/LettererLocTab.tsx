@@ -280,7 +280,7 @@ const EditionCard: React.FC<EditionCardProps> = ({
                   <span className='min-w-0'>
                     <button
                       type='button'
-                      className='rounded px-1 py-0.5 font-semibold text-studio-ink underline decoration-stone-300 underline-offset-4 hover:text-studio-accent-text focus-visible:outline-studio-accent'
+                      className='rounded px-1 py-0.5 font-semibold text-studio-ink underline decoration-studio-line underline-offset-4 hover:text-studio-accent-text focus-visible:outline-studio-accent'
                       onClick={() => navigate(deskUrl(p.pageNumber))}
                     >
                       {t(

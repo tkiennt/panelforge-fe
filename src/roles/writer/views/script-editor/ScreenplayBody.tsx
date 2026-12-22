@@ -128,7 +128,7 @@ export function ScreenplayBody({
 
   return (
     <div
-      className={`flex-1 flex-col overflow-hidden min-w-0 bg-studio-paper-warm ${hidden ? 'hidden' : 'flex'}`}
+      className={`flex-1 flex-col overflow-hidden min-w-0 bg-studio-hover ${hidden ? 'hidden' : 'flex'}`}
     >
       {isReviewRole && pushedVersion ? (
         <main className='min-h-0 min-w-0 flex-1 overflow-y-auto'>
@@ -212,7 +212,7 @@ export function ScreenplayBody({
                   <div
                     role='alert'
                     data-testid='copilot-ai-error'
-                    className='flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800'
+                    className='flex flex-wrap items-center justify-between gap-2 rounded-xl border border-studio-danger/30 bg-studio-danger-soft px-3 py-2 text-xs text-studio-danger'
                   >
                     <span className='min-w-0 flex-1'>{lineCopilotErrors[activeCopilotLineId]}</span>
                     {lineCopilotRerunable[activeCopilotLineId] &&
@@ -228,7 +228,7 @@ export function ScreenplayBody({
                             decidingLineId === activeCopilotLineId
                           }
                           onClick={() => void handleRerunLineCopilot(activeCopilotLineId)}
-                          className='shrink-0 inline-flex items-center gap-1 rounded-lg border border-rose-300 bg-white px-2.5 py-1 text-xs font-semibold text-rose-800 hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50'
+                          className='shrink-0 inline-flex items-center gap-1 rounded-lg border border-studio-danger/30 bg-white px-2.5 py-1 text-xs font-semibold text-studio-danger hover:bg-studio-danger-soft disabled:cursor-not-allowed disabled:opacity-50'
                         >
                           <Sparkles className='h-3 w-3' aria-hidden='true' />
                           {t('features.aiAgents.assist.rerunAi', 'Chạy lại AI')}
@@ -271,12 +271,12 @@ export function ScreenplayBody({
                 title={autosaveStatus.kind === 'error' ? autosaveStatus.message : undefined}
                 className={`min-w-0 max-w-56 truncate text-xs font-medium ${
                   autosaveStatus.kind === 'error'
-                    ? 'text-rose-700'
+                    ? 'text-studio-danger'
                     : autosaveStatus.kind === 'conflict'
-                      ? 'text-amber-700'
+                      ? 'text-studio-warning'
                       : autosaveStatus.kind === 'saving' || autosaveStatus.kind === 'pending'
                         ? 'text-studio-ink-muted'
-                        : 'text-emerald-700'
+                        : 'text-studio-success'
                 }`}
               >
                 {autosaveStatus.kind === 'saving'

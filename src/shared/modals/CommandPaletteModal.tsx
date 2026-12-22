@@ -288,7 +288,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
     >
       <div className='space-y-3'>
         {/* Search Input Bar */}
-        <div className='px-3.5 py-2.5 rounded-xl border border-studio-line bg-studio-paper-warm flex items-center gap-3'>
+        <div className='px-3.5 py-2.5 rounded-xl border border-studio-line bg-studio-hover flex items-center gap-3'>
           <Search className='w-5 h-5 text-studio-ink-subtle shrink-0' />
           <input
             type='text'
@@ -349,7 +349,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                         </div>
                       </div>
                       {isDisabled ? (
-                        <span className='text-xs text-studio-ink-faint shrink-0 ml-2'>
+                        <span className='text-xs text-studio-ink-subtle shrink-0 ml-2'>
                           {t('common.modals.commandPalette.needSeries')}
                         </span>
                       ) : (

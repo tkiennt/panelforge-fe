@@ -71,38 +71,38 @@ const TONE_CLASSES: Record<
     text: 'text-violet-700',
   },
   human: {
-    dot: 'bg-emerald-500 ring-emerald-200',
-    badge: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    text: 'text-emerald-700',
+    dot: 'bg-studio-success ring-studio-success/30',
+    badge: 'bg-studio-mint-soft text-studio-success border-studio-success/40',
+    text: 'text-studio-success',
   },
   error: {
-    dot: 'bg-rose-500 ring-rose-200',
-    badge: 'bg-rose-50 text-rose-700 border-rose-200',
-    text: 'text-rose-700',
+    dot: 'bg-studio-danger ring-studio-danger/40',
+    badge: 'bg-studio-danger-soft text-studio-danger border-studio-danger/30',
+    text: 'text-studio-danger',
   },
   approval: {
-    dot: 'bg-amber-500 ring-amber-200',
-    badge: 'bg-amber-50 text-amber-700 border-amber-200',
-    text: 'text-amber-700',
+    dot: 'bg-studio-warning ring-studio-warning-line',
+    badge: 'bg-studio-warning-soft text-studio-warning border-studio-warning-line',
+    text: 'text-studio-warning',
   },
 };
 
 const RUN_STATUS_STYLE: Record<string, string> = {
-  Completed: 'text-emerald-700 bg-emerald-50 border-emerald-200',
-  Failed: 'text-rose-700 bg-rose-50 border-rose-200',
-  Interrupted: 'text-rose-700 bg-rose-50 border-rose-200',
-  Running: 'text-indigo-700 bg-indigo-50 border-indigo-200 animate-pulse',
-  Queued: 'text-stone-700 bg-stone-50 border-stone-200',
+  Completed: 'text-studio-success bg-studio-mint-soft border-studio-success/40',
+  Failed: 'text-studio-danger bg-studio-danger-soft border-studio-danger/30',
+  Interrupted: 'text-studio-danger bg-studio-danger-soft border-studio-danger/30',
+  Running: 'text-studio-info bg-studio-info/10 border-studio-info/30 animate-pulse',
+  Queued: 'text-studio-ink bg-studio-hover border-studio-line-soft',
 };
 
 const KIND_ROLE_LABEL: Record<string, { role: string; color: string }> = {
   Script: {
     role: 'Writer',
-    color: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    color: 'bg-studio-mint-soft text-studio-success border-studio-success/40',
   },
   Layout: {
     role: 'Artist / Storyboard',
-    color: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+    color: 'bg-studio-info/10 text-studio-info border-studio-info/30',
   },
   ImagePrompt: {
     role: 'Artist / AI',
@@ -110,15 +110,15 @@ const KIND_ROLE_LABEL: Record<string, { role: string; color: string }> = {
   },
   Artwork: {
     role: 'Artist',
-    color: 'bg-studio-accent-soft text-orange-700 border-orange-200',
+    color: 'bg-studio-accent-soft text-studio-accent-text border-studio-accent-border',
   },
   Lettering: {
     role: 'Letterer',
-    color: 'bg-sky-50 text-sky-700 border-sky-200',
+    color: 'bg-studio-info/10 text-studio-info border-studio-info/30',
   },
   Review: {
     role: 'Editor',
-    color: 'bg-amber-50 text-amber-800 border-amber-200',
+    color: 'bg-studio-warning-soft text-studio-warning border-studio-warning-line',
   },
 };
 
@@ -133,8 +133,8 @@ function formatAuthor(val?: unknown): string {
 
 const Loading: React.FC<{ text: string }> = ({ text }) => (
   <div className='py-16 flex flex-col items-center justify-center text-xs text-studio-ink-subtle gap-3'>
-    <div className='w-10 h-10 rounded-2xl bg-studio-accent-soft border border-orange-200 flex items-center justify-center'>
-      <Spinner size='md' tone='current' className='text-orange-600' />
+    <div className='w-10 h-10 rounded-2xl bg-studio-accent-soft border border-studio-accent-border flex items-center justify-center'>
+      <Spinner size='md' tone='current' className='text-studio-accent-text' />
     </div>
     <span className='font-medium'>{text}</span>
   </div>
@@ -309,7 +309,7 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
         {/* Header */}
         <div className='px-5 py-4 bg-gradient-to-r from-[#FAF8F5] via-[#FFFDF9] to-[#FAF8F5] border-b border-studio-line-soft flex items-center justify-between'>
           <div className='flex items-center gap-3'>
-            <div className='w-9 h-9 rounded-xl bg-orange-100/80 text-orange-700 border border-orange-200 flex items-center justify-center shadow-xs'>
+            <div className='w-9 h-9 rounded-xl bg-studio-accent-soft text-studio-accent-text border border-studio-accent-border flex items-center justify-center shadow-xs'>
               <GitBranch className='w-4.5 h-4.5' />
             </div>
             <div>
@@ -330,7 +330,7 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
             type='button'
             onClick={onClose}
             aria-label={t('provenance.closeLabel')}
-            className='w-8 h-8 rounded-xl hover:bg-studio-hover text-studio-ink-faint hover:text-studio-ink-muted transition-colors flex items-center justify-center cursor-pointer'
+            className='w-8 h-8 rounded-xl hover:bg-studio-hover text-studio-ink-subtle hover:text-studio-ink-muted transition-colors flex items-center justify-center cursor-pointer'
           >
             <X className='w-4 h-4' />
           </button>
@@ -339,7 +339,7 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
         {/* Tab Navigation */}
         <div
           role='tablist'
-          className='px-5 pt-2.5 flex gap-2 border-b border-studio-line-soft bg-studio-paper-warm/40'
+          className='px-5 pt-2.5 flex gap-2 border-b border-studio-line-soft bg-studio-hover'
         >
           {tabs.map((tabItem) => {
             const isActive = tab === tabItem.key;
@@ -352,16 +352,14 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                 onClick={() => setTab(tabItem.key)}
                 className={`inline-flex items-center gap-2 px-3.5 py-2 text-xs font-semibold rounded-t-xl border-b-2 transition-all cursor-pointer ${
                   isActive
-                    ? 'border-orange-500 text-orange-700 bg-studio-paper-pure shadow-2xs'
+                    ? 'border-studio-accent text-studio-accent-text bg-studio-paper-pure shadow-2xs'
                     : 'border-transparent text-studio-ink-subtle hover:text-studio-ink hover:bg-studio-paper-pure/60'
                 }`}
               >
                 {tabItem.icon}
                 <span>{tabItem.label}</span>
                 {tabItem.badgeCount !== undefined && tabItem.badgeCount > 0 && (
-                  <CountChip className='font-mono'>
-                    {tabItem.badgeCount}
-                  </CountChip>
+                  <CountChip className='font-mono'>{tabItem.badgeCount}</CountChip>
                 )}
               </button>
             );
@@ -388,8 +386,8 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                         onClick={() => setSelectedSnap(s.id)}
                         className={`w-full text-left p-3 rounded-xl border text-xs transition-all cursor-pointer shadow-soft-xs ${
                           selectedSnap === s.id
-                            ? 'border-orange-400 bg-studio-accent-soft/60 ring-2 ring-orange-200/50'
-                            : 'border-studio-line-soft bg-studio-paper-warm hover:border-studio-line hover:bg-studio-paper-pure'
+                            ? 'border-studio-accent-border bg-studio-accent-soft/60 ring-2 ring-studio-accent-border'
+                            : 'border-studio-line-soft bg-studio-hover hover:border-studio-line hover:bg-studio-paper-pure'
                         }`}
                       >
                         <div className='flex items-center justify-between gap-1'>
@@ -397,17 +395,17 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                             {t('provenance.snapshots.itemTitle', { number: s.snapshotNumber })}
                           </span>
                           {s.isLatest && (
-                            <span className='text-xs font-semibold text-emerald-700 dark:text-emerald-400'>
+                            <span className='text-xs font-semibold text-studio-success'>
                               {t('provenance.snapshots.latestBadge')}
                             </span>
                           )}
                         </div>
                         <div className='text-xs text-studio-ink-subtle mt-1 flex items-center gap-1.5'>
-                          <Clock className='w-3 h-3 text-studio-ink-faint' />
+                          <Clock className='w-3 h-3 text-studio-ink-subtle' />
                           <span>{formatDateTime(s.createdAt)}</span>
                         </div>
                         <div className='text-xs text-studio-ink-muted font-medium mt-0.5 flex items-center gap-1.5'>
-                          <User className='w-3 h-3 text-studio-ink-faint' />
+                          <User className='w-3 h-3 text-studio-ink-subtle' />
                           <span>{s.createdByName || 'Producer'}</span>
                         </div>
                       </button>
@@ -425,14 +423,14 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                       <div
                         className={`flex items-center gap-2.5 p-3 rounded-xl border text-xs font-semibold shadow-soft-xs ${
                           snapDetail.hashVerified
-                            ? 'bg-emerald-50/80 border-emerald-200 text-emerald-800'
-                            : 'bg-rose-50/80 border-rose-200 text-rose-800'
+                            ? 'bg-studio-mint-soft border-studio-success/40 text-studio-success'
+                            : 'bg-studio-danger-soft border-studio-danger/30 text-studio-danger'
                         }`}
                       >
                         {snapDetail.hashVerified ? (
-                          <ShieldCheck className='w-4.5 h-4.5 shrink-0 text-emerald-600' />
+                          <ShieldCheck className='w-4.5 h-4.5 shrink-0 text-studio-success' />
                         ) : (
-                          <AlertTriangle className='w-4.5 h-4.5 shrink-0 text-rose-600' />
+                          <AlertTriangle className='w-4.5 h-4.5 shrink-0 text-studio-danger' />
                         )}
                         <span>
                           {snapDetail.hashVerified
@@ -441,9 +439,9 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                         </span>
                       </div>
 
-                      <div className='grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-3.5 rounded-xl border border-studio-line-soft bg-studio-paper-warm'>
+                      <div className='grid grid-cols-2 sm:grid-cols-4 gap-2.5 p-3.5 rounded-xl border border-studio-line-soft bg-studio-hover'>
                         <div>
-                          <span className='text-xs uppercase font-bold text-studio-ink-faint tracking-wider'>
+                          <span className='text-xs uppercase font-bold text-studio-ink-subtle tracking-wider'>
                             {t('provenance.snapshots.versionLabel')}
                           </span>
                           <p className='text-xs font-bold text-studio-ink mt-0.5'>
@@ -451,7 +449,7 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                           </p>
                         </div>
                         <div>
-                          <span className='text-xs uppercase font-bold text-studio-ink-faint tracking-wider'>
+                          <span className='text-xs uppercase font-bold text-studio-ink-subtle tracking-wider'>
                             {t('provenance.snapshots.hashManifestLabel')}
                           </span>
                           <p className='text-xs font-mono font-bold text-studio-ink mt-0.5'>
@@ -459,7 +457,7 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                           </p>
                         </div>
                         <div>
-                          <span className='text-xs uppercase font-bold text-studio-ink-faint tracking-wider'>
+                          <span className='text-xs uppercase font-bold text-studio-ink-subtle tracking-wider'>
                             {t('provenance.snapshots.scriptRevisionsLabel')}
                           </span>
                           <p className='text-xs font-bold text-studio-ink mt-0.5'>
@@ -469,7 +467,7 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                           </p>
                         </div>
                         <div>
-                          <span className='text-xs uppercase font-bold text-studio-ink-faint tracking-wider'>
+                          <span className='text-xs uppercase font-bold text-studio-ink-subtle tracking-wider'>
                             {t('provenance.snapshots.effectiveBibleLabel')}
                           </span>
                           <p className='text-xs font-bold text-studio-ink mt-0.5'>
@@ -482,7 +480,7 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
 
                       <div className='border border-studio-line-soft rounded-xl overflow-hidden bg-studio-paper-pure shadow-soft-xs'>
                         <table className='w-full text-xs'>
-                          <thead className='bg-studio-paper-warm border-b border-studio-line-soft text-studio-ink-muted'>
+                          <thead className='bg-studio-hover border-b border-studio-line-soft text-studio-ink-muted'>
                             <tr>
                               <th className='text-left px-3 py-2.5 font-semibold'>
                                 {t('provenance.snapshots.colPage')}
@@ -497,7 +495,7 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                           </thead>
                           <tbody className='divide-y divide-studio-line-soft'>
                             {snapDetail.manifest.pages.map((p) => (
-                              <tr key={p.pageId} className='hover:bg-studio-paper-warm/50'>
+                              <tr key={p.pageId} className='hover:bg-studio-hover'>
                                 <td className='px-3 py-2.5 font-bold text-studio-ink'>
                                   {t('provenance.snapshots.pageNumber', { number: p.pageNumber })}
                                 </td>
@@ -507,7 +505,7 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                                       {shortHash(p.artworkSha256, 16)}
                                     </span>
                                   ) : (
-                                    <span className='text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200'>
+                                    <span className='text-studio-warning bg-studio-warning-soft px-1.5 py-0.5 rounded border border-studio-warning-line'>
                                       {t('provenance.snapshots.noFullPageArt')}
                                     </span>
                                   )}
@@ -532,7 +530,7 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
           {tab === 'provenance' && (
             <div className='space-y-4'>
               {/* Scope & Role Context Explanation */}
-              <div className='flex items-center justify-between gap-3 flex-wrap bg-studio-paper-warm/70 p-3 rounded-xl border border-studio-line-soft'>
+              <div className='flex items-center justify-between gap-3 flex-wrap bg-studio-hover p-3 rounded-xl border border-studio-line-soft'>
                 <div className='flex items-center gap-2 text-xs'>
                   <span className='font-semibold text-studio-ink-muted'>
                     {t('provenance.report.scopeLabel')}
@@ -564,8 +562,8 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                       onClick={() => setKindFilter(f.key)}
                       className={`px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer border ${
                         kindFilter === f.key
-                          ? 'bg-studio-accent-soft border-studio-accent-border text-orange-800 shadow-2xs'
-                          : 'bg-studio-paper-pure border-studio-line-soft text-studio-ink-muted hover:bg-studio-paper-warm'
+                          ? 'bg-studio-accent-soft border-studio-accent-border text-studio-accent-text shadow-2xs'
+                          : 'bg-studio-paper-pure border-studio-line-soft text-studio-ink-muted hover:bg-studio-hover'
                       }`}
                     >
                       {f.label}
@@ -578,8 +576,8 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
               {report &&
                 allRevisions.length > 0 &&
                 allRevisions.every((r) => String(detail(r, 'kind')) === 'Script') && (
-                  <div className='flex items-start gap-2.5 p-3 rounded-xl bg-amber-50/80 border border-amber-200/80 text-amber-900 text-xs shadow-soft-xs'>
-                    <Info className='w-4 h-4 text-amber-600 shrink-0 mt-0.5' />
+                  <div className='flex items-start gap-2.5 p-3 rounded-xl bg-studio-warning-soft border border-studio-warning-line text-studio-warning text-xs shadow-soft-xs'>
+                    <Info className='w-4 h-4 text-studio-warning shrink-0 mt-0.5' />
                     <div>
                       <span className='font-bold'>{t('provenance.report.stageBannerTitle')}</span>{' '}
                       {t('provenance.report.stageBannerPart1')}{' '}
@@ -612,14 +610,14 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                       {
                         label: t('provenance.report.kpi.acceptedSuggestions'),
                         value: `${report.stats.acceptedSuggestions}/${report.stats.totalSuggestions}`,
-                        icon: <CheckCircle2 className='w-4 h-4 text-emerald-600' />,
-                        bg: 'bg-emerald-50/70 border-emerald-200/70',
+                        icon: <CheckCircle2 className='w-4 h-4 text-studio-success' />,
+                        bg: 'bg-studio-mint-soft border-studio-success/40',
                       },
                       {
                         label: t('provenance.report.kpi.modifiedByHuman'),
                         value: report.stats.modifiedByHumanDecisions,
-                        icon: <UserCheck className='w-4 h-4 text-blue-600' />,
-                        bg: 'bg-blue-50/70 border-blue-200/70',
+                        icon: <UserCheck className='w-4 h-4 text-studio-info' />,
+                        bg: 'bg-studio-info/10 border-studio-info/30',
                       },
                       {
                         label: t('provenance.report.kpi.contentRevisions'),
@@ -627,34 +625,34 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                           ai: report.stats.aiOriginatedRevisions,
                           manual: report.stats.manualRevisions,
                         }),
-                        icon: <Layers className='w-4 h-4 text-indigo-600' />,
-                        bg: 'bg-indigo-50/70 border-indigo-200/70',
+                        icon: <Layers className='w-4 h-4 text-studio-info' />,
+                        bg: 'bg-studio-info/10 border-studio-info/30/70',
                       },
                       {
                         label: t('provenance.report.kpi.rejectedSuggestions'),
                         value: report.stats.rejectedSuggestions,
-                        icon: <XCircle className='w-4 h-4 text-rose-600' />,
-                        bg: 'bg-rose-50/70 border-rose-200/70',
+                        icon: <XCircle className='w-4 h-4 text-studio-danger' />,
+                        bg: 'bg-studio-danger-soft border-studio-danger/30',
                       },
                       {
                         label: t('provenance.report.kpi.pendingSuggestions'),
                         value: report.stats.pendingSuggestions,
-                        icon: <Clock className='w-4 h-4 text-amber-600' />,
-                        bg: 'bg-amber-50/70 border-amber-200/70',
+                        icon: <Clock className='w-4 h-4 text-studio-warning' />,
+                        bg: 'bg-studio-warning-soft border-studio-warning-line',
                       },
                       {
                         label: t('provenance.report.kpi.approvedSnapshots'),
                         value: report.stats.totalSnapshots,
-                        icon: <ShieldCheck className='w-4 h-4 text-amber-600' />,
-                        bg: 'bg-amber-50/70 border-amber-200/70',
+                        icon: <ShieldCheck className='w-4 h-4 text-studio-warning' />,
+                        bg: 'bg-studio-warning-soft border-studio-warning-line',
                       },
                       {
                         label: t('provenance.report.kpi.aiTokensUsed'),
                         value: (
                           report.stats.totalPromptTokens + report.stats.totalCompletionTokens
                         ).toLocaleString(lang === 'en' ? 'en-US' : 'vi-VN'),
-                        icon: <Sparkles className='w-4 h-4 text-sky-600' />,
-                        bg: 'bg-sky-50/70 border-sky-200/70',
+                        icon: <Sparkles className='w-4 h-4 text-studio-info' />,
+                        bg: 'bg-studio-info/10 border-studio-info/30/70',
                       },
                     ].map((stat, i) => (
                       <div
@@ -676,7 +674,7 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                   <section className='p-4 rounded-xl border border-studio-line-soft bg-studio-paper-pure space-y-3 shadow-soft-xs'>
                     <div className='flex items-center justify-between gap-2 flex-wrap border-b border-studio-line-soft pb-3'>
                       <div className='flex items-center gap-2'>
-                        <div className='w-6 h-6 rounded-lg bg-orange-100 text-orange-700 flex items-center justify-center font-bold text-xs'>
+                        <div className='w-6 h-6 rounded-lg bg-studio-accent-soft text-studio-accent-text flex items-center justify-center font-bold text-xs'>
                           <Search className='w-3.5 h-3.5' />
                         </div>
                         <h4 className='text-xs font-bold text-studio-ink'>
@@ -708,13 +706,13 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                     </div>
 
                     {!trace ? (
-                      <p className='text-xs text-studio-ink-faint py-3 text-center'>
+                      <p className='text-xs text-studio-ink-subtle py-3 text-center'>
                         {t('provenance.report.noRevisionsInScope')}
                       </p>
                     ) : (
                       <div className='space-y-3 pt-1'>
                         {/* Status Bar of selected Revision */}
-                        <div className='flex items-center justify-between gap-2 flex-wrap bg-studio-paper-warm p-2.5 rounded-xl border border-studio-line-soft'>
+                        <div className='flex items-center justify-between gap-2 flex-wrap bg-studio-hover p-2.5 rounded-xl border border-studio-line-soft'>
                           <div className='flex items-center gap-2'>
                             {trace.origin === 'AI' ? (
                               <Badge tone='ai' size='sm'>
@@ -732,7 +730,7 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                             </span>
                           </div>
                           <div className='flex items-center gap-1 text-xs text-studio-ink-subtle font-mono'>
-                            <Clock className='w-3 h-3 text-studio-ink-faint' />
+                            <Clock className='w-3 h-3 text-studio-ink-subtle' />
                             <span>{formatDateTime(trace.revision.timestamp)}</span>
                           </div>
                         </div>
@@ -741,7 +739,7 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                         <div className='grid grid-cols-1 md:grid-cols-2 gap-3 text-xs'>
                           {/* Left Column: AI Genesis */}
                           <div className='p-3 rounded-xl border border-studio-line-soft bg-[#FCFBF9] space-y-2'>
-                            <span className='text-xs uppercase font-bold text-studio-ink-faint tracking-wider flex items-center gap-1'>
+                            <span className='text-xs uppercase font-bold text-studio-ink-subtle tracking-wider flex items-center gap-1'>
                               <Bot className='w-3 h-3' /> {t('provenance.report.aiGenesisTitle')}
                             </span>
                             {trace.run ? (
@@ -784,7 +782,7 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                                 )}
                               </div>
                             ) : (
-                              <p className='text-xs text-studio-ink-faint italic'>
+                              <p className='text-xs text-studio-ink-subtle italic'>
                                 {t('provenance.report.manualRevisionNote')}
                               </p>
                             )}
@@ -792,7 +790,7 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
 
                           {/* Right Column: Human Review & Decision */}
                           <div className='p-3 rounded-xl border border-studio-line-soft bg-[#FCFBF9] space-y-2'>
-                            <span className='text-xs uppercase font-bold text-studio-ink-faint tracking-wider flex items-center gap-1'>
+                            <span className='text-xs uppercase font-bold text-studio-ink-subtle tracking-wider flex items-center gap-1'>
                               <UserCheck className='w-3 h-3' />{' '}
                               {t('provenance.report.reviewRightsTitle')}
                             </span>
@@ -811,7 +809,7 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                                     <span className='text-studio-ink-subtle'>
                                       {t('provenance.report.decisionLabel')}
                                     </span>
-                                    <span className='font-bold text-emerald-700'>
+                                    <span className='font-bold text-studio-success'>
                                       {str(detail(trace.decision, 'decision'))}
                                     </span>
                                   </div>
@@ -861,7 +859,7 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                                   <button
                                     type='button'
                                     onClick={() => setTraceId(trace.previousVersion!.id)}
-                                    className='text-xs font-bold text-orange-600 hover:text-orange-700 underline cursor-pointer truncate max-w-[180px]'
+                                    className='text-xs font-bold text-studio-accent-text hover:text-studio-accent-text underline cursor-pointer truncate max-w-[180px]'
                                     title={trace.previousVersion.summary}
                                   >
                                     {trace.previousVersion.summary}
@@ -874,7 +872,7 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                                 if (!prod) return null;
                                 return (
                                   <div className='pt-2 mt-2 border-t border-studio-line-soft/80 space-y-1.5'>
-                                    <span className='text-xs uppercase font-bold text-studio-ink-faint tracking-wider'>
+                                    <span className='text-xs uppercase font-bold text-studio-ink-subtle tracking-wider'>
                                       {t('provenance.report.executionDetailsTitle')}
                                     </span>
                                     {prod.stage != null && (
@@ -966,12 +964,12 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                   <section className='p-4 rounded-xl border border-studio-line-soft bg-studio-paper-pure space-y-3 shadow-soft-xs'>
                     <div className='flex items-center justify-between border-b border-studio-line-soft pb-2.5'>
                       <div className='flex items-center gap-2'>
-                        <Clock className='w-4 h-4 text-orange-600' />
+                        <Clock className='w-4 h-4 text-studio-accent-text' />
                         <h4 className='text-xs font-bold text-studio-ink'>
                           {t('provenance.report.timelineTitle')}
                         </h4>
                       </div>
-                      <span className='text-xs text-studio-ink-faint font-mono'>
+                      <span className='text-xs text-studio-ink-subtle font-mono'>
                         {t('provenance.report.eventsRecorded', { count: report.timeline.length })}
                       </span>
                     </div>
@@ -998,14 +996,14 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                               <span
                                 className={`absolute -left-[22px] top-1.5 w-3 h-3 rounded-full border-2 border-white ring-2 ${tone.dot}`}
                               />
-                              <div className='p-2.5 rounded-xl border border-studio-line-soft/80 bg-studio-paper-warm/60 hover:bg-studio-paper-pure hover:border-studio-line transition-colors shadow-2xs'>
+                              <div className='p-2.5 rounded-xl border border-studio-line-soft/80 bg-studio-hover hover:bg-studio-paper-pure hover:border-studio-line transition-colors shadow-2xs'>
                                 <div className='flex items-center justify-between gap-2 text-xs mb-1'>
                                   <span
                                     className={`font-bold px-2 py-0.5 rounded-full border ${tone.badge}`}
                                   >
                                     {EVENT_LABEL[ev.eventType] ?? ev.eventType}
                                   </span>
-                                  <span className='text-studio-ink-faint font-mono'>
+                                  <span className='text-studio-ink-subtle font-mono'>
                                     {formatDateTime(ev.timestamp)}
                                   </span>
                                 </div>
@@ -1016,7 +1014,7 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                                   <button
                                     type='button'
                                     onClick={() => toggleTimeline(i)}
-                                    className='mt-1 text-xs font-semibold text-orange-600 hover:text-orange-700 flex items-center gap-1 cursor-pointer'
+                                    className='mt-1 text-xs font-semibold text-studio-accent-text hover:text-studio-accent-text flex items-center gap-1 cursor-pointer'
                                   >
                                     {isExpanded ? (
                                       <>
@@ -1069,7 +1067,7 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                   return (
                     <div
                       key={r.id}
-                      className='p-4 rounded-2xl border border-studio-line-soft/90 bg-studio-paper-warm hover:bg-studio-paper-pure hover:border-studio-line transition-all space-y-2.5 shadow-soft-xs'
+                      className='p-4 rounded-2xl border border-studio-line-soft/90 bg-studio-hover hover:bg-studio-paper-pure hover:border-studio-line transition-all space-y-2.5 shadow-soft-xs'
                     >
                       <div className='flex items-center justify-between gap-2 flex-wrap'>
                         <div className='flex items-center gap-2 flex-wrap'>
@@ -1090,12 +1088,12 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                           </span>
                           <span className='text-xs text-studio-ink-subtle font-mono flex items-center gap-1'>
                             <span>{r.provider}</span>
-                            <span className='text-studio-ink-faint'>•</span>
+                            <span className='text-studio-ink-subtle'>•</span>
                             <span className='text-studio-ink-muted font-medium'>{r.model}</span>
                           </span>
                         </div>
-                        <span className='text-xs text-studio-ink-faint font-mono flex items-center gap-1'>
-                          <Clock className='w-3 h-3 text-studio-ink-faint' />
+                        <span className='text-xs text-studio-ink-subtle font-mono flex items-center gap-1'>
+                          <Clock className='w-3 h-3 text-studio-ink-subtle' />
                           <span>{formatDateTime(r.createdAt)}</span>
                         </span>
                       </div>
@@ -1109,7 +1107,7 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                           <button
                             type='button'
                             onClick={() => toggleRunExpand(r.id)}
-                            className='text-xs font-semibold text-orange-600 hover:text-orange-700 flex items-center gap-1 cursor-pointer transition-colors pt-1'
+                            className='text-xs font-semibold text-studio-accent-text hover:text-studio-accent-text flex items-center gap-1 cursor-pointer transition-colors pt-1'
                           >
                             {isExpanded ? (
                               <>
@@ -1134,16 +1132,20 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
                         <span>
                           {t('provenance.runs.stepsCount', { count: r.stepCount })} ·{' '}
                           {t('provenance.runs.suggestionsCount', { count: r.suggestionCount })} ·{' '}
-                          <span className='text-emerald-700'>
+                          <span className='text-studio-success'>
                             {t('provenance.runs.acceptedCount', { count: r.acceptedCount })}
                           </span>{' '}
                           ·{' '}
-                          <span className='text-rose-700'>
+                          <span className='text-studio-danger'>
                             {t('provenance.runs.rejectedCount', { count: r.rejectedCount })}
                           </span>
                         </span>
                         {r.errorCode && (
-                          <Badge tone='danger' size='sm' icon={<AlertTriangle aria-hidden='true' />}>
+                          <Badge
+                            tone='danger'
+                            size='sm'
+                            icon={<AlertTriangle aria-hidden='true' />}
+                          >
                             <span className='font-mono'>
                               {t('provenance.runs.errorCode', { code: r.errorCode })}
                             </span>
@@ -1162,7 +1164,7 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
           <button
             type='button'
             onClick={onClose}
-            className='px-5 py-2 bg-stone-900 hover:bg-black text-white text-xs font-semibold rounded-xl transition-all shadow-soft-xs cursor-pointer'
+            className='px-5 py-2 bg-studio-ink hover:opacity-90 text-studio-paper-pure text-xs font-semibold rounded-xl transition-all shadow-soft-xs cursor-pointer'
           >
             {t('provenance.closeLabel')}
           </button>

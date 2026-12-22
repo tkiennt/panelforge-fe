@@ -4,9 +4,9 @@ import { cn } from '@/lib/utils';
 import type { PageCommentDto, PageCommentStatus } from '@/services/pageComment.service';
 
 const PIN_COLOR_CLASS: Record<PageCommentStatus, string> = {
-  Open: 'bg-orange-500 text-white border-white',
+  Open: 'bg-studio-action text-studio-accent-ink hover:bg-studio-action-hover border-white',
   Resolved: 'bg-stone-500 text-white border-white',
-  ConvertedToRework: 'bg-rose-600 text-white border-white',
+  ConvertedToRework: 'bg-studio-danger text-studio-paper-pure border-white',
 };
 
 export interface PageCommentPinsProps {
@@ -58,7 +58,7 @@ export const PageCommentPins: React.FC<PageCommentPinsProps> = ({ comments, draf
           aria-hidden='true'
           data-testid='page-comment-pin-draft'
           style={{ left: `${draft.pinX * 100}%`, top: `${draft.pinY * 100}%` }}
-          className='absolute -translate-x-1/2 -translate-y-1/2 size-6 rounded-full border-2 border-white bg-orange-500/70 ring-4 ring-orange-300 shadow-md animate-pulse'
+          className='absolute -translate-x-1/2 -translate-y-1/2 size-6 rounded-full border-2 border-white bg-studio-accent ring-4 ring-studio-accent-border shadow-md animate-pulse'
         />
       )}
     </div>

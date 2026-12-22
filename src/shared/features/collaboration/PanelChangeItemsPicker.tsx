@@ -107,7 +107,7 @@ export const PanelChangeItemsPicker: React.FC<PanelChangeItemsPickerProps> = ({
     >
       <span className='block font-semibold text-studio-ink'>
         {t('changeItemsPicker.label')}{' '}
-        <span aria-hidden='true' className='text-rose-600'>
+        <span aria-hidden='true' className='text-studio-danger'>
           *
         </span>
       </span>
@@ -130,8 +130,8 @@ export const PanelChangeItemsPicker: React.FC<PanelChangeItemsPickerProps> = ({
                     disabled ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'
                   } ${
                     checked
-                      ? 'border-rose-500 bg-rose-50 text-rose-900'
-                      : 'border-studio-line bg-studio-paper-pure text-studio-ink-muted hover:border-rose-300'
+                      ? 'border-studio-danger bg-studio-danger-soft text-studio-danger'
+                      : 'border-studio-line bg-studio-paper-pure text-studio-ink-muted hover:border-studio-danger/30'
                   }`}
                 >
                   <input
@@ -139,7 +139,7 @@ export const PanelChangeItemsPicker: React.FC<PanelChangeItemsPickerProps> = ({
                     checked={checked}
                     disabled={disabled}
                     onChange={() => togglePanel(panel.id)}
-                    className='accent-rose-600'
+                    className='accent-studio-danger'
                   />
                   <span>
                     {t('changeItemsPicker.panelOption', { number: panelNumberOf(panel, idx) })}
@@ -171,7 +171,7 @@ export const PanelChangeItemsPicker: React.FC<PanelChangeItemsPickerProps> = ({
       {hint && (
         <p
           data-testid={`${testIdPrefix}-blocker`}
-          className='flex items-start gap-1 text-amber-800'
+          className='flex items-start gap-1 text-studio-warning'
         >
           <AlertTriangle className='w-3.5 h-3.5 shrink-0 mt-px' aria-hidden='true' />
           <span>{hint}</span>
