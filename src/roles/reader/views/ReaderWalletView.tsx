@@ -17,7 +17,6 @@ import {
   Card,
   CardBody,
   CardHeader,
-  PageHeader,
   Pagination,
   Skeleton,
   Spinner,
@@ -34,6 +33,7 @@ import {
 } from '@/services/wallet.service';
 import { useTranslation } from '@/lib/i18n';
 import { catalogBackPath, catalogReadPath } from '../readerPaths';
+import { ReaderStage } from '../components/ReaderStage';
 
 const PRESETS = [20_000, 50_000, 100_000, 200_000, 500_000, 1_000_000];
 const POLL_MS = 3000;
@@ -361,33 +361,27 @@ export const ReaderWalletView: React.FC = () => {
     ) : null;
 
   return (
-    <main className='mx-auto w-full max-w-5xl flex-1 space-y-6 px-4 py-8 sm:px-6'>
-      <PageHeader
-        title={t('workspace.reader.wallet.title')}
-        actions={
-          <>
-            <div className='mr-2 sm:text-right'>
-              <p className='text-xs text-studio-ink-subtle'>
-                {t('workspace.reader.wallet.balance')}
-              </p>
-              <p
-                className='font-mono text-2xl font-bold tabular-nums text-studio-ink'
-                data-testid='wallet-balance'
-              >
-                {wallet ? money.format(wallet.balanceVnd) : '…'}
-              </p>
-            </div>
-            <Button
-              variant='primary'
-              leadingIcon={<QrCode className='w-4 h-4' />}
-              onClick={goToTopup}
-            >
-              {t('workspace.reader.wallet.topupNow')}
-            </Button>
-          </>
-        }
-      />
-
+    <ReaderStage
+      title={t('workspace.reader.wallet.title')}
+      actions={
+        <>
+          <div className='pf-rd-stage-stat'>
+            <span>{t('workspace.reader.wallet.balance')}</span>
+            <strong data-testid='wallet-balance'>
+              {wallet ? money.format(wallet.balanceVnd) : '…'}
+            </strong>
+          </div>
+          <button
+            type='button'
+            className='pf-rd-btn pf-rd-btn-primary pf-rd-btn-lg'
+            onClick={goToTopup}
+          >
+            <QrCode className='w-4 h-4' aria-hidden='true' />
+            {t('workspace.reader.wallet.topupNow')}
+          </button>
+        </>
+      }
+    >
       {monthSummary && (
         <SummaryBand
           variant='tinted'
@@ -744,6 +738,6 @@ export const ReaderWalletView: React.FC = () => {
           )}
         </Card>
       </RevealGrid>
-    </main>
+    </ReaderStage>
   );
 };

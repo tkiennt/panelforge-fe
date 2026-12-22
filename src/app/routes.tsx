@@ -11,8 +11,6 @@ import {
 } from 'react-router-dom';
 import { User } from 'firebase/auth';
 import { safeRedirectTarget } from '@/roles/guest/redirectTarget';
-import { AppShell } from './AppShell';
-import { FocusWorkspaceLayout } from './FocusWorkspaceLayout';
 import { RequireWorkspaceRole } from './RequireWorkspaceRole';
 import { isAdminRole, resolveCurrentWorkspaceRole } from './workspaceRoleGuard';
 import { ByRole, CanonicalBibleParams, LegacyRedirect, StudioAdminGate } from './legacyRedirects';
@@ -48,7 +46,6 @@ import {
   buildSeriesPath,
   buildWorkspacePath,
 } from './routePaths';
-import { AuthLayout } from '@/roles/guest/views/AuthLayout';
 import { useTranslation } from '@/lib/i18n';
 import { Alert, Button } from '@/shared/ui';
 import { IS_UI_KIT_SWITCH_ENABLED } from './uiKit';
@@ -72,7 +69,9 @@ const SeriesEntryNotice: React.FC<{ unavailable?: boolean }> = ({ unavailable })
     <div className='mx-auto max-w-2xl p-6'>
       <Alert
         tone='warning'
-        title={t(unavailable ? 'navigation.guard.seriesUnavailable' : 'navigation.guard.noSeriesRole')}
+        title={t(
+          unavailable ? 'navigation.guard.seriesUnavailable' : 'navigation.guard.noSeriesRole',
+        )}
       />
       <Button
         variant='secondary'
@@ -304,7 +303,6 @@ const ReaderNotificationsView = lazy(() =>
 const PublicPreviewView = lazy(() =>
   import('@/roles/reader/views/PublicPreviewView').then((m) => ({ default: m.PublicPreviewView })),
 );
-import { TermsPage } from '@/roles/guest/landing/studio/TermsPage';
 const MyWorkHubView = lazy(() =>
   import('@/shared/views/MyWorkHubView').then((m) => ({ default: m.MyWorkHubView })),
 );
@@ -471,6 +469,17 @@ import {
   StudioMember,
   BibleEntity,
 } from '@/types';
+
+/** Khung studio tải theo nhu cầu: người đọc truyện không phải tải sidebar/header studio. */
+const AppShell = lazy(() => import('./AppShell').then((m) => ({ default: m.AppShell })));
+const FocusWorkspaceLayout = lazy(() => import('./FocusWorkspaceLayout'));
+/** Hộp đăng nhập kéo theo cả trang landing: chỉ tải khi mở /login, /register. */
+const AuthLayout = lazy(() =>
+  import('@/roles/guest/views/AuthLayout').then((m) => ({ default: m.AuthLayout })),
+);
+const TermsPage = lazy(() =>
+  import('@/roles/guest/landing/studio/TermsPage').then((m) => ({ default: m.TermsPage })),
+);
 
 /** Lazy route chunks: keeps Konva/editor code out of the Landing/Login bundle. */
 import { RouteFallback } from '@/shared/components/RouteFallback';
@@ -706,9 +715,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
 
   const readerLoginHandler = () => {
     const target = location.pathname + location.search;
-    navigate(
-      target && target !== '/' ? `/login?redirect=${encodeURIComponent(target)}` : '/login',
-    );
+    navigate(target && target !== '/' ? `/login?redirect=${encodeURIComponent(target)}` : '/login');
   };
 
   const readerLayoutElement = (
@@ -736,35 +743,55 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
 
         <Route path='/terms' element={<TermsPage />} />
 
-        <Route
-          path='/login'
-          element={
-            !isAuthenticated ? (
-              <AuthLayout
-                mode='login'
-                onLoginSuccess={(res, to) => onApiLoginSuccess?.(res, to)}
-                onRegisterSuccess={(res, to) => onRegisterSuccess?.(res, to)}
-              />
-            ) : (
-              <Navigate to={redirectAfterAuth} replace />
-            )
-          }
-        />
+        {/* Hộp đăng nhập nằm trên trang chủ đọc truyện, để khách thấy đúng trang mình sẽ đọc. */}
+        <Route path='/login' element={readerLayoutElement}>
+          <Route
+            index
+            element={
+              !isAuthenticated ? (
+                <>
+                  <PublicCatalogView />
+                  {/* Suspense riêng: trang truyện phía sau vẫn hiện trong lúc tải hộp đăng nhập. */}
+                  <Suspense fallback={null}>
+                    <AuthLayout
+                      mode='login'
+                      backdrop={null}
+                      onLoginSuccess={(res, to) => onApiLoginSuccess?.(res, to)}
+                      onRegisterSuccess={(res, to) => onRegisterSuccess?.(res, to)}
+                    />
+                  </Suspense>
+                </>
+              ) : (
+                <Navigate to={redirectAfterAuth} replace />
+              )
+            }
+          />
+        </Route>
 
-        <Route
-          path='/register'
-          element={
-            !isAuthenticated ? (
-              <AuthLayout
-                mode='register'
-                onLoginSuccess={(res, to) => onApiLoginSuccess?.(res, to)}
-                onRegisterSuccess={(res, to) => onRegisterSuccess?.(res, to)}
-              />
-            ) : (
-              <Navigate to={redirectAfterAuth} replace />
-            )
-          }
-        />
+        {/* Hộp đăng nhập nằm trên trang chủ đọc truyện, để khách thấy đúng trang mình sẽ đọc. */}
+        <Route path='/register' element={readerLayoutElement}>
+          <Route
+            index
+            element={
+              !isAuthenticated ? (
+                <>
+                  <PublicCatalogView />
+                  {/* Suspense riêng: trang truyện phía sau vẫn hiện trong lúc tải hộp đăng nhập. */}
+                  <Suspense fallback={null}>
+                    <AuthLayout
+                      mode='register'
+                      backdrop={null}
+                      onLoginSuccess={(res, to) => onApiLoginSuccess?.(res, to)}
+                      onRegisterSuccess={(res, to) => onRegisterSuccess?.(res, to)}
+                    />
+                  </Suspense>
+                </>
+              ) : (
+                <Navigate to={redirectAfterAuth} replace />
+              )
+            }
+          />
+        </Route>
 
         {/* CF5: Public Preview Link Route (No Auth Guard, No Bearer Header) */}
         <Route path='/review/invite/:token' element={<PublicPreviewView />} />
@@ -1071,34 +1098,38 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                   <Route element={seriesUnavailable ? <Outlet /> : <SeriesHeaderLayout {...rp} />}>
                     <Route
                       path='overview'
-                      element={seriesUnavailable ? <SeriesEntryNotice unavailable /> : (
-                        <ByRole
-                          {...rp}
-                          cases={{
-                            EDITOR: <EditorSeriesOverview workspaceRole='EDITOR' />,
-                            PUBLISHER: <PublisherSeriesDetailView onShowToast={showToast} />,
-                            WRITER: (
-                              <ContributorSeriesOverview
-                                role='WRITER'
-                                currentUserId={currentUserInfo?.id}
-                              />
-                            ),
-                            ARTIST: (
-                              <ContributorSeriesOverview
-                                role='ARTIST'
-                                currentUserId={currentUserInfo?.id}
-                              />
-                            ),
-                            LETTERER: (
-                              <ContributorSeriesOverview
-                                role='LETTERER'
-                                currentUserId={currentUserInfo?.id}
-                              />
-                            ),
-                          }}
-                          fallback={guard(['PRODUCER'], <SeriesOverviewView />)}
-                        />
-                      )}
+                      element={
+                        seriesUnavailable ? (
+                          <SeriesEntryNotice unavailable />
+                        ) : (
+                          <ByRole
+                            {...rp}
+                            cases={{
+                              EDITOR: <EditorSeriesOverview workspaceRole='EDITOR' />,
+                              PUBLISHER: <PublisherSeriesDetailView onShowToast={showToast} />,
+                              WRITER: (
+                                <ContributorSeriesOverview
+                                  role='WRITER'
+                                  currentUserId={currentUserInfo?.id}
+                                />
+                              ),
+                              ARTIST: (
+                                <ContributorSeriesOverview
+                                  role='ARTIST'
+                                  currentUserId={currentUserInfo?.id}
+                                />
+                              ),
+                              LETTERER: (
+                                <ContributorSeriesOverview
+                                  role='LETTERER'
+                                  currentUserId={currentUserInfo?.id}
+                                />
+                              ),
+                            }}
+                            fallback={guard(['PRODUCER'], <SeriesOverviewView />)}
+                          />
+                        )
+                      }
                     />
                     <Route
                       path='script-pool'
@@ -1256,7 +1287,10 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                     }
                   />
                   {/* Cài đặt Series đã bỏ (quyết định 2026-12-10): mọi Series theo một luồng chung. */}
-                  <Route path='settings' element={<Navigate to='../overview' relative='path' replace />} />
+                  <Route
+                    path='settings'
+                    element={<Navigate to='../overview' relative='path' replace />}
+                  />
                   <Route
                     path='artist'
                     element={

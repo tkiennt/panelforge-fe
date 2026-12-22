@@ -62,8 +62,8 @@ export const ChapterRatingStars: React.FC<Props> = ({
   );
 
   return (
-    <div className='mt-4 rounded-xl border border-stone-800 bg-stone-950/60 px-4 py-3'>
-      <p className='text-xs font-semibold text-stone-300'>
+    <div className='mt-2 rounded-2xl border border-[#e6e3de] bg-[#f7f6f3] px-5 py-3'>
+      <p className='text-sm font-bold text-[#18181b]'>
         {t('workspace.reader.readerPage.rateTitle')}
       </p>
       <div className='mt-2 flex justify-center gap-1' onMouseLeave={() => setHover(0)}>
@@ -78,18 +78,18 @@ export const ChapterRatingStars: React.FC<Props> = ({
             onBlur={() => setHover(0)}
             aria-pressed={mine === n}
             aria-label={t('workspace.reader.readerPage.rateStar', { stars: n })}
-            className='rounded-md p-1.5 text-stone-600 transition-colors hover:text-amber-400 focus-visible:outline-2 focus-visible:outline-amber-400 disabled:opacity-60'
+            className='rounded-md p-1.5 text-[#a09d97] transition-colors hover:text-amber-500 focus-visible:outline-2 focus-visible:outline-[#2a63f2] disabled:opacity-60'
           >
             <Star
-              className={`w-6 h-6 ${n <= shown ? 'fill-amber-400 text-amber-400' : ''}`}
+              className={`w-6 h-6 ${n <= shown ? 'fill-amber-400 text-amber-500' : ''}`}
               aria-hidden='true'
             />
           </button>
         ))}
       </div>
-      <p className='mt-1 text-xs text-stone-500' aria-live='polite'>
+      <p className='mt-1 text-xs text-[#5e5c58]' aria-live='polite'>
         {status ? (
-          <span className={status.tone === 'ok' ? 'text-emerald-400' : 'text-rose-400'}>
+          <span className={status.tone === 'ok' ? 'text-emerald-700' : 'text-rose-600'}>
             {status.text}
           </span>
         ) : !isSignedIn ? (

@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { RevealGrid } from '../components/Reveal';
 import { Link, useSearchParams } from 'react-router-dom';
 import { X } from 'lucide-react';
-import { Alert, PageHeader, Pagination, Skeleton, Tabs, useClientPagination } from '@/shared/ui';
+import { Alert, Pagination, Skeleton, Tabs, useClientPagination } from '@/shared/ui';
 import { catalogService, type PublicSeriesDto } from '@/services/catalog.service';
 import {
   readerLibraryService,
@@ -13,6 +13,7 @@ import {
 import { useTranslation } from '@/lib/i18n';
 import { SeriesCover } from '@/shared/components/SeriesCover';
 import { catalogSeriesPath } from '../readerPaths';
+import { ReaderStage } from '../components/ReaderStage';
 
 type LibraryTab = 'following' | 'read-later' | 'favorites' | 'history';
 /** 4 hàng bìa ở khổ 6 cột. */
@@ -141,8 +142,7 @@ export const ReaderLibraryView: React.FC = () => {
   };
 
   return (
-    <main className='mx-auto w-full max-w-7xl flex-1 space-y-6 px-4 py-8 sm:px-6'>
-      <PageHeader title={t('workspace.reader.library.title')} />
+    <ReaderStage title={t('workspace.reader.library.title')}>
       <Tabs
         items={tabs}
         value={tab}
@@ -179,7 +179,7 @@ export const ReaderLibraryView: React.FC = () => {
         </p>
       ) : (
         <div>
-          <ul className='grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-6'>
+          <ul className='pf-rd-grid'>
             {pages.pageItems.map(({ id, progress }) =>
               card(
                 series.get(id)!,
@@ -213,6 +213,6 @@ export const ReaderLibraryView: React.FC = () => {
           )}
         </div>
       )}
-    </main>
+    </ReaderStage>
   );
 };

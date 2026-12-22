@@ -1,7 +1,18 @@
 import React, { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { AlertCircle, BookOpen, ChevronLeft, Lock, Maximize2, Minimize2 } from 'lucide-react';
+import {
+  AlertCircle,
+  BookOpen,
+  ChevronLeft,
+  ChevronRight,
+  List,
+  Lock,
+  Maximize2,
+  Minimize2,
+  Share2,
+} from 'lucide-react';
 import { Modal, Spinner } from '@/shared/ui';
+import { SeriesCover } from '@/shared/components/SeriesCover';
 import {
   catalogService,
   resolveCatalogImageUrl,
@@ -16,6 +27,7 @@ import { useTranslation } from '@/lib/i18n';
 import { useReadHeartbeat } from '@/hooks/useReadHeartbeat';
 import { UnlockEditionModal, type UnlockTarget } from '../components/UnlockEditionModal';
 import { ChapterRatingStars } from '../components/ChapterRatingStars';
+import { ReaderLogo } from '../components/ReaderLogo';
 import { catalogBackPath, catalogReadPath, catalogSeriesPath } from '../readerPaths';
 import {
   ORIGINAL_READER_LANGUAGE,
@@ -24,6 +36,7 @@ import {
 } from '../readerLanguage';
 import { readReaderPosition, type PageAnchor } from './readerReadingState';
 import { usePublicReaderScroll } from './usePublicReaderScroll';
+import '../components/reader-redesign.css';
 import './reader-chapter.css';
 
 const ratios = new Map<string, string>();
@@ -149,7 +162,9 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
   const chapters = chapterList?.seriesId === seriesId ? (chapterList?.chapters ?? []) : [];
   const chapterIndex = chapters.findIndex((item) => item.id === chapterId);
   const next = chapterIndex < 0 ? undefined : chapters[chapterIndex + 1];
+  const previous = chapterIndex <= 0 ? undefined : chapters[chapterIndex - 1];
   const [showChapters, setShowChapters] = useState(false);
+  const [copied, setCopied] = useState(false);
   const [headerFocused, setHeaderFocused] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(Boolean(document.fullscreenElement));
   const [unlockTarget, setUnlockTarget] = useState<(UnlockTarget & { page: number }) | null>(null);
@@ -276,12 +291,12 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
   }, [chapter, scroll.viewportRef]);
 
   useEffect(() => {
-    if (!chapter) return;
     const oldTitle = document.title;
-    document.title =
-      chapter.seriesTitle +
-      ' · ' +
-      t('common.modals.chapterReader.chapterLabel', { number: chapter.chapterNumber });
+    document.title = chapter
+      ? chapter.seriesTitle +
+        ' · ' +
+        t('common.modals.chapterReader.chapterLabel', { number: chapter.chapterNumber })
+      : t('workspace.reader.layout.homeTitle');
     return () => {
       document.title = oldTitle;
     };
@@ -333,6 +348,7 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
 
   function goToChapter(id: string) {
     setShowChapters(false);
+    setCopied(false);
     scroll.setHeaderVisible(true);
     navigate(catalogReadPath(id, { lang: readingLang }), {
       replace: true,
@@ -386,6 +402,19 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
     }
   }
 
+  function shareChapter() {
+    const url = window.location.href;
+    if (!navigator.clipboard) return;
+    navigator.clipboard
+      .writeText(url)
+      .then(() => setCopied(true))
+      .catch(() => undefined);
+  }
+
+  // Tối đa 5 chương quanh chương đang đọc cho khối "Chương khác".
+  const nearbyStart = Math.max(0, Math.min(chapterIndex - 2, chapters.length - 5));
+  const nearby = chapterIndex < 0 ? [] : chapters.slice(nearbyStart, nearbyStart + 5);
+
   const backPath = seriesId ? catalogSeriesPath(seriesId, readingLang) : catalogBackTo;
   const backLabel = seriesId
     ? t('workspace.reader.readerPage.backToSeriesShort')
@@ -409,13 +438,45 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
         }}
       >
         <div className='pf-chapter-header-inner'>
-          <Link to={backPath} replace state={{ catalogBackTo }} className='pf-chapter-back'>
-            <ChevronLeft size={18} aria-hidden='true' />
-            {backLabel}
-          </Link>
-          <div className='pf-chapter-title'>
-            <span>{chapter?.seriesTitle ?? t('common.modals.chapterReader.loadingSeries')}</span>
-            {chapter && <span>{chapterLabel(chapter.chapterNumber, chapter.title)}</span>}
+          <div className='pf-chapter-crumbs'>
+            <Link
+              to={backPath}
+              replace
+              state={{ catalogBackTo }}
+              className='pf-chapter-back'
+              title={backLabel}
+            >
+              <ChevronLeft size={18} aria-hidden='true' />
+              <span className='sr-only'>{backLabel}</span>
+            </Link>
+            <Link
+              to='/catalog'
+              className='pf-chapter-logo'
+              aria-label={t('workspace.reader.layout.homeLink')}
+            >
+              <ReaderLogo variant='dark' className='pf-chapter-logo-svg' />
+            </Link>
+            <span className='pf-chapter-divider' aria-hidden='true' />
+            <nav
+              aria-label={t('workspace.reader.readerPage.breadcrumb')}
+              className='pf-chapter-title'
+            >
+              {seriesId && chapter ? (
+                <Link to={backPath} replace state={{ catalogBackTo }}>
+                  {chapter.seriesTitle}
+                </Link>
+              ) : (
+                <span>
+                  {chapter?.seriesTitle ?? t('common.modals.chapterReader.loadingSeries')}
+                </span>
+              )}
+              {chapter && (
+                <>
+                  <ChevronRight size={16} aria-hidden='true' className='pf-chapter-crumb-sep' />
+                  <span>{chapterLabel(chapter.chapterNumber, chapter.title)}</span>
+                </>
+              )}
+            </nav>
           </div>
           {hasPickers && (
             <div className='pf-chapter-selects'>
@@ -448,6 +509,42 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
             </div>
           )}
           <div className='pf-chapter-actions'>
+            {chapter && chapterIndex >= 0 && (
+              <div className='pf-chapter-stepper'>
+                <button
+                  type='button'
+                  className={iconButton}
+                  disabled={!previous}
+                  aria-label={t('workspace.reader.readerPage.prevChapter')}
+                  onClick={() => previous && goToChapter(previous.id)}
+                >
+                  <ChevronLeft size={16} aria-hidden='true' />
+                </button>
+                <span className='pf-chapter-number'>#{chapter.chapterNumber}</span>
+                <button
+                  type='button'
+                  className={iconButton}
+                  disabled={!next}
+                  aria-label={t('workspace.reader.readerPage.nextChapter')}
+                  onClick={() => next && goToChapter(next.id)}
+                >
+                  <ChevronRight size={16} aria-hidden='true' />
+                </button>
+              </div>
+            )}
+            {chapters.length > 0 && (
+              <button
+                type='button'
+                className='pf-chapter-pill'
+                onClick={() => setShowChapters(true)}
+                title={t('workspace.reader.readerPage.chapterList')}
+              >
+                <List size={16} aria-hidden='true' />
+                <span className='pf-chapter-pill-label'>
+                  {t('workspace.reader.readerPage.chapterList')}
+                </span>
+              </button>
+            )}
             {hasFullscreen && (
               <button
                 type='button'
@@ -727,10 +824,47 @@ export const ReaderChapterView: React.FC<ReaderChapterViewProps> = ({ isSignedIn
                 <button type='button' className='pf-chapter-action' onClick={readAgain}>
                   {t('workspace.reader.readerPage.readAgain')}
                 </button>
-                <Link to={backPath} className='pf-chapter-action' replace state={{ catalogBackTo }}>
-                  {t('workspace.reader.readerPage.backToSeries')}
-                </Link>
+                <button type='button' className='pf-chapter-action' onClick={shareChapter}>
+                  <Share2 size={16} aria-hidden='true' />
+                  {t('workspace.reader.readerPage.share')}
+                </button>
               </div>
+              {copied && (
+                <p className='pf-chapter-copied' role='status'>
+                  {t('workspace.reader.readerPage.linkCopied')}
+                </p>
+              )}
+              {nearby.length > 1 && (
+                <div className='pf-chapter-others'>
+                  <h3>{t('workspace.reader.readerPage.otherChapters')}</h3>
+                  <ol>
+                    {nearby.map((item) => (
+                      <li key={item.id}>
+                        <button
+                          type='button'
+                          className='pf-chapter-tile'
+                          aria-current={item.id === chapterId ? 'true' : undefined}
+                          aria-label={chapterLabel(item.chapterNumber, item.title)}
+                          onClick={() => item.id !== chapterId && goToChapter(item.id)}
+                        >
+                          <SeriesCover
+                            title={chapterLabel(item.chapterNumber, item.title)}
+                            coverUrl={item.coverUrl}
+                            className='pf-chapter-tile-cover'
+                          >
+                            <span className='pf-chapter-tile-num' aria-hidden='true'>
+                              #{item.chapterNumber}
+                            </span>
+                          </SeriesCover>
+                        </button>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              )}
+              <Link to={backPath} className='pf-chapter-primary' replace state={{ catalogBackTo }}>
+                {t('workspace.reader.readerPage.backToSeries')}
+              </Link>
             </section>
           </>
         )}

@@ -25,6 +25,7 @@ import { SeriesCover } from '@/shared/components/SeriesCover';
 import { EmptyState, Skeleton } from '@/shared/ui';
 import { catalogReadPath, catalogSeriesPath } from '../readerPaths';
 import './ranking-board.css';
+import { formatGenre } from '../genreLabel';
 
 const PERIODS = ['day', 'week', 'month', 'all'] as const;
 const TYPES = ['series', 'chapter'] as const;
@@ -117,7 +118,6 @@ function Entry({
   featured,
   backTo,
   tr,
-  originAuthorLabel,
   number,
   position,
 }: {
@@ -125,10 +125,10 @@ function Entry({
   featured?: boolean;
   backTo: string;
   tr: Copy;
-  originAuthorLabel: (name: string) => string;
   number: FormatNumber;
   position: FormatNumber;
 }) {
+  const { lang } = useTranslation();
   const chapter = entryChapter(entry);
   const cover = entry.seriesCoverUrl ?? entry.chapterCoverUrl;
   const seriesPath = catalogSeriesPath(entry.seriesId);
@@ -176,17 +176,14 @@ function Entry({
           </span>
         </div>
         <div className='pf-rank-feature-body'>
-          <p className='pf-rank-feature-genres'>{entry.genres.join(' · ')}</p>
+          <p className='pf-rank-feature-genres'>
+            {entry.genres.map((g) => formatGenre(g, lang)).join(' · ')}
+          </p>
           <h3>
             <Link to={target} state={state}>
               {entry.seriesTitle}
             </Link>
           </h3>
-          {entry.originAuthorName?.trim() && (
-            <p className='pf-rank-secondary text-xs'>
-              {originAuthorLabel(entry.originAuthorName.trim())}
-            </p>
-          )}
           {chapterName && <p className='pf-rank-secondary'>{chapterName}</p>}
           <div className='pf-rank-feature-footer'>
             <div className='pf-rank-feature-score'>
@@ -219,11 +216,6 @@ function Entry({
         />
         <div className='pf-rank-row-content'>
           <h3>{entry.seriesTitle}</h3>
-          {entry.originAuthorName?.trim() && (
-            <p className='pf-rank-secondary text-xs'>
-              {originAuthorLabel(entry.originAuthorName.trim())}
-            </p>
-          )}
           <p className='pf-rank-secondary'>
             {[chapterName, entry.entryType === 'chapter' ? chapter?.title : null, entry.studioName]
               .filter(Boolean)
@@ -231,7 +223,7 @@ function Entry({
           </p>
           <p className='pf-rank-row-tags'>
             {entry.genres.map((genre) => (
-              <span key={genre}>{genre}</span>
+              <span key={genre}>{formatGenre(genre, lang)}</span>
             ))}
             <span>{tr(entry.publicationStatus === 'COMPLETED' ? 'completed' : 'ongoing')}</span>
           </p>
@@ -276,7 +268,6 @@ function SideSkeleton() {
 export function RankingBoard() {
   const { t, lang } = useTranslation();
   const tr: Copy = (key, params) => t('workspace.reader.catalog.rankingBoard.' + key, params);
-  const originAuthorLabel = (name: string) => t('navigation.seriesHeader.originAuthor', { name });
   const number = new Intl.NumberFormat(lang).format;
   const position = new Intl.NumberFormat(lang, { minimumIntegerDigits: 2, useGrouping: false })
     .format;
@@ -382,7 +373,6 @@ export function RankingBoard() {
 
       <header className='pf-rank-header'>
         <div>
-          <p className='pf-rank-eyebrow'>PanelForge Leaderboard</p>
           <h1>{tr('title')}</h1>
           <p className='pf-rank-intro'>{tr('description')}</p>
           <p className='pf-rank-secondary'>{tr('support')}</p>
@@ -411,11 +401,11 @@ export function RankingBoard() {
             <option value=''>{tr('allGenres')}</option>
             {genres.data?.map((item) => (
               <option key={item.id} value={item.id}>
-                {item.name}
+                {formatGenre(item.name, lang)}
               </option>
             ))}
             {genre && !genres.data?.some((item) => item.id === genre) && (
-              <option value={genre}>{genre}</option>
+              <option value={genre}>{formatGenre(genre, lang)}</option>
             )}
           </select>
         </label>
@@ -448,7 +438,6 @@ export function RankingBoard() {
                 featured
                 backTo={backTo}
                 tr={tr}
-                originAuthorLabel={originAuthorLabel}
                 number={number}
                 position={position}
               />
@@ -551,7 +540,6 @@ export function RankingBoard() {
                       entry={entry}
                       backTo={backTo}
                       tr={tr}
-                      originAuthorLabel={originAuthorLabel}
                       number={number}
                       position={position}
                     />
@@ -628,12 +616,9 @@ export function RankingBoard() {
                         />
                         <span className='pf-rank-side-copy'>
                           <strong>{item.seriesTitle}</strong>
-                          {item.originAuthorName?.trim() && (
-                            <span className='pf-rank-secondary text-xs'>
-                              {originAuthorLabel(item.originAuthorName.trim())}
-                            </span>
-                          )}
-                          <span className='pf-rank-secondary'>{item.genres.join(' · ')}</span>
+                          <span className='pf-rank-secondary'>
+                            {item.genres.map((g) => formatGenre(g, lang)).join(' · ')}
+                          </span>
                         </span>
                         <span
                           className='pf-rank-movement'
@@ -676,11 +661,6 @@ export function RankingBoard() {
                         />
                         <span className='pf-rank-side-copy'>
                           <strong>{item.seriesTitle}</strong>
-                          {item.originAuthorName?.trim() && (
-                            <span className='pf-rank-secondary text-xs'>
-                              {originAuthorLabel(item.originAuthorName.trim())}
-                            </span>
-                          )}
                           <span className='pf-rank-secondary'>
                             {tr('chapter', { number: number(item.latestChapter.chapterNumber) })}
                             {item.latestChapter.publishedAt && (
@@ -722,7 +702,7 @@ export function RankingBoard() {
                     aria-pressed={genre === item.id}
                     onClick={() => changeFilter('rankGenre', genre === item.id ? '' : item.id)}
                   >
-                    {item.name}
+                    {formatGenre(item.name, lang)}
                   </button>
                 ))}
               </div>

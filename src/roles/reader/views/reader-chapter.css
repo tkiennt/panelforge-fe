@@ -1,13 +1,20 @@
 .pf-chapter-reader {
-  --chapter-header-height: 3.5rem;
+  --chapter-header-height: 4rem;
   --chapter-top-space: calc(var(--chapter-header-height) + env(safe-area-inset-top));
-  --chapter-bg: var(--color-canvas-deep);
-  --chapter-panel: var(--color-ink-black);
-  --chapter-fg: var(--color-paper-canvas);
-  --chapter-muted: var(--color-stone-300);
-  --chapter-border: color-mix(in srgb, var(--chapter-fg) 19%, transparent);
-  --chapter-hover: color-mix(in srgb, var(--chapter-fg) 10%, var(--chapter-panel));
-  --chapter-accent: var(--color-studio-accent);
+  /* Mẫu Redesign: sân khấu charcoal, nhấn xanh, thẻ cuối chương nền trắng. */
+  --chapter-bg: #141518;
+  --chapter-panel: #24252a;
+  --chapter-fg: #ffffff;
+  --chapter-muted: #adaaa4;
+  --chapter-border: rgb(160 157 151 / 32%);
+  --chapter-hover: #2f3036;
+  --chapter-accent: #2a63f2;
+  --chapter-card: #ffffff;
+  --chapter-card-ink: #18181b;
+  --chapter-card-meta: #5e5c58;
+  --chapter-card-line: #e6e3de;
+  --chapter-card-subtle: #f7f6f3;
+  font-family: 'Be Vietnam Pro', 'Plus Jakarta Sans', system-ui, sans-serif;
   position: fixed;
   inset-block: 0;
   inset-inline: 0;
@@ -25,8 +32,9 @@
   inset: 0 0 auto;
   padding-top: env(safe-area-inset-top);
   padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
-  border-bottom: 1px solid var(--chapter-border);
-  background: var(--chapter-panel);
+  border-bottom: 1px solid rgb(160 157 151 / 15%);
+  background: rgb(20 21 24 / 95%);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 45%);
   transition:
     transform 200ms ease-out,
     opacity 200ms ease-out;
@@ -40,36 +48,66 @@
 
 .pf-chapter-header-inner {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   min-height: var(--chapter-header-height);
   align-items: center;
-  gap: 0.45rem;
-  max-width: 82rem;
+  gap: 0.6rem;
+  max-width: 1500px;
   margin-inline: auto;
-  padding: 0.35rem 0.65rem;
+  padding: 0.35rem clamp(0.65rem, 3vw, 3rem);
 }
 
 .pf-chapter-reader[data-pickers='false'] .pf-chapter-header-inner {
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.pf-chapter-crumbs {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-width: 0;
+}
+.pf-chapter-logo {
+  display: inline-flex;
+  flex-shrink: 0;
+  border-radius: 0.4rem;
+}
+.pf-chapter-logo-svg {
+  width: auto;
+  height: 2rem;
+}
+.pf-chapter-divider {
+  width: 1px;
+  height: 1.25rem;
+  flex-shrink: 0;
+  background: var(--chapter-border);
 }
 
 .pf-chapter-title {
-  display: grid;
-  gap: 0.13rem;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
   min-width: 0;
-  font-size: 0.95rem;
+  font-size: 0.875rem;
   font-weight: 700;
 }
 
-.pf-chapter-title span {
+.pf-chapter-title > :is(a, span) {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.pf-chapter-title > a:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+.pf-chapter-crumb-sep {
+  flex-shrink: 0;
+  color: #a09d97;
+}
 
-.pf-chapter-title span + span {
+.pf-chapter-title > span:last-child {
   color: var(--chapter-muted);
-  font-size: 0.75rem;
   font-weight: 500;
 }
 
@@ -85,17 +123,62 @@
 .pf-chapter-selects select {
   min-width: 0;
   min-height: 2.25rem;
-  padding-inline: 0.5rem;
+  padding-inline: 0.75rem;
   border: 1px solid var(--chapter-border);
-  border-radius: 0.45rem;
+  border-radius: 999px;
   background: var(--chapter-panel);
   color: var(--chapter-fg);
+  cursor: pointer;
 }
 
 .pf-chapter-selects select {
   max-width: 11rem;
-  font-size: 0.78rem;
+  font-size: 0.75rem;
+  font-weight: 700;
   text-overflow: ellipsis;
+}
+.pf-chapter-selects select:hover {
+  border-color: var(--chapter-accent);
+}
+
+.pf-chapter-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-variant-numeric: tabular-nums;
+}
+.pf-chapter-stepper .pf-chapter-icon {
+  width: 2rem;
+  height: 2rem;
+  background: var(--chapter-panel);
+}
+.pf-chapter-stepper .pf-chapter-icon:hover:not(:disabled) {
+  background: var(--chapter-accent);
+}
+.pf-chapter-stepper .pf-chapter-icon:disabled {
+  background: rgb(36 37 42 / 40%);
+  color: #a09d97;
+  cursor: not-allowed;
+}
+.pf-chapter-number {
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.pf-chapter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.25rem;
+  padding-inline: 0.85rem;
+  border: 1px solid var(--chapter-border);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.pf-chapter-pill:hover {
+  background: var(--chapter-panel);
 }
 
 .pf-chapter-back,
@@ -112,30 +195,30 @@
 }
 
 .pf-chapter-back {
-  min-height: 2.75rem;
-  gap: 0.2rem;
-  padding-inline: 0.3rem 0.5rem;
+  flex-shrink: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 999px;
   color: var(--chapter-muted);
-  font-size: 0.78rem;
-  font-weight: 600;
-  white-space: nowrap;
 }
 
 .pf-chapter-back:hover {
+  background: var(--chapter-panel);
   color: var(--chapter-fg);
-  text-decoration: underline;
-  text-underline-offset: 0.18em;
 }
 
 .pf-chapter-icon {
   width: 2.55rem;
   height: 2.55rem;
+  border-radius: 999px;
 }
 .pf-chapter-action {
-  min-height: 2.5rem;
-  padding-inline: 0.7rem;
+  min-height: 2.75rem;
+  padding-inline: 1.5rem;
   border-color: var(--chapter-border);
-  font-size: 0.85rem;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 700;
 }
 .pf-chapter-icon:hover,
 .pf-chapter-action:hover {
@@ -191,6 +274,7 @@
   display: grid;
   width: min(100%, 800px);
   margin-inline: auto;
+  padding-top: 2rem;
 }
 
 .pf-manga-page {
@@ -238,21 +322,98 @@
 }
 
 .pf-chapter-end {
+  --chapter-border: var(--chapter-card-line);
+  --chapter-hover: var(--chapter-card-subtle);
+  --chapter-muted: var(--chapter-card-meta);
   display: grid;
   justify-items: center;
-  gap: 0.75rem;
-  width: min(100%, 36rem);
-  margin-inline: auto;
-  padding: clamp(1.25rem, 5vw, 3rem) 0.9rem;
+  gap: 0.9rem;
+  width: min(calc(100% - 2rem), 800px);
+  margin: 2.5rem auto 3rem;
+  padding: clamp(1.5rem, 4vw, 2rem);
+  border-radius: 20px;
+  background: var(--chapter-card);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 40%);
+  color: var(--chapter-card-ink);
   text-align: center;
+  color-scheme: light;
 }
 
 .pf-chapter-end h2 {
-  font-size: 1.45rem;
-  font-weight: 750;
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 .pf-chapter-end p {
   color: var(--chapter-muted);
+}
+.pf-chapter-end .btn-cta-primary,
+.pf-chapter-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 3rem;
+  padding-inline: 2rem;
+  border-radius: 999px;
+  background: var(--chapter-accent);
+  box-shadow: 0 6px 16px rgb(47 107 255 / 22%);
+  color: #ffffff;
+  font-weight: 700;
+}
+.pf-chapter-primary {
+  justify-self: stretch;
+}
+.pf-chapter-end .btn-cta-primary:hover,
+.pf-chapter-primary:hover {
+  opacity: 0.9;
+}
+.pf-chapter-copied {
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.pf-chapter-others {
+  justify-self: stretch;
+  display: grid;
+  gap: 0.5rem;
+  padding-top: 0.5rem;
+  text-align: start;
+}
+.pf-chapter-others h3 {
+  font-size: 1rem;
+  font-weight: 700;
+}
+.pf-chapter-others ol {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+.pf-chapter-tile {
+  display: block;
+  width: 100%;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.pf-chapter-tile:hover {
+  opacity: 0.9;
+}
+.pf-chapter-tile[aria-current='true'] {
+  box-shadow: 0 0 0 4px var(--chapter-accent);
+  cursor: default;
+}
+.pf-chapter-tile-cover {
+  aspect-ratio: 1;
+  border: 0;
+  background: linear-gradient(180deg, #2f3036, #141518);
+}
+.pf-chapter-tile-num {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 0.5rem;
+  background: linear-gradient(0deg, rgb(0 0 0 / 65%), transparent);
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-align: start;
 }
 
 @media (max-width: 42rem) {
@@ -260,11 +421,18 @@
     --chapter-top-space: calc(6rem + env(safe-area-inset-top));
   }
   .pf-chapter-header-inner {
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
   }
   .pf-chapter-actions {
-    grid-column: 3;
+    grid-column: 2;
     grid-row: 1;
+  }
+  .pf-chapter-logo,
+  .pf-chapter-divider,
+  .pf-chapter-pill-label,
+  .pf-chapter-title > span:last-child,
+  .pf-chapter-crumb-sep {
+    display: none;
   }
   .pf-chapter-selects {
     grid-column: 1 / -1;

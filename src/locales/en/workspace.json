@@ -546,7 +546,17 @@
       "appStripTitle": "PanelForge on your phone",
       "appStripDesc": "The mobile reading app is on its way. Keep reading in your browser meanwhile.",
       "appStripSoon": "Coming soon",
-      "creatorDescFree": "Open a Studio for free and invite writers, artists, letterers and editors to work on each chapter."
+      "creatorDescFree": "Open a Studio for free and invite writers, artists, letterers and editors to work on each chapter.",
+      "trendingHeading": "Trending & Popular",
+      "viewRanking": "View rankings",
+      "viewsUnit": "reads",
+      "statusAll": "All statuses",
+      "statusFilterLabel": "Filter by status",
+      "sortLabel": "Sort:",
+      "sortUpdated": "Recently updated",
+      "sortViews": "Most read",
+      "sortNewSeries": "Newest series",
+      "noResultDescStatus": "Try clearing the status filter, another genre or another keyword."
     },
     "layout": {
       "interfaceLanguage": "Interface language",
@@ -563,7 +573,12 @@
       "navPricing": "Pricing",
       "navProfile": "Profile",
       "accountNav": "Reader account",
-      "tabBar": "Bottom navigation"
+      "tabBar": "Bottom navigation",
+      "footerTagline": "PanelForge · Original comics from independent studios",
+      "footerNav": "Footer links",
+      "pageTitle": "{page} · PanelForge",
+      "homeTitle": "PanelForge · Read original comics",
+      "search": "Search"
     },
     "unlock": {
       "title": "Unlock chapter",
@@ -794,6 +809,9 @@
       "searchChapters": "Find a chapter...",
       "noChapterMatch": "No chapters match.",
       "notFoundTitle": "Couldn't open this series",
+      "missingTitle": "We couldn't find this series",
+      "missingDesc": "It may have been removed, not released yet, or the link is wrong.",
+      "missingAction": "Browse all series",
       "studio": "Studio",
       "genre": "Genre",
       "format": "Format",
@@ -802,7 +820,9 @@
       "directionLtr": "Comic (left → right)",
       "directionVertical": "Webtoon (vertical scroll)",
       "lastUpdated": "Updated",
-      "chapterUnit": "chapters"
+      "chapterUnit": "chapters",
+      "readIn": "Read in",
+      "sortLabel": "Sort chapters"
     },
     "readerPage": {
       "readingArea": "Reading area",
@@ -826,7 +846,12 @@
       "rateNone": "No ratings yet",
       "rateLogin": "Sign in to rate",
       "rateSaved": "Saved your {stars}-star rating",
-      "rateError": "Couldn't save your rating. Try again later."
+      "rateError": "Couldn't save your rating. Try again later.",
+      "prevChapter": "Previous chapter",
+      "breadcrumb": "Chapter breadcrumb",
+      "share": "Share",
+      "linkCopied": "Link copied",
+      "otherChapters": "Other chapters"
     }
   },
   "formatters": {

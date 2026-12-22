@@ -1,23 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { MotionConfig, motion, useReducedMotion } from 'motion/react';
-import {
-  ArrowLeft,
-  Bell,
-  BookOpen,
-  Building2,
-  Compass,
-  Library,
-  LogOut,
-  Search,
-  UserRound,
-  Wallet,
-} from 'lucide-react';
+import { ArrowLeft, Bell, Compass, Library, LogOut, Search, UserRound, Wallet } from 'lucide-react';
 import { workspaceService } from '@/services/workspace.service';
 import { useTranslation } from '@/lib/i18n';
 import { ReaderInterfaceLanguage } from '../components/ReaderLanguagePicker';
 import type { ReaderContextValue } from './readerContext';
+import { ReaderLogo } from '../components/ReaderLogo';
 import '../components/catalog-banner.css';
+import '../components/reader-redesign.css';
 
 interface ReaderLayoutProps {
   /** Đã đăng nhập: tên hiển thị trên header. */
@@ -29,16 +20,9 @@ interface ReaderLayoutProps {
   onBackToStudio?: () => void;
 }
 
-const navClass = ({ isActive }: { isActive: boolean }) =>
-  `inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors active:translate-y-px focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-2 ${
-    isActive
-      ? 'bg-studio-accent-hover text-paper-canvas'
-      : 'text-stone-300 hover:bg-white/10 hover:text-paper-canvas'
-  }`;
-
 const tabClass = (active: boolean) =>
   `flex min-h-11 flex-col items-center justify-center gap-0.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:-outline-offset-2 ${
-    active ? 'text-studio-accent-hover' : 'text-studio-ink-muted hover:text-studio-ink'
+    active ? 'text-[#2a63f2]' : 'text-[#5e5c58] hover:text-[#18181b]'
   }`;
 
 const OWN_PAGES = [
@@ -94,115 +78,175 @@ export const ReaderLayout: React.FC<ReaderLayoutProps> = ({
 
   const inviteBadge = shownInviteCount > 0 && (
     <span
-      className='rounded-full bg-studio-accent-hover px-1.5 font-mono text-xs font-bold text-paper-canvas tabular-nums'
+      className='pf-rd-badge'
       aria-label={t('workspace.reader.layout.pendingInvites', { count: shownInviteCount })}
     >
       {shownInviteCount}
     </span>
   );
 
+  const tabParam = searchParams.get('tab');
+  const catalogTab = catalogIndex ? (tabParam ?? 'home') : null;
+  const catalogLinks = [
+    { tab: 'home', to: '/catalog', label: t('workspace.reader.layout.navCatalog') },
+    { tab: 'updates', to: '/catalog?tab=updates', label: t('workspace.reader.catalog.tabUpdates') },
+    { tab: 'ranking', to: '/catalog?tab=ranking', label: t('workspace.reader.catalog.tabRanking') },
+    { tab: 'browse', to: '/catalog?tab=browse', label: t('workspace.reader.catalog.tabBrowse') },
+  ];
+  // Tiêu đề tab trình duyệt theo trang. Chi tiết truyện và trang đọc tự đặt tên truyện / chương.
+  const ownPageTitles: Record<string, string> = {
+    '/catalog/library': t('workspace.reader.layout.navLibrary'),
+    '/catalog/wallet': t('workspace.reader.layout.navWallet'),
+    '/catalog/profile': t('workspace.reader.layout.navProfile'),
+    '/catalog/pricing': t('workspace.reader.layout.navPricing'),
+    '/catalog/notifications': t('workspace.reader.layout.navNotifications'),
+  };
+  const ownPage = OWN_PAGES.find((p) => pathname.startsWith(p));
+  const pageLabel = ownPage
+    ? ownPageTitles[ownPage]
+    : catalogLinks.find((link) => link.tab === catalogTab && link.tab !== 'home')?.label;
+  const documentTitle = pageLabel
+    ? t('workspace.reader.layout.pageTitle', { page: pageLabel })
+    : t('workspace.reader.layout.homeTitle');
+  const titleOwnedByPage = /^\/catalog\/(series|read)\//.test(pathname);
+  useEffect(() => {
+    if (titleOwnedByPage) return;
+    const previousTitle = document.title;
+    document.title = documentTitle;
+    return () => {
+      document.title = previousTitle;
+    };
+  }, [documentTitle, titleOwnedByPage]);
+  const initials =
+    userName
+      ?.trim()
+      .split(/\s+/)
+      .map((word) => word[0])
+      .join('')
+      .slice(-2)
+      .toUpperCase() || '?';
+  const pillClass = ({ isActive }: { isActive: boolean }) =>
+    `pf-rd-pill ${isActive ? 'pf-rd-pill-active' : ''}`;
+
   return (
-    <div className='pf-reader-shell flex min-h-screen flex-col bg-studio-canvas text-studio-ink'>
-      <header className='pf-reader-header'>
-        <div className='pf-reader-header-inner pf-reader-frame'>
-          {onBackToStudio && (
-            <button
-              type='button'
-              onClick={onBackToStudio}
-              title={t('workspace.reader.layout.backToStudio')}
-              className='pf-reader-wide inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-white/15 px-3 text-xs font-semibold text-stone-200 transition-colors hover:bg-white/10 hover:text-paper-canvas active:translate-y-px focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-2'
+    <div className='pf-reader-shell flex min-h-screen flex-col'>
+      <header className='pf-reader-header pf-rd-header'>
+        <div className='pf-rd-header-inner'>
+          <div className='pf-rd-header-start'>
+            {onBackToStudio && (
+              <button
+                type='button'
+                onClick={onBackToStudio}
+                title={t('workspace.reader.layout.backToStudio')}
+                className='pf-rd-pill pf-reader-wide'
+              >
+                <ArrowLeft className='w-4 h-4' aria-hidden='true' />
+                {t('workspace.reader.layout.backToStudio')}
+              </button>
+            )}
+            <Link
+              to='/catalog'
+              className='pf-rd-logo-link'
+              aria-label={t('workspace.reader.layout.homeLink')}
             >
-              <ArrowLeft className='w-4 h-4' aria-hidden='true' />
-              <span className='pf-reader-wide'>{t('workspace.reader.layout.backToStudio')}</span>
-            </button>
-          )}
-          <Link
-            to='/catalog'
-            className='flex shrink-0 items-center gap-2 rounded-lg focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-2'
-            aria-label={t('workspace.reader.layout.homeLink')}
-          >
-            <span className='pf-reader-logo grid size-8 place-items-center rounded-lg bg-studio-accent-hover text-paper-canvas'>
-              <BookOpen className='w-4 h-4' aria-hidden='true' />
-            </span>
-            <span className='pf-reader-brand pf-reader-wide'>PanelForge</span>
-          </Link>
-
-          <nav
-            aria-label={t('workspace.reader.layout.mainNav')}
-            className='pf-reader-nav pf-reader-wide'
-          >
-            <NavLink to='/catalog' className={() => navClass({ isActive: browsingCatalog })}>
-              <Compass className='w-4 h-4' aria-hidden='true' />
-              {t('workspace.reader.layout.navCatalog')}
-            </NavLink>
-            <NavLink to='/catalog/pricing' className={navClass}>
-              <Building2 className='w-4 h-4' aria-hidden='true' />
-              {t('workspace.reader.layout.navPricing')}
-            </NavLink>
-          </nav>
-
-          <form
-            onSubmit={submitSearch}
-            className='pf-reader-search pf-reader-header-search'
-            role='search'
-          >
-            <Search size={18} aria-hidden='true' />
-            <input
-              type='search'
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={t('workspace.reader.catalog.searchPlaceholder')}
-              aria-label={t('workspace.reader.catalog.searchPlaceholder')}
-            />
-          </form>
-
-          {userName && (
-            <nav
-              aria-label={t('workspace.reader.layout.accountNav')}
-              className='pf-reader-account pf-reader-wide'
-            >
-              <NavLink to='/catalog/library' className={navClass}>
-                <Library className='w-4 h-4' aria-hidden='true' />
-                {t('workspace.reader.layout.navLibrary')}
-              </NavLink>
-              <NavLink to='/catalog/wallet' className={navClass}>
-                <Wallet className='w-4 h-4' aria-hidden='true' />
-                {t('workspace.reader.layout.navWallet')}
-              </NavLink>
-              <NavLink to='/catalog/notifications' className={navClass}>
-                <Bell className='w-4 h-4' aria-hidden='true' />
-                {t('workspace.reader.layout.navNotifications')}
-                {inviteBadge}
-              </NavLink>
-              <NavLink to='/catalog/profile' className={navClass} title={userName}>
-                <UserRound className='w-4 h-4' aria-hidden='true' />
-                <span className='max-w-32 truncate'>{userName}</span>
+              <ReaderLogo className='pf-rd-logo' />
+            </Link>
+            <nav aria-label={t('workspace.reader.layout.mainNav')} className='pf-rd-nav'>
+              {catalogLinks.map((link) => (
+                <Link
+                  key={link.tab}
+                  to={link.to}
+                  aria-current={catalogTab === link.tab ? 'page' : undefined}
+                  className='pf-rd-nav-link'
+                >
+                  {link.label}
+                </Link>
+              ))}
+              <NavLink to='/catalog/pricing' className='pf-rd-nav-link'>
+                {t('workspace.reader.layout.navPricing')}
               </NavLink>
             </nav>
-          )}
+          </div>
 
-          <ReaderInterfaceLanguage />
+          <div className='pf-rd-header-end'>
+            <form onSubmit={submitSearch} className='pf-rd-search' role='search'>
+              <input
+                type='search'
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={t('workspace.reader.catalog.searchPlaceholder')}
+                aria-label={t('workspace.reader.catalog.searchPlaceholder')}
+              />
+              <button type='submit' className='pf-rd-round pf-rd-round-dark'>
+                <Search className='w-[18px] h-[18px]' aria-hidden='true' />
+                <span className='sr-only'>{t('workspace.reader.layout.search')}</span>
+              </button>
+            </form>
 
-          {userName
-            ? onLogout && (
-                <button
-                  type='button'
-                  onClick={onLogout}
-                  className='pf-reader-wide inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-white/15 px-3 text-xs font-semibold text-stone-300 transition-colors hover:bg-white/10 hover:text-paper-canvas active:translate-y-px focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-2'
+            {userName && (
+              <NavLink
+                to='/catalog/wallet'
+                className={({ isActive }) =>
+                  `pf-rd-round pf-reader-wide ${isActive ? 'pf-rd-round-active' : ''}`
+                }
+                title={t('workspace.reader.layout.navWallet')}
+              >
+                <Wallet className='w-5 h-5' aria-hidden='true' />
+                <span className='sr-only'>{t('workspace.reader.layout.navWallet')}</span>
+              </NavLink>
+            )}
+
+            <ReaderInterfaceLanguage />
+
+            {userName ? (
+              <>
+                <NavLink
+                  to='/catalog/notifications'
+                  className={({ isActive }) =>
+                    `pf-rd-round ${isActive ? 'pf-rd-round-active' : ''}`
+                  }
+                  title={t('workspace.reader.layout.navNotifications')}
                 >
-                  <LogOut className='w-4 h-4' aria-hidden='true' />
-                  {t('workspace.reader.layout.logout')}
-                </button>
-              )
-            : onLogin && (
-                <button
-                  type='button'
-                  onClick={onLogin}
-                  className='btn-cta-primary pf-reader-wide shrink-0 rounded-full px-4 py-2 text-xs font-semibold active:translate-y-px focus-visible:outline-2 focus-visible:outline-studio-accent focus-visible:outline-offset-2'
+                  <Bell className='w-5 h-5' aria-hidden='true' />
+                  <span className='sr-only'>{t('workspace.reader.layout.navNotifications')}</span>
+                  {inviteBadge}
+                </NavLink>
+                <NavLink
+                  to='/catalog/library'
+                  className={(state) => `${pillClass(state)} pf-reader-wide`}
                 >
+                  {t('workspace.reader.layout.navLibrary')}
+                </NavLink>
+                <NavLink
+                  to='/catalog/profile'
+                  className={({ isActive }) =>
+                    `pf-rd-avatar ${isActive ? 'pf-rd-avatar-active' : ''}`
+                  }
+                  title={userName}
+                >
+                  <span aria-hidden='true'>{initials}</span>
+                  <span className='sr-only'>{t('workspace.reader.layout.navProfile')}</span>
+                </NavLink>
+                {onLogout && (
+                  <button
+                    type='button'
+                    onClick={onLogout}
+                    className='pf-rd-round pf-reader-wide'
+                    title={t('workspace.reader.layout.logout')}
+                  >
+                    <LogOut className='w-4 h-4' aria-hidden='true' />
+                    <span className='sr-only'>{t('workspace.reader.layout.logout')}</span>
+                  </button>
+                )}
+              </>
+            ) : (
+              onLogin && (
+                <button type='button' onClick={onLogin} className='pf-rd-pill'>
                   {t('workspace.reader.layout.login')}
                 </button>
-              )}
+              )
+            )}
+          </div>
         </div>
       </header>
 
@@ -225,6 +269,25 @@ export const ReaderLayout: React.FC<ReaderLayoutProps> = ({
           />
         </motion.div>
       </MotionConfig>
+
+      <footer className='pf-rd-footer'>
+        <div className='pf-rd-footer-inner'>
+          <p>{t('workspace.reader.layout.footerTagline')}</p>
+          <nav aria-label={t('workspace.reader.layout.footerNav')}>
+            <Link to='/catalog/pricing'>{t('workspace.reader.layout.navPricing')}</Link>
+            {userName && (
+              <>
+                <Link to='/catalog/wallet'>{t('workspace.reader.layout.navWallet')}</Link>
+                <Link to='/catalog/library'>{t('workspace.reader.layout.navLibrary')}</Link>
+                <Link to='/catalog/notifications'>
+                  {t('workspace.reader.layout.navNotifications')}
+                </Link>
+                <Link to='/catalog/profile'>{t('workspace.reader.layout.navProfile')}</Link>
+              </>
+            )}
+          </nav>
+        </div>
+      </footer>
 
       <nav aria-label={t('workspace.reader.layout.tabBar')} className='pf-reader-tabbar'>
         <NavLink to='/catalog' className={() => tabClass(browsingCatalog)}>

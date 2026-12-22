@@ -46,6 +46,11 @@ export default defineConfig(({ mode }) => {
       headers: {
         'Cross-Origin-Opener-Policy': 'same-origin-allow-popups',
       },
+      // `npm run preview:mobile` build với VITE_API_URL=/api: điện thoại trong LAN chỉ gọi một origin,
+      // preview chuyển /api (kể cả WebSocket của SignalR) sang API trên máy dev, không cần mở CORS.
+      proxy: {
+        '/api': { target: process.env.PF_PREVIEW_API ?? 'http://localhost:5044', ws: true },
+      },
     },
   };
 });

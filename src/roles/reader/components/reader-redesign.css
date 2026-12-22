@@ -1,0 +1,2277 @@
+/*
+ * Giao diện khu độc giả theo mẫu Redesign (E:/Panel-forge/Redesign):
+ * nền giấy #F2F1EE, header trắng 84px, sân khấu navy, nhấn xanh #2a63f2,
+ * card bo 20px, chữ Be Vietnam Pro (số lớn: Bebas Neue như logo). Đè lên token --reader-* của catalog-banner.css.
+ */
+:root:root {
+  /* Thang chữ chung cho trang chủ, chi tiết truyện, xếp hạng, mới cập nhật, trang con và trình đọc. */
+  --rd-fs-display: clamp(2rem, 3.6vw, 2.75rem);
+  --rd-fs-h2: clamp(1.375rem, 2vw, 1.625rem);
+  --rd-fs-h3: 1.0625rem;
+  --rd-fs-body: 1rem;
+  --rd-fs-meta: 0.875rem;
+  --rd-fs-label: 0.8125rem;
+  --rd-lh-tight: 1.15;
+  --rd-lh-body: 1.7;
+  --rd-fw-heading: 700;
+  --rd-fw-strong: 600;
+  --rd-primary: #2a63f2;
+  --rd-canvas: #f2f1ee;
+  --rd-surface: #ffffff;
+  --rd-surface-subtle: #f7f6f3;
+  --rd-ink: #18181b;
+  --rd-secondary: #3b3a38;
+  --rd-meta: #5e5c58;
+  --rd-line: #e6e3de;
+  --rd-navy-start: #141518;
+  --rd-navy-end: #24252a;
+  --rd-stage-meta: #adaaa4;
+  --rd-stage-muted: #a09d97;
+  --rd-violet: #5b3df5;
+  --rd-accent-soft: #eef3ff;
+  --rd-coral: #ff4d5e;
+  --rd-coral-tint: #fff1f2;
+  --rd-genre-dark: #a78bfa;
+  --rd-danger: #e5253c;
+  --rd-gold: #f7d774;
+  --rd-radius-cover: 8px;
+  --rd-radius-tile: 14px;
+  --rd-radius-card: 20px;
+  --rd-font: 'Be Vietnam Pro', 'Plus Jakarta Sans', system-ui, sans-serif;
+  /* Bebas Neue không có dấu tiếng Việt: chỉ dùng cho chỗ toàn chữ số (hạng, ngày, số chương, thống kê). */
+  --rd-numeral: 'Bebas Neue', var(--rd-font);
+  --rd-card-shadow: 0 1px 2px rgb(15 23 42 / 6%), 0 12px 32px rgb(15 23 42 / 6%);
+  --rd-stage-shadow: 0 12px 32px rgb(15 23 42 / 18%);
+  --rd-navy-stage:
+    radial-gradient(circle at 92% 12%, rgb(255 255 255 / 4%), transparent 45%),
+    linear-gradient(135deg, var(--rd-navy-start), var(--rd-navy-end));
+
+  /* Token cũ của khu độc giả → bảng màu Redesign. */
+  --reader-night: var(--rd-navy-start);
+  --reader-stage: var(--rd-navy-end);
+  --reader-rail: var(--rd-navy-end);
+  --reader-panel: var(--rd-surface);
+  --reader-paper: var(--rd-canvas);
+  --reader-ink: var(--rd-ink);
+  --reader-muted: var(--rd-meta);
+  --reader-on-dark: #ffffff;
+  --reader-on-dark-muted: var(--rd-stage-meta);
+  --reader-edge: var(--rd-line);
+  --reader-edge-dark: #3a3b41;
+  --reader-control: var(--rd-surface-subtle);
+  --reader-control-hover: var(--rd-line);
+  --reader-control-selected: var(--rd-accent-soft);
+  --reader-orange: var(--rd-primary);
+  --reader-primary: var(--rd-primary);
+  --reader-primary-hover: #1f55e0;
+  --reader-ribbon: var(--rd-surface);
+  --reader-ribbon-ink: var(--rd-ink);
+  --reader-ribbon-hover: #18181b0d;
+  --reader-ribbon-selection: var(--rd-primary);
+  --reader-ribbon-selection-ink: #ffffff;
+  --reader-focus: var(--rd-primary);
+  --reader-glow: #22305a;
+  --reader-scrim-dark: #141518f5;
+  --reader-scrim-mid: #141518c7;
+  --reader-scrim-light: #24252a47;
+  --reader-body: var(--rd-font);
+  --reader-display: var(--rd-font);
+}
+
+.pf-reader-shell {
+  background: var(--rd-canvas);
+  color: var(--rd-ink);
+  font-family: var(--rd-font);
+}
+.pf-reader-catalog :is(h1, h2, h3),
+.pf-reader-catalog .font-serif {
+  font-family: var(--rd-font);
+}
+
+/* ─── Header ─────────────────────────────────────────────────────────── */
+
+.pf-reader-header.pf-rd-header {
+  background: var(--rd-surface);
+  color: var(--rd-ink);
+  border-bottom: 0;
+  box-shadow:
+    0 1px 0 var(--rd-line),
+    0 6px 20px rgb(15 23 42 / 6%);
+}
+.pf-rd-header-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(0.75rem, 2vw, 2rem);
+  width: 100%;
+  max-width: 1500px;
+  min-height: 84px;
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 3vw, 3rem);
+}
+.pf-rd-header-start,
+.pf-rd-header-end {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.pf-rd-header-start {
+  gap: clamp(1rem, 2.5vw, 3rem);
+}
+.pf-rd-header-end {
+  flex-shrink: 0;
+  gap: 0.65rem;
+}
+.pf-rd-logo-link {
+  display: inline-flex;
+  flex-shrink: 0;
+  border-radius: 0.5rem;
+}
+.pf-rd-logo {
+  width: auto;
+  height: 2.5rem;
+}
+.pf-rd-nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(1rem, 2vw, 2rem);
+}
+.pf-rd-nav-link {
+  color: var(--rd-ink);
+  font-size: 1rem;
+  font-weight: var(--rd-fw-strong);
+  line-height: 1.3;
+  white-space: nowrap;
+  transition: color 150ms;
+}
+.pf-rd-nav-link:hover,
+.pf-rd-nav-link[aria-current='page'],
+.pf-rd-nav-link.active {
+  color: var(--rd-primary);
+}
+
+.pf-rd-search {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.pf-rd-search input {
+  width: clamp(8rem, 14vw, 15rem);
+  height: 42px;
+  padding-inline: 1rem;
+  border: 1px solid var(--rd-line);
+  border-radius: 999px;
+  background: var(--rd-surface-subtle);
+  color: var(--rd-ink);
+  font-size: 0.875rem;
+}
+.pf-rd-search input::placeholder {
+  color: var(--rd-meta);
+}
+.pf-rd-search input:focus {
+  border-color: var(--rd-primary);
+  outline: none;
+}
+
+.pf-rd-round,
+.pf-rd-avatar {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+  background: var(--rd-surface-subtle);
+  color: var(--rd-ink);
+  cursor: pointer;
+  transition:
+    background-color 150ms,
+    opacity 150ms;
+}
+.pf-rd-round:hover {
+  background: var(--rd-line);
+}
+.pf-rd-round-active {
+  background: var(--rd-accent-soft);
+  color: var(--rd-primary);
+}
+.pf-rd-round-dark {
+  background: var(--rd-navy-end);
+  color: #ffffff;
+}
+.pf-rd-round-dark:hover {
+  background: var(--rd-navy-end);
+  opacity: 0.9;
+}
+.pf-rd-avatar {
+  width: 40px;
+  height: 40px;
+  background: var(--rd-navy-end);
+  color: #ffffff;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.pf-rd-avatar:hover {
+  opacity: 0.9;
+}
+.pf-rd-avatar-active {
+  box-shadow:
+    0 0 0 2px var(--rd-surface),
+    0 0 0 4px var(--rd-primary);
+}
+.pf-rd-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding-inline: 4px;
+  border-radius: 999px;
+  background: var(--rd-danger);
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.pf-rd-pill {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  height: 42px;
+  padding-inline: 1.25rem;
+  border-radius: 999px;
+  background: var(--rd-canvas);
+  color: var(--rd-ink);
+  font-size: 0.875rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 150ms;
+}
+.pf-rd-pill:hover {
+  background: var(--rd-line);
+}
+.pf-rd-pill-active,
+.pf-rd-pill-active:hover {
+  background: var(--rd-ink);
+  color: #ffffff;
+}
+.pf-rd-text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--rd-ink);
+  font-size: 0.875rem;
+  font-weight: var(--rd-fw-strong);
+  white-space: nowrap;
+}
+.pf-rd-text-link:hover,
+.pf-rd-text-link.active {
+  color: var(--rd-violet);
+}
+
+.pf-rd-header .pf-reader-language-picker {
+  --reader-language-text: var(--rd-ink);
+  --reader-language-bg: var(--rd-surface);
+  --reader-language-border: var(--rd-line);
+  --reader-language-hover: var(--rd-surface-subtle);
+  min-height: 42px;
+  padding-inline: 0.85rem;
+  border-radius: 999px;
+  font-size: 0.875rem;
+}
+.pf-rd-header .pf-reader-language-picker select {
+  color-scheme: light;
+}
+.pf-rd-header :is(a, button, input, label):focus-visible {
+  outline: 2px solid var(--rd-primary);
+  outline-offset: 2px;
+}
+
+@media (max-width: 80rem) {
+  .pf-rd-nav {
+    display: none;
+  }
+}
+@media (max-width: 48rem) {
+  .pf-rd-header-inner {
+    min-height: 64px;
+  }
+  .pf-rd-logo {
+    height: 2rem;
+  }
+  .pf-rd-search input {
+    display: none;
+  }
+}
+
+/* Trên màn rộng, header đã có các tab Truyện / Mới cập nhật / Xếp hạng / Tất cả truyện. */
+@media (min-width: 80.0625rem) {
+  .pf-reader-catalog > .pf-reader-controls {
+    display: none;
+  }
+}
+
+/* ─── Footer ─────────────────────────────────────────────────────────── */
+
+.pf-rd-footer {
+  margin-top: 2rem;
+  padding-block: 2rem;
+  background: var(--rd-navy-start);
+  color: var(--rd-stage-meta);
+  font-family: var(--rd-font);
+}
+.pf-rd-footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  max-width: 1500px;
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 3vw, 3rem);
+  font-size: 0.875rem;
+}
+.pf-rd-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  font-weight: 600;
+}
+.pf-rd-footer a:hover {
+  color: #ffffff;
+}
+
+/* ─── Hero (trang chủ) ───────────────────────────────────────────────── */
+
+.pf-rd-hero {
+  position: relative;
+  height: 460px;
+  overflow: hidden;
+  background: var(--rd-navy-start);
+  color: #ffffff;
+}
+.pf-rd-hero-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 400ms ease;
+}
+.pf-rd-hero-backdrop[data-current='true'] {
+  opacity: 0.75;
+}
+.pf-rd-hero-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgb(20 21 24 / 96%) 0%,
+    rgb(20 21 24 / 78%) 52%,
+    rgb(36 37 42 / 28%) 100%
+  );
+}
+.pf-rd-hero-inner {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  height: 100%;
+  max-width: 1500px;
+  margin-inline: auto;
+  padding: 0 clamp(1.5rem, 3vw, 3rem) 4rem;
+  align-content: center;
+}
+.pf-rd-hero-story {
+  grid-area: 1 / 1;
+  align-self: center;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 300ms ease,
+    visibility 300ms;
+}
+.pf-rd-hero-story[data-current='true'] {
+  opacity: 1;
+  visibility: visible;
+}
+.pf-rd-hero-genre {
+  color: var(--rd-genre-dark);
+  font-size: var(--rd-fs-label);
+  font-weight: var(--rd-fw-strong);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.pf-rd-hero-title {
+  max-width: 42rem;
+  font-size: var(--rd-fs-display);
+  font-weight: var(--rd-fw-heading);
+  letter-spacing: -0.01em;
+  line-height: var(--rd-lh-tight);
+  text-wrap: balance;
+}
+.pf-rd-hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  color: var(--rd-stage-meta);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+.pf-rd-hero-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.pf-rd-hero-synopsis {
+  display: -webkit-box;
+  max-width: 36rem;
+  overflow: hidden;
+  color: var(--rd-stage-meta);
+  font-size: var(--rd-fs-body);
+  line-height: var(--rd-lh-body);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  text-wrap: pretty;
+}
+.pf-rd-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+.pf-rd-hero-cta,
+.pf-rd-hero-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 52px;
+  padding-inline: 2rem;
+  border-radius: 999px;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 150ms,
+    border-color 150ms;
+}
+.pf-rd-hero-cta {
+  background: var(--rd-surface);
+  color: var(--rd-ink);
+}
+.pf-rd-hero-cta:hover {
+  background: var(--rd-canvas);
+}
+.pf-rd-hero-ghost {
+  border: 1px solid rgb(255 255 255 / 28%);
+  color: #ffffff;
+  padding-inline: 1.5rem;
+}
+.pf-rd-hero-ghost:hover {
+  background: rgb(255 255 255 / 10%);
+}
+.pf-rd-hero-ghost[aria-pressed='true'] {
+  border-color: var(--rd-primary);
+  background: rgb(47 107 255 / 18%);
+}
+.pf-rd-hero-ghost:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+.pf-rd-hero-controls {
+  position: absolute;
+  bottom: 1.5rem;
+  left: 50%;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  transform: translateX(-50%);
+}
+.pf-rd-hero-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  background: rgb(36 37 42 / 85%);
+  color: #ffffff;
+  cursor: pointer;
+  transition: background-color 150ms;
+}
+.pf-rd-hero-arrow:hover {
+  background: var(--rd-primary);
+}
+.pf-rd-hero-dots {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.pf-rd-hero-dot {
+  /* Vùng bấm 24px, chấm hiển thị 8px. */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  cursor: pointer;
+}
+.pf-rd-hero-dot::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--rd-stage-muted);
+  transition: width 200ms ease;
+}
+.pf-rd-hero-dot[aria-current='true']::before {
+  width: 24px;
+  background: var(--rd-surface);
+}
+.pf-rd-hero :is(a, button):focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
+}
+@media (max-width: 48rem) {
+  .pf-rd-hero {
+    height: 420px;
+  }
+  .pf-rd-hero-inner {
+    padding-bottom: 4.5rem;
+  }
+  /* Màn hẹp: chữ chiếm cả bề ngang nên lớp phủ ngang (đậm trái, nhạt phải) không che được
+   * phần bìa sau mô tả. Phủ đều và đậm hơn; bìa chỉ còn làm nền màu. */
+  .pf-rd-hero-backdrop[data-current='true'] {
+    opacity: 0.5;
+  }
+  .pf-rd-hero-scrim {
+    background: linear-gradient(
+      180deg,
+      rgb(20 21 24 / 72%) 0%,
+      rgb(20 21 24 / 88%) 45%,
+      rgb(20 21 24 / 94%) 100%
+    );
+  }
+}
+
+/* Hero chạy full-width: bỏ khoảng đệm mà khung trang chủ cũ chừa cho banner. */
+.pf-reader-catalog.pf-reader-home {
+  padding-top: 0;
+  background: var(--rd-canvas);
+}
+
+/* ─── Card trang chủ ─────────────────────────────────────────────────── */
+
+.pf-rd-home {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+}
+.pf-rd-card {
+  padding: clamp(1.5rem, 2.5vw, 2rem);
+  border-radius: var(--rd-radius-card);
+  background: var(--rd-surface);
+  box-shadow: var(--rd-card-shadow);
+  color: var(--rd-ink);
+}
+.pf-rd-card-navy {
+  background: var(--rd-navy-stage);
+  box-shadow: var(--rd-stage-shadow);
+  color: #ffffff;
+}
+.pf-rd-card-coral {
+  background: linear-gradient(180deg, var(--rd-coral-tint), var(--rd-surface));
+}
+.pf-rd-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+.pf-rd-card-head-start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.5rem 2rem;
+}
+.pf-rd-card-title {
+  font-size: clamp(1.5rem, 2.2vw, 1.75rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.pf-rd-card-meta {
+  margin-top: 0.15rem;
+  color: var(--rd-meta);
+  font-size: 0.875rem;
+}
+.pf-rd-card-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--rd-violet);
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.pf-rd-card-link:hover {
+  text-decoration: underline;
+}
+.pf-rd-card-navy .pf-rd-card-link {
+  color: var(--rd-stage-meta);
+}
+.pf-rd-card-navy .pf-rd-card-link:hover {
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.pf-rd-tabs {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+}
+.pf-rd-tab {
+  position: relative;
+  padding-bottom: 0.5rem;
+  color: var(--rd-stage-muted);
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: color 150ms;
+}
+.pf-rd-tab:hover,
+.pf-rd-tab[aria-pressed='true'] {
+  color: #ffffff;
+}
+.pf-rd-tab[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--rd-primary);
+}
+
+.pf-rd-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem 1rem;
+}
+@media (min-width: 40rem) {
+  .pf-rd-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 64rem) {
+  .pf-rd-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+.pf-rd-tile {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.25rem;
+  text-align: left;
+  cursor: pointer;
+}
+.pf-rd-cover {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--rd-radius-cover);
+}
+.pf-rd-cover-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, rgb(0 0 0 / 70%), rgb(0 0 0 / 10%) 45%, transparent);
+  pointer-events: none;
+}
+.pf-rd-rank {
+  position: absolute;
+  bottom: 0.5rem;
+  left: 0.5rem;
+  display: inline-grid;
+  min-width: 2.25rem;
+  height: 2.25rem;
+  place-items: center;
+  padding-inline: 0.4rem;
+  border-radius: 10px;
+  background: var(--rd-ink);
+  color: #ffffff;
+  font-size: 1.125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  pointer-events: none;
+}
+.pf-rd-tile:nth-child(1) .pf-rd-rank {
+  background: linear-gradient(135deg, #f7d774, #c9962b);
+  color: var(--rd-ink);
+}
+.pf-rd-tile:nth-child(2) .pf-rd-rank {
+  background: linear-gradient(135deg, #e6eaf0, #9aa3af);
+  color: var(--rd-ink);
+}
+.pf-rd-tile:nth-child(3) .pf-rd-rank {
+  background: linear-gradient(135deg, #f0b98a, #a9643a);
+  color: var(--rd-ink);
+}
+.pf-rd-badge-tag {
+  position: absolute;
+  top: 0.75rem;
+  left: 0.75rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--rd-radius-cover);
+  background: var(--rd-primary);
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+.pf-rd-badge-tag[data-tone='coral'] {
+  background: var(--rd-coral);
+}
+.pf-rd-badge-tag[data-tone='done'] {
+  background: #14532d;
+}
+.pf-rd-tile-title {
+  display: -webkit-box;
+  margin-top: 0.4rem;
+  overflow: hidden;
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  text-wrap: balance;
+}
+.pf-rd-tile:hover .pf-rd-tile-title {
+  color: var(--rd-primary);
+}
+.pf-rd-tile-sub {
+  overflow: hidden;
+  color: var(--rd-meta);
+  font-size: 0.875rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pf-rd-tile-sub svg {
+  display: inline;
+  vertical-align: -2px;
+}
+.pf-rd-card-navy .pf-rd-tile-title {
+  color: #ffffff;
+}
+.pf-rd-card-navy .pf-rd-tile:hover .pf-rd-tile-title {
+  color: #ffffff;
+  text-decoration: underline;
+}
+.pf-rd-card-navy .pf-rd-tile-sub {
+  color: var(--rd-stage-meta);
+}
+.pf-rd-card :is(a, button):focus-visible {
+  outline: 2px solid var(--rd-primary);
+  outline-offset: 3px;
+  border-radius: var(--rd-radius-cover);
+}
+
+/* Trang chủ: cột chính + cột xếp hạng gọn (dùng lại pf-home-ranking). */
+.pf-rd-home .pf-home-grid {
+  gap: 1.75rem;
+}
+.pf-rd-home .pf-home-panel {
+  border: 0;
+  border-radius: var(--rd-radius-card);
+  background: var(--rd-surface);
+  box-shadow: var(--rd-card-shadow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pf-rd-hero-backdrop,
+  .pf-rd-hero-story,
+  .pf-rd-hero-dot::before {
+    transition: none;
+  }
+}
+
+/* ─── Token studio khi đang ở khu độc giả ────────────────────────────────
+ * Các trang độc giả (Thư viện, Ví, Thông báo, Hồ sơ, Bảng giá, Chi tiết truyện…)
+ * dùng utility studio-*. Đặt lại --studio-* ở :root khi khu độc giả đang mở để
+ * mọi trang, kể cả modal portal ra <body>, theo bảng màu Redesign.
+ * Độ đặc hiệu cao hơn :root[data-theme='dark'] để khu độc giả luôn sáng. */
+:root:root:has(.pf-reader-shell, .pf-chapter-reader, .pf-auth-rd[open]) {
+  color-scheme: light;
+  --font-serif: var(--rd-font);
+  --font-display: var(--rd-font);
+  --font-heading: var(--rd-font);
+  --font-sans: var(--rd-font);
+  --font-mono: var(--rd-font);
+  --studio-ink: #18181b;
+  --studio-ink-muted: #3b3a38;
+  --studio-ink-subtle: #5e5c58;
+  --studio-ink-faint: #75726d;
+  --studio-paper: #f2f1ee;
+  --studio-paper-card: #ffffff;
+  --studio-paper-warm: #f7f6f3;
+  --studio-paper-deckle: #e6e3de;
+  --studio-paper-pure: #ffffff;
+  --studio-surface-ink: #24252a;
+  --studio-surface-ink-text: #ffffff;
+  --studio-surface-ink-muted: #adaaa4;
+  --studio-surface-ink-line: rgb(255 255 255 / 10%);
+  --studio-surface-ink-selected: #2f3036;
+  --studio-line: #e6e3de;
+  --studio-line-soft: #eceae6;
+  --studio-line-strong: #adaaa4;
+  --studio-hover: #f7f6f3;
+  --studio-track: #e6e3de;
+  --studio-canvas: #f2f1ee;
+  --studio-zone: #eceae6;
+  --studio-zone-tint: #eef3ff;
+  --studio-raised: #ffffff;
+  --studio-overlay: #ffffff;
+  --studio-turn: #eef3ff;
+  --studio-turn-line: #dce4ff;
+  --studio-line-card: #e6e3de;
+  --studio-line-control: #a09d97;
+  --studio-accent: #2a63f2;
+  --studio-accent-hover: #2a63f2;
+  --studio-accent-dark: #1f55e0;
+  --studio-accent-soft: #eef3ff;
+  --studio-accent-border: #dce4ff;
+  --studio-accent-ink: #ffffff;
+  --studio-accent-text: #1f4fd1;
+  --studio-action: #1f55e0;
+  --studio-action-hover: #1946c0;
+  --studio-head-wash: #f7f6f3;
+  --studio-head-line: #e6e3de;
+  --studio-kraft: #eef3ff;
+  --studio-kraft-ink: #18181b;
+  --studio-sienna: #5b3df5;
+  --studio-mint: #15803d;
+  --studio-mint-soft: #dcfce7;
+  --studio-amber: #b7791f;
+  --studio-amber-soft: #fef7e0;
+  --studio-danger: #e5253c;
+  --studio-danger-soft: #fff1f2;
+  --studio-focus-outline: #2a63f2;
+  --studio-surface-0: #f2f1ee;
+  --studio-surface-1: #ffffff;
+  --studio-surface-2: #ffffff;
+  --studio-surface-3: #ffffff;
+  --studio-scrim: rgb(20 21 24 / 60%);
+  --studio-status-success: #15803d;
+  --studio-status-success-soft: #dcfce7;
+  --studio-status-success-line: #86efac;
+  --studio-status-warning: #b7791f;
+  --studio-status-warning-soft: #fef7e0;
+  --studio-status-warning-line: #f7d774;
+  --studio-status-danger: #e5253c;
+  --studio-status-danger-soft: #fff1f2;
+  --studio-status-danger-line: #fda4af;
+  --studio-status-info: #2a63f2;
+  --studio-status-info-soft: #eef3ff;
+  --studio-status-info-line: #dce4ff;
+  --studio-focus-ring: #2a63f2;
+  --studio-shadow-1: 0 1px 2px rgb(15 23 42 / 6%), 0 12px 32px rgb(15 23 42 / 6%);
+  --studio-shadow-2: 0 12px 32px rgb(15 23 42 / 8%);
+  --studio-shadow-3: 0 24px 54px -12px rgb(15 23 42 / 14%);
+  --studio-radius-lg: 20px;
+}
+
+/* Khung trang con của khu độc giả: tiêu đề trang lớn, card trắng bo 20px. */
+.pf-reader-shell main :is(h1).font-serif,
+.pf-reader-shell .pf-rd-page-title {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+/* ─── Nút dùng chung khu độc giả ─────────────────────────────────────── */
+
+.pf-rd-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-height: 46px;
+  padding-inline: 1.25rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    background-color 150ms,
+    border-color 150ms,
+    opacity 150ms;
+}
+.pf-rd-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.pf-rd-btn-lg {
+  min-height: 58px;
+  font-size: 1rem;
+}
+.pf-rd-btn-sm {
+  min-height: 36px;
+  padding-inline: 1rem;
+  font-size: 0.75rem;
+}
+.pf-rd-btn-primary {
+  background: var(--rd-primary);
+  box-shadow: 0 6px 16px rgb(47 107 255 / 22%);
+  color: #ffffff;
+}
+.pf-rd-btn-primary:hover:not(:disabled) {
+  opacity: 0.9;
+}
+.pf-rd-btn-ink {
+  background: var(--rd-ink);
+  color: #ffffff;
+}
+.pf-rd-btn-ink:hover:not(:disabled) {
+  opacity: 0.9;
+}
+.pf-rd-btn-outline {
+  border-color: var(--rd-line);
+  background: var(--rd-surface);
+  color: var(--rd-ink);
+}
+.pf-rd-btn-outline:hover:not(:disabled) {
+  background: var(--rd-canvas);
+}
+.pf-rd-btn-outline[aria-pressed='true'] {
+  border-color: var(--rd-primary);
+  background: var(--rd-accent-soft);
+}
+.pf-rd-btn:focus-visible {
+  outline: 2px solid var(--rd-primary);
+  outline-offset: 2px;
+}
+
+/* ─── Chi tiết truyện ────────────────────────────────────────────────── */
+
+.pf-rd-series-hero {
+  position: relative;
+  height: 400px;
+  overflow: hidden;
+  background: var(--rd-navy-stage);
+  color: #ffffff;
+}
+.pf-rd-series-backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.55;
+  /* Bìa dọc phóng ra khung ngang: chỉ giữ tông màu, không để chữ/nét trên bìa
+   * tranh với tiêu đề. scale bù viền mờ ở mép. */
+  filter: blur(28px) saturate(1.2);
+  transform: scale(1.15);
+}
+.pf-rd-series-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgb(20 21 24 / 45%) 0%, rgb(20 21 24 / 88%) 100%);
+}
+.pf-rd-series-back {
+  position: absolute;
+  top: 1rem;
+  left: clamp(1rem, 3vw, 3rem);
+  z-index: 2;
+}
+.pf-rd-series-backlink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 36px;
+  padding-inline: 0.85rem;
+  border-radius: 999px;
+  background: rgb(36 37 42 / 70%);
+  color: #ffffff;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+.pf-rd-series-backlink:hover {
+  background: var(--rd-primary);
+}
+.pf-rd-series-heading {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  max-width: 1500px;
+  margin-inline: auto;
+  padding: 0 1.5rem 6rem;
+  text-align: center;
+}
+.pf-rd-series-genre {
+  color: var(--rd-genre-dark);
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.pf-rd-series-heading h1 {
+  font-size: clamp(2.125rem, 4.5vw, 3.5rem);
+  font-weight: 700;
+  letter-spacing: -1px;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+.pf-rd-series-studio {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  color: #ffffff;
+  font-size: 1rem;
+  text-decoration-line: none;
+}
+.pf-rd-series-status {
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  background: var(--rd-primary);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.pf-rd-series-status[data-done='true'] {
+  background: #15803d;
+}
+
+.pf-rd-series-wrap {
+  max-width: 1500px;
+  margin-inline: auto;
+  padding: 0 clamp(1rem, 3vw, 3rem) 3rem;
+}
+.pf-rd-series-card {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: 2rem;
+  align-items: start;
+  margin-top: -100px;
+  padding: clamp(1.25rem, 2.5vw, 2rem);
+  border-radius: var(--rd-radius-card);
+  background: var(--rd-surface);
+  box-shadow:
+    0 1px 2px rgb(15 23 42 / 6%),
+    0 12px 32px rgb(15 23 42 / 12%);
+  color: var(--rd-ink);
+}
+@media (min-width: 64rem) {
+  .pf-rd-series-card {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+}
+.pf-rd-series-chapters {
+  min-width: 0;
+}
+.pf-rd-series-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--rd-line);
+}
+.pf-rd-series-toolbar-start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1rem;
+}
+.pf-rd-series-toolbar h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--rd-meta);
+  font-size: 1rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.pf-rd-series-langs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.3rem 0.2rem 0.85rem;
+  border: 1px solid var(--rd-line);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.pf-rd-series-langs > span {
+  color: var(--rd-meta);
+  font-weight: 600;
+}
+.pf-rd-series-langs button {
+  min-height: 28px;
+  padding-inline: 0.6rem;
+  border-radius: 999px;
+  color: var(--rd-ink);
+  cursor: pointer;
+}
+.pf-rd-series-langs button:hover {
+  background: var(--rd-surface-subtle);
+}
+.pf-rd-series-langs button[aria-pressed='true'] {
+  background: var(--rd-ink);
+  color: #ffffff;
+}
+.pf-rd-series-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+.pf-rd-series-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--rd-line);
+}
+.pf-rd-series-sort button {
+  color: var(--rd-meta);
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.pf-rd-series-sort button:hover,
+.pf-rd-series-sort button[aria-pressed='true'] {
+  color: var(--rd-ink);
+}
+.pf-rd-series-sort button[aria-pressed='true'] {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.pf-rd-series-search {
+  position: relative;
+  color: var(--rd-meta);
+}
+.pf-rd-series-search svg {
+  position: absolute;
+  top: 50%;
+  left: 0.75rem;
+  width: 0.9rem;
+  height: 0.9rem;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.pf-rd-series-search input {
+  width: 12rem;
+  height: 38px;
+  padding: 0 0.85rem 0 2.1rem;
+  border: 1px solid var(--rd-line);
+  border-radius: 999px;
+  background: var(--rd-surface-subtle);
+  color: var(--rd-ink);
+  font-size: 0.8125rem;
+}
+.pf-rd-series-search input:focus {
+  border-color: var(--rd-primary);
+  outline: none;
+}
+.pf-rd-series-error {
+  margin-top: 0.75rem;
+  padding: 0.6rem 0.85rem;
+  border-radius: var(--rd-radius-tile);
+  background: var(--rd-coral-tint);
+  color: #b4142a;
+  font-size: 0.8125rem;
+}
+.pf-rd-series-empty {
+  padding: 2.5rem 0;
+  color: var(--rd-meta);
+  font-size: 0.875rem;
+  text-align: center;
+}
+.pf-rd-series-list > li + li {
+  border-top: 1px solid var(--rd-line);
+}
+.pf-rd-series-list > li:nth-child(even) .pf-rd-series-row {
+  background: var(--rd-surface-subtle);
+}
+.pf-rd-series-list .pf-rd-series-row:hover,
+.pf-rd-series-list .pf-rd-series-row[data-current='true'] {
+  background: var(--rd-accent-soft);
+}
+.pf-rd-series-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 0.75rem;
+  transition: background-color 150ms;
+}
+.pf-rd-series-row:focus-visible {
+  outline: 2px solid var(--rd-primary);
+  outline-offset: -2px;
+}
+.pf-rd-series-thumb {
+  width: 5rem;
+  flex-shrink: 0;
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: var(--rd-radius-cover);
+  box-shadow: 0 1px 3px rgb(15 23 42 / 15%);
+}
+.pf-rd-series-row-title {
+  overflow: hidden;
+  color: var(--rd-ink);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pf-rd-series-row-title span {
+  color: var(--rd-secondary);
+  font-weight: 500;
+}
+.pf-rd-series-row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+  margin-top: 0.35rem;
+  color: var(--rd-meta);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+.pf-rd-series-reading {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--rd-primary);
+  font-weight: 700;
+}
+.pf-rd-series-progress {
+  display: inline-block;
+  width: 3rem;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--rd-accent-border);
+}
+.pf-rd-series-progress span {
+  display: block;
+  height: 100%;
+  background: var(--rd-primary);
+}
+.pf-rd-series-num {
+  flex-shrink: 0;
+  color: var(--rd-meta);
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.pf-rd-series-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.5rem;
+  border: 1px solid var(--rd-line);
+  border-radius: 16px;
+  background: var(--rd-surface-subtle);
+}
+@media (min-width: 64rem) {
+  .pf-rd-series-aside {
+    position: sticky;
+    top: 104px;
+  }
+}
+.pf-rd-series-actions {
+  display: grid;
+  gap: 0.6rem;
+}
+.pf-rd-series-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem 1.25rem;
+  padding-block: 0.75rem;
+  border-block: 1px solid var(--rd-line);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+.pf-rd-series-stats span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.pf-rd-series-stats svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  color: var(--rd-violet);
+}
+.pf-rd-series-synopsis {
+  display: grid;
+  justify-items: start;
+  gap: 0.6rem;
+}
+.pf-rd-series-synopsis h2 {
+  font-size: 1rem;
+  font-weight: 700;
+}
+.pf-rd-series-synopsis p {
+  color: var(--rd-secondary);
+  font-size: 0.9375rem;
+  line-height: 1.65;
+  white-space: pre-line;
+  text-wrap: pretty;
+}
+.pf-rd-series-facts {
+  display: grid;
+  gap: 0.6rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--rd-line);
+  font-size: 0.8125rem;
+}
+.pf-rd-series-facts > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.pf-rd-series-facts dt {
+  color: var(--rd-meta);
+}
+.pf-rd-series-facts dd {
+  color: var(--rd-ink);
+  font-weight: 600;
+  text-align: right;
+}
+@media (max-width: 40rem) {
+  .pf-rd-series-hero {
+    height: 340px;
+  }
+  .pf-rd-series-thumb {
+    width: 3.75rem;
+  }
+  .pf-rd-series-search input {
+    width: 100%;
+  }
+}
+
+/* ─── Xếp hạng & Mới cập nhật (mẫu X_p_h_ng: dải navy + card trắng) ──── */
+
+.pf-reader-shell .pf-reader-catalog.pf-reader-catalog-ranking,
+.pf-reader-shell .pf-reader-catalog.pf-reader-catalog-updates {
+  background: var(--rd-canvas);
+}
+.pf-reader-shell .pf-rank {
+  --rank-display: var(--rd-font);
+  --rank-border: var(--rd-line);
+  --rank-gold: #c9962b;
+  --rank-silver: #9aa3af;
+  --rank-bronze: #a9643a;
+  font-family: var(--rd-font);
+}
+.pf-reader-shell .pf-updates {
+  --updates-display: var(--rd-font);
+  --updates-line: var(--rd-line);
+  /* Chữ nhấn (số chương, nhãn) dùng xanh đậm: 6:1 trên nền giấy, xanh thường chỉ 4.46:1. */
+  --updates-accent: var(--studio-accent-text);
+  font-family: var(--rd-font);
+}
+.pf-reader-shell .pf-rank-breadcrumb,
+.pf-reader-shell .pf-updates-breadcrumb {
+  font-size: 0.8125rem;
+}
+
+.pf-reader-shell .pf-rank-header,
+.pf-reader-shell .pf-updates-header {
+  padding: clamp(2rem, 4vw, 3rem) clamp(1.5rem, 3vw, 2.5rem);
+  border: 0;
+  border-radius: var(--rd-radius-card);
+  background: var(--rd-navy-stage);
+  box-shadow: var(--rd-stage-shadow);
+  color: #ffffff;
+}
+.pf-reader-shell .pf-rank-eyebrow,
+.pf-reader-shell .pf-updates-header .pf-updates-eyebrow {
+  color: var(--rd-stage-meta);
+  letter-spacing: 0.16em;
+}
+.pf-reader-shell .pf-rank-header h1,
+.pf-reader-shell .pf-updates-header h1 {
+  font: 700 clamp(2rem, 3.6vw, 2.75rem) / 1.1 var(--rd-font);
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+.pf-reader-shell .pf-rank-header :is(.pf-rank-intro, .pf-rank-secondary),
+.pf-reader-shell .pf-updates-header :is(.pf-updates-intro, .pf-updates-scope) {
+  color: var(--rd-stage-meta);
+}
+.pf-reader-shell .pf-rank-trophy {
+  color: var(--rd-gold);
+}
+.pf-reader-shell .pf-rank-trophy::before {
+  border-color: rgb(247 215 116 / 35%);
+}
+.pf-reader-shell .pf-rank-trophy::after {
+  background: rgb(247 215 116 / 12%);
+}
+.pf-reader-shell .pf-updates-decoration {
+  color: var(--rd-gold);
+  background: radial-gradient(ellipse, rgb(247 215 116 / 16%), transparent 70%);
+}
+
+/* Thanh lọc, tổng quan, danh sách và cột phụ thành card trắng bo 20px. */
+.pf-reader-shell .pf-rank-toolbar,
+.pf-reader-shell .pf-rank-overview,
+.pf-reader-shell .pf-rank-list,
+.pf-reader-shell .pf-rank-side-panel,
+.pf-reader-shell .pf-rank-method,
+.pf-reader-shell .pf-updates-toolbar,
+.pf-reader-shell .pf-updates-card {
+  border: 0;
+  border-radius: var(--rd-radius-card);
+  background: var(--rd-surface);
+  box-shadow: var(--rd-card-shadow);
+}
+.pf-reader-shell .pf-rank-toolbar,
+.pf-reader-shell .pf-updates-toolbar {
+  padding: 1rem 1.25rem;
+}
+.pf-reader-shell .pf-rank-segments {
+  border-color: var(--rd-line);
+  border-radius: 999px;
+  background: var(--rd-surface-subtle);
+}
+.pf-reader-shell .pf-rank-segments button {
+  border-radius: 999px;
+}
+.pf-reader-shell .pf-rank-segments button[aria-pressed='true'],
+.pf-reader-shell .pf-rank-tags button[aria-pressed='true'],
+.pf-reader-shell .pf-updates-toolbar button[aria-pressed='true'] {
+  background: var(--rd-ink);
+  box-shadow: none;
+  color: #ffffff;
+}
+.pf-reader-shell .pf-rank-field select,
+.pf-reader-shell .pf-updates-toolbar select {
+  border-color: var(--rd-line);
+  border-radius: 999px;
+  background: var(--rd-surface-subtle);
+  font-weight: 700;
+}
+.pf-reader-shell .pf-updates-toolbar :is(button, select) {
+  border-radius: 999px;
+}
+.pf-reader-shell .pf-rank-section-title {
+  font: 700 clamp(1.5rem, 2.2vw, 1.75rem) / 1.2 var(--rd-font);
+}
+.pf-reader-shell .pf-rank-button,
+.pf-reader-shell .pf-rank-read,
+.pf-reader-shell .pf-updates-button {
+  border-radius: 999px;
+}
+.pf-reader-shell .pf-rank-read {
+  background: var(--rd-primary);
+  color: #ffffff;
+}
+.pf-reader-shell .pf-rank-feature {
+  border-radius: var(--rd-radius-card);
+  box-shadow: var(--rd-card-shadow);
+}
+
+/* Huy hiệu hạng: ô vuông bo 14px, top 3 vàng / bạc / đồng như mẫu. */
+.pf-reader-shell .pf-rank-position strong,
+.pf-reader-shell .pf-rank-side-position {
+  display: inline-grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--rd-radius-tile);
+  background: var(--rd-surface-subtle);
+  color: var(--rd-ink);
+  font: 700 1.0625rem / 1 var(--rd-font);
+}
+.pf-reader-shell .pf-rank-side-position {
+  width: 2.25rem;
+  height: 2.25rem;
+  font-size: 0.9375rem;
+}
+.pf-reader-shell .pf-rank-list > li:nth-child(1) .pf-rank-position strong,
+.pf-reader-shell .pf-rank-side-list > li:nth-child(1) .pf-rank-side-position {
+  background: linear-gradient(135deg, #f7d774, #c9962b);
+  box-shadow: 0 6px 14px rgb(201 150 43 / 32%);
+}
+.pf-reader-shell .pf-rank-list > li:nth-child(2) .pf-rank-position strong,
+.pf-reader-shell .pf-rank-side-list > li:nth-child(2) .pf-rank-side-position {
+  background: linear-gradient(135deg, #e6eaf0, #9aa3af);
+  box-shadow: 0 6px 14px rgb(154 163 175 / 32%);
+}
+.pf-reader-shell .pf-rank-list > li:nth-child(3) .pf-rank-position strong,
+.pf-reader-shell .pf-rank-side-list > li:nth-child(3) .pf-rank-side-position {
+  background: linear-gradient(135deg, #f0b98a, #a9643a);
+  box-shadow: 0 6px 14px rgb(169 100 58 / 30%);
+}
+.pf-reader-shell .pf-rank-list > li + li {
+  border-top: 1px solid var(--rd-line);
+}
+.pf-reader-shell .pf-rank-row:hover,
+.pf-reader-shell .pf-rank-side-row:hover {
+  background: var(--rd-accent-soft);
+}
+.pf-reader-shell .pf-rank-row-content h3 {
+  font-size: 1.0625rem;
+  font-weight: 700;
+}
+.pf-reader-shell .pf-rank-row:hover h3 {
+  color: var(--rd-primary);
+}
+.pf-reader-shell .pf-rank-row-arrow {
+  color: var(--rd-primary);
+}
+
+/* ─── Trang con: dải navy + card trắng đè lên (mẫu Tìm kiếm / Xếp hạng / Ví…) ─ */
+
+.pf-rd-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.75rem;
+}
+.pf-rd-stage {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: clamp(2rem, 4vw, 3rem) clamp(1.5rem, 3vw, 2.5rem) calc(44px + 2rem);
+  border-radius: var(--rd-radius-card);
+  background: var(--rd-navy-stage);
+  color: #ffffff;
+}
+.pf-rd-stage-eyebrow {
+  color: var(--rd-stage-meta);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.pf-rd-stage-title {
+  font-size: clamp(2rem, 3.6vw, 2.75rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+.pf-rd-stage-sub {
+  max-width: 42rem;
+  color: var(--rd-stage-meta);
+  font-size: 1rem;
+}
+.pf-rd-overlap {
+  position: relative;
+  margin: calc(-44px - 1.75rem) clamp(0.75rem, 2vw, 1.5rem) 0;
+}
+.pf-rd-bigsearch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  max-width: 48rem;
+}
+.pf-rd-bigsearch label {
+  position: relative;
+  flex: 1 1 18rem;
+  color: var(--rd-meta);
+}
+.pf-rd-bigsearch label svg {
+  position: absolute;
+  top: 50%;
+  left: 1.1rem;
+  width: 1.15rem;
+  height: 1.15rem;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.pf-rd-bigsearch input {
+  width: 100%;
+  height: 56px;
+  padding: 0 1.5rem 0 3rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--rd-surface);
+  box-shadow: 0 12px 32px rgb(15 23 42 / 28%);
+  color: var(--rd-ink);
+  font-size: 1rem;
+}
+.pf-rd-bigsearch input:focus {
+  outline: 2px solid var(--rd-primary);
+}
+.pf-rd-bigsearch .pf-rd-btn-lg {
+  min-height: 56px;
+  padding-inline: 2rem;
+}
+.pf-rd-result-line {
+  margin-bottom: 1rem;
+  color: var(--rd-meta);
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+.pf-rd-underline-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin-bottom: 1.5rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--rd-line);
+}
+.pf-rd-underline-tabs button {
+  position: relative;
+  padding-bottom: 0.35rem;
+  color: var(--rd-meta);
+  font-size: 0.875rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.pf-rd-underline-tabs button:hover,
+.pf-rd-underline-tabs :is(button[aria-pressed='true'], [aria-selected='true']) {
+  color: var(--rd-ink);
+}
+.pf-rd-underline-tabs :is(button[aria-pressed='true'], [aria-selected='true'])::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: calc(-0.75rem - 1px);
+  left: 0;
+  height: 4px;
+  background: var(--rd-primary);
+}
+.pf-rd-underline-tabs button:focus-visible {
+  outline: 2px solid var(--rd-primary);
+  outline-offset: 3px;
+}
+
+/* Tất cả truyện: chip trạng thái (trái) + sắp xếp dạng chữ (phải), theo mẫu T_m_ki_m_truy_n. */
+.pf-rd-browse-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+  margin-bottom: 1.5rem;
+}
+.pf-rd-browse-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.pf-rd-browse-status .pf-rd-pill {
+  height: 38px;
+  padding-inline: 1rem;
+}
+.pf-rd-browse-sort {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  color: var(--rd-meta);
+  font-size: 0.875rem;
+}
+.pf-rd-browse-sort button {
+  min-height: 32px;
+  color: var(--rd-ink);
+  font-weight: 700;
+  cursor: pointer;
+}
+.pf-rd-browse-sort button:hover,
+.pf-rd-browse-sort button[aria-pressed='true'] {
+  color: var(--rd-primary);
+}
+/* Màn hẹp: mỗi nhóm một dòng, cuộn ngang thay vì gãy chip lẻ xuống dòng. */
+@media (max-width: 40rem) {
+  .pf-rd-browse-status,
+  .pf-rd-browse-sort {
+    flex-wrap: nowrap;
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .pf-rd-browse-sort > * {
+    flex-shrink: 0;
+  }
+}
+.pf-rd-browse-sort button:focus-visible,
+.pf-rd-browse-status .pf-rd-pill:focus-visible {
+  outline: 2px solid var(--rd-primary);
+  outline-offset: 2px;
+}
+
+.pf-rd-subpage {
+  width: 100%;
+  max-width: 1500px;
+  flex: 1;
+  margin-inline: auto;
+  padding: 1.5rem clamp(1rem, 3vw, 3rem) 3rem;
+}
+.pf-rd-stage-split {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1.25rem 2rem;
+}
+.pf-rd-stage-copy {
+  display: grid;
+  gap: 0.5rem;
+}
+.pf-rd-stage-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+}
+.pf-rd-stage-stat {
+  display: grid;
+  gap: 0.15rem;
+}
+.pf-rd-stage-stat > span {
+  color: var(--rd-stage-meta);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.pf-rd-stage-stat > strong {
+  color: #ffffff;
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.pf-rd-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+/* Trung tâm thông báo dùng chung với studio: chỉ đổi kiểu trong khu độc giả. */
+.pf-rd-notif {
+  width: 100%;
+  max-width: 1500px;
+  margin-inline: auto;
+  padding: 1.5rem clamp(1rem, 3vw, 3rem) 3rem;
+}
+.pf-rd-notif-center > div {
+  max-width: none;
+  padding: clamp(0.75rem, 1.5vw, 1rem) clamp(0.75rem, 1.5vw, 1rem) clamp(1.25rem, 2.5vw, 2rem);
+  border-radius: var(--rd-radius-card);
+  background: var(--rd-surface);
+  box-shadow: var(--rd-card-shadow);
+}
+.pf-rd-notif-center > div > :not(:first-child) {
+  margin-inline: clamp(0.5rem, 1.5vw, 1rem);
+}
+.pf-rd-notif-center > div > div:first-child {
+  padding: clamp(1.75rem, 3.5vw, 2.75rem) clamp(1.25rem, 3vw, 2rem);
+  border: 0;
+  border-radius: 16px;
+  background: var(--rd-navy-stage);
+  color: #ffffff;
+}
+.pf-rd-notif-center > div > div:first-child :is(h1, h2, span) {
+  color: inherit;
+}
+.pf-rd-notif-center > div > div:first-child h1 {
+  font: 700 clamp(1.75rem, 3.2vw, 2.5rem) / 1.1 var(--rd-font);
+  letter-spacing: -0.02em;
+}
+.pf-rd-notif-center > div > div:first-child p {
+  color: var(--rd-stage-meta);
+}
+.pf-rd-notif-center > div > div:first-child > div:first-child > div > div:first-child {
+  border-color: rgb(255 255 255 / 18%);
+  background: rgb(255 255 255 / 8%);
+  color: var(--rd-gold);
+}
+.pf-rd-notif-invites {
+  margin-bottom: 1.5rem;
+}
+
+/* Hồ sơ (UserProfileView dùng chung với studio): tiêu đề thành dải navy như mẫu Tài khoản. */
+.pf-reader-shell .profile-page .profile-heading {
+  padding: clamp(1.75rem, 3.5vw, 2.5rem) clamp(1.5rem, 3vw, 2.5rem);
+  border-radius: var(--rd-radius-card);
+  background: var(--rd-navy-stage);
+  color: #ffffff;
+}
+.pf-reader-shell .profile-page .profile-heading h1 {
+  color: #ffffff;
+  font: 700 clamp(1.75rem, 3.2vw, 2.5rem) / 1.1 var(--rd-font);
+  letter-spacing: -0.02em;
+}
+.pf-reader-shell .profile-page .profile-heading p {
+  color: var(--rd-stage-meta);
+}
+.pf-reader-shell .profile-page .profile-heading-icon {
+  border-color: rgb(255 255 255 / 18%);
+  background: rgb(255 255 255 / 8%);
+  color: var(--rd-gold);
+}
+.pf-reader-shell .profile-page :is(.profile-card, .profile-identity) {
+  border: 0;
+  border-radius: var(--rd-radius-card);
+  box-shadow: var(--rd-card-shadow);
+}
+
+/* ─── Đăng nhập / Đăng ký (AuthGateModal, dùng chung mọi vai trò) theo mẫu AuthPage ─── */
+
+.pf-auth-rd {
+  border-radius: var(--rd-radius-card);
+  font-family: var(--rd-font);
+}
+.pf-auth-stage {
+  position: relative;
+  display: none;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.75rem;
+  overflow: hidden;
+  padding: 2rem;
+  background: var(--rd-navy-stage);
+  color: #ffffff;
+}
+@media (min-width: 48rem) {
+  .pf-auth-stage {
+    display: flex;
+  }
+}
+.pf-auth-logo {
+  width: auto;
+  height: 2rem;
+}
+.pf-auth-covers {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  width: min(100%, 20rem);
+  margin-inline: auto;
+  transform: rotate(-6deg);
+}
+.pf-auth-covers img {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  border-radius: var(--rd-radius-cover);
+  box-shadow: 0 12px 28px rgb(0 0 0 / 45%);
+  object-fit: cover;
+}
+.pf-auth-copy {
+  display: grid;
+  gap: 0.6rem;
+}
+.pf-auth-icon {
+  display: inline-grid;
+  width: 2.5rem;
+  height: 2.5rem;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 18%);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 8%);
+  color: var(--rd-gold);
+}
+.pf-auth-lead {
+  font-size: clamp(1.5rem, 2.4vw, 1.875rem);
+  font-weight: 700;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.pf-auth-body,
+.pf-auth-footnote {
+  color: var(--rd-stage-meta);
+  font-size: 0.875rem;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+.pf-auth-footnote {
+  font-size: 0.75rem;
+}
+.pf-auth-benefits {
+  display: grid;
+  gap: 0.4rem;
+  font-size: 0.875rem;
+}
+.pf-auth-benefits li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+.pf-auth-benefits svg {
+  margin-top: 0.15rem;
+  color: var(--rd-primary);
+}
+.pf-auth-panel {
+  min-width: 0;
+  padding: clamp(1.5rem, 3vw, 2rem);
+  background: var(--rd-surface);
+}
+.pf-auth-segment {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin-bottom: 1.5rem;
+  padding: 0.25rem;
+  border-radius: 999px;
+  background: var(--rd-canvas);
+}
+.pf-auth-segment button {
+  height: 2.5rem;
+  border-radius: 999px;
+  color: var(--rd-meta);
+  font-size: 0.875rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 150ms,
+    color 150ms;
+}
+.pf-auth-segment button:hover {
+  color: var(--rd-ink);
+}
+.pf-auth-segment button[aria-pressed='true'] {
+  background: var(--rd-surface);
+  box-shadow: 0 1px 2px rgb(15 23 42 / 10%);
+  color: var(--rd-ink);
+}
+.pf-auth-segment button:focus-visible {
+  outline: 2px solid var(--rd-primary);
+  outline-offset: 2px;
+}
+.pf-auth-panel .pf-title-stroke,
+.pf-auth-panel .pf-doodle {
+  display: none;
+}
+.pf-auth-panel h1,
+.pf-auth-panel h2 {
+  font-family: var(--rd-font);
+  font-weight: 700;
+}
+/* Form đăng nhập dùng "khung truyện cắt góc" (styles/modules/auth.css): đổi sang nút/ô bo tròn xanh. */
+.pf-auth-panel .pf-auth {
+  --auth-ink: #18181b;
+  --auth-text: #3b3a38;
+  --auth-text-2: #5e5c58;
+  --auth-line: #e6e3de;
+  --auth-accent: #2a63f2;
+  --auth-accent-2: #1f55e0;
+  --auth-danger: #e5253c;
+}
+.pf-auth-panel .pf-panel-layer {
+  border-radius: 12px;
+  clip-path: none;
+}
+.pf-auth-panel .pf-btn .pf-panel-layer {
+  border-radius: 999px;
+}
+.pf-auth-panel .pf-panel-shadow {
+  display: none;
+}
+.pf-auth-panel .pf-btn:is(:hover, :active):not(:disabled) {
+  transform: none;
+}
+.pf-auth-panel .pf-btn-primary .pf-panel-frame {
+  background: var(--auth-accent);
+}
+.pf-auth-panel .pf-btn-primary:disabled .pf-panel-fill {
+  background: #9db8ff;
+}
+.pf-auth-panel .pf-btn-primary {
+  box-shadow: 0 6px 16px rgb(47 107 255 / 22%);
+  border-radius: 999px;
+}
+.pf-auth-panel .pf-btn-arrow {
+  border-left-color: rgb(255 255 255 / 30%);
+}
+.pf-auth-panel .pf-btn-secondary .pf-panel-frame {
+  background: var(--auth-line);
+}
+.pf-auth-panel .pf-btn-secondary:hover:not(:disabled) .pf-panel-fill {
+  background: #f7f6f3;
+}
+
+/* Tab "Trang chủ / Mới cập nhật…" đang chọn: chữ xanh đậm cho đủ tương phản trên nền xanh nhạt. */
+.pf-reader-shell .pf-reader-tabs [role='tab'][aria-selected='true'] {
+  color: var(--studio-accent-text);
+}
+
+/* Nút CTA dùng chung (btn-cta-primary) có bóng cam phát sáng; khu độc giả và trình đọc dùng nút phẳng. */
+:is(.pf-reader-shell, .pf-chapter-reader) .btn-cta-primary,
+:is(.pf-reader-shell, .pf-chapter-reader) .btn-cta-primary:hover {
+  box-shadow: none;
+}
+
+/* Nút xanh nằm trên dải navy: bỏ bóng màu để không thành quầng sáng trên nền tối. */
+.pf-rd-stage .pf-rd-btn-primary {
+  box-shadow: none;
+}
+
+/* Chữ gợi ý ô tìm kiếm lớn: #5E5C58 trên trắng 6.7:1 (mặc định trình duyệt chỉ 3.4:1). */
+.pf-rd-bigsearch input::placeholder {
+  color: var(--rd-meta);
+  opacity: 1;
+}
+
+/* Banner "Mở Studio" cuối trang chủ. */
+.pf-rd-creator {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: clamp(1.5rem, 3vw, 2rem);
+  border-radius: var(--rd-radius-card);
+  background: var(--rd-navy-stage);
+  color: #ffffff;
+}
+@media (min-width: 40rem) {
+  .pf-rd-creator {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+.pf-rd-creator h2 {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.pf-rd-creator p {
+  margin-top: 0.25rem;
+  color: var(--rd-stage-meta);
+  font-size: 0.875rem;
+}
+.pf-rd-creator-icon {
+  display: inline-grid;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex-shrink: 0;
+  place-items: center;
+  border-radius: var(--rd-radius-tile);
+  background: var(--rd-primary);
+}
+
+/* ─── Số lớn dùng Bebas Neue (cùng font chữ PANELFORGE). Chỉ áp cho phần tử chỉ chứa chữ số. ─── */
+.pf-rd-rank,
+.pf-rd-series-num,
+:is(.pf-reader-shell, .pf-chapter-reader)
+  :is(
+    .pf-rank-position strong,
+    .pf-rank-side-position,
+    .pf-rank-medal,
+    .pf-rank-overview dd,
+    .pf-rank-value > strong,
+    .pf-updates-feature-date > span:first-child,
+    .pf-updates-marker time strong,
+    .pf-chapter-number
+  ) {
+  font-family: var(--rd-numeral);
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: 0.02em;
+}
+/* Bebas thấp và hẹp hơn chữ thường: tăng cỡ để số vẫn cân với ô chứa. */
+.pf-rd-rank {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+.pf-rd-series-num {
+  font-size: 1.375rem;
+}
+.pf-reader-shell :is(.pf-rank-position strong, .pf-rank-side-position) {
+  font-size: 1.5rem;
+}
+.pf-reader-shell .pf-rank-side-position {
+  font-size: 1.3rem;
+}
+.pf-reader-shell .pf-rank-medal {
+  font-size: clamp(1.3rem, 2.4vw, 1.75rem);
+}
+.pf-reader-shell .pf-rank-overview dd {
+  font-size: clamp(1.75rem, 3.6vw, 2.6rem);
+  line-height: 1;
+}
+.pf-reader-shell .pf-rank-value > strong {
+  font-size: 1.5rem;
+}
+.pf-chapter-reader .pf-chapter-number {
+  font-size: 1.25rem;
+}
+
+/* ─── Typography thống nhất (thang chữ --rd-fs-*, tối đa 700, 2 họ font: Be Vietnam Pro + Bebas Neue) ─── */
+
+/* H1 của mọi trang: hero trang chủ, chi tiết truyện, xếp hạng, mới cập nhật, trang con, thông báo, hồ sơ. */
+.pf-rd-hero-title,
+.pf-rd-series-heading h1,
+.pf-rd-stage-title,
+.pf-reader-shell :is(.pf-rank-header h1, .pf-updates-header h1),
+.pf-rd-notif-center > div > div:first-child h1,
+.pf-reader-shell .profile-page .profile-heading h1 {
+  font-family: var(--rd-font);
+  font-size: var(--rd-fs-display);
+  font-weight: var(--rd-fw-heading);
+  letter-spacing: -0.01em;
+  line-height: var(--rd-lh-tight);
+}
+
+/* H2: tiêu đề card và khu vực. */
+.pf-rd-card-title,
+.pf-reader-shell :is(.pf-rank-section-title, .pf-updates-feature h2, .pf-updates-feature h3),
+.pf-chapter-end h2 {
+  font-family: var(--rd-font);
+  font-size: var(--rd-fs-h2);
+  font-weight: var(--rd-fw-heading);
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+/* H3: tên truyện / chương trong danh sách và lưới. */
+.pf-rd-tile-title,
+.pf-rd-series-row-title,
+.pf-reader-shell :is(.pf-rank-row-content h3, .pf-updates-card h3, .pf-updates-card h4) {
+  font-size: var(--rd-fs-h3);
+  font-weight: var(--rd-fw-strong);
+  line-height: 1.35;
+}
+
+/* Nhãn thể loại: nhỏ, cùng cỡ ở hero trang chủ và chi tiết truyện. */
+.pf-rd-hero-genre,
+.pf-rd-series-genre {
+  font-size: var(--rd-fs-label);
+  font-weight: var(--rd-fw-strong);
+  letter-spacing: 0.08em;
+}
+
+/* Mô tả truyện: giãn dòng rộng hơn để dễ đọc. */
+.pf-rd-series-synopsis p,
+.pf-reader-shell .pf-updates-synopsis {
+  font-size: var(--rd-fs-body);
+  line-height: var(--rd-lh-body);
+}
+
+/* Chữ phụ / meta. */
+.pf-rd-series-row-meta,
+.pf-rd-tile-sub,
+.pf-rd-card-meta {
+  font-size: var(--rd-fs-meta);
+}
+
+/* ─── Header khi đã đăng nhập: thêm Ví, chuông, Thư viện, avatar, đăng xuất nên phải nhường chỗ ─── */
+.pf-rd-header-start {
+  gap: clamp(1rem, 2vw, 2.5rem);
+}
+.pf-rd-nav {
+  gap: clamp(1rem, 1.6vw, 2rem);
+}
+.pf-rd-header:has(.pf-rd-avatar) .pf-rd-search input {
+  width: clamp(8rem, 9vw, 15rem);
+}
+/* Màn vừa: ô tìm kiếm thu về nút kính lúp; bấm vào mở trang Tất cả truyện, nơi có ô tìm kiếm lớn. */
+@media (max-width: 88rem) {
+  .pf-rd-header:has(.pf-rd-avatar) .pf-rd-search input {
+    display: none;
+  }
+}
+/* Màn vừa (48–80rem): menu chính rời header. Trang chủ/catalog có dải tab riêng
+ * (.pf-reader-controls); các trang khác (Thư viện, Ví, Hồ sơ, Thông báo, Chi tiết truyện)
+ * không có, nên đưa menu xuống hàng thứ hai của header thay vì để mất đường sang
+ * Xếp hạng / Mới cập nhật. Dưới 48rem đã có thanh tab đáy. */
+@media (min-width: 48.0625rem) and (max-width: 80rem) {
+  .pf-reader-shell:not(:has(.pf-reader-controls)) .pf-rd-header-inner {
+    flex-wrap: wrap;
+    row-gap: 0.25rem;
+    min-height: 0;
+    padding-top: 0.875rem;
+  }
+  .pf-reader-shell:not(:has(.pf-reader-controls)) .pf-rd-header-start {
+    display: contents;
+  }
+  .pf-reader-shell:not(:has(.pf-reader-controls)) .pf-rd-nav {
+    display: flex;
+    order: 3;
+    flex-basis: 100%;
+    min-height: 44px;
+    padding-bottom: 0.5rem;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .pf-reader-shell:not(:has(.pf-reader-controls)) .pf-rd-nav-link {
+    font-size: 0.9375rem;
+  }
+}
+
+/* ─── Một kiểu đầu trang cho mọi trang con: dải navy, khối trắng đầu tiên đè lên mép dưới ───
+ * Giống ReaderStage (Tất cả truyện, Thư viện, Ví). Thông báo và Hồ sơ là view dùng chung với studio,
+ * Xếp hạng và Mới cập nhật có header riêng, nên chỉnh bằng CSS thay vì bọc lại component. */
+.pf-reader-shell {
+  --rd-overlap: 2.75rem;
+  --rd-overlap-inset: clamp(0.75rem, 2vw, 1.5rem);
+}
+.pf-reader-shell :is(.pf-rank-header, .pf-updates-header),
+.pf-rd-notif-center > div > div:first-child,
+.pf-reader-shell .profile-page .profile-heading {
+  padding-bottom: calc(var(--rd-overlap) + clamp(2rem, 4vw, 3rem));
+  border-radius: var(--rd-radius-card);
+}
+/* Khối ngay sau dải navy kéo lên đè. Cột flex có gap, nên trừ thêm gap. */
+.pf-reader-shell .pf-rank-header + .pf-rank-toolbar,
+.pf-reader-shell .pf-updates-header + .pf-updates-spotlight,
+.pf-reader-shell .profile-page .profile-heading + section {
+  position: relative;
+  margin-inline: var(--rd-overlap-inset);
+}
+.pf-reader-shell .pf-rank-header + .pf-rank-toolbar {
+  margin-top: calc(-1 * var(--rd-overlap) - clamp(1.15rem, 2.2vw, 2rem));
+}
+.pf-reader-shell .pf-updates-header + .pf-updates-spotlight {
+  margin-top: calc(-1 * var(--rd-overlap) - clamp(0.9rem, 1.7vw, 1.4rem));
+  padding: clamp(1rem, 2vw, 1.5rem);
+  border-radius: var(--rd-radius-card);
+  background: var(--rd-surface);
+  box-shadow: var(--rd-card-shadow);
+}
+.pf-reader-shell .profile-page .profile-heading + section {
+  margin-top: calc(-1 * var(--rd-overlap) - clamp(1rem, 2vw, 1.5rem));
+}
+
+/* Thông báo: bỏ card bao ngoài; dải navy đứng riêng, phần tab + danh sách thành card trắng đè lên. */
+.pf-rd-notif-center > div {
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.pf-rd-notif-center > div > :not(:first-child) {
+  position: relative;
+  margin-inline: var(--rd-overlap-inset);
+  padding-inline: clamp(1rem, 2.5vw, 2rem);
+  background: var(--rd-surface);
+}
+.pf-rd-notif-center > div > :nth-child(2) {
+  margin-top: calc(-1 * var(--rd-overlap));
+  padding-top: 1.25rem;
+  border-radius: var(--rd-radius-card) var(--rd-radius-card) 0 0;
+}
+.pf-rd-notif-center > div > :last-child {
+  padding-bottom: 2rem;
+  border-radius: 0 0 var(--rd-radius-card) var(--rd-radius-card);
+  box-shadow: var(--rd-card-shadow);
+}

@@ -320,7 +320,10 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
               {t('common.auth.registerTitle', 'Bắt đầu câu chuyện mới')}
             </h1>
             <p className='text-xs sm:text-sm text-studio-ink-subtle mt-1'>
-              {t('common.auth.registerSubtitle', 'Tạo tài khoản để cộng tác cùng studio của bạn.')}
+              {t(
+                'common.auth.registerSubtitle',
+                'Một tài khoản để đọc truyện và cộng tác cùng studio.',
+              )}
             </p>
           </div>
         ) : (
@@ -424,7 +427,7 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
                 setEmail(e.target.value);
                 if (fieldErrors.email) setFieldErrors((p) => ({ ...p, email: undefined }));
               }}
-              placeholder='creator@studio.com'
+              placeholder='ban@email.com'
               required
               aria-describedby={fieldErrors.email ? 'register-email-error' : undefined}
               aria-invalid={!!fieldErrors.email}

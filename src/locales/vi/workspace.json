@@ -546,7 +546,17 @@
       "appStripTitle": "PanelForge trên điện thoại",
       "appStripDesc": "Ứng dụng đọc truyện PanelForge cho di động đang được hoàn thiện. Bạn vẫn có thể đọc ngay trên trình duyệt.",
       "appStripSoon": "Sắp ra mắt",
-      "creatorDescFree": "Mở Studio miễn phí, mời biên kịch, hoạ sĩ, người chèn chữ và biên tập viên cùng làm từng chương."
+      "creatorDescFree": "Mở Studio miễn phí, mời biên kịch, hoạ sĩ, người chèn chữ và biên tập viên cùng làm từng chương.",
+      "trendingHeading": "Thịnh hành & Phổ biến",
+      "viewRanking": "Xem bảng xếp hạng",
+      "viewsUnit": "lượt đọc",
+      "statusAll": "Tất cả trạng thái",
+      "statusFilterLabel": "Lọc theo trạng thái",
+      "sortLabel": "Sắp xếp:",
+      "sortUpdated": "Mới cập nhật",
+      "sortViews": "Lượt đọc",
+      "sortNewSeries": "Truyện mới",
+      "noResultDescStatus": "Thử bỏ lọc trạng thái, đổi thể loại hoặc từ khoá khác."
     },
     "layout": {
       "interfaceLanguage": "Ngôn ngữ giao diện",
@@ -563,7 +573,12 @@
       "navPricing": "Bảng giá",
       "navProfile": "Hồ sơ",
       "accountNav": "Tài khoản độc giả",
-      "tabBar": "Thanh điều hướng dưới"
+      "tabBar": "Thanh điều hướng dưới",
+      "footerTagline": "PanelForge · Nền tảng truyện tranh gốc từ các studio độc lập",
+      "footerNav": "Liên kết chân trang",
+      "pageTitle": "{page} · PanelForge",
+      "homeTitle": "PanelForge · Đọc truyện tranh gốc",
+      "search": "Tìm kiếm"
     },
     "unlock": {
       "title": "Mở khoá chương",
@@ -794,6 +809,9 @@
       "searchChapters": "Tìm chương...",
       "noChapterMatch": "Không có chương nào khớp.",
       "notFoundTitle": "Không mở được bộ truyện",
+      "missingTitle": "Không tìm thấy bộ truyện này",
+      "missingDesc": "Bộ truyện có thể đã bị gỡ, chưa phát hành hoặc đường dẫn không đúng.",
+      "missingAction": "Xem tất cả truyện",
       "studio": "Studio",
       "genre": "Thể loại",
       "format": "Định dạng",
@@ -802,7 +820,9 @@
       "directionLtr": "Comic (trái → phải)",
       "directionVertical": "Webtoon (cuộn dọc)",
       "lastUpdated": "Cập nhật",
-      "chapterUnit": "chương"
+      "chapterUnit": "chương",
+      "readIn": "Đọc bằng",
+      "sortLabel": "Sắp xếp chương"
     },
     "readerPage": {
       "readingArea": "Vùng đọc truyện",
@@ -826,7 +846,12 @@
       "rateNone": "Chưa có đánh giá",
       "rateLogin": "Đăng nhập để đánh giá",
       "rateSaved": "Đã lưu đánh giá {stars} sao",
-      "rateError": "Không lưu được đánh giá, thử lại sau."
+      "rateError": "Không lưu được đánh giá, thử lại sau.",
+      "prevChapter": "Chương trước",
+      "breadcrumb": "Đường dẫn chương",
+      "share": "Chia sẻ",
+      "linkCopied": "Đã chép liên kết",
+      "otherChapters": "Chương khác"
     }
   },
   "formatters": {

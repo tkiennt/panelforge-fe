@@ -143,7 +143,7 @@
   },
   "auth": {
     "welcomeBack": "Welcome back",
-    "loginSubtitle": "Keep creating with your studio.",
+    "loginSubtitle": "Pick up the series you follow, or get back to your studio.",
     "email": "Email",
     "password": "Password",
     "forgot": "Forgot password?",
@@ -191,7 +191,7 @@
     "otpSentNotice": "A 6-digit OTP code has been sent to {email}. Check your inbox.",
     "resetSuccessNotice": "Password reset. Sign in with your new password.",
     "registerTitle": "Start a new story",
-    "registerSubtitle": "Create an account to collaborate with your studio.",
+    "registerSubtitle": "One account to read comics and work with your studio.",
     "fullName": "Full name",
     "phoneNumber": "Phone number",
     "registerSubmit": "Register account",
