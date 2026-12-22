@@ -169,7 +169,7 @@ test('2. Writer creates arc "Phần 1" and chapters 6, 7 attached to it', async 
   await shot(page, '03-writer-chapters-created');
 
   await open(page, seriesPath('story'));
-  await page.getByRole('button', { name: 'Tạo arc' }).click();
+  await page.getByRole('button', { name: 'Thêm arc' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Tên arc').fill(ARC);
   await dialog.getByLabel('Mục tiêu').fill('Nhóm bạn tìm ra vì sao ngọn hải đăng tắt.');
@@ -177,7 +177,8 @@ test('2. Writer creates arc "Phần 1" and chapters 6, 7 attached to it', async 
   await expect(page.getByRole('region', { name: ARC })).toBeVisible();
 
   for (const number of [6, 7]) {
-    const unassigned = page.getByRole('listitem').filter({ hasText: `Chương ${number}` });
+    const unassigned = page.getByRole('region', { name: 'Ngoài arc' });
+    await unassigned.getByRole('button', { name: `Chương ${number}`, exact: true }).click();
     await unassigned.getByRole('button', { name: 'Gán arc' }).click();
     const assign = page.getByRole('dialog');
     await assign.getByLabel('Arc').selectOption({ label: ARC });
@@ -202,7 +203,7 @@ test('3. Writer creates a plot thread and links a character Bible entry', async 
   ids.entry = entry.id;
 
   await open(page, seriesPath('story'));
-  await page.getByRole('button', { name: 'Tạo tuyến' }).click();
+  await page.getByRole('button', { name: 'Thêm tuyến' }).click();
   let dialog = page.getByRole('dialog');
   await dialog.getByLabel('Tên tuyến').fill(THREAD);
   await dialog.getByLabel('Loại tuyến').selectOption('Mystery');
@@ -211,15 +212,15 @@ test('3. Writer creates a plot thread and links a character Bible entry', async 
   await dialog.getByRole('button', { name: 'Lưu' }).click();
   await expect(dialog).toHaveCount(0);
 
-  const thread = page
-    .getByRole('listitem')
-    .filter({ has: page.getByText(THREAD, { exact: true }) });
-  await thread.getByRole('button', { name: 'Nối mục Bible' }).click();
-  dialog = page.getByRole('dialog');
+  // A thread opens in a drawer; the child dialog replaces it and it comes back on save.
+  await page.getByRole('button', { name: new RegExp(THREAD) }).click();
+  const drawer = page.getByRole('dialog', { name: THREAD });
+  await drawer.getByRole('button', { name: 'Nối mục Bible' }).click();
+  dialog = page.getByRole('dialog', { name: 'Nối mục Bible' });
   await dialog.getByLabel('Nối mục Bible').selectOption({ label: ENTRY });
   await dialog.getByRole('button', { name: 'Lưu' }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(thread.getByText(ENTRY)).toBeVisible();
+  await expect(drawer.getByText(ENTRY, { exact: true })).toBeVisible();
   await shot(page, '05-writer-thread-linked-entry');
 });
 
@@ -343,15 +344,12 @@ test('4. Writer writes 2 pages of chapter 7, links Bible, attaches a Setup beat,
   await page.setViewportSize({ width: 1440, height: 900 });
 
   await page.getByTestId('open-chapter-storyboard-btn').click();
-  const storyboard = page.getByRole('dialog', { name: /Bảng liên kết storyboard/ });
+  const storyboard = page.getByRole('dialog', { name: /^Storyboard/ });
   await expect(storyboard).toBeVisible();
   for (const text of [ARC, 'Chương 7', ENTRY, THREAD, NEW_THREAD, 'Trang 2']) {
-    await expect(storyboard.getByText(text, { exact: true }).first()).toBeVisible();
+    await expect(storyboard).toContainText(text);
   }
   await shot(page, '09-writer-chapter-storyboard');
-  await page.setViewportSize({ width: 390, height: 844 });
-  await shot(page, '10-writer-chapter-storyboard-390');
-  await page.setViewportSize({ width: 1440, height: 900 });
   await page.keyboard.press('Escape');
   await expect(storyboard).toHaveCount(0);
 

@@ -45,7 +45,7 @@ export function StoryTimeline({
   return (
     <div className='grid gap-4 md:grid-cols-2'>
       <section aria-label={t('features.story.timeline.release')}>
-        <Card className='min-w-0 space-y-3'>
+        <Card className='p-5 min-w-0 space-y-3'>
           <SectionHeader level='h3' title={t('features.story.timeline.release')} />
           {!releaseChapters.length ? (
             <p className='text-sm text-studio-ink-subtle'>{t('features.story.noChapters')}</p>
@@ -58,7 +58,7 @@ export function StoryTimeline({
       </section>
 
       <section aria-label={t('features.story.timeline.inStory')}>
-        <Card className='min-w-0 space-y-3'>
+        <Card className='p-5 min-w-0 space-y-3'>
           <SectionHeader level='h3' title={t('features.story.timeline.inStory')} />
           {!chapters.length ? (
             <p className='text-sm text-studio-ink-subtle'>{t('features.story.noChapters')}</p>

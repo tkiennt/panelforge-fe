@@ -50,7 +50,7 @@
     "order": "In-story order",
     "label": "Time label",
     "chapter": "Chapter {number}",
-    "unassigned": "Chapters without an arc",
+    "unassigned": "Outside arcs",
     "empty": "No arcs yet",
     "noChapters": "No chapters",
     "up": "Move {title} up",
@@ -62,7 +62,7 @@
     "conflict": "Review the latest outline before trying again.",
     "links": {
       "view": "Story view",
-      "outline": "Outline",
+      "outline": "Arcs and threads",
       "board": "Links",
       "hint": "Select an arc, chapter, thread or Bible entry to see what it connects to.",
       "arcsAndChapters": "Arcs and chapters",
@@ -78,7 +78,13 @@
       "beatOfThread": "{beats} of thread {title}",
       "thread": "Linked to thread {title}",
       "entry": "Bible entry {name}",
-      "appearsIn": "Appears in {chapter}"
+      "appearsIn": "Appears in {chapter}",
+      "keyboard": "Select a node to see its links. Use the arrow keys to move.",
+      "lines": "Solid: linked · Dashed: planned payoff chapter",
+      "plannedIn": "Payoff planned in {chapter}",
+      "plannedOf": "Planned payoff chapter of {title}",
+      "related": "Related",
+      "pick": "Select a node on the board to list everything linked to it."
     },
     "timeline": {
       "tab": "Timeline",
@@ -150,17 +156,34 @@
       "empty": "No plot threads yet",
       "lineDeleted": "Script line deleted",
       "retracted": "Retracted: {reason}",
-      "loadFailed": "Couldn’t load the plot threads."
+      "loadFailed": "Couldn’t load the plot threads.",
+      "filter": "Filter threads by status",
+      "emptyStatus": "No threads in this group",
+      "overdue": "Past planned chapter",
+      "addPayoff": "Add payoff beat",
+      "noPlannedPayoff": "No planned payoff chapter",
+      "setPayoff": "Set",
+      "movePayoff": "Move",
+      "entries": "Linked Bible entries",
+      "noEntries": "No Bible entries linked",
+      "beats": "Beats",
+      "legend": "Beat legend",
+      "notAttached": "Not attached yet"
     },
     "due": {
-      "title": "Threads due in this arc",
-      "hint": "Settle each thread before closing the arc.",
+      "title": "Close {title}?",
+      "hint": "All chapters are locked. Threads due in this arc: {count}. Choose what to do with each.",
       "action": "What to do",
       "attachPayoff": "Add the payoff in a chapter",
       "movePayoff": "Move the planned payoff",
       "abandon": "Abandon the thread",
       "payoffChapter": "Payoff chapter",
-      "newChapter": "New planned chapter number"
+      "newChapter": "New planned chapter number",
+      "progress": "{done}/{total} threads settled",
+      "outsideArc": "Must be outside this arc",
+      "insideArc": "This chapter belongs to the arc",
+      "abandonReason": "Reason for abandoning",
+      "lastBeat": "Last beat: {beat} in Chapter {number}"
     },
     "warning": {
       "L1": "The payoff comes before the setup in reading order.",
@@ -168,8 +191,8 @@
       "L10": "This foreshadowing paid off without any hint."
     },
     "storyboard": {
-      "open": "Storyboard links",
-      "title": "Storyboard links",
+      "open": "Open chapter storyboard",
+      "title": "Storyboard",
       "hint": "Select a panel, entry or thread to see what it connects to.",
       "panels": "Pages and panels",
       "entriesAndThreads": "Bible entries and plot threads",
@@ -183,8 +206,19 @@
       "live": "Live script",
       "notSubmitted": "No script version submitted yet",
       "notSubmittedHint": "The storyboard opens once the Writer submits the script for review.",
-      "loadFailed": "Couldn’t load the chapter storyboard."
-    }
+      "loadFailed": "Couldn’t load the chapter storyboard.",
+      "panelCount": "{count} panels",
+      "filterThread": "Thread",
+      "filterEntry": "Bible entry",
+      "all": "All",
+      "pick": "Select a panel to see its lines and links.",
+      "linksInPanel": "Links in this panel",
+      "chapterBeats": "Beats on the whole chapter",
+      "noLines": "This panel has no lines",
+      "back": "Back to script"
+    },
+    "closeNeedsFrozen": "Chapters without a locked script: {count}",
+    "closeNeedsChapter": "This arc has no chapters"
   },
   "aiAgents": {
     "thumbnailPreviewAlt": "Thumbnail",

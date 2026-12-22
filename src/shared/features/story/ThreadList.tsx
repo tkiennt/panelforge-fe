@@ -1,177 +1,119 @@
-import { History, Plus, X } from 'lucide-react';
+import { useState } from 'react';
+import { Plus } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { beatLetter, type PlotThreadDto } from '@/services/story.service';
-import { Badge, Button, Card, SectionHeader, type SurfaceTone } from '@/shared/ui';
+import {
+  beatLetter,
+  type PlotThreadDto,
+  type StoryChapterDto,
+  type ThreadStatus,
+} from '@/services/story.service';
+import { Badge, Button, MilestoneChip, SectionHeader, SegTabs } from '@/shared/ui';
 import type { ThreadEdit } from './ThreadDialog';
+import { isOverdue, sortBeats } from './threadModel';
 
-const statusTone: Record<PlotThreadDto['status'], SurfaceTone> = {
-  Open: 'info',
-  Resolved: 'success',
-  Abandoned: 'neutral',
-};
+const statuses: ThreadStatus[] = ['Open', 'Resolved', 'Abandoned'];
 
+/** Cột tuyến truyện: lọc theo tình trạng, bấm một tuyến để mở chi tiết. */
 export function ThreadList({
   threads,
+  chapters,
   writer,
-  canEdit,
-  onEdit,
-  onActivity,
-  onUnlink,
+  onCreate,
+  onOpen,
 }: {
   threads: PlotThreadDto[];
+  chapters: StoryChapterDto[];
   writer: boolean;
-  canEdit?: boolean;
-  onEdit: (edit: ThreadEdit) => void;
-  onActivity?: (thread: PlotThreadDto) => void;
-  onUnlink: (thread: PlotThreadDto, bibleEntryId: string) => void;
+  onCreate: (edit: ThreadEdit) => void;
+  onOpen: (thread: PlotThreadDto) => void;
 }) {
   const { t } = useTranslation();
-  const editAllowed = canEdit ?? writer;
-  const action = (label: string, edit: ThreadEdit) => (
-    <Button size='sm' onClick={() => onEdit(edit)}>
-      {t(`features.story.threads.${label}`)}
-    </Button>
-  );
+  const [status, setStatus] = useState<ThreadStatus>('Open');
+  const shown = threads.filter((thread) => thread.status === status);
   return (
-    <Card className='min-w-0 space-y-3'>
+    <section aria-label={t('features.story.links.threads')} className='min-w-0 space-y-3'>
       <SectionHeader
         level='h3'
         title={t('features.story.links.threads')}
-        count={threads.length}
         actions={
           writer && (
             <Button
               size='sm'
               leadingIcon={<Plus />}
-              onClick={() => onEdit({ kind: 'threadCreate' })}
+              onClick={() => onCreate({ kind: 'threadCreate' })}
             >
               {t('features.story.threads.threadCreate')}
             </Button>
           )
         }
       />
-      {!threads.length && (
-        <p className='text-sm text-studio-ink-subtle'>{t('features.story.threads.empty')}</p>
+      <SegTabs
+        aria-label={t('features.story.threads.filter')}
+        value={status}
+        onChange={(id) => setStatus(id as ThreadStatus)}
+        items={statuses.map((id) => ({
+          id,
+          label: `${t(`features.story.threadStatus.${id}`)} (${threads.filter((x) => x.status === id).length})`,
+        }))}
+      />
+      {!shown.length && (
+        <p className='text-sm text-studio-ink-muted'>
+          {t(
+            threads.length ? 'features.story.threads.emptyStatus' : 'features.story.threads.empty',
+          )}
+        </p>
       )}
-      <ul className='divide-y divide-studio-line'>
-        {threads.map((thread) => {
-          const beats = [...thread.beats].sort(
-            (a, b) =>
-              a.chapterNumber - b.chapterNumber ||
-              (a.lineOrder ?? Infinity) - (b.lineOrder ?? Infinity) ||
-              a.createdAt.localeCompare(b.createdAt),
-          );
+      <ul className='space-y-2'>
+        {shown.map((thread) => {
+          const overdue = isOverdue(thread, chapters);
+          const kinds = [
+            ...new Set(
+              sortBeats(thread)
+                .filter((beat) => !beat.isRetracted)
+                .map((beat) => beat.beatKind),
+            ),
+          ];
           return (
-            <li key={thread.id} className='space-y-2 py-3'>
-              <div className='flex flex-wrap items-center gap-2'>
-                <strong>{thread.title}</strong>
-                <Badge>{t(`features.story.threadKind.${thread.kind}`)}</Badge>
-                <Badge tone={statusTone[thread.status]}>
-                  {t(`features.story.threadStatus.${thread.status}`)}
-                </Badge>
-                {onActivity && (
-                  <Button
-                    size='icon'
-                    variant='ghost'
-                    aria-label={t('features.story.activity.openFor', { title: thread.title })}
-                    onClick={() => onActivity(thread)}
-                  >
-                    <History size={16} />
-                  </Button>
-                )}
-              </div>
-              {thread.plannedPayoffChapter !== null && (
-                <p className='text-sm text-studio-ink-muted'>
-                  {t('features.story.threads.plannedPayoffAt', {
-                    number: thread.plannedPayoffChapter,
-                  })}
-                </p>
-              )}
-              {(thread.abandonReason || thread.reopenReason) && (
-                <p className='text-sm text-studio-ink-muted'>
-                  {thread.abandonReason ?? thread.reopenReason}
-                </p>
-              )}
-              <ol className='space-y-1 text-sm'>
-                {beats.map((beat) => (
-                  <li key={beat.id} className='flex flex-wrap items-baseline gap-x-2 gap-y-1'>
-                    <span className={beat.isRetracted ? 'line-through text-studio-ink-subtle' : ''}>
-                      <Badge size='sm'>{beatLetter[beat.beatKind]}</Badge>{' '}
-                      {t(`features.story.beat.${beat.beatKind}`)} ·{' '}
-                      {t('features.story.chapter', { number: beat.chapterNumber })}
-                      {beat.quotedText && <q className='ml-2 italic'>{beat.quotedText}</q>}
-                    </span>
-                    {beat.narrationMode && beat.narrationMode !== 'Present' && (
-                      <Badge size='sm'>
-                        {t(`writer.scriptLineItem.narration.${beat.narrationMode}`)}
+            <li key={thread.id}>
+              <button
+                type='button'
+                aria-haspopup='dialog'
+                onClick={() => onOpen(thread)}
+                className='focus-ring w-full cursor-pointer space-y-1.5 rounded-xl border border-studio-line bg-studio-raised p-3 text-left transition-colors hover:border-studio-line-control'
+              >
+                <span className='flex min-h-5 items-center justify-between gap-2'>
+                  <span className='text-xs text-studio-ink-muted'>
+                    {t(`features.story.threadKind.${thread.kind}`)}
+                  </span>
+                  <span className='flex flex-wrap items-center justify-end gap-1'>
+                    {overdue && (
+                      <Badge tone='warning' size='sm'>
+                        {t('features.story.threads.overdue')}
                       </Badge>
                     )}
-                    {beat.isLineDeleted && (
-                      <span className='text-xs text-studio-ink-muted'>
-                        {t('features.story.threads.lineDeleted')}
-                      </span>
-                    )}
-                    {beat.isRetracted ? (
-                      <span className='text-xs text-studio-ink-muted'>
-                        {t('features.story.threads.retracted', {
-                          reason: beat.retractedReason ?? '',
-                        })}
-                      </span>
-                    ) : (
-                      editAllowed && (
-                        <Button
-                          size='sm'
-                          variant='ghost'
-                          onClick={() => onEdit({ kind: 'retract', thread, beat })}
-                        >
-                          {t('features.story.threads.retract')}
-                        </Button>
-                      )
-                    )}
-                  </li>
-                ))}
-              </ol>
-              {(thread.entries.length > 0 || editAllowed) && (
-                <div className='flex flex-wrap items-center gap-2'>
-                  <span className='text-xs text-studio-ink-muted'>
-                    {t('features.story.links.entries')}:
+                    {kinds.map((kind) => (
+                      <MilestoneChip
+                        key={kind}
+                        item={{ letter: beatLetter[kind], label: t(`features.story.beat.${kind}`) }}
+                      />
+                    ))}
                   </span>
-                  {thread.entries.map((entry) => (
-                    <Badge key={entry.bibleEntryId} tone='ai'>
-                      {entry.name}
-                      {editAllowed && (
-                        <Button
-                          size='icon'
-                          variant='ghost'
-                          className='size-6'
-                          aria-label={t('features.story.threads.unlink', { name: entry.name })}
-                          onClick={() => onUnlink(thread, entry.bibleEntryId)}
-                        >
-                          <X />
-                        </Button>
-                      )}
-                    </Badge>
-                  ))}
-                </div>
-              )}
-              {editAllowed && (
-                <div className='flex flex-wrap gap-2'>
-                  {action('threadEdit', { kind: 'threadEdit', thread })}
-                  {thread.status === 'Open' && action('beat', { kind: 'beat', thread })}
-                  {thread.status === 'Open' && action('payoff', { kind: 'payoff', thread })}
-                  {action('entry', { kind: 'entry', thread })}
-                  {writer &&
-                    thread.status === 'Open' &&
-                    action('abandon', { kind: 'abandon', thread })}
-                  {writer &&
-                    thread.status === 'Resolved' &&
-                    action('threadReopen', { kind: 'threadReopen', thread })}
-                </div>
-              )}
+                </span>
+                <span className='block text-sm font-semibold text-studio-ink'>{thread.title}</span>
+                {thread.plannedPayoffChapter !== null && (
+                  <span
+                    className={`block font-mono text-xs ${overdue ? 'text-studio-warning' : 'text-studio-ink-muted'}`}
+                  >
+                    {t('features.story.threads.plannedPayoffAt', {
+                      number: thread.plannedPayoffChapter,
+                    })}
+                  </span>
+                )}
+              </button>
             </li>
           );
         })}
       </ul>
-    </Card>
+    </section>
   );
 }

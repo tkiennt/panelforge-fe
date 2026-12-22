@@ -1,107 +1,27 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useLocation } from 'react-router-dom';
 import { isAxiosError } from 'axios';
-import { FileText } from 'lucide-react';
+import { FileText, Lock } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
 import {
   beatLetter,
   storyService,
-  type ChapterStoryboard,
-  type StoryArcDto,
+  type BeatKind,
   type StoryboardBeat,
   type StoryboardPanel,
 } from '@/services/story.service';
 import {
   Alert,
-  Badge,
   Button,
   ButtonLink,
-  Card,
   EmptyState,
-  LinkConnectors,
-  LinkNode,
+  MilestoneChip,
+  MilestoneLegend,
   Modal,
-  SectionHeader,
+  Select,
 } from '@/shared/ui';
-
-const categoryKey: Record<string, string> = {
-  Character: 'bible.categories.character',
-  Location: 'bible.categories.location',
-  Prop: 'bible.categories.prop',
-  Terminology: 'bible.categories.terminology',
-  StyleRule: 'bible.categories.style',
-  PlotFact: 'bible.categories.lore',
-};
-
-type T = ReturnType<typeof useTranslation>['t'];
-interface Link {
-  id: string;
-  text: string;
-  label?: string;
-}
-
-const panelNodeId = (pageNumber: number, panel: StoryboardPanel) =>
-  `pn:${pageNumber}:${panel.panelNumber}`;
-
-/** Relations keyed by node id (`arc:`, `ch:`, `pn:`, `th:`, `be:`), both ways. */
-function buildLinks(board: ChapterStoryboard, arcs: StoryArcDto[], t: T) {
-  const links = new Map<string, Link[]>();
-  const add = (a: string, b: Link, aToB: Link) => {
-    links.set(a, [...(links.get(a) ?? []), aToB]);
-    links.set(b.id, [...(links.get(b.id) ?? []), { ...b, id: a }]);
-  };
-  const chapterId = `ch:${board.chapter.id}`;
-  const chapterName = t('features.story.chapter', { number: board.chapter.chapterNumber });
-  for (const arc of arcs)
-    add(
-      `arc:${arc.id}`,
-      { id: chapterId, text: t('features.story.links.inArc', { title: arc.title }) },
-      { id: chapterId, text: t('features.story.links.hasChapter', { chapter: chapterName }) },
-    );
-  const addBeats = (from: string, fromName: string, beats: StoryboardBeat[]) => {
-    const byThread = new Map<string, StoryboardBeat[]>();
-    for (const beat of beats)
-      byThread.set(beat.threadId, [...(byThread.get(beat.threadId) ?? []), beat]);
-    for (const [threadId, group] of byThread) {
-      const names = group.map((b) => t(`features.story.beat.${b.beatKind}`)).join(', ');
-      const label = group.map((b) => beatLetter[b.beatKind]).join('');
-      add(
-        from,
-        {
-          id: `th:${threadId}`,
-          label,
-          text: t('features.story.links.beatInChapter', { beats: names, chapter: fromName }),
-        },
-        {
-          id: `th:${threadId}`,
-          label,
-          text: t('features.story.links.beatOfThread', {
-            beats: names,
-            title: group[0].threadTitle,
-          }),
-        },
-      );
-    }
-  };
-  addBeats(chapterId, chapterName, board.chapterBeats);
-  for (const page of board.pages)
-    for (const panel of page.panels) {
-      const id = panelNodeId(page.pageNumber, panel);
-      const name = t('features.story.storyboard.panel', {
-        page: page.pageNumber,
-        panel: panel.panelNumber,
-      });
-      for (const entry of panel.bibleEntries)
-        add(
-          id,
-          { id: `be:${entry.id}`, text: t('features.story.links.appearsIn', { chapter: name }) },
-          { id: `be:${entry.id}`, text: t('features.story.links.entry', { name: entry.name }) },
-        );
-      addBeats(id, name, panel.beats);
-    }
-  return links;
-}
 
 interface ChapterStoryboardBoardProps {
   seriesId: string;
@@ -110,7 +30,7 @@ interface ChapterStoryboardBoardProps {
   onClose: () => void;
 }
 
-/** Bảng Liên kết, tầng Storyboard chương: arcs | page × panel grid | Bible entries and threads. */
+/** Storyboard chương: mỗi trang một hàng thẻ khung; chọn khung để xem lời và liên kết ở cột phải. */
 export function ChapterStoryboardBoard({
   seriesId,
   chapterId,
@@ -120,7 +40,8 @@ export function ChapterStoryboardBoard({
   const { t } = useTranslation();
   const location = useLocation();
   const [selected, setSelected] = useState<string | null>(null);
-  const boardRef = useRef<HTMLDivElement>(null);
+  const [threadId, setThreadId] = useState('');
+  const [entryId, setEntryId] = useState('');
   const board = useQuery({
     queryKey: ['chapter-storyboard', chapterId],
     queryFn: () => storyService.storyboard(chapterId),
@@ -131,38 +52,40 @@ export function ChapterStoryboardBoard({
     queryFn: () => storyService.outline(seriesId),
     enabled: isOpen && Boolean(seriesId),
   });
-  const arcs = useMemo(
-    () =>
-      (outline.data?.arcs ?? [])
-        .filter((arc) => arc.chapterIds.includes(chapterId))
-        .sort((a, b) => a.order - b.order),
-    [outline.data, chapterId],
-  );
-  const links = useMemo(
-    () => (board.data ? buildLinks(board.data, arcs, t) : new Map<string, Link[]>()),
-    [board.data, arcs, t],
-  );
-  const edges = useMemo(
-    () =>
-      selected
-        ? (links.get(selected) ?? []).map((link) => ({
-            from: selected,
-            to: link.id,
-            label: link.label,
-          }))
-        : [],
-    [selected, links],
-  );
+  const arcs = (outline.data?.arcs ?? [])
+    .filter((arc) => arc.chapterIds.includes(chapterId))
+    .sort((a, b) => a.order - b.order);
 
   const title = board.data
     ? `${t('features.story.storyboard.title')} · ${t('features.story.chapter', { number: board.data.chapter.chapterNumber })}`
     : t('features.story.storyboard.title');
   const version = board.data?.chapter.versionShown;
   const description = board.data
-    ? version
-      ? t('features.story.storyboard.version', { number: version.number })
-      : t('features.story.storyboard.live')
+    ? [
+        ...arcs.map((arc) => arc.title),
+        version
+          ? t('features.story.storyboard.version', { number: version.number })
+          : t('features.story.storyboard.live'),
+      ].join(' · ')
     : undefined;
+
+  const chip = (beat: StoryboardBeat) => (
+    <MilestoneChip
+      key={beat.beatId}
+      item={{ letter: beatLetter[beat.beatKind], label: t(`features.story.beat.${beat.beatKind}`) }}
+    />
+  );
+  const beatLine = (beat: StoryboardBeat) => (
+    <li key={beat.beatId} className='flex items-center gap-2 text-sm text-studio-ink'>
+      {chip(beat)}
+      <span className='min-w-0'>
+        {beat.threadTitle}{' '}
+        <span className='text-xs text-studio-ink-muted'>
+          · {t(`features.story.beat.${beat.beatKind}`)}
+        </span>
+      </span>
+    </li>
+  );
 
   const body = (): ReactNode => {
     if (board.isError) {
@@ -190,48 +113,48 @@ export function ChapterStoryboardBoard({
     }
     if (!board.data) return <Alert announce>{t('common.loading')}</Alert>;
 
-    const { chapter, pages, unplacedLines, threads } = board.data;
-    const selectedLinks = (selected && links.get(selected)) || [];
-    const related = new Set(selectedLinks.map((link) => link.id));
+    const { pages, unplacedLines, threads } = board.data;
+    const chapterBeats = board.data.chapterBeats.filter((beat) => !beat.isRetracted);
     const entries = [
       ...new Map(
         pages.flatMap((p) => p.panels.flatMap((panel) => panel.bibleEntries.map((e) => [e.id, e]))),
       ).values(),
     ];
-    const panels = new Map(
-      pages.flatMap((page) =>
-        page.panels.map(
-          (panel) =>
-            [
-              panelNodeId(page.pageNumber, panel),
-              {
-                panel,
-                name: t('features.story.storyboard.panel', {
-                  page: page.pageNumber,
-                  panel: panel.panelNumber,
-                }),
-              },
-            ] as const,
-        ),
-      ),
+    const all = pages.flatMap((page) =>
+      page.panels.map((panel) => ({ page, panel, id: `${page.pageNumber}:${panel.panelNumber}` })),
     );
-    const names = new Map<string, string>([
-      ...arcs.map((a) => [`arc:${a.id}`, a.title] as const),
-      [`ch:${chapter.id}`, t('features.story.chapter', { number: chapter.chapterNumber })],
-      ...[...panels].map(([id, p]) => [id, p.name] as const),
-      ...threads.map((th) => [`th:${th.id}`, th.title] as const),
-      ...entries.map((e) => [`be:${e.id}`, e.name] as const),
-    ]);
-
-    const openInScript = (id: string) => {
-      const panelId = panels.get(id)?.panel.panelId;
-      if (!panelId) return null;
+    const current = all.find((item) => item.id === selected);
+    const liveBeats = (panel: StoryboardPanel) => panel.beats.filter((beat) => !beat.isRetracted);
+    const matches = (panel: StoryboardPanel) =>
+      (!threadId || liveBeats(panel).some((beat) => beat.threadId === threadId)) &&
+      (!entryId || panel.bibleEntries.some((entry) => entry.id === entryId));
+    const filter = (
+      label: string,
+      value: string,
+      onChange: (value: string) => void,
+      options: { id: string; name: string }[],
+    ) => (
+      <label className='flex items-center gap-2 text-xs font-medium text-studio-ink-muted'>
+        {label}
+        <Select className='w-52' value={value} onChange={(e) => onChange(e.target.value)}>
+          <option value=''>{t('features.story.storyboard.all')}</option>
+          {options.map((option) => (
+            <option key={option.id} value={option.id}>
+              {option.name}
+            </option>
+          ))}
+        </Select>
+      </label>
+    );
+    const openInScript = (panel: StoryboardPanel) => {
+      if (!panel.panelId) return null;
       const search = new URLSearchParams(location.search);
       search.set('mode', 'panels');
-      search.set('panelId', panelId);
+      search.set('panelId', panel.panelId);
       return (
         <ButtonLink
-          size='sm'
+          variant='primary'
+          className='w-full'
           to={{ pathname: location.pathname, search: search.toString() }}
           onClick={onClose}
           leadingIcon={<FileText aria-hidden='true' />}
@@ -240,154 +163,202 @@ export function ChapterStoryboardBoard({
         </ButtonLink>
       );
     };
-    const list = (items: Link[]) =>
-      items.length ? (
-        <ul className='space-y-1 text-sm text-studio-ink-muted'>
-          {items.map((link) => (
-            <li key={link.id + link.text}>{link.text}</li>
-          ))}
-        </ul>
-      ) : (
-        <p className='text-sm text-studio-ink-subtle'>{t('features.story.links.none')}</p>
-      );
-    const node = (id: string, content: ReactNode) => (
-      <li key={id} className='min-w-0'>
-        <LinkNode
-          nodeId={id}
-          selected={selected === id}
-          related={related.has(id)}
-          dimmed={Boolean(selected) && selected !== id && !related.has(id)}
-          onSelect={(next) => setSelected(next === selected ? null : next)}
-          links={
-            <div className='space-y-2'>
-              {list(links.get(id) ?? [])}
-              {openInScript(id)}
-            </div>
-          }
-        >
-          {content}
-        </LinkNode>
-      </li>
-    );
-    const column = (heading: string, children: ReactNode) => (
-      <section aria-label={heading} className='min-w-0 space-y-2'>
-        <h3 className='text-xs font-semibold uppercase text-studio-ink-muted'>{heading}</h3>
-        {children}
-      </section>
-    );
-    const meta = (text: string) => (
-      <span className='block truncate text-xs text-studio-ink-muted'>{text}</span>
-    );
 
     return (
-      <div className='min-w-0 space-y-4'>
-        <p className='text-sm text-studio-ink-muted'>{t('features.story.storyboard.hint')}</p>
-        <div
-          ref={boardRef}
-          className='relative grid min-w-0 gap-6 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)] md:gap-10 md:pl-5'
-        >
-          <LinkConnectors containerRef={boardRef} edges={edges} />
-          {column(
-            t('features.story.links.arcsAndChapters'),
-            <ul className='space-y-2'>
-              {arcs.map((arc) =>
-                node(
-                  `arc:${arc.id}`,
-                  <>
-                    <strong className='block'>{arc.title}</strong>
-                    {meta(t('features.story.links.arc'))}
-                  </>,
-                ),
-              )}
-              {node(
-                `ch:${chapter.id}`,
-                <>
-                  <strong className='block'>
-                    {t('features.story.chapter', { number: chapter.chapterNumber })}
-                  </strong>
-                  {chapter.title && meta(chapter.title)}
-                </>,
-              )}
-            </ul>,
+      <div className='grid h-full min-h-0 grid-cols-[minmax(0,1fr)_340px] gap-6'>
+        <div className='min-h-0 min-w-0 space-y-4 overflow-y-auto p-1'>
+          <MilestoneLegend
+            aria-label={t('features.story.threads.legend')}
+            items={(Object.keys(beatLetter) as BeatKind[]).map((kind) => ({
+              letter: beatLetter[kind],
+              label: t(`features.story.beat.${kind}`),
+            }))}
+          />
+          <div className='flex flex-wrap gap-4 rounded-xl border border-studio-line bg-studio-zone px-4 py-3'>
+            {filter(
+              t('features.story.storyboard.filterThread'),
+              threadId,
+              setThreadId,
+              threads.map((thread) => ({ id: thread.id, name: thread.title })),
+            )}
+            {filter(
+              t('features.story.storyboard.filterEntry'),
+              entryId,
+              setEntryId,
+              entries.map((entry) => ({ id: entry.id, name: entry.name })),
+            )}
+          </div>
+          {chapterBeats.length > 0 && (
+            <section className='space-y-2'>
+              <h3 className='text-xs font-semibold text-studio-ink-muted'>
+                {t('features.story.storyboard.chapterBeats')}
+              </h3>
+              <ul className='flex flex-wrap gap-x-5 gap-y-2'>{chapterBeats.map(beatLine)}</ul>
+            </section>
           )}
-          {column(
-            t('features.story.storyboard.panels'),
-            <div className='space-y-4'>
-              {pages.length === 0 && (
-                <p className='text-sm text-studio-ink-subtle'>
-                  {t('features.story.storyboard.noPanels')}
-                </p>
-              )}
-              {pages.map((page) => (
-                <div key={page.pageNumber} className='min-w-0 space-y-2'>
-                  <h4 className='text-xs font-semibold text-studio-ink-muted'>
+          {pages.length === 0 && (
+            <p className='text-sm text-studio-ink-muted'>
+              {t('features.story.storyboard.noPanels')}
+            </p>
+          )}
+          <section aria-label={t('features.story.storyboard.panels')} className='space-y-3'>
+            {pages.map((page) => (
+              <div key={page.pageNumber} className='grid grid-cols-[96px_minmax(0,1fr)] gap-3'>
+                <h3 className='pt-3 font-mono text-xs font-bold text-studio-ink-muted'>
+                  <span className='block'>
                     {t('features.story.storyboard.page', { number: page.pageNumber })}
-                  </h4>
-                  <ul className='grid min-w-0 grid-cols-2 gap-2 lg:grid-cols-3'>
-                    {page.panels.map((panel) =>
-                      node(
-                        panelNodeId(page.pageNumber, panel),
-                        <>
-                          <strong className='block'>
-                            {t('features.story.storyboard.panelShort', {
-                              number: panel.panelNumber,
-                            })}
-                          </strong>
-                          {panel.lines[0] && meta(panel.lines[0].text)}
-                        </>,
-                      ),
-                    )}
-                  </ul>
-                </div>
-              ))}
-              {unplacedLines.length > 0 && (
-                <p className='text-xs text-studio-ink-muted'>
-                  {t('features.story.storyboard.unplaced', { count: unplacedLines.length })}
-                </p>
-              )}
-            </div>,
-          )}
-          {column(
-            t('features.story.storyboard.entriesAndThreads'),
-            <ul className='space-y-2'>
-              {entries.map((entry) =>
-                node(
-                  `be:${entry.id}`,
-                  <>
-                    <strong className='block'>{entry.name}</strong>
-                    {meta(
-                      categoryKey[entry.category] ? t(categoryKey[entry.category]) : entry.category,
-                    )}
-                  </>,
-                ),
-              )}
-              {threads.map((thread) =>
-                node(
-                  `th:${thread.id}`,
-                  <>
-                    <strong className='block'>{thread.title}</strong>
-                    {meta(
-                      `${t(`features.story.threadKind.${thread.kind}`)} · ${t(`features.story.threadStatus.${thread.status}`)}`,
-                    )}
-                  </>,
-                ),
-              )}
-            </ul>,
+                  </span>
+                  <span className='block font-normal'>
+                    {t('features.story.storyboard.panelCount', { count: page.panels.length })}
+                  </span>
+                </h3>
+                <ul className='grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-3'>
+                  {page.panels.map((panel) => {
+                    const id = `${page.pageNumber}:${panel.panelNumber}`;
+                    const isSelected = selected === id;
+                    const kinds = [
+                      ...new Map(liveBeats(panel).map((b) => [b.beatKind, b])).values(),
+                    ];
+                    return (
+                      <li key={id}>
+                        <button
+                          type='button'
+                          aria-pressed={isSelected}
+                          data-match={matches(panel)}
+                          onClick={() => setSelected(isSelected ? null : id)}
+                          className={cn(
+                            'focus-ring flex h-full w-full cursor-pointer flex-col gap-2 rounded-xl border p-3 text-left transition-colors',
+                            matches(panel)
+                              ? 'bg-studio-raised text-studio-ink'
+                              : 'bg-studio-zone text-studio-ink-muted',
+                            isSelected
+                              ? 'border-studio-accent ring-1 ring-studio-accent'
+                              : 'border-studio-line hover:border-studio-line-control',
+                          )}
+                        >
+                          <span className='flex items-center justify-between gap-2'>
+                            <span
+                              className={cn(
+                                'font-mono text-xs',
+                                isSelected
+                                  ? 'font-bold text-studio-accent-text'
+                                  : 'text-studio-ink-muted',
+                              )}
+                            >
+                              {t('features.story.storyboard.panelShort', {
+                                number: panel.panelNumber,
+                              })}
+                            </span>
+                            <span className='flex -space-x-1'>
+                              {panel.bibleEntries
+                                .filter((entry) => entry.category === 'Character')
+                                .slice(0, 3)
+                                .map((entry) => (
+                                  <span
+                                    key={entry.id}
+                                    title={entry.name}
+                                    className='grid size-5 place-items-center rounded-full border border-studio-raised bg-studio-zone text-xs text-studio-ink'
+                                  >
+                                    <span aria-hidden='true'>{entry.name.trim().charAt(0)}</span>
+                                    <span className='sr-only'>{entry.name}</span>
+                                  </span>
+                                ))}
+                            </span>
+                          </span>
+                          {panel.lines[0] && (
+                            <span className='line-clamp-2 text-sm'>{panel.lines[0].text}</span>
+                          )}
+                          {kinds.length > 0 && (
+                            <span className='flex gap-1'>{kinds.map(chip)}</span>
+                          )}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
+          </section>
+          {unplacedLines.length > 0 && (
+            <p className='text-xs text-studio-ink-muted'>
+              {t('features.story.storyboard.unplaced', { count: unplacedLines.length })}
+            </p>
           )}
         </div>
-        {selected && (
-          <Card className='hidden min-w-0 space-y-2 md:block' aria-live='polite'>
-            <SectionHeader
-              level='h3'
-              title={names.get(selected) ?? ''}
-              actions={
-                <Badge>{t('features.story.links.count', { count: selectedLinks.length })}</Badge>
-              }
-            />
-            {list(selectedLinks)}
-            {openInScript(selected)}
-          </Card>
-        )}
+
+        <aside
+          aria-live='polite'
+          aria-label={t('features.story.storyboard.linksInPanel')}
+          className='flex min-h-0 flex-col rounded-xl border border-studio-line bg-studio-raised'
+        >
+          {current ? (
+            <>
+              <h3 className='shrink-0 border-b border-studio-line p-4 text-base font-bold text-studio-ink'>
+                {t('features.story.storyboard.panel', {
+                  page: current.page.pageNumber,
+                  panel: current.panel.panelNumber,
+                })}
+              </h3>
+              <div className='min-h-0 flex-1 space-y-4 overflow-y-auto p-4'>
+                {current.panel.direction && (
+                  <p className='text-sm italic text-studio-ink-muted'>{current.panel.direction}</p>
+                )}
+                {current.panel.lines.length === 0 && (
+                  <p className='text-sm text-studio-ink-muted'>
+                    {t('features.story.storyboard.noLines')}
+                  </p>
+                )}
+                {current.panel.lines.map((line) => (
+                  <p
+                    key={line.scriptLineId ?? line.lineOrder}
+                    className={cn(
+                      'text-sm text-studio-ink',
+                      line.type === 'Action' && 'italic text-studio-ink-muted',
+                    )}
+                  >
+                    {line.characterName && (
+                      <strong className='uppercase'>{line.characterName}: </strong>
+                    )}
+                    {line.text}
+                  </p>
+                ))}
+                <section className='space-y-2 border-t border-studio-line pt-4'>
+                  <h4 className='text-xs font-semibold uppercase text-studio-ink-muted'>
+                    {t('features.story.storyboard.linksInPanel')}
+                  </h4>
+                  {current.panel.bibleEntries.length > 0 && (
+                    <ul className='flex flex-wrap gap-1.5'>
+                      {current.panel.bibleEntries.map((entry) => (
+                        <li
+                          key={entry.id}
+                          className='inline-flex items-center gap-1 rounded-full border border-studio-line bg-studio-zone px-2.5 py-1 text-xs font-medium text-studio-ink'
+                        >
+                          {entry.canonStatus === 'CanonLocked' && (
+                            <Lock className='size-3' aria-hidden='true' />
+                          )}
+                          {entry.name}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  <ul className='space-y-2'>{liveBeats(current.panel).map(beatLine)}</ul>
+                  {!current.panel.bibleEntries.length && !liveBeats(current.panel).length && (
+                    <p className='text-sm text-studio-ink-muted'>
+                      {t('features.story.links.none')}
+                    </p>
+                  )}
+                </section>
+              </div>
+              <div className='shrink-0 border-t border-studio-line p-4'>
+                {openInScript(current.panel)}
+              </div>
+            </>
+          ) : (
+            <p className='p-4 text-sm text-studio-ink-muted'>
+              {t('features.story.storyboard.pick')}
+            </p>
+          )}
+        </aside>
       </div>
     );
   };

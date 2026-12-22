@@ -6,6 +6,8 @@ export interface LinkEdge {
   to: string;
   /** Short text drawn at the middle of the line, e.g. beat letters. */
   label?: string;
+  /** Nét đứt: liên kết dự kiến, chưa có thật. */
+  dashed?: boolean;
 }
 
 export interface LinkNodeProps extends Omit<
@@ -47,9 +49,9 @@ export function LinkNode({
         className={cn(
           'w-full min-w-0 rounded-lg border bg-studio-paper-pure px-3 py-2 text-left text-sm text-studio-ink transition-colors hover:bg-studio-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--studio-focus-ring)]',
           selected
-            ? 'border-studio-accent bg-studio-accent-soft'
+            ? 'border-studio-accent ring-1 ring-studio-accent'
             : related
-              ? 'border-studio-accent-border'
+              ? 'border-studio-accent-border bg-studio-accent-soft'
               : 'border-studio-line',
           className,
         )}
@@ -68,6 +70,7 @@ interface Path {
   x: number;
   y: number;
   label?: string;
+  dashed?: boolean;
 }
 
 /**
@@ -95,7 +98,7 @@ export function LinkConnectors({
       );
       const rect = (id: string) => nodes.get(id)?.getBoundingClientRect();
       setPaths(
-        edges.flatMap(({ from, to, label }) => {
+        edges.flatMap(({ from, to, label, dashed }) => {
           const a = rect(from);
           const b = rect(to);
           if (!a || !b) return [];
@@ -116,7 +119,7 @@ export function LinkConnectors({
             x = left - 16;
             d = `M${left},${ay} C${x},${ay} ${x},${by} ${left},${by}`;
           }
-          return [{ key: `${from}|${to}`, d, x, y: (ay + by) / 2, label }];
+          return [{ key: `${from}|${to}`, d, x, y: (ay + by) / 2, label, dashed }];
         }),
       );
     };
@@ -133,7 +136,13 @@ export function LinkConnectors({
     >
       {paths.map((path) => (
         <g key={path.key}>
-          <path d={path.d} fill='none' strokeWidth={1.5} className='stroke-studio-accent' />
+          <path
+            d={path.d}
+            fill='none'
+            strokeWidth={1.5}
+            strokeDasharray={path.dashed ? '4 3' : undefined}
+            className='stroke-studio-accent'
+          />
           {path.label && (
             <text
               x={path.x}

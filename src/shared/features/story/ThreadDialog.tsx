@@ -25,9 +25,10 @@ const beatKinds: BeatKind[] = ['Hint', 'Escalate', 'RedHerring', 'Payoff'];
 export type ThreadEdit =
   | { kind: 'threadCreate' }
   | {
-      kind: 'threadEdit' | 'beat' | 'abandon' | 'threadReopen' | 'payoff' | 'entry';
+      kind: 'threadEdit' | 'abandon' | 'threadReopen' | 'payoff' | 'entry';
       thread: PlotThreadDto;
     }
+  | { kind: 'beat'; thread: PlotThreadDto; beatKind?: BeatKind }
   | { kind: 'retract'; thread: PlotThreadDto; beat: PlotBeatDto };
 
 interface Props {
@@ -71,7 +72,9 @@ export function ThreadDialog({ seriesId, edit, chapters, busy, error, onClose, s
   const thread = 'thread' in edit ? edit.thread : undefined;
   const [title, setTitle] = useState(thread?.title ?? '');
   const [kind, setKind] = useState<ThreadKind>(thread?.kind ?? 'Foreshadowing');
-  const [beatKind, setBeatKind] = useState<BeatKind>('Hint');
+  const [beatKind, setBeatKind] = useState<BeatKind>(
+    (edit.kind === 'beat' && edit.beatKind) || 'Hint',
+  );
   const [chapterId, setChapterId] = useState('');
   const [reason, setReason] = useState('');
   const [payoff, setPayoff] = useState(thread?.plannedPayoffChapter?.toString() ?? '');
@@ -176,7 +179,7 @@ export function ThreadDialog({ seriesId, edit, chapters, busy, error, onClose, s
           <Button variant='secondary' disabled={busy} onClick={onClose}>
             {t('common.actions.cancel')}
           </Button>
-          <Button type='submit' form={formId} disabled={busy || invalid}>
+          <Button type='submit' variant='primary' form={formId} disabled={busy || invalid}>
             {t('common.actions.save')}
           </Button>
         </>

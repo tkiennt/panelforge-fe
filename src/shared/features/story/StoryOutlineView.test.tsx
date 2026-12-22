@@ -63,6 +63,9 @@ function show(role: string, arcs = [arc], chapters = [chapter]) {
   );
 }
 describe('Story outline', () => {
+  const frozen: StoryChapterDto = { ...chapter, scriptStatus: 'Frozen' };
+  const openChapter = async (index = 0) =>
+    userEvent.click((await screen.findAllByRole('button', { name: /^Chapter 7/ }))[index]);
   beforeEach(() => {
     vi.resetAllMocks();
     localStorage.setItem('panelforge_lang', 'en');
@@ -70,11 +73,15 @@ describe('Story outline', () => {
   it('gives a writer controls to create and close arcs', async () => {
     show('WRITER');
     expect(await screen.findByRole('button', { name: 'Create arc' })).toBeVisible();
-    expect(screen.getByRole('button', { name: 'Close arc' })).toBeVisible();
+    // The server refuses to close an arc with unlocked scripts, so the button says why.
+    const close = screen.getByRole('button', { name: 'Close arc' });
+    expect(close).toBeDisabled();
+    expect(close).toHaveAccessibleDescription('Chapters without a locked script: 1');
   });
   it('lets a producer edit content and change chapter membership without writer-only controls', async () => {
     const user = userEvent.setup();
     show('PRODUCER', [arc, { ...arc, id: 'b', title: 'Departure', order: 2, chapterIds: [] }]);
+    await openChapter();
     const assign = await screen.findByRole('button', { name: 'Assign arcs' });
     expect(screen.queryByRole('button', { name: 'Create arc' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Close arc' })).toBeNull();
@@ -89,6 +96,8 @@ describe('Story outline', () => {
       [arc, { ...arc, id: 'b', title: 'Departure', order: 2 }],
       [{ ...chapter, arcIds: ['a', 'b'] }],
     );
+    await openChapter(0);
+    await openChapter(1);
     expect(await screen.findAllByText('Home')).toHaveLength(2);
     expect(screen.getAllByText('Last winter')).toHaveLength(2);
     expect(screen.queryByRole('button', { name: 'Create arc' })).toBeNull();
@@ -100,7 +109,7 @@ describe('Story outline', () => {
       isAxiosError: true,
       response: { status: 409, data: { code: 'CONFLICT', error: 'Chapter 7 is not frozen.' } },
     });
-    show('WRITER');
+    show('WRITER', [arc], [frozen]);
     await user.click(await screen.findByRole('button', { name: 'Close arc' }));
     expect(await screen.findByText('Chapter 7 is not frozen.')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Refresh' })).toBeVisible();
@@ -108,7 +117,6 @@ describe('Story outline', () => {
     expect(storyService.close).toHaveBeenCalledTimes(1);
     expect(storyService.close).toHaveBeenCalledWith('s', 'a', 4);
   });
-  const frozen: StoryChapterDto = { ...chapter, scriptStatus: 'Frozen' };
   const summary = {
     chapterId: 'c',
     scriptVersionId: 'v',
@@ -123,6 +131,7 @@ describe('Story outline', () => {
 
   it('shows stale AI summaries read-only to a publisher', async () => {
     show('PUBLISHER', [arc], [{ ...frozen, summary }]);
+    await openChapter();
     expect(await screen.findByText('Previously')).toBeVisible();
     expect(screen.getByText('Stale')).toBeVisible();
     expect(screen.getByText('AI')).toBeVisible();
@@ -131,6 +140,7 @@ describe('Story outline', () => {
   it('creates a summary and updates using its returned version', async () => {
     const user = userEvent.setup();
     show('WRITER', [arc], [frozen]);
+    await openChapter();
     await user.click(await button('Write summary'));
     await user.type(screen.getByRole('textbox'), 'Previously');
     vi.mocked(storyService.outline).mockResolvedValue({
@@ -159,6 +169,7 @@ describe('Story outline', () => {
       response: { status: 409, data: { error: 'Summary changed.' } },
     });
     show('WRITER', [arc], [{ ...frozen, summary }]);
+    await openChapter();
     await user.click(await button('Edit summary'));
     await user.click(await button('Save'));
     expect(await screen.findByText('Summary changed.')).toBeVisible();
@@ -177,6 +188,7 @@ describe('Story outline', () => {
         payload: { text: 'Recap' },
       } as AiSuggestionDto);
       show('WRITER', [arc], [frozen]);
+      await openChapter();
       await user.click(await button('Write summary'));
       const input = screen.getByRole('textbox');
       await user.type(input, 'Manual');
