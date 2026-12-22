@@ -8,11 +8,8 @@ const MULTIPART = { headers: { 'Content-Type': 'multipart/form-data' } };
 
 export type SeriesImageKind = 'avatar' | 'banner';
 
-/**
- * Mức AI sinh ảnh Producer chọn cho từng Series (KE_HOACH_AI_SINH_ANH mục 5).
- * DraftPerStep ẩn theo spec V3 §6.3 (X12): API trả 400 khi ghi; Series cũ còn giá trị này coi như giá trị lạ (X12a).
- */
-export type AiImageLevel = 'Off' | 'SuggestOnly';
+/** Mức AI sinh ảnh Producer chọn cho từng Series (KE_HOACH_AI_SINH_ANH mục 5). */
+export type AiImageLevel = 'Off' | 'SuggestOnly' | 'DraftPerStep';
 
 export type SeriesColorMode = 'Monochrome' | 'FullColor' | 'ColorFirstPages';
 
@@ -105,6 +102,8 @@ export interface SeriesDto {
   aiImageFallbackModel?: string | null;
   /** Plan 28 AIU-11: Producer bật/tắt AI (viết, rút gọn, dịch, SFX) cho Series; BE mặc định true. */
   aiEnabled?: boolean;
+  /** Giới hạn lượt AI vẽ cho mỗi trang ở mỗi công đoạn (1..50). */
+  aiTriesPerPageStage?: number;
 }
 
 export interface SeriesDetailDto extends SeriesDto {
@@ -146,7 +145,7 @@ export interface UpdateSeriesRequest {
   /** null/undefined = giữ nguyên trạng thái hiện tại. */
   isCompleted?: boolean;
   allowSoloCreatorReview?: boolean;
-  /** Mức AI sinh ảnh của Series (Off | SuggestOnly); null/undefined = giữ nguyên. */
+  /** Mức AI sinh ảnh của Series (Off | SuggestOnly | DraftPerStep); null/undefined = giữ nguyên. */
   aiImageLevel?: AiImageLevel | null;
   /** Chế độ duyệt bài AI ở bước không cổng (HoldForReview | PassWithMark); null/undefined = giữ nguyên. */
   aiReviewMode?: AiReviewMode | null;
@@ -157,6 +156,25 @@ export interface UpdateSeriesRequest {
   colorFirstPageCount?: number;
   /** Plan 28 AIU-11: bật/tắt AI cho Series; undefined = giữ nguyên. */
   aiEnabled?: boolean;
+  /** Giới hạn lượt AI vẽ mỗi trang ở mỗi công đoạn (1..50); null/undefined = giữ nguyên. */
+  aiTriesPerPageStage?: number | null;
+}
+
+export const AI_TRIES_MIN = 1;
+export const AI_TRIES_MAX = 50;
+export const DEFAULT_AI_TRIES_PER_PAGE_STAGE = 5;
+
+/** Kiểm tra và phân tích giới hạn lượt AI mỗi trang ở mỗi công đoạn (số nguyên 1..50). */
+export function parseAiTriesPerPageStage(raw: string | number | undefined): number | null {
+  if (typeof raw === 'number') {
+    return Number.isInteger(raw) && raw >= AI_TRIES_MIN && raw <= AI_TRIES_MAX ? raw : null;
+  }
+  const trimmed = (raw ?? '').trim();
+  if (!/^\d+$/.test(trimmed)) return null;
+  const parsed = Number(trimmed);
+  return Number.isInteger(parsed) && parsed >= AI_TRIES_MIN && parsed <= AI_TRIES_MAX
+    ? parsed
+    : null;
 }
 
 // Series Progress (UC-16)

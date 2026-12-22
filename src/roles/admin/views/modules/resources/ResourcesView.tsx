@@ -20,7 +20,7 @@ import { HealthBadge, UsageBar } from './ResourceMeters';
 import { useLocale } from './resourceFormat';
 import { ResourcePolicyPanel } from './ResourcePolicyPanel';
 import { UploadLimitsPanel } from './UploadLimitsPanel';
-import { AI_IMAGE_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
+import { AI_IMAGE_STUDIO_QUOTA_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
 
 type View = 'allocation' | 'policy' | 'reconcile';
 const VIEWS: View[] = ['allocation', 'policy', 'reconcile'];
@@ -93,7 +93,7 @@ export const ResourcesView: React.FC<{ onOpenStudio?: (id: string) => void }> = 
       ['aiImages', 'colImages'],
       ['aiRequests', 'colRequests'],
     ] as const
-  ).filter(([key]) => AI_IMAGE_UI_ENABLED || key !== 'aiImages');
+  ).filter(([key]) => AI_IMAGE_STUDIO_QUOTA_UI_ENABLED || key !== 'aiImages');
   const warn = overview?.warningThresholdPercent ?? 80;
   const statValue = (v: string | number | undefined) => (overview ? v : loading ? '…' : '—');
 
@@ -245,7 +245,7 @@ export const ResourcesView: React.FC<{ onOpenStudio?: (id: string) => void }> = 
                   <th className={adminTable.th}>{t('admin.resources.allocation.colStudio')}</th>
                   <th className={adminTable.th}>{t('admin.resources.allocation.colStorage')}</th>
                   <th className={adminTable.th}>{t('admin.resources.allocation.colTokens')}</th>
-                  {AI_IMAGE_UI_ENABLED && (
+                  {AI_IMAGE_STUDIO_QUOTA_UI_ENABLED && (
                     <th className={adminTable.th}>{t('admin.resources.allocation.colImages')}</th>
                   )}
                   <th className={adminTable.th}>{t('admin.resources.allocation.colRequests')}</th>
@@ -349,7 +349,7 @@ export const ResourcesView: React.FC<{ onOpenStudio?: (id: string) => void }> = 
                           <span className='text-studio-ink-subtle text-sm'>—</span>
                         )}
                       </td>
-                      {AI_IMAGE_UI_ENABLED && (
+                      {AI_IMAGE_STUDIO_QUOTA_UI_ENABLED && (
                         <td className={adminTable.td}>
                           {s.aiImages ? (
                             <UsageBar

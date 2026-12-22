@@ -161,4 +161,36 @@ describe('ChapterReaderModal Component', () => {
       expect.objectContaining({ lastPageNumber: 1 }),
     );
   });
+
+  it('hiện nhãn AI ở cả chế độ single và vertical và ẩn khi aiStages rỗng/null', async () => {
+    vi.mocked(catalogService.getPublicChapter).mockResolvedValueOnce({
+      ...paidChapter,
+      isUnlocked: true,
+      aiStages: [
+        { slug: 'pencil', name: 'Pencil' },
+        { slug: 'color', name: 'Color' },
+      ],
+      translationAiAssisted: true,
+    });
+    const { rerender } = render(<ChapterReaderModal isOpen onClose={vi.fn()} chapterId='chap-2' />);
+    const disclosure = await screen.findByTestId('reader-ai-disclosure');
+    expect(disclosure).toHaveTextContent('Có AI hỗ trợ: Phác thảo, Tô màu · Dịch có AI hỗ trợ');
+
+    fireEvent.click(screen.getByRole('button', { name: /Dọc/i }));
+    expect(screen.getByTestId('reader-ai-disclosure')).toHaveTextContent(
+      'Có AI hỗ trợ: Phác thảo, Tô màu · Dịch có AI hỗ trợ',
+    );
+
+    vi.mocked(catalogService.getPublicChapter).mockResolvedValueOnce({
+      ...paidChapter,
+      isUnlocked: true,
+      aiStages: [],
+      translationAiAssisted: null,
+    });
+    rerender(<ChapterReaderModal isOpen onClose={vi.fn()} chapterId='chap-2' reloadKey={1} />);
+    await waitFor(() => expect(catalogService.getPublicChapter).toHaveBeenCalledTimes(2));
+    await waitFor(() =>
+      expect(screen.queryByTestId('reader-ai-disclosure')).not.toBeInTheDocument(),
+    );
+  });
 });

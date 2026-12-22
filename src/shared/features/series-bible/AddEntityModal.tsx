@@ -349,7 +349,7 @@ export const AddEntityModal: React.FC<AddEntityModalProps> = ({
               <div className='flex items-center justify-between mb-1'>
                 <label className='text-xs font-semibold text-studio-ink flex items-center gap-1.5'>
                   <span>{t('bible.addEntityModal.refSheetLabel')}</span>
-                  <span className='text-xs text-studio-ink-faint font-normal'>
+                  <span className='text-xs text-studio-ink-subtle font-normal'>
                     {t('bible.addEntityModal.recommended')}
                   </span>
                 </label>

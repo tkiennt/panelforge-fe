@@ -22,7 +22,9 @@ it('keeps the studio release count available when the catalog fails and retries 
     .mockResolvedValueOnce([]);
 
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
       <MemoryRouter initialEntries={['/workspaces/w1']}>
         <Routes>
           <Route path='/workspaces/:workspaceId' element={<PublisherSeriesCatalogView />} />
@@ -40,6 +42,8 @@ it('keeps the studio release count available when the catalog fails and retries 
   expect(await screen.findByTestId('publisher-catalog-empty')).toBeInTheDocument();
   expect(screen.queryByTestId('publisher-catalog-error')).not.toBeInTheDocument();
   expect(publisherService.getSeries).toHaveBeenCalledTimes(2);
-  expect(publisherService.getSeries).toHaveBeenLastCalledWith(expect.objectContaining({ workspaceId: 'w1' }));
+  expect(publisherService.getSeries).toHaveBeenLastCalledWith(
+    expect.objectContaining({ workspaceId: 'w1' }),
+  );
   expect(publisherService.getChapters).toHaveBeenCalledOnce();
 });

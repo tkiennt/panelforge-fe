@@ -66,6 +66,8 @@ Build variables are set in the Cloudflare dashboard (**Settings → Variables an
 
 Backup host: Netlify builds `main` from `netlify.toml` with the same `VITE_*` values. Setup and failover steps: `PanelForge_FA26SE251/deploy/standby/README.md`.
 
+Backup host: Netlify builds `main` from `netlify.toml` with the same `VITE_*` values. Setup and failover steps: `PanelForge_FA26SE251/deploy/standby/README.md`.
+
 ---
 
 ## Project Structure

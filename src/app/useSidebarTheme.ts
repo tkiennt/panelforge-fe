@@ -8,12 +8,12 @@ import {
   type SidebarTheme,
 } from './sidebarTheme';
 
-export const useSidebarTheme = () => {
-  const [sidebarTheme, setSidebarThemeState] = useState<SidebarTheme>(readSidebarTheme);
+export const useSidebarTheme = (fallback: SidebarTheme = DEFAULT_SIDEBAR_THEME) => {
+  const [sidebarTheme, setSidebarThemeState] = useState<SidebarTheme | null>(readSidebarTheme);
 
   useEffect(() => {
     const syncTheme = (value: unknown) => {
-      setSidebarThemeState(isSidebarTheme(value) ? value : DEFAULT_SIDEBAR_THEME);
+      setSidebarThemeState(isSidebarTheme(value) ? value : null);
     };
     const handleStorage = (event: StorageEvent) => {
       if (event.key === SIDEBAR_THEME_STORAGE_KEY) syncTheme(event.newValue);
@@ -42,5 +42,5 @@ export const useSidebarTheme = () => {
     );
   }, []);
 
-  return [sidebarTheme, setSidebarTheme] as const;
+  return [sidebarTheme ?? fallback, setSidebarTheme] as const;
 };

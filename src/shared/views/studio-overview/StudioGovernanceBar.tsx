@@ -14,7 +14,7 @@ import { WorkspaceDto, WorkspaceUsageDto } from '@/services/workspace.service';
 import { useTranslation } from '@/lib/i18n';
 import { Badge, ProgressBar } from '@/shared/ui';
 import { formatBytes, formatTokens } from './formatters';
-import { AI_IMAGE_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
+import { AI_IMAGE_STUDIO_QUOTA_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
 
 export interface StudioGovernanceBarProps {
   activeWorkspace: WorkspaceDto;
@@ -170,7 +170,7 @@ export const StudioGovernanceBar: React.FC<StudioGovernanceBarProps> = ({
       {/* Expanded Detailed Quota Meters */}
       {isResourcesExpanded && (
         <div
-          className={`grid grid-cols-1 sm:grid-cols-2 ${AI_IMAGE_UI_ENABLED ? 'xl:grid-cols-4' : 'xl:grid-cols-3'} gap-4 pt-3.5 animate-in fade-in duration-150`}
+          className={`grid grid-cols-1 sm:grid-cols-2 ${AI_IMAGE_STUDIO_QUOTA_UI_ENABLED ? 'xl:grid-cols-4' : 'xl:grid-cols-3'} gap-4 pt-3.5 animate-in fade-in duration-150`}
         >
           {/* 1. Storage Meter */}
           <div className='flex flex-col justify-between h-full p-4 bg-studio-paper-warm/70 hover:bg-studio-paper-warm rounded-xl border border-studio-line-soft/80 transition-all space-y-3'>
@@ -282,7 +282,7 @@ export const StudioGovernanceBar: React.FC<StudioGovernanceBarProps> = ({
           </div>
 
           {/* 3. AI Image Generation Meter */}
-          {AI_IMAGE_UI_ENABLED && (
+          {AI_IMAGE_STUDIO_QUOTA_UI_ENABLED && (
             <div className='flex flex-col justify-between h-full p-4 bg-studio-paper-warm/70 hover:bg-studio-paper-warm rounded-xl border border-studio-line-soft/80 transition-all space-y-3'>
               <div className='flex items-center justify-between gap-2'>
                 <div className='flex items-center gap-2 text-xs font-bold text-studio-ink'>

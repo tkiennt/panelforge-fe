@@ -11,6 +11,28 @@
   "subtitle": "Chọn Studio Workspace để bắt đầu làm việc hoặc tạo Studio mới",
   "catalog": "Không gian sáng tạo",
   "shelf": {
+    "directory": {
+      "title": "Không gian làm việc",
+      "members": "Thành viên",
+      "progress": "Tiến độ chương",
+      "activity": "Công việc",
+      "updated": "Cập nhật",
+      "more": "Chi tiết Studio",
+      "series": "{count} bộ truyện",
+      "tasks": "{count} việc cần làm",
+      "overdue": "{count} quá hạn",
+      "resources": "Tài nguyên",
+      "create": "Tạo Studio",
+      "all": "Tất cả",
+      "owned": "Sở hữu",
+      "joined": "Tham gia",
+      "search": "Tìm Studio",
+      "recent": "Mới cập nhật",
+      "empty": "Không có Studio trong nhóm này.",
+      "reset": "Xóa bộ lọc",
+      "active": "{count} chương đang làm",
+      "average": "Tiến độ trung bình của các chương đang làm"
+    },
     "title": "Studio của bạn",
     "subtitle": "Chọn không gian để tiếp tục sáng tạo.",
     "create": "Tạo studio",
@@ -89,7 +111,7 @@
       "overdue": "Quá hạn",
       "dueSoon": "Hạn {date}",
       "due": "Hạn {date}",
-      "noDue": "Chưa đặt hạn",
+      "noDue": "Chưa có hạn",
       "more": "Còn {count} việc khác trong Công việc của tôi",
       "error": "Không tải được danh sách việc.",
       "pageShort": "Trang",
@@ -364,6 +386,7 @@
       "contentLanguage": "Ngôn ngữ đọc",
       "sortNewest": "Mới nhất trước",
       "sortOldest": "Cũ nhất trước",
+      "newBadge": "Mới",
       "tabHome": "Trang chủ",
       "tabUpdates": "Mới cập nhật",
       "updatesPage": {
@@ -826,7 +849,9 @@
       "rateNone": "Chưa có đánh giá",
       "rateLogin": "Đăng nhập để đánh giá",
       "rateSaved": "Đã lưu đánh giá {stars} sao",
-      "rateError": "Không lưu được đánh giá, thử lại sau."
+      "rateError": "Không lưu được đánh giá, thử lại sau.",
+      "aiAssistedStages": "Có AI hỗ trợ: {stages}",
+      "translationAiAssisted": "Dịch có AI hỗ trợ"
     }
   },
   "formatters": {
@@ -1063,7 +1088,9 @@
     "editFormatComic": "Comic (màu)",
     "coverTitle": "Chọn ảnh bìa",
     "coverHeading": "Chọn ảnh bìa cho “{title}”",
-    "coverDesc": "Chọn một ảnh bìa có sẵn của hệ thống (không cần tải ảnh từ máy).",
+    "coverDesc": "Tải ảnh từ máy hoặc chọn một ảnh bìa có sẵn của hệ thống.",
+    "uploadCover": "Tải ảnh từ máy",
+    "uploadCoverHint": "PNG, JPEG hoặc WebP. Nên dùng ảnh dọc.",
     "savingEllipsis": "Đang lưu…",
     "createTitle": "Khởi tạo Dự án Series mới",
     "createSubtitle": "Thiết lập thông số xuất bản, khổ giấy và phân bổ ê-kíp sáng tác",
@@ -1110,6 +1137,9 @@
     "completedLabel": "Bộ truyện đã hoàn thành",
     "aiEnabledLabel": "Cho phép dùng AI trong Series này",
     "aiEnabledHint": "Tắt thì thành viên của Series không gọi được AI để viết, rút gọn thoại, dịch hay gợi ý SFX. Bản đã làm giữ nguyên.",
+    "aiTriesPerPageStageLabel": "Số lượt AI vẽ cho mỗi trang ở mỗi công đoạn",
+    "aiTriesPerPageStageHint": "Mỗi lần AI tạo ra ảnh tính 1 lượt, lượt lỗi không tính. Đổi số này áp dụng ngay cho mọi trang của bộ truyện, kể cả trang đã dùng hết lượt.",
+    "aiTriesPerPageStageError": "Nhập số nguyên từ 1 đến 50.",
     "completedHint": "(độc giả thấy “Hoàn thành” thay vì “Đang ra”)",
     "originalFixedHint": "Bản gốc của mọi bộ truyện là tiếng Việt.",
     "saveChangesBtn": "Lưu thay đổi",
@@ -1493,7 +1523,7 @@
       "mineDone": "Xong {done}/{total}",
       "releaseDue": "ngày phát hành",
       "workDue": "hạn việc của bạn",
-      "noDue": "Chưa đặt hạn",
+      "noDue": "Chưa có hạn",
       "overdue": "Quá hạn",
       "actionForChapter": "{action} · {chapter}",
       "actions": {
@@ -1574,7 +1604,7 @@
       "today": "Hôm nay",
       "week": "Trong 7 ngày",
       "later": "Sau 7 ngày",
-      "none": "Chưa đặt hạn",
+      "none": "Chưa có hạn",
       "nearest": "Hạn gần nhất"
     },
     "state": {
@@ -1613,7 +1643,7 @@
       "foldedFlat": "Series Bible ({count} việc)"
     },
     "deadline": {
-      "none": "Chưa đặt hạn",
+      "none": "Chưa có hạn",
       "overdue": "Quá hạn {count} ngày",
       "overdueToday": "Đã quá giờ hạn hôm nay",
       "todayAt": "Hạn: {time} hôm nay",
@@ -1638,7 +1668,7 @@
     "focus": {
       "timeLeft": "Còn lại",
       "overdueBy": "Trễ",
-      "noDeadline": "Chưa đặt hạn",
+      "noDeadline": "Chưa có hạn",
       "flag": "Làm trước"
     },
     "countdown": {
@@ -1778,6 +1808,26 @@
     "showMore": "Xem thêm {count} mục"
   },
   "producerStudioOverview": {
+    "home": {
+      "overview": "Tổng quan",
+      "series": "Bộ truyện",
+      "progress": "Tiến độ sản xuất",
+      "chapters": "Danh sách chương",
+      "active": "Đang sản xuất",
+      "review": "Chờ duyệt",
+      "overdue": "Quá hạn",
+      "revenue": "Doanh thu tháng",
+      "all": "Tất cả trạng thái",
+      "status": "Trạng thái",
+      "count": "Số chương",
+      "updated": "Cập nhật",
+      "resources": "Tài nguyên Studio",
+      "today": "Hôm nay",
+      "create": "+ Tạo bộ truyện",
+      "meta": "{series} bộ truyện · {chapters} chương",
+      "quiet": "Chưa có chương đang sản xuất.",
+      "empty": "Không có bộ truyện nào."
+    },
     "dashboard": {
       "title": "Bảng điều khiển chi tiết",
       "note": "tiến độ chương · thành viên · bán hàng",
@@ -1878,7 +1928,7 @@
       "waitingReviewSub": "việc đã nộp, chờ Editor",
       "dueSoon": "Chương sắp đến hạn",
       "dueSoonSub": "hạn phát hành trong 7 ngày",
-      "noDue": "{count} chương chưa đặt hạn"
+      "noDue": "{count} chương chưa có hạn"
     },
     "todos": {
       "panelTitle": "Cần bạn làm",
@@ -1929,7 +1979,7 @@
       "activeCount": "{count} đang làm",
       "chapterCount": "{count} chương",
       "noChapters": "Chưa có chương",
-      "noDue": "Chưa đặt hạn",
+      "noDue": "Chưa có hạn",
       "openCr": "{count} yêu cầu sửa",
       "noOpenCr": "Không có yêu cầu sửa"
     },
@@ -1987,9 +2037,9 @@
       "colChapter": "Chương",
       "today": "Hôm nay",
       "seriesLoadError": "Lỗi tải lịch chương",
-      "noDueDate": "Chưa đặt hạn",
+      "noDueDate": "Chưa có hạn",
       "dueSoon": "≤ 7 ngày",
-      "noDueDateShort": "Chưa đặt hạn",
+      "noDueDateShort": "Chưa có hạn",
       "chapterShort": "Ch.{number}",
       "barAria": "{chapter}: {start} đến {end}, {phase}",
       "todayLegend": "Hôm nay",
@@ -2016,7 +2066,7 @@
       "bandLabel": "Tóm tắt hạn chương",
       "bandOverdue": "Chương trễ hạn",
       "bandDueSoon": "Đến hạn trong 7 ngày",
-      "bandNoDue": "Chưa đặt hạn",
+      "bandNoDue": "Chưa có hạn",
       "bandOnTrack": "Còn trong hạn",
       "bandOfActive": "{value} trên {max} chương chưa xuất bản"
     },
@@ -2512,7 +2562,7 @@
       "assignee": "Người làm",
       "reviewer": "Người duyệt",
       "due": "Hạn",
-      "noDue": "Chưa đặt hạn",
+      "noDue": "Chưa có hạn",
       "openCr": "Yêu cầu sửa",
       "awaiting": "Đang chờ công đoạn",
       "outdatedNotice": "Đầu vào của ô này đã thay đổi sau khi giao việc.",
@@ -2575,7 +2625,7 @@
     "chapterWork": "Việc theo chương",
     "bibleWorkCount": "{count} việc Bible",
     "openSeries": "Vào series",
-    "noDue": "Chưa đặt hạn",
+    "noDue": "Chưa có hạn",
     "openMyWork": "Việc của tôi",
     "band": {
       "label": "Việc của bạn trong studio",

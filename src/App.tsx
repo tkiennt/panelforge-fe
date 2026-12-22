@@ -16,6 +16,7 @@ import {
   writeCachedWorkspace,
   normalizeSystemRole,
   normalizeWorkspaceRole,
+  getRoleFromToken,
   ProvenanceLogItem,
   AssistantRosterItem,
 } from './types';
@@ -72,6 +73,7 @@ function AppContent() {
   // LỖI 1: Không tin currentUserRole lưu trong localStorage khi khởi tạo; luôn nạp lại từ API khi vào /workspaces/:id/...
   const [currentWorkspaceRole, setCurrentWorkspaceRole] = useState<WorkspaceRole | null>(null);
   const verifiedWorkspaceKeyRef = useRef<string | null>(null);
+  const checkedWorkspaceKeyRef = useRef<string | null>(null);
   // Vai trong studio/series của URL hiện tại đã được kiểm tra với Backend (kể cả khi lỗi);
   // route chuyển hướng theo vai chờ tín hiệu này để không chọn đích theo vai cũ trong localStorage.
   const [checkedWorkspaceKey, setCheckedWorkspaceKey] = useState<string | null>(null);
@@ -81,9 +83,13 @@ function AppContent() {
     unavailable?: boolean;
   } | null>(null);
   const seriesRoleAppliedForRef = useRef<string | null>(null);
+  const setCheckedWorkspace = (key: string | null) => {
+    checkedWorkspaceKeyRef.current = key;
+    setCheckedWorkspaceKey(key);
+  };
   const markWorkspaceVerified = (key: string | null) => {
     verifiedWorkspaceKeyRef.current = key;
-    setCheckedWorkspaceKey(key);
+    setCheckedWorkspace(key);
   };
 
   const [activeProjectRoles, setActiveProjectRoles] = useState<string[]>([]);
@@ -316,19 +322,23 @@ function AppContent() {
   // Khôi phục phiên qua GET /Auth/me. Cache chỉ cung cấp thông tin hiển thị trong lúc chờ.
   useEffect(() => {
     const token = localStorage.getItem('token');
+    // Tuyệt đối không tin localStorage.userRole trước khi Backend xác nhận qua /Auth/me;
+    // nếu JWT hiện tại ghi rõ vai trò thường (USER), sửa lại userRole ngay lập tức.
+    const roleFromToken = getRoleFromToken(token);
+    if (roleFromToken && roleFromToken !== 'ADMINISTRATOR') {
+      localStorage.setItem('userRole', roleFromToken);
+    }
 
-    // Nạp thông tin user từ localStorage để hiển thị nhanh (optimistic UI)
+    // Nạp thông tin user từ localStorage để hiển thị nhanh (optimistic UI, không nâng quyền từ cache)
     const savedUser = localStorage.getItem('user');
     if (savedUser) {
       try {
         const u = JSON.parse(savedUser);
-        const storedRole = localStorage.getItem('userRole');
-        const role = storedRole ? normalizeSystemRole(storedRole) : normalizeSystemRole(u.role);
         setCurrentUserInfo({
           id: u.id,
           name: u.fullName || u.username || u.email?.split('@')[0] || 'User',
           email: u.email || '',
-          role,
+          role: 'USER',
           canCreateStudio: !!u.canCreateStudio,
           // 'isTwoFactorEnabled' do FE ghi (getMe + modal bật/tắt) nên mới nhất; 'twoFactorEnabled' là bản BE
           isTwoFactorEnabled: !!(u.isTwoFactorEnabled ?? u.twoFactorEnabled),
@@ -397,14 +407,27 @@ function AppContent() {
         }
         // LỖI 1: Nếu bản cache activeWorkspace thuộc user khác (hoặc không khớp me.id), xoá bỏ ngay
         const validCachedWs = readCachedWorkspace(me.id);
-        if (!validCachedWs) {
-          markWorkspaceVerified(null);
-          setActiveWorkspace(null);
-          setCurrentWorkspaceRole(null);
-          setActiveProjectRoles(role === 'ADMINISTRATOR' ? ['ADMINISTRATOR'] : []);
-        } else if (role === 'ADMINISTRATOR') {
+        if (role === 'ADMINISTRATOR') {
+          if (!validCachedWs) {
+            markWorkspaceVerified(null);
+            setActiveWorkspace(null);
+          }
           setActiveProjectRoles(['ADMINISTRATOR']);
           setCurrentWorkspaceRole(null);
+        } else if (!validCachedWs) {
+          const verifiedForMe = !!verifiedWorkspaceKeyRef.current?.startsWith(`${me.id}:`);
+          const checkedForMe = !!checkedWorkspaceKeyRef.current?.startsWith(`${me.id}:`);
+          const seriesRoleApplied =
+            !!seriesIdInPathRef.current &&
+            seriesRoleAppliedForRef.current === seriesIdInPathRef.current;
+          if (!verifiedForMe && !checkedForMe) {
+            markWorkspaceVerified(null);
+            setActiveWorkspace(null);
+          }
+          if (!verifiedForMe && !seriesRoleApplied) {
+            setCurrentWorkspaceRole(null);
+            setActiveProjectRoles([]);
+          }
         }
       })
       .catch((err) => {
@@ -423,6 +446,9 @@ function AppContent() {
           localStorage.removeItem('user');
           localStorage.removeItem('userRole');
           localStorage.removeItem('pf_has_session');
+        } else if (normalizeSystemRole(localStorage.getItem('userRole')) === 'ADMINISTRATOR') {
+          // Không xác nhận được quyền ADMINISTRATOR với máy chủ -> không giữ giá trị giả mạo/chưa xác thực trong localStorage
+          localStorage.setItem('userRole', 'USER');
         }
       });
 
@@ -524,7 +550,7 @@ function AppContent() {
             setCurrentWorkspaceRole(null);
             setActiveProjectRoles([]);
           }
-          setCheckedWorkspaceKey(verifyKey);
+          setCheckedWorkspace(verifyKey);
           return;
         }
         const derivedRole =

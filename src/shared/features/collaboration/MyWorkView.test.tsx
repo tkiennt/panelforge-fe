@@ -395,18 +395,25 @@ describe('MyWorkView – Lát cắt 4 (Clean Cutover)', () => {
     } as const;
     vi.mocked(bibleService.getBibleDesignQueue).mockResolvedValue([
       assigned,
-      { ...assigned, revisionId: 'rev-goku-1', stageName: 'Thời kỳ 1', assignedArtistUserId: 'u-other' },
+      {
+        ...assigned,
+        revisionId: 'rev-goku-1',
+        stageName: 'Thời kỳ 1',
+        assignedArtistUserId: 'u-other',
+      },
     ]);
     renderMyWork();
     fireEvent.click(await screen.findByRole('button', { name: /Series Bible/ }));
     expect(await screen.findByRole('heading', { name: 'Goku · Thời kỳ 2' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Goku · Thời kỳ 1' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Xem bản đã nộp' })).toHaveAttribute(
-      'href', '/workspaces/ws-1/series/se-1/bible?workbench=goku&revisionId=rev-goku-2',
+      'href',
+      '/workspaces/ws-1/series/se-1/bible?workbench=goku&revisionId=rev-goku-2',
     );
-    expect(bibleService.getBibleDesignQueue).toHaveBeenCalledWith(
-      'se-1', { assignedToMe: true, includeCompleted: true },
-    );
+    expect(bibleService.getBibleDesignQueue).toHaveBeenCalledWith('se-1', {
+      assignedToMe: true,
+      includeCompleted: true,
+    });
   });
 
   it('Editor đọc hàng chờ duyệt từ getTaskGridReviewQueue và khoá tự duyệt theo BR-06', async () => {

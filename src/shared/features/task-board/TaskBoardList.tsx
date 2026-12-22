@@ -27,8 +27,7 @@ export const TaskBoardList: React.FC<TaskBoardListProps> = ({
   onOpen,
 }) => {
   const { t, cellLabel, statusLabel } = useBoardFormat();
-  const showCrCol =
-    !hideCrIfAllZero || tasks.some((task) => (task.openChangeRequests ?? 0) > 0);
+  const showCrCol = !hideCrIfAllZero || tasks.some((task) => (task.openChangeRequests ?? 0) > 0);
 
   return (
     <div className='overflow-x-auto rounded-xl border border-studio-line-card bg-studio-raised shadow-studio-1'>

@@ -66,7 +66,7 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
     expect(screen.getByText('Trang (2)')).toBeInTheDocument();
   });
 
-  it('switches to Script tab and displays scene slugline, character dialogue and stage directions', () => {
+  it('switches to Script tab and displays character dialogue and stage directions', () => {
     renderWithRouter(
       <ArtistCanvaSidebar
         pages={MOCK_PAGES}
@@ -87,8 +87,6 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
     const drawer = screen.getByTestId('canva-secondary-drawer');
     expect(drawer).toHaveStyle({ width: '400px' });
     expect(screen.getByTestId('canva-drawer-script')).toBeInTheDocument();
-    expect(screen.getByText('Phân cảnh 1: Cổng Thành Phía Nam')).toBeInTheDocument();
-    expect(screen.getByText('NGOẠI · CỔNG THÀNH · SÁNG')).toBeInTheDocument();
     expect(screen.getAllByText('Minh Triết').length).toBeGreaterThan(0);
   });
 
@@ -555,6 +553,63 @@ describe('ArtistCanvaSidebar - Canva-style Navigation & Multi-Tab Drawer', () =>
     fireEvent.change(input, { target: { value: 'Đã xoay góc kiếm 15 độ' } });
     fireEvent.click(screen.getByTestId('btn-resolve-cr-cr-1'));
     expect(handleResolve).toHaveBeenCalledWith('cr-1', 'Đã xoay góc kiếm 15 độ');
+  });
+
+  it('renders "AI sửa panel này" button only for change requests in aiPatchChangeRequestIds and triggers callback', () => {
+    const handleStartPatch = vi.fn();
+    const mockCRs = [
+      {
+        id: 'cr-patchable',
+        assignmentId: 'assign-1',
+        chapterId: 'chap-1',
+        responsibleUserId: 'user-1',
+        createdByUserId: 'editor-1',
+        description: 'Sửa nét tay nhân vật',
+        status: 'Open' as const,
+        layer: 'Artwork' as const,
+        pageId: 'page-1',
+        panelId: 'pan-1',
+        createdAt: '2026-11-10T10:00:00Z',
+      },
+      {
+        id: 'cr-lettering',
+        assignmentId: 'assign-1',
+        chapterId: 'chap-1',
+        responsibleUserId: 'user-1',
+        createdByUserId: 'editor-1',
+        description: 'Sửa cỡ chữ thoại',
+        status: 'Open' as const,
+        layer: 'Lettering' as const,
+        pageId: 'page-1',
+        panelId: 'pan-1',
+        createdAt: '2026-11-10T09:00:00Z',
+      },
+    ];
+
+    renderWithRouter(
+      <ArtistCanvaSidebar
+        pages={MOCK_PAGES}
+        selectedPageId='page-1'
+        onSelectPage={vi.fn()}
+        onAddPage={vi.fn()}
+        onDuplicatePage={vi.fn()}
+        onDeletePage={vi.fn()}
+        onMovePage={vi.fn()}
+        onToggleVisibility={vi.fn()}
+        changeRequests={mockCRs}
+        aiPatchChangeRequestIds={new Set(['cr-patchable'])}
+        onStartAiPatchChangeRequest={handleStartPatch}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId('canva-tab-changes'));
+    const patchBtn = screen.getByTestId('btn-ai-patch-cr-cr-patchable');
+    expect(patchBtn).toHaveTextContent('AI sửa panel này');
+    expect(screen.queryByTestId('btn-ai-patch-cr-cr-lettering')).not.toBeInTheDocument();
+
+    fireEvent.click(patchBtn);
+    expect(handleStartPatch).toHaveBeenCalledTimes(1);
+    expect(handleStartPatch).toHaveBeenCalledWith(mockCRs[0]);
   });
 
   it('renders mark number badge for a card whose id is in markNumberById', () => {

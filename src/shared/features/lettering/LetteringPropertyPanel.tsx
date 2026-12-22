@@ -170,7 +170,7 @@ export const LetteringPropertyPanel: React.FC<LetteringPropertyPanelProps> = ({
               type='button'
               aria-label={t('letteringProperty.closeAriaLabel')}
               onClick={onClose}
-              className='p-1 rounded-md text-studio-ink-faint hover:text-studio-ink hover:bg-studio-hover cursor-pointer'
+              className='p-1 rounded-md text-studio-ink-subtle hover:text-studio-ink hover:bg-studio-hover cursor-pointer'
             >
               <X className='w-4 h-4' />
             </button>

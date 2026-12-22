@@ -1,8 +1,19 @@
-import React from 'react';
-import { X, Sparkles, Edit2, BookOpen, Check } from 'lucide-react';
-import { SeriesDto, type ReaderLayout, type SeriesColorMode } from '@/services/series.service';
+import React, { useRef } from 'react';
+import { X, Sparkles, Edit2, BookOpen, Check, Upload } from 'lucide-react';
+import {
+  AI_TRIES_MAX,
+  AI_TRIES_MIN,
+  DEFAULT_AI_TRIES_PER_PAGE_STAGE,
+  parseAiTriesPerPageStage,
+  SeriesDto,
+  type AiImageLevel,
+  type ReaderLayout,
+  type SeriesColorMode,
+} from '@/services/series.service';
+import { AiImageSeriesSwitch } from '@/shared/features/ai-agents/AiImageSeriesSwitch';
+import { AI_IMAGE_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
 import { SYSTEM_COVERS, type SystemImage } from '@/shared/utils/systemImages';
-import { Modal, Spinner } from '@/shared/ui';
+import { Button, Modal, Spinner } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 
 export interface CoverPickerModalProps {
@@ -10,15 +21,21 @@ export interface CoverPickerModalProps {
   savingCoverId: string | null;
   onClose: () => void;
   onPickSystemCover: (img: SystemImage) => void;
+  /** Ảnh từ máy người dùng; khi đang lưu, savingCoverId = UPLOAD_COVER_ID. */
+  onUploadCover: (file: File) => void;
 }
+
+export const UPLOAD_COVER_ID = 'upload';
 
 export const CoverPickerModal: React.FC<CoverPickerModalProps> = ({
   series,
   savingCoverId,
   onClose,
   onPickSystemCover,
+  onUploadCover,
 }) => {
   const { t } = useTranslation();
+  const fileRef = useRef<HTMLInputElement>(null);
   if (!series) return null;
 
   return (
@@ -33,6 +50,34 @@ export const CoverPickerModal: React.FC<CoverPickerModalProps> = ({
       dismissible={!savingCoverId}
     >
       <div className='space-y-4'>
+        <div className='flex flex-wrap items-center gap-3'>
+          {/* Khớp định dạng SetSeriesCoverCommand nhận (PNG/JPEG/WebP); dung lượng do BE kiểm theo upload-limits. */}
+          <input
+            ref={fileRef}
+            type='file'
+            accept='image/png,image/jpeg,image/webp'
+            aria-label={t('workspace.seriesModals.uploadCover')}
+            className='hidden'
+            data-testid='series-cover-upload-input'
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              event.target.value = '';
+              if (file) onUploadCover(file);
+            }}
+          />
+          <Button
+            variant='primary'
+            disabled={Boolean(savingCoverId)}
+            loading={savingCoverId === UPLOAD_COVER_ID}
+            leadingIcon={<Upload aria-hidden='true' />}
+            onClick={() => fileRef.current?.click()}
+          >
+            {t('workspace.seriesModals.uploadCover')}
+          </Button>
+          <span className='text-xs text-studio-ink-muted'>
+            {t('workspace.seriesModals.uploadCoverHint')}
+          </span>
+        </div>
         <div className='grid grid-cols-2 sm:grid-cols-4 gap-3'>
           {SYSTEM_COVERS.map((img) => (
             <button
@@ -237,6 +282,9 @@ export interface CreateSeriesModalProps {
   onGenreChange: (v: string) => void;
   synopsis: string;
   onSynopsisChange: (v: string) => void;
+  /** Q45 / TASK-445: bật AI sinh ảnh ngay khi tạo Series; không truyền onAiImageEnabledChange thì ẩn. */
+  aiImageEnabled?: boolean;
+  onAiImageEnabledChange?: (v: boolean) => void;
   creating: boolean;
 }
 
@@ -260,6 +308,8 @@ export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
   onGenreChange,
   synopsis,
   onSynopsisChange,
+  aiImageEnabled = false,
+  onAiImageEnabledChange,
   creating,
 }) => {
   const { t } = useTranslation();
@@ -412,6 +462,14 @@ export const CreateSeriesModal: React.FC<CreateSeriesModalProps> = ({
                 className='w-full bg-studio-paper-pure border border-studio-line-soft rounded-lg px-3 py-2 text-studio-ink text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent/35 focus:ring-1 focus:ring-orange-600 shadow-2xs resize-none'
               />
             </div>
+
+            {AI_IMAGE_UI_ENABLED && onAiImageEnabledChange && (
+              <AiImageSeriesSwitch
+                checked={aiImageEnabled}
+                onChange={onAiImageEnabledChange}
+                testId='create-series-ai-image-switch'
+              />
+            )}
           </div>
 
           <div className='pt-3 border-t border-studio-line-soft flex items-center justify-end gap-2.5'>
@@ -478,6 +536,12 @@ export interface EditSeriesModalProps {
   /** Plan 28 AIU-11: công tắc AI của Series; không truyền onAiEnabledChange thì ẩn (chỉ Producer đổi được). */
   aiEnabled?: boolean;
   onAiEnabledChange?: (v: boolean) => void;
+  /** Q45 / TASK-445: công tắc AI sinh ảnh của Series; không truyền onAiImageLevelChange thì ẩn (chỉ Producer đổi được). */
+  aiImageLevel?: AiImageLevel;
+  onAiImageLevelChange?: (v: AiImageLevel) => void;
+  /** Giới hạn lượt AI vẽ cho mỗi trang ở mỗi công đoạn (chuỗi để cho phép xoá trống khi đang gõ); không truyền onAiTriesPerPageStageChange thì ẩn. */
+  aiTriesPerPageStage?: string;
+  onAiTriesPerPageStageChange?: (v: string) => void;
   updating: boolean;
 }
 
@@ -510,10 +574,29 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
   onColorFirstPageCountChange,
   aiEnabled = true,
   onAiEnabledChange,
+  aiImageLevel = 'Off',
+  onAiImageLevelChange,
+  aiTriesPerPageStage = String(DEFAULT_AI_TRIES_PER_PAGE_STAGE),
+  onAiTriesPerPageStageChange,
   updating,
 }) => {
-  const { t, lang } = useTranslation();
+  const { t } = useTranslation();
   if (!series) return null;
+
+  const showAiTriesField =
+    AI_IMAGE_UI_ENABLED &&
+    Boolean(onAiImageLevelChange) &&
+    Boolean(onAiTriesPerPageStageChange) &&
+    aiImageLevel === 'DraftPerStep';
+  const aiTriesInvalid = showAiTriesField && parseAiTriesPerPageStage(aiTriesPerPageStage) === null;
+
+  const handleFormSubmit = (event: React.FormEvent) => {
+    if (aiTriesInvalid) {
+      event.preventDefault();
+      return;
+    }
+    onSubmit(event);
+  };
 
   return (
     <Modal
@@ -534,7 +617,7 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
           <button
             type='submit'
             form='edit-series-form'
-            disabled={updating || !title.trim()}
+            disabled={updating || !title.trim() || aiTriesInvalid}
             className='px-4 py-1.5 rounded-lg bg-studio-accent hover:bg-studio-accent-hover text-xs text-studio-accent-ink font-semibold disabled:opacity-50'
           >
             {updating ? t('common.actions.saving') : t('workspace.seriesModals.saveChangesBtn')}
@@ -543,7 +626,7 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
       }
     >
       <div className='space-y-4'>
-        <form id='edit-series-form' onSubmit={onSubmit} className='space-y-3.5 text-xs'>
+        <form id='edit-series-form' onSubmit={handleFormSubmit} className='space-y-3.5 text-xs'>
           <div>
             <label className='block font-semibold text-studio-ink mb-1'>
               {t('workspace.seriesModals.editNameLabel')}
@@ -696,6 +779,71 @@ export const EditSeriesModal: React.FC<EditSeriesModalProps> = ({
               <p id='edit-series-ai-enabled-hint' className='text-xs text-studio-ink-subtle'>
                 {t('workspace.seriesModals.aiEnabledHint')}
               </p>
+            </div>
+          )}
+
+          {AI_IMAGE_UI_ENABLED && onAiImageLevelChange && (
+            <div className='space-y-1.5'>
+              <AiImageSeriesSwitch
+                checked={aiImageLevel === 'DraftPerStep'}
+                onChange={(next) => onAiImageLevelChange(next ? 'DraftPerStep' : 'Off')}
+                adminDisabled={series.aiImageDisabledByAdmin === true}
+                testId='edit-series-ai-image-switch'
+              />
+              {aiImageLevel === 'SuggestOnly' && (
+                <p
+                  data-testid='edit-series-ai-legacy-suggest'
+                  className='text-xs text-amber-800 dark:text-amber-300'
+                >
+                  {t('features.aiStudio.switch.legacySuggest')}
+                </p>
+              )}
+              {showAiTriesField && onAiTriesPerPageStageChange && (
+                <div className='flex flex-col gap-1 mt-1'>
+                  <label
+                    htmlFor='edit-series-ai-tries-per-page-stage'
+                    className='font-semibold text-studio-ink-muted'
+                  >
+                    {t('workspace.seriesModals.aiTriesPerPageStageLabel')}
+                  </label>
+                  <input
+                    id='edit-series-ai-tries-per-page-stage'
+                    data-testid='edit-series-ai-tries'
+                    type='number'
+                    inputMode='numeric'
+                    min={AI_TRIES_MIN}
+                    max={AI_TRIES_MAX}
+                    step={1}
+                    required
+                    value={aiTriesPerPageStage}
+                    onChange={(e) => onAiTriesPerPageStageChange(e.target.value)}
+                    aria-invalid={aiTriesInvalid || undefined}
+                    aria-describedby={
+                      aiTriesInvalid
+                        ? 'edit-series-ai-tries-hint edit-series-ai-tries-error'
+                        : 'edit-series-ai-tries-hint'
+                    }
+                    className={`w-full bg-studio-paper-pure border rounded-lg px-3 py-2 text-studio-ink text-xs focus:outline-none focus-visible:ring-2 shadow-2xs font-medium ${
+                      aiTriesInvalid
+                        ? 'border-rose-500 focus-visible:ring-rose-200 focus:ring-1 focus:ring-rose-500'
+                        : 'border-studio-line-soft focus-visible:ring-studio-accent/35 focus:ring-1 focus:ring-orange-600'
+                    }`}
+                  />
+                  <p id='edit-series-ai-tries-hint' className='text-xs text-studio-ink-subtle'>
+                    {t('workspace.seriesModals.aiTriesPerPageStageHint')}
+                  </p>
+                  {aiTriesInvalid && (
+                    <p
+                      id='edit-series-ai-tries-error'
+                      role='alert'
+                      data-testid='edit-series-ai-tries-error'
+                      className='text-xs font-medium text-rose-700'
+                    >
+                      {t('workspace.seriesModals.aiTriesPerPageStageError')}
+                    </p>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </form>

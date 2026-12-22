@@ -445,7 +445,9 @@ export const bibleService = {
 
   async startDesign(seriesId: string, entryId: string, revisionId: string): Promise<void> {
     try {
-      await axiosClient.post(`/series/${seriesId}/bible/entries/${entryId}/revisions/${revisionId}/start-design`);
+      await axiosClient.post(
+        `/series/${seriesId}/bible/entries/${entryId}/revisions/${revisionId}/start-design`,
+      );
     } catch (error) {
       throw extractError(error, translate('errors.services.bible.getDesignQueueFailed'));
     }

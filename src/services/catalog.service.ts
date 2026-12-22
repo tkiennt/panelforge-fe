@@ -77,6 +77,11 @@ export interface PublicPageReadDto {
   isPreview?: boolean;
 }
 
+export interface PublicAiStageDto {
+  slug?: string | null;
+  name?: string | null;
+}
+
 export interface PublicChapterReadDto {
   id: string;
   seriesId: string;
@@ -96,6 +101,8 @@ export interface PublicChapterReadDto {
   priceVnd?: number;
   isUnlocked?: boolean;
   isFree?: boolean;
+  aiStages?: PublicAiStageDto[] | null;
+  translationAiAssisted?: boolean | null;
 }
 
 export interface PublicCatalogPagedResult {

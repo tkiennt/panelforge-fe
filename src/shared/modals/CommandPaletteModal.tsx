@@ -349,7 +349,7 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
                         </div>
                       </div>
                       {isDisabled ? (
-                        <span className='text-xs text-studio-ink-faint shrink-0 ml-2'>
+                        <span className='text-xs text-studio-ink-subtle shrink-0 ml-2'>
                           {t('common.modals.commandPalette.needSeries')}
                         </span>
                       ) : (

@@ -10,10 +10,7 @@ import {
   seriesService,
   type SeriesProgressDto,
 } from '@/services/series.service';
-import {
-  pickCurrentChapter,
-  stageCountsOf,
-} from '@/roles/editor/utils/chapterProgress';
+import { pickCurrentChapter, stageCountsOf } from '@/roles/editor/utils/chapterProgress';
 import { useEditorQueue, filterEditorSeries } from '@/roles/editor/hooks';
 import { queueToNeedsYouItems } from '@/roles/editor/utils/queueNeedsYou';
 import { buildChapterProductionUrl, buildEditorReviewQueueUrl } from '@/app/routePaths';

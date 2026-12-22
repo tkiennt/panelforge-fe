@@ -715,7 +715,11 @@ export function AppShell({
     }
   };
 
-  const [sidebarTheme, handleChangeSidebarTheme] = useSidebarTheme();
+  const isDirectory = location.pathname === '/workspaces' || location.pathname === '/workspaces/';
+  const studioHome = isProducer && isStudioHome;
+  const [sidebarTheme, handleChangeSidebarTheme] = useSidebarTheme(
+    studioHome ? 'paper' : undefined,
+  );
   const [sidebarArtwork, setSidebarArtwork] = useState(readStudioSidebarArtwork);
   const [artworkPickerOpen, setArtworkPickerOpen] = useState(false);
   const sidebarArtworkUrl = STUDIO_SIDEBAR_ARTWORK.find(({ id }) => id === sidebarArtwork)?.src;
@@ -817,6 +821,8 @@ export function AppShell({
 
   return (
     <div
+      data-workspace-directory={isDirectory || studioHome}
+      data-studio-home={studioHome}
       className={`h-screen w-full flex overflow-hidden text-studio-ink bg-studio-canvas${useProfileChrome ? ' profile-shell' : ''}${isStudioProfile ? ' member-profile-shell' : profileAppearance ? ' admin-profile-shell' : ''}`}
     >
       {/* --- MOBILE DRAWER (< md) --- */}
@@ -854,6 +860,7 @@ export function AppShell({
             isMobileDrawer={true}
             profileAppearance={profileAppearance}
             accountLevel={isAccountLevel}
+            studioHome={studioHome}
             theme={sidebarTheme}
             onChangeTheme={handleChangeSidebarTheme}
             artworkUrl={sidebarArtworkUrl}
@@ -882,6 +889,7 @@ export function AppShell({
           isMobileDrawer={false}
           profileAppearance={profileAppearance}
           accountLevel={isAccountLevel}
+          studioHome={studioHome}
           theme={sidebarTheme}
           onChangeTheme={handleChangeSidebarTheme}
           artworkUrl={sidebarArtworkUrl}
@@ -934,7 +942,7 @@ export function AppShell({
               </div>
             )}
             {isAccountLevel ? (
-              myWorkStudio && (
+              myWorkStudio ? (
                 <nav
                   className='flex min-w-0 items-center gap-3 text-sm'
                   aria-label={t('workspace.myWorkHub.breadcrumb')}
@@ -952,6 +960,13 @@ export function AppShell({
                     {myWorkStudio.name}
                   </span>
                 </nav>
+              ) : (
+                isDirectory && (
+                  <span className='wd-context'>
+                    <Briefcase size={17} />
+                    {t('workspace.shelf.directory.title')}
+                  </span>
+                )
               )
             ) : profileAppearance ? (
               <nav className='profile-breadcrumb' aria-label={t('profile.accountBreadcrumb')}>
@@ -1045,6 +1060,12 @@ export function AppShell({
                   }
                   onCreateNewStudio={() => navigate('/workspaces?create=true')}
                 />
+                {studioHome && (
+                  <span className='so-crumb'>
+                    <span aria-hidden='true'>/</span>
+                    {t('workspace.producerStudioOverview.home.overview')}
+                  </span>
+                )}
                 {isProducer
                   ? (() => {
                       const search = new URLSearchParams(location.search);

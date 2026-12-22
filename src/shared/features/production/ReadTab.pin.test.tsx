@@ -181,4 +181,279 @@ describe('ReadTab – ghim góp ý khi đọc liền cả chương (Q31)', () =>
     );
     expect(await screen.findByTestId('notes-slot')).toBeInTheDocument();
   });
+
+  it('ghim trong panel gửi đúng panelId của panel chứa điểm ghim', async () => {
+    vi.mocked(panelService.getPanelsByPage).mockImplementation(async (pageId) => {
+      if (pageId === 'page-1') {
+        return [
+          {
+            id: 'panel-1',
+            pageId: 'page-1',
+            panelNumber: 1,
+            readingOrder: 1,
+            boundingBox: JSON.stringify({
+              normalized: { x: 0.05, y: 0.05, w: 0.9, h: 0.4, coordinateSpace: 'page' },
+            }),
+            createdAt: '2026-12-07T00:00:00Z',
+          },
+          {
+            id: 'panel-2',
+            pageId: 'page-1',
+            panelNumber: 2,
+            readingOrder: 2,
+            boundingBox: JSON.stringify({
+              normalized: { x: 0.05, y: 0.55, w: 0.9, h: 0.4, coordinateSpace: 'page' },
+            }),
+            createdAt: '2026-12-07T00:00:00Z',
+          },
+        ] as never;
+      }
+      return [] as never;
+    });
+
+    renderTab(
+      <ReadTab
+        chapterInfo={chapterInfo}
+        role='editor'
+        defaultViewMode='chapter'
+        onNavigateTab={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(await screen.findByTestId('read-pin-mode'));
+    const figure = await screen.findByTestId('read-page-figure-1');
+    figure.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, width: 200, height: 400, right: 200, bottom: 400 }) as DOMRect;
+    // (0.25, 0.25) nằm trong panel-1 (0.05..0.95 x 0.05..0.45)
+    fireEvent.click(figure, { clientX: 50, clientY: 100 });
+
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Sửa nét mặt' } });
+    fireEvent.click(screen.getByTestId('read-pin-send'));
+
+    await waitFor(() =>
+      expect(pageCommentService.create).toHaveBeenCalledWith('chap-1', {
+        pageId: 'page-1',
+        panelId: 'panel-1',
+        pinX: 0.25,
+        pinY: 0.25,
+        message: 'Sửa nét mặt',
+      }),
+    );
+  });
+
+  it('ghim ở rãnh giữa hai panel không gửi panelId (ghim cấp trang)', async () => {
+    vi.mocked(panelService.getPanelsByPage).mockImplementation(async (pageId) => {
+      if (pageId === 'page-1') {
+        return [
+          {
+            id: 'panel-1',
+            pageId: 'page-1',
+            panelNumber: 1,
+            readingOrder: 1,
+            boundingBox: JSON.stringify({
+              normalized: { x: 0.05, y: 0.05, w: 0.9, h: 0.4, coordinateSpace: 'page' },
+            }),
+            createdAt: '2026-12-07T00:00:00Z',
+          },
+          {
+            id: 'panel-2',
+            pageId: 'page-1',
+            panelNumber: 2,
+            readingOrder: 2,
+            boundingBox: JSON.stringify({
+              normalized: { x: 0.05, y: 0.55, w: 0.9, h: 0.4, coordinateSpace: 'page' },
+            }),
+            createdAt: '2026-12-07T00:00:00Z',
+          },
+        ] as never;
+      }
+      return [] as never;
+    });
+
+    renderTab(
+      <ReadTab
+        chapterInfo={chapterInfo}
+        role='editor'
+        defaultViewMode='chapter'
+        onNavigateTab={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(await screen.findByTestId('read-pin-mode'));
+    const figure = await screen.findByTestId('read-page-figure-1');
+    figure.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, width: 200, height: 400, right: 200, bottom: 400 }) as DOMRect;
+    // (0.5, 0.5) nằm ở rãnh giữa y=0.45 và y=0.55
+    fireEvent.click(figure, { clientX: 100, clientY: 200 });
+
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Rãnh hơi rộng' } });
+    fireEvent.click(screen.getByTestId('read-pin-send'));
+
+    await waitFor(() => expect(pageCommentService.create).toHaveBeenCalled());
+    const [, sentBody] = vi.mocked(pageCommentService.create).mock.calls[0];
+    expect(sentBody).toEqual({
+      pageId: 'page-1',
+      pinX: 0.5,
+      pinY: 0.5,
+      message: 'Rãnh hơi rộng',
+    });
+    expect('panelId' in sentBody).toBe(false);
+  });
+
+  it('chế độ cả chương: ghim ở trang khác trang hiện tại chờ tải panel của đúng trang đó và gửi đúng panelId', async () => {
+    let resolvePage2Panels!: (value: unknown) => void;
+    const page2PanelsPromise = new Promise((resolve) => {
+      resolvePage2Panels = resolve;
+    });
+
+    vi.mocked(panelService.getPanelsByPage).mockImplementation((pageId) => {
+      if (pageId === 'page-1') {
+        return Promise.resolve([
+          {
+            id: 'p1-panel',
+            pageId: 'page-1',
+            panelNumber: 1,
+            readingOrder: 1,
+            boundingBox: JSON.stringify({
+              normalized: { x: 0.05, y: 0.05, w: 0.9, h: 0.9, coordinateSpace: 'page' },
+            }),
+            createdAt: '2026-12-07T00:00:00Z',
+          },
+        ] as never);
+      }
+      if (pageId === 'page-2') {
+        return page2PanelsPromise as never;
+      }
+      return Promise.resolve([] as never);
+    });
+
+    renderTab(
+      <ReadTab
+        chapterInfo={chapterInfo}
+        role='editor'
+        currentPage={1}
+        defaultViewMode='chapter'
+        onNavigateTab={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(await screen.findByTestId('read-pin-mode'));
+    const figure2 = await screen.findByTestId('read-page-figure-2');
+    figure2.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, width: 200, height: 400, right: 200, bottom: 400 }) as DOMRect;
+    fireEvent.click(figure2, { clientX: 50, clientY: 100 });
+
+    expect(panelService.getPanelsByPage).toHaveBeenCalledWith('page-2');
+
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Ghim ở trang 2' } });
+    fireEvent.click(screen.getByTestId('read-pin-send'));
+
+    // Chưa tải xong panel trang 2 -> chưa gửi request tạo góp ý và không lấy nhầm panel trang 1
+    await Promise.resolve();
+    expect(pageCommentService.create).not.toHaveBeenCalled();
+
+    resolvePage2Panels([
+      {
+        id: 'p2-panel',
+        pageId: 'page-2',
+        panelNumber: 1,
+        readingOrder: 1,
+        boundingBox: JSON.stringify({
+          normalized: { x: 0.05, y: 0.05, w: 0.9, h: 0.4, coordinateSpace: 'page' },
+        }),
+        createdAt: '2026-12-07T00:00:00Z',
+      },
+    ]);
+
+    await waitFor(() =>
+      expect(pageCommentService.create).toHaveBeenCalledWith('chap-1', {
+        pageId: 'page-2',
+        panelId: 'p2-panel',
+        pinX: 0.25,
+        pinY: 0.25,
+        message: 'Ghim ở trang 2',
+      }),
+    );
+  });
+
+  it('ghim vẫn hoạt động trên trang có khung xiên, borderless và khung % cũ không nhãn', async () => {
+    vi.mocked(panelService.getPanelsByPage).mockImplementation(async (pageId) => {
+      if (pageId === 'page-1') {
+        return [
+          {
+            id: 'legacy-pct-panel',
+            pageId: 'page-1',
+            panelNumber: 1,
+            readingOrder: 1,
+            boundingBox: JSON.stringify({ x: 10, y: 10, w: 35, h: 35 }),
+            createdAt: '2026-12-07T00:00:00Z',
+          },
+          {
+            id: 'slanted-borderless-panel',
+            pageId: 'page-1',
+            panelNumber: 2,
+            readingOrder: 2,
+            boundingBox: JSON.stringify({
+              normalized: { x: 0.1, y: 0.5, w: 0.8, h: 0.4, coordinateSpace: 'page' },
+              borderless: true,
+              corners: [
+                { x: 0, y: 0 },
+                { x: 1, y: 0.2 },
+                { x: 1, y: 1 },
+                { x: 0, y: 0.8 },
+              ],
+            }),
+            createdAt: '2026-12-07T00:00:00Z',
+          },
+        ] as never;
+      }
+      return [] as never;
+    });
+
+    renderTab(
+      <ReadTab
+        chapterInfo={chapterInfo}
+        role='editor'
+        defaultViewMode='chapter'
+        onNavigateTab={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(await screen.findByTestId('read-pin-mode'));
+    const figure = await screen.findByTestId('read-page-figure-1');
+    figure.getBoundingClientRect = () =>
+      ({ left: 0, top: 0, width: 200, height: 400, right: 200, bottom: 400 }) as DOMRect;
+    // Điểm (0.25, 0.25) thuộc khung % cũ không nhãn (10..45%)
+    fireEvent.click(figure, { clientX: 50, clientY: 100 });
+
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Khung dữ liệu cũ' } });
+    fireEvent.click(screen.getByTestId('read-pin-send'));
+
+    await waitFor(() =>
+      expect(pageCommentService.create).toHaveBeenCalledWith('chap-1', {
+        pageId: 'page-1',
+        panelId: 'legacy-pct-panel',
+        pinX: 0.25,
+        pinY: 0.25,
+        message: 'Khung dữ liệu cũ',
+      }),
+    );
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+
+    // Tiếp tục ghim vào khung xiên + borderless ở (0.5, 0.7)
+    fireEvent.click(figure, { clientX: 100, clientY: 280 });
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Khung xiên không viền' } });
+    fireEvent.click(screen.getByTestId('read-pin-send'));
+
+    await waitFor(() =>
+      expect(pageCommentService.create).toHaveBeenCalledWith('chap-1', {
+        pageId: 'page-1',
+        panelId: 'slanted-borderless-panel',
+        pinX: 0.5,
+        pinY: 0.7,
+        message: 'Khung xiên không viền',
+      }),
+    );
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
 });

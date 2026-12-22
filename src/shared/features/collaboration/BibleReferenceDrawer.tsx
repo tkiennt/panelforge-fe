@@ -177,7 +177,7 @@ export const BibleReferenceDrawer: React.FC<BibleReferenceDrawerProps> = ({
             <button
               type='button'
               onClick={onClose}
-              className='w-8 h-8 rounded-lg hover:bg-studio-track/60 border border-transparent hover:border-studio-line-soft flex items-center justify-center text-studio-ink-faint hover:text-studio-ink transition-colors cursor-pointer'
+              className='w-8 h-8 rounded-lg hover:bg-studio-track/60 border border-transparent hover:border-studio-line-soft flex items-center justify-center text-studio-ink-subtle hover:text-studio-ink transition-colors cursor-pointer'
               data-testid='close-bible-drawer-btn'
               aria-label={t('bibleDrawer.closeAria')}
             >
@@ -350,7 +350,7 @@ export const BibleReferenceDrawer: React.FC<BibleReferenceDrawerProps> = ({
                       ) : (
                         <div className='w-full h-full flex flex-col items-center justify-center bg-stone-950 text-stone-500 p-4 text-center'>
                           <BookOpen className='w-8 h-8 mb-1.5 opacity-40' />
-                          <span className='text-xs font-mono uppercase tracking-wider text-studio-ink-faint'>
+                          <span className='text-xs font-mono uppercase tracking-wider text-studio-ink-subtle'>
                             {t('bibleDrawer.noReferenceImage')}
                           </span>
                         </div>
@@ -358,7 +358,12 @@ export const BibleReferenceDrawer: React.FC<BibleReferenceDrawerProps> = ({
 
                       {/* Canon Locked Badge */}
                       <div className='absolute top-2.5 left-2.5 flex items-center gap-1.5'>
-                        <Badge tone='warning' size='sm' appearance='solid' icon={<Lock aria-hidden='true' />}>
+                        <Badge
+                          tone='warning'
+                          size='sm'
+                          appearance='solid'
+                          icon={<Lock aria-hidden='true' />}
+                        >
                           {t('bibleDrawer.canonLocked', 'Đã khóa chuẩn')}
                         </Badge>
                         {entry.code && (

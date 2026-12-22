@@ -63,7 +63,6 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
   const [outOfOrder, setOutOfOrder] = useState<number[]>([]);
   const [reason, setReason] = useState('');
   const [reasonError, setReasonError] = useState<string | null>(null);
-  // Q45: Series bật AI sinh ảnh thì Editor làm ảnh trên màn AI sinh ảnh, không có lưới giao việc
 
   // Inline submit error (409)
   const [submitError, setSubmitError] = useState<string | null>(null);

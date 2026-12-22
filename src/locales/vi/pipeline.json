@@ -848,7 +848,7 @@
       "daysLeft": "Còn {days} ngày",
       "overdueDays": "Trễ {days} ngày",
       "dueToday": "Hạn hôm nay",
-      "noDeadline": "Chưa đặt hạn",
+      "noDeadline": "Chưa có hạn",
       "pageProgress": "{percent}% · {pages} trang"
     },
     "crewOverview": {

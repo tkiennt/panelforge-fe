@@ -88,7 +88,11 @@ describe('WorkspaceListView Component', () => {
 
     const strip = await screen.findByTestId('ws-card-chapter-progress-ws-1');
     await waitFor(() => expect(within(strip).getByText('Moon · Ch.3')).toBeInTheDocument());
-    expect(within(strip).getByText('42%')).toBeInTheDocument();
+    expect(
+      within(strip).getByRole('progressbar', { name: /Tiến độ trung bình|Average progress/ }),
+    ).toHaveValue(42);
+    fireEvent.click(within(strip).getByText(/1 chương đang làm|Chapters in progress: 1/));
+    expect(within(strip).getAllByText('42%')).toHaveLength(2);
     expect(within(strip).queryByText('Moon · Ch.1')).not.toBeInTheDocument();
   });
 
@@ -453,7 +457,7 @@ describe('WorkspaceListView Component', () => {
     expect(
       screen.queryByRole('button', { name: /^(Chấp nhận|Accept): Nova Studio/ }),
     ).not.toBeInTheDocument();
-    expect(screen.getByTestId('ws-invitations-empty')).toBeInTheDocument();
+    expect(screen.queryByTestId('ws-invitations')).not.toBeInTheDocument();
   });
 
   it('declining an invitation asks for confirmation first', async () => {
@@ -553,7 +557,7 @@ describe('WorkspaceListView Component', () => {
     renderView();
 
     await waitFor(() => expect(screen.getByText('Art Studio')).toBeInTheDocument());
-    expect(screen.getAllByText(/4 series/)[0]).toBeInTheDocument();
+    expect(screen.getAllByText(/4 bộ truyện|4 series/)[0]).toBeInTheDocument();
     expect(screen.getByTitle('Mưa')).toBeInTheDocument();
     expect(screen.getByText(/Chưa có series|No series yet/)).toBeInTheDocument();
     expect(screen.getAllByTestId('ws-card-storage')).toHaveLength(1);
@@ -561,7 +565,22 @@ describe('WorkspaceListView Component', () => {
     expect(screen.getByText(/Cập nhật hôm nay|Updated today/)).toBeInTheDocument();
   });
 
-  it('search and sort appear only from 6 studios and filter by name or owner', async () => {
+  it('filters by ownership and finds Vietnamese names without accents in a small directory', async () => {
+    vi.spyOn(workspaceService, 'getMyWorkspaces').mockResolvedValue([
+      ws({ id: 'own', name: 'Bình Minh', isOwner: true }),
+      ws({ id: 'team', name: 'Đêm Trăng', isOwner: false, currentUserRole: 'ARTIST' }),
+    ] as any);
+    renderView();
+    const search = await screen.findByRole('searchbox');
+    fireEvent.click(screen.getByRole('button', { name: /^Sở hữu$|^Owned$/ }));
+    expect(screen.queryByText('Đêm Trăng')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /^Tham gia$|^Joined$/ }));
+    expect(screen.queryByText('Bình Minh')).not.toBeInTheDocument();
+    fireEvent.change(search, { target: { value: 'dem trang' } });
+    expect(screen.getByText('Đêm Trăng')).toBeInTheDocument();
+  });
+
+  it('search filters a large directory by name or owner', async () => {
     vi.spyOn(workspaceService, 'getMyWorkspaces').mockResolvedValue(
       ['Alpha', 'Beta', 'Gamma', 'Delta', 'Epsilon', 'Zeta'].map((n, i) =>
         ws({ id: 'ws-' + i, name: n + ' Studio', ownerName: i === 5 ? 'Khoa' : 'Alice' }),

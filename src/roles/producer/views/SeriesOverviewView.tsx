@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useCallback } from 'react';
 import { chapterReadinessQueryKey, taskGridQueryKey } from '@/shared/lib/chapterQueryKeys';
 import { useParams, useNavigate, Link } from 'react-router-dom';
-import { useQuery, useQueries, type UseQueryResult } from '@tanstack/react-query';
+import { useQuery, useQueries, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
 import {
   AlertCircle,
@@ -11,10 +11,14 @@ import {
   Check,
   ClipboardCheck,
   Eye,
+  ImagePlus,
   Layers,
   Plus,
 } from 'lucide-react';
 import { Card } from '@/shared/ui/Surface';
+import { useToast } from '@/shared/context/ToastContext';
+import { systemImageToFile } from '@/shared/utils/systemImages';
+import { CoverPickerModal, UPLOAD_COVER_ID } from '@/shared/views/studio-overview/SeriesModals';
 import { Button } from '@/shared/ui/Button';
 import { Skeleton } from '@/shared/ui';
 import { DashboardErrorState } from '@/shared/ui/dashboard/DashboardErrorState';
@@ -68,6 +72,8 @@ import { SeriesInsightsPanel } from './series-overview/SeriesInsightsPanel';
 import { StageLoadChart } from './series-overview/StageLoadChart';
 import { NeedsYouPanel, type NeedsYouSourceError } from '@/shared/features/needs-you/NeedsYouPanel';
 import { StageGateMarker } from '@/shared/features/production/StageGateMarker';
+import { AiImageUsagePanel } from '@/shared/features/ai-agents/AiImageUsagePanel';
+import { isAiImageSeries } from '@/shared/features/ai-agents/aiImageFeature';
 
 interface PreProductionRowProps {
   chapter: ChapterDto;
@@ -205,6 +211,30 @@ export const SeriesOverviewView: React.FC = () => {
     queryFn: () => seriesService.getSeriesById(seriesId),
     enabled: Boolean(seriesId),
   });
+
+  // Đổi ảnh bìa ngay tại trang series (cùng popup với menu thẻ truyện ở tổng quan Studio).
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  const [coverPickerOpen, setCoverPickerOpen] = useState(false);
+  const [savingCoverId, setSavingCoverId] = useState<string | null>(null);
+  const saveCover = async (savingId: string, label: string, getFile: () => Promise<File>) => {
+    if (!series || savingCoverId) return;
+    setSavingCoverId(savingId);
+    try {
+      const coverUrl = await seriesService.setCover(series.id, await getFile());
+      queryClient.setQueryData(SERIES_QUERY_KEYS.detail(seriesId), { ...series, coverUrl });
+      void queryClient.invalidateQueries({ queryKey: SERIES_QUERY_KEYS.all(workspaceId) });
+      toast.success(t('workspace.overviewView.coverUpdatedTitle'), `${series.title}: ${label}`);
+      setCoverPickerOpen(false);
+    } catch (err) {
+      toast.error(
+        t('workspace.overviewView.coverErrorTitle'),
+        err instanceof Error ? err.message : undefined,
+      );
+    } finally {
+      setSavingCoverId(null);
+    }
+  };
 
   // 2. Chapters list
   const {
@@ -757,12 +787,39 @@ export const SeriesOverviewView: React.FC = () => {
       className='space-y-4 px-7 pt-5 pb-10 min-w-0 text-xs max-md:p-4'
       data-testid='series-overview-view'
     >
+      {/* Tên series đã có ở sidebar và breadcrumb; giữ h1 cho trình đọc màn hình. */}
+      <h1 className='sr-only'>{series?.title}</h1>
+
+      <CoverPickerModal
+        series={coverPickerOpen && series ? { id: series.id, title: series.title } : null}
+        savingCoverId={savingCoverId}
+        onClose={() => !savingCoverId && setCoverPickerOpen(false)}
+        onPickSystemCover={(img) => void saveCover(img.id, img.name, () => systemImageToFile(img))}
+        onUploadCover={(file) =>
+          void saveCover(UPLOAD_COVER_ID, file.name, () => Promise.resolve(file))
+        }
+      />
+
       {/* Việc cần làm ở series: vùng chính đầu trang */}
       <NeedsYouPanel
         emphasis
         headerClassName='flex-wrap'
         actions={
           <div className='flex items-center gap-2'>
+            <Button
+              variant='secondary'
+              size='sm'
+              disabled={!series}
+              onClick={() => setCoverPickerOpen(true)}
+              data-testid='btn-change-cover'
+            >
+              <ImagePlus className='size-3.5 mr-1' aria-hidden='true' />
+              {t(
+                series?.coverUrl || series?.avatarUrl
+                  ? 'workspace.studioHub.series.menuChangeCover'
+                  : 'workspace.studioHub.series.menuAddCover',
+              )}
+            </Button>
             <Link
               to={buildSeriesWorkBoardUrl(workspaceId, seriesId)}
               className='focus-ring text-xs text-studio-ink-muted hover:text-studio-ink px-2.5 py-1.5 rounded-lg border border-studio-line-soft dark:border-stone-800 bg-studio-paper-pure dark:bg-studio-paper-pure hover:bg-studio-paper-warm dark:hover:bg-stone-850 transition-colors font-medium'
@@ -1092,6 +1149,10 @@ export const SeriesOverviewView: React.FC = () => {
         crReasons={crReasons}
         originalLanguage={series?.originalLanguage}
       />
+
+      {seriesId && isAiImageSeries(series?.aiImageLevel) && (
+        <AiImageUsagePanel scope='series' seriesId={seriesId} />
+      )}
 
       {/* Modal tạo chương */}
       {createChapterOpen && (

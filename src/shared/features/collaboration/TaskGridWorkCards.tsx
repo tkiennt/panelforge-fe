@@ -494,7 +494,10 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
                     >
                       {reworkDisplay.kind === 'reopen' ? (
                         <>
-                          <RotateCcw className='w-3.5 h-3.5 inline shrink-0 mr-1' aria-hidden='true' />
+                          <RotateCcw
+                            className='w-3.5 h-3.5 inline shrink-0 mr-1'
+                            aria-hidden='true'
+                          />
                           <span className='font-semibold'>
                             {t('taskGridV3.reopenReasonPrefix', 'Producer mở lại:')}
                           </span>{' '}
@@ -502,7 +505,10 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
                         </>
                       ) : (
                         <>
-                          <MessageSquare className='w-3.5 h-3.5 inline shrink-0 mr-1' aria-hidden='true' />
+                          <MessageSquare
+                            className='w-3.5 h-3.5 inline shrink-0 mr-1'
+                            aria-hidden='true'
+                          />
                           <span className='font-semibold'>
                             {t('taskGridV3.lastDecisionPrefix', 'Nhận xét gần nhất:')}
                           </span>{' '}

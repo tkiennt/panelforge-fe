@@ -34,7 +34,7 @@ import { StepOutputView } from './StepOutputView';
 import { SuggestionCard } from './SuggestionCard';
 import { collectLines, formatMs, toAiReadingDirection } from './aiViewUtils';
 import { aiStreamService } from '@/services/aiStream.service';
-import { Badge, CountChip, Spinner } from '@/shared/ui';
+import { Badge, CountChip, Spinner, useEscapeKey } from '@/shared/ui';
 
 export const BRIEF_MAX_LENGTH = 4000;
 export const POLL_INTERVAL_MS = 2000;
@@ -841,14 +841,8 @@ export const AiAssistPanel: React.FC<Props> = ({
 
   const toggleTech = useCallback(() => setShowTech((v) => !v), []);
 
-  // Nhấn Esc để đóng panel (không phụ thuộc vào việc nút X có bị che hay không)
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  // Nhấn Esc để đóng panel khi panel là lớp trên cùng (dùng chung ngăn xếp useEscapeKey)
+  useEscapeKey(true, onClose);
 
   // Render ở cấp <body> với z-index cao hơn thanh header của AppShell: trước đây header che mất nút đóng ở góc trên panel
   return createPortal(
@@ -866,7 +860,7 @@ export const AiAssistPanel: React.FC<Props> = ({
           type='button'
           onClick={onClose}
           aria-label={tf('aiAgents.assist.closeAria')}
-          className='rounded p-1 text-studio-ink-faint hover:text-studio-ink-muted'
+          className='rounded p-1 text-studio-ink-subtle hover:text-studio-ink-muted'
         >
           <X className='h-4 w-4' />
         </button>
@@ -1106,20 +1100,15 @@ export const AiAssistPanel: React.FC<Props> = ({
           </div>
         )}
 
-        {isScriptWorkflow &&
-          !hasLinkedLines &&
-          !effectiveAppendScript &&
-          existingLineCount > 0 && (
-            <div
-              data-testid='ai-script-replace-warning'
-              className='flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-900'
-            >
-              <AlertTriangle className='mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600' />
-              <span>
-                {t('scriptStudio.aiPanel.replaceWarning', { count: existingLineCount })}
-              </span>
-            </div>
-          )}
+        {isScriptWorkflow && !hasLinkedLines && !effectiveAppendScript && existingLineCount > 0 && (
+          <div
+            data-testid='ai-script-replace-warning'
+            className='flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-900'
+          >
+            <AlertTriangle className='mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600' />
+            <span>{t('scriptStudio.aiPanel.replaceWarning', { count: existingLineCount })}</span>
+          </div>
+        )}
 
         {workflowType === 'Storyboard' && hasPanels && (
           <div
@@ -1440,7 +1429,7 @@ export const AiAssistPanel: React.FC<Props> = ({
             <span
               data-testid='ai-brief-counter'
               className={`font-mono text-xs ${
-                isBriefTooLong ? 'font-semibold text-rose-600' : 'text-studio-ink-faint'
+                isBriefTooLong ? 'font-semibold text-rose-600' : 'text-studio-ink-subtle'
               }`}
             >
               {briefCount}/{BRIEF_MAX_LENGTH}
@@ -1650,6 +1639,7 @@ export const AiAssistPanel: React.FC<Props> = ({
                   nameById={nameById}
                   hasPanels={hasPanels}
                   lines={lines}
+                  revisionRounds={run?.revisionRounds}
                   onDecide={(decision, reason) => handleDecide(s, decision, reason)}
                 />
                 {s.isFallbackUsed && (

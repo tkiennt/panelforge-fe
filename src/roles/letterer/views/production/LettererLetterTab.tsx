@@ -79,7 +79,9 @@ export const LettererLetterTab: React.FC<LettererLetterTabProps> = ({
   const pageStates = useMemo(() => {
     const pages = [...(taskGrid?.pages ?? [])].sort((a, b) => a.pageNumber - b.pageNumber);
     const stageById = new Map((taskGrid?.stages ?? []).map((s) => [s.id, s]));
-    const stageOrder = new Map((taskGrid?.stages ?? []).map((s, idx) => [s.id, s.stageOrder ?? idx]));
+    const stageOrder = new Map(
+      (taskGrid?.stages ?? []).map((s, idx) => [s.id, s.stageOrder ?? idx]),
+    );
     return pages.map((page) => {
       const mine = myTasks.find((task) => task.pageId === page.id);
       const any = mine ?? letterTasks.find((task) => task.pageId === page.id);
@@ -111,7 +113,15 @@ export const LettererLetterTab: React.FC<LettererLetterTabProps> = ({
         waitingStageName,
       };
     });
-  }, [taskGrid?.pages, taskGrid?.stages, taskGrid?.tasks, myTasks, letterTasks, letterStageIds, lang]);
+  }, [
+    taskGrid?.pages,
+    taskGrid?.stages,
+    taskGrid?.tasks,
+    myTasks,
+    letterTasks,
+    letterStageIds,
+    lang,
+  ]);
 
   const pagesByState = useMemo(() => {
     const map = new Map<LetterPageState, number[]>(STATE_ORDER.map((s) => [s, []]));

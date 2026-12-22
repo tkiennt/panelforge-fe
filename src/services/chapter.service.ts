@@ -1,7 +1,7 @@
 // src/services/chapter.service.ts
 import axiosClient from '../api/axiosClient';
 import { translate } from '@/lib/i18n';
-import type { ScriptLineKind, ScriptLineRefInput } from './scriptLine.service';
+import type { NarrationMode, ScriptLineKind, ScriptLineRefInput } from './scriptLine.service';
 import type { ChapterCastBlockerDto } from './chapterCast.service';
 import type { SfxSizeLevel } from './font.service';
 
@@ -18,6 +18,8 @@ export interface ScriptTreeLine {
   refs?: ScriptLineRefInput[] | null;
   /** Gợi ý SFX của Writer, chỉ dòng Sfx (TASK-14.11). */
   sfx?: ScriptLineSfxHint | null;
+  /** Ngoại lệ trần thuật theo từng dòng (BR-15, TASK-436 / TASK-442). */
+  narrationMode?: NarrationMode | null;
 }
 
 /** Font và bậc cỡ Writer chọn cho dòng SFX; Letterer dùng làm mặc định khi đặt chữ. */
@@ -308,6 +310,7 @@ export interface ScriptVersionRow {
   entityId?: string | null;
   boundingBox?: string | null;
   sfx?: ScriptLineSfxHint | null;
+  narrationMode?: NarrationMode | null;
 }
 
 /** Lưu = commit, gửi duyệt = push (`submittedAt`). */

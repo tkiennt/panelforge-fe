@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { AssetReferenceDto, PanelDto, ReviewSubmission, ReviewTask } from '@/types';
+import type {
+  AssetReferenceDto,
+  InputFreshness,
+  PanelDto,
+  ReviewSubmission,
+  ReviewTask,
+} from '@/types';
 import { artworkService, resolveArtworkUrl } from '@/services/artwork.service';
 import { panelService } from '@/services/panel.service';
 import { elementService } from '@/services/element.service';
@@ -23,6 +29,7 @@ const compositeRef = (
   pageId: string,
   stageId: string,
   fileName: string,
+  inputFreshness?: InputFreshness | null,
 ): AssetReferenceDto => ({
   id: `composite-sub-${submission.id}`,
   assetId: `composite-asset-${submission.id}`,
@@ -37,6 +44,7 @@ const compositeRef = (
   reused: false,
   uploadedByUserId: submission.submittedByUserId || '',
   createdAt: submission.submittedAt || new Date().toISOString(),
+  inputFreshness: inputFreshness ?? null,
 });
 
 /**
@@ -160,6 +168,7 @@ export function useSubmissionArtworks(
             panelArts[0]?.pageId || pid || '',
             panelArts[0]?.pipelineStageId || a.pipelineStageId,
             `Composite #${s.attemptNumber}`,
+            drawable.some((x) => x.inputFreshness === 'Outdated') ? 'Outdated' : null,
           );
           composites.push(ref);
           if (dataUrl) newUrls[ref.id] = dataUrl;

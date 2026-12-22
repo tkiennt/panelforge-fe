@@ -186,3 +186,180 @@ export function extractBibleVisualDetails(entry: BibleEntryDto): {
 
   return { visualNotes: notes, gallery };
 }
+
+export interface PanelOverlayDisplayState {
+  visible: boolean;
+  showArtworksInPageMode: boolean;
+  canSelectPanel: boolean;
+}
+
+/**
+ * Quyết định hiển thị lớp khung PanelFrameOverlay trên bàn vẽ Artist.
+ * Khi trang có khung và đã có ảnh cả trang, vẫn hiện nét viền khung (không che ảnh)
+ * và cho phép chọn từng khung trừ bước Letter / vai Letterer hoặc khi trang chỉ đọc.
+ */
+export function resolvePanelOverlayDisplay(params: {
+  panelCount: number;
+  uploadMode: 'page' | 'panel';
+  hasFullPageArtwork: boolean;
+  isPageReadOnly: boolean;
+  isLetterStage: boolean;
+  isLettererRole: boolean;
+}): PanelOverlayDisplayState {
+  const {
+    panelCount,
+    uploadMode,
+    hasFullPageArtwork,
+    isPageReadOnly,
+    isLetterStage,
+    isLettererRole,
+  } = params;
+  if (panelCount <= 0) {
+    return { visible: false, showArtworksInPageMode: false, canSelectPanel: false };
+  }
+  if (uploadMode === 'panel') {
+    return {
+      visible: true,
+      showArtworksInPageMode: false,
+      canSelectPanel: !isPageReadOnly,
+    };
+  }
+  if (!hasFullPageArtwork) {
+    // TASK-430: tab Cả trang khi chưa có ảnh nguyên trang -> ghép ảnh khung ở chế độ chỉ xem
+    return {
+      visible: true,
+      showArtworksInPageMode: true,
+      canSelectPanel: false,
+    };
+  }
+  // Trang có khung + ảnh cả trang: giữ nguyên hành vi bước Letter / vai Letterer
+  if (isLetterStage || isLettererRole) {
+    return { visible: false, showArtworksInPageMode: false, canSelectPanel: false };
+  }
+  return {
+    visible: true,
+    showArtworksInPageMode: false,
+    canSelectPanel: !isPageReadOnly,
+  };
+}
+
+export type ArtworkVersionStripSlot = 'inspector' | 'bottom' | 'none';
+
+/**
+ * Chọn đúng một vị trí gắn ArtworkVersionStrip để không bao giờ hiện hai thanh cùng lúc.
+ * Trang có khung vẫn hiện phiên bản cả trang khi chưa chọn khung nếu trang có bản vẽ cả trang.
+ */
+export function resolveArtworkVersionStripSlot(params: {
+  hasChapterAndPage: boolean;
+  isLettererRole: boolean;
+  stageArtworks: ReadonlyArray<{ panelId?: string | null }>;
+  panelCount: number;
+  selectedPanelId: string | null;
+  isSidebarDrawerOpen?: boolean;
+}): ArtworkVersionStripSlot {
+  const {
+    hasChapterAndPage,
+    isLettererRole,
+    stageArtworks,
+    panelCount,
+    selectedPanelId,
+    isSidebarDrawerOpen = false,
+  } = params;
+  if (!hasChapterAndPage || isLettererRole || stageArtworks.length === 0) {
+    return 'none';
+  }
+  if (panelCount <= 0) {
+    return 'bottom';
+  }
+  const hasPageLevelVersions = stageArtworks.some((v) => !v.panelId);
+  if (!selectedPanelId && !hasPageLevelVersions) {
+    return 'none';
+  }
+  return isSidebarDrawerOpen ? 'bottom' : 'inspector';
+}
+
+/**
+ * Luật mặc định chọn tab 'page' hay 'panel' khi Artist chưa tự bấm chọn chế độ cho trang.
+ * Trang có ảnh cả trang cùng công đoạn với createdAt >= mọi ảnh khung (và không có ảnh khung chờ lưu)
+ * mặc định hiện ảnh cả trang để khớp bản Backend chọn khi phát hành.
+ */
+export function resolveDefaultArtworkUploadMode(params: {
+  stageArtworks: ReadonlyArray<{ panelId?: string | null; createdAt?: string | null }>;
+  hasPersistedPanels: boolean;
+  hasPendingPanelUpload: boolean;
+}): 'page' | 'panel' {
+  const { stageArtworks, hasPersistedPanels, hasPendingPanelUpload } = params;
+  if (!hasPersistedPanels) return 'page';
+  if (hasPendingPanelUpload || stageArtworks.length === 0) return 'panel';
+
+  let latestPageCreatedAt: number | null = null;
+  let latestPanelCreatedAt: number | null = null;
+
+  for (const art of stageArtworks) {
+    const ts = art.createdAt ? Date.parse(art.createdAt) : Number.NaN;
+    if (!art.panelId) {
+      if (latestPageCreatedAt === null || (!Number.isNaN(ts) && ts > latestPageCreatedAt)) {
+        latestPageCreatedAt = Number.isNaN(ts) ? Number.NEGATIVE_INFINITY : ts;
+      }
+    } else if (latestPanelCreatedAt === null || (!Number.isNaN(ts) && ts > latestPanelCreatedAt)) {
+      latestPanelCreatedAt = Number.isNaN(ts) ? Number.NEGATIVE_INFINITY : ts;
+    }
+  }
+
+  if (latestPageCreatedAt === null) return 'panel';
+  if (latestPanelCreatedAt === null) return 'page';
+  if (!Number.isFinite(latestPageCreatedAt)) return 'panel';
+  if (!Number.isFinite(latestPanelCreatedAt)) return 'page';
+  return latestPageCreatedAt >= latestPanelCreatedAt ? 'page' : 'panel';
+}
+
+export const DEFAULT_CANVAS_WIDTH_PX = 1200;
+export const DEFAULT_CANVAS_HEIGHT_PX = 1697;
+export const DEFAULT_CANVAS_HEIGHT_OVER_WIDTH = 1.414;
+
+export interface CanvasPageFrame {
+  widthPx: number;
+  heightPx: number;
+  aspectRatio: string;
+  heightOverWidth: number;
+  heightCss: string;
+}
+
+/**
+ * Tính tỉ lệ và kích thước khung trang canvas theo kích thước thật widthPx/heightPx;
+ * thiếu hoặc không hợp lệ thì về tỉ lệ mặc định 1/1.414.
+ */
+export function resolveCanvasPageFrame(
+  pageWidthPx?: number | null,
+  pageHeightPx?: number | null,
+): CanvasPageFrame {
+  const valid =
+    typeof pageWidthPx === 'number' &&
+    Number.isFinite(pageWidthPx) &&
+    pageWidthPx > 0 &&
+    typeof pageHeightPx === 'number' &&
+    Number.isFinite(pageHeightPx) &&
+    pageHeightPx > 0;
+
+  if (!valid) {
+    return {
+      widthPx: DEFAULT_CANVAS_WIDTH_PX,
+      heightPx: DEFAULT_CANVAS_HEIGHT_PX,
+      aspectRatio: `1 / ${DEFAULT_CANVAS_HEIGHT_OVER_WIDTH}`,
+      heightOverWidth: DEFAULT_CANVAS_HEIGHT_OVER_WIDTH,
+      heightCss: `min(calc(100cqh - 1rem), calc((100cqw - 1rem) * ${DEFAULT_CANVAS_HEIGHT_OVER_WIDTH}))`,
+    };
+  }
+
+  const rawRatio = pageHeightPx / pageWidthPx;
+  // Làm tròn xuống 6 chữ số thập phân để chiều rộng tính theo aspect-ratio không bao giờ tràn vùng xem.
+  const heightOverWidth = Math.max(0.000001, Math.floor(rawRatio * 1_000_000) / 1_000_000);
+
+  return {
+    widthPx: pageWidthPx,
+    heightPx: pageHeightPx,
+    aspectRatio: `${pageWidthPx} / ${pageHeightPx}`,
+    heightOverWidth,
+    heightCss: `min(calc(100cqh - 1rem), calc((100cqw - 1rem) * ${heightOverWidth}))`,
+  };
+}

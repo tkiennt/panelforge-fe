@@ -9,6 +9,7 @@ import {
   Sparkles,
   Play,
   Trash2,
+  GitBranch,
   GitCompareArrows,
   Network,
 } from 'lucide-react';
@@ -16,6 +17,8 @@ import { useState } from 'react';
 import { Badge, Button } from '@/shared/ui';
 import { ChapterStoryboardBoard } from '@/shared/features/story/ChapterStoryboardBoard';
 import { SCRIPT_TOOL_TONE } from '../../components/script/scriptToolTone';
+import { ChapterProvenanceModal } from '@/shared/features/provenance/ChapterProvenanceModal';
+import { canViewProvenanceReport } from '@/shared/features/provenance/provenanceRules';
 import type { SelectedChapterScriptInfo } from './useChapterScriptInfo';
 import type { ScriptComments } from './useScriptComments';
 
@@ -51,6 +54,8 @@ export function ScriptEditorToolbar({
     seriesId,
   } = chapter;
   const [storyboardOpen, setStoryboardOpen] = useState(false);
+  // F-19: Writer mở báo cáo nguồn gốc của chương, chỉ đọc
+  const [provenanceOpen, setProvenanceOpen] = useState(false);
   const { openScriptComments, setAiReviewOpen } = comments;
 
   const toggleTone = (active: boolean) =>
@@ -144,6 +149,30 @@ export function ScriptEditorToolbar({
         >
           {tf('aiAgents.editorReview.button')}
         </Button>
+      )}
+
+      {canViewProvenanceReport(effectiveRole) && seriesId && currentChapter?.id && (
+        <>
+          <Button
+            size='sm'
+            variant='ghost'
+            data-testid='open-script-provenance-btn'
+            onClick={() => setProvenanceOpen(true)}
+            leadingIcon={<GitBranch aria-hidden='true' />}
+          >
+            {tf('productionWorkspace.taskEditor.historyProvenance')}
+          </Button>
+          {provenanceOpen && (
+            <ChapterProvenanceModal
+              seriesId={seriesId}
+              chapterId={currentChapter.id}
+              chapterNumber={currentChapter.chapterNumber}
+              chapterTitle={currentChapter.title}
+              viewerRole='Writer'
+              onClose={() => setProvenanceOpen(false)}
+            />
+          )}
+        </>
       )}
 
       {seriesId && currentChapter && (

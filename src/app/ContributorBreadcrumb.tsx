@@ -86,7 +86,7 @@ export const ContributorBreadcrumb: React.FC<ContributorBreadcrumbProps> = ({
       {isSeriesContext ? (
         <div className={isProduction ? 'hidden min-w-0 items-center lg:flex' : 'contents'}>
           <span
-            className='mx-1.5 text-studio-ink-faint font-bold select-none shrink-0'
+            className='mx-1.5 text-studio-ink-subtle font-bold select-none shrink-0'
             aria-hidden='true'
           >
             ›
@@ -101,7 +101,7 @@ export const ContributorBreadcrumb: React.FC<ContributorBreadcrumbProps> = ({
           {isProduction ? (
             <>
               <span
-                className='mx-1.5 text-studio-ink-faint font-bold select-none shrink-0'
+                className='mx-1.5 text-studio-ink-subtle font-bold select-none shrink-0'
                 aria-hidden='true'
               >
                 ›
@@ -110,7 +110,7 @@ export const ContributorBreadcrumb: React.FC<ContributorBreadcrumbProps> = ({
                 {t('navigation.letterer.chapterProduction', 'Sản xuất chương')}
               </span>
               <span
-                className='mx-1.5 text-studio-ink-faint font-bold select-none shrink-0'
+                className='mx-1.5 text-studio-ink-subtle font-bold select-none shrink-0'
                 aria-hidden='true'
               >
                 ›
@@ -133,7 +133,7 @@ export const ContributorBreadcrumb: React.FC<ContributorBreadcrumbProps> = ({
           ) : isBible ? (
             <>
               <span
-                className='mx-1.5 text-studio-ink-faint font-bold select-none shrink-0'
+                className='mx-1.5 text-studio-ink-subtle font-bold select-none shrink-0'
                 aria-hidden='true'
               >
                 ›
@@ -142,7 +142,7 @@ export const ContributorBreadcrumb: React.FC<ContributorBreadcrumbProps> = ({
                 {t('navigation.letterer.resources', 'Tài nguyên')}
               </span>
               <span
-                className='mx-1.5 text-studio-ink-faint font-bold select-none shrink-0'
+                className='mx-1.5 text-studio-ink-subtle font-bold select-none shrink-0'
                 aria-hidden='true'
               >
                 ›
@@ -156,7 +156,7 @@ export const ContributorBreadcrumb: React.FC<ContributorBreadcrumbProps> = ({
       ) : (
         <>
           <span
-            className='mx-1.5 text-studio-ink-faint font-bold select-none shrink-0'
+            className='mx-1.5 text-studio-ink-subtle font-bold select-none shrink-0'
             aria-hidden='true'
           >
             ›
@@ -170,7 +170,7 @@ export const ContributorBreadcrumb: React.FC<ContributorBreadcrumbProps> = ({
                 {t('navigation.letterer.myWork', 'Việc của tôi')}
               </Link>
               <span
-                className='mx-1.5 text-studio-ink-faint font-bold select-none shrink-0'
+                className='mx-1.5 text-studio-ink-subtle font-bold select-none shrink-0'
                 aria-hidden='true'
               >
                 ›

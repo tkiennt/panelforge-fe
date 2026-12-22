@@ -10,7 +10,6 @@ import {
   Flame,
   Pause,
   Play,
-  Trophy,
 } from 'lucide-react';
 import { resolveCatalogImageUrl, type PublicSeriesDto } from '@/services/catalog.service';
 import { useTranslation } from '@/lib/i18n';
@@ -22,7 +21,7 @@ interface CatalogHeroProps {
   items: PublicSeriesDto[];
   onOpen: (seriesId: string) => void;
   onRead: (seriesId: string) => void;
-  onRanking: () => void;
+
   onSave?: (seriesId: string) => void;
   savedIds?: string[];
   savingId?: string | null;
@@ -35,7 +34,7 @@ export const CatalogHero: React.FC<CatalogHeroProps> = ({
   items,
   onOpen,
   onRead,
-  onRanking,
+
   onSave,
   savedIds,
   savingId,
@@ -50,7 +49,7 @@ export const CatalogHero: React.FC<CatalogHeroProps> = ({
   const count = items.length;
   const index = count ? slide % count : 0;
   const current = items[index];
-  const railRef = useReaderSelectionIndicator<HTMLOListElement>(current?.id ?? '');
+
   const hasWeeklyViews = (items[0]?.viewsLast7Days ?? 0) > 0;
   const featuredLabel = t(
     hasWeeklyViews
@@ -125,11 +124,13 @@ export const CatalogHero: React.FC<CatalogHeroProps> = ({
                   >
                     <span className='pf-banner-rank'>
                       <Flame size={16} aria-hidden='true' />
-                      {hasWeeklyViews
-                        ? t('workspace.reader.catalog.featuredRank', { rank: i + 1 })
-                        : featuredLabel}
+                      {featuredLabel}
                     </span>
                     <Heading className='pf-banner-title'>{item.title}</Heading>
+                    <div className='pf-byline'>
+                      {item.studioName}
+                      {item.isCompleted && ' · ' + t('workspace.reader.catalog.statusCompleted')}
+                    </div>
                     <div className='pf-banner-meta-row'>
                       {item.genre && (
                         <span>
@@ -174,6 +175,11 @@ export const CatalogHero: React.FC<CatalogHeroProps> = ({
                   type='button'
                   onClick={() => onSave(current.id)}
                   className='pf-banner-secondary'
+                  aria-label={t(
+                    saved
+                      ? 'workspace.reader.catalog.inReadLater'
+                      : 'workspace.reader.catalog.readLater',
+                  )}
                   aria-pressed={Boolean(saved)}
                   disabled={Boolean(savingId)}
                 >
@@ -182,11 +188,13 @@ export const CatalogHero: React.FC<CatalogHeroProps> = ({
                   ) : (
                     <Bookmark size={16} aria-hidden='true' />
                   )}
-                  {t(
-                    saved
-                      ? 'workspace.reader.catalog.inReadLater'
-                      : 'workspace.reader.catalog.readLater',
-                  )}
+                  <span>
+                    {t(
+                      saved
+                        ? 'workspace.reader.catalog.inReadLater'
+                        : 'workspace.reader.catalog.readLater',
+                    )}
+                  </span>
                 </button>
               )}
             </div>
@@ -254,42 +262,6 @@ export const CatalogHero: React.FC<CatalogHeroProps> = ({
           </div>
         )}
       </div>
-
-      <aside className='pf-banner-rail' aria-label={featuredLabel}>
-        <div className='pf-banner-rail-head'>
-          <h2>
-            <Flame size={19} aria-hidden='true' />
-            {featuredLabel}
-          </h2>
-          <button type='button' onClick={onRanking} className='pf-banner-rail-link'>
-            <Trophy size={16} aria-hidden='true' />
-            <span className='sr-only'>{t('workspace.reader.catalog.tabRanking')}</span>
-          </button>
-        </div>
-        <ol ref={railRef} className='pf-banner-rail-list pf-reader-selection'>
-          {items.map((item, i) => (
-            <li key={item.id}>
-              <button
-                type='button'
-                onClick={() => setSlide(i)}
-                aria-current={i === index ? 'true' : undefined}
-                className='pf-banner-rail-item'
-              >
-                <span className='pf-banner-rail-num'>{i + 1}</span>
-                <SeriesCover
-                  title={item.title}
-                  coverUrl={item.coverUrl}
-                  className='pf-banner-rail-cover'
-                />
-                <span className='pf-banner-rail-text'>
-                  <strong>{item.title}</strong>
-                  <span>{chapterLine(item)}</span>
-                </span>
-              </button>
-            </li>
-          ))}
-        </ol>
-      </aside>
     </section>
   );
 };

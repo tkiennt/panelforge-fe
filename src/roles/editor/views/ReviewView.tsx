@@ -61,6 +61,7 @@ import { parseRegion, type Box, type CanvasRegion } from './artwork-review/artwo
 import { ArtworkNotesTab, type ArtworkDraft } from './artwork-review/ArtworkNotesTab';
 import { VisualChecksTab, type VisualDecision } from './artwork-review/VisualChecksTab';
 import { useSubmissionArtworks } from './artwork-review/useSubmissionArtworks';
+import { InputFreshnessBadge } from '@/shared/components/InputFreshnessBadge';
 import {
   buildChapterProductionUrl,
   buildEditorReviewQueueUrl,
@@ -1048,6 +1049,10 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
                   {t('chapterReview.inputOutdatedBadge', 'Đầu vào đã đổi')}
                 </Badge>
               )}
+              <InputFreshnessBadge
+                freshness={current?.inputFreshness}
+                data-testid='review-artwork-input-outdated-badge'
+              />
               {hasStageAiArtwork && (
                 <Badge
                   tone='ai'

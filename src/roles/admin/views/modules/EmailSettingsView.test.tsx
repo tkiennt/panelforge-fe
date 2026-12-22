@@ -204,7 +204,7 @@ describe('EmailSettingsView', () => {
 
     expect(await screen.findByText('artist@panelforge.vn')).toBeTruthy();
     expect(screen.getByRole('cell', { name: 'Lời mời Studio (tài khoản mới)' })).toBeTruthy();
-    expect(screen.getByText('1 thư lỗi trong 24 giờ')).toBeTruthy();
+    expect(screen.getAllByText('1 thư lỗi trong 24 giờ').length).toBeGreaterThan(0);
     expect(screen.getByText('Failure sending mail. → Connection refused')).toBeTruthy();
 
     fireEvent.change(screen.getByLabelText('Lọc theo kết quả'), { target: { value: 'failed' } });

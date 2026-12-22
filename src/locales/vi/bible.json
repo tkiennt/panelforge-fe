@@ -41,7 +41,7 @@
       "completed": "Hoàn thành"
     },
     "assignedToYou": "Việc được giao cho bạn ({count})",
-    "noDue": "Chưa đặt hạn"
+    "noDue": "Chưa có hạn"
   },
   "subtitle": "Hồ sơ chuẩn tắc thế giới và nhân vật của tác phẩm",
   "categories": {
@@ -1199,7 +1199,7 @@
     "success": "Đã giao người vẽ.",
     "chapterShort": "Ch.{number}",
     "chapterRef": "Chương đang chờ: {chapters} · hạn chương sớm nhất {due}",
-    "chapterRefNoDue": "Chương đang chờ: {chapters} · chương chưa đặt hạn",
+    "chapterRefNoDue": "Chương đang chờ: {chapters} · chương chưa có hạn",
     "noWaitingChapter": "Chưa có chương nào cần mục này."
   },
   "overview": {

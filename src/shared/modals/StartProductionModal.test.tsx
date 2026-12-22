@@ -4,17 +4,10 @@ import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import { StartProductionModal } from './StartProductionModal';
 import { chapterService } from '@/services/chapter.service';
 import { chapterCastService } from '@/services/chapterCast.service';
-import { seriesService } from '@/services/series.service';
 import { pageService } from '@/services/page.service';
 import { panelService } from '@/services/panel.service';
 import { bibleService } from '@/services/bible.service';
 import { scriptPoolService, type ScriptPoolDto } from '@/services/scriptPool.service';
-
-// Tính năng AI sinh ảnh đang ẩn trên giao diện; test giữ hành vi khi bật lại.
-vi.mock('@/shared/features/ai-agents/aiImageFeature', () => ({
-  AI_IMAGE_UI_ENABLED: true,
-  isAiImageSeries: (level?: string | null) => !!level && level !== 'Off',
-}));
 
 vi.mock('@/shared/features/script-versions/ScriptVersionDiff', () => ({
   ScriptVersionDiff: ({ defaultFromId }: { defaultFromId?: string | null }) => (
@@ -39,12 +32,6 @@ vi.mock('@/services/chapter.service', () => ({
 vi.mock('@/services/chapterCast.service', () => ({
   chapterCastService: {
     getChapterCast: vi.fn(),
-  },
-}));
-
-vi.mock('@/services/series.service', () => ({
-  seriesService: {
-    getSeriesById: vi.fn(),
   },
 }));
 
@@ -94,7 +81,6 @@ describe('StartProductionModal Component', () => {
     } as any);
 
     vi.mocked(chapterService.getScriptComments).mockResolvedValue([]);
-    vi.mocked(seriesService.getSeriesById).mockResolvedValue({ id: 'series-1' } as any);
     vi.mocked(pageService.getPagesByChapter).mockResolvedValue(mockPages);
     vi.mocked(scriptPoolService.get).mockRejectedValue(new Error('offline'));
   });
@@ -107,7 +93,6 @@ describe('StartProductionModal Component', () => {
       expect(screen.getByTestId('gate1-submit-btn')).toBeEnabled();
     });
     expect(screen.getByTestId('gate1-assign-on-grid-note')).toHaveTextContent('3 trang');
-    expect(screen.queryByTestId('gate1-ai-series-note')).not.toBeInTheDocument();
 
     const result = { chapter: { id: 'chap-1', status: 'InProduction' } as any };
     vi.mocked(chapterService.startProduction).mockResolvedValueOnce(result);

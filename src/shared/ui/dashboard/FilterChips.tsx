@@ -60,7 +60,7 @@ export const FilterChips = forwardRef<HTMLDivElement, FilterChipsProps>(function
                 className={cn(
                   'text-xs tabular-nums',
                   selected
-                    ? 'text-studio-ink-faint dark:text-stone-600 font-normal'
+                    ? 'text-studio-ink-subtle dark:text-stone-600 font-normal'
                     : 'text-studio-ink-subtle',
                 )}
               >

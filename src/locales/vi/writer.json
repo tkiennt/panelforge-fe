@@ -813,7 +813,7 @@
       "InReview": "Chờ duyệt kịch bản",
       "Frozen": "Kịch bản đã khoá"
     },
-    "noDueDate": "Chưa đặt hạn",
+    "noDueDate": "Chưa có hạn",
     "releaseDateMeta": "Phát hành {date}",
     "deleteBlockedPages": "Trang {pages} đã có bản vẽ hoặc công đoạn đang làm nên không xoá được.",
     "deleteBlockedGeneric": "Không xoá được trang đã có bản vẽ hoặc công đoạn đang làm.",

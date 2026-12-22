@@ -170,6 +170,43 @@ describe('ConfirmDialog and ConfirmContext', () => {
     await act(async () => fireEvent.keyDown(document, { key: 'Escape' }));
     expect(results).toEqual([true, false]);
   });
+
+  it('Escape closes only the topmost ConfirmDialog over an open Drawer and restores focus', async () => {
+    const onDrawerClose = vi.fn();
+    function Harness() {
+      const confirm = useConfirm();
+      return (
+        <Drawer isOpen title='Nested Drawer' closeLabel='Close drawer' onClose={onDrawerClose}>
+          <button type='button' onClick={() => void confirm({ title: 'Nested confirm?' })}>
+            Trigger Confirm
+          </button>
+        </Drawer>
+      );
+    }
+    render(
+      <ConfirmProvider>
+        <Harness />
+      </ConfirmProvider>,
+    );
+
+    const trigger = screen.getByRole('button', { name: 'Trigger Confirm' });
+    trigger.focus();
+    fireEvent.click(trigger);
+
+    expect(screen.getByText('Nested confirm?')).toBeInTheDocument();
+    await act(async () => {
+      fireEvent.keyDown(document, { key: 'Escape' });
+    });
+
+    expect(screen.queryByText('Nested confirm?')).not.toBeInTheDocument();
+    expect(onDrawerClose).not.toHaveBeenCalled();
+    expect(trigger).toHaveFocus();
+
+    await act(async () => {
+      fireEvent.keyDown(document, { key: 'Escape' });
+    });
+    expect(onDrawerClose).toHaveBeenCalledOnce();
+  });
 });
 
 describe('Alert', () => {

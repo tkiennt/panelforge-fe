@@ -54,7 +54,11 @@ const renderReader = () =>
         <Route
           path='/workspaces/:workspaceId/series/:seriesId/chapters/:chapterId/read'
           element={
-            <ChapterReaderView currentUserId='u-editor' readerRole='editor' onShowToast={showToast} />
+            <ChapterReaderView
+              currentUserId='u-editor'
+              readerRole='editor'
+              onShowToast={showToast}
+            />
           }
         />
       </Routes>
@@ -102,7 +106,9 @@ describe('ChapterReaderView – duyệt trang', () => {
   beforeEach(() => {
     showToast.mockReset();
     vi.mocked(assignmentService.getTaskGrid).mockResolvedValue({
-      tasks: [{ id: 'task-1', pageId: 'page-1', status: 'Submitted', currentSubmissionId: 'sub-1' }],
+      tasks: [
+        { id: 'task-1', pageId: 'page-1', status: 'Submitted', currentSubmissionId: 'sub-1' },
+      ],
       stages: [],
       lots: [],
     } as any);

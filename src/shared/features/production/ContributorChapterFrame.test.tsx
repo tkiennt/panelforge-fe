@@ -136,20 +136,24 @@ describe('ContributorChapterFrame (CTR-05)', () => {
   it.each<ContributorRole>(['WRITER', 'ARTIST', 'LETTERER'])(
     '%s opens the requested chapter beyond the first picker page',
     async (role) => {
-      vi.mocked(chapterService.getChaptersBySeries).mockImplementation(async (seriesId, pageIndex = 1) => ({
-        items: [{
-          id: pageIndex === 1 ? 'chap-1' : 'chap-101',
-          seriesId,
-          chapterNumber: pageIndex === 1 ? 1 : 101,
-          title: pageIndex === 1 ? 'Mở đầu' : 'Sau cơn mưa',
-          status: 'PreProduction',
-          pagesCount: 0,
-        }] as never,
-        totalCount: 101,
-        totalPages: 2,
-        pageSize: 100,
-        pageIndex,
-      }));
+      vi.mocked(chapterService.getChaptersBySeries).mockImplementation(
+        async (seriesId, pageIndex = 1) => ({
+          items: [
+            {
+              id: pageIndex === 1 ? 'chap-1' : 'chap-101',
+              seriesId,
+              chapterNumber: pageIndex === 1 ? 1 : 101,
+              title: pageIndex === 1 ? 'Mở đầu' : 'Sau cơn mưa',
+              status: 'PreProduction',
+              pagesCount: 0,
+            },
+          ] as never,
+          totalCount: 101,
+          totalPages: 2,
+          pageSize: 100,
+          pageIndex,
+        }),
+      );
 
       renderFrame(role, '/workspaces/ws-1/series/ser-1/production?chapter=chap-101&tab=pipe');
       expect(await screen.findByTestId('chapter-frame-title')).toHaveTextContent('Sau cơn mưa');

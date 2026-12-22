@@ -79,12 +79,10 @@ describe('getApiErrorMessage utility', () => {
     vi.spyOn(axios, 'isAxiosError').mockReturnValue(false);
 
     const unknownError = null;
-    expect(getApiErrorMessage(unknownError)).toBe(
-      'Lỗi ngoài dự kiến. Không thể hoàn tất thao tác, hãy tải lại trang.',
-    );
+    expect(getApiErrorMessage(unknownError)).toBe('Lỗi ngoài dự kiến. Tải lại trang rồi thử lại.');
 
     expect(getApiErrorMessage(unknownError, 'errors.ERR_UNAUTHORIZED')).toBe(
-      'Hết phiên đăng nhập. Mã xác thực đã hết hạn, hãy đăng nhập lại.',
+      'Hết phiên đăng nhập. Đăng nhập lại.',
     );
   });
 });
