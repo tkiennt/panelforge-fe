@@ -140,12 +140,14 @@ export function buildChapterRows(
   viewerId: string | null | undefined,
   now = Date.now(),
   openEditionChapters?: ReadonlySet<string>,
+  /** Writer: đây là danh sách chương duy nhất nên giữ cả chương đã phát hành (spec V3 §13). */
+  keepPublished = false,
 ): ContributorChapterRow[] {
   return chapters
     .filter(
       (c) =>
         c.status !== 'Archived' &&
-        (c.status !== 'HandedOffAndPublished' || openEditionChapters?.has(c.id)),
+        (keepPublished || c.status !== 'HandedOffAndPublished' || openEditionChapters?.has(c.id)),
     )
     .sort((a, b) => a.chapterNumber - b.chapterNumber)
     .map((chapter) => {

@@ -347,6 +347,7 @@ export function AppShell({
         e.effectiveRevision?.reviewStatus === 'ReworkRequired',
     );
   }, [bibleData?.entries]);
+  const backToWriter = isPersonal || (isSeriesContext && effectiveRole === 'WRITER');
   const isStudioHome =
     !!workspaceId &&
     !isSeriesContext &&
@@ -490,8 +491,7 @@ export function AppShell({
         pathname: location.pathname,
         search: location.search,
         t,
-        // Không gian viết riêng không phải studio: có mục riêng ở nhóm CỦA TÔI.
-        personalWorkspaceId: accountStudios.find(isPersonalWorkspace)?.id,
+        // Không gian viết riêng không phải studio: series của nó nằm ở `/writer`.
         studios: accountStudios
           .filter((ws) => !isPersonalWorkspace(ws))
           .map((ws) => ({
@@ -747,6 +747,7 @@ export function AppShell({
       seriesId &&
       !href.startsWith('/workspaces') &&
       !href.startsWith('/workspace') &&
+      !href.startsWith('/writer') &&
       !href.startsWith('/catalog') &&
       !href.startsWith('/admin') &&
       !href.startsWith('/notifications') &&
@@ -846,7 +847,7 @@ export function AppShell({
             activeSeries={effectiveActiveSeries}
             workspaceId={workspaceId}
             seriesId={seriesId}
-            personal={isPersonal}
+            backToWriter={backToWriter}
             navSections={navSections}
             handleNavClick={handleNavClick}
             renderBadge={renderBadge}
@@ -883,7 +884,7 @@ export function AppShell({
           activeSeries={effectiveActiveSeries}
           workspaceId={workspaceId}
           seriesId={seriesId}
-          personal={isPersonal}
+          backToWriter={backToWriter}
           navSections={navSections}
           handleNavClick={handleNavClick}
           renderBadge={renderBadge}
@@ -1023,7 +1024,8 @@ export function AppShell({
                   )
                 }
               />
-            ) : isCreatorRole && (isContributorProductionRoute || !chapterId) ? (
+            ) : isCreatorRole &&
+              (isContributorProductionRoute || !chapterId || effectiveRole === 'WRITER') ? (
               <ContributorBreadcrumb
                 role={effectiveRole as 'WRITER' | 'ARTIST' | 'LETTERER'}
                 workspaceId={workspaceId}

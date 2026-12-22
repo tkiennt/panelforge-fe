@@ -230,6 +230,15 @@ export const toContributorChapter =
     production(ctx, tab ?? CONTRIBUTOR_ROLE_CONFIG[ctx.role as ContributorRole]?.mineTab);
 
 /**
+ * Spec V3 §13: Writer mở thẳng trình soạn của chương; chưa rõ chương thì về Tổng quan series, nơi
+ * có danh sách chương và nút tạo chương.
+ */
+export const toWriterScript: RedirectResolver = (ctx) =>
+  ctx.chapterId
+    ? buildScriptEditorUrl(ctx.workspaceId, ctx.seriesId, { chapterId: ctx.chapterId })
+    : buildSeriesPath(ctx.workspaceId, ctx.seriesId, 'overview');
+
+/**
  * Bible của Producer/Editor dùng `entry` và `rev` ngoài workbench.
  * Workbench dùng `revisionId` để mở đúng bản tạo hình.
  */

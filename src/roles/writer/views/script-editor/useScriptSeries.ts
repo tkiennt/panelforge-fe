@@ -34,9 +34,15 @@ export function useScriptSeries(chapter: ChapterScriptInfo, cast: ScriptCast) {
       bibleService.getSeriesBible(seriesId).catch(() => null),
       seriesService.getSeriesById(seriesId).catch(() => null),
     ])
-      .then(([chapRes, bibleRes, seriesRes]) => {
+      .then(async ([chapRes, bibleRes, seriesRes]) => {
+        let chapterList = Array.isArray(chapRes) ? chapRes : chapRes?.items || [];
+        // Danh sách chỉ có 50 chương đầu; chương mở từ Tổng quan series có thể nằm sau đó.
+        const wanted = chapterIdFromUrl?.toLowerCase();
+        if (wanted && !chapterList.some((c) => c.id.toLowerCase() === wanted)) {
+          const extra = await chapterService.getChapterById(wanted).catch(() => null);
+          if (extra?.seriesId === seriesId) chapterList = [...chapterList, extra];
+        }
         if (!isMounted) return;
-        const chapterList = Array.isArray(chapRes) ? chapRes : chapRes?.items || [];
         setChapters(chapterList);
 
         if (seriesRes) {

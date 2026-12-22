@@ -7,7 +7,7 @@ import { Alert, Badge, Button, EmptyState, PageHeader, Spinner, type AlertTone }
 import {
   buildChapterProductionUrl,
   buildRoleChapterReaderUrl,
-  buildSeriesPath,
+  buildScriptEditorUrl,
   type StudioReaderRole,
 } from '@/app/routePaths';
 import { chapterService, ChapterDto, ScriptVersionRow } from '@/services/chapter.service';
@@ -388,7 +388,7 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
                 if (!workspaceId || !seriesId) return;
                 const backUrl =
                   readerRole === 'writer'
-                    ? buildSeriesPath(workspaceId, seriesId, 'script')
+                    ? buildScriptEditorUrl(workspaceId, seriesId, { chapterId })
                     : buildChapterProductionUrl(workspaceId, seriesId, { chapterId, tab: 'read' });
                 navigate(backUrl);
               }}

@@ -148,7 +148,7 @@ test('2. Writer creates arc "Phần 1" and chapters 6, 7 attached to it', async 
     [7, 'Ngọn hải đăng tắt', '16'],
   ] as const) {
     // Creating a chapter opens it in the editor, so return to the chapter list each time.
-    await open(page, seriesPath('script/editor'));
+    await open(page, seriesPath('overview'));
     await page.getByTestId('create-chapter-btn').click();
     const form = page.locator('#script-list-create-chapter-form');
     await form.locator('input[type="number"]').first().fill(String(number));
@@ -163,9 +163,9 @@ test('2. Writer creates arc "Phần 1" and chapters 6, 7 attached to it', async 
     ids[number === 6 ? 'ch6' : 'ch7'] = (await res.json()).id;
     await expect(page).toHaveURL(new RegExp(`chapterId=${ids[number === 6 ? 'ch6' : 'ch7']}`));
   }
-  await open(page, seriesPath('script/editor'));
-  await expect(page.getByTestId('script-open-btn-6')).toBeVisible();
-  await expect(page.getByTestId('script-open-btn-7')).toBeVisible();
+  await open(page, seriesPath('overview'));
+  await expect(page.getByTestId(`chapter-row-${ids.ch6}`)).toBeVisible();
+  await expect(page.getByTestId(`chapter-row-${ids.ch7}`)).toBeVisible();
   await shot(page, '03-writer-chapters-created');
 
   await open(page, seriesPath('story'));

@@ -1,13 +1,22 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useIsPersonalWorkspace } from '@/hooks/queries/useWorkspaces';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
-import { BookOpen, ListChecks } from 'lucide-react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { BookOpen, Hash, ListChecks, Plus } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { chapterService } from '@/services/chapter.service';
+import {
+  chapterService,
+  type ChapterDto,
+  type CreateChapterRequest,
+} from '@/services/chapter.service';
+import { useToast } from '@/shared/context/ToastContext';
+import { CreateChapterModal } from '@/shared/features/script-list/CreateChapterModal';
+import { RenumberChapterModal } from '@/shared/features/script-list/RenumberChapterModal';
+import { MyCollaborationsPanel } from '@/shared/features/series-collaboration/MyCollaborationsPanel';
 import { useSeriesDetail } from '@/hooks/queries/useSeries';
 import {
   buildChapterProductionUrl,
+  buildScriptEditorUrl,
   buildSeriesPath,
   buildSeriesWorkBoardUrl,
 } from '@/app/routePaths';
@@ -27,6 +36,7 @@ import {
   ButtonLink,
   DataTable,
   EmptyState,
+  IconButton,
   OverviewLayout,
   Panel,
   PhasePill,
@@ -83,8 +93,15 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
     Number.isInteger(requestedPage) && requestedPage > 0 && requestedPage <= 2_147_483_647
       ? requestedPage
       : 1;
+  // Với Writer đây là danh sách chương duy nhất nên mở sẵn mọi chương (spec V3 §13).
+  const defaultScope = role === 'WRITER' ? 'all' : 'relevant';
+  const scopeParam = searchParams.get(CHAPTER_SCOPE_PARAM);
   const chapterScope: 'relevant' | 'all' =
-    searchParams.get(CHAPTER_SCOPE_PARAM) === 'all' || chapterPage > 1 ? 'all' : 'relevant';
+    chapterPage > 1
+      ? 'all'
+      : scopeParam === 'all' || scopeParam === 'relevant'
+        ? scopeParam
+        : defaultScope;
   const retry = t('contributorSeries.retry');
 
   const seriesQuery = useSeriesDetail(seriesId);
@@ -100,6 +117,44 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
     queryFn: () => chapterService.getChaptersBySeries(seriesId, chapterPage, CHAPTER_PAGE_SIZE),
     enabled: Boolean(seriesId),
   });
+  // X1 (spec V3 §5.1): Writer của Series tạo chương ở đây rồi vào thẳng trình soạn.
+  const canCreateChapter = role === 'WRITER';
+  const toast = useToast();
+  const queryClient = useQueryClient();
+  const [creatingChapter, setCreatingChapter] = useState(false);
+  const [renumbering, setRenumbering] = useState<ChapterDto | null>(null);
+  const refreshChapters = () => {
+    for (const queryKey of [
+      ['series-chapters', seriesId],
+      ['chapters', seriesId],
+      ['series', seriesId, 'chapters'],
+      ['me', 'work'],
+    ]) {
+      void queryClient.invalidateQueries({ queryKey });
+    }
+  };
+  const createChapter = async (data: CreateChapterRequest) => {
+    const created = await chapterService.createChapter(seriesId, data);
+    refreshChapters();
+    navigate(buildScriptEditorUrl(workspaceId, seriesId, { chapterId: created.id }));
+  };
+  // ponytail: chỉ gợi ý từ trang đang tải và tổng số chương; số bị trùng thì Backend báo lỗi.
+  const nextChapterNumber =
+    Math.max(
+      chaptersQuery.data?.totalCount ?? 0,
+      ...(chaptersQuery.data?.items ?? []).map((chapter) => chapter.chapterNumber),
+    ) + 1;
+  const createChapterButton = canCreateChapter && chaptersQuery.isSuccess && (
+    <Button
+      size='sm'
+      variant='secondary'
+      leadingIcon={<Plus aria-hidden='true' />}
+      onClick={() => setCreatingChapter(true)}
+      data-testid='create-chapter-btn'
+    >
+      {t('contributorSeries.chapters.create')}
+    </Button>
+  );
   const totalChapterPages = Math.max(1, chaptersQuery.data?.totalPages ?? 1);
   const goToChapterPage = useCallback(
     (page: number, replace = false) => {
@@ -119,16 +174,13 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
     (nextScope: string) => {
       setSearchParams((current) => {
         const next = new URLSearchParams(current);
-        if (nextScope === 'all') {
-          next.set(CHAPTER_SCOPE_PARAM, 'all');
-        } else {
-          next.delete(CHAPTER_SCOPE_PARAM);
-          next.delete(CHAPTER_PAGE_PARAM);
-        }
+        if (nextScope === defaultScope) next.delete(CHAPTER_SCOPE_PARAM);
+        else next.set(CHAPTER_SCOPE_PARAM, nextScope);
+        if (nextScope !== 'all') next.delete(CHAPTER_PAGE_PARAM);
         return next;
       });
     },
-    [setSearchParams],
+    [setSearchParams, defaultScope],
   );
   useEffect(() => {
     if (chaptersQuery.isSuccess && chapterPage > totalChapterPages) {
@@ -154,8 +206,19 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
         viewerId: currentUserId,
         role,
         now,
+        personal: isPersonal,
       }),
-    [chaptersQuery.data, board.tasks, seriesTodos, workspaceId, seriesId, currentUserId, role, now],
+    [
+      chaptersQuery.data,
+      board.tasks,
+      seriesTodos,
+      workspaceId,
+      seriesId,
+      currentUserId,
+      role,
+      now,
+      isPersonal,
+    ],
   );
   const stageProgress = useMemo(() => buildStageProgress(board.tasks), [board.tasks]);
   const relevantChapterRows = useMemo(
@@ -267,6 +330,7 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
         <Panel
           icon={BookOpen}
           title={t('contributorSeries.chapters.title')}
+          actions={createChapterButton || undefined}
           data-testid='panel-chapters'
         >
           {chaptersQuery.isPending ? (
@@ -278,7 +342,14 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
               onRetry={() => void chaptersQuery.refetch()}
             />
           ) : chapterRows.length === 0 ? (
-            <EmptyState size='sm' title={t('contributorSeries.chapters.empty')} />
+            <EmptyState
+              size='sm'
+              title={t(
+                canCreateChapter && !chaptersQuery.data.totalCount
+                  ? 'contributorSeries.chapters.emptyWriter'
+                  : 'contributorSeries.chapters.empty',
+              )}
+            />
           ) : (
             <>
               {/* Hai tab cùng số thì tab "Cần chú ý" không lọc gì: ẩn cả bộ tab. */}
@@ -368,9 +439,15 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
                           >
                             <th scope='row' className='space-y-1.5 text-left font-normal'>
                               <Link
-                                to={buildChapterProductionUrl(workspaceId, seriesId, {
-                                  chapterId: row.chapterId,
-                                })}
+                                to={
+                                  role === 'WRITER'
+                                    ? buildScriptEditorUrl(workspaceId, seriesId, {
+                                        chapterId: row.chapterId,
+                                      })
+                                    : buildChapterProductionUrl(workspaceId, seriesId, {
+                                        chapterId: row.chapterId,
+                                      })
+                                }
                                 className='focus-ring rounded-sm font-semibold text-studio-ink hover:underline'
                               >
                                 {label}
@@ -461,6 +538,22 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
                               >
                                 {actionLabel}
                               </ButtonLink>
+                              {canCreateChapter && row.status === 'PreProduction' && (
+                                <IconButton
+                                  size='sm'
+                                  icon={<Hash aria-hidden='true' />}
+                                  aria-label={`${t('features.scriptList.renumber.button')}: ${label}`}
+                                  title={t('features.scriptList.renumber.button')}
+                                  onClick={() =>
+                                    setRenumbering(
+                                      chaptersQuery.data?.items.find(
+                                        (chapter) => chapter.id === row.chapterId,
+                                      ) ?? null,
+                                    )
+                                  }
+                                  data-testid={`chapter-renumber-${row.chapterId}`}
+                                />
+                              )}
                             </td>
                           </tr>
                         );
@@ -505,98 +598,116 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
         </Panel>
       }
       reference={
-        isPersonal ? undefined : (
-        <>
-          <Panel
-            emphasis='quiet'
-            title={t('contributorSeries.others.title')}
-            note={t('contributorSeries.others.note')}
-            count={board.isLoading ? undefined : others.length}
-            actions={
-              <Link
-                to={workBoardHref}
-                className='focus-ring rounded text-xs font-semibold text-studio-accent-text hover:underline'
-              >
-                {t('contributorSeries.others.openBoard')}
-              </Link>
-            }
-            data-testid='panel-others'
-          >
-            {boardError ? (
-              <LoadError
-                title={t('contributorSeries.chapters.tasksError')}
-                retryLabel={retry}
-                onRetry={boardError.retry}
-              />
-            ) : !board.isLoading && others.length === 0 ? (
-              <EmptyState size='sm' title={t('contributorSeries.others.empty')} />
-            ) : (
-              <TaskBoardList
-                tasks={(() => {
-                  const grouped: typeof others = [];
-                  const seen = new Map<string, (typeof others)[number]>();
-                  for (const item of others) {
-                    const key = `${item.chapterId}:${item.pipelineStageId}:${item.assigneeUserId ?? ''}`;
-                    const existing = seen.get(key);
-                    if (!existing) {
-                      const clone = { ...item };
-                      seen.set(key, clone);
-                      grouped.push(clone);
-                    } else {
-                      existing.openChangeRequests =
-                        (existing.openChangeRequests ?? 0) + (item.openChangeRequests ?? 0);
+        isPersonal ? (
+          <MyCollaborationsPanel seriesId={seriesId} />
+        ) : (
+          <>
+            <Panel
+              emphasis='quiet'
+              title={t('contributorSeries.others.title')}
+              note={t('contributorSeries.others.note')}
+              count={board.isLoading ? undefined : others.length}
+              actions={
+                <Link
+                  to={workBoardHref}
+                  className='focus-ring rounded text-xs font-semibold text-studio-accent-text hover:underline'
+                >
+                  {t('contributorSeries.others.openBoard')}
+                </Link>
+              }
+              data-testid='panel-others'
+            >
+              {boardError ? (
+                <LoadError
+                  title={t('contributorSeries.chapters.tasksError')}
+                  retryLabel={retry}
+                  onRetry={boardError.retry}
+                />
+              ) : !board.isLoading && others.length === 0 ? (
+                <EmptyState size='sm' title={t('contributorSeries.others.empty')} />
+              ) : (
+                <TaskBoardList
+                  tasks={(() => {
+                    const grouped: typeof others = [];
+                    const seen = new Map<string, (typeof others)[number]>();
+                    for (const item of others) {
+                      const key = `${item.chapterId}:${item.pipelineStageId}:${item.assigneeUserId ?? ''}`;
+                      const existing = seen.get(key);
+                      if (!existing) {
+                        const clone = { ...item };
+                        seen.set(key, clone);
+                        grouped.push(clone);
+                      } else {
+                        existing.openChangeRequests =
+                          (existing.openChangeRequests ?? 0) + (item.openChangeRequests ?? 0);
                         if (
                           item.dueDate &&
                           (!existing.dueDate || item.dueDate < existing.dueDate)
                         ) {
-                        existing.dueDate = item.dueDate;
+                          existing.dueDate = item.dueDate;
+                        }
                       }
                     }
+                    return grouped.slice(0, OTHERS_LIMIT);
+                  })()}
+                  isLoading={board.isLoading}
+                  now={now}
+                  showSeries={false}
+                  hideCrIfAllZero
+                  onOpen={(task) =>
+                    navigate(
+                      buildChapterProductionUrl(workspaceId, seriesId, {
+                        chapterId: task.chapterId,
+                        tab: 'grid',
+                      }),
+                    )
                   }
-                  return grouped.slice(0, OTHERS_LIMIT);
-                })()}
-                isLoading={board.isLoading}
-                now={now}
-                showSeries={false}
-                hideCrIfAllZero
-                onOpen={(task) =>
-                  navigate(
-                    buildChapterProductionUrl(workspaceId, seriesId, {
-                      chapterId: task.chapterId,
-                      tab: 'grid',
-                    }),
-                  )
-                }
-              />
-            )}
-          </Panel>
-          {stageProgress.length > 0 && (
-            <Panel
-              emphasis='quiet'
-              title={t('contributorSeries.progress.title')}
-              note={t('contributorSeries.progress.note')}
-              data-testid='panel-series-progress'
-            >
-              <div className='space-y-2'>
-                {stageProgress.map((stage) => (
-                  <StageStackBar
-                    key={stage.stageId}
-                    label={workStageLabel(stage.stageName, lang)}
-                    tooltipTitle={stage.stageName}
-                    stages={stage.counts}
-                    data-testid={`series-stage-${stage.stageId}`}
-                  />
-                ))}
-                <StageLegend />
-              </div>
+                />
+              )}
             </Panel>
-          )}
-        </>
+            {stageProgress.length > 0 && (
+              <Panel
+                emphasis='quiet'
+                title={t('contributorSeries.progress.title')}
+                note={t('contributorSeries.progress.note')}
+                data-testid='panel-series-progress'
+              >
+                <div className='space-y-2'>
+                  {stageProgress.map((stage) => (
+                    <StageStackBar
+                      key={stage.stageId}
+                      label={workStageLabel(stage.stageName, lang)}
+                      tooltipTitle={stage.stageName}
+                      stages={stage.counts}
+                      data-testid={`series-stage-${stage.stageId}`}
+                    />
+                  ))}
+                  <StageLegend />
+                </div>
+              </Panel>
+            )}
+          </>
         )
       }
-    />
+    >
+      {canCreateChapter && (
+        <CreateChapterModal
+          isOpen={creatingChapter}
+          onClose={() => setCreatingChapter(false)}
+          nextChapterNumber={nextChapterNumber}
+          onCreateChapter={createChapter}
+          onShowToast={(title, desc) => toast.showToast(title, desc)}
+        />
+      )}
+      {canCreateChapter && (
+        <RenumberChapterModal
+          chapter={renumbering}
+          onClose={() => setRenumbering(null)}
+          onRenumbered={refreshChapters}
+        />
+      )}
+    </OverviewLayout>
   );
 };
 
-/** Phần riêng của vai trong thẻ "Tới lượt bạn" (Q3 plan 20): cùng thẻ với việc của tôi, tách bằng vạch. */
 export default ContributorSeriesOverview;

@@ -800,7 +800,7 @@
         "badge": "Writer · Chỉ đọc",
         "description": "Đối chiếu kịch bản với bản vẽ và theo dõi phản hồi, không can thiệp quy trình duyệt.",
         "title": "Ch.{number}: {title}",
-        "back": "Về danh sách kịch bản",
+        "back": "Về trình soạn",
         "readOnlyNotice": "Bạn đang xem với vai trò Writer. Có thể đối chiếu kịch bản và theo dõi trao đổi; quyền duyệt trang, bình luận kiểm định và yêu cầu vẽ lại thuộc Editor hoặc Producer dự phòng."
       },
       "editor": {

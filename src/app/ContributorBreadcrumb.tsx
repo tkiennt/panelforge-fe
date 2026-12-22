@@ -66,22 +66,35 @@ export const ContributorBreadcrumb: React.FC<ContributorBreadcrumbProps> = ({
   return (
     <nav
       className='flex min-w-0 max-w-full items-center text-xs font-semibold text-studio-ink'
-      aria-label={t('navigation.nav.items.chapterProduction')}
+      aria-label={t(
+        role === 'WRITER' ? 'navigation.breadcrumbAria' : 'navigation.nav.items.chapterProduction',
+      )}
       data-testid='contributor-breadcrumb'
     >
-      <StudioSwitcher
-        activeWorkspaceId={activeWorkspace?.id || workspaceId}
-        activeWorkspaceName={activeWorkspace?.name}
-        className={
-          isStudioHome
-            ? '[&_[data-testid=studio-switcher-trigger]]:max-w-[180px] sm:[&_[data-testid=studio-switcher-trigger]]:max-w-[260px] lg:[&_[data-testid=studio-switcher-trigger]]:max-w-[320px]'
-            : isProduction
-              ? 'min-w-0 max-w-full [&_[data-testid=studio-switcher-trigger]]:max-w-full'
-              : ''
-        }
-        onSelectStudio={onSelectStudio}
-        onCreateNewStudio={onCreateNewStudio}
-      />
+      {/* Spec V3 §13: Writer không có tầng Studio; trong series, bậc trên là `/writer`. */}
+      {role === 'WRITER' && isSeriesContext ? (
+        <Link
+          to='/writer'
+          className='shrink-0 rounded px-1 py-0.5 text-studio-ink-muted hover:text-studio-ink hover:underline'
+          data-testid='writer-home-crumb'
+        >
+          {t('navigation.nav.items.myOverview')}
+        </Link>
+      ) : (
+        <StudioSwitcher
+          activeWorkspaceId={activeWorkspace?.id || workspaceId}
+          activeWorkspaceName={activeWorkspace?.name}
+          className={
+            isStudioHome
+              ? '[&_[data-testid=studio-switcher-trigger]]:max-w-[180px] sm:[&_[data-testid=studio-switcher-trigger]]:max-w-[260px] lg:[&_[data-testid=studio-switcher-trigger]]:max-w-[320px]'
+              : isProduction
+                ? 'min-w-0 max-w-full [&_[data-testid=studio-switcher-trigger]]:max-w-full'
+                : ''
+          }
+          onSelectStudio={onSelectStudio}
+          onCreateNewStudio={onCreateNewStudio}
+        />
+      )}
 
       {isSeriesContext ? (
         <div className={isProduction ? 'hidden min-w-0 items-center lg:flex' : 'contents'}>
@@ -138,15 +151,19 @@ export const ContributorBreadcrumb: React.FC<ContributorBreadcrumbProps> = ({
               >
                 ›
               </span>
-              <span className='text-studio-ink-subtle font-medium shrink-0'>
-                {t('navigation.letterer.resources', 'Tài nguyên')}
-              </span>
-              <span
-                className='mx-1.5 text-studio-ink-subtle font-bold select-none shrink-0'
-                aria-hidden='true'
-              >
-                ›
-              </span>
+              {role !== 'WRITER' && (
+                <>
+                  <span className='text-studio-ink-subtle font-medium shrink-0'>
+                    {t('navigation.letterer.resources', 'Tài nguyên')}
+                  </span>
+                  <span
+                    className='mx-1.5 text-studio-ink-subtle font-bold select-none shrink-0'
+                    aria-hidden='true'
+                  >
+                    ›
+                  </span>
+                </>
+              )}
               <span className='font-bold text-studio-ink truncate'>
                 {t('navigation.letterer.seriesBible', 'Series Bible')}
               </span>

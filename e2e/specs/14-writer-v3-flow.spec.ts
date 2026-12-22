@@ -16,8 +16,9 @@ const SPEAKER = `Bà Tư ${RUN}`;
 const THREAD = `Lá thư chưa gửi ${RUN}`;
 
 const ids: { series?: string; ch1?: string; ch25?: string; ch3?: string; entry?: string } = {};
-const listUrl = () => `/workspaces/${STUDIO}/series/${ids.series}/script/editor`;
-const editorUrl = (chapterId = ids.ch1) => `${listUrl()}?chapterId=${chapterId}`;
+const listUrl = () => `/workspaces/${STUDIO}/series/${ids.series}/overview`;
+const editorUrl = (chapterId = ids.ch1) =>
+  `/workspaces/${STUDIO}/series/${ids.series}/script/editor?chapterId=${chapterId}`;
 const poolUrl = () => `/workspaces/${STUDIO}/series/${ids.series}/script-pool`;
 
 async function shot(page: Page, name: string) {
@@ -136,8 +137,8 @@ test('1. Decimal chapter: Writer creates Chapter 1 and Chapter 2.5 from the scri
   expect(decimal.body.chapterNumber).toBe(2.5);
 
   await open(page, listUrl());
-  await expect(page.getByTestId('script-open-btn-2.5')).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByTestId('script-open-btn-1')).toBeVisible();
+  await expect(page.getByTestId(`chapter-row-${ids.ch25}`)).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId(`chapter-row-${ids.ch1}`)).toBeVisible();
   await shot(page, '01-decimal-chapter-list');
 });
 
@@ -155,7 +156,7 @@ test('2. Renumber 2.5 -> 2.7 warns about the thread planned for 2.5; the thread 
   expect(created.thread.plannedPayoffChapter).toBe(2.5);
 
   await open(page, listUrl());
-  await page.getByTestId('script-renumber-btn-2.5').click();
+  await page.getByTestId(`chapter-renumber-${ids.ch25}`).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByTestId('renumber-chapter-input').fill('2.7');
   const saved = page.waitForResponse(
@@ -168,7 +169,7 @@ test('2. Renumber 2.5 -> 2.7 warns about the thread planned for 2.5; the thread 
   await expect(warning).toContainText(THREAD);
   await shot(page, '02-renumber-thread-warning');
   await dialog.getByRole('button', { name: 'Đóng' }).last().click();
-  await expect(page.getByTestId('script-open-btn-2.7')).toBeVisible();
+  await expect(page.getByTestId(`chapter-row-${ids.ch25}`)).toContainText('2.7');
 
   const thread = (
     await api<{ id: string; plannedPayoffChapter: number | null; title: string }[]>(

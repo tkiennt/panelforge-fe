@@ -1,10 +1,13 @@
 import React, { useEffect } from 'react';
-import { describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, it, expect, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AppRoutes } from './routes';
 import type { WorkspaceRole } from '@/types';
+import { assignmentService } from '@/services/assignment.service';
+import { chapterEditionService } from '@/services/chapter-edition.service';
+import { workspaceService } from '@/services/workspace.service';
 
 // TASK-42.6 #5, #6 (plan 17 §4.2): route 4 cấp của Writer / Artist / Letterer, mỗi đường cũ tới màn
 // cuối bằng đúng một lần chuyển hướng.
@@ -33,6 +36,14 @@ vi.mock('@/shared/features/production/ContributorChapterFrame', () => ({
   ContributorChapterFrame: ({ role }: { role: string }) => (
     <div data-testid='contributor-chapter-frame' data-role={role} />
   ),
+}));
+vi.mock('@/roles/writer/views/WriterDashboardView', () => ({
+  WriterDashboardView: () => <div data-testid='writer-dashboard' />,
+  default: () => <div data-testid='writer-dashboard' />,
+}));
+vi.mock('@/roles/writer/views/script-editor/ScriptEditorView', () => ({
+  ScriptEditorView: () => <div data-testid='script-editor' />,
+  default: () => <div data-testid='script-editor' />,
 }));
 vi.mock('@/roles/producer/views/StudioScheduleView', () => ({
   StudioScheduleView: () => <div data-testid='studio-schedule-view' />,
@@ -114,6 +125,7 @@ const renderAs = (
 };
 
 const ROLES: WorkspaceRole[] = ['WRITER', 'ARTIST', 'LETTERER'];
+const DESK_ROLES: WorkspaceRole[] = ['ARTIST', 'LETTERER'];
 const S = '/workspaces/ws-1/series/ser-1';
 
 /** Đã tới `target` và chỉ qua một lần chuyển hướng (hoặc không chuyển khi `from` là đích). */
@@ -249,11 +261,27 @@ type PickerCase = {
   role: WorkspaceRole;
   from: string;
   expected: string;
-  testId: 'contributor-chapter-frame' | 'series-crew-dialog';
+  testId:
+    | 'contributor-chapter-frame'
+    | 'series-crew-dialog'
+    | 'contributor-series-overview'
+    | 'focus-workspace-layout';
 };
 
 const PICKER_CASES: PickerCase[] = [
-  ...ROLES.map((role) => ({
+  {
+    role: 'WRITER',
+    from: '/script?chapterId=chap-1&page=3',
+    expected: '/script/editor?chapterId=chap-1',
+    testId: 'focus-workspace-layout',
+  },
+  ...(['/script', '/script/editor'] as const).map((from) => ({
+    role: 'WRITER' as const,
+    from,
+    expected: '/overview',
+    testId: 'contributor-series-overview' as const,
+  })),
+  ...DESK_ROLES.map((role) => ({
     role,
     from: '/script?chapterId=chap-1&page=3',
     expected: '/production?chapter=chap-1&tab=script&page=3',
@@ -301,7 +329,7 @@ const PICKER_CASES: PickerCase[] = [
     expected: '/overview?crew=1',
     testId: 'series-crew-dialog' as const,
   })),
-  ...ROLES.map((role) => ({
+  ...DESK_ROLES.map((role) => ({
     role,
     from: '/script',
     expected: '/production?tab=script',
@@ -327,4 +355,54 @@ describe('TASK-42.6 #4 — V2 chapter pickers', () => {
       await expectLanded(landed, landed);
     },
   );
+});
+
+describe('spec V3 §13 — Writer không có tầng Studio', () => {
+  beforeEach(() => {
+    vi.spyOn(assignmentService, 'getMyWork').mockResolvedValue([]);
+    vi.spyOn(chapterEditionService, 'getMyEditionTasks').mockResolvedValue([]);
+  });
+  const mine = (over: object) =>
+    vi
+      .spyOn(workspaceService, 'fetchMyWorkspaces')
+      .mockResolvedValue([
+        { id: 'ws-1', name: 'Studio', kind: 'Studio', currentUserRole: 'WRITER', ...over },
+      ] as never);
+
+  it.each(['', '/my-work', '/schedule', '/board'])(
+    'người chỉ làm Writer: /workspaces/ws-1%s → /writer lọc theo studio',
+    async (page) => {
+      mine({});
+      renderAs('WRITER', `/workspaces/ws-1${page}`, false);
+      expect(await screen.findByTestId('writer-dashboard')).toBeInTheDocument();
+      expect(visited.at(-1)).toBe('/writer?studio=ws-1');
+    },
+  );
+
+  it('không gian viết riêng → /writer; tài khoản còn vai khác giữ trang Studio', async () => {
+    mine({ kind: 'Personal' });
+    const personal = renderAs('WRITER', '/workspaces/ws-1', false);
+    expect(await screen.findByTestId('writer-dashboard')).toBeInTheDocument();
+    expect(visited.at(-1)).toBe('/writer');
+    personal.unmount();
+
+    mine({});
+    vi.mocked(workspaceService.fetchMyWorkspaces).mockResolvedValue([
+      { id: 'ws-1', name: 'Studio', kind: 'Studio', currentUserRole: 'WRITER' },
+      { id: 'ws-2', name: 'Khác', kind: 'Studio', currentUserRole: 'EDITOR' },
+    ] as never);
+    renderAs('WRITER', '/workspaces/ws-1', false);
+    expect(await screen.findByTestId('studio-overview-view')).toBeInTheDocument();
+    expect(visited.at(-1)).toBe('/workspaces/ws-1');
+  });
+
+  it('không gian viết riêng không có Sản xuất chương: có chương mở trình soạn, không thì Tổng quan series', async () => {
+    mine({ kind: 'Personal' });
+    const withChapter = renderAs('WRITER', `${S}/production?chapter=chap-1&tab=work`);
+    await waitFor(() => expect(visited.at(-1)).toBe(`${S}/script/editor?chapterId=chap-1`));
+    withChapter.unmount();
+    renderAs('WRITER', `${S}/production`);
+    expect(await screen.findByTestId('contributor-series-overview')).toBeInTheDocument();
+    expect(visited.at(-1)).toBe(`${S}/overview`);
+  });
 });

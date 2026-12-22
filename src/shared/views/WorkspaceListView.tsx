@@ -470,17 +470,12 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
     );
   }, [searched, sort, lang]);
 
-  // COL-01: mỗi người tối đa 1 không gian viết riêng; đã có thì nút mở thẳng nó.
+  // COL-01: mỗi người tối đa 1 không gian viết riêng; đã có thì series của nó nằm ở `/writer`.
   const personalWorkspace = loadedWorkspaces.find(isPersonalWorkspace) ?? null;
   const [personalBusy, setPersonalBusy] = useState(false);
   const [personalError, setPersonalError] = useState<string | null>(null);
   const queryClient = useQueryClient();
   const handleWriteAlone = async () => {
-    if (personalWorkspace) {
-      void queryClient.invalidateQueries({ queryKey: ['workspaces', 'mine'] });
-      onSelectWorkspace(personalWorkspace);
-      return;
-    }
     setPersonalBusy(true);
     setPersonalError(null);
     try {
@@ -509,18 +504,19 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
       setPersonalBusy(false);
     }
   };
-  const writeAloneButton = isAdmin ? null : (
-    <Button
-      size='sm'
-      variant='secondary'
-      loading={personalBusy}
-      leadingIcon={<PenLine aria-hidden='true' />}
-      onClick={() => void handleWriteAlone()}
-      data-testid='write-alone-btn'
-    >
-      {personalWorkspace ? t('workspace.personal.open') : t('workspace.personal.create')}
-    </Button>
-  );
+  const writeAloneButton =
+    isAdmin || personalWorkspace ? null : (
+      <Button
+        size='sm'
+        variant='secondary'
+        loading={personalBusy}
+        leadingIcon={<PenLine aria-hidden='true' />}
+        onClick={() => void handleWriteAlone()}
+        data-testid='write-alone-btn'
+      >
+        {t('workspace.personal.create')}
+      </Button>
+    );
 
   const createButton = (
     <button

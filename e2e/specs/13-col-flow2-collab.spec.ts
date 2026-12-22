@@ -229,7 +229,7 @@ test('1. Writer proposes the series to producer@panelforge.com (terms + 2 sample
   ids.writerName = dto.proposedByName;
   expect(dto).toMatchObject({ status: 'Pending', studioWorkspaceId: STUDIO });
   await expect(dialog).toHaveCount(0);
-  await open(page, `/workspaces/${ids.personal}`);
+  await open(page, `/workspaces/${ids.personal}/series/${ids.sources.main}/overview`);
   await expect(page.getByTestId(`my-collaboration-${ids.collab.main}`)).toContainText('KomaForge');
   await shotN(page, '03-writer-proposal-pending');
 });
@@ -301,7 +301,7 @@ test('3b. Writer writes chapter 3 with a new character, sends it; state survives
   const ch3 = ids.sourceChapters[2];
   const row = page.getByTestId(`my-collaboration-${ids.collab.main}`);
   await login(page, 'writer');
-  await open(page, `/workspaces/${ids.personal}`);
+  await open(page, `/workspaces/${ids.personal}/series/${ids.sources.main}/overview`);
   await expect(row.getByTestId('studio-chapter-state-1')).toContainText('Đã ở Studio');
   await expect(row.getByTestId('studio-chapter-state-3')).toContainText('Chưa có kịch bản');
   await expect(row.getByTestId('send-to-studio-3')).toHaveCount(0);
@@ -568,10 +568,11 @@ test('8a. Producer declines another proposal with a reason', async ({ page }) =>
 
 test('8b. Writer withdraws a Pending proposal; sees the declined one', async ({ page }) => {
   await login(page, 'writer');
-  await open(page, `/workspaces/${ids.personal}`);
+  await open(page, `/workspaces/${ids.personal}/series/${ids.sources.decline}/overview`);
   await expect(page.getByTestId(`my-collaboration-${ids.collab.decline}`)).toContainText(
     'Bị từ chối',
   );
+  await open(page, `/workspaces/${ids.personal}/series/${ids.sources.withdraw}/overview`);
   const row = page.getByTestId(`my-collaboration-${ids.collab.withdraw}`);
   await row.getByTestId('collaboration-withdraw').click();
   await expect(row.getByTestId('collaboration-withdraw')).toHaveCount(0);

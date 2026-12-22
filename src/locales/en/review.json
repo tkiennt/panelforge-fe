@@ -800,7 +800,7 @@
         "badge": "Writer · Read only",
         "description": "Compare the script with artwork and follow feedback without entering the review workflow.",
         "title": "Ch.{number}: {title}",
-        "back": "Back to scripts",
+        "back": "Back to script editor",
         "readOnlyNotice": "Viewing as Writer. Compare the script and follow discussions; approval and rework belong to the Editor or Producer."
       },
       "editor": {

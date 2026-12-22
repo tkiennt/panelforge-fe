@@ -37,8 +37,6 @@ export function useChapterScriptInfo(props: ScriptEditorViewProps, pages: Script
   const navigate = useNavigate();
 
   const [searchParams, setSearchParams] = useSearchParams();
-  const from = searchParams.get('from');
-  const returnTab = from === 'grid' || from === 'script' ? from : 'work';
   const chapterIdFromUrl = searchParams.get('chapterId');
   const tabFromUrl = searchParams.get('tab');
 
@@ -102,7 +100,7 @@ export function useChapterScriptInfo(props: ScriptEditorViewProps, pages: Script
   const [loadingCast, setLoadingCast] = useState(false);
 
   // Trạng thái tải & lỗi
-  const [loadingChapters, setLoadingChapters] = useState(false);
+  const [loadingChapters, setLoadingChapters] = useState(true);
 
   const [loadError, setLoadError] = useState<string | null>(null);
 
@@ -271,7 +269,6 @@ export function useChapterScriptInfo(props: ScriptEditorViewProps, pages: Script
     workspaceId,
     seriesId,
     navigate,
-    returnTab,
     chapterIdFromUrl,
     tabFromUrl,
     normRole,
@@ -297,6 +294,7 @@ export function useChapterScriptInfo(props: ScriptEditorViewProps, pages: Script
     setChapterCast,
     loadingChapters,
     setLoadingChapters,
+    loadError,
     setLoadError,
     chapterToDelete,
     setChapterToDelete,

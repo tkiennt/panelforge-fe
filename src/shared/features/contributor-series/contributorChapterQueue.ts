@@ -37,6 +37,8 @@ interface ChapterQueueOptions {
   viewerId?: string | null;
   role: ContributorRole;
   now: number;
+  /** Không gian viết riêng không có sản xuất: mọi chương mở trình soạn. */
+  personal?: boolean;
 }
 
 const isOpenPage = (task: BoardTask) =>
@@ -103,7 +105,7 @@ export function buildChapterQueue(
   chapters: readonly ChapterDto[],
   tasks: readonly BoardTask[],
   todos: readonly MyTodo[],
-  { workspaceId, seriesId, viewerId, role, now }: ChapterQueueOptions,
+  { workspaceId, seriesId, viewerId, role, now, personal }: ChapterQueueOptions,
 ) {
   const chaptersById = new Map(chapters.map((chapter) => [chapter.id, chapter]));
   const todosByChapter = new Map<string, MyTodo[]>();
@@ -115,7 +117,7 @@ export function buildChapterQueue(
     if (todo.kind === 'edition' && role === 'LETTERER') editionChapters.add(todo.chapterId);
   }
 
-  return buildChapterRows(chapters, tasks, viewerId, now, editionChapters)
+  return buildChapterRows(chapters, tasks, viewerId, now, editionChapters, role === 'WRITER')
     .map((row) => {
       const chapter = chaptersById.get(row.chapterId)!;
       const chapterTasks = tasks.filter((task) => task.chapterId === row.chapterId);
@@ -162,7 +164,12 @@ export function buildChapterQueue(
         };
       }
       if (!action) {
-        if (editionChapters.has(row.chapterId) && waiting.kind !== 'mine')
+        if (role === 'WRITER' && (personal || waiting.kind === 'script' || scriptInReview)) {
+          action = {
+            kind: 'viewScript',
+            href: buildScriptEditorUrl(workspaceId, seriesId, { chapterId: row.chapterId }),
+          };
+        } else if (editionChapters.has(row.chapterId) && waiting.kind !== 'mine')
           action = openTab('viewEditions', 'loc');
         else if (waiting.kind === 'script' || scriptInReview)
           action = openTab('viewScript', 'script');

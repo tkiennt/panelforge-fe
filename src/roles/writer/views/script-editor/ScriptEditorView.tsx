@@ -1,5 +1,5 @@
 import { Navigate, useSearchParams } from 'react-router-dom';
-import { buildChapterProductionUrl } from '@/app/routePaths';
+import { buildChapterProductionUrl, buildSeriesOverviewUrl } from '@/app/routePaths';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { LinkNewEntry } from '../../components/script/flow/ScreenplayFlowEditor';
 import { ScriptChapterList } from '@/shared/features/script-list';
@@ -48,6 +48,17 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = (props) => {
     handleCreateNewChapter,
     setChapters,
   } = chapter;
+  // Spec V3 §13: Writer chọn chương ở Tổng quan series, kể cả khi chương vừa bị xoá hay link đã cũ.
+  if (
+    !currentChapter &&
+    chapter.isWriterRole &&
+    !loadingChapters &&
+    !chapter.loadError &&
+    chapter.workspaceId &&
+    chapter.seriesId
+  ) {
+    return <Navigate replace to={buildSeriesOverviewUrl(chapter.workspaceId, chapter.seriesId)} />;
+  }
   // Nếu chưa chọn Chapter (hoặc vừa vào trang chưa có query chapterId): Hiển thị màn hình Chọn Chương
   if (!currentChapter) {
     return (
