@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Mail, UserPlus, Send, AlertTriangle } from 'lucide-react';
+import { Mail, UserPlus, Send } from 'lucide-react';
 import { workspaceService, WorkspaceMemberDto } from '@/services/workspace.service';
-import { Modal } from '@/shared/ui';
+import { Alert, Modal } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 import type { ToastOptions } from '@/shared/context/ToastContext';
 
@@ -160,12 +160,7 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
         onSubmit={handleSubmit}
         className='flex flex-col gap-5 text-xs'
       >
-        {errorMsg && (
-          <div className='p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 text-xs flex items-center gap-2'>
-            <AlertTriangle className='w-4 h-4 shrink-0' />
-            <span>{errorMsg}</span>
-          </div>
-        )}
+        {errorMsg && <Alert tone='danger'>{errorMsg}</Alert>}
 
         <div className='flex flex-col gap-1.5'>
           <label htmlFor='invite-member-email' className='font-semibold text-studio-ink text-xs'>

@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { MailWarning } from 'lucide-react';
 import { adminService } from '@/services/admin.service';
 import { useTranslation } from '@/lib/i18n';
-import { Button } from '@/shared/ui';
+import { Alert, Button } from '@/shared/ui';
 
 interface EmailHealthAlertProps {
   onOpenSettings?: () => void;
@@ -34,45 +34,44 @@ export const EmailHealthAlert: React.FC<EmailHealthAlertProps> = ({
 
   const notConfigured = data.status === 'NOT_CONFIGURED';
   return (
-    <div
-      role='alert'
-      className='flex flex-wrap items-start justify-between gap-3 p-4 rounded-2xl border border-amber-200 bg-amber-50 text-sm text-amber-900'
+    <Alert
+      tone='warning'
+      icon={<MailWarning className='size-4' />}
+      title={
+        notConfigured
+          ? t('admin.emailHealth.notConfiguredTitle')
+          : t('admin.emailHealth.lastFailedTitle')
+      }
+      action={
+        (onOpenSettings || (!notConfigured && onOpenLogs)) && (
+          <div className='flex flex-wrap gap-2'>
+            {!notConfigured && onOpenLogs && (
+              <Button radius='xl' density='comfortable' size='sm' variant='secondary' onClick={onOpenLogs}>
+                {t('admin.emailHealth.openLogs')}
+              </Button>
+            )}
+            {onOpenSettings && (
+              <Button radius='xl' density='comfortable' size='sm' variant='primary' onClick={onOpenSettings}>
+                {t('admin.emailHealth.openSettings')}
+              </Button>
+            )}
+          </div>
+        )
+      }
     >
-      <div className='flex items-start gap-2 min-w-0'>
-        <MailWarning className='w-4 h-4 mt-0.5 shrink-0' aria-hidden />
-        <div className='min-w-0 space-y-1'>
-          <p className='font-semibold'>
-            {notConfigured
-              ? t('admin.emailHealth.notConfiguredTitle')
-              : t('admin.emailHealth.lastFailedTitle')}
-          </p>
-          <p>
-            {notConfigured
-              ? t('admin.emailHealth.notConfiguredBody')
-              : t('admin.emailHealth.lastFailedBody', {
-                  date: data.lastSentAt ? dateTime.format(new Date(data.lastSentAt)) : '—',
-                  failed: data.recentFailed,
-                  total: data.recentTotal,
-                  hours: data.windowHours,
-                })}
-          </p>
-          {!notConfigured && data.lastFailureReason && (
-            <p className='text-xs'>{t(`admin.emailSettings.reason.${data.lastFailureReason}`)}</p>
-          )}
-        </div>
-      </div>
-      <div className='flex flex-wrap gap-2'>
-        {!notConfigured && onOpenLogs && (
-          <Button radius='xl' density='comfortable' size='sm' variant='secondary' onClick={onOpenLogs}>
-            {t('admin.emailHealth.openLogs')}
-          </Button>
-        )}
-        {onOpenSettings && (
-          <Button radius='xl' density='comfortable' size='sm' variant='primary' onClick={onOpenSettings}>
-            {t('admin.emailHealth.openSettings')}
-          </Button>
-        )}
-      </div>
-    </div>
+      <p>
+        {notConfigured
+          ? t('admin.emailHealth.notConfiguredBody')
+          : t('admin.emailHealth.lastFailedBody', {
+              date: data.lastSentAt ? dateTime.format(new Date(data.lastSentAt)) : '—',
+              failed: data.recentFailed,
+              total: data.recentTotal,
+              hours: data.windowHours,
+            })}
+      </p>
+      {!notConfigured && data.lastFailureReason && (
+        <p className='text-xs'>{t(`admin.emailSettings.reason.${data.lastFailureReason}`)}</p>
+      )}
+    </Alert>
   );
 };

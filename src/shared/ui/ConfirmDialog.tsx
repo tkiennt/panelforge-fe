@@ -99,7 +99,7 @@ export function ConfirmDialog({
             disabled={!matched || confirmDisabled}
             onClick={() => settle(true)}
             className={
-              isDestructive ? 'border-red-600 bg-red-600 text-white hover:bg-red-700' : undefined
+              isDestructive ? 'border-rose-700 bg-rose-700 text-white hover:bg-rose-800' : undefined
             }
             data-testid={requiresText ? 'confirm-delete-submit-btn' : 'confirm-accept-btn'}
           >

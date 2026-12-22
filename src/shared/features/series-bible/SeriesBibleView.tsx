@@ -13,7 +13,6 @@ import {
   Clock,
   CheckCircle2,
   Check,
-  AlertCircle,
   AlertTriangle,
   Lock,
   Upload,
@@ -63,6 +62,7 @@ import { useConfirm } from '@/shared/context/ConfirmContext';
 import { useTranslation } from '@/lib/i18n';
 import { useUploadLimit } from '@/hooks/useUploadLimit';
 import {
+  Alert,
   CollapsibleSidebar,
   Modal,
   PageHeader,
@@ -1465,15 +1465,12 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
         <>
           {/* Series selection hint if not configured */}
           {!effectiveSeries && (
-            <div className='p-3.5 bg-amber-50 border border-amber-200 text-amber-900 rounded-xl flex items-center gap-2.5 text-xs'>
-              <AlertCircle className='w-4 h-4 text-amber-600 shrink-0' />
-              <span>
-                {t(
-                  'bible.view.selectSeriesPlaceholder',
-                  'Chưa chọn Series nào trong Workspace. Hãy chọn một Series để xem và quản lý Series Bible.',
-                )}
-              </span>
-            </div>
+            <Alert tone='warning'>
+              {t(
+                'bible.view.selectSeriesPlaceholder',
+                'Chưa chọn Series nào trong Workspace. Hãy chọn một Series để xem và quản lý Series Bible.',
+              )}
+            </Alert>
           )}
 
           {/* PAGE HEADER + bộ lọc: Artist/Writer/Editor gộp thành một khối để đỡ một tầng chiều cao */}

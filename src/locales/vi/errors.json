@@ -47,6 +47,7 @@
   "ERR_INTERNAL_SERVER_ERROR": "Lỗi máy chủ nội bộ. Hệ thống gặp sự cố, thử lại sau ít phút.",
   "INTERNAL_SERVER_ERROR": "Hệ thống đang gặp sự cố. Thử lại sau ít phút.",
   "unknown": "Lỗi ngoài dự kiến. Tải lại trang rồi thử lại.",
+  "NETWORK_UNREACHABLE": "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.",
   "services": {
     "assignment": {
       "conflict": "Dữ liệu đã đổi ở nơi khác. Tải lại rồi thử lại.",

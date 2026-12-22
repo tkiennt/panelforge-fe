@@ -70,7 +70,6 @@ export const GlobalModals: React.FC<GlobalModalsProps> = ({
         onSelectEntity={(e) => {
           if (activeWorkspace?.id && activeSeries?.id) {
             setCurrentView(`bible?search=${encodeURIComponent(e.name)}`);
-            showToast('Entity Selected', `Navigated to ${e.name}`);
           } else {
             showToast(
               t('navigation.app.noSeriesSelectedTitle'),

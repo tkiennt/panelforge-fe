@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { useTranslation } from '@/lib/i18n';
 import {
-  AlertTriangle,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
@@ -18,6 +17,7 @@ import {
   ProductionReport,
   ReviewReport,
 } from '@/services/aiAgents.service';
+import { Alert } from '@/shared/ui';
 import { SEVERITY_STYLE, wordDiff } from './aiViewUtils';
 
 /** Prompt ảnh theo panel (Artist). Chỉ là văn bản để hoạ sĩ/công cụ dùng sau — chưa sinh ảnh. */
@@ -218,17 +218,13 @@ export const ProductionReportView: React.FC<{ report: ProductionReport }> = ({ r
       </div>
 
       {report.dataGaps.length > 0 && (
-        <div className='flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-2 text-amber-800'>
-          <AlertTriangle size={14} className='mt-0.5 shrink-0' />
-          <div>
-            <b>{t('aiAgents.output.dataGapsTitle')}</b>
-            <ul className='ml-4 list-disc'>
-              {report.dataGaps.map((g) => (
-                <li key={g}>{g}</li>
-              ))}
-            </ul>
-          </div>
-        </div>
+        <Alert tone='warning' title={t('aiAgents.output.dataGapsTitle')}>
+          <ul className='ml-4 list-disc'>
+            {report.dataGaps.map((g) => (
+              <li key={g}>{g}</li>
+            ))}
+          </ul>
+        </Alert>
       )}
 
       <div>

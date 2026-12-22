@@ -735,12 +735,9 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
                   </div>
 
                   {specCategory === 'character' && legacyAge && (
-                    <p
-                      className='rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900'
-                      data-testid='legacy-variant-age'
-                    >
+                    <Alert tone='warning' data-testid='legacy-variant-age'>
                       {t('bible.addRevisionModal.legacyAge', { age: legacyAge })}
-                    </p>
+                    </Alert>
                   )}
 
                   <p
@@ -889,12 +886,9 @@ export const AddRevisionModal: React.FC<AddRevisionModalProps> = React.memo(
                   </div>
 
                   {specCategory === 'character' && legacyAge && (
-                    <p
-                      className='rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900'
-                      data-testid='legacy-variant-age'
-                    >
+                    <Alert tone='warning' data-testid='legacy-variant-age'>
                       {t('bible.addRevisionModal.legacyAge', { age: legacyAge })}
-                    </p>
+                    </Alert>
                   )}
                 </div>
 

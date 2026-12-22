@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from '@/lib/i18n';
-import { Sparkles, AlertCircle, BookOpen, User, ExternalLink, X } from 'lucide-react';
+import { Sparkles, BookOpen, User, ExternalLink, X } from 'lucide-react';
 import { bibleService, BibleEntryDto } from '@/services/bible.service';
-import { EmptyState, Modal, Spinner } from '@/shared/ui';
+import { Alert, Button, EmptyState, Modal, Spinner } from '@/shared/ui';
 
 export interface PanelModelSheetBlockProps {
   panelId?: string | null;
@@ -120,25 +120,23 @@ export const PanelModelSheetBlock: React.FC<PanelModelSheetBlockProps> = ({
   // Trạng thái lỗi
   if (error) {
     return (
-      <div
+      <Alert
+        tone='danger'
         data-testid='panel-model-sheet-error'
-        className={`p-3.5 rounded-xl border border-rose-200 bg-rose-50/60 flex flex-col gap-2 text-xs font-sans ${className}`}
+        className={className}
+        action={
+          <Button
+            size='sm'
+            variant='secondary'
+            data-testid='panel-model-sheet-retry-btn'
+            onClick={fetchPanelBible}
+          >
+            {t('bible.panelModelSheet.retry', 'Thử lại')}
+          </Button>
+        }
       >
-        <div className='flex items-center gap-2 text-rose-700'>
-          <AlertCircle className='w-4 h-4 shrink-0 text-rose-600' />
-          <span className='font-medium'>
-            {t('bible.panelModelSheet.error', 'Không thể tải Model Sheet cho khung này.')}
-          </span>
-        </div>
-        <button
-          type='button'
-          data-testid='panel-model-sheet-retry-btn'
-          onClick={fetchPanelBible}
-          className='self-start px-2.5 py-1 rounded-md bg-studio-paper-pure border border-rose-300 text-rose-700 text-xs font-semibold hover:bg-rose-100 transition-colors cursor-pointer shadow-2xs'
-        >
-          {t('bible.panelModelSheet.retry', 'Thử lại')}
-        </button>
-      </div>
+        {t('bible.panelModelSheet.error', 'Không thể tải Model Sheet cho khung này.')}
+      </Alert>
     );
   }
 
@@ -333,12 +331,12 @@ export const PanelModelSheetBlock: React.FC<PanelModelSheetBlockProps> = ({
             </div>
 
             {previewEntry.artistNotes && (
-              <div className='text-xs text-stone-700 bg-amber-50/50 p-2.5 rounded-lg border border-amber-200/60 space-y-1'>
-                <span className='font-bold text-amber-900 block'>
-                  {t('bible.spec.fields.artistNotes.label', 'Ghi chú cho Artist')}:
-                </span>
-                <p className='whitespace-pre-line leading-relaxed'>{previewEntry.artistNotes}</p>
-              </div>
+              <Alert
+                tone='warning'
+                title={t('bible.spec.fields.artistNotes.label', 'Ghi chú cho Artist')}
+              >
+                <p className='whitespace-pre-line'>{previewEntry.artistNotes}</p>
+              </Alert>
             )}
 
             {previewEntry.description && (

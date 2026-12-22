@@ -1,5 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { ToastProvider } from '@/shared/context/ToastContext';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { AdminUserDetailDto } from '@/services/adminDetail.service';
@@ -24,7 +25,9 @@ const base = {
 const renderCard = (user: AdminUserDetailDto) =>
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <EmailVerificationCard user={user} />
+      <ToastProvider>
+        <EmailVerificationCard user={user} />
+      </ToastProvider>
     </QueryClientProvider>,
   );
 
@@ -42,9 +45,7 @@ describe('EmailVerificationCard — Admin xử lý tài khoản chưa xác thự
   it('xác thực thủ công bắt buộc nhập lý do rồi gửi lý do đã trim', async () => {
     renderCard(base);
     fireEvent.click(screen.getByRole('button', { name: 'Đánh dấu đã xác thực' }));
-    fireEvent.click(await screen.findByRole('button', { name: 'Xác thực email' }));
-
-    expect(await screen.findByText('Lý do không được trống.')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Xác thực email' })).toBeDisabled();
     expect(adminDetailService.confirmEmail).not.toHaveBeenCalled();
 
     fireEvent.change(screen.getByLabelText(/Lý do/), { target: { value: '  Đã gọi xác minh  ' } });

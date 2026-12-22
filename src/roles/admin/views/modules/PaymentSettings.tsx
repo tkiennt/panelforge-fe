@@ -6,7 +6,7 @@ import {
 import { getApiErrorMessage } from '@/lib/api-error';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
-import { Button, Card, PageHeader, ToastPortal } from '@/shared/ui';
+import { Button, Card, PageHeader } from '@/shared/ui';
 import { adminFieldClass, useAdminToast } from '../components/adminUiStyles';
 
 type Form = { bankBin: string; accountNo: string; accountName: string; twoFactorCode: string };
@@ -24,7 +24,7 @@ export const PaymentSettings: React.FC = () => {
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState<Form>(EMPTY);
   const [errors, setErrors] = useState<Errors>({});
-  const { toast, show: showToast, clear: clearToast } = useAdminToast();
+  const { show: showToast } = useAdminToast();
 
   const fetchAccount = useCallback(async () => {
     setLoading(true);
@@ -117,7 +117,6 @@ export const PaymentSettings: React.FC = () => {
 
   return (
     <>
-      <ToastPortal className='pf-admin' toast={toast} onClose={clearToast} />
 
       <PageHeader accentRule={false}
         title={t('admin.nav.items.bank')}

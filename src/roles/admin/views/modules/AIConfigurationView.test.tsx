@@ -1,5 +1,6 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { ToastProvider } from '@/shared/context/ToastContext';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { AIConfigurationView } from './AIConfigurationView';
 import { adminService, AiRouteSaveError, type AiRouteDto } from '@/services/admin.service';
@@ -10,7 +11,12 @@ vi.mock('@/shared/features/ai-agents/aiImageFeature', () => ({
   isAiImageSeries: (level?: string | null) => !!level && level !== 'Off',
 }));
 
-const renderView = () => render(<AIConfigurationView />);
+const renderView = () =>
+  render(
+    <ToastProvider>
+      <AIConfigurationView />
+    </ToastProvider>,
+  );
 
 vi.mock('@/services/admin.service', async () => {
   const actual = await vi.importActual<typeof import('@/services/admin.service')>(

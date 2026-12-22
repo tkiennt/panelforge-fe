@@ -759,18 +759,13 @@ export const ChapterProvenanceModal: React.FC<ChapterProvenanceModalProps> = ({
               allRevisions.length > 0 &&
               allAiImageDrafts.length === 0 &&
               allRevisions.every((r) => String(detail(r, 'kind')) === 'Script') && (
-                <div className='flex items-start gap-2.5 p-3 rounded-xl bg-amber-50/80 border border-amber-200/80 text-amber-900 text-xs shadow-soft-xs'>
-                  <Info className='w-4 h-4 text-amber-600 shrink-0 mt-0.5' />
-                  <div>
-                    <span className='font-bold'>{t('provenance.report.stageBannerTitle')}</span>{' '}
-                    {t('provenance.report.stageBannerPart1')} <b>{workRoleLabel('WRITER', lang)}</b>
-                    {t('provenance.report.stageBannerPart2')} <b>{workRoleLabel('ARTIST', lang)}</b>{' '}
-                    {t('provenance.report.stageBannerPart3')}{' '}
-                    <b>{workRoleLabel('LETTERER', lang)}</b>{' '}
-                    {t('provenance.report.stageBannerPart4')} <b>{workRoleLabel('EDITOR', lang)}</b>{' '}
-                    {t('provenance.report.stageBannerPart5')}
-                  </div>
-                </div>
+                <Alert tone='warning' title={t('provenance.report.stageBannerTitle')}>
+                  {t('provenance.report.stageBannerPart1')} <b>{workRoleLabel('WRITER', lang)}</b>
+                  {t('provenance.report.stageBannerPart2')} <b>{workRoleLabel('ARTIST', lang)}</b>{' '}
+                  {t('provenance.report.stageBannerPart3')} <b>{workRoleLabel('LETTERER', lang)}</b>{' '}
+                  {t('provenance.report.stageBannerPart4')} <b>{workRoleLabel('EDITOR', lang)}</b>{' '}
+                  {t('provenance.report.stageBannerPart5')}
+                </Alert>
               )}
 
             {reportError && <ErrorBox text={reportError} />}

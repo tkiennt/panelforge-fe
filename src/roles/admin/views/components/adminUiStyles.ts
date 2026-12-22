@@ -1,6 +1,7 @@
 // Class strings and hooks shared by admin UI.
-import React, { useEffect, useRef } from 'react';
+import React from 'react';
 import { cn } from '@/lib/utils';
+import { useToast } from '@/shared/context/ToastContext';
 
 export const adminFocusRing =
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent focus-visible:ring-offset-2 focus-visible:ring-offset-studio-paper-card';
@@ -20,24 +21,14 @@ export const adminTable = {
   td: 'py-3 px-4 align-top text-studio-ink-muted',
 };
 
-export type AdminToastState = {
-  type: 'success' | 'warning' | 'error';
-  message: string;
-} | null;
-
-/** Toast state with auto-dismiss. */
-export const useAdminToast = (ms = 5000) => {
-  const [toast, setToast] = React.useState<AdminToastState>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+/** Admin dùng chung hệ toast của app (ToastProvider), không dựng toast riêng. */
+export const useAdminToast = () => {
+  const toast = useToast();
   const show = React.useCallback(
     (message: string, type: 'success' | 'warning' | 'error' = 'success') => {
-      setToast({ type, message });
-      clearTimeout(timer.current);
-      timer.current = setTimeout(() => setToast(null), ms);
+      toast[type === 'error' ? 'danger' : type](message);
     },
-    [ms],
+    [toast],
   );
-  const clear = React.useCallback(() => setToast(null), []);
-  useEffect(() => () => clearTimeout(timer.current), []);
-  return { toast, show, clear };
+  return { show };
 };

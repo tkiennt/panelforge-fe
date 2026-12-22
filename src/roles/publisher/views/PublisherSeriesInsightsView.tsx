@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { publisherPaths } from '../lib/publisherPaths';
-import { ArrowLeft, AlertTriangle, Eye, ChevronRight, Grid3X3 } from 'lucide-react';
+import { ArrowLeft, Eye, ChevronRight, Grid3X3 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { getApiErrorMessage } from '@/lib/api-error';
 import {
@@ -13,7 +13,7 @@ import {
 import { LanguageFilter, StatCards } from '../components/MonetizationWidgets';
 import { useMoney } from '../components/useMoney';
 import { formatContentLanguageName } from '@/shared/lib/multilingual';
-import { Card, CardBody, CardHeader, DataTable, PageHeader, Spinner } from '@/shared/ui';
+import { Alert, Card, CardBody, CardHeader, DataTable, PageHeader, Spinner } from '@/shared/ui';
 import { StatBarChart, type StatBarDatum } from '@/shared/ui/charts/StatBarChart';
 import { hasAnyValue } from '@/shared/ui/charts/chartData';
 import { calculateRpm } from '../lib/rpm';
@@ -116,12 +116,7 @@ export const PublisherSeriesInsightsView: React.FC = () => {
         }
       />
 
-      {error && (
-        <div className='flex items-center gap-2 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm'>
-          <AlertTriangle className='w-4 h-4' />
-          {error}
-        </div>
-      )}
+      {error && <Alert tone='danger'>{error}</Alert>}
 
       {loading && !data ? (
         <div className='flex justify-center py-16 text-studio-ink-subtle'>

@@ -3,7 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom';
 import { AlertTriangle, BookOpen, CheckCircle2, Flag, MessageSquare, History } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { Badge, Button, EmptyState, PageHeader, Spinner } from '@/shared/ui';
+import { Alert, Badge, Button, EmptyState, PageHeader, Spinner, type AlertTone } from '@/shared/ui';
 import {
   buildChapterProductionUrl,
   buildRoleChapterReaderUrl,
@@ -25,7 +25,7 @@ import type { ChangeRequestDto, PanelDto, TaskGridDto } from '@/types';
 export interface ChapterReaderViewProps {
   currentUserId?: string;
   readerRole: StudioReaderRole;
-  onShowToast: (title: string, desc: string) => void;
+  onShowToast: (title: string, desc: string, options?: { tone?: AlertTone }) => void;
 }
 
 export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
@@ -49,6 +49,7 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
   const roleTone = readerRole === 'writer' ? 'info' : readerRole === 'editor' ? 'warning' : 'brand';
 
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [series, setSeries] = useState<SeriesDetailDto | null>(null);
   const [chapters, setChapters] = useState<ChapterDto[]>([]);
   const [chapter, setChapter] = useState<ChapterDto | null>(null);
@@ -70,6 +71,7 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
   const loadChapterData = useCallback(async () => {
     if (!chapterId) return;
     setLoading(true);
+    setLoadError(null);
     try {
       const [chapterData, seriesData, allChapters, pagesData, crData, gridData] = await Promise.all(
         [
@@ -116,11 +118,11 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
         setPanelsByPage(panelsMap);
       }
     } catch (err: any) {
-      onShowToast(t('readerView.loadErrorTitle'), err.message || t('readerView.loadErrorDesc'));
+      setLoadError(err?.message || t('readerView.loadErrorDesc'));
     } finally {
       setLoading(false);
     }
-  }, [chapterId, seriesId, onShowToast, t, readerRole]);
+  }, [chapterId, seriesId, t, readerRole]);
 
   useEffect(() => {
     loadChapterData();
@@ -283,6 +285,7 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
       onShowToast(
         t('readerView.commentErrorTitle'),
         err.message || t('readerView.commentErrorDesc'),
+        { tone: 'danger' },
       );
     } finally {
       setSubmittingComment(false);
@@ -300,7 +303,9 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
         (t): t is typeof t & { currentSubmissionId: string } => Boolean(t.currentSubmissionId),
       );
       if (pageTasks.length > 0 && approvableTasks.length === 0) {
-        onShowToast(t('readerView.approvePageErrorTitle'), t('readerView.missingSubmissionId'));
+        onShowToast(t('readerView.approvePageErrorTitle'), t('readerView.missingSubmissionId'), {
+          tone: 'danger',
+        });
         return;
       }
       const results = await Promise.allSettled(
@@ -312,7 +317,11 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
       if (rejected) {
         // Duyệt một phần vẫn phải tải lại để thấy ô nào đã qua; lý do chặn lấy nguyên từ API.
         loadChapterData();
-        onShowToast(t('readerView.approvePageErrorTitle'), rejected.reason?.message);
+        onShowToast(
+          t('readerView.approvePageErrorTitle'),
+          rejected.reason?.message || t('readerView.approvePageErrorDesc'),
+          { tone: 'danger' },
+        );
         return;
       }
       onShowToast(
@@ -321,7 +330,11 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
       );
       loadChapterData();
     } catch (err: any) {
-      onShowToast(t('readerView.approvePageErrorTitle'), err.message);
+      onShowToast(
+        t('readerView.approvePageErrorTitle'),
+        err?.message || t('readerView.approvePageErrorDesc'),
+        { tone: 'danger' },
+      );
     }
   };
 
@@ -392,8 +405,24 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
         </div>
       )}
 
+      {!loading && loadError && (
+        <div className='p-4 sm:p-6'>
+          <Alert
+            tone='danger'
+            title={t('readerView.loadErrorTitle')}
+            action={
+              <Button size='sm' variant='secondary' onClick={() => void loadChapterData()}>
+                {t('common.actions.retry')}
+              </Button>
+            }
+          >
+            {loadError}
+          </Alert>
+        </div>
+      )}
+
       {/* Proper Empty State when chapter has no pages / submissions (NEVER an error) */}
-      {!loading && pages.length === 0 && (
+      {!loading && !loadError && pages.length === 0 && (
         <div className='flex flex-1 items-center justify-center p-8'>
           <EmptyState
             icon={<BookOpen aria-hidden='true' />}
@@ -732,9 +761,7 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
                     </div>
                   </div>
                 ) : (
-                  <div className='rounded-xl border border-blue-200 bg-blue-50 p-3 text-xs leading-relaxed text-blue-800'>
-                    {t('readerView.roles.writer.readOnlyNotice')}
-                  </div>
+                  <Alert tone='info'>{t('readerView.roles.writer.readOnlyNotice')}</Alert>
                 )}
 
                 {/* Discussions list */}

@@ -57,48 +57,30 @@
   position: relative;
   display: flex;
   align-items: flex-start;
-  gap: 12px;
-  padding: 12px 14px 12px 14px;
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--c) 8%, var(--ux-surface, var(--studio-paper-pure)));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c) 25%, transparent);
-  transition:
-    transform 0.35s ease,
-    opacity 0.3s ease;
-}
-
-.u072-a::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 10px;
-  bottom: 10px;
-  width: 3.5px;
-  border-radius: 0 3px 3px 0;
-  background: var(--c);
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--studio-radius-md, 8px);
+  border: 1px solid color-mix(in srgb, var(--c) 30%, transparent);
+  background: color-mix(in srgb, var(--c) 6%, var(--ux-surface, var(--studio-paper-pure)));
+  transition: opacity 0.2s ease;
 }
 
 .u072-it.gone .u072-a {
-  transform: translateX(30px);
   opacity: 0;
 }
 
 .u072-ic {
-  width: 28px;
-  height: 28px;
   flex: none;
-  border-radius: 8px;
   display: grid;
   place-items: center;
-  background: var(--c);
-  color: var(--studio-legacy-paper-canvas);
+  height: 20px;
+  color: var(--c);
 }
 
 .u072-ic svg {
-  width: 15px;
-  height: 15px;
+  width: 16px;
+  height: 16px;
   stroke: currentColor;
-  stroke-width: 2.2;
 }
 
 .u072-tx {
@@ -108,15 +90,15 @@
 
 .u072-tx b {
   display: block;
-  font-size: 13.5px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
   color: var(--ux-ink, var(--studio-ink));
 }
 
 .u072-tx p {
-  margin: 3px 0 0;
-  font-size: 12.5px;
+  margin: 2px 0 0;
+  font-size: 13px;
   line-height: 1.5;
   color: var(--ux-ink-2, var(--studio-ink-muted));
 }
@@ -157,7 +139,7 @@
   border-radius: 8px;
   background: var(--ux-surface-2, rgba(0, 0, 0, 0.05));
   font:
-    600 11.5px/1.5 ui-monospace,
+    500 12px/1.5 ui-monospace,
     SFMono-Regular,
     Menlo,
     monospace;
@@ -200,19 +182,9 @@
   align-items: center;
   gap: 10px;
   padding: 7px 16px;
+  border-width: 0 0 1px;
   border-radius: 0;
-  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--c) 22%, transparent);
-  font-size: 12.5px;
-}
-
-.u072.rounded-none .u072-a::before {
-  display: none;
-}
-
-.u072.rounded-none .u072-ic {
-  width: 22px;
-  height: 22px;
-  border-radius: 6px;
+  font-size: 13px;
 }
 
 .u072-action {
@@ -221,11 +193,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-}
-
-.u072.rounded-none .u072-ic svg {
-  width: 13px;
-  height: 13px;
 }
 
 .u072.rounded-none .u072-tx {

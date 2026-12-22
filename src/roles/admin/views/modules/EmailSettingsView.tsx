@@ -1,11 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertCircle } from 'lucide-react';
 import {
   adminService, EMAIL_LOGS_QUERY_KEY, EmailDeliveryError, type AdminEmailSettingsDto, type UpdateEmailSettingsRequest, } from '@/services/admin.service';
 import { useTranslation } from '@/lib/i18n';
 import {
-  Badge, Button, Card, Field, PageHeader, ToastPortal } from '@/shared/ui';
+  Alert, Badge, Button, Card, Field, PageHeader } from '@/shared/ui';
 import { adminFieldClass, useAdminToast } from '../components/adminUiStyles';
 import { EMAIL_SETTINGS_HISTORY_KEY, EmailSettingsHistoryCard } from './EmailSettingsHistoryCard';
 import { EmailTemplatesCard } from './EmailTemplatesCard';
@@ -37,7 +36,7 @@ const toDraft = (s?: AdminEmailSettingsDto): Draft => ({
 export const EmailSettingsView: React.FC<{ onLogs?: () => void }> = ({ onLogs }) => {
   const { t, lang } = useTranslation();
   const queryClient = useQueryClient();
-  const { toast, show: showToast, clear: clearToast } = useAdminToast(5000);
+  const { show: showToast } = useAdminToast();
   const dateTime = useMemo(
     () => new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeStyle: 'short' }),
     [lang],
@@ -114,7 +113,6 @@ export const EmailSettingsView: React.FC<{ onLogs?: () => void }> = ({ onLogs })
 
   return (
     <div className='space-y-6'>
-      <ToastPortal className='pf-admin' toast={toast} onClose={clearToast} />
       <PageHeader accentRule={false}
         title={t('admin.emailSettings.title')}
         actions={
@@ -130,22 +128,15 @@ export const EmailSettingsView: React.FC<{ onLogs?: () => void }> = ({ onLogs })
       />
 
       {testFailure && (
-        <div
-          role='alert'
-          className='flex gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-5 py-4 text-sm text-rose-900'
-        >
-          <AlertCircle className='w-4 h-4 mt-0.5 shrink-0 text-rose-600' aria-hidden />
-          <div className='min-w-0 space-y-1'>
-            <p className='font-semibold'>{t('admin.emailSettings.testFailedTitle')}</p>
-            <p>{t(`admin.emailSettings.reason.${testFailure.reason}`)}</p>
-            {testFailure.detail && (
-              <p className='text-xs text-rose-800 break-words'>
-                {t('admin.emailSettings.smtpReply')}{' '}
-                <code className='font-mono'>{testFailure.detail}</code>
-              </p>
-            )}
-          </div>
-        </div>
+        <Alert tone='danger' title={t('admin.emailSettings.testFailedTitle')}>
+          <p>{t(`admin.emailSettings.reason.${testFailure.reason}`)}</p>
+          {testFailure.detail && (
+            <p className='break-words'>
+              {t('admin.emailSettings.smtpReply')}{' '}
+              <code className='font-mono'>{testFailure.detail}</code>
+            </p>
+          )}
+        </Alert>
       )}
 
       {isError ? (

@@ -2,7 +2,7 @@ import { calculateRpm } from '../lib/rpm';
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { publisherPaths } from '../lib/publisherPaths';
-import { CreditCard, AlertTriangle, ChevronRight } from 'lucide-react';
+import { CreditCard, ChevronRight } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { getApiErrorMessage } from '@/lib/api-error';
 import { monetizationService, type PublisherRevenueDto } from '@/services/payment.service';
@@ -21,6 +21,7 @@ import {
   SearchInput,
   Spinner,
   useClientPagination,
+  Alert,
 } from '@/shared/ui';
 import { StatBarChart } from '@/shared/ui/charts/StatBarChart';
 import { hasAnyValue, rankWithOther } from '@/shared/ui/charts/chartData';
@@ -148,12 +149,7 @@ export const PublisherRevenueView: React.FC = () => {
         </Button>
       </div>
 
-      {error && (
-        <div className='flex items-center gap-2 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm'>
-          <AlertTriangle className='w-4 h-4' />
-          {error}
-        </div>
-      )}
+      {error && <Alert tone='danger'>{error}</Alert>}
 
       <div className='space-y-3'>
         <TimeseriesPresetTabs value={preset} onChange={setPreset} />

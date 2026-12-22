@@ -46,7 +46,7 @@ import {
   getPanelChangeItemsIssue,
   type PanelCommentDraft,
 } from './panelChangeItems';
-import { Spinner, Badge } from '@/shared/ui';
+import { Alert, Spinner, Badge } from '@/shared/ui';
 
 export interface MyTaskLotViewItem extends MyTaskLotDto {
   assigneeUserId?: string | null;
@@ -402,11 +402,7 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
       </div>
 
       {error && (
-        <div
-          role='alert'
-          className='p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start gap-2'
-        >
-          <AlertTriangle className='w-4 h-4 shrink-0 text-rose-600 mt-0.5' />
+        <Alert tone='danger'>
           {error.includes('\n') ? (
             <ul className='list-disc pl-4 space-y-0.5 whitespace-pre-line break-words'>
               {error
@@ -420,7 +416,7 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
           ) : (
             <span className='whitespace-pre-line break-words'>{error}</span>
           )}
-        </div>
+        </Alert>
       )}
 
       <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 pt-1'>
@@ -870,11 +866,7 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
       </div>
 
       {error && (
-        <div
-          role='alert'
-          className='p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-start gap-2'
-        >
-          <AlertTriangle className='w-4 h-4 shrink-0 text-rose-600 mt-0.5' />
+        <Alert tone='danger'>
           {error.includes('\n') ? (
             <ul className='list-disc pl-4 space-y-0.5 whitespace-pre-line break-words'>
               {error
@@ -888,7 +880,7 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
           ) : (
             <span className='whitespace-pre-line break-words'>{error}</span>
           )}
-        </div>
+        </Alert>
       )}
 
       {isLockedByOtherReviewer && (

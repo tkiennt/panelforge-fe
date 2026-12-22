@@ -1,5 +1,6 @@
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { translate } from '@/lib/i18n';
+import { getApiErrorMessage } from '@/lib/api-error';
 
 export const REFRESH_TOKEN_KEY = 'refreshToken';
 
@@ -187,6 +188,8 @@ axiosClient.interceptors.response.use(
   },
   async (error: AxiosError) => {
     localizeFileTooLarge(error);
+    // Mọi nơi hiện `err.message` đều nhận câu đã dịch, không phải "Request failed with status code 409".
+    if (!axios.isCancel(error)) error.message = getApiErrorMessage(error);
     const original = error.config as RetriableConfig | undefined;
     if (
       error.response?.status !== 401 ||

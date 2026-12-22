@@ -300,13 +300,9 @@ export const DefineStubModal: React.FC<DefineStubModalProps> = ({
         </div>
 
         {submitError && (
-          <div
-            role='alert'
-            data-testid='define-stub-error'
-            className='rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800'
-          >
+          <Alert tone='danger' data-testid='define-stub-error'>
             {submitError}
-          </div>
+          </Alert>
         )}
 
         <div className='flex items-center justify-end gap-2 pt-3 border-t border-studio-line-soft'>

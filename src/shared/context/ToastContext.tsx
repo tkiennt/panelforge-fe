@@ -1,5 +1,5 @@
 /* eslint-disable react-refresh/only-export-components */
-import React, { createContext, useCallback, useContext, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useMemo, useRef, useState } from 'react';
 import { useTranslation } from '@/lib/i18n';
 import {
   ToastStack,
@@ -45,7 +45,8 @@ const inferType = (title: string, description: string): ToastType => {
   if (/cảnh báo|warning|hết hạn|chưa thể|not yet/.test(content)) return 'warning';
   if (/đăng xuất|logout/.test(content)) return 'logout';
   if (/thông tin|info/.test(content)) return 'info';
-  return 'success';
+  // Không đoán được thì trung tính: tô xanh "thành công" cho một lỗi chưa rõ là sai nghiêm trọng hơn.
+  return 'neutral';
 };
 
 export function ToastProvider({ children }: { children: React.ReactNode }) {
@@ -84,17 +85,22 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     [showToast],
   );
 
-  const value: ToastContextType = {
-    toast: (title, description, options) => showToast(title, description, options),
-    showToast,
-    success: method('success'),
-    warning: method('warning'),
-    danger: method('danger'),
-    info: method('info'),
-    neutral: method('neutral'),
-    error: method('danger'),
-    closeToast,
-  };
+  // Giữ nguyên tham chiếu giữa các lần render: consumer đặt toast vào deps của useCallback/useEffect
+  // sẽ không bị gọi lại mỗi khi danh sách toast thay đổi.
+  const value = useMemo<ToastContextType>(
+    () => ({
+      toast: (title, description, options) => showToast(title, description, options),
+      showToast,
+      success: method('success'),
+      warning: method('warning'),
+      danger: method('danger'),
+      info: method('info'),
+      neutral: method('neutral'),
+      error: method('danger'),
+      closeToast,
+    }),
+    [showToast, method, closeToast],
+  );
 
   return (
     <ToastContext.Provider value={value}>
@@ -109,19 +115,19 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   );
 }
 
+const logToast = (title: string, description = '') => console.info('[Toast]', title, description);
+const fallbackToast: ToastContextType = {
+  toast: logToast,
+  showToast: logToast,
+  success: logToast,
+  warning: logToast,
+  danger: logToast,
+  info: logToast,
+  neutral: logToast,
+  error: logToast,
+  closeToast: () => undefined,
+};
+
 export function useToast(): ToastContextType {
-  const context = useContext(ToastContext);
-  if (context) return context;
-  const log = (title: string, description = '') => console.info('[Toast]', title, description);
-  return {
-    toast: log,
-    showToast: log,
-    success: log,
-    warning: log,
-    danger: log,
-    info: log,
-    neutral: log,
-    error: log,
-    closeToast: () => undefined,
-  };
+  return useContext(ToastContext) ?? fallbackToast;
 }

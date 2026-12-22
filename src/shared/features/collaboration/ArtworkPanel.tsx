@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Spinner, useEscapeKey } from '@/shared/ui';
+import { Alert, Spinner, useEscapeKey, useFocusTrap } from '@/shared/ui';
 import { isPageAwaitingReviewError } from '@/lib/api-error';
 import { createPortal } from 'react-dom';
 import {
@@ -277,8 +277,11 @@ const ArtworkLightboxModal: React.FC<ArtworkLightboxModalProps> = ({
   const [zoomMode, setZoomMode] = useState<'fit' | 'custom'>('fit');
   const [scale, setScale] = useState<number>(1);
   const [naturalSize, setNaturalSize] = useState<{ width: number; height: number } | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
+  // Giữ trình xem riêng thay vì ImageViewerLightbox: cần vẽ khung vùng góp ý (renderBoundingBoxes) trên ảnh phóng to.
   useEscapeKey(true, onClose);
+  useFocusTrap(dialogRef, true);
 
   useEffect(() => {
     return () => {
@@ -318,11 +321,12 @@ const ArtworkLightboxModal: React.FC<ArtworkLightboxModalProps> = ({
 
   return createPortal(
     <div
+      ref={dialogRef}
       role='dialog'
       aria-modal='true'
       aria-label={zoomed.alt}
       data-testid='artwork-zoom'
-      className='fixed inset-x-0 inset-y-0 z-[var(--studio-z-lightbox)] bg-black/85 backdrop-blur-xs flex flex-col select-none'
+      className='fixed inset-x-0 inset-y-0 z-[var(--studio-z-lightbox)] bg-black/90 flex flex-col select-none'
     >
       {/* Top Header Toolbar */}
       <div
@@ -330,7 +334,7 @@ const ArtworkLightboxModal: React.FC<ArtworkLightboxModalProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         <div className='flex items-center gap-2 min-w-0'>
-          <span className='font-mono font-bold bg-studio-accent text-studio-accent-ink px-2 py-0.5 rounded text-xs shrink-0 shadow-xs'>
+          <span className='font-mono font-bold bg-studio-accent text-studio-accent-ink px-2 py-0.5 rounded text-xs shrink-0'>
             v{zoomed.versionNumber}
           </span>
           <div className='min-w-0 flex items-center gap-2'>
@@ -378,7 +382,7 @@ const ArtworkLightboxModal: React.FC<ArtworkLightboxModalProps> = ({
             onClick={handleResetFit}
             className={`px-2 py-1 rounded-md text-xs font-semibold cursor-pointer transition-colors hidden sm:flex items-center gap-1 ${
               zoomMode === 'fit'
-                ? 'bg-studio-accent text-studio-accent-ink shadow-xs'
+                ? 'bg-studio-accent text-studio-accent-ink'
                 : 'bg-stone-800 hover:bg-stone-700 text-stone-200 border border-stone-700'
             }`}
           >
@@ -392,7 +396,7 @@ const ArtworkLightboxModal: React.FC<ArtworkLightboxModalProps> = ({
             onClick={handleReset100}
             className={`px-2 py-1 rounded-md text-xs font-semibold cursor-pointer transition-colors hidden sm:inline-block ${
               zoomMode === 'custom' && scale === 1
-                ? 'bg-studio-accent text-studio-accent-ink shadow-xs'
+                ? 'bg-studio-accent text-studio-accent-ink'
                 : 'bg-stone-800 hover:bg-stone-700 text-stone-200 border border-stone-700'
             }`}
           >
@@ -438,8 +442,8 @@ const ArtworkLightboxModal: React.FC<ArtworkLightboxModalProps> = ({
             }}
             className={
               zoomMode === 'fit'
-                ? 'max-h-[calc(100dvh-120px)] max-w-[calc(100vw-48px)] w-auto h-auto object-contain block mx-auto rounded shadow-2xl'
-                : 'w-full h-full object-contain block rounded shadow-2xl'
+                ? 'max-h-[calc(100dvh-120px)] max-w-[calc(100vw-48px)] w-auto h-auto object-contain block mx-auto rounded'
+                : 'w-full h-full object-contain block rounded'
             }
           />
           {zoomed.artId && renderBoundingBoxes(zoomed.artId, true)}

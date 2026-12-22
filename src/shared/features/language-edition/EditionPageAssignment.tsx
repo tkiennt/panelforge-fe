@@ -2,7 +2,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Lock, RotateCcw, UserRound, Users } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { Badge, Button, MemberSelect } from '@/shared/ui';
+import { Alert, Badge, Button, MemberSelect } from '@/shared/ui';
 import type { SurfaceTone } from '@/shared/ui/Surface';
 import { cn } from '@/lib/utils';
 import {
@@ -149,12 +149,16 @@ export const EditionPageAssignment: React.FC<EditionPageAssignmentProps> = ({
   }
   if (pagesQuery.isError) {
     return (
-      <div className='flex items-center justify-between gap-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800'>
-        <span>{t('translationEdition.pages.loadError')}</span>
-        <Button size='sm' variant='secondary' onClick={() => void pagesQuery.refetch()}>
-          {t('translationEdition.pages.retry')}
-        </Button>
-      </div>
+      <Alert
+        tone='danger'
+        action={
+          <Button size='sm' variant='secondary' onClick={() => void pagesQuery.refetch()}>
+            {t('translationEdition.pages.retry')}
+          </Button>
+        }
+      >
+        {t('translationEdition.pages.loadError')}
+      </Alert>
     );
   }
   if (pages.length === 0) {

@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AlertTriangle, Check, Languages, RefreshCw, Trash2 } from 'lucide-react';
+import { Check, Languages, RefreshCw, Trash2 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { isImeComposing } from '@/lib/keyboard';
 import {
@@ -9,7 +9,7 @@ import {
 } from '@/services/bible.service';
 import { CONTENT_LANGUAGES } from '@/services/payment.service';
 import { formatContentLanguageName } from '@/shared/lib/multilingual';
-import { Badge, Button, EmptyState, SearchInput, Spinner } from '@/shared/ui';
+import { Alert, Badge, Button, EmptyState, SearchInput, Spinner } from '@/shared/ui';
 import { getCategoryBadgeStyle } from './bibleCategory';
 
 const MAX_TERM_LENGTH = 200;
@@ -313,17 +313,9 @@ export const BibleGlossaryPanel: React.FC<BibleGlossaryPanelProps> = ({
       </div>
 
       {actionError && (
-        <div
-          role='alert'
-          data-testid='glossary-error-banner'
-          className='flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900'
-        >
-          <AlertTriangle
-            className='mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600'
-            aria-hidden='true'
-          />
-          <span>{actionError}</span>
-        </div>
+        <Alert tone='warning' data-testid='glossary-error-banner'>
+          {actionError}
+        </Alert>
       )}
 
       {loading && rows.length === 0 ? (
@@ -332,12 +324,16 @@ export const BibleGlossaryPanel: React.FC<BibleGlossaryPanelProps> = ({
           <span>{t('bible.glossary.loading')}</span>
         </div>
       ) : loadError ? (
-        <div className='rounded-xl border border-rose-200 bg-rose-50/70 p-4 text-center space-y-2'>
-          <p className='text-xs text-rose-800'>{loadError}</p>
-          <Button size='sm' variant='secondary' onClick={() => void loadGlossary()}>
-            {t('bible.glossary.retry')}
-          </Button>
-        </div>
+        <Alert
+          tone='danger'
+          action={
+            <Button size='sm' variant='secondary' onClick={() => void loadGlossary()}>
+              {t('bible.glossary.retry')}
+            </Button>
+          }
+        >
+          {loadError}
+        </Alert>
       ) : rows.length === 0 ? (
         <EmptyState
           title={t('bible.glossary.emptyTitle')}

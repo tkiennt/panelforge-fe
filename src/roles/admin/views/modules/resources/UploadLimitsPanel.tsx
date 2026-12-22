@@ -5,7 +5,7 @@ import { Skeleton } from '@/shared/ui';
 import { setUploadLimits } from '@/hooks/useUploadLimit';
 import { formatMb, MIB } from '@/lib/uploadLimits';
 import { uploadLimitService, type UploadLimitsDto } from '@/services/uploadLimit.service';
-import { Button, Card, Field } from '@/shared/ui';
+import { Alert, Button, Card, Field } from '@/shared/ui';
 import { adminFieldClass } from '../../components/adminUiStyles';
 import { useLocale } from './resourceFormat';
 
@@ -136,9 +136,9 @@ export const UploadLimitsPanel: React.FC<{ onSaved: (message: string) => void }>
       title={t('admin.resources.uploadLimits.title')}
     >
       {limits.isDefault && (
-        <p className='mb-4 p-3 rounded-xl border border-blue-200 bg-blue-50 text-sm text-blue-900'>
+        <Alert tone='info' className='mb-4'>
           {t('admin.resources.uploadLimits.notConfigured')}
-        </p>
+        </Alert>
       )}
       <form noValidate onSubmit={submit} className='space-y-4 max-w-3xl'>
         <div className='grid grid-cols-1 sm:grid-cols-3 gap-4'>
@@ -147,12 +147,7 @@ export const UploadLimitsPanel: React.FC<{ onSaved: (message: string) => void }>
           {field('cover')}
         </div>
         {serverError && (
-          <p
-            role='alert'
-            className='p-3 rounded-xl border border-red-200 bg-red-50 text-sm text-red-800'
-          >
-            {serverError}
-          </p>
+          <Alert tone='danger'>{serverError}</Alert>
         )}
         <div className='flex flex-wrap items-center gap-3'>
           <Button radius='xl' density='comfortable' type='submit' variant='primary' loading={saving} disabled={!dirty}>

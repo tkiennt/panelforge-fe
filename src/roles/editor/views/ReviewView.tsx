@@ -70,7 +70,7 @@ import {
 } from '@/app/routePaths';
 import { getRoleDefaultPath } from '@/roles/roles';
 import { DecisionBar } from './review-shared/DecisionBar';
-import { Badge, Tabs } from '@/shared/ui';
+import { Alert, Badge, Button, Tabs } from '@/shared/ui';
 import { ReasonForm } from '@/shared/components/ReasonForm';
 import {
   ReopenStageTaskForm,
@@ -1198,50 +1198,45 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
       <div className='flex min-h-0 flex-1 flex-col lg:flex-row'>
         <main className='flex min-h-0 min-w-0 flex-1 flex-col'>
           {aiMarksConflictMsg && (
-            <div
-              role='alert'
+            <Alert
+              tone='warning'
+              className='mx-4 mt-4'
+              title={t('scrollReview.aiMarks.conflictBannerTitle')}
               data-testid='review-ai-marks-409-banner'
-              className='mx-4 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs text-amber-950'
+              action={
+                <Button
+                  size='sm'
+                  variant='ai'
+                  data-testid='review-ai-marks-409-link'
+                  leadingIcon={<Sparkles className='h-3.5 w-3.5' aria-hidden='true' />}
+                  onClick={() => setAiMarksModalOpen(true)}
+                >
+                  {t('scrollReview.aiMarks.openListLink')}
+                </Button>
+              }
             >
-              <div className='space-y-0.5'>
-                <p className='font-bold'>{t('scrollReview.aiMarks.conflictBannerTitle')}</p>
-                <p className='text-amber-900'>{aiMarksConflictMsg}</p>
-              </div>
-              <button
-                type='button'
-                data-testid='review-ai-marks-409-link'
-                onClick={() => setAiMarksModalOpen(true)}
-                className='inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-700'
-              >
-                <Sparkles className='h-3.5 w-3.5' aria-hidden='true' />
-                <span>{t('scrollReview.aiMarks.openListLink')}</span>
-              </button>
-            </div>
+              {aiMarksConflictMsg}
+            </Alert>
           )}
           {assignment.impactReviewReason && (
-            <div className='mx-4 mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3'>
-              <p className='text-xs font-semibold text-amber-900'>
-                {t('artworkReview.impact.title')}
-              </p>
-              <p className='mt-1 text-xs text-amber-900'>{assignment.impactReviewReason}</p>
-              {work?.isReviewer && !work.isAssignee && !impactDecision && (
-                <div className='mt-2 flex gap-2'>
-                  <button
-                    type='button'
-                    onClick={() => setImpactDecision('Keep')}
-                    className='rounded-full border border-studio-line-soft bg-studio-paper-pure px-3 py-1 text-xs font-semibold text-studio-ink-muted hover:bg-studio-hover'
-                  >
-                    {t('artworkReview.impact.keep')}
-                  </button>
-                  <button
-                    type='button'
-                    onClick={() => setImpactDecision('Rework')}
-                    className='rounded-full border border-rose-300 bg-studio-paper-pure px-3 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-50'
-                  >
-                    {t('artworkReview.impact.rework')}
-                  </button>
-                </div>
-              )}
+            <Alert
+              tone='warning'
+              className='mx-4 mt-4'
+              title={t('artworkReview.impact.title')}
+              action={
+                work?.isReviewer && !work.isAssignee && !impactDecision ? (
+                  <div className='flex gap-2'>
+                    <Button size='sm' variant='secondary' onClick={() => setImpactDecision('Keep')}>
+                      {t('artworkReview.impact.keep')}
+                    </Button>
+                    <Button size='sm' variant='danger' onClick={() => setImpactDecision('Rework')}>
+                      {t('artworkReview.impact.rework')}
+                    </Button>
+                  </div>
+                ) : undefined
+              }
+            >
+              <p>{assignment.impactReviewReason}</p>
               {impactDecision && (
                 <ReasonForm
                   tone={impactDecision === 'Rework' ? 'danger' : 'neutral'}
@@ -1256,70 +1251,64 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
                   onConfirm={handleImpact}
                 />
               )}
-            </div>
+            </Alert>
           )}
 
           {String(assignment.status) === 'ReworkRequired' &&
             (gridReopenReason || gridLatestComment) && (
-              <div
+              <Alert
+                tone='danger'
+                className='mx-4 mt-4'
                 data-testid={
                   gridReopenReason
                     ? 'review-view-reopen-reason'
                     : 'review-view-last-decision-comment'
                 }
-                className='mx-4 mt-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs text-rose-900'
+                icon={
+                  gridReopenReason ? (
+                    <RotateCcw className='size-4' aria-hidden='true' />
+                  ) : (
+                    <MessageSquare className='size-4' aria-hidden='true' />
+                  )
+                }
+                title={
+                  gridReopenReason
+                    ? t('chapterReview.reopenReasonPrefix', 'Producer mở lại:')
+                    : `${t('chapterReview.gate2GridLastComment', 'Nhận xét lần duyệt gần nhất')}:`
+                }
               >
-                {gridReopenReason ? (
-                  <>
-                    <RotateCcw className='w-3.5 h-3.5 inline shrink-0 mr-1' aria-hidden='true' />
-                    <span className='font-semibold'>
-                      {t('chapterReview.reopenReasonPrefix', 'Producer mở lại:')}
-                    </span>{' '}
-                    {gridReopenReason}
-                  </>
-                ) : (
-                  <>
-                    <MessageSquare
-                      className='w-3.5 h-3.5 inline shrink-0 mr-1'
-                      aria-hidden='true'
-                    />
-                    <span className='font-semibold'>
-                      {t('chapterReview.gate2GridLastComment', 'Nhận xét lần duyệt gần nhất')}:
-                    </span>{' '}
-                    {gridLatestComment}
-                  </>
-                )}
-              </div>
+                {gridReopenReason || gridLatestComment}
+              </Alert>
             )}
 
           {isLockedByOtherReviewer && lockedByOtherText && (
-            <div
+            <Alert
+              tone='warning'
+              className='mx-4 mt-4'
               data-testid='review-locked-by-other'
-              className='mx-4 mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs text-amber-950'
-            >
-              <span className='flex items-center gap-1.5 font-semibold'>
-                <Lock className='h-3.5 w-3.5 shrink-0 text-amber-700' aria-hidden='true' />
-                {lockedByOtherText}
-              </span>
-              {isProducer && (
-                <button
-                  type='button'
-                  data-testid='review-force-release-btn'
-                  disabled={busy === 'releaseReview'}
-                  onClick={handleForceReleaseReview}
-                  className='inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-400 bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-950 hover:bg-amber-200 disabled:opacity-50 cursor-pointer'
-                >
-                  <RotateCcw className='h-3.5 w-3.5' aria-hidden='true' />
-                  {t('chapterReview.forceReleaseReviewBtn', 'Gỡ khoá duyệt')}
-                </button>
-              )}
-            </div>
+              icon={<Lock className='size-4' aria-hidden='true' />}
+              title={lockedByOtherText}
+              action={
+                isProducer ? (
+                  <Button
+                    size='sm'
+                    variant='warning'
+                    data-testid='review-force-release-btn'
+                    disabled={busy === 'releaseReview'}
+                    onClick={handleForceReleaseReview}
+                    leadingIcon={<RotateCcw className='h-3.5 w-3.5' aria-hidden='true' />}
+                  >
+                    {t('chapterReview.forceReleaseReviewBtn', 'Gỡ khoá duyệt')}
+                  </Button>
+                ) : undefined
+              }
+            />
           )}
 
           {notice && (
-            <div className='mx-4 mt-4 flex items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5'>
-              <p className='text-xs leading-normal text-amber-900'>{notice}</p>
-            </div>
+            <Alert tone='warning' className='mx-4 mt-4'>
+              {notice}
+            </Alert>
           )}
 
           {canDecide && current && (
@@ -1329,7 +1318,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
           )}
 
           {arts.orphans.length > 0 && (
-            <div className='mx-4 mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900'>
+            <Alert tone='warning' className='mx-4 mt-3'>
               {arts.orphans.map((o) => (
                 <div key={o.subId}>
                   <p>{t('artworkReview.canvas.orphan', { attempt: o.attempt })}</p>
@@ -1347,16 +1336,16 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
                   </div>
                 </div>
               ))}
-            </div>
+            </Alert>
           )}
 
           <div className='min-h-0 flex-1 overflow-auto'>
             {arts.loading && !current ? (
               <Skeleton className='m-6 h-[60vh] rounded-xl bg-studio-track/70' />
             ) : arts.loadError ? (
-              <p className='p-8 text-center text-sm text-rose-800'>
+              <Alert tone='danger' className='m-6'>
                 {errorMessage(arts.loadError, t('artworkReview.errors.artwork'))}
-              </p>
+              </Alert>
             ) : (
               <ArtworkCanvas
                 currentUrl={current ? arts.urls[current.id] : undefined}

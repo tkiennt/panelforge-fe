@@ -161,14 +161,13 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
       } else {
         setEditionsByChapterId({});
       }
-    } catch (err: any) {
+    } catch {
       if (request !== chapterRequest.current) return;
       setLoadError(true);
-      onShowToast?.(t('desk.loadErrorTitle'), err.message || t('shared.serverConnectionError'));
     } finally {
       if (request === chapterRequest.current) setLoading(false);
     }
-  }, [effectiveWorkspaceId, selectedSeriesId, searchQuery, activeTab, page, onShowToast, t]);
+  }, [effectiveWorkspaceId, selectedSeriesId, searchQuery, activeTab, page]);
 
   useEffect(() => {
     setPage(1);

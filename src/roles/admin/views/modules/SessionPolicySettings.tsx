@@ -5,7 +5,7 @@ import {
   adminService, WorkspaceSessionPolicyDto, UpdateWorkspaceSessionPolicyRequest, } from '@/services/admin.service';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
-import { Button, Card, PageHeader, ToastPortal } from '@/shared/ui';
+import { Button, Card, PageHeader } from '@/shared/ui';
 import { adminFieldClass, adminFocusRing, useAdminToast } from '../components/adminUiStyles';
 
 type Limit = { enabled: boolean; value: string };
@@ -125,7 +125,7 @@ export const SessionPolicySettings: React.FC<{
   const [maxSessions, setMaxSessions] = useState<Limit>({ enabled: false, value: DEFAULTS.max });
   const [errors, setErrors] = useState<Errors>({});
 
-  const { toast, show: showToast, clear: clearToast } = useAdminToast();
+  const { show: showToast } = useAdminToast();
 
   const fetchWorkspaces = useCallback(async () => {
     setLoadingWorkspaces(true);
@@ -222,7 +222,6 @@ export const SessionPolicySettings: React.FC<{
 
   return (
     <>
-      <ToastPortal className='pf-admin' toast={toast} onClose={clearToast} />
 
       <PageHeader accentRule={false}
         title={t('admin.sessionPolicy.title')}

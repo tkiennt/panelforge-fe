@@ -47,6 +47,7 @@
   "ERR_INTERNAL_SERVER_ERROR": "Server error. Internal outage occurred, retry shortly.",
   "INTERNAL_SERVER_ERROR": "Server encountered an issue. Try again in a few minutes.",
   "unknown": "Unexpected error. Refresh page and retry.",
+  "NETWORK_UNREACHABLE": "Can't reach the server. Check your connection and try again.",
   "services": {
     "assignment": {
       "conflict": "The data changed elsewhere. Reload and try again.",

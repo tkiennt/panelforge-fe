@@ -16,7 +16,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { Modal, Spinner, Badge } from '@/shared/ui';
+import { Alert, EmptyState, Modal, Spinner, Badge } from '@/shared/ui';
 import { artworkService, resolveArtworkUrl } from '@/services/artwork.service';
 import { assignmentService } from '@/services/assignment.service';
 import {
@@ -408,27 +408,16 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
             <span>{t('aiAgents.aiImage.graphLoading')}</span>
           </div>
         ) : error ? (
-          <div
-            role='alert'
-            className='rounded-xl border border-rose-200 bg-rose-50 p-4 text-rose-800'
-          >
-            {error}
-          </div>
+          <Alert tone='danger'>{error}</Alert>
         ) : !graph || (graph.stages.length === 0 && graph.references.length === 0) ? (
-          <div className='rounded-xl border border-dashed border-stone-300 bg-stone-50 p-8 text-center text-stone-500'>
-            {t('aiAgents.aiImage.graphEmpty')}
-          </div>
+          <EmptyState title={t('aiAgents.aiImage.graphEmpty')} />
         ) : (
           <>
             {/* Đồ thị hai dòng song song qua từng bước */}
             {clearError && (
-              <div
-                role='alert'
-                data-testid='graph-clear-ai-mark-error'
-                className='rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800'
-              >
+              <Alert tone='danger' data-testid='graph-clear-ai-mark-error'>
                 {clearError}
-              </div>
+              </Alert>
             )}
             <div className='space-y-3' data-testid='ai-version-graph-stages'>
               {graph.stages.map((stage) => {

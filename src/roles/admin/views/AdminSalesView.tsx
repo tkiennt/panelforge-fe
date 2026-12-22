@@ -10,7 +10,7 @@ import { paymentService, type WorkspacePaymentsPagedResult } from '@/services/pa
 import { EmptyState, Modal } from '@/shared/ui';
 import { DashboardErrorState, SegTabs } from '@/shared/ui/dashboard';
 import {
-  SummaryBand, Badge, Button, Card, PageHeader, ToastPortal } from '@/shared/ui';
+  SummaryBand, Badge, Button, Card, PageHeader } from '@/shared/ui';
 import { SalesInflowCard, periodTotals, useYearSummary } from './components/SalesCharts';
 import { adminFieldClass, adminTable, useAdminToast } from './components/adminUiStyles';
 
@@ -32,7 +32,7 @@ function formatVnd(n: number): string {
 export function AdminSalesView({ pending = false }: { pending?: boolean }) {
   const { t } = useTranslation();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { toast, show: showToast, clear: clearToast } = useAdminToast();
+  const { show: showToast } = useAdminToast();
   // `view`, not `tab`: AdminDashboard reads ?tab= as an old link and redirects it.
   const tabParam = searchParams.get('view');
   const activeTab =
@@ -233,7 +233,6 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
 
   return (
     <div className='space-y-6'>
-      <ToastPortal className='pf-admin' toast={toast} onClose={clearToast} />
       <PageHeader accentRule={false}
         title={t('admin.sales.title')}
         actions={

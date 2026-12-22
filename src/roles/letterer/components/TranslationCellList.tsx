@@ -883,11 +883,22 @@ const TranslationCellItem = memo(function TranslationCellItem({
       )}
 
       {conflict && (
-        <div
-          role='alert'
-          className='space-y-1 rounded-md border border-rose-200 bg-rose-50 p-2 text-xs text-rose-900'
+        <Alert
+          tone='danger'
+          title={t('production.lettererTranslate.conflictTitle')}
+          action={
+            !readOnly && (
+              <div className='flex flex-wrap gap-1'>
+                <Button size='sm' variant='danger' onClick={() => onResolveConflict(cell, 'mine')}>
+                  {t('production.lettererTranslate.conflictUseMine')}
+                </Button>
+                <Button size='sm' variant='ghost' onClick={() => onResolveConflict(cell, 'server')}>
+                  {t('production.lettererTranslate.conflictUseServer')}
+                </Button>
+              </div>
+            )
+          }
         >
-          <p className='font-semibold'>{t('production.lettererTranslate.conflictTitle')}</p>
           <p className='whitespace-pre-wrap'>
             {t('production.lettererTranslate.conflictServer', { text: el.text ?? '—' })}
           </p>
@@ -896,17 +907,7 @@ const TranslationCellItem = memo(function TranslationCellItem({
               text: (conflict.mine.text ?? value) || '—',
             })}
           </p>
-          {!readOnly && (
-            <div className='flex flex-wrap gap-1'>
-              <Button size='sm' variant='danger' onClick={() => onResolveConflict(cell, 'mine')}>
-                {t('production.lettererTranslate.conflictUseMine')}
-              </Button>
-              <Button size='sm' variant='ghost' onClick={() => onResolveConflict(cell, 'server')}>
-                {t('production.lettererTranslate.conflictUseServer')}
-              </Button>
-            </div>
-          )}
-        </div>
+        </Alert>
       )}
 
       {selected && suggestion !== undefined && !readOnly && (

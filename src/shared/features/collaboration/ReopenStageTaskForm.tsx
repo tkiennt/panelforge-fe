@@ -1,10 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, RotateCcw, X } from 'lucide-react';
+import { RotateCcw, X } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import type { PanelDto } from '@/types/pipeline';
 import { ArtworkCanvas, type Box } from '@/roles/editor/views/artwork-review/ArtworkCanvas';
 import { parseBoundingBox } from '@/shared/utils/panelBoundingBox';
-import { Spinner } from '@/shared/ui';
+import { Alert, Spinner } from '@/shared/ui';
 
 /** Vùng khoanh khi mở lại: luôn thuộc một Panel của trang (TASK-16.13). */
 export interface ReopenRegion {
@@ -245,17 +245,13 @@ export const ReopenStageTaskForm: React.FC<ReopenStageTaskFormProps> = ({
       )}
 
       {(errorMessage || isGate3Conflict) && (
-        <div
-          role='alert'
+        <Alert
+          tone='danger'
           data-testid={`${testIdPrefix}-error`}
-          className='flex items-start gap-1.5 rounded-md border border-rose-200 bg-rose-50 p-2 text-xs text-rose-900'
+          title={isGate3Conflict ? t('reopenForm.gate3Conflict') : undefined}
         >
-          <AlertTriangle className='w-3.5 h-3.5 text-rose-600 shrink-0 mt-0.5' aria-hidden='true' />
-          <div className='space-y-0.5'>
-            {isGate3Conflict && <p className='font-semibold'>{t('reopenForm.gate3Conflict')}</p>}
-            {errorMessage && <p>{errorMessage}</p>}
-          </div>
-        </div>
+          {errorMessage}
+        </Alert>
       )}
 
       <div className='flex flex-wrap items-center justify-end gap-1.5 pt-0.5'>

@@ -13,7 +13,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { Badge, Button, EmptyState } from '@/shared/ui';
+import { Alert, Badge, Button, EmptyState } from '@/shared/ui';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
 import { formatDate } from '@/shared/ui/dashboard/format';
@@ -523,14 +523,12 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
           {activeTranslated ? (
             <div className='grid gap-3 text-xs'>
               {activeTranslated.isHandedOver ? (
-                <div className='flex flex-wrap items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50/80 px-3 py-2.5 dark:border-emerald-800/60 dark:bg-emerald-950/30'>
-                  <EditionHandoverStatus edition={activeTranslated} />
-                  {activeTranslated.handedOverAt && (
-                    <span className='font-medium text-emerald-950 dark:text-emerald-100'>
-                      {formatDate(activeTranslated.handedOverAt)}
-                    </span>
-                  )}
-                </div>
+                <Alert tone='success'>
+                  <span className='flex flex-wrap items-center gap-2'>
+                    <EditionHandoverStatus edition={activeTranslated} />
+                    {activeTranslated.handedOverAt && formatDate(activeTranslated.handedOverAt)}
+                  </span>
+                </Alert>
               ) : activeTranslated.status === 'Approved' ? (
                 <>
                   <div className='flex flex-wrap items-center justify-between gap-2'>
@@ -559,12 +557,12 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
                 </>
               ) : (
                 <>
-                  <p className='rounded-lg border border-amber-300 bg-amber-50/90 px-3 py-2 font-medium leading-relaxed text-amber-950 dark:border-amber-700/60 dark:bg-amber-950/30 dark:text-amber-100'>
+                  <Alert tone='warning'>
                     {t(
                       'translationEdition.handover.notApprovedYet',
                       'Ấn bản dịch cần hoàn tất và được nghiệm thu ở tab Bản dịch trước khi bàn giao.',
                     )}
-                  </p>
+                  </Alert>
                   <Button
                     variant='secondary'
                     className='w-full'
@@ -578,20 +576,14 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
           ) : (
             <div className='grid gap-3 text-xs'>
               {published ? (
-                <div className='flex flex-wrap items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50/80 px-3 py-2.5 dark:border-emerald-800/60 dark:bg-emerald-950/30'>
-                  <span className={`px-2 py-0.5 rounded-full font-semibold ${toneTokens.ok.chip}`}>
-                    {t('production.postTab.handedOffChip', 'Đã bàn giao')}
-                  </span>
-                  {chapter.handedOffAt && (
-                    <span className='font-medium text-emerald-950 dark:text-emerald-100'>
-                      {t(
-                        'production.postTab.handedOffNote',
-                        { date: formatDate(chapter.handedOffAt) },
-                        `Phát hành ${formatDate(chapter.handedOffAt)} · Publisher đã nhận`,
-                      )}
-                    </span>
-                  )}
-                </div>
+                <Alert tone='success' title={t('production.postTab.handedOffChip', 'Đã bàn giao')}>
+                  {chapter.handedOffAt &&
+                    t(
+                      'production.postTab.handedOffNote',
+                      { date: formatDate(chapter.handedOffAt) },
+                      `Phát hành ${formatDate(chapter.handedOffAt)} · Publisher đã nhận`,
+                    )}
+                </Alert>
               ) : locked ? (
                 <>
                   <div className='flex items-center justify-between gap-2'>

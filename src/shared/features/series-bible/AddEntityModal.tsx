@@ -13,7 +13,7 @@ import { bibleService } from '@/services/bible.service';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { useTranslation } from '@/lib/i18n';
 import { useUploadLimit } from '@/hooks/useUploadLimit';
-import { Modal, Spinner } from '@/shared/ui';
+import { Alert, Modal, Spinner } from '@/shared/ui';
 import {
   getTempBibleCodes,
   removeTempBibleCode,
@@ -316,13 +316,9 @@ export const AddEntityModal: React.FC<AddEntityModalProps> = ({
         </div>
 
         {!isProducer && (
-          <div className='p-2.5 bg-amber-50 border border-amber-200 rounded-lg text-amber-800 text-xs flex items-start gap-1.5'>
-            <HelpCircle className='w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5' />
-            <span>
-              <strong>{t('bible.addEntityModal.draftNoticeTitle')}</strong>{' '}
-              {t('bible.addEntityModal.draftNoticeBody')}
-            </span>
-          </div>
+          <Alert tone='warning' title={t('bible.addEntityModal.draftNoticeTitle')}>
+            {t('bible.addEntityModal.draftNoticeBody')}
+          </Alert>
         )}
 
         {!isArtist ? (

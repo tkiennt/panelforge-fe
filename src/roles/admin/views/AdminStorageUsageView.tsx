@@ -2,10 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { AlertCircle, Files, HardDrive, HelpCircle, RefreshCw, Trash2 } from 'lucide-react';
 import { adminService, type StorageUsageDto } from '@/services/admin.service';
 import { quotaService } from '@/services/quota.service';
-import { ConfirmDialog, EmptyState, Pagination, useClientPagination } from '@/shared/ui';
+import { Alert, ConfirmDialog, EmptyState, Pagination, useClientPagination } from '@/shared/ui';
 import { DashboardErrorState } from '@/shared/ui/dashboard';
 import {
-  SummaryBand, Button, Card, PageHeader, ToastPortal } from '@/shared/ui';
+  SummaryBand, Button, Card, PageHeader } from '@/shared/ui';
 import { adminTable, useAdminToast } from './components/adminUiStyles';
 import { useTranslation } from '@/lib/i18n';
 
@@ -20,7 +20,7 @@ function formatBytes(bytes: number): string {
 
 export const AdminStorageUsageView: React.FC = () => {
   const { t } = useTranslation();
-  const { toast, show: showToast, clear: clearToast } = useAdminToast();
+  const { show: showToast } = useAdminToast();
   const [data, setData] = useState<StorageUsageDto | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -91,7 +91,6 @@ export const AdminStorageUsageView: React.FC = () => {
 
   return (
     <div className='space-y-6'>
-      <ToastPortal className='pf-admin' toast={toast} onClose={clearToast} />
       <PageHeader accentRule={false}
         title={t('admin.storageUsage.title')}
         actions={
@@ -156,9 +155,9 @@ export const AdminStorageUsageView: React.FC = () => {
           )}
 
           {data?.lastError && (
-            <div className='rounded-xl border border-red-200 bg-red-50/70 px-4 py-2.5 text-xs text-red-700'>
+            <Alert tone='danger'>
               {t('admin.storageUsage.lastError', { error: data.lastError })}
-            </div>
+            </Alert>
           )}
 
           {!loading && (!data || data.workspaces.length === 0) ? (

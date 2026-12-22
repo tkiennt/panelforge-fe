@@ -126,6 +126,7 @@ describe('ChapterReaderView – duyệt trang', () => {
       expect(showToast).toHaveBeenCalledWith(
         expect.anything(),
         'Artist đã nộp bản mới, hãy xem bản mới trước khi duyệt.',
+        { tone: 'danger' },
       ),
     );
     expect(assignmentService.approveStageTask).toHaveBeenCalledWith('chap-1', 'task-1', 'sub-1');

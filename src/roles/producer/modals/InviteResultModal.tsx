@@ -1,6 +1,6 @@
 import React from 'react';
 import { CheckCircle2, AlertTriangle, Copy, Check } from 'lucide-react';
-import { Modal } from '@/shared/ui';
+import { Alert, Modal } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 
 export interface InviteResultItem {
@@ -87,45 +87,23 @@ export const InviteResultModal: React.FC<InviteResultModalProps> = ({
       <div className='space-y-4'>
         {/* Summary Badges */}
         <div className='grid grid-cols-2 gap-3'>
-          <div className='p-3 bg-emerald-50 rounded-xl border border-emerald-200 flex items-center gap-3'>
-            <div className='w-8 h-8 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-sm shrink-0'>
-              {successCount}
-            </div>
-            <div className='text-xs'>
-              <div className='font-bold text-emerald-800'>
-                {t('members.inviteResult.successTitle')}
-              </div>
-              <div className='text-emerald-600 text-xs'>
-                {t('members.inviteResult.pendingConfirm')}
-              </div>
-            </div>
-          </div>
-
-          <div
-            className={`p-3 rounded-xl border flex items-center gap-3 ${
-              failureCount > 0
-                ? 'bg-red-50 border-red-200 text-red-800'
-                : 'bg-studio-paper-warm border-studio-line-soft text-studio-ink-subtle'
-            }`}
+          <Alert
+            tone='success'
+            icon={<span className='font-mono font-bold'>{successCount}</span>}
+            title={t('members.inviteResult.successTitle')}
           >
-            <div
-              className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm shrink-0 ${
-                failureCount > 0
-                  ? 'bg-red-100 text-red-700'
-                  : 'bg-studio-track text-studio-ink-subtle'
-              }`}
-            >
-              {failureCount}
-            </div>
-            <div className='text-xs'>
-              <div className='font-bold'>{t('members.inviteResult.failureTitle')}</div>
-              <div className='text-xs'>
-                {failureCount > 0
-                  ? t('members.inviteResult.checkEmail')
-                  : t('members.inviteResult.noErrors')}
-              </div>
-            </div>
-          </div>
+            {t('members.inviteResult.pendingConfirm')}
+          </Alert>
+
+          <Alert
+            tone={failureCount > 0 ? 'danger' : 'neutral'}
+            icon={<span className='font-mono font-bold'>{failureCount}</span>}
+            title={t('members.inviteResult.failureTitle')}
+          >
+            {failureCount > 0
+              ? t('members.inviteResult.checkEmail')
+              : t('members.inviteResult.noErrors')}
+          </Alert>
         </div>
 
         {/* Detailed Results List */}

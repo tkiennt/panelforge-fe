@@ -31,7 +31,7 @@ import {
 } from '@/services/readerLibrary.service';
 import { formatContentLanguageName } from '@/shared/lib/multilingual';
 import { SeriesCover } from '@/shared/components/SeriesCover';
-import { Badge, EmptyState, Pagination, Skeleton, useClientPagination } from '@/shared/ui';
+import { Alert, Badge, EmptyState, Pagination, Skeleton, useClientPagination } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 import { useReaderContext } from '../layout/readerContext';
 import { catalogBackPath, catalogReadPath } from '../readerPaths';
@@ -447,11 +447,7 @@ export const SeriesDetailView: React.FC = () => {
             </section>
           )}
 
-          {(error || libraryError) && (
-            <div className='rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700'>
-              {error || libraryError}
-            </div>
-          )}
+          {(error || libraryError) && <Alert tone='danger'>{error || libraryError}</Alert>}
 
           <section aria-labelledby='series-chapters-title' className='space-y-3'>
             <div className='flex flex-wrap items-center justify-between gap-2 border-b border-studio-line-soft pb-2'>

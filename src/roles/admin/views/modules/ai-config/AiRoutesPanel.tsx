@@ -1,9 +1,8 @@
-import { AlertTriangle } from 'lucide-react';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   adminService, AiRouteSaveError, type AiCapability, type AiProviderCredentialDto, type AiRouteDto, } from '@/services/admin.service';
 import { useTranslation } from '@/lib/i18n';
-import { Badge, Button, Card, Field } from '@/shared/ui';
+import { Alert, Badge, Button, Card, Field } from '@/shared/ui';
 import { adminFieldClass } from '../../components/adminUiStyles';
 import type { ShowToast } from './AiProvidersPanel';
 import { AI_IMAGE_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
@@ -287,17 +286,13 @@ export const AiRoutesPanel: React.FC<{ showToast: ShowToast }> = ({ showToast })
       ) : (
         <>
           {!loading && CAPABILITIES.some((c) => !routeFor(c).primary) && (
-            <p
-              role='status'
-              className='mb-4 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-800'
-            >
-              <AlertTriangle className='size-4 shrink-0' aria-hidden />
+            <Alert tone='warning' className='mb-4'>
               {t('admin.aiConfig.routes.missingRoutes', {
                 names: CAPABILITIES.filter((c) => !routeFor(c).primary)
                   .map((c) => t(`admin.aiConfig.routes.capability.${c}`))
                   .join(', '),
               })}
-            </p>
+            </Alert>
           )}
           <ul className='divide-y divide-studio-line'>
             {CAPABILITIES.map((c) => (

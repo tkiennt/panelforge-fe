@@ -47,6 +47,7 @@ import { ChapterReaderModal } from '@/shared/modals/ChapterReaderModal';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { useTranslation } from '@/lib/i18n';
 import {
+  Alert,
   Badge,
   Button,
   ButtonLink,
@@ -92,6 +93,7 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
 
   const [detail, setDetail] = useState<PublisherSeriesDetailDto | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [workspaceTab, setWorkspaceTab] = useState<SeriesPublishingTab>(initialTab);
   const [activeTab, setActiveTab] = useState<ChapterTab>('all');
   const [originalLanguage, setOriginalLanguage] = useState<ContentLanguage>('vi');
@@ -114,12 +116,14 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
   const [isBibleOpen, setIsBibleOpen] = useState(false);
   const [bibleData, setBibleData] = useState<SeriesBibleDto | null>(null);
   const [bibleLoading, setBibleLoading] = useState(false);
+  const [bibleError, setBibleError] = useState<string | null>(null);
   const [bibleCategoryFilter, setBibleCategoryFilter] = useState<string>('all');
 
   // Fetch Series Details + Series Language Configuration + Per-Chapter Editions
   const fetchDetail = useCallback(async () => {
     if (!seriesId) return;
     setLoading(true);
+    setLoadError(null);
     try {
       const [data, seriesMeta] = await Promise.all([
         publisherService.getSeriesDetail(seriesId),
@@ -162,30 +166,33 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
         setManageByChapterId({});
       }
     } catch (err: any) {
-      onShowToast?.(t('shared.errorTitle'), err.message || t('detail.loadError'));
+      setLoadError(err?.message || t('detail.loadError'));
     } finally {
       setLoading(false);
     }
-  }, [seriesId, onShowToast, t]);
+  }, [seriesId, t]);
 
   useEffect(() => {
     fetchDetail();
   }, [fetchDetail]);
 
   // Load Series Bible
-  const handleOpenBible = async () => {
-    if (!seriesId) return;
-    setIsBibleOpen(true);
-    if (bibleData) return;
+  const loadBible = async () => {
     setBibleLoading(true);
+    setBibleError(null);
     try {
-      const data = await bibleService.getSeriesBible(seriesId);
-      setBibleData(data);
+      setBibleData(await bibleService.getSeriesBible(seriesId));
     } catch (err: any) {
-      onShowToast?.('Series Bible', err.message || t('detail.bibleLoadError'));
+      setBibleError(err?.message || t('detail.bibleLoadError'));
     } finally {
       setBibleLoading(false);
     }
+  };
+
+  const handleOpenBible = () => {
+    if (!seriesId) return;
+    setIsBibleOpen(true);
+    if (!bibleData) void loadBible();
   };
 
   // Filtered chapters list
@@ -245,6 +252,24 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
       <div className='min-h-full bg-studio-paper p-12 flex flex-col items-center justify-center space-y-3'>
         <Spinner size='xl' tone='brand' />
         <p className='text-xs font-semibold text-studio-ink-muted'>{t('detail.loading')}</p>
+      </div>
+    );
+  }
+
+  if (!detail && loadError) {
+    return (
+      <div className='min-h-full bg-studio-paper p-4 sm:p-6 lg:p-8'>
+        <Alert
+          tone='danger'
+          title={t('detail.loadErrorTitle')}
+          action={
+            <Button size='sm' variant='secondary' onClick={() => void fetchDetail()}>
+              {t('common.actions.retry')}
+            </Button>
+          }
+        >
+          {loadError}
+        </Alert>
       </div>
     );
   }
@@ -672,7 +697,19 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
           />
 
           {/* Content List */}
-          {bibleLoading ? (
+          {bibleError && !bibleLoading ? (
+            <Alert
+              tone='danger'
+              title={t('detail.bibleLoadErrorTitle')}
+              action={
+                <Button size='sm' variant='secondary' onClick={() => void loadBible()}>
+                  {t('common.actions.retry')}
+                </Button>
+              }
+            >
+              {bibleError}
+            </Alert>
+          ) : bibleLoading ? (
             <div className='py-16 text-center text-studio-ink-subtle flex flex-col items-center justify-center space-y-2'>
               <Spinner size='lg' tone='brand' />
               <p className='text-xs font-semibold'>{t('detail.bibleLoading')}</p>

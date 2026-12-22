@@ -13,7 +13,18 @@ import {
   UserRound,
 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { Badge, Button, Card, CardBody, CardHeader, MemberSelect, Modal } from '@/shared/ui';
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  CardBody,
+  CardHeader,
+  ConfirmDialog,
+  MemberSelect,
+  Modal,
+  type AlertTone,
+} from '@/shared/ui';
 import { PhasePill } from '@/shared/ui/dashboard/PhasePill';
 import { chapterEditionService, type ChapterEditionDto } from '@/services/chapter-edition.service';
 import { seriesService, type SeriesMemberDto } from '@/services/series.service';
@@ -45,7 +56,7 @@ export interface ChapterLanguageEditionsProps {
   /** Series bật ảnh AI: Editor cũng được giao dịch (Plan 19 §6.7). */
   aiSeries?: boolean;
   onNavigateTab?: (tab: string) => void;
-  onShowToast?: (title: string, desc: string) => void;
+  onShowToast?: (title: string, desc: string, options?: { tone?: AlertTone }) => void;
 }
 
 /**
@@ -75,14 +86,19 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
   const [due, setDue] = useState('');
   const [reopenOpen, setReopenOpen] = useState(false);
   const [reopenReason, setReopenReason] = useState('');
+  // Đổi key để ConfirmDialog dựng lại khi mở lại thất bại (nó chỉ nhận một lần bấm xác nhận mỗi lần mở).
+  const [reopenAttempt, setReopenAttempt] = useState(0);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [membersError, setMembersError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
+    setLoadError(null);
     try {
       setEditions(await chapterEditionService.getChapterEditions(chapter.id));
     } catch (err: any) {
-      onShowToast?.(t('translationEdition.loadError'), err.message);
+      setLoadError(err?.message || t('translationEdition.loadErrorDesc'));
     }
-  }, [chapter.id, onShowToast, t]);
+  }, [chapter.id, t]);
 
   useEffect(() => {
     void load();
@@ -105,6 +121,11 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
     setAssigneeId(edition?.assigneeUserId ?? '');
     setDue(edition?.dueDate ? localDate(new Date(edition.dueDate)) : '');
     setAssignOpen(true);
+    await loadMembers();
+  };
+
+  const loadMembers = async () => {
+    setMembersError(null);
     try {
       const all = await seriesService.getSeriesMembers(workspaceId, seriesId);
       setMembers(
@@ -113,7 +134,7 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
         ),
       );
     } catch (err: any) {
-      onShowToast?.(t('translationEdition.loadError'), err.message);
+      setMembersError(err?.message || t('translationEdition.membersLoadErrorDesc'));
     }
   };
 
@@ -125,7 +146,11 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
       await load();
       return true;
     } catch (err: any) {
-      onShowToast?.(t('translationEdition.actionError'), err.message);
+      onShowToast?.(
+        t('translationEdition.actionError'),
+        err?.message || t('translationEdition.actionErrorDesc'),
+        { tone: 'danger' },
+      );
       return false;
     } finally {
       setBusy(false);
@@ -165,6 +190,8 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
     if (ok) {
       setReopenOpen(false);
       setReopenReason('');
+    } else {
+      setReopenAttempt((n) => n + 1);
     }
   };
 
@@ -176,7 +203,12 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
       );
       void load();
     },
-    onError: (err) => onShowToast?.(t('translationEdition.actionError'), err.message),
+    onError: (err) =>
+      onShowToast?.(
+        t('translationEdition.actionError'),
+        err?.message || t('translationEdition.actionErrorDesc'),
+        { tone: 'danger' },
+      ),
   });
   const canHandOver =
     isProducer && !!edition && edition.status === 'Approved' && !edition.isHandedOver;
@@ -228,6 +260,21 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
           );
         })}
       </nav>
+
+      {loadError && (
+        <Alert
+          tone='danger'
+          title={t('translationEdition.loadError')}
+          data-testid='edition-load-error'
+          action={
+            <Button size='sm' variant='secondary' onClick={() => void load()}>
+              {t('common.actions.retry')}
+            </Button>
+          }
+        >
+          {loadError}
+        </Alert>
+      )}
 
       {!selectedLang && (
         <Card data-testid='original-edition-panel'>
@@ -437,9 +484,7 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
             )}
 
             {edition?.isSourceOutdated && (
-              <p className='rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900'>
-                {t('translationEdition.sourceOutdated')}
-              </p>
+              <Alert tone='warning'>{t('translationEdition.sourceOutdated')}</Alert>
             )}
             {edition && (step === 'Approved' || step === 'Published') && (
               <div className='flex flex-wrap items-center gap-2' data-testid='edition-handover'>
@@ -447,9 +492,9 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
               </div>
             )}
             {step === 'Draft' && edition?.lastReviewComment && (
-              <p className='rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-900'>
+              <Alert tone='danger'>
                 {t('translationEdition.lastReview', { comment: edition.lastReviewComment })}
-              </p>
+              </Alert>
             )}
 
             {/* Tầng 3: Chia trang cho người dịch */}
@@ -506,6 +551,19 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
         >
           <div className='space-y-3 text-xs text-studio-ink-muted'>
             {step === 'notOpened' && <p>{t('translationEdition.openHint')}</p>}
+            {membersError && (
+              <Alert
+                tone='danger'
+                title={t('translationEdition.membersLoadError')}
+                action={
+                  <Button size='sm' variant='secondary' onClick={() => void loadMembers()}>
+                    {t('common.actions.retry')}
+                  </Button>
+                }
+              >
+                {membersError}
+              </Alert>
+            )}
             <label className='block font-semibold' htmlFor='edition-assignee'>
               {t('translationEdition.assigneeLabel')}
             </label>
@@ -538,37 +596,29 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
       )}
 
       {reopenOpen && selectedLang && (
-        <Modal
+        <ConfirmDialog
+          key={reopenAttempt}
           isOpen
-          onClose={() => setReopenOpen(false)}
+          variant='danger'
           title={t('translationEdition.reopenTitle', { lang: langName(selectedLang) })}
+          description={t('translationEdition.reopenDesc')}
+          confirmLabel={t('translationEdition.reopenBtn')}
+          cancelLabel={t('translationEdition.cancel')}
           closeLabel={t('translationEdition.cancel')}
-          footer={
-            <div className='flex justify-end gap-2'>
-              <Button variant='ghost' size='sm' onClick={() => setReopenOpen(false)}>
-                {t('translationEdition.cancel')}
-              </Button>
-              <Button
-                variant='danger'
-                size='sm'
-                disabled={!reopenReason.trim() || busy}
-                onClick={() => void submitReopen()}
-                data-testid='edition-reopen-confirm'
-              >
-                {t('translationEdition.reopenBtn')}
-              </Button>
-            </div>
-          }
+          confirmDisabled={!reopenReason.trim() || busy}
+          onConfirm={() => void submitReopen()}
+          onCancel={() => setReopenOpen(false)}
         >
           <textarea
             aria-label={t('translationEdition.reopenReason')}
             placeholder={t('translationEdition.reopenReason')}
+            data-testid='edition-reopen-reason'
             value={reopenReason}
             onChange={(e) => setReopenReason(e.target.value)}
             rows={3}
             className='w-full rounded-lg border border-studio-line-soft p-2 text-sm'
           />
-        </Modal>
+        </ConfirmDialog>
       )}
     </>
   );

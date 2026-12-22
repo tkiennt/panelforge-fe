@@ -24,8 +24,7 @@ import {
   Input,
   PageHeader,
   TableStateRow,
-  ToastPortal,
-} from '@/shared/ui';
+  } from '@/shared/ui';
 import { adminTable, useAdminToast } from '../../components/adminUiStyles';
 import { useLocale } from '../resources/resourceFormat';
 import { BackButton, InfoRow } from '@/shared/ui';
@@ -52,7 +51,7 @@ export const AdminUserDetailView: React.FC<{
 }> = ({ userId, onBack, onOpenStudio, onOpenAudit }) => {
   const { t } = useTranslation();
   const locale = useLocale();
-  const { toast, show: showToast, clear: clearToast } = useAdminToast();
+  const { show: showToast } = useAdminToast();
   const [busyAction, setBusyAction] = useState(false);
   const [refundOpen, setRefundOpen] = useState(false);
   const [refundOrderCode, setRefundOrderCode] = useState('');
@@ -156,7 +155,6 @@ export const AdminUserDetailView: React.FC<{
 
   return (
     <div className='space-y-6'>
-      <ToastPortal className='pf-admin' toast={toast} onClose={clearToast} />
       <BackButton label={t('admin.details.user.back')} onClick={onBack} />
       <PageHeader
         accentRule={false}

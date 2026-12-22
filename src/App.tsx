@@ -786,7 +786,6 @@ function AppContent() {
         status: 'Active',
       },
     ]);
-    showToast('Member Provisioned', `Invited ${newMember.name} as ${newMember.role}.`);
   };
 
   const handleCreateNewProject = (customProject?: MangaProject) => {
@@ -811,7 +810,6 @@ function AppContent() {
       lastUpdated: 'Just now',
     };
     setProjects((prev) => [newProj, ...prev]);
-    showToast('Serialization Created', `Added "${newProj.title}" to Publications Catalog.`);
   };
 
   const handleEnterProject = (proj: MangaProject, targetView: ViewMode | string = 'workspace') => {
@@ -820,7 +818,6 @@ function AppContent() {
     setActiveProjectRoles(currentWorkspaceRole ? [currentWorkspaceRole] : []);
 
     navigate(targetView === 'workspace' ? '/workspace' : `/${targetView}`);
-    showToast('Entered Studio Workspace', `Active workspace: ${proj.title}`);
   };
 
   const handleReturnToHub = () => {
@@ -828,7 +825,6 @@ function AppContent() {
     setViewScope('hub');
     setCurrentView('workspaces');
     navigate('/workspaces');
-    showToast('Returned to Workspaces', 'Back to Workspace Catalog.');
   };
 
   const handleLogout = () => {
@@ -904,20 +900,8 @@ function AppContent() {
     localStorage.setItem('userRole', role);
     localStorage.setItem('pf_has_session', 'true');
 
-    const displayName =
-      authResponse?.user?.fullName ||
-      authResponse?.user?.name ||
-      authResponse?.user?.displayName ||
-      (authResponse?.user?.email
-        ? authResponse.user.email.split('@')[0]
-        : t('navigation.app.defaultUserDisplay'));
-
     if (customRedirect) {
       navigate(customRedirect);
-      showToast(
-        t('navigation.app.loginSuccessTitle'),
-        t('navigation.app.welcomeBack', { name: displayName }),
-      );
       return;
     }
 
@@ -945,11 +929,6 @@ function AppContent() {
           navigate('/workspaces');
         }
       });
-
-    showToast(
-      t('navigation.app.loginSuccessTitle'),
-      t('navigation.app.welcomeBack', { name: displayName }),
-    );
   };
 
   const handleRegisterSuccess = (authResponse: any, customRedirect?: string) => {

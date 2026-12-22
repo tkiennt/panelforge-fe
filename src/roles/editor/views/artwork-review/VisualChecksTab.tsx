@@ -7,7 +7,7 @@ import {
   deviationMatchesPage,
 } from '@/shared/features/script-review/reviewModel';
 import { ReasonForm } from '@/shared/components/ReasonForm';
-import { Badge } from '@/shared/ui';
+import { Alert, Badge, Button } from '@/shared/ui';
 
 export type VisualDecision = 'Confirmed' | 'Rejected' | 'Ignored' | 'NeedsClarification';
 
@@ -79,23 +79,24 @@ export const VisualChecksTab: React.FC<{
       </p>
 
       {triageConflict && (
-        <div
-          role='alert'
+        <Alert
+          tone='warning'
           data-testid='visual-triage-conflict'
-          className='flex items-start justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-900'
+          action={
+            onReload && (
+              <Button
+                size='sm'
+                variant='secondary'
+                data-testid='visual-triage-reload-btn'
+                onClick={onReload}
+              >
+                {t('scriptReview.common.retry')}
+              </Button>
+            )
+          }
         >
-          <span className='min-w-0 flex-1'>{triageConflict}</span>
-          {onReload && (
-            <button
-              type='button'
-              data-testid='visual-triage-reload-btn'
-              onClick={onReload}
-              className='shrink-0 rounded-full border border-amber-400 bg-studio-paper-pure px-2.5 py-0.5 text-xs font-semibold text-amber-900 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-950/60'
-            >
-              {t('scriptReview.common.retry')}
-            </button>
-          )}
-        </div>
+          {triageConflict}
+        </Alert>
       )}
 
       {open.length > 0 && (

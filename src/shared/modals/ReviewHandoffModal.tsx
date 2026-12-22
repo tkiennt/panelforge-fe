@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
-import { Check, Copy, Smartphone, X } from 'lucide-react';
+import { Check, Copy, Smartphone } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { Modal } from '@/shared/ui';
+import { Alert, Button, Modal } from '@/shared/ui';
 
 interface ReviewHandoffModalProps {
   token: string;
@@ -37,51 +37,52 @@ export const ReviewHandoffModal: React.FC<ReviewHandoffModalProps> = ({ token, o
       size='sm'
       onClose={onClose}
       data-testid='review-handoff-modal'
-      className='bg-[#18181B] border-stone-800 text-stone-100 [&>header]:bg-[#18181B] [&>header]:border-stone-800 [&>header]:text-stone-100 [&>header>button]:text-stone-400 [&>header>button:hover]:bg-stone-800 [&>header>button:hover]:text-white'
     >
       <div onClick={(e) => e.stopPropagation()}>
-        <div className='bg-white rounded-xl p-3 w-fit mx-auto'>
+        <div className='mx-auto w-fit rounded-xl border border-studio-line-soft bg-white p-3'>
           <QRCodeSVG value={inviteUrl} size={200} level='M' data-testid='review-handoff-qr' />
         </div>
 
-        <label className='block text-xs font-semibold text-stone-400 mt-4 mb-1'>
+        <label className='mt-4 mb-1 block text-xs font-semibold text-studio-ink-muted'>
           {t('common.modals.reviewHandoff.tokenLabel')}
         </label>
         <div className='flex items-center gap-2'>
-          <code className='flex-1 min-w-0 truncate px-2.5 py-2 rounded-lg bg-stone-900 border border-stone-800 text-xs font-mono text-amber-300'>
+          <code className='min-w-0 flex-1 truncate rounded-lg border border-studio-line-soft bg-studio-paper-warm px-2.5 py-2 font-mono text-xs text-studio-ink'>
             {token}
           </code>
-          <button
-            type='button'
+          <Button
+            size='sm'
+            variant='secondary'
             onClick={() => copy(token, 'token')}
-            className='shrink-0 px-2.5 py-2 rounded-lg bg-stone-800 hover:bg-stone-700 text-xs font-semibold flex items-center gap-1 cursor-pointer'
             data-testid='copy-review-token-btn'
+            leadingIcon={
+              copied === 'token' ? (
+                <Check className='h-3.5 w-3.5 text-emerald-600' />
+              ) : (
+                <Copy className='h-3.5 w-3.5' />
+              )
+            }
           >
-            {copied === 'token' ? (
-              <Check className='w-3.5 h-3.5 text-emerald-400' />
-            ) : (
-              <Copy className='w-3.5 h-3.5' />
-            )}
             {copied === 'token'
               ? t('common.modals.reviewHandoff.copied')
               : t('common.modals.reviewHandoff.copy')}
-          </button>
+          </Button>
         </div>
         <button
           type='button'
           onClick={() => copy(inviteUrl, 'link')}
-          className='mt-2 text-xs text-stone-400 hover:text-white underline underline-offset-2 cursor-pointer'
+          className='mt-2 cursor-pointer text-xs text-studio-ink-muted underline underline-offset-2 hover:text-studio-ink'
         >
           {copied === 'link'
             ? t('common.modals.reviewHandoff.copiedLink')
             : t('common.modals.reviewHandoff.copyFullLink')}
         </button>
 
-        <p className='mt-4 text-xs leading-relaxed text-stone-300 bg-stone-900/80 border border-stone-800 rounded-lg p-3'>
+        <Alert tone='info' icon={<Smartphone className='size-4' />} className='mt-4'>
           {t('common.modals.reviewHandoff.mobileHintBefore')}
           <strong>{t('common.modals.reviewHandoff.mobileHintSection')}</strong>
           {t('common.modals.reviewHandoff.mobileHintAfter')}
-        </p>
+        </Alert>
       </div>
     </Modal>
   );
