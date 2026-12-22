@@ -7,7 +7,7 @@ import type {
   StoryArcDto,
   StoryChapterDto,
 } from '@/services/story.service';
-import { Alert, Button, Field, Input, Modal, Textarea } from '@/shared/ui';
+import { Alert, Button, ChoiceInput, Field, Input, Modal, Textarea } from '@/shared/ui';
 import { ChapterSelect } from './ThreadDialog';
 import { sortBeats } from './threadModel';
 
@@ -179,12 +179,11 @@ export function DueThreadsDialog({
                 {actions.map((action) => (
                   <div key={action}>
                     <label className='flex cursor-pointer items-center gap-2 py-1 text-sm text-studio-ink'>
-                      <input
+                      <ChoiceInput
                         type='radio'
                         name={`${formId}-${thread.threadId}`}
                         checked={choice?.action === action}
                         onChange={() => set(thread.threadId, { action, value: '' })}
-                        className='focus-ring size-4 accent-studio-accent'
                       />
                       {t(`features.story.due.${action}`)}
                     </label>

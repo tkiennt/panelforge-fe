@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils';
 import type { StoryChapterDto } from '@/services/story.service';
 import { ChapterRows } from './ChapterRows';
 import type { StoryEdit } from './StoryDialog';
+import { Pressable } from '@/shared/ui';
 
 interface Props {
   chapters: StoryChapterDto[];
@@ -27,13 +28,12 @@ export function ChapterChips({ chapters, ...actions }: Props) {
           const frozen = chapter.scriptStatus === 'Frozen';
           return (
             <li key={chapter.id}>
-              <button
-                type='button'
+              <Pressable
                 aria-expanded={openId === chapter.id}
                 title={chapter.title ?? undefined}
                 onClick={() => setOpenId(openId === chapter.id ? null : chapter.id)}
                 className={cn(
-                  'focus-ring inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-2 py-1 font-mono text-xs text-studio-ink hover:border-studio-line-control',
+                  'inline-flex items-center gap-1.5 rounded-md border px-2 py-1 font-mono text-xs text-studio-ink hover:border-studio-line-control',
                   openId === chapter.id
                     ? 'border-studio-accent bg-studio-accent-soft'
                     : 'border-studio-line bg-studio-zone',
@@ -42,7 +42,7 @@ export function ChapterChips({ chapters, ...actions }: Props) {
                 {frozen && <Snowflake className='size-3' aria-hidden='true' />}
                 {t('features.story.chapter', { number: chapter.chapterNumber })}
                 {frozen && <span className='sr-only'>{t('common.status.scriptFrozen')}</span>}
-              </button>
+              </Pressable>
             </li>
           );
         })}

@@ -133,7 +133,7 @@ export function ScreenplayBody({
       {isReviewRole && pushedVersion ? (
         <main className='min-h-0 min-w-0 flex-1 overflow-y-auto'>
           <div className='mx-auto mt-4 max-w-[740px]'>
-            <div className='rounded-lg border border-[var(--studio-status-warning-line)] bg-[var(--studio-status-warning-soft)] px-4 py-2'>
+            <div className='rounded-lg border border-studio-warning-line bg-studio-warning-soft px-4 py-2'>
               <p className='text-xs leading-normal text-studio-warning'>
                 {scriptStatus === 'Draft'
                   ? tReview('scriptReview.lifecycle.draftNotice')

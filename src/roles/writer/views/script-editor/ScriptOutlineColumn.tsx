@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ChevronDown, ChevronRight, MessageSquare, Plus } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
-import { Button } from '@/shared/ui';
+import { Button, Pressable } from '@/shared/ui';
 import type { ScriptCommentDto } from '@/services/chapter.service';
 import type { ScriptOutlinePage } from '../../components/script/flow/scriptOutline';
 
@@ -57,16 +57,15 @@ export function ScriptOutlineColumn({
         <h2 className='text-xs font-semibold uppercase tracking-wide text-studio-ink-muted'>
           {t('scriptStudio.pageJump.title')}
         </h2>
-        <button
-          type='button'
+        <Pressable
           aria-pressed={onlyCommented}
           aria-label={t('scriptStudio.pageJump.onlyCommented')}
           title={t('scriptStudio.pageJump.onlyCommented')}
           onClick={() => setOnlyCommented((v) => !v)}
-          className='focus-ring grid size-7 cursor-pointer place-items-center rounded-md text-studio-ink-subtle hover:bg-studio-hover aria-pressed:bg-studio-accent-soft aria-pressed:text-studio-accent-text'
+          className='grid size-7 place-items-center rounded-md text-studio-ink-subtle hover:bg-studio-hover aria-pressed:bg-studio-accent-soft aria-pressed:text-studio-accent-text'
         >
           <MessageSquare className='size-4' aria-hidden='true' />
-        </button>
+        </Pressable>
       </div>
       <ul className='min-h-0 flex-1 overflow-y-auto px-3 pb-3'>
         {rows.map((page) => {
@@ -76,8 +75,7 @@ export function ScriptOutlineColumn({
           return (
             <li key={page.number}>
               <div className='flex items-center gap-1 py-0.5'>
-                <button
-                  type='button'
+                <Pressable
                   aria-expanded={isOpen}
                   aria-label={t('scriptStudio.pageJump.toggle', { number: page.number })}
                   onClick={() =>
@@ -87,14 +85,13 @@ export function ScriptOutlineColumn({
                       return next;
                     })
                   }
-                  className='focus-ring grid size-7 shrink-0 cursor-pointer place-items-center rounded text-studio-ink-muted hover:bg-studio-hover'
+                  className='grid size-7 shrink-0 place-items-center rounded text-studio-ink-muted hover:bg-studio-hover'
                 >
                   <Chevron className='size-4' aria-hidden='true' />
-                </button>
-                <button
-                  type='button'
+                </Pressable>
+                <Pressable
                   onClick={() => onSelect({ pageNumber: page.number, panelNumber: null })}
-                  className='focus-ring flex min-w-0 flex-1 cursor-pointer items-center gap-1 rounded px-1 py-1 text-left text-xs font-semibold text-studio-ink hover:bg-studio-hover'
+                  className='flex min-w-0 flex-1 items-center gap-1 rounded px-1 py-1 text-left text-xs font-semibold text-studio-ink hover:bg-studio-hover'
                 >
                   <span className='truncate'>
                     {name} · {t('scriptStudio.pageJump.panels', { count: page.panels })}
@@ -104,7 +101,7 @@ export function ScriptOutlineColumn({
                       {t('scriptStudio.pageJump.comments', { count: page.comments })}
                     </span>
                   )}
-                </button>
+                </Pressable>
               </div>
               {isOpen && page.panels > 0 && (
                 <ul className='space-y-0.5 pl-6'>
@@ -113,20 +110,19 @@ export function ScriptOutlineColumn({
                       active?.pageNumber === page.number && active.panelNumber === panel;
                     return (
                       <li key={panel}>
-                        <button
-                          type='button'
+                        <Pressable
                           aria-current={isActive || undefined}
                           aria-label={`${name}, ${t('scriptStudio.pageJump.panel', { number: panel })}`}
                           onClick={() => onSelect({ pageNumber: page.number, panelNumber: panel })}
                           className={cn(
-                            'focus-ring w-full cursor-pointer rounded-md border-l-2 px-2 py-1.5 text-left text-sm',
+                            'w-full rounded-md border-l-2 px-2 py-1.5 text-left text-sm',
                             isActive
                               ? 'border-studio-accent bg-studio-accent-soft font-semibold text-studio-accent-text'
                               : 'border-transparent text-studio-ink-muted hover:bg-studio-hover',
                           )}
                         >
                           {t('scriptStudio.pageJump.panel', { number: panel })}
-                        </button>
+                        </Pressable>
                       </li>
                     );
                   })}

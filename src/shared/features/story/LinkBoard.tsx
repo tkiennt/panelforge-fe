@@ -9,7 +9,7 @@ import {
   type BeatKind,
   type StoryLinkGraph,
 } from '@/services/story.service';
-import { Alert, Button, Card, CountChip, LinkConnectors, LinkNode } from '@/shared/ui';
+import { Alert, Button, Card, CountChip, LinkConnectors, LinkNode, Pressable } from '@/shared/ui';
 
 const categoryKey: Record<string, string> = {
   Character: 'bible.categories.character',
@@ -170,14 +170,13 @@ export function LinkBoard({ seriesId }: { seriesId: string }) {
       <ul className='space-y-1.5'>
         {items.map((link) => (
           <li key={link.id + link.text}>
-            <button
-              type='button'
+            <Pressable
               onClick={() => setSelected(link.id)}
-              className='focus-ring flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg bg-studio-zone px-3 py-2 text-left text-sm text-studio-ink hover:bg-studio-hover'
+              className='flex w-full items-center justify-between gap-2 rounded-lg bg-studio-zone px-3 py-2 text-left text-sm text-studio-ink hover:bg-studio-hover'
             >
               {link.text}
               <ChevronRight className='size-4 shrink-0 text-studio-ink-muted' aria-hidden='true' />
-            </button>
+            </Pressable>
           </li>
         ))}
       </ul>

@@ -20,6 +20,7 @@ import {
   MilestoneChip,
   MilestoneLegend,
   Modal,
+  Pressable,
   Select,
 } from '@/shared/ui';
 
@@ -221,13 +222,12 @@ export function ChapterStoryboardBoard({
                     ];
                     return (
                       <li key={id}>
-                        <button
-                          type='button'
+                        <Pressable
                           aria-pressed={isSelected}
                           data-match={matches(panel)}
                           onClick={() => setSelected(isSelected ? null : id)}
                           className={cn(
-                            'focus-ring flex h-full w-full cursor-pointer flex-col gap-2 rounded-xl border p-3 text-left transition-colors',
+                            'flex h-full w-full flex-col gap-2 rounded-xl border p-3 text-left transition-colors',
                             matches(panel)
                               ? 'bg-studio-raised text-studio-ink'
                               : 'bg-studio-zone text-studio-ink-muted',
@@ -271,7 +271,7 @@ export function ChapterStoryboardBoard({
                           {kinds.length > 0 && (
                             <span className='flex gap-1'>{kinds.map(chip)}</span>
                           )}
-                        </button>
+                        </Pressable>
                       </li>
                     );
                   })}

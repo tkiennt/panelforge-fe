@@ -16,7 +16,15 @@ import { ScriptVersionDiff } from '@/shared/features/script-versions/ScriptVersi
 import type { VersionCommentKind } from '@/shared/features/script-review/versionCommentFilter';
 import { EMPTY_BASE, WORKING_COPY } from '@/shared/features/script-versions/versionDiff';
 import { cn } from '@/lib/utils';
-import { Badge, Button, IconButton, Spinner, useClientPagination } from '@/shared/ui';
+import {
+  Badge,
+  Button,
+  ChoiceInput,
+  IconButton,
+  Pressable,
+  Spinner,
+  useClientPagination,
+} from '@/shared/ui';
 
 const VERSION_CHUNK = 20;
 
@@ -186,14 +194,13 @@ export const ScriptVersionsDrawer: React.FC<ScriptVersionsDrawerProps> = ({
 
       {selection ? (
         <div className='flex min-h-0 flex-1 flex-col'>
-          <button
-            type='button'
+          <Pressable
             onClick={() => setSelection(null)}
             className='flex items-center gap-1.5 border-b border-studio-line-soft px-3 py-2 text-xs font-semibold text-studio-ink-muted hover:bg-studio-paper-warm'
           >
             <ArrowLeft className='h-3.5 w-3.5' />
             {t('scriptStudio.versions.back')}
-          </button>
+          </Pressable>
           <ScriptVersionDiff
             key={`${selection.from}>${selection.to}:${String(refreshKey ?? '')}`}
             chapterId={chapterId}
@@ -223,12 +230,11 @@ export const ScriptVersionsDrawer: React.FC<ScriptVersionsDrawerProps> = ({
                   </div>
                 </div>
                 {restoreIsConflict && (
-                  <button
-                    type='button'
+                  <Pressable
                     data-testid='script-versions-reload-btn'
                     disabled={reloading}
                     onClick={() => void handleReloadAfterConflict()}
-                    className='inline-flex cursor-pointer items-center gap-1 rounded-md border border-rose-300 bg-studio-paper-pure px-2.5 py-1 text-xs font-semibold text-rose-800 hover:bg-rose-100 disabled:opacity-50'
+                    className='inline-flex items-center gap-1 rounded-md border border-rose-300 bg-studio-paper-pure px-2.5 py-1 text-xs font-semibold text-rose-800 hover:bg-rose-100'
                   >
                     {reloading ? (
                       <Spinner size='xs' tone='current' label={t('common.loading')} />
@@ -236,7 +242,7 @@ export const ScriptVersionsDrawer: React.FC<ScriptVersionsDrawerProps> = ({
                       <RefreshCw className='h-3 w-3' />
                     )}
                     <span>{t('scriptStudio.versions.reloadBtn')}</span>
-                  </button>
+                  </Pressable>
                 )}
               </div>
             )}
@@ -286,7 +292,7 @@ export const ScriptVersionsDrawer: React.FC<ScriptVersionsDrawerProps> = ({
                       key={v.id}
                       className={cn('flex gap-2 px-4 py-3', isPicked && 'bg-studio-accent-soft/50')}
                     >
-                      <input
+                      <ChoiceInput
                         type='checkbox'
                         checked={isPicked}
                         aria-label={t('scriptStudio.versions.pick', { n: v.versionNumber })}
@@ -298,21 +304,20 @@ export const ScriptVersionsDrawer: React.FC<ScriptVersionsDrawerProps> = ({
                               : [...prev, v.id].slice(-2),
                           )
                         }
-                        className='focus-ring mt-0.5 size-4 shrink-0 cursor-pointer accent-studio-accent'
+                        className='mt-0.5'
                       />
                       <div className='min-w-0 flex-1'>
                         <div className='flex items-start justify-between gap-2'>
                           <div className='flex min-w-0 flex-wrap items-center gap-1.5'>
-                            <button
-                              type='button'
+                            <Pressable
                               title={t('scriptStudio.versions.viewChanges')}
                               onClick={() =>
                                 setSelection({ from: parent?.id ?? EMPTY_BASE, to: v.id })
                               }
-                              className='focus-ring cursor-pointer rounded text-sm font-bold text-studio-ink hover:underline'
+                              className='rounded text-sm font-bold text-studio-ink hover:underline'
                             >
                               v{v.versionNumber}
-                            </button>
+                            </Pressable>
                             {status && (
                               <Badge tone={status.tone} size='sm'>
                                 {status.label}
@@ -356,44 +361,41 @@ export const ScriptVersionsDrawer: React.FC<ScriptVersionsDrawerProps> = ({
                               (!!v.openCommentCount || !!v.resolvedCommentCount) && (
                                 <p className='mt-1 flex flex-wrap gap-x-3'>
                                   {!!v.openCommentCount && (
-                                    <button
-                                      type='button'
+                                    <Pressable
                                       data-testid={`version-open-comments-${v.id}`}
-                                      className='focus-ring cursor-pointer rounded font-semibold text-studio-warning hover:underline'
+                                      className='rounded font-semibold text-studio-warning hover:underline'
                                       onClick={() => onShowComments(v, 'open')}
                                     >
                                       {t('scriptStudio.versions.openComments', {
                                         n: v.openCommentCount,
                                       })}
-                                    </button>
+                                    </Pressable>
                                   )}
                                   {!!v.resolvedCommentCount && (
-                                    <button
-                                      type='button'
+                                    <Pressable
                                       data-testid={`version-resolved-comments-${v.id}`}
-                                      className='focus-ring cursor-pointer rounded font-semibold hover:underline'
+                                      className='rounded font-semibold hover:underline'
                                       onClick={() => onShowComments(v, 'resolved')}
                                     >
                                       {t('scriptStudio.versions.resolvedComments', {
                                         n: v.resolvedCommentCount,
                                       })}
-                                    </button>
+                                    </Pressable>
                                   )}
                                 </p>
                               )}
                           </div>
                           {!isHead && canRestore && (
-                            <button
-                              type='button'
+                            <Pressable
                               data-testid={`restore-script-version-${v.id}`}
                               disabled={!!restoringId}
                               onClick={() => void handleRestoreVersion(v)}
-                              className='focus-ring shrink-0 cursor-pointer rounded text-xs font-semibold text-studio-accent-text hover:underline disabled:cursor-not-allowed disabled:opacity-50'
+                              className='shrink-0 rounded text-xs font-semibold text-studio-accent-text hover:underline'
                             >
                               {isRestoring
                                 ? t('scriptStudio.versions.restoring')
                                 : t('scriptStudio.versions.restoreBtn')}
-                            </button>
+                            </Pressable>
                           )}
                         </div>
                       </div>

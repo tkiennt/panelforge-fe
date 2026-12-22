@@ -18,7 +18,7 @@ import { renderQuotedHighlight } from '@/shared/features/script-review/renderQuo
 import type { ChapterCastDto } from '@/services/chapterCast.service';
 import type { BibleEntryDto } from '@/services/bible.service';
 import { getCharacterStatusTone, BIBLE_STATUS_STYLES } from '@/shared/lib/bibleColoring';
-import { Badge, Button, EmptyState } from '@/shared/ui';
+import { Badge, Button, EmptyState, Pressable } from '@/shared/ui';
 
 type RowWithLegacySpeaker = ScriptVersionRow & { character?: string | null };
 
@@ -156,7 +156,7 @@ const SPEAKER_COLOR: Record<string, string> = {
 // Một màu = một nghĩa: vàng = có góp ý, cam = phát hiện nhất quán.
 const markerClass = (m: LineMarks | undefined) => {
   if (!m) return 'border-transparent';
-  if (m.comments > 0) return 'border-[var(--studio-status-warning-line)]';
+  if (m.comments > 0) return 'border-studio-warning-line';
   if (m.findings.some((f) => isAiFinding(f.ruleCode))) return 'border-studio-line-control';
   if (m.findings.length > 0) return 'border-studio-accent-border';
   return 'border-transparent';
@@ -295,21 +295,20 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
           </div>
           <div className='flex max-w-full gap-1 overflow-x-auto p-0.5'>
             {pages.map((n) => (
-              <button
+              <Pressable
                 key={n}
-                type='button'
                 aria-label={t('production.scriptTab.pageHeading', { page: n })}
                 aria-current={n === page ? 'page' : undefined}
                 onClick={() => setPickedPage(n)}
                 className={cn(
-                  'focus-ring min-w-8 shrink-0 cursor-pointer rounded-full border px-2 py-1 font-mono text-xs',
+                  'min-w-8 shrink-0 rounded-full border px-2 py-1 font-mono text-xs',
                   n === page
                     ? 'border-studio-accent-border bg-studio-accent-soft font-bold text-studio-accent-text'
                     : 'border-studio-line bg-studio-raised text-studio-ink-muted hover:bg-studio-hover',
                 )}
               >
                 {t('scriptReview.manuscript.pageShort', { page: n })}
-              </button>
+              </Pressable>
             ))}
           </div>
         </nav>
@@ -406,8 +405,7 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
                         className={cn(
                           'group flex items-start gap-3 rounded-md border border-l-2 border-transparent px-2 py-1.5',
                           markerClass(m),
-                          isActive &&
-                            'border-[var(--studio-status-warning-line)] bg-[var(--studio-status-warning-soft)]',
+                          isActive && 'border-studio-warning-line bg-studio-warning-soft',
                         )}
                       >
                         <div className='min-w-0 flex-1'>

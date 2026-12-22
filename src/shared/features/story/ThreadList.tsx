@@ -7,7 +7,7 @@ import {
   type StoryChapterDto,
   type ThreadStatus,
 } from '@/services/story.service';
-import { Badge, Button, MilestoneChip, SectionHeader, SegTabs } from '@/shared/ui';
+import { Badge, Button, MilestoneChip, Pressable, SectionHeader, SegTabs } from '@/shared/ui';
 import type { ThreadEdit } from './ThreadDialog';
 import { isOverdue, sortBeats } from './threadModel';
 
@@ -75,11 +75,10 @@ export function ThreadList({
           ];
           return (
             <li key={thread.id}>
-              <button
-                type='button'
+              <Pressable
                 aria-haspopup='dialog'
                 onClick={() => onOpen(thread)}
-                className='focus-ring w-full cursor-pointer space-y-1.5 rounded-xl border border-studio-line bg-studio-raised p-3 text-left transition-colors hover:border-studio-line-control'
+                className='w-full space-y-1.5 rounded-xl border border-studio-line bg-studio-raised p-3 text-left transition-colors hover:border-studio-line-control'
               >
                 <span className='flex min-h-5 items-center justify-between gap-2'>
                   <span className='text-xs text-studio-ink-muted'>
@@ -109,7 +108,7 @@ export function ThreadList({
                     })}
                   </span>
                 )}
-              </button>
+              </Pressable>
             </li>
           );
         })}

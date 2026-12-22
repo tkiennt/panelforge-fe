@@ -17,6 +17,7 @@ import {
   CountChip,
   Field,
   Modal,
+  Pressable,
   Spinner,
   Textarea,
 } from '@/shared/ui';
@@ -73,21 +74,20 @@ const SampleReaderDialog: React.FC<{
           className='min-h-0 space-y-1 overflow-y-auto border-r border-studio-line p-1 pr-4'
         >
           {samples.map((s, i) => (
-            <button
+            <Pressable
               key={s.chapterId}
-              type='button'
               aria-current={i === index ? 'true' : undefined}
               onClick={() => setIndex(i)}
               data-testid={`collaboration-sample-${s.chapterNumber}`}
               className={cn(
-                'focus-ring w-full cursor-pointer rounded-lg px-3 py-2 text-left text-sm font-medium',
+                'w-full rounded-lg px-3 py-2 text-left text-sm font-medium',
                 i === index
                   ? 'bg-studio-accent-soft text-studio-accent-text'
                   : 'text-studio-ink-muted hover:bg-studio-hover',
               )}
             >
               {label(s)}
-            </button>
+            </Pressable>
           ))}
         </nav>
         <div className='flex min-h-0 flex-col'>

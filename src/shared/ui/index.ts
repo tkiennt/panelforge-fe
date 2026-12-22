@@ -11,6 +11,7 @@ export * from './Field';
 export * from './Layout';
 export * from './LinkGraph';
 export * from './LockedButton';
+export * from './Pressable';
 export * from './MilestoneChip';
 export * from './hooks';
 export * from './MemberSelect';

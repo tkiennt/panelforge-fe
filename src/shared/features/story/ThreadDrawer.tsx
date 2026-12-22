@@ -10,6 +10,7 @@ import {
   IconButton,
   MilestoneChip,
   MilestoneLegend,
+  Pressable,
   type SurfaceTone,
 } from '@/shared/ui';
 import type { ThreadEdit } from './ThreadDialog';
@@ -172,15 +173,14 @@ export function ThreadDrawer({
                 >
                   <span>{entry.name}</span>
                   {canEdit && (
-                    <button
-                      type='button'
+                    <Pressable
                       disabled={busy}
                       aria-label={t('features.story.threads.unlink', { name: entry.name })}
                       onClick={() => onUnlink(entry.bibleEntryId)}
-                      className='focus-ring -mr-1 cursor-pointer rounded-full p-0.5 text-studio-ink-muted hover:text-studio-ink'
+                      className='-mr-1 rounded-full p-0.5 text-studio-ink-muted hover:text-studio-ink'
                     >
                       <X className='size-3.5' aria-hidden='true' />
-                    </button>
+                    </Pressable>
                   )}
                 </li>
               ))}
