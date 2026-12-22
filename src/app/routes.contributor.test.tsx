@@ -403,6 +403,6 @@ describe('spec V3 §13 — Writer không có tầng Studio', () => {
     withChapter.unmount();
     renderAs('WRITER', `${S}/production`);
     expect(await screen.findByTestId('contributor-series-overview')).toBeInTheDocument();
-    expect(visited.at(-1)).toBe(`${S}/overview`);
+    await waitFor(() => expect(visited.at(-1)).toBe(`${S}/overview`));
   });
 });
