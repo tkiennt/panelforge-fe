@@ -23,7 +23,6 @@ export function useScriptHeader(
     lang,
     workspaceId,
     seriesId,
-    returnTab,
     isReviewRole,
     chapters,
     currentChapter,
@@ -125,17 +124,19 @@ export function useScriptHeader(
   useEffect(() => {
     if (!focusHeader?.isInsideFocusLayout || !currentChapter) return;
     const chapterPath =
-      workspaceId && seriesId && (isWriterRole || isReviewRole)
+      workspaceId && seriesId && isReviewRole
         ? buildChapterProductionUrl(workspaceId, seriesId, {
             chapterId: currentChapter.id,
-            tab: isReviewRole ? 'script' : returnTab,
+            tab: 'script',
           })
         : undefined;
     focusHeader.setHeaderConfig({
       seriesTitle: seriesDetail?.title,
       seriesPath:
         chapterPath ??
-        (workspaceId && seriesId ? buildSeriesPath(workspaceId, seriesId, 'script') : undefined),
+        (workspaceId && seriesId
+          ? buildSeriesPath(workspaceId, seriesId, isWriterRole ? 'overview' : 'script')
+          : undefined),
       chapterPath,
       chapters: headerChapters,
       currentChapterId: currentChapter.id,
@@ -169,7 +170,6 @@ export function useScriptHeader(
   }, [
     focusHeader,
     currentChapter,
-    returnTab,
     seriesDetail?.title,
     workspaceId,
     seriesId,

@@ -227,6 +227,10 @@ describe('FocusWorkspaceLayout Component', () => {
 
     // Series link
     expect(screen.getByTestId('focus-series-link')).toHaveTextContent('Shibuya Overdrive');
+    expect(screen.getByTestId('focus-series-link')).toHaveAttribute(
+      'href',
+      '/workspaces/ws-1/series/ser-1/overview',
+    );
 
     // Chapter breadcrumb has (Kịch bản) suffix
     const chapterBreadcrumb = screen.getByTestId('focus-chapter-breadcrumb');

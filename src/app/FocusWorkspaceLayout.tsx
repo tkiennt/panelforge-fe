@@ -50,6 +50,7 @@ import { workStageLabel } from '@/shared/lib/workDisplay';
 import {
   buildChapterProductionUrl,
   buildEditorReviewQueueUrl,
+  buildSeriesPath,
   LETTERER_DESK_ROUTE,
 } from './routePaths';
 import {
@@ -143,15 +144,17 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
       !pathname.includes('/artist'));
 
   const normalizedRole = String(userRole ?? '').toUpperCase();
-  const isAuthoringDesk =
-    (normalizedRole === 'WRITER' && isWriterScriptEditor) ||
-    (normalizedRole === 'ARTIST' && pathname.includes('/artist'));
+  // Writer soạn xong luôn về Tổng quan series, không qua khung Sản xuất chương (spec V3 §13).
+  const isWriterDesk = normalizedRole === 'WRITER' && isWriterScriptEditor;
+  const isAuthoringDesk = normalizedRole === 'ARTIST' && pathname.includes('/artist');
   const resolvedSeriesPath =
     headerConfig?.seriesPath ||
     (workspaceId && seriesId
-      ? isAuthoringDesk
-        ? buildChapterProductionUrl(workspaceId, seriesId, { chapterId: chapterId ?? undefined })
-        : getRoleDefaultPath(userRole || 'ARTIST', workspaceId, seriesId)
+      ? isWriterDesk
+        ? buildSeriesPath(workspaceId, seriesId, 'overview')
+        : isAuthoringDesk
+          ? buildChapterProductionUrl(workspaceId, seriesId, { chapterId: chapterId ?? undefined })
+          : getRoleDefaultPath(userRole || 'ARTIST', workspaceId, seriesId)
       : workspaceId
         ? `/workspaces/${workspaceId}/series`
         : '/workspaces');
@@ -170,11 +173,11 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
 
   const resolvedChapterPath =
     headerConfig?.chapterPath ||
-    (workspaceId && seriesId && activeChapterId
+    (!isWriterDesk && workspaceId && seriesId && activeChapterId
       ? buildChapterProductionUrl(workspaceId, seriesId, { chapterId: activeChapterId })
       : resolvedSeriesPath);
   // Plan 17 §4.3: bàn làm việc quay về khung chương ("‹ Ch.N"); chưa biết số chương thì về series.
-  const backChapterNumber = activeChapter?.chapterNumber ?? null;
+  const backChapterNumber = isWriterDesk ? null : (activeChapter?.chapterNumber ?? null);
 
   const stages = headerConfig?.stages ?? [];
   const currentStageIndex = headerConfig?.currentStageIndex ?? 0;
@@ -929,6 +932,7 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
             activeSeries={effectiveActiveSeries as any}
             workspaceId={workspaceId}
             seriesId={seriesId}
+            backToWriter={effectiveRole === 'WRITER'}
             navSections={navSections}
             handleNavClick={handleNavClick}
             renderBadge={renderBadge}

@@ -1618,9 +1618,9 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
         /Đang viết.*27\/12/,
       );
       expect(screen.getByTestId('test-header-script-title')).not.toHaveTextContent('(Kịch bản)');
-      // CTR-05: nút quay về của bàn viết đưa về đúng chương, tab Việc của tôi của khung chương.
+      // Spec V3 §13: Writer luôn quay lại Tổng quan series.
       expect(screen.getByTestId('test-header-series-path')).toHaveTextContent(
-        '/workspaces/ws-1/series/se-1/production?chapter=chap-1&tab=work',
+        '/workspaces/ws-1/series/se-1/overview',
       );
       expect(screen.queryByRole('button', { name: 'Rút về bản thảo' })).not.toBeInTheDocument();
       await user.click(submitBtn);

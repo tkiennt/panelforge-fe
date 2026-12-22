@@ -181,14 +181,12 @@ export const buildScriptEditorUrl = (
   params?: {
     chapterId?: string;
     assignmentId?: string;
-    from?: 'grid' | 'script';
     tab?: string;
   },
 ): string => {
   const query = new URLSearchParams();
   if (params?.chapterId) query.set('chapterId', params.chapterId);
   if (params?.assignmentId) query.set('assignmentId', params.assignmentId);
-  if (params?.from) query.set('from', params.from);
   if (params?.tab) query.set('tab', params.tab);
   return withQuery(buildSeriesPath(workspaceId, seriesId, 'script/editor'), query);
 };
