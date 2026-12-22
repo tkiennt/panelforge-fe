@@ -1157,7 +1157,7 @@
       "checkVersion": "Submitted v{version} is the latest version",
       "checkBible": "Bible {locked}/{total} Canon locked",
       "checkPages": "{count} pages",
-      "notesTitle": "Please note",
+      "notesTitle": "Notes",
       "viewComments": "View comments",
       "openCrew": "Open crew",
       "lockedReason": "Enter a reason to continue",
