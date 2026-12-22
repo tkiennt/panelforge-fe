@@ -8,16 +8,23 @@ import { SERIES_QUERY_KEYS } from '@/hooks/queries/useSeries';
 import { seriesService, type MySeriesDto } from '@/services/series.service';
 import {
   seriesCollaborationService,
-  type SeriesCollaborationDto,
+  type SeriesCollaborationStatus,
 } from '@/services/seriesCollaboration.service';
 import { MY_COLLABORATIONS_KEY } from '@/shared/features/series-collaboration/ProposeCollaborationDialog';
 import { useToast } from '@/shared/context/ToastContext';
 import { CreatePersonalSeriesModal } from '@/shared/views/studio-overview/CreatePersonalSeriesModal';
 import { Badge, Button, ButtonLink, SearchInput, type SurfaceTone } from '@/shared/ui';
-import { BlockError } from './BlockError';
+import { BlockError } from '@/shared/features/my-todos/BlockError';
 import { buildOwnSeries, buildStudioSeries } from './writerSeries';
 
 const INITIAL_ROWS = 4;
+
+const STATUS_TONE: Record<SeriesCollaborationStatus, SurfaceTone> = {
+  Pending: 'warning',
+  Active: 'success',
+  Declined: 'danger',
+  Withdrawn: 'neutral',
+};
 
 interface Row {
   id: string;
@@ -69,14 +76,14 @@ const SeriesGroup: React.FC<{
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           onClear={() => setSearch('')}
-          clearLabel={t('workspace.myWorkHub.series.clearSearch')}
-          placeholder={t('workspace.myWorkHub.series.search')}
-          aria-label={t('workspace.myWorkHub.series.searchIn', { group: title })}
+          clearLabel={t('workspace.writerDashboard.clearSearch')}
+          placeholder={t('workspace.writerDashboard.search')}
+          aria-label={t('workspace.writerDashboard.searchIn', { group: title })}
         />
       )}
       {loading ? (
         <p role='status' className='py-3 text-sm text-studio-ink-muted'>
-          {t('workspace.myWorkHub.series.loading')}
+          {t('workspace.writerDashboard.loading')}
         </p>
       ) : error ? (
         <BlockError testId={`${testId}-error`} message={error} onRetry={onRetry} />
@@ -86,7 +93,7 @@ const SeriesGroup: React.FC<{
         <>
           {shown.length === 0 && (
             <p role='status' className='py-3 text-sm text-studio-ink-muted'>
-              {t('workspace.myWorkHub.series.noMatch')}
+              {t('workspace.writerDashboard.noMatch')}
             </p>
           )}
           <ul>
@@ -135,8 +142,8 @@ const SeriesGroup: React.FC<{
               onClick={() => setExpanded((value) => !value)}
             >
               {expanded
-                ? t('workspace.myWorkHub.series.collapse')
-                : t('workspace.myWorkHub.series.showAll', { count: rows.length })}
+                ? t('workspace.writerDashboard.collapse')
+                : t('workspace.writerDashboard.showAll', { count: rows.length })}
             </Button>
           )}
         </>
@@ -145,7 +152,7 @@ const SeriesGroup: React.FC<{
   );
 };
 
-/** Series của Writer trên Tổng quan: series viết riêng và series viết ở Studio, nối thành cặp khi hợp tác. */
+/** Series của Writer trên dashboard: series viết riêng và series viết ở Studio, nối thành cặp khi hợp tác. */
 export const WriterSeriesSection: React.FC<{
   /** Không gian viết riêng, mỗi người tối đa một; null khi chưa mở. */
   personalWorkspaceId: string | null;
@@ -170,27 +177,22 @@ export const WriterSeriesSection: React.FC<{
   });
   const collaborations = collabQuery.data ?? [];
 
-  const collabBadge = (c: SeriesCollaborationDto): Row['badge'] => {
-    const studio = c.studioName;
-    if (c.status === 'Active')
-      return { tone: 'success', label: t('workspace.myWorkHub.series.active', { studio }) };
-    if (c.status === 'Pending')
-      return { tone: 'warning', label: t('workspace.myWorkHub.series.pending', { studio }) };
-    return { tone: 'danger', label: t('workspace.myWorkHub.series.declined', { studio }) };
-  };
-
   const ownRows = buildOwnSeries(ownQuery.data ?? [], collaborations).map(
     ({ series, collaboration: c }): Row => ({
       id: series.id,
       title: series.title,
       href: buildSeriesOverviewUrl(series.workspaceId, series.id),
-      meta: t('workspace.personal.chapters', { count: series.chaptersCount ?? 0 }),
-      badge: c ? collabBadge(c) : undefined,
+      meta: [t('workspace.personal.chapters', { count: series.chaptersCount ?? 0 }), c?.studioName]
+        .filter(Boolean)
+        .join(' · '),
+      badge: c
+        ? { tone: STATUS_TONE[c.status], label: t(`workspace.collab.status.${c.status}`) }
+        : undefined,
       pair:
         c?.status === 'Active' && c.studioSeriesId
           ? {
               href: buildSeriesOverviewUrl(c.studioWorkspaceId, c.studioSeriesId),
-              label: t('workspace.myWorkHub.series.openStudioCopy'),
+              label: t('workspace.writerDashboard.openStudioCopy'),
             }
           : undefined,
     }),
@@ -205,14 +207,17 @@ export const WriterSeriesSection: React.FC<{
     title: series.title,
     href: buildSeriesOverviewUrl(series.workspaceId, series.seriesId),
     meta: series.workspaceName,
-    badge: origin
-      ? { tone: 'success', label: t('workspace.myWorkHub.series.fromMine') }
-      : { tone: 'neutral', label: t('workspace.myWorkHub.series.assigned') },
+    // Chưa biết đề nghị hợp tác thì chưa kết luận được series do ai giao.
+    badge: !collabQuery.data
+      ? undefined
+      : origin
+        ? { tone: 'success', label: t('workspace.writerDashboard.fromMine') }
+        : { tone: 'neutral', label: t('workspace.writerDashboard.assigned') },
     pair:
       origin && personalWorkspaceId
         ? {
             href: buildSeriesOverviewUrl(personalWorkspaceId, origin.sourceSeriesId),
-            label: t('workspace.myWorkHub.series.openOriginal'),
+            label: t('workspace.writerDashboard.openOriginal'),
           }
         : undefined,
   }));
@@ -222,7 +227,7 @@ export const WriterSeriesSection: React.FC<{
       {collabQuery.isError && (
         <BlockError
           testId='writer-series-collab-error'
-          message={t('workspace.myWorkHub.series.collabError')}
+          message={t('workspace.writerDashboard.collabError')}
           onRetry={() => void collabQuery.refetch()}
         />
       )}
@@ -232,12 +237,14 @@ export const WriterSeriesSection: React.FC<{
           title={t('workspace.personal.seriesTitle')}
           rows={ownRows}
           loading={Boolean(personalWorkspaceId) && ownQuery.isLoading}
-          error={ownQuery.isError ? t('workspace.myWorkHub.series.loadError') : null}
+          error={
+            ownQuery.isError && !ownQuery.data ? t('workspace.writerDashboard.loadError') : null
+          }
           onRetry={() => void ownQuery.refetch()}
           empty={
             personalWorkspaceId
               ? t('workspace.personal.emptyDesc')
-              : t('workspace.myWorkHub.series.noPersonal')
+              : t('workspace.writerDashboard.noPersonal')
           }
           action={
             personalWorkspaceId ? (
@@ -251,19 +258,19 @@ export const WriterSeriesSection: React.FC<{
               </Button>
             ) : (
               <ButtonLink to='/workspaces' variant='secondary' size='sm'>
-                {t('workspace.personal.open')}
+                {t('workspace.personal.create')}
               </ButtonLink>
             )
           }
         />
         <SeriesGroup
           testId='writer-series-studio'
-          title={t('workspace.myWorkHub.series.atStudio')}
+          title={t('workspace.writerDashboard.atStudio')}
           rows={studioRows}
           loading={mySeriesLoading}
-          error={mySeriesError ? t('workspace.myWorkHub.series.loadError') : null}
+          error={mySeriesError ? t('workspace.writerDashboard.loadError') : null}
           onRetry={onRetryMySeries}
-          empty={t('workspace.myWorkHub.series.emptyStudio')}
+          empty={t('workspace.writerDashboard.emptyStudio')}
         />
       </div>
       {creating && personalWorkspaceId && (

@@ -16,6 +16,15 @@ export function useMyWorkspaces() {
   });
 }
 
+/** Mọi workspace của tài khoản, giữ trạng thái lỗi (bản `['workspaces', 'mine']` đổi lỗi thành []). */
+export function useAccountWorkspaces() {
+  return useQuery({
+    queryKey: ['workspaces', 'mine', 'strict'],
+    queryFn: () => workspaceService.fetchMyWorkspaces(),
+    staleTime: 60 * 1000,
+  });
+}
+
 export function useWorkspaceUsage(workspaceId?: string | null, isProducer = true) {
   return useQuery({
     queryKey: WORKSPACE_QUERY_KEYS.usage(workspaceId || ''),

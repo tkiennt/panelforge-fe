@@ -6,7 +6,8 @@ import { seriesService } from '@/services/series.service';
 import { seriesCollaborationService } from '@/services/seriesCollaboration.service';
 import { WriterSeriesSection } from './WriterSeriesSection';
 
-vi.mock('@/services/series.service', () => ({ seriesService: { fetchSeriesList: vi.fn(), createSeries: vi.fn() },
+vi.mock('@/services/series.service', () => ({
+  seriesService: { fetchSeriesList: vi.fn(), createSeries: vi.fn() },
 }));
 vi.mock('@/shared/context/ToastContext', () => ({ useToast: () => ({ success: vi.fn() }) }));
 vi.mock('@/services/seriesCollaboration.service', () => ({
@@ -76,18 +77,16 @@ describe('WriterSeriesSection', () => {
     const mine = within(screen.getByTestId('writer-series-own'));
     const pairLink = await mine.findByRole('link', { name: 'Mở bản ở Studio' });
     expect(pairLink.getAttribute('href')).toContain('/workspaces/w1/series/copy');
-    expect(mine.getByText('Đang hợp tác với Moonlight')).toBeTruthy();
+    expect(mine.getByText('Đang hợp tác')).toBeTruthy();
 
     const studio = within(screen.getByTestId('writer-series-studio'));
     expect(studio.getAllByRole('listitem')).toHaveLength(2);
     const copy = within(studio.getByTestId('writer-series-copy'));
-    expect(copy.getByText('Từ nguyên tác của bạn')).toBeTruthy();
+    expect(copy.getByText('Nguyên tác của bạn')).toBeTruthy();
     expect(copy.getByRole('link', { name: 'Mở nguyên tác' }).getAttribute('href')).toContain(
       '/workspaces/p1/series/src',
     );
-    expect(
-      within(studio.getByTestId('writer-series-given')).getByText('Studio giao bạn viết'),
-    ).toBeTruthy();
+    expect(within(studio.getByTestId('writer-series-given')).getByText('Studio giao')).toBeTruthy();
   });
 
   it('hiện đề nghị đang chờ thay cho lần bị từ chối cũ, bỏ qua đề nghị đã rút', async () => {
@@ -100,8 +99,8 @@ describe('WriterSeriesSection', () => {
     ]);
     renderSection();
 
-    expect(await screen.findByText('Chờ Moonlight trả lời')).toBeTruthy();
-    expect(screen.getAllByText('Moonlight đã từ chối')).toHaveLength(1);
+    expect(await screen.findByText('Chờ trả lời')).toBeTruthy();
+    expect(screen.getAllByText('Bị từ chối')).toHaveLength(1);
     expect(screen.getByTestId('writer-series-c').textContent).toBe('c3 chương');
   });
 
@@ -132,12 +131,22 @@ describe('WriterSeriesSection', () => {
     renderSection();
     await screen.findByText('Tạo Series đầu tiên để bắt đầu viết.');
     vi.mocked(seriesService.fetchSeriesList).mockResolvedValue([own('new', 'Truyện mới')]);
-    fireEvent.click(screen.getByRole('button', { name: 'Tạo Series' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo series' }));
     const dialog = within(screen.getByTestId('create-personal-series-dialog'));
-    fireEvent.change(dialog.getByRole('textbox'), { target: { value: 'Truyện mới' } });
-    fireEvent.click(dialog.getByRole('button', { name: 'Tạo Series' }));
+    fireEvent.change(dialog.getAllByRole('textbox')[0], { target: { value: 'Truyện mới' } });
+    fireEvent.click(dialog.getByRole('button', { name: 'Tạo series' }));
     expect(await screen.findByRole('link', { name: 'Truyện mới' })).toBeTruthy();
-    expect(seriesService.createSeries).toHaveBeenCalledWith('p1', { title: 'Truyện mới' });
+    expect(seriesService.createSeries).toHaveBeenCalledWith(
+      'p1',
+      expect.objectContaining({ title: 'Truyện mới' }),
+    );
+  });
+
+  it('không kết luận series do Studio giao khi chưa tải được đề nghị hợp tác', async () => {
+    vi.mocked(seriesCollaborationService.mine).mockRejectedValue(new Error('x'));
+    renderSection({ mySeries: [atStudio('copy')] });
+    expect(await screen.findByTestId('writer-series-collab-error')).toBeTruthy();
+    expect(screen.queryByText('Studio giao')).toBeNull();
   });
 
   it('chưa có không gian viết riêng thì không gọi danh sách series', () => {

@@ -46,8 +46,8 @@ describe('resolveMemberLanding (plan 17 Q1)', () => {
         { id: 'w2', isOwner: false, currentUserRole: 'WRITER' },
       ],
     ],
-  ])('đưa Writer vào /my-work: %s', (_, workspaces) => {
-    expect(resolveMemberLanding(workspaces)).toBe('/my-work');
+  ])('đưa Writer vào dashboard riêng: %s', (_, workspaces) => {
+    expect(resolveMemberLanding(workspaces)).toBe('/writer');
   });
 
   it('does not treat the owner of a personal writing space as a Producer (COL-01)', () => {
@@ -56,6 +56,6 @@ describe('resolveMemberLanding (plan 17 Q1)', () => {
         { id: 'w1', isOwner: false, currentUserRole: 'Writer' },
         { id: 'p1', isOwner: true, kind: 'Personal', currentUserRole: 'Writer' },
       ]),
-    ).toBe('/my-work');
+    ).toBe('/writer');
   });
 });

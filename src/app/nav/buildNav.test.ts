@@ -283,6 +283,21 @@ describe('buildNav · cấp 1 (account)', () => {
     expect(item(sections, 'myWork')).toMatchObject({ href: '/my-work', isActive: true });
   });
 
+  it('Writer có dashboard riêng; thêm mục mở /my-work khi còn vai sản xuất khác', () => {
+    const only = account({ pathname: '/writer', writer: { withOtherRoles: false } });
+    expect(only[0].items.map((i) => i.href)).toEqual(['/writer', '/notifications']);
+    expect(item(only, 'writerDashboard')?.isActive).toBe(true);
+
+    const multi = account({
+      pathname: '/my-work',
+      writer: { withOtherRoles: true },
+      counts: { writerWork: 2, myWork: 5 },
+    });
+    expect(multi[0].items.map((i) => i.href)).toEqual(['/writer', '/my-work', '/notifications']);
+    expect(item(multi, 'writerDashboard')?.badge).toMatchObject({ count: 2 });
+    expect(item(multi, 'myWork')).toMatchObject({ isActive: true, badge: { count: 5 } });
+  });
+
   it('chưa thuộc studio nào: nhóm STUDIO chỉ còn lối mở studio hoặc xem gói', () => {
     expect(item(account({ canCreateStudio: true }), 'openStudio')?.href).toBe(
       '/workspaces?create=1',

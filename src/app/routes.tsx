@@ -171,6 +171,9 @@ const ChapterProductionView = lazy(() =>
   })),
 );
 
+import { useQuery } from '@tanstack/react-query';
+import { useAccountWorkspaces } from '@/hooks/queries/useWorkspaces';
+import { isWriterWorkspace } from '@/types/workspace';
 import { seriesService } from '@/services/series.service';
 const StudioOverviewView = lazy(() =>
   import('@/shared/views/StudioOverviewView').then((m) => ({ default: m.StudioOverviewView })),
@@ -311,6 +314,27 @@ import { TermsPage } from '@/roles/guest/landing/studio/TermsPage';
 const MyWorkHubView = lazy(() =>
   import('@/shared/views/MyWorkHubView').then((m) => ({ default: m.MyWorkHubView })),
 );
+const WriterDashboardView = lazy(() =>
+  import('@/roles/writer/views/WriterDashboardView').then((m) => ({
+    default: m.WriterDashboardView,
+  })),
+);
+/** `/my-work` xuyên studio. Người chỉ làm Writer có dashboard riêng nên link cũ chuyển sang đó. */
+const AccountMyWork: React.FC = () => {
+  const { search } = useLocation();
+  const workspaces = useAccountWorkspaces();
+  const series = useQuery({
+    queryKey: ['me', 'series', null],
+    queryFn: () => seriesService.getMySeries(),
+    staleTime: 60 * 1000,
+  });
+  if (workspaces.isLoading || series.isLoading) return <RouteFallback />;
+  const onlyWriter =
+    Boolean(workspaces.data?.length && series.data) &&
+    workspaces.data!.every(isWriterWorkspace) &&
+    series.data!.every((s) => s.myRole.toUpperCase() === 'WRITER');
+  return onlyWriter ? <Navigate to={`/writer${search}`} replace /> : <MyWorkHubView />;
+};
 /** "Việc của tôi" mở trong khung studio, lọc sẵn studio đang xem. */
 const StudioMyWork: React.FC = () => {
   const { workspaceId } = useParams();
@@ -947,7 +971,8 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
               }
             />
             {/* UIQ-11q: việc của tôi xuyên mọi Studio */}
-            <Route path='my-work' element={<MyWorkHubView />} />
+            <Route path='my-work' element={<AccountMyWork />} />
+            <Route path='writer' element={<WriterDashboardView />} />
 
             <Route element={<StudioAdminGate {...rp} />}>
               <Route path='workspaces/:workspaceId'>
@@ -1088,34 +1113,38 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                   <Route element={seriesUnavailable ? <Outlet /> : <SeriesHeaderLayout {...rp} />}>
                     <Route
                       path='overview'
-                      element={seriesUnavailable ? <SeriesEntryNotice unavailable /> : (
-                        <ByRole
-                          {...rp}
-                          cases={{
-                            EDITOR: <EditorSeriesOverview workspaceRole='EDITOR' />,
-                            PUBLISHER: <PublisherSeriesDetailView onShowToast={showToast} />,
-                            WRITER: (
-                              <ContributorSeriesOverview
-                                role='WRITER'
-                                currentUserId={currentUserInfo?.id}
-                              />
-                            ),
-                            ARTIST: (
-                              <ContributorSeriesOverview
-                                role='ARTIST'
-                                currentUserId={currentUserInfo?.id}
-                              />
-                            ),
-                            LETTERER: (
-                              <ContributorSeriesOverview
-                                role='LETTERER'
-                                currentUserId={currentUserInfo?.id}
-                              />
-                            ),
-                          }}
-                          fallback={guard(['PRODUCER'], <SeriesOverviewView />)}
-                        />
-                      )}
+                      element={
+                        seriesUnavailable ? (
+                          <SeriesEntryNotice unavailable />
+                        ) : (
+                          <ByRole
+                            {...rp}
+                            cases={{
+                              EDITOR: <EditorSeriesOverview workspaceRole='EDITOR' />,
+                              PUBLISHER: <PublisherSeriesDetailView onShowToast={showToast} />,
+                              WRITER: (
+                                <ContributorSeriesOverview
+                                  role='WRITER'
+                                  currentUserId={currentUserInfo?.id}
+                                />
+                              ),
+                              ARTIST: (
+                                <ContributorSeriesOverview
+                                  role='ARTIST'
+                                  currentUserId={currentUserInfo?.id}
+                                />
+                              ),
+                              LETTERER: (
+                                <ContributorSeriesOverview
+                                  role='LETTERER'
+                                  currentUserId={currentUserInfo?.id}
+                                />
+                              ),
+                            }}
+                            fallback={guard(['PRODUCER'], <SeriesOverviewView />)}
+                          />
+                        )
+                      }
                     />
                     <Route
                       path='script-pool'

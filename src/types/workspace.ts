@@ -52,6 +52,16 @@ export const isWorkspaceProducer = (
   (normalizeWorkspaceRole(ws.currentUserRole) === 'PRODUCER' ||
     (!!ws.isOwner && !isPersonalWorkspace(ws)));
 
+/** Writer ở ít nhất một workspace; chủ không gian viết riêng luôn là Writer (COL-01). */
+export const isWriterSomewhere = (
+  workspaces: ReadonlyArray<{ kind?: string | null; currentUserRole?: unknown }>,
+): boolean => workspaces.some(isWriterWorkspace);
+
+export const isWriterWorkspace = (ws: {
+  kind?: string | null;
+  currentUserRole?: unknown;
+}): boolean => isPersonalWorkspace(ws) || normalizeWorkspaceRole(ws.currentUserRole) === 'WRITER';
+
 export function getStoredCurrentUserId(): string | null {
   if (typeof window === 'undefined' || typeof localStorage === 'undefined') return null;
   try {

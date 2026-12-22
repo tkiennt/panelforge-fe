@@ -1485,28 +1485,7 @@
       "EDITOR": "phần duyệt",
       "PRODUCER": "sản xuất"
     },
-    "clearDeadline": "Bỏ lọc: {label}",
-    "series": {
-      "atStudio": "Series ở Studio",
-      "search": "Tìm theo tên hoặc studio",
-      "searchIn": "Tìm trong {group}",
-      "loading": "Đang tải series…",
-      "loadError": "Không tải được danh sách series",
-      "collabError": "Không tải được trạng thái hợp tác",
-      "noMatch": "Không có series nào khớp.",
-      "showAll": "Xem tất cả {count} series",
-      "collapse": "Thu gọn",
-      "active": "Đang hợp tác với {studio}",
-      "pending": "Chờ {studio} trả lời",
-      "declined": "{studio} đã từ chối",
-      "openStudioCopy": "Mở bản ở Studio",
-      "openOriginal": "Mở nguyên tác",
-      "fromMine": "Từ nguyên tác của bạn",
-      "assigned": "Studio giao bạn viết",
-      "emptyStudio": "Bạn chưa viết series nào cho Studio.",
-      "noPersonal": "Mở không gian viết riêng để viết series của bạn.",
-      "clearSearch": "Xoá từ khoá tìm"
-    }
+    "clearDeadline": "Bỏ lọc: {label}"
   },
   "contributorSeries": {
     "turn": {
@@ -2735,5 +2714,28 @@
       "Declined": "Bị từ chối",
       "Withdrawn": "Đã rút"
     }
+  },
+  "writerDashboard": {
+    "atStudio": "Series ở Studio",
+    "search": "Tìm theo tên hoặc studio",
+    "searchIn": "Tìm trong {group}",
+    "loading": "Đang tải series…",
+    "loadError": "Không tải được không gian làm việc của bạn",
+    "collabError": "Không tải được trạng thái hợp tác",
+    "noMatch": "Không có series nào khớp.",
+    "showAll": "Xem tất cả {count} series",
+    "collapse": "Thu gọn",
+    "openStudioCopy": "Mở bản ở Studio",
+    "openOriginal": "Mở nguyên tác",
+    "fromMine": "Nguyên tác của bạn",
+    "assigned": "Studio giao",
+    "emptyStudio": "Bạn chưa viết series nào cho Studio.",
+    "noPersonal": "Mở không gian viết riêng để viết series của bạn.",
+    "clearSearch": "Xoá từ khoá tìm",
+    "title": "Tổng quan",
+    "description": "Series của bạn và phần viết cần làm tiếp.",
+    "work": "Việc viết cần làm tiếp",
+    "workEmpty": "Bạn không có việc viết nào đang mở.",
+    "showAllWork": "Xem tất cả {count} việc"
   }
 }

@@ -71,6 +71,7 @@ import {
 import { NotificationBell } from '@/shared/features/collaboration/NotificationBell';
 import { SidebarDrawer } from '@/shared/components/SidebarDrawer';
 import { getRoleDefaultPath } from '@/roles/roles';
+import { isWriterSomewhere, isWriterWorkspace } from '@/types/workspace';
 import { buildNav, isNavRole, markActiveNavItem, type NavSeriesRef } from './nav/buildNav';
 import { LanguageSwitcher, useTranslation } from '@/lib/i18n';
 import { notificationService } from '@/services/notification.service';
@@ -236,7 +237,7 @@ export function AppShell({
   // vai và không gắn studio đang chọn. Admin giữ khung riêng.
   const isAccountLevel =
     !params.workspaceId &&
-    /^\/(workspaces|my-work|notifications|profile)\/?$/.test(location.pathname) &&
+    /^\/(workspaces|writer|my-work|notifications|profile)\/?$/.test(location.pathname) &&
     !(
       (currentUser.role === 'ADMINISTRATOR' ||
         currentUser.activeRoles?.includes('ADMINISTRATOR')) &&
@@ -495,7 +496,14 @@ export function AppShell({
           name: ws.name,
           count: countsReady ? todoCounts.byStudio.get(ws.id) : undefined,
         })),
+        writer: isWriterSomewhere(accountStudios)
+          ? {
+              withOtherRoles:
+                !accountStudios.every(isWriterWorkspace) || todos.some((x) => x.role !== 'WRITER'),
+            }
+          : undefined,
         counts: {
+          writerWork: countsReady ? todos.filter((x) => x.role === 'WRITER').length : undefined,
           myWork: countsReady ? todos.length : undefined,
           notifications: unreadNotifications,
         },

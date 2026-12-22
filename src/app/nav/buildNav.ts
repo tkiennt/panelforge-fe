@@ -35,11 +35,12 @@ import { publisherPaths } from '@/roles/publisher/lib/publisherPaths';
 /** Vai có sidebar studio. Admin dựng riêng ở AppShell. */
 export type NavRole =
   'PRODUCER' | 'EDITOR' | 'WRITER' | 'ARTIST' | 'LETTERER' | 'PUBLISHER' | 'MEMBER';
-/** `account` là cấp 1 (/workspaces, /my-work, /notifications, /profile): chung mọi vai, không gắn studio. */
+/** `account` là cấp 1 (/workspaces, /writer, /my-work, /notifications, /profile): chung mọi vai, không gắn studio. */
 export type NavLevel = 'account' | 'studio' | 'series';
 
 export type NavItemId =
   | 'overview'
+  | 'writerDashboard'
   | 'myWork'
   | 'taskBoard'
   | 'schedule'
@@ -93,9 +94,13 @@ export interface BuildNavInput {
   t: (key: string) => string;
   /** Nhóm SERIES ở cấp studio: mọi series (Producer) hoặc series của tôi (vai khác). */
   series?: NavSeriesRef[];
-  counts?: Partial<Record<'myWork' | 'people' | 'chapterProduction' | 'notifications', number>>;
+  counts?: Partial<
+    Record<'writerWork' | 'myWork' | 'people' | 'chapterProduction' | 'notifications', number>
+  >;
   /** Nhóm STUDIO ở cấp `account`: mọi studio người xem thuộc về. */
   studios?: NavStudioRef[];
+  /** Cấp `account`: Writer có dashboard riêng; `withOtherRoles` khi tài khoản còn vai sản xuất khác. */
+  writer?: { withOtherRoles: boolean };
   /** Cấp `account`, chưa thuộc studio nào: mở thẳng hộp tạo studio thay vì trang gói. */
   canCreateStudio?: boolean;
   /**
@@ -180,13 +185,28 @@ const accountNav = (input: BuildNavInput): NavSection[] => {
     {
       section: t('navigation.nav.groups.mine'),
       items: [
-        {
-          id: 'myWork',
-          icon: Layers,
-          label: t('navigation.nav.items.myOverview'),
-          href: '/my-work',
-          badge: alertCount(counts.myWork),
-        },
+        ...(input.writer
+          ? [
+              {
+                id: 'writerDashboard' as const,
+                icon: LayoutDashboard,
+                label: t('navigation.nav.items.myOverview'),
+                href: '/writer',
+                badge: alertCount(counts.writerWork),
+              },
+            ]
+          : []),
+        ...(!input.writer || input.writer.withOtherRoles
+          ? [
+              {
+                id: 'myWork' as const,
+                icon: Layers,
+                label: t(`navigation.nav.items.${input.writer ? 'myWork' : 'myOverview'}`),
+                href: '/my-work',
+                badge: alertCount(counts.myWork),
+              },
+            ]
+          : []),
         {
           id: 'notifications',
           icon: Bell,
