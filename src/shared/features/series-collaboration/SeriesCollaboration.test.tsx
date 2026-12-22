@@ -11,8 +11,9 @@ import {
   seriesCollaborationService,
   type SeriesCollaborationDto,
 } from '@/services/seriesCollaboration.service';
+import type { SeriesDto } from '@/services/series.service';
 import { ProposeCollaborationDialog } from './ProposeCollaborationDialog';
-import { MyCollaborationsPanel } from './MyCollaborationsPanel';
+import { PersonalWorkspaceOverview } from '@/shared/views/studio-overview/PersonalWorkspaceOverview';
 import { CollaborationInboxPanel } from './CollaborationInboxPanel';
 
 vi.mock('@/services/chapter.service', async (importOriginal) => {
@@ -83,12 +84,13 @@ describe('ProposeCollaborationDialog (COL-05, COL-09)', () => {
 
     await user.type(screen.getByTestId('propose-collaboration-email'), 'producer@panelforge.com');
     await user.click(await screen.findByTestId('propose-sample-1'));
-    const submit = screen.getByTestId('propose-collaboration-submit');
-    expect(submit).toBeDisabled();
+    const submit = () => screen.getByTestId('propose-collaboration-submit');
+    expect(submit()).toBeDisabled();
+    expect(submit()).toHaveAccessibleDescription('Tick xác nhận để gửi');
 
     await user.click(screen.getByTestId('propose-collaboration-terms'));
-    expect(submit).toBeEnabled();
-    await user.click(submit);
+    expect(submit()).toBeEnabled();
+    await user.click(submit());
 
     await waitFor(() =>
       expect(seriesCollaborationService.propose).toHaveBeenCalledWith('src-1', {
@@ -146,7 +148,7 @@ describe('CollaborationInboxPanel (COL-05 Studio side)', () => {
     await user.click(await screen.findByTestId('collaboration-accept'));
     expect(seriesCollaborationService.accept).not.toHaveBeenCalled();
     const dialog = screen.getByTestId('collaboration-accept-dialog');
-    expect(dialog).toHaveTextContent('7 chương');
+    expect(dialog).toHaveTextContent('Nhập 7 chương có kịch bản, trong đó 1 chương mẫu');
     expect(dialog).toHaveTextContent('3 mục Bible');
     await user.dblClick(within(dialog).getByTestId('collaboration-accept-confirm'));
     expect(seriesCollaborationService.accept).toHaveBeenCalledTimes(1);
@@ -186,6 +188,46 @@ describe('CollaborationInboxPanel (COL-05 Studio side)', () => {
     );
   });
 
+  it('reads the sample chapters read-only and can decline from the reader', async () => {
+    const user = userEvent.setup();
+    vi.mocked(seriesCollaborationService.inbox).mockResolvedValue([
+      {
+        ...proposal,
+        samples: [
+          ...proposal.samples,
+          { chapterId: 'ch-2', chapterNumber: 2, chapterTitle: 'Đêm rằm', scriptVersionId: 'v2' },
+        ],
+      },
+    ]);
+    vi.mocked(seriesCollaborationService.getSample).mockImplementation(
+      async (_id, chapterId) =>
+        ({
+          chapterId,
+          rows: [
+            {
+              key: `line:${chapterId}`,
+              type: 'Action',
+              page: 1,
+              panel: 1,
+              text: `Lời ${chapterId}`,
+            },
+          ],
+        }) as never,
+    );
+    wrap(<CollaborationInboxPanel workspaceId='ws-1' />);
+    await user.click(await screen.findByTestId('collaboration-read-samples'));
+    expect(await screen.findByText('Lời ch-1')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Chương sau' }));
+    expect(await screen.findByText('Lời ch-2')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Chương sau' })).toBeDisabled();
+    await user.click(
+      within(screen.getByTestId('collaboration-sample-reader')).getByRole('button', {
+        name: 'Từ chối',
+      }),
+    );
+    expect(screen.getByTestId('collaboration-decline-dialog')).toBeVisible();
+  });
+
   it('renders nothing when no proposal is pending', async () => {
     vi.mocked(seriesCollaborationService.inbox).mockResolvedValue([
       { ...proposal, status: 'Declined' },
@@ -217,7 +259,24 @@ it('shows server chapter states and refreshes them after sending', async () => {
     studioChapterId: 'c',
     versionNumber: 1,
   });
-  wrap(<MyCollaborationsPanel />);
+  wrap(
+    <PersonalWorkspaceOverview
+      workspaceId='ws-p'
+      ownerName='Minh Anh'
+      seriesList={
+        [
+          { id: 'src-1', title: 'Đèn Lồng Gió', chaptersCount: 3 },
+          { id: 'src-2', title: 'Bến Đò Cuối', chaptersCount: 1 },
+        ] as SeriesDto[]
+      }
+      loading={false}
+      onCreateSeries={vi.fn()}
+    />,
+  );
+  expect(await screen.findByText('Đang hợp tác · KomaForge')).toBeVisible();
+  // Only a series without an open proposal can be proposed.
+  expect(screen.queryByTestId('personal-propose-src-1')).toBeNull();
+  expect(screen.getByTestId('personal-propose-src-2')).toBeVisible();
   expect(await screen.findByTestId('studio-chapter-state-1')).toHaveTextContent('Đã ở Studio');
   expect(screen.getByTestId('studio-chapter-state-3')).toHaveTextContent('Chưa có kịch bản');
   expect(screen.getAllByTestId(/^send-to-studio-/)).toHaveLength(1);
@@ -225,7 +284,7 @@ it('shows server chapter states and refreshes them after sending', async () => {
     within(screen.getByTestId('studio-chapter-state-2')).getByTestId('send-to-studio-2'),
   );
   expect(service.sendToStudio).toHaveBeenCalledWith('src-1', '2');
-  expect(await screen.findByText('Mọi chương đã ở Studio.')).toBeVisible();
+  await waitFor(() => expect(screen.queryByTestId(/^send-to-studio-/)).toBeNull());
   expect(service.studioChapters).toHaveBeenCalledTimes(2);
-  expect(screen.queryByTestId('studio-chapter-state-1')).toBeNull();
+  expect(screen.getByTestId('studio-chapter-state-3')).toHaveTextContent('Đã ở Studio');
 });

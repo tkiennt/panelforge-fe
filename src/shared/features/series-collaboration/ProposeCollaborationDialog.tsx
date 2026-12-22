@@ -1,15 +1,16 @@
 import React, { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
 import { chapterService } from '@/services/chapter.service';
 import {
   CollaborationRequestError,
   seriesCollaborationService,
 } from '@/services/seriesCollaboration.service';
-import { Alert, Button, Field, Input, Modal, Select, Textarea } from '@/shared/ui';
+import { Alert, Button, Field, Input, LockedButton, Modal, Select, Textarea } from '@/shared/ui';
 import { useToast } from '@/shared/context/ToastContext';
 
-export const MY_COLLABORATIONS_KEY = ['series-collaborations', 'mine'] as const;
+import { MY_COLLABORATIONS_KEY } from './useMyCollaborations';
 
 interface StudioChoice {
   id: string;
@@ -29,7 +30,8 @@ export const ProposeCollaborationDialog: React.FC<{
   isOpen: boolean;
   onClose: () => void;
   seriesId: string;
-}> = ({ isOpen, onClose, seriesId }) => {
+  seriesTitle?: string;
+}> = ({ isOpen, onClose, seriesId, seriesTitle }) => {
   const { t } = useTranslation();
   const toast = useToast();
   const queryClient = useQueryClient();
@@ -51,15 +53,24 @@ export const ProposeCollaborationDialog: React.FC<{
     (a, b) => a.chapterNumber - b.chapterNumber,
   );
 
-  const canSend =
-    terms && email.trim() !== '' && sampleIds.length > 0 && (studios.length === 0 || !!studioId);
+  // Điều còn thiếu đầu tiên, theo thứ tự trên form.
+  const missing =
+    email.trim() === ''
+      ? 'needEmail'
+      : studios.length > 0 && !studioId
+        ? 'needStudio'
+        : sampleIds.length === 0
+          ? 'needSample'
+          : !terms
+            ? 'needTerms'
+            : null;
 
   const toggleSample = (id: string) =>
     setSampleIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!canSend) return;
+    if (missing || sending) return;
     setSending(true);
     setError(null);
     try {
@@ -95,25 +106,28 @@ export const ProposeCollaborationDialog: React.FC<{
       onClose={onClose}
       closeLabel={t('common.actions.close')}
       size='md'
-      title={t('workspace.collab.propose.title')}
-      description={t('workspace.collab.propose.desc')}
+      title={
+        seriesTitle
+          ? t('workspace.collab.propose.titleFor', { title: seriesTitle })
+          : t('workspace.collab.propose.title')
+      }
       data-testid='propose-collaboration-dialog'
       footer={
-        <div className='flex justify-end gap-2'>
-          <Button variant='secondary' size='sm' onClick={onClose}>
+        <div className='flex items-center justify-end gap-3'>
+          <Button variant='secondary' onClick={onClose}>
             {t('common.actions.cancel')}
           </Button>
-          <Button
+          <LockedButton
+            reasonPlacement='before'
+            lockedReason={missing && t(`workspace.collab.propose.${missing}`)}
             variant='primary'
-            size='sm'
             type='submit'
             form='propose-collaboration-form'
-            disabled={!canSend}
             loading={sending}
             data-testid='propose-collaboration-submit'
           >
             {t('workspace.collab.propose.submit')}
-          </Button>
+          </LockedButton>
         </div>
       }
     >
@@ -148,7 +162,7 @@ export const ProposeCollaborationDialog: React.FC<{
           </Field>
         )}
         <fieldset className='space-y-1.5'>
-          <legend className='text-xs font-semibold text-studio-ink-muted'>
+          <legend className='text-xs font-semibold text-studio-ink'>
             {t('workspace.collab.propose.samples')}
           </legend>
           {chapterList.length === 0 ? (
@@ -156,25 +170,42 @@ export const ProposeCollaborationDialog: React.FC<{
               {t('workspace.collab.propose.noChapters')}
             </p>
           ) : (
-            chapterList.map((ch) => (
-              <label key={ch.id} className='flex items-center gap-2 text-sm text-studio-ink'>
-                <Input
-                  type='checkbox'
-                  className='size-4 min-h-0 w-4 shrink-0 p-0 accent-[var(--studio-action)]'
-                  checked={sampleIds.includes(ch.id)}
-                  onChange={() => toggleSample(ch.id)}
-                  data-testid={`propose-sample-${ch.chapterNumber}`}
-                />
-                {t('workspace.collab.chapterLabel', { n: ch.chapterNumber })}
-                {ch.title ? ` · ${ch.title}` : ''}
-              </label>
-            ))
+            <div className='divide-y divide-studio-line overflow-hidden rounded-xl border border-studio-line'>
+              {chapterList.map((ch) => {
+                const checked = sampleIds.includes(ch.id);
+                return (
+                  <label
+                    key={ch.id}
+                    className={cn(
+                      'flex cursor-pointer items-center gap-2.5 px-3 py-2.5 text-sm hover:bg-studio-hover',
+                      checked ? 'text-studio-ink' : 'text-studio-ink-muted',
+                    )}
+                  >
+                    <Input
+                      type='checkbox'
+                      className='size-4 min-h-0 w-4 shrink-0 p-0 accent-[var(--studio-action)]'
+                      checked={checked}
+                      onChange={() => toggleSample(ch.id)}
+                      data-testid={`propose-sample-${ch.chapterNumber}`}
+                    />
+                    {t('workspace.collab.chapterLabel', { n: ch.chapterNumber })}
+                    {ch.title ? ` · ${ch.title}` : ''}
+                  </label>
+                );
+              })}
+            </div>
           )}
+          <p className='text-xs text-studio-ink-muted'>{t('workspace.collab.propose.desc')}</p>
         </fieldset>
         <Field label={t('workspace.collab.propose.message')}>
-          <Textarea rows={3} value={message} onChange={(e) => setMessage(e.target.value)} />
+          <Textarea
+            rows={3}
+            value={message}
+            placeholder={t('workspace.collab.propose.messagePlaceholder')}
+            onChange={(e) => setMessage(e.target.value)}
+          />
         </Field>
-        <label className='flex items-start gap-2 rounded-lg border border-studio-line-soft bg-studio-paper-warm p-3 text-xs text-studio-ink'>
+        <label className='flex items-start gap-2 rounded-xl border border-studio-line bg-studio-zone p-3 text-sm text-studio-ink'>
           <Input
             type='checkbox'
             className='mt-0.5 size-4 min-h-0 w-4 shrink-0 p-0 accent-[var(--studio-action)]'

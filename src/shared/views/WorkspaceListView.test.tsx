@@ -453,7 +453,7 @@ describe('WorkspaceListView Component', () => {
     expect(
       screen.queryByRole('button', { name: /^(Chấp nhận|Accept): Nova Studio/ }),
     ).not.toBeInTheDocument();
-    expect(screen.getByTestId('ws-invitations-empty')).toBeInTheDocument();
+    expect(screen.queryByTestId('ws-invitations')).not.toBeInTheDocument();
   });
 
   it('declining an invitation asks for confirmation first', async () => {
@@ -662,7 +662,10 @@ describe('WorkspaceListView Component', () => {
         </MemoryRouter>
       </QueryClientProvider>,
     );
-    fireEvent.click((await screen.findAllByTestId('write-alone-btn'))[0]);
+    expect(
+      await screen.findByText(/Mỗi người có một không gian|One personal space per person/),
+    ).toBeVisible();
+    fireEvent.click(screen.getByTestId('write-alone-btn'));
     await waitFor(() =>
       expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 'ws-p' })),
     );

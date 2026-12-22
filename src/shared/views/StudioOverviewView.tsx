@@ -797,7 +797,7 @@ export const StudioOverviewView: React.FC = () => {
       <>
         <PersonalWorkspaceOverview
           workspaceId={activeWorkspace.id}
-          workspaceName={activeWorkspace.name}
+          ownerName={activeWorkspace.ownerName}
           seriesList={seriesList}
           loading={loading && !loadedOnce}
           onCreateSeries={() => setCreateSeriesModalOpen(true)}
@@ -831,7 +831,7 @@ export const StudioOverviewView: React.FC = () => {
   );
 
   return (
-    <div className='flex-1 bg-studio-paper-warm min-h-full px-4 md:px-8 xl:px-12 py-5 text-studio-ink font-sans'>
+    <div className='flex-1 bg-studio-canvas min-h-full px-4 md:px-8 xl:px-12 py-5 text-studio-ink font-sans'>
       <div className='max-w-[1440px] mx-auto w-full space-y-5'>
         {/* Chọn ảnh bìa có sẵn của hệ thống */}
         <CoverPickerModal

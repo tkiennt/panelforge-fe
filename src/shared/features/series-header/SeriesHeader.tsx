@@ -180,6 +180,7 @@ export const SeriesHeader: React.FC<{ role: string }> = ({ role }) => {
           isOpen={proposeOpen}
           onClose={() => setProposeOpen(false)}
           seriesId={seriesId}
+          seriesTitle={series?.title}
         />
       )}
       {series && editOpen && (

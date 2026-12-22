@@ -244,7 +244,7 @@ test('2-3. Producer reads a sample read-only, accepts; CoProduced series shows "
   await expect(page.getByTestId('collaboration-inbox')).toBeInViewport(); // WST-7: no scrolling at 1440x900
   await expect(page.getByTestId('collaboration-accept').first()).toBeInViewport();
   await page.screenshot({ path: `${SHOTS}/flow2-04-producer-inbox.png` });
-  await item.getByTestId('collaboration-sample-1').click();
+  await item.getByTestId('collaboration-read-samples').click();
   const reader = page.getByTestId('collaboration-sample-reader');
   await expect(reader).toContainText(LINE);
   await expect(reader.getByRole('button', { name: 'Góp ý', exact: true })).toHaveCount(0); // COL-02
@@ -298,7 +298,7 @@ test('3b. Writer writes chapter 3 with a new character, sends it; state survives
   page,
 }) => {
   const ch3 = ids.sourceChapters[2];
-  const row = page.getByTestId(`my-collaboration-${ids.collab.main}`);
+  const row = page.getByTestId(`personal-series-${ids.sources.main}`);
   await login(page, 'writer');
   await open(page, `/workspaces/${ids.personal}`);
   await expect(row.getByTestId('studio-chapter-state-1')).toContainText('Đã ở Studio');
@@ -321,9 +321,9 @@ test('3b. Writer writes chapter 3 with a new character, sends it; state survives
   await row.getByTestId('send-to-studio-3').click();
   const res = await sent;
   expect(res.ok(), await res.text()).toBeTruthy();
-  await expect(row).toContainText('Mọi chương đã ở Studio.');
+  await expect(row.getByTestId('studio-chapter-state-3')).toContainText('Đã ở Studio');
   await page.reload();
-  await expect(row).toContainText('Mọi chương đã ở Studio.');
+  await expect(row.getByTestId('studio-chapter-state-3')).toContainText('Đã ở Studio');
   await expect(row.getByTestId('send-to-studio-3')).toHaveCount(0);
   await shotN(page, '06c-writer-all-in-studio');
 
