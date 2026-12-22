@@ -154,7 +154,7 @@ export const Modal = forwardRef<HTMLDialogElement, ModalProps>(function Modal(
     >
       <header className='relative bg-head-wash border-b border-head-line px-6 py-5 pr-14'>
         <div className='flex flex-wrap items-center justify-between gap-x-3 gap-y-2'>
-          <h2 id={titleId} className='font-serif text-lg font-bold'>
+          <h2 id={titleId} className='font-serif text-lg font-bold v3:font-sans'>
             {title}
           </h2>
           {headerActions}
@@ -179,7 +179,7 @@ export const Modal = forwardRef<HTMLDialogElement, ModalProps>(function Modal(
       {footer && (
         <footer
           className={cn(
-            'flex justify-end gap-2 px-6 py-4',
+            'flex justify-end gap-2 px-6 py-4 v3:bg-studio-paper-warm',
             hasBody && 'border-t border-[var(--studio-line)]',
           )}
         >

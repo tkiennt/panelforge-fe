@@ -187,7 +187,7 @@ export const surfaceToneTokens: Record<SurfaceTone, SurfaceToneToken> = {
     dot: 'bg-blue-500 dark:bg-blue-400',
   },
   neutral: {
-    soft: 'border-stone-200 bg-stone-100 text-stone-700 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300',
+    soft: 'border-stone-200 bg-stone-100 text-stone-700 v3:border-studio-line v3:bg-kraft v3:text-studio-ink-muted dark:border-stone-700 dark:bg-stone-800 dark:text-stone-300',
     solid: 'border-transparent bg-stone-700 text-white dark:bg-stone-300 dark:text-stone-950',
     dot: 'bg-stone-400 dark:bg-stone-500',
   },

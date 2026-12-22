@@ -68,7 +68,7 @@ export const SegTabs = forwardRef<HTMLDivElement, SegTabsProps>(function SegTabs
         'relative inline-flex max-w-full overflow-x-auto gap-0.5',
         underlined
           ? 'w-full border-b border-studio-line-soft'
-          : 'bg-studio-hover dark:bg-stone-800 rounded-[9px] p-[3px]',
+          : 'bg-studio-hover dark:bg-stone-800 rounded-[9px] p-[3px] v3:rounded-full v3:border v3:border-studio-line v3:bg-studio-zone',
         className,
       )}
       {...props}
@@ -78,7 +78,7 @@ export const SegTabs = forwardRef<HTMLDivElement, SegTabsProps>(function SegTabs
           aria-hidden='true'
           data-testid='segtabs-thumb'
           className={cn(
-            'absolute top-[3px] bottom-[3px] rounded-[7px] bg-studio-paper-pure dark:bg-stone-900 shadow-[0_1px_2px_rgba(0,0,0,0.06)] ring-1 ring-inset ring-studio-ink-subtle motion-reduce:transition-none',
+            'absolute top-[3px] bottom-[3px] rounded-[7px] bg-studio-paper-pure dark:bg-stone-900 shadow-[0_1px_2px_rgba(0,0,0,0.06)] ring-1 ring-inset ring-studio-ink-subtle v3:rounded-full v3:ring-0 motion-reduce:transition-none',
             thumb.moved &&
               'transition-[left,width] duration-300 ease-[cubic-bezier(0.34,1.45,0.64,1)]',
           )}
@@ -111,18 +111,22 @@ export const SegTabs = forwardRef<HTMLDivElement, SegTabsProps>(function SegTabs
                       : 'border-transparent font-medium text-studio-ink-muted hover:text-studio-ink',
                   )
                 : cn(
-                    'rounded-[7px]',
+                    'rounded-[7px] v3:rounded-full',
                     selected
                       ? cn(
-                          'text-studio-ink dark:text-stone-100 font-semibold',
+                          'text-studio-ink dark:text-stone-100 font-semibold v3:text-studio-accent-text',
                           !(showThumb && thumb) &&
-                            'bg-studio-paper-pure dark:bg-stone-900 shadow-[0_1px_2px_rgba(0,0,0,0.06)] ring-1 ring-inset ring-studio-ink-subtle',
+                            'bg-studio-paper-pure dark:bg-stone-900 shadow-[0_1px_2px_rgba(0,0,0,0.06)] ring-1 ring-inset ring-studio-ink-subtle v3:ring-0',
                         )
                       : 'text-studio-ink-muted dark:text-stone-400 hover:text-studio-ink dark:hover:text-stone-200 font-medium',
                   ),
             )}
           >
-            {item.icon && <span className='inline-flex shrink-0 items-center [&_svg]:size-3.5'>{item.icon}</span>}
+            {item.icon && (
+              <span className='inline-flex shrink-0 items-center [&_svg]:size-3.5'>
+                {item.icon}
+              </span>
+            )}
             <span
               // The selected tab turns semibold; reserving that width keeps the other tabs from
               // shifting sideways on every switch.

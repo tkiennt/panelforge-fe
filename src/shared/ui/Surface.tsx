@@ -69,6 +69,7 @@ export const PageHeader = forwardRef<HTMLDivElement, PageHeaderProps>(function P
 ) {
   const HeadingTag = as ?? headingLevel ?? 'h1';
   const showAccentRule = accentRule ?? variant === 'page';
+  const isPage = variant === 'page';
 
   if (variant === 'toolbar') {
     return (
@@ -122,12 +123,18 @@ export const PageHeader = forwardRef<HTMLDivElement, PageHeaderProps>(function P
       className={cn(
         'relative border-b border-head-line',
         isCard ? 'bg-head-wash px-5 py-3.5' : 'pb-4 pt-1',
+        isPage && 'v3:border-studio-ink',
         className,
       )}
       {...props}
     >
       {children ?? (
-        <div className='flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
+        <div
+          className={cn(
+            'flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between',
+            isPage && 'v3:sm:items-end',
+          )}
+        >
           <div className={cn('flex gap-3.5', isCard || media ? 'items-center' : 'items-start')}>
             {media}
             {!media && icon && (
@@ -146,7 +153,7 @@ export const PageHeader = forwardRef<HTMLDivElement, PageHeaderProps>(function P
                   aria-label={titleAriaLabel}
                   className={cn(
                     'font-serif font-bold text-studio-ink',
-                    isCard ? 'text-xl sm:text-2xl leading-tight' : 'text-2xl',
+                    isCard ? 'text-xl sm:text-2xl leading-tight' : 'pf-page-title text-2xl',
                   )}
                 >
                   {title}
@@ -169,7 +176,10 @@ export const PageHeader = forwardRef<HTMLDivElement, PageHeaderProps>(function P
         </div>
       )}
       {showAccentRule && (
-        <span className='absolute -bottom-px left-0 h-[3px] w-12 bg-accent' aria-hidden='true' />
+        <span
+          className='absolute -bottom-px left-0 h-[3px] w-12 bg-accent v3:hidden'
+          aria-hidden='true'
+        />
       )}
     </div>
   );
@@ -298,7 +308,9 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
           <header className='flex flex-wrap items-center justify-between gap-3 px-5 py-4 border-b border-studio-line'>
             <div className='min-w-0'>
               {title && <h2 className='text-base font-semibold text-studio-ink'>{title}</h2>}
-              {description && <p className='mt-0.5 text-sm text-studio-ink-subtle'>{description}</p>}
+              {description && (
+                <p className='mt-0.5 text-sm text-studio-ink-subtle'>{description}</p>
+              )}
             </div>
             {actions && (
               <div className='flex flex-wrap items-center gap-2 min-w-0 max-w-full'>{actions}</div>

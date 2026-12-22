@@ -12,11 +12,24 @@ export interface FieldProps extends Omit<React.HTMLAttributes<HTMLDivElement>, '
   hint?: React.ReactNode;
   error?: React.ReactNode;
   required?: boolean;
+  /** Bộ đếm ký tự bên phải nhãn, vd `0/500`. */
+  counter?: { value: number; max: number };
   children: React.ReactNode;
 }
 
 export const Field = forwardRef<HTMLDivElement, FieldProps>(function Field(
-  { label, htmlFor, labelSize = 'xs', hint, error, required, className, children, ...props },
+  {
+    label,
+    htmlFor,
+    labelSize = 'xs',
+    hint,
+    error,
+    required,
+    counter,
+    className,
+    children,
+    ...props
+  },
   ref,
 ) {
   const generatedId = useId();
@@ -33,22 +46,41 @@ export const Field = forwardRef<HTMLDivElement, FieldProps>(function Field(
   const describedBy = [childEl?.props['aria-describedby'], hintId, errorId]
     .filter(Boolean)
     .join(' ');
+  const labelNode = (
+    <label
+      htmlFor={controlId}
+      className={cn(
+        'block font-semibold text-studio-ink-muted v3:text-studio-ink',
+        labelSize === 'sm' ? 'text-sm' : 'text-xs',
+      )}
+    >
+      {label}
+      {required && (
+        <span aria-hidden='true' className='ml-1 text-rose-600'>
+          *
+        </span>
+      )}
+    </label>
+  );
   return (
     <div ref={ref} className={cn('space-y-1.5 min-w-0', className)} {...props}>
-      <label
-        htmlFor={controlId}
-        className={cn(
-          'block font-semibold text-studio-ink-muted',
-          labelSize === 'sm' ? 'text-sm' : 'text-xs',
-        )}
-      >
-        {label}
-        {required && (
-          <span aria-hidden='true' className='ml-1 text-rose-600'>
-            *
+      {counter ? (
+        <div className='flex items-baseline justify-between gap-3'>
+          {labelNode}
+          <span
+            className={cn(
+              'shrink-0 font-mono text-xs tabular-nums',
+              counter.value > counter.max
+                ? 'font-semibold text-studio-danger'
+                : 'text-studio-ink-subtle',
+            )}
+          >
+            {counter.value}/{counter.max}
           </span>
-        )}
-      </label>
+        </div>
+      ) : (
+        labelNode
+      )}
       {childEl && !htmlFor
         ? React.cloneElement(childEl, {
             id: controlId,
