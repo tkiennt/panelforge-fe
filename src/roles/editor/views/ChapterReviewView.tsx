@@ -73,8 +73,8 @@ import {
   Badge,
   Button,
   CountChip,
+  Drawer,
   EmptyState,
-  Modal,
   PageHeader,
   Spinner,
 } from '@/shared/ui';
@@ -2636,19 +2636,19 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
 
                 {/* Draft region info */}
                 {draftRegion && (
-                  <div className='p-2 bg-amber-50 border border-amber-200 rounded-lg text-xs font-semibold text-amber-900 flex items-center justify-between'>
-                    <span>
-                      {t('chapterReview.form.regionLabel')}: x {Math.round(draftRegion.box.x * 100)}
-                      %, y {Math.round(draftRegion.box.y * 100)}%, w{' '}
-                      {Math.round(draftRegion.box.w * 100)}%, h{' '}
-                      {Math.round(draftRegion.box.h * 100)}%
-                    </span>
-                    {draftRegion.panelId && (
-                      <span className='px-1.5 py-0.5 rounded bg-amber-600 text-white text-xs font-bold'>
-                        {t('chapterReview.panelTag')}
-                      </span>
-                    )}
-                  </div>
+                  <Alert
+                    tone='info'
+                    action={
+                      draftRegion.panelId ? (
+                        <Badge tone='info'>{t('chapterReview.panelTag')}</Badge>
+                      ) : undefined
+                    }
+                  >
+                    {t('chapterReview.form.regionLabel')}: x {Math.round(draftRegion.box.x * 100)}
+                    %, y {Math.round(draftRegion.box.y * 100)}%, w{' '}
+                    {Math.round(draftRegion.box.w * 100)}%, h{' '}
+                    {Math.round(draftRegion.box.h * 100)}%
+                  </Alert>
                 )}
 
                 {/* Form fields */}
@@ -2738,9 +2738,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                   </div>
 
                   {formError && (
-                    <div className='p-2 rounded bg-red-50 border border-red-200 text-red-700 text-xs font-semibold'>
-                      {formError}
-                    </div>
+                    <Alert tone='danger'>{formError}</Alert>
                   )}
 
                   <button
@@ -3002,22 +3000,23 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                 </button>
 
                 {triageConflict && (
-                  <div
-                    role='alert'
+                  <Alert
+                    tone='warning'
                     data-testid='chapter-triage-conflict'
-                    className='flex items-start justify-between gap-2 rounded-xl border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-900'
+                    action={
+                      <Button
+                        size='sm'
+                        variant='warning'
+                        data-testid='chapter-triage-reload-btn'
+                        disabled={actionBusy}
+                        onClick={() => void handleReloadFindings()}
+                      >
+                        {t('scriptReview.common.retry')}
+                      </Button>
+                    }
                   >
-                    <span className='min-w-0 flex-1'>{triageConflict}</span>
-                    <button
-                      type='button'
-                      data-testid='chapter-triage-reload-btn'
-                      disabled={actionBusy}
-                      onClick={() => void handleReloadFindings()}
-                      className='shrink-0 rounded-full border border-amber-400 bg-studio-paper-pure px-2.5 py-0.5 text-xs font-semibold text-amber-900 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-950/60 disabled:opacity-50 cursor-pointer'
-                    >
-                      {t('scriptReview.common.retry')}
-                    </button>
-                  </div>
+                    {triageConflict}
+                  </Alert>
                 )}
 
                 {findings.length === 0 ? (
@@ -3339,10 +3338,10 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
         />
       )}
 
-      <Modal
+      <Drawer
         isOpen={isSubmissionsOpen}
         onClose={() => setIsSubmissionsOpen(false)}
-        size='md'
+        size='lg'
         title={
           <span className='text-sm font-bold flex items-center gap-2'>
             <Clock className='w-4 h-4 text-studio-ink-muted' />
@@ -3352,7 +3351,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
         closeLabel={t('chapterReview.closeBtn')}
       >
         <SubmissionHistory submissions={submissions} />
-      </Modal>
+      </Drawer>
 
       {canvasChangedState && (
         <CanvasChangedConfirmModal

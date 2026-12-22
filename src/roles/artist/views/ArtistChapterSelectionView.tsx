@@ -89,11 +89,10 @@ export const ArtistChapterSelectionView: React.FC<ArtistChapterSelectionViewProp
     } catch (err: any) {
       const msg = err?.message || t('chapterSelection.loadError');
       setError(msg);
-      onShowToast?.(t('chapterSelection.loadErrorToastTitle'), msg);
     } finally {
       setLoading(false);
     }
-  }, [seriesId, onShowToast, t]);
+  }, [seriesId, t]);
 
   useEffect(() => {
     loadData();

@@ -2,7 +2,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Check, CheckCheck, RotateCcw, Sparkles } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { Badge, Modal, Spinner } from '@/shared/ui';
+import { Alert, Badge, Modal, Spinner } from '@/shared/ui';
 import { ReasonForm } from '@/shared/components/ReasonForm';
 import { assignmentService, type AiMarkDto } from '@/services/assignment.service';
 
@@ -138,13 +138,9 @@ export const ChapterAiMarksModal: React.FC<ChapterAiMarksModalProps> = ({
     >
       <div className='space-y-3 text-xs text-stone-900' data-testid='chapter-ai-marks-modal'>
         {error && (
-          <div
-            role='alert'
-            data-testid='ai-marks-error'
-            className='rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-rose-800'
-          >
+          <Alert tone='danger' data-testid='ai-marks-error'>
             {error}
-          </div>
+          </Alert>
         )}
 
         {loading ? (

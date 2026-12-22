@@ -7,12 +7,11 @@ import {
   Clock,
   User,
   CheckCircle,
-  AlertTriangle,
   ArrowRight,
   ShieldCheck,
 } from 'lucide-react';
 import { KanbanCard, KanbanStageKey } from '@/types';
-import { Badge, Button, Modal } from '@/shared/ui';
+import { Alert, Badge, Button, Modal } from '@/shared/ui';
 
 interface PageDetailModalProps {
   card: KanbanCard | null;
@@ -140,15 +139,15 @@ export const PageDetailModal: React.FC<PageDetailModalProps> = ({
 
         {/* Overdue Alert if active */}
         {card.isOverdue && (
-          <div className='p-3.5 bg-rose-50/80 border border-rose-200 rounded-xl flex items-center justify-between'>
-            <div className='flex items-center gap-2 text-xs text-rose-800 font-bold'>
-              <AlertTriangle className='w-4 h-4 text-rose-600' />
-              <span>{t('pageDetailModal.overdue', { dueText: dueText || '—' })}</span>
-            </div>
-            <Badge tone='danger' size='sm' className='font-mono'>
-              {card.overdueText}
-            </Badge>
-          </div>
+          <Alert
+            tone='danger'
+            title={t('pageDetailModal.overdue', { dueText: dueText || '—' })}
+            action={
+              <Badge tone='danger' size='sm' className='font-mono'>
+                {card.overdueText}
+              </Badge>
+            }
+          />
         )}
 
         {/* Stage Progression Selector */}

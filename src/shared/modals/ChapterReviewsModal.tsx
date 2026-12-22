@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { chapterService, ChapterReviewDto, ChapterReviewAction } from '@/services/chapter.service';
 import { useTranslation } from '@/lib/i18n';
-import { Modal } from '@/shared/ui';
+import { Alert, Button, EmptyState, Modal } from '@/shared/ui';
 
 interface ChapterReviewsModalProps {
   isOpen: boolean;
@@ -135,13 +135,9 @@ export const ChapterReviewsModal: React.FC<ChapterReviewsModalProps> = ({
         title: chapterTitle || t('common.modals.chapterReviews.untitled'),
       })}
       footer={
-        <button
-          type='button'
-          onClick={onClose}
-          className='px-4 py-1.5 bg-stone-900 hover:bg-black text-white text-xs font-semibold rounded-xl transition-colors cursor-pointer'
-        >
+        <Button variant='secondary' onClick={onClose}>
           {t('common.actions.close')}
-        </button>
+        </Button>
       }
     >
       <div>
@@ -153,15 +149,17 @@ export const ChapterReviewsModal: React.FC<ChapterReviewsModalProps> = ({
         )}
 
         {error && (
-          <div className='p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl'>
+          <Alert tone='danger'>
             {error}
-          </div>
+          </Alert>
         )}
 
         {!loading && !error && reviews.length === 0 && (
-          <div className='py-12 text-center text-xs text-studio-ink-subtle'>
-            {t('common.modals.chapterReviews.empty')}
-          </div>
+          <EmptyState
+            size='sm'
+            icon={<History aria-hidden='true' />}
+            title={t('common.modals.chapterReviews.empty')}
+          />
         )}
 
         {!loading && !error && reviews.length > 0 && (

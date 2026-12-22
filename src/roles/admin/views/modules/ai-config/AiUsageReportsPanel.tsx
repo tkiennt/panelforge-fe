@@ -84,13 +84,12 @@ export const AiUsageReportsPanel: React.FC<{ showToast: ShowToast }> = ({ showTo
       const res = await adminService.getAiUsageRecords(params);
       setRecords(res.items || []);
       setTotalRecords(res.totalCount || 0);
-    } catch (err: any) {
+    } catch {
       setRecordsError(true);
-      showToast(err.message || t('admin.aiConfig.reports.loadFailed'), 'error');
     } finally {
       setLoadingRecords(false);
     }
-  }, [buildFilterParams, showToast, t]);
+  }, [buildFilterParams]);
 
   useEffect(() => {
     fetchReports();

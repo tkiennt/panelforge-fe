@@ -1,7 +1,7 @@
 import React from 'react';
-import { AlertTriangle, CheckCircle2, Eye, ScanSearch } from 'lucide-react';
+import { CheckCircle2, Eye, ScanSearch } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { Badge, Button, CountChip, Spinner } from '@/shared/ui';
+import { Alert, Badge, Button, CountChip, Spinner } from '@/shared/ui';
 import type {
   ImageConsistencyDeviationDto,
   ImageConsistencyResultDto,
@@ -140,17 +140,9 @@ export const ArtistVisualConsistencyPanel: React.FC<ArtistVisualConsistencyPanel
             </p>
 
             {selfCheckError && (
-              <div
-                role='alert'
-                data-testid='artist-self-check-error'
-                className='rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-2 text-xs text-rose-800 flex items-start gap-1.5'
-              >
-                <AlertTriangle
-                  className='h-3.5 w-3.5 shrink-0 mt-0.5 text-rose-600'
-                  aria-hidden='true'
-                />
-                <span>{selfCheckError}</span>
-              </div>
+              <Alert tone='danger' data-testid='artist-self-check-error'>
+                {selfCheckError}
+              </Alert>
             )}
 
             {selfCheckResult && (

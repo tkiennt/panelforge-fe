@@ -22,7 +22,7 @@ import { useConfirm } from '@/shared/context/ConfirmContext';
 import { useToast } from '@/shared/context/ToastContext';
 import { useTranslation } from '@/lib/i18n';
 import '@/styles/modules/lucian/lucian-285.css';
-import { Badge, Modal, Spinner } from '@/shared/ui';
+import { Alert, Badge, Button, Modal, Spinner } from '@/shared/ui';
 
 export interface SeriesMembersModalProps {
   isOpen: boolean;
@@ -128,6 +128,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
   const displayWsName = currentWorkspaceName?.trim() || 'Workspace';
 
   const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
   const [seriesMembers, setSeriesMembers] = useState<SeriesMemberDto[]>([]);
   const [candidates, setCandidates] = useState<SeriesCandidateDto[]>([]);
@@ -204,6 +205,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
   const loadData = async () => {
     if (!seriesId) return;
     setLoading(true);
+    setLoadError(null);
     try {
       const [sMembers, cList] = await Promise.all([
         seriesService.getSeriesMembers(workspaceId, seriesId),
@@ -212,10 +214,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
       setSeriesMembers(sMembers || []);
       setCandidates(cList || []);
     } catch (err: any) {
-      toast.error(
-        tProd('producer.seriesMembersModal.loadErrorTitle'),
-        err.message || tProd('producer.seriesMembersModal.loadErrorDesc'),
-      );
+      setLoadError(err?.message || tProd('producer.seriesMembersModal.loadErrorDesc'));
     } finally {
       setLoading(false);
     }
@@ -440,6 +439,21 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
     >
       {/* Modal dùng chung đã có tiêu đề, nút đóng, footer: không lồng thêm khung/header riêng. */}
       <div className='flex flex-col gap-4'>
+        {loadError && !loading && (
+          <Alert
+            tone='danger'
+            title={tProd('producer.seriesMembersModal.loadErrorTitle')}
+            data-testid='series-members-load-error'
+            action={
+              <Button size='sm' variant='secondary' onClick={() => void loadData()}>
+                {tProd('common.actions.retry')}
+              </Button>
+            }
+          >
+            {loadError}
+          </Alert>
+        )}
+
         {/* In-Modal Alert Báo trạng thái tinh tế, hài hòa với giao diện Studio */}
         {statusAlert && (
           <div className='shrink-0'>

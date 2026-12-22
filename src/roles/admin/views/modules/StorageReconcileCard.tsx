@@ -5,7 +5,7 @@ import {
 import { formatBytes } from '@/shared/views/studio-overview/formatters';
 import { useTranslation } from '@/lib/i18n';
 import {
-  Badge, Button, Card, Modal, TableStateRow } from '@/shared/ui';
+  Alert, Badge, Button, Card, ConfirmDialog, TableStateRow } from '@/shared/ui';
 import { adminTable } from '../components/adminUiStyles';
 
 const COLS = 6;
@@ -31,10 +31,7 @@ export const StorageReconcileCard: React.FC<{ onApplied: () => void }> = ({ onAp
     try {
       const result = await quotaService.reconcileStorage(apply);
       setReport(result);
-      if (apply) {
-        setConfirming(false);
-        onApplied();
-      }
+      if (apply) onApplied();
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -47,7 +44,6 @@ export const StorageReconcileCard: React.FC<{ onApplied: () => void }> = ({ onAp
     setError(null);
     try {
       const result = await quotaService.deleteOrphanFiles();
-      setConfirmingDelete(false);
       // Quét lại để bảng khớp với kho sau khi xoá; giữ kết quả xoá để Admin đọc.
       setReport(await quotaService.reconcileStorage(false));
       setDeleteResult(result);
@@ -105,19 +101,13 @@ export const StorageReconcileCard: React.FC<{ onApplied: () => void }> = ({ onAp
       }
     >
       {error && (
-        <p
-          className='m-5 p-3 rounded-xl border border-red-200 bg-red-50 text-sm text-red-800'
-          role='alert'
-        >
+        <Alert tone='danger' className='m-5'>
           {error}
-        </p>
+        </Alert>
       )}
 
       {deleteResult && (
-        <p
-          className='m-5 p-3 rounded-xl border border-emerald-200 bg-emerald-50 text-sm text-emerald-900 tabular-nums'
-          role='status'
-        >
+        <Alert tone='success' announce className='m-5 tabular-nums'>
           {t('admin.resources.reconcile.deleted', {
             count: deleteResult.deletedFiles,
             size: formatBytes(deleteResult.deletedBytes),
@@ -130,7 +120,7 @@ export const StorageReconcileCard: React.FC<{ onApplied: () => void }> = ({ onAp
           })}
           {deleteResult.failedFiles > 0 &&
             ` ${t('admin.resources.reconcile.deletedFailed', { count: deleteResult.failedFiles })}`}
-        </p>
+        </Alert>
       )}
 
       {!report ? (
@@ -251,56 +241,41 @@ export const StorageReconcileCard: React.FC<{ onApplied: () => void }> = ({ onAp
         </>
       )}
 
-      {confirming && (
-        <Modal isOpen={true} className='pf-admin bg-studio-paper-card border-studio-line text-studio-ink-muted'
-          title={t('admin.resources.reconcile.confirmTitle')}
-          description={t('admin.resources.reconcile.confirmDescription', { count: changedCount })}
-          onClose={() => running === null && setConfirming(false)}
-          footer={
-            <>
-              <Button radius='xl' density='comfortable' onClick={() => setConfirming(false)} disabled={running !== null}>
-                {t('admin.resources.cancel')}
-              </Button>
-              <Button radius='xl' density='comfortable'
-                variant='primary'
-                onClick={() => run(true)}
-                loading={running === 'apply'}
-              >
-                {t('admin.resources.reconcile.apply')}
-              </Button>
-            </>
-          }
-        >
-          <p className='text-sm text-studio-ink-subtle'>{t('admin.resources.reconcile.confirmNote')}</p>
-        </Modal>
-      )}
-      {confirmingDelete && (
-        <Modal isOpen={true} className='pf-admin bg-studio-paper-card border-studio-line text-studio-ink-muted'
-          title={t('admin.resources.reconcile.deleteConfirmTitle')}
-          description={t('admin.resources.reconcile.deleteConfirmDescription', {
-            count: ownedOrphanFiles,
-          })}
-          onClose={() => running === null && setConfirmingDelete(false)}
-          footer={
-            <>
-              <Button radius='xl' density='comfortable' onClick={() => setConfirmingDelete(false)} disabled={running !== null}>
-                {t('admin.resources.cancel')}
-              </Button>
-              <Button radius='xl' density='comfortable'
-                variant='danger'
-                onClick={deleteOrphans}
-                loading={running === 'delete'}
-              >
-                {t('admin.resources.reconcile.deleteConfirm')}
-              </Button>
-            </>
-          }
-        >
-          <p className='text-sm text-studio-ink-subtle'>
-            {t('admin.resources.reconcile.deleteConfirmNote')}
-          </p>
-        </Modal>
-      )}
+      <ConfirmDialog
+        isOpen={confirming}
+        title={t('admin.resources.reconcile.confirmTitle')}
+        description={t('admin.resources.reconcile.confirmDescription', { count: changedCount })}
+        confirmLabel={t('admin.resources.reconcile.apply')}
+        cancelLabel={t('admin.resources.cancel')}
+        closeLabel={t('common.close')}
+        onConfirm={() => {
+          setConfirming(false);
+          void run(true);
+        }}
+        onCancel={() => setConfirming(false)}
+      >
+        <p className='text-sm text-studio-ink-subtle'>{t('admin.resources.reconcile.confirmNote')}</p>
+      </ConfirmDialog>
+      <ConfirmDialog
+        isOpen={confirmingDelete}
+        variant='danger'
+        title={t('admin.resources.reconcile.deleteConfirmTitle')}
+        description={t('admin.resources.reconcile.deleteConfirmDescription', {
+          count: ownedOrphanFiles,
+        })}
+        confirmLabel={t('admin.resources.reconcile.deleteConfirm')}
+        cancelLabel={t('admin.resources.cancel')}
+        closeLabel={t('common.close')}
+        onConfirm={() => {
+          setConfirmingDelete(false);
+          void deleteOrphans();
+        }}
+        onCancel={() => setConfirmingDelete(false)}
+      >
+        <p className='text-sm text-studio-ink-subtle'>
+          {t('admin.resources.reconcile.deleteConfirmNote')}
+        </p>
+      </ConfirmDialog>
     </Card>
   );
 };

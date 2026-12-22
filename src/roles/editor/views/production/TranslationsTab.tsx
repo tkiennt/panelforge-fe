@@ -859,12 +859,12 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
           )}
 
           {selected.lastReviewComment && selected.status === 'Draft' && (
-            <div className='rounded-md border-l-4 border-rose-400 bg-rose-50 dark:bg-rose-950/30 p-2.5 text-xs text-rose-800 dark:text-rose-300'>
-              <p className='font-semibold'>
-                {t('production.translationsTab.previousComment', 'Ghi chú sửa lần trước:')}
-              </p>
-              <p className='mt-0.5'>{selected.lastReviewComment}</p>
-            </div>
+            <Alert
+              tone='danger'
+              title={t('production.translationsTab.previousComment', 'Ghi chú sửa lần trước:')}
+            >
+              {selected.lastReviewComment}
+            </Alert>
           )}
 
           {actionError && (

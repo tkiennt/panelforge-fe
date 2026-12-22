@@ -69,11 +69,10 @@ export const LettererChapterSelectionView: React.FC<LettererChapterSelectionView
     } catch (err: any) {
       const msg = err?.message || t(`${K}.loadError`);
       setError(msg);
-      onShowToast?.(t(`${K}.loadErrorTitle`), msg);
     } finally {
       setLoading(false);
     }
-  }, [seriesId, onShowToast, t]);
+  }, [seriesId, t]);
 
   useEffect(() => {
     loadData();

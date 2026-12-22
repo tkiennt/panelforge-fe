@@ -18,6 +18,7 @@ import {
   isVisualFinding,
 } from '@/shared/features/script-review/reviewModel';
 import { ReasonForm } from '@/shared/components/ReasonForm';
+import { Alert, Button } from '@/shared/ui';
 
 export type FindingDecision = 'Confirmed' | 'Rejected' | 'Ignored' | 'NeedsClarification';
 
@@ -132,14 +133,11 @@ export const ChecksTab: React.FC<ChecksTabProps> = ({
             </p>
 
             {blockers.length > 0 && (
-              <div className='p-2.5 bg-rose-50 border border-rose-200 rounded-lg text-xs text-rose-900 flex items-start gap-2'>
-                <AlertTriangle className='w-4 h-4 text-rose-600 shrink-0 mt-0.5' />
-                <p>
-                  {t('scriptReview.checks.blockedByEntitiesPrefix')}{' '}
-                  <strong>{blockers.map((b) => b.entryName).join(', ')}</strong>{' '}
-                  {t('scriptReview.checks.blockedByEntitiesSuffix')}
-                </p>
-              </div>
+              <Alert tone='danger'>
+                {t('scriptReview.checks.blockedByEntitiesPrefix')}{' '}
+                <strong>{blockers.map((b) => b.entryName).join(', ')}</strong>{' '}
+                {t('scriptReview.checks.blockedByEntitiesSuffix')}
+              </Alert>
             )}
           </>
         )}
@@ -182,23 +180,25 @@ export const ChecksTab: React.FC<ChecksTabProps> = ({
               })}
         </p>
         {triageConflict && (
-          <div
-            role='alert'
+          <Alert
+            tone='warning'
             data-testid='checks-triage-conflict'
-            className='mt-2 flex items-start justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-900'
+            className='mt-2'
+            action={
+              onReloadFindings && (
+                <Button
+                  size='sm'
+                  variant='secondary'
+                  data-testid='checks-triage-reload-btn'
+                  onClick={onReloadFindings}
+                >
+                  {t('scriptReview.common.retry')}
+                </Button>
+              )
+            }
           >
-            <span className='min-w-0 flex-1'>{triageConflict}</span>
-            {onReloadFindings && (
-              <button
-                type='button'
-                data-testid='checks-triage-reload-btn'
-                onClick={onReloadFindings}
-                className='shrink-0 rounded-full border border-amber-400 bg-studio-paper-pure px-2.5 py-0.5 text-xs font-semibold text-amber-900 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-950/60'
-              >
-                {t('scriptReview.common.retry')}
-              </button>
-            )}
-          </div>
+            {triageConflict}
+          </Alert>
         )}
         {openFindings.length > 0 && (
           <ul className='mt-2 space-y-2'>

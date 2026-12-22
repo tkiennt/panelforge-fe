@@ -680,9 +680,6 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
       currentUserId={currentUserInfo?.id}
       onAddEntity={handleAddEntity}
       onSelectSeries={setActiveProject}
-      onEditEntity={(e) =>
-        showToast('Series Bible', t('navigation.app.openEntityDetail', { name: e.name }))
-      }
       onShowToast={showToast}
     />
   );

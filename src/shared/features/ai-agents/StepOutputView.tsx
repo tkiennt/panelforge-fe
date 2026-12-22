@@ -13,6 +13,7 @@ import {
   SupervisorDecision,
   previousWriterStep,
 } from '@/services/aiAgents.service';
+import { Alert } from '@/shared/ui';
 import { LayoutPreview } from './LayoutPreview';
 import {
   ArtistPromptsView,
@@ -222,10 +223,9 @@ export const StepOutputView: React.FC<Props> = (props) => {
 
   if (step.status === 'Failed') {
     return (
-      <div className='rounded-lg border border-red-300 bg-red-50 p-3 text-xs text-red-700'>
-        <b>{step.errorCode}</b>
-        <p className='mt-1'>{step.errorMessage}</p>
-      </div>
+      <Alert tone='danger' title={step.errorCode}>
+        {step.errorMessage}
+      </Alert>
     );
   }
   if (!step.output) return null;

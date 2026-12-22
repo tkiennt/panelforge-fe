@@ -1,7 +1,7 @@
 import React from 'react';
-import { X, RefreshCw, Shield, AlertTriangle } from 'lucide-react';
+import { X, RefreshCw, Shield } from 'lucide-react';
 import { WorkspaceDto } from '@/services/workspace.service';
-import { Modal } from '@/shared/ui';
+import { Alert, Modal } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 
 export interface WorkspaceAuditModalProps {
@@ -187,14 +187,9 @@ export const EditMemberAccessModal: React.FC<EditMemberAccessModalProps> = ({
     >
       <div className='space-y-4'>
         {error && (
-          <div
-            role='alert'
-            data-testid='edit-member-role-error'
-            className='flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700'
-          >
-            <AlertTriangle className='mt-0.5 size-4 shrink-0' aria-hidden='true' />
-            <span>{error}</span>
-          </div>
+          <Alert tone='danger' data-testid='edit-member-role-error'>
+            {error}
+          </Alert>
         )}
 
         <fieldset>

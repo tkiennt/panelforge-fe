@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { publisherPaths } from '../lib/publisherPaths';
@@ -32,9 +32,7 @@ type SortOption = 'latest' | 'az';
 const RELEASE_PREVIEW_SIZE = 8;
 const CATALOG_PAGE_SIZE = 20;
 
-export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProps> = ({
-  onShowToast,
-}) => {
+export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProps> = () => {
   const navigate = useNavigate();
   const { t, lang } = useTranslation('publisher');
 
@@ -66,12 +64,6 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
         sortBy,
       }),
   });
-
-  useEffect(() => {
-    if (catalog.error && onShowToast) {
-      onShowToast(t('catalog.loadErrorTitle'), catalog.error.message);
-    }
-  }, [catalog.error, onShowToast, t]);
 
   const seriesList = catalog.data ?? [];
   const seriesPage = useClientPagination(

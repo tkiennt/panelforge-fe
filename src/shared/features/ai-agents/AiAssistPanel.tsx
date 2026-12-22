@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  AlertTriangle,
   CheckCircle2,
   ChevronDown,
   ChevronRight,
@@ -34,7 +33,7 @@ import { StepOutputView } from './StepOutputView';
 import { SuggestionCard } from './SuggestionCard';
 import { collectLines, formatMs, toAiReadingDirection } from './aiViewUtils';
 import { aiStreamService } from '@/services/aiStream.service';
-import { Badge, CountChip, Spinner, useEscapeKey } from '@/shared/ui';
+import { Alert, type AlertTone, Badge, Button, CountChip, Spinner, useEscapeKey } from '@/shared/ui';
 
 export const BRIEF_MAX_LENGTH = 4000;
 export const POLL_INTERVAL_MS = 2000;
@@ -281,11 +280,11 @@ function statusText(run: AiRunDto): { text: string; tone: 'info' | 'warn' | 'ok'
   }
 }
 
-const TONE: Record<'info' | 'warn' | 'ok' | 'error', string> = {
-  info: 'border-sky-200 bg-sky-50 text-sky-800',
-  warn: 'border-amber-300 bg-amber-50 text-amber-800',
-  ok: 'border-emerald-300 bg-emerald-50 text-emerald-800',
-  error: 'border-rose-300 bg-rose-50 text-rose-800',
+const TONE: Record<'info' | 'warn' | 'ok' | 'error', AlertTone> = {
+  info: 'info',
+  warn: 'warning',
+  ok: 'success',
+  error: 'danger',
 };
 
 const latestStep = (steps: AiStepDto[], agent: AiStepDto['agent']) =>
@@ -849,7 +848,7 @@ export const AiAssistPanel: React.FC<Props> = ({
     <aside
       data-testid='ai-assist-panel'
       aria-label={title}
-      className='fixed inset-y-0 right-0 z-[100] flex w-full max-w-md flex-col border-l border-studio-line-soft bg-studio-paper-pure shadow-2xl'
+      className='fixed inset-y-0 right-0 z-[100] flex w-full max-w-md flex-col border-l border-studio-line-soft bg-studio-paper-pure'
     >
       <div className='flex items-center justify-between border-b border-studio-line-soft px-4 py-3'>
         <div className='flex items-center gap-2'>
@@ -995,75 +994,78 @@ export const AiAssistPanel: React.FC<Props> = ({
         )}
 
         {error && (
-          <div
-            role='alert'
+          <Alert
+            tone='danger'
             data-testid='ai-error'
-            className='flex items-start gap-2 rounded-lg border border-rose-300 bg-rose-50 p-2.5 text-xs text-rose-800'
+            action={
+              (pollFailed && run && isActiveRun(run.status)) ||
+              (error.canRerunAi && !loadingAvail && canRun && !aiLocked && rerunConflictBrief) ? (
+                <div className='flex flex-wrap gap-2'>
+                  {pollFailed && run && isActiveRun(run.status) && (
+                    <Button
+                      size='sm'
+                      variant='secondary'
+                      data-testid='ai-poll-retry-btn'
+                      onClick={() => {
+                        setError(null);
+                        setPollFailed(false);
+                      }}
+                    >
+                      {translate('common.actions.retry')}
+                    </Button>
+                  )}
+                  {error.canRerunAi &&
+                    !loadingAvail &&
+                    canRun &&
+                    !aiLocked &&
+                    rerunConflictBrief && (
+                      <Button
+                        size='sm'
+                        variant='ai'
+                        data-testid='ai-rerun-after-conflict-btn'
+                        disabled={
+                          starting ||
+                          running ||
+                          blockedByLinkedLines ||
+                          rerunConflictBrief.length > BRIEF_MAX_LENGTH
+                        }
+                        onClick={() => void executeRun(rerunConflictBrief)}
+                        leadingIcon={<Sparkles className='h-3.5 w-3.5' aria-hidden='true' />}
+                      >
+                        {tf('aiAgents.assist.rerunAi')}
+                      </Button>
+                    )}
+                </div>
+              ) : undefined
+            }
           >
-            <AlertTriangle className='mt-0.5 h-3.5 w-3.5 shrink-0' />
-            <div className='min-w-0 flex-1 space-y-2'>
-              <span className='block whitespace-pre-line'>{error.message}</span>
-              {pollFailed && run && isActiveRun(run.status) && (
-                <button
-                  type='button'
-                  data-testid='ai-poll-retry-btn'
-                  onClick={() => {
-                    setError(null);
-                    setPollFailed(false);
-                  }}
-                  className='inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-2.5 py-1 text-xs font-semibold text-rose-800 hover:bg-rose-100'
-                >
-                  {translate('common.retry')}
-                </button>
-              )}
-              {error.canRerunAi && !loadingAvail && canRun && !aiLocked && rerunConflictBrief && (
-                <button
-                  type='button'
-                  data-testid='ai-rerun-after-conflict-btn'
-                  disabled={
-                    starting ||
-                    running ||
-                    blockedByLinkedLines ||
-                    rerunConflictBrief.length > BRIEF_MAX_LENGTH
-                  }
-                  onClick={() => void executeRun(rerunConflictBrief)}
-                  className='inline-flex items-center gap-1.5 rounded-lg border border-rose-300 bg-white px-2.5 py-1 text-xs font-semibold text-rose-800 hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50'
-                >
-                  <Sparkles className='h-3.5 w-3.5' aria-hidden='true' />
-                  {tf('aiAgents.assist.rerunAi')}
-                </button>
-              )}
-            </div>
-          </div>
+            <span className='whitespace-pre-line'>{error.message}</span>
+          </Alert>
         )}
 
         {!loadingAvail && availability && !availability.canRun && (
-          <div
+          <Alert
+            tone='neutral'
             data-testid='ai-missing'
-            className='rounded-lg border border-studio-line-soft bg-studio-paper-warm p-2.5 text-xs text-studio-ink-muted'
+            icon={<Lock className='size-4' />}
+            title={tf('aiAgents.assist.cannotRunTitle')}
           >
-            <div className='mb-1 flex items-center gap-1.5 font-semibold'>
-              <Lock className='h-3.5 w-3.5' /> {tf('aiAgents.assist.cannotRunTitle')}
-            </div>
             <ul className='list-disc space-y-0.5 pl-4'>
               {availability.missing.map((m) => (
                 <li key={m.code}>{m.message}</li>
               ))}
             </ul>
-          </div>
+          </Alert>
         )}
 
         {isScriptWorkflow && hasLinkedPanelLines && !effectiveAppendScript && (
-          <div
-            role='alert'
+          <Alert
+            tone='danger'
             data-testid='ai-script-linked-panels-warning'
-            className='flex items-start gap-2 rounded-lg border border-rose-300 bg-rose-50 p-2.5 text-xs text-rose-800'
+            icon={<Lock className='size-4' />}
           >
-            <Lock className='mt-0.5 h-3.5 w-3.5 shrink-0 text-rose-600' />
-            <span>
-              {t('scriptStudio.aiPanel.linkedPanelsWarning', { count: linkedPanelLineCount })}
-            </span>
-          </div>
+            {t('scriptStudio.aiPanel.linkedPanelsWarning', { count: linkedPanelLineCount })}
+          </Alert>
         )}
 
         {showAppendToggle && (
@@ -1101,40 +1103,27 @@ export const AiAssistPanel: React.FC<Props> = ({
         )}
 
         {isScriptWorkflow && !hasLinkedLines && !effectiveAppendScript && existingLineCount > 0 && (
-          <div
-            data-testid='ai-script-replace-warning'
-            className='flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-900'
-          >
-            <AlertTriangle className='mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600' />
-            <span>{t('scriptStudio.aiPanel.replaceWarning', { count: existingLineCount })}</span>
-          </div>
+          <Alert tone='warning' data-testid='ai-script-replace-warning'>
+            {t('scriptStudio.aiPanel.replaceWarning', { count: existingLineCount })}
+          </Alert>
         )}
 
         {workflowType === 'Storyboard' && hasPanels && (
-          <div
+          <Alert
+            tone='warning'
             data-testid='ai-storyboard-has-panels-banner'
-            className='flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-2.5 text-xs text-amber-900'
+            title={tf('aiAgents.assist.storyboardHasPanelsTitle')}
           >
-            <AlertTriangle className='mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600' />
-            <div>
-              <p className='font-semibold'>{tf('aiAgents.assist.storyboardHasPanelsTitle')}</p>
-              <p className='mt-0.5 text-xs text-amber-800 leading-relaxed'>
-                {tf('aiAgents.assist.storyboardHasPanelsDescPrefix')}{' '}
-                <strong>{tf('aiAgents.assist.artistDesk')}</strong> {tf('aiAgents.assist.andUse')}{' '}
-                <strong>{tf('aiAgents.assist.autoAllocateScript')}</strong>.
-              </p>
-            </div>
-          </div>
+            {tf('aiAgents.assist.storyboardHasPanelsDescPrefix')}{' '}
+            <strong>{tf('aiAgents.assist.artistDesk')}</strong> {tf('aiAgents.assist.andUse')}{' '}
+            <strong>{tf('aiAgents.assist.autoAllocateScript')}</strong>.
+          </Alert>
         )}
 
         {hasPending && (
-          <div
-            data-testid='ai-pending-banner'
-            className='flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 p-2.5 text-xs font-semibold text-amber-800'
-          >
-            <AlertTriangle className='mt-0.5 h-3.5 w-3.5 shrink-0' />
-            <span>{tf('aiAgents.assist.pendingBanner')}</span>
-          </div>
+          <Alert tone='warning' data-testid='ai-pending-banner'>
+            {tf('aiAgents.assist.pendingBanner')}
+          </Alert>
         )}
 
         <div className='space-y-2.5'>
@@ -1162,30 +1151,32 @@ export const AiAssistPanel: React.FC<Props> = ({
           </div>
 
           {isScriptWorkflow && confirmOutlineOverwrite && (
-            <div
+            <Alert
+              tone='warning'
               data-testid='ai-confirm-overwrite'
-              className='flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-300 bg-amber-50 p-2 text-xs text-amber-900'
+              action={
+                <div className='flex items-center gap-1.5'>
+                  <Button
+                    size='sm'
+                    variant='secondary'
+                    data-testid='ai-confirm-overwrite-cancel'
+                    onClick={() => setConfirmOutlineOverwrite(false)}
+                  >
+                    {t('scriptStudio.aiPanel.confirmOverwriteCancel')}
+                  </Button>
+                  <Button
+                    size='sm'
+                    variant='primary'
+                    data-testid='ai-confirm-overwrite-yes'
+                    onClick={handleConfirmOverwrite}
+                  >
+                    {t('scriptStudio.aiPanel.confirmOverwriteYes')}
+                  </Button>
+                </div>
+              }
             >
-              <span>{t('scriptStudio.aiPanel.confirmOverwritePrompt')}</span>
-              <div className='flex items-center gap-1.5'>
-                <button
-                  type='button'
-                  data-testid='ai-confirm-overwrite-yes'
-                  onClick={handleConfirmOverwrite}
-                  className='rounded-md bg-orange-600 px-2 py-0.5 text-xs font-semibold text-white hover:bg-orange-700'
-                >
-                  {t('scriptStudio.aiPanel.confirmOverwriteYes')}
-                </button>
-                <button
-                  type='button'
-                  data-testid='ai-confirm-overwrite-cancel'
-                  onClick={() => setConfirmOutlineOverwrite(false)}
-                  className='rounded-md border border-studio-line-soft bg-studio-paper-pure px-2 py-0.5 text-xs font-semibold text-studio-ink-muted hover:bg-studio-paper-warm'
-                >
-                  {t('scriptStudio.aiPanel.confirmOverwriteCancel')}
-                </button>
-              </div>
-            </div>
+              {t('scriptStudio.aiPanel.confirmOverwritePrompt')}
+            </Alert>
           )}
 
           {isScriptWorkflow && (
@@ -1410,19 +1401,12 @@ export const AiAssistPanel: React.FC<Props> = ({
           )}
 
           {isBriefTooLong && (
-            <div
-              role='alert'
-              data-testid='ai-brief-overflow'
-              className='flex items-start gap-2 rounded-lg border border-rose-300 bg-rose-50 p-2 text-xs text-rose-800'
-            >
-              <AlertTriangle className='mt-0.5 h-3.5 w-3.5 shrink-0' />
-              <span>
-                {t('scriptStudio.aiPanel.briefOverflow', {
-                  current: briefCount,
-                  max: BRIEF_MAX_LENGTH,
-                })}
-              </span>
-            </div>
+            <Alert tone='danger' data-testid='ai-brief-overflow'>
+              {t('scriptStudio.aiPanel.briefOverflow', {
+                current: briefCount,
+                max: BRIEF_MAX_LENGTH,
+              })}
+            </Alert>
           )}
 
           <div className='mt-1 flex items-center justify-between gap-2'>
@@ -1525,44 +1509,42 @@ export const AiAssistPanel: React.FC<Props> = ({
               )}
             </div>
           ) : (
-            <div
+            <Alert
+              tone={TONE[status.tone]}
+              announce
               data-testid='ai-status'
-              className={`flex items-center justify-between gap-2 rounded-lg border p-2.5 text-xs font-semibold ${TONE[status.tone]}`}
+              icon={running ? <Spinner size='sm' tone='current' /> : undefined}
+              action={
+                isScriptWorkflow && run?.status === 'Completed' && runHasPending ? (
+                  <Badge tone='success' size='sm'>
+                    {t('scriptStudio.aiPanel.progress.readyForReview')}
+                  </Badge>
+                ) : undefined
+              }
             >
-              <div className='flex items-center gap-2'>
-                {running && <Spinner size='sm' tone='current' />}
-                <span className='whitespace-pre-line'>{status.text}</span>
-              </div>
-              {isScriptWorkflow && run?.status === 'Completed' && runHasPending && (
-                <Badge tone='success' size='sm' className='shrink-0'>
-                  {t('scriptStudio.aiPanel.progress.readyForReview')}
-                </Badge>
-              )}
-            </div>
+              <span className='whitespace-pre-line'>{status.text}</span>
+            </Alert>
           ))}
 
         {showNextStoryboard && scriptContext?.onOpenStoryboard && (
-          <section
+          <Alert
+            tone='success'
             data-testid='ai-script-next-storyboard'
-            className='rounded-xl border border-emerald-300 bg-emerald-50 p-3 text-xs text-emerald-900'
+            title={t('scriptStudio.aiPanel.nextStepTitle')}
+            action={
+              <Button
+                size='sm'
+                variant='success'
+                data-testid='ai-open-storyboard-next-btn'
+                onClick={scriptContext.onOpenStoryboard}
+                leadingIcon={<LayoutTemplate className='h-3.5 w-3.5' />}
+              >
+                {t('scriptStudio.aiPanel.nextStepStoryboard')}
+              </Button>
+            }
           >
-            <div className='flex items-center gap-1.5 font-bold text-emerald-800'>
-              <CheckCircle2 className='h-4 w-4 shrink-0 text-emerald-600' />
-              <span>{t('scriptStudio.aiPanel.nextStepTitle')}</span>
-            </div>
-            <p className='mt-1 text-xs leading-relaxed text-emerald-800'>
-              {t('scriptStudio.aiPanel.nextStepDesc')}
-            </p>
-            <button
-              type='button'
-              data-testid='ai-open-storyboard-next-btn'
-              onClick={scriptContext.onOpenStoryboard}
-              className='mt-2 inline-flex items-center gap-1.5 rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-800'
-            >
-              <LayoutTemplate className='h-3.5 w-3.5' />
-              {t('scriptStudio.aiPanel.nextStepStoryboard')}
-            </button>
-          </section>
+            {t('scriptStudio.aiPanel.nextStepDesc')}
+          </Alert>
         )}
 
         {draftStep && (

@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from '@/lib/i18n';
 import { Check, ExternalLink, BookOpen, Users, RotateCcw } from 'lucide-react';
-import { Spinner } from '@/shared/ui';
+import { Alert, Spinner } from '@/shared/ui';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
@@ -324,40 +324,36 @@ export const ScriptBibleSubTab: React.FC<ScriptBibleSubTabProps> = ({
                   </div>
                 </div>
               ) : effectiveSelectedChar.status === 'missing_bible' ? (
-                <div className='p-4 rounded-lg border-l-4 border-rose-500 bg-rose-50/60 dark:bg-rose-950/20 space-y-1'>
-                  <h4 className='font-bold text-rose-900 dark:text-rose-200 text-xs'>
-                    {t('production.scriptTab.missingBibleTitle', 'Chưa có trong Series Bible')}
-                  </h4>
-                  <p className='text-xs text-studio-ink-muted dark:text-stone-400'>
-                    {t(
-                      'production.scriptTab.missingBibleDesc',
-                      'Writer cần thêm nhân vật, Editor xác nhận canon trước khi bắt đầu sản xuất để Artist có thiết kế tham chiếu.',
-                    )}
-                  </p>
-                </div>
+                <Alert
+                  tone='danger'
+                  title={t('production.scriptTab.missingBibleTitle', 'Chưa có trong Series Bible')}
+                >
+                  {t(
+                    'production.scriptTab.missingBibleDesc',
+                    'Writer cần thêm nhân vật, Editor xác nhận canon trước khi bắt đầu sản xuất để Artist có thiết kế tham chiếu.',
+                  )}
+                </Alert>
               ) : effectiveSelectedChar.status === 'no_era' ? (
-                <div className='p-4 rounded-lg border-l-4 border-amber-500 bg-amber-50/60 dark:bg-amber-950/20 space-y-2'>
-                  <h4 className='font-bold text-amber-900 dark:text-amber-200 text-xs'>
-                    {t('production.scriptTab.noEraTitle', 'Chưa chọn biến thể')}
-                  </h4>
-                  <p className='text-xs text-studio-ink-muted dark:text-stone-400'>
-                    {effectiveSelectedChar.castItem?.availableRevisions &&
-                    effectiveSelectedChar.castItem.availableRevisions.length > 0
-                      ? t(
-                          'production.scriptTab.availableErasList',
-                          {
-                            list: effectiveSelectedChar.castItem.availableRevisions
-                              .map((r) => r.variantLabel || `v${r.versionNumber}`)
-                              .join(' · '),
-                          },
-                          'Era hiện có: {list}',
-                        )
-                      : t(
-                          'production.scriptTab.noEraDesc',
-                          'Nhân vật chưa được gán biến thể phù hợp cho chương này.',
-                        )}
-                  </p>
-                </div>
+                <Alert
+                  tone='warning'
+                  title={t('production.scriptTab.noEraTitle', 'Chưa chọn biến thể')}
+                >
+                  {effectiveSelectedChar.castItem?.availableRevisions &&
+                  effectiveSelectedChar.castItem.availableRevisions.length > 0
+                    ? t(
+                        'production.scriptTab.availableErasList',
+                        {
+                          list: effectiveSelectedChar.castItem.availableRevisions
+                            .map((r) => r.variantLabel || `v${r.versionNumber}`)
+                            .join(' · '),
+                        },
+                        'Era hiện có: {list}',
+                      )
+                    : t(
+                        'production.scriptTab.noEraDesc',
+                        'Nhân vật chưa được gán biến thể phù hợp cho chương này.',
+                      )}
+                </Alert>
               ) : (
                 <div className='space-y-4'>
                   <div className='flex flex-wrap items-center gap-2'>

@@ -1,6 +1,6 @@
 import { workNotificationCopy } from '@/shared/lib/workDisplay';
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { Pagination } from '@/shared/ui';
+import { Alert, Pagination } from '@/shared/ui';
 import { useNavigate } from 'react-router-dom';
 import {
   Bell,
@@ -716,14 +716,7 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
         />
       )}
 
-      {actionError && (
-        <p
-          role='alert'
-          className='rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800'
-        >
-          {actionError}
-        </p>
-      )}
+      {actionError && <Alert tone='danger'>{actionError}</Alert>}
 
       {/* Mức ưu tiên dạng chip gọn; bấm để chỉ xem mức đó. */}
       {!loading && filter !== 'trash' && prioritized.length > 0 && (

@@ -41,7 +41,7 @@ import { StudioAuditTab } from './studio-overview/StudioAuditTab';
 import { ContributorStudioOverview } from './studio-overview/ContributorStudioOverview';
 import { ProducerStudioOverview } from '@/roles/producer/views/ProducerStudioOverview';
 import { isMemberPending } from '@/roles/producer/lib/studioOverview';
-import { Alert, Spinner } from '@/shared/ui';
+import { Alert, Button, Spinner } from '@/shared/ui';
 import {
   CoverPickerModal,
   UPLOAD_COVER_ID,
@@ -168,6 +168,11 @@ export const StudioOverviewView: React.FC = () => {
   const [auditModalOpen, setAuditModalOpen] = useState(false);
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
   const [auditLoading, setAuditLoading] = useState(false);
+  const [auditError, setAuditError] = useState<string | null>(null);
+  const auditModalOpenRef = React.useRef(auditModalOpen);
+  useEffect(() => {
+    auditModalOpenRef.current = auditModalOpen;
+  }, [auditModalOpen]);
   const [auditFilterEntity, setAuditFilterEntity] = useState('');
 
   // Members UI States
@@ -396,10 +401,6 @@ export const StudioOverviewView: React.FC = () => {
       } catch (err: any) {
         console.error(err);
         setLoadError(err.message || t('workspace.overviewView.serverConnectError'));
-        showToast(
-          t('workspace.overviewView.loadDataErrorTitle'),
-          err.message || t('workspace.overviewView.serverConnectError'),
-        );
       } finally {
         inFlightLoadRef.current = null;
         setLoading(false);
@@ -422,6 +423,7 @@ export const StudioOverviewView: React.FC = () => {
       showToast(
         t('workspace.overviewView.errorTitle'),
         t('workspace.overviewView.selectWorkspaceFirst'),
+        { tone: 'warning' },
       );
       return;
     }
@@ -460,7 +462,9 @@ export const StudioOverviewView: React.FC = () => {
         t('workspace.overviewView.createSeriesSuccessDesc', { title: created.title }),
       );
     } catch (err: any) {
-      showToast(t('workspace.overviewView.createSeriesErrorTitle'), err.message);
+      showToast(t('workspace.overviewView.createSeriesErrorTitle'), err.message, {
+        tone: 'danger',
+      });
     } finally {
       setCreatingSeries(false);
     }
@@ -487,7 +491,7 @@ export const StudioOverviewView: React.FC = () => {
       showToast(t('workspace.overviewView.coverUpdatedTitle'), `${target.title}: ${label}`);
       setCoverPickerSeries(null);
     } catch (err: any) {
-      showToast(t('workspace.overviewView.coverErrorTitle'), err.message);
+      showToast(t('workspace.overviewView.coverErrorTitle'), err.message, { tone: 'danger' });
     } finally {
       setSavingCoverId(null);
     }
@@ -505,7 +509,7 @@ export const StudioOverviewView: React.FC = () => {
         t('workspace.overviewView.coverClearedDesc'),
       );
     } catch (err: any) {
-      showToast(t('workspace.overviewView.coverErrorTitle'), err.message);
+      showToast(t('workspace.overviewView.coverErrorTitle'), err.message, { tone: 'danger' });
     }
   };
 
@@ -589,7 +593,9 @@ export const StudioOverviewView: React.FC = () => {
         t('workspace.overviewView.updateSeriesSuccessDesc', { title: updated.title }),
       );
     } catch (err: any) {
-      showToast(t('workspace.overviewView.updateSeriesErrorTitle'), err.message);
+      showToast(t('workspace.overviewView.updateSeriesErrorTitle'), err.message, {
+        tone: 'danger',
+      });
     } finally {
       setUpdatingSeries(false);
     }
@@ -662,6 +668,7 @@ export const StudioOverviewView: React.FC = () => {
   const loadWorkspaceAudit = React.useCallback(async () => {
     if (!activeWorkspace) return;
     setAuditLoading(true);
+    setAuditError(null);
     try {
       const res = await workspaceService.getWorkspaceAuditLogs(activeWorkspace.id, {
         entityName: auditFilterEntity || undefined,
@@ -669,7 +676,11 @@ export const StudioOverviewView: React.FC = () => {
       });
       setAuditLogs(res?.items || []);
     } catch (err: any) {
-      showToast(t('workspace.overviewView.auditLoadErrorTitle'), err.message);
+      const message = err?.message || t('workspace.overviewView.auditLoadErrorDesc');
+      setAuditError(message);
+      // Modal nhật ký không có chỗ hiện lỗi inline, nên chỉ báo bằng toast khi đang mở modal.
+      if (auditModalOpenRef.current)
+        showToast(t('workspace.overviewView.auditLoadErrorTitle'), message, { tone: 'danger' });
     } finally {
       setAuditLoading(false);
     }
@@ -984,6 +995,19 @@ export const StudioOverviewView: React.FC = () => {
           )}
 
           {/* TAB 4: Audit Logs View */}
+          {activeTab === 'audit' && auditError && (
+            <Alert
+              tone='danger'
+              title={t('workspace.overviewView.auditLoadErrorTitle')}
+              action={
+                <Button size='sm' variant='secondary' onClick={() => void loadWorkspaceAudit()}>
+                  {t('common.actions.retry')}
+                </Button>
+              }
+            >
+              {auditError}
+            </Alert>
+          )}
           {activeTab === 'audit' && (
             <StudioAuditTab
               logs={auditLogs}

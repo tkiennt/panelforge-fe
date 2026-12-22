@@ -11,7 +11,7 @@ import {
   TriangleAlert,
 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
-import { Badge, Button, EmptyState } from '@/shared/ui';
+import { Alert, Badge, Button, EmptyState } from '@/shared/ui';
 import {
   chapterEditionService,
   type TranslationElementDto,
@@ -579,14 +579,12 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
       {(ws.edition.isSourceOutdated || (step === 'Draft' && ws.edition.lastReviewComment)) && (
         <div className='space-y-1 px-4 pt-2 text-xs'>
           {ws.edition.isSourceOutdated && (
-            <p className='rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-amber-900'>
-              {t('translationEdition.sourceOutdated')}
-            </p>
+            <Alert tone='warning'>{t('translationEdition.sourceOutdated')}</Alert>
           )}
           {step === 'Draft' && ws.edition.lastReviewComment && (
-            <p className='rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-rose-900'>
+            <Alert tone='danger'>
               {t('translationEdition.lastReview', { comment: ws.edition.lastReviewComment })}
-            </p>
+            </Alert>
           )}
         </div>
       )}
@@ -759,19 +757,13 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
             ) : (
               <>
                 {glossaryWarnings.length > 0 && (
-                  <div
-                    className='space-y-1 rounded-xl border border-amber-200 bg-amber-50/70 p-2.5'
+                  <Alert
+                    tone='warning'
                     data-testid='glossary-mismatch-list'
+                    title={t('translationEdition.desk.glossaryWarningsTitle', {
+                      count: glossaryWarnings.length,
+                    })}
                   >
-                    <p className='flex items-center gap-1 text-xs font-semibold text-amber-900'>
-                      <TriangleAlert
-                        className='h-3.5 w-3.5 shrink-0 text-amber-600'
-                        aria-hidden='true'
-                      />
-                      {t('translationEdition.desk.glossaryWarningsTitle', {
-                        count: glossaryWarnings.length,
-                      })}
-                    </p>
                     <div className='max-h-36 space-y-1 overflow-y-auto'>
                       {glossaryWarnings.map((w) => (
                         <button
@@ -788,7 +780,7 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
                         </button>
                       ))}
                     </div>
-                  </div>
+                  </Alert>
                 )}
 
                 <div className='rounded-xl border border-stone-200/90 bg-white shadow-xs dark:border-stone-800 dark:bg-studio-paper-pure'>
@@ -909,8 +901,8 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
                             </div>
 
                             {glossaryList.length > 0 && (
-                              <div
-                                className='space-y-1 rounded-lg border border-amber-200 bg-amber-50 p-2 text-xs text-amber-900'
+                              <Alert
+                                tone='warning'
                                 data-testid={`glossary-warning-${el.elementId}`}
                               >
                                 {glossaryList.map((w, idx) => (
@@ -921,16 +913,12 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
                                       e.stopPropagation();
                                       jumpToBalloon(pageIdx, el.elementId);
                                     }}
-                                    className='flex w-full items-start gap-1.5 text-left hover:underline cursor-pointer'
+                                    className='block w-full text-left hover:underline cursor-pointer'
                                   >
-                                    <TriangleAlert
-                                      className='mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600'
-                                      aria-hidden='true'
-                                    />
-                                    <span>{w.message}</span>
+                                    {w.message}
                                   </button>
                                 ))}
-                              </div>
+                              </Alert>
                             )}
                             {overflow && (
                               <div className='space-y-1 rounded-lg bg-amber-50 p-2 text-xs text-amber-900'>
@@ -1035,15 +1023,11 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
                 )}
 
                 {reviewing && (
-                  <div
-                    className='space-y-2 rounded-xl border border-blue-200 bg-blue-50/60 p-2.5'
+                  <Alert
+                    tone='info'
                     data-testid='translation-review-box'
-                  >
-                    <p className='text-xs text-studio-ink-muted'>
-                      {t('translationEdition.desk.reviewByPageHint')}
-                    </p>
-                    <div className='flex gap-2'>
-                      {/* IMP-4.3 / IMP-8.5: duyệt và yêu cầu sửa đều làm theo từng trang ở màn thẩm định bản dịch */}
+                    action={
+                      // IMP-4.3 / IMP-8.5: duyệt và yêu cầu sửa đều làm theo từng trang ở màn thẩm định bản dịch
                       <Button
                         size='sm'
                         variant='primary'
@@ -1057,8 +1041,10 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
                       >
                         {t('translationEdition.desk.reviewByPage')}
                       </Button>
-                    </div>
-                  </div>
+                    }
+                  >
+                    {t('translationEdition.desk.reviewByPageHint')}
+                  </Alert>
                 )}
               </>
             )}

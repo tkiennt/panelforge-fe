@@ -6,8 +6,6 @@ import {
   EyeOff,
   Check,
   X,
-  CheckCircle2,
-  AlertCircle,
   ArrowLeft,
   MailCheck,
   RotateCw,
@@ -17,6 +15,7 @@ import { authService } from '@/services/auth.service';
 import { AuthResponse, SystemRole, normalizeSystemRole } from '@/types';
 import { useTranslation } from '@/lib/i18n';
 import { Spinner } from '@/shared/ui/Spinner';
+import { Alert } from '@/shared/ui/Alert';
 import { safeRedirectTarget } from '../redirectTarget';
 
 export interface RegisterPageProps {
@@ -347,23 +346,15 @@ export const RegisterPage: React.FC<RegisterPageProps> = ({
 
       {/* Global Alerts */}
       {successNotice && (
-        <div
-          role='status'
-          className='mb-4 p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-800 flex items-start gap-2.5 animate-in fade-in'
-        >
-          <CheckCircle2 className='w-4 h-4 text-emerald-600 shrink-0 mt-0.5' />
-          <span>{successNotice}</span>
-        </div>
+        <Alert tone='success' announce className='mb-4'>
+          {successNotice}
+        </Alert>
       )}
 
       {serverError && (
-        <div
-          role='alert'
-          className='mb-4 p-3.5 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 flex items-start gap-2.5 animate-in fade-in'
-        >
-          <AlertCircle className='w-4 h-4 text-red-500 shrink-0 mt-0.5' />
-          <span>{serverError}</span>
-        </div>
+        <Alert tone='danger' className='mb-4'>
+          {serverError}
+        </Alert>
       )}
 
       {/* ================================================================ */}

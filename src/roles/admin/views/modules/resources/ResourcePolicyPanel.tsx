@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 import { Skeleton } from '@/shared/ui';
 import { GB, quotaService, QuotaPolicyDto } from '@/services/quota.service';
-import { Button, Card, Field } from '@/shared/ui';
+import { Alert, Button, Card, Field } from '@/shared/ui';
 import { adminFieldClass } from '../../components/adminUiStyles';
 import { useLocale } from './resourceFormat';
 import { AI_IMAGE_STUDIO_QUOTA_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
@@ -132,9 +132,9 @@ export const ResourcePolicyPanel: React.FC<{ onSaved: (message: string) => void 
       title={t('admin.resources.policy.title')}
     >
       {policy.isFromSettings && (
-        <p className='mb-4 p-3 rounded-xl border border-blue-200 bg-blue-50 text-sm text-blue-900'>
+        <Alert tone='info' className='mb-4'>
           {t('admin.resources.policy.notConfigured')}
-        </p>
+        </Alert>
       )}
       <form noValidate onSubmit={submit} className='space-y-4 max-w-3xl'>
         <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
@@ -244,12 +244,7 @@ export const ResourcePolicyPanel: React.FC<{ onSaved: (message: string) => void 
         </div>
         <p className='text-xs text-studio-ink-subtle'>{t('admin.resources.policy.resetNote')}</p>
         {serverError && (
-          <p
-            role='alert'
-            className='p-3 rounded-xl border border-red-200 bg-red-50 text-sm text-red-800'
-          >
-            {serverError}
-          </p>
+          <Alert tone='danger'>{serverError}</Alert>
         )}
         <div className='flex flex-wrap items-center gap-3'>
           <Button radius='xl' density='comfortable' type='submit' variant='primary' loading={saving} disabled={!dirty}>

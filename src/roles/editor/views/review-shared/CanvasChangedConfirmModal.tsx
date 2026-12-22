@@ -1,6 +1,6 @@
 import React from 'react';
 import { AlertTriangle } from 'lucide-react';
-import { Button, Modal } from '@/shared/ui';
+import { Alert, Button, Modal } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 import type { SubmissionChangedPage } from '@/lib/api-error';
 
@@ -102,26 +102,25 @@ export const CanvasChangedConfirmModal: React.FC<CanvasChangedConfirmModalProps>
             : t('production.review.canvasChanged.batchDesc')}
         </p>
         {sortedPages.length > 0 && (
-          <ul
-            className='space-y-1 rounded-lg border border-amber-200 bg-amber-50/70 px-3 py-2 text-xs text-amber-950'
-            data-testid='canvas-changed-pages-list'
-          >
-            {sortedPages.map((p) => (
-              <li
-                key={p.pageId || p.pageNumber}
-                className='flex items-center justify-between gap-2 font-medium'
-              >
-                <span>
-                  {t('production.review.canvasChanged.pageItem', { page: p.pageNumber })}
-                </span>
-                {p.submittedVersion !== undefined && p.currentVersion !== undefined && (
-                  <span className='font-mono text-xs text-amber-800'>
-                    v{p.submittedVersion} → v{p.currentVersion}
+          <Alert tone='warning'>
+            <ul className='space-y-1' data-testid='canvas-changed-pages-list'>
+              {sortedPages.map((p) => (
+                <li
+                  key={p.pageId || p.pageNumber}
+                  className='flex items-center justify-between gap-2 font-medium'
+                >
+                  <span>
+                    {t('production.review.canvasChanged.pageItem', { page: p.pageNumber })}
                   </span>
-                )}
-              </li>
-            ))}
-          </ul>
+                  {p.submittedVersion !== undefined && p.currentVersion !== undefined && (
+                    <span className='font-mono text-xs'>
+                      v{p.submittedVersion} → v{p.currentVersion}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </Alert>
         )}
       </div>
     </Modal>

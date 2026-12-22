@@ -72,17 +72,15 @@ export const BibleEntryReviewPanel: React.FC<BibleEntryReviewPanelProps> = ({
 
   if (item?.isStub || !entry) {
     return (
-      <div className='rounded-xl border-l-4 border-rose-400 bg-rose-50 p-4 text-xs text-rose-800 dark:bg-rose-950/40 dark:text-rose-300'>
-        <p className='font-semibold'>
-          {t('production.scriptBible.stubTitle', 'Chưa có trong Series Bible')}
-        </p>
-        <p className='mt-1'>
-          {t(
-            'production.scriptBible.stubDesc',
-            'Writer cần thêm mục này vào Bible; bạn xác nhận canon khi Writer nộp.',
-          )}
-        </p>
-      </div>
+      <Alert
+        tone='danger'
+        title={t('production.scriptBible.stubTitle', 'Chưa có trong Series Bible')}
+      >
+        {t(
+          'production.scriptBible.stubDesc',
+          'Writer cần thêm mục này vào Bible; bạn xác nhận canon khi Writer nộp.',
+        )}
+      </Alert>
     );
   }
 
@@ -304,11 +302,9 @@ export const BibleEntryReviewPanel: React.FC<BibleEntryReviewPanelProps> = ({
               }
             >
               {item && !item.isStub && !item.boundRevision && chapterNumber != null && (
-                <div className='rounded-lg border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-800 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300'>
-                  <p className='font-medium'>
-                    {t('production.scriptBible.noEraForChapter', { n: chapterNumber })}
-                  </p>
-                </div>
+                <Alert tone='danger'>
+                  {t('production.scriptBible.noEraForChapter', { n: chapterNumber })}
+                </Alert>
               )}
               {item?.boundRevision && chapterNumber != null && (
                 <div>

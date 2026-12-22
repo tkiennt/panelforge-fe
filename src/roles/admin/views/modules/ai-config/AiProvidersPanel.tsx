@@ -1,11 +1,11 @@
 import React, { useState, useMemo } from 'react';
-import { AlertCircle, FlaskConical, Pencil, Plus, Trash2 } from 'lucide-react';
+import { FlaskConical, Pencil, Plus, Trash2 } from 'lucide-react';
 import {
   adminService, type AiCapability, type AiKeyDataUse, type AiProviderCredentialDto, type AiProviderType, type CreateAiProviderCredentialRequest, } from '@/services/admin.service';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 import {
-  Badge, Button, Card, Field, Modal, TableStateRow } from '@/shared/ui';
+  Alert, Badge, Button, Card, ConfirmDialog, Field, Modal, TableStateRow } from '@/shared/ui';
 import { adminFieldClass, adminFocusRing, adminTable } from '../../components/adminUiStyles';
 import { AI_IMAGE_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
 
@@ -428,13 +428,7 @@ export const AiProvidersPanel: React.FC<{
         >
           <form id='ai-provider-form' onSubmit={handleSubmitModal} noValidate className='space-y-4'>
             {submitError && (
-              <div
-                role='alert'
-                className='flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm text-red-700'
-              >
-                <AlertCircle className='w-4 h-4 mt-0.5 shrink-0' aria-hidden />
-                <span>{submitError}</span>
-              </div>
+              <Alert tone='danger'>{submitError}</Alert>
             )}
 
             <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
@@ -667,26 +661,23 @@ export const AiProvidersPanel: React.FC<{
         </Modal>
       )}
 
-      {deleting && (
-        <Modal isOpen={true} className='pf-admin bg-studio-paper-card border-studio-line text-studio-ink-muted'
-          title={t('admin.aiConfig.providers.deleteModalTitle')}
-          onClose={() => !deletingBusy && setDeleting(null)}
-          footer={
-            <>
-              <Button radius='xl' density='comfortable' onClick={() => setDeleting(null)} disabled={deletingBusy}>
-                {t('admin.aiConfig.providers.cancel')}
-              </Button>
-              <Button radius='xl' density='comfortable' variant='danger' loading={deletingBusy} onClick={handleConfirmDelete}>
-                {t('admin.aiConfig.providers.deleteConfirmButton')}
-              </Button>
-            </>
-          }
-        >
-          <p className='text-sm text-studio-ink-muted'>
-            {t('admin.aiConfig.providers.deleteModalConfirm', { name: deleting.name })}
-          </p>
-        </Modal>
-      )}
+      <ConfirmDialog
+        isOpen={deleting !== null}
+        variant='danger'
+        title={t('admin.aiConfig.providers.deleteModalTitle')}
+        description={
+          deleting
+            ? t('admin.aiConfig.providers.deleteModalConfirm', { name: deleting.name })
+            : undefined
+        }
+        confirmLabel={t('admin.aiConfig.providers.deleteConfirmButton')}
+        cancelLabel={t('admin.aiConfig.providers.cancel')}
+        closeLabel={t('common.close')}
+        dismissible={!deletingBusy}
+        confirmDisabled={deletingBusy}
+        onConfirm={() => void handleConfirmDelete()}
+        onCancel={() => !deletingBusy && setDeleting(null)}
+      />
     </>
   );
 };

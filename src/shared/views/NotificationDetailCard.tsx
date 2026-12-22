@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { Alert } from '@/shared/ui';
 import { formatDate, formatDateTime } from '@/lib/format';
 import { formatRelativeTime } from '@/shared/features/collaboration/collaborationRules';
 import type { NotificationDto } from '@/types';
@@ -392,20 +393,14 @@ export const NotificationDetailPane: React.FC<PaneProps> = ({
       ) : null}
 
       {context?.brief && (
-        <p className='flex gap-2 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-sm text-sky-900'>
-          <StickyNote className='mt-0.5 size-4 shrink-0' aria-hidden='true' />
-          <span>
-            <span className='font-semibold'>{c('fields.brief')}:</span> {context.brief}
-          </span>
-        </p>
+        <Alert tone='info' icon={<StickyNote className='size-4' />}>
+          <span className='font-semibold'>{c('fields.brief')}:</span> {context.brief}
+        </Alert>
       )}
       {context?.feedback && (
-        <p className='flex gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-900'>
-          <MessageSquareWarning className='mt-0.5 size-4 shrink-0' aria-hidden='true' />
-          <span>
-            <span className='font-semibold'>{c('fields.feedback')}:</span> {context.feedback}
-          </span>
-        </p>
+        <Alert tone='danger' icon={<MessageSquareWarning className='size-4' />}>
+          <span className='font-semibold'>{c('fields.feedback')}:</span> {context.feedback}
+        </Alert>
       )}
 
       <div className='flex flex-wrap items-center gap-2'>

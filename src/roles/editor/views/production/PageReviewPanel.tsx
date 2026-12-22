@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import type { PanelDto, StageTaskDto } from '@/types';
 import type { ChangeRequestDto } from '@/types/pipeline';
 import type { ConsistencyFindingDto } from '@/types/pipeline';
 import type { ReviewLayer, BlockReason } from './pageReviewRules';
-import { Button } from '@/shared/ui/Button';
+import { Button, ButtonLink } from '@/shared/ui/Button';
 import { Badge } from '@/shared/ui/Badge';
+import { Alert } from '@/shared/ui/Alert';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { StatusPill } from '@/shared/ui/dashboard/StatusPill';
 import { ReasonForm } from '@/shared/components/ReasonForm';
@@ -500,6 +500,27 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
   const isReviewDataPending = isReviewDataLoading || isReviewDataError;
   const isPublished = currentPhase === 'published';
 
+  // Gộp các nguồn tải lỗi vào một thông báo; Thử lại chỉ gọi lại những nguồn đang lỗi.
+  const loadFailures = [
+    isMeError && {
+      label: t('production.review.meErrorTitle', 'Không tải được tài khoản'),
+      retry: onRetryMe,
+    },
+    isSubmissionsError && {
+      label: t('production.review.submissionsErrorTitle', 'Không thể tải lần nộp'),
+      retry: onRetrySubmissions,
+    },
+    isPanelsError && {
+      label: t('production.review.panelsErrorTitle', 'Không thể tải danh sách khung'),
+      retry: onRetryPanels,
+    },
+    isTaskGridError && {
+      label: t('production.review.taskGridErrorTitle', 'Không tải được lưới việc'),
+      retry: onRetryTaskGrid,
+    },
+  ].filter((f): f is { label: string; retry: (() => void) | undefined } => Boolean(f));
+  const retryableFailures = loadFailures.filter((f) => f.retry);
+
   const openCrs = changeRequests.filter((cr) => {
     const s = String(cr.status);
     return s !== 'Verified' && s !== 'Rejected';
@@ -514,150 +535,81 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
     <div className='bg-studio-paper-pure dark:bg-studio-paper-pure border border-studio-line-soft/90 dark:border-stone-800 rounded-xl p-4 sticky top-4 space-y-3.5 shadow-xs'>
       {/* Thông báo lỗi backend (403, 409...) hiển thị trong panel cho tới khi thao tác lại */}
       {displayedBackendError && (
-        <div
-          className='p-2.5 rounded-lg border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/30 text-xs text-rose-800 dark:text-rose-300'
+        <Alert
+          tone='danger'
+          title={t('common.error', 'Lỗi')}
+          onDismiss={handleClearError}
+          dismissLabel={t('common.close', 'Đóng')}
           data-testid='backend-error-notice'
         >
-          <div className='flex items-center justify-between font-bold'>
-            <span>{t('common.error', 'Lỗi')}</span>
-            <button
-              type='button'
-              onClick={handleClearError}
-              className='text-rose-500 dark:text-rose-400 hover:text-rose-800 dark:hover:text-rose-200 text-xs font-bold cursor-pointer'
-            >
-              ×
-            </button>
-          </div>
-          <p className='mt-1'>{displayedBackendError}</p>
-        </div>
+          {displayedBackendError}
+        </Alert>
       )}
 
-      {/* Thông báo lỗi từng nguồn với nút thử lại */}
-      {isMeError && (
-        <div
-          className='p-2.5 rounded-lg border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/30 text-xs text-rose-800 dark:text-rose-300 flex items-center justify-between gap-2'
-          data-testid='me-error-notice'
+      {loadFailures.length > 0 && (
+        <Alert
+          tone='danger'
+          title={t('production.review.loadErrorTitle', 'Một phần dữ liệu duyệt chưa tải được')}
+          data-testid='load-error-notice'
+          action={
+            retryableFailures.length > 0 ? (
+              <Button
+                size='sm'
+                variant='secondary'
+                onClick={() => retryableFailures.forEach((f) => f.retry?.())}
+              >
+                {t('common.actions.retry', 'Thử lại')}
+              </Button>
+            ) : undefined
+          }
         >
-          <span>{t('production.review.meErrorTitle', 'Không thể tải thông tin người dùng')}</span>
-          {onRetryMe && (
-            <button
-              type='button'
-              onClick={onRetryMe}
-              className='text-xs font-bold underline hover:no-underline cursor-pointer shrink-0'
-            >
-              {t('production.retry', 'Thử lại')}
-            </button>
-          )}
-        </div>
+          <ul className='list-disc pl-4'>
+            {loadFailures.map((f) => (
+              <li key={f.label}>{f.label}</li>
+            ))}
+          </ul>
+        </Alert>
       )}
-
-      {isSubmissionsError && (
-        <div
-          className='p-2.5 rounded-lg border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/30 text-xs text-rose-800 dark:text-rose-300 flex items-center justify-between gap-2'
-          data-testid='submissions-error-notice'
-        >
-          <span>{t('production.review.submissionsErrorTitle', 'Không thể tải lần nộp')}</span>
-          {onRetrySubmissions && (
-            <button
-              type='button'
-              onClick={onRetrySubmissions}
-              className='text-xs font-bold underline hover:no-underline cursor-pointer shrink-0'
-            >
-              {t('production.retry', 'Thử lại')}
-            </button>
-          )}
-        </div>
-      )}
-
-      {isPanelsError && (
-        <div
-          className='p-2.5 rounded-lg border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/30 text-xs text-rose-800 dark:text-rose-300 flex items-center justify-between gap-2'
-          data-testid='panels-error-notice'
-        >
-          <span>{t('production.review.panelsErrorTitle', 'Không thể tải danh sách khung')}</span>
-          {onRetryPanels && (
-            <button
-              type='button'
-              onClick={onRetryPanels}
-              className='text-xs font-bold underline hover:no-underline cursor-pointer shrink-0'
-            >
-              {t('production.retry', 'Thử lại')}
-            </button>
-          )}
-        </div>
-      )}
-
-      {isTaskGridError && (
-        <div
-          className='p-2.5 rounded-lg border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/30 text-xs text-rose-800 dark:text-rose-300 flex items-center justify-between gap-2'
-          data-testid='grid-error-notice'
-        >
-          <span>{t('production.review.taskGridErrorTitle', 'Không thể tải lưới sản xuất')}</span>
-          {onRetryTaskGrid && (
-            <button
-              type='button'
-              onClick={onRetryTaskGrid}
-              className='text-xs font-bold underline hover:no-underline cursor-pointer shrink-0'
-            >
-              {t('production.retry', 'Thử lại')}
-            </button>
-          )}
-        </div>
-      )}
-
       {/* Thông báo phân công cũ */}
       {isV2Chapter && (
-        <div
-          className='p-3 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 text-xs text-amber-900 dark:text-amber-200 space-y-2'
-          data-testid='v2-chapter-notice'
-        >
-          <p className='font-semibold'>
-            {t(
-              'production.review.v2ChapterNotice',
-              'Chương này sử dụng quy trình phân công trước đây.',
-            )}
-          </p>
-          {v2LegacyTaskUrl && (
-            <Link
-              to={v2LegacyTaskUrl}
-              className='inline-block px-3 py-1.5 font-bold rounded-lg bg-amber-600 text-white hover:bg-amber-700 transition-colors'
-            >
-              {t('production.review.openV2Review', 'Mở màn duyệt việc')}
-            </Link>
+        <Alert
+          tone='warning'
+          title={t(
+            'production.review.v2ChapterNotice',
+            'Chương này sử dụng quy trình phân công trước đây.',
           )}
-        </div>
+          data-testid='v2-chapter-notice'
+          action={
+            v2LegacyTaskUrl ? (
+              <ButtonLink to={v2LegacyTaskUrl} size='sm' variant='warning'>
+                {t('production.review.openV2Review', 'Mở màn duyệt việc')}
+              </ButtonLink>
+            ) : undefined
+          }
+        />
       )}
 
       {/* Thông báo chương chưa có việc sản xuất */}
       {isNoProductionTasks && (
-        <div
-          className='p-3 rounded-lg border border-studio-line-soft dark:border-stone-800 bg-studio-paper-warm dark:bg-stone-800/50 text-xs text-studio-ink-muted dark:text-stone-300'
+        <Alert
+          tone='neutral'
+          title={t('production.review.noProductionTasks', 'Chương chưa có việc sản xuất')}
           data-testid='no-production-tasks-notice'
-        >
-          <p className='font-semibold'>
-            {t('production.review.noProductionTasks', 'Chương chưa có việc sản xuất')}
-          </p>
-        </div>
+        />
       )}
 
       {/* Thông báo Editor khác đang duyệt */}
       {reviewerNotice && (
-        <div
-          className='p-2.5 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 text-xs text-amber-800 dark:text-amber-300 font-semibold'
-          data-testid='reviewer-notice'
-        >
+        <Alert tone='warning' data-testid='reviewer-notice'>
           {reviewerNotice}
-        </div>
+        </Alert>
       )}
 
       {/* Chế độ chỉ xem: khi không có quyền duyệt hoặc chương V2/Hậu kỳ/Đã phát hành thì KHÔNG hiện form */}
       {canReview && !isV2Chapter && !hasSubmission && noSubmissionNotice && (
-        <p
-          className='rounded-lg border border-studio-line-soft dark:border-stone-800 bg-studio-paper-warm dark:bg-stone-800/50 p-2.5 text-xs text-studio-ink-muted dark:text-stone-300'
-          data-testid='no-submission-notice'
-        >
+        <Alert tone='neutral' data-testid='no-submission-notice'>
           {noSubmissionNotice}
-        </p>
+        </Alert>
       )}
 
       {/* Quyết định duyệt đặt trước form yêu cầu sửa: việc chính của Editor ở trang này */}
@@ -998,33 +950,28 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
         )}
 
         {isCrError && (
-          <div
-            className='p-2 bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 rounded-lg text-xs text-rose-700 dark:text-rose-300'
+          <Alert
+            tone='danger'
             data-testid='cr-error'
+            action={
+              <Button size='sm' variant='secondary' onClick={onRetryCr}>
+                {t('common.actions.retry', 'Thử lại')}
+              </Button>
+            }
           >
-            <p>{t('production.review.crError', 'Lỗi nạp yêu cầu sửa.')}</p>
-            <button
-              type='button'
-              onClick={onRetryCr}
-              className='mt-1 text-xs font-bold underline hover:no-underline cursor-pointer'
-            >
-              {t('production.retry', 'Thử lại')}
-            </button>
-          </div>
+            {t('production.review.crError', 'Lỗi nạp yêu cầu sửa.')}
+          </Alert>
         )}
 
         {!isReviewDataLoading && !isCrError && (
           <div className='space-y-2 max-h-[36vh] overflow-y-auto' data-testid='cr-list'>
             {isTaskGridError && (
-              <div
-                className='p-2 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-lg text-xs text-amber-800 dark:text-amber-300'
-                data-testid='grid-error-cr-notice'
-              >
+              <Alert tone='warning' data-testid='grid-error-cr-notice'>
                 {t(
                   'production.review.crIncompleteDueToGrid',
                   'Danh sách yêu cầu sửa chưa đầy đủ do thiếu dữ liệu lưới công việc.',
                 )}
-              </div>
+              </Alert>
             )}
 
             {isTaskGridError && changeRequests.length === 0 ? (
@@ -1080,23 +1027,21 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                       </p>
 
                       {isDisputed && dispute.disputeReason && (
-                        <div
-                          className='p-2 rounded-lg border border-rose-300 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/30 text-xs text-rose-800 dark:text-rose-300 space-y-0.5'
+                        <Alert
+                          tone='danger'
                           data-testid='dispute-note'
-                        >
-                          <span className='font-bold block'>
-                            {t('production.crStatus.disputed', 'Bị phản đối')}
-                            {dispute.disputeRound
+                          title={`${t('production.crStatus.disputed', 'Bị phản đối')}${
+                            dispute.disputeRound
                               ? ` · ${t(
                                   'production.review.disputeRoundLabel',
                                   { round: dispute.disputeRound },
                                   `Vòng tranh luận ${dispute.disputeRound}`,
                                 )}`
-                              : ''}
-                            :
-                          </span>
-                          <p>{dispute.disputeReason}</p>
-                        </div>
+                              : ''
+                          }`}
+                        >
+                          {dispute.disputeReason}
+                        </Alert>
                       )}
 
                       {cr.resolutionNote && (

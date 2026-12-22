@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
-import { Spinner, useEscapeKey } from '@/shared/ui';
+import { Spinner, useEscapeKey, useFocusTrap } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 import type { PageDto } from '@/services/page.service';
 import { renderLetteredPage } from './letteredPage';
@@ -42,6 +42,7 @@ export const ChapterReadingMode: React.FC<ChapterReadingModeProps> = ({
   // pageId → dataUrl ('' = trang chưa có bản vẽ); chưa có key = đang tải
   const [images, setImages] = useState<Record<string, string>>({});
   const requested = useRef(new Set<string>());
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   const loadPage = useCallback(
     async (page: PageDto) => {
@@ -69,6 +70,8 @@ export const ChapterReadingMode: React.FC<ChapterReadingModeProps> = ({
   }, [vertical, index, ordered, loadPage]);
 
   useEscapeKey(true, onClose);
+  // Giữ khung đọc tối toàn màn hình (Modal có nền giấy và tiêu đề riêng), chỉ thêm bẫy focus.
+  useFocusTrap(dialogRef, true);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -117,6 +120,7 @@ export const ChapterReadingMode: React.FC<ChapterReadingModeProps> = ({
 
   return (
     <div
+      ref={dialogRef}
       className='fixed inset-x-0 inset-y-0 z-50 flex flex-col bg-stone-950/95'
       role='dialog'
       aria-modal='true'

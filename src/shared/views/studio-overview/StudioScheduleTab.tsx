@@ -5,7 +5,7 @@ import { SeriesDto } from '@/services/series.service';
 import { chapterService, type ChapterDto } from '@/services/chapter.service';
 import { useTranslation } from '@/lib/i18n';
 import { buildChapterProductionUrl } from '@/app/routePaths';
-import { Badge, Skeleton } from '@/shared/ui';
+import { Alert, Badge, Skeleton } from '@/shared/ui';
 
 export interface StudioScheduleTabProps {
   seriesList: SeriesDto[];
@@ -285,14 +285,11 @@ export const StudioScheduleTab: React.FC<StudioScheduleTabProps> = ({
       )}
 
       {failedSeries.length > 0 && (
-        <div
-          role='alert'
-          className='rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800'
-        >
+        <Alert tone='warning'>
           {failedSeries.map((name) => (
             <div key={name}>{t('members.schedule.loadError', { series: name })}</div>
           ))}
-        </div>
+        </Alert>
       )}
 
       <ol

@@ -17,7 +17,6 @@ import {
   Minus,
   Plus,
   Shapes,
-  ShieldAlert,
   Trash2,
   Type,
   X,
@@ -46,7 +45,7 @@ import { BalloonTextEditor } from './BalloonTextEditor';
 import { LetteringAiShorten } from './LetteringAiShorten';
 import { SpeakerAvatar } from './SpeakerAvatar';
 import { useTranslation } from '@/lib/i18n';
-import { Badge } from '@/shared/ui';
+import { Alert, Badge, Button } from '@/shared/ui';
 
 export interface LetteringPropertyPanelProps {
   element: ElementSnapshotDto;
@@ -200,33 +199,30 @@ export const LetteringPropertyPanel: React.FC<LetteringPropertyPanelProps> = ({
 
         {/* Cảnh báo bóng thoại đè vùng cấm chữ */}
         {keepOutCollision && (
-          <div
+          <Alert
+            tone='danger'
             data-testid='keepout-callout'
-            className='p-3 bg-red-50 border border-red-300 rounded-xl space-y-2 text-red-900'
+            title={t('letteringProperty.keepOut.collisionTitle')}
+            action={
+              onSuggestPosition && (
+                <Button
+                  size='sm'
+                  variant='danger'
+                  onClick={onSuggestPosition}
+                  data-testid='suggest-position-btn-collision'
+                  leadingIcon={<Compass aria-hidden='true' />}
+                >
+                  {t('letteringProperty.keepOut.suggestPositionBtn')}
+                </Button>
+              )
+            }
           >
-            <div className='font-bold flex items-center gap-1.5 text-xs'>
-              <ShieldAlert className='w-4 h-4 text-red-600 shrink-0' aria-hidden='true' />
-              <span>{t('letteringProperty.keepOut.collisionTitle')}</span>
-            </div>
-            <p className='text-xs leading-relaxed'>
-              {t('letteringProperty.keepOut.collisionPrefix')}{' '}
-              <strong>
-                {keepOutCollision.label || t('letteringProperty.keepOut.defaultTarget')}
-              </strong>
-              {t('letteringProperty.keepOut.collisionSuffix')}
-            </p>
-            {onSuggestPosition && (
-              <button
-                type='button'
-                onClick={onSuggestPosition}
-                data-testid='suggest-position-btn-collision'
-                className='w-full py-1.5 bg-red-600 hover:bg-red-700 text-white rounded-lg font-semibold text-xs transition-colors cursor-pointer flex items-center justify-center gap-1.5 shadow-2xs'
-              >
-                <Compass className='w-3.5 h-3.5' aria-hidden='true' />{' '}
-                {t('letteringProperty.keepOut.suggestPositionBtn')}
-              </button>
-            )}
-          </div>
+            {t('letteringProperty.keepOut.collisionPrefix')}{' '}
+            <strong>
+              {keepOutCollision.label || t('letteringProperty.keepOut.defaultTarget')}
+            </strong>
+            {t('letteringProperty.keepOut.collisionSuffix')}
+          </Alert>
         )}
 
         {/* Tham chiếu Script */}

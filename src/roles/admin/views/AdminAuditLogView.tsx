@@ -122,14 +122,13 @@ export const AdminAuditLogView: React.FC<{ initialUserEmail?: string }> = ({
       if (current !== requestId.current) return;
       setLogs(res.items || []);
       setTotalCount(res.totalCount || 0);
-    } catch (err: any) {
+    } catch {
       if (current !== requestId.current) return;
       setLoadError(true);
-      showToast(err.message || t('admin.auditLog.errors.loadFailed'), 'error');
     } finally {
       if (current === requestId.current) setLoading(false);
     }
-  }, [buildFilterParams, showToast, t]);
+  }, [buildFilterParams]);
 
   useEffect(() => {
     fetchLogs();

@@ -130,11 +130,7 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
       closeLabel={t('workspace.studioHub.createStudio.cancel')}
     >
       <form onSubmit={handleSubmit} className='flex flex-col gap-4 text-xs font-sans'>
-        {error && (
-          <div className='p-3 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs leading-relaxed'>
-            {error}
-          </div>
-        )}
+        {error && <Alert tone='danger'>{error}</Alert>}
 
         {limitReached && (
           <Alert

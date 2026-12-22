@@ -9,14 +9,13 @@ import {
   ExternalLink,
   ShieldCheck,
   Tag,
-  AlertCircle,
   Eye,
   Filter,
 } from 'lucide-react';
 import { bibleService, BibleEntryDto } from '@/services/bible.service';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { ImageViewerLightbox } from '@/shared/components/image-viewer/ImageViewerLightbox';
-import { Badge, Drawer, Spinner } from '@/shared/ui';
+import { Alert, Badge, Drawer, Spinner } from '@/shared/ui';
 import { useTranslation } from '@/lib/i18n';
 
 export interface BibleReferenceDrawerProps {
@@ -259,13 +258,9 @@ export const BibleReferenceDrawer: React.FC<BibleReferenceDrawerProps> = ({
                 <p className='text-xs font-medium'>{t('bibleDrawer.loading')}</p>
               </div>
             ) : error ? (
-              <div className='p-4 bg-red-50 border border-red-200 rounded-xl text-red-800 text-xs flex items-start gap-2.5'>
-                <AlertCircle className='w-4 h-4 text-red-500 shrink-0 mt-0.5' />
-                <div>
-                  <p className='font-semibold'>{t('bibleDrawer.errorTitle')}</p>
-                  <p className='text-xs text-red-700 mt-0.5'>{error}</p>
-                </div>
-              </div>
+              <Alert tone='danger' title={t('bibleDrawer.errorTitle')}>
+                {error}
+              </Alert>
             ) : currentEntries.length === 0 ? (
               <div className='p-8 bg-studio-paper-pure border border-dashed border-studio-line rounded-2xl text-center space-y-3 shadow-2xs'>
                 <div className='w-10 h-10 rounded-full bg-studio-hover flex items-center justify-center text-studio-ink-faint mx-auto'>

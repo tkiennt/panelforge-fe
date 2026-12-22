@@ -4,7 +4,7 @@ import { MailCheck, Send } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { adminDetailService, type AdminUserDetailDto } from '@/services/adminDetail.service';
 import {
-  Button, Card, Field, Modal } from '@/shared/ui';
+  Button, Card, ConfirmDialog, Field } from '@/shared/ui';
 import { adminFieldClass, useAdminToast } from '../../components/adminUiStyles';
 
 const REASON_MAX = 500;
@@ -19,7 +19,6 @@ export const EmailVerificationCard: React.FC<{ user: AdminUserDetailDto }> = ({ 
   const { show: showToast } = useAdminToast();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [reason, setReason] = useState('');
-  const [touched, setTouched] = useState(false);
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['adminUserDetail', user.id] });
 
@@ -35,24 +34,13 @@ export const EmailVerificationCard: React.FC<{ user: AdminUserDetailDto }> = ({ 
   const confirm = useMutation({
     mutationFn: (r: string) => adminDetailService.confirmEmail(user.id, r),
     onSuccess: () => {
-      setConfirmOpen(false);
       setReason('');
-      setTouched(false);
       showToast(t('admin.details.user.confirmEmailDone', { email: user.email }));
       refresh();
     },
     onError: (err: Error) => showToast(err.message, 'error'),
   });
 
-  const reasonError =
-    touched && reason.trim() === '' ? t('admin.details.user.confirmEmailReasonRequired') : null;
-
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setTouched(true);
-    if (reason.trim() === '') return;
-    confirm.mutate(reason.trim());
-  };
 
   const busy = resend.isPending || confirm.isPending;
   const hint = user.isPendingInvitation
@@ -94,48 +82,38 @@ export const EmailVerificationCard: React.FC<{ user: AdminUserDetailDto }> = ({ 
         <p className='text-sm text-studio-ink-muted'>{hint}</p>
       </Card>
 
-      {confirmOpen && (
-        <Modal isOpen={true} className='pf-admin bg-studio-paper-card border-studio-line text-studio-ink-muted'
-          title={t('admin.details.user.confirmEmailTitle')}
-          description={t('admin.details.user.confirmEmailDescription', { email: user.email })}
-          onClose={() => !confirm.isPending && setConfirmOpen(false)}
-          footer={
-            <>
-              <Button radius='xl' density='comfortable' onClick={() => setConfirmOpen(false)} disabled={confirm.isPending}>
-                {t('admin.details.user.confirmEmailCancel')}
-              </Button>
-              <Button radius='xl' density='comfortable'
-                type='submit'
-                form='admin-confirm-email-form'
-                variant='primary'
-                loading={confirm.isPending}
-              >
-                {t('admin.details.user.confirmEmailSubmit')}
-              </Button>
-            </>
-          }
+      <ConfirmDialog
+        isOpen={confirmOpen}
+        title={t('admin.details.user.confirmEmailTitle')}
+        description={t('admin.details.user.confirmEmailDescription', { email: user.email })}
+        confirmLabel={t('admin.details.user.confirmEmailSubmit')}
+        cancelLabel={t('admin.details.user.confirmEmailCancel')}
+        closeLabel={t('common.close')}
+        confirmDisabled={reason.trim() === ''}
+        onConfirm={() => {
+          // Đóng trước khi gọi: ConfirmDialog chỉ nhận một lần bấm mỗi lần mở; lý do giữ lại nếu lỗi để mở lại.
+          setConfirmOpen(false);
+          confirm.mutate(reason.trim());
+        }}
+        onCancel={() => setConfirmOpen(false)}
+      >
+        <Field labelSize='sm'
+          label={t('admin.details.user.confirmEmailReason')}
+          htmlFor='admin-confirm-email-reason'
+          required
+          hint={t('admin.details.user.confirmEmailReasonHint')}
         >
-          <form id='admin-confirm-email-form' onSubmit={submit} noValidate>
-            <Field labelSize='sm'
-              label={t('admin.details.user.confirmEmailReason')}
-              htmlFor='admin-confirm-email-reason'
-              required
-              error={reasonError}
-              hint={t('admin.details.user.confirmEmailReasonHint')}
-            >
-              <textarea
-                id='admin-confirm-email-reason'
-                rows={3}
-                maxLength={REASON_MAX}
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                aria-invalid={!!reasonError}
-                className={adminFieldClass}
-              />
-            </Field>
-          </form>
-        </Modal>
-      )}
+          <textarea
+            id='admin-confirm-email-reason'
+            rows={3}
+            maxLength={REASON_MAX}
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+            required
+            className={adminFieldClass}
+          />
+        </Field>
+      </ConfirmDialog>
     </>
   );
 };

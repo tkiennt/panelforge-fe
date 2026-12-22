@@ -394,15 +394,11 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
             <div className='space-y-5'>
               {/* Cảnh báo nếu chương chưa Approved */}
               {canManageLinks && !isApproved && (
-                <div className='p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 flex items-start gap-2.5'>
-                  <AlertTriangle className='w-4 h-4 shrink-0 text-amber-600 mt-0.5' />
-                  <div className='text-xs'>
-                    <strong>{t('common.modals.previewLinks.br09NoteTitle')}</strong>{' '}
-                    {t('common.modals.previewLinks.br09NoteBefore')}
-                    <strong>{t('common.status.approved')}</strong>
-                    {t('common.modals.previewLinks.br09NoteAfter')}
-                  </div>
-                </div>
+                <Alert tone='warning' title={t('common.modals.previewLinks.br09NoteTitle')}>
+                  {t('common.modals.previewLinks.br09NoteBefore')}
+                  <strong>{t('common.status.approved')}</strong>
+                  {t('common.modals.previewLinks.br09NoteAfter')}
+                </Alert>
               )}
 
               {/* Form tạo link mới (cho Producer) */}
@@ -826,17 +822,17 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
 
                         {/* Ghi chú triage đã có */}
                         {fb.triageNote && (
-                          <div className='text-xs text-[#555555] bg-blue-50/60 border border-blue-200/80 p-2.5 rounded-lg'>
-                            <strong className='text-blue-900'>
-                              {t('common.modals.previewLinks.triageNoteLabel')}
-                            </strong>{' '}
+                          <Alert
+                            tone='info'
+                            title={t('common.modals.previewLinks.triageNoteLabel')}
+                          >
                             {fb.triageNote}
                             {fb.triagedAt && (
-                              <span className='text-xs text-blue-700 font-mono ml-2'>
+                              <span className='font-mono ml-2'>
                                 ({new Date(fb.triagedAt).toLocaleString('vi-VN')})
                               </span>
                             )}
-                          </div>
+                          </Alert>
                         )}
 
                         {/* Đã thành yêu cầu sửa (ô Lưới V3): không phân loại lại được (BE trả 409) */}
@@ -907,26 +903,25 @@ export const PreviewLinksModal: React.FC<PreviewLinksModalProps> = ({
                           (fb.status === 'NeedsChange' || noteValue) &&
                           isApproved &&
                           onReopenChapter && (
-                            <div className='p-2.5 bg-amber-50/70 border border-amber-200 rounded-lg flex items-center justify-between gap-3 text-amber-900'>
-                              <span className='text-xs inline-flex items-center gap-1.5'>
-                                <Lightbulb
-                                  className='w-3.5 h-3.5 shrink-0 text-amber-700'
-                                  aria-hidden='true'
-                                />
-                                <span>{t('common.modals.previewLinks.reopenHint')}</span>
-                              </span>
-                              <button
-                                type='button'
-                                onClick={() =>
-                                  onReopenChapter(fb.triageNote || noteValue || fb.message)
-                                }
-                                className='px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs flex items-center gap-1 shrink-0 transition-colors cursor-pointer shadow-2xs'
-                                data-testid={`reopen-chapter-from-feedback-btn-${fb.id}`}
-                              >
-                                <RotateCcw className='w-3.5 h-3.5' />
-                                <span>{t('common.modals.previewLinks.reopenBtn')}</span>
-                              </button>
-                            </div>
+                            <Alert
+                              tone='warning'
+                              icon={<Lightbulb className='size-4' />}
+                              action={
+                                <Button
+                                  size='sm'
+                                  variant='warning'
+                                  leadingIcon={<RotateCcw aria-hidden='true' />}
+                                  onClick={() =>
+                                    onReopenChapter(fb.triageNote || noteValue || fb.message)
+                                  }
+                                  data-testid={`reopen-chapter-from-feedback-btn-${fb.id}`}
+                                >
+                                  {t('common.modals.previewLinks.reopenBtn')}
+                                </Button>
+                              }
+                            >
+                              {t('common.modals.previewLinks.reopenHint')}
+                            </Alert>
                           )}
 
                         {/* 5.7: chương đã mở lại → chuyển phản hồi thành yêu cầu sửa của một việc (ô Lưới V3) */}
