@@ -4,6 +4,7 @@ import { render as renderUi, screen, fireEvent, waitFor, within } from '@testing
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { buildArtistDeskUrl } from '@/app/routePaths';
 import { ArtistDeskView } from './ArtistDeskView';
+import { cropNormalizedBoxes } from '../utils/cropPanelArtwork';
 import { chapterService } from '@/services/chapter.service';
 import { chapterEditionService } from '@/services/chapter-edition.service';
 import { elementService } from '@/services/element.service';
@@ -23,6 +24,11 @@ import { ToastProvider } from '@/shared/context/ToastContext';
 import { ConfirmProvider } from '@/shared/context/ConfirmContext';
 import { beforeEach } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+vi.mock('../utils/cropPanelArtwork', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../utils/cropPanelArtwork')>()),
+  cropNormalizedBoxes: vi.fn(),
+}));
 
 const render = (ui: React.ReactElement) =>
   renderUi(<QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>);
@@ -205,6 +211,109 @@ describe('ArtistDeskView - Integrated Canva Sidebar (Script & Bible) + Bottom Pa
     expect(screen.getByTestId('script-passage-2-1')).toBeInTheDocument();
     expect(screen.getByTestId('script-line-line-6')).toBeInTheDocument();
     expect(screen.queryByTestId('script-line-line-1')).not.toBeInTheDocument();
+  });
+});
+
+describe('ArtistDeskView - Tải ảnh cả trang rồi tự tách khung', () => {
+  const pageId = '11111111-1111-1111-1111-111111111111';
+  const box = (order: number, y: number) => ({ order, bbox: [0, y, 1200, 900], polygon: [] });
+
+  const openDesk = async () => {
+    vi.spyOn(pageService, 'getPagesByChapter').mockResolvedValue([
+      {
+        id: pageId,
+        chapterId: 'chap-1',
+        pageNumber: 1,
+        widthPx: 1200,
+        heightPx: 1800,
+        layoutFormat: 'B5',
+        dpi: 300,
+        elementsCount: 1,
+      },
+    ]);
+    // Trang đã có sẵn một khung từ kịch bản nhưng chưa có tranh.
+    vi.spyOn(panelService, 'getPanelsByPage').mockResolvedValue([
+      {
+        id: '22222222-2222-2222-2222-222222222221',
+        pageId,
+        panelNumber: 1,
+        readingOrder: 1,
+        boundingBox: JSON.stringify({ normalized: { x: 0, y: 0, w: 100, h: 100 } }),
+        createdAt: new Date().toISOString(),
+      },
+    ]);
+    vi.spyOn(artworkService, 'getArtworks').mockResolvedValue([]);
+    const uploadSpy = vi.spyOn(artworkService, 'uploadArtwork');
+    vi.stubGlobal('fetch', async () => new Response(new Blob(['page'], { type: 'image/png' })));
+    vi.mocked(cropNormalizedBoxes).mockImplementation(
+      async (_image, boxes) =>
+        boxes.map((_, i) => ({
+          url: `blob:cut-${i + 1}`,
+          file: new File(['cut'], `panel-${i + 1}.png`),
+          oversized: false,
+        })) as any,
+    );
+    vi.stubGlobal(
+      'URL',
+      Object.assign(URL, { createObjectURL: () => 'blob:page', revokeObjectURL: () => undefined }),
+    );
+    render(
+      <MemoryRouter initialEntries={['/workspaces/ws-1/series/ser-1/artist?chapterId=chap-1']}>
+        <ToastProvider>
+          <ConfirmProvider>
+            <Routes>
+              <Route
+                path='/workspaces/:workspaceId/series/:seriesId/artist'
+                element={<ArtistDeskView workspaceRole='ARTIST' initialScriptLines={[]} />}
+              />
+            </Routes>
+          </ConfirmProvider>
+        </ToastProvider>
+      </MemoryRouter>,
+    );
+    await screen.findByTestId('canvas-panel-frame-1');
+    return uploadSpy;
+  };
+
+  const dropPage = () =>
+    fireEvent.drop(screen.getByTestId('artist-canvas-surface'), {
+      dataTransfer: { files: [new File(['page'], 'page.png', { type: 'image/png' })] },
+    });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.mocked(cropNormalizedBoxes).mockReset();
+  });
+
+  it('thả ảnh lên trang có khung trống thì tách ngay, chưa lưu gì lên máy chủ', async () => {
+    const splitSpy = vi.spyOn(panelService, 'splitArtwork').mockResolvedValue({
+      width: 1200,
+      height: 1800,
+      panels: [box(1, 0), box(2, 900)],
+      bubbles: [],
+    } as any);
+    const uploadSpy = await openDesk();
+    expect(screen.getByTestId('canvas-drop-page-upload-btn')).toBeInTheDocument();
+
+    dropPage();
+
+    expect(await screen.findByTestId('composed-panel-image-2')).toBeInTheDocument();
+    expect(splitSpy).toHaveBeenCalledTimes(1);
+    expect(screen.getByAltText('page.png')).toHaveStyle({ opacity: '0' });
+    expect(screen.getByTestId('canvas-btn-save-layout')).toBeEnabled();
+    expect(uploadSpy).not.toHaveBeenCalled();
+  });
+
+  it('không tách được thì giữ ảnh gốc và khung cũ để bấm tách lại', async () => {
+    vi.spyOn(panelService, 'splitArtwork').mockRejectedValue(new Error('Máy chủ bận'));
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    await openDesk();
+
+    dropPage();
+
+    expect(await screen.findByText('Máy chủ bận')).toBeInTheDocument();
+    expect(screen.getByAltText('page.png')).toHaveStyle({ opacity: '1' });
+    expect(screen.getByTestId('btn-split-panels-simple')).toBeEnabled();
   });
 });
 
@@ -1621,9 +1730,7 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
         </ToastProvider>,
       );
 
-      await waitFor(() => {
-        expect(screen.getByTestId('panel-dropzone-1')).toBeInTheDocument();
-      });
+      await screen.findByTestId('canvas-panel-frame-1');
       fireEvent.click(screen.getByTestId('upload-mode-panel'));
 
       const mockFile = new File(['image byte content'], 'fail-test.png', { type: 'image/png' });
@@ -2525,6 +2632,7 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
         await waitFor(() => {
           expect(screen.queryByTestId('artist-page-readonly-banner')).not.toBeInTheDocument();
         });
+        fireEvent.click(screen.getByTestId('upload-mode-panel'));
         expect(screen.getByTestId('panel-dropzone-1')).not.toBeDisabled();
       } finally {
         localStorage.removeItem('user');
@@ -2689,9 +2797,7 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
         </MemoryRouter>,
       );
 
-      await waitFor(() => {
-        expect(screen.getByTestId('panel-dropzone-1')).toBeInTheDocument();
-      });
+      await screen.findByTestId('canvas-panel-frame-1');
       fireEvent.click(screen.getByTestId('upload-mode-panel'));
 
       const mockFile = new File(['image byte content'], 'forbidden.png', { type: 'image/png' });
@@ -2940,7 +3046,7 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
             'aria-disabled',
             'true',
           );
-          expect(screen.getByTestId('panel-dropzone-1')).toBeEnabled();
+          expect(screen.getByTestId('canvas-panel-frame-1')).toBeInTheDocument();
         });
 
         // Color vẫn có hai chế độ, nhưng không có thao tác sửa bố cục.

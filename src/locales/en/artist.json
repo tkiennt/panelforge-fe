@@ -372,7 +372,6 @@
     "clearTemplateTitle": "Clear panels and keep artwork?",
     "clearTemplateDesc": "All artwork will be unassigned from panels but kept in page history.",
     "clearTemplateConfirm": "Clear panels",
-    "sketchUploadedTitle": "Sketch image uploaded",
     "sketchRemovedTitle": "Sketch image removed",
     "resplitTitle": "Re-split panels and keep artwork?",
     "resplitConfirm": "Re-split panels",
@@ -589,7 +588,7 @@
     "detectingPanels": "Extracting panels...",
     "originalPage": "Original page",
     "dropPageTitle": "Upload page",
-    "dropHint": "Drag and drop or click",
+    "dropHint": "Drag and drop or click, panels are split automatically",
     "noPanelsTitle": "This page has no panels"
   },
   "dialogs": {

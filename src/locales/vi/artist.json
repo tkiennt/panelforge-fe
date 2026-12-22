@@ -372,7 +372,6 @@
     "clearTemplateTitle": "Xoá các khung và giữ tranh?",
     "clearTemplateDesc": "Toàn bộ tranh sẽ chưa có khung nhưng vẫn được giữ trong lịch sử trang.",
     "clearTemplateConfirm": "Xoá khung",
-    "sketchUploadedTitle": "Đã tải ảnh phác thảo",
     "sketchRemovedTitle": "Đã gỡ ảnh phác thảo",
     "resplitTitle": "Tách lại khung và giữ tranh?",
     "resplitConfirm": "Tách lại khung",
@@ -589,7 +588,7 @@
     "detectingPanels": "Đang tách khung tranh...",
     "originalPage": "Ảnh trang gốc",
     "dropPageTitle": "Tải ảnh trang",
-    "dropHint": "Kéo thả hoặc nhấn",
+    "dropHint": "Kéo thả hoặc nhấn, khung được tách tự động",
     "noPanelsTitle": "Trang này chưa có khung"
   },
   "dialogs": {

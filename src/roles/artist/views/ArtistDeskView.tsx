@@ -368,6 +368,11 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     Record<string, 'page' | 'panel'>
   >({});
   const [uploadingPanelId, setUploadingPanelId] = useState<string | null>(null);
+  const [pendingAutoSplit, setPendingAutoSplit] = useState<{
+    pageId: string;
+    imageUrl: string;
+    replaceConfirmed: boolean;
+  } | null>(null);
   const handleSelectPanelById = useCallback((panelId: string | null) => {
     setSelectedPanelId(panelId);
   }, []);
@@ -1979,9 +1984,22 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     () => (selectedPage ? panelsByPageId[selectedPage.id] || [] : []),
     [selectedPage, panelsByPageId],
   );
+  const currentPageArtworks = useMemo(
+    () => (selectedPage ? panelArtworksByPageId[selectedPage.id] || {} : {}),
+    [selectedPage, panelArtworksByPageId],
+  );
+  const hasCurrentPageArtwork = Object.keys(currentPageArtworks).length > 0;
+  const hasPendingCurrentPageArtwork = Object.values(currentPageArtworks).some(
+    (artwork) => artwork.pendingUpload,
+  );
   const artworkUploadMode: 'page' | 'panel' = selectedPage
     ? (artworkUploadModeByPageId[selectedPage.id] ??
-      ((persistedPanelsByPageId[selectedPage.id] || []).length > 0 ? 'panel' : 'page'))
+      // Mặc định thả ảnh cả trang để tự tách; trang đã có tranh lưu thì về từng khung để sửa lẻ.
+      ((persistedPanelsByPageId[selectedPage.id] || []).length > 0 &&
+      hasCurrentPageArtwork &&
+      !hasPendingCurrentPageArtwork
+        ? 'panel'
+        : 'page'))
     : 'page';
   const handleArtworkUploadModeChange = useCallback(
     (mode: 'page' | 'panel') => {
@@ -2007,11 +2025,10 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     [selectedPage, fullPageSketchesByPageId],
   );
 
+  // Ảnh cả trang đã tách: canvas hiện các khung vừa cắt thay cho ảnh gốc.
+  const showSplitResult = Boolean(currentSketch?.isSplit) && currentPagePanels.length > 0;
+
   const isCurrentPageLayoutSaved = Boolean(selectedPage && savedLayoutByPageId[selectedPage.id]);
-  const currentPageArtworks = useMemo(
-    () => (selectedPage ? panelArtworksByPageId[selectedPage.id] || {} : {}),
-    [selectedPage, panelArtworksByPageId],
-  );
 
   // TASK-419: báo cáo lệch Vision của chương. Nút "Tự kiểm thiết kế" (TASK-420) đang ẩn theo Kiên 2026-12-11.
   const [visualReport, setVisualReport] = useState<VisualConsistencyReportDto | null>(null);
@@ -2072,10 +2089,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     });
   }, [visualReport, selectedPage, currentPagePanels]);
 
-  const hasCurrentPageArtwork = Object.keys(currentPageArtworks).length > 0;
-  const hasPendingCurrentPageArtwork = Object.values(currentPageArtworks).some(
-    (artwork) => artwork.pendingUpload,
-  );
   const hasUnsavedArtworkWork = useMemo(
     () =>
       Object.values(fullPageSketchesByPageId).some(isPendingSketch) ||
@@ -3055,6 +3068,8 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       return;
     }
     const targetPage = selectedPage;
+    // Trang đã có tranh lưu mà chưa nạp ảnh cả trang: thanh công cụ đã hỏi trước khi mở hộp chọn file.
+    const replaceConfirmed = hasPendingCurrentPageArtwork || !currentSketch;
     if (hasPendingCurrentPageArtwork) {
       const accepted = await confirm({
         title: t('artist.deskView.resplitTitle'),
@@ -3087,17 +3102,21 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       URL.revokeObjectURL(previous.imageUrl);
     }
 
+    const imageUrl = URL.createObjectURL(file);
     setFullPageSketchesByPageId((prev) => ({
       ...prev,
-      [targetPage.id]: {
-        imageUrl: URL.createObjectURL(file),
-        fileName: file.name,
-        isVisible: true,
-      },
+      [targetPage.id]: { imageUrl, fileName: file.name, isVisible: true },
     }));
     setPageManuallyEdited(targetPage.id, false);
+    setPendingAutoSplit({ pageId: targetPage.id, imageUrl, replaceConfirmed });
+  };
 
-    toast.success(t('artist.deskView.sketchUploadedTitle'), '');
+  const markSketchSplit = (pageId: string, imageUrl: string) => {
+    setFullPageSketchesByPageId((prev) =>
+      prev[pageId]?.imageUrl === imageUrl
+        ? { ...prev, [pageId]: { ...prev[pageId], isSplit: true } }
+        : prev,
+    );
   };
 
   // Bật/tắt hiển thị ảnh phác thảo phía dưới
@@ -3256,6 +3275,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           [targetPage.id]: { ...retained, ...nextArtworks },
         };
       });
+      markSketchSplit(targetPage.id, sketch.imageUrl);
       toast.success(t(successToastKey), '');
     } catch (err) {
       console.error('Lỗi cắt ảnh theo bố cục hiện tại:', err);
@@ -3384,6 +3404,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       ),
     );
 
+    markSketchSplit(targetPage.id, sketchImageUrl);
     toast.success(t(successToastKey), '');
     if (hasPanelCountChanged(currentPagePanels.length, detectedPanels.length)) {
       toast.warning(
@@ -3403,7 +3424,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   };
 
   // Tự động tách panel 2 tầng (Tầng 1 trình duyệt XY-cut -> Tầng 2 Backend OpenCV khi <= 1 khung)
-  const handleAutoDetectPanels = async () => {
+  const handleAutoDetectPanels = async (replaceConfirmed = false) => {
     if (!selectedPage || !currentSketch) return;
     if (isPageReadOnly && !isResubmitArtworkOnly) {
       toast.error(t('artist.deskView.noOpenSlotOnPage'));
@@ -3418,11 +3439,11 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
 
     // Bản deploy tắt XY-cut trình duyệt (cắt sai): tách thẳng bằng OpenCV ở Backend.
     if (!features.browserPanelSplit) {
-      await handleRecutPanels();
+      await handleRecutPanels(replaceConfirmed);
       return;
     }
 
-    if (hasCurrentPageArtwork) {
+    if (hasCurrentPageArtwork && !replaceConfirmed) {
       const accepted = await confirm({
         title: t('artist.deskView.resplitTitle'),
         description: t('artist.deskView.switchTemplateDesc'),
@@ -3489,7 +3510,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   };
 
   // Nút "Cắt lại": bảo toàn bố cục khi ở Ink/Color hoặc khi đã chỉnh tay ở Pencil; ngược lại gọi OpenCV Backend.
-  const handleRecutPanels = async () => {
+  const handleRecutPanels = async (replaceConfirmed = false) => {
     if (!selectedPage || !currentSketch) return;
     if (isPageReadOnly && !isResubmitArtworkOnly) {
       toast.error(t('artist.deskView.noOpenSlotOnPage'));
@@ -3524,7 +3545,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     const hasUploadedArtwork = Object.values(currentPageArtworks).some(
       (artwork) => artwork.source !== 'auto-split',
     );
-    if (hasUploadedArtwork) {
+    if (hasUploadedArtwork && !replaceConfirmed) {
       const accepted = await confirm({
         title: t('artist.deskView.resplitTitle'),
         description: t('artist.deskView.switchTemplateDesc'),
@@ -3569,6 +3590,22 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       setIsDetectingPanels(false);
     }
   };
+
+  // Nạp xong ảnh cả trang thì tách ngay. Chạy sau khi state đã cập nhật để không dùng lại tranh chờ vừa bỏ.
+  useEffect(() => {
+    if (!pendingAutoSplit) return;
+    setPendingAutoSplit(null);
+    if (
+      selectedPage?.id !== pendingAutoSplit.pageId ||
+      currentSketch?.imageUrl !== pendingAutoSplit.imageUrl
+    ) {
+      return;
+    }
+    // OpenCV ở Backend tách đúng hơn XY-cut của trình duyệt; trang chưa lưu thì chưa gọi được Backend.
+    const split = isGuid(pendingAutoSplit.pageId) ? handleRecutPanels : handleAutoDetectPanels;
+    void split(pendingAutoSplit.replaceConfirmed);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingAutoSplit]);
 
   const balloons = useLetteringBalloons(
     selectedPage,
@@ -3927,8 +3964,9 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
               onUploadModeChange={handleArtworkUploadModeChange}
               onCanvasClick={() => handleSelectPanelById(null)}
               onUploadSketch={handleUploadFullPageSketch}
-              onSplitPanels={handleAutoDetectPanels}
-              onRecutPanels={handleRecutPanels}
+              onSplitPanels={() => void handleAutoDetectPanels()}
+              onRecutPanels={() => void handleRecutPanels()}
+              showSplitResult={showSplitResult}
               onOpenTemplates={() => {
                 setActiveSidebarTab('templates');
                 setIsSidebarDrawerOpen(true);
@@ -3936,8 +3974,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
               onSaveLayout={handleSaveLayout}
             >
               {currentPagePanels.length > 0 &&
-                (artworkUploadMode === 'panel' ||
-                  (artworkUploadMode === 'page' && !currentSketch)) && (
+                (artworkUploadMode === 'panel' || !currentSketch || showSplitResult) && (
                   <PanelFrameOverlay
                     panels={currentPagePanels}
                     pageWidth={selectedPage?.widthPx || 1200}
@@ -3946,7 +3983,9 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                     artworks={currentPageArtworks}
                     isLayoutSaved={isCurrentPageLayoutSaved}
                     mode={artworkUploadMode}
-                    showArtworksInPageMode={artworkUploadMode === 'page' && !currentSketch}
+                    showArtworksInPageMode={
+                      artworkUploadMode === 'page' && (!currentSketch || showSplitResult)
+                    }
                     uploadingPanelId={uploadingPanelId}
                     canUploadArtwork={
                       !isLetterStage && canUploadCurrentPageArtwork && artworkUploadMode === 'panel'

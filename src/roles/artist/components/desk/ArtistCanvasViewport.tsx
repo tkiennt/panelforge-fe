@@ -8,6 +8,8 @@ export interface PageSketch {
   imageUrl: string;
   fileName: string;
   isVisible: boolean;
+  /** Đã tách thành khung: canvas hiện kết quả tách thay cho ảnh gốc. */
+  isSplit?: boolean;
 }
 
 interface ArtistCanvasViewportProps {
@@ -29,6 +31,8 @@ interface ArtistCanvasViewportProps {
   onCanvasClick: () => void;
   onUploadSketch: (file: File) => void;
   onSplitPanels: () => void;
+  /** Ẩn ảnh cả trang vì các khung vừa tách đã hiện trên canvas. */
+  showSplitResult?: boolean;
   onRecutPanels?: () => void;
   onOpenTemplates: () => void;
   onSaveLayout: () => void;
@@ -63,6 +67,7 @@ export const ArtistCanvasViewport: React.FC<ArtistCanvasViewportProps> = ({
   onCanvasClick,
   onUploadSketch,
   onSplitPanels,
+  showSplitResult = false,
   onRecutPanels,
   onOpenTemplates,
   onSaveLayout,
@@ -73,7 +78,9 @@ export const ArtistCanvasViewport: React.FC<ArtistCanvasViewportProps> = ({
   const { t } = useTranslation('artist');
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [isDragging, setIsDragging] = useState(false);
-  const acceptDrop = !hideArtTools && uploadMode === 'page' && !readOnly && !hasPanels;
+  // Trang đã có tranh thì phải qua nút trên thanh công cụ để được hỏi trước khi thay.
+  const acceptDrop =
+    !hideArtTools && uploadMode === 'page' && !readOnly && !(hasPanels && hasPanelArtworks);
 
   return (
     <main
@@ -102,7 +109,7 @@ export const ArtistCanvasViewport: React.FC<ArtistCanvasViewportProps> = ({
           inspectorLabel={inspectorLabel}
         />
       )}
-      {!hideArtTools && uploadMode === 'page' && sketch && (
+      {!hideArtTools && uploadMode === 'page' && sketch && !showSplitResult && (
         <div className='flex h-8 shrink-0 items-center justify-between border-b border-stone-800 bg-stone-900 px-3 text-xs text-stone-200'>
           <span className='font-semibold'>{t('canvasViewport.originalPage')}</span>
           <span className='truncate text-studio-ink-subtle'>{sketch.fileName}</span>
@@ -175,7 +182,7 @@ export const ArtistCanvasViewport: React.FC<ArtistCanvasViewportProps> = ({
                     width={1200}
                     height={1697}
                     className='pointer-events-none absolute inset-0 z-5 h-full w-full select-none object-contain transition-opacity duration-300'
-                    style={{ opacity: sketch.isVisible ? 1 : 0 }}
+                    style={{ opacity: sketch.isVisible && !showSplitResult ? 1 : 0 }}
                   />
                 )}
                 {uploadMode === 'page' && sketch && isInkOrColorStage && !hasPanels && (
@@ -194,7 +201,7 @@ export const ArtistCanvasViewport: React.FC<ArtistCanvasViewportProps> = ({
                     </div>
                   </div>
                 )}
-                {!hideArtTools && uploadMode === 'page' && !sketch && !hasPanels && !readOnly && (
+                {acceptDrop && !sketch && (
                   <button
                     type='button'
                     data-testid='canvas-drop-page-upload-btn'
@@ -202,7 +209,11 @@ export const ArtistCanvasViewport: React.FC<ArtistCanvasViewportProps> = ({
                       event.stopPropagation();
                       inputRef.current?.click();
                     }}
-                    className='focus-ring absolute inset-[8%] z-20 flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-studio-line bg-studio-paper-warm p-6 text-center transition-colors hover:border-orange-500 hover:bg-studio-accent-soft/30'
+                    className={`focus-ring absolute flex cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed border-studio-line bg-studio-paper-warm p-6 text-center transition-colors hover:border-orange-500 ${
+                      hasPanels
+                        ? 'inset-x-[20%] top-1/2 z-30 -translate-y-1/2'
+                        : 'inset-[8%] z-20 hover:bg-studio-accent-soft/30'
+                    }`}
                   >
                     <span className='mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-studio-accent-soft text-orange-700'>
                       <ImageUp className='h-6 w-6' aria-hidden='true' />
