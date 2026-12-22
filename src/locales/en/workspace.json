@@ -1497,6 +1497,8 @@
       "error": "Could not load your work"
     },
     "chapters": {
+      "create": "Create chapter",
+      "emptyWriter": "No chapters yet. Create the first one to start writing.",
       "pagination": {
         "label": "Chapter pages",
         "previous": "Previous",
@@ -2637,9 +2639,6 @@
   },
   "personal": {
     "create": "Write alone",
-    "open": "Open my writing space",
-    "title": "My writing space",
-    "desc": "Write series, story, Bible and script on your own. When ready, propose a collaboration to a Studio.",
     "newSeries": "Create series",
     "createSeries": {
       "name": "Series name",
@@ -2649,11 +2648,9 @@
       "created": "Series created"
     },
     "seriesTitle": "My series",
-    "emptyTitle": "No series yet",
     "emptyDesc": "Create your first series to start writing.",
     "chapters": "{count} chapters",
-    "chapters_one": "{count} chapter",
-    "openSeries": "Open series"
+    "chapters_one": "{count} chapter"
   },
   "collab": {
     "chapterLabel": "Chapter {n}",
@@ -2710,6 +2707,8 @@
     }
   },
   "writerDashboard": {
+    "allPlaces": "All places",
+    "placeFilter": "Filter work by place",
     "atStudio": "Series at studios",
     "search": "Search by title or studio",
     "searchIn": "Search in {group}",

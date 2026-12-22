@@ -680,7 +680,8 @@ describe('WorkspaceListView Component', () => {
     );
     expect(await screen.findByText('1 Studio')).toBeInTheDocument();
     expect(screen.queryByTestId('ws-card-enter-ws-p')).not.toBeInTheDocument();
-    expect(screen.getByTestId('write-alone-btn')).toHaveTextContent('Mở không gian viết riêng');
+    // Đã có không gian riêng thì không mời mở nữa: series của nó nằm ở /writer.
+    expect(screen.queryByTestId('write-alone-btn')).not.toBeInTheDocument();
   });
   it('COL-01: creating the personal space refreshes the cached workspace list before opening it', async () => {
     vi.spyOn(workspaceService, 'getMyWorkspaces').mockResolvedValue([ws()] as any);

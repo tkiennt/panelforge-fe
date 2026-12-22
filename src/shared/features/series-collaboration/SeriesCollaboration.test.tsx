@@ -208,7 +208,10 @@ describe('CollaborationInboxPanel (COL-05 Studio side)', () => {
 it('shows server chapter states and refreshes them after sending', async () => {
   const user = userEvent.setup();
   const service = seriesCollaborationService;
-  vi.mocked(service.mine).mockResolvedValue([{ ...proposal, status: 'Active' }]);
+  vi.mocked(service.mine).mockResolvedValue([
+    { ...proposal, status: 'Active' },
+    { ...proposal, id: 'col-other', sourceSeriesId: 'src-2', status: 'Active' },
+  ]);
   const chapters = (['InStudio', 'Ready', 'NoScript'] as const).map((state, i) => ({
     chapterId: String(i + 1),
     chapterNumber: i + 1,
@@ -226,7 +229,7 @@ it('shows server chapter states and refreshes them after sending', async () => {
     studioChapterId: 'c',
     versionNumber: 1,
   });
-  wrap(<MyCollaborationsPanel />);
+  wrap(<MyCollaborationsPanel seriesId='src-1' />);
   expect(await screen.findByTestId('studio-chapter-state-1')).toHaveTextContent('Đã ở Studio');
   expect(screen.getByTestId('studio-chapter-state-3')).toHaveTextContent('Chưa có kịch bản');
   expect(screen.getAllByTestId(/^send-to-studio-/)).toHaveLength(1);

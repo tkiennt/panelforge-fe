@@ -19,7 +19,7 @@ import { MyTodoList } from '@/shared/features/my-todos/MyTodoList';
 import { MyTodoStateTabs } from '@/shared/features/my-todos/MyTodoStateTabs';
 import { pickFocusTodo } from '@/shared/features/my-todos/myWorkBoard';
 import { useMyTodos } from '@/shared/features/my-todos/useMyTodos';
-import { Button, OverviewLayout } from '@/shared/ui';
+import { Button, OverviewLayout, Select } from '@/shared/ui';
 import { WriterSeriesSection } from '../components/dashboard/WriterSeriesSection';
 
 const INITIAL_TODOS = 8;
@@ -63,14 +63,24 @@ export const WriterDashboardView: React.FC = () => {
     stateFilter ? scoped.filter((todo) => todoState(todo) === stateFilter) : [...scoped]
   ).sort(byUrgency);
   const shown = expanded ? matched : matched.slice(0, INITIAL_TODOS);
+  // Studio là bộ lọc, không phải một tầng (spec V3 §13): chỉ liệt kê nơi đang có việc viết.
+  const workPlaces = new Set(
+    allTodos.filter((todo) => todo.role === 'WRITER').map((todo) => todo.workspaceId),
+  );
+  if (studioId) workPlaces.add(studioId);
+  const places = (workspacesQuery.data ?? []).filter((ws) => workPlaces.has(ws.id));
+  const updateParams = (change: (params: URLSearchParams) => void) => {
+    const next = new URLSearchParams(searchParams);
+    change(next);
+    setSearchParams(next, { replace: true });
+  };
   const filterLabel = [
-    studioId && (workspacesQuery.data?.find((ws) => ws.id === studioId)?.name ?? studioId),
     due && t(`workspace.myTodos.group.${due}`),
     day && formatWorkDeadline(`${day}T12:00:00`, lang),
   ]
     .filter(Boolean)
     .join(' · ');
-  const focusTodo = stateFilter || filterLabel ? null : pickFocusTodo(shown);
+  const focusTodo = stateFilter || filterLabel || studioId ? null : pickFocusTodo(shown);
 
   return (
     <div className='min-h-full bg-studio-paper-pure' data-testid='writer-dashboard'>
@@ -114,13 +124,41 @@ export const WriterDashboardView: React.FC = () => {
             className='min-w-0 space-y-4'
             data-testid='writer-work'
           >
-            <h2 id='writer-work-title' className='text-lg font-bold text-studio-ink'>
-              {t('workspace.writerDashboard.work')}
-            </h2>
+            <div className='flex flex-wrap items-center justify-between gap-3'>
+              <h2 id='writer-work-title' className='text-lg font-bold text-studio-ink'>
+                {t('workspace.writerDashboard.work')}
+              </h2>
+              {(studioId || places.length > 1) && (
+                <Select
+                  className='w-auto max-w-full'
+                  aria-label={t('workspace.writerDashboard.placeFilter')}
+                  value={studioId}
+                  onChange={(e) =>
+                    updateParams((params) => {
+                      if (e.target.value) params.set('studio', e.target.value);
+                      else params.delete('studio');
+                    })
+                  }
+                  data-testid='writer-work-place'
+                >
+                  <option value=''>{t('workspace.writerDashboard.allPlaces')}</option>
+                  {places.map((ws) => (
+                    <option key={ws.id} value={ws.id}>
+                      {isPersonalWorkspace(ws) ? t('workspace.personal.seriesTitle') : ws.name}
+                    </option>
+                  ))}
+                </Select>
+              )}
+            </div>
             {filterLabel && (
               <button
                 type='button'
-                onClick={() => setSearchParams({}, { replace: true })}
+                onClick={() =>
+                  updateParams((params) => {
+                    params.delete('due');
+                    params.delete('day');
+                  })
+                }
                 className='focus-ring inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full bg-studio-accent-soft px-3 text-sm font-semibold text-studio-accent-text transition-colors hover:underline'
                 data-testid='writer-work-clear'
               >
@@ -155,7 +193,7 @@ export const WriterDashboardView: React.FC = () => {
                 flat
                 focusKey={focusTodo?.key ?? null}
                 emptyTitle={t(
-                  stateFilter || filterLabel
+                  stateFilter || filterLabel || studioId
                     ? 'workspace.myWorkHub.emptyFiltered'
                     : 'workspace.writerDashboard.workEmpty',
                 )}

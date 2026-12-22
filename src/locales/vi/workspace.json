@@ -1497,6 +1497,8 @@
       "error": "Không tải được việc của bạn"
     },
     "chapters": {
+      "create": "Tạo chương",
+      "emptyWriter": "Chưa có chương nào. Tạo chương đầu tiên để bắt đầu viết.",
       "pagination": {
         "label": "Phân trang danh sách chương",
         "previous": "Trang trước",
@@ -2637,9 +2639,6 @@
   },
   "personal": {
     "create": "Viết riêng",
-    "open": "Mở không gian viết riêng",
-    "title": "Không gian viết riêng",
-    "desc": "Viết Series, cốt truyện, Bible và kịch bản một mình. Khi sẵn sàng, đề nghị hợp tác với một Studio.",
     "newSeries": "Tạo series",
     "createSeries": {
       "name": "Tên series",
@@ -2649,10 +2648,8 @@
       "created": "Đã tạo series"
     },
     "seriesTitle": "Series của tôi",
-    "emptyTitle": "Chưa có Series nào",
     "emptyDesc": "Tạo Series đầu tiên để bắt đầu viết.",
     "chapters": "{count} chương",
-    "openSeries": "Mở Series",
     "chapters_one": "{count} chương"
   },
   "collab": {
@@ -2710,6 +2707,8 @@
     }
   },
   "writerDashboard": {
+    "allPlaces": "Mọi nơi",
+    "placeFilter": "Lọc việc theo nơi",
     "atStudio": "Series ở Studio",
     "search": "Tìm theo tên hoặc studio",
     "searchIn": "Tìm trong {group}",

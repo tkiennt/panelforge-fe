@@ -99,15 +99,16 @@ const SendToStudioList: React.FC<{ collaboration: SeriesCollaborationDto }> = ({
   );
 };
 
-/** COL-05: các đề nghị hợp tác của Writer, đặt trên Tổng quan không gian viết riêng. */
-export const MyCollaborationsPanel: React.FC = () => {
+/** COL-05: các đề nghị hợp tác của một nguyên tác, đặt trên Tổng quan series đó. */
+export const MyCollaborationsPanel: React.FC<{ seriesId: string }> = ({ seriesId }) => {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const { data = [], isLoading } = useQuery({
+  const { data: all = [], isLoading } = useQuery({
     queryKey: MY_COLLABORATIONS_KEY,
     queryFn: () => seriesCollaborationService.mine(),
     retry: false,
   });
+  const data = all.filter((c) => c.sourceSeriesId === seriesId);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -143,12 +144,9 @@ export const MyCollaborationsPanel: React.FC = () => {
         {data.map((c) => (
           <li key={c.id} className='py-2.5 first:pt-0' data-testid={`my-collaboration-${c.id}`}>
             <div className='flex flex-wrap items-center justify-between gap-2'>
-              <div className='min-w-0'>
-                <p className='truncate text-sm font-semibold text-studio-ink'>{c.seriesTitle}</p>
-                <p className='text-xs text-studio-ink-subtle'>
-                  {t('workspace.collab.mine.to', { studio: c.studioName })}
-                </p>
-              </div>
+              <p className='min-w-0 truncate text-sm font-semibold text-studio-ink'>
+                {t('workspace.collab.mine.to', { studio: c.studioName })}
+              </p>
               <div className='flex items-center gap-2'>
                 <Badge tone={STATUS_TONE[c.status]} size='sm'>
                   {t(`workspace.collab.status.${c.status}`)}

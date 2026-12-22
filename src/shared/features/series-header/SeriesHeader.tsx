@@ -7,7 +7,7 @@ import { seriesService } from '@/services/series.service';
 import { buildSeriesPath } from '@/app/routePaths';
 import { Badge, Button, PageHeader, Tabs } from '@/shared/ui';
 import { SeriesCrewDialog } from '@/shared/features/series-crew/SeriesCrewDialog';
-import { useIsPersonalWorkspace } from '@/hooks/queries/useWorkspaces';
+import { useAccountWorkspaces, useIsPersonalWorkspace } from '@/hooks/queries/useWorkspaces';
 import { ProposeCollaborationDialog } from '@/shared/features/series-collaboration/ProposeCollaborationDialog';
 import { EditSeriesBasicsDialog } from './EditSeriesBasicsDialog';
 
@@ -58,7 +58,17 @@ export const SeriesHeader: React.FC<{ role: string }> = ({ role }) => {
     enabled: Boolean(seriesId) && !isPersonal,
   });
 
+  // Spec V3 §13: Writer không đi qua Studio nên tên Studio hiện thành nhãn của series.
+  const { data: workspaces } = useAccountWorkspaces();
+  const studioName =
+    role === 'WRITER' && !isPersonal
+      ? workspaces?.find((ws) => ws.id === workspaceId)?.name
+      : undefined;
   const tabs = seriesHeaderTabs(role, isPersonal);
+  const originAuthor =
+    series?.ownershipMode === 'CoProduced' && series.originAuthorName
+      ? t('navigation.seriesHeader.originAuthor', { name: series.originAuthorName })
+      : undefined;
   // COL-16: Producer sửa ở Tổng quan studio; Writer có `canEditBasics` sửa tên, mô tả, bìa ở đây.
   const canEditBasics = Boolean(series?.canEditBasics) && role !== 'PRODUCER';
   const activeTab = tabs.find((tab) => pathname === buildSeriesPath(workspaceId, seriesId, tab));
@@ -82,10 +92,12 @@ export const SeriesHeader: React.FC<{ role: string }> = ({ role }) => {
         <PageHeader
           title={series?.title ?? ''}
           description={
-            series?.ownershipMode === 'CoProduced' && series.originAuthorName ? (
-              <span data-testid='series-origin-author'>
-                {t('navigation.seriesHeader.originAuthor', { name: series.originAuthorName })}
-              </span>
+            studioName || originAuthor ? (
+              <>
+                {studioName && <span data-testid='series-studio-name'>{studioName}</span>}
+                {studioName && originAuthor && ' · '}
+                {originAuthor && <span data-testid='series-origin-author'>{originAuthor}</span>}
+              </>
             ) : undefined
           }
           actions={

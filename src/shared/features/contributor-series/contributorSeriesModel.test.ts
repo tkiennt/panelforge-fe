@@ -83,7 +83,7 @@ describe('chapter queue next action', () => {
       waiting: { kind: 'review' },
       action: {
         kind: 'viewScript',
-        href: '/workspaces/ws/series/s1/production?chapter=c1&tab=script',
+        href: '/workspaces/ws/series/s1/script/editor?chapterId=c1',
       },
     });
   });

@@ -25,14 +25,7 @@ import { InviteMemberModal } from '@/roles/producer/modals/InviteMemberModal';
 import { systemImageToFile } from '@/shared/utils/systemImages';
 import { buildSeriesPath } from '@/app/routePaths';
 import { normalizeWorkspaceRole } from '@/types/auth';
-import {
-  isPersonalWorkspace,
-  isWorkspaceProducer,
-  readCachedWorkspace,
-  writeCachedWorkspace,
-} from '@/types/workspace';
-import { CreatePersonalSeriesModal } from './studio-overview/CreatePersonalSeriesModal';
-import { PersonalWorkspaceOverview } from './studio-overview/PersonalWorkspaceOverview';
+import { isWorkspaceProducer, readCachedWorkspace, writeCachedWorkspace } from '@/types/workspace';
 import { CollaborationInboxPanel } from '@/shared/features/series-collaboration/CollaborationInboxPanel';
 import { StudioGovernanceBar } from './studio-overview/StudioGovernanceBar';
 import { MembersTabContent } from './studio-overview/MembersTabContent';
@@ -73,8 +66,6 @@ export const StudioOverviewView: React.FC = () => {
   const wsRole =
     normalizeWorkspaceRole(activeWorkspace?.currentUserRole) ||
     (activeWorkspace ? normalizeWorkspaceRole(localStorage.getItem('workspaceRole')) : null);
-  // COL-01: chủ không gian viết riêng là Writer, không phải Producer.
-  const isPersonal = isPersonalWorkspace(activeWorkspace);
   const isProducer = wsRole === 'PRODUCER' || isWorkspaceProducer(activeWorkspace);
   const isProducerOrAdmin = userRole === 'ADMINISTRATOR' || isProducer;
 
@@ -115,7 +106,7 @@ export const StudioOverviewView: React.FC = () => {
   // "Tạo Series mới" sits in the AppShell top bar and asks this view to open the modal via `?action=`.
   useEffect(() => {
     if (searchParams.get('action') !== 'create-series') return;
-    if (isProducerOrAdmin || isPersonal) setCreateSeriesModalOpen(true);
+    if (isProducerOrAdmin) setCreateSeriesModalOpen(true);
     setSearchParams(
       (prev) => {
         const next = new URLSearchParams(prev);
@@ -124,7 +115,7 @@ export const StudioOverviewView: React.FC = () => {
       },
       { replace: true },
     );
-  }, [searchParams, isProducerOrAdmin, isPersonal, setSearchParams]);
+  }, [searchParams, isProducerOrAdmin, setSearchParams]);
   const [newSeriesTitle, setNewSeriesTitle] = useState('');
   const [newSeriesFormat, setNewSeriesFormat] = useState('WEBTOON');
   const [newSeriesDirection, setNewSeriesDirection] = useState(1);
@@ -824,35 +815,6 @@ export const StudioOverviewView: React.FC = () => {
       creating={creatingSeries}
     />
   );
-
-  // COL-01: không gian viết riêng chỉ có Series của Writer và đề nghị hợp tác.
-  if (isPersonal && activeWorkspace) {
-    return (
-      <>
-        <PersonalWorkspaceOverview
-          workspaceId={activeWorkspace.id}
-          workspaceName={activeWorkspace.name}
-          seriesList={seriesList}
-          loading={loading && !loadedOnce}
-          onCreateSeries={() => setCreateSeriesModalOpen(true)}
-        />
-        {createSeriesModalOpen && (
-          <CreatePersonalSeriesModal
-            workspaceId={activeWorkspace.id}
-            onClose={() => setCreateSeriesModalOpen(false)}
-            onCreated={(created) => {
-              setSeriesList((prev) => [created, ...prev]);
-              setCreateSeriesModalOpen(false);
-              void queryClient?.invalidateQueries({
-                queryKey: SERIES_QUERY_KEYS.all(activeWorkspace.id),
-              });
-              showToast(t('workspace.personal.createSeries.created'), created.title);
-            }}
-          />
-        )}
-      </>
-    );
-  }
 
   // CTR-03 cấp 2: mọi vai không phải Producer xem một tổng quan studio gộp vai theo series (D10).
   if (!isProducerOrAdmin) {

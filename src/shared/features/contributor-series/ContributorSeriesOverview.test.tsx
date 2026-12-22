@@ -27,7 +27,7 @@ vi.mock('@/services/chapter-edition.service', () => ({
   },
 }));
 vi.mock('@/services/chapter.service', () => ({
-  chapterService: { getChaptersBySeries: vi.fn() },
+  chapterService: { getChaptersBySeries: vi.fn(), createChapter: vi.fn() },
 }));
 vi.mock('@/services/series.service', () => ({
   seriesService: { getSeriesById: vi.fn(), fetchSeriesList: vi.fn() },
@@ -225,6 +225,43 @@ describe('ContributorSeriesOverview (CTR-04)', () => {
     expect(screen.getByTestId('location')).toHaveTextContent(
       '/workspaces/ws1/series/s1/production?chapter=c3&tab=work',
     );
+  });
+
+  it('lets only the Writer create and renumber chapters here, then opens the editor', async () => {
+    vi.mocked(chapterService.createChapter).mockResolvedValue({ id: 'c5' } as never);
+    const artist = renderOverview('ARTIST');
+    await screen.findByTestId('panel-chapters');
+    expect(screen.queryByTestId('create-chapter-btn')).not.toBeInTheDocument();
+    artist.unmount();
+
+    renderOverview('WRITER');
+    expect(await screen.findByTestId('chapter-renumber-c4')).toBeInTheDocument();
+    expect(screen.queryByTestId('chapter-renumber-c3')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('create-chapter-btn'));
+    fireEvent.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Tạo chương' }),
+    );
+    await waitFor(() =>
+      expect(chapterService.createChapter).toHaveBeenCalledWith(
+        's1',
+        expect.objectContaining({ chapterNumber: 5 }),
+      ),
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId('location')).toHaveTextContent(
+        '/workspaces/ws1/series/s1/script/editor?chapterId=c5',
+      ),
+    );
+  });
+
+  it('keeps published chapters for the Writer, whose only chapter list is this one', async () => {
+    vi.mocked(chapterService.getChaptersBySeries).mockResolvedValue({
+      items: [{ id: 'c1', chapterNumber: 1, title: 'Đã phát', status: 'HandedOffAndPublished' }],
+      totalCount: 1,
+    } as never);
+    renderOverview('WRITER');
+    expect(await screen.findByTestId('chapter-row-c1')).toBeInTheDocument();
+    expect(screen.queryByText(/Tạo chương đầu tiên/)).not.toBeInTheDocument();
   });
 
   it('includes only the Writer’s own script and Bible items and keeps the feedback link', async () => {
