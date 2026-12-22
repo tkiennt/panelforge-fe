@@ -1,6 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render as rtlRender, screen, waitFor, fireEvent } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import { StartProductionModal } from './StartProductionModal';
 import { chapterService } from '@/services/chapter.service';
 import { chapterCastService } from '@/services/chapterCast.service';
@@ -63,6 +64,8 @@ vi.mock('@/services/panel.service', () => ({
     getPanelById: vi.fn(),
   },
 }));
+
+const render = (ui: React.ReactElement) => rtlRender(ui, { wrapper: MemoryRouter });
 
 describe('StartProductionModal Component', () => {
   const defaultProps = {
@@ -514,7 +517,7 @@ describe('StartProductionModal Component', () => {
       fireEvent.click(screen.getByTestId('gate1-submit-btn'));
 
       expect(await screen.findByTestId('gate1-out-of-order')).toHaveTextContent('Chương 2');
-      expect(screen.getByText(/Nhập lý do/)).toBeInTheDocument();
+      expect(screen.getByText(/Nhập lý do \(tối đa/)).toBeInTheDocument();
       expect(screen.getByTestId('gate1-submit-btn')).toBeDisabled();
       expect(defaultProps.onClose).not.toHaveBeenCalled();
     });
