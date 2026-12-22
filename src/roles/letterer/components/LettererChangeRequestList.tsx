@@ -98,8 +98,8 @@ const ObjectionForm: React.FC<{
           className={cn(
             'w-full rounded-lg border bg-studio-paper-pure p-2 text-xs text-studio-ink focus:outline-hidden focus:ring-1',
             error
-              ? 'border-rose-400 focus:ring-rose-500'
-              : 'border-studio-line focus:ring-orange-500',
+              ? 'border-studio-danger/30 focus:ring-studio-danger/40'
+              : 'border-studio-line focus:ring-studio-accent',
           )}
         />
         {error && (
@@ -185,7 +185,7 @@ export const LettererChangeRequestList: React.FC<LettererChangeRequestListProps>
               .join(' · ')}
           </p>
           {item.objectionReason && (
-            <div className='mt-2 border-l-4 border-amber-300 bg-amber-50/60 px-2.5 py-1.5 text-xs text-stone-700'>
+            <div className='mt-2 border-l-4 border-studio-warning-line bg-studio-warning-soft px-2.5 py-1.5 text-xs text-studio-ink'>
               <span className='font-semibold'>
                 {item.isMine
                   ? t('production.lettererCr.yourObjection', 'Bạn phản đối:')
@@ -195,7 +195,7 @@ export const LettererChangeRequestList: React.FC<LettererChangeRequestListProps>
             </div>
           )}
           {item.keepReason && (
-            <div className='mt-2 border-l-4 border-rose-300 bg-rose-50/60 px-2.5 py-1.5 text-xs text-stone-700'>
+            <div className='mt-2 border-l-4 border-studio-danger/30 bg-studio-danger-soft px-2.5 py-1.5 text-xs text-studio-ink'>
               <span className='font-semibold'>
                 {t('production.lettererCr.keptByEditor', 'Editor giữ yêu cầu:')}
               </span>{' '}

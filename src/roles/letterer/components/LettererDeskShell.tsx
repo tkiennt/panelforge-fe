@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, History } from 'lucide-react';
 import { LanguageSwitcher, useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { Button } from '@/shared/ui/Button';
+import { Pressable } from '@/shared/ui/Pressable';
 import { Skeleton } from '@/shared/ui/Skeleton';
 import { SegTabs, type SegTabItem } from '@/shared/ui/dashboard/SegTabs';
 import { toneTokens, type DashboardTone } from '@/shared/ui/dashboard/statusTokens';
@@ -90,7 +91,7 @@ export const LettererDeskShell: React.FC<LettererDeskShellProps> = ({
   return (
     <div
       data-testid='letterer-desk'
-      className='flex h-full min-h-0 w-full flex-col overflow-hidden bg-studio-paper-warm text-studio-ink'
+      className='flex h-full min-h-0 w-full flex-col overflow-hidden bg-studio-hover text-studio-ink'
     >
       <header className='flex min-h-16 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-studio-line-soft bg-studio-paper-pure px-3 py-2'>
         {/* Cùng khung với header bàn viết / bàn vẽ: "‹ Ch.N" về Khung chương, rồi bộ chọn chương. */}
@@ -123,7 +124,7 @@ export const LettererDeskShell: React.FC<LettererDeskShellProps> = ({
             value={chapterId ?? ''}
             onChange={(e) => onSelectChapter(e.target.value)}
             disabled={isLoading || chapters.length === 0}
-            className='w-auto max-w-[16rem] cursor-pointer truncate rounded border border-studio-line-soft bg-studio-paper-warm px-2 py-1 text-xs font-medium text-studio-ink transition-colors hover:border-studio-accent-border hover:text-studio-accent-hover focus:outline-none focus:ring-1 focus:ring-studio-accent-hover disabled:cursor-not-allowed disabled:opacity-60'
+            className='w-auto max-w-[16rem] cursor-pointer truncate rounded border border-studio-line-soft bg-studio-hover px-2 py-1 text-xs font-medium text-studio-ink transition-colors hover:border-studio-accent-border hover:text-studio-accent-hover focus:outline-none focus:ring-1 focus:ring-studio-accent-hover disabled:cursor-not-allowed disabled:opacity-60'
           >
             {chapters.map((ch) => (
               <option key={ch.id} value={ch.id}>
@@ -135,7 +136,7 @@ export const LettererDeskShell: React.FC<LettererDeskShellProps> = ({
             <span
               data-testid='letterer-desk-due'
               data-overdue={isOverdue ? 'true' : undefined}
-              className={isOverdue ? 'font-semibold text-rose-700' : 'text-studio-ink-muted'}
+              className={isOverdue ? 'font-semibold text-studio-danger' : 'text-studio-ink-muted'}
             >
               {t('production.dueDate', { date: dueLabel })}
             </span>
@@ -173,12 +174,12 @@ export const LettererDeskShell: React.FC<LettererDeskShellProps> = ({
         </div>
       </header>
 
-      <div className='grid min-h-0 flex-1 grid-cols-1 overflow-auto min-[761px]:grid-cols-[150px_minmax(0,1fr)] min-[1101px]:grid-cols-[150px_minmax(0,1fr)_380px] min-[1101px]:overflow-hidden'>
+      <div className='grid min-h-0 flex-1 grid-cols-1 overflow-auto min-[761px]:grid-cols-[232px_minmax(0,1fr)] min-[1101px]:grid-cols-[232px_minmax(0,1fr)_380px] min-[1101px]:overflow-hidden'>
         <nav
           aria-label={t('production.lettererDesk.pagesAria', 'Danh sách trang')}
-          className='max-h-[40vh] overflow-y-auto border-b border-studio-line-soft/80 bg-studio-paper-pure p-2 min-[761px]:max-h-none min-[761px]:border-b-0 min-[761px]:border-r'
+          className='max-h-[40vh] overflow-y-auto border-b border-studio-line-soft/80 bg-studio-paper-pure px-3 py-4 min-[761px]:max-h-none min-[761px]:border-b-0 min-[761px]:border-r'
         >
-          <p className='px-1.5 pb-1.5 text-xs font-semibold text-studio-ink-subtle'>
+          <p className='px-2 pb-3 text-xs font-semibold tracking-wide text-studio-ink-muted uppercase'>
             {t(
               'production.lettererDesk.pagesTitle',
               { count: pages.length },
@@ -195,50 +196,45 @@ export const LettererDeskShell: React.FC<LettererDeskShellProps> = ({
             <ul className='space-y-1'>
               {pages.map((p) => {
                 const isCurrent = p.id === selectedPageId;
-                // Cột trang hẹp: chỉ giữ chip cho trạng thái cần người làm chú ý.
-                const showStatus = p.status?.tone === 'bad' || p.status?.tone === 'warn';
                 return (
                   <li key={p.id}>
-                    <button
-                      type='button'
+                    <Pressable
                       aria-current={isCurrent ? 'page' : undefined}
                       onClick={() => onSelectPage(p.id)}
                       className={cn(
-                        'flex w-full items-center gap-1.5 border-l-2 px-2 py-1.5 text-left text-xs',
+                        'w-full rounded-md border-l-2 px-2 py-2 text-left text-xs transition-colors',
                         isCurrent
-                          ? 'border-orange-500 bg-orange-50'
-                          : 'border-transparent hover:bg-studio-paper-warm',
+                          ? 'border-studio-accent bg-studio-accent-soft text-studio-accent-text'
+                          : 'border-transparent text-studio-ink hover:bg-studio-hover',
                       )}
                     >
-                      <span className='min-w-0 flex-1 truncate font-semibold text-studio-ink'>
-                        {t(
-                          'production.lettererDesk.pageHeading',
-                          { page: p.pageNumber },
-                          `Trang ${p.pageNumber}`,
-                        )}
-                        {p.detail && (
-                          <span className='font-normal text-studio-ink-subtle'>
-                            {' · '}
-                            {p.detail}
+                      <span className='flex min-h-6 items-center justify-between gap-2'>
+                        <span className='font-mono font-medium'>
+                          {t(
+                            'production.lettererDesk.pageHeading',
+                            { page: p.pageNumber },
+                            `Trang ${p.pageNumber}`,
+                          )}
+                        </span>
+                        {p.status ? (
+                          <span
+                            className={cn(
+                              'shrink-0 rounded-full border px-2 py-0.5 font-medium',
+                              toneTokens[p.status.tone].chip,
+                            )}
+                          >
+                            {p.status.label}
                           </span>
+                        ) : (
+                          p.badge && (
+                            <span className='shrink-0 font-medium text-studio-accent-text'>
+                              {p.badge}
+                            </span>
+                          )
                         )}
                       </span>
-                      {!showStatus && p.badge && (
-                        <span className='shrink-0 text-xs font-semibold text-orange-700'>
-                          {p.badge}
-                        </span>
-                      )}
-                      {showStatus && p.status && (
-                        <span
-                          className={cn(
-                            'shrink-0 rounded-full border px-1.5 text-xs',
-                            toneTokens[p.status.tone].chip,
-                          )}
-                        >
-                          {p.status.label}
-                        </span>
-                      )}
-                    </button>
+                      {p.detail && <span className='block text-studio-ink-subtle'>{p.detail}</span>}
+                    </Pressable>
                   </li>
                 );
               })}

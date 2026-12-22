@@ -87,8 +87,8 @@ const OPTION_BTN = (active: boolean) =>
   cn(
     'h-8 min-w-8 px-2.5 inline-flex items-center justify-center rounded-lg border text-xs font-semibold cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed',
     active
-      ? 'bg-studio-accent-soft border-orange-400 text-orange-700'
-      : 'bg-studio-paper-pure border-studio-line-soft text-studio-ink-muted hover:bg-studio-paper-warm',
+      ? 'bg-studio-accent-soft border-studio-accent-border text-studio-accent-text'
+      : 'bg-studio-paper-pure border-studio-line-soft text-studio-ink-muted hover:bg-studio-hover',
   );
 
 const FIELD_LABEL = 'block text-xs font-semibold text-studio-ink-muted';
@@ -230,7 +230,7 @@ export const LettererPropertyPanel: React.FC<LettererPropertyPanelProps> = ({
 
       <div
         data-testid='lettering-property-script'
-        className='rounded-lg border border-studio-line-soft/80 bg-studio-paper-warm px-3 py-2 text-xs'
+        className='rounded-lg border border-studio-line-soft/80 bg-studio-hover px-3 py-2 text-xs'
       >
         {element.scriptLineId ? (
           <>
@@ -264,7 +264,7 @@ export const LettererPropertyPanel: React.FC<LettererPropertyPanelProps> = ({
       {element.isStale && (
         <div
           data-testid='lettering-stale-diff'
-          className='space-y-1.5 border-l-4 border-amber-400 bg-amber-50 px-3 py-2 text-xs text-stone-800'
+          className='space-y-1.5 border-l-4 border-studio-warning-line bg-studio-warning-soft px-3 py-2 text-xs text-studio-ink'
         >
           <p className='font-semibold'>
             {t('production.lettererProps.staleTitle', 'Writer đã sửa thoại — cần cập nhật chữ')}
@@ -399,7 +399,7 @@ export const LettererPropertyPanel: React.FC<LettererPropertyPanelProps> = ({
               onPointerUp={commitTilt}
               onKeyUp={commitTilt}
               onBlur={commitTilt}
-              className='min-w-0 flex-1 accent-orange-600'
+              className='min-w-0 flex-1 accent-studio-accent'
             />
             <span className='w-10 text-right tabular-nums'>
               {t('production.lettererProps.degrees', { deg: tiltDraft }, `${tiltDraft}°`)}
@@ -455,7 +455,7 @@ export const LettererPropertyPanel: React.FC<LettererPropertyPanelProps> = ({
               onChange={(e) =>
                 onChangeStyle({ balloonShape: e.target.value as TextStyleDto['balloonShape'] })
               }
-              className='h-9 w-full cursor-pointer rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 text-xs focus:border-orange-500 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50'
+              className='h-9 w-full cursor-pointer rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 text-xs focus:border-studio-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-50'
             >
               {BALLOON_SHAPES.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -492,7 +492,7 @@ export const LettererPropertyPanel: React.FC<LettererPropertyPanelProps> = ({
                   role='status'
                   className={cn(
                     'text-xs',
-                    bulk.result.stopped ? 'text-rose-700' : 'text-emerald-700',
+                    bulk.result.stopped ? 'text-studio-danger' : 'text-studio-success',
                   )}
                 >
                   {bulk.result.stopped === 'conflict'
@@ -521,7 +521,7 @@ export const LettererPropertyPanel: React.FC<LettererPropertyPanelProps> = ({
               onChange={(e) =>
                 onChangeStyle({ balloonShape: e.target.value as TextStyleDto['balloonShape'] })
               }
-              className='h-9 w-full cursor-pointer rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 text-xs focus:border-orange-500 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50'
+              className='h-9 w-full cursor-pointer rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 text-xs focus:border-studio-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-50'
             >
               {shapeOptions.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -646,7 +646,7 @@ export const LettererPropertyPanel: React.FC<LettererPropertyPanelProps> = ({
               data-testid='lettering-font-family'
               value={text.fontFamily}
               onChange={(e) => onChangeStyle({ fontFamily: e.target.value })}
-              className='h-9 w-full cursor-pointer rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 text-xs focus:border-orange-500 focus:outline-none'
+              className='h-9 w-full cursor-pointer rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 text-xs focus:border-studio-accent focus:outline-none'
             >
               {TEXT_FONTS.map((f) => (
                 <option key={f.family} value={f.family}>

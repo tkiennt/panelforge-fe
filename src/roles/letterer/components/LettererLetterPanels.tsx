@@ -177,7 +177,7 @@ export const LettererLetterPanels: React.FC<LettererLetterPanelsProps> = ({
   return (
     <div className='flex h-full min-h-0 flex-col'>
       <Tabs
-        className='shrink-0 border-b border-studio-line-soft/80 px-2'
+        className='shrink-0 border-b border-studio-line-soft/80 px-2 v3:gap-3 v3:[&_[role=tab]]:text-xs'
         aria-label={t('production.lettererDesk.panelsAria', 'Bảng đặt chữ')}
         value={tab}
         onChange={(id) => onTabChange(id as LetterPanelTab)}

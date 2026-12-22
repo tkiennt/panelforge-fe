@@ -67,7 +67,7 @@ export const DeskMenu: React.FC<{
         {active && (
           <span
             aria-hidden='true'
-            className='absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-orange-500'
+            className='absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-studio-accent-soft0'
           />
         )}
       </Button>
@@ -112,7 +112,7 @@ export const DeskMenuItem: React.FC<{
     }}
     className={cn(
       'focus-ring flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left font-medium transition-studio hover:bg-head-wash disabled:cursor-not-allowed disabled:opacity-50',
-      tone === 'danger' ? 'text-rose-700' : 'text-studio-ink-muted hover:text-studio-ink',
+      tone === 'danger' ? 'text-studio-danger' : 'text-studio-ink-muted hover:text-studio-ink',
       checked && 'bg-studio-accent-soft/60 text-studio-ink',
     )}
   >

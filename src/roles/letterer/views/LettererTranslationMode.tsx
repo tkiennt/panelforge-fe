@@ -554,20 +554,20 @@ export default function LettererTranslationMode({
                     type='button'
                     data-testid='translation-submit-block'
                     title={t('production.lettererTranslate.jumpToBlock')}
-                    className={cn('text-xs underline underline-offset-2', toneTokens.warn.text)}
+                    className={cn('text-xs underline underline-offset-2', 'text-studio-warning')}
                     onClick={() => focusCell(blockTarget.key)}
                   >
                     {submitBlockedReason}
                   </button>
                 ) : (
-                  <span className={toneTokens.warn.text}>{submitBlockedReason}</span>
+                  <span className='text-studio-warning'>{submitBlockedReason}</span>
                 ))}
               {!submitBlockedReason && firstOverflowCell && (
                 <button
                   type='button'
                   data-testid='translation-overflow-warn'
                   title={t('production.lettererTranslate.jumpToBlock')}
-                  className={cn('text-xs underline underline-offset-2', toneTokens.warn.text)}
+                  className={cn('text-xs underline underline-offset-2', 'text-studio-warning')}
                   onClick={() => focusCell(firstOverflowCell.key)}
                 >
                   {t('production.lettererLoc.blockOverflow')}
@@ -870,7 +870,7 @@ export default function LettererTranslationMode({
                   data-testid='translation-ai-apply-directly'
                   checked={applyAiDirectly}
                   onChange={(e) => setApplyAiDirectly(e.target.checked)}
-                  className='h-3.5 w-3.5 rounded border-studio-line accent-orange-600'
+                  className='h-3.5 w-3.5 rounded border-studio-line accent-studio-accent'
                 />
                 <span>{t('production.lettererTranslate.applyAiDirectly')}</span>
               </label>

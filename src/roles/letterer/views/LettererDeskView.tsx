@@ -528,7 +528,7 @@ function LettererLetterMode({
           step={5}
           value={Math.round(backgroundOpacity * 100)}
           onChange={(e) => setBackgroundOpacity(Number(e.target.value) / 100)}
-          className='w-20 accent-orange-600'
+          className='w-20 accent-studio-accent'
         />
       </label>
       <span

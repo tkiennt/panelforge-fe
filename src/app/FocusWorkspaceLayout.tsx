@@ -559,7 +559,7 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
           (isStageFlowCompleted ? (
             <div
               data-testid='focus-stage-completed-badge'
-              className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-studio-success-soft border border-studio-success/40 text-studio-success text-xs font-semibold shrink-0'
+              className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-studio-mint-soft border border-studio-success/40 text-studio-success text-xs font-semibold shrink-0'
             >
               <CheckCircle2 className='w-3.5 h-3.5 text-studio-success' />
               <span>{t('navigation.focus.submittedBadge')}</span>

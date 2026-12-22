@@ -349,7 +349,7 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
   return (
     <div
       data-testid='canva-drawer-lettering'
-      className={`flex w-full flex-col gap-4 bg-studio-paper-warm/60 p-3 ${scrollable ? 'custom-scrollbar h-full overflow-y-auto' : ''}`}
+      className={`flex w-full flex-col gap-4 p-3 ${scrollable ? 'custom-scrollbar h-full overflow-y-auto' : ''}`}
     >
       {headerSlot}
       {/* ── Dòng thoại để đặt (tối giản: tên + câu thoại, nhóm theo trang/khung) ── */}
@@ -379,7 +379,7 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
                   translationReadOnly
                 }
                 title={!canAutoTranslate ? unsupportedPairTooltip : undefined}
-                className='inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-white bg-orange-600 hover:bg-orange-700 disabled:bg-stone-300 disabled:text-studio-ink-subtle rounded-lg transition-colors cursor-pointer disabled:cursor-not-allowed shadow-2xs'
+                className='inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-white bg-studio-accent hover:bg-orange-700 disabled:bg-studio-line-control disabled:text-studio-ink-subtle rounded-lg transition-colors cursor-pointer disabled:cursor-not-allowed shadow-2xs'
               >
                 {isBatchTranslating ? (
                   <>
@@ -405,7 +405,7 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
             {batchFallbackWarning && (
               <p
                 data-testid='lettering-batch-translate-fallback'
-                className='text-xs text-amber-800 bg-amber-50 p-1.5 rounded border border-amber-200'
+                className='text-xs text-studio-warning bg-studio-warning-soft p-1.5 rounded border border-studio-warning-line'
               >
                 {batchFallbackWarning}
               </p>
@@ -507,7 +507,7 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
                   {showGroupHeader && (
                     <p
                       data-testid={`lettering-group-${line.id}`}
-                      className='px-2 pt-2 pb-1 text-xs font-semibold uppercase tracking-wide text-studio-ink-faint'
+                      className='px-2 pt-2 pb-1 text-xs font-semibold uppercase tracking-wide text-studio-ink-subtle'
                     >
                       {groupLabel}
                     </p>
@@ -565,14 +565,14 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
                           : 'cursor-grab active:cursor-grabbing'
                     } ${
                       selected
-                        ? 'bg-studio-accent-soft ring-1 ring-orange-400'
+                        ? 'bg-studio-accent-soft ring-1 ring-studio-accent'
                         : readOnly
                           ? ''
-                          : 'hover:bg-studio-paper-warm'
+                          : 'hover:bg-studio-hover'
                     }`}
                   >
                     <span
-                      className='w-4 pt-px text-xs text-studio-ink-faint text-right tabular-nums shrink-0'
+                      className='w-4 pt-px text-xs text-studio-ink-subtle text-right tabular-nums shrink-0'
                       aria-hidden='true'
                     >
                       {number}
@@ -602,7 +602,7 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
                           {type !== 'SPEECH_BALLOON' && type !== 'NARRATION_BOX' && (
                             <span
                               data-testid={`lettering-script-kind-${line.id}`}
-                              className='text-xs text-studio-ink-faint'
+                              className='text-xs text-studio-ink-subtle'
                             >
                               ({BALLOON_TYPE_LABELS[type]}){' '}
                             </span>
@@ -613,7 +613,7 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
                       {targetElement?.isStale && (
                         <span
                           data-testid={`lettering-script-stale-${line.id}`}
-                          className='ml-1.5 inline-flex rounded-full border border-amber-200 bg-amber-50 px-1.5 text-xs font-medium text-amber-800'
+                          className='ml-1.5 inline-flex rounded-full border border-studio-warning-line bg-studio-warning-soft px-1.5 text-xs font-medium text-studio-warning'
                         >
                           {t('artist.letteringScript.staleChip')}
                         </span>
@@ -628,7 +628,7 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
                           e.stopPropagation();
                           onRemoveElement?.(targetElement.elementId);
                         }}
-                        className='shrink-0 rounded-md border border-studio-line-soft bg-studio-paper-pure px-2 py-0.5 text-xs font-semibold text-studio-ink-muted hover:bg-studio-paper-warm cursor-pointer disabled:cursor-not-allowed disabled:opacity-50'
+                        className='shrink-0 rounded-md border border-studio-line-soft bg-studio-paper-pure px-2 py-0.5 text-xs font-semibold text-studio-ink-muted hover:bg-studio-hover cursor-pointer disabled:cursor-not-allowed disabled:opacity-50'
                       >
                         {t('artist.letteringScript.remove')}
                       </button>
@@ -642,7 +642,7 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
                           e.stopPropagation();
                           onAddElement?.(type, line);
                         }}
-                        className='shrink-0 rounded-md border border-orange-300 bg-studio-paper-pure px-2 py-0.5 text-xs font-semibold text-orange-700 hover:bg-orange-50 cursor-pointer disabled:cursor-not-allowed disabled:opacity-50'
+                        className='shrink-0 rounded-md border border-studio-accent-border bg-studio-paper-pure px-2 py-0.5 text-xs font-semibold text-studio-accent-text hover:bg-studio-accent-soft cursor-pointer disabled:cursor-not-allowed disabled:opacity-50'
                       >
                         {t('artist.letteringScript.place')}
                       </button>
@@ -650,7 +650,7 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
                     {linked && !(rowActions && targetElement) && (
                       <CheckCircle2
                         data-testid={`lettering-script-linked-${line.id}`}
-                        className='w-4 h-4 mt-0.5 text-orange-500 shrink-0'
+                        className='w-4 h-4 mt-0.5 text-studio-accent-text shrink-0'
                         aria-label={t('artist.letteringScript.linkedAriaLabel')}
                       />
                     )}
@@ -672,7 +672,7 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
                               isTranslatingLine[line.id] || !canAutoTranslate || translationReadOnly
                             }
                             title={!canAutoTranslate ? unsupportedPairTooltip : undefined}
-                            className='inline-flex items-center gap-1.5 px-2 py-1 text-xs font-semibold text-orange-700 bg-studio-accent-soft hover:bg-orange-100 border border-orange-200 rounded-md transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
+                            className='inline-flex items-center gap-1.5 px-2 py-1 text-xs font-semibold text-studio-accent-text bg-studio-accent-soft hover:bg-studio-accent-soft border border-studio-accent-border rounded-md transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed'
                           >
                             {isTranslatingLine[line.id] ? (
                               <>
@@ -689,7 +689,7 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
                           {lineFallbackWarning[line.id] && (
                             <span
                               data-testid={`lettering-translate-fallback-${line.id}`}
-                              className='text-xs text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200 font-medium'
+                              className='text-xs text-studio-warning bg-studio-warning-soft px-2 py-0.5 rounded border border-studio-warning-line font-medium'
                             >
                               {lineFallbackWarning[line.id]}
                             </span>
@@ -704,7 +704,7 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
                           )}
                         </div>
                       ) : (
-                        <div className='p-2 bg-studio-paper-warm rounded-lg border border-studio-line-soft space-y-1.5'>
+                        <div className='p-2 bg-studio-hover rounded-lg border border-studio-line-soft space-y-1.5'>
                           <div className='flex items-center justify-between text-xs text-studio-ink-subtle font-medium'>
                             <span>
                               {t('lettering.translate.translationLabel', {
@@ -746,7 +746,7 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
                               setTranslations((prev) => ({ ...prev, [line.id]: val }));
                             }}
                             rows={2}
-                            className='w-full text-xs p-1.5 border border-studio-line rounded bg-studio-paper-pure text-studio-ink focus:outline-none focus:ring-1 focus:ring-orange-500 focus:border-orange-500 resize-none read-only:bg-studio-hover read-only:text-studio-ink-subtle'
+                            className='w-full text-xs p-1.5 border border-studio-line rounded bg-studio-paper-pure text-studio-ink focus:outline-none focus:ring-1 focus:ring-studio-accent focus:border-studio-accent resize-none read-only:bg-studio-hover read-only:text-studio-ink-subtle'
                             placeholder={t('lettering.translate.previewPlaceholder')}
                           />
                           <div className='flex items-center justify-between gap-2 pt-0.5'>
@@ -763,7 +763,7 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
                               title={
                                 !targetElement ? t('lettering.translate.needBalloon') : undefined
                               }
-                              className='inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-white bg-orange-600 hover:bg-orange-700 disabled:bg-stone-300 disabled:text-studio-ink-subtle rounded-md transition-colors cursor-pointer disabled:cursor-not-allowed shadow-2xs'
+                              className='inline-flex items-center gap-1 px-2.5 py-1 text-xs font-semibold text-white bg-studio-accent hover:bg-orange-700 disabled:bg-studio-line-control disabled:text-studio-ink-subtle rounded-md transition-colors cursor-pointer disabled:cursor-not-allowed shadow-2xs'
                             >
                               {isApplyingLine[line.id] ? (
                                 <>
@@ -780,14 +780,14 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
                             {applySuccessLine[line.id] && (
                               <span
                                 data-testid={`lettering-apply-success-${line.id}`}
-                                className='text-xs text-emerald-600 font-medium flex items-center gap-0.5'
+                                className='text-xs text-studio-success font-medium flex items-center gap-0.5'
                               >
                                 <CheckCircle2 className='w-3 h-3' />{' '}
                                 {t('lettering.translate.applied')}
                               </span>
                             )}
                             {!targetElement && (
-                              <span className='text-xs text-amber-700 italic'>
+                              <span className='text-xs text-studio-warning italic'>
                                 {t('lettering.translate.noBalloon')}
                               </span>
                             )}
@@ -815,7 +815,7 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
         {isTranslating && (
           <p
             data-testid='lettering-missing-translations'
-            className='px-1 text-xs font-semibold text-amber-700'
+            className='px-1 text-xs font-semibold text-studio-warning'
           >
             {t('artist.letteringScript.missingTranslations', {
               lang: activeLang!.toUpperCase(),
@@ -831,7 +831,7 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
               {t('artist.letteringScript.addEmptyBalloon')}
             </p>
             {readOnly && (
-              <span className='text-xs text-studio-ink-faint italic shrink-0'>
+              <span className='text-xs text-studio-ink-subtle italic shrink-0'>
                 {t('artist.letteringScript.readOnlyNotice')}
               </span>
             )}
@@ -864,7 +864,7 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
                   if (readOnly) return;
                   onAddElement?.(type);
                 }}
-                className='flex flex-col items-center gap-0.5 py-1.5 rounded-lg border border-studio-line-soft bg-studio-paper-pure text-xs text-studio-ink-muted hover:border-orange-400 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:border-studio-line-soft'
+                className='flex flex-col items-center gap-0.5 py-1.5 rounded-lg border border-studio-line-soft bg-studio-paper-pure text-xs text-studio-ink-muted hover:border-studio-accent-border cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:border-studio-line-soft'
               >
                 <Icon className='w-4 h-4' aria-hidden='true' />
                 {BALLOON_TYPE_LABELS[type]}

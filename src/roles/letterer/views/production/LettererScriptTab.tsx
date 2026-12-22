@@ -271,7 +271,7 @@ export const LettererScriptTab: React.FC<LettererScriptTabProps> = ({
               className={cn(
                 'flex min-h-10 w-10 flex-col items-center gap-1 rounded-md border bg-studio-paper-pure px-1 py-1 text-xs font-semibold text-studio-ink',
                 n === page
-                  ? 'border-orange-500'
+                  ? 'border-studio-accent'
                   : 'border-studio-line-soft/80 hover:border-studio-line',
               )}
             >
