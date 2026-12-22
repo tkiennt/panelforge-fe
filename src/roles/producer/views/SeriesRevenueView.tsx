@@ -435,7 +435,7 @@ export const SeriesRevenueView: React.FC<SeriesRevenueViewProps> = () => {
                   </div>
                 )}
                 <div className='overflow-x-auto'>
-                  <table className='w-full min-w-[640px] border-collapse text-left text-[13px]'>
+                  <table className='w-full min-w-[640px] border-collapse text-left text-xs'>
                     <thead className='bg-studio-hover border-b border-studio-line-soft text-xs text-studio-ink-muted uppercase tracking-wide font-semibold'>
                       <tr>
                         <th className='py-3 px-4 min-w-[170px]'>

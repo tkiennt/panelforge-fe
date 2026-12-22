@@ -602,7 +602,7 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
             </div>
             <div>
               <div className='flex items-center gap-2.5'>
-                <h1 className='text-2xl font-serif font-bold text-studio-ink tracking-tight v3:text-[2rem]'>
+                <h1 className='text-2xl font-serif font-bold text-studio-ink tracking-tight v3:text-3xl'>
                   {t('notifications.title')}
                 </h1>
                 {unreadCount > 0 && (

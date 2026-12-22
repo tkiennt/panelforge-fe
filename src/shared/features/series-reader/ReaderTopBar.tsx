@@ -3,7 +3,7 @@ import { PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import type { ChapterDto } from '@/services/chapter.service';
 import { getStatusTone } from '@/shared/lib/statusTone';
-import { Badge, Select } from '@/shared/ui';
+import { Badge, Select, Pressable } from '@/shared/ui';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
 
 export type ReaderPageLayout = 'scroll' | 'double';
@@ -44,7 +44,7 @@ export const ReaderTopBar: React.FC<ReaderTopBarProps> = ({
       data-testid='series-reader-top-bar'
       className='flex min-h-16 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-studio-line bg-studio-paper-pure px-8 py-3'
     >
-      <button
+      <Pressable
         type='button'
         onClick={onToggleToc}
         aria-expanded={tocOpen}
@@ -53,7 +53,7 @@ export const ReaderTopBar: React.FC<ReaderTopBarProps> = ({
         className='focus-ring inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-studio-line text-studio-ink-muted hover:bg-studio-hover hover:text-studio-ink'
       >
         <TocIcon className='h-4 w-4' aria-hidden='true' />
-      </button>
+      </Pressable>
       <Select
         aria-label={t('seriesReader.toolbar.selectChapter')}
         data-testid='series-reader-chapter-select'
