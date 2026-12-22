@@ -84,7 +84,7 @@ export const SeriesSwitcher: React.FC<SeriesSwitcherProps> = ({
         data-testid='series-switcher-menu'
         className='pf-sb-popover-menu w-72 rounded-xl bg-studio-paper-pure border border-studio-line-soft shadow-lg py-2 text-xs'
       >
-        <p className='px-3.5 pb-2 mb-1 border-b border-studio-line-soft font-semibold text-studio-ink-faint uppercase tracking-wider'>
+        <p className='px-3.5 pb-2 mb-1 border-b border-studio-line-soft font-semibold text-studio-ink-subtle uppercase tracking-wider'>
           {t('navigation.header.mySeriesInStudio')}
         </p>
         {isSuccess && mySeries.length === 0 ? (

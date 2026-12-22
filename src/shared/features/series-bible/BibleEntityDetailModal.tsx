@@ -35,7 +35,18 @@ import {
 } from '@/services/bible.service';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
 import { useConfirm } from '@/shared/context/ConfirmContext';
-import { Alert, Badge, Button, Card, CountChip, Modal, Spinner } from '@/shared/ui';
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  CountChip,
+  Drawer,
+  Modal,
+  Spinner,
+  useEscapeKey,
+} from '@/shared/ui';
+import { isAiImageSeries } from '@/shared/features/ai-agents/aiImageFeature';
 import { translate, useTranslation } from '@/lib/i18n';
 import { useUploadLimit } from '@/hooks/useUploadLimit';
 import { BibleStubAiDraftSection } from './BibleStubAiDraftSection';
@@ -59,6 +70,10 @@ import {
 } from './revisionVariants';
 
 export type { CharacterVariant } from './revisionVariants';
+
+const LazyBibleModelSheetStudio = React.lazy(
+  () => import('@/roles/artist/components/BibleModelSheetStudio'),
+);
 
 const getVariantIcon = (name?: string | null, category?: string | number) => {
   const cat = String(category || '').toLowerCase();
@@ -336,6 +351,8 @@ interface BibleEntityDetailModalProps {
   currentUserId?: string;
   /** Series cho tác giả solo tự khoá Canon bản mình vẽ (AllowSoloCreatorReview, ngoại lệ BR-06). */
   allowSoloCreatorReview?: boolean;
+  /** Mức AI sinh ảnh của bộ truyện (hiện nút AI vẽ model sheet khi bật). */
+  aiImageLevel?: string | null;
   canCreateDraft?: boolean;
   canEndorse?: boolean;
   canRequestRework?: boolean;
@@ -394,6 +411,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
   workspaceRole,
   currentUserId,
   allowSoloCreatorReview = false,
+  aiImageLevel,
   canCreateDraft = true,
   canEndorse = false,
   canRequestRework = canEndorse,
@@ -418,6 +436,8 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
   const referenceLimit = useUploadLimit('referenceImage');
   const dateLocale = lang === 'en' ? 'en-US' : 'vi-VN';
   const [isDraggingOver, setIsDraggingOver] = useState(false);
+  const [aiModelSheetOpen, setAiModelSheetOpen] = useState(false);
+  const aiModelSheetReasonId = useId();
   const [conceptDraft, setConceptDraft] = useState<{ file: File; target: string } | null>(null);
   const [isSubmittingConcept, setIsSubmittingConcept] = useState(false);
   const conceptFileInputRef = useRef<HTMLInputElement>(null);
@@ -1262,29 +1282,16 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
   const modalContainerRef = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
-  // Workbench lives inside App Shell; Escape only navigates back when no child dialog is open.
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const hasOpenChildModal =
-        document.querySelector('[data-child-modal="true"]') ||
-        document.querySelector('[role="dialog"]');
-
-      if (e.key === 'Escape') {
-        if (hasOpenChildModal) {
-          // Let the top child modal handle Escape instead of closing the entire workbench
-          return;
-        }
-        e.preventDefault();
-        onClose();
-        return;
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [onClose]);
+  // Workbench lives inside App Shell; Escape only navigates back when it is the topmost layer.
+  useEscapeKey(true, () => {
+    if (
+      document.querySelector('[data-child-modal="true"]') ||
+      document.querySelector('[role="dialog"]')
+    ) {
+      return;
+    }
+    onClose();
+  });
 
   // Artist owns artwork submission; Writer owns the specification on the left.
   useEffect(() => {
@@ -1331,6 +1338,47 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
       );
     } finally {
       setIsEndorsing(false);
+    }
+  };
+
+  const isCrowdEntity = Boolean(entity.isCrowd ?? rawEntry?.isCrowd);
+  const isCurrentVariantCanonLocked = activeRevision
+    ? Boolean(activeRevision.isLocked) || activeRevision.reviewStatus === 'CanonLocked'
+    : Boolean(entity.isLocked);
+  const canShowAiModelSheetButton =
+    isArtistUser &&
+    Boolean(seriesId) &&
+    isAiImageSeries(aiImageLevel) &&
+    isVisualDesign &&
+    !isStubEntity &&
+    !isCrowdEntity;
+  const aiModelSheetDisabledReason =
+    artistBlockedReason ||
+    (isCurrentVariantCanonLocked ? t('features.aiStudio.bible.locked') : null);
+
+  useEffect(() => {
+    setAiModelSheetOpen(false);
+  }, [entity.id, canShowAiModelSheetButton]);
+
+  const handleAiModelSheetUsed = async (updated?: BibleEntryRevisionDto) => {
+    if (updated?.id) {
+      setAllRevisions((current) => [
+        updated,
+        ...current.filter((revision) => revision.id !== updated.id),
+      ]);
+      if (currentConceptTarget.current === conceptTarget) {
+        setSelectedVersionId(updated.id);
+        setSelectedVariantKey(groupRevisionsIntoVariants([updated])[0].variantKey);
+      }
+    }
+    onRefreshBible?.();
+    if (seriesId && entity.id) {
+      try {
+        const revs = await bibleService.getEntryHistory(seriesId, entity.id);
+        if (revs && revs.length > 0) setAllRevisions(revs);
+      } catch {
+        // Bỏ qua lỗi phụ khi đã gọi onRefreshBible
+      }
     }
   };
 
@@ -2446,6 +2494,22 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                       </div>
 
                       <div className='ml-auto flex flex-wrap items-center justify-end gap-2'>
+                        {canShowAiModelSheetButton && (
+                          <Button
+                            variant='ai'
+                            size='sm'
+                            leadingIcon={<Palette className='h-3.5 w-3.5' aria-hidden='true' />}
+                            disabled={Boolean(aiModelSheetDisabledReason)}
+                            title={aiModelSheetDisabledReason ?? undefined}
+                            aria-describedby={
+                              aiModelSheetDisabledReason ? aiModelSheetReasonId : undefined
+                            }
+                            onClick={() => setAiModelSheetOpen(true)}
+                            data-testid='bible-ai-sheet-open-btn'
+                          >
+                            {t('features.aiStudio.bible.openButton')}
+                          </Button>
+                        )}
                         {isArtistUser && onSubmitConceptFile && !isStubEntity && (
                           <button
                             type='button'
@@ -2460,6 +2524,15 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                     </div>
 
                     <div className='relative space-y-3 p-4 sm:p-5'>
+                      {canShowAiModelSheetButton && aiModelSheetDisabledReason && (
+                        <p
+                          id={aiModelSheetReasonId}
+                          data-testid='bible-ai-sheet-blocked-reason'
+                          className='text-xs font-medium text-amber-800'
+                        >
+                          {aiModelSheetDisabledReason}
+                        </p>
+                      )}
                       {isArtistUser && onSubmitConceptFile && !isStubEntity && (
                         <>
                           <input
@@ -3306,6 +3379,41 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
           }}
           onShowToast={onShowToast}
         />
+      )}
+      {canShowAiModelSheetButton && seriesId && (
+        <Drawer
+          isOpen={aiModelSheetOpen}
+          onClose={() => setAiModelSheetOpen(false)}
+          title={t('features.aiStudio.bible.drawerTitle', { name: entity.name })}
+          closeLabel={t('common.actions.close')}
+          size='lg'
+          data-testid='bible-ai-sheet-drawer'
+        >
+          {aiModelSheetOpen && (
+            <React.Suspense
+              fallback={
+                <div className='flex justify-center p-6'>
+                  <Spinner size='md' />
+                </div>
+              }
+            >
+              <LazyBibleModelSheetStudio
+                seriesId={seriesId}
+                entryId={entity.id}
+                entryName={entity.name}
+                entryCategoryLabel={getCategoryLabel(entity.category)}
+                entryDescription={ownDescription}
+                variantLabel={activeVariant?.variantLabel ?? activeRevision?.stageName ?? undefined}
+                targetRevisionId={activeRevision?.id ?? null}
+                expectedVersionNumber={activeRevision?.versionNumber ?? null}
+                reviewStatus={activeRevision?.reviewStatus ?? null}
+                isLocked={isCurrentVariantCanonLocked}
+                blockedReason={artistBlockedReason}
+                onUsed={handleAiModelSheetUsed}
+              />
+            </React.Suspense>
+          )}
+        </Drawer>
       )}
     </>
   );

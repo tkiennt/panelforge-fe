@@ -442,7 +442,11 @@
       "originalLabel": "Bản gốc: ",
       "shortenedLabel": "Bản rút gọn: ",
       "decisionLabel": "Quyết định:",
-      "blockingFindingsWarning": "Còn lỗi nhất quán chặn sau 2 lượt sửa. Hãy Reject hoặc Yêu cầu sửa rồi chạy lại.",
+      "blockingFindingsWarning": "Còn lỗi nhất quán chặn sau {count} lượt sửa. Hãy Reject hoặc Yêu cầu sửa rồi chạy lại.",
+      "blockingFindingsWarning_one": "Còn lỗi nhất quán chặn sau {count} lượt sửa. Hãy Reject hoặc Yêu cầu sửa rồi chạy lại.",
+      "blockingFindingsWarning_other": "Còn lỗi nhất quán chặn sau {count} lượt sửa. Hãy Reject hoặc Yêu cầu sửa rồi chạy lại.",
+      "blockingFindingsWarningNoRevision": "AI đã dừng để người duyệt vì còn lỗi nhất quán chặn. Hãy Reject hoặc Yêu cầu sửa rồi chạy lại.",
+      "blockingFindingsWarningGeneric": "Còn lỗi nhất quán chặn. Hãy Reject hoặc Yêu cầu sửa rồi chạy lại.",
       "decidedAt": "lúc {time}",
       "createdRevision": "→ tạo content revision {id} (chapter v{from} → v{to})",
       "noDecisionRights": "Bạn không có quyền quyết định đề xuất {title}{roles}. Người đúng vai trò sẽ Accept hoặc Reject.",
@@ -563,7 +567,37 @@
       "compareOverlayOpacity": "Độ mờ lớp chồng: {pct}%",
       "compareSliderAria": "Kéo để so sánh Bản A và Bản B",
       "compareLoadingImage": "Đang tải ảnh...",
-      "compareNoImage": "Chưa có ảnh hiển thị"
+      "compareNoImage": "Chưa có ảnh hiển thị",
+      "usageTitle": "Hạn mức ảnh AI",
+      "usageNoteSeries": "thống kê theo Series",
+      "usageNoteStudio": "thống kê toàn Studio",
+      "usageFrom": "Từ ngày",
+      "usageTo": "Đến ngày",
+      "usageApplyFilter": "Lọc",
+      "usageQuotaWarning": "Cảnh báo: đã dùng từ 80% hạn mức ảnh AI tháng hoặc ngày.",
+      "usageMonthlyQuota": "Hạn mức tháng",
+      "usageDailyQuota": "Hạn mức ngày (UTC)",
+      "usageUnlimited": "Không giới hạn",
+      "usageMetricGenerated": "Ảnh đã sinh",
+      "usageMetricUsed": "Đã dùng ({rate}%)",
+      "usageMetricCost": "Chi phí ước tính",
+      "usageMetricTiming": "Thời gian TB / P95",
+      "usageMetricReturned": "Bài AI bị trả",
+      "usageMetricReuse": "Người dùng lại ≥2 chương",
+      "usageBreakdownSeries": "Theo Series",
+      "usageBreakdownUser": "Theo người dùng",
+      "usageBreakdownTool": "Theo công cụ",
+      "usageColName": "Mục",
+      "usageColGenerated": "Đã sinh",
+      "usageColUsed": "Đã dùng",
+      "usageColDiscarded": "Đã bỏ",
+      "usageColFailed": "Lỗi",
+      "usageColCost": "Ước tính (USD)",
+      "usageEmpty": "Chưa có lượt sinh ảnh AI trong khoảng thời gian này.",
+      "usageRetry": "Thử lại",
+      "deviationLabel": "Tỷ lệ lệch bước trước",
+      "deviationNoData": "Chưa có số liệu",
+      "deviationCount": "{count}/{total} lượt chuyển bước bằng AI"
     },
     "editorReview": {
       "button": "Review bằng AI",
@@ -613,6 +647,10 @@
       "ImagePrompt": {
         "label": "Prompt ảnh nhân vật",
         "filterLabel": "Prompt vẽ (Artist)"
+      },
+      "AiImage": {
+        "label": "Nháp ảnh AI",
+        "filterLabel": "Nháp ảnh AI (Artist)"
       },
       "Artwork": {
         "label": "Phiên bản artwork",
@@ -680,7 +718,10 @@
         "rejectedSuggestions": "Đề xuất bị từ chối",
         "pendingSuggestions": "Đề xuất chờ duyệt",
         "approvedSnapshots": "Bản duyệt đã chốt",
-        "aiTokensUsed": "Token AI tiêu thụ"
+        "aiTokensUsed": "Token AI tiêu thụ",
+        "aiImageDrafts": "Nháp ảnh AI",
+        "usedAiImageDrafts": "Nháp ảnh đã dùng",
+        "aiArtworkVersions": "Artwork từ AI"
       },
       "traceTitle": "Truy vết phả hệ nội dung",
       "selectRevisionAria": "Chọn revision để truy vết",
@@ -688,11 +729,80 @@
       "noRevisionsInScope": "Chưa có phiên bản nội dung nào trong phạm vi và bộ lọc này.",
       "originAi": "Từ đề xuất AI",
       "originHuman": "Do người viết/sửa",
+      "originNoAiDetected": "Không thấy dấu AI",
+      "originUnassessed": "Chưa đối chiếu",
+      "noAiDetectedNote": "Hệ thống đã đối chiếu và không thấy dấu AI trên bản ảnh này; không phải bằng chứng về nguồn gốc.",
+      "unassessedRevisionNote": "Bản ảnh này chưa được đối chiếu dấu AI.",
+      "aiOriginNoDraftNote": "Phiên bản có nguồn AI nhưng không có chi tiết nháp kèm theo.",
       "aiGenesisTitle": "Nguồn gốc sinh AI",
       "workflowLabel": "Workflow:",
       "aiModelLabel": "Mô hình AI:",
       "requestedByLabel": "Người chạy:",
       "agentPromptLabel": "Agent / Prompt:",
+      "draftToolLabel": "Công cụ sinh ảnh:",
+      "draftStatusLabel": "Trạng thái nháp:",
+      "draftPurposeLabel": "Mục đích:",
+      "draftBackgroundOnlyBadge": "Chỉ nền AI",
+      "draftSeedLabel": "Seed:",
+      "draftPromptLabel": "Prompt:",
+      "draftInstructionLabel": "Chỉ dẫn:",
+      "draftSha256Label": "SHA-256:",
+      "draftGeneratedByLabel": "Người sinh:",
+      "draftUsedByLabel": "Người bấm Dùng:",
+      "draftRegeneratedFromLabel": "Sinh lại từ nháp:",
+      "draftBasedOnLabel": "Ảnh đầu vào / khung trước:",
+      "draftLinkedArtworkLabel": "Artwork đã dùng nháp:",
+      "draftDownloadedIntoLabel": "Artwork tải lên sau Tải PNG:",
+      "aiDownloadTitle": "Đã tải ảnh AI gốc",
+      "aiDownloadDeclinedNote": "Hoạ sĩ xác nhận không dùng ảnh AI đã tải; hệ thống vẫn lưu vết tải PNG.",
+      "aiSourceLabel": "Nguồn AI:",
+      "draftScopeLabel": "Phạm vi nháp:",
+      "panelNumberSuffix": " · Khung #{number}",
+      "draftKinds": {
+        "Panel": "Từng khung",
+        "PanelWithNumber": "Khung #{number}",
+        "Page": "Cả trang",
+        "Patch": "Vá khung",
+        "PatchWithPanel": "Vá khung #{number}"
+      },
+      "aiSources": {
+        "AiDraft": "Nháp ảnh AI",
+        "AiThumbnail": "AI Thumbnail",
+        "AiDownload": "Tải PNG ảnh AI",
+        "AiBackground": "Giữ nền AI",
+        "NoAiDetected": "Không thấy dấu AI",
+        "Unassessed": "Chưa đối chiếu"
+      },
+      "artworkTable": {
+        "title": "Nguồn gốc tranh theo trang",
+        "regionAria": "Bảng nguồn gốc tranh theo trang và công đoạn",
+        "empty": "Chưa có ảnh nào được chọn trong báo cáo này.",
+        "noDecision": "Chưa có quyết định",
+        "autoApproved": "Tự động duyệt",
+        "approvedStatus": "Đã duyệt",
+        "rejectedStatus": "Trả về",
+        "selectRowAria": "Xem truy vết {label}",
+        "columns": {
+          "page": "Trang",
+          "stage": "Công đoạn",
+          "source": "Nguồn",
+          "model": "Model",
+          "inputs": "Đầu vào",
+          "decision": "Người quyết định",
+          "timestamp": "Thời điểm"
+        }
+      },
+      "draftStatuses": {
+        "Pending": "Chờ quyết định",
+        "Used": "Đã dùng",
+        "Discarded": "Đã bỏ"
+      },
+      "aiMarkClearedLabel": "Đã gỡ dấu AI:",
+      "aiBackgroundKeptLabel": "Giữ nền AI:",
+      "aiBackgroundKeptYes": "Có (còn giữ nền AI)",
+      "aiBackgroundKeptNo": "Không (đã vẽ mới nền)",
+      "aiDownloadDeclinedLabel": "Tải ảnh AI gốc:",
+      "aiDownloadDeclinedValue": "Xác nhận không dùng",
       "manualRevisionNote": "Phiên bản này được thực hiện thủ công bởi thành viên dự án, không qua chuỗi đề xuất tự động.",
       "reviewRightsTitle": "Thẩm định & Bản quyền",
       "decidedByLabel": "Người duyệt:",
@@ -1002,171 +1112,45 @@
   "aiStudio": {
     "switch": {
       "label": "Dùng AI sinh ảnh cho Series này",
-      "hint": "Bật thì Editor sinh ảnh panel thuần (không chữ) từ kịch bản và Bible, rồi chốt một ảnh làm ảnh chính. Producer duyệt chương như thường lệ.",
-      "on": "Đang bật",
-      "off": "Đang tắt",
+      "hint": "Bật thì Artist được giao ô dùng AI vẽ trang ở bước Pencil, Ink, Color; Artist kiểm và chọn, Editor duyệt.",
+      "studioOff": "Studio chưa bật AI. Bật AI ở phần Lưu trữ & AI của studio trước.",
+      "adminOff": "Administrator đã tắt sinh ảnh AI cho toàn hệ thống. Chưa sinh được ảnh mới cho tới khi Administrator bật lại.",
       "legacySuggest": "Series đang ở chế độ cũ \"Chỉ gợi ý\". Bật công tắc để chuyển sang AI sinh ảnh, tắt để ngừng hẳn."
-    },
-    "state": {
-      "empty": "Chưa có ảnh",
-      "running": "Đang sinh",
-      "ready": "Chờ chọn",
-      "chosen": "Đã chốt",
-      "failed": "Lỗi"
     },
     "draftStatus": {
       "Queued": "Đang xếp hàng",
       "Running": "Đang sinh",
       "Ready": "Sẵn sàng",
       "Failed": "Lỗi",
-      "Used": "Ảnh chính",
+      "Used": "Đã nộp",
       "Discarded": "Đã bỏ"
     },
-    "panels": {
-      "empty": "Trang này chưa có panel.",
-      "panelLabel": "Panel {num}"
-    },
-    "editor": {
-      "title": "AI sinh ảnh",
-      "description": "Chốt ảnh cho từng panel, thêm lớp chữ từ kịch bản, rồi nộp cả chương cho Producer duyệt.",
-      "noChapters": "Series chưa có chương nào.",
-      "noPages": "Chương này chưa có trang.",
-      "chapter": "Chương",
-      "page": "Trang",
-      "chapterOption": "Chương {num}",
-      "pageOption": "Trang {num}",
-      "pageProgress": "Đã chốt {done}/{total} panel",
-      "returnedTitle": "Producer trả sửa trang {page}"
-    },
     "viewer": {
-      "heading": "Trang {page} · Panel {panel}",
-      "imageAlt": "Ảnh AI của panel {panel}",
       "queued": "Đang xếp hàng, vị trí {pos}",
       "running": "Đang sinh ảnh…",
-      "empty": "Panel chưa có ảnh AI. Bấm Sinh ảnh ở cột phải."
-    },
-    "inspector": {
-      "script": "Kịch bản panel",
-      "direction": "Chỉ dẫn hình",
-      "noScript": "Panel chưa có dòng kịch bản.",
-      "outdated": "Kịch bản đã đổi",
-      "use": "Chọn làm ảnh chính",
-      "discard": "Bỏ ảnh",
-      "bible": "Bible của panel",
-      "compare": "So sánh phiên bản"
-    },
-    "provenance": {
-      "model": "Model",
-      "createdAt": "Sinh lúc"
-    },
-    "toast": {
-      "queued": "Đã gửi yêu cầu sinh ảnh",
-      "previewFailed": "Không xem được prompt",
-      "useFailed": "Không chốt được ảnh",
-      "discardFailed": "Không bỏ được ảnh"
-    },
-    "outdated": {
-      "title": "Ảnh dựa trên kịch bản cũ",
-      "description": "Mô tả hoặc nhân vật của panel đã đổi sau khi ảnh được sinh. Vẫn chọn ảnh này làm ảnh chính?",
-      "confirm": "Vẫn chọn"
-    },
-    "producer": {
-      "title": "AI sinh ảnh",
-      "description": "Editor sinh ảnh và nộp từng chương. Bạn duyệt theo trang hoặc duyệt cả chương.",
-      "chapters": "Chương",
-      "pagesCount": "{count} trang",
-      "colChapter": "Chương",
-      "startProduction": "Bắt đầu sản xuất"
-    },
-    "pageState": {
-      "Empty": "Chưa có ảnh",
-      "InProgress": "Đang làm",
-      "AwaitingReview": "Chờ duyệt",
-      "ChangesRequested": "Bị trả sửa",
-      "Approved": "Đã duyệt"
-    },
-    "review": {
-      "title": "Duyệt ảnh AI theo trang",
-      "pagesLabel": "Các trang của chương",
-      "noteLabel": "Lý do trả sửa",
-      "approve": "Duyệt trang",
-      "requestChanges": "Yêu cầu sửa",
-      "approvedToast": "Đã duyệt ảnh AI trang {page}",
-      "failed": "Không lưu được quyết định",
-      "latest": {
-        "Approved": "Đã duyệt lúc {at}",
-        "ChangesRequested": "Trả sửa lúc {at}"
-      },
-      "notSubmitted": "Editor chưa nộp chương này. Bạn sẽ nhận thông báo khi chương được nộp.",
-      "compositeAlt": "Trang {page} hoàn chỉnh",
-      "notePlaceholder": "Ví dụ: tóc Mai phải màu cam như Model Sheet",
-      "editionState": {
-        "Draft": "đang dịch",
-        "InReview": "đã nộp",
-        "EditorApproved": "đã duyệt trang",
-        "Approved": "đã nghiệm thu",
-        "Published": "đã phát hành"
-      }
-    },
-    "tabs": {
-      "panels": "Ảnh panel",
-      "bible": "Model Sheet Bible",
-      "label": "Chế độ AI Studio"
+      "filmstrip": "Các ảnh đã sinh của biến thể"
     },
     "bible": {
-      "entry": "Mục Bible",
+      "openButton": "AI vẽ model sheet",
+      "drawerTitle": "AI vẽ model sheet · {name}",
+      "variantLabel": "Biến thể: {variant}",
       "description": "Mô tả của Writer",
+      "instruction": "Yêu cầu thêm (tuỳ chọn)",
       "instructionPlaceholder": "Ví dụ: thêm áo khoác mùa đông, góc nhìn từ dưới lên",
+      "generate": "Sinh Model Sheet",
       "use": "Nộp làm Concept",
       "discard": "Bỏ",
-      "note": "Bấm \"Nộp làm Concept\" để đưa ảnh vào bản Bible hiện hành, rồi \"Khoá Canon\".",
-      "locked": "Bản hiện hành đã khoá Canon. Writer cần tạo bản Thay thế trước khi nộp thiết kế mới.",
-      "empty": "Chưa có Model Sheet nào cho mục này.",
+      "pendingCanon": "Bản vẽ đã nộp làm Concept, đang chờ Editor khoá Canon.",
+      "note": "Chọn \"Nộp làm Concept\" để gửi ảnh vào biến thể đang xem; Editor sẽ duyệt và khoá Canon sau.",
+      "locked": "Biến thể đang xem đã khoá Canon. Writer cần tạo phiên bản mới trước khi nộp thiết kế.",
+      "empty": "Chưa có Model Sheet nào cho biến thể này.",
       "imageAlt": "Model Sheet của {name}",
-      "category": {
-        "Character": "Nhân vật",
-        "Location": "Địa điểm",
-        "Prop": "Đạo cụ"
-      },
+      "usedBadge": "Đã nộp",
       "toast": {
         "queued": "Đã xếp hàng sinh Model Sheet.",
-        "failed": "Không thực hiện được",
-        "locked": "Đã khoá Canon"
+        "used": "Đã nộp Model Sheet làm Concept. Đang chờ Editor khoá Canon.",
+        "failed": "Không thực hiện được"
       }
-    },
-    "submission": {
-      "submit": "Nộp chương",
-      "reopen": "Chỉnh sửa",
-      "reopenedToast": "Đã rút chương về để chỉnh sửa",
-      "failed": "Không thực hiện được",
-      "state": {
-        "Editing": "Đang làm",
-        "Submitted": "Đã nộp",
-        "Returned": "Bị trả sửa"
-      }
-    },
-    "steps": {
-      "label": "Các bước của chương",
-      "script": "Kịch bản",
-      "images": "Chốt ảnh",
-      "text": "Lớp chữ",
-      "translate": "Dịch",
-      "submit": "Nộp chương",
-      "review": "Producer duyệt",
-      "status": {
-        "done": "xong",
-        "current": "đang làm",
-        "todo": "chưa tới",
-        "attention": "cần sửa"
-      }
-    },
-    "script": {
-      "status": {
-        "Draft": "Đang viết",
-        "InReview": "Chờ duyệt",
-        "Frozen": "Đã chốt"
-      },
-      "openReview": "Mở duyệt kịch bản"
     }
   },
   "scriptPool": {

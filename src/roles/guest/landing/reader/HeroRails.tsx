@@ -45,7 +45,7 @@ export const RankingAside: React.FC<RailProps> = ({ series, loading, onOpenSerie
                   aria-hidden='true'
                   className={cn(
                     'w-6 shrink-0 text-center font-serif text-2xl font-bold tabular-nums',
-                    i === 0 ? 'text-studio-accent' : 'text-studio-ink-faint',
+                    i === 0 ? 'text-studio-accent' : 'text-studio-ink-subtle',
                   )}
                 >
                   {i + 1}
@@ -125,7 +125,12 @@ export const LatestRow: React.FC<RailProps> = ({ series, loading, onOpenSeries }
                       series={s}
                       className='rounded-xl border border-studio-line-soft shadow-studio-2 transition-[transform,box-shadow] motion-safe:group-hover:-translate-y-1 group-hover:shadow-studio-3'
                     />
-                    <Badge tone='brand' appearance='solid' size='sm' className='absolute left-2 top-2'>
+                    <Badge
+                      tone='brand'
+                      appearance='solid'
+                      size='sm'
+                      className='absolute left-2 top-2'
+                    >
                       {t('catalog.latest', { number: s.chapterCount })}
                     </Badge>
                   </span>

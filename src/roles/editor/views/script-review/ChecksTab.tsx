@@ -219,11 +219,11 @@ export const ChecksTab: React.FC<ChecksTabProps> = ({
                   }`}
                 >
                   <div className='flex items-start justify-between gap-2'>
-                    <span className='font-mono text-[11px] font-medium text-studio-ink-subtle'>
+                    <span className='font-mono text-xs font-medium text-studio-ink-subtle'>
                       {f.ruleCode}
                     </span>
                     <span
-                      className={`whitespace-nowrap rounded-md border px-2 py-0.5 text-[11px] font-semibold ${
+                      className={`whitespace-nowrap rounded-md border px-2 py-0.5 text-xs font-semibold ${
                         SEVERITY_BADGE[severity] ?? SEVERITY_BADGE.Info
                       }`}
                     >

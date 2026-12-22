@@ -5,6 +5,7 @@ import { translate, useTranslation } from '@/lib/i18n';
 import { artworkService, resolveArtworkUrl } from '@/services/artwork.service';
 import type { AssetReferenceDto, PanelDto } from '@/types/pipeline';
 import { EmptyState, Spinner } from '@/shared/ui';
+import { InputFreshnessBadge } from '@/shared/components/InputFreshnessBadge';
 
 export interface ArtworkVersionStripProps {
   chapterId: string;
@@ -300,18 +301,21 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
           isSingle ? '' : 'rounded-md bg-studio-paper-warm px-2 py-1.5'
         }`}
       >
-        <span
-          className='min-w-0 truncate text-xs text-studio-ink-subtle'
-          title={activeVersion.fileName}
-        >
-          {isSingle && (
-            <span className='font-mono font-semibold text-studio-ink'>
-              v{activeVersion.versionNumber}
-              {' · '}
-            </span>
-          )}
-          {formatTime(activeVersion.createdAt) || activeVersion.fileName}
-        </span>
+        <div className='flex min-w-0 flex-wrap items-center gap-1.5'>
+          <span
+            className='min-w-0 truncate text-xs text-studio-ink-subtle'
+            title={activeVersion.fileName}
+          >
+            {isSingle && (
+              <span className='font-mono font-semibold text-studio-ink'>
+                v{activeVersion.versionNumber}
+                {' · '}
+              </span>
+            )}
+            {formatTime(activeVersion.createdAt) || activeVersion.fileName}
+          </span>
+          <InputFreshnessBadge freshness={activeVersion.inputFreshness} />
+        </div>
         <div className='flex shrink-0 items-center gap-1'>
           {onPreviewArtwork && (
             <button

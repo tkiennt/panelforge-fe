@@ -47,6 +47,8 @@ import { pipelineService } from '@/services/pipeline.service';
 import { getSeriesReviewStatsQueryKey, useEditorQueue } from '@/roles/editor/hooks';
 import { phasePercents } from '@/roles/editor/utils/chapterProgress';
 import { countQueueByKind, queueToNeedsYouItems } from '@/roles/editor/utils/queueNeedsYou';
+import { AiImageUsagePanel } from '@/shared/features/ai-agents/AiImageUsagePanel';
+import { isAiImageSeries } from '@/shared/features/ai-agents/aiImageFeature';
 import { QueueKindRing } from '@/roles/editor/views/studio/QueueKindRing';
 import { NeedsYouPanel } from '@/shared/features/needs-you/NeedsYouPanel';
 import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
@@ -423,8 +425,14 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
         }}
       />
 
-      <section className='space-y-2' aria-label={t('workspace.overviewScope.editorSeries')} data-testid='overview-kpi-scope'>
-        <p className='text-sm font-medium text-studio-ink-muted'>{t('workspace.overviewScope.editorSeries')}</p>
+      <section
+        className='space-y-2'
+        aria-label={t('workspace.overviewScope.editorSeries')}
+        data-testid='overview-kpi-scope'
+      >
+        <p className='text-sm font-medium text-studio-ink-muted'>
+          {t('workspace.overviewScope.editorSeries')}
+        </p>
         <KpiRow>
           <Link to={reviewQueueHref} className={KPI_LINK_CLASS} data-testid='kpi-link-waiting'>
             <KpiCard
@@ -436,7 +444,9 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
                   ? queueIncomplete
                   : allHandled
                     ? t('production.seriesOverview.allHandled', 'Đã xử lý hết')
-                    : kindsPresent.map((k) => t(`production.seriesOverview.kind.${k}`, k)).join(' · ')
+                    : kindsPresent
+                        .map((k) => t(`production.seriesOverview.kind.${k}`, k))
+                        .join(' · ')
               }
               subLineTone={allHandled ? 'ok' : 'muted'}
               visual={queueReady && <QueueKindRing counts={countQueueByKind(seriesQueue)} />}
@@ -556,12 +566,12 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
                 <StageLegend />
               </div>
             ) : (
-              <p className='py-6 text-center text-xs text-studio-ink-faint dark:text-stone-500'>
+              <p className='py-6 text-center text-xs text-studio-ink-subtle dark:text-stone-500'>
                 {t('production.seriesOverview.noTasks', 'Chương chưa có việc')}
               </p>
             )
           ) : preProductionChapters.length === 0 ? (
-            <p className='py-6 text-center text-xs text-studio-ink-faint dark:text-stone-500'>
+            <p className='py-6 text-center text-xs text-studio-ink-subtle dark:text-stone-500'>
               {t('production.seriesOverview.noActive', 'Chưa có chương đang làm')}
             </p>
           ) : (
@@ -645,7 +655,7 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
               }
             />
           ) : weeklyTotal === 0 ? (
-            <p className='py-6 text-center text-xs text-studio-ink-faint dark:text-stone-500'>
+            <p className='py-6 text-center text-xs text-studio-ink-subtle dark:text-stone-500'>
               {t('production.seriesOverview.noData', 'Chưa có dữ liệu')}
             </p>
           ) : (
@@ -692,7 +702,7 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
             }
           />
         ) : chapters.length === 0 ? (
-          <p className='py-6 text-center text-xs text-studio-ink-faint dark:text-stone-500'>
+          <p className='py-6 text-center text-xs text-studio-ink-subtle dark:text-stone-500'>
             {t('production.seriesOverview.noActive', 'Chưa có chương đang làm')}
           </p>
         ) : (
@@ -751,7 +761,7 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
                       {c.progress ? (
                         <PhaseBar phases={phasePercents(c.progress)} />
                       ) : (
-                        <span className='text-studio-ink-faint dark:text-stone-500'>—</span>
+                        <span className='text-studio-ink-subtle dark:text-stone-500'>—</span>
                       )}
                     </td>
                     <td className='p-2 text-xs text-studio-ink-subtle dark:text-stone-400'>
@@ -761,7 +771,7 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
                       {waiting > 0 ? (
                         <CountChip>{waiting}</CountChip>
                       ) : (
-                        <span className='text-studio-ink-faint dark:text-stone-500'>—</span>
+                        <span className='text-studio-ink-subtle dark:text-stone-500'>—</span>
                       )}
                     </td>
                     <td
@@ -783,6 +793,9 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
         )}
       </Panel>
 
+      {seriesId && isAiImageSeries(seriesQuery.data?.aiImageLevel) && (
+        <AiImageUsagePanel scope='series' seriesId={seriesId} />
+      )}
     </div>
   );
 };

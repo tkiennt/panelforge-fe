@@ -129,7 +129,7 @@ describe('buildNav · cấp series', () => {
     }
   });
 
-  it('AI sinh ảnh đã tách sang nhánh feature/ai-image: không vai nào thấy mục này', () => {
+  it('không còn mục AI sinh ảnh trên thanh điều hướng cho mọi vai trò (TASK-456.17)', () => {
     for (const role of [
       'PRODUCER',
       'EDITOR',
@@ -138,7 +138,9 @@ describe('buildNav · cấp series', () => {
       'LETTERER',
       'PUBLISHER',
     ] as const) {
-      expect(JSON.stringify(series(role))).not.toContain('ai-images');
+      const sections = series(role);
+      const items = sections.flatMap((s) => s.items);
+      expect(items.some((entry) => entry.href.includes('ai-images'))).toBe(false);
     }
   });
 

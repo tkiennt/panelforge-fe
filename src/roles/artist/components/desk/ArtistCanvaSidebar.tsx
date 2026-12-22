@@ -30,6 +30,7 @@ import {
   ArrowUpRight,
   Type,
   MessageSquare,
+  Paintbrush,
   Volume2,
 } from 'lucide-react';
 import { ArtistPageItem, PageStage } from './ArtistPageSidebar';
@@ -133,6 +134,8 @@ export interface ArtistCanvaSidebarProps {
   onResolveChangeRequest?: (id: string, note?: string) => Promise<void> | void;
   isResolvingChangeRequest?: boolean;
   onNavigateToChangeRequestTarget?: (cr: ChangeRequestDto) => void;
+  aiPatchChangeRequestIds?: ReadonlySet<string>;
+  onStartAiPatchChangeRequest?: (cr: ChangeRequestDto) => void;
   markNumberById?: Record<string, number>;
   // Page History & Restore
   pageHistory?: PageHistoryDto | null;
@@ -218,6 +221,8 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
   onResolveChangeRequest,
   isResolvingChangeRequest = false,
   onNavigateToChangeRequestTarget,
+  aiPatchChangeRequestIds,
+  onStartAiPatchChangeRequest,
   markNumberById = {},
   pageHistory = null,
   isLoadingPageHistory = false,
@@ -1748,7 +1753,7 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
                         </div>
                       )}
 
-                      <div className='flex items-center justify-end gap-2 pt-0.5'>
+                      <div className='flex flex-wrap items-center justify-end gap-2 pt-0.5'>
                         {onNavigateToChangeRequestTarget && hasChangeRequestLocation(cr) && (
                           <button
                             type='button'
@@ -1757,6 +1762,18 @@ export const ArtistCanvaSidebar: React.FC<ArtistCanvaSidebarProps> = ({
                             className='border border-studio-line-soft bg-studio-paper-pure hover:bg-studio-paper-warm text-studio-ink-muted text-xs px-2.5 py-1 rounded transition-colors cursor-pointer'
                           >
                             {t('canvaSidebar.crViewLocationBtn')}
+                          </button>
+                        )}
+
+                        {onStartAiPatchChangeRequest && aiPatchChangeRequestIds?.has(cr.id) && (
+                          <button
+                            type='button'
+                            onClick={() => onStartAiPatchChangeRequest(cr)}
+                            data-testid={`btn-ai-patch-cr-${cr.id}`}
+                            className='inline-flex items-center gap-1 border border-orange-300 bg-orange-50 hover:bg-orange-100 text-orange-800 text-xs px-2.5 py-1 rounded transition-colors font-medium cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-orange-600'
+                          >
+                            <Paintbrush className='w-3 h-3 shrink-0' aria-hidden='true' />
+                            <span>{t('canvaSidebar.crAiPatchPanelBtn')}</span>
                           </button>
                         )}
 

@@ -317,7 +317,7 @@ const TodoRow: React.FC<TodoRowProps> = ({
                     className='inline-flex items-center gap-1'
                   >
                     <StageBadge todo={sub} />
-                    <span className='pr-1 text-[11px] font-medium text-studio-ink-muted'>
+                    <span className='pr-1 text-xs font-medium text-studio-ink-muted'>
                       {t(`workspace.myWorkHub.${subStatusKey}`)}
                     </span>
                   </span>

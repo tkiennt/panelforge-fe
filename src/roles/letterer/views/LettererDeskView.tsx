@@ -121,7 +121,6 @@ function LettererLetterMode({
     chapterParam,
     pageNumber,
     searchParams.get('pageId'),
-    { isEditor: normalizeWorkspaceRole(workspaceRole) === 'EDITOR' },
   );
   const chapterId = data.chapter?.id ?? null;
   const page = data.selectedPage;

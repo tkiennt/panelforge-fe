@@ -184,6 +184,8 @@ export interface ChangeRequestItemRequest {
 
 // CF2: Artwork Assets Types
 
+export type InputFreshness = 'Current' | 'Outdated' | 'Unknown';
+
 export interface AssetReferenceDto {
   id: string;
   assetId: string;
@@ -218,6 +220,7 @@ export interface AssetReferenceDto {
   aiBackgroundKept?: boolean | null;
   aiBackgroundAnsweredByUserId?: string | null;
   aiBackgroundAnsweredAt?: string | null;
+  inputFreshness?: InputFreshness | null;
 }
 
 export interface ArtworkAccessLinkDto {

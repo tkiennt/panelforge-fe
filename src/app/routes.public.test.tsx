@@ -8,6 +8,9 @@ import { AppRoutes, PrivateRoute, SignedOutByUserContext } from './routes';
 // Khách chưa đăng nhập phải xem được catalog, Studio đang bán truyện và bảng giá gói (BR-24);
 // Ví, thư viện, thông báo cần đăng nhập và quay lại đúng trang sau khi đăng nhập.
 
+vi.mock('@/roles/guest/landing/home/HomePage', () => ({
+  default: () => <div data-testid='screen'>home</div>,
+}));
 vi.mock('@/roles/reader/layout/ReaderLayout', () => ({
   ReaderLayout: () => <Outlet />,
 }));
@@ -86,7 +89,7 @@ const renderGuestAt = (url: string, props: Partial<typeof guestProps> = {}) => {
 
 describe('Đường dẫn công khai cho khách', () => {
   it.each([
-    ['/', 'catalog'],
+    ['/', 'home'],
     ['/catalog', 'catalog'],
     ['/catalog/pricing', 'pricing'],
     ['/catalog/series/se-1', 'series'],
@@ -96,6 +99,12 @@ describe('Đường dẫn công khai cho khách', () => {
     renderGuestAt(url);
     expect(await screen.findByTestId('screen')).toHaveTextContent(screenName);
     expect(current).toBe(url);
+  });
+
+  it('giữ liên kết tìm kiếm cũ khi tách trang chủ', async () => {
+    renderGuestAt('/?tab=browse&q=abc');
+    expect(await screen.findByTestId('screen')).toHaveTextContent('catalog');
+    expect(current).toBe('/catalog?tab=browse&q=abc');
   });
 
   it.each(['/catalog/wallet', '/catalog/library', '/catalog/notifications', '/workspaces'])(

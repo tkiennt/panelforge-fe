@@ -318,7 +318,12 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
   const [seriesLangMap, setSeriesLangMap] = useState<
     Record<
       string,
-      { originalLanguage?: string; releaseLanguages?: string[]; allowSoloCreatorReview?: boolean }
+      {
+        originalLanguage?: string;
+        releaseLanguages?: string[];
+        allowSoloCreatorReview?: boolean;
+        aiImageLevel?: string | null;
+      }
     >
   >({});
   const [selectedSeriesId, setSelectedSeriesId] = useState<string>(
@@ -341,6 +346,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                   originalLanguage: s.originalLanguage,
                   releaseLanguages: s.releaseLanguages,
                   allowSoloCreatorReview: s.allowSoloCreatorReview,
+                  aiImageLevel: s.aiImageLevel,
                 },
               ]),
             ),
@@ -1843,7 +1849,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                               ? t('bible.view.listLabelRules', 'DANH SÁCH QUY TẮC')
                               : t('bible.view.listLabelAll', 'TẤT CẢ THỰC THỂ')}
                   </span>
-                  <span className='text-studio-ink-faint font-mono'>
+                  <span className='text-studio-ink-subtle font-mono'>
                     {t(
                       'bible.view.itemsShown',
                       { count: filteredEntities.length },
@@ -2475,6 +2481,9 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
           allowSoloCreatorReview={
             effectiveSeries ? seriesLangMap[effectiveSeries.id]?.allowSoloCreatorReview : false
           }
+          aiImageLevel={
+            effectiveSeries ? seriesLangMap[effectiveSeries.id]?.aiImageLevel : undefined
+          }
           seriesId={effectiveSeries?.id}
           onClose={() => {
             setWorkbenchOpen(false);
@@ -2680,7 +2689,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                         </Badge>
                       ) : null}
                     </div>
-                    <span className='text-xs text-studio-ink-faint font-mono'>
+                    <span className='text-xs text-studio-ink-subtle font-mono'>
                       {new Date(rev.createdAt).toLocaleString()}
                     </span>
                   </div>
@@ -2697,7 +2706,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                   )}
 
                   <div className='flex items-center justify-between pt-2 border-t border-studio-line-soft/60'>
-                    <span className='text-xs text-studio-ink-faint'>
+                    <span className='text-xs text-studio-ink-subtle'>
                       {t('bible.view.revisionRecordedLabel', 'Đã lưu phiên bản')}
                     </span>
                     <div className='flex items-center gap-1.5'>

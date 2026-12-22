@@ -117,6 +117,7 @@ export interface AppShellSidebarProps {
   profileAppearance?: boolean;
   /** Cấp 1 (ngoài studio): đầu sidebar là logo, không có nút quay lại hay thẻ series. */
   accountLevel?: boolean;
+  studioHome?: boolean;
   artworkUrl?: string;
   onOpenArtworkPicker?: () => void;
 }
@@ -222,6 +223,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
   surfaceClassName,
   profileAppearance = false,
   accountLevel = false,
+  studioHome = false,
   artworkUrl,
   onOpenArtworkPicker,
 }) => {
@@ -624,7 +626,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
     return 'member';
   })();
   const memberProfile = profileAppearance && currentUser.role === 'USER';
-  const showBrandHeader = profileAppearance || accountLevel;
+  const showBrandHeader = profileAppearance || accountLevel || studioHome;
   const savedArtwork =
     currentUser.role === 'USER' && !artworkUrl ? readStudioSidebarArtwork() : null;
   const sidebarArtworkUrl =
@@ -1107,7 +1109,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
         <div className='pf-sb-chrome h-16 px-3 flex items-center justify-between border-b shrink-0'>
           {showFullContent ? (
             <div className='flex items-center justify-between w-full min-w-0'>
-              {accountLevel && !profileAppearance ? (
+              {(accountLevel || studioHome) && !profileAppearance ? (
                 <span className='flex items-center gap-2 px-1.5 min-w-0 select-none'>
                   <BrandMark size={24} tone={theme === 'paper' ? 'ink' : 'paper'} />
                   <span className='truncate pf-sb-text font-serif text-base font-medium tracking-tight'>
@@ -1193,6 +1195,19 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
           )}
         </div>
 
+        {studioHome && (
+          <button
+            type='button'
+            className='pf-sb-action so-back'
+            data-testid='sidebar-workspace-switcher'
+            title={backLabel}
+            aria-label={backLabel}
+            onClick={(e) => handleNavClick(e, backToStudioHref)}
+          >
+            <ArrowLeft size={17} />
+            {showFullContent && backLabel}
+          </button>
+        )}
         {/* A level change reloads the menu in place (lucian-286-sidebar-step.css). */}
         <div ref={stepRef} className='u286s-step flex flex-col flex-1 min-h-0'>
           {/* Thẻ bộ truyện đang mở: một kiểu đổi series cho mọi vai (Lucian #037). Producer ở trang chủ studio không có thẻ. */}

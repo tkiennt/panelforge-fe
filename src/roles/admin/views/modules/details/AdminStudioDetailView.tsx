@@ -12,7 +12,7 @@ import { useLocale } from '../resources/resourceFormat';
 import { BackButton, InfoRow, SummaryNumber } from '@/shared/ui';
 import { ActivityList } from './AuditActivityList';
 import { formatDateTime } from './detailFormat';
-import { AI_IMAGE_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
+import { AI_IMAGE_STUDIO_QUOTA_UI_ENABLED } from '@/shared/features/ai-agents/aiImageFeature';
 
 /**
  * Admin → Tài nguyên → Chi tiết Studio (OPS-31). Số tài nguyên cùng nguồn với bảng Tài nguyên; nút "Cấu hình tài nguyên"
@@ -116,7 +116,7 @@ export const AdminStudioDetailView: React.FC<{
               <span className='text-sm text-studio-ink-subtle'>{t('admin.details.studio.noAi')}</span>
             )}
           </div>
-          {AI_IMAGE_UI_ENABLED && (
+          {AI_IMAGE_STUDIO_QUOTA_UI_ENABLED && (
             <div>
               <div className='text-sm font-semibold mb-2'>{t('admin.details.studio.aiImages')}</div>
               {r.aiImages ? (

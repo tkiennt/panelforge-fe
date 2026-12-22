@@ -3612,6 +3612,9 @@
     "viewLockedScriptBtn": "Xem kịch bản"
   },
   "gridTab": {
+    "missingGridTitle": "Chương chưa có lưới việc",
+    "missingGridDesc": "Tạo lưới để giao việc cho Artist và Letterer từng trang. Ảnh và chữ đã có được giữ nguyên.",
+    "generateGridBtn": "Tạo lưới việc",
     "notStartedTitle": "Chương {number} chưa bắt đầu sản xuất.",
     "notStartedDesc": "Lưới công đoạn chỉ mở sau khi chương được bắt đầu sản xuất.",
     "viewPreBtn": "Xem tiền kỳ",
@@ -4287,8 +4290,7 @@
       "locked": "Trang chưa mở cho Chữ, đang chờ Editor duyệt bố cục",
       "notStarted": "Đang mở ô Chữ để kéo và đổi cỡ bóng…",
       "submitted": "Ô Chữ đã nộp, đang chờ duyệt",
-      "done": "Ô Chữ đã duyệt, không sửa được nữa",
-      "aiSubmitted": "Chương ảnh AI đã nộp hoặc chưa ở giai đoạn sản xuất; bấm \"Chỉnh sửa\" ở AI Studio để sửa lớp chữ"
+      "done": "Ô Chữ đã duyệt, không sửa được nữa"
     },
     "placeAll": "Tạo lớp chữ tự động ({count} dòng)",
     "placedAllResult": "Đã đặt {count}/{total} dòng chữ"
@@ -4545,7 +4547,7 @@
     "editionPublishedLocked": "Ấn bản {lang} đã phát hành nên không sửa được nữa",
     "waitingForPencil": "Chờ Editor duyệt Pencil",
     "waitingForOriginalLetter": "Chờ Letterer bản gốc nộp trang",
-    "aiSubmitted": "Chương ảnh AI đã nộp. Bấm \"Chỉnh sửa\" ở AI Studio để dịch tiếp",
+    "aiSubmitted": "Chương chưa có lưới việc. Nhờ Producer tạo lưới việc để dịch tiếp",
     "mineBadge": "Của bạn",
     "done": "Xong",
     "translatePage": "Dịch cả trang",

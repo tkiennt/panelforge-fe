@@ -236,6 +236,13 @@
   color: var(--chapter-muted);
   font-size: 0.82rem;
 }
+.pf-chapter-ai-disclosure {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  border-bottom: 1px solid var(--chapter-border);
+  color: var(--chapter-fg);
+}
 
 .pf-chapter-end {
   display: grid;

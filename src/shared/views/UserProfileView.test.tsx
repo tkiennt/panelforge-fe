@@ -11,6 +11,7 @@ import { adminService } from '@/services/admin.service';
 import { accountService } from '@/services/account.service';
 import { authService } from '@/services/auth.service';
 import { catalogService } from '@/services/catalog.service';
+import { walletService } from '@/services/wallet.service';
 import { PROFILE_COVER_PRESETS } from '@/shared/utils/profileCovers';
 
 const profile: UserProfileDto = {
@@ -96,6 +97,42 @@ describe('UserProfileView', () => {
       pageSize: 3,
       totalPages: 0,
     });
+    vi.spyOn(walletService, 'getMyWallet').mockResolvedValue({
+      balanceVnd: 150000,
+      unlockedChapterIds: [],
+      transactions: [
+        {
+          id: 'tx-1',
+          title: 'Nạp tiền VietQR',
+          amountVnd: 200000,
+          createdAt: '2026-12-01T08:00:00Z',
+          balanceAfter: 200000,
+        },
+        ...[2, 3, 4, 5, 6].map((n) => ({
+          id: `tx-${n}`,
+          title: `Mở khoá chương ${n}`,
+          amountVnd: -10000,
+          createdAt: '2026-12-02T08:00:00Z',
+          balanceAfter: 200000 - (n - 1) * 10000,
+        })),
+      ],
+    });
+  });
+
+  it('mục Ví hiện số dư và 5 giao dịch gần nhất, bấm vào mở toàn bộ lịch sử', async () => {
+    await renderView();
+    const walletButton = screen.getByTestId('profile-wallet');
+    await waitFor(() => expect(walletButton).toHaveTextContent(/150\.000/));
+    const recent = await screen.findByTestId('profile-wallet-recent');
+    expect(within(recent).getAllByRole('listitem')).toHaveLength(5);
+    expect(within(recent).getByText('Nạp tiền VietQR')).toBeInTheDocument();
+    expect(within(recent).queryByText('Mở khoá chương 6')).toBeNull();
+
+    fireEvent.click(walletButton);
+    const history = await screen.findByTestId('profile-wallet-history');
+    expect(within(history).getAllByRole('listitem')).toHaveLength(6);
+    expect(within(history).getByText('Mở khoá chương 6')).toBeInTheDocument();
+    expect(within(history).getByText(/\+200\.000/)).toBeInTheDocument();
   });
 
   it('chỉ hiện nút Lưu khi có thay đổi và Hủy trả lại giá trị cũ', async () => {

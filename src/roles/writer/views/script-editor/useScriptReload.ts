@@ -144,7 +144,7 @@ function mergeWorkingCopyIntoState(
       dialogueText: isDialogueOrThought ? r.text : null,
       stageDirection: !isDialogueOrThought ? r.text : null,
       panelId: r.page > 0 && r.panel > 0 ? (matchedPanel?.id ?? prev?.panelId ?? null) : null,
-      narrationMode: prev?.narrationMode ?? 'Present',
+      narrationMode: r.narrationMode ?? prev?.narrationMode ?? 'Present',
       sfx: prev?.sfx ?? null,
     };
     if (r.refs?.length) {

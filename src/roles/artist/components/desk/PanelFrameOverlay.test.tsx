@@ -145,4 +145,66 @@ describe('PanelFrameOverlay', () => {
     expect(screen.queryByTestId('panel-btn-replace-1')).not.toBeInTheDocument();
     expect(screen.queryByTestId('panel-btn-remove-1')).not.toBeInTheDocument();
   });
+
+  it('mode page với ảnh cả trang: chỉ vẽ viền trong suốt, không vẽ ảnh khung và vẫn cho chọn khung khi canSelectPanel=true', () => {
+    const onSelectPanel = vi.fn();
+    const artwork: PanelArtworkData = {
+      id: 'art-1',
+      panelId: 'panel-1',
+      panelNumber: 1,
+      imageUrl: 'blob:art',
+      fileName: 'panel.png',
+      uploadedAt: '2026-11-28T00:00:00.000Z',
+    };
+    const { rerender } = render(
+      <PanelFrameOverlay
+        panels={[panel('panel-1', 1), panel('panel-2', 2)]}
+        pageWidth={1200}
+        pageHeight={1800}
+        artworks={{ 'panel-1': artwork }}
+        isLayoutSaved
+        mode='page'
+        showArtworksInPageMode={false}
+        canUploadArtwork={false}
+        canSelectPanel={true}
+        selectedPanelId={null}
+        onSelectPanel={onSelectPanel}
+        {...handlers}
+      />,
+    );
+
+    const frame1 = screen.getByTestId('canvas-panel-frame-1');
+    expect(frame1.className).toContain('bg-transparent');
+    expect(frame1.className).toContain('pointer-events-auto');
+    expect(screen.queryByTestId('composed-panel-image-1')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('panel-dropzone-1')).not.toBeInTheDocument();
+    expect(screen.getByTestId('canvas-panel-badge-1').tagName).toBe('BUTTON');
+
+    fireEvent.click(frame1);
+    expect(onSelectPanel).toHaveBeenCalledWith('panel-1');
+
+    rerender(
+      <PanelFrameOverlay
+        panels={[panel('panel-1', 1), panel('panel-2', 2)]}
+        pageWidth={1200}
+        pageHeight={1800}
+        artworks={{ 'panel-1': artwork }}
+        isLayoutSaved
+        mode='page'
+        showArtworksInPageMode={false}
+        canUploadArtwork={false}
+        canSelectPanel={true}
+        selectedPanelId='panel-1'
+        onSelectPanel={onSelectPanel}
+        {...handlers}
+      />,
+    );
+
+    expect(screen.getByTestId('canvas-panel-frame-1')).toHaveAttribute(
+      'data-panel-selected',
+      'true',
+    );
+    fireEvent.click(screen.getByTestId('canvas-panel-badge-1'));
+    expect(onSelectPanel).toHaveBeenCalledWith(null);
+  });
 });

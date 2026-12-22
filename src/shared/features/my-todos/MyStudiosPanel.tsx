@@ -57,7 +57,9 @@ export const MyStudiosPanel: React.FC<MyStudiosPanelProps> = ({
                 {t('workspace.myWorkHub.overdue')} ({formatWorkDeadline(s.nextDueDate, lang)})
               </span>
             ) : (
-              <span>{t('workspace.myWorkHub.due', { date: formatWorkDeadline(s.nextDueDate, lang) })}</span>
+              <span>
+                {t('workspace.myWorkHub.due', { date: formatWorkDeadline(s.nextDueDate, lang) })}
+              </span>
             );
           })()}
       </div>
@@ -82,10 +84,15 @@ export const MyStudiosPanel: React.FC<MyStudiosPanelProps> = ({
                 type='button'
                 aria-pressed={selectedId === ''}
                 onClick={() => onSelect('')}
-                className={cn(rowClass(selectedId === ''), 'flex w-full items-center justify-between')}
+                className={cn(
+                  rowClass(selectedId === ''),
+                  'flex w-full items-center justify-between',
+                )}
                 data-testid='my-studio-all'
               >
-                <span className='text-sm font-bold text-studio-ink'>{t('workspace.myWorkHub.allStudios')}</span>
+                <span className='text-sm font-bold text-studio-ink'>
+                  {t('workspace.myWorkHub.allStudios')}
+                </span>
                 {totalOpen !== undefined && (
                   <span className='text-xs text-studio-ink-subtle'>
                     {t('workspace.myWorkHub.openCount', { count: totalOpen })}
@@ -119,7 +126,9 @@ export const MyStudiosPanel: React.FC<MyStudiosPanelProps> = ({
                   <Button
                     size='sm'
                     variant='ghost'
-                    aria-label={t('workspace.myWorkHub.enterStudioNamed', { name: s.workspaceName })}
+                    aria-label={t('workspace.myWorkHub.enterStudioNamed', {
+                      name: s.workspaceName,
+                    })}
                     title={t('workspace.myWorkHub.enterStudio')}
                     onClick={() => navigate(buildStudioOverviewUrl(s.workspaceId))}
                   >

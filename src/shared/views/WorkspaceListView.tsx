@@ -2,19 +2,16 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import {
-  Building2,
   Plus,
   ArrowRight,
   AlertCircle,
   RotateCw,
   Camera,
-  ListTodo,
-  Mail,
+  MoreHorizontal,
+  ChevronDown,
   ShieldCheck,
   Search,
-  ArrowUpDown,
   BookOpen,
-  X,
   Crown,
   HardDrive,
   PenLine,
@@ -24,7 +21,7 @@ import { formatBytes } from './studio-overview/formatters';
 import { PendingInvitations, type PendingInvitation } from './WorkspaceShelfSections';
 import { flattenMyWork } from './myWorkItems';
 import { formatWorkDeadline, workDeadlineBucket, workStageLabel } from '@/shared/lib/workDisplay';
-import { Alert, Badge, Button, Card, CardBody, PageHeader, Panel, SummaryBand } from '@/shared/ui';
+import { Alert, Badge, Button, Panel } from '@/shared/ui';
 import { sortByDue, type TodayTask } from './workspaceShelfTasks';
 import { extractInitials, getAvatarColor } from '@/shared/ui/dashboard/AvatarInitials';
 import {
@@ -46,7 +43,14 @@ import { LucianInlineAlert } from '@/shared/components/lucian';
 import { BlankPageSketch } from '@/shared/components/BlankPageSketch';
 import { StudioChapterProgress } from './StudioChapterProgress';
 import './workspaceShelf.css';
+import './workspaceDirectory.css';
 
+const normalizeSearch = (value: string) =>
+  value
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replaceAll('đ', 'd');
 interface WorkspaceListViewProps {
   onSelectWorkspace: (workspace: WorkspaceDto) => void;
   onCreateWorkspace?: () => void;
@@ -148,11 +152,16 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
   useEffect(() => {
     if (isAdmin) return;
     let active = true;
-    workspaceService.getPendingInvitations().then((list) => active && setInvitations(list || []));
+    workspaceService
+      .getPendingInvitations()
+      .then((list) => active && setInvitations(list || []))
+      .catch(() => {
+        if (active) setInviteError(t('workspace.shelf.invitations.error'));
+      });
     return () => {
       active = false;
     };
-  }, [isAdmin]);
+  }, [isAdmin, t]);
 
   const handleAcceptInvitation = async (inv: PendingInvitation) => {
     setInviteBusyId(inv.workspaceId);
@@ -285,58 +294,6 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
     }
   };
 
-  // COL-01: mỗi người tối đa 1 không gian viết riêng; đã có thì nút mở thẳng nó.
-  const personalWorkspace = loadedWorkspaces.find(isPersonalWorkspace) ?? null;
-  const [personalBusy, setPersonalBusy] = useState(false);
-  const [personalError, setPersonalError] = useState<string | null>(null);
-  const queryClient = useQueryClient();
-  const handleWriteAlone = async () => {
-    if (personalWorkspace) {
-      void queryClient.invalidateQueries({ queryKey: ['workspaces', 'mine'] });
-      onSelectWorkspace(personalWorkspace);
-      return;
-    }
-    setPersonalBusy(true);
-    setPersonalError(null);
-    try {
-      const created = await workspaceService.createPersonalWorkspace();
-      // Tổng quan và thanh bên đọc `kind` từ cache ['workspaces','mine']; cache cũ chưa có không gian mới thì
-      // Tổng quan rơi về Studio khác và thanh bên hiện mục chỉ của Studio.
-      await queryClient.invalidateQueries({ queryKey: ['workspaces', 'mine'] });
-      onSelectWorkspace({
-        ...created,
-        currentUserRole: normalizeWorkspaceRole(created.currentUserRole),
-      });
-    } catch (error) {
-      if ((error as { code?: string }).code === 'PERSONAL_WORKSPACE_EXISTS') {
-        const existing = (await workspaceService.getMyWorkspaces()).find(isPersonalWorkspace);
-        await queryClient.invalidateQueries({ queryKey: ['workspaces', 'mine'] });
-        if (existing) {
-          onSelectWorkspace({
-            ...existing,
-            currentUserRole: normalizeWorkspaceRole(existing.currentUserRole),
-          });
-          return;
-        }
-      }
-      setPersonalError((error as Error).message);
-    } finally {
-      setPersonalBusy(false);
-    }
-  };
-  const writeAloneButton = isAdmin ? null : (
-    <Button
-      size='sm'
-      variant='secondary'
-      loading={personalBusy}
-      leadingIcon={<PenLine aria-hidden='true' />}
-      onClick={() => void handleWriteAlone()}
-      data-testid='write-alone-btn'
-    >
-      {personalWorkspace ? t('workspace.personal.open') : t('workspace.personal.create')}
-    </Button>
-  );
-
   const roleLabel = (role?: WorkspaceRole | null) => {
     const key = `workspace.shelf.role.${(role || 'member').toLowerCase()}`;
     const translated = t(key);
@@ -354,8 +311,6 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
     if (isAdmin) return false;
     return isWorkspaceProducer(ws);
   };
-
-  const recent = recentWorkspaceId ? workspaces.find((w) => w.id === recentWorkspaceId) : null;
 
   // Thống kê số lượng thực tế
   const ownedCount = workspaces.filter((w) => w.isOwner && !isPersonalWorkspace(w)).length;
@@ -448,7 +403,9 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
   const filteredByRole = useMemo(() => {
     if (!showFilter || selectedRoleFilter === 'all') return workspaces;
     if (selectedRoleFilter === 'Producer') {
-      return workspaces.filter(isWorkspaceProducer);
+      return workspaces.filter(
+        isWorkspaceProducer,
+      );
     }
     if (selectedRoleFilter === 'Editor') {
       return workspaces.filter((w) => String(w.currentUserRole || '').toUpperCase() === 'EDITOR');
@@ -466,8 +423,10 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
   }, [workspaces, selectedRoleFilter, showFilter]);
 
   // Tìm kiếm, lọc việc & chế độ hiển thị Studio
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [scope, setScope] = useState<'all' | 'owned' | 'joined'>('all');
   const [query, setQuery] = useState('');
-  const [sort, setSort] = useState<'created' | 'recent' | 'name'>('created');
+  const [sort, setSort] = useState<'created' | 'recent' | 'name'>('recent');
   // Tóm tắt việc của tôi theo studio để thẻ trả lời ngay: bao nhiêu việc, mấy việc trễ, hạn gần nhất.
   const myWorkByStudio = useMemo(() => {
     const map = new Map<string, { count: number; overdue: number; nextDue: string | null }>();
@@ -484,17 +443,19 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
     return map;
   }, [todayTasks]);
   const overdueTotal = [...myWorkByStudio.values()].reduce((n, w) => n + w.overdue, 0);
-  const q = query.trim().toLowerCase();
+  const q = normalizeSearch(query.trim());
   const searched = useMemo(() => {
-    const list = filteredByRole;
+    const list = filteredByRole.filter(
+      (w) => scope === 'all' || (scope === 'owned' ? w.isOwner : !w.isOwner),
+    );
     if (!q) return list;
     return list.filter(
       (w) =>
-        w.name.toLowerCase().includes(q) ||
-        (w.ownerName || '').toLowerCase().includes(q) ||
-        (w.description || '').toLowerCase().includes(q),
+        normalizeSearch(w.name).includes(q) ||
+        normalizeSearch(w.ownerName || '').includes(q) ||
+        normalizeSearch(w.description || '').includes(q),
     );
-  }, [filteredByRole, q]);
+  }, [filteredByRole, scope, q]);
 
   const activityTime = (w: WorkspaceDto) => new Date(w.lastActivityAt || w.createdAt).getTime();
   const visibleWorkspaces = useMemo(() => {
@@ -505,6 +466,58 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
         : activityTime(b) - activityTime(a),
     );
   }, [searched, sort, lang]);
+
+  // COL-01: mỗi người tối đa 1 không gian viết riêng; đã có thì nút mở thẳng nó.
+  const personalWorkspace = workspaces.find(isPersonalWorkspace) ?? null;
+  const [personalBusy, setPersonalBusy] = useState(false);
+  const [personalError, setPersonalError] = useState<string | null>(null);
+  const queryClient = useQueryClient();
+  const handleWriteAlone = async () => {
+    if (personalWorkspace) {
+      void queryClient.invalidateQueries({ queryKey: ['workspaces', 'mine'] });
+      onSelectWorkspace(personalWorkspace);
+      return;
+    }
+    setPersonalBusy(true);
+    setPersonalError(null);
+    try {
+      const created = await workspaceService.createPersonalWorkspace();
+      // Tổng quan và thanh bên đọc `kind` từ cache ['workspaces','mine']; cache cũ chưa có không gian mới thì
+      // Tổng quan rơi về Studio khác và thanh bên hiện mục chỉ của Studio.
+      await queryClient.invalidateQueries({ queryKey: ['workspaces', 'mine'] });
+      onSelectWorkspace({
+        ...created,
+        currentUserRole: normalizeWorkspaceRole(created.currentUserRole),
+      });
+    } catch (error) {
+      if ((error as { code?: string }).code === 'PERSONAL_WORKSPACE_EXISTS') {
+        const existing = (await workspaceService.getMyWorkspaces()).find(isPersonalWorkspace);
+        await queryClient.invalidateQueries({ queryKey: ['workspaces', 'mine'] });
+        if (existing) {
+          onSelectWorkspace({
+            ...existing,
+            currentUserRole: normalizeWorkspaceRole(existing.currentUserRole),
+          });
+          return;
+        }
+      }
+      setPersonalError((error as Error).message);
+    } finally {
+      setPersonalBusy(false);
+    }
+  };
+  const writeAloneButton = isAdmin ? null : (
+    <Button
+      size='sm'
+      variant='secondary'
+      loading={personalBusy}
+      leadingIcon={<PenLine aria-hidden='true' />}
+      onClick={() => void handleWriteAlone()}
+      data-testid='write-alone-btn'
+    >
+      {personalWorkspace ? t('workspace.personal.open') : t('workspace.personal.create')}
+    </Button>
+  );
 
   const createButton = (
     <button
@@ -573,9 +586,6 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
     return toneArt;
   };
 
-  const roleKey = (ws: WorkspaceDto) =>
-    isWorkspaceProducer(ws) ? 'PRODUCER' : String(ws.currentUserRole || 'MEMBER').toUpperCase();
-
   // Thành viên chưa có quyền tạo Studio: lối mua gói Mở Studio (D12)
   const openOwnCard = (
     <Panel
@@ -638,7 +648,6 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
   const renderStudioRow = (ws: WorkspaceDto) => {
     const isCurrent = ws.id === recentWorkspaceId;
     const isProducer = isWorkspaceProducer(ws);
-    const isPersonal = isPersonalWorkspace(ws);
     const isEditor = String(ws.currentUserRole || '').toUpperCase() === 'EDITOR';
     const mayManageCover = canManageCover(ws);
     const reviews = ws.pendingEditorReviews ?? 0;
@@ -654,152 +663,160 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
     const previews = ws.seriesPreviews || [];
     const moreSeries = (ws.seriesCount ?? previews.length) - Math.min(previews.length, 2);
 
-    const metaParts: string[] = [
-      ws.seriesCount
-        ? t('workspace.shelf.series', { count: ws.seriesCount })
-        : t('workspace.shelf.noSeries'),
-      t('workspace.shelf.members', { count: ws.memberCount ?? 1 }),
-    ];
-    if (!ws.isOwner && ws.ownerName && !singleInviter)
-      metaParts.push(t('workspace.shelf.invitedBy', { name: ws.ownerName }));
-    if (duplicateNames.has(ws.name.trim().toLowerCase())) {
-      metaParts.push(
-        t('workspace.shelf.createdOn', { date: dateFormat.format(new Date(ws.createdAt)) }),
-      );
-    }
-    if (ws.lastActivityAt) {
-      metaParts.push(t('workspace.shelf.updated', { days: timeAgo(ws.lastActivityAt) }));
-    }
-
+    const date = ws.lastActivityAt || ws.createdAt;
+    const showStorage = isProducer && mayManageCover && quota > 0;
+    const hasInfo =
+      previews.length > 0 ||
+      !!ws.description?.trim() ||
+      showStorage ||
+      mayManageCover ||
+      !!ws.ownerName;
+    const open = () => onSelectWorkspace(ws);
     return (
       <article
         key={ws.id}
         aria-label={ws.name}
         data-role={ws.currentUserRole || 'Member'}
         data-title={ws.name.toLowerCase()}
-        className='flex flex-col gap-3 px-4 py-3.5 transition-colors hover:bg-studio-hover/60'
+        className='wd-row'
       >
-        <div className='grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-2 md:grid-cols-[auto_minmax(0,1fr)_13rem_auto]'>
-          <span
-            aria-hidden='true'
-            className='relative h-12 w-20 shrink-0 overflow-hidden rounded-lg border border-studio-line-soft bg-head-wash max-sm:hidden'
-          >
-            {studioArt(ws, 'hero')}
-          </span>
-
-          <div className='min-w-0'>
-            <div className='flex min-w-0 flex-wrap items-center gap-1.5'>
-              {/* Tên cũng mở studio khi bấm chuột; bàn phím dùng nút "Vào studio" ở cuối hàng. */}
-              <h3
-                onClick={() => onSelectWorkspace(ws)}
-                className='min-w-0 cursor-pointer truncate text-sm font-semibold text-studio-ink hover:text-studio-accent-hover'
-              >
-                {ws.name}
-              </h3>
-              <span
-                className={`ws-role-badge ws-role-${ws.isOwner && !isPersonal ? 'owner' : roleKey(ws).toLowerCase()} inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-semibold`}
-              >
-                {isPersonal ? (
-                  <>
-                    <PenLine className='w-3 h-3' aria-hidden='true' />
-                    {t('workspace.personal.badge')}
-                  </>
-                ) : ws.isOwner ? (
-                  <>
-                    <Crown className='w-3 h-3' aria-hidden='true' />
-                    {t('workspace.shelf.ownerBadge')}
-                  </>
-                ) : (
-                  roleLabel(ws.currentUserRole)
-                )}
-              </span>
-              {isCurrent && (
-                <Badge tone='success' size='sm'>
-                  {t('workspace.studioHub.directory.currentStudio')}
-                </Badge>
+        <div className='wd-columns'>
+          <div className='wd-identity'>
+            <div className='wd-thumb'>
+              {studioArt(ws, 'hero')}
+              {mayManageCover && (
+                <button
+                  type='button'
+                  className='wd-camera'
+                  aria-label={t('workspace.shelf.changeCover')}
+                  title={t('workspace.shelf.changeCover')}
+                  onClick={() => setCoverModalWorkspace(ws)}
+                >
+                  <Camera size={16} />
+                </button>
               )}
             </div>
-            <p className='mt-0.5 truncate text-xs text-studio-ink-subtle'>
-              {metaParts.join(' · ')}
-            </p>
-            {previews.length > 0 && (
-              <p
-                className='mt-0.5 truncate text-xs text-studio-ink-muted'
-                data-testid='ws-series-shelf'
-                title={previews.map((s) => s.title).join(', ')}
+            <div className='wd-name'>
+              <h3 onClick={open} title={ws.name}>
+                {ws.name}
+              </h3>
+              <div className='wd-meta'>
+                <span>
+                  {isPersonalWorkspace(ws)
+                    ? t('workspace.personal.badge')
+                    : ws.isOwner
+                      ? t('workspace.shelf.ownerBadge')
+                      : roleLabel(ws.currentUserRole)}
+                </span>
+                <span>
+                  {ws.seriesCount
+                    ? t('workspace.shelf.directory.series', { count: ws.seriesCount })
+                    : t('workspace.shelf.noSeries')}
+                </span>
+                {isCurrent && (
+                  <Badge tone='success' size='sm'>
+                    {t('workspace.studioHub.directory.currentStudio')}
+                  </Badge>
+                )}
+              </div>
+              {duplicateNames.has(ws.name.trim().toLowerCase()) && (
+                <small>
+                  {t('workspace.shelf.createdOn', {
+                    date: dateFormat.format(new Date(ws.createdAt)),
+                  })}
+                </small>
+              )}
+              {!ws.isOwner && ws.ownerName && !singleInviter && (
+                <small>{t('workspace.shelf.invitedBy', { name: ws.ownerName })}</small>
+              )}
+            </div>
+          </div>
+          <span className='wd-members'>
+            <span aria-hidden='true'>{ws.memberCount ?? 1}</span>
+            <span className='wd-member-label'>
+              {t('workspace.shelf.members', { count: ws.memberCount ?? 1 })}
+            </span>
+          </span>
+          <div className='wd-progress'>
+            {isEditor ? (
+              reviews > 0 ? (
+                <Badge tone='warning' size='sm' icon={<ShieldCheck />}>
+                  {t('workspace.shelf.pendingReviews', { count: reviews })}
+                </Badge>
+              ) : (
+                myWorkLine(ws)
+              )
+            ) : isProducer ? (
+              ws.seriesCount !== 0 ? (
+                <StudioChapterProgress workspaceId={ws.id} />
+              ) : (
+                <span>—</span>
+              )
+            ) : (
+              myWorkLine(ws)
+            )}
+          </div>
+          <time className='wd-date' dateTime={date} title={dateFormat.format(new Date(date))}>
+            <span>{t('workspace.shelf.updated', { days: timeAgo(date) })}</span>
+            <span aria-hidden='true'>{timeAgo(date)}</span>
+          </time>
+          <div className='wd-actions'>
+            <button
+              className='wd-enter'
+              type='button'
+              onClick={open}
+              title={ctaLabel}
+              aria-label={t('workspace.shelf.enter') + ': ' + ws.name}
+              data-testid={'ws-card-enter-' + ws.id}
+            >
+              <span className={isEditor ? '' : 'sr-only'}>{ctaLabel}</span>
+              <ArrowRight size={19} />
+            </button>
+            {hasInfo && (
+              <button
+                className='wd-more'
+                type='button'
+                aria-expanded={expandedId === ws.id}
+                onClick={() => setExpandedId(expandedId === ws.id ? null : ws.id)}
+                title={t('workspace.shelf.directory.more')}
+                aria-label={t('workspace.shelf.directory.more')}
               >
-                <BookOpen
-                  className='mr-1 inline w-3.5 h-3.5 align-[-2px] text-studio-ink-subtle'
-                  aria-hidden='true'
-                />
+                <MoreHorizontal size={20} />
+              </button>
+            )}
+          </div>
+        </div>
+        {hasInfo && (
+          <div className='wd-info-body' hidden={expandedId !== ws.id}>
+            {ws.description?.trim() && <p>{ws.description.trim()}</p>}
+            {!ws.isOwner && ws.ownerName && singleInviter && (
+              <p>{t('workspace.shelf.invitedBy', { name: ws.ownerName })}</p>
+            )}
+            {previews.length > 0 && (
+              <p data-testid='ws-series-shelf' title={previews.map((s) => s.title).join(', ')}>
+                <BookOpen size={16} />
                 {previews
                   .slice(0, 2)
                   .map((s) => s.title)
                   .join(', ')}
-                {moreSeries > 0 && (
-                  <span className='ml-1 font-semibold text-studio-ink-subtle tabular-nums'>
-                    +{moreSeries}
-                  </span>
-                )}
+                {moreSeries > 0 && <span>+{moreSeries}</span>}
               </p>
             )}
-            {ws.description?.trim() && (
-              <p className='mt-0.5 line-clamp-1 text-xs text-studio-ink-muted'>
-                {ws.description.trim()}
+            {showStorage && (
+              <p data-testid='ws-card-storage'>
+                <HardDrive size={16} />
+                {formatBytes(used)} / {formatBytes(quota)} ·{' '}
+                {used > 0 && storagePercent === 0 ? '<1' : storagePercent}%
               </p>
             )}
-          </div>
-
-          <div className='col-span-3 flex flex-col items-start gap-1 md:col-span-1'>
-            {isEditor
-              ? reviews > 0 && (
-                  <Badge tone='warning' size='sm' icon={<ShieldCheck aria-hidden='true' />}>
-                    {t('workspace.shelf.pendingReviews', { count: reviews })}
-                  </Badge>
-                )
-              : isProducer
-                ? mayManageCover &&
-                  quota > 0 && (
-                    <span
-                      className='inline-flex items-center gap-1.5 text-xs text-studio-ink-subtle tabular-nums'
-                      data-testid='ws-card-storage'
-                      title={t('workspace.studioHub.directory.storageLabel', {
-                        used: formatBytes(used),
-                        quota: formatBytes(quota),
-                      })}
-                    >
-                      <HardDrive className='w-3.5 h-3.5' aria-hidden='true' />
-                      {formatBytes(used)} / {formatBytes(quota)} · {storagePercent}%
-                    </span>
-                  )
-                : myWorkLine(ws)}
-          </div>
-
-          <div className='col-start-3 row-start-1 flex items-center gap-1.5 md:col-start-4'>
             {mayManageCover && (
-              <Button
-                variant='ghost'
-                size='sm'
-                onClick={() => setCoverModalWorkspace(ws)}
-                title={t('workspace.shelf.changeCover')}
-                aria-label={t('workspace.shelf.changeCover')}
-              >
-                <Camera className='w-4 h-4' aria-hidden='true' />
-              </Button>
+              <button type='button' onClick={() => setCoverModalWorkspace(ws)}>
+                <Camera size={15} />
+                {t('workspace.shelf.changeCover')}
+              </button>
             )}
-            <Button
-              variant='secondary'
-              size='sm'
-              onClick={() => onSelectWorkspace(ws)}
-              aria-label={`${t('workspace.shelf.enter')}: ${ws.name}`}
-              data-testid={`ws-card-enter-${ws.id}`}
-            >
-              {ctaLabel}
-              <ArrowRight className='w-3.5 h-3.5' aria-hidden='true' />
-            </Button>
           </div>
-        </div>
-        {isProducer && ws.seriesCount !== 0 && <StudioChapterProgress workspaceId={ws.id} />}
+        )}
       </article>
     );
   };
@@ -808,39 +825,42 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
   const joinedVisible = visibleWorkspaces.filter((w) => !w.isOwner);
 
   const renderGroups = () => {
-    // Studio tự mở chưa có series thì nhóm "tôi tham gia" (nơi có việc) lên trước.
-    const ownedIdle = ownedVisible.every((w) => !(w.seriesCount ?? 0));
     const groups = [
       { id: 'owned', title: t('workspace.shelf.groups.owned'), items: ownedVisible },
       { id: 'joined', title: t('workspace.shelf.groups.joined'), items: joinedVisible },
-    ].filter((g) => g.items.length > 0);
-    if (ownedIdle) groups.reverse();
+    ].filter((g) => g.items.length);
     return (
-      <div id='dir-studio-grid' className='flex flex-col gap-5'>
-        {groups.map((g) => (
-          <Panel
-            key={g.id}
-            as='section'
-            aria-label={g.title}
-            title={g.title}
-            icon={g.id === 'owned' ? Crown : Building2}
-            count={g.items.length}
-            flush
-          >
-            <div className='divide-y divide-studio-line-soft border-t border-studio-line-soft'>
-              {g.items.map(renderStudioRow)}
-            </div>
-          </Panel>
+      <div id='dir-studio-grid'>
+        <div className='wd-columns wd-head' aria-hidden='true'>
+          <span>Studio</span>
+          <span>{t('workspace.shelf.directory.members')}</span>
+          <span>
+            {t(
+              'workspace.shelf.directory.' +
+                (workspaces.every(
+                  (ws) => ws.isOwner || normalizeWorkspaceRole(ws.currentUserRole) === 'PRODUCER',
+                )
+                  ? 'progress'
+                  : 'activity'),
+            )}
+          </span>
+          <span>{t('workspace.shelf.directory.updated')}</span>
+        </div>
+        {groups.map((group) => (
+          <section aria-label={group.title} key={group.id}>
+            {groups.length > 1 && <h2 className='wd-group'>{group.title}</h2>}
+            {group.items.map(renderStudioRow)}
+          </section>
         ))}
       </div>
     );
   };
 
   return (
-    <div className='flex flex-1 flex-col font-sans bg-studio-paper-warm text-studio-ink'>
+    <div className='wd-directory flex flex-1 flex-col font-sans text-studio-ink'>
       {/* 2. MAIN DIRECTORY CONTENT */}
-      <main className='w-full flex-1 bg-studio-paper-warm'>
-        <PageContainer className='py-4 md:py-5 flex flex-col gap-4 max-w-[1840px] mx-auto'>
+      <main className='w-full flex-1'>
+        <PageContainer className='wd-content'>
           {/* Admin Role Limitation Notice */}
           {isAdmin && (
             <LucianInlineAlert
@@ -859,17 +879,9 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
                 <div className='h-7 w-64 rounded bg-studio-track/70' />
                 <div className='h-4 w-80 rounded bg-studio-track/70' />
               </div>
-              <div className='grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6'>
-                {[0, 1, 2].map((i) => (
-                  <Card key={i} className='animate-pulse'>
-                    <div className='h-14 bg-head-wash border-b border-head-line' />
-                    <CardBody className='space-y-3'>
-                      <div className='h-16 rounded-xl bg-studio-track/70' />
-                      <div className='h-8 rounded-lg bg-studio-track/70' />
-                    </CardBody>
-                  </Card>
-                ))}
-              </div>
+              {[0, 1, 2].map((id) => (
+                <div key={id} className='h-20 animate-pulse rounded bg-studio-track/60' />
+              ))}
             </div>
           ) : loadError ? (
             <Alert tone='danger' className='max-w-md mx-auto mt-10 text-center'>
@@ -930,181 +942,66 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
             </>
           ) : (
             <>
-              {/* PAGE HEADER (§4.8.2 — directly on paper background, no hollow wrapper card) */}
-              <PageHeader
-                icon={<Building2 className='w-5 h-5' aria-hidden='true' />}
-                title={t('workspace.shelf.title')}
-                description={
-                  <div className='flex flex-wrap items-center gap-x-3 gap-y-1.5'>
+              <div className='wd-top'>
+                <div>
+                  <h1>{t('workspace.shelf.title')}</h1>
+                  <div className='wd-metrics'>
+                    <span>{workspaces.length} Studio</span>
                     {summary && (
-                      <p
-                        className='text-studio-ink-muted text-sm leading-relaxed'
-                        data-testid='ws-summary'
-                      >
+                      <span className='sr-only' data-testid='ws-summary'>
                         {summary}
-                      </p>
+                      </span>
+                    )}
+                    <button data-testid='ws-chip-pending' onClick={() => navigate('/my-work')}>
+                      {t('workspace.shelf.directory.tasks', { count: pendingTotal })}
+                    </button>
+                    <button
+                      className={overdueTotal ? 'wd-danger' : ''}
+                      onClick={() => navigate('/my-work?due=overdue')}
+                    >
+                      {t('workspace.shelf.directory.overdue', { count: overdueTotal })}
+                    </button>
+                    {reviewTotal > 0 && (
+                      <span data-testid='ws-chip-reviews'>
+                        {t('workspace.shelf.pendingReviews', { count: reviewTotal })}
+                      </span>
                     )}
                   </div>
-                }
-                actions={
-                  <div className='flex flex-wrap items-center gap-2'>
+                </div>
+                {(canCreate || writeAloneButton) && (
+                  <div className='wd-tools'>
                     {writeAloneButton}
                     {canCreate && (
-                      <div className='flex flex-wrap items-center gap-2'>
-                        <Button
-                          size='sm'
-                          variant='secondary'
-                          onClick={() => navigate('/workspaces/resources')}
+                      <>
+                        <button
                           data-testid='open-studio-resources'
+                          onClick={() => navigate('/workspaces/resources')}
                         >
-                          <HardDrive className='size-4' aria-hidden='true' />
-                          {t('workspace.shelf.groups.manageResources')}
-                        </Button>
-                        <Button size='sm' variant='primary' onClick={handleOpenCreate}>
-                          <Plus className='size-4' aria-hidden='true' />
-                          {t('workspace.studioHub.directory.createStudioBtn')}
-                        </Button>
-                      </div>
+                          <HardDrive size={17} />
+                          {t('workspace.shelf.directory.resources')}
+                        </button>
+                        <button className='wd-primary' onClick={handleOpenCreate}>
+                          <Plus size={18} />
+                          {t('workspace.shelf.directory.create')}
+                        </button>
+                      </>
                     )}
                   </div>
-                }
-              />
-
+                )}
+              </div>
               {personalError && (
                 <Alert tone='danger' data-testid='write-alone-error'>
                   {personalError}
                 </Alert>
               )}
-              {/* Danh sách việc nằm ở trang Tổng quan (/my-work); ở đây chỉ báo lỗi tải việc. */}
               {todayError && (
                 <Alert tone='warning' data-testid='workspace-priority-error'>
                   {t('workspace.shelf.today.error')}
                 </Alert>
               )}
-
-              <SummaryBand
-                aria-label={t('workspace.shelf.band.label')}
-                items={[
-                  {
-                    id: 'work',
-                    label: t('workspace.shelf.band.work'),
-                    value: pendingTotal,
-                    icon: <ListTodo />,
-                    muted: pendingTotal === 0,
-                    onActivate: () => navigate('/my-work'),
-                    testId: 'ws-chip-pending',
-                  },
-                  {
-                    id: 'overdue',
-                    label: t('workspace.shelf.band.overdue'),
-                    value: overdueTotal,
-                    icon: <AlertCircle />,
-                    tone: overdueTotal > 0 ? 'danger' : 'default',
-                    muted: overdueTotal === 0,
-                    onActivate: () => navigate('/my-work?due=overdue'),
-                  },
-                  ...(reviewTotal > 0
-                    ? [
-                        {
-                          id: 'reviews',
-                          label: t('workspace.shelf.band.reviews'),
-                          value: reviewTotal,
-                          icon: <ShieldCheck />,
-                          tone: 'warning' as const,
-                          testId: 'ws-chip-reviews',
-                        },
-                      ]
-                    : []),
-                  {
-                    id: 'invitations',
-                    label: t('workspace.shelf.band.invitations'),
-                    value: invitations.length,
-                    icon: <Mail />,
-                    tone: invitations.length > 0 ? 'warning' : 'default',
-                    muted: invitations.length === 0,
-                  },
-                ]}
-              />
-
-              <div className='grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]'>
-                <div className='flex min-w-0 flex-col gap-4'>
-                  {(showFilter || workspaces.length >= 6) && (
-                    <div className='flex flex-col gap-2.5 xl:flex-row xl:items-center xl:justify-between'>
-                      {showFilter && (
-                        <div
-                          className='flex min-w-0 flex-wrap items-center gap-1.5'
-                          role='group'
-                          aria-label={t('workspace.studioHub.directory.filterRoleLabel')}
-                        >
-                          {roleFilters.map((pill) => {
-                            const isActive = selectedRoleFilter === pill.id;
-                            return (
-                              <button
-                                key={pill.id}
-                                type='button'
-                                onClick={() => setSelectedRoleFilter(pill.id)}
-                                aria-pressed={isActive}
-                                className={`focus-ring shrink-0 cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-semibold tabular-nums transition-colors ${
-                                  isActive
-                                    ? 'border-studio-accent bg-studio-accent-soft text-studio-ink'
-                                    : 'border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted hover:text-studio-ink'
-                                }`}
-                              >
-                                {pill.label}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      )}
-                      {workspaces.length >= 6 && (
-                        <div className='flex items-center gap-2 xl:ml-auto'>
-                          <div className='relative w-full xl:w-72'>
-                            <Search
-                              className='pointer-events-none absolute left-3 top-1/2 w-4 h-4 -translate-y-1/2 text-studio-ink-faint'
-                              aria-hidden='true'
-                            />
-                            <input
-                              id='dir-search-input'
-                              type='search'
-                              role='searchbox'
-                              value={query}
-                              onChange={(e) => setQuery(e.target.value)}
-                              placeholder={t('workspace.studioHub.directory.searchPlaceholder')}
-                              aria-label={t('workspace.studioHub.directory.searchPlaceholder')}
-                              className='w-full rounded-lg border border-studio-line-soft bg-studio-paper-pure py-2 pl-9 pr-3 text-xs placeholder:text-studio-ink-faint focus:border-studio-accent focus:outline-none'
-                            />
-                          </div>
-                          <div className='relative shrink-0'>
-                            <select
-                              value={sort}
-                              onChange={(e) => setSort(e.target.value as typeof sort)}
-                              aria-label={t('workspace.shelf.search.sort')}
-                              className='cursor-pointer appearance-none rounded-lg border border-studio-line-soft bg-studio-paper-pure py-2 pl-3 pr-7 text-xs font-medium text-studio-ink-muted focus:border-studio-accent focus:outline-none'
-                            >
-                              <option value='created'>{t('workspace.shelf.search.created')}</option>
-                              <option value='name'>{t('workspace.shelf.search.name')}</option>
-                              <option value='recent'>{t('workspace.shelf.search.recent')}</option>
-                            </select>
-                            <ArrowUpDown
-                              className='pointer-events-none absolute right-2.5 top-1/2 w-3 h-3 -translate-y-1/2 text-studio-ink-faint'
-                              aria-hidden='true'
-                            />
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {q && visibleWorkspaces.length === 0 && (
-                    <p className='rounded-xl border border-studio-line-soft bg-studio-paper-pure p-6 text-center text-sm text-studio-ink-muted'>
-                      {t('workspace.shelf.search.empty', { query: query.trim() })}
-                    </p>
-                  )}
-
-                  {renderGroups()}
-                </div>
-
-                <aside className='flex flex-col gap-4 lg:sticky lg:top-20'>
+              {(invitations.length > 0 || inviteError) && (
+                <div className='wd-invitations'>
+                  {' '}
                   <PendingInvitations
                     invitations={invitations}
                     busyId={inviteBusyId}
@@ -1115,9 +1012,89 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
                     onAccept={(inv) => void handleAcceptInvitation(inv)}
                     onReject={(inv) => void handleRejectInvitation(inv)}
                   />
-                  {!canCreate && !isAdmin && openOwnCard}
-                </aside>
+                </div>
+              )}
+              <div className='wd-toolbar'>
+                <div className='wd-tabs' role='group' aria-label={t('workspace.shelf.title')}>
+                  {(['all', 'owned', 'joined'] as const).map((key) => (
+                    <button key={key} aria-pressed={scope === key} onClick={() => setScope(key)}>
+                      {t('workspace.shelf.directory.' + key)}
+                      {key === 'all' && '  ' + workspaces.length}
+                    </button>
+                  ))}
+                </div>
+                <div className='wd-fields'>
+                  <label>
+                    <Search size={16} />
+                    <input
+                      id='dir-search-input'
+                      type='search'
+                      placeholder={t('workspace.shelf.directory.search')}
+                      aria-label={t('workspace.studioHub.directory.searchPlaceholder')}
+                      value={query}
+                      onChange={(e) => setQuery(e.target.value)}
+                    />
+                  </label>
+                  <label>
+                    <select
+                      value={sort}
+                      onChange={(e) => setSort(e.target.value as typeof sort)}
+                      aria-label={t('workspace.shelf.search.sort')}
+                    >
+                      <option value='recent'>{t('workspace.shelf.directory.recent')}</option>
+                      <option value='name'>{t('workspace.shelf.search.name')}</option>
+                      <option value='created'>{t('workspace.shelf.search.created')}</option>
+                    </select>
+                    <ChevronDown size={15} />
+                  </label>
+                </div>
               </div>
+              {showFilter && (
+                <div
+                  className='flex min-w-0 flex-wrap items-center gap-1.5'
+                  role='group'
+                  aria-label={t('workspace.studioHub.directory.filterRoleLabel')}
+                >
+                  {roleFilters.map((pill) => {
+                    const isActive = selectedRoleFilter === pill.id;
+                    return (
+                      <button
+                        key={pill.id}
+                        type='button'
+                        onClick={() => setSelectedRoleFilter(pill.id)}
+                        aria-pressed={isActive}
+                        className={`focus-ring shrink-0 cursor-pointer rounded-lg border px-3 py-1.5 text-xs font-semibold tabular-nums transition-colors ${
+                          isActive
+                            ? 'border-studio-accent bg-studio-accent-soft text-studio-ink'
+                            : 'border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted hover:text-studio-ink'
+                        }`}
+                      >
+                        {pill.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {visibleWorkspaces.length ? (
+                renderGroups()
+              ) : (
+                <p role='status' className='wd-empty'>
+                  {q
+                    ? t('workspace.shelf.search.empty', { query: query.trim() })
+                    : t('workspace.shelf.directory.empty')}{' '}
+                  <button
+                    onClick={() => {
+                      setQuery('');
+                      setSelectedRoleFilter('all');
+                      setScope('all');
+                    }}
+                  >
+                    {t('workspace.shelf.directory.reset')}
+                  </button>
+                </p>
+              )}
+              {!canCreate && !isAdmin && openOwnCard}
             </>
           )}
         </PageContainer>

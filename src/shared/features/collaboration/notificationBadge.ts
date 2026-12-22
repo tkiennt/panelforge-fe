@@ -37,8 +37,17 @@ const BIBLE_NOTIFICATION_TYPES = new Set<string>([
   'BibleConceptSubmitted',
   'BibleConceptReworkRequested',
   'BibleCanonLocked',
+  'BibleCanonSelfLocked',
   'BibleDesignAssigned',
   'ReworkLoopWarning',
+]);
+
+/** Thông báo luồng nộp chương AI cũ (đã gỡ trang ai-images): điều hướng tới lưới/sản xuất hoặc tổng quan bộ truyện. */
+const LEGACY_AI_CHAPTER_NOTIFICATION_TYPES = new Set<string>([
+  'AiChapterSubmitted',
+  'AiPageReturned',
+  'AiChapterApproved',
+  'AiChapterReopened',
 ]);
 
 export interface NotificationBadgeConfig {
@@ -269,6 +278,13 @@ export async function resolveNotificationTargetPath(n: NotificationDto): Promise
   if (!n.chapterId) {
     if (n.type === 'AssignmentSubmitted')
       return buildReviewInboxUrl(resolvedWsId, resolvedSeriesId);
+    return buildSeriesOverviewUrl(resolvedWsId, resolvedSeriesId);
+  }
+
+  if (LEGACY_AI_CHAPTER_NOTIFICATION_TYPES.has(String(n.type))) {
+    if (role === 'PRODUCER' || role === 'EDITOR') {
+      return buildArtistTaskGridUrl(resolvedWsId, resolvedSeriesId, n.chapterId);
+    }
     return buildSeriesOverviewUrl(resolvedWsId, resolvedSeriesId);
   }
 

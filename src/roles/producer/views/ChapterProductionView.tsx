@@ -1,11 +1,13 @@
 import React, { useState, useMemo, useEffect, useCallback, useSyncExternalStore } from 'react';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
 import { Plus, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { PageHeader } from '@/shared/ui/Surface';
 import { EmptyState } from '@/shared/ui/EmptyState';
 import { Skeleton } from '@/shared/ui/Skeleton';
+import { Alert } from '@/shared/ui/Alert';
+import { Button } from '@/shared/ui/Button';
 import { type SegTabItem } from '@/shared/ui/dashboard/SegTabs';
 import { formatDate } from '@/shared/ui/dashboard/format';
 import { chapterService, type ChapterDto } from '@/services/chapter.service';
@@ -176,6 +178,26 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
     queryKey: ['task-grid', selectedChapter?.chapter.id],
     queryFn: () => assignmentService.getTaskGrid(selectedChapter!.chapter.id),
     enabled: Boolean(selectedChapter?.chapter.id) && selectedChapter?.phase !== 'preProduction',
+  });
+
+  // Chương đang sản xuất mà chưa có ô nào (chương AI cũ): Producer tạo lưới thì mới giao việc được.
+  const missingGridChapterId =
+    selectedChapter?.phase === 'production' &&
+    stepperTaskGrid &&
+    stepperTaskGrid.pages.length > 0 &&
+    stepperTaskGrid.tasks.every((task) => task.status === 'Cancelled')
+      ? selectedChapter.chapter.id
+      : null;
+  const queryClient = useQueryClient();
+  const generateGrid = useMutation({
+    mutationFn: (chapterId: string) => assignmentService.generateTaskGrid(chapterId),
+    onSuccess: (_, chapterId) =>
+      Promise.all(
+        [
+          ['task-grid', chapterId],
+          ['series', seriesId],
+        ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+      ),
   });
 
   const { data: pagesForPageId } = useQuery({
@@ -562,6 +584,28 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
               seriesId={seriesId}
               onNavigateTab={handleTabChange}
             />
+          )}
+          {activeTab === 'grid' && missingGridChapterId && (
+            <Alert
+              tone='warning'
+              title={t('production.gridTab.missingGridTitle')}
+              data-testid='missing-task-grid'
+              action={
+                <Button
+                  size='sm'
+                  loading={generateGrid.isPending}
+                  disabled={generateGrid.isPending}
+                  onClick={() => generateGrid.mutate(missingGridChapterId)}
+                  data-testid='generate-task-grid'
+                >
+                  {t('production.gridTab.generateGridBtn')}
+                </Button>
+              }
+            >
+              {generateGrid.isError && generateGrid.variables === missingGridChapterId
+                ? generateGrid.error.message
+                : t('production.gridTab.missingGridDesc')}
+            </Alert>
           )}
           {activeTab === 'grid' && selectedChapter.phase === 'preProduction' && (
             <ChapterBibleWorkCards chapter={selectedChapter.chapter} />

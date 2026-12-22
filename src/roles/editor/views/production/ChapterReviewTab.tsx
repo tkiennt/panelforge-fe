@@ -1302,7 +1302,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
             )}
 
           <span
-            className='inline-flex text-studio-ink-faint dark:text-stone-500'
+            className='inline-flex text-studio-ink-subtle dark:text-stone-500'
             title={t(
               'production.review.shortcutsHint',
               'Phím tắt: ←/→ hoặc K/J đổi trang · N trang chờ duyệt tiếp · 1/2/3 chế độ xem',
@@ -1398,7 +1398,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
                           ? 'text-emerald-700 dark:text-emerald-400'
                           : isActive
                             ? 'text-studio-accent-text'
-                            : 'font-medium text-studio-ink-faint dark:text-stone-500',
+                            : 'font-medium text-studio-ink-subtle dark:text-stone-500',
                       )}
                     >
                       {isDone && <Check className='size-3.5' aria-hidden='true' />}
@@ -1435,10 +1435,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
               ? taskGridError.message
               : typeof taskGridError === 'string'
                 ? taskGridError
-                : t(
-                    'production.review.taskGridErrorDesc',
-                    'Lỗi tải lưới công việc. Thử lại.',
-                  )}
+                : t('production.review.taskGridErrorDesc', 'Lỗi tải lưới công việc. Thử lại.')}
           </Alert>
         </div>
       )}
@@ -1489,7 +1486,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
                 data-testid='page-artwork-loading'
               >
                 <Skeleton className='h-72 w-full max-w-[360px] rounded-xl' />
-                <p className='text-xs text-studio-ink-faint dark:text-stone-500 mt-3'>
+                <p className='text-xs text-studio-ink-subtle dark:text-stone-500 mt-3'>
                   {t('production.review.loadingArtwork', 'Đang tải ảnh trang...')}
                 </p>
               </div>
@@ -1663,7 +1660,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
                 <>
                   {currentPageScriptRows.length === 0 ? (
                     <p
-                      className='text-studio-ink-faint dark:text-stone-500 italic py-1'
+                      className='text-studio-ink-subtle dark:text-stone-500 italic py-1'
                       data-testid='no-script-rows'
                     >
                       {t('production.review.noScript', 'Chưa có kịch bản cho trang này.')}

@@ -126,7 +126,10 @@ export const TaskCard: React.FC<TaskCardProps> = ({
           title={resolvedStatus}
           data-testid={`task-card-status-${task.taskId}`}
         >
-          <span className={cn('size-1.5 shrink-0 rounded-full', statusStyle.dot)} aria-hidden='true' />
+          <span
+            className={cn('size-1.5 shrink-0 rounded-full', statusStyle.dot)}
+            aria-hidden='true'
+          />
           <span>{resolvedStatus}</span>
         </span>
       </span>

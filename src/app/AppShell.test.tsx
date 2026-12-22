@@ -451,15 +451,12 @@ describe('AppShell Component', () => {
     expect(screen.getByTestId('admin-portal-header')).toHaveTextContent('Cổng quản trị');
     // Đủ các mục quản trị, mục đang mở được đánh dấu
     for (const label of [
-      'Tổng quan',
-      'Người dùng & quyền',
-      'Cấu hình AI',
-      'Studio & tài nguyên',
-      'Gói dịch vụ & bảng giá',
-      'Tài khoản ngân hàng',
-      'Chính sách phiên',
-      'Nhật ký hệ thống',
-      'Doanh thu & giao dịch',
+      'Bảng điều khiển',
+      'Người dùng & Studio',
+      'Doanh thu',
+      'AI',
+      'Hệ thống',
+      'Giám sát',
     ]) {
       expect(screen.getAllByText(label).length).toBeGreaterThan(0);
     }
@@ -529,7 +526,7 @@ describe('AppShell Component', () => {
   });
 
   it.each(['WRITER', 'ARTIST', 'LETTERER'] as const)(
-    'breadcrumb %s hiển thị tab Lưới chương cùng chương đang mở',
+    'breadcrumb %s hiển thị tab Bảng việc cùng chương đang mở',
     (role) => {
       renderInRouter(
         {
@@ -543,7 +540,7 @@ describe('AppShell Component', () => {
       );
       const crumb = screen.getByTestId('header-chapter-breadcrumb');
       expect(crumb).toHaveTextContent(/Ch\.\s*2/i);
-      expect(crumb).toHaveTextContent('Lưới chương');
+      expect(crumb).toHaveTextContent('Bảng việc');
     },
   );
 
@@ -1092,13 +1089,14 @@ describe('AppShell Component', () => {
 
     renderInRouter(producerUser, '/workspaces/ws-1/overview');
 
-    expect(screen.getByText('Tổng quan')).toBeInTheDocument();
-    expect(screen.getByText('Việc của tôi')).toBeInTheDocument();
-    expect(screen.getByText('QUẢN TRỊ')).toBeInTheDocument();
-    expect(screen.getByText('Lịch')).toBeInTheDocument();
-    expect(screen.getByText('Nhân sự')).toBeInTheDocument();
-    expect(screen.getByText('Doanh thu')).toBeInTheDocument();
-    expect(screen.getByText('Cài đặt studio')).toBeInTheDocument();
+    const sidebar = screen.getByTestId('app-shell-sidebar');
+    expect(within(sidebar).getByText('Tổng quan')).toBeInTheDocument();
+    expect(within(sidebar).getByText('Việc của tôi')).toBeInTheDocument();
+    expect(within(sidebar).getByText('QUẢN TRỊ')).toBeInTheDocument();
+    expect(within(sidebar).getByText('Lịch')).toBeInTheDocument();
+    expect(within(sidebar).getByText('Nhân sự')).toBeInTheDocument();
+    expect(within(sidebar).getByText('Doanh thu')).toBeInTheDocument();
+    expect(within(sidebar).getByText('Cài đặt studio')).toBeInTheDocument();
   });
 
   it('LETTERER ngoài Series thấy thanh bên cấp studio có "Lịch", không lặp "Việc của tôi" và không có mục của Producer', () => {

@@ -4,7 +4,8 @@ export type ScriptSaveErrorKind = 'conflict' | 'forbidden' | 'validation' | 'ser
 
 export function classifyScriptSaveError(err: any): ScriptSaveErrorKind {
   const status = typeof err?.status === 'number' ? err.status : undefined;
-  if (status === 409 || err?.code === 'CONFLICT' || err?.code === 'SCRIPT_FROZEN') return 'conflict';
+  if (status === 409 || err?.code === 'CONFLICT' || err?.code === 'SCRIPT_FROZEN')
+    return 'conflict';
   if (status === 403 || err?.code === 'FORBIDDEN') return 'forbidden';
   if (status === 400 || err?.code === 'VALIDATION') return 'validation';
   if (status !== undefined && status >= 500) return 'server';

@@ -138,7 +138,7 @@ describe('ArtistChapterSelectionView Component', () => {
 
     const row2 = screen.getByTestId('artist-chapter-row-2');
     expect(row2).toHaveAttribute('aria-disabled', 'true');
-    expect(row2).toHaveTextContent('Kịch bản chưa được đóng băng');
+    expect(row2).toHaveTextContent('Kịch bản chưa được khoá nên chưa thể mở bàn vẽ.');
     expect(screen.getByTestId('artist-enter-desk-btn-2')).toBeDisabled();
   });
 

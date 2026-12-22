@@ -192,7 +192,7 @@ export const ChapterCastEntityCard: React.FC<ChapterCastEntityCardProps> = ({
             {t('production.cast.changeChapterRevision', 'Đổi bản tạo hình chương:')}
           </label>
           {revisionOptions.length === 0 && !onCreateEra ? (
-            <p className='text-xs text-studio-ink-faint'>
+            <p className='text-xs text-studio-ink-subtle'>
               {t('production.cast.noRevisionsForEntity', 'Mục này chưa có bản tạo hình nào.')}
             </p>
           ) : (

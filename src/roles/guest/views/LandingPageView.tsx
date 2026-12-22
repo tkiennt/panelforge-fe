@@ -48,7 +48,7 @@ export const LandingPageView: React.FC<LandingPageViewProps> = ({
     >
       <div
         id={LANDING_SECTION_IDS.top}
-        className='min-h-screen bg-studio-paper-warm font-sans text-studio-ink antialiased'
+        className='min-h-screen bg-studio-canvas font-sans text-studio-ink antialiased'
       >
         <LandingNav searchQuery={searchQuery} onSearch={setSearchQuery} onSelectGenre={setGenre} />
         <main>

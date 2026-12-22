@@ -6,7 +6,7 @@ import { seriesService, type SeriesDto } from '@/services/series.service';
 import { SERIES_QUERY_KEYS } from '@/hooks/queries/useSeries';
 import { systemImageToFile, type SystemImage } from '@/shared/utils/systemImages';
 import { Alert, Button, Field, Input, Modal, Textarea } from '@/shared/ui';
-import { CoverPickerModal } from '@/shared/views/studio-overview/SeriesModals';
+import { CoverPickerModal, UPLOAD_COVER_ID } from '@/shared/views/studio-overview/SeriesModals';
 
 /**
  * COL-16: Writer có `canEditBasics` (không gian viết riêng, hoặc là nguyên tác của Series CoProduced)
@@ -56,11 +56,11 @@ export const EditSeriesBasicsDialog: React.FC<{
     }
   };
 
-  const pickCover = async (img: SystemImage) => {
-    setSavingCoverId(img.id);
+  const saveCover = async (savingId: string, getFile: () => Promise<File>) => {
+    setSavingCoverId(savingId);
     setError(null);
     try {
-      await seriesService.setCover(series.id, await systemImageToFile(img));
+      await seriesService.setCover(series.id, await getFile());
       refresh();
       setCoverOpen(false);
     } catch (err) {
@@ -134,7 +134,8 @@ export const EditSeriesBasicsDialog: React.FC<{
         series={coverOpen ? { id: series.id, title: series.title } : null}
         savingCoverId={savingCoverId}
         onClose={() => !savingCoverId && setCoverOpen(false)}
-        onPickSystemCover={(img) => void pickCover(img)}
+        onPickSystemCover={(img: SystemImage) => void saveCover(img.id, () => systemImageToFile(img))}
+        onUploadCover={(file) => void saveCover(UPLOAD_COVER_ID, () => Promise.resolve(file))}
       />
     </>
   );

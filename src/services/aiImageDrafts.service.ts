@@ -2,14 +2,64 @@
 // Nháp ảnh AI theo panel, đồ thị version AI và bảng chi phí/quota sinh ảnh (BE: AiImageDraftsController, TASK-425.10 / 425.20).
 import axiosClient from '@/api/axiosClient';
 import { translate } from '@/lib/i18n';
-import type { AssetReferenceDto, ImageConsistencyResultDto } from '@/types/pipeline';
+import type { AssetReferenceDto } from '@/types/pipeline';
 import type { AiImageTool } from './pipeline.service';
-import type { ScriptStatus } from './chapter.service';
-import { downloadBlob } from './admin.service';
+import type { BibleEntryRevisionDto } from './bible.service';
 
 export type AiImageDraftPurpose = 'Draft' | 'Reference';
 
+export type AiImageDraftKind = 'Panel' | 'Page' | 'Patch' | 'Bible';
+
 export type AiImageDraftStatus = 'Queued' | 'Running' | 'Ready' | 'Failed' | 'Used' | 'Discarded';
+
+export interface AiImageCheckIssue {
+  code?: string | null;
+  message?: string | null;
+  panelId?: string | null;
+}
+
+export interface AiImageCheckResult {
+  blockingErrors?: AiImageCheckIssue[] | null;
+  warnings?: AiImageCheckIssue[] | null;
+}
+
+export interface AiPageBlock {
+  code?: string | null;
+  message?: string | null;
+  panelIds?: string[] | null;
+  entryId?: string | null;
+  revisionId?: string | null;
+  entryName?: string | null;
+  variantName?: string | null;
+  terms?: string[] | null;
+}
+
+export interface AiPageEstimateDto {
+  estimatedTokens: number;
+  reservedTokens: number;
+  remainingTokens?: number | null;
+  triesUsed: number;
+  triesLimit: number;
+  reasons?: AiPageBlock[] | null;
+  canGenerate: boolean;
+  missingVariants?: AiPageBlock[] | null;
+  invalidPanelIds?: string[] | null;
+}
+
+export interface CreateAiPageDraftRequest {
+  stageId: string;
+  instruction?: string | null;
+}
+
+export interface GetAiPatchEstimateParams {
+  panelId: string;
+  changeRequestId: string;
+}
+
+export interface CreateAiPatchDraftRequest {
+  changeRequestId: string;
+  panelId: string;
+}
 
 export interface AiImageDraftDto {
   id: string;
@@ -21,7 +71,7 @@ export interface AiImageDraftDto {
   pipelineStageId?: string | null;
   /** Plan 19 AIIMG-02: mục Bible mà nháp Model Sheet sinh ảnh cho; null = nháp panel. */
   bibleEntryId?: string | null;
-  /** Bản Bible nhận ảnh làm Concept khi Editor bấm Dùng. */
+  /** Bản Bible nhận ảnh làm Concept khi Artist bấm Dùng. */
   usedBibleRevisionId?: string | null;
   tool: AiImageTool;
   purpose: AiImageDraftPurpose;
@@ -61,33 +111,36 @@ export interface AiImageDraftDto {
   contentChanged?: boolean | null;
   /** TASK-425.34: seed chọn lúc tạo theo model dự kiến. */
   seed?: number | null;
+  kind?: AiImageDraftKind;
+  checkResult?: AiImageCheckResult | null;
+  triesUsed?: number | null;
+  triesLimit?: number | null;
+  estimatedTokens?: number | null;
+  countsTowardTryLimit?: boolean | null;
+  baseReferenceId?: string | null;
+  patchPanelId?: string | null;
+  changeRequestId?: string | null;
 }
 
-export interface CreateAiImageDraftRequest {
-  purpose?: AiImageDraftPurpose;
-  backgroundOnly?: boolean;
+export interface UseAiImageDraftRequest {
+  acceptOutdatedContent?: boolean;
+}
+
+export interface DownloadAiImageDraftResult {
+  blob: Blob;
+  fileName: string;
+}
+
+export interface CreateBibleAiImageDraftRequest {
   instruction?: string | null;
-  editedPrompt?: string | null;
-  usePreviousPanel?: boolean;
-  discardOldest?: boolean;
-  /** Chỉ với purpose Reference: ảnh màu hoàn chỉnh để xem (mặc định ảnh theo chất liệu của bước) */
-  finished?: boolean;
+  parentDraftId?: string | null;
+  targetRevisionId?: string | null;
 }
 
-export interface CreateAiImageDraftBatchRequest {
-  panelIds: string[];
-  purpose?: AiImageDraftPurpose;
-  backgroundOnly?: boolean;
-  instruction?: string | null;
-  usePreviousPanel?: boolean;
-  discardOldest?: boolean;
-}
-
-export interface AiImageDraftBatchItemDto {
-  panelId: string;
-  draft?: AiImageDraftDto | null;
-  errorCode?: string | null;
-  error?: string | null;
+export interface UseBibleAiImageDraftRequest {
+  expectedVersionNumber?: number | null;
+  note?: string | null;
+  targetRevisionId?: string | null;
 }
 
 export interface AiVersionNodeDto {
@@ -173,61 +226,16 @@ export interface AiImageUsageDto {
   deviationRate?: number | null;
 }
 
-/** Q45: trạng thái ảnh AI của một trang (hàng chờ duyệt của Producer). */
-export type AiPageState =
-  'Empty' | 'InProgress' | 'AwaitingReview' | 'ChangesRequested' | 'Approved';
-export type AiPageReviewDecision = 'Approved' | 'ChangesRequested';
-
-export interface AiPageReviewInfoDto {
-  decision: AiPageReviewDecision;
-  note?: string | null;
-  reviewedByUserId: string;
-  createdAt: string;
-}
-
-export interface AiPageReviewStateDto {
-  chapterId: string;
-  pageId: string;
-  pageNumber: number;
-  panelsTotal: number;
-  panelsChosen: number;
-  running: number;
-  lastChosenAt?: string | null;
-  state: AiPageState;
-  latestReview?: AiPageReviewInfoDto | null;
-}
-
-export interface AiChapterProgressDto {
-  chapterId: string;
-  chapterNumber: number;
-  title?: string | null;
-  status: string;
-  scriptStatus?: ScriptStatus;
-  pagesTotal: number;
-  panelsTotal: number;
-  panelsChosen: number;
-  pagesAwaitingReview: number;
-  pagesChangesRequested: number;
-  pagesApproved: number;
-  submissionState?: AiChapterSubmissionState;
-  submittedAt?: string | null;
-}
-
-/** Plan 19 §6: Editing (Editor đang làm) | Submitted (chờ Producer, ảnh khoá) | Returned (Producer trả sửa ít nhất một trang). */
-export type AiChapterSubmissionState = 'Editing' | 'Submitted' | 'Returned';
-
-export interface AiChapterSubmissionDto {
-  chapterId: string;
-  state: AiChapterSubmissionState;
-  submittedByUserId?: string | null;
-  submittedAt?: string | null;
-}
-
 export class AiImageApiError extends Error {
   code?: string;
   status?: number;
-  details?: Record<string, any>;
-  constructor(message: string, code?: string, status?: number, details?: Record<string, any>) {
+  details?: Record<string, any> | AiImageCheckIssue[];
+  constructor(
+    message: string,
+    code?: string,
+    status?: number,
+    details?: Record<string, any> | AiImageCheckIssue[],
+  ) {
     super(message);
     this.code = code;
     this.status = status;
@@ -302,7 +310,11 @@ function toError(error: any, fallback: string): AiImageApiError {
       ? data.error.trim()
       : typeof data?.message === 'string' && data.message.trim()
         ? data.message.trim()
-        : '';
+        : typeof data?.detail === 'string' && data.detail.trim()
+          ? data.detail.trim()
+          : typeof data?.title === 'string' && data.title.trim()
+            ? data.title.trim()
+            : '';
   const code: string | undefined =
     data?.code ||
     (status === 403
@@ -335,17 +347,41 @@ async function toBlobAwareError(error: any, fallback: string): Promise<AiImageAp
   return toError(error, fallback);
 }
 
-function parseFileName(contentDisposition: string | undefined, fallback: string): string {
-  if (!contentDisposition) return fallback;
-  const match = contentDisposition.match(/filename\*?=['"]?(?:UTF-8'')?([^"';]+)['"]?/i);
-  if (match && match[1]) {
-    try {
-      return decodeURIComponent(match[1]);
-    } catch {
-      return match[1];
-    }
+function extensionFromMimeType(mimeType?: string | null): string {
+  const normalized = mimeType?.split(';')[0]?.trim().toLowerCase();
+  if (normalized === 'image/jpeg' || normalized === 'image/jpg') return 'jpg';
+  if (normalized === 'image/webp') return 'webp';
+  if (normalized === 'image/png') return 'png';
+  return 'png';
+}
+
+function parseContentDispositionFileName(header?: string | null): string | null {
+  if (!header) return null;
+  const extMatch = header.match(/filename\*\s*=\s*(?:UTF-8''|utf-8'')([^;\r\n]+)/i);
+  const plainMatch =
+    extMatch ??
+    header.match(/filename\s*=\s*"([^"\r\n]+)"/i) ??
+    header.match(/filename\s*=\s*'([^'\r\n]+)'/i) ??
+    header.match(/filename\s*=\s*([^;\r\n]+)/i);
+  const raw = plainMatch?.[1]?.trim();
+  if (!raw) return null;
+  let decoded = raw;
+  try {
+    decoded = decodeURIComponent(raw);
+  } catch {
+    decoded = raw;
   }
-  return fallback;
+  const sanitized = decoded.replace(/[/\\]/g, '').trim();
+  return sanitized || null;
+}
+
+function buildFallbackDraftFileName(
+  blobType?: string | null,
+  fallback?: { pageNumber?: number | null; draftNumber?: number | null },
+): string {
+  const pagePart = fallback?.pageNumber != null ? String(fallback.pageNumber) : '0';
+  const draftPart = fallback?.draftNumber != null ? String(fallback.draftNumber) : '1';
+  return `ai-trang-${pagePart}-${draftPart}.${extensionFromMimeType(blobType)}`;
 }
 
 export const aiImageDraftsService = {
@@ -354,16 +390,59 @@ export const aiImageDraftsService = {
     return `/api/series/${seriesId}/ai-image-drafts/${draftId}/image`;
   },
 
-  /** POST /api/series/{seriesId}/panels/{panelId}/ai-image-drafts → 202 AiImageDraftDto */
-  async createDraft(
-    seriesId: string,
-    panelId: string,
-    body: CreateAiImageDraftRequest = {},
+  /** GET /api/chapters/{chapterId}/pages/{pageId}/ai-image-estimate?stageId=&kind=Page */
+  async getPageEstimate(
+    chapterId: string,
+    pageId: string,
+    params: { stageId: string; kind?: AiImageDraftKind },
+  ): Promise<AiPageEstimateDto> {
+    try {
+      const res = await axiosClient.get<AiPageEstimateDto>(
+        `/chapters/${chapterId}/pages/${pageId}/ai-image-estimate`,
+        { params: { stageId: params.stageId, kind: params.kind ?? 'Page' } },
+      );
+      return res.data;
+    } catch (e) {
+      throw toError(e, translate('errors.services.aiImage.estimateFailed'));
+    }
+  },
+
+  /** GET /api/chapters/{chapterId}/pages/{pageId}/ai-image-estimate?kind=Patch&panelId=&changeRequestId= */
+  async getPatchEstimate(
+    chapterId: string,
+    pageId: string,
+    params: GetAiPatchEstimateParams,
+  ): Promise<AiPageEstimateDto> {
+    try {
+      const res = await axiosClient.get<AiPageEstimateDto>(
+        `/chapters/${chapterId}/pages/${pageId}/ai-image-estimate`,
+        {
+          params: {
+            kind: 'Patch',
+            panelId: params.panelId,
+            changeRequestId: params.changeRequestId,
+          },
+        },
+      );
+      return res.data;
+    } catch (e) {
+      throw toError(e, translate('errors.services.aiImage.estimateFailed'));
+    }
+  },
+
+  /** POST /api/chapters/{chapterId}/pages/{pageId}/ai-image-drafts/patch → 202 AiImageDraftDto */
+  async createPatchDraft(
+    chapterId: string,
+    pageId: string,
+    body: CreateAiPatchDraftRequest,
   ): Promise<AiImageDraftDto> {
     try {
       const res = await axiosClient.post<AiImageDraftDto>(
-        `/series/${seriesId}/panels/${panelId}/ai-image-drafts`,
-        body,
+        `/chapters/${chapterId}/pages/${pageId}/ai-image-drafts/patch`,
+        {
+          changeRequestId: body.changeRequestId,
+          panelId: body.panelId,
+        },
       );
       return res.data;
     } catch (e) {
@@ -371,65 +450,45 @@ export const aiImageDraftsService = {
     }
   },
 
-  /** POST /api/series/{seriesId}/panels/{panelId}/ai-image-drafts/preview → 200 AiImageDraftDto (không lưu) */
-  async previewPrompt(
-    seriesId: string,
-    panelId: string,
-    body: CreateAiImageDraftRequest = {},
+  /** POST /api/chapters/{chapterId}/pages/{pageId}/ai-image-drafts → 202 AiImageDraftDto */
+  async createPageDraft(
+    chapterId: string,
+    pageId: string,
+    body: CreateAiPageDraftRequest,
   ): Promise<AiImageDraftDto> {
     try {
+      const payload: CreateAiPageDraftRequest = { stageId: body.stageId };
+      if (body.instruction?.trim()) {
+        payload.instruction = body.instruction.trim();
+      }
       const res = await axiosClient.post<AiImageDraftDto>(
-        `/series/${seriesId}/panels/${panelId}/ai-image-drafts/preview`,
-        body,
+        `/chapters/${chapterId}/pages/${pageId}/ai-image-drafts`,
+        payload,
       );
       return res.data;
     } catch (e) {
-      throw toError(e, translate('errors.services.aiImage.previewFailed'));
+      throw toError(e, translate('errors.services.aiImage.createFailed'));
     }
   },
 
-  /** POST /api/series/{seriesId}/ai-image-drafts/batch → 202 AiImageDraftBatchItemDto[] (1–6 panel) */
-  async createBatch(
-    seriesId: string,
-    body: CreateAiImageDraftBatchRequest,
-  ): Promise<AiImageDraftBatchItemDto[]> {
-    try {
-      const res = await axiosClient.post<AiImageDraftBatchItemDto[]>(
-        `/series/${seriesId}/ai-image-drafts/batch`,
-        body,
-      );
-      return res.data;
-    } catch (e) {
-      throw toError(e, translate('errors.services.aiImage.batchFailed'));
-    }
-  },
-
-  /** GET /api/series/{seriesId}/panels/{panelId}/ai-image-drafts?includeDiscarded= */
-  async listPanelDrafts(
-    seriesId: string,
-    panelId: string,
-    includeDiscarded = false,
+  /** GET /api/chapters/{chapterId}/pages/{pageId}/ai-image-drafts?stageId=&includeDiscarded= */
+  async listPageDrafts(
+    chapterId: string,
+    pageId: string,
+    params: { stageId: string; includeDiscarded?: boolean },
   ): Promise<AiImageDraftDto[]> {
     try {
+      const query: Record<string, string | boolean> = { stageId: params.stageId };
+      if (params.includeDiscarded !== undefined) {
+        query.includeDiscarded = params.includeDiscarded;
+      }
       const res = await axiosClient.get<AiImageDraftDto[]>(
-        `/series/${seriesId}/panels/${panelId}/ai-image-drafts`,
-        { params: includeDiscarded ? { includeDiscarded: true } : undefined },
+        `/chapters/${chapterId}/pages/${pageId}/ai-image-drafts`,
+        { params: query },
       );
       return res.data || [];
     } catch (e) {
       throw toError(e, translate('errors.services.aiImage.listFailed'));
-    }
-  },
-
-  /** GET /api/series/{seriesId}/ai-image-drafts/{draftId} */
-  async getDraft(seriesId: string, draftId: string): Promise<AiImageDraftDto> {
-    try {
-      const res = await axiosClient.get<AiImageDraftDto>(
-        `/series/${seriesId}/ai-image-drafts/${draftId}`,
-      );
-      return res.data;
-    } catch (e) {
-      throw toError(e, translate('errors.services.aiImage.getFailed'));
     }
   },
 
@@ -445,80 +504,6 @@ export const aiImageDraftsService = {
     }
   },
 
-  /**
-   * POST /api/series/{seriesId}/ai-image-drafts/{draftId}/download — "Tải PNG gốc":
-   * trả file gốc và ghi lượt tải trên BE để lần tải lên kế tiếp mang nguồn AI (TASK-425.27 / TASK-425.39).
-   * 403 ở mức Chỉ gợi ý / ảnh tham khảo / không giữ bước; 409 khi bản duyệt bước trước đã đổi.
-   */
-  async downloadDraftImage(seriesId: string, draftId: string): Promise<void> {
-    try {
-      const res = await axiosClient.post(
-        `/series/${seriesId}/ai-image-drafts/${draftId}/download`,
-        null,
-        { responseType: 'blob' },
-      );
-      const fileName = parseFileName(
-        res.headers?.['content-disposition'],
-        `ai-draft-${draftId.slice(0, 8)}.png`,
-      );
-      downloadBlob(res.data, fileName);
-    } catch (e: any) {
-      const status: number | undefined = e?.response?.status;
-      const fallback =
-        status === 403
-          ? translate('errors.services.aiImage.downloadForbidden')
-          : status === 409
-            ? translate('errors.services.aiImage.downloadConflict')
-            : translate('errors.services.aiImage.downloadFailed');
-      throw await toBlobAwareError(e, fallback);
-    }
-  },
-
-  /**
-   * POST /api/series/{seriesId}/pages/{pageId}/ai-image-drafts/download — "Tải cả trang" (TASK-425.35):
-   * chọn 1 nháp Ready cho mỗi panel trên trang → nhận file ZIP; lỗi trả details.draftId.
-   */
-  async downloadPageDraftsZip(seriesId: string, pageId: string, draftIds: string[]): Promise<void> {
-    try {
-      const res = await axiosClient.post(
-        `/series/${seriesId}/pages/${pageId}/ai-image-drafts/download`,
-        { draftIds },
-        { responseType: 'blob' },
-      );
-      const fileName = parseFileName(
-        res.headers?.['content-disposition'],
-        `ai-page-${pageId.slice(0, 8)}.zip`,
-      );
-      downloadBlob(res.data, fileName);
-    } catch (e: any) {
-      const status: number | undefined = e?.response?.status;
-      const fallback =
-        status === 403
-          ? translate('errors.services.aiImage.downloadForbidden')
-          : status === 409
-            ? translate('errors.services.aiImage.downloadConflict')
-            : translate('errors.services.aiImage.downloadFailed');
-      throw await toBlobAwareError(e, fallback);
-    }
-  },
-
-  /** POST /api/series/{seriesId}/ai-image-drafts/{draftId}/use → 200 AssetReferenceDto */
-  async useDraft(
-    seriesId: string,
-    draftId: string,
-    options?: { acceptOutdatedContent?: boolean },
-  ): Promise<AssetReferenceDto> {
-    try {
-      const url = `/series/${seriesId}/ai-image-drafts/${draftId}/use`;
-      const res = options?.acceptOutdatedContent
-        ? await axiosClient.post<AssetReferenceDto>(url, { acceptOutdatedContent: true })
-        : await axiosClient.post<AssetReferenceDto>(url);
-      return res.data;
-    } catch (e) {
-      throw toError(e, translate('errors.services.aiImage.useFailed'));
-    }
-  },
-
   /** POST /api/series/{seriesId}/ai-image-drafts/{draftId}/discard → 200 AiImageDraftDto */
   async discardDraft(seriesId: string, draftId: string): Promise<AiImageDraftDto> {
     try {
@@ -528,6 +513,50 @@ export const aiImageDraftsService = {
       return res.data;
     } catch (e) {
       throw toError(e, translate('errors.services.aiImage.discardFailed'));
+    }
+  },
+
+  /** POST /api/series/{seriesId}/ai-image-drafts/{draftId}/use → 200 AssetReferenceDto */
+  async useDraft(
+    seriesId: string,
+    draftId: string,
+    options?: UseAiImageDraftRequest,
+  ): Promise<AssetReferenceDto> {
+    try {
+      const body: UseAiImageDraftRequest =
+        options?.acceptOutdatedContent !== undefined
+          ? { acceptOutdatedContent: options.acceptOutdatedContent }
+          : {};
+      const res = await axiosClient.post<AssetReferenceDto>(
+        `/series/${seriesId}/ai-image-drafts/${draftId}/use`,
+        body,
+      );
+      return res.data;
+    } catch (e) {
+      throw toError(e, translate('errors.services.aiImage.useFailed'));
+    }
+  },
+
+  /** POST /api/series/{seriesId}/ai-image-drafts/{draftId}/download → 200 file ảnh gốc (blob). */
+  async downloadDraft(
+    seriesId: string,
+    draftId: string,
+    fallback?: { pageNumber?: number | null; draftNumber?: number | null },
+  ): Promise<DownloadAiImageDraftResult> {
+    try {
+      const res = await axiosClient.post<Blob>(
+        `/series/${seriesId}/ai-image-drafts/${draftId}/download`,
+        null,
+        { responseType: 'blob' },
+      );
+      const header =
+        res.headers?.['content-disposition'] ?? res.headers?.['Content-Disposition'] ?? null;
+      const fileName =
+        parseContentDispositionFileName(typeof header === 'string' ? header : null) ??
+        buildFallbackDraftFileName(res.data?.type, fallback);
+      return { blob: res.data, fileName };
+    } catch (e) {
+      throw await toBlobAwareError(e, translate('errors.services.aiImage.downloadFailed'));
     }
   },
 
@@ -543,16 +572,20 @@ export const aiImageDraftsService = {
     }
   },
 
-  /** POST /api/series/{seriesId}/bible/entries/{entryId}/ai-image-drafts → 202 AiImageDraftDto (chỉ Editor). */
+  /** POST /api/series/{seriesId}/bible/entries/{entryId}/ai-image-drafts → 202 AiImageDraftDto (chỉ Artist). */
   async createBibleDraft(
     seriesId: string,
     entryId: string,
-    instruction?: string | null,
+    body: CreateBibleAiImageDraftRequest = {},
   ): Promise<AiImageDraftDto> {
     try {
+      const payload: CreateBibleAiImageDraftRequest = {};
+      if (body.instruction?.trim()) payload.instruction = body.instruction.trim();
+      if (body.parentDraftId) payload.parentDraftId = body.parentDraftId;
+      if (body.targetRevisionId) payload.targetRevisionId = body.targetRevisionId;
       const res = await axiosClient.post<AiImageDraftDto>(
         `/series/${seriesId}/bible/entries/${entryId}/ai-image-drafts`,
-        instruction?.trim() ? { instruction: instruction.trim() } : {},
+        payload,
       );
       return res.data;
     } catch (e) {
@@ -561,15 +594,26 @@ export const aiImageDraftsService = {
   },
 
   /**
-   * POST /api/series/{seriesId}/ai-image-drafts/{draftId}/use-in-bible — nộp Model Sheet làm Concept cho bản hiện hành của mục;
-   * một Editor khác khoá Canon (BR-06).
+   * POST /api/series/{seriesId}/ai-image-drafts/{draftId}/use-in-bible — Artist nộp Model Sheet làm Concept cho biến thể;
+   * Editor duyệt và khoá Canon sau (BR-06).
    */
-  async useBibleDraft(seriesId: string, draftId: string, note?: string | null): Promise<void> {
+  async useBibleDraft(
+    seriesId: string,
+    draftId: string,
+    body: UseBibleAiImageDraftRequest = {},
+  ): Promise<BibleEntryRevisionDto> {
     try {
-      await axiosClient.post(
+      const payload: UseBibleAiImageDraftRequest = {};
+      if (body.note?.trim()) payload.note = body.note.trim();
+      if (body.targetRevisionId) payload.targetRevisionId = body.targetRevisionId;
+      if (typeof body.expectedVersionNumber === 'number') {
+        payload.expectedVersionNumber = body.expectedVersionNumber;
+      }
+      const res = await axiosClient.post<BibleEntryRevisionDto>(
         `/series/${seriesId}/ai-image-drafts/${draftId}/use-in-bible`,
-        note?.trim() ? { note: note.trim() } : {},
+        payload,
       );
+      return res.data;
     } catch (e) {
       throw toError(e, translate('errors.services.aiImage.bibleUseFailed'));
     }
@@ -587,11 +631,17 @@ export const aiImageDraftsService = {
       discardOldest?: boolean;
       editedPrompt?: string | null;
       useParentAsReference?: boolean;
+      allowEmptyInstruction?: boolean;
     },
   ): Promise<AiImageDraftDto> {
     try {
       const body: Record<string, unknown> = {};
-      if (instruction?.trim()) body.instruction = instruction.trim();
+      const trimmed = instruction?.trim() ?? '';
+      if (trimmed) {
+        body.instruction = trimmed;
+      } else if (options?.allowEmptyInstruction) {
+        body.instruction = '';
+      }
       if (options?.discardOldest) body.discardOldest = true;
       if (options?.editedPrompt?.trim()) body.editedPrompt = options.editedPrompt.trim();
       if (options?.useParentAsReference) body.useParentAsReference = true;
@@ -605,24 +655,6 @@ export const aiImageDraftsService = {
     }
   },
 
-  /**
-   * POST /api/series/{seriesId}/ai-image-drafts/{draftId}/check-consistency → 200 ImageConsistencyResultDto. Vision so nháp với Model
-   * Sheet của các mục Bible đã dùng để sinh; chỉ cảnh báo, không ghi finding, không chặn "Dùng" (Plan 19 §6.8).
-   */
-  async checkDraftConsistency(
-    seriesId: string,
-    draftId: string,
-  ): Promise<ImageConsistencyResultDto> {
-    try {
-      const res = await axiosClient.post<ImageConsistencyResultDto>(
-        `/series/${seriesId}/ai-image-drafts/${draftId}/check-consistency`,
-      );
-      return res.data;
-    } catch (e) {
-      throw toError(e, translate('errors.services.aiImage.checkConsistencyFailed'));
-    }
-  },
-
   /** GET /api/series/{seriesId}/panels/{panelId}/ai-version-graph → 200 AiVersionGraphDto */
   async getPanelVersionGraph(seriesId: string, panelId: string): Promise<AiVersionGraphDto> {
     try {
@@ -632,93 +664,6 @@ export const aiImageDraftsService = {
       return res.data;
     } catch (e) {
       throw toError(e, translate('errors.services.aiImage.versionGraphFailed'));
-    }
-  },
-
-  /** GET /api/series/{seriesId}/ai-progress (Q45, Producer/Editor) */
-  async getSeriesAiProgress(seriesId: string): Promise<AiChapterProgressDto[]> {
-    try {
-      const res = await axiosClient.get<AiChapterProgressDto[]>(`/series/${seriesId}/ai-progress`);
-      return res.data || [];
-    } catch (e) {
-      throw toError(e, translate('errors.services.aiImage.progressFailed'));
-    }
-  },
-
-  /** GET /api/chapters/{chapterId}/ai-page-reviews (Q45, Producer/Editor) */
-  async getChapterAiReview(chapterId: string): Promise<AiPageReviewStateDto[]> {
-    try {
-      const res = await axiosClient.get<AiPageReviewStateDto[]>(
-        `/chapters/${chapterId}/ai-page-reviews`,
-      );
-      return res.data || [];
-    } catch (e) {
-      throw toError(e, translate('errors.services.aiImage.reviewListFailed'));
-    }
-  },
-
-  /** POST /api/chapters/{chapterId}/pages/{pageId}/ai-review — Producer duyệt / trả sửa (cần note) ảnh AI của trang (BR-06). */
-  async reviewAiPage(
-    chapterId: string,
-    pageId: string,
-    body: { decision: AiPageReviewDecision; note?: string | null },
-  ): Promise<AiPageReviewStateDto> {
-    try {
-      const res = await axiosClient.post<AiPageReviewStateDto>(
-        `/chapters/${chapterId}/pages/${pageId}/ai-review`,
-        body,
-      );
-      return res.data;
-    } catch (e) {
-      throw toError(e, translate('errors.services.aiImage.reviewFailed'));
-    }
-  },
-
-  /** GET /api/chapters/{chapterId}/ai-submission — trạng thái nộp chương ảnh AI (Plan 19 §6). */
-  async getAiSubmission(chapterId: string): Promise<AiChapterSubmissionDto> {
-    try {
-      const res = await axiosClient.get<AiChapterSubmissionDto>(
-        `/chapters/${chapterId}/ai-submission`,
-      );
-      return res.data;
-    } catch (e) {
-      throw toError(e, translate('errors.services.aiImage.submissionFailed'));
-    }
-  },
-
-  /** POST /api/chapters/{chapterId}/ai-submission — Editor nộp cả chương (409 nếu còn trang chưa đủ ảnh / bị trả sửa). */
-  async submitAiChapter(chapterId: string): Promise<AiChapterSubmissionDto> {
-    try {
-      const res = await axiosClient.post<AiChapterSubmissionDto>(
-        `/chapters/${chapterId}/ai-submission`,
-      );
-      return res.data;
-    } catch (e) {
-      throw toError(e, translate('errors.services.aiImage.submissionFailed'));
-    }
-  },
-
-  /** POST /api/chapters/{chapterId}/ai-submission/reopen — Editor bấm "Chỉnh sửa" để rút chương về sửa ảnh. */
-  async reopenAiChapter(chapterId: string): Promise<AiChapterSubmissionDto> {
-    try {
-      const res = await axiosClient.post<AiChapterSubmissionDto>(
-        `/chapters/${chapterId}/ai-submission/reopen`,
-      );
-      return res.data;
-    } catch (e) {
-      throw toError(e, translate('errors.services.aiImage.submissionFailed'));
-    }
-  },
-
-  /** POST /api/chapters/{chapterId}/ai-review/approve-all — Producer duyệt mọi trang còn chờ của chương đã nộp (BR-06). */
-  async approveAllAiPages(chapterId: string): Promise<AiPageReviewStateDto[]> {
-    try {
-      const res = await axiosClient.post<AiPageReviewStateDto[]>(
-        `/chapters/${chapterId}/ai-review/approve-all`,
-      );
-      return res.data || [];
-    } catch (e) {
-      throw toError(e, translate('errors.services.aiImage.reviewFailed'));
     }
   },
 

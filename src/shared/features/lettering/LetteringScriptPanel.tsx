@@ -507,7 +507,7 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
                   {showGroupHeader && (
                     <p
                       data-testid={`lettering-group-${line.id}`}
-                      className='px-2 pt-2 pb-1 text-xs font-semibold uppercase tracking-wide text-studio-ink-faint'
+                      className='px-2 pt-2 pb-1 text-xs font-semibold uppercase tracking-wide text-studio-ink-subtle'
                     >
                       {groupLabel}
                     </p>
@@ -572,7 +572,7 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
                     }`}
                   >
                     <span
-                      className='w-4 pt-px text-xs text-studio-ink-faint text-right tabular-nums shrink-0'
+                      className='w-4 pt-px text-xs text-studio-ink-subtle text-right tabular-nums shrink-0'
                       aria-hidden='true'
                     >
                       {number}
@@ -602,7 +602,7 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
                           {type !== 'SPEECH_BALLOON' && type !== 'NARRATION_BOX' && (
                             <span
                               data-testid={`lettering-script-kind-${line.id}`}
-                              className='text-xs text-studio-ink-faint'
+                              className='text-xs text-studio-ink-subtle'
                             >
                               ({BALLOON_TYPE_LABELS[type]}){' '}
                             </span>
@@ -831,7 +831,7 @@ export const LetteringScriptPanel: React.FC<LetteringScriptPanelProps> = ({
               {t('artist.letteringScript.addEmptyBalloon')}
             </p>
             {readOnly && (
-              <span className='text-xs text-studio-ink-faint italic shrink-0'>
+              <span className='text-xs text-studio-ink-subtle italic shrink-0'>
                 {t('artist.letteringScript.readOnlyNotice')}
               </span>
             )}

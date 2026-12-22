@@ -168,4 +168,25 @@ describe('ArtworkVersionStrip (ART-16)', () => {
     expect(screen.getByTestId('artwork-version-approved-hint')).toBeInTheDocument();
   });
 
+  it('chỉ hiện nhãn Đầu vào cũ khi inputFreshness là Outdated và không khoá nút khôi phục', () => {
+    const v1 = { ...mkRef('ref-1', 1), inputFreshness: 'Outdated' as const };
+    const v2 = { ...mkRef('ref-2', 2), inputFreshness: 'Current' as const };
+
+    render(
+      <ArtworkVersionStrip
+        chapterId='chap-1'
+        versions={[v1, v2]}
+        selectedPanelId='panel-1'
+        panels={panels}
+        canRestore={true}
+        onRestored={vi.fn()}
+      />,
+    );
+
+    expect(screen.queryByTestId('input-freshness-outdated-badge')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('artwork-version-item-ref-1'));
+    expect(screen.getByTestId('input-freshness-outdated-badge')).toHaveTextContent('Đầu vào cũ');
+    expect(screen.getByTestId('artwork-version-restore-ref-1')).not.toBeDisabled();
+  });
 });

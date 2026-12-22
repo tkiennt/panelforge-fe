@@ -278,7 +278,9 @@ export const PreProductionTab: React.FC<PreProductionTabProps> = ({
           {!canStartProduction && blockers.length > 0 && (
             <ul className='text-rose-700 dark:text-rose-300 leading-relaxed space-y-1'>
               {blockers.map((blocker) => (
-                <li key={`${blocker.code}:${blocker.resourceId}:${blocker.versionId}:${blocker.message}`}>
+                <li
+                  key={`${blocker.code}:${blocker.resourceId}:${blocker.versionId}:${blocker.message}`}
+                >
                   {blocker.message}
                 </li>
               ))}

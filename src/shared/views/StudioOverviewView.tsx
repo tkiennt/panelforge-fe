@@ -11,15 +11,18 @@ import {
   WorkspaceReaderStatsDto,
 } from '@/services/workspace.service';
 import {
+  DEFAULT_AI_TRIES_PER_PAGE_STAGE,
+  parseAiTriesPerPageStage,
   seriesService,
   SeriesDto,
+  type AiImageLevel,
   type ReaderLayout,
   type SeriesColorMode,
 } from '@/services/series.service';
 import { SERIES_QUERY_KEYS } from '@/hooks/queries/useSeries';
 import { SeriesMembersModal } from '@/roles/producer/modals/SeriesMembersModal';
 import { InviteMemberModal } from '@/roles/producer/modals/InviteMemberModal';
-import { systemImageToFile, type SystemImage } from '@/shared/utils/systemImages';
+import { systemImageToFile } from '@/shared/utils/systemImages';
 import { buildSeriesPath } from '@/app/routePaths';
 import { normalizeWorkspaceRole } from '@/types/auth';
 import {
@@ -40,6 +43,7 @@ import { isMemberPending } from '@/roles/producer/lib/studioOverview';
 import { Alert, Spinner } from '@/shared/ui';
 import {
   CoverPickerModal,
+  UPLOAD_COVER_ID,
   CreateSeriesModal,
   EditSeriesModal,
 } from './studio-overview/SeriesModals';
@@ -129,6 +133,7 @@ export const StudioOverviewView: React.FC = () => {
   const [newSeriesColorFirstPageCount, setNewSeriesColorFirstPageCount] = useState(4);
   const [newSeriesGenre, setNewSeriesGenre] = useState('Shonen / Action');
   const [newSeriesSynopsis, setNewSeriesSynopsis] = useState('');
+  const [newSeriesAiImage, setNewSeriesAiImage] = useState(false);
   const [creatingSeries, setCreatingSeries] = useState(false);
 
   // Edit Series Modal State (F5)
@@ -145,6 +150,10 @@ export const StudioOverviewView: React.FC = () => {
   const [editSeriesColorMode, setEditSeriesColorMode] = useState<SeriesColorMode>('Monochrome');
   const [editSeriesColorFirstPageCount, setEditSeriesColorFirstPageCount] = useState(4);
   const [editSeriesAiEnabled, setEditSeriesAiEnabled] = useState(true);
+  const [editSeriesAiImageLevel, setEditSeriesAiImageLevel] = useState<AiImageLevel>('Off');
+  const [editSeriesAiTriesPerPageStage, setEditSeriesAiTriesPerPageStage] = useState<string>(
+    String(DEFAULT_AI_TRIES_PER_PAGE_STAGE),
+  );
   const [updatingSeries, setUpdatingSeries] = useState(false);
 
   // Workspace Usage (NFR Resource Governance - Storage & AI Tokens)
@@ -428,6 +437,7 @@ export const StudioOverviewView: React.FC = () => {
         colorMode: newSeriesColorMode,
         colorFirstPageCount:
           newSeriesColorMode === 'ColorFirstPages' ? newSeriesColorFirstPageCount : undefined,
+        aiImageLevel: newSeriesAiImage ? 'DraftPerStep' : 'Off',
       });
 
       setSeriesList((prev) => [created, ...prev]);
@@ -443,6 +453,7 @@ export const StudioOverviewView: React.FC = () => {
       setNewSeriesReaderLayout('VerticalScroll');
       setNewSeriesColorMode('FullColor');
       setNewSeriesColorFirstPageCount(4);
+      setNewSeriesAiImage(false);
       showToast(
         t('workspace.overviewView.createSeriesSuccessTitle'),
         t('workspace.overviewView.createSeriesSuccessDesc', { title: created.title }),
@@ -462,17 +473,17 @@ export const StudioOverviewView: React.FC = () => {
   const setSeriesCover = (seriesId: string, coverUrl: string | null) =>
     setSeriesList((prev) => prev.map((x) => (x.id === seriesId ? { ...x, coverUrl } : x)));
 
-  const handlePickSystemCover = async (img: SystemImage) => {
+  const saveCover = async (savingId: string, label: string, getFile: () => Promise<File>) => {
     const target = coverPickerSeries;
     if (!target || savingCoverId) return;
-    setSavingCoverId(img.id);
+    setSavingCoverId(savingId);
     try {
-      const file = await systemImageToFile(img);
+      const file = await getFile();
       setSeriesCover(target.id, await seriesService.setCover(target.id, file));
       void queryClient?.invalidateQueries({
         queryKey: SERIES_QUERY_KEYS.all(activeWorkspace?.id || workspaceId || ''),
       });
-      showToast(t('workspace.overviewView.coverUpdatedTitle'), `${target.title}: ${img.name}`);
+      showToast(t('workspace.overviewView.coverUpdatedTitle'), `${target.title}: ${label}`);
       setCoverPickerSeries(null);
     } catch (err: any) {
       showToast(t('workspace.overviewView.coverErrorTitle'), err.message);
@@ -514,11 +525,20 @@ export const StudioOverviewView: React.FC = () => {
     setEditSeriesColorMode(s.colorMode ?? 'Monochrome');
     setEditSeriesColorFirstPageCount(s.colorFirstPageCount ?? 4);
     setEditSeriesAiEnabled(s.aiEnabled ?? true);
+    setEditSeriesAiImageLevel(s.aiImageLevel ?? 'Off');
+    setEditSeriesAiTriesPerPageStage(
+      String(s.aiTriesPerPageStage ?? DEFAULT_AI_TRIES_PER_PAGE_STAGE),
+    );
   };
 
   const handleUpdateSeries = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingSeries) return;
+    const isAiImageOn = editSeriesAiImageLevel === 'DraftPerStep';
+    const parsedAiTries = parseAiTriesPerPageStage(editSeriesAiTriesPerPageStage);
+    if (isProducer && isAiImageOn && parsedAiTries === null) return;
+    const initialAiTries = editingSeries.aiTriesPerPageStage ?? DEFAULT_AI_TRIES_PER_PAGE_STAGE;
+
     setUpdatingSeries(true);
     // Chỉ gửi kiểu màu khi Producer đổi: đổi màu bật/tắt công đoạn Color và có thể bị chặn (409).
     const colorChanged =
@@ -545,12 +565,23 @@ export const StudioOverviewView: React.FC = () => {
           isProducer && editSeriesAiEnabled !== (editingSeries.aiEnabled ?? true)
             ? editSeriesAiEnabled
             : undefined,
+        aiImageLevel:
+          isProducer && editSeriesAiImageLevel !== (editingSeries.aiImageLevel ?? 'Off')
+            ? editSeriesAiImageLevel
+            : undefined,
+        aiTriesPerPageStage:
+          isProducer && isAiImageOn && parsedAiTries !== null && parsedAiTries !== initialAiTries
+            ? parsedAiTries
+            : undefined,
       });
 
       setSeriesList((prev) => prev.map((s) => (s.id === updated.id ? { ...s, ...updated } : s)));
       setEditingSeries(null);
       void queryClient?.invalidateQueries({
         queryKey: SERIES_QUERY_KEYS.all(activeWorkspace?.id || workspaceId || ''),
+      });
+      void queryClient?.invalidateQueries({
+        queryKey: SERIES_QUERY_KEYS.detail(updated.id),
       });
       showToast(
         t('workspace.overviewView.updateSeriesSuccessTitle'),
@@ -787,6 +818,9 @@ export const StudioOverviewView: React.FC = () => {
       onGenreChange={setNewSeriesGenre}
       synopsis={newSeriesSynopsis}
       onSynopsisChange={setNewSeriesSynopsis}
+      aiImageEnabled={newSeriesAiImage}
+      // COL-01: không gian viết riêng chỉ có chữ nên không có AI vẽ ảnh
+      onAiImageEnabledChange={isPersonal ? undefined : setNewSeriesAiImage}
       creating={creatingSeries}
     />
   );
@@ -831,14 +865,19 @@ export const StudioOverviewView: React.FC = () => {
   );
 
   return (
-    <div className='flex-1 bg-studio-paper-warm min-h-full px-4 md:px-8 xl:px-12 py-5 text-studio-ink font-sans'>
+    <div className='so-page flex-1 bg-white min-h-full px-4 md:px-8 xl:px-12 py-5 text-studio-ink font-sans'>
       <div className='max-w-[1440px] mx-auto w-full space-y-5'>
         {/* Chọn ảnh bìa có sẵn của hệ thống */}
         <CoverPickerModal
           series={coverPickerSeries}
           savingCoverId={savingCoverId}
           onClose={() => !savingCoverId && setCoverPickerSeries(null)}
-          onPickSystemCover={(img) => void handlePickSystemCover(img)}
+          onPickSystemCover={(img) =>
+            void saveCover(img.id, img.name, () => systemImageToFile(img))
+          }
+          onUploadCover={(file) =>
+            void saveCover(UPLOAD_COVER_ID, file.name, () => Promise.resolve(file))
+          }
         />
 
         <div className='space-y-5'>
@@ -872,6 +911,7 @@ export const StudioOverviewView: React.FC = () => {
                         <CollaborationInboxPanel workspaceId={activeWorkspace.id} />
                       )
                     }
+                    workspaceName={activeWorkspace?.name}
                     key={workspaceId || activeWorkspace?.id || ''}
                     workspaceId={activeWorkspace?.id || workspaceId || ''}
                     workspaceUsage={workspaceUsage}
@@ -1006,6 +1046,10 @@ export const StudioOverviewView: React.FC = () => {
           onColorFirstPageCountChange={setEditSeriesColorFirstPageCount}
           aiEnabled={editSeriesAiEnabled}
           onAiEnabledChange={isProducer ? setEditSeriesAiEnabled : undefined}
+          aiImageLevel={editSeriesAiImageLevel}
+          onAiImageLevelChange={isProducer ? setEditSeriesAiImageLevel : undefined}
+          aiTriesPerPageStage={editSeriesAiTriesPerPageStage}
+          onAiTriesPerPageStageChange={isProducer ? setEditSeriesAiTriesPerPageStage : undefined}
           updating={updatingSeries}
         />
 

@@ -34,6 +34,7 @@ vi.mock('@/services/assignment.service', () => ({
   assignmentService: {
     getSeriesReviewStats: vi.fn(),
     getTaskGrid: vi.fn(),
+    generateTaskGrid: vi.fn(),
     getChangeRequests: vi.fn(),
     fetchChangeRequests: vi.fn(),
   },
@@ -371,6 +372,61 @@ describe('ChapterProductionView (§3.11.1 & prod-02)', () => {
     expect(await screen.findByTestId('mock-task-board')).toHaveAttribute('data-chapter', 'chap-12');
     expect(screen.queryByTestId('mock-task-grid')).not.toBeInTheDocument();
     expect(screen.queryByTestId('open-task-grid')).not.toBeInTheDocument();
+  });
+
+  const emptyGrid = {
+    chapterId: 'chap-12',
+    stages: [],
+    pages: [{ id: 'page-1', pageNumber: 1 }],
+    tasks: [],
+    lots: [],
+  } as any;
+  const filledGrid = { ...emptyGrid, tasks: [{ id: 't-1', status: 'Unassigned' }] } as any;
+
+  it('chương đang sản xuất chưa có lưới: Producer tạo lưới, xong thì tải lại và ẩn nhắc', async () => {
+    vi.mocked(assignmentService.getTaskGrid)
+      .mockResolvedValueOnce(emptyGrid)
+      .mockResolvedValue(filledGrid);
+    vi.mocked(assignmentService.generateTaskGrid).mockResolvedValue({
+      created: 1,
+      cancelled: 0,
+      total: 1,
+    });
+    renderComponent('/workspaces/ws-1/series/ser-1/production?chapter=chap-12&tab=grid');
+
+    fireEvent.click(await screen.findByTestId('generate-task-grid'));
+
+    await waitFor(() => expect(screen.queryByTestId('missing-task-grid')).not.toBeInTheDocument());
+    expect(assignmentService.generateTaskGrid).toHaveBeenCalledOnce();
+    expect(assignmentService.generateTaskGrid).toHaveBeenCalledWith('chap-12');
+  });
+
+  it('tạo lưới lỗi thì hiện lý do và vẫn bấm lại được', async () => {
+    vi.mocked(assignmentService.getTaskGrid).mockResolvedValue(emptyGrid);
+    vi.mocked(assignmentService.generateTaskGrid).mockRejectedValue(
+      new Error('Series chưa có công đoạn nào đang bật.'),
+    );
+    renderComponent('/workspaces/ws-1/series/ser-1/production?chapter=chap-12&tab=grid');
+
+    fireEvent.click(await screen.findByTestId('generate-task-grid'));
+
+    expect(await screen.findByText('Series chưa có công đoạn nào đang bật.')).toBeInTheDocument();
+    expect(screen.getByTestId('generate-task-grid')).toBeEnabled();
+  });
+
+  it('chương đã có lưới hoặc còn tiền sản xuất thì không có nút tạo lưới', async () => {
+    vi.mocked(assignmentService.getTaskGrid).mockResolvedValue(filledGrid);
+    const { unmount } = renderComponent(
+      '/workspaces/ws-1/series/ser-1/production?chapter=chap-12&tab=grid',
+    );
+    await screen.findByTestId('mock-task-board');
+    await waitFor(() => expect(assignmentService.getTaskGrid).toHaveBeenCalled());
+    expect(screen.queryByTestId('generate-task-grid')).not.toBeInTheDocument();
+    unmount();
+
+    renderComponent('/workspaces/ws-1/series/ser-1/production?chapter=chap-13&tab=grid');
+    await screen.findByTestId('mock-task-grid');
+    expect(screen.queryByTestId('generate-task-grid')).not.toBeInTheDocument();
   });
 
   it('nút "Lịch sử" mở drawer cả chương, và "Truy vết đầy đủ" mở modal Provenance', async () => {

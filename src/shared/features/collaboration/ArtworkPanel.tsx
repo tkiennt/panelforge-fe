@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, Spinner } from '@/shared/ui';
+import { Alert, Spinner, useEscapeKey } from '@/shared/ui';
 import { isPageAwaitingReviewError } from '@/lib/api-error';
 import { createPortal } from 'react-dom';
 import {
@@ -278,20 +278,15 @@ const ArtworkLightboxModal: React.FC<ArtworkLightboxModalProps> = ({
   const [scale, setScale] = useState<number>(1);
   const [naturalSize, setNaturalSize] = useState<{ width: number; height: number } | null>(null);
 
+  useEscapeKey(true, onClose);
+
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', onKey);
     return () => {
-      window.removeEventListener('keydown', onKey);
       if (zoomed.triggerEl && typeof zoomed.triggerEl.focus === 'function') {
         zoomed.triggerEl.focus();
       }
     };
-  }, [onClose, zoomed.triggerEl]);
+  }, [zoomed.triggerEl]);
 
   const handleZoomIn = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -363,7 +358,7 @@ const ArtworkLightboxModal: React.FC<ArtworkLightboxModalProps> = ({
             >
               <ZoomOut className='w-3.5 h-3.5' />
             </button>
-            <span className='px-2 font-mono text-xs text-studio-ink-faint min-w-[54px] text-center'>
+            <span className='px-2 font-mono text-xs text-studio-ink-subtle min-w-[54px] text-center'>
               {zoomMode === 'fit' ? t('artworkPanel.fitFrame') : `${Math.round(scale * 100)}%`}
             </span>
             <button
@@ -553,13 +548,6 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
   const [detailsExpanded, setDetailsExpanded] = useState<Record<string, boolean>>({});
   const activePreviewRequests = useRef<Record<string, number>>({});
   const requestCounter = useRef(0);
-
-  useEffect(() => {
-    if (!zoomed) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setZoomed(null);
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [zoomed]);
 
   useEffect(() => {
     if (assignedPanelId) {
@@ -1122,7 +1110,7 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
                           })}
                         </span>
                       ) : (
-                        <span className='text-studio-ink-faint italic text-xs'>
+                        <span className='text-studio-ink-subtle italic text-xs'>
                           {t('artworkPanel.noImage')}
                         </span>
                       )}
@@ -1745,7 +1733,7 @@ export const ArtworkPanel: React.FC<ArtworkPanelProps> = ({
                         })}
                       </span>
                     </span>
-                    <span className='font-mono text-xs text-studio-ink-faint'>
+                    <span className='font-mono text-xs text-studio-ink-subtle'>
                       ID: {group.panelId.slice(0, 8)}…
                     </span>
                   </div>

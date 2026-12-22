@@ -105,7 +105,6 @@ export interface BuildNavInput {
   bible?: { pending?: boolean; needsDrawing?: boolean; count?: number };
   /** Đích "Sản xuất chương" khi nơi gọi đã chọn sẵn chương mặc định. */
   productionHref?: string;
-  /** Q45: Series đang bật AI sinh ảnh → Producer/Editor có mục "AI sinh ảnh". */
   /**
    * COL-01: không gian viết riêng chỉ có chữ: bỏ Bảng việc, Lịch, Sản xuất chương, Đọc series,
    * Ê-kíp và Doanh thu; còn Tổng quan, Kịch bản và Bible.

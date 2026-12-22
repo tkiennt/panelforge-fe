@@ -1,9 +1,9 @@
 import type { ComponentProps } from 'react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nProvider } from '@/lib/i18n';
-import type { SeriesDto } from '@/services/series.service';
+import { parseAiTriesPerPageStage, type SeriesDto } from '@/services/series.service';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { EditSeriesModal } from './SeriesModals';
 
@@ -156,5 +156,177 @@ describe('EditSeriesModal AI switch (plan 28 AIU-11)', () => {
     render(modal(editProps({ aiEnabled: false, onAiEnabledChange: vi.fn() })));
 
     expect(screen.getByTestId('edit-series-ai-enabled')).not.toBeChecked();
+  });
+});
+
+describe('EditSeriesModal AI image switch (TASK-445 / Q45)', () => {
+  beforeEach(() => {
+    localStorage.setItem('panelforge_lang', 'vi');
+  });
+
+  it('hides the AI image switch when the caller is not the Producer', () => {
+    render(modal(editProps({ aiImageLevel: 'DraftPerStep' })));
+
+    expect(screen.queryByTestId('edit-series-ai-image-switch')).not.toBeInTheDocument();
+  });
+
+  it('toggles aiImageLevel between Off and DraftPerStep for Producer', async () => {
+    const user = userEvent.setup();
+    const onAiImageLevelChange = vi.fn();
+    render(modal(editProps({ aiImageLevel: 'Off', onAiImageLevelChange })));
+
+    const toggle = screen.getByTestId('edit-series-ai-image-switch');
+    expect(toggle).not.toBeChecked();
+    await user.click(toggle);
+    expect(onAiImageLevelChange).toHaveBeenLastCalledWith('DraftPerStep');
+  });
+
+  it('shows checked state for DraftPerStep and reports Off when turned off', async () => {
+    const user = userEvent.setup();
+    const onAiImageLevelChange = vi.fn();
+    render(modal(editProps({ aiImageLevel: 'DraftPerStep', onAiImageLevelChange })));
+
+    const toggle = screen.getByTestId('edit-series-ai-image-switch');
+    expect(toggle).toBeChecked();
+    await user.click(toggle);
+    expect(onAiImageLevelChange).toHaveBeenLastCalledWith('Off');
+  });
+
+  it('shows the legacy SuggestOnly notice and disables when admin turned AI images off', () => {
+    render(
+      modal(
+        editProps({
+          series: { ...series, aiImageDisabledByAdmin: true },
+          aiImageLevel: 'SuggestOnly',
+          onAiImageLevelChange: vi.fn(),
+        }),
+      ),
+    );
+
+    expect(screen.getByTestId('edit-series-ai-legacy-suggest')).toBeInTheDocument();
+    expect(screen.getByTestId('edit-series-ai-image-switch')).toBeDisabled();
+  });
+
+  it('shows updated switch hint mentioning Artist page drawing and Editor approval', () => {
+    render(
+      modal(
+        editProps({
+          aiImageLevel: 'DraftPerStep',
+          onAiImageLevelChange: vi.fn(),
+        }),
+      ),
+    );
+
+    const toggle = screen.getByTestId('edit-series-ai-image-switch');
+    expect(toggle).toHaveAccessibleDescription(
+      /Artist được giao ô dùng AI vẽ trang ở bước Pencil, Ink, Color/,
+    );
+    expect(toggle).toHaveAccessibleDescription(/Editor duyệt/);
+  });
+});
+
+describe('EditSeriesModal aiTriesPerPageStage (TASK-456.18)', () => {
+  beforeEach(() => {
+    localStorage.setItem('panelforge_lang', 'vi');
+  });
+
+  it('shows the tries field with aria-describedby hint when Producer enables AI image switch', async () => {
+    const user = userEvent.setup();
+    const onAiTriesPerPageStageChange = vi.fn();
+    render(
+      modal(
+        editProps({
+          aiImageLevel: 'DraftPerStep',
+          onAiImageLevelChange: vi.fn(),
+          aiTriesPerPageStage: '8',
+          onAiTriesPerPageStageChange,
+        }),
+      ),
+    );
+
+    const input = screen.getByTestId('edit-series-ai-tries') as HTMLInputElement;
+    expect(input).toHaveValue(8);
+    expect(input).toHaveAttribute('min', '1');
+    expect(input).toHaveAttribute('max', '50');
+    expect(input).toHaveAccessibleDescription(/Mỗi lần AI tạo ra ảnh tính 1 lượt/);
+
+    await user.clear(input);
+    expect(onAiTriesPerPageStageChange).toHaveBeenLastCalledWith('');
+  });
+
+  it('hides the tries field when handler is missing (non-Producer) or AI image switch is off', () => {
+    const { rerender } = render(
+      modal(
+        editProps({
+          aiImageLevel: 'DraftPerStep',
+          onAiImageLevelChange: vi.fn(),
+          aiTriesPerPageStage: '5',
+          onAiTriesPerPageStageChange: undefined,
+        }),
+      ),
+    );
+    expect(screen.queryByTestId('edit-series-ai-tries')).not.toBeInTheDocument();
+
+    rerender(
+      modal(
+        editProps({
+          aiImageLevel: 'Off',
+          onAiImageLevelChange: vi.fn(),
+          aiTriesPerPageStage: '5',
+          onAiTriesPerPageStageChange: vi.fn(),
+        }),
+      ),
+    );
+    expect(screen.queryByTestId('edit-series-ai-tries')).not.toBeInTheDocument();
+  });
+
+  it.each(['0', '51', '2.5', ''])(
+    'shows inline error and blocks submit when aiTriesPerPageStage is %s',
+    (invalidValue) => {
+      const onSubmit = vi.fn((e: React.FormEvent) => e.preventDefault());
+      render(
+        modal(
+          editProps({
+            onSubmit,
+            aiImageLevel: 'DraftPerStep',
+            onAiImageLevelChange: vi.fn(),
+            aiTriesPerPageStage: invalidValue,
+            onAiTriesPerPageStageChange: vi.fn(),
+          }),
+        ),
+      );
+
+      expect(screen.getByTestId('edit-series-ai-tries')).toHaveAttribute('aria-invalid', 'true');
+      expect(screen.getByTestId('edit-series-ai-tries-error')).toHaveTextContent(
+        'Nhập số nguyên từ 1 đến 50.',
+      );
+      expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).toBeDisabled();
+
+      const form = document.getElementById('edit-series-form') as HTMLFormElement;
+      fireEvent.submit(form);
+      expect(onSubmit).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(['1', '50'])('allows valid boundary aiTriesPerPageStage %s', (validValue) => {
+    expect(parseAiTriesPerPageStage(validValue)).toBe(Number(validValue));
+    const onSubmit = vi.fn((e: React.FormEvent) => e.preventDefault());
+    render(
+      modal(
+        editProps({
+          onSubmit,
+          aiImageLevel: 'DraftPerStep',
+          onAiImageLevelChange: vi.fn(),
+          aiTriesPerPageStage: validValue,
+          onAiTriesPerPageStageChange: vi.fn(),
+        }),
+      ),
+    );
+
+    expect(screen.queryByTestId('edit-series-ai-tries-error')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Lưu thay đổi' })).not.toBeDisabled();
+    const form = document.getElementById('edit-series-form') as HTMLFormElement;
+    fireEvent.submit(form);
+    expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 });

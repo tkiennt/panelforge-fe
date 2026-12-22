@@ -127,7 +127,9 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
 
     // Kiểm tra xem văn bản đã có cấu trúc Trang/Panel rõ ràng chưa
     const hasExplicitMarkers =
-      /^(?:[!#\u{1F4C4}]?\s*(?:Trang|Page)\s*\d+|(?:[-"”]\s*)?(?:Panel|Khung)\s*[\d.]+)/imu.test(trimmed);
+      /^(?:[!#\u{1F4C4}]?\s*(?:Trang|Page)\s*\d+|(?:[-"”]\s*)?(?:Panel|Khung)\s*[\d.]+)/imu.test(
+        trimmed,
+      );
 
     let bibleCtx = seriesBibleContext;
     if (!bibleCtx && characters && characters.length > 0) {
@@ -300,9 +302,7 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
               onBlur={() => setConfirmReplace(false)}
               title={t('scriptImport.replaceTitle')}
               className={`min-w-32 ${
-                confirmReplace
-                  ? 'border-rose-600 bg-rose-600 text-white hover:bg-rose-700'
-                  : ''
+                confirmReplace ? 'border-rose-600 bg-rose-600 text-white hover:bg-rose-700' : ''
               }`}
               leadingIcon={<Replace aria-hidden='true' />}
             >
@@ -526,7 +526,7 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
               <div className='min-h-[20rem] flex-1 overflow-y-auto rounded-lg border border-studio-line-soft bg-studio-paper-pure p-3.5 [scrollbar-gutter:stable]'>
                 {parsedResult.blocks.length === 0 ? (
                   <div className='flex h-full flex-col items-center justify-center gap-2 px-6 text-center text-studio-ink-subtle'>
-                    <span className='grid size-10 place-items-center rounded-lg bg-studio-hover text-studio-ink-faint'>
+                    <span className='grid size-10 place-items-center rounded-lg bg-studio-hover text-studio-ink-subtle'>
                       <FileText className='size-5' aria-hidden='true' />
                     </span>
                     <p className='text-sm font-semibold text-studio-ink-muted'>
