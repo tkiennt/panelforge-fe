@@ -19,19 +19,35 @@ describe('CreatePersonalSeriesModal', () => {
   beforeEach(() => localStorage.setItem('panelforge_lang', 'vi'));
   afterEach(() => vi.restoreAllMocks());
 
-  it('asks only for the name, focuses it and sends nothing else on Enter', async () => {
+  it('asks for a name and an optional synopsis, and sends null when it is left empty', async () => {
     const created = { id: 's1', title: 'Naruto' } as SeriesDto;
     const create = vi.spyOn(seriesService, 'createSeries').mockResolvedValue(created);
     const { name, onCreated, user } = setup();
 
-    expect(screen.getAllByRole('textbox')).toEqual([name]);
+    expect(screen.getAllByRole('textbox')).toEqual([
+      name,
+      screen.getByLabelText('Tóm tắt (không bắt buộc)'),
+    ]);
     expect(screen.queryByRole('radio')).not.toBeInTheDocument();
     expect(screen.queryByRole('combobox')).not.toBeInTheDocument();
     expect(name).toHaveFocus();
 
     await user.type(name, '  Naruto {Enter}');
-    expect(create).toHaveBeenCalledWith('ws-1', { title: 'Naruto' });
+    expect(create).toHaveBeenCalledWith('ws-1', { title: 'Naruto', synopsis: null });
     expect(onCreated).toHaveBeenCalledWith(created);
+  });
+
+  it.each([
+    ['   ', null],
+    [' Cậu bé làng Lá ', 'Cậu bé làng Lá'],
+  ])('sends synopsis %j as %j', async (typed, sent) => {
+    const create = vi.spyOn(seriesService, 'createSeries').mockResolvedValue({} as SeriesDto);
+    const { name, user } = setup();
+
+    await user.type(name, 'Naruto');
+    await user.type(screen.getByLabelText(/Tóm tắt/), typed);
+    await user.click(screen.getByRole('button', { name: 'Tạo series' }));
+    expect(create).toHaveBeenCalledWith('ws-1', { title: 'Naruto', synopsis: sent });
   });
 
   it('shows a blank name and a server failure on the field and keeps the typed name', async () => {

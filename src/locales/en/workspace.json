@@ -2654,6 +2654,7 @@
       "name": "Series name",
       "namePlaceholder": "e.g. Moonlight Street",
       "nameRequired": "Enter a series name.",
+      "synopsis": "Synopsis (optional)",
       "created": "Series created"
     },
     "seriesTitle": "My series",

@@ -2654,6 +2654,7 @@
       "name": "Tên series",
       "namePlaceholder": "vd: Ánh trăng cuối phố",
       "nameRequired": "Nhập tên series.",
+      "synopsis": "Tóm tắt (không bắt buộc)",
       "created": "Đã tạo series"
     },
     "seriesTitle": "Series của tôi",

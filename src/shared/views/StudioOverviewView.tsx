@@ -549,7 +549,7 @@ export const StudioOverviewView: React.FC = () => {
     try {
       const updated = await seriesService.updateSeries(editingSeries.id, {
         title: editSeriesTitle.trim(),
-        synopsis: editSeriesSynopsis.trim() === '' ? '' : editSeriesSynopsis.trim(),
+        synopsis: editSeriesSynopsis.trim() || null,
         storyArc: editSeriesStoryArc.trim() === '' ? '' : editSeriesStoryArc.trim(),
         genre: editSeriesGenre || undefined,
         format: editSeriesFormat || undefined,
