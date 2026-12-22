@@ -383,3 +383,8 @@
   --studio-sb-paper-accent: #fdba74;
   --studio-sb-paper-popover: #2a2520;
 }
+
+/* Admin đặt rounded-xl trực tiếp lên Button; ở v3 mọi nút cùng dạng viên thuốc. */
+:root[data-kit='v3'] .pf-admin .rounded-xl[data-variant]:is(button, a) {
+  border-radius: 9999px;
+}

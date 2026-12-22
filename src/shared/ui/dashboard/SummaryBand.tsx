@@ -48,26 +48,26 @@ export interface SummaryBandProps extends Omit<
 }
 
 const ICON_TONE: Record<SummaryBandTone, string> = {
-  default: 'bg-orange-400/15 text-orange-300',
-  warning: 'bg-amber-400/20 text-amber-300',
-  danger: 'bg-red-500/20 text-red-300',
-  info: 'bg-blue-400/20 text-blue-300',
-  success: 'bg-emerald-400/20 text-emerald-300',
-  brand: 'bg-orange-400/15 text-orange-300',
+  default: 'bg-orange-400/15 text-orange-300 v3:bg-studio-hover v3:text-studio-ink-muted',
+  warning: 'bg-amber-400/20 text-amber-300 v3:bg-studio-warning-soft v3:text-studio-warning',
+  danger: 'bg-red-500/20 text-red-300 v3:bg-studio-danger-soft v3:text-studio-danger',
+  info: 'bg-blue-400/20 text-blue-300 v3:bg-studio-info/10 v3:text-studio-info',
+  success: 'bg-emerald-400/20 text-emerald-300 v3:bg-studio-mint-soft v3:text-studio-success',
+  brand: 'bg-orange-400/15 text-orange-300 v3:bg-studio-accent-soft v3:text-studio-accent-text',
 };
 
 const TINT_CELL: Record<SummaryBandTone, string> = {
   default:
-    'border-studio-line-soft bg-studio-paper-pure hover:border-studio-line-strong dark:bg-stone-900',
+    'border-studio-line-soft bg-studio-paper-pure hover:border-studio-line-strong dark:bg-stone-900 v3:border-studio-line v3:bg-studio-paper-pure',
   warning:
-    'border-amber-200/80 bg-amber-50 hover:border-amber-300 dark:border-amber-900/50 dark:bg-amber-950/30',
+    'border-amber-200/80 bg-amber-50 hover:border-amber-300 dark:border-amber-900/50 dark:bg-amber-950/30 v3:border-studio-warning-line v3:bg-studio-warning-soft',
   danger:
-    'border-rose-200/80 bg-rose-50 hover:border-rose-300 dark:border-rose-900/50 dark:bg-rose-950/30',
-  info: 'border-blue-200/80 bg-blue-50 hover:border-blue-300 dark:border-blue-900/50 dark:bg-blue-950/30',
+    'border-rose-200/80 bg-rose-50 hover:border-rose-300 dark:border-rose-900/50 dark:bg-rose-950/30 v3:border-studio-danger/30 v3:bg-studio-danger-soft',
+  info: 'border-blue-200/80 bg-blue-50 hover:border-blue-300 dark:border-blue-900/50 dark:bg-blue-950/30 v3:border-studio-info/30 v3:bg-studio-info/10',
   success:
-    'border-emerald-200/80 bg-emerald-50 hover:border-emerald-300 dark:border-emerald-900/50 dark:bg-emerald-950/30',
+    'border-emerald-200/80 bg-emerald-50 hover:border-emerald-300 dark:border-emerald-900/50 dark:bg-emerald-950/30 v3:border-studio-success/30 v3:bg-studio-mint-soft',
   brand:
-    'border-orange-200/80 bg-orange-50 hover:border-orange-300 dark:border-orange-900/50 dark:bg-orange-950/30',
+    'border-orange-200/80 bg-orange-50 hover:border-orange-300 dark:border-orange-900/50 dark:bg-orange-950/30 v3:border-studio-accent-border v3:bg-studio-accent-soft',
 };
 
 const METER_FILL: Record<SummaryBandTone, string> = {
@@ -124,7 +124,7 @@ export const SummaryBand: React.FC<SummaryBandProps> = ({
       data-variant={variant}
       className={cn(
         !tinted &&
-          'overflow-hidden rounded-2xl bg-[var(--studio-surface-ink)] text-[var(--studio-surface-ink-text)] shadow-[0_2px_8px_rgba(0,0,0,0.08)]',
+          'overflow-hidden rounded-2xl bg-[var(--studio-surface-ink)] text-[var(--studio-surface-ink-text)] shadow-[0_2px_8px_rgba(0,0,0,0.08)] v3:border v3:border-studio-line-card v3:shadow-none v3:[--studio-surface-ink-line:var(--studio-line)] v3:[--studio-surface-ink-muted:var(--studio-ink-muted)] v3:[--studio-surface-ink-selected:var(--studio-accent-soft)] v3:[--studio-surface-ink-text:var(--studio-ink)] v3:[--studio-surface-ink:var(--studio-paper-pure)]',
         anchor && 'shadow-soft-sm',
         className,
       )}
@@ -134,7 +134,7 @@ export const SummaryBand: React.FC<SummaryBandProps> = ({
         <div className='px-6 pt-5 pb-1'>
           <h2
             className={cn(
-              'text-sm font-semibold text-[#f5ebe0]',
+              'text-sm font-semibold text-[#f5ebe0] v3:text-studio-ink',
               anchor && 'pf-admin-summary-title',
             )}
           >
@@ -211,7 +211,7 @@ export const SummaryBand: React.FC<SummaryBandProps> = ({
                     aria-valuenow={item.meter.value}
                     className={cn(
                       'mt-2 block h-1.5 w-full overflow-hidden rounded-full',
-                      tinted ? 'bg-white/80 dark:bg-stone-800' : 'bg-white/10',
+                      tinted ? 'bg-white/80 dark:bg-stone-800' : 'bg-white/10 v3:bg-studio-track',
                     )}
                   >
                     <span
@@ -254,7 +254,7 @@ export const SummaryBand: React.FC<SummaryBandProps> = ({
                   'transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2',
                   tinted
                     ? 'focus-visible:outline-[var(--studio-focus-ring)]'
-                    : 'hover:bg-white/5 focus-visible:outline-orange-300',
+                    : 'hover:bg-white/5 v3:hover:bg-studio-hover focus-visible:outline-orange-300',
                 )}
               >
                 {body}
@@ -270,7 +270,7 @@ export const SummaryBand: React.FC<SummaryBandProps> = ({
               data-testid={item.testId}
               className={cn(
                 cellClass,
-                'relative transition-colors hover:bg-white/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-orange-300',
+                'relative transition-colors hover:bg-white/5 v3:hover:bg-studio-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-orange-300',
                 isSelected &&
                   'bg-[var(--studio-surface-ink-selected)] after:absolute after:inset-x-5 after:bottom-0 after:h-0.5 after:bg-orange-400',
               )}

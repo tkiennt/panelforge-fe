@@ -922,7 +922,7 @@ export function AppShell({
                   className='focus-ring flex min-w-0 items-center gap-2 rounded-lg cursor-pointer'
                   aria-label={t('workspace.studioHub.brand')}
                 >
-                  <BrandMark size={26} className='shrink-0' />
+                  <BrandMark size={26} tone='current' className='shrink-0 text-studio-ink' />
                   <span className='font-serif text-lg font-medium tracking-tight text-studio-ink'>
                     {t('workspace.studioHub.brand')}
                   </span>
@@ -949,7 +949,7 @@ export function AppShell({
               </nav>
             ) : isAdminPortal ? (
               <div className='flex items-center gap-3' data-testid='admin-portal-header'>
-                <BrandMark size={28} className='shrink-0' />
+                <BrandMark size={28} tone='current' className='shrink-0 text-studio-ink' />
                 <div className='flex items-center gap-2'>
                   <span className='text-studio-ink font-serif font-bold text-sm'>
                     {t('navigation.header.adminPortal')}

@@ -4,9 +4,9 @@ import { adminService, type StorageUsageDto } from '@/services/admin.service';
 import { quotaService } from '@/services/quota.service';
 import { ConfirmDialog, EmptyState, Pagination, useClientPagination } from '@/shared/ui';
 import { DashboardErrorState } from '@/shared/ui/dashboard';
-import {
-  SummaryBand, Button, Card, PageHeader, ToastPortal } from '@/shared/ui';
+import { SummaryBand, Button, Card, PageHeader, ToastPortal } from '@/shared/ui';
 import { adminTable, useAdminToast } from './components/adminUiStyles';
+import { resolveLocale } from '@/lib/format';
 import { useTranslation } from '@/lib/i18n';
 
 function formatBytes(bytes: number): string {
@@ -78,7 +78,7 @@ export const AdminStorageUsageView: React.FC = () => {
 
   const measuredLabel = data?.measuredAtUtc
     ? t('admin.storageUsage.measuredAt', {
-        date: new Date(data.measuredAtUtc).toLocaleString('vi-VN'),
+        date: new Date(data.measuredAtUtc).toLocaleString(resolveLocale()),
       })
     : t('admin.storageUsage.notMeasured');
   const {
@@ -92,12 +92,15 @@ export const AdminStorageUsageView: React.FC = () => {
   return (
     <div className='space-y-6'>
       <ToastPortal className='pf-admin' toast={toast} onClose={clearToast} />
-      <PageHeader accentRule={false}
+      <PageHeader
+        accentRule={false}
         title={t('admin.storageUsage.title')}
         actions={
           <div className='flex items-center gap-2'>
             {(data?.orphanBytes ?? 0) > 0 && (
-              <Button radius='xl' density='comfortable'
+              <Button
+                radius='xl'
+                density='comfortable'
                 variant='danger'
                 size='sm'
                 onClick={() => setConfirmOrphanOpen(true)}
@@ -107,7 +110,9 @@ export const AdminStorageUsageView: React.FC = () => {
                 {t('admin.storageUsage.actions.deleteOrphans')}
               </Button>
             )}
-            <Button radius='xl' density='comfortable'
+            <Button
+              radius='xl'
+              density='comfortable'
               variant='primary'
               size='sm'
               onClick={handleRefresh}
@@ -137,7 +142,7 @@ export const AdminStorageUsageView: React.FC = () => {
                 },
                 {
                   label: t('admin.storageUsage.metrics.objectCount'),
-                  value: data.objectCount.toLocaleString('vi-VN'),
+                  value: data.objectCount.toLocaleString(resolveLocale()),
                   icon: <Files className='size-5' />,
                 },
                 {
@@ -156,7 +161,7 @@ export const AdminStorageUsageView: React.FC = () => {
           )}
 
           {data?.lastError && (
-            <div className='rounded-xl border border-red-200 bg-red-50/70 px-4 py-2.5 text-xs text-red-700'>
+            <div className='rounded-xl border border-studio-danger/40 bg-studio-danger-soft px-4 py-2.5 text-xs text-studio-danger'>
               {t('admin.storageUsage.lastError', { error: data.lastError })}
             </div>
           )}

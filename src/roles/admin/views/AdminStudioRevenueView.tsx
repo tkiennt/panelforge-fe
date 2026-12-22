@@ -13,16 +13,19 @@ import { StatBarChart } from '@/shared/ui/charts/StatBarChart';
 import { DashboardErrorState } from '@/shared/ui/dashboard';
 import { SummaryBand, Button, Card, PageHeader, ToastPortal } from '@/shared/ui';
 import { adminFieldClass, adminTable, useAdminToast } from './components/adminUiStyles';
+import { resolveLocale } from '@/lib/format';
 import { useTranslation } from '@/lib/i18n';
 
 function formatVnd(n: number): string {
-  return `${n.toLocaleString('vi-VN')} ₫`;
+  return `${n.toLocaleString(resolveLocale())} ₫`;
 }
 
 const TOP_STUDIOS = 10;
 
 const compactVnd = (n: number) =>
-  new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
+  new Intl.NumberFormat(resolveLocale(), { notation: 'compact', maximumFractionDigits: 1 }).format(
+    n,
+  );
 
 function defaultMonth(): string {
   const d = new Date();
@@ -271,12 +274,12 @@ export const AdminStudioRevenueView: React.FC = () => {
                 },
                 {
                   label: t('admin.studioRevenue.metrics.totalUnlocks'),
-                  value: data.totalUnlocks.toLocaleString('vi-VN'),
+                  value: data.totalUnlocks.toLocaleString(resolveLocale()),
                   icon: <BookOpen className='size-5' />,
                 },
                 {
                   label: t('admin.studioRevenue.metrics.studiosWithRevenue'),
-                  value: data.studios.length.toLocaleString('vi-VN'),
+                  value: data.studios.length.toLocaleString(resolveLocale()),
                   icon: <Layers className='size-5' />,
                 },
               ]}
@@ -327,7 +330,7 @@ export const AdminStudioRevenueView: React.FC = () => {
                           className={cn(
                             adminTable.tr,
                             'cursor-pointer',
-                            r.workspaceId === selectedId && 'bg-orange-50',
+                            r.workspaceId === selectedId && 'bg-studio-accent-soft',
                           )}
                           onClick={() =>
                             setSelectedId(r.workspaceId === selectedId ? null : r.workspaceId)
@@ -353,7 +356,7 @@ export const AdminStudioRevenueView: React.FC = () => {
                             </div>
                           </td>
                           <td className={`${adminTable.td} tabular-nums`}>
-                            {r.unlockCount.toLocaleString('vi-VN')}
+                            {r.unlockCount.toLocaleString(resolveLocale())}
                           </td>
                           <td className={adminTable.td}>
                             <div className='flex items-center gap-3 min-w-[180px]'>

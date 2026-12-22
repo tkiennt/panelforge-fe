@@ -4,11 +4,7 @@ import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 import { Badge, BulletBar } from '@/shared/ui';
 import { formatAmount, useLocale } from './resourceFormat';
-import {
-  QuotaResourceType,
-  ResourceHealth,
-  UsageMeter,
-} from '@/services/quota.service';
+import { QuotaResourceType, ResourceHealth, UsageMeter } from '@/services/quota.service';
 
 /** Usage bar: used / limit, % and threshold color. Includes % and label (not color-only). */
 export const UsageBar: React.FC<{
@@ -39,7 +35,7 @@ export const UsageBar: React.FC<{
           <span
             className={cn(
               'shrink-0 font-medium',
-              pct >= 100 ? 'text-red-700' : 'text-studio-ink-subtle',
+              pct >= 100 ? 'text-studio-danger' : 'text-studio-ink-subtle',
             )}
           >
             {pct.toLocaleString(locale, { maximumFractionDigits: 1 })}%
@@ -54,10 +50,10 @@ export const UsageBar: React.FC<{
               value: Math.min(pct, 100),
               className:
                 tone === 'danger'
-                  ? 'bg-rose-500'
+                  ? 'bg-studio-danger'
                   : tone === 'warning'
-                    ? 'bg-amber-500'
-                    : 'bg-emerald-500',
+                    ? 'bg-studio-warning'
+                    : 'bg-studio-success',
             },
           ]}
           target={warningPercent}

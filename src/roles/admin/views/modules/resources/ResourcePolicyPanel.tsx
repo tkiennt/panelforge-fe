@@ -59,7 +59,7 @@ export const ResourcePolicyPanel: React.FC<{ onSaved: (message: string) => void 
       <Card radius='2xl'>
         <div
           role='alert'
-          className='flex flex-wrap items-center justify-between gap-3 text-sm text-red-800'
+          className='flex flex-wrap items-center justify-between gap-3 text-sm text-studio-danger'
         >
           {loadError}
           <Button radius='xl' density='comfortable' size='sm' onClick={load}>
@@ -128,17 +128,16 @@ export const ResourcePolicyPanel: React.FC<{ onSaved: (message: string) => void 
   };
 
   return (
-    <Card radius='2xl'
-      title={t('admin.resources.policy.title')}
-    >
+    <Card radius='2xl' title={t('admin.resources.policy.title')}>
       {policy.isFromSettings && (
-        <p className='mb-4 p-3 rounded-xl border border-blue-200 bg-blue-50 text-sm text-blue-900'>
+        <p className='mb-4 p-3 rounded-xl border border-studio-info/30 bg-studio-info/10 text-sm text-studio-info'>
           {t('admin.resources.policy.notConfigured')}
         </p>
       )}
       <form noValidate onSubmit={submit} className='space-y-4 max-w-3xl'>
         <div className='grid grid-cols-1 sm:grid-cols-2 gap-4'>
-          <Field labelSize='sm'
+          <Field
+            labelSize='sm'
             label={t('admin.resources.policy.storage')}
             htmlFor='pol-storage'
             required
@@ -156,7 +155,8 @@ export const ResourcePolicyPanel: React.FC<{ onSaved: (message: string) => void 
               className={cn(adminFieldClass, 'tabular-nums')}
             />
           </Field>
-          <Field labelSize='sm'
+          <Field
+            labelSize='sm'
             label={t('admin.resources.policy.warn')}
             htmlFor='pol-warn'
             required
@@ -174,7 +174,8 @@ export const ResourcePolicyPanel: React.FC<{ onSaved: (message: string) => void 
               className={cn(adminFieldClass, 'tabular-nums')}
             />
           </Field>
-          <Field labelSize='sm'
+          <Field
+            labelSize='sm'
             label={t('admin.resources.policy.tokens')}
             htmlFor='pol-tokens'
             required
@@ -192,7 +193,8 @@ export const ResourcePolicyPanel: React.FC<{ onSaved: (message: string) => void 
             />
           </Field>
           {AI_IMAGE_UI_ENABLED && (
-            <Field labelSize='sm'
+            <Field
+              labelSize='sm'
               label={t('admin.resources.policy.images')}
               htmlFor='pol-images'
               required
@@ -209,7 +211,8 @@ export const ResourcePolicyPanel: React.FC<{ onSaved: (message: string) => void 
               />
             </Field>
           )}
-          <Field labelSize='sm'
+          <Field
+            labelSize='sm'
             label={t('admin.resources.policy.requests')}
             htmlFor='pol-requests'
             required
@@ -225,7 +228,8 @@ export const ResourcePolicyPanel: React.FC<{ onSaved: (message: string) => void 
               className={cn(adminFieldClass, 'tabular-nums')}
             />
           </Field>
-          <Field labelSize='sm'
+          <Field
+            labelSize='sm'
             label={t('admin.resources.policy.perMinute')}
             htmlFor='pol-per-minute'
             required
@@ -246,17 +250,29 @@ export const ResourcePolicyPanel: React.FC<{ onSaved: (message: string) => void 
         {serverError && (
           <p
             role='alert'
-            className='p-3 rounded-xl border border-red-200 bg-red-50 text-sm text-red-800'
+            className='p-3 rounded-xl border border-studio-danger/40 bg-studio-danger-soft text-sm text-studio-danger'
           >
             {serverError}
           </p>
         )}
         <div className='flex flex-wrap items-center gap-3'>
-          <Button radius='xl' density='comfortable' type='submit' variant='primary' loading={saving} disabled={!dirty}>
+          <Button
+            radius='xl'
+            density='comfortable'
+            type='submit'
+            variant='primary'
+            loading={saving}
+            disabled={!dirty}
+          >
             {t('admin.resources.save')}
           </Button>
           {dirty && (
-            <Button radius='xl' density='comfortable' onClick={() => setForm(toForm(policy))} disabled={saving}>
+            <Button
+              radius='xl'
+              density='comfortable'
+              onClick={() => setForm(toForm(policy))}
+              disabled={saving}
+            >
               {t('admin.resources.policy.discard')}
             </Button>
           )}

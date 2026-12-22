@@ -1,12 +1,24 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { AlertCircle, ChevronRight, Download, RefreshCw, Search } from 'lucide-react';
 import {
-  adminService, AuditLogDto, AuditLogFilterParams, downloadBlob, } from '@/services/admin.service';
+  adminService,
+  AuditLogDto,
+  AuditLogFilterParams,
+  downloadBlob,
+} from '@/services/admin.service';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 import { formatActionLabel, formatEntityLabel, getActionTone } from '@/shared/utils/auditLogUtils';
 import {
-  Badge, Button, Modal, PageHeader, Pagination, TableStateRow, ToastPortal, SurfaceTone } from '@/shared/ui';
+  Badge,
+  Button,
+  Modal,
+  PageHeader,
+  Pagination,
+  TableStateRow,
+  ToastPortal,
+  SurfaceTone,
+} from '@/shared/ui';
 import { adminFieldClass, adminTable, useAdminToast } from './components/adminUiStyles';
 
 const ENTITY_OPTIONS = [
@@ -221,18 +233,23 @@ export const AdminAuditLogView: React.FC<{ initialUserEmail?: string }> = ({
     <>
       <ToastPortal className='pf-admin' toast={toast} onClose={clearToast} />
 
-      <PageHeader accentRule={false}
+      <PageHeader
+        accentRule={false}
         title={t('admin.auditLog.title')}
         actions={
           <>
-            <Button radius='xl' density='comfortable'
+            <Button
+              radius='xl'
+              density='comfortable'
               onClick={fetchLogs}
               loading={loading}
               leadingIcon={<RefreshCw className='w-4 h-4' />}
             >
               {t('admin.auditLog.refresh')}
             </Button>
-            <Button radius='xl' density='comfortable'
+            <Button
+              radius='xl'
+              density='comfortable'
               onClick={handleExportCsv}
               loading={exporting}
               disabled={loading}
@@ -248,7 +265,7 @@ export const AdminAuditLogView: React.FC<{ initialUserEmail?: string }> = ({
       <div className='bg-studio-paper-card border border-studio-line rounded-2xl overflow-hidden'>
         <form
           onSubmit={handleApplyFilter}
-          className='border-b border-studio-line bg-studio-paper-warm/60 px-4 py-3 space-y-2.5'
+          className='border-b border-studio-line bg-studio-hover px-4 py-3 space-y-2.5'
           aria-label={t('admin.auditLog.filterAriaLabel')}
         >
           <div className='flex flex-wrap items-center gap-2'>
@@ -323,7 +340,7 @@ export const AdminAuditLogView: React.FC<{ initialUserEmail?: string }> = ({
                 onChange={(e) => setToDate(e.target.value)}
                 aria-invalid={!!dateError}
                 aria-describedby={dateError ? 'audit-date-error' : undefined}
-                className={cn(fieldSm, 'min-w-0', dateError && 'border-red-400')}
+                className={cn(fieldSm, 'min-w-0', dateError && 'border-studio-danger/40')}
               />
             </div>
             <label htmlFor='audit-entity-id' className='sr-only'>
@@ -339,7 +356,7 @@ export const AdminAuditLogView: React.FC<{ initialUserEmail?: string }> = ({
             />
           </div>
           {dateError && (
-            <p id='audit-date-error' role='alert' className='text-xs text-red-700'>
+            <p id='audit-date-error' role='alert' className='text-xs text-studio-danger'>
               {dateError}
             </p>
           )}
@@ -357,7 +374,7 @@ export const AdminAuditLogView: React.FC<{ initialUserEmail?: string }> = ({
                   setPage(1);
                   setHideSystemLogs(e.target.checked);
                 }}
-                className='w-4 h-4 rounded border-studio-line text-amber-600 focus:ring-amber-500'
+                className='w-4 h-4 rounded border-studio-line text-studio-warning focus:ring-studio-warning'
               />
               <span>{t('admin.auditLog.fields.hideSystem')}</span>
             </label>
@@ -366,7 +383,13 @@ export const AdminAuditLogView: React.FC<{ initialUserEmail?: string }> = ({
             </span>
             <div className='ml-auto flex items-center gap-2'>
               {isFiltered && (
-                <Button radius='xl' density='comfortable' size='sm' variant='ghost' onClick={handleResetFilter}>
+                <Button
+                  radius='xl'
+                  density='comfortable'
+                  size='sm'
+                  variant='ghost'
+                  onClick={handleResetFilter}
+                >
                   {t('admin.auditLog.fields.resetFilter')}
                 </Button>
               )}
@@ -393,13 +416,15 @@ export const AdminAuditLogView: React.FC<{ initialUserEmail?: string }> = ({
             </thead>
             <tbody className={adminTable.tbody}>
               {loading ? (
-                <TableStateRow emptyTestId='admin-table-empty'
+                <TableStateRow
+                  emptyTestId='admin-table-empty'
                   colSpan={COLS}
                   kind='loading'
                   message={t('admin.auditLog.table.loading')}
                 />
               ) : loadError ? (
-                <TableStateRow emptyTestId='admin-table-empty'
+                <TableStateRow
+                  emptyTestId='admin-table-empty'
                   colSpan={COLS}
                   kind='error'
                   message={t('admin.auditLog.table.loadError')}
@@ -411,18 +436,25 @@ export const AdminAuditLogView: React.FC<{ initialUserEmail?: string }> = ({
                 />
               ) : displayedLogs.length === 0 ? (
                 isFiltered ? (
-                  <TableStateRow emptyTestId='admin-table-empty'
+                  <TableStateRow
+                    emptyTestId='admin-table-empty'
                     colSpan={COLS}
                     kind='no-results'
                     message={t('admin.auditLog.table.noResults')}
                     action={
-                      <Button radius='xl' density='comfortable' size='sm' onClick={handleResetFilter}>
+                      <Button
+                        radius='xl'
+                        density='comfortable'
+                        size='sm'
+                        onClick={handleResetFilter}
+                      >
                         {t('admin.auditLog.fields.resetFilter')}
                       </Button>
                     }
                   />
                 ) : (
-                  <TableStateRow emptyTestId='admin-table-empty'
+                  <TableStateRow
+                    emptyTestId='admin-table-empty'
                     colSpan={COLS}
                     kind='empty'
                     message={t('admin.auditLog.table.empty')}
@@ -434,7 +466,7 @@ export const AdminAuditLogView: React.FC<{ initialUserEmail?: string }> = ({
                   return (
                     <React.Fragment key={item.id}>
                       {newDay && (
-                        <tr className='bg-studio-paper-warm/70'>
+                        <tr className='bg-studio-hover'>
                           <th
                             colSpan={COLS}
                             scope='colgroup'
@@ -465,7 +497,12 @@ export const AdminAuditLogView: React.FC<{ initialUserEmail?: string }> = ({
                           )}
                         </td>
                         <td className={adminTable.td}>
-                          <Badge radius='md' wrap tone={actionTone(item.action)} title={item.action}>
+                          <Badge
+                            radius='md'
+                            wrap
+                            tone={actionTone(item.action)}
+                            title={item.action}
+                          >
                             {formatActionLabel(item.action)}
                           </Badge>
                         </td>
@@ -538,7 +575,9 @@ export const AdminAuditLogView: React.FC<{ initialUserEmail?: string }> = ({
       </div>
 
       {inspectLog && (
-        <Modal isOpen={true} className='pf-admin bg-studio-paper-card border-studio-line text-studio-ink-muted'
+        <Modal
+          isOpen={true}
+          className='pf-admin bg-studio-paper-card border-studio-line text-studio-ink-muted'
           size='lg'
           title={t('admin.auditLog.detailModal.title')}
           description={`${formatActionLabel(inspectLog.action)} (${inspectLog.action}) · ${formatEntityLabel(inspectLog.entityName)}`}
@@ -574,7 +613,9 @@ export const AdminAuditLogView: React.FC<{ initialUserEmail?: string }> = ({
               </div>
             ))}
             <div className='sm:col-span-2'>
-              <dt className='text-studio-ink-subtle'>{t('admin.auditLog.detailModal.description')}</dt>
+              <dt className='text-studio-ink-subtle'>
+                {t('admin.auditLog.detailModal.description')}
+              </dt>
               <dd className='text-studio-ink-muted break-words whitespace-pre-wrap'>
                 {inspectLog.details || '—'}
               </dd>
@@ -585,7 +626,7 @@ export const AdminAuditLogView: React.FC<{ initialUserEmail?: string }> = ({
               {t('admin.auditLog.detailModal.changesData')}
             </div>
             {inspectLog.changesJson ? (
-              <pre className='p-4 bg-studio-paper-warm border border-studio-line text-studio-ink-muted font-mono text-xs rounded-xl overflow-auto max-h-[50vh] leading-relaxed'>
+              <pre className='p-4 bg-studio-hover border border-studio-line text-studio-ink-muted font-mono text-xs rounded-xl overflow-auto max-h-[50vh] leading-relaxed'>
                 {formatJson(inspectLog.changesJson)}
               </pre>
             ) : (

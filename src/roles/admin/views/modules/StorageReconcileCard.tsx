@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { ScanSearch, Trash2 } from 'lucide-react';
 import {
-  quotaService, type DeleteOrphanFilesResultDto, type StorageReconcileReportDto, } from '@/services/quota.service';
+  quotaService,
+  type DeleteOrphanFilesResultDto,
+  type StorageReconcileReportDto,
+} from '@/services/quota.service';
 import { formatBytes } from '@/shared/views/studio-overview/formatters';
 import { useTranslation } from '@/lib/i18n';
-import {
-  Badge, Button, Card, Modal, TableStateRow } from '@/shared/ui';
+import { Badge, Button, Card, Modal, TableStateRow } from '@/shared/ui';
 import { adminTable } from '../components/adminUiStyles';
 
 const COLS = 6;
@@ -69,12 +71,15 @@ export const StorageReconcileCard: React.FC<{ onApplied: () => void }> = ({ onAp
   const canApply = !!report && !report.applied && changedCount > 0;
 
   return (
-    <Card radius='2xl'
+    <Card
+      radius='2xl'
       title={t('admin.resources.reconcile.title')}
       bodyClassName='p-0'
       actions={
         <>
-          <Button radius='xl' density='comfortable'
+          <Button
+            radius='xl'
+            density='comfortable'
             onClick={() => run(false)}
             loading={running === 'scan'}
             disabled={running !== null}
@@ -83,7 +88,9 @@ export const StorageReconcileCard: React.FC<{ onApplied: () => void }> = ({ onAp
             {report ? t('admin.resources.reconcile.rescan') : t('admin.resources.reconcile.scan')}
           </Button>
           {canApply && (
-            <Button radius='xl' density='comfortable'
+            <Button
+              radius='xl'
+              density='comfortable'
               variant='primary'
               onClick={() => setConfirming(true)}
               disabled={running !== null}
@@ -92,7 +99,9 @@ export const StorageReconcileCard: React.FC<{ onApplied: () => void }> = ({ onAp
             </Button>
           )}
           {report && ownedOrphanFiles > 0 && (
-            <Button radius='xl' density='comfortable'
+            <Button
+              radius='xl'
+              density='comfortable'
               variant='danger'
               onClick={() => setConfirmingDelete(true)}
               disabled={running !== null}
@@ -106,7 +115,7 @@ export const StorageReconcileCard: React.FC<{ onApplied: () => void }> = ({ onAp
     >
       {error && (
         <p
-          className='m-5 p-3 rounded-xl border border-red-200 bg-red-50 text-sm text-red-800'
+          className='m-5 p-3 rounded-xl border border-studio-danger/40 bg-studio-danger-soft text-sm text-studio-danger'
           role='alert'
         >
           {error}
@@ -115,7 +124,7 @@ export const StorageReconcileCard: React.FC<{ onApplied: () => void }> = ({ onAp
 
       {deleteResult && (
         <p
-          className='m-5 p-3 rounded-xl border border-emerald-200 bg-emerald-50 text-sm text-emerald-900 tabular-nums'
+          className='m-5 p-3 rounded-xl border border-studio-success/40 bg-studio-mint-soft text-sm text-studio-success tabular-nums'
           role='status'
         >
           {t('admin.resources.reconcile.deleted', {
@@ -134,7 +143,9 @@ export const StorageReconcileCard: React.FC<{ onApplied: () => void }> = ({ onAp
       )}
 
       {!report ? (
-        <p className='px-5 py-4 text-sm text-studio-ink-subtle'>{t('admin.resources.reconcile.idle')}</p>
+        <p className='px-5 py-4 text-sm text-studio-ink-subtle'>
+          {t('admin.resources.reconcile.idle')}
+        </p>
       ) : (
         <>
           <div className='px-5 py-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-studio-ink-subtle border-b border-studio-line'>
@@ -146,7 +157,9 @@ export const StorageReconcileCard: React.FC<{ onApplied: () => void }> = ({ onAp
               })}
             </span>
             {report.applied && (
-              <Badge radius='md' wrap tone='success'>{t('admin.resources.reconcile.applied')}</Badge>
+              <Badge radius='md' wrap tone='success'>
+                {t('admin.resources.reconcile.applied')}
+              </Badge>
             )}
             {report.unattributedFiles > 0 && (
               <span className='tabular-nums'>
@@ -172,7 +185,8 @@ export const StorageReconcileCard: React.FC<{ onApplied: () => void }> = ({ onAp
               </thead>
               <tbody className={adminTable.tbody}>
                 {rows.length === 0 ? (
-                  <TableStateRow emptyTestId='admin-table-empty'
+                  <TableStateRow
+                    emptyTestId='admin-table-empty'
                     colSpan={COLS}
                     kind='empty'
                     message={t('admin.resources.reconcile.allMatch')}
@@ -181,9 +195,7 @@ export const StorageReconcileCard: React.FC<{ onApplied: () => void }> = ({ onAp
                   rows.map((w) => (
                     <tr key={w.workspaceId} className={adminTable.tr}>
                       <td className={adminTable.td}>
-                        <span className='font-semibold text-studio-ink break-words'>
-                          {w.name}
-                        </span>
+                        <span className='font-semibold text-studio-ink break-words'>{w.name}</span>
                       </td>
                       <td className={`${adminTable.td} tabular-nums`}>
                         {formatBytes(w.recordedBytes)}
@@ -192,7 +204,7 @@ export const StorageReconcileCard: React.FC<{ onApplied: () => void }> = ({ onAp
                         <span
                           className={
                             w.recordedBytes !== w.computedBytes
-                              ? 'font-semibold text-amber-800'
+                              ? 'font-semibold text-studio-warning'
                               : ''
                           }
                         >
@@ -209,7 +221,9 @@ export const StorageReconcileCard: React.FC<{ onApplied: () => void }> = ({ onAp
                       </td>
                       <td className={`${adminTable.td} tabular-nums`}>
                         {w.missingFiles > 0 ? (
-                          <Badge radius='md' wrap tone='danger'>{w.missingFiles}</Badge>
+                          <Badge radius='md' wrap tone='danger'>
+                            {w.missingFiles}
+                          </Badge>
                         ) : (
                           '—'
                         )}
@@ -252,16 +266,25 @@ export const StorageReconcileCard: React.FC<{ onApplied: () => void }> = ({ onAp
       )}
 
       {confirming && (
-        <Modal isOpen={true} className='pf-admin bg-studio-paper-card border-studio-line text-studio-ink-muted'
+        <Modal
+          isOpen={true}
+          className='pf-admin bg-studio-paper-card border-studio-line text-studio-ink-muted'
           title={t('admin.resources.reconcile.confirmTitle')}
           description={t('admin.resources.reconcile.confirmDescription', { count: changedCount })}
           onClose={() => running === null && setConfirming(false)}
           footer={
             <>
-              <Button radius='xl' density='comfortable' onClick={() => setConfirming(false)} disabled={running !== null}>
+              <Button
+                radius='xl'
+                density='comfortable'
+                onClick={() => setConfirming(false)}
+                disabled={running !== null}
+              >
                 {t('admin.resources.cancel')}
               </Button>
-              <Button radius='xl' density='comfortable'
+              <Button
+                radius='xl'
+                density='comfortable'
                 variant='primary'
                 onClick={() => run(true)}
                 loading={running === 'apply'}
@@ -271,11 +294,15 @@ export const StorageReconcileCard: React.FC<{ onApplied: () => void }> = ({ onAp
             </>
           }
         >
-          <p className='text-sm text-studio-ink-subtle'>{t('admin.resources.reconcile.confirmNote')}</p>
+          <p className='text-sm text-studio-ink-subtle'>
+            {t('admin.resources.reconcile.confirmNote')}
+          </p>
         </Modal>
       )}
       {confirmingDelete && (
-        <Modal isOpen={true} className='pf-admin bg-studio-paper-card border-studio-line text-studio-ink-muted'
+        <Modal
+          isOpen={true}
+          className='pf-admin bg-studio-paper-card border-studio-line text-studio-ink-muted'
           title={t('admin.resources.reconcile.deleteConfirmTitle')}
           description={t('admin.resources.reconcile.deleteConfirmDescription', {
             count: ownedOrphanFiles,
@@ -283,10 +310,17 @@ export const StorageReconcileCard: React.FC<{ onApplied: () => void }> = ({ onAp
           onClose={() => running === null && setConfirmingDelete(false)}
           footer={
             <>
-              <Button radius='xl' density='comfortable' onClick={() => setConfirmingDelete(false)} disabled={running !== null}>
+              <Button
+                radius='xl'
+                density='comfortable'
+                onClick={() => setConfirmingDelete(false)}
+                disabled={running !== null}
+              >
                 {t('admin.resources.cancel')}
               </Button>
-              <Button radius='xl' density='comfortable'
+              <Button
+                radius='xl'
+                density='comfortable'
                 variant='danger'
                 onClick={deleteOrphans}
                 loading={running === 'delete'}

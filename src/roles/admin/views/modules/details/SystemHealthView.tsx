@@ -1,13 +1,26 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
-  AlertTriangle, CheckCircle2, ChevronRight, Clock3, Cpu, Database, HardDrive, Mail, RefreshCw, XCircle, } from 'lucide-react';
+  AlertTriangle,
+  CheckCircle2,
+  ChevronRight,
+  Clock3,
+  Cpu,
+  Database,
+  HardDrive,
+  Mail,
+  RefreshCw,
+  XCircle,
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 import {
-  adminDetailService, DependencyKey, HealthStatus, SignalKey, } from '@/services/adminDetail.service';
-import {
-  Badge, Button, Card, PageHeader, TableStateRow } from '@/shared/ui';
+  adminDetailService,
+  DependencyKey,
+  HealthStatus,
+  SignalKey,
+} from '@/services/adminDetail.service';
+import { Badge, Button, Card, PageHeader, TableStateRow } from '@/shared/ui';
 import { useLocale } from '../resources/resourceFormat';
 import { formatDateTime } from './detailFormat';
 import '@/styles/modules/lucian/lucian-238.css';
@@ -47,18 +60,18 @@ export const SIGNAL_TARGET: Partial<Record<SignalKey, Record<string, string>>> =
 const STATUS_STYLE: Record<HealthStatus, { border: string; icon: string; text: string }> = {
   Healthy: {
     border: 'border-l-emerald-400',
-    icon: 'bg-emerald-50 text-emerald-700',
-    text: 'text-emerald-800',
+    icon: 'bg-studio-mint-soft text-studio-success',
+    text: 'text-studio-success',
   },
   Degraded: {
-    border: 'border-l-amber-400',
-    icon: 'bg-amber-50 text-amber-700',
-    text: 'text-amber-800',
+    border: 'border-l-studio-warning',
+    icon: 'bg-studio-warning-soft text-studio-warning',
+    text: 'text-studio-warning',
   },
   Down: {
-    border: 'border-l-rose-400',
-    icon: 'bg-rose-50 text-rose-700',
-    text: 'text-rose-800',
+    border: 'border-l-studio-danger',
+    icon: 'bg-studio-danger-soft text-studio-danger',
+    text: 'text-studio-danger',
   },
 };
 
@@ -66,7 +79,7 @@ const STATUS_STYLE: Record<HealthStatus, { border: string; icon: string; text: s
 const STATUS_ORDER: Record<HealthStatus, number> = { Down: 0, Degraded: 1, Healthy: 2 };
 
 // Ngưỡng màu cho thời gian phản hồi: dưới 300 ms nhanh, dưới 1 giây chấp nhận được, còn lại chậm.
-const latencyText = (ms: number) => (ms < 1000 ? 'text-studio-ink-subtle' : 'text-amber-700');
+const latencyText = (ms: number) => (ms < 1000 ? 'text-studio-ink-subtle' : 'text-studio-warning');
 
 export const HealthStatusBadge: React.FC<{ status: HealthStatus }> = ({ status }) => {
   const { t } = useTranslation();
@@ -96,10 +109,13 @@ export const SystemHealthView: React.FC<{
 
   return (
     <div className='space-y-6'>
-      <PageHeader accentRule={false}
+      <PageHeader
+        accentRule={false}
         title={t('admin.health.title')}
         actions={
-          <Button radius='xl' density='comfortable'
+          <Button
+            radius='xl'
+            density='comfortable'
             onClick={() => refetch()}
             loading={isFetching}
             leadingIcon={<RefreshCw className='w-4 h-4' />}
@@ -112,7 +128,8 @@ export const SystemHealthView: React.FC<{
       {isLoading || error || !data ? (
         <table className='w-full'>
           <tbody>
-            <TableStateRow emptyTestId='admin-table-empty'
+            <TableStateRow
+              emptyTestId='admin-table-empty'
               colSpan={1}
               kind={isLoading ? 'loading' : 'error'}
               message={isLoading ? t('admin.details.loading') : (error as Error)?.message}
@@ -128,7 +145,8 @@ export const SystemHealthView: React.FC<{
         </table>
       ) : (
         <>
-          <Card radius='2xl'
+          <Card
+            radius='2xl'
             title={
               <span className={cn('flex items-center gap-3', STATUS_STYLE[data.status].text)}>
                 {/* Lucian #238: the pulse says this banner is live; the page re-checks every minute. */}
@@ -213,7 +231,9 @@ export const SystemHealthView: React.FC<{
                       </div>
                       <HealthStatusBadge status={d.status} />
                       {d.key === 'email' && d.status !== 'Healthy' && (
-                        <Button radius='xl' density='comfortable'
+                        <Button
+                          radius='xl'
+                          density='comfortable'
                           size='sm'
                           variant='secondary'
                           onClick={() => onNavigate({ tab: 'email-settings' })}
@@ -245,7 +265,7 @@ export const SystemHealthView: React.FC<{
                         className={cn(
                           'flex flex-wrap items-center gap-x-4 gap-y-2 border-l-4 px-5 py-3',
                           s.warning
-                            ? 'border-l-amber-400'
+                            ? 'border-l-studio-warning'
                             : s.count > 0
                               ? 'border-l-blue-400'
                               : 'border-l-transparent',
@@ -274,7 +294,9 @@ export const SystemHealthView: React.FC<{
                           </span>
                         )}
                         {target && s.count > 0 && (
-                          <Button radius='xl' density='comfortable'
+                          <Button
+                            radius='xl'
+                            density='comfortable'
                             size='sm'
                             variant='secondary'
                             onClick={() => onNavigate(target)}

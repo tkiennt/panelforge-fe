@@ -80,9 +80,9 @@ export const MyDueSummary: React.FC<MyDueSummaryProps> = ({
   // Đỏ: đã qua hạn · Vàng: từ hôm nay tới 7 ngày tới · Xanh: còn xa.
   const dayTone = (key: string) => (key < todayKey ? 'overdue' : key <= soonKey ? 'soon' : 'later');
   const DOT: Record<'overdue' | 'soon' | 'later', string> = {
-    overdue: 'bg-rose-500',
-    soon: 'bg-amber-400',
-    later: 'bg-blue-500',
+    overdue: 'bg-studio-danger',
+    soon: 'bg-studio-warning',
+    later: 'bg-studio-info',
   };
   const shiftMonth = (delta: number) =>
     setMonth(new Date(month.getFullYear(), month.getMonth() + delta, 1));
@@ -200,7 +200,7 @@ export const MyDueSummary: React.FC<MyDueSummaryProps> = ({
                 active
                   ? 'border-studio-accent bg-studio-accent-soft text-studio-ink'
                   : group === 'overdue' && count > 0
-                    ? 'border-rose-200 text-rose-700 hover:bg-rose-50'
+                    ? 'border-studio-danger/30 text-studio-danger hover:bg-studio-danger-soft'
                     : 'border-studio-line-soft text-studio-ink-muted hover:bg-studio-hover',
               )}
             >

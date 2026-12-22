@@ -45,7 +45,7 @@ export const EmailSettingsHistoryCard: React.FC<{
         <p className='text-sm text-studio-ink-subtle'>{t('admin.emailSettings.history.loading')}</p>
       ) : isError ? (
         <div className='flex flex-wrap items-center gap-3' role='alert'>
-          <p className='text-sm text-red-700'>{(error as Error).message}</p>
+          <p className='text-sm text-studio-danger'>{(error as Error).message}</p>
           <Button radius='xl' density='comfortable' size='sm' onClick={() => refetch()}>
             {t('admin.emailSettings.history.retry')}
           </Button>
@@ -72,17 +72,23 @@ export const EmailSettingsHistoryCard: React.FC<{
                 </p>
               </div>
               {v.isCurrent ? (
-                <Badge radius='md' wrap tone='success'>{t('admin.emailSettings.history.current')}</Badge>
+                <Badge radius='md' wrap tone='success'>
+                  {t('admin.emailSettings.history.current')}
+                </Badge>
               ) : confirmingId === v.id ? (
                 <div className='flex gap-2'>
-                  <Button radius='xl' density='comfortable'
+                  <Button
+                    radius='xl'
+                    density='comfortable'
                     size='sm'
                     onClick={() => setConfirmingId(null)}
                     disabled={restore.isPending}
                   >
                     {t('admin.emailSettings.history.cancel')}
                   </Button>
-                  <Button radius='xl' density='comfortable'
+                  <Button
+                    radius='xl'
+                    density='comfortable'
                     size='sm'
                     variant='primary'
                     loading={restore.isPending}
@@ -92,7 +98,9 @@ export const EmailSettingsHistoryCard: React.FC<{
                   </Button>
                 </div>
               ) : (
-                <Button radius='xl' density='comfortable'
+                <Button
+                  radius='xl'
+                  density='comfortable'
                   size='sm'
                   onClick={() => setConfirmingId(v.id)}
                   disabled={restore.isPending}

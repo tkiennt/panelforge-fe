@@ -2,7 +2,10 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { isAxiosError } from 'axios';
 import { RefreshCw } from 'lucide-react';
 import {
-  paymentService, POPULAR_VIETNAM_BANKS, PlatformBankAccountResponseDto, } from '@/services/payment.service';
+  paymentService,
+  POPULAR_VIETNAM_BANKS,
+  PlatformBankAccountResponseDto,
+} from '@/services/payment.service';
 import { getApiErrorMessage } from '@/lib/api-error';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
@@ -110,7 +113,7 @@ export const PaymentSettings: React.FC = () => {
 
   const fieldError = (key: keyof Form) =>
     errors[key] ? (
-      <p id={`pay-${key}-error`} role='alert' className='text-xs text-red-700 mt-1'>
+      <p id={`pay-${key}-error`} role='alert' className='text-xs text-studio-danger mt-1'>
         {errors[key]}
       </p>
     ) : null;
@@ -119,10 +122,13 @@ export const PaymentSettings: React.FC = () => {
     <>
       <ToastPortal className='pf-admin' toast={toast} onClose={clearToast} />
 
-      <PageHeader accentRule={false}
+      <PageHeader
+        accentRule={false}
         title={t('admin.nav.items.bank')}
         actions={
-          <Button radius='xl' density='comfortable'
+          <Button
+            radius='xl'
+            density='comfortable'
             onClick={fetchAccount}
             loading={loading}
             leadingIcon={<RefreshCw className='w-4 h-4' />}
@@ -134,7 +140,7 @@ export const PaymentSettings: React.FC = () => {
 
       {loadError ? (
         <Card radius='2xl'>
-          <div className='flex flex-wrap items-center justify-between gap-3 text-sm text-red-700'>
+          <div className='flex flex-wrap items-center justify-between gap-3 text-sm text-studio-danger'>
             {t('admin.payments.loadError')}
             <Button radius='xl' density='comfortable' size='sm' onClick={fetchAccount}>
               {t('admin.payments.retry')}
@@ -165,7 +171,7 @@ export const PaymentSettings: React.FC = () => {
                     disabled={saving || loading}
                     aria-invalid={!!errors.bankBin}
                     aria-describedby={errors.bankBin ? 'pay-bankBin-error' : undefined}
-                    className={cn(adminFieldClass, errors.bankBin && 'border-red-400')}
+                    className={cn(adminFieldClass, errors.bankBin && 'border-studio-danger/40')}
                   >
                     <option value=''>{t('admin.payments.selectBank')}</option>
                     {bankOptions.map((b) => (
@@ -192,7 +198,7 @@ export const PaymentSettings: React.FC = () => {
                     className={cn(
                       adminFieldClass,
                       'tabular-nums',
-                      errors.accountNo && 'border-red-400',
+                      errors.accountNo && 'border-studio-danger/40',
                     )}
                   />
                   {fieldError('accountNo')}
@@ -212,7 +218,7 @@ export const PaymentSettings: React.FC = () => {
                     className={cn(
                       adminFieldClass,
                       'uppercase',
-                      errors.accountName && 'border-red-400',
+                      errors.accountName && 'border-studio-danger/40',
                     )}
                   />
                   {fieldError('accountName')}
@@ -233,17 +239,29 @@ export const PaymentSettings: React.FC = () => {
                     className={cn(
                       adminFieldClass,
                       'tabular-nums',
-                      errors.twoFactorCode && 'border-red-400',
+                      errors.twoFactorCode && 'border-studio-danger/40',
                     )}
                   />
                   {fieldError('twoFactorCode')}
                 </div>
               </div>
               <div className='flex justify-end gap-2 mt-5'>
-                <Button radius='xl' density='comfortable' onClick={fetchAccount} disabled={saving || loading}>
+                <Button
+                  radius='xl'
+                  density='comfortable'
+                  onClick={fetchAccount}
+                  disabled={saving || loading}
+                >
                   {t('admin.payments.reset')}
                 </Button>
-                <Button radius='xl' density='comfortable' type='submit' variant='primary' loading={saving} disabled={loading}>
+                <Button
+                  radius='xl'
+                  density='comfortable'
+                  type='submit'
+                  variant='primary'
+                  loading={saving}
+                  disabled={loading}
+                >
                   {t('admin.payments.save')}
                 </Button>
               </div>

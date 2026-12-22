@@ -138,7 +138,12 @@ export const PageHeader = forwardRef<HTMLDivElement, PageHeaderProps>(function P
           <div className={cn('flex gap-3.5', isCard || media ? 'items-center' : 'items-start')}>
             {media}
             {!media && icon && (
-              <div className='grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent-dark [&_svg]:size-5'>
+              <div
+                className={cn(
+                  'grid size-10 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent-dark [&_svg]:size-5',
+                  isPage && 'v3:hidden',
+                )}
+              >
                 {icon}
               </div>
             )}

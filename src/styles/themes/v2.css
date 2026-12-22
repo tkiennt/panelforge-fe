@@ -421,7 +421,7 @@
 }
 
 /* Admin modal and toast portals also carry this scope at their roots. */
-.pf-admin {
+:where(html:not([data-kit='v3'])) .pf-admin {
   --studio-paper: #f9efe6;
   --studio-paper-card: #ffffff;
   --studio-paper-pure: #fffaf5;
@@ -466,7 +466,7 @@
   --pf-admin-summary-hint: #cbb8a4;
 }
 
-:root[data-theme='dark'] .pf-admin {
+:root[data-theme='dark']:where(:not([data-kit='v3'])) .pf-admin {
   --studio-paper: #0c0a09;
   --studio-paper-card: #181512;
   --studio-paper-pure: #1c1917;
@@ -483,24 +483,24 @@
   --studio-accent-ink: #1c1917;
 }
 
-.pf-admin .pf-admin-meter-track:not(:where([data-theme='dark'], [data-theme='dark'] *)) {
+:where(html:not([data-kit='v3'])) .pf-admin .pf-admin-meter-track:not(:where([data-theme='dark'], [data-theme='dark'] *)) {
   background-color: var(--pf-admin-meter-track);
 }
 
-.pf-admin .pf-admin-summary-title {
+:where(html:not([data-kit='v3'])) .pf-admin .pf-admin-summary-title {
   color: var(--pf-admin-summary-title);
 }
 
-.pf-admin .pf-admin-summary-value {
+:where(html:not([data-kit='v3'])) .pf-admin .pf-admin-summary-value {
   color: #fff;
 }
 
-.pf-admin .pf-admin-summary-hint {
+:where(html:not([data-kit='v3'])) .pf-admin .pf-admin-summary-hint {
   color: var(--pf-admin-summary-hint);
 }
 
 /* The 2xl cards replace AdminCard. The standard chart cards keep their Studio surface. */
-.pf-admin .bg-studio-raised.rounded-2xl {
+:where(html:not([data-kit='v3'])) .pf-admin .bg-studio-raised.rounded-2xl {
   --studio-raised: var(--studio-paper-card);
   --studio-line-card: var(--studio-line);
   --color-studio-raised: var(--studio-raised);
@@ -512,59 +512,59 @@
 }
 
 /* Restore the Admin soft palette on the shared, wrapped table badges. */
-.pf-admin span[data-tone].rounded-md {
+:where(html:not([data-kit='v3'])) .pf-admin span[data-tone].rounded-md {
   gap: 0.25rem;
   padding: 0.125rem 0.5rem;
 }
 
-.pf-admin span[data-tone='neutral'].rounded-md {
+:where(html:not([data-kit='v3'])) .pf-admin span[data-tone='neutral'].rounded-md {
   @apply border-studio-line bg-studio-paper-warm text-studio-ink-muted;
 }
 
-.pf-admin span[data-tone='brand'].rounded-md {
+:where(html:not([data-kit='v3'])) .pf-admin span[data-tone='brand'].rounded-md {
   @apply border-studio-accent-border bg-studio-accent-soft text-studio-accent-text;
 }
 
-.pf-admin span[data-tone='success'].rounded-md {
+:where(html:not([data-kit='v3'])) .pf-admin span[data-tone='success'].rounded-md {
   @apply border-emerald-200 bg-emerald-50 text-emerald-800;
 }
 
-.pf-admin span[data-tone='warning'].rounded-md {
+:where(html:not([data-kit='v3'])) .pf-admin span[data-tone='warning'].rounded-md {
   @apply border-amber-200 bg-amber-50 text-amber-800;
 }
 
-.pf-admin span[data-tone='danger'].rounded-md {
+:where(html:not([data-kit='v3'])) .pf-admin span[data-tone='danger'].rounded-md {
   @apply border-red-200 bg-red-50 text-red-700;
 }
 
-.pf-admin span[data-tone='info'].rounded-md {
+:where(html:not([data-kit='v3'])) .pf-admin span[data-tone='info'].rounded-md {
   @apply border-blue-200 bg-blue-50 text-blue-800;
 }
 
 /* The comfortable xl buttons replace AdminButton. */
-.pf-admin .rounded-xl[data-variant='primary'] {
+:where(html:not([data-kit='v3'])) .pf-admin .rounded-xl[data-variant='primary'] {
   border: 1px solid transparent;
   box-shadow: none;
 }
 
-.pf-admin .rounded-xl[data-variant='secondary'] {
+:where(html:not([data-kit='v3'])) .pf-admin .rounded-xl[data-variant='secondary'] {
   color: var(--studio-ink-muted);
   box-shadow: none;
 }
 
-.pf-admin .rounded-xl[data-variant='secondary']:hover {
+:where(html:not([data-kit='v3'])) .pf-admin .rounded-xl[data-variant='secondary']:hover {
   border-color: var(--pf-admin-control-hover-line);
 }
 
-.pf-admin .rounded-xl[data-variant='ghost'] {
+:where(html:not([data-kit='v3'])) .pf-admin .rounded-xl[data-variant='ghost'] {
   color: var(--studio-ink-subtle);
   border: 1px solid transparent;
 }
 
-.pf-admin .rounded-xl[data-variant='ghost']:hover {
+:where(html:not([data-kit='v3'])) .pf-admin .rounded-xl[data-variant='ghost']:hover {
   color: var(--studio-ink-muted);
 }
 
-.pf-admin .rounded-xl[data-variant='danger'] {
+:where(html:not([data-kit='v3'])) .pf-admin .rounded-xl[data-variant='danger'] {
   @apply border-red-200 bg-red-50 text-red-700 hover:bg-red-100;
 }

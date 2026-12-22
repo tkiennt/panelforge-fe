@@ -1,7 +1,12 @@
 import { AlertTriangle } from 'lucide-react';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  adminService, AiRouteSaveError, type AiCapability, type AiProviderCredentialDto, type AiRouteDto, } from '@/services/admin.service';
+  adminService,
+  AiRouteSaveError,
+  type AiCapability,
+  type AiProviderCredentialDto,
+  type AiRouteDto,
+} from '@/services/admin.service';
 import { useTranslation } from '@/lib/i18n';
 import { Badge, Button, Card, Field } from '@/shared/ui';
 import { adminFieldClass } from '../../components/adminUiStyles';
@@ -141,10 +146,14 @@ const RouteRow: React.FC<{
           {t(`admin.aiConfig.routes.capability.${capability}`)}
         </h3>
         {!route.primary && (
-          <Badge radius='md' wrap tone='warning'>{t('admin.aiConfig.routes.notConfigured')}</Badge>
+          <Badge radius='md' wrap tone='warning'>
+            {t('admin.aiConfig.routes.notConfigured')}
+          </Badge>
         )}
         {route.primary && !enabled && (
-          <Badge radius='md' wrap tone='danger'>{t('admin.aiConfig.routes.disabledBadge')}</Badge>
+          <Badge radius='md' wrap tone='danger'>
+            {t('admin.aiConfig.routes.disabledBadge')}
+          </Badge>
         )}
       </div>
       <p className='mt-0.5 text-sm text-studio-ink-subtle'>
@@ -172,7 +181,8 @@ const RouteRow: React.FC<{
       )}
 
       <div className='mt-3 grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-4 items-end'>
-        <Field labelSize='sm'
+        <Field
+          labelSize='sm'
           label={t('admin.aiConfig.routes.primaryLabel')}
           htmlFor={primarySelectId}
           required
@@ -193,7 +203,11 @@ const RouteRow: React.FC<{
             ))}
           </select>
         </Field>
-        <Field labelSize='sm' label={t('admin.aiConfig.routes.fallbackLabel')} htmlFor={fallbackSelectId}>
+        <Field
+          labelSize='sm'
+          label={t('admin.aiConfig.routes.fallbackLabel')}
+          htmlFor={fallbackSelectId}
+        >
           <select
             id={fallbackSelectId}
             value={fallbackId}
@@ -212,13 +226,20 @@ const RouteRow: React.FC<{
               ))}
           </select>
         </Field>
-        <Button radius='xl' density='comfortable' variant='primary' onClick={handleSave} loading={saving} disabled={!dirty}>
+        <Button
+          radius='xl'
+          density='comfortable'
+          variant='primary'
+          onClick={handleSave}
+          loading={saving}
+          disabled={!dirty}
+        >
           {t('admin.aiConfig.routes.save')}
         </Button>
       </div>
 
       {error ? (
-        <p role='alert' className='mt-2 text-xs text-red-700'>
+        <p role='alert' className='mt-2 text-xs text-studio-danger'>
           {error}
         </p>
       ) : (
@@ -278,7 +299,7 @@ export const AiRoutesPanel: React.FC<{ showToast: ShowToast }> = ({ showToast })
           {t('admin.aiConfig.routes.loading')}
         </p>
       ) : error ? (
-        <div className='flex flex-wrap items-center justify-between gap-3 text-sm text-red-700'>
+        <div className='flex flex-wrap items-center justify-between gap-3 text-sm text-studio-danger'>
           {t('admin.aiConfig.routes.loadError')}
           <Button radius='xl' density='comfortable' size='sm' onClick={load}>
             {t('admin.aiConfig.routes.retry')}
@@ -289,7 +310,7 @@ export const AiRoutesPanel: React.FC<{ showToast: ShowToast }> = ({ showToast })
           {!loading && CAPABILITIES.some((c) => !routeFor(c).primary) && (
             <p
               role='status'
-              className='mb-4 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-sm text-amber-800'
+              className='mb-4 flex items-center gap-2 rounded-xl border border-studio-warning-line bg-studio-warning-soft px-3.5 py-2.5 text-sm text-studio-warning'
             >
               <AlertTriangle className='size-4 shrink-0' aria-hidden />
               {t('admin.aiConfig.routes.missingRoutes', {

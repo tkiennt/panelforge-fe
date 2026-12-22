@@ -36,7 +36,7 @@ export const EmailHealthAlert: React.FC<EmailHealthAlertProps> = ({
   return (
     <div
       role='alert'
-      className='flex flex-wrap items-start justify-between gap-3 p-4 rounded-2xl border border-amber-200 bg-amber-50 text-sm text-amber-900'
+      className='flex flex-wrap items-start justify-between gap-3 p-4 rounded-2xl border border-studio-warning-line bg-studio-warning-soft text-sm text-studio-warning'
     >
       <div className='flex items-start gap-2 min-w-0'>
         <MailWarning className='w-4 h-4 mt-0.5 shrink-0' aria-hidden />
@@ -63,12 +63,24 @@ export const EmailHealthAlert: React.FC<EmailHealthAlertProps> = ({
       </div>
       <div className='flex flex-wrap gap-2'>
         {!notConfigured && onOpenLogs && (
-          <Button radius='xl' density='comfortable' size='sm' variant='secondary' onClick={onOpenLogs}>
+          <Button
+            radius='xl'
+            density='comfortable'
+            size='sm'
+            variant='secondary'
+            onClick={onOpenLogs}
+          >
             {t('admin.emailHealth.openLogs')}
           </Button>
         )}
         {onOpenSettings && (
-          <Button radius='xl' density='comfortable' size='sm' variant='primary' onClick={onOpenSettings}>
+          <Button
+            radius='xl'
+            density='comfortable'
+            size='sm'
+            variant='primary'
+            onClick={onOpenSettings}
+          >
             {t('admin.emailHealth.openSettings')}
           </Button>
         )}

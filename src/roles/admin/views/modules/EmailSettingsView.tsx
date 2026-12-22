@@ -2,10 +2,14 @@ import React, { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { AlertCircle } from 'lucide-react';
 import {
-  adminService, EMAIL_LOGS_QUERY_KEY, EmailDeliveryError, type AdminEmailSettingsDto, type UpdateEmailSettingsRequest, } from '@/services/admin.service';
+  adminService,
+  EMAIL_LOGS_QUERY_KEY,
+  EmailDeliveryError,
+  type AdminEmailSettingsDto,
+  type UpdateEmailSettingsRequest,
+} from '@/services/admin.service';
 import { useTranslation } from '@/lib/i18n';
-import {
-  Badge, Button, Card, Field, PageHeader, ToastPortal } from '@/shared/ui';
+import { Badge, Button, Card, Field, PageHeader, ToastPortal } from '@/shared/ui';
 import { adminFieldClass, useAdminToast } from '../components/adminUiStyles';
 import { EMAIL_SETTINGS_HISTORY_KEY, EmailSettingsHistoryCard } from './EmailSettingsHistoryCard';
 import { EmailTemplatesCard } from './EmailTemplatesCard';
@@ -115,10 +119,13 @@ export const EmailSettingsView: React.FC<{ onLogs?: () => void }> = ({ onLogs })
   return (
     <div className='space-y-6'>
       <ToastPortal className='pf-admin' toast={toast} onClose={clearToast} />
-      <PageHeader accentRule={false}
+      <PageHeader
+        accentRule={false}
         title={t('admin.emailSettings.title')}
         actions={
-          <Button radius='xl' density='comfortable'
+          <Button
+            radius='xl'
+            density='comfortable'
             variant='secondary'
             onClick={() => sendTest.mutate()}
             loading={sendTest.isPending}
@@ -132,14 +139,14 @@ export const EmailSettingsView: React.FC<{ onLogs?: () => void }> = ({ onLogs })
       {testFailure && (
         <div
           role='alert'
-          className='flex gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-5 py-4 text-sm text-rose-900'
+          className='flex gap-3 rounded-2xl border border-studio-danger/30 bg-studio-danger-soft px-5 py-4 text-sm text-studio-danger'
         >
-          <AlertCircle className='w-4 h-4 mt-0.5 shrink-0 text-rose-600' aria-hidden />
+          <AlertCircle className='w-4 h-4 mt-0.5 shrink-0 text-studio-danger' aria-hidden />
           <div className='min-w-0 space-y-1'>
             <p className='font-semibold'>{t('admin.emailSettings.testFailedTitle')}</p>
             <p>{t(`admin.emailSettings.reason.${testFailure.reason}`)}</p>
             {testFailure.detail && (
-              <p className='text-xs text-rose-800 break-words'>
+              <p className='text-xs text-studio-danger break-words'>
                 {t('admin.emailSettings.smtpReply')}{' '}
                 <code className='font-mono'>{testFailure.detail}</code>
               </p>
@@ -149,11 +156,12 @@ export const EmailSettingsView: React.FC<{ onLogs?: () => void }> = ({ onLogs })
       )}
 
       {isError ? (
-        <p className='text-sm text-red-700' role='alert'>
+        <p className='text-sm text-studio-danger' role='alert'>
           {(error as Error).message}
         </p>
       ) : (
-        <Card radius='2xl'
+        <Card
+          radius='2xl'
           title={t('admin.emailSettings.cardTitle')}
           actions={
             data && (
@@ -175,7 +183,8 @@ export const EmailSettingsView: React.FC<{ onLogs?: () => void }> = ({ onLogs })
           )}
 
           <form onSubmit={submit} noValidate className='grid gap-4 md:grid-cols-2'>
-            <Field labelSize='sm'
+            <Field
+              labelSize='sm'
               label={t('admin.emailSettings.server')}
               htmlFor='email-smtp-server'
               required
@@ -192,7 +201,8 @@ export const EmailSettingsView: React.FC<{ onLogs?: () => void }> = ({ onLogs })
                 className={adminFieldClass}
               />
             </Field>
-            <Field labelSize='sm'
+            <Field
+              labelSize='sm'
               label={t('admin.emailSettings.port')}
               htmlFor='email-smtp-port'
               required
@@ -211,7 +221,8 @@ export const EmailSettingsView: React.FC<{ onLogs?: () => void }> = ({ onLogs })
                 className={adminFieldClass}
               />
             </Field>
-            <Field labelSize='sm'
+            <Field
+              labelSize='sm'
               label={t('admin.emailSettings.senderName')}
               htmlFor='email-sender-name'
               required
@@ -226,7 +237,8 @@ export const EmailSettingsView: React.FC<{ onLogs?: () => void }> = ({ onLogs })
                 className={adminFieldClass}
               />
             </Field>
-            <Field labelSize='sm'
+            <Field
+              labelSize='sm'
               label={t('admin.emailSettings.senderEmail')}
               htmlFor='email-sender-email'
               required
@@ -242,7 +254,8 @@ export const EmailSettingsView: React.FC<{ onLogs?: () => void }> = ({ onLogs })
                 className={adminFieldClass}
               />
             </Field>
-            <Field labelSize='sm'
+            <Field
+              labelSize='sm'
               label={t('admin.emailSettings.password')}
               htmlFor='email-smtp-password'
               required={!data?.hasPassword}
@@ -265,7 +278,9 @@ export const EmailSettingsView: React.FC<{ onLogs?: () => void }> = ({ onLogs })
               />
             </Field>
             <div className='md:col-span-2 flex justify-end'>
-              <Button radius='xl' density='comfortable'
+              <Button
+                radius='xl'
+                density='comfortable'
                 type='submit'
                 variant='primary'
                 loading={save.isPending}
@@ -294,7 +309,9 @@ export const EmailSettingsView: React.FC<{ onLogs?: () => void }> = ({ onLogs })
       />
 
       {onLogs ? (
-        <Button radius='xl' density='comfortable' onClick={onLogs}>{t('admin.nav.items.emailLogs')}</Button>
+        <Button radius='xl' density='comfortable' onClick={onLogs}>
+          {t('admin.nav.items.emailLogs')}
+        </Button>
       ) : (
         <EmailDeliveryLogCard />
       )}

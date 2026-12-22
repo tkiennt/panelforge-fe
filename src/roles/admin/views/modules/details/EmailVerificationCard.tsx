@@ -3,8 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { MailCheck, Send } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { adminDetailService, type AdminUserDetailDto } from '@/services/adminDetail.service';
-import {
-  Button, Card, Field, Modal, ToastPortal } from '@/shared/ui';
+import { Button, Card, Field, Modal, ToastPortal } from '@/shared/ui';
 import { adminFieldClass, useAdminToast } from '../../components/adminUiStyles';
 
 const REASON_MAX = 500;
@@ -64,13 +63,16 @@ export const EmailVerificationCard: React.FC<{ user: AdminUserDetailDto }> = ({ 
   return (
     <>
       <ToastPortal className='pf-admin' toast={toast} onClose={clearToast} />
-      <Card radius='2xl'
+      <Card
+        radius='2xl'
         title={t('admin.details.user.emailUnverifiedTitle')}
-        className='border-amber-200 bg-amber-50/60'
+        className='border-studio-warning-line bg-studio-warning-soft'
         actions={
           !user.isPendingInvitation && (
             <>
-              <Button radius='xl' density='comfortable'
+              <Button
+                radius='xl'
+                density='comfortable'
                 size='sm'
                 onClick={() => resend.mutate()}
                 loading={resend.isPending}
@@ -79,7 +81,9 @@ export const EmailVerificationCard: React.FC<{ user: AdminUserDetailDto }> = ({ 
               >
                 {t('admin.details.user.resendVerification')}
               </Button>
-              <Button radius='xl' density='comfortable'
+              <Button
+                radius='xl'
+                density='comfortable'
                 size='sm'
                 variant='primary'
                 onClick={() => setConfirmOpen(true)}
@@ -96,16 +100,25 @@ export const EmailVerificationCard: React.FC<{ user: AdminUserDetailDto }> = ({ 
       </Card>
 
       {confirmOpen && (
-        <Modal isOpen={true} className='pf-admin bg-studio-paper-card border-studio-line text-studio-ink-muted'
+        <Modal
+          isOpen={true}
+          className='pf-admin bg-studio-paper-card border-studio-line text-studio-ink-muted'
           title={t('admin.details.user.confirmEmailTitle')}
           description={t('admin.details.user.confirmEmailDescription', { email: user.email })}
           onClose={() => !confirm.isPending && setConfirmOpen(false)}
           footer={
             <>
-              <Button radius='xl' density='comfortable' onClick={() => setConfirmOpen(false)} disabled={confirm.isPending}>
+              <Button
+                radius='xl'
+                density='comfortable'
+                onClick={() => setConfirmOpen(false)}
+                disabled={confirm.isPending}
+              >
                 {t('admin.details.user.confirmEmailCancel')}
               </Button>
-              <Button radius='xl' density='comfortable'
+              <Button
+                radius='xl'
+                density='comfortable'
                 type='submit'
                 form='admin-confirm-email-form'
                 variant='primary'
@@ -117,7 +130,8 @@ export const EmailVerificationCard: React.FC<{ user: AdminUserDetailDto }> = ({ 
           }
         >
           <form id='admin-confirm-email-form' onSubmit={submit} noValidate>
-            <Field labelSize='sm'
+            <Field
+              labelSize='sm'
               label={t('admin.details.user.confirmEmailReason')}
               htmlFor='admin-confirm-email-reason'
               required

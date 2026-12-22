@@ -592,17 +592,17 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
   };
 
   return (
-    <div className='w-full max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 space-y-5 animate-in fade-in duration-150'>
+    <div className='w-full max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 space-y-5 v3:max-w-none animate-in fade-in duration-150'>
       {/* Editorial Header */}
-      <div className='flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-studio-line'>
+      <div className='flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-studio-line v3:border-studio-ink'>
         <div>
           <div className='flex items-center gap-3'>
-            <div className='w-10 h-10 rounded-xl bg-studio-accent-soft border border-studio-accent/30 flex items-center justify-center text-studio-accent shrink-0'>
+            <div className='w-10 h-10 rounded-xl bg-studio-accent-soft border border-studio-accent/30 flex items-center justify-center text-studio-accent shrink-0 v3:hidden'>
               <Bell className='w-5 h-5' />
             </div>
             <div>
               <div className='flex items-center gap-2.5'>
-                <h1 className='text-2xl font-serif font-bold text-studio-ink tracking-tight'>
+                <h1 className='text-2xl font-serif font-bold text-studio-ink tracking-tight v3:text-[2rem]'>
                   {t('notifications.title')}
                 </h1>
                 {unreadCount > 0 && (
@@ -625,7 +625,7 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
             onClick={() => void fetchNotifications()}
             disabled={loading}
             title={t('notifications.refreshTooltip')}
-            className='px-3 py-2 rounded-lg border border-studio-line bg-studio-paper-card hover:bg-studio-paper text-studio-ink-muted hover:text-studio-ink text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50'
+            className='px-3 py-2 rounded-lg v3:rounded-full v3:border-studio-line-control v3:text-studio-ink border border-studio-line bg-studio-paper-card hover:bg-studio-paper text-studio-ink-muted hover:text-studio-ink text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50'
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span className='hidden sm:inline'>{t('notifications.refresh')}</span>
@@ -634,7 +634,7 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
             type='button'
             onClick={() => void handleMarkAllAsRead()}
             disabled={unreadCount === 0 || markingAll}
-            className='px-3.5 py-2 rounded-lg bg-[#1C1917] hover:bg-black text-[#FCFBF8] text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shadow-2xs'
+            className='px-3.5 py-2 rounded-lg v3:rounded-full v3:bg-studio-action v3:hover:bg-studio-action-hover v3:text-studio-accent-ink bg-[#1C1917] hover:bg-black text-[#FCFBF8] text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed shadow-2xs'
           >
             <CheckCheck className='w-3.5 h-3.5' />
             <span>{t('notifications.markAllAsRead')}</span>
@@ -653,7 +653,7 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
       </div>
 
       {/* Filter Tabs */}
-      <div className='flex items-center gap-2 border-b border-[#E7E2D9] pb-1 text-xs'>
+      <div className='flex items-center gap-2 border-b border-[#E7E2D9] v3:border-studio-line pb-1 text-xs'>
         <button
           type='button'
           onClick={() => {
@@ -662,7 +662,7 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
           }}
           className={`px-3 py-1.5 rounded-lg font-medium transition-colors cursor-pointer ${
             filter === 'all'
-              ? 'bg-[#1C1917] text-[#FCFBF8]'
+              ? 'bg-[#1C1917] text-[#FCFBF8] v3:bg-studio-accent-soft v3:text-studio-accent-text'
               : 'text-studio-ink-muted hover:text-studio-ink hover:bg-studio-paper'
           }`}
         >
@@ -673,7 +673,7 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
           onClick={() => changeFilter('unread')}
           className={`px-3 py-1.5 rounded-lg font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
             filter === 'unread'
-              ? 'bg-[#1C1917] text-[#FCFBF8]'
+              ? 'bg-[#1C1917] text-[#FCFBF8] v3:bg-studio-accent-soft v3:text-studio-accent-text'
               : 'text-studio-ink-muted hover:text-studio-ink hover:bg-studio-paper'
           }`}
         >
@@ -689,7 +689,7 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
           data-testid='notification-tab-trash'
           className={`ml-auto px-3 py-1.5 rounded-lg font-medium transition-colors cursor-pointer flex items-center gap-1.5 ${
             filter === 'trash'
-              ? 'bg-[#1C1917] text-[#FCFBF8]'
+              ? 'bg-[#1C1917] text-[#FCFBF8] v3:bg-studio-accent-soft v3:text-studio-accent-text'
               : 'text-studio-ink-muted hover:text-studio-ink hover:bg-studio-paper'
           }`}
         >

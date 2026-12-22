@@ -10,6 +10,7 @@ import {
   Unlock,
   Wallet,
 } from 'lucide-react';
+import { resolveLocale } from '@/lib/format';
 import { useTranslation } from '@/lib/i18n';
 import { adminDetailService } from '@/services/adminDetail.service';
 import { adminService } from '@/services/admin.service';
@@ -41,7 +42,7 @@ function formatBytes(bytes: number): string {
 }
 
 function formatVnd(v: number): string {
-  return `${v.toLocaleString('vi-VN')} ₫`;
+  return `${v.toLocaleString(resolveLocale())} ₫`;
 }
 
 export const AdminUserDetailView: React.FC<{
@@ -357,7 +358,7 @@ export const AdminUserDetailView: React.FC<{
                   used={u.resourcePool.usedTokens}
                   allocated={u.resourcePool.allocatedTokens}
                   total={u.resourcePool.totalTokens}
-                  formatValue={(v) => v.toLocaleString('vi-VN')}
+                  formatValue={(v) => v.toLocaleString(resolveLocale())}
                   usedLabel={t('admin.details.user.meterUsed')}
                   allocatedLabel={t('admin.details.user.meterAllocated')}
                   freeLabel={t('admin.details.user.meterFree')}

@@ -32,8 +32,8 @@ export interface MyTodoListProps {
 }
 
 const groupTone: Record<MyTodoDueGroup, string> = {
-  overdue: 'text-rose-700',
-  today: 'text-amber-800',
+  overdue: 'text-studio-danger',
+  today: 'text-studio-warning',
   week: 'text-studio-ink',
   later: 'text-studio-ink-muted',
   none: 'text-studio-ink-muted',
@@ -115,7 +115,7 @@ export const MyTodoList: React.FC<MyTodoListProps> = ({
                         className='group/fold'
                         open={bibleItems.some((item) => item.key === focusKey)}
                       >
-                        <summary className='flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-bold text-studio-ink transition-colors hover:bg-studio-paper-warm'>
+                        <summary className='flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-bold text-studio-ink transition-colors hover:bg-studio-hover'>
                           <ChevronRight
                             className='h-4 w-4 text-studio-ink-subtle transition-transform group-open/fold:rotate-90'
                             aria-hidden='true'
@@ -220,7 +220,7 @@ const TodoRow: React.FC<TodoRowProps> = ({
   return (
     <article
       className={cn(
-        'group flex flex-col gap-2 border-l-[3px] px-4 py-3 transition-colors hover:bg-studio-paper-warm',
+        'group flex flex-col gap-2 border-l-[3px] px-4 py-3 transition-colors hover:bg-studio-hover',
         focused ? 'border-l-[var(--studio-turn)] bg-studio-accent-soft' : 'border-l-transparent',
       )}
       data-testid={`my-todo-${todo.key}`}
@@ -317,7 +317,7 @@ const TodoRow: React.FC<TodoRowProps> = ({
                     className='inline-flex items-center gap-1'
                   >
                     <StageBadge todo={sub} />
-                    <span className='pr-1 text-[11px] font-medium text-studio-ink-muted'>
+                    <span className='pr-1 text-xs font-medium text-studio-ink-muted'>
                       {t(`workspace.myWorkHub.${subStatusKey}`)}
                     </span>
                   </span>
@@ -326,7 +326,7 @@ const TodoRow: React.FC<TodoRowProps> = ({
             })}
           </div>
           {cell && todo.note && (
-            <p className='text-xs text-rose-700' data-testid={`my-todo-note-${todo.key}`}>
+            <p className='text-xs text-studio-danger' data-testid={`my-todo-note-${todo.key}`}>
               {t('workspace.myTodos.bible.reworkReason', { reason: todo.note })}
             </p>
           )}
@@ -378,7 +378,7 @@ const TodoRow: React.FC<TodoRowProps> = ({
             </p>
           )}
           {feedback && (
-            <p className='text-rose-800'>
+            <p className='text-studio-danger'>
               <span className='font-semibold'>{t('workspace.myTodos.notes.feedback')}:</span>{' '}
               {feedback}
             </p>
@@ -390,9 +390,9 @@ const TodoRow: React.FC<TodoRowProps> = ({
 };
 
 const STATE_TONE: Record<ReturnType<typeof todoState>, string> = {
-  rework: 'font-semibold text-rose-700',
-  inProgress: 'font-semibold text-blue-700',
-  ready: 'font-semibold text-emerald-700',
+  rework: 'font-semibold text-studio-danger',
+  inProgress: 'font-semibold text-studio-info',
+  ready: 'font-semibold text-studio-success',
   waiting: 'text-studio-ink-subtle',
 };
 
@@ -449,7 +449,7 @@ const ChapterTodoCard: React.FC<ChapterTodoCardProps> = ({
   return (
     <article
       className={cn(
-        'overflow-hidden border-l-[3px] p-0 transition-colors hover:bg-studio-paper-warm',
+        'overflow-hidden border-l-[3px] p-0 transition-colors hover:bg-studio-hover',
         focused ? 'border-l-[var(--studio-turn)] bg-studio-accent-soft' : 'border-l-transparent',
       )}
       data-testid={`my-todo-${head.key}`}
@@ -490,7 +490,7 @@ const ChapterTodoCard: React.FC<ChapterTodoCardProps> = ({
       {feedback.map((x) => (
         <p
           key={x.key}
-          className='mx-4 mb-1.5 rounded-r-lg border-l-2 border-rose-300 bg-rose-50/60 px-2.5 py-1 text-xs text-rose-800'
+          className='mx-4 mb-1.5 rounded-r-lg border-l-2 border-studio-danger/30 bg-studio-danger-soft px-2.5 py-1 text-xs text-studio-danger'
           data-testid={`my-todo-feedback-${x.key}`}
         >
           <span className='font-semibold'>{workStageLabel(x.stageName, lang)}:</span> {x.note}
