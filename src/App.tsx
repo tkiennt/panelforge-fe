@@ -421,8 +421,15 @@ function AppContent() {
         if (!validCachedWs) {
           markWorkspaceVerified(null);
           setActiveWorkspace(null);
-          setCurrentWorkspaceRole(null);
-          setActiveProjectRoles(role === 'ADMINISTRATOR' ? ['ADMINISTRATOR'] : []);
+          // Vai series vừa được máy chủ xác nhận cho chính phiên này thì giữ: xoá ở đây sẽ không
+          // có gì đặt lại, và trang báo nhầm "Không có quyền" cho tới khi tải lại.
+          const seriesRoleApplied =
+            !!seriesIdInPathRef.current &&
+            seriesRoleAppliedForRef.current === seriesIdInPathRef.current;
+          if (role === 'ADMINISTRATOR' || !seriesRoleApplied) {
+            setCurrentWorkspaceRole(null);
+            setActiveProjectRoles(role === 'ADMINISTRATOR' ? ['ADMINISTRATOR'] : []);
+          }
         } else if (role === 'ADMINISTRATOR') {
           setActiveProjectRoles(['ADMINISTRATOR']);
           setCurrentWorkspaceRole(null);
