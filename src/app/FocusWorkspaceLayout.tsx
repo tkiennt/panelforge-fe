@@ -226,7 +226,7 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
 
   return (
     <header
-      className='min-h-16 bg-studio-paper-pure border-b border-studio-line-soft px-3 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0 z-30 select-none'
+      className='pf-topbar min-h-16 bg-studio-paper-pure border-b border-studio-line-soft px-3 py-2 flex flex-wrap items-center justify-between gap-2 shrink-0 z-30 select-none'
       data-testid='focus-studio-header'
     >
       {/* Phía trái: Breadcrumb Series › Chương n: <title> (Stitch) */}
@@ -453,7 +453,7 @@ export const FocusStudioHeaderBar: React.FC<FocusStudioHeaderBarProps> = ({
       )}
 
       {/* Phía phải: Nút Rút bài / Nộp qua công đoạn / Gửi duyệt kịch bản */}
-      <div className='ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1.5'>
+      <div className='pf-topbar-actions ml-auto flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1.5'>
         <LanguageSwitcher className='shrink-0' />
         {headerConfig?.readerUrl && (
           <Link

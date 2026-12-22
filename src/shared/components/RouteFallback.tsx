@@ -43,7 +43,10 @@ export const RouteFallback: React.FC<{ variant?: 'content' | 'page' }> = ({
       aria-busy='true'
       data-testid='route-fallback-page'
     >
-      <div aria-hidden='true' className='hidden w-64 shrink-0 bg-studio-ink md:block' />
+      <div
+        aria-hidden='true'
+        className='pf-fallback-sidebar hidden w-64 shrink-0 bg-studio-ink md:block'
+      />
       <div className='flex min-w-0 flex-1 flex-col'>
         <div
           aria-hidden='true'

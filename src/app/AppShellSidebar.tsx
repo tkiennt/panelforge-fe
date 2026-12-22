@@ -1109,14 +1109,14 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
             <div className='flex items-center justify-between w-full min-w-0'>
               {accountLevel && !profileAppearance ? (
                 <span className='flex items-center gap-2 px-1.5 min-w-0 select-none'>
-                  <BrandMark size={24} tone={theme === 'paper' ? 'ink' : 'paper'} />
+                  <BrandMark size={24} tone='current' className='pf-sb-text shrink-0' />
                   <span className='truncate pf-sb-text font-serif text-base font-medium tracking-tight'>
                     {t('workspace.studioHub.brand')}
                   </span>
                 </span>
               ) : showBrandHeader ? (
                 <span className='profile-sidebar-brand'>
-                  <BrandMark size={24} tone={theme === 'paper' ? 'ink' : 'paper'} />
+                  <BrandMark size={24} tone='current' className='pf-sb-text shrink-0' />
                   <span>
                     {t('workspace.studioHub.brand')}
                     <small>{t('workspace.studioHub.brandTagline')}</small>
@@ -1160,9 +1160,7 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
             </div>
           ) : (
             <div className='flex flex-col items-center justify-center w-full gap-1 py-1'>
-              {showBrandHeader && (
-                <BrandMark size={18} tone={theme === 'paper' ? 'ink' : 'paper'} />
-              )}
+              {showBrandHeader && <BrandMark size={18} tone='current' className='pf-sb-text' />}
               {!showBrandHeader && (
                 <button
                   type='button'

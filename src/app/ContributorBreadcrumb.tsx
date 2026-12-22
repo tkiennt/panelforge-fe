@@ -2,6 +2,7 @@ import React from 'react';
 import type { Location } from 'react-router-dom';
 import { Link } from 'react-router-dom';
 import { FileText } from 'lucide-react';
+import { BreadcrumbSeparator } from './BreadcrumbSeparator';
 import { SeriesSwitcher } from './SeriesSwitcher';
 import { buildStudioOverviewUrl } from './routePaths';
 import { StudioSwitcher } from '@/shared/components/StudioSwitcher';
@@ -85,12 +86,7 @@ export const ContributorBreadcrumb: React.FC<ContributorBreadcrumbProps> = ({
 
       {isSeriesContext ? (
         <div className={isProduction ? 'hidden min-w-0 items-center lg:flex' : 'contents'}>
-          <span
-            className='mx-1.5 text-studio-ink-faint font-bold select-none shrink-0'
-            aria-hidden='true'
-          >
-            ›
-          </span>
+          <BreadcrumbSeparator />
           <SeriesSwitcher
             workspaceId={workspaceId!}
             seriesId={seriesId!}
@@ -100,23 +96,13 @@ export const ContributorBreadcrumb: React.FC<ContributorBreadcrumbProps> = ({
 
           {isProduction ? (
             <>
-              <span
-                className='mx-1.5 text-studio-ink-faint font-bold select-none shrink-0'
-                aria-hidden='true'
-              >
-                ›
-              </span>
+              <BreadcrumbSeparator />
               <span className='text-studio-ink-subtle font-medium shrink-0'>
                 {t('navigation.letterer.chapterProduction', 'Sản xuất chương')}
               </span>
-              <span
-                className='mx-1.5 text-studio-ink-faint font-bold select-none shrink-0'
-                aria-hidden='true'
-              >
-                ›
-              </span>
+              <BreadcrumbSeparator />
               <div
-                className='flex min-w-0 items-center gap-1.5 rounded border border-studio-accent-border bg-studio-accent-soft px-2.5 py-1 text-xs font-semibold text-studio-accent-text'
+                className='pf-crumb-current flex min-w-0 items-center gap-1.5 rounded border border-studio-accent-border bg-studio-accent-soft px-2.5 py-1 text-xs font-semibold text-studio-accent-text'
                 data-testid='header-chapter-breadcrumb'
                 aria-current='page'
               >
@@ -132,21 +118,11 @@ export const ContributorBreadcrumb: React.FC<ContributorBreadcrumbProps> = ({
             </>
           ) : isBible ? (
             <>
-              <span
-                className='mx-1.5 text-studio-ink-faint font-bold select-none shrink-0'
-                aria-hidden='true'
-              >
-                ›
-              </span>
+              <BreadcrumbSeparator />
               <span className='text-studio-ink-subtle font-medium shrink-0'>
                 {t('navigation.letterer.resources', 'Tài nguyên')}
               </span>
-              <span
-                className='mx-1.5 text-studio-ink-faint font-bold select-none shrink-0'
-                aria-hidden='true'
-              >
-                ›
-              </span>
+              <BreadcrumbSeparator />
               <span className='font-bold text-studio-ink truncate'>
                 {t('navigation.letterer.seriesBible', 'Series Bible')}
               </span>
@@ -155,12 +131,7 @@ export const ContributorBreadcrumb: React.FC<ContributorBreadcrumbProps> = ({
         </div>
       ) : (
         <>
-          <span
-            className='mx-1.5 text-studio-ink-faint font-bold select-none shrink-0'
-            aria-hidden='true'
-          >
-            ›
-          </span>
+          <BreadcrumbSeparator />
           {isSchedule ? (
             <>
               <Link
@@ -169,12 +140,7 @@ export const ContributorBreadcrumb: React.FC<ContributorBreadcrumbProps> = ({
               >
                 {t('navigation.letterer.myWork', 'Việc của tôi')}
               </Link>
-              <span
-                className='mx-1.5 text-studio-ink-faint font-bold select-none shrink-0'
-                aria-hidden='true'
-              >
-                ›
-              </span>
+              <BreadcrumbSeparator />
               <span
                 className='truncate px-1 py-0.5 text-studio-ink font-bold'
                 data-testid='letterer-schedule-crumb'
