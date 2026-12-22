@@ -1420,11 +1420,11 @@
     "chipDoing": "Đang làm",
     "chipStart": "Bắt đầu",
     "chipReview": "Chờ duyệt",
-    "emptyFiltered": "Không có việc nào ở trạng thái này.",
+    "emptyFiltered": "Không có việc nào khớp bộ lọc.",
     "unreadTitle": "Thông báo chưa đọc",
     "myStudios": "Studio của tôi",
     "activeStudios": "Studio có việc",
-    "openCount": "{count} việc mở",
+    "openCount": "{count} việc chưa xong",
     "enterStudio": "Vào studio",
     "studiosLoadError": "Không tải được danh sách studio của bạn",
     "descriptionStudio": "Việc của bạn ở {name}, xếp theo hạn.",
@@ -1436,23 +1436,25 @@
       "dayCount": "{count} việc đến hạn",
       "title": "Lịch",
       "soon": "Trong 7 ngày",
-      "later": "Sau đó",
+      "later": "Sau 7 ngày",
       "dueScript": "Hạn nộp kịch bản",
       "dueStage": "Hạn {stage}",
       "onDay": "Ngày {date}",
-      "moreDue": "Còn {count} việc nữa đến hạn"
+      "moreDue": "Còn {count} việc nữa đến hạn",
+      "dueTranslation": "Hạn bản dịch"
     },
     "needsYou": "{count} việc cần bạn",
     "titleStudio": "Việc ở {name}",
     "responsible": "Bạn phụ trách {work} cho {count} series.",
-    "breadcrumb": "Đang xem studio",
+    "breadcrumb": "Vị trí hiện tại",
     "responsibleWork": {
       "WRITER": "kịch bản",
       "ARTIST": "phần vẽ",
       "LETTERER": "phần chữ",
       "EDITOR": "phần duyệt",
       "PRODUCER": "sản xuất"
-    }
+    },
+    "clearDeadline": "Bỏ lọc: {label}"
   },
   "contributorSeries": {
     "turn": {
@@ -1491,7 +1493,7 @@
       "mineDone": "Xong {done}/{total}",
       "releaseDue": "ngày phát hành",
       "workDue": "hạn việc của bạn",
-      "noDue": "Chưa có hạn",
+      "noDue": "Chưa đặt hạn",
       "overdue": "Quá hạn",
       "actionForChapter": "{action} · {chapter}",
       "actions": {
@@ -1571,10 +1573,9 @@
       "overdue": "Quá hạn",
       "today": "Hôm nay",
       "week": "Trong 7 ngày",
-      "later": "Sau đó",
-      "none": "Chưa có hạn",
-      "nearest": "Hạn gần nhất",
-      "noneFlat": "Chưa đặt hạn"
+      "later": "Sau 7 ngày",
+      "none": "Chưa đặt hạn",
+      "nearest": "Hạn gần nhất"
     },
     "state": {
       "rework": "Cần sửa",
@@ -1600,7 +1601,7 @@
     },
     "bible": {
       "chip": "Bible",
-      "folded": "{count} việc Bible cần vẽ hoặc duyệt",
+      "folded": "{count} việc trong Series Bible",
       "kind": {
         "ArtistDesign": "Cần vẽ concept",
         "EditorLock": "Chờ khoá Canon",
@@ -1609,10 +1610,10 @@
       },
       "waitingChapters": "Chương chờ: {chapters}",
       "reworkReason": "Lý do vẽ lại: {reason}",
-      "foldedFlat": "Vẽ hoặc duyệt Bible ({count} việc)"
+      "foldedFlat": "Series Bible ({count} việc)"
     },
     "deadline": {
-      "none": "Chưa có hạn",
+      "none": "Chưa đặt hạn",
       "overdue": "Quá hạn {count} ngày",
       "overdueToday": "Đã quá giờ hạn hôm nay",
       "todayAt": "Hạn: {time} hôm nay",
@@ -1637,7 +1638,7 @@
     "focus": {
       "timeLeft": "Còn lại",
       "overdueBy": "Trễ",
-      "noDeadline": "Chưa có hạn",
+      "noDeadline": "Chưa đặt hạn",
       "flag": "Làm trước"
     },
     "countdown": {
@@ -1648,10 +1649,10 @@
     "notes": {
       "show": "Xem ghi chú",
       "hide": "Ẩn ghi chú",
-      "brief": "Brief",
+      "brief": "Yêu cầu",
       "feedback": "Nhận xét gần nhất"
     },
-    "boardEmpty": "Trống",
+    "boardEmpty": "Không có việc",
     "taskCount": "{count} việc",
     "filter": {
       "label": "Lọc theo trạng thái",
@@ -1928,7 +1929,7 @@
       "activeCount": "{count} đang làm",
       "chapterCount": "{count} chương",
       "noChapters": "Chưa có chương",
-      "noDue": "Chưa có hạn",
+      "noDue": "Chưa đặt hạn",
       "openCr": "{count} yêu cầu sửa",
       "noOpenCr": "Không có yêu cầu sửa"
     },
@@ -1986,9 +1987,9 @@
       "colChapter": "Chương",
       "today": "Hôm nay",
       "seriesLoadError": "Lỗi tải lịch chương",
-      "noDueDate": "Chưa có hạn",
+      "noDueDate": "Chưa đặt hạn",
       "dueSoon": "≤ 7 ngày",
-      "noDueDateShort": "Chưa có hạn",
+      "noDueDateShort": "Chưa đặt hạn",
       "chapterShort": "Ch.{number}",
       "barAria": "{chapter}: {start} đến {end}, {phase}",
       "todayLegend": "Hôm nay",
@@ -2574,7 +2575,7 @@
     "chapterWork": "Việc theo chương",
     "bibleWorkCount": "{count} việc Bible",
     "openSeries": "Vào series",
-    "noDue": "Chưa có hạn",
+    "noDue": "Chưa đặt hạn",
     "openMyWork": "Việc của tôi",
     "band": {
       "label": "Việc của bạn trong studio",

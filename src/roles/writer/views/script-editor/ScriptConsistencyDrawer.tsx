@@ -40,7 +40,7 @@ export function ScriptConsistencyDrawer({ chapter, consistency }: ScriptConsiste
                 ? 'bg-rose-600'
                 : openConsistencyFindings.length > 0
                   ? 'bg-amber-700'
-                  : 'bg-emerald-700'
+                  : 'bg-stone-600'
             }`}
           >
             <ShieldAlert aria-hidden='true' />

@@ -103,13 +103,9 @@ export const MyTodoList: React.FC<MyTodoListProps> = ({
         const bibleItems = items.filter((item) => item.kind === 'bible');
         const foldBibleItems = bibleItems.length >= 3;
         const GroupHeading = flat ? 'h2' : 'h3';
-        const groupLabel = !flat
-          ? t(`workspace.myTodos.group.${group}`)
-          : group === 'none'
-            ? t('workspace.myTodos.group.noneFlat')
-            : group === 'later' && groupIndex === 0
-              ? t('workspace.myTodos.group.nearest')
-              : t(`workspace.myTodos.group.${group}`);
+        const groupLabel = t(
+          `workspace.myTodos.group.${flat && group === 'later' && groupIndex === 0 ? 'nearest' : group}`,
+        );
         const firstBibleKey = bibleItems[0]?.key;
         const displayItems = groupByChapter
           ? groupTodosByChapterList(items)
@@ -810,8 +806,10 @@ const ChapterTodoCard: React.FC<ChapterTodoCardProps> = ({
             <li
               key={todo.key}
               className={cn(
-                'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 sm:grid-cols-[9.5rem_7rem_minmax(0,1fr)_8.5rem_6.5rem]',
-                flat ? 'px-2 py-1' : 'px-4 py-2',
+                'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 ',
+                flat
+                  ? 'px-2 py-1 sm:grid-cols-[7.5rem_5rem_minmax(0,1fr)_7rem_7rem]'
+                  : 'px-4 py-2 sm:grid-cols-[9.5rem_7rem_minmax(0,1fr)_8.5rem_6.5rem]',
               )}
               data-testid={index === 0 ? `my-todo-line-${todo.key}` : `my-todo-${todo.key}`}
             >

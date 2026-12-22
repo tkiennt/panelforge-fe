@@ -1424,7 +1424,7 @@
     "unreadTitle": "Unread notifications",
     "myStudios": "My studios",
     "activeStudios": "Active studios",
-    "openCount": "{count} open tasks",
+    "openCount": "{count} unfinished tasks",
     "enterStudio": "Open studio",
     "studiosLoadError": "Could not load your studios",
     "descriptionStudio": "Your work at {name}, by deadline.",
@@ -1436,23 +1436,25 @@
       "dayCount": "{count} tasks due",
       "title": "Calendar",
       "soon": "Within 7 days",
-      "later": "Later",
+      "later": "After 7 days",
       "dueScript": "Script due",
       "dueStage": "{stage} due",
       "onDay": "{date}",
-      "moreDue": "{count} more tasks due"
+      "moreDue": "{count} more tasks due",
+      "dueTranslation": "Translation due"
     },
     "needsYou": "{count} tasks need you",
     "titleStudio": "Work at {name}",
-    "responsible": "You handle {work} for {count} series.",
-    "breadcrumb": "Current studio",
+    "responsible": "You are in charge of {work} for {count} series.",
+    "breadcrumb": "Current location",
     "responsibleWork": {
       "WRITER": "scripts",
       "ARTIST": "artwork",
       "LETTERER": "lettering",
       "EDITOR": "review",
       "PRODUCER": "production"
-    }
+    },
+    "clearDeadline": "Clear filter: {label}"
   },
   "contributorSeries": {
     "turn": {
@@ -1571,10 +1573,9 @@
       "overdue": "Overdue",
       "today": "Today",
       "week": "Next 7 days",
-      "later": "Later",
-      "none": "No due date",
-      "nearest": "Nearest deadline",
-      "noneFlat": "No deadline set"
+      "later": "After 7 days",
+      "none": "No deadline",
+      "nearest": "Next deadline"
     },
     "state": {
       "rework": "Needs changes",
@@ -1595,12 +1596,12 @@
       "view": "View",
       "openTranslation": "Open translate",
       "openBible": "Open Bible",
-      "continueScript": "Keep writing",
+      "continueScript": "Continue writing",
       "viewScript": "View script"
     },
     "bible": {
       "chip": "Bible",
-      "folded": "{count} Bible tasks to draw or review",
+      "folded": "{count} Series Bible tasks",
       "kind": {
         "ArtistDesign": "Draw concept",
         "EditorLock": "Waiting for Canon lock",
@@ -1609,7 +1610,7 @@
       },
       "waitingChapters": "Waiting chapters: {chapters}",
       "reworkReason": "Rework reason: {reason}",
-      "foldedFlat": "Draw or review Bible ({count} tasks)"
+      "foldedFlat": "Series Bible ({count} tasks)"
     },
     "deadline": {
       "none": "No deadline",
@@ -1651,7 +1652,7 @@
       "brief": "Brief",
       "feedback": "Latest feedback"
     },
-    "boardEmpty": "Empty",
+    "boardEmpty": "No tasks",
     "taskCount": "{count} tasks",
     "filter": {
       "label": "Filter by status",
@@ -1928,7 +1929,7 @@
       "activeCount": "{count} in progress",
       "chapterCount": "{count} chapters",
       "noChapters": "No chapters yet",
-      "noDue": "No due date",
+      "noDue": "No deadline",
       "openCr": "{count} change requests",
       "noOpenCr": "No change requests"
     },
@@ -1988,7 +1989,7 @@
       "seriesLoadError": "Failed to load chapter schedule",
       "noDueDate": "No deadline",
       "dueSoon": "≤ 7 days",
-      "noDueDateShort": "No due date",
+      "noDueDateShort": "No deadline",
       "chapterShort": "Ch.{number}",
       "barAria": "{chapter}: {start} to {end}, {phase}",
       "todayLegend": "Today",
@@ -2574,7 +2575,7 @@
     "chapterWork": "Chapter work",
     "bibleWorkCount": "{count} Bible tasks",
     "openSeries": "Open series",
-    "noDue": "No due date",
+    "noDue": "No deadline",
     "openMyWork": "My work",
     "band": {
       "label": "Your work in this studio",

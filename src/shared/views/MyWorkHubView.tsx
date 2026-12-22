@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useQueries, useQuery } from '@tanstack/react-query';
-import { ArrowLeft, ClipboardList } from 'lucide-react';
+import { ArrowLeft, ClipboardList, X } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { panelService } from '@/services/panel.service';
 import { seriesService } from '@/services/series.service';
@@ -15,7 +15,7 @@ import {
   type MyTodoDueGroup,
   type MyTodoState,
 } from '@/shared/lib/myTodos';
-import { workRoleLabel } from '@/shared/lib/workDisplay';
+import { formatWorkDeadline, workRoleLabel } from '@/shared/lib/workDisplay';
 import { Badge, OverviewLayout, Panel } from '@/shared/ui';
 import { cn } from '@/lib/utils';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
@@ -215,7 +215,13 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
   };
 
   const viewMode = searchParams.get('view') === 'board' ? 'board' : 'list';
-  const showStudios = accountLevel && !studioFilter;
+  // Id studio lạ trong link cũ: vẫn hiện danh sách studio để người dùng bỏ lọc.
+  const showStudios = accountLevel && !selectedStudio;
+  const deadlineFilterLabel = dayFilter
+    ? formatWorkDeadline(`${dayFilter}T12:00:00`, lang)
+    : dueFilter
+      ? t(`workspace.myTodos.group.${dueFilter}`)
+      : null;
   const hasAside = showStudios || (!loading && scoped.length > 0);
   const stateCounts = countTodoStates(dueScoped);
   const focusKey = stateFilter || dueFilter ? null : (pickFocusTodo(shown)?.key ?? null);
@@ -355,6 +361,20 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
               data-testid='my-work-list'
               aria-busy={loading || undefined}
             >
+              {viewMode === 'board' && (
+                <h2 className='sr-only'>{t('workspace.myWorkHub.todoTitle')}</h2>
+              )}
+              {deadlineFilterLabel && (
+                <button
+                  type='button'
+                  onClick={() => setFilters({ due: null, day: null })}
+                  className='focus-ring mb-4 inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-full bg-studio-accent-soft px-3 text-sm font-semibold text-studio-accent-text transition-colors hover:underline'
+                  data-testid='my-work-clear-deadline'
+                >
+                  {t('workspace.myWorkHub.clearDeadline', { label: deadlineFilterLabel })}
+                  <X className='size-3.5' aria-hidden='true' />
+                </button>
+              )}
               {editionQuery.isError && (!roleFilter || roleFilter === 'LETTERER') && (
                 <BlockError
                   testId='edition-tasks-error'

@@ -579,7 +579,7 @@
     "aiNextDialogue": "Thoại tiếp theo",
     "aiNextDialogueDesc": "AI đề xuất 1 câu thoại mới",
     "aiNextSfx": "SFX tiếp theo",
-    "aiNextSfxDesc": "AI đề xuất âm thanh ≤ 40 ký tự",
+    "aiNextSfxDesc": "AI đề xuất âm thanh tối đa 40 ký tự",
     "aiNextAction": "Lời dẫn tiếp theo",
     "aiNextActionDesc": "AI đề xuất 1 dòng lời dẫn",
     "rewriteLineAiBtn": "Viết lại bằng AI",

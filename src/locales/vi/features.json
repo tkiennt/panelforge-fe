@@ -823,14 +823,14 @@
   },
   "scriptReview": {
     "generalComment": "Góp ý chung",
-    "pagePanel": "Trang {page} · Panel {panel}",
+    "pagePanel": "Trang {page} · Khung {panel}",
     "pageOnly": "Trang {page}",
     "tabs": {
       "comments": "Góp ý ({count})",
       "changes": "Thay đổi",
       "checks": "Kiểm tra"
     },
-    "closePanelTitle": "Đóng bảng nhận xét",
+    "closePanelTitle": "Đóng bảng góp ý",
     "clearVersionFilter": "Xem tất cả góp ý",
     "noComments": "Chưa có góp ý nào từ Biên tập viên cho chương này.",
     "lineRemoved": "Dòng đã bị xoá",

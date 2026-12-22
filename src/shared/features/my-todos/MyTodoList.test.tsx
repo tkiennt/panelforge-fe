@@ -44,7 +44,7 @@ describe('MyTodoList (CTR-02)', () => {
       ],
     });
     const groups = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
-    expect(groups).toEqual(['Quá hạn1', 'Trong 7 ngày1', 'Chưa có hạn1']);
+    expect(groups).toEqual(['Quá hạn1', 'Trong 7 ngày1', 'Chưa đặt hạn1']);
     expect(screen.queryByTestId('my-todo-group-today')).not.toBeInTheDocument();
     const late = screen.getByTestId('my-todo-late');
     expect(within(late).getByText('Cần sửa')).toBeInTheDocument();

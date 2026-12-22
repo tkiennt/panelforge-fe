@@ -93,8 +93,7 @@ export const MyDueSummary: React.FC<MyDueSummaryProps> = ({
     setMonth(new Date(month.getFullYear(), month.getMonth() + delta, 1));
 
   const groups = (['overdue', 'none'] as const).filter(
-    (group) =>
-      !flat || selected === group || (group === 'overdue' && (groupCounts.get(group) ?? 0) > 0),
+    (group) => !flat || selected === group || (groupCounts.get(group) ?? 0) > 0,
   );
   const monthHasDue = [...byDay.keys()].some((key) =>
     key.startsWith(localDayKey(month).slice(0, 7)),
@@ -109,9 +108,11 @@ export const MyDueSummary: React.FC<MyDueSummaryProps> = ({
       ? t(`workspace.myTodos.bible.kind.${todo.bibleCell.kind}`)
       : todo.kind === 'script'
         ? t('workspace.myWorkHub.calendar.dueScript')
-        : t('workspace.myWorkHub.calendar.dueStage', {
-            stage: workStageLabel(todo.stageName, lang),
-          });
+        : todo.edition
+          ? t('workspace.myWorkHub.calendar.dueTranslation')
+          : t('workspace.myWorkHub.calendar.dueStage', {
+              stage: workStageLabel(todo.stageName, lang),
+            });
 
   const body = (
     <>
