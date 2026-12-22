@@ -175,17 +175,11 @@
     "expand": "Mở rộng thanh điều hướng",
     "appearance": "Giao diện thanh bên",
     "chooseWorkspace": "Chọn Workspace",
-    "chooseSeries": "Chọn Series...",
-    "seriesInStudio": "Bộ truyện trong Studio",
     "allSeries": "Xem tất cả",
-    "loading": "Đang tải...",
-    "noSeries": "Chưa có bộ truyện nào",
-    "chaptersCount": "chương",
     "mainNav": "Điều hướng chính",
     "currentChapterSubtitle": "Chương hiện tại",
     "seriesListSubtitle": "Danh sách Series",
     "activeSeriesFallback": "Bộ truyện",
-    "seriesLabel": "Series: {title}",
     "themes": {
       "paper": "Giấy sáng",
       "ink": "Mực đậm",
@@ -367,7 +361,8 @@
       "openStudio": "Mở studio",
       "viewPlans": "Xem gói Mở Studio",
       "publishing": "Ấn bản & giá",
-      "myOverview": "Tổng quan"
+      "myOverview": "Tổng quan",
+      "personalSpace": "Không gian viết riêng"
     },
     "back": {
       "studioOverview": "Tổng quan studio",

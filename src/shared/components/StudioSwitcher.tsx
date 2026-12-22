@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Briefcase, ChevronDown, Plus, Check, Grid, Building2, Users } from 'lucide-react';
 import { workspaceService } from '@/services/workspace.service';
-import { WorkspaceDto, normalizeWorkspaceRole } from '@/types';
+import { WorkspaceDto, isPersonalWorkspace, normalizeWorkspaceRole } from '@/types';
 import { useTranslation } from '@/lib/i18n';
 import { Spinner } from '@/shared/ui';
 import { AuthenticatedImage } from '@/shared/components/AuthenticatedImage';
@@ -66,10 +66,12 @@ export const StudioSwitcher: React.FC<StudioSwitcherProps> = ({
     try {
       setLoading(true);
       const list = await workspaceService.getMyWorkspaces();
-      const mapped: WorkspaceDto[] = (list || []).map((ws) => ({
-        ...ws,
-        currentUserRole: normalizeWorkspaceRole(ws.currentUserRole),
-      }));
+      const mapped: WorkspaceDto[] = (list || [])
+        .filter((ws) => !isPersonalWorkspace(ws))
+        .map((ws) => ({
+          ...ws,
+          currentUserRole: normalizeWorkspaceRole(ws.currentUserRole),
+        }));
       setWorkspaces(mapped);
     } catch {
       setWorkspaces([]);
@@ -222,8 +224,7 @@ export const StudioSwitcher: React.FC<StudioSwitcherProps> = ({
                 const rawRole =
                   normalizeWorkspaceRole(ws.currentUserRole) ||
                   (ws.isOwner ? 'PRODUCER' : 'MEMBER');
-                const roleKey =
-                  ws.isOwner && ws.kind !== 'Personal' ? 'PRODUCER' : String(rawRole).toUpperCase();
+                const roleKey = ws.isOwner ? 'PRODUCER' : String(rawRole).toUpperCase();
                 const roleI18nKey = `workspace.shelf.role.${roleKey.toLowerCase()}`;
                 const roleTranslated = t(roleI18nKey);
                 const roleBadgeText = roleTranslated !== roleI18nKey ? roleTranslated : rawRole;

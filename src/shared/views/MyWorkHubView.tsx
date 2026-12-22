@@ -25,6 +25,8 @@ import { MyTodoStateTabs } from '@/shared/features/my-todos/MyTodoStateTabs';
 import { MY_DUE_GROUPS, MyDueSummary, localDayKey } from '@/shared/features/my-todos/MyDueSummary';
 import { MyWorkBoard } from '@/shared/features/my-todos/MyWorkParts';
 import { pickFocusTodo } from '@/shared/features/my-todos/myWorkBoard';
+import { workspaceService } from '@/services/workspace.service';
+import { isPersonalWorkspace } from '@/types/workspace';
 import { MyStudiosPanel } from '@/shared/features/my-todos/MyStudiosPanel';
 import { BlockError } from '@/shared/features/my-todos/BlockError';
 import { summarizeStudios } from '@/shared/features/my-todos/mySeriesSummary';
@@ -157,9 +159,19 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
     () => filterTodos(allTodos, { role: roleFilter }),
     [allTodos, roleFilter],
   );
+  // Không gian viết riêng không tính là studio.
+  const { data: personalWorkspaceId } = useQuery({
+    queryKey: ['workspaces', 'mine'],
+    queryFn: () => workspaceService.getMyWorkspaces(),
+    select: (list) => list?.find(isPersonalWorkspace)?.id,
+    staleTime: 60 * 1000,
+  });
   const studioSummaries = useMemo(
-    () => summarizeStudios(seriesQuery.data ?? [], allTodos),
-    [seriesQuery.data, allTodos],
+    () =>
+      summarizeStudios(seriesQuery.data ?? [], allTodos).filter(
+        (s) => s.workspaceId !== personalWorkspaceId,
+      ),
+    [seriesQuery.data, allTodos, personalWorkspaceId],
   );
   // Tổng quan xuyên studio: mỗi việc ghi rõ studio nguồn, trừ khi đang lọc một studio.
   const showStudio = accountLevel && !studioFilter;

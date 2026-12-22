@@ -171,7 +171,6 @@ const ChapterProductionView = lazy(() =>
   })),
 );
 
-import { seriesService } from '@/services/series.service';
 const StudioOverviewView = lazy(() =>
   import('@/shared/views/StudioOverviewView').then((m) => ({ default: m.StudioOverviewView })),
 );
@@ -901,28 +900,6 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
                 onOpenCommandPalette={() => setIsCommandPaletteOpen?.(true)}
                 onOpenActivityHistory={() => setIsAuditLogOpen?.(true)}
                 onOpenNotifications={() => navigate('/notifications')}
-                onSelectSeries={(newSeriesId) => {
-                  seriesService
-                    .getSeriesById(newSeriesId)
-                    .then((series) => {
-                      const adapted: MangaProject = {
-                        id: series.id,
-                        title: series.title,
-                        subtitle: series.synopsis || '',
-                        arc: 'Arc 01',
-                        chapter: 1,
-                        format: series.format || 'B5 Tankōbon Master (600 DPI)',
-                        status: 'In Production',
-                        genres: [series.genre || 'Manga'],
-                        coverStyle: 'halftone-cyber',
-                        coverText: series.title,
-                        tagline: series.synopsis || 'Studio Production',
-                        lastUpdated: new Date(series.createdAt).toLocaleDateString(),
-                      };
-                      setActiveProject(adapted);
-                    })
-                    .catch((err) => console.warn('Failed to load series on select:', err));
-                }}
               />
             }
           >
