@@ -216,7 +216,7 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
   };
 
   return (
-    <div className='min-h-full bg-studio-paper p-4 sm:p-6 space-y-4 sm:space-y-6'>
+    <div className='min-h-full bg-studio-canvas p-4 sm:p-6 space-y-4 sm:space-y-6'>
       {/* Header Banner */}
       <PageHeader
         variant='card'

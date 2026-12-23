@@ -948,7 +948,7 @@ export const AppRoutes: React.FC<AppRoutesProps> = ({
           <Route
             path='workspaces/resources'
             element={
-              <div className='h-screen w-full overflow-y-auto custom-scrollbar bg-studio-paper-warm'>
+              <div className='h-screen w-full overflow-y-auto custom-scrollbar bg-studio-canvas'>
                 <StudioResourcesView />
               </div>
             }

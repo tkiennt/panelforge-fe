@@ -73,7 +73,7 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
   );
 
   return (
-    <div className='min-h-full bg-studio-paper p-4 sm:p-6 lg:p-8 space-y-6'>
+    <div className='min-h-full bg-studio-canvas p-4 sm:p-6 lg:p-8 space-y-6'>
       {/* Top Banner */}
       <PageHeader
         variant='card'

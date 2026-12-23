@@ -62,7 +62,7 @@ export const ScriptEditorView: React.FC<ScriptEditorViewProps> = (props) => {
   // Nếu chưa chọn Chapter (hoặc vừa vào trang chưa có query chapterId): Hiển thị màn hình Chọn Chương
   if (!currentChapter) {
     return (
-      <div className='w-full flex-1 flex flex-col min-h-0 overflow-y-auto bg-studio-paper-warm text-studio-ink custom-scrollbar'>
+      <div className='w-full flex-1 flex flex-col min-h-0 overflow-y-auto bg-studio-canvas text-studio-ink custom-scrollbar'>
         <ScriptChapterList
           chapters={chapters}
           seriesDetail={seriesDetail}

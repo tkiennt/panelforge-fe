@@ -783,7 +783,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
 
   return (
     <div
-      className='w-full h-screen overflow-hidden bg-studio-paper-warm font-sans text-studio-ink flex flex-col'
+      className='w-full h-screen overflow-hidden bg-studio-canvas font-sans text-studio-ink flex flex-col'
       data-testid='series-reader-view'
     >
       <ProducerSharedHeader
