@@ -578,7 +578,7 @@
     "aiNextDialogue": "Next dialogue line",
     "aiNextDialogueDesc": "AI suggests one dialogue line",
     "aiNextSfx": "Next SFX",
-    "aiNextSfxDesc": "AI suggests SFX ≤ 40 chars",
+    "aiNextSfxDesc": "AI suggests a sound effect of up to 40 characters",
     "aiNextAction": "Next narration line",
     "aiNextActionDesc": "AI suggests one narration line",
     "rewriteLineAiBtn": "Rewrite with AI",
