@@ -190,9 +190,9 @@
     "clickPanelToSelect": "Bấm khung để chọn",
     "selectedPanels": "Khung đã chọn",
     "noPanelsSelected": "Chưa chọn khung nào",
-    "layer": "Lớp",
+    "layer": "Lớp cần sửa",
     "layerArtwork": "Tranh",
-    "layerLettering": "Chữ",
+    "layerLettering": "Chữ thoại",
     "layerReturnHint": {
       "Artwork": "Artist nộp lại Ink/Color của trang. Bài nộp Letter được giữ.",
       "Lettering": "Letterer nộp lại Letter của trang. Bài nộp Ink/Color được giữ."
@@ -388,7 +388,8 @@
       "pageItem": "Trang {page}",
       "acceptAction": "Duyệt bản hiện tại",
       "returnAction": "Trả về"
-    }
+    },
+    "commentLabel": "Ghi chú sửa"
   },
   "tabs": {
     "script": "Kịch bản",
@@ -933,7 +934,7 @@
       "withdrawFailed": "Không rút được góp ý"
     },
     "versions": {
-      "title": "Phiên bản kịch bản",
+      "title": "Lịch sử phiên bản",
       "open": "Xem thay đổi",
       "close": "Đóng",
       "from": "So với",
@@ -953,7 +954,7 @@
       "drawerSubtitle": "Lưu = commit · Gửi duyệt = push",
       "compareWithPushed": "So với bản đã gửi duyệt",
       "pushedBadge": "Đã gửi duyệt",
-      "head": "Mới nhất",
+      "head": "Bản hiện tại",
       "unpushed": "Có thay đổi chưa gửi duyệt",
       "noMessage": "(không ghi chú)",
       "back": "Danh sách phiên bản",
@@ -977,7 +978,11 @@
       "openComments": "{n} góp ý mở",
       "resolvedComments": "{n} đã sửa",
       "commentFilterOpen": "Góp ý mở trên v{n}",
-      "commentFilterResolved": "Góp ý đã sửa trong v{n}"
+      "commentFilterResolved": "Góp ý đã sửa trong v{n}",
+      "saved": "Đã lưu",
+      "pick": "Chọn v{n} để so sánh",
+      "pickTwo": "Chọn 2 bản để so sánh",
+      "comparePair": "So sánh v{from} và v{to}"
     },
     "chapters": {
       "title": "Chương"
@@ -1008,7 +1013,14 @@
       "panels": "{count} khung",
       "comments": "{count} góp ý",
       "noCommented": "Không trang nào có góp ý mở.",
-      "empty": "Chưa có trang nào."
+      "empty": "Chưa có trang nào.",
+      "title": "Cấu trúc trang",
+      "panel": "Khung {number}",
+      "toggle": "Mở hoặc thu gọn trang {number}",
+      "addPage": "Thêm trang"
+    },
+    "toolbar": {
+      "draftDiffers": "Bản nháp khác v{number}"
     }
   },
   "createProjectModal": {
@@ -1119,15 +1131,15 @@
     "toastGate1SuccessDesc": "Chương {number} đã chuyển sang InProduction. Kịch bản đã được đóng băng.",
     "toastGate1Error": "Không thể bắt đầu sản xuất",
     "startProductionModal": {
-      "title": "Gate 1: Bắt đầu sản xuất",
-      "subtitle": "Chương {number} {title}",
+      "title": "Bắt đầu sản xuất Chương {number}?",
+      "subtitle": "Kịch bản sẽ khoá vĩnh viễn. Hệ thống sinh việc cho {count} trang.",
       "loading": "Đang tải dữ liệu kiểm tra Gate 1...",
       "bibleGateBlocked": "Series Bible chưa sẵn sàng (Chặn Gate 1)",
       "bibleGateBlockedDesc": "Cần khoá Canon cho các tài liệu tham chiếu trước khi bắt đầu sản xuất tranh.",
       "bibleGateReady": "Series Bible sẵn sàng (Canon đã khoá)",
       "openCommentsWarning": "Còn {count} góp ý kịch bản chưa giải quyết (góp ý không chặn tiến độ).",
       "noPagesWarning": "Chương chưa có trang nào để sản xuất.",
-      "cancel": "Xem lại",
+      "cancel": "Huỷ",
       "submitBtn": "Bắt đầu sản xuất",
       "submittingBtn": "Đang bắt đầu...",
       "toastSuccessTitle": "Đã bắt đầu sản xuất",
@@ -1150,11 +1162,21 @@
       "manifestOutdatedRemovedVersion": "Đã gỡ ({version})",
       "assignOnGridNote": "Bắt đầu sản xuất chỉ đóng băng kịch bản, tạo lưới việc cho {count} trang và chuyển chương sang Đang sản xuất. Chưa giao cho ai: bạn giao người và hạn trên Lưới việc sau đó.",
       "outOfOrderWarning": "Lệch thứ tự: {chapters} chưa khoá kịch bản.",
-      "reasonLabel": "Lý do bắt đầu trước",
-      "reasonHint": "Bắt buộc, tối đa 500 ký tự. Lý do được ghi vào Audit Log.",
+      "reasonLabel": "Chương này đi trước thứ tự, cần nhập lý do",
+      "reasonHint": "Lý do được ghi vào nhật ký, tối đa 500 ký tự",
       "reasonInvalid": "Nhập lý do (tối đa 500 ký tự) để bắt đầu sản xuất chương lệch thứ tự.",
       "crewWarning": "Series chưa có Artist hoặc Letterer. Ô việc sinh ra sẽ ở trạng thái Chưa giao.",
-      "pageCountWarning": "Chương có {pages} trang, mục tiêu {target} trang."
+      "pageCountWarning": "Chương có {pages} trang, mục tiêu {target} trang.",
+      "subtitleNoPages": "Kịch bản sẽ khoá vĩnh viễn.",
+      "checkVersion": "Bản gửi v{version} là bản mới nhất",
+      "checkBible": "Bible {locked}/{total} đã khoá Canon",
+      "checkPages": "{count} trang",
+      "notesTitle": "Lưu ý",
+      "viewComments": "Xem góp ý",
+      "openCrew": "Mở Ê-kíp",
+      "lockedReason": "Nhập lý do để tiếp tục",
+      "lockedNoPages": "Chương chưa có trang",
+      "lockedBible": "Series Bible chưa khoá đủ"
     },
     "pagination": "Trang {current} / {total} (Tổng {count} chương)",
     "footerNote": "* Ngày phát hành dự kiến hỗ trợ ban biên tập đối chiếu và điều phối tiến độ sản xuất kịp thời.",
@@ -1739,7 +1761,7 @@
       "defaultMemberTitle": "Thành viên",
       "closeLabel": "Đóng modal",
       "closeAlertLabel": "Đóng thông báo",
-      "memberCount": "{count} thành viên",
+      "memberCount": "{count} thành viên trong Series",
       "personCount": "{count} người",
       "loadingCandidates": "Đang nạp danh sách nhân sự...",
       "manageWorkspaceMembers": "Quản lý thành viên Workspace →",
@@ -1760,8 +1782,8 @@
       "updateRoleErrorTitle": "Không thể đổi vai trò",
       "memberRoleLabel": "Đổi vai trò trong bộ truyện",
       "removeErrorTitle": "Không thể xoá thành viên khỏi bộ truyện",
-      "modalTitle": "Đội ngũ sản xuất Series",
-      "modalSubtitle": "Bộ truyện: {seriesTitle}",
+      "modalTitle": "Ê-kíp Series",
+      "modalSubtitle": "Vai trong Series độc lập với vai ở Studio.",
       "candidatePoolTitle": "Thành viên Workspace",
       "candidatePoolSubtitle": "Chọn vai trò và thêm trực tiếp vào Series",
       "candidatePoolSearch": "Tìm thành viên...",
@@ -1784,7 +1806,11 @@
       "producerLockTooltip": "Producer là thành viên quản trị mặc định (không thể sửa hoặc xoá)",
       "removeMemberTooltip": "Xoá thành viên",
       "footerStatus": "Đang tham gia: {seriesCount}",
-      "footerClose": "Đóng"
+      "footerClose": "Đóng",
+      "addPeople": "Thêm người",
+      "doneAdding": "Xong",
+      "you": "Bạn",
+      "clearSearch": "Xoá tìm kiếm"
     },
     "seriesBurndown": {
       "today": "Hôm nay",
@@ -2664,7 +2690,8 @@
       "readsByChapterAria": "Lượt đọc theo từng chương",
       "trendTitle": "Doanh thu theo chương",
       "trendTotal": "Mọi ngôn ngữ",
-      "languageShareAria": "Tỉ trọng doanh thu theo ngôn ngữ"
+      "languageShareAria": "Tỉ trọng doanh thu theo ngôn ngữ",
+      "readsCount": "{count} lượt đọc"
     },
     "seriesSettings": {
       "title": "Lưu trữ & AI",
@@ -3184,7 +3211,7 @@
     "loadError": "Không tải được kịch bản",
     "commentsTitle": "Góp ý · {count} đang mở",
     "commentsError": "Không tải được góp ý",
-    "pickLine": "Bấm một dòng kịch bản để góp ý.",
+    "pickLine": "Góp ý chung cho cả chương. Bấm “Góp ý” ở một dòng để góp ý đúng dòng đó.",
     "noComments": "Chưa có góp ý.",
     "statusTitle": "Trạng thái",
     "statusOpen": "Còn {count} góp ý mở — Writer cần xử lý.",
@@ -3278,7 +3305,12 @@
     "canonMissing": "Chưa có Canon",
     "canonReady": "Đã có Canon",
     "dialogue": "Thoại",
-    "viewBibleWhileWaiting": "Xem Series Bible"
+    "viewBibleWhileWaiting": "Xem Series Bible",
+    "commentsHeading": "Góp ý",
+    "tabsAria": "Lọc góp ý theo tình trạng",
+    "tabOpen": "Đang mở ({n})",
+    "tabClosed": "Đã đóng ({n})",
+    "tabUnresolved": "Không xử lý ({n})"
   },
   "scriptBible": {
     "castError": "Không tải được nhân vật của chương",
@@ -3884,13 +3916,14 @@
       }
     },
     "bible": {
-      "title": "Bible",
-      "note": "{locked}/{entries} mục đã khóa Canon",
+      "title": "Series Bible",
+      "note": "{locked} trên {entries} mục đã khoá Canon",
       "draft": "Bản nháp",
       "review": "Chờ duyệt",
       "rework": "Cần sửa",
       "canon": "Canon",
-      "byEra": "Canon theo Era"
+      "byEra": "Canon theo Era",
+      "openState": "{state}: {count}"
     },
     "stageLoads": {
       "open": "Đang xử lý",
@@ -3902,7 +3935,7 @@
       "chapter": "Theo chương",
       "remaining": "Việc còn lại"
     },
-    "createChapterBtn": "Chương",
+    "createChapterBtn": "Thêm chương",
     "workBoard": "Bảng việc",
     "publishedChapters": "{count} chương đã phát hành",
     "inProgressChapters": "{count} đang làm",
@@ -4054,6 +4087,39 @@
         "approvedWaitingHandoff": "Producer đã chốt, chờ bàn giao",
         "handedOff": "Đã bàn giao"
       }
+    },
+    "chapters": {
+      "title": "Chương",
+      "empty": "Chưa có chương nào. Tạo chương đầu tiên để bắt đầu.",
+      "untitled": "Chưa đặt tên",
+      "number": "Chương {number}",
+      "noArc": "Ngoài arc",
+      "col": {
+        "number": "Chương",
+        "title": "Tên",
+        "arc": "Arc",
+        "script": "Kịch bản",
+        "pages": "Trang",
+        "status": "Trạng thái",
+        "open": "Mở chương"
+      },
+      "script": {
+        "draft": "Nháp",
+        "inReview": "Đã gửi",
+        "frozen": "Đã khoá"
+      },
+      "pagesOfTarget": "{count} trên {target} trang",
+      "phase": {
+        "preProduction": "Tiền kỳ",
+        "production": "Đang sản xuất",
+        "postProduction": "Nghiệm thu",
+        "published": "Đã phát hành"
+      },
+      "bibleRemaining": "Bible: còn {count} mục cần chốt",
+      "bibleReady": "Bible đã đủ",
+      "pagesFinished": "Xong hết {done}/{total} trang",
+      "progressTitle": "Tiến độ sản xuất",
+      "chapterCount": "{count} chương"
     }
   },
   "stageStepper": {
@@ -4250,14 +4316,11 @@
     "prevPage": "Trang trước",
     "noArtwork": "Chưa có ảnh",
     "panelFrames": "Khung truyện",
-    "noChangeRequests": "Không có yêu cầu sửa cho trang này.",
     "noPages": "Chương chưa có trang.",
-    "noSelection": "Bấm một bóng trên trang hoặc một dòng ở tab Thoại & SFX để chỉnh.",
     "noWorkInChapter": "Bạn chưa được giao việc ở chương này",
     "pageHeading": "Trang {page}",
     "pagesAria": "Danh sách trang",
     "pagesTitle": "Trang · {count}",
-    "panelsAria": "Bảng đặt chữ",
     "selectChapter": "Chọn chương",
     "startFailed": "Không bắt đầu được ô Chữ",
     "startingPage": "Đang mở ô Chữ trang {page}…",
@@ -4266,11 +4329,6 @@
     "submitFailed": "Không nộp được ô Chữ",
     "submitted": "Đã nộp chữ cho Editor duyệt",
     "suggestPosition": "Gợi ý vị trí thoáng",
-    "tabs": {
-      "changes": "Sửa đổi",
-      "props": "Thuộc tính",
-      "script": "Thoại & SFX"
-    },
     "viewOnly": "Chỉ xem",
     "waitingEditor": "Chờ Editor duyệt",
     "withdraw": "Rút lại để sửa",
@@ -4284,7 +4342,7 @@
     "castError": "Không tải được Bible / dàn nhân vật — tên người nói đang dùng mặc định",
     "blockedStale": "Còn {count} bóng lệch kịch bản",
     "blockedUnplaced": "Còn {count} lời chưa đặt",
-    "needsFix": "Cần sửa · xem tab Sửa đổi",
+    "needsFix": "Cần sửa",
     "notesTitle": "Lưu ý chữ",
     "notesSource": "từ Series Bible",
     "placeSfx": "Đặt {count} SFX từ kịch bản",
@@ -4299,8 +4357,31 @@
       "submitted": "Ô Chữ đã nộp, đang chờ duyệt",
       "done": "Ô Chữ đã duyệt, không sửa được nữa"
     },
-    "placeAll": "Tạo lớp chữ tự động ({count} dòng)",
-    "placedAllResult": "Đã đặt {count}/{total} dòng chữ"
+    "placeAll": "Đặt tự động {count} dòng",
+    "placedAllResult": "Đã đặt {count}/{total} dòng chữ",
+    "pagesDone": "{done}/{total} xong",
+    "canvasSummary": "Trang {page} · {count} khung",
+    "canvasSelecting": "Trang {page} · Đang chọn: {name}",
+    "canvasNotes": "Trang {page} · {count} ghi chú từ Editor",
+    "viewMenu": "Hiển thị",
+    "moreActions": "Thao tác khác",
+    "readChapter": "Đọc thử",
+    "linesTitle": "Thoại trang {page}",
+    "linesTitleChapter": "Thoại cả chương",
+    "unplacedGroup": "Chưa đặt · {count}",
+    "placedGroup": "Đã đặt · {count}",
+    "allPlaced": "Đã đặt hết lời của trang.",
+    "noLines": "Trang này không có lời thoại.",
+    "dropHere": "Khung {panel} · Thả vào đây",
+    "dragging": "Đang kéo…",
+    "backToList": "Danh sách thoại",
+    "prevBalloon": "Bóng trước",
+    "nextBalloon": "Bóng sau",
+    "saved": "Đã lưu",
+    "saving": "Đang lưu…",
+    "collisionNotice": "{count} bóng đè vùng cấm",
+    "closedChanges": "Yêu cầu đã đóng · {count}",
+    "stopDrawKeepOut": "Dừng vẽ vùng cấm"
   },
   "sfxInput": {
     "textLabel": "Chữ SFX",
@@ -4327,17 +4408,13 @@
     "sfxBulkConflict": "Dừng sau {n} SFX: có bóng vừa được người khác sửa, trang đã tải lại.",
     "sfxBulkError": "Dừng sau {n} SFX vì lỗi lưu, trang đã tải lại.",
     "title": "Thuộc tính thoại",
-    "close": "Đóng thuộc tính",
     "linked": "Liên kết kịch bản",
-    "linkedPanel": "K{panel} · liên kết kịch bản",
     "unlinked": "Bóng chưa liên kết dòng kịch bản",
-    "staleTitle": "Writer đã sửa thoại — cần cập nhật chữ",
-    "staleNew": "Kịch bản mới: {text}",
+    "staleTitle": "Writer đã sửa thoại",
     "sync": "Cập nhật theo kịch bản",
     "keepOut": "Bóng đè {label}",
     "sfxNearEdge": "SFX cách mép khung {gap}px: trông như chạm nhầm. Dời vào trong ít nhất {min}px hoặc cho đè hẳn ra ngoài khung.",
     "sfxNearEdgeAfterSubmit": "Đã nộp, nhưng trang còn {count} SFX cách mép khung dưới {min}px. Kiểm lại trước khi Editor duyệt.",
-    "textLabel": "Chữ",
     "type": "Loại bóng",
     "shapes": {
       "oval": "Thoại",
@@ -4368,10 +4445,6 @@
       "right": "Phải"
     },
     "position": "Vị trí trong khung",
-    "sides": {
-      "left": "Bên trái",
-      "right": "Bên phải"
-    },
     "advanced": "Kiểu nâng cao",
     "font": "Phông chữ",
     "colors": {
@@ -4380,7 +4453,20 @@
       "textColor": "Màu chữ"
     },
     "remove": "Gỡ bóng khỏi trang",
-    "tiltReset": "Về 0°"
+    "tiltReset": "Về 0°",
+    "matched": "Khớp kịch bản",
+    "staleOldLabel": "Bản cũ đang đặt",
+    "staleNewLabel": "Bản mới trong kịch bản",
+    "toolbarAria": "Chỉnh nhanh bóng đang chọn",
+    "inPanel": "{name} · Khung {panel}",
+    "spots": {
+      "topLeft": "Trên trái",
+      "topCenter": "Trên giữa",
+      "topRight": "Trên phải",
+      "bottomLeft": "Dưới trái",
+      "bottomCenter": "Dưới giữa",
+      "bottomRight": "Dưới phải"
+    }
   },
   "lettererTranslate": {
     "fastDraftPage": "Dịch nhanh trang",

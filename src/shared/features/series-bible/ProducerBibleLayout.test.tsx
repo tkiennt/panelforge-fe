@@ -190,7 +190,7 @@ describe('ProducerBibleLayout (P07)', () => {
     expect(screen.getByRole('tab', { name: /Sự kiện cốt truyện/i })).toBeInTheDocument();
 
     // Verify pending badge for Character tab (1 pending)
-    expect(screen.getByText('1 chờ')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: /Nhân vật/ })).toHaveTextContent('1 chờ');
   });
 
   it('renders character eras and detail view without confirm canon or rework buttons', () => {
@@ -216,9 +216,8 @@ describe('ProducerBibleLayout (P07)', () => {
     const row = screen.getByRole('button', { name: /Kaito/ });
     expect(row).toHaveTextContent('Đã khoá Canon');
     expect(row).toHaveTextContent('Chờ duyệt');
-    expect(screen.getByRole('region', { name: 'Trạng thái toàn series' })).toBeInTheDocument();
-    expect(screen.getByTestId('bible-status-total')).toHaveTextContent(/Tổng số mục\s*6/);
-    expect(screen.getByTestId('bible-status-ConceptSubmitted')).toHaveTextContent(/Chờ duyệt\s*1/);
+    expect(screen.getByRole('tab', { name: /Tất cả/ })).toHaveTextContent('Tất cả (6)');
+    expect(screen.getByRole('option', { name: 'Chờ duyệt (1)' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Kaito' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Mở hồ sơ' })).not.toBeInTheDocument();
     fireEvent.click(row);
@@ -322,6 +321,47 @@ describe('ProducerBibleLayout (P07)', () => {
     } finally {
       history.mockRestore();
     }
+  });
+
+  it('keeps the list beside the open entry and closes it when a filter hides it', () => {
+    renderComponent();
+    fireEvent.click(screen.getByRole('button', { name: /Kaito/ }));
+    expect(screen.getByRole('complementary', { name: 'Kaito' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Kaito/ })).toHaveAttribute('aria-current', 'true');
+    expect(screen.getByRole('button', { name: /Đảo Phượng Hoàng/ })).toBeInTheDocument();
+    fireEvent.change(screen.getByRole('combobox', { name: 'Lọc theo trạng thái' }), {
+      target: { value: 'Draft' },
+    });
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Kaito/ })).not.toBeInTheDocument();
+  });
+
+  it('names the unlocked entries that block a chapter', () => {
+    render(
+      <MemoryRouter>
+        <ProducerBibleLayout
+          entities={mockEntities}
+          rawEntries={mockRawEntries}
+          designQueue={[
+            {
+              entryId: 'char-1',
+              code: 'CH-01',
+              name: 'Kaito',
+              category: 'Character',
+              revisionId: 'rev-2',
+              reviewStatus: 'Draft',
+              waitingChapterNumbers: [9, 3],
+              updatedAt: '',
+            },
+          ]}
+        />
+      </MemoryRouter>,
+    );
+    const notice = within(screen.getByTestId('bible-waiting-notice'));
+    expect(notice.getByText(/Kaito.*chương 3, 9/)).toBeInTheDocument();
+    fireEvent.click(notice.getByRole('button', { name: 'Xem các mục này' }));
+    expect(screen.getByRole('button', { name: /Kaito/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Đảo Phượng Hoàng/ })).not.toBeInTheDocument();
   });
 
   it('switches category when clicking another category tab', () => {

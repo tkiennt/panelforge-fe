@@ -113,6 +113,7 @@ test('1. Producer creates a Series and adds Writer and Editor via the Ê-kíp po
   await page.getByTestId('series-header-crew').click();
   // Producer gets the managing popup (SeriesMembersModal); other roles get read-only series-crew-dialog.
   await expect(page.getByRole('dialog')).toBeVisible();
+  await page.getByRole('dialog').getByRole('button', { name: 'Thêm người' }).click();
   for (const [email, role] of [
     ['writer@panelforge.com', 'Writer'],
     ['editor@panelforge.com', 'Editor'],
@@ -120,10 +121,9 @@ test('1. Producer creates a Series and adds Writer and Editor via the Ê-kíp po
     ['artist@panelforge.com', 'Artist'],
   ] as const) {
     const card = page
-      .locator('div')
-      .filter({ has: page.getByText(email, { exact: true }) })
-      .filter({ has: page.locator('select[data-testid^="candidate-role-"]') })
-      .last();
+      .getByTestId('crew-candidates')
+      .getByRole('listitem')
+      .filter({ hasText: email });
     await card.locator('select').selectOption(role);
     const before = await page.locator('select[data-testid^="member-role-select-"]').count();
     await card.getByRole('button').click();
@@ -151,7 +151,7 @@ test('2. Writer creates arc "Phần 1" and chapters 6, 7 attached to it', async 
     await open(page, seriesPath('overview'));
     await page.getByTestId('create-chapter-btn').click();
     const form = page.locator('#script-list-create-chapter-form');
-    await form.locator('input[type="number"]').first().fill(String(number));
+    await form.getByRole('textbox').first().fill(String(number)); // text input: accepts 2.5
     await form.getByPlaceholder(/Khởi đầu mới/).fill(title);
     await form.getByTestId('create-chapter-target-pages').fill(pages);
     const created = page.waitForResponse(
@@ -169,7 +169,7 @@ test('2. Writer creates arc "Phần 1" and chapters 6, 7 attached to it', async 
   await shot(page, '03-writer-chapters-created');
 
   await open(page, seriesPath('story'));
-  await page.getByRole('button', { name: 'Tạo arc' }).click();
+  await page.getByRole('button', { name: 'Thêm arc' }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Tên arc').fill(ARC);
   await dialog.getByLabel('Mục tiêu').fill('Nhóm bạn tìm ra vì sao ngọn hải đăng tắt.');
@@ -177,7 +177,8 @@ test('2. Writer creates arc "Phần 1" and chapters 6, 7 attached to it', async 
   await expect(page.getByRole('region', { name: ARC })).toBeVisible();
 
   for (const number of [6, 7]) {
-    const unassigned = page.getByRole('listitem').filter({ hasText: `Chương ${number}` });
+    const unassigned = page.getByRole('region', { name: 'Ngoài arc' });
+    await unassigned.getByRole('button', { name: `Chương ${number}`, exact: true }).click();
     await unassigned.getByRole('button', { name: 'Gán arc' }).click();
     const assign = page.getByRole('dialog');
     await assign.getByLabel('Arc').selectOption({ label: ARC });
@@ -202,7 +203,7 @@ test('3. Writer creates a plot thread and links a character Bible entry', async 
   ids.entry = entry.id;
 
   await open(page, seriesPath('story'));
-  await page.getByRole('button', { name: 'Tạo tuyến' }).click();
+  await page.getByRole('button', { name: 'Thêm tuyến' }).click();
   let dialog = page.getByRole('dialog');
   await dialog.getByLabel('Tên tuyến').fill(THREAD);
   await dialog.getByLabel('Loại tuyến').selectOption('Mystery');
@@ -211,15 +212,15 @@ test('3. Writer creates a plot thread and links a character Bible entry', async 
   await dialog.getByRole('button', { name: 'Lưu' }).click();
   await expect(dialog).toHaveCount(0);
 
-  const thread = page
-    .getByRole('listitem')
-    .filter({ has: page.getByText(THREAD, { exact: true }) });
-  await thread.getByRole('button', { name: 'Nối mục Bible' }).click();
-  dialog = page.getByRole('dialog');
+  // A thread opens in a drawer; the child dialog replaces it and it comes back on save.
+  await page.getByRole('button', { name: new RegExp(THREAD) }).click();
+  const drawer = page.getByRole('dialog', { name: THREAD });
+  await drawer.getByRole('button', { name: 'Nối mục Bible' }).click();
+  dialog = page.getByRole('dialog', { name: 'Nối mục Bible' });
   await dialog.getByLabel('Nối mục Bible').selectOption({ label: ENTRY });
   await dialog.getByRole('button', { name: 'Lưu' }).click();
   await expect(dialog).toHaveCount(0);
-  await expect(thread.getByText(ENTRY)).toBeVisible();
+  await expect(drawer.getByText(ENTRY, { exact: true })).toBeVisible();
   await shot(page, '05-writer-thread-linked-entry');
 });
 
@@ -337,21 +338,13 @@ test('4. Writer writes 2 pages of chapter 7, links Bible, attaches a Setup beat,
   await expect(links.getByText('S', { exact: true }).first()).toBeVisible();
   await shot(page, '07-writer-panel-mode-setup-beat');
 
-  await page.setViewportSize({ width: 390, height: 844 });
-  await links.scrollIntoViewIfNeeded();
-  await shot(page, '08-writer-panel-mode-links-390');
-  await page.setViewportSize({ width: 1440, height: 900 });
-
   await page.getByTestId('open-chapter-storyboard-btn').click();
-  const storyboard = page.getByRole('dialog', { name: /Bảng liên kết storyboard/ });
+  const storyboard = page.getByRole('dialog', { name: /^Storyboard/ });
   await expect(storyboard).toBeVisible();
   for (const text of [ARC, 'Chương 7', ENTRY, THREAD, NEW_THREAD, 'Trang 2']) {
-    await expect(storyboard.getByText(text, { exact: true }).first()).toBeVisible();
+    await expect(storyboard).toContainText(text);
   }
   await shot(page, '09-writer-chapter-storyboard');
-  await page.setViewportSize({ width: 390, height: 844 });
-  await shot(page, '10-writer-chapter-storyboard-390');
-  await page.setViewportSize({ width: 1440, height: 900 });
   await page.keyboard.press('Escape');
   await expect(storyboard).toHaveCount(0);
 
@@ -421,7 +414,7 @@ test('6b. Editor comments on the submitted v1', async ({ page }) => {
   const sheet = page.getByTestId('submitted-script-sheet');
   const line = sheet.locator('div.group').filter({ hasText: 'Ai đã tắt ngọn đèn này?' }).last();
   await line.hover();
-  await line.getByRole('button', { name: 'Nhận xét' }).click();
+  await line.getByRole('button', { name: 'Góp ý', exact: true }).click();
   await page.getByTestId('script-comment-composer').getByRole('textbox').fill(COMMENT);
   await page.getByTestId('comment-submit-btn').click();
   const card = page.getByTestId('script-comment-card').filter({ hasText: COMMENT });
@@ -456,9 +449,8 @@ test('6d. Editor reopens the comment once', async ({ page }) => {
   await open(page, `${seriesPath('production')}?chapter=${ids.ch7}&tab=script`);
   const card = page.getByTestId('script-comment-card').filter({ hasText: COMMENT });
   await card.getByRole('button', { name: 'Mở lại' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Mở lại' });
-  await dialog.getByLabel('Lý do mở lại').fill('Dòng thoại vẫn chưa có dấu ba chấm.');
-  await dialog.getByRole('button', { name: 'Mở lại' }).click();
+  await card.getByLabel('Lý do mở lại').fill('Dòng thoại vẫn chưa có dấu ba chấm.');
+  await card.getByRole('button', { name: 'Mở lại' }).click();
   await expect(card).toContainText('Lý do mở lại · Dòng thoại vẫn chưa có dấu ba chấm.');
   await expect(card.getByRole('button', { name: 'Mở lại' })).toHaveCount(0); // only once
   await shot(page, '16-editor-comment-reopened');
@@ -480,7 +472,7 @@ test('Role case: Writer in Kho kịch bản', async ({ page }) => {
   await expect(row.getByRole('button', { name: 'Rút về bản thảo' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Bắt đầu sản xuất' })).toHaveCount(0);
   const outside = page.getByTestId('script-pool-outside');
-  await expect(outside).toContainText('Kịch bản ngoài kho (1)');
+  await expect(outside).toContainText(/Kịch bản ngoài kho\s*1/);
   await outside.locator('summary').click();
   await expect(outside).toContainText('Chương 6');
   await expect(page.getByTestId('script-pool-reminder')).toHaveText('Nhắc Producer sau 7 ngày');
@@ -510,11 +502,12 @@ test('Role case: Producer in Kho kịch bản (Waiting Bible, then Ready after C
   await expect(
     page.getByTestId('script-pool-tier-WaitingBible').getByTestId(`script-pool-row-${ids.ch7}`),
   ).toBeVisible();
-  await expect(row.getByRole('button', { name: 'Bắt đầu sản xuất' })).toBeDisabled();
+  await expect(row.getByRole('button', { name: 'Bắt đầu sản xuất' })).toHaveCount(0);
+  await expect(row).toContainText('Chờ Editor khoá Canon');
   await expect(row).toContainText('Còn mục Series Bible chưa khoá Canon');
   await expect(page.getByRole('link', { name: 'Viết kịch bản' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Rút về bản thảo' })).toHaveCount(0);
-  const days = page.getByLabel('Nhắc sau N ngày');
+  const days = page.getByLabel('Nhắc Producer sau');
   await days.fill('5');
   await page.getByRole('button', { name: 'Lưu', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Đã lưu' })).toBeVisible();
@@ -558,8 +551,8 @@ test('Role case: Producer in Kho kịch bản (Waiting Bible, then Ready after C
   ).toBeVisible();
   await expect(row.getByRole('button', { name: 'Bắt đầu sản xuất' })).toBeEnabled();
   await expect(row).toContainText('Lệch thứ tự: Chương 6 chưa khoá kịch bản');
-  await expect(row).toContainText('1 góp ý mở');
-  await expect(page.getByLabel('Nhắc sau N ngày')).toHaveValue('5');
+  await expect(row.getByRole('cell').nth(2)).toHaveText('1'); // Góp ý mở
+  await expect(page.getByLabel('Nhắc Producer sau')).toHaveValue('5');
   await shot(page, '21-role-producer-pool-ready');
 });
 

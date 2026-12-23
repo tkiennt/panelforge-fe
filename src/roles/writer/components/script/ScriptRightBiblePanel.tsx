@@ -2,7 +2,6 @@
 import React, { useEffect, useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  BookOpen,
   Check,
   ChevronDown,
   ChevronRight,
@@ -10,12 +9,12 @@ import {
   Plus,
   Users,
   User,
-  X,
   ArrowRight,
   ShieldCheck,
   MapPin,
   Package,
   Layers,
+  Lock,
 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import type { BibleEntryDto, BibleCategory } from '@/services/bible.service';
@@ -24,13 +23,12 @@ import type {
   SetChapterCastRevisionResultDto,
 } from '@/services/chapterCast.service';
 import { buildBibleUrl } from '@/app/routePaths';
-import { Button, SearchInput } from '@/shared/ui';
+import { Badge, Button, SearchInput } from '@/shared/ui';
 import { toCategoryKey, type BibleCategoryKey } from '@/shared/features/production/bibleCategory';
 import { visibleRevisionOptions } from './ChapterCastEntityCard';
 import { PanelSelect } from './PanelSelect';
 import { NewEraForm, type NewEraFormValues } from './NewEraForm';
 import { panelStageKey, type PanelStageCast, type PanelStageTarget } from './chapterCastStage';
-import { SCRIPT_TOOL_TILE, SCRIPT_TOOL_TONE } from './scriptToolTone';
 
 const getCategoryKey = (category?: BibleCategory): BibleCategoryKey =>
   toCategoryKey(category ?? 'Character');
@@ -41,7 +39,6 @@ export interface ScriptRightBiblePanelProps {
   allBibleEntries?: BibleEntryDto[];
   seriesId?: string;
   workspaceId?: string;
-  onClose?: () => void;
   onSelectEntity?: (entity: BibleEntryDto) => void;
   /** Q18/Q23: chỉ Writer khi kịch bản chưa Frozen mới đổi được bản của chương. */
   canEditCast?: boolean;
@@ -70,7 +67,6 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
   allBibleEntries = [],
   seriesId,
   workspaceId,
-  onClose,
   onSelectEntity,
   canEditCast = false,
   onChangeChapterRevision,
@@ -198,29 +194,8 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
     <div
       id='right-panel-bible'
       data-testid='script-right-bible-panel'
-      className='flex-1 flex flex-col overflow-hidden bg-studio-paper-pure'
+      className='flex min-h-0 flex-1 flex-col overflow-hidden'
     >
-      {/* Header bar */}
-      <div className='px-4 py-3 border-b border-studio-line-soft flex items-center justify-between select-none'>
-        <div className='flex items-center gap-2'>
-          <div className={`${SCRIPT_TOOL_TILE} ${SCRIPT_TOOL_TONE.bible.tile}`}>
-            <BookOpen aria-hidden='true' />
-          </div>
-          <h3 className='text-sm font-bold text-studio-ink'>{t('bible.title')}</h3>
-        </div>
-        {onClose && (
-          <button
-            type='button'
-            className='p-1.5 text-studio-ink-muted hover:text-studio-ink hover:bg-studio-hover rounded-lg transition-colors cursor-pointer'
-            onClick={onClose}
-            title={t('common.close', 'Đóng')}
-            aria-label={t('common.close', 'Đóng')}
-          >
-            <X className='w-4 h-4' />
-          </button>
-        )}
-      </div>
-
       {/* Subtabs bar: Trong chương | Toàn bộ | Vault đầy đủ */}
       <div className='p-2.5 border-b border-studio-line-soft flex items-center justify-between gap-1 select-none'>
         <div className='flex items-center gap-1'>
@@ -368,7 +343,7 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
                               if (entry) onSelectEntity?.(entry);
                             }
                           }}
-                          className='flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left transition-colors hover:bg-studio-paper-warm cursor-pointer'
+                          className='flex w-full items-center justify-between gap-2 px-3 py-2.5 text-left transition-colors hover:bg-studio-hover cursor-pointer'
                         >
                           <div className='min-w-0 flex-1 space-y-0.5'>
                             <span className='block truncate text-xs font-bold text-studio-ink'>
@@ -386,6 +361,19 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
                                 : eraName}
                             </p>
                           </div>
+                          {entity.isStub ? (
+                            <Badge tone='warning' size='sm'>
+                              {t('collaboration.writerStudio.bibleDraft')}
+                            </Badge>
+                          ) : entity.boundRevision?.isCanonLocked ? (
+                            <Badge tone='success' size='sm' icon={<Lock aria-hidden='true' />}>
+                              Canon
+                            </Badge>
+                          ) : (
+                            <Badge tone='warning' size='sm'>
+                              {t('collaboration.writerStudio.notCanon')}
+                            </Badge>
+                          )}
                           {canEditCast &&
                             (isExpanded ? (
                               <ChevronDown
@@ -394,14 +382,14 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
                               />
                             ) : (
                               <ChevronRight
-                                className='h-4 w-4 shrink-0 text-studio-ink-faint'
+                                className='h-4 w-4 shrink-0 text-studio-ink-subtle'
                                 aria-hidden='true'
                               />
                             ))}
                         </button>
 
                         {isExpanded && (
-                          <div className='border-t border-studio-line-soft/60 bg-studio-paper-warm px-2.5 py-2 space-y-1.5'>
+                          <div className='border-t border-studio-line-soft/60 bg-studio-hover px-2.5 py-2 space-y-1.5'>
                             {showNewEraForId === entity.bibleEntryId ? (
                               <NewEraForm
                                 onCancel={() => setShowNewEraForId(null)}
@@ -574,8 +562,8 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
                         <span
                           className={`px-1.5 py-0.2 rounded text-xs font-semibold shrink-0 border ${
                             isLocked
-                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                              : 'bg-amber-50 text-amber-700 border-amber-200'
+                              ? 'bg-studio-mint-soft text-studio-success border-studio-success/40'
+                              : 'bg-studio-warning-soft text-studio-warning border-studio-warning-line'
                           }`}
                         >
                           {isLocked
@@ -607,7 +595,7 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
             <div className='pt-3 border-t-2 border-dashed border-studio-line-soft/80 space-y-2.5'>
               <div className='flex items-center justify-between px-0.5 select-none'>
                 <div className='flex items-center gap-1.5'>
-                  <Users className='w-3.5 h-3.5 text-studio-ink-faint' />
+                  <Users className='w-3.5 h-3.5 text-studio-ink-subtle' />
                   <span className='text-xs font-semibold text-studio-ink-muted'>
                     {t('collaboration.writerStudio.crowdAndExtras', 'Quần chúng')}
                   </span>
@@ -662,7 +650,7 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
                 {t('common.noResults', 'Không tìm thấy kết quả')}
               </p>
             ) : (
-              <ul className='divide-y divide-stone-200/80'>
+              <ul className='divide-y divide-studio-line-soft/80'>
                 {groupedAllEntries.flatMap(([category, entries]) => [
                   <li
                     key={`category-${category}`}
@@ -675,7 +663,7 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
                       <button
                         type='button'
                         onClick={() => onSelectEntity?.(entry)}
-                        className='w-full px-2.5 py-2 text-left transition-colors hover:bg-studio-paper-warm cursor-pointer'
+                        className='w-full px-2.5 py-2 text-left transition-colors hover:bg-studio-hover cursor-pointer'
                       >
                         <strong className='flex items-center gap-1.5 text-studio-ink'>
                           {getEntityIcon(entry.category)}

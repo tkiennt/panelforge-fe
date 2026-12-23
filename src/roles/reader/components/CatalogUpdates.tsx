@@ -21,6 +21,7 @@ import { SeriesCover } from '@/shared/components/SeriesCover';
 import { EmptyState, Skeleton } from '@/shared/ui';
 import { catalogReadPath, catalogSeriesPath } from '../readerPaths';
 import './catalog-updates.css';
+import { formatGenre } from '../genreLabel';
 
 const RELEASE_LIMIT = 50;
 const PAGE_SIZE = 12;
@@ -43,7 +44,6 @@ function ReleaseCard({
   synopsis,
   backTo,
   tr,
-  originAuthorLabel,
   number,
   formatTime,
   onSave,
@@ -55,10 +55,10 @@ function ReleaseCard({
   synopsis?: string | null;
   backTo: string;
   tr: Copy;
-  originAuthorLabel: (name: string) => string;
   number: (value: number) => string;
   formatTime: (date: Date) => string;
 }) {
+  const { lang } = useTranslation();
   const { latestChapter: chapter } = release;
   const cover = release.seriesCoverUrl ?? release.latestChapterCoverUrl;
   const seriesPath = catalogSeriesPath(release.seriesId);
@@ -76,7 +76,12 @@ function ReleaseCard({
           state={state}
           aria-label={release.seriesTitle}
         >
-          <SeriesCover title={release.seriesTitle} coverUrl={cover} priority={featured} />
+          <SeriesCover
+            title={release.seriesTitle}
+            coverUrl={cover}
+            priority={featured}
+            className='border-0'
+          />
         </Link>
       </div>
       <div className='pf-updates-card-content'>
@@ -86,13 +91,10 @@ function ReleaseCard({
             {release.seriesTitle}
           </Link>
         </Heading>
-        {release.originAuthorName?.trim() && (
-          <p className='pf-updates-meta text-xs'>
-            {originAuthorLabel(release.originAuthorName.trim())}
-          </p>
-        )}
         <p className='pf-updates-meta'>
-          {[release.studioName, ...release.genres].filter(Boolean).join(' · ')}
+          {[release.studioName, ...release.genres.map((g) => formatGenre(g, lang))]
+            .filter(Boolean)
+            .join(' · ')}
         </p>
         <p className='pf-updates-chapter'>
           <span>{chapterLabel}</span>
@@ -141,7 +143,6 @@ function ReleaseCard({
 export function CatalogUpdates({ saveError, ...bookmarks }: SavedSeries & { saveError?: string }) {
   const { t, lang } = useTranslation();
   const tr: Copy = (key, values) => t('workspace.reader.catalog.updatesPage.' + key, values);
-  const originAuthorLabel = (name: string) => t('navigation.seriesHeader.originAuthor', { name });
   const [params, setParams] = useSearchParams();
   const genre = params.get('updateGenre') ?? '';
   const period = PERIODS.find((item) => item === params.get('updatePeriod')) ?? 'all';
@@ -273,7 +274,6 @@ export function CatalogUpdates({ saveError, ...bookmarks }: SavedSeries & { save
             synopsis={featuredDetails.data}
             backTo={backTo}
             tr={tr}
-            originAuthorLabel={originAuthorLabel}
             number={number}
             formatTime={time}
             {...bookmarks}
@@ -320,11 +320,11 @@ export function CatalogUpdates({ saveError, ...bookmarks }: SavedSeries & { save
             <option value=''>{tr('allGenres')}</option>
             {genres.data?.map((option) => (
               <option key={option.id} value={option.id}>
-                {option.name}
+                {formatGenre(option.name, lang)}
               </option>
             ))}
             {genre && !genres.data?.some((option) => option.id === genre) && (
-              <option value={genre}>{genre}</option>
+              <option value={genre}>{formatGenre(genre, lang)}</option>
             )}
           </select>
         </label>
@@ -471,7 +471,6 @@ export function CatalogUpdates({ saveError, ...bookmarks }: SavedSeries & { save
                         release={release}
                         backTo={backTo}
                         tr={tr}
-                        originAuthorLabel={originAuthorLabel}
                         number={number}
                         formatTime={hour}
                         {...bookmarks}

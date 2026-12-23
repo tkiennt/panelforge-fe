@@ -1,6 +1,7 @@
 import { useThemeColors } from '@/shared/lib/themeColors';
 import React, { useEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
+import { resolveLocale } from '@/lib/format';
 import { useTranslation } from '@/lib/i18n';
 import {
   CartesianGrid,
@@ -23,17 +24,19 @@ import { adminFieldClass } from './adminUiStyles';
 
 const TOPUP_STROKE = '#2563EB';
 const PLAN_COLORS = [
-  'bg-orange-500',
-  'bg-blue-500',
-  'bg-emerald-500',
+  'bg-studio-accent',
+  'bg-studio-info',
+  'bg-studio-success',
   'bg-violet-500',
-  'bg-amber-400',
+  'bg-studio-warning',
 ];
 const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1);
 
-const vnd = (n: number) => `${n.toLocaleString('vi-VN')} ₫`;
+const vnd = (n: number) => `${n.toLocaleString(resolveLocale())} ₫`;
 const compactVnd = (n: number) =>
-  new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 }).format(n);
+  new Intl.NumberFormat(resolveLocale(), { notation: 'compact', maximumFractionDigits: 1 }).format(
+    n,
+  );
 
 interface MonthPoint {
   month: number;

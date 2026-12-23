@@ -651,7 +651,7 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
         {
           key: 'review',
           label: t('myWork.tabs.review'),
-          icon: <CheckCircle2 className='w-3.5 h-3.5 text-amber-600' />,
+          icon: <CheckCircle2 className='w-3.5 h-3.5 text-studio-warning' />,
           tooltip: t('myWork.tabs.reviewTooltip'),
           badgeAlert: counts.review > 0,
         },
@@ -1095,11 +1095,11 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
                   key={item.revisionId}
                   tone='danger'
                   to={buildBibleUrl(workspaceId, seriesId, { search: item.name })}
-                  leading={<MessageSquare className='text-rose-700' aria-hidden='true' />}
+                  leading={<MessageSquare className='text-studio-danger' aria-hidden='true' />}
                   title={item.name}
                   meta={item.reworkFeedback || t('writerStudio.feedbackNeedsAction')}
                   status={
-                    <span className='text-rose-700'>
+                    <span className='text-studio-danger'>
                       {t('writerStudio.designStatus.ReworkRequired')}
                     </span>
                   }
@@ -1109,7 +1109,7 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
                 <OverviewRow
                   tone='danger'
                   to={activeChapterHref}
-                  leading={<MessageSquare className='text-rose-700' aria-hidden='true' />}
+                  leading={<MessageSquare className='text-studio-danger' aria-hidden='true' />}
                   title={t('writerStudio.feedbackNeedsAction')}
                   meta={t('writerStudio.feedbackNeedsActionDesc', {
                     count: writerReworkCells.length,
@@ -1141,7 +1141,7 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
               </OverviewList>
             ) : (
               <OverviewEmpty
-                icon={<Palette className='h-5 w-5 text-studio-ink-faint' aria-hidden='true' />}
+                icon={<Palette className='h-5 w-5 text-studio-ink-subtle' aria-hidden='true' />}
               >
                 {t('writerStudio.noArtistCollaboration')}
               </OverviewEmpty>
@@ -1410,12 +1410,12 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
                                 ? 'border-accent bg-accent-soft text-accent-dark'
                                 : state === 'done'
                                   ? 'border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted'
-                                  : 'border-studio-line-soft bg-studio-paper-warm text-studio-ink-subtle'
+                                  : 'border-studio-line-soft bg-studio-hover text-studio-ink-subtle'
                             }`}
                           >
                             {state === 'done' && (
                               <CheckCircle2
-                                className='h-3 w-3 text-emerald-600'
+                                className='h-3 w-3 text-studio-success'
                                 aria-hidden='true'
                               />
                             )}
@@ -1423,7 +1423,7 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
                           </span>
                           {index < drawingStages.length - 1 && (
                             <ChevronRight
-                              className='h-3 w-3 text-studio-ink-faint'
+                              className='h-3 w-3 text-studio-ink-subtle'
                               aria-hidden='true'
                             />
                           )}
@@ -1494,7 +1494,7 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
         seriesId && (
           <div
             data-testid='grid-v3-redirect-hint'
-            className='p-3 rounded-xl bg-studio-accent-soft border border-orange-200 text-orange-950 text-xs flex items-center justify-between gap-3'
+            className='p-3 rounded-xl bg-studio-accent-soft border border-studio-accent-border text-studio-accent-text text-xs flex items-center justify-between gap-3'
           >
             <span>
               {t('myWork.gridV3RedirectPrefix')} <strong>{t('myWork.gridV3Name')}</strong>{' '}
@@ -1502,7 +1502,7 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
             </span>
             <Link
               to={buildArtistTaskGridUrl(workspaceId, seriesId, chapterId)}
-              className='px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white font-semibold shrink-0'
+              className='px-3 py-1.5 rounded-lg bg-studio-action text-studio-accent-ink hover:bg-studio-action-hover font-semibold shrink-0'
             >
               {t('myWork.openGridV3Arrow')}
             </Link>
@@ -1690,7 +1690,7 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
           >
             {artistProductionReworks.length + artistDesignReworks.length === 0 ? (
               <OverviewEmpty
-                icon={<CheckCircle2 className='h-5 w-5 text-emerald-600' aria-hidden='true' />}
+                icon={<CheckCircle2 className='h-5 w-5 text-studio-success' aria-hidden='true' />}
               >
                 {t('myWork.artistOverview.noRevisions')}
               </OverviewEmpty>
@@ -1701,7 +1701,7 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
                     key={cell.id}
                     tone='danger'
                     to={`${deskHref}?chapterId=${encodeURIComponent(lot.chapterId)}&taskId=${encodeURIComponent(cell.id)}`}
-                    leading={<Film className='text-rose-700' aria-hidden='true' />}
+                    leading={<Film className='text-studio-danger' aria-hidden='true' />}
                     title={t('myWork.artistOverview.revisionProductionTitle', {
                       chapter: lot.chapterNumber,
                       page: cell.pageNumber ?? '—',
@@ -1765,7 +1765,7 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
               </OverviewList>
             ) : (
               <OverviewEmpty
-                icon={<Palette className='h-5 w-5 text-studio-ink-faint' aria-hidden='true' />}
+                icon={<Palette className='h-5 w-5 text-studio-ink-subtle' aria-hidden='true' />}
               >
                 {t('myWork.artistOverview.noDesignRequests')}
               </OverviewEmpty>

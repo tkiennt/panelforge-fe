@@ -35,7 +35,7 @@ export const PendingInvitations: React.FC<{
     title={t('workspace.shelf.invitations.title')}
     icon={Mail}
     count={invitations.length}
-    emphasis={invitations.length > 0 ? 'attention' : 'default'}
+    emphasis='attention'
     data-testid='ws-invitations'
   >
     {error && (
@@ -43,19 +43,15 @@ export const PendingInvitations: React.FC<{
         {error}
       </Alert>
     )}
-    {invitations.length === 0 ? (
-      <p
-        className='text-xs leading-relaxed text-studio-ink-subtle'
-        data-testid='ws-invitations-empty'
-      >
-        {t('workspace.shelf.invitations.empty')}
-      </p>
-    ) : (
+    {invitations.length > 0 && (
       <ul className='-mx-1 divide-y divide-studio-line-soft' role='list'>
         {invitations.map((inv) => {
           const busy = busyId === inv.workspaceId;
           return (
-            <li key={inv.workspaceId} className='flex flex-col gap-2.5 px-1 py-3'>
+            <li
+              key={inv.workspaceId}
+              className='flex flex-wrap items-center justify-between gap-3 px-1 py-3 first:pt-0 last:pb-0'
+            >
               <div className='flex items-start gap-2.5'>
                 <AvatarInitials id={inv.workspaceId} name={inv.workspaceName} size={34} />
                 <div className='min-w-0 flex-1'>
@@ -77,7 +73,7 @@ export const PendingInvitations: React.FC<{
               </div>
               <div className='flex justify-end gap-2'>
                 <Button
-                  variant='ghost'
+                  variant='secondary'
                   size='sm'
                   disabled={busy}
                   onClick={() => onReject(inv)}

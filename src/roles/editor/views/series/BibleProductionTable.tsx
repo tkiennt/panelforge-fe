@@ -171,7 +171,7 @@ export function BibleProductionTable({ seriesId, entries, onOpen }: Props) {
       <tr
         key={rowId}
         data-emphasis={canAssign && !artistId ? 'turn' : undefined}
-        className={stage ? 'bg-studio-paper-pure' : 'bg-studio-paper-warm/45'}
+        className={stage ? 'bg-studio-paper-pure' : 'bg-studio-hover'}
       >
         <td>
           {stage ? (
@@ -282,7 +282,7 @@ export function BibleProductionTable({ seriesId, entries, onOpen }: Props) {
                 >
                   <div
                     className={`h-full rounded-full transition-all ${
-                      submitted === stages.length ? 'bg-emerald-600' : 'bg-studio-accent'
+                      submitted === stages.length ? 'bg-studio-success' : 'bg-studio-accent'
                     }`}
                     style={{ width: `${pct}%` }}
                   />

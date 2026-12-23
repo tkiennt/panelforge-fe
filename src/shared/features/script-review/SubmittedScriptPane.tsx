@@ -5,9 +5,10 @@ import { useThemeColors } from '@/shared/lib/themeColors';
  * Hiển thị theo đúng định dạng trang giấy và logic tô màu/biến thể nhân vật của Writer (`ScreenplayFlowEditor`).
  * Editor đọc đúng ảnh chụp này; góp ý neo theo Id dòng.
  */
-import React, { useEffect } from 'react';
-import { MessageSquare, MessageSquarePlus } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ChevronLeft, ChevronRight, MessageSquare } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
 import type { ScriptVersionRow, ScriptCommentDto } from '@/services/chapter.service';
 import type { ConsistencyFindingDto } from '@/types/pipeline';
 import { isAiFinding } from '@/shared/features/script-review/reviewModel';
@@ -17,7 +18,7 @@ import { renderQuotedHighlight } from '@/shared/features/script-review/renderQuo
 import type { ChapterCastDto } from '@/services/chapterCast.service';
 import type { BibleEntryDto } from '@/services/bible.service';
 import { getCharacterStatusTone, BIBLE_STATUS_STYLES } from '@/shared/lib/bibleColoring';
-import { Badge, Button, EmptyState } from '@/shared/ui';
+import { Badge, Button, EmptyState, Pressable } from '@/shared/ui';
 
 type RowWithLegacySpeaker = ScriptVersionRow & { character?: string | null };
 
@@ -51,11 +52,11 @@ function stripDuplicatePrefix(rendered: string, row: ScriptVersionRow): string {
     return doubleStripped || rawBody;
   }
   if (row.type === 'Narration') {
-    const stripped = rendered.replace(/^(?:DẪN TRUYỆN|CAPTION|NARRATION)\s*:\s*/i, '');
+    const stripped = rawBody.replace(/^(?:DẪN TRUYỆN|CAPTION|NARRATION)\s*:\s*/i, '');
     return stripped || rawBody;
   }
   if (row.type === 'Sfx') {
-    const stripped = rendered.replace(/^SFX\s*:\s*/i, '');
+    const stripped = rawBody.replace(/^SFX\s*:\s*/i, '');
     return stripped || rawBody;
   }
   return rendered;
@@ -133,20 +134,29 @@ interface SubmittedScriptPaneProps {
   onSelectLine: (lineId: string) => void;
   composer: ComposerTarget | null;
   onStartComment: (target: ComposerTarget) => void;
-  onSaveComment: (text: string) => void;
-  onCancelComment: () => void;
+  /** Truyền vào thì ô góp ý mở ngay dưới dòng; không truyền thì màn cha tự đặt ô góp ý. */
+  onSaveComment?: (text: string) => void;
+  onCancelComment?: () => void;
   writerName?: string | null;
   cast?: ChapterCastDto | null;
   bibleEntries?: BibleEntryDto[] | null;
   /** Bấm tên nhân vật (đã có trong Bible) để mở mục đó; không truyền thì tên chỉ để xem. */
   onSelectEntity?: (entryId: string) => void;
+  /** `embedded`: màn cha đã có lề. */
   variant?: 'standalone' | 'embedded';
 }
 
-// Một màu = một nghĩa: cam = có góp ý, tím = phát hiện AI, hổ phách = phát hiện nhất quán khác
+/** Màu tên nhân vật theo token để đọc rõ ở cả nền sáng và nền tối. */
+const SPEAKER_COLOR: Record<string, string> = {
+  approved_artwork: 'var(--studio-status-success)',
+  defined_no_artwork: 'var(--studio-status-warning)',
+  undefined_no_artwork: 'var(--studio-accent-text)',
+};
+
+// Một màu = một nghĩa: vàng = có góp ý, cam = phát hiện nhất quán.
 const markerClass = (m: LineMarks | undefined) => {
   if (!m) return 'border-transparent';
-  if (m.comments > 0) return 'border-studio-accent-border';
+  if (m.comments > 0) return 'border-studio-warning-line';
   if (m.findings.some((f) => isAiFinding(f.ruleCode))) return 'border-studio-line-control';
   if (m.findings.length > 0) return 'border-studio-accent-border';
   return 'border-transparent';
@@ -173,11 +183,23 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
   useThemeColors();
   const { t } = useTranslation('review');
 
+  const pages = useMemo(() => [...new Set(rows.map((r) => r.page))].sort((a, b) => a - b), [rows]);
+  const [pickedPage, setPickedPage] = useState<number | null>(null);
+  // Chọn một dòng (từ thẻ góp ý hay mục kiểm tra) thì mở trang chứa dòng đó.
+  const [seenLineId, setSeenLineId] = useState<string | null>(null);
+  if (activeLineId !== seenLineId) {
+    setSeenLineId(activeLineId);
+    const target = activeLineId && rows.find((r) => rowLineId(r) === activeLineId);
+    if (target) setPickedPage(target.page);
+  }
+  const page = pickedPage !== null && pages.includes(pickedPage) ? pickedPage : pages[0];
+  const pageIndex = pages.indexOf(page);
+
   useEffect(() => {
     if (!activeLineId) return;
     const el = document.querySelector(`[data-line-id="${activeLineId}"]`);
     if (el && typeof el.scrollIntoView === 'function') {
-      el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     }
   }, [activeLineId]);
 
@@ -196,6 +218,7 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
     } | null = null;
 
     for (const r of rows) {
+      if (r.page !== page) continue;
       if (r.type === 'page') {
         currentPanel = null;
         currentPage = { kind: 'page', row: r, panelCount: 0 };
@@ -228,7 +251,7 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
       }
     }
     return list;
-  }, [rows, t]);
+  }, [rows, page, t]);
 
   if (rows.length === 0) {
     return (
@@ -240,287 +263,285 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
     );
   }
 
-  const sheetBody = (
+  return (
     <div
       data-testid='submitted-script-sheet'
-      style={{ fontFamily: 'var(--font-mono)' }}
-      className={
-        variant === 'embedded'
-          ? 'rounded-b-xl bg-studio-raised px-6 sm:px-9 py-6 text-sm leading-[1.75rem] text-studio-ink'
-          : 'text-sm leading-[1.75rem] text-studio-ink'
-      }
+      className={cn('mx-auto w-full max-w-[740px] space-y-4', variant === 'standalone' && 'p-6')}
     >
-      {blocks.map((block, blockIdx) => {
-        if (block.kind === 'page') {
+      {pages.length > 1 && (
+        <nav
+          aria-label={t('scriptReview.manuscript.pageNav')}
+          className='flex flex-wrap items-center justify-between gap-2'
+        >
+          <div className='flex gap-1.5'>
+            <Button
+              size='sm'
+              variant='secondary'
+              disabled={pageIndex <= 0}
+              onClick={() => setPickedPage(pages[pageIndex - 1])}
+            >
+              <ChevronLeft className='size-4' aria-hidden='true' />
+              {t('scriptReview.manuscript.prevPage')}
+            </Button>
+            <Button
+              size='sm'
+              variant='secondary'
+              disabled={pageIndex >= pages.length - 1}
+              onClick={() => setPickedPage(pages[pageIndex + 1])}
+            >
+              {t('scriptReview.manuscript.nextPage')}
+              <ChevronRight className='size-4' aria-hidden='true' />
+            </Button>
+          </div>
+          <div className='flex max-w-full gap-1 overflow-x-auto p-0.5'>
+            {pages.map((n) => (
+              <Pressable
+                key={n}
+                aria-label={t('production.scriptTab.pageHeading', { page: n })}
+                aria-current={n === page ? 'page' : undefined}
+                onClick={() => setPickedPage(n)}
+                className={cn(
+                  'min-w-8 shrink-0 rounded-full border px-2 py-1 font-mono text-xs',
+                  n === page
+                    ? 'border-studio-accent-border bg-studio-accent-soft font-bold text-studio-accent-text'
+                    : 'border-studio-line bg-studio-raised text-studio-ink-muted hover:bg-studio-hover',
+                )}
+              >
+                {t('scriptReview.manuscript.pageShort', { page: n })}
+              </Pressable>
+            ))}
+          </div>
+        </nav>
+      )}
+      <div className='rounded-xl border border-studio-line bg-studio-raised px-6 py-6 text-sm leading-relaxed text-studio-ink sm:px-8'>
+        {blocks.map((block) => {
+          if (block.kind === 'page') {
+            return (
+              <div key={block.row.key} className='flex items-baseline justify-between gap-2'>
+                <h3 className='text-base font-bold text-studio-ink'>
+                  {t(
+                    'production.scriptTab.pageHeading',
+                    { page: block.row.page },
+                    `Trang ${block.row.page}`,
+                  )}
+                </h3>
+                {block.panelCount > 0 && (
+                  <span className='text-xs text-studio-ink-muted'>
+                    {t(
+                      'production.scriptTab.panelsCount',
+                      { count: block.panelCount },
+                      `${block.panelCount} khung`,
+                    )}
+                  </span>
+                )}
+              </div>
+            );
+          }
+
+          const panelRow = block.row;
+          const panelNote = panelRow.text?.trim();
           return (
             <div
-              key={block.row.key}
-              className={`flex items-baseline justify-between gap-2 ${
-                blockIdx > 0 ? 'mt-12 pt-4 border-t-2 border-studio-line-card' : 'pt-1'
-              }`}
+              key={panelRow.key}
+              className={
+                block.isFirstInPage
+                  ? 'mt-4 space-y-2'
+                  : 'mt-6 space-y-2 border-t border-studio-line pt-5'
+              }
             >
-              <h3 className='font-extrabold text-base tracking-[0.05em] uppercase text-studio-ink'>
-                {t(
-                  'production.scriptTab.pageHeading',
-                  { page: block.row.page },
-                  `Trang ${block.row.page}`,
+              <div>
+                <h4 className='font-mono text-xs font-bold uppercase text-studio-accent-text'>
+                  {t('production.scriptTab.pageHeading', { page: panelRow.page })} ·{' '}
+                  {t('production.lettererScript.panel', { n: panelRow.panel })}
+                </h4>
+                {panelNote && (
+                  <p className='mt-2 break-words italic text-studio-ink-muted'>{panelNote}</p>
                 )}
-              </h3>
-              {block.panelCount > 0 && (
-                <span className='font-sans text-xs font-medium text-studio-ink-muted'>
-                  {t(
-                    'production.scriptTab.panelsCount',
-                    { count: block.panelCount },
-                    `${block.panelCount} khung`,
-                  )}
-                </span>
-              )}
+              </div>
+
+              <div className='space-y-1.5'>
+                {block.lines.map((row) => {
+                  const lineId = rowLineId(row);
+                  if (!lineId) return null;
+                  const m = marks.get(lineId);
+                  const text = renderText(row);
+                  const isActive = activeLineId === lineId;
+                  const isTarget = composer?.scriptLineId === lineId;
+                  const isDialogue = row.type === 'Dialogue' || row.type === 'Thought';
+                  const isNarration = row.type === 'Narration';
+                  const isSfx = row.type === 'Sfx';
+                  const lineComments = comments?.filter(
+                    (c) =>
+                      c.scriptLineId === lineId && (c.status === 'Open' || c.status === 'Reopened'),
+                  );
+                  const highlightedQuery =
+                    (composer && composer.scriptLineId === lineId ? composer.quotedText : null) ||
+                    lineComments?.[0]?.quotedText ||
+                    null;
+
+                  const rawSpeaker = isDialogue ? getRawSpeaker(row) : '';
+                  const cleanName = isDialogue ? normalizeSpeakerName(rawSpeaker) : '';
+                  const tone = cleanName
+                    ? getCharacterStatusTone(cleanName, bibleEntries, cast)
+                    : null;
+                  const style = tone ? BIBLE_STATUS_STYLES[tone] : null;
+                  const matchedEntry = cleanName
+                    ? bibleEntries?.find(
+                        (b) => b.name?.trim().toLowerCase() === cleanName.toLowerCase(),
+                      )
+                    : undefined;
+                  const eraText = cleanName
+                    ? resolvePanelEraLabel(cleanName, panelRow, cast, bibleEntries)
+                    : '';
+                  const ChipTag = onSelectEntity && matchedEntry ? 'button' : 'span';
+
+                  return (
+                    <div
+                      key={row.key || lineId}
+                      data-line-id={lineId}
+                      className='scroll-mt-24 space-y-1.5'
+                    >
+                      <div
+                        className={cn(
+                          'group flex items-start gap-3 rounded-md border border-l-2 border-transparent px-2 py-1.5',
+                          markerClass(m),
+                          isActive && 'border-studio-warning-line bg-studio-warning-soft',
+                        )}
+                      >
+                        <div className='min-w-0 flex-1'>
+                          {isDialogue ? (
+                            <div className='grid grid-cols-1 items-baseline gap-x-3 sm:grid-cols-[auto_minmax(0,1fr)]'>
+                              <div className='min-w-0 sm:max-w-48'>
+                                {cleanName && style && (
+                                  <ChipTag
+                                    {...(ChipTag === 'button'
+                                      ? {
+                                          type: 'button' as const,
+                                          onClick: (e: React.MouseEvent) => {
+                                            e.stopPropagation();
+                                            if (matchedEntry) onSelectEntity?.(matchedEntry.id);
+                                          },
+                                        }
+                                      : {})}
+                                    style={{ color: SPEAKER_COLOR[tone ?? ''] ?? style.textColor }}
+                                    className={`font-bold uppercase text-left break-words ${
+                                      tone === 'crowd' ? 'opacity-85' : ''
+                                    } ${
+                                      ChipTag === 'button'
+                                        ? 'cursor-pointer hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent-border rounded-xs'
+                                        : ''
+                                    }`}
+                                    title={`${cleanName}: ${style.label}`}
+                                  >
+                                    <span>{cleanName}</span>
+                                    {eraText && (
+                                      <span className='font-medium text-xs normal-case text-studio-accent-text'>
+                                        {' '}
+                                        ({eraText})
+                                      </span>
+                                    )}
+                                    {row.type === 'Thought' && (
+                                      <span className='font-normal lowercase opacity-75'>
+                                        {' '}
+                                        ({t('scriptReview.manuscript.thoughtTag', 'nghĩ')})
+                                      </span>
+                                    )}
+                                    :
+                                  </ChipTag>
+                                )}
+                              </div>
+                              <p className='text-studio-ink break-words'>
+                                {renderQuotedHighlight(
+                                  stripDuplicatePrefix(text, row),
+                                  highlightedQuery,
+                                )}
+                              </p>
+                            </div>
+                          ) : isNarration ? (
+                            <div className='grid grid-cols-1 items-baseline gap-x-3 sm:grid-cols-[auto_minmax(0,1fr)]'>
+                              <span className='font-bold uppercase text-studio-ink-muted'>
+                                {t('production.lettererScript.kind.narration', 'Dẫn truyện')}:
+                              </span>
+                              <p className='text-studio-ink break-words'>
+                                {renderQuotedHighlight(
+                                  stripDuplicatePrefix(text, row),
+                                  highlightedQuery,
+                                )}
+                              </p>
+                            </div>
+                          ) : isSfx ? (
+                            <div className='grid grid-cols-1 items-baseline gap-x-3 sm:grid-cols-[auto_minmax(0,1fr)]'>
+                              <span className='font-extrabold uppercase text-studio-accent-text'>
+                                {t('production.lettererScript.kind.sfx', 'SFX')}:
+                              </span>
+                              <span className='font-bold text-studio-accent-text break-words'>
+                                {renderQuotedHighlight(
+                                  stripDuplicatePrefix(text, row),
+                                  highlightedQuery,
+                                )}
+                              </span>
+                            </div>
+                          ) : (
+                            <p className='break-words italic text-studio-ink-muted'>
+                              {renderQuotedHighlight(text, highlightedQuery)}
+                            </p>
+                          )}
+                        </div>
+
+                        <div className='flex shrink-0 items-center gap-1.5 '>
+                          {(m?.comments ?? 0) > 0 && (
+                            <Badge
+                              tone='neutral'
+                              size='sm'
+                              title={t('scriptReview.manuscript.noteCount', {
+                                count: m!.comments,
+                              })}
+                            >
+                              <MessageSquare
+                                className='h-3 w-3 text-studio-accent-text'
+                                aria-hidden='true'
+                              />
+                              {m!.comments}
+                            </Badge>
+                          )}
+                          {canComment && (
+                            <Button
+                              size='sm'
+                              variant='secondary'
+                              aria-pressed={isTarget}
+                              onClick={() => {
+                                onSelectLine(lineId);
+                                const sel = window.getSelection()?.toString().trim();
+                                const quote = sel && text.includes(sel) ? sel : text;
+                                onStartComment({ scriptLineId: lineId, quotedText: quote });
+                              }}
+                              title={t('scriptReview.manuscript.commentLineTitle')}
+                            >
+                              {isTarget
+                                ? t('scriptReview.manuscript.selected')
+                                : t('scriptReview.manuscript.commentLine')}
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+
+                      {canComment && isTarget && onSaveComment && (
+                        <div className='my-2 rounded-lg border border-studio-line bg-studio-zone p-3'>
+                          <ScriptCommentComposer
+                            initialText={composer.initialText}
+                            quotedText={composer.quotedText}
+                            onSave={onSaveComment}
+                            onCancel={onCancelComment}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           );
-        }
-
-        const panelRow = block.row;
-        const panelNote = panelRow.text?.trim();
-        return (
-          <div
-            key={panelRow.key}
-            className={
-              block.isFirstInPage
-                ? 'mt-4 space-y-2'
-                : 'mt-6 pt-4 border-t border-dashed border-studio-line-soft space-y-2'
-            }
-          >
-            <div>
-              <h4 className='font-extrabold text-sm tracking-[0.03em] uppercase text-studio-ink'>
-                {t(
-                  'production.lettererScript.panel',
-                  { n: panelRow.panel },
-                  `Khung ${panelRow.panel}`,
-                )}
-              </h4>
-              {panelNote && <p className='mt-1 text-studio-ink break-words'>{panelNote}</p>}
-            </div>
-
-            <div className='space-y-1.5'>
-              {block.lines.map((row) => {
-                const lineId = rowLineId(row);
-                if (!lineId) return null;
-                const m = marks.get(lineId);
-                const text = renderText(row);
-                const isActive = activeLineId === lineId;
-                const isDialogue = row.type === 'Dialogue' || row.type === 'Thought';
-                const isNarration = row.type === 'Narration';
-                const isSfx = row.type === 'Sfx';
-                const lineComments = comments?.filter(
-                  (c) =>
-                    c.scriptLineId === lineId && (c.status === 'Open' || c.status === 'Reopened'),
-                );
-                const highlightedQuery =
-                  (composer && composer.scriptLineId === lineId ? composer.quotedText : null) ||
-                  lineComments?.[0]?.quotedText ||
-                  null;
-
-                const rawSpeaker = isDialogue ? getRawSpeaker(row) : '';
-                const cleanName = isDialogue ? normalizeSpeakerName(rawSpeaker) : '';
-                const tone = cleanName
-                  ? getCharacterStatusTone(cleanName, bibleEntries, cast)
-                  : null;
-                const style = tone ? BIBLE_STATUS_STYLES[tone] : null;
-                const matchedEntry = cleanName
-                  ? bibleEntries?.find(
-                      (b) => b.name?.trim().toLowerCase() === cleanName.toLowerCase(),
-                    )
-                  : undefined;
-                const eraText = cleanName
-                  ? resolvePanelEraLabel(cleanName, panelRow, cast, bibleEntries)
-                  : '';
-                const ChipTag = onSelectEntity && matchedEntry ? 'button' : 'span';
-
-                return (
-                  <div
-                    key={row.key || lineId}
-                    data-line-id={lineId}
-                    className='scroll-mt-24 space-y-1.5'
-                  >
-                    <div
-                      className={`group flex items-start gap-2.5 rounded-md px-2 py-1 transition-colors duration-150 border-l-2 ${markerClass(m)} ${
-                        isActive
-                          ? 'bg-studio-accent-soft/70 ring-1 ring-studio-accent-border'
-                          : 'hover:bg-studio-hover/80'
-                      }`}
-                      onClick={() => onSelectLine(lineId)}
-                    >
-                      <div className='min-w-0 flex-1'>
-                        {isDialogue ? (
-                          <div className='grid grid-cols-1 sm:grid-cols-[10rem_minmax(0,1fr)] gap-x-4 gap-y-0.5 items-baseline'>
-                            <div className='min-w-0'>
-                              {cleanName && style && (
-                                <ChipTag
-                                  {...(ChipTag === 'button'
-                                    ? {
-                                        type: 'button' as const,
-                                        onClick: (e: React.MouseEvent) => {
-                                          e.stopPropagation();
-                                          if (matchedEntry) onSelectEntity?.(matchedEntry.id);
-                                        },
-                                      }
-                                    : {})}
-                                  style={{ color: style.textColor }}
-                                  className={`font-bold uppercase text-left break-words ${
-                                    tone === 'crowd' ? 'opacity-85' : ''
-                                  } ${
-                                    ChipTag === 'button'
-                                      ? 'cursor-pointer hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent-border rounded-xs'
-                                      : ''
-                                  }`}
-                                  title={`${cleanName}: ${style.label}`}
-                                >
-                                  <span>{cleanName}</span>
-                                  {eraText && (
-                                    <span className='font-medium text-xs normal-case text-studio-accent-text'>
-                                      {' '}
-                                      ({eraText})
-                                    </span>
-                                  )}
-                                  {row.type === 'Thought' && (
-                                    <span className='font-normal lowercase opacity-75'>
-                                      {' '}
-                                      ({t('scriptReview.manuscript.thoughtTag', 'nghĩ')})
-                                    </span>
-                                  )}
-                                </ChipTag>
-                              )}
-                            </div>
-                            <p className='text-studio-ink break-words'>
-                              {renderQuotedHighlight(
-                                stripDuplicatePrefix(text, row),
-                                highlightedQuery,
-                              )}
-                            </p>
-                          </div>
-                        ) : isNarration ? (
-                          <div className='grid grid-cols-1 sm:grid-cols-[10rem_minmax(0,1fr)] gap-x-4 items-baseline'>
-                            <span className='font-bold uppercase text-studio-ink-muted'>
-                              {t('production.lettererScript.kind.narration', 'Dẫn truyện')}:
-                            </span>
-                            <p className='text-studio-ink break-words'>
-                              {renderQuotedHighlight(
-                                stripDuplicatePrefix(text, row),
-                                highlightedQuery,
-                              )}
-                            </p>
-                          </div>
-                        ) : isSfx ? (
-                          <div className='grid grid-cols-1 sm:grid-cols-[10rem_minmax(0,1fr)] gap-x-4 items-baseline'>
-                            <span className='font-extrabold uppercase text-studio-accent-text'>
-                              {t('production.lettererScript.kind.sfx', 'SFX')}:
-                            </span>
-                            <span className='font-bold text-studio-accent-text break-words'>
-                              {renderQuotedHighlight(
-                                stripDuplicatePrefix(text, row),
-                                highlightedQuery,
-                              )}
-                            </span>
-                          </div>
-                        ) : (
-                          <p className='text-studio-ink break-words'>
-                            {renderQuotedHighlight(text, highlightedQuery)}
-                          </p>
-                        )}
-                      </div>
-
-                      <div className='flex shrink-0 items-center gap-1.5 pt-0.5 font-sans'>
-                        {(m?.comments ?? 0) > 0 && (
-                          <Badge
-                            tone='neutral'
-                            size='sm'
-                            title={t('scriptReview.manuscript.noteCount', {
-                              count: m!.comments,
-                            })}
-                          >
-                            <MessageSquare
-                              className='h-3 w-3 text-studio-accent-text'
-                              aria-hidden='true'
-                            />
-                            {m!.comments}
-                          </Badge>
-                        )}
-                        {canComment && (
-                          <Button
-                            size='sm'
-                            variant='ghost'
-                            type='button'
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onSelectLine(lineId);
-                              const sel = window.getSelection()?.toString().trim();
-                              const quote = sel && text.includes(sel) ? sel : text;
-                              onStartComment({ scriptLineId: lineId, quotedText: quote });
-                            }}
-                            title={t('scriptReview.manuscript.commentLineTitle')}
-                            className='inline-flex items-center gap-1 rounded-full border border-studio-line-soft bg-studio-paper-pure px-2 py-0.5 text-xs font-semibold text-studio-ink-muted transition-opacity duration-150 hover:border-studio-accent-border hover:text-studio-accent-text shadow-2xs focus:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent-border [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 cursor-pointer'
-                          >
-                            <MessageSquarePlus
-                              className='h-3 w-3 text-studio-accent-text'
-                              aria-hidden='true'
-                            />
-                            <span>{t('scriptReview.manuscript.commentLine')}</span>
-                          </Button>
-                        )}
-                      </div>
-                    </div>
-
-                    {lineComments && lineComments.length > 0 && (
-                      <div className='space-y-1.5 pl-8 pr-2 font-sans'>
-                        {lineComments.map((c) => (
-                          <div
-                            key={c.id}
-                            className='bg-studio-turn/80 border-l-2 border-studio-accent-border p-2.5 rounded-r-lg text-xs text-studio-ink-muted flex items-start gap-2 shadow-2xs'
-                          >
-                            <MessageSquare
-                              className='w-3.5 h-3.5 text-studio-ink-muted shrink-0 mt-0.5'
-                              aria-hidden='true'
-                            />
-                            <div className='min-w-0 flex-1'>
-                              <div className='font-semibold text-studio-ink-muted text-xs'>
-                                {c.authorName || t('scriptReview.manuscript.defaultAuthor')}
-                              </div>
-                              <p className='mt-0.5 text-studio-ink leading-normal'>{c.body}</p>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-
-                    {canComment && composer && composer.scriptLineId === lineId && (
-                      <div className='my-2 pl-8 pr-2 font-sans'>
-                        <ScriptCommentComposer
-                          key={lineId}
-                          initialText={composer.initialText}
-                          quotedText={composer.quotedText}
-                          onSave={onSaveComment}
-                          onCancel={onCancelComment}
-                        />
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        );
-      })}
-    </div>
-  );
-
-  if (variant === 'embedded') {
-    return sheetBody;
-  }
-
-  return (
-    <div className='mx-auto w-full max-w-4xl px-4 py-6 sm:px-6'>
-      <div className='rounded-xl border border-studio-line-card/90 bg-studio-raised px-6 sm:px-9 py-6 shadow-xs'>
-        {sheetBody}
+        })}
       </div>
     </div>
   );

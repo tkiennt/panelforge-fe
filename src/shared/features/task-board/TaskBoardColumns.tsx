@@ -70,7 +70,7 @@ const SINGLE_STAGE_COLUMNS: ReadonlySet<BoardColumnId> = new Set([
 /** Trạng thái hiển thị trong tóm tắt làn, theo thứ tự tiến độ. */
 const SUMMARY_STATUSES: readonly { status: string; dotClass: string }[] = [
   { status: 'Unassigned', dotClass: taskStatusTokens.todo.dot },
-  { status: 'Assigned', dotClass: 'bg-violet-500 dark:bg-violet-400' },
+  { status: 'Assigned', dotClass: 'bg-studio-ink-subtle' },
   { status: 'InProgress', dotClass: taskStatusTokens.doing.dot },
   { status: 'Submitted', dotClass: taskStatusTokens.review.dot },
   { status: 'UnderReview', dotClass: taskStatusTokens.review.dot },
@@ -95,13 +95,11 @@ const LaneStatusSummary: React.FC<{ tasks: BoardTask[] }> = ({ tasks }) => {
   })).filter((part) => part.count > 0);
   if (parts.length === 0) return null;
   return (
-    <ul className='flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-studio-ink-muted dark:text-stone-400'>
+    <ul className='flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-studio-ink-muted'>
       {parts.map(({ status, dotClass, count }) => (
         <li key={status} className='inline-flex items-center gap-1'>
           <span className={cn('size-2 shrink-0 rounded-full', dotClass)} aria-hidden='true' />
-          <span className='font-semibold tabular-nums text-studio-ink dark:text-stone-200'>
-            {count}
-          </span>
+          <span className='font-semibold tabular-nums text-studio-ink'>{count}</span>
           {statusLabel(status)}
         </li>
       ))}
@@ -178,11 +176,9 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
             const pickable = !isLoading && selectable.length > 0;
             const boxClass = cn(
               'flex h-full w-full min-w-0 flex-col gap-1 rounded-lg border bg-studio-raised px-2 py-1.5 text-left shadow-studio-1',
-              selectedCount > 0
-                ? 'border-studio-accent-border dark:border-orange-800'
-                : 'border-studio-line-card',
+              selectedCount > 0 ? 'border-studio-accent-border' : 'border-studio-line-card',
               pickable &&
-                'cursor-pointer transition-[background-color,border-color,box-shadow] duration-300 hover:border-studio-accent-border hover:bg-studio-accent-soft/60 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 dark:hover:border-orange-800 dark:hover:bg-orange-950/30',
+                'cursor-pointer transition-[background-color,border-color,box-shadow] duration-300 hover:border-studio-accent-border hover:bg-studio-accent-soft/60 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-studio-accent',
             );
             const header = (
               <>
@@ -192,7 +188,7 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
                     aria-hidden='true'
                   />
                   <span
-                    className='line-clamp-2 min-w-0 text-sm leading-tight font-bold text-studio-ink dark:text-stone-100'
+                    className='line-clamp-2 min-w-0 text-sm leading-tight font-bold text-studio-ink'
                     title={columnName}
                   >
                     {columnName}
@@ -203,7 +199,7 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
                     <CountChip data-testid={`task-board-count-${column}`}>{cells.length}</CountChip>
                   )}
                   {selectedCount > 0 && (
-                    <span className='ml-auto text-xs font-semibold tabular-nums text-orange-700 dark:text-orange-300'>
+                    <span className='ml-auto text-xs font-semibold tabular-nums text-studio-accent-text'>
                       {t('taskBoard.selectedInColumn', {
                         count: selectedCount,
                         total: selectable.length,
@@ -212,8 +208,8 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
                   )}
                 </span>
                 {!isLoading && overdue > 0 && (
-                  <span className='inline-flex items-center gap-1 text-xs text-rose-700 dark:text-rose-300'>
-                    <span className='size-1.5 rounded-full bg-rose-500' aria-hidden='true' />
+                  <span className='inline-flex items-center gap-1 text-xs text-studio-danger'>
+                    <span className='size-1.5 rounded-full bg-studio-danger' aria-hidden='true' />
                     {t('taskBoard.columns.overdue', { count: overdue })}
                   </span>
                 )}
@@ -262,7 +258,7 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
                 <section
                   key={lane.key}
                   data-testid={`task-board-lane-section-${lane.key || 'none'}`}
-                  className='flex flex-col gap-2 rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-2 shadow-xs dark:border-stone-700 dark:bg-studio-paper-pure'
+                  className='flex flex-col gap-2 rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-2 shadow-xs'
                 >
                   <div className='sticky left-2 flex w-fit max-w-[calc(100vw-4rem)] flex-wrap items-center gap-x-3 gap-y-1'>
                     <button
@@ -270,7 +266,7 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
                       aria-expanded={open}
                       onClick={() => onToggleLane(lane.key)}
                       data-testid={`task-board-lane-${lane.key || 'none'}`}
-                      className='inline-flex items-center gap-1.5 rounded-md px-1 py-0.5 text-sm font-bold text-studio-ink hover:bg-studio-hover focus-visible:outline-2 focus-visible:outline-orange-500 dark:text-stone-100 dark:hover:bg-stone-800'
+                      className='inline-flex items-center gap-1.5 rounded-md px-1 py-0.5 text-sm font-bold text-studio-ink hover:bg-studio-hover focus-visible:outline-2 focus-visible:outline-studio-accent'
                     >
                       {open ? (
                         <ChevronDown className='size-4' aria-hidden='true' />

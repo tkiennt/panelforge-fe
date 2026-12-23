@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { useNavigate, type Location } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { BookOpen, FileText } from 'lucide-react';
+import { BreadcrumbSeparator } from './BreadcrumbSeparator';
 import { StudioSwitcher } from '@/shared/components/StudioSwitcher';
 import { useTranslation } from '@/lib/i18n';
 import type { WorkspaceDto } from '@/services/workspace.service';
@@ -130,12 +131,7 @@ export const EditorBreadcrumb: React.FC<EditorBreadcrumbProps> = ({
 
       {isSeriesContext ? (
         <>
-          <span
-            className='mx-1.5 text-studio-ink-subtle font-bold select-none shrink-0'
-            aria-hidden='true'
-          >
-            ›
-          </span>
+          <BreadcrumbSeparator />
           <button
             type='button'
             onClick={onNavigateSeries}
@@ -151,12 +147,7 @@ export const EditorBreadcrumb: React.FC<EditorBreadcrumbProps> = ({
           </button>
           {isProduction ? (
             <>
-              <span
-                className='mx-1.5 text-studio-ink-subtle font-bold select-none shrink-0'
-                aria-hidden='true'
-              >
-                ›
-              </span>
+              <BreadcrumbSeparator />
               <button
                 type='button'
                 onClick={() => productionHref && navigate(productionHref)}
@@ -165,14 +156,9 @@ export const EditorBreadcrumb: React.FC<EditorBreadcrumbProps> = ({
               >
                 {t('navigation.menu.chapterProduction', 'Sản xuất chương')}
               </button>
-              <span
-                className='mx-1.5 text-studio-ink-subtle font-bold select-none shrink-0'
-                aria-hidden='true'
-              >
-                ›
-              </span>
+              <BreadcrumbSeparator />
               <div
-                className='flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-orange-700 truncate bg-studio-accent-soft rounded border border-orange-200/80 shrink-0'
+                className='pf-crumb-current flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-orange-700 truncate bg-studio-accent-soft rounded border border-orange-200/80 shrink-0'
                 data-testid='header-chapter-breadcrumb'
               >
                 <FileText className='w-3.5 h-3.5 text-orange-600' />
@@ -183,26 +169,16 @@ export const EditorBreadcrumb: React.FC<EditorBreadcrumbProps> = ({
             </>
           ) : isBible ? (
             <>
-              <span
-                className='mx-1.5 text-studio-ink-subtle font-bold select-none shrink-0'
-                aria-hidden='true'
-              >
-                ›
-              </span>
+              <BreadcrumbSeparator />
               <span className='font-bold text-studio-ink truncate'>
                 {t('navigation.menu.bible', 'Series Bible')}
               </span>
             </>
           ) : chapterNumberLabel ? (
             <>
-              <span
-                className='mx-1.5 text-studio-ink-subtle font-bold select-none shrink-0'
-                aria-hidden='true'
-              >
-                ›
-              </span>
+              <BreadcrumbSeparator />
               <div
-                className='flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-orange-700 truncate bg-studio-accent-soft rounded border border-orange-200/80 shrink-0'
+                className='pf-crumb-current flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-orange-700 truncate bg-studio-accent-soft rounded border border-orange-200/80 shrink-0'
                 data-testid='header-chapter-breadcrumb'
                 title={`${t('navigation.header.currentChapter', 'Chương đang mở')}: ${t('pipeline.productionBoard.chapterLabel', { number: chapterNumberLabel })}`}
               >
@@ -216,12 +192,7 @@ export const EditorBreadcrumb: React.FC<EditorBreadcrumbProps> = ({
         </>
       ) : (
         <>
-          <span
-            className='mx-1.5 text-studio-ink-subtle font-bold select-none shrink-0'
-            aria-hidden='true'
-          >
-            ›
-          </span>
+          <BreadcrumbSeparator />
           <span
             className='truncate px-2 py-1 text-studio-ink font-bold'
             data-testid='editor-studio-subpage-crumb'

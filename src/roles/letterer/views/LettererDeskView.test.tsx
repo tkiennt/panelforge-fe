@@ -309,9 +309,12 @@ describe('LettererDeskView', () => {
       });
       const frame = await screen.findByTestId('canvas-panel-frame-1');
       expect(frame).toHaveStyle({ left: '15%', top: '20%', width: '70%', height: '40%' });
-      const guidesToggle = screen.getByRole('button', { name: 'Khung truyện' });
+      const guidesToggle = screen.getByRole('menuitemcheckbox', {
+        name: 'Khung truyện',
+        hidden: true,
+      });
       fireEvent.click(guidesToggle);
-      expect(guidesToggle).toHaveAttribute('aria-pressed', 'false');
+      expect(guidesToggle).toHaveAttribute('aria-checked', 'false');
       expect(screen.queryByTestId('canvas-panel-frame-1')).not.toBeInTheDocument();
       // Nút quay về cùng kiểu header bàn viết / bàn vẽ: "‹ Ch.N" về Khung chương.
       fireEvent.click(screen.getByTestId('letterer-desk-exit'));
@@ -698,9 +701,7 @@ describe('LettererDeskView', () => {
     } as any);
     const renderFix = renderDesk('LETTERER');
     expect(
-      within(await renderFix.findByTestId('letterer-desk-cell-status')).getByText(
-        /Cần sửa · xem tab Sửa đổi/i,
-      ),
+      within(await renderFix.findByTestId('letterer-desk-cell-status')).getByText('Cần sửa'),
     ).toBeInTheDocument();
     renderFix.unmount();
 
@@ -743,8 +744,8 @@ describe('LettererDeskView', () => {
 
     renderDesk('LETTERER');
 
-    const blockedBtn = await screen.findByRole('button', { name: /Còn 1 lời chưa đặt/i });
-    expect(blockedBtn).toBeInTheDocument();
+    const blockedBtn = await screen.findByRole('button', { name: 'Nộp duyệt chữ' });
+    expect(screen.getByTestId('letterer-submit-reason')).toHaveTextContent('Còn 1 lời chưa đặt');
     expect(blockedBtn).toBeDisabled();
     expect(blockedBtn).toHaveAttribute('title', 'Còn 1 lời chưa đặt');
   });

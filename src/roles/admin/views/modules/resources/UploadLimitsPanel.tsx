@@ -52,7 +52,7 @@ export const UploadLimitsPanel: React.FC<{ onSaved: (message: string) => void }>
       <Card radius='2xl'>
         <div
           role='alert'
-          className='flex flex-wrap items-center justify-between gap-3 text-sm text-red-800'
+          className='flex flex-wrap items-center justify-between gap-3 text-sm text-studio-danger'
         >
           {loadError}
           <Button radius='xl' density='comfortable' size='sm' onClick={load}>
@@ -109,7 +109,8 @@ export const UploadLimitsPanel: React.FC<{ onSaved: (message: string) => void }>
   };
 
   const field = (f: Field) => (
-    <Field labelSize='sm'
+    <Field
+      labelSize='sm'
       key={f}
       label={t(`admin.resources.uploadLimits.${f}`)}
       htmlFor={`upl-${f}`}
@@ -132,9 +133,7 @@ export const UploadLimitsPanel: React.FC<{ onSaved: (message: string) => void }>
   );
 
   return (
-    <Card radius='2xl'
-      title={t('admin.resources.uploadLimits.title')}
-    >
+    <Card radius='2xl' title={t('admin.resources.uploadLimits.title')}>
       {limits.isDefault && (
         <Alert tone='info' className='mb-4'>
           {t('admin.resources.uploadLimits.notConfigured')}
@@ -150,11 +149,23 @@ export const UploadLimitsPanel: React.FC<{ onSaved: (message: string) => void }>
           <Alert tone='danger'>{serverError}</Alert>
         )}
         <div className='flex flex-wrap items-center gap-3'>
-          <Button radius='xl' density='comfortable' type='submit' variant='primary' loading={saving} disabled={!dirty}>
+          <Button
+            radius='xl'
+            density='comfortable'
+            type='submit'
+            variant='primary'
+            loading={saving}
+            disabled={!dirty}
+          >
             {t('admin.resources.save')}
           </Button>
           {dirty && (
-            <Button radius='xl' density='comfortable' onClick={() => setForm(toForm(limits))} disabled={saving}>
+            <Button
+              radius='xl'
+              density='comfortable'
+              onClick={() => setForm(toForm(limits))}
+              disabled={saving}
+            >
               {t('admin.resources.policy.discard')}
             </Button>
           )}

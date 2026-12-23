@@ -164,7 +164,7 @@ export const StudioDashboardTables: React.FC<StudioDashboardTablesProps> = ({
                     {r.targetReleaseDate ? formatDate(r.targetReleaseDate) : '-'}
                   </td>
                   <td
-                    className={`text-right tabular-nums ${r.overdueAssignments > 0 ? 'font-bold text-rose-700' : 'text-studio-ink-subtle'}`}
+                    className={`text-right tabular-nums ${r.overdueAssignments > 0 ? 'font-bold text-studio-danger' : 'text-studio-ink-subtle'}`}
                   >
                     {r.overdueAssignments}
                   </td>
@@ -215,7 +215,7 @@ export const StudioDashboardTables: React.FC<StudioDashboardTablesProps> = ({
         ].map((s) => (
           <div
             key={s.label}
-            className='rounded-lg border border-studio-line-soft bg-studio-paper-warm px-3 py-2'
+            className='rounded-lg border border-studio-line-soft bg-studio-hover px-3 py-2'
           >
             <dt className='text-xs text-studio-ink-subtle'>{s.label}</dt>
             <dd className='font-mono text-base font-bold tabular-nums text-studio-ink'>
@@ -244,7 +244,7 @@ export const StudioDashboardTables: React.FC<StudioDashboardTablesProps> = ({
           </thead>
           <tbody>
             {salesPage.pageItems.flatMap((s) => [
-              <tr key={s.seriesId} className='bg-studio-paper-warm/60 font-semibold'>
+              <tr key={s.seriesId} className='bg-studio-hover font-semibold'>
                 <td>{s.title}</td>
                 <td className='text-right tabular-nums'>{formatNumber(s.stats.unlocks)}</td>
                 <td className='text-right tabular-nums'>{formatCurrency(s.stats.revenueVnd)}</td>

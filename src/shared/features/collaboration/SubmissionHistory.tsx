@@ -10,15 +10,15 @@ interface SubmissionHistoryProps {
 const STATUS_STYLE: Record<string, { labelKey: string; className: string }> = {
   Pending: {
     labelKey: 'submissionHistory.status.Pending',
-    className: 'bg-amber-50 text-amber-800 border-amber-200',
+    className: 'bg-studio-warning-soft text-studio-warning border-studio-warning-line',
   },
   Approved: {
     labelKey: 'submissionHistory.status.Approved',
-    className: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    className: 'bg-studio-mint-soft text-studio-success border-studio-success/40',
   },
   Rejected: {
     labelKey: 'submissionHistory.status.Rejected',
-    className: 'bg-rose-50 text-rose-700 border-rose-200',
+    className: 'bg-studio-danger-soft text-studio-danger border-studio-danger/30',
   },
   Superseded: {
     labelKey: 'submissionHistory.status.Superseded',
@@ -42,7 +42,7 @@ export const SubmissionHistory: React.FC<SubmissionHistoryProps> = ({ submission
   return (
     <div className='space-y-2' data-testid='submission-history'>
       <div className='flex items-center gap-1.5 text-xs font-bold text-studio-ink'>
-        <History className='w-3.5 h-3.5 text-orange-600' />
+        <History className='w-3.5 h-3.5 text-studio-accent-text' />
         <span>{t('submissionHistory.title', { count: submissions.length })}</span>
       </div>
       <ol className='space-y-1.5'>
@@ -53,7 +53,7 @@ export const SubmissionHistory: React.FC<SubmissionHistoryProps> = ({ submission
             <li
               key={s.id}
               data-status={String(s.status)}
-              className={`p-2 rounded-lg bg-studio-paper-warm border border-studio-line-soft/80 text-xs space-y-1 ${
+              className={`p-2 rounded-lg bg-studio-hover border border-studio-line-soft/80 text-xs space-y-1 ${
                 isSuperseded ? 'opacity-75' : ''
               }`}
             >

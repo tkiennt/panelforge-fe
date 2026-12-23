@@ -35,6 +35,8 @@ vi.mock('@/shared/context/ToastContext', () => ({
   }),
 }));
 
+const openCandidates = async () => fireEvent.click(await screen.findByTestId('crew-toggle-add'));
+
 describe('SeriesMembersModal - Phân quyền và gán nhân sự 2 cấp', () => {
   const mockSeriesMembers = [
     {
@@ -139,6 +141,7 @@ describe('SeriesMembersModal - Phân quyền và gán nhân sự 2 cấp', () =>
         onClose={vi.fn()}
       />,
     );
+    await openCandidates();
 
     await waitFor(() => {
       expect(screen.getByText('Tatsuki Fujimoto')).toBeInTheDocument();
@@ -162,13 +165,14 @@ describe('SeriesMembersModal - Phân quyền và gán nhân sự 2 cấp', () =>
         onClose={vi.fn()}
       />,
     );
+    await openCandidates();
 
     const roleSelect = (await screen.findByTestId(
       'candidate-role-user-writer-2',
     )) as HTMLSelectElement;
     expect(roleSelect.value).toBe('Writer');
 
-    const addBtn = screen.getByRole('button', { name: /Thêm thành viên/i });
+    const addBtn = screen.getByRole('button', { name: /^Thêm/ });
     fireEvent.click(addBtn);
 
     await waitFor(() => {
@@ -189,6 +193,7 @@ describe('SeriesMembersModal - Phân quyền và gán nhân sự 2 cấp', () =>
         onClose={vi.fn()}
       />,
     );
+    await openCandidates();
 
     await waitFor(() => {
       expect(screen.getByText(/1 người/i)).toBeInTheDocument();
@@ -208,13 +213,14 @@ describe('SeriesMembersModal - Phân quyền và gán nhân sự 2 cấp', () =>
         onClose={vi.fn()}
       />,
     );
+    await openCandidates();
 
     await waitFor(() => {
       expect(screen.getByText('Aka Akasaka')).toBeInTheDocument();
       expect(screen.getByText('Tatsuki Fujimoto')).toBeInTheDocument();
     });
 
-    const addBtn = screen.getByRole('button', { name: /Thêm thành viên/i });
+    const addBtn = screen.getByRole('button', { name: /^Thêm/ });
     fireEvent.click(addBtn);
 
     await waitFor(() => {
@@ -281,8 +287,7 @@ describe('SeriesMembersModal - Phân quyền và gán nhân sự 2 cấp', () =>
       expect(screen.getByText('Makoto Shinkai')).toBeInTheDocument();
     });
 
-    // Makoto Shinkai có badge Quản trị và lock icon
-    expect(screen.getByText('Quản trị')).toBeInTheDocument();
+    // Vai Producer chỉ là chữ, kèm lý do không đổi được
     expect(
       screen.getByTitle('Producer là thành viên quản trị mặc định (không thể sửa hoặc xoá)'),
     ).toBeInTheDocument();
@@ -341,6 +346,7 @@ describe('SeriesMembersModal - Phân quyền và gán nhân sự 2 cấp', () =>
         onClose={vi.fn()}
       />,
     );
+    await openCandidates();
 
     await waitFor(() => {
       expect(

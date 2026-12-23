@@ -27,23 +27,8 @@
     },
     {
       "rule": "clickableDivSpan",
-      "file": "src/roles/artist/components/desk/(ArtistCanvaSidebar|ArtistPageSidebar|ArtistScriptReferenceSidebar)\\.tsx",
-      "reason": "Desk card/row containers with nested action controls."
-    },
-    {
-      "rule": "clickableDivSpan",
-      "file": "src/roles/artist/components/workspace/ScriptReaderPanel\\.tsx",
-      "reason": "Script reference line container with nested action controls."
-    },
-    {
-      "rule": "clickableDivSpan",
       "file": "src/(roles/editor/views/ChapterReviewView|shared/features/script-review/SubmittedScriptPane)\\.tsx",
       "reason": "Review canvas/panel/script-line containers with nested controls and overlays."
-    },
-    {
-      "rule": "clickableDivSpan",
-      "file": "src/roles/letterer/components/(DeskMenu|LettererDeskCanvas|LettererDeskShell|SfxTranslationTools|TranslationDeskCanvas)\\.tsx",
-      "reason": "Lettering/translation interactive canvas and popover containers."
     },
     {
       "rule": "clickableDivSpan",
@@ -102,13 +87,23 @@
     },
     {
       "rule": "clickableDivSpan",
-      "file": "src/roles/artist/components/(ArtworkCanvas|desk/ArtistCanvasViewport)\\.tsx",
-      "reason": "Drawing/artwork canvas container handling pointer and file-drop events."
+      "file": "src/shared/components/PanelFrameOverlay\\.tsx",
+      "reason": "Interactive panel frame overlay on canvas with spatial selection."
     },
     {
       "rule": "clickableDivSpan",
-      "file": "src/shared/components/PanelFrameOverlay\\.tsx",
-      "reason": "Interactive panel frame overlay on canvas with spatial selection."
+      "file": "src/roles/artist/components/desk/ArtistCanvaSidebar\\.tsx",
+      "reason": "Desk card/row containers with nested action controls."
+    },
+    {
+      "rule": "clickableDivSpan",
+      "file": "src/(shared/ui/DeskMenu|roles/letterer/components/(LettererDeskCanvas|LettererDeskShell|SfxTranslationTools|TranslationDeskCanvas))\\.tsx",
+      "reason": "Lettering/translation interactive canvas and popover containers."
+    },
+    {
+      "rule": "clickableDivSpan",
+      "file": "src/roles/artist/components/desk/ArtistCanvasViewport\\.tsx",
+      "reason": "Drawing/artwork canvas container handling pointer and file-drop events."
     }
   ]
 }

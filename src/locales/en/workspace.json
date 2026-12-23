@@ -33,7 +33,7 @@
       "active": "Chapters in progress: {count}",
       "average": "Average progress of active chapters"
     },
-    "title": "Your studios",
+    "title": "Workspaces",
     "subtitle": "Pick a space to keep creating.",
     "create": "Create studio",
     "enter": "Enter studio",
@@ -568,7 +568,17 @@
       "viewsShort": "{count} views",
       "appStripTitle": "PanelForge on your phone",
       "appStripDesc": "The mobile reading app is on its way. Keep reading in your browser meanwhile.",
-      "appStripSoon": "Coming soon"
+      "appStripSoon": "Coming soon",
+      "trendingHeading": "Trending & Popular",
+      "viewRanking": "View rankings",
+      "viewsUnit": "reads",
+      "statusAll": "All statuses",
+      "statusFilterLabel": "Filter by status",
+      "sortLabel": "Sort:",
+      "sortUpdated": "Recently updated",
+      "sortViews": "Most read",
+      "sortNewSeries": "Newest series",
+      "noResultDescStatus": "Try clearing the status filter, another genre or another keyword."
     },
     "layout": {
       "interfaceLanguage": "Interface language",
@@ -585,7 +595,12 @@
       "navPricing": "Pricing",
       "navProfile": "Profile",
       "accountNav": "Reader account",
-      "tabBar": "Bottom navigation"
+      "tabBar": "Bottom navigation",
+      "footerTagline": "PanelForge · Original comics from independent studios",
+      "footerNav": "Footer links",
+      "pageTitle": "{page} · PanelForge",
+      "homeTitle": "PanelForge · Read original comics",
+      "search": "Search"
     },
     "unlock": {
       "title": "Unlock chapter",
@@ -809,6 +824,9 @@
       "searchChapters": "Find a chapter...",
       "noChapterMatch": "No chapters match.",
       "notFoundTitle": "Couldn't open this series",
+      "missingTitle": "We couldn't find this series",
+      "missingDesc": "It may have been removed, not released yet, or the link is wrong.",
+      "missingAction": "Browse all series",
       "studio": "Studio",
       "genre": "Genre",
       "format": "Format",
@@ -817,7 +835,9 @@
       "directionLtr": "Comic (left → right)",
       "directionVertical": "Webtoon (vertical scroll)",
       "lastUpdated": "Updated",
-      "chapterUnit": "chapters"
+      "chapterUnit": "chapters",
+      "readIn": "Read in",
+      "sortLabel": "Sort chapters"
     },
     "readerPage": {
       "readingArea": "Reading area",
@@ -843,7 +863,12 @@
       "rateSaved": "Saved your {stars}-star rating",
       "rateError": "Couldn't save your rating. Try again later.",
       "aiAssistedStages": "AI-assisted: {stages}",
-      "translationAiAssisted": "AI-assisted translation"
+      "translationAiAssisted": "AI-assisted translation",
+      "prevChapter": "Previous chapter",
+      "breadcrumb": "Chapter breadcrumb",
+      "share": "Share",
+      "linkCopied": "Link copied",
+      "otherChapters": "Other chapters"
     }
   },
   "formatters": {
@@ -1081,7 +1106,6 @@
     "editFormatComic": "Comic (color)",
     "coverTitle": "Select cover image",
     "coverHeading": "Select cover for “{title}”",
-    "coverDesc": "Upload an image from your device or choose a built-in system cover.",
     "uploadCover": "Upload from device",
     "uploadCoverHint": "PNG, JPEG or WebP. A portrait image works best.",
     "savingEllipsis": "Saving…",
@@ -1331,7 +1355,6 @@
     },
     "createStudio": {
       "title": "Create new Studio workspace",
-      "subtitle": "Independent, isolated Manga/Webtoon production environment",
       "iconLabel": "Icon",
       "nameLabel": "Studio Name *",
       "namePlaceholder": "e.g. Nexus Ink Manga, Studio MAPPA...",
@@ -1555,11 +1578,11 @@
     },
     "progress": {
       "title": "Stage progress",
-      "note": "read-only, chapters in progress"
+      "note": "read-only"
     },
     "others": {
       "title": "Other people's work",
-      "note": "read-only, nearest due first",
+      "note": "read-only",
       "empty": "No open work from others.",
       "openBoard": "Open task board"
     },
@@ -1693,7 +1716,6 @@
   "editorOverview": {
     "seriesWork": {
       "title": "Work by series",
-      "note": "Bible assignment and items waiting for you",
       "colSeries": "Series",
       "colAssign": "Assign Bible work",
       "colReview": "Waiting for your review",
@@ -1731,7 +1753,6 @@
     "doNowSubtitle": "longest waiting first",
     "emptyQueue": "No items awaiting review.",
     "seriesStatus": "Series workload status",
-    "seriesStatusSubtitle": "open pages × stages",
     "loadSeriesErrorTitle": "Failed to load series",
     "loadSeriesErrorDesc": "Unable to load series progress.",
     "noAssignedSeries": "You are not assigned as an Editor for any series.",
@@ -1761,7 +1782,7 @@
     "showLess": "Show less",
     "openItem": "Open",
     "decisionsByDay": "Review decisions by day",
-    "decisionsByDayNote": "7 days · in the series you review",
+    "decisionsByDayNote": "7 days",
     "chapterShort": "Ch.{number}",
     "kindCount": {
       "bible": "{count} Bible",
@@ -1775,7 +1796,7 @@
   },
   "editorReviewQueue": {
     "title": "Needs review",
-    "subtitle": "Grouped by phase · longest waiting first",
+    "subtitle": "Longest waiting first",
     "loadErrorTitle": "Failed to load queue",
     "loadErrorDesc": "Couldn't load review data. Try again.",
     "allSeries": "All series",
@@ -1901,9 +1922,9 @@
       "incomplete": "Some series lack chapter data for a complete assessment."
     },
     "header": {
-      "greeting": "Hello {name}",
       "defaultTitle": "Studio overview",
-      "newSeriesBtn": "+ New Series"
+      "newSeriesBtn": "New series",
+      "eyebrow": "Studio"
     },
     "kpi": {
       "inProgress": "Chapters in Progress",
@@ -1918,17 +1939,13 @@
       "storageUnlimited": "Unlimited storage",
       "storageError": "Could not load storage usage",
       "overdue": "Overdue tasks",
-      "overdueSub": "against each task lot's due date",
       "overdueCr": "{count} change requests overdue",
       "waitingReview": "Waiting for review",
-      "waitingReviewSub": "submitted, waiting for the Editor",
       "dueSoon": "Chapters due soon",
-      "dueSoonSub": "release date within 7 days",
       "noDue": "{count} chapters without a due date"
     },
     "todos": {
       "panelTitle": "Needs your action",
-      "panelNote": "urgent first",
       "loadError": "Failed to load task list",
       "empty": "No decisions requiring your action",
       "startProductionTitle": "Decide to start production",
@@ -1977,7 +1994,11 @@
       "noChapters": "No chapters yet",
       "noDue": "No deadline",
       "openCr": "{count} change requests",
-      "noOpenCr": "No change requests"
+      "noOpenCr": "No change requests",
+      "heading": "Series ({count})",
+      "showAll": "Show all {count} series",
+      "showLess": "Show less",
+      "originAuthor": "Original author: {name}"
     },
     "formats": {
       "manga": "Manga",
@@ -2016,17 +2037,29 @@
     "chaptersChart": {
       "title": "Chapters by series",
       "empty": "No chapters yet."
+    },
+    "activity": {
+      "title": "Recent studio activity",
+      "viewAll": "Open log",
+      "loadError": "Could not load recent activity.",
+      "times": "({count} times)"
+    },
+    "deadlines": {
+      "title": "Deadlines this week",
+      "schedule": "Schedule",
+      "empty": "No chapters due in the next seven days.",
+      "overdue": "Overdue",
+      "more": "{count} more chapters in the schedule"
     }
   },
   "producer": {
     "schedule": {
       "title": "Schedule",
       "subtitle": "Active chapters across the studio · 6 weeks",
-      "subtitleMine": "Active chapters in your series · 6 weeks",
+      "subtitleMine": "6 weeks",
       "description": "Active chapters across the studio · 6 weeks",
       "loadError": "Unable to load series list",
       "attentionTitle": "Needs attention",
-      "attentionNote": "overdue or due in ≤ 7 days",
       "overdue": "Overdue",
       "duePrefix": "Due",
       "noAttention": "No chapters approaching deadline.",
@@ -2056,7 +2089,6 @@
       "noMySeries": "You are not on any series in this studio yet",
       "noMySeriesHint": "Once you are added to a series, its schedule shows up here.",
       "myDeadlinesTitle": "My deadlines",
-      "myDeadlinesNote": "script and grid-cell deadlines for your role in each series",
       "myDeadlinesEmpty": "You have no dated work in this studio yet.",
       "myDeadlinesLoadError": "Could not load your deadlines.",
       "bandLabel": "Chapter deadline summary",
@@ -2070,7 +2102,7 @@
       "memberUnit": "members",
       "title": "Team",
       "subtitle": "Studio crew · workload and roles",
-      "inviteBtn": "+ Invite member",
+      "inviteBtn": "Invite member",
       "kpiTotal": "Total Members",
       "kpiActive": "Active",
       "kpiOverdue": "Has Overdue",
@@ -2110,11 +2142,9 @@
       "resendSuccessDesc": "Resent invitation to {name}",
       "resendError": "Failed to resend invitation",
       "resendErrorDesc": "Could not resend invitation",
-      "deleteMemberTitle": "Remove member",
-      "deleteMemberDesc": "Remove {name} from studio",
       "deleteSuccess": "Member removed",
       "deleteSuccessDesc": "Removed {name} from studio",
-      "deleteError": "Failed to remove member",
+      "deleteError": "Could not remove member",
       "deleteErrorDesc": "Could not remove member from studio",
       "allRoles": "All",
       "filterAll": "All",
@@ -2127,7 +2157,6 @@
       "workloadAria": "Open tasks per member",
       "decide": {
         "title": "Crew decisions",
-        "note": "late first, then overloaded",
         "empty": "No one is late or overloaded",
         "showAll": "Show all {count}",
         "showLess": "Show less",
@@ -2141,7 +2170,15 @@
       "bandLabel": "Team summary",
       "meterActive": "{value} of {max} members joined",
       "meterOverdue": "{value} of {max} open tasks",
-      "meterOverloaded": "{value} of {max} members"
+      "meterOverloaded": "{value} of {max} members",
+      "removeTitle": "Remove {name} from the studio?",
+      "removeDesc": "{name} loses access right away. Submitted work stays.",
+      "removeOpenWork": "{count} open tasks will become unassigned.",
+      "removeNoWork": "No unfinished work.",
+      "removeConfirm": "Remove member",
+      "removeCancel": "Keep",
+      "removeAria": "Remove {name}",
+      "roleOf": "Role of {name}"
     },
     "revenue": {
       "seriesUnit": "series",
@@ -2161,12 +2198,10 @@
       "monthlyTitle": "By month",
       "seriesShareTitle": "Share by Series",
       "languageTitle": "By language",
-      "languageNote": "published original and translations",
       "colLanguage": "Language",
       "colShare": "Share",
       "colPublishedSeries": "Published Series",
       "seriesTitle": "By Series",
-      "seriesNote": "click to view chapters",
       "emptyRevenue": "No revenue data available",
       "emptyAllTitle": "No revenue yet",
       "emptyAllDesc": "Monthly, per-series and per-language revenue appears once the studio publishes a chapter and readers unlock it.",
@@ -2184,7 +2219,6 @@
       "emptyLangTitle": "No language revenue",
       "emptyLangDesc": "Revenue data by release language will appear here.",
       "readerPanelTitle": "Readership",
-      "readerPanelSubtitle": "Unique readers, trend over time and chapter reads",
       "kpiNoPublishedSub": "No chapters published yet",
       "kpiNoRevenueSub": "No paid unlocks yet",
       "paymentsLink": "Unlock payments & reconciliation",
@@ -2200,9 +2234,8 @@
     },
     "settings": {
       "title": "Studio settings",
-      "subtitle": "Applies to all series in the studio",
       "studioInfoTitle": "Studio information",
-      "studioNameLabel": "Studio Name *",
+      "studioNameLabel": "Studio name",
       "studioNameRequired": "Studio name is required",
       "saveBtn": "Save settings",
       "saveSuccess": "Studio settings saved",
@@ -2221,7 +2254,7 @@
       "tabAudit": "Activity log",
       "aiImage": {
         "title": "AI routes in use",
-        "note": "Set by Admin; read-only for the studio",
+        "note": "read-only",
         "keyPaidNoTraining": "Paid plan (data not used for training)",
         "keyFreeMayTrain": "Free plan (provider may train on data)",
         "keyUndeclared": "Not declared by Admin",
@@ -2236,7 +2269,8 @@
             "Image": "Image"
           }
         }
-      }
+      },
+      "unlimited": "unlimited"
     }
   },
   "charts": {
@@ -2269,13 +2303,12 @@
     "back": "Back to studios",
     "eyebrow": "Resource pool",
     "title": "Studio resources",
-    "subtitle": "Storage you split between your studios, and AI tokens all your studios share. Tokens are a one-time purchase: buy more when they run out.",
+    "subtitle": "Tokens are a one-time purchase.",
     "buyMore": "Buy more",
     "legacyTitle": "No resource pool yet",
     "legacyDesc": "Your studios use limits the administrator set for each one. Buy resources to start splitting them yourself.",
     "storageTitle": "Storage",
     "tokensTitle": "AI tokens",
-    "tokensNote": "All your studios share this token pool. One-time tokens, not reset every month.",
     "remaining": "Left to allocate",
     "total": "Bought",
     "allocated": "Allocated to studios",
@@ -2301,7 +2334,6 @@
     },
     "buy": {
       "title": "Buy more resources",
-      "subtitle": "Paid from your wallet and added to your pool right away.",
       "notOnSale": "The administrator hasn't put resources on sale yet. Contact the administrator to buy more.",
       "storage": "Storage (GB)",
       "tokens": "AI tokens (millions)",
@@ -2317,7 +2349,7 @@
     "studioLimit": "{used}/{max} Studios created under your plan",
     "topUpPlans": {
       "title": "Top-up plans",
-      "subtitle": "Pay from your Wallet; AI tokens and storage go into your pool to share across Studios.",
+      "subtitle": "Paid from your Wallet into the shared pool.",
       "popular": "Popular",
       "storage": "+{amount} storage",
       "tokens": "+{amount} AI tokens",
@@ -2451,8 +2483,6 @@
       "toggle": "Select {cell} · {stage}"
     },
     "title": "Task board",
-    "scopeNote": "Only cells ready to work on, in chapters in production. Cells still waiting on an earlier stage are in the chapter Assignments tab.",
-    "chapterNote": "Every cell of this chapter, including cells waiting on an earlier stage",
     "columns": {
       "pencil": "Pencil",
       "ink": "Ink",
@@ -2588,7 +2618,6 @@
       "description": "Chapters in production have no task cells yet.",
       "filteredTitle": "No matching tasks"
     },
-    "creatorNote": "Tasks in chapters in production, in lanes by status.",
     "who": {
       "me": "Mine",
       "others": "Others",
@@ -2651,7 +2680,18 @@
     "seriesTitle": "My series",
     "emptyDesc": "Create your first series to start writing.",
     "chapters": "{count} chapters",
-    "chapters_one": "{count} chapter"
+    "chapters_one": "{count} chapter",
+    "title": "Personal space",
+    "cardDesc": "Write a text-only series on your own, then propose it to a studio.",
+    "onePerUser": "One personal space per person.",
+    "deskOf": "{name}'s writing desk",
+    "textOnly": "The personal space is text only: no image uploads, no crew.",
+    "openShort": "Open",
+    "collab": {
+      "none": "Not collaborating",
+      "Pending": "Waiting for {studio}",
+      "Active": "Collaborating · {studio}"
+    }
   },
   "collab": {
     "chapterLabel": "Chapter {n}",
@@ -2659,37 +2699,51 @@
       "button": "Propose collaboration",
       "title": "Propose a collaboration to a Studio",
       "desc": "The Producer can only read the sample chapters you pick until they accept.",
-      "email": "Producer email",
+      "email": "Studio Producer's email",
       "studio": "Studio",
       "studioPlaceholder": "Choose a Studio",
       "samples": "Sample chapters",
       "noChapters": "This series has no chapters yet. Create and save at least one first.",
       "message": "Message",
-      "terms": "The produced series belongs to the Studio and cannot be taken back; artwork made by the Studio belongs to the Studio",
+      "terms": "I understand the produced series belongs to the studio and cannot be withdrawn, and artwork made by the studio belongs to the studio. The original in my personal space stays mine.",
       "submit": "Send proposal",
       "sent": "Collaboration proposal sent",
-      "pickStudio": "This Producer runs several Studios. Choose one and send again."
+      "pickStudio": "This Producer runs several Studios. Choose one and send again.",
+      "titleFor": "Propose a collaboration for {title}",
+      "messagePlaceholder": "Briefly introduce the series and where it stands",
+      "needEmail": "Enter the Producer email to send",
+      "needStudio": "Pick a studio to send",
+      "needSample": "Pick at least one sample chapter",
+      "needTerms": "Tick the confirmation to send"
     },
     "inbox": {
       "title": "Collaboration proposals",
-      "from": "From {name} on {date}",
-      "readSample": "Read chapter {n}",
       "decline": "Decline",
       "accept": "Accept",
       "accepted": "\"{title}\" is now in the Studio",
-      "acceptTitle": "Bring \"{title}\" into the Studio?",
-      "importSummary": "The Studio will import {chapters} chapters and {entries} Bible entries. Bible entries arrive as drafts.",
-      "acceptConsequences": "The sender joins the Studio and the series crew as Writer. This cannot be undone.",
+      "acceptTitle": "Accept collaboration with {name}?",
       "readingDirection": "Reading direction",
       "readingDirectionPlaceholder": "Choose a reading direction",
       "readingDirectionHint": "Sets the panel order. Locked once a chapter enters production.",
-      "declineTitle": "Decline \"{title}\"",
-      "reason": "Reason",
-      "readOnly": "Sample chapter, read only."
+      "declineTitle": "Decline this proposal?",
+      "reason": "Reason for declining",
+      "readerTitle": "Sample chapters · {title}",
+      "readerDesc": "Original author: {name} · Read-only",
+      "prevChapter": "Previous chapter",
+      "nextChapter": "Next chapter",
+      "readSamples": "Read samples",
+      "back": "Back",
+      "acceptConfirm": "Accept and import",
+      "reasonPlaceholder": "Tell the Writer why",
+      "willCreate": "Create the series {title} in this studio",
+      "willImportChapters": "Import {count} scripted chapters, {samples} of them samples",
+      "willImportBible": "Import {count} text-only Bible entries as drafts",
+      "willJoin": "{name} joins the studio and the series crew as Writer",
+      "irreversible": "This cannot be undone after import.",
+      "sampleMeta": "{count} sample chapters · sent {date}"
     },
     "mine": {
       "title": "Studio collaboration",
-      "to": "To {studio}",
       "withdraw": "Withdraw",
       "openStudioSeries": "Open the Studio series",
       "declineReason": "Declined: {reason}",
@@ -2697,7 +2751,12 @@
       "sendToStudio": "Send to Studio",
       "sent": "Chapter {n} sent to the Studio (v{version})",
       "empty": "No Studio proposal yet.",
-      "needScript": "Write at least one chapter script before proposing a collaboration."
+      "needScript": "Write at least one chapter script before proposing a collaboration.",
+      "Ready": "Scripted, not sent",
+      "chaptersOf": "Chapters of {title}",
+      "colChapter": "Chapter",
+      "colStatus": "Status",
+      "to": "To {studio}"
     },
     "status": {
       "Pending": "Awaiting reply",
@@ -2727,7 +2786,6 @@
     "noPersonal": "Open a personal writing space to write your own series.",
     "clearSearch": "Clear search",
     "title": "Overview",
-    "description": "Your series and the writing to pick up next.",
     "work": "Writing to continue",
     "workEmpty": "You have no open writing work.",
     "showAllWork": "Show all {count} tasks"
@@ -2760,5 +2818,50 @@
     "bibleEmpty": "No characters, locations or props yet.",
     "bibleError": "Could not load the Series Bible.",
     "studioCommentsError": "Could not load comments"
+  },
+  "chapterBoard": {
+    "tabsAria": "Choose a coordination view",
+    "tabs": {
+      "chapters": "By chapter",
+      "tasks": "By task",
+      "schedule": "Deadlines"
+    },
+    "eyebrow": "Studio coordination",
+    "title": "Production board",
+    "allSeries": "All series ({count})",
+    "chapter": "Chapter {number}",
+    "pages": "Pages: {count}",
+    "columns": {
+      "script": "Pre-production · Script",
+      "drawing": "Drawing",
+      "lettering": "Lettering & page review",
+      "ready": "Ready to release"
+    },
+    "columnEmpty": "No chapters.",
+    "showMore": "Show {count} more",
+    "empty": "No chapters in production",
+    "loadError": "Could not load chapters of some series",
+    "status": {
+      "drafting": "Drafting",
+      "scriptReview": "Waiting for Editor",
+      "scriptLocked": "Script locked",
+      "rework": "{count} tasks need fixes",
+      "waitingReview": "{count} tasks waiting for review",
+      "progress": "{done} / {total} tasks approved",
+      "notStarted": "No tasks yet",
+      "awaitingApproval": "Waiting for chapter approval",
+      "approved": "Chapter approved",
+      "handedOff": "Handed to Publisher"
+    },
+    "load": {
+      "title": "Workload by member",
+      "note": "{count} members with open work",
+      "role": "Filter by role",
+      "allRoles": "All roles",
+      "empty": "Nobody has open work.",
+      "open": "{count} open",
+      "waiting": "{count} waiting for review",
+      "overdue": "{count} overdue"
+    }
   }
 }

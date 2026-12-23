@@ -7,7 +7,7 @@ export const BlankPageSketch: React.FC<{ className?: string }> = ({ className = 
   return (
     <svg
       viewBox='0 0 96 128'
-      className={`${className} text-studio-ink-faint shrink-0`}
+      className={`${className} text-studio-ink-subtle shrink-0`}
       fill='none'
       aria-hidden='true'
     >

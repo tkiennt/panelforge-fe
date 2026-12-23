@@ -12,6 +12,8 @@ import type { ScriptVersions } from './useScriptVersions';
 import type { ScriptDraft } from './useScriptDraft';
 import type { ScriptWorkingCopy } from './useScriptWorkingCopy';
 
+export type ScriptHeaderActions = ReturnType<typeof useScriptHeader>;
+
 export function useScriptHeader(
   chapter: ChapterScriptInfo,
   versions: ScriptVersions,
@@ -58,14 +60,9 @@ export function useScriptHeader(
   // Gửi lại chỉ khi đã lưu thay đổi sau lần gửi duyệt gần nhất
   const canSubmitScript =
     scriptAction !== null && (scriptAction !== 'resubmit' || hasUnpushedChanges);
-  const scriptStageIndex = isScriptFrozen ? 2 : isScriptInReview ? 1 : 0;
 
-  const submitScriptRef = React.useRef<() => void>(() => {});
   const selectChapterRef = React.useRef(handleSelectChapter);
   useEffect(() => {
-    submitScriptRef.current = () => {
-      if (scriptAction === 'submit' || scriptAction === 'resubmit') void handleSubmitScript();
-    };
     selectChapterRef.current = handleSelectChapter;
   });
 
@@ -114,7 +111,6 @@ export function useScriptHeader(
     !isScriptInReview &&
     workDeadlineBucket(writerScriptDueDates[currentChapter?.id ?? ''] ?? null) === 'overdue';
   const chapterMeta = [
-    t(`writer.scriptEditor.status.${scriptStatus}`),
     scriptDueDate ? t('dueDate', { date: scriptDueDate }) : t('writer.scriptEditor.noDueDate'),
     releaseDueDate ? t('writer.scriptEditor.releaseDateMeta', { date: releaseDueDate }) : null,
   ]
@@ -145,23 +141,6 @@ export function useScriptHeader(
       showScriptSuffix: false,
       onSelectChapter: (id: string) => selectChapterRef.current(id),
       stages: [],
-      isStageFlowCompleted: isScriptFrozen,
-      isSubmittingStage: submittingToEditor,
-      onSubmitStage: scriptAction !== null ? () => submitScriptRef.current() : undefined,
-      isSubmitDisabled: !canSubmitScript,
-      submitDisabledReason:
-        scriptAction === 'resubmit' && !hasUnpushedChanges
-          ? t('scriptStudio.submit.noChangesReason')
-          : undefined,
-      // MK-5 (spec V3 §5.5): nhãn luôn là "Gửi duyệt", kể cả khi gửi lại.
-      submitButtonLabel: t('scriptStudio.submit.writer'),
-      showWithdrawButton: isWriterRole && isScriptInReview && !isScriptFrozen,
-      onWithdrawStage:
-        isWriterRole && isScriptInReview && !isScriptFrozen
-          ? () => void handleRecallScript()
-          : undefined,
-      withdrawButtonLabel: t('scriptStudio.recall.button', 'Rút về bản thảo'),
-      isWithdrawingStage: isRecalling,
       readerUrl:
         workspaceId && seriesId && currentChapter.id
           ? buildRoleChapterReaderUrl('writer', workspaceId, seriesId, currentChapter.id)
@@ -176,15 +155,8 @@ export function useScriptHeader(
     headerChapters,
     chapterMeta,
     isChapterMetaOverdue,
-    isScriptFrozen,
-    submittingToEditor,
-    canSubmitScript,
-    scriptAction,
     isWriterRole,
-    isScriptInReview,
-    isRecalling,
-    handleRecallScript,
-    t,
+    isReviewRole,
   ]);
 
   useEffect(() => {
@@ -192,4 +164,17 @@ export function useScriptHeader(
       focusHeader?.setHeaderConfig(null);
     };
   }, [focusHeader]);
+
+  // MK-5 (spec V3 §5.5): nhãn luôn là "Gửi duyệt", kể cả khi gửi lại.
+  return {
+    submit: scriptAction && {
+      onClick: () => void handleSubmitScript(),
+      loading: submittingToEditor,
+      lockedReason: canSubmitScript ? undefined : t('scriptStudio.submit.noChangesReason'),
+    },
+    withdraw:
+      isWriterRole && isScriptInReview && !isScriptFrozen
+        ? { onClick: () => void handleRecallScript(), loading: isRecalling }
+        : null,
+  };
 }

@@ -179,7 +179,7 @@ export const Modal = forwardRef<HTMLDialogElement, ModalProps>(function Modal(
       {footer && (
         <footer
           className={cn(
-            'flex justify-end gap-2 px-6 py-4',
+            'flex justify-end gap-2 px-6 py-4 v3:bg-studio-paper-warm',
             hasBody && 'border-t border-[var(--studio-line)]',
           )}
         >

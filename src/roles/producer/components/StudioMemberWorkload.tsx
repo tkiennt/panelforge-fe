@@ -48,7 +48,7 @@ export const StudioMemberWorkload: React.FC<{ rows: DashboardMemberRow[] }> = ({
     { id: 'all', tone: 'text-studio-ink' },
     { id: 'busy', tone: taskStatusTokens.doing.text },
     { id: 'idle', tone: 'text-studio-ink-muted' },
-    { id: 'overdue', tone: counts.overdue > 0 ? 'text-rose-700' : 'text-studio-ink-muted' },
+    { id: 'overdue', tone: counts.overdue > 0 ? 'text-studio-danger' : 'text-studio-ink-muted' },
   ];
 
   return (
@@ -69,12 +69,12 @@ export const StudioMemberWorkload: React.FC<{ rows: DashboardMemberRow[] }> = ({
             className={cn(
               'focus-ring cursor-pointer rounded-lg border px-3 py-2 text-left transition-colors',
               filter === f.id
-                ? 'border-orange-400 bg-orange-50 ring-1 ring-orange-200'
-                : 'border-studio-line-soft bg-studio-paper-warm hover:border-studio-accent-border',
+                ? 'border-studio-accent-border bg-studio-accent-soft ring-1 ring-studio-accent-border'
+                : 'border-studio-line-soft bg-studio-hover hover:border-studio-accent-border',
               f.id === 'overdue' &&
                 counts.overdue > 0 &&
                 filter !== f.id &&
-                'border-rose-200 bg-rose-50',
+                'border-studio-danger/30 bg-studio-danger-soft',
             )}
           >
             <span className='block text-xs text-studio-ink-subtle'>{k(`summary.${f.id}`)}</span>
@@ -92,7 +92,7 @@ export const StudioMemberWorkload: React.FC<{ rows: DashboardMemberRow[] }> = ({
             {segmentLabel(s.key)}
           </span>
         ))}
-        <span className='inline-flex items-center gap-1 text-rose-700'>
+        <span className='inline-flex items-center gap-1 text-studio-danger'>
           <AlertTriangle className='size-3' aria-hidden='true' />
           {k('legend.overdue')}
         </span>
@@ -119,7 +119,7 @@ export const StudioMemberWorkload: React.FC<{ rows: DashboardMemberRow[] }> = ({
                 className={cn(
                   'grid grid-cols-[minmax(0,13rem)_minmax(0,1fr)_5.5rem] items-center gap-3 py-2 pl-2 max-md:grid-cols-[minmax(0,1fr)_5.5rem]',
                   m.overdue > 0
-                    ? 'border-l-2 border-l-rose-500'
+                    ? 'border-l-2 border-l-studio-danger'
                     : 'border-l-2 border-l-transparent',
                 )}
               >
@@ -155,7 +155,7 @@ export const StudioMemberWorkload: React.FC<{ rows: DashboardMemberRow[] }> = ({
                         </span>
                       ))}
                       {m.isPending && (
-                        <span className='rounded bg-amber-50 px-1 text-xs font-medium text-amber-800'>
+                        <span className='rounded bg-studio-warning-soft px-1 text-xs font-medium text-studio-warning'>
                           {k('pending')}
                         </span>
                       )}
@@ -193,7 +193,7 @@ export const StudioMemberWorkload: React.FC<{ rows: DashboardMemberRow[] }> = ({
                         )}
                       </div>
                       {m.overdue > 0 && (
-                        <span className='inline-flex shrink-0 items-center gap-0.5 rounded bg-rose-50 px-1.5 py-0.5 text-xs font-bold text-rose-700'>
+                        <span className='inline-flex shrink-0 items-center gap-0.5 rounded bg-studio-danger-soft px-1.5 py-0.5 text-xs font-bold text-studio-danger'>
                           <AlertTriangle className='size-3' aria-hidden='true' />
                           {k('overdueBadge', { count: m.overdue })}
                         </span>
@@ -210,7 +210,7 @@ export const StudioMemberWorkload: React.FC<{ rows: DashboardMemberRow[] }> = ({
                       <p
                         className={cn(
                           'font-mono text-sm font-bold tabular-nums',
-                          m.completionPercent >= 100 ? 'text-emerald-700' : 'text-studio-ink',
+                          m.completionPercent >= 100 ? 'text-studio-success' : 'text-studio-ink',
                         )}
                       >
                         {m.completionPercent}%

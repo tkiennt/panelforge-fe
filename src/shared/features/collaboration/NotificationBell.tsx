@@ -254,7 +254,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
                   <span
                     className={cn(
                       iconClass,
-                      'border-orange-200 bg-studio-accent-soft text-orange-700',
+                      'border-studio-accent-border bg-studio-accent-soft text-studio-accent-text',
                     )}
                     aria-hidden='true'
                   >

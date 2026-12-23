@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { Handshake } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import {
@@ -9,7 +9,8 @@ import {
 import { buildSeriesOverviewUrl } from '@/app/routePaths';
 import { Alert, Badge, Button, ButtonLink, Panel, type SurfaceTone } from '@/shared/ui';
 import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
-import { MY_COLLABORATIONS_KEY, ProposeCollaborationDialog } from './ProposeCollaborationDialog';
+import { ProposeCollaborationDialog } from './ProposeCollaborationDialog';
+import { MY_COLLABORATIONS_KEY, useMyCollaborations } from './useMyCollaborations';
 
 const STATUS_TONE: Record<SeriesCollaborationStatus, SurfaceTone> = {
   Pending: 'warning',
@@ -26,16 +27,7 @@ export const MyCollaborationsPanel: React.FC<{
 }> = ({ seriesId, canPropose }) => {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
-  const {
-    data: all = [],
-    isLoading,
-    isError,
-    refetch,
-  } = useQuery({
-    queryKey: MY_COLLABORATIONS_KEY,
-    queryFn: () => seriesCollaborationService.mine(),
-    retry: false,
-  });
+  const { data: all = [], isLoading, isError, refetch } = useMyCollaborations();
   const data = all.filter((c) => c.sourceSeriesId === seriesId);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);

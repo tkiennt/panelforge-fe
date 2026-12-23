@@ -1,9 +1,11 @@
 @import 'tailwindcss';
 @import './tokens/index.css';
 @import './modules/sidebar-theme.css';
+@import './modules/studio-shell-v3.css';
 
 /* dark: chỉ bật khi chọn data-theme="dark" (cùng quy ước với studio-tokens.css), không theo chế độ tối của hệ điều hành */
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+@custom-variant v3 (&:where([data-kit='v3'] *));
 
 @theme {
   /* Cả giao diện dùng một font Inter. serif, display, heading giữ tên cũ vì hơn 100 chỗ còn gọi. */
@@ -48,6 +50,8 @@
   --color-studio-accent-border: var(--studio-accent-border);
   --color-studio-accent-ink: var(--studio-accent-ink);
   --color-studio-accent-text: var(--studio-accent-text);
+  --color-studio-action: var(--studio-action);
+  --color-studio-action-hover: var(--studio-action-hover);
 
   --color-studio-mint: var(--studio-mint);
   --color-studio-mint-soft: var(--studio-mint-soft);
@@ -57,6 +61,8 @@
   --color-studio-danger-soft: var(--studio-danger-soft);
   --color-studio-success: var(--studio-status-success);
   --color-studio-warning: var(--studio-status-warning);
+  --color-studio-warning-soft: var(--studio-status-warning-soft);
+  --color-studio-warning-line: var(--studio-status-warning-line);
   --color-studio-info: var(--studio-status-info);
   --color-studio-surface-0: var(--studio-surface-0);
   --color-studio-surface-1: var(--studio-surface-1);

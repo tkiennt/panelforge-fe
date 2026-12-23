@@ -45,12 +45,12 @@ export const WorkspaceAuditModal: React.FC<WorkspaceAuditModalProps> = ({
             placeholder={t('workspace.auditModal.filterPlaceholder')}
             value={filterEntity}
             onChange={(e) => onFilterEntityChange(e.target.value)}
-            className='px-3 py-1.5 bg-studio-paper-warm border border-studio-line-soft rounded-lg text-xs w-64 focus:outline-none focus:border-studio-accent'
+            className='px-3 py-1.5 bg-studio-hover border border-studio-line-soft rounded-lg text-xs w-64 focus:outline-none focus:border-studio-accent'
           />
           <button
             type='button'
             onClick={onSearch}
-            className='px-3 py-1.5 rounded-lg bg-studio-paper-warm border border-studio-line-soft hover:bg-studio-paper font-semibold flex items-center gap-1.5 cursor-pointer'
+            className='px-3 py-1.5 rounded-lg bg-studio-hover border border-studio-line-soft hover:bg-studio-paper font-semibold flex items-center gap-1.5 cursor-pointer'
           >
             <RefreshCw className={`w-3 h-3 ${loading ? 'animate-spin' : ''}`} />
             <span>{t('common.actions.search')}</span>
@@ -60,7 +60,7 @@ export const WorkspaceAuditModal: React.FC<WorkspaceAuditModalProps> = ({
         {/* Audit Logs Table */}
         <div className='overflow-y-auto flex-1 border border-studio-line-soft rounded-xl text-xs'>
           <table className='w-full text-left'>
-            <thead className='bg-studio-paper-warm border-b border-studio-line-soft font-mono text-xs text-studio-ink-subtle sticky top-0'>
+            <thead className='bg-studio-hover border-b border-studio-line-soft font-mono text-xs text-studio-ink-subtle sticky top-0'>
               <tr>
                 <th className='py-2.5 px-3'>{t('workspace.auditModal.colAction')}</th>
                 <th className='py-2.5 px-3'>{t('workspace.auditModal.colEntity')}</th>
@@ -85,15 +85,15 @@ export const WorkspaceAuditModal: React.FC<WorkspaceAuditModalProps> = ({
                 </tr>
               ) : (
                 logs.map((log: any) => (
-                  <tr key={log.id} className='hover:bg-studio-paper-warm'>
+                  <tr key={log.id} className='hover:bg-studio-hover'>
                     <td className='py-2.5 px-3 font-mono font-semibold text-studio-ink'>
                       <span
                         className={`px-1.5 py-0.5 rounded text-xs font-mono font-medium ${
                           log.action?.includes('CREATE')
-                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                            ? 'bg-studio-mint-soft text-studio-success border border-studio-success/40'
                             : log.action?.includes('DELETE')
-                              ? 'bg-red-50 text-red-700 border border-red-200'
-                              : 'bg-blue-50 text-blue-700 border border-blue-200'
+                              ? 'bg-studio-danger-soft text-studio-danger border border-studio-danger/40'
+                              : 'bg-studio-info/10 text-studio-info border border-studio-info/30'
                         }`}
                       >
                         {log.action}
@@ -169,7 +169,7 @@ export const EditMemberAccessModal: React.FC<EditMemberAccessModalProps> = ({
             type='button'
             onClick={onClose}
             disabled={saving}
-            className='focus-ring min-h-9 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-4 text-sm font-semibold text-studio-ink-muted hover:bg-studio-paper-warm disabled:opacity-50 cursor-pointer'
+            className='focus-ring min-h-9 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-4 text-sm font-semibold text-studio-ink-muted hover:bg-studio-hover disabled:opacity-50 cursor-pointer'
           >
             {t('members.crewTab.editAccess.cancel')}
           </button>
@@ -178,7 +178,7 @@ export const EditMemberAccessModal: React.FC<EditMemberAccessModalProps> = ({
             onClick={onSave}
             disabled={saving}
             data-testid='edit-member-role-save'
-            className='focus-ring min-h-9 rounded-lg bg-orange-600 px-4 text-sm font-semibold text-white shadow-xs hover:bg-orange-700 disabled:opacity-50 cursor-pointer'
+            className='focus-ring min-h-9 rounded-lg bg-studio-action px-4 text-sm font-semibold text-white shadow-xs hover:bg-studio-action-hover disabled:opacity-50 cursor-pointer'
           >
             {saving ? t('members.crewTab.editAccess.saving') : t('members.crewTab.editAccess.save')}
           </button>
@@ -202,10 +202,10 @@ export const EditMemberAccessModal: React.FC<EditMemberAccessModalProps> = ({
               return (
                 <label
                   key={roleKey}
-                  className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-3 transition-studio has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-orange-300 ${
+                  className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-3 transition-studio has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-studio-accent-border ${
                     isSelected
                       ? 'border-studio-accent-border bg-accent-soft'
-                      : 'border-studio-line-soft bg-studio-paper-pure hover:border-head-line hover:bg-studio-paper-warm'
+                      : 'border-studio-line-soft bg-studio-paper-pure hover:border-head-line hover:bg-studio-hover'
                   }`}
                 >
                   <input
@@ -214,7 +214,7 @@ export const EditMemberAccessModal: React.FC<EditMemberAccessModalProps> = ({
                     value={roleKey}
                     checked={isSelected}
                     onChange={() => onRoleChange(roleKey)}
-                    className='mt-0.5 accent-orange-600'
+                    className='mt-0.5 accent-studio-accent'
                   />
                   <span className='min-w-0'>
                     <span

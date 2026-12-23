@@ -13,7 +13,7 @@ describe('ScriptCommentComposer - IME-safe Enter submit', () => {
 
     render(<ScriptCommentComposer initialText='Đang soạn' onSave={onSave} onCancel={onCancel} />);
 
-    const input = screen.getByPlaceholderText('Nhập nhận xét...');
+    const input = screen.getByPlaceholderText('Viết góp ý…');
 
     // Simulate Enter keydown while IME is composing text (Vietnamese Telex/VNI)
     fireEvent.keyDown(input, {
@@ -52,7 +52,7 @@ describe('ScriptCommentComposer - IME-safe Enter submit', () => {
 
     render(<ScriptCommentComposer initialText='Đang soạn' onSave={onSave} onCancel={onCancel} />);
 
-    const input = screen.getByPlaceholderText('Nhập nhận xét...');
+    const input = screen.getByPlaceholderText('Viết góp ý…');
 
     // Simulate Enter keydown with keyCode 229
     fireEvent.keyDown(input, {
@@ -157,8 +157,9 @@ it.each([
         />
       </QueryClientProvider>,
     );
-    fireEvent.click(screen.getByRole('button', { name: 'So sánh dòng' }));
-    expect(await screen.findByText('Original line → ' + expected)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'So dòng v3 ↔ v4' }));
+    expect((await screen.findByText('Original line')).tagName).toBe('DEL');
+    expect(screen.getByText(expected).tagName).toBe('INS');
     expect(version).toHaveBeenCalledWith('chapter', 'submitted');
     expect(version).toHaveBeenCalledWith('chapter', 'revised');
   } finally {
@@ -195,4 +196,13 @@ describe('ScriptCommentItemCard - GY-4 reopened thread', () => {
     expect(first.compareDocumentPosition(reason) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(reason.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
+});
+
+it('shortens a long quote until the reader asks for all of it', () => {
+  const quote = 'Cậu Khang ghé qua hiên nhà '.repeat(5).trim();
+  render(<ScriptCommentItemCard comment={{ ...resolved, quotedText: quote }} />);
+  const block = screen.getByText(new RegExp(quote));
+  expect(block).toHaveClass('line-clamp-2');
+  fireEvent.click(screen.getByRole('button', { name: 'Xem thêm' }));
+  expect(block).not.toHaveClass('line-clamp-2');
 });

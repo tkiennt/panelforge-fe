@@ -126,7 +126,6 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
       size='md'
       dismissible={!loading}
       title={t('workspace.studioHub.createStudio.title')}
-      description={t('workspace.studioHub.createStudio.subtitle')}
       closeLabel={t('workspace.studioHub.createStudio.cancel')}
     >
       <form onSubmit={handleSubmit} className='flex flex-col gap-4 text-xs font-sans'>
@@ -151,7 +150,7 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
                   onClose();
                   navigate('/catalog/pricing');
                 }}
-                className='focus-ring px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white font-semibold cursor-pointer'
+                className='focus-ring px-3 py-1.5 rounded-lg bg-studio-action text-studio-accent-ink hover:bg-studio-action-hover font-semibold cursor-pointer'
               >
                 {t('workspace.resources.create.upgradePlan')}
               </button>
@@ -169,7 +168,7 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder={t('workspace.studioHub.createStudio.namePlaceholder')}
-            className='w-full bg-studio-paper-pure border border-studio-line-soft rounded-xl px-3.5 py-2 text-studio-ink text-xs focus:outline-none focus:ring-1 focus:ring-orange-600 shadow-2xs font-medium'
+            className='w-full bg-studio-paper-pure border border-studio-line-soft rounded-xl px-3.5 py-2 text-studio-ink text-xs focus:outline-none focus:ring-1 focus:ring-studio-accent shadow-2xs font-medium'
             autoFocus
             required
             disabled={loading}
@@ -177,7 +176,7 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
         </div>
 
         {pool && (
-          <fieldset className='rounded-xl border border-studio-line-soft/80 bg-studio-paper-warm p-3 flex flex-col gap-3'>
+          <fieldset className='rounded-xl border border-studio-line-soft/80 bg-studio-hover p-3 flex flex-col gap-3'>
             <legend className='px-1 font-semibold text-studio-ink'>
               {t('workspace.resources.create.legend')}
             </legend>
@@ -206,7 +205,7 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
                     setStorageGb(e.target.value);
                     setShortage(false);
                   }}
-                  className='w-full bg-studio-paper-pure border border-studio-line-soft rounded-xl px-3 py-2 text-studio-ink text-xs tabular-nums focus:outline-none focus:ring-1 focus:ring-orange-600 shadow-2xs'
+                  className='w-full bg-studio-paper-pure border border-studio-line-soft rounded-xl px-3 py-2 text-studio-ink text-xs tabular-nums focus:outline-none focus:ring-1 focus:ring-studio-accent shadow-2xs'
                   disabled={loading}
                 />
               </label>
@@ -223,14 +222,14 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
                   <button
                     type='button'
                     onClick={() => navigate('/workspaces/resources?buy=1')}
-                    className='focus-ring px-3 py-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 text-white font-semibold cursor-pointer'
+                    className='focus-ring px-3 py-1.5 rounded-lg bg-studio-action text-studio-accent-ink hover:bg-studio-action-hover font-semibold cursor-pointer'
                   >
                     {t('workspace.resources.buyMore')}
                   </button>
                   <button
                     type='button'
                     onClick={() => navigate('/workspaces/resources')}
-                    className='focus-ring px-3 py-1.5 rounded-lg border border-amber-300 bg-studio-paper-pure text-amber-900 font-semibold cursor-pointer'
+                    className='focus-ring px-3 py-1.5 rounded-lg border border-studio-warning-line bg-studio-paper-pure text-studio-warning font-semibold cursor-pointer'
                   >
                     {t('workspace.resources.create.reallocate')}
                   </button>
@@ -245,7 +244,7 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
             type='button'
             onClick={onClose}
             disabled={loading}
-            className='px-4 py-2 rounded-xl border border-studio-line-soft bg-studio-paper-pure font-medium text-studio-ink-muted hover:bg-studio-paper-warm cursor-pointer transition-colors'
+            className='px-4 py-2 rounded-xl border border-studio-line-soft bg-studio-paper-pure font-medium text-studio-ink-muted hover:bg-studio-hover cursor-pointer transition-colors'
           >
             {t('workspace.studioHub.createStudio.cancel')}
           </button>
@@ -254,7 +253,7 @@ export const CreateWorkspaceModal: React.FC<CreateWorkspaceModalProps> = ({
             disabled={
               loading || !name.trim() || limitReached || allocationInvalid || overPool || poolEmpty
             }
-            className='px-5 py-2 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-semibold shadow-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors'
+            className='px-5 py-2 rounded-xl bg-studio-action text-studio-accent-ink hover:bg-studio-action-hover font-semibold shadow-xs flex items-center gap-1.5 cursor-pointer disabled:opacity-50 transition-colors'
           >
             {loading ? (
               <>

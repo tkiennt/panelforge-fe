@@ -913,7 +913,10 @@
       "outlineConflictTitle": "Dữ liệu chương đã thay đổi",
       "outlineConflictDesc": "Phiên bản chương trên máy chủ đã được cập nhật bởi người khác. Tải lại để xem bản mới nhất trước khi lưu.",
       "reloadBtn": "Tải lại"
-    }
+    },
+    "bibleTab": "Bible",
+    "commentsTab": "Góp ý",
+    "sideColumn": "Bible, góp ý và bối cảnh"
   },
   "panelMode": {
     "modeLabel": "Chế độ soạn",
@@ -956,6 +959,7 @@
     "pickThread": "Chọn tuyến",
     "newThread": "Tuyến mới, thiết lập ở dòng này",
     "attach": "Gắn dấu mốc",
-    "createThread": "Tạo tuyến từ dòng"
+    "createThread": "Tạo tuyến từ dòng",
+    "linksTab": "Khung"
   }
 }

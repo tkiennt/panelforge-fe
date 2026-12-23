@@ -5,10 +5,11 @@ import { useTranslation } from '@/lib/i18n';
 import { bibleService } from '@/services/bible.service';
 import type { SeriesReviewStatsDto } from '@/types/pipeline';
 import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
+import { ProgressBar } from '@/shared/ui/ProgressBar';
 import { HBarList } from '@/shared/ui/dashboard/HBarList';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 
-const sectionTitle = 'mb-1.5 text-xs font-semibold text-studio-ink-muted dark:text-stone-300';
+const sectionTitle = 'mb-1.5 text-xs font-semibold text-studio-ink-muted';
 
 /**
  * Một panel Bible cho Tổng quan Series: chương đang bị Bible chặn Gate 1 (TASK-44.9), trạng thái
@@ -38,18 +39,18 @@ export const SeriesBiblePanel: React.FC<{
     .filter((cell) => cell.kind === 'GateBlock' && cell.chapterId)
     .sort((a, b) => (a.chapterNumber ?? 0) - (b.chapterNumber ?? 0));
   const bible = stats?.bible?.entries ? stats.bible : null;
+  const openStates = bible
+    ? [
+        { key: 'draft', count: bible.draft },
+        { key: 'review', count: bible.conceptSubmitted },
+        { key: 'rework', count: bible.reworkRequired },
+      ].filter((state) => state.count > 0)
+    : [];
   const eras = stats?.eras ?? [];
   if (!isError && blocked.length === 0 && !bible && eras.length === 0) return null;
 
   return (
-    <Panel
-      data-testid='panel-series-bible'
-      icon={BookLock}
-      title={k('bible.title')}
-      note={
-        bible ? k('bible.note', { locked: bible.canonLocked, entries: bible.entries }) : undefined
-      }
-    >
+    <Panel data-testid='panel-series-bible' icon={BookLock} title={k('bible.title')}>
       <div className='space-y-4'>
         {isError ? (
           <InlineRetry
@@ -66,7 +67,7 @@ export const SeriesBiblePanel: React.FC<{
                   ({blocked.length})
                 </span>
               </h3>
-              <ul className='divide-y divide-studio-line-soft dark:divide-stone-800'>
+              <ul className='divide-y divide-studio-line-soft'>
                 {blocked.map((cell) => (
                   <li key={cell.chapterId}>
                     <button
@@ -75,7 +76,7 @@ export const SeriesBiblePanel: React.FC<{
                       data-testid={`bible-gate-block-${cell.chapterId}`}
                       className='flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 py-2 text-left text-xs hover:text-studio-accent-hover'
                     >
-                      <span className='min-w-0 truncate font-semibold text-studio-ink dark:text-stone-100'>
+                      <span className='min-w-0 truncate font-semibold text-studio-ink'>
                         {cell.chapterTitle
                           ? k('panels.bibleGateBlockChapter', {
                               number: cell.chapterNumber ?? 0,
@@ -85,7 +86,7 @@ export const SeriesBiblePanel: React.FC<{
                               number: cell.chapterNumber ?? 0,
                             })}
                       </span>
-                      <span className='flex shrink-0 items-center gap-1 font-medium text-amber-700 dark:text-amber-400'>
+                      <span className='flex shrink-0 items-center gap-1 font-medium text-studio-warning'>
                         {k('panels.bibleGateBlockCount', { count: cell.blockerCount ?? 0 })}
                         <ChevronRight className='size-3.5' aria-hidden='true' />
                       </span>
@@ -98,24 +99,26 @@ export const SeriesBiblePanel: React.FC<{
         )}
 
         {bible && (
-          <HBarList
-            items={[
-              { label: k('bible.draft'), value: bible.draft, max: bible.entries, tone: 'todo' },
-              {
-                label: k('bible.review'),
-                value: bible.conceptSubmitted,
-                max: bible.entries,
-                tone: 'warn',
-              },
-              {
-                label: k('bible.rework'),
-                value: bible.reworkRequired,
-                max: bible.entries,
-                tone: 'bad',
-              },
-              { label: k('bible.canon'), value: bible.canonLocked, max: bible.entries, tone: 'ok' },
-            ]}
-          />
+          <div className='space-y-2'>
+            <p className='text-sm text-studio-ink-muted'>
+              {k('bible.note', { locked: bible.canonLocked, entries: bible.entries })}
+            </p>
+            <ProgressBar
+              value={bible.canonLocked}
+              max={bible.entries}
+              tone='success'
+              label={k('bible.note', { locked: bible.canonLocked, entries: bible.entries })}
+            />
+            {openStates.length > 0 && (
+              <p className='text-xs text-studio-ink-subtle'>
+                {openStates
+                  .map(({ key, count }) =>
+                    k('bible.openState', { count, state: k(`bible.${key}`) }),
+                  )
+                  .join(' · ')}
+              </p>
+            )}
+          </div>
         )}
 
         {eras.length > 0 && (

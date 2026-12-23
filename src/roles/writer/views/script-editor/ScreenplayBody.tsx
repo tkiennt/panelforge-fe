@@ -7,7 +7,7 @@ import {
 } from '../../components/script/flow/ScreenplayFlowEditor';
 import { SubmittedScriptPane } from '@/shared/features/script-review/SubmittedScriptPane';
 import { Spinner } from '@/shared/ui';
-import { formatChapterOption } from '../../utils/chapterFormat';
+import type { ScriptOutlinePage } from '../../components/script/flow/scriptOutline';
 import type { ScriptEditorViewProps, SelectedChapterScriptInfo } from './useChapterScriptInfo';
 import type { ScriptPages } from './useScriptPages';
 import type { ScriptVersions } from './useScriptVersions';
@@ -33,6 +33,8 @@ interface ScreenplayBodyProps {
   /** Chế độ Theo khung đang mở: ẩn bàn viết nhưng giữ nó sống để chỉ có một trình soạn. */
   hidden?: boolean;
   registerLinkNewEntry?: (link: LinkNewEntry | null) => void;
+  onOutlineChange: (pages: ScriptOutlinePage[]) => void;
+  registerAddPage: (addPage: (() => void) | null) => void;
 }
 
 export function ScreenplayBody({
@@ -48,6 +50,8 @@ export function ScreenplayBody({
   copilot,
   hidden = false,
   registerLinkNewEntry,
+  onOutlineChange,
+  registerAddPage,
 }: ScreenplayBodyProps) {
   const {
     t,
@@ -62,6 +66,7 @@ export function ScreenplayBody({
     chapterCast,
     loadingChapters,
     activeRightDrawer,
+    columnTab,
     toggleRightDrawer,
     isWriterRole,
   } = chapter;
@@ -123,13 +128,13 @@ export function ScreenplayBody({
 
   return (
     <div
-      className={`flex-1 flex-col overflow-hidden min-w-0 bg-studio-paper-warm ${hidden ? 'hidden' : 'flex'}`}
+      className={`flex-1 flex-col overflow-hidden min-w-0 bg-studio-hover ${hidden ? 'hidden' : 'flex'}`}
     >
       {isReviewRole && pushedVersion ? (
         <main className='min-h-0 min-w-0 flex-1 overflow-y-auto'>
-          <div className='mx-auto mt-4 max-w-4xl px-4 sm:px-6'>
-            <div className='rounded-lg border border-amber-200 bg-amber-50 px-4 py-2'>
-              <p className='text-xs leading-normal text-amber-900'>
+          <div className='mx-auto mt-4 max-w-[740px]'>
+            <div className='rounded-lg border border-studio-warning-line bg-studio-warning-soft px-4 py-2'>
+              <p className='text-xs leading-normal text-studio-warning'>
                 {scriptStatus === 'Draft'
                   ? tReview('scriptReview.lifecycle.draftNotice')
                   : scriptStatus === 'Frozen'
@@ -175,13 +180,12 @@ export function ScreenplayBody({
           panels={flowPanels}
           canEditScript={canEditScript}
           registerSetPanelStage={canEditCast ? registerSetPanelStage : undefined}
-          targetPageCount={currentChapter?.targetPageCount}
           isChapterLocked={isChapterLocked}
           comments={openScriptComments}
           canResolveComment={isWriterRole && scriptStatus !== 'Frozen'}
           onResolveComment={handleResolveComment}
-          isCommentsSidePanelOpen={activeRightDrawer === 'comments'}
-          onToggleCommentsSidePanel={() => toggleRightDrawer('comments')}
+          isCommentsSidePanelOpen={columnTab === 'comments'}
+          onToggleCommentsSidePanel={() => setActiveRightDrawer('comments')}
           activeLineId={activeCommentLineId}
           activePanel={activePanelJump}
           onCursorPanelChange={setCursorPanel}
@@ -208,7 +212,7 @@ export function ScreenplayBody({
                   <div
                     role='alert'
                     data-testid='copilot-ai-error'
-                    className='flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800'
+                    className='flex flex-wrap items-center justify-between gap-2 rounded-xl border border-studio-danger/30 bg-studio-danger-soft px-3 py-2 text-xs text-studio-danger'
                   >
                     <span className='min-w-0 flex-1'>{lineCopilotErrors[activeCopilotLineId]}</span>
                     {lineCopilotRerunable[activeCopilotLineId] &&
@@ -224,7 +228,7 @@ export function ScreenplayBody({
                             decidingLineId === activeCopilotLineId
                           }
                           onClick={() => void handleRerunLineCopilot(activeCopilotLineId)}
-                          className='shrink-0 inline-flex items-center gap-1 rounded-lg border border-rose-300 bg-white px-2.5 py-1 text-xs font-semibold text-rose-800 hover:bg-rose-100 disabled:cursor-not-allowed disabled:opacity-50'
+                          className='shrink-0 inline-flex items-center gap-1 rounded-lg border border-studio-danger/30 bg-white px-2.5 py-1 text-xs font-semibold text-studio-danger hover:bg-studio-danger-soft disabled:cursor-not-allowed disabled:opacity-50'
                         >
                           <Sparkles className='h-3 w-3' aria-hidden='true' />
                           {t('features.aiAgents.assist.rerunAi', 'Chạy lại AI')}
@@ -267,12 +271,12 @@ export function ScreenplayBody({
                 title={autosaveStatus.kind === 'error' ? autosaveStatus.message : undefined}
                 className={`min-w-0 max-w-56 truncate text-xs font-medium ${
                   autosaveStatus.kind === 'error'
-                    ? 'text-rose-700'
+                    ? 'text-studio-danger'
                     : autosaveStatus.kind === 'conflict'
-                      ? 'text-amber-700'
+                      ? 'text-studio-warning'
                       : autosaveStatus.kind === 'saving' || autosaveStatus.kind === 'pending'
                         ? 'text-studio-ink-muted'
-                        : 'text-emerald-700'
+                        : 'text-studio-success'
                 }`}
               >
                 {autosaveStatus.kind === 'saving'
@@ -296,8 +300,9 @@ export function ScreenplayBody({
           }}
           registerLoadDraft={registerEditorLoadDraft}
           registerLinkNewEntry={registerLinkNewEntry}
+          onOutlineChange={onOutlineChange}
+          registerAddPage={registerAddPage}
           onShowToast={onShowToast}
-          manuscriptTitle={formatChapterOption(currentChapter.chapterNumber, currentChapter.title)}
           onRunNextLine={canEditScript && !isChapterLocked ? handleRunNextLine : undefined}
           runningNextLineKind={runningNextLineKind}
           onOpenAiDraft={

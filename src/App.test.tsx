@@ -643,6 +643,44 @@ describe('App Integration Smoke Test', () => {
     expect(syncedCache.cachedForUserId).toBe('user-producer');
   });
 
+  it('giữ vai series khi /Auth/me về sau vai series trong phiên mới chưa có cache studio', async () => {
+    window.history.pushState({}, '', '/workspaces/ws-a/series/s-1/script/editor');
+    const user = { id: 'u-w', fullName: 'Writer Test', email: 'w@panelforge.com' };
+    localStorage.setItem('token', unsignedJwt('User'));
+    localStorage.setItem('userRole', 'USER');
+    localStorage.setItem('user', JSON.stringify({ ...user, role: 'User' }));
+    mockStudioUserSession(user);
+    let answerMe: (value: never) => void = () => {};
+    vi.mocked(authService.getMe).mockReturnValue(
+      new Promise((resolve) => {
+        answerMe = resolve;
+      }),
+    );
+    const getSeries = vi
+      .spyOn(seriesService, 'getSeriesById')
+      .mockResolvedValue({ id: 's-1', title: 'Truyện', currentUserRole: 'Writer' } as never);
+    let answerStudio: (value: never) => void = () => {};
+    vi.spyOn(workspaceService, 'getWorkspaceById').mockReturnValue(
+      new Promise((resolve) => {
+        answerStudio = resolve;
+      }),
+    );
+    renderApp();
+    await waitFor(() => expect(getSeries).toHaveBeenCalled());
+    await waitFor(() => expect(localStorage.getItem('workspaceRole')).toBe('WRITER'));
+
+    await act(async () => answerMe({ ...user, role: 'User' } as never));
+    await act(async () =>
+      answerStudio({ id: 'ws-a', name: 'Studio', currentUserRole: 'Writer' } as never),
+    );
+    await waitFor(() => expect(readCachedWorkspace('u-w')?.id).toBe('ws-a'));
+    // Chờ màn soạn tải xong (lazy) rồi mới kết luận.
+    expect(
+      await screen.findByText('Biên soạn kịch bản', {}, { timeout: 8000 }),
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId('workspace-role-forbidden')).not.toBeInTheDocument();
+  }, 15000);
+
   it('Producer vào được `/` (trang đọc truyện chung) và có nút vào Catalog trên header Studio', async () => {
     window.history.pushState({}, '', '/workspaces');
     localStorage.setItem('token', unsignedJwt('User'));

@@ -99,8 +99,8 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
           className,
         )}
       >
-        <header className='flex min-h-14 items-center justify-between bg-head-wash border-b border-head-line px-5'>
-          <h2 id={titleId} className='text-base font-semibold'>
+        <header className='flex min-h-14 items-center justify-between bg-head-wash border-b border-head-line px-5 v3:min-h-16 v3:px-6'>
+          <h2 id={titleId} className='text-base font-semibold v3:text-lg'>
             {title}
           </h2>
           {dismissible && (
@@ -115,7 +115,11 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
           )}
         </header>
         <div className='min-h-0 flex-1 overflow-y-auto'>{children}</div>
-        {footer && <footer className='border-t border-[var(--studio-line)] p-4'>{footer}</footer>}
+        {footer && (
+          <footer className='border-t border-[var(--studio-line)] p-4 v3:bg-studio-paper-warm v3:px-6'>
+            {footer}
+          </footer>
+        )}
       </div>
     </dialog>,
     getOverlayRoot(),

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
-  DEFAULT_SIDEBAR_THEME,
+  getDefaultSidebarTheme,
   isSidebarTheme,
   readSidebarTheme,
   SIDEBAR_THEME_CHANGE_EVENT,
@@ -8,7 +8,7 @@ import {
   type SidebarTheme,
 } from './sidebarTheme';
 
-export const useSidebarTheme = (fallback: SidebarTheme = DEFAULT_SIDEBAR_THEME) => {
+export const useSidebarTheme = (fallback: SidebarTheme = getDefaultSidebarTheme()) => {
   const [sidebarTheme, setSidebarThemeState] = useState<SidebarTheme | null>(readSidebarTheme);
 
   useEffect(() => {

@@ -110,7 +110,8 @@ export function useChapterScriptInfo(props: ScriptEditorViewProps, pages: Script
   // Series Detail
   const [seriesDetail, setSeriesDetail] = useState<SeriesDetailDto | null>(null);
 
-  const { activeRightDrawer, setActiveRightDrawer, toggleRightDrawer } = useScriptDrawers();
+  const { activeRightDrawer, setActiveRightDrawer, columnTab, toggleRightDrawer } =
+    useScriptDrawers();
   const [importRequestKey, setImportRequestKey] = useState(0);
 
   // BIB-16: Nạp danh sách thực thể chương (Chapter Cast)
@@ -300,6 +301,7 @@ export function useChapterScriptInfo(props: ScriptEditorViewProps, pages: Script
     seriesDetail,
     setSeriesDetail,
     activeRightDrawer,
+    columnTab,
     toggleRightDrawer,
     loadChapterCast,
     notify,

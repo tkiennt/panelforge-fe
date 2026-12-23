@@ -152,11 +152,11 @@ const PageWithText: React.FC<{
 
   return (
     <figure className='min-w-0 space-y-1'>
-      <figcaption className='text-center text-xs font-semibold text-studio-ink-muted dark:text-stone-400'>
+      <figcaption className='text-center text-xs font-semibold text-studio-ink-muted'>
         {caption}
       </figcaption>
       <div
-        className='relative w-full overflow-hidden rounded-lg border border-studio-line-soft dark:border-stone-800 bg-studio-paper-pure dark:bg-studio-paper-pure'
+        className='relative w-full overflow-hidden rounded-lg border border-studio-line-soft bg-studio-paper-pure'
         style={{ aspectRatio: `${w} / ${h}` }}
       >
         {artQuery.isLoading ? (
@@ -184,7 +184,7 @@ const PageWithText: React.FC<{
             className='h-full w-full object-contain'
           />
         ) : (
-          <div className='flex h-full w-full items-center justify-center bg-studio-paper-warm dark:bg-stone-800/50 text-xs text-studio-ink-faint dark:text-stone-500'>
+          <div className='flex h-full w-full items-center justify-center bg-studio-hover text-xs text-studio-ink-subtle'>
             {t('production.translationsTab.noArt', 'Chưa có ảnh tranh')}
           </div>
         )}
@@ -211,10 +211,10 @@ const PageWithText: React.FC<{
                   aria-pressed={Boolean(picked && b.pickKey in picked)}
                   onClick={() => onTogglePick(b.pickKey!)}
                   className={cn(
-                    'absolute cursor-pointer rounded-md outline-none focus-visible:ring-2 focus-visible:ring-orange-500',
+                    'absolute cursor-pointer rounded-md outline-none focus-visible:ring-2 focus-visible:ring-studio-accent',
                     picked && b.pickKey in picked
-                      ? 'bg-rose-500/15 ring-2 ring-rose-500'
-                      : 'hover:ring-2 hover:ring-rose-300',
+                      ? 'bg-studio-danger/15 ring-2 ring-studio-danger/40'
+                      : 'hover:ring-2 hover:ring-studio-danger/40',
                   )}
                   style={boxStyle(b, w, h)}
                 />
@@ -452,21 +452,18 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
       case 'InReview':
         return {
           label: t('production.translationsTab.status.inReview', 'Chờ bạn duyệt'),
-          className:
-            'border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300',
+          className: 'border-studio-warning-line bg-studio-warning-soft text-studio-warning',
         };
       case 'EditorApproved':
       case 'Approved':
         return {
           label: t('production.translationsTab.status.approved', 'Đã duyệt · chờ phát hành'),
-          className:
-            'border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300',
+          className: 'border-studio-success/40 bg-studio-mint-soft text-studio-success',
         };
       case 'Published':
         return {
           label: t('production.translationsTab.status.published', 'Đã phát hành'),
-          className:
-            'border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-950/30 text-blue-700 dark:text-blue-300',
+          className: 'border-studio-info/30 bg-studio-info/10 text-studio-info',
         };
       case 'Draft':
       default:
@@ -475,8 +472,7 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
             e.translatorUserId || e.assigneeUserId
               ? t('production.translationsTab.status.editing', 'Letterer đang sửa chữ')
               : t('production.translationsTab.status.notStarted', 'Chưa bắt đầu'),
-          className:
-            'border-studio-line-soft dark:border-stone-700 bg-studio-hover dark:bg-stone-800 text-studio-ink-muted dark:text-stone-300',
+          className: 'border-studio-line-soft bg-studio-hover text-studio-ink-muted',
         };
     }
   };
@@ -616,7 +612,7 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
               />
               {getLanguageName(e.languageCode, uiLang)}
               {e.status === 'InReview' && (
-                <span className='text-xs text-amber-700 dark:text-amber-400'>
+                <span className='text-xs text-studio-warning'>
                   {t('production.translationsTab.waitingYou', '· chờ bạn')}
                 </span>
               )}
@@ -626,9 +622,9 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
       />
 
       <div className='grid grid-cols-1 items-start gap-4 lg:grid-cols-[1fr_320px]'>
-        <section className='min-w-0 space-y-3 rounded-xl border border-studio-line-soft/80 dark:border-stone-800 bg-studio-paper-pure dark:bg-studio-paper-pure p-4'>
+        <section className='min-w-0 space-y-3 rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-4'>
           <div className='flex flex-wrap items-center justify-between gap-2'>
-            <h3 className='text-sm font-bold text-studio-ink dark:text-stone-100'>
+            <h3 className='text-sm font-bold text-studio-ink'>
               {page
                 ? t(
                     'production.translationsTab.pageTitle',
@@ -684,8 +680,8 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
                     className={cn(
                       'min-w-8 rounded-md border px-2 py-1 text-xs font-medium transition-colors',
                       idx === pageIdx
-                        ? 'border-orange-500 bg-studio-accent-soft/50 dark:bg-orange-950/30 font-bold text-studio-ink dark:text-stone-100'
-                        : 'border-studio-line-soft dark:border-stone-800 text-studio-ink-muted dark:text-stone-400 hover:bg-studio-paper-warm dark:hover:bg-stone-800/50',
+                        ? 'border-studio-accent bg-studio-accent-soft/50 font-bold text-studio-ink'
+                        : 'border-studio-line-soft text-studio-ink-muted hover:bg-studio-hover',
                       p.untranslatedSourceElementIds.length > 0 && 'border-b-2 border-b-rose-400',
                     )}
                   >
@@ -764,23 +760,17 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
                       return (
                         <tr
                           key={src.elementId}
-                          className='border-b border-studio-line-soft dark:border-stone-800 align-top'
+                          className='border-b border-studio-line-soft align-top'
                         >
-                          <td className='p-2 text-xs text-studio-ink-subtle dark:text-stone-400'>
-                            {idx + 1}
-                          </td>
-                          <td className='p-2 text-studio-ink dark:text-stone-200'>
-                            {src.text || (
-                              <span className='text-studio-ink-subtle dark:text-stone-500'>—</span>
-                            )}
+                          <td className='p-2 text-xs text-studio-ink-subtle'>{idx + 1}</td>
+                          <td className='p-2 text-studio-ink'>
+                            {src.text || <span className='text-studio-ink-subtle'>—</span>}
                           </td>
                           <td className='p-2'>
                             {translated?.text ? (
-                              <span className='text-studio-ink dark:text-stone-100'>
-                                {translated.text}
-                              </span>
+                              <span className='text-studio-ink'>{translated.text}</span>
                             ) : (
-                              <span className='text-xs text-studio-ink-subtle dark:text-stone-500'>
+                              <span className='text-xs text-studio-ink-subtle'>
                                 {t('production.translationsTab.notEdited', '— chưa sửa')}
                               </span>
                             )}
@@ -791,7 +781,7 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
                   </tbody>
                 </DataTable>
               )}
-              <p className='text-xs text-studio-ink-subtle dark:text-stone-400'>
+              <p className='text-xs text-studio-ink-subtle'>
                 {t(
                   'production.translationsTab.lockedNote',
                   'Tranh và bố cục đã khoá từ bản gốc — chỉ duyệt chữ trong bóng thoại.',
@@ -801,7 +791,7 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
           )}
         </section>
 
-        <aside className='space-y-3 rounded-xl border border-studio-line-soft/80 dark:border-stone-800 bg-studio-paper-pure dark:bg-studio-paper-pure p-4 lg:sticky lg:top-3'>
+        <aside className='space-y-3 rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-4 lg:sticky lg:top-3'>
           <div className='flex items-center justify-between gap-2'>
             <div className='flex items-center gap-1.5'>
               <span
@@ -810,9 +800,7 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
                   getLangToken(selected.languageCode).colorClass,
                 )}
               />
-              <h3 className='text-sm font-bold text-studio-ink dark:text-stone-100'>
-                {targetName}
-              </h3>
+              <h3 className='text-sm font-bold text-studio-ink'>{targetName}</h3>
             </div>
             <span
               className={cn(
@@ -825,11 +813,11 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
           </div>
 
           {(selected.translatorName || selected.assigneeName) && (
-            <div className='flex items-center justify-between text-xs text-studio-ink-muted dark:text-stone-400'>
-              <span className='text-studio-ink-subtle dark:text-stone-400'>
+            <div className='flex items-center justify-between text-xs text-studio-ink-muted'>
+              <span className='text-studio-ink-subtle'>
                 {t('production.translationsTab.lettererLabel', 'Sửa chữ')}
               </span>
-              <span className='font-medium text-studio-ink dark:text-stone-200'>
+              <span className='font-medium text-studio-ink'>
                 {selected.translatorName || selected.assigneeName}
               </span>
             </div>
@@ -837,11 +825,11 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
 
           {bubbleStats.total > 0 && (
             <div className='space-y-1.5'>
-              <div className='flex items-center justify-between text-xs text-studio-ink-muted dark:text-stone-400'>
-                <span className='text-studio-ink-subtle dark:text-stone-400'>
+              <div className='flex items-center justify-between text-xs text-studio-ink-muted'>
+                <span className='text-studio-ink-subtle'>
                   {t('production.translationsTab.bubblesLabel', 'Bóng thoại')}
                 </span>
-                <span className='font-bold text-studio-ink dark:text-stone-200'>
+                <span className='font-bold text-studio-ink'>
                   {bubbleStats.done}/{bubbleStats.total}
                 </span>
               </div>
@@ -868,7 +856,7 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
           )}
 
           {actionError && (
-            <p className='text-xs text-rose-600 dark:text-rose-400' role='alert'>
+            <p className='text-xs text-studio-danger' role='alert'>
               {actionError}
             </p>
           )}
@@ -888,10 +876,10 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
           {pageReview && page && (
             <div className='space-y-1 text-xs'>
               <p className='flex items-center justify-between gap-2'>
-                <span className='text-studio-ink-subtle dark:text-stone-400'>
+                <span className='text-studio-ink-subtle'>
                   {t('production.translationsTab.pageStateLabel', { number: page.pageNumber })}
                 </span>
-                <span className='font-medium text-studio-ink dark:text-stone-200'>
+                <span className='font-medium text-studio-ink'>
                   {t(`production.producerTranslation.pageStates.${pageReview.status}`)}
                 </span>
               </p>
@@ -911,7 +899,7 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
             <p className='text-xs'>{t('production.translationsTab.selfReview')}</p>
           )}
           {canDecide ? (
-            <div className='space-y-2.5 pt-2 border-t border-studio-line-soft/80 dark:border-stone-800'>
+            <div className='space-y-2.5 pt-2 border-t border-studio-line-soft/80'>
               <Button
                 variant='success'
                 className='w-full'
@@ -925,7 +913,7 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
                 open={fixOpen || Object.keys(picks).length > 0}
                 onToggle={(e) => setFixOpen(e.currentTarget.open)}
               >
-                <summary className='cursor-pointer font-semibold text-rose-700 dark:text-rose-400 hover:text-rose-800 dark:hover:text-rose-300'>
+                <summary className='cursor-pointer font-semibold text-studio-danger hover:text-studio-danger'>
                   {t('production.translationsTab.requestFix', 'Yêu cầu sửa chữ…')}
                 </summary>
                 <div className='mt-2'>
@@ -947,7 +935,7 @@ export const TranslationsTab: React.FC<TranslationsTabProps> = ({
             pageReview &&
             pageReview.status !== 'Submitted' && (
               <p
-                className='pt-2 border-t border-studio-line-soft dark:border-stone-800 text-xs text-studio-ink-subtle dark:text-stone-400'
+                className='pt-2 border-t border-studio-line-soft text-xs text-studio-ink-subtle'
                 data-testid='translation-decide-blocked'
               >
                 {t(`production.translationsTab.decideBlocked.${pageReview.status}`)}

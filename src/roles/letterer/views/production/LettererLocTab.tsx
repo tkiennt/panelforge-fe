@@ -200,7 +200,7 @@ const EditionCard: React.FC<EditionCardProps> = ({
       {(task.isLead || task.myPageNumbers.length > 0) && (
         <p className='flex flex-wrap items-center gap-x-2 text-xs text-studio-ink-muted'>
           {task.isLead && (
-            <span className='rounded-full border border-orange-200 bg-studio-accent-soft px-2 font-semibold text-orange-700'>
+            <span className='rounded-full border border-studio-accent-border bg-studio-accent-soft px-2 font-semibold text-studio-accent-text'>
               {t('production.lettererLoc.leadAssignee')}
             </span>
           )}
@@ -275,12 +275,12 @@ const EditionCard: React.FC<EditionCardProps> = ({
               return (
                 <li
                   key={p.pageId}
-                  className='flex flex-wrap items-start justify-between gap-2 rounded-md px-1.5 py-1.5 text-xs hover:bg-studio-paper-warm'
+                  className='flex flex-wrap items-start justify-between gap-2 rounded-md px-1.5 py-1.5 text-xs hover:bg-studio-hover'
                 >
                   <span className='min-w-0'>
                     <button
                       type='button'
-                      className='rounded px-1 py-0.5 font-semibold text-studio-ink underline decoration-stone-300 underline-offset-4 hover:text-orange-700 focus-visible:outline-orange-500'
+                      className='rounded px-1 py-0.5 font-semibold text-studio-ink underline decoration-studio-line underline-offset-4 hover:text-studio-accent-text focus-visible:outline-studio-accent'
                       onClick={() => navigate(deskUrl(p.pageNumber))}
                     >
                       {t(
@@ -354,7 +354,7 @@ const EditionCard: React.FC<EditionCardProps> = ({
       ) : null}
 
       {status === 'Draft' && lastReviewComment && (
-        <div className='border-l-4 border-rose-400 bg-rose-50/70 px-3 py-2 text-xs text-stone-800'>
+        <div className='border-l-4 border-studio-danger/30 bg-studio-danger-soft px-3 py-2 text-xs text-studio-ink'>
           <p className={cn('font-semibold', toneTokens.bad.text)}>
             {t('production.lettererLoc.status.rework', 'Editor yêu cầu sửa')}
           </p>
@@ -407,7 +407,7 @@ export const LettererLocTab: React.FC<LettererLocTabProps> = ({
   if (myEditionTasks.length === 0) {
     return (
       <EmptyState
-        className='border-solid bg-studio-paper-warm/70'
+        className='border-solid bg-studio-hover'
         icon={<Languages aria-hidden='true' />}
         title={t(
           'production.lettererLoc.emptyTitle',

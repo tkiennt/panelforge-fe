@@ -19,7 +19,7 @@ export function renderQuotedHighlight(
   return (
     <>
       {before}
-      <mark className='bg-[#FDE047] text-stone-900 px-0.5 rounded-xs font-inherit select-text'>
+      <mark className='select-text rounded-xs bg-[var(--studio-status-warning-soft)] px-0.5 text-studio-ink'>
         {match}
       </mark>
       {after}

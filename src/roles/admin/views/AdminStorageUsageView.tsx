@@ -7,6 +7,7 @@ import { DashboardErrorState } from '@/shared/ui/dashboard';
 import {
   SummaryBand, Button, Card, PageHeader } from '@/shared/ui';
 import { adminTable, useAdminToast } from './components/adminUiStyles';
+import { resolveLocale } from '@/lib/format';
 import { useTranslation } from '@/lib/i18n';
 
 function formatBytes(bytes: number): string {
@@ -78,7 +79,7 @@ export const AdminStorageUsageView: React.FC = () => {
 
   const measuredLabel = data?.measuredAtUtc
     ? t('admin.storageUsage.measuredAt', {
-        date: new Date(data.measuredAtUtc).toLocaleString('vi-VN'),
+        date: new Date(data.measuredAtUtc).toLocaleString(resolveLocale()),
       })
     : t('admin.storageUsage.notMeasured');
   const {
@@ -96,7 +97,9 @@ export const AdminStorageUsageView: React.FC = () => {
         actions={
           <div className='flex items-center gap-2'>
             {(data?.orphanBytes ?? 0) > 0 && (
-              <Button radius='xl' density='comfortable'
+              <Button
+                radius='xl'
+                density='comfortable'
                 variant='danger'
                 size='sm'
                 onClick={() => setConfirmOrphanOpen(true)}
@@ -106,7 +109,9 @@ export const AdminStorageUsageView: React.FC = () => {
                 {t('admin.storageUsage.actions.deleteOrphans')}
               </Button>
             )}
-            <Button radius='xl' density='comfortable'
+            <Button
+              radius='xl'
+              density='comfortable'
               variant='primary'
               size='sm'
               onClick={handleRefresh}
@@ -136,7 +141,7 @@ export const AdminStorageUsageView: React.FC = () => {
                 },
                 {
                   label: t('admin.storageUsage.metrics.objectCount'),
-                  value: data.objectCount.toLocaleString('vi-VN'),
+                  value: data.objectCount.toLocaleString(resolveLocale()),
                   icon: <Files className='size-5' />,
                 },
                 {

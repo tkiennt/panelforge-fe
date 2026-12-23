@@ -60,6 +60,7 @@ import { SERIES_QUERY_KEYS } from '@/hooks/queries/useSeries';
 import { useAccountSeries, useIsPersonalWorkspace } from '@/hooks/queries/useWorkspaces';
 import { getProducerBreadcrumb } from './producerBreadcrumb';
 import { AppShellSidebar } from './AppShellSidebar';
+import { BreadcrumbSeparator } from './BreadcrumbSeparator';
 import { isSidebarTheme, SIDEBAR_ID, SIDEBAR_THEMES } from './sidebarTheme';
 import { useSidebarTheme } from './useSidebarTheme';
 import { StudioSidebarArtworkPicker } from './StudioSidebarArtworkPicker';
@@ -905,7 +906,7 @@ export function AppShell({
       {/* --- RIGHT WRAPPER --- */}
       <div className='flex-1 flex flex-col min-w-0 h-full bg-studio-canvas relative overflow-hidden'>
         <header
-          className={`h-16 bg-studio-paper-pure border-b border-studio-line-soft flex items-center justify-between gap-3 px-4 md:px-6 shrink-0 z-20 shadow-xs ${
+          className={`pf-topbar h-16 bg-studio-paper-pure border-b border-studio-line-soft flex items-center justify-between gap-3 px-4 md:px-6 shrink-0 z-20 shadow-xs ${
             isStudioHome ? 'shadow-[inset_0_2px_0_var(--studio-accent)]' : ''
           }`}
         >
@@ -938,7 +939,7 @@ export function AppShell({
                   className='focus-ring flex min-w-0 items-center gap-2 rounded-lg cursor-pointer'
                   aria-label={t('workspace.studioHub.brand')}
                 >
-                  <BrandMark size={26} className='shrink-0' />
+                  <BrandMark size={26} tone='current' className='shrink-0 text-studio-ink' />
                   <span className='font-serif text-lg font-medium tracking-tight text-studio-ink'>
                     {t('workspace.studioHub.brand')}
                   </span>
@@ -992,7 +993,7 @@ export function AppShell({
               </nav>
             ) : isAdminPortal ? (
               <div className='flex items-center gap-3' data-testid='admin-portal-header'>
-                <BrandMark size={28} className='shrink-0' />
+                <BrandMark size={28} tone='current' className='shrink-0 text-studio-ink' />
                 <div className='flex items-center gap-2'>
                   <span className='text-studio-ink font-serif font-bold text-sm'>
                     {t('navigation.header.adminPortal')}
@@ -1097,12 +1098,7 @@ export function AppShell({
                       });
                     })().map((item, idx) => (
                       <React.Fragment key={idx}>
-                        <span
-                          className='mx-1.5 text-studio-ink-subtle font-bold select-none shrink-0'
-                          aria-hidden='true'
-                        >
-                          ›
-                        </span>
+                        <BreadcrumbSeparator />
                         {item.href ? (
                           <button
                             type='button'
@@ -1124,9 +1120,7 @@ export function AppShell({
                     ))
                   : isSeriesContext && (
                       <>
-                        <span className='mx-1.5 text-studio-ink-subtle font-bold select-none shrink-0'>
-                          /
-                        </span>
+                        <BreadcrumbSeparator />
                         {isCreatorRole && workspaceId && seriesId ? (
                           <SeriesSwitcher
                             workspaceId={workspaceId}
@@ -1161,11 +1155,9 @@ export function AppShell({
                         )}
                         {chapterNumberLabel && (
                           <>
-                            <span className='mx-1.5 text-studio-ink-subtle font-bold select-none shrink-0'>
-                              /
-                            </span>
+                            <BreadcrumbSeparator />
                             <div
-                              className='flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-orange-700 truncate bg-studio-accent-soft rounded border border-orange-200/80 shrink-0 cursor-pointer'
+                              className='pf-crumb-current flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-orange-700 truncate bg-studio-accent-soft rounded border border-orange-200/80 shrink-0 cursor-pointer'
                               data-testid='header-chapter-breadcrumb'
                               title={`${t('navigation.header.currentChapter', 'Chương đang mở')}: ${t('pipeline.productionBoard.chapterLabel', { number: chapterNumberLabel })}`}
                             >

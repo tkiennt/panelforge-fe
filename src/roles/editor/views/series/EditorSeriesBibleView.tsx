@@ -1,5 +1,4 @@
 import {
-  BibleOverviewStatusSummary,
   pickActionableStatus,
   getBibleEntryOverviewStatuses,
 } from '@/shared/features/series-bible/BibleOverviewStatuses';
@@ -24,7 +23,6 @@ import { Skeleton } from '@/shared/ui/Skeleton';
 import { Button } from '@/shared/ui/Button';
 import { useClientPagination } from '@/shared/ui/useClientPagination';
 import { EmptyState } from '@/shared/ui/EmptyState';
-import { SearchInput } from '@/shared/ui/Field';
 import { formatDate } from '@/shared/ui/dashboard/format';
 import {
   getRevisionVariantLabel,
@@ -36,7 +34,7 @@ import {
   EDITOR_DASHBOARD_QUERY_KEY,
   getSeriesReviewStatsQueryKey,
 } from '@/roles/editor/hooks/useEditorQueue';
-import { toCategoryKey } from '@/shared/features/production/bibleCategory';
+import { toCategoryKey, type BibleCategoryKey } from '@/shared/features/production/bibleCategory';
 import { BibleEntryReviewPanel } from './BibleEntryReviewPanel';
 import { BibleProductionTable } from './BibleProductionTable';
 import {
@@ -49,12 +47,13 @@ import {
   indexBibleDesignQueue,
   type BibleOverviewFilter,
 } from '@/shared/features/series-bible/BibleOverviewQuickFilters';
-
-const CATEGORIES = ['char', 'loc', 'prop', 'term', 'style', 'plot'] as const;
-type CategoryKey = (typeof CATEGORIES)[number];
-
-const isCategoryKey = (v: string | null): v is CategoryKey =>
-  Boolean(v && (CATEGORIES as readonly string[]).includes(v));
+import {
+  BIBLE_CATEGORIES,
+  BibleOverviewToolbar,
+  BibleWaitingNotice,
+  readBibleCategory,
+  readBibleStatus,
+} from '@/shared/features/series-bible/BibleOverviewToolbar';
 
 const REVIEW_STATUS_LABEL: Record<string, { key: string; fallback: string }> = {
   CanonLocked: { key: 'production.scriptBible.status.canon', fallback: 'Canon đã khoá' },
@@ -70,8 +69,8 @@ const isCanonEntry = (entry: BibleEntryDto) =>
 
 const OVERVIEW_FILTERS = {
   ARTIST: ['all', 'draw', 'redraw'],
-  WRITER: ['all', 'define'],
-  EDITOR: ['all', 'review'],
+  WRITER: ['all', 'define', 'chapters'],
+  EDITOR: ['all', 'review', 'chapters'],
   LETTERER: ['all', 'canon'],
 } as const satisfies Record<string, readonly BibleOverviewFilter[]>;
 const ALL_FILTERS = ['all'] as const;
@@ -186,6 +185,7 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
           item.reviewStatus === (filter === 'draw' ? 'Draft' : 'ReworkRequired')
         );
       }
+      if (filter === 'chapters') return Boolean(item.waitingChapterNumbers?.length);
       if (filter !== 'review' || item.reviewStatus !== 'ConceptSubmitted') return false;
       const pending = entry.pendingReviewRevision;
       const artistId =
@@ -203,34 +203,32 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
   const [search, setSearch] = useState(() => searchParams.get('search') ?? '');
 
   const byCategory = useMemo(() => {
-    const map = new Map<CategoryKey, BibleEntryDto[]>();
-    for (const key of CATEGORIES) map.set(key, []);
+    const map = new Map<BibleCategoryKey, BibleEntryDto[]>();
+    for (const key of BIBLE_CATEGORIES) map.set(key, []);
     for (const e of entries) map.get(toCategoryKey(e.category))!.push(e);
     return map;
   }, [entries]);
 
-  const rawCat = searchParams.get('cat');
   const entryParam = searchParams.get('entry');
-  const linkedEntry = entries.find((entry) => entry.id === entryParam);
-  const category = isCategoryKey(rawCat)
-    ? rawCat
-    : linkedEntry
-      ? toCategoryKey(linkedEntry.category)
-      : 'char';
-  const categoryList = byCategory.get(category) ?? [];
+  const category = readBibleCategory(searchParams.get('cat'));
+  const status = readBibleStatus(searchParams.get('status'));
+  const categoryList = category === 'all' ? entries : (byCategory.get(category) ?? []);
+  const statusList = status
+    ? categoryList.filter((entry) => entryStatuses.get(entry.id)?.includes(status))
+    : categoryList;
   const needle = search.trim().toLocaleLowerCase();
   const searchedList = needle
-    ? categoryList.filter(
+    ? statusList.filter(
         (e) =>
           e.name.toLocaleLowerCase().includes(needle) ||
           e.code.toLocaleLowerCase().includes(needle),
       )
-    : categoryList;
+    : statusList;
   const list = searchedList.filter((entry) => matchesFilter(entry, queueFilter));
   const listPage = useClientPagination(
     list,
     ENTRY_PAGE_SIZE,
-    `${seriesId}|${category}|${queueFilter}|${needle}`,
+    `${seriesId}|${category}|${status}|${queueFilter}|${needle}`,
   );
   const visibleEntries = list.slice(0, listPage.page * ENTRY_PAGE_SIZE);
   const selected = list.find((entry) => entry.id === entryParam);
@@ -314,6 +312,26 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
       { replace: true },
     );
 
+  const categoryCounts = Object.fromEntries(
+    BIBLE_CATEGORIES.map((key) => {
+      const items = byCategory.get(key) ?? [];
+      const pending = items.filter(
+        (e) => pendingByEntry.has(e.id) || Boolean(isEntryActionable?.(e)),
+      ).length;
+      return [key, { total: items.length, pending }];
+    }),
+  ) as Record<BibleCategoryKey, { total: number; pending: number }>;
+
+  const setQueueFilter = (filter: BibleOverviewFilter) => {
+    if (filter === queueFilter) return;
+    const retainSelection = selected && matchesFilter(selected, filter);
+    setParams({
+      queue: filter === 'all' ? null : filter,
+      entry: retainSelection ? selected.id : null,
+      ...(retainSelection && ownsSelection ? {} : { era: null, rev: null }),
+    });
+  };
+
   // Chọn mục trong danh sách là mở thẳng hồ sơ đầy đủ (nhận xét, duyệt, giao người vẽ…),
   // không qua màn chi tiết trung gian. Link có sẵn `entry` vẫn vào màn chi tiết như cũ.
   const openDossier = (entry: BibleEntryDto) =>
@@ -336,21 +354,20 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
 
   return (
     <div
-      className={cn('space-y-4 px-7 pb-10 pt-5 max-md:p-4', className)}
+      className={cn('flex min-w-0 flex-col gap-4 px-7 pt-5 pb-10', className)}
       data-testid='editor-series-bible'
     >
       <PageHeader
-        title={t('production.seriesBible.title', 'Series Bible')}
+        eyebrow={t('production.seriesBible.title')}
+        title={
+          seriesQuery.data?.title
+            ? t('bible.view.libraryTitle', { title: seriesQuery.data.title })
+            : t('production.seriesBible.title')
+        }
         description={
           description ??
           [
-            readOnly
-              ? t(
-                  'production.seriesBible.readOnlySubtitle',
-                  { series: seriesQuery.data?.title ?? '' },
-                  `${seriesQuery.data?.title ?? ''} · chỉ xem`,
-                )
-              : (seriesQuery.data?.title ?? ''),
+            t(readOnly ? 'bible.view.readOnly' : 'bible.view.lead'),
             pendingByEntry.size > 0
               ? t('production.seriesBible.pendingCount', { count: pendingByEntry.size })
               : null,
@@ -363,6 +380,7 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
 
       {isEditor && (
         <SegTabs
+          className='self-start'
           aria-label={t('bible.productionBoard.view')}
           value={productionView ? 'production' : 'resources'}
           onChange={(view) => setParams({ view: view === 'production' ? view : null })}
@@ -423,52 +441,35 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
               }}
             />
           )}
-          <BibleOverviewStatusSummary entries={entryStatuses} />
-          <SegTabs
-            aria-label={t('production.scriptBible.categories', 'Loại mục Bible')}
-            value={category}
-            onChange={(id) => setParams({ cat: id, entry: null, rev: null, era: null })}
-            items={CATEGORIES.map((key) => {
-              const items = byCategory.get(key) ?? [];
-              const pending = items.filter(
-                (e) => pendingByEntry.has(e.id) || Boolean(isEntryActionable?.(e)),
-              ).length;
-              return {
-                id: key,
-                label: t(`production.scriptBible.category.${key}`, key),
-                count:
-                  items.length === 0 ? undefined : (
-                    <span className='inline-flex items-center gap-1'>
-                      <span className='text-xs text-studio-ink-subtle dark:text-stone-400'>
-                        {items.length}
-                      </span>
-                      {pending > 0 && (
-                        <span className='rounded-full bg-amber-100 px-1.5 text-xs font-semibold text-amber-800 dark:bg-amber-950/40 dark:text-amber-300'>
-                          {pending}
-                        </span>
-                      )}
-                    </span>
-                  ),
-              };
-            })}
-          />
-
-          {filters.length > 1 && (
-            <BibleOverviewQuickFilters
-              filters={filters}
-              value={queueFilter}
-              count={(filter) =>
-                searchedList.filter((entry) => matchesFilter(entry, filter)).length
-              }
-              onChange={(filter) => {
-                if (filter === queueFilter) return;
-                const retainSelection = selected && matchesFilter(selected, filter);
-                setParams({
-                  queue: filter === 'all' ? null : filter,
-                  entry: retainSelection ? selected.id : null,
-                  ...(retainSelection && ownsSelection ? {} : { era: null, rev: null }),
-                });
-              }}
+          <BibleOverviewToolbar
+            category={category}
+            onCategoryChange={(id) =>
+              setParams({ cat: id === 'all' ? null : id, entry: null, rev: null, era: null })
+            }
+            counts={categoryCounts}
+            entryStatuses={entryStatuses}
+            status={status}
+            onStatusChange={(next) =>
+              setParams({ status: next, entry: null, rev: null, era: null })
+            }
+            search={search}
+            onSearchChange={setSearch}
+          >
+            {filters.length > 1 && (
+              <BibleOverviewQuickFilters
+                filters={filters}
+                value={queueFilter}
+                count={(filter) =>
+                  searchedList.filter((entry) => matchesFilter(entry, filter)).length
+                }
+                onChange={setQueueFilter}
+              />
+            )}
+          </BibleOverviewToolbar>
+          {!selected && (role === 'WRITER' || isEditor) && (
+            <BibleWaitingNotice
+              queue={queueQuery.data ?? []}
+              onShow={queueFilter === 'chapters' ? undefined : () => setQueueFilter('chapters')}
             />
           )}
 
@@ -476,25 +477,18 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
             <EmptyState title={t('production.seriesBible.emptyCategory', 'Chưa có mục nào')} />
           ) : (
             <div className='space-y-3'>
-              {!selected && (
-                <SearchInput
-                  className='w-full sm:max-w-sm'
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  onClear={() => setSearch('')}
-                  clearLabel={t('production.seriesBible.clearSearch')}
-                  placeholder={t('production.seriesBible.searchPlaceholder')}
-                  aria-label={t('production.seriesBible.searchPlaceholder')}
-                />
-              )}
               {!selected ? (
                 list.length ? (
                   <>
-                    <ul className='grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4'>
+                    <ul className='grid gap-3 sm:grid-cols-2 xl:grid-cols-3'>
                       {visibleEntries.map((entry) => (
                         <li key={entry.id}>
                           <BibleOverviewEntryCard
                             name={entry.name}
+                            category={toCategoryKey(entry.category)}
+                            description={entry.description}
+                            revision={entry.effectiveRevision}
+                            queueItems={queueByEntry.get(entry.id)}
                             subtitle={entry.subtitle}
                             imageUrl={
                               entry.effectiveRevision?.conceptImageUrl ||
@@ -533,7 +527,7 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
                     size='sm'
                     variant='ghost'
                     leadingIcon={<ArrowLeft className='size-4' />}
-                    onClick={() => setParams({ cat: category, entry: null, era: null, rev: null })}
+                    onClick={() => setParams({ entry: null, era: null, rev: null })}
                   >
                     {t('bible.view.backToOverview')}
                   </Button>
@@ -616,15 +610,15 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
                     }}
                     onError={(message) => toast.danger(t('common.error', 'Lỗi'), message)}
                   />
-                  <details className='group rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-3 dark:border-stone-800 dark:bg-studio-paper-pure'>
-                    <summary className='flex cursor-pointer list-none items-center gap-1.5 text-xs font-semibold text-studio-ink-muted dark:text-stone-300'>
+                  <details className='group rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-3'>
+                    <summary className='flex cursor-pointer list-none items-center gap-1.5 text-xs font-semibold text-studio-ink-muted'>
                       <ChevronRight
                         className='h-3.5 w-3.5 transition-transform group-open:rotate-90'
                         aria-hidden='true'
                       />
                       {t('production.seriesBible.historyTitle', 'Lịch sử phiên bản')}
                       {historyQuery.data && (
-                        <span className='font-normal text-studio-ink-subtle dark:text-stone-400'>
+                        <span className='font-normal text-studio-ink-subtle'>
                           {`(${historyQuery.data.length})`}
                         </span>
                       )}
@@ -650,11 +644,11 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
                           }
                         />
                       ) : history.length === 0 ? (
-                        <p className='text-xs text-studio-ink-subtle dark:text-stone-400'>
+                        <p className='text-xs text-studio-ink-subtle'>
                           {t('production.seriesBible.historyEmpty', 'Chưa có phiên bản nào')}
                         </p>
                       ) : (
-                        <ol className='divide-y divide-studio-line-soft dark:divide-stone-800'>
+                        <ol className='divide-y divide-studio-line-soft'>
                           {history.map((rev) => {
                             const status = rev.reviewStatus
                               ? REVIEW_STATUS_LABEL[rev.reviewStatus]
@@ -673,28 +667,22 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
                                     {`v${rev.versionNumber}`}
                                   </Button>
                                   {rev.stageName && (
-                                    <span className='text-studio-ink-muted dark:text-stone-300'>
-                                      {rev.stageName}
-                                    </span>
+                                    <span className='text-studio-ink-muted'>{rev.stageName}</span>
                                   )}
                                   {status && (
-                                    <span className='text-studio-ink-subtle dark:text-stone-400'>
+                                    <span className='text-studio-ink-subtle'>
                                       {t(status.key, status.fallback)}
                                     </span>
                                   )}
-                                  <span className='ml-auto tabular-nums text-studio-ink-subtle dark:text-stone-400'>
+                                  <span className='ml-auto tabular-nums text-studio-ink-subtle'>
                                     {formatDate(rev.createdAt)}
                                   </span>
                                 </div>
                                 {rev.summary && (
-                                  <p className='mt-0.5 text-studio-ink-muted dark:text-stone-400'>
-                                    {rev.summary}
-                                  </p>
+                                  <p className='mt-0.5 text-studio-ink-muted'>{rev.summary}</p>
                                 )}
                                 {rev.reworkFeedback && (
-                                  <p className='mt-0.5 text-rose-700 dark:text-rose-400'>
-                                    {rev.reworkFeedback}
-                                  </p>
+                                  <p className='mt-0.5 text-studio-danger'>{rev.reworkFeedback}</p>
                                 )}
                               </li>
                             );

@@ -50,7 +50,7 @@ export const QueueKindRing: React.FC<{ counts: EditorDashboardCountsByKind }> = 
         r={R}
         fill='none'
         strokeWidth={STROKE}
-        className='stroke-stone-100 dark:stroke-stone-800'
+        className='stroke-studio-track'
       />
       {parts.map((p) => {
         const length = (p.value / total) * C;

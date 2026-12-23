@@ -188,7 +188,7 @@ export const LettererChapterSelectionView: React.FC<LettererChapterSelectionView
                 </span>
               )}
               {mine && blockReason && <span className='text-studio-ink-subtle'> · </span>}
-              {blockReason && <span className='text-amber-800'>{blockReason}</span>}
+              {blockReason && <span className='text-studio-warning'>{blockReason}</span>}
             </div>
           );
         }}

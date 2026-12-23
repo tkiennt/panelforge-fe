@@ -41,7 +41,7 @@ import {
   type SfxApplyPatch,
 } from '@/roles/letterer/components/SfxTranslationTools';
 import { SfxAiSuggest } from '@/roles/letterer/components/SfxAiSuggest';
-import { DeskMenu, DeskMenuItem, DeskMenuLabel } from '@/roles/letterer/components/DeskMenu';
+import { DeskMenu, DeskMenuItem, DeskMenuLabel } from '@/shared/ui/DeskMenu';
 import {
   cellStyle,
   measureCell,
@@ -437,8 +437,8 @@ export const TranslationCellList: React.FC<TranslationCellListProps> = (props) =
         )}
 
         <div className='flex items-center gap-1.5'>
-          <label className='flex min-w-0 flex-1 items-center gap-1.5 rounded-md border border-studio-line-soft/80 bg-studio-paper-pure px-2 py-1 focus-within:border-orange-500 focus-within:ring-2 focus-within:ring-orange-500/40'>
-            <Search className='h-3.5 w-3.5 text-studio-ink-faint' aria-hidden='true' />
+          <label className='flex min-w-0 flex-1 items-center gap-1.5 rounded-md border border-studio-line-soft/80 bg-studio-paper-pure px-2 py-1 focus-within:border-studio-accent focus-within:ring-2 focus-within:ring-studio-accent'>
+            <Search className='h-3.5 w-3.5 text-studio-ink-subtle' aria-hidden='true' />
             <input
               type='search'
               value={search}
@@ -486,7 +486,7 @@ export const TranslationCellList: React.FC<TranslationCellListProps> = (props) =
                   className={cn(
                     'rounded-full border px-2 py-0.5 text-xs font-medium transition-colors',
                     statusFilter === id
-                      ? 'border-orange-500 bg-orange-50 text-orange-800 dark:bg-orange-950/50 dark:text-orange-200'
+                      ? 'border-studio-accent bg-studio-accent-soft text-studio-accent-text'
                       : 'border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted hover:bg-studio-hover',
                   )}
                 >
@@ -497,7 +497,7 @@ export const TranslationCellList: React.FC<TranslationCellListProps> = (props) =
         )}
       </div>
       {reviewNote && (
-        <div className='border-l-4 border-rose-400 bg-rose-50/70 px-3 py-2 text-xs text-stone-800'>
+        <div className='border-l-4 border-studio-danger/30 bg-studio-danger-soft px-3 py-2 text-xs text-studio-ink'>
           <p className={cn('font-semibold', toneTokens.bad.text)}>
             {t('production.lettererTranslate.reviewNoteTitle')}
           </p>
@@ -509,7 +509,7 @@ export const TranslationCellList: React.FC<TranslationCellListProps> = (props) =
         <section
           aria-labelledby='balloon-requests-title'
           data-testid='balloon-requests'
-          className='space-y-1.5 rounded-lg border border-rose-200 bg-rose-50/70 p-2.5'
+          className='space-y-1.5 rounded-lg border border-studio-danger/30 bg-studio-danger-soft p-2.5'
         >
           <h2 id='balloon-requests-title' className={cn('text-xs font-bold', toneTokens.bad.text)}>
             {t('production.lettererTranslate.balloonRequests.title', {
@@ -525,7 +525,7 @@ export const TranslationCellList: React.FC<TranslationCellListProps> = (props) =
                   aria-label={t('production.lettererTranslate.balloonRequests.jump', {
                     n: cell.order,
                   })}
-                  className='flex w-full items-baseline gap-2 rounded-md border border-rose-200 bg-studio-paper-pure px-2 py-1 text-left text-xs hover:border-rose-400'
+                  className='flex w-full items-baseline gap-2 rounded-md border border-studio-danger/30 bg-studio-paper-pure px-2 py-1 text-left text-xs hover:border-studio-danger/30'
                 >
                   <span className='shrink-0 rounded bg-violet-600 px-1.5 font-bold text-white'>
                     {t('production.lettererTranslate.kCode', { n: cell.order })}
@@ -759,13 +759,13 @@ const TranslationCellItem = memo(function TranslationCellItem({
         'cursor-pointer space-y-1 rounded-lg border bg-studio-paper-pure p-2',
         selected && 'cursor-auto space-y-1.5 p-2.5',
         selected
-          ? 'border-l-4 border-orange-500 bg-studio-accent-soft/40'
+          ? 'border-l-4 border-studio-accent bg-studio-accent-soft/40'
           : conflict
-            ? 'border-l-4 border-amber-500'
+            ? 'border-l-4 border-studio-warning'
             : requests
-              ? 'border-l-4 border-rose-400'
+              ? 'border-l-4 border-studio-danger/30'
               : fit?.overflow
-                ? 'border-l-4 border-amber-400'
+                ? 'border-l-4 border-studio-warning-line'
                 : 'border-studio-line-soft/80',
       )}
     >
@@ -812,7 +812,7 @@ const TranslationCellItem = memo(function TranslationCellItem({
       {requests && (
         <div
           data-testid={`translation-row-request-${cell.key}`}
-          className='rounded-md border border-rose-200 bg-rose-50 px-2 py-1 text-xs text-rose-900'
+          className='rounded-md border border-studio-danger/30 bg-studio-danger-soft px-2 py-1 text-xs text-studio-danger'
         >
           <p className='font-semibold'>
             {t('production.lettererTranslate.balloonRequests.rowTitle')}
@@ -826,7 +826,7 @@ const TranslationCellItem = memo(function TranslationCellItem({
       )}
 
       {el.isSourceChanged && (
-        <div className='rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-xs text-amber-900'>
+        <div className='rounded-md border border-studio-warning-line bg-studio-warning-soft px-2 py-1 text-xs text-studio-warning'>
           <p className='font-semibold'>{t('production.lettererTranslate.staleTitle')}</p>
           <p>{t('production.lettererTranslate.staleNew', { text: source?.text ?? '—' })}</p>
         </div>
@@ -955,7 +955,7 @@ const TranslationCellItem = memo(function TranslationCellItem({
           {readOnly ? (
             <div
               data-testid={`translation-readonly-text-${cell.key}`}
-              className='w-full rounded-md border border-studio-line-soft bg-studio-paper-warm/70 px-3 py-2 text-sm text-studio-ink whitespace-pre-wrap dark:border-stone-700 dark:bg-stone-800/60 dark:text-stone-100'
+              className='w-full rounded-md border border-studio-line-soft bg-studio-hover px-3 py-2 text-sm text-studio-ink whitespace-pre-wrap'
             >
               {value || (
                 <span className='italic text-studio-ink-subtle'>
@@ -997,7 +997,7 @@ const TranslationCellItem = memo(function TranslationCellItem({
             <p
               data-testid={`translation-row-preview-${cell.key}`}
               className={cn(
-                'whitespace-pre-wrap text-sm text-studio-ink dark:text-stone-100',
+                'whitespace-pre-wrap text-sm text-studio-ink',
                 !readOnly && 'line-clamp-2',
               )}
             >
@@ -1021,7 +1021,7 @@ const TranslationCellItem = memo(function TranslationCellItem({
                   e.stopPropagation();
                   handlers.onFit(cell);
                 }}
-                className='inline-flex items-center gap-1 rounded border border-amber-300 bg-amber-50 px-1.5 py-0.5 text-xs font-medium text-amber-800 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-950/50 dark:text-amber-200'
+                className='inline-flex items-center gap-1 rounded border border-studio-warning-line bg-studio-warning-soft px-1.5 py-0.5 text-xs font-medium text-studio-warning hover:bg-studio-warning-soft'
               >
                 <Wand2 className='h-3 w-3' aria-hidden='true' />
                 {t('production.lettererTranslate.fit')}
@@ -1082,7 +1082,7 @@ const TranslationCellItem = memo(function TranslationCellItem({
         )}
 
       {serverOverflow && (
-        <div className='space-y-1 rounded-md bg-amber-50 p-2 text-xs text-amber-900'>
+        <div className='space-y-1 rounded-md bg-studio-warning-soft p-2 text-xs text-studio-warning'>
           <p className='flex items-start gap-1'>
             <TriangleAlert className='mt-0.5 h-3.5 w-3.5 shrink-0' aria-hidden='true' />
             {serverOverflow.message}

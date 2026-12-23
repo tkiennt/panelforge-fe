@@ -37,7 +37,7 @@
       "acceptNote": "Chấp nhận bản nháp, sau đó lưu tóm tắt.",
       "counter": "{count}/2000 ký tự"
     },
-    "create": "Tạo arc",
+    "create": "Thêm arc",
     "edit": "Sửa arc",
     "close": "Đóng arc",
     "reopen": "Mở lại arc",
@@ -50,7 +50,7 @@
     "order": "Thứ tự trong truyện",
     "label": "Nhãn thời gian",
     "chapter": "Chương {number}",
-    "unassigned": "Chương chưa thuộc arc nào",
+    "unassigned": "Ngoài arc",
     "empty": "Chưa có arc",
     "noChapters": "Chưa có chương",
     "up": "Di chuyển {title} lên",
@@ -62,8 +62,8 @@
     "conflict": "Kiểm tra cốt truyện mới nhất trước khi thử lại.",
     "links": {
       "view": "Chế độ xem cốt truyện",
-      "outline": "Dàn ý",
-      "board": "Liên kết",
+      "outline": "Arc và tuyến",
+      "board": "Bảng Liên kết",
       "hint": "Chọn một arc, chương, tuyến hoặc mục Bible để xem nó nối với gì.",
       "arcsAndChapters": "Arc và chương",
       "threads": "Tuyến truyện",
@@ -78,7 +78,13 @@
       "beatOfThread": "{beats} của tuyến {title}",
       "thread": "Nối với tuyến {title}",
       "entry": "Mục Bible {name}",
-      "appearsIn": "Xuất hiện ở {chapter}"
+      "appearsIn": "Xuất hiện ở {chapter}",
+      "keyboard": "Chọn một nút để xem liên kết. Dùng phím mũi tên để di chuyển.",
+      "lines": "Nét liền: có liên kết · Nét đứt: chương trả dự kiến",
+      "plannedIn": "Trả dự kiến ở {chapter}",
+      "plannedOf": "Chương trả dự kiến của tuyến {title}",
+      "related": "Liên quan",
+      "pick": "Chọn một nút trên bảng để xem mọi mục nối với nó."
     },
     "timeline": {
       "tab": "Dòng thời gian",
@@ -128,7 +134,7 @@
       "Abandoned": "Đã bỏ"
     },
     "threads": {
-      "threadCreate": "Tạo tuyến",
+      "threadCreate": "Thêm tuyến",
       "threadEdit": "Sửa tuyến",
       "beat": "Thêm dấu mốc",
       "retract": "Rút dấu mốc",
@@ -143,24 +149,41 @@
       "setupChapter": "Chương thiết lập",
       "beatChapter": "Chương",
       "plannedPayoff": "Chương trả dự kiến",
-      "plannedPayoffAt": "Trả dự kiến: chương {number}",
+      "plannedPayoffAt": "Trả dự kiến: Chương {number}",
       "reason": "Lý do",
       "pickChapter": "Chọn chương",
       "pickEntry": "Chọn mục Bible",
       "empty": "Chưa có tuyến truyện",
       "lineDeleted": "Dòng kịch bản đã xoá",
       "retracted": "Đã rút: {reason}",
-      "loadFailed": "Không tải được tuyến truyện."
+      "loadFailed": "Không tải được tuyến truyện.",
+      "filter": "Lọc tuyến theo tình trạng",
+      "emptyStatus": "Không có tuyến nào ở nhóm này",
+      "overdue": "Quá chương dự kiến",
+      "addPayoff": "Gắn dấu mốc Trả tuyến",
+      "noPlannedPayoff": "Chưa đặt chương trả",
+      "setPayoff": "Đặt",
+      "movePayoff": "Dời",
+      "entries": "Mục Bible liên quan",
+      "noEntries": "Chưa nối mục Bible nào",
+      "beats": "Dấu mốc",
+      "legend": "Chú giải dấu mốc",
+      "notAttached": "Chưa gắn"
     },
     "due": {
-      "title": "Tuyến đến hạn trong arc",
-      "hint": "Xử lý từng tuyến trước khi đóng arc.",
+      "title": "Đóng {title}?",
+      "hint": "Mọi chương đã khoá. Còn {count} tuyến đến hạn trong arc, chọn cách xử lý từng tuyến.",
       "action": "Cách xử lý",
-      "attachPayoff": "Gắn dấu mốc trả tuyến vào chương",
-      "movePayoff": "Dời chương trả dự kiến",
+      "attachPayoff": "Gắn dấu mốc Trả tuyến",
+      "movePayoff": "Dời chương trả dự kiến ra ngoài arc",
       "abandon": "Bỏ tuyến",
       "payoffChapter": "Chương trả tuyến",
-      "newChapter": "Số chương dự kiến mới"
+      "newChapter": "Số chương dự kiến mới",
+      "progress": "Đã chọn {done}/{total} tuyến",
+      "outsideArc": "Phải nằm ngoài arc này",
+      "insideArc": "Chương này đang thuộc arc",
+      "abandonReason": "Lý do bỏ tuyến",
+      "lastBeat": "Mốc cuối: {beat} ở Chương {number}"
     },
     "warning": {
       "L1": "Dấu mốc trả tuyến đứng trước dấu mốc thiết lập theo thứ tự đọc.",
@@ -168,8 +191,8 @@
       "L10": "Tuyến báo trước đã trả mà chưa có gợi ý nào."
     },
     "storyboard": {
-      "open": "Bảng liên kết",
-      "title": "Bảng liên kết storyboard",
+      "open": "Mở Storyboard chương",
+      "title": "Storyboard",
       "hint": "Chọn một khung, mục Bible hoặc tuyến để xem nó nối với gì.",
       "panels": "Trang và khung",
       "entriesAndThreads": "Mục Bible và tuyến truyện",
@@ -183,8 +206,19 @@
       "live": "Kịch bản đang viết",
       "notSubmitted": "Chưa có bản kịch bản nào được gửi",
       "notSubmittedHint": "Bảng mở khi Writer gửi kịch bản đi duyệt.",
-      "loadFailed": "Không tải được storyboard của chương."
-    }
+      "loadFailed": "Không tải được storyboard của chương.",
+      "panelCount": "{count} khung",
+      "filterThread": "Tuyến",
+      "filterEntry": "Mục Bible",
+      "all": "Tất cả",
+      "pick": "Chọn một khung để xem lời và liên kết.",
+      "linksInPanel": "Liên kết trong khung",
+      "chapterBeats": "Dấu mốc gắn cả chương",
+      "noLines": "Khung chưa có lời",
+      "back": "Quay lại kịch bản"
+    },
+    "closeNeedsFrozen": "Còn {count} chương chưa khoá kịch bản",
+    "closeNeedsChapter": "Arc chưa có chương nào"
   },
   "aiAgents": {
     "thumbnailPreviewAlt": "Ảnh xem trước",
@@ -960,12 +994,12 @@
       "reopen": "Mở lại",
       "reason": "Lý do mở lại",
       "frozenOpen": "Không xử lý trước khi khoá",
-      "compare": "So sánh dòng",
+      "compare": "So dòng v{from} ↔ v{to}",
       "reopenFailed": "Không mở lại được góp ý.",
       "compareFailed": "Không tải được hai phiên bản.",
-      "inputPlaceholder": "Nhập nhận xét...",
+      "inputPlaceholder": "Viết góp ý…",
       "cancel": "Huỷ",
-      "submit": "Nhận xét",
+      "submit": "Gửi góp ý",
       "editorFallback": "Biên tập viên",
       "resolved": "Đã giải quyết",
       "resolve": "Giải quyết",
@@ -977,7 +1011,11 @@
       "replyPlaceholder": "Phản hồi ngắn (tùy chọn)...",
       "confirmClose": "Xác nhận",
       "replyPrefix": "Phản hồi",
-      "previousReplyPrefix": "Phản hồi lần 1"
+      "previousReplyPrefix": "Phản hồi lần 1",
+      "targetLine": "Đang góp ý dòng:",
+      "clearLine": "Bỏ chọn dòng",
+      "more": "Xem thêm",
+      "less": "Thu gọn"
     }
   },
   "scriptVersions": {
@@ -1049,10 +1087,10 @@
     "createChapter1Btn": "Tạo Chương 1",
     "create": {
       "openBtn": "Tạo chương mới",
-      "modalTitle": "Tạo chương mới",
+      "modalTitle": "Thêm chương",
       "close": "Đóng",
-      "numberLabel": "Số thứ tự chương",
-      "titleLabel": "Tiêu đề chương",
+      "numberLabel": "Số chương",
+      "titleLabel": "Tên chương",
       "titlePlaceholder": "vd: Khởi đầu mới, Đêm tuyết Shibuya",
       "outlineLabel": "Đề cương chương",
       "outlinePlaceholder": "vd: Cuộc chạm trán tại cổng thành",
@@ -1070,7 +1108,12 @@
       "successTitle": "Đã tạo chương",
       "successDesc": "Đã tạo Chương {number} cho series.",
       "errorTitle": "Lỗi tạo chương",
-      "errorFallback": "Không thể tạo chương mới."
+      "errorFallback": "Không thể tạo chương mới.",
+      "numberHint": "Có thể dùng số lẻ như 7.5.",
+      "arcLabel": "Arc",
+      "arcHint": "Bỏ trống nếu chương nằm ngoài arc.",
+      "arcFailedTitle": "Chưa xếp được arc",
+      "arcFailedDesc": "Chương đã tạo. Xếp arc lại ở tab Cốt truyện."
     },
     "renumber": {
       "button": "Đổi số chương",
@@ -1171,26 +1214,36 @@
       "CHAPTER_PAGES_READY": "Chương chưa có trang nào",
       "BIBLE_CANON_LOCKED": "Còn mục Series Bible chưa khoá Canon"
     },
-    "ready": "Sẵn sàng",
     "outOfOrder": "Lệch thứ tự: {chapters} chưa khoá kịch bản",
     "submitted": "Gửi {date}",
-    "openComments": "{comments} góp ý mở",
     "bible": "Bible {locked}/{total} đã khoá Canon",
     "pagesOfTarget": "{pages} trên {target} trang",
     "pages": "{pages} trang",
     "start": "Bắt đầu sản xuất",
     "comment": "Góp ý kịch bản",
     "recall": "Rút về bản thảo",
-    "outside": "Kịch bản ngoài kho ({chapters})",
+    "outside": "Kịch bản ngoài kho",
     "empty": "Chưa có chương nào gửi duyệt kịch bản",
     "tierEmpty": "Không có chương",
-    "reminderLabel": "Nhắc sau N ngày",
-    "reminderHint": "0 là tắt nhắc, tối đa 365",
+    "reminderLabel": "Nhắc Producer sau",
+    "reminderHint": "(0 là tắt)",
     "reminderInvalid": "Nhập số nguyên từ 0 đến 365",
     "reminderSaved": "Đã lưu",
     "reminderText": "Nhắc Producer sau {days} ngày",
     "reminderOff": "Không nhắc Producer",
     "loadFailed": "Không tải được Kho kịch bản.",
-    "failed": "Không lưu được thay đổi."
+    "failed": "Không lưu được thay đổi.",
+    "col": {
+      "chapter": "Chương",
+      "script": "Tình trạng kịch bản",
+      "comments": "Góp ý mở",
+      "pages": "Trang",
+      "actions": "Hành động"
+    },
+    "waiting": {
+      "WaitingBible": "Chờ Editor khoá Canon",
+      "NeedsWriter": "Chờ Writer gửi lại"
+    },
+    "reminderUnit": "ngày"
   }
 }

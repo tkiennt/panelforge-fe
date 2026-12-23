@@ -2,7 +2,7 @@ import { calculateRpm } from '../lib/rpm';
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { publisherPaths } from '../lib/publisherPaths';
-import { CreditCard, ChevronRight } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { getApiErrorMessage } from '@/lib/api-error';
 import { monetizationService, type PublisherRevenueDto } from '@/services/payment.service';
@@ -117,12 +117,8 @@ export const PublisherRevenueView: React.FC = () => {
   );
 
   return (
-    <div className='p-6 max-w-7xl mx-auto space-y-6'>
-      <PageHeader
-        icon={<CreditCard className='w-6 h-6' />}
-        title={t('revenue.title')}
-        description={t('revenue.subtitle')}
-      />
+    <div className='w-full space-y-6 px-8 py-8'>
+      <PageHeader title={t('revenue.title')} description={t('revenue.subtitle')} />
 
       <div className='flex flex-wrap gap-2.5'>
         <SearchInput

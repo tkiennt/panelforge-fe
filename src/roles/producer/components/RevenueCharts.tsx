@@ -173,7 +173,7 @@ export const ShareDonut: React.FC<ShareDonutProps> = ({
         </ResponsiveContainer>
       </div>
       {showList && (
-        <ul className='min-w-0 divide-y divide-studio-line-soft text-xs dark:divide-stone-800'>
+        <ul className='min-w-0 divide-y divide-studio-line-soft text-xs'>
           {slices.map((s) => (
             <li key={s.key} className='flex items-center gap-2.5 py-1.5'>
               <span
@@ -181,11 +181,9 @@ export const ShareDonut: React.FC<ShareDonutProps> = ({
                 className='size-2.5 shrink-0 rounded-full'
                 style={{ background: s.color }}
               />
-              <span className='min-w-0 flex-1 truncate font-medium text-studio-ink dark:text-stone-200'>
-                {s.label}
-              </span>
+              <span className='min-w-0 flex-1 truncate font-medium text-studio-ink'>{s.label}</span>
               <span className='tabular-nums text-studio-ink-muted'>{formatValue(s.value)}</span>
-              <span className='w-10 text-right font-semibold tabular-nums text-studio-ink dark:text-stone-100'>
+              <span className='w-10 text-right font-semibold tabular-nums text-studio-ink'>
                 {total > 0 ? Math.round((s.value / total) * 100) : 0}%
               </span>
             </li>

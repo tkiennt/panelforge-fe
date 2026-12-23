@@ -83,12 +83,13 @@ describe('ProposeCollaborationDialog (COL-05, COL-09)', () => {
 
     await user.type(screen.getByTestId('propose-collaboration-email'), 'producer@panelforge.com');
     await user.click(await screen.findByTestId('propose-sample-1'));
-    const submit = screen.getByTestId('propose-collaboration-submit');
-    expect(submit).toBeDisabled();
+    const submit = () => screen.getByTestId('propose-collaboration-submit');
+    expect(submit()).toBeDisabled();
+    expect(submit()).toHaveAccessibleDescription('Tick xác nhận để gửi');
 
     await user.click(screen.getByTestId('propose-collaboration-terms'));
-    expect(submit).toBeEnabled();
-    await user.click(submit);
+    expect(submit()).toBeEnabled();
+    await user.click(submit());
 
     await waitFor(() =>
       expect(seriesCollaborationService.propose).toHaveBeenCalledWith('src-1', {
@@ -146,7 +147,7 @@ describe('CollaborationInboxPanel (COL-05 Studio side)', () => {
     await user.click(await screen.findByTestId('collaboration-accept'));
     expect(seriesCollaborationService.accept).not.toHaveBeenCalled();
     const dialog = screen.getByTestId('collaboration-accept-dialog');
-    expect(dialog).toHaveTextContent('7 chương');
+    expect(dialog).toHaveTextContent('Nhập 7 chương có kịch bản, trong đó 1 chương mẫu');
     expect(dialog).toHaveTextContent('3 mục Bible');
     const confirm = within(dialog).getByTestId('collaboration-accept-confirm');
     expect(confirm).toBeDisabled();
@@ -193,6 +194,46 @@ describe('CollaborationInboxPanel (COL-05 Studio side)', () => {
         'Chưa hợp dòng truyện',
       ),
     );
+  });
+
+  it('reads the sample chapters read-only and can decline from the reader', async () => {
+    const user = userEvent.setup();
+    vi.mocked(seriesCollaborationService.inbox).mockResolvedValue([
+      {
+        ...proposal,
+        samples: [
+          ...proposal.samples,
+          { chapterId: 'ch-2', chapterNumber: 2, chapterTitle: 'Đêm rằm', scriptVersionId: 'v2' },
+        ],
+      },
+    ]);
+    vi.mocked(seriesCollaborationService.getSample).mockImplementation(
+      async (_id, chapterId) =>
+        ({
+          chapterId,
+          rows: [
+            {
+              key: `line:${chapterId}`,
+              type: 'Action',
+              page: 1,
+              panel: 1,
+              text: `Lời ${chapterId}`,
+            },
+          ],
+        }) as never,
+    );
+    wrap(<CollaborationInboxPanel workspaceId='ws-1' />);
+    await user.click(await screen.findByTestId('collaboration-read-samples'));
+    expect(await screen.findByText('Lời ch-1')).toBeVisible();
+    await user.click(screen.getByRole('button', { name: 'Chương sau' }));
+    expect(await screen.findByText('Lời ch-2')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Chương sau' })).toBeDisabled();
+    await user.click(
+      within(screen.getByTestId('collaboration-sample-reader')).getByRole('button', {
+        name: 'Từ chối',
+      }),
+    );
+    expect(screen.getByTestId('collaboration-decline-dialog')).toBeVisible();
   });
 
   it('renders nothing when no proposal is pending', async () => {

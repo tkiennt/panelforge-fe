@@ -322,8 +322,8 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
       data-testid={`graph-thumb-${k}`}
       onClick={() => setCompareBKey(k)}
       title={`${label} → ${t('aiAgents.aiImage.graphPickB')}`}
-      className={`block w-full cursor-pointer overflow-hidden rounded border bg-stone-50 ${
-        compareBKey === k ? 'border-violet-500' : 'border-stone-200 hover:border-violet-300'
+      className={`block w-full cursor-pointer overflow-hidden rounded border bg-studio-hover ${
+        compareBKey === k ? 'border-violet-500' : 'border-studio-line-soft hover:border-violet-300'
       }`}
     >
       {imageUrls[k] ? (
@@ -335,7 +335,7 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
           className='mx-auto h-[110px] w-auto object-contain'
         />
       ) : (
-        <span className='flex h-[110px] items-center justify-center text-stone-400'>
+        <span className='flex h-[110px] items-center justify-center text-studio-ink-subtle'>
           <Spinner size='sm' tone='current' />
         </span>
       )}
@@ -383,7 +383,7 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
       closeLabel={t('aiAgents.aiImage.graphClose')}
       title={t('aiAgents.aiImage.graphModalTitle', { panel: panelLabel })}
     >
-      <div className='space-y-5 text-xs text-stone-900' data-testid='ai-version-graph-modal'>
+      <div className='space-y-5 text-xs text-studio-ink' data-testid='ai-version-graph-modal'>
         {panels && panels.length > 1 && onSelectPanel && (
           <div className='flex flex-wrap items-center gap-1.5'>
             {panels.map((p) => (
@@ -394,7 +394,7 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
                 className={`cursor-pointer rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors ${
                   p.id === panelId
                     ? 'border-violet-600 bg-violet-600 text-white'
-                    : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-100'
+                    : 'border-studio-line-soft bg-white text-studio-ink hover:bg-studio-hover'
                 }`}
               >
                 {p.label}
@@ -403,7 +403,7 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
           </div>
         )}
         {loading ? (
-          <div className='flex items-center justify-center gap-2 py-12 text-stone-500'>
+          <div className='flex items-center justify-center gap-2 py-12 text-studio-ink-subtle'>
             <Spinner size='sm' tone='current' />
             <span>{t('aiAgents.aiImage.graphLoading')}</span>
           </div>
@@ -433,14 +433,14 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
                   <section
                     key={stage.stageId}
                     data-testid={`graph-stage-${stage.stageId}`}
-                    className='rounded-xl border border-stone-200 bg-[#FAF9F5] p-3.5 space-y-3'
+                    className='rounded-xl border border-studio-line-soft bg-[#FAF9F5] p-3.5 space-y-3'
                   >
-                    <div className='flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 pb-2'>
+                    <div className='flex flex-wrap items-center justify-between gap-2 border-b border-studio-line-soft pb-2'>
                       <div className='flex flex-wrap items-center gap-2'>
-                        <span className='inline-flex h-5 w-5 items-center justify-center rounded-full bg-stone-900 font-mono text-xs font-bold text-white'>
+                        <span className='inline-flex h-5 w-5 items-center justify-center rounded-full bg-studio-ink font-mono text-xs font-bold text-studio-paper-pure'>
                           {stage.stageOrder}
                         </span>
-                        <h3 className='text-sm font-bold text-stone-900'>{stage.name}</h3>
+                        <h3 className='text-sm font-bold text-studio-ink'>{stage.name}</h3>
                         {stage.aiImageTool !== 'None' && (
                           <Badge tone='ai' size='sm'>
                             <Sparkles className='h-3 w-3' aria-hidden='true' />
@@ -470,12 +470,12 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
 
                     <div className='grid grid-cols-1 gap-3 lg:grid-cols-2'>
                       {/* Dòng chính (Thủ công & Đã dùng) */}
-                      <div className='space-y-2 rounded-lg border border-stone-200 bg-white p-2.5'>
-                        <div className='font-bold text-stone-700'>
+                      <div className='space-y-2 rounded-lg border border-studio-line-soft bg-white p-2.5'>
+                        <div className='font-bold text-studio-ink'>
                           {t('aiAgents.aiImage.graphManualLane')} ({stage.versions.length})
                         </div>
                         {stage.versions.length === 0 ? (
-                          <p className='text-stone-400 italic'>
+                          <p className='text-studio-ink-subtle italic'>
                             {t('aiAgents.aiImage.manualEmpty')}
                           </p>
                         ) : (
@@ -500,17 +500,17 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
                                     data-testid={`graph-version-${v.id}`}
                                     className={`shrink-0 min-w-[170px] rounded-lg border p-2 space-y-1 ${
                                       v.isCurrent
-                                        ? 'border-orange-400 bg-orange-50/50'
-                                        : 'border-stone-200 bg-[#FCFBF8]'
+                                        ? 'border-studio-accent-border bg-studio-accent-soft'
+                                        : 'border-studio-line-soft bg-[#FCFBF8]'
                                     }`}
                                   >
                                     <div className='flex flex-wrap items-center justify-between gap-1'>
-                                      <span className='font-mono font-bold text-stone-900'>
+                                      <span className='font-mono font-bold text-studio-ink'>
                                         v{v.versionNumber ?? '?'}
                                       </span>
                                       <div className='flex flex-wrap items-center gap-1'>
                                         {v.isCurrent && (
-                                          <span className='text-xs font-semibold text-emerald-700 dark:text-emerald-400'>
+                                          <span className='text-xs font-semibold text-studio-success'>
                                             {t('aiAgents.aiImage.graphCurrentBadge')}
                                           </span>
                                         )}
@@ -554,13 +554,13 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
                                         )}
                                       </div>
                                     </div>
-                                    <div className='text-xs text-stone-600'>
+                                    <div className='text-xs text-studio-ink-muted'>
                                       {nameById[v.byUserId] || v.byUserId.slice(0, 8)} ·{' '}
                                       {formatTime(v.createdAt)}
                                     </div>
                                     {renderThumb(k, `v${v.versionNumber ?? '?'}`)}
                                     {v.sha256 && (
-                                      <div className='font-mono text-xs text-stone-400'>
+                                      <div className='font-mono text-xs text-studio-ink-subtle'>
                                         sha: {v.sha256.slice(0, 8)}
                                       </div>
                                     )}
@@ -570,8 +570,8 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
                                         onClick={() => setCompareAKey(k)}
                                         className={`flex-1 cursor-pointer rounded border px-1.5 py-0.5 text-xs font-semibold ${
                                           compareAKey === k
-                                            ? 'border-orange-500 bg-orange-500 text-white'
-                                            : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-100'
+                                            ? 'border-studio-accent bg-studio-action text-studio-accent-ink hover:bg-studio-action-hover'
+                                            : 'border-studio-line-soft bg-white text-studio-ink hover:bg-studio-hover'
                                         }`}
                                       >
                                         {t('aiAgents.aiImage.graphPickA')}
@@ -582,7 +582,7 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
                                         className={`flex-1 cursor-pointer rounded border px-1.5 py-0.5 text-xs font-semibold ${
                                           compareBKey === k
                                             ? 'border-violet-600 bg-violet-600 text-white'
-                                            : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-100'
+                                            : 'border-studio-line-soft bg-white text-studio-ink hover:bg-studio-hover'
                                         }`}
                                       >
                                         {t('aiAgents.aiImage.graphPickB')}
@@ -594,7 +594,7 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
                                         data-testid={`graph-clear-ai-mark-${v.id}`}
                                         disabled={clearingVersionId !== null}
                                         onClick={() => void handleClearAiMark(v.id)}
-                                        className='mt-1 w-full cursor-pointer rounded border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 disabled:opacity-50'
+                                        className='mt-1 w-full cursor-pointer rounded border border-studio-success/40 bg-studio-mint-soft px-2 py-0.5 text-xs font-semibold text-studio-success hover:bg-studio-mint-soft disabled:opacity-50'
                                       >
                                         {clearingVersionId === v.id ? 'Đang gỡ...' : 'Gỡ dấu AI'}
                                       </button>
@@ -616,7 +616,7 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
                           </span>
                         </div>
                         {stage.drafts.length === 0 ? (
-                          <p className='text-stone-400 italic'>
+                          <p className='text-studio-ink-subtle italic'>
                             {t('aiAgents.aiImage.draftsEmpty')}
                           </p>
                         ) : (
@@ -632,7 +632,7 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
                                   data-testid={`graph-draft-${d.id}`}
                                   className={`shrink-0 min-w-[180px] rounded-lg border p-2 space-y-1 ${
                                     d.status === 'Discarded'
-                                      ? 'border-dashed border-stone-300 bg-stone-50 opacity-75'
+                                      ? 'border-dashed border-studio-line-control bg-studio-hover opacity-75'
                                       : 'border-violet-200 bg-white'
                                   }`}
                                 >
@@ -640,31 +640,31 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
                                     <span className='font-mono font-bold text-violet-900'>
                                       AI #{idx + 1}
                                     </span>
-                                    <span className='rounded bg-stone-100 px-1.5 py-0.2 text-xs font-semibold text-stone-700'>
+                                    <span className='rounded bg-studio-hover px-1.5 py-0.2 text-xs font-semibold text-studio-ink'>
                                       {d.status}
                                     </span>
                                   </div>
-                                  <div className='text-xs text-stone-600'>
+                                  <div className='text-xs text-studio-ink-muted'>
                                     {toolLabel(d.tool, t)} · {formatTime(d.createdAt)}
                                   </div>
                                   <div className='flex flex-wrap gap-1'>
                                     {d.parentDraftId && (
-                                      <span className='rounded bg-sky-50 px-1.5 py-0.2 text-xs text-sky-800'>
+                                      <span className='rounded bg-studio-info/10 px-1.5 py-0.2 text-xs text-studio-info'>
                                         {t('aiAgents.aiImage.graphRegeneratedFrom')}
                                       </span>
                                     )}
                                     {d.inputAssetReferenceId && (
-                                      <span className='rounded bg-amber-50 px-1.5 py-0.2 text-xs text-amber-800'>
+                                      <span className='rounded bg-studio-warning-soft px-1.5 py-0.2 text-xs text-studio-warning'>
                                         {t('aiAgents.aiImage.graphFromPriorInput')}
                                       </span>
                                     )}
                                     {d.previousPanelAssetReferenceId && (
-                                      <span className='rounded bg-indigo-50 px-1.5 py-0.2 text-xs text-indigo-800'>
+                                      <span className='rounded bg-studio-info/10 px-1.5 py-0.2 text-xs text-studio-info'>
                                         {t('aiAgents.aiImage.previousPanelBadge')}
                                       </span>
                                     )}
                                     {d.usedAssetReferenceId && (
-                                      <span className='rounded bg-emerald-50 px-1.5 py-0.2 text-xs font-semibold text-emerald-800'>
+                                      <span className='rounded bg-studio-mint-soft px-1.5 py-0.2 text-xs font-semibold text-studio-success'>
                                         {t('aiAgents.aiImage.graphUsedAsVersion')}
                                       </span>
                                     )}
@@ -686,7 +686,7 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
                                   )}
                                   {canCompare && renderThumb(k, `AI #${idx + 1}`)}
                                   {d.sha256 && (
-                                    <div className='font-mono text-xs text-stone-400'>
+                                    <div className='font-mono text-xs text-studio-ink-subtle'>
                                       sha: {d.sha256.slice(0, 8)}
                                     </div>
                                   )}
@@ -697,8 +697,8 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
                                         onClick={() => setCompareAKey(k)}
                                         className={`flex-1 cursor-pointer rounded border px-1.5 py-0.5 text-xs font-semibold ${
                                           compareAKey === k
-                                            ? 'border-orange-500 bg-orange-500 text-white'
-                                            : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-100'
+                                            ? 'border-studio-accent bg-studio-action text-studio-accent-ink hover:bg-studio-action-hover'
+                                            : 'border-studio-line-soft bg-white text-studio-ink hover:bg-studio-hover'
                                         }`}
                                       >
                                         {t('aiAgents.aiImage.graphPickA')}
@@ -709,7 +709,7 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
                                         className={`flex-1 cursor-pointer rounded border px-1.5 py-0.5 text-xs font-semibold ${
                                           compareBKey === k
                                             ? 'border-violet-600 bg-violet-600 text-white'
-                                            : 'border-stone-200 bg-white text-stone-700 hover:bg-stone-100'
+                                            : 'border-studio-line-soft bg-white text-studio-ink hover:bg-studio-hover'
                                         }`}
                                       >
                                         {t('aiAgents.aiImage.graphPickB')}
@@ -729,8 +729,8 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
 
               {/* Ảnh tham khảo độc lập */}
               {graph.references.length > 0 && (
-                <section className='rounded-xl border border-dashed border-stone-300 bg-white p-3 space-y-2'>
-                  <h4 className='font-bold text-stone-700'>
+                <section className='rounded-xl border border-dashed border-studio-line-control bg-white p-3 space-y-2'>
+                  <h4 className='font-bold text-studio-ink'>
                     {t('aiAgents.aiImage.graphReferencesTitle')} ({graph.references.length})
                   </h4>
                   <div className='flex flex-wrap gap-2'>
@@ -740,9 +740,9 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
                       return (
                         <div
                           key={r.id}
-                          className='rounded-lg border border-stone-200 bg-[#FAF9F5] px-2.5 py-1.5 space-y-1'
+                          className='rounded-lg border border-studio-line-soft bg-[#FAF9F5] px-2.5 py-1.5 space-y-1'
                         >
-                          <div className='font-semibold text-stone-800'>
+                          <div className='font-semibold text-studio-ink'>
                             {t('aiAgents.aiImage.purposeReference')} #{i + 1} · {r.status}
                           </div>
                           {canCompare &&
@@ -752,14 +752,14 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
                               <button
                                 type='button'
                                 onClick={() => setCompareAKey(k)}
-                                className='cursor-pointer rounded border border-stone-200 bg-white px-2 py-0.5 text-xs font-semibold hover:bg-stone-100'
+                                className='cursor-pointer rounded border border-studio-line-soft bg-white px-2 py-0.5 text-xs font-semibold hover:bg-studio-hover'
                               >
                                 {t('aiAgents.aiImage.graphPickA')}
                               </button>
                               <button
                                 type='button'
                                 onClick={() => setCompareBKey(k)}
-                                className='cursor-pointer rounded border border-stone-200 bg-white px-2 py-0.5 text-xs font-semibold hover:bg-stone-100'
+                                className='cursor-pointer rounded border border-studio-line-soft bg-white px-2 py-0.5 text-xs font-semibold hover:bg-studio-hover'
                               >
                                 {t('aiAgents.aiImage.graphPickB')}
                               </button>
@@ -777,17 +777,17 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
             {comparableNodes.length > 0 && (
               <section
                 data-testid='ai-compare-panel'
-                className='space-y-3 rounded-xl border border-stone-200 bg-white p-4'
+                className='space-y-3 rounded-xl border border-studio-line-soft bg-white p-4'
               >
-                <div className='flex flex-wrap items-end justify-between gap-3 border-b border-stone-200 pb-3'>
+                <div className='flex flex-wrap items-end justify-between gap-3 border-b border-studio-line-soft pb-3'>
                   <div className='flex flex-wrap items-end gap-3'>
-                    <label className='flex flex-col gap-1 font-semibold text-stone-700'>
+                    <label className='flex flex-col gap-1 font-semibold text-studio-ink'>
                       <span>{t('aiAgents.aiImage.compareLabelA')}</span>
                       <select
                         data-testid='ai-compare-select-a'
                         value={compareAKey}
                         onChange={(e) => setCompareAKey(e.target.value)}
-                        className='rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-medium'
+                        className='rounded-lg border border-studio-line-control bg-white px-2.5 py-1.5 text-xs font-medium'
                       >
                         {comparableNodes.map((n) => (
                           <option key={n.key} value={n.key}>
@@ -796,13 +796,13 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
                         ))}
                       </select>
                     </label>
-                    <label className='flex flex-col gap-1 font-semibold text-stone-700'>
+                    <label className='flex flex-col gap-1 font-semibold text-studio-ink'>
                       <span>{t('aiAgents.aiImage.compareLabelB')}</span>
                       <select
                         data-testid='ai-compare-select-b'
                         value={compareBKey}
                         onChange={(e) => setCompareBKey(e.target.value)}
-                        className='rounded-lg border border-stone-300 bg-white px-2.5 py-1.5 text-xs font-medium'
+                        className='rounded-lg border border-studio-line-control bg-white px-2.5 py-1.5 text-xs font-medium'
                       >
                         {comparableNodes.map((n) => (
                           <option key={n.key} value={n.key}>
@@ -814,7 +814,7 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
                     {isSameSha256 && (
                       <span
                         data-testid='compare-same-sha256'
-                        className='inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800'
+                        className='inline-flex items-center gap-1 rounded-full border border-studio-success/40 bg-studio-mint-soft px-2.5 py-1 text-xs font-semibold text-studio-success'
                       >
                         <CheckCircle2 className='h-3.5 w-3.5' aria-hidden='true' />
                         {t('aiAgents.aiImage.compareSameSha256')}
@@ -824,7 +824,7 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
 
                   <div
                     role='tablist'
-                    className='inline-flex items-center gap-1 rounded-full border border-stone-200 bg-stone-50 p-1'
+                    className='inline-flex items-center gap-1 rounded-full border border-studio-line-soft bg-studio-hover p-1'
                   >
                     {(
                       [
@@ -855,7 +855,7 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
                         className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
                           compareMode === mode
                             ? 'bg-violet-600 text-white'
-                            : 'text-stone-700 hover:bg-stone-200/70'
+                            : 'text-studio-ink hover:bg-studio-track'
                         }`}
                       >
                         <Icon className='h-3.5 w-3.5' aria-hidden='true' />
@@ -868,7 +868,7 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
                 {compareMode === 'side-by-side' ? (
                   <div
                     data-testid='ai-compare-side-by-side'
-                    className='grid grid-cols-1 gap-4 rounded-xl bg-stone-100/70 p-4 md:grid-cols-2'
+                    className='grid grid-cols-1 gap-4 rounded-xl bg-studio-hover p-4 md:grid-cols-2'
                   >
                     {[
                       {
@@ -885,10 +885,10 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
                       },
                     ].map((side) => (
                       <figure key={side.key} className='flex flex-col items-center gap-2'>
-                        <figcaption className='rounded-full border border-stone-200 bg-white px-3 py-0.5 text-xs font-semibold text-stone-700'>
+                        <figcaption className='rounded-full border border-studio-line-soft bg-white px-3 py-0.5 text-xs font-semibold text-studio-ink'>
                           {side.node?.label ?? '—'}
                         </figcaption>
-                        <div className='flex min-h-[240px] w-full items-center justify-center rounded-lg border border-stone-200 bg-white p-2'>
+                        <div className='flex min-h-[240px] w-full items-center justify-center rounded-lg border border-studio-line-soft bg-white p-2'>
                           {side.url ? (
                             <img
                               src={side.url}
@@ -896,12 +896,12 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
                               className='max-h-[52vh] w-auto max-w-full object-contain'
                             />
                           ) : side.loadingImg ? (
-                            <span className='inline-flex items-center gap-1.5 text-stone-500'>
+                            <span className='inline-flex items-center gap-1.5 text-studio-ink-subtle'>
                               <Spinner size='sm' tone='current' />
                               {t('aiAgents.aiImage.compareLoadingImage')}
                             </span>
                           ) : (
-                            <span className='text-stone-400'>
+                            <span className='text-studio-ink-subtle'>
                               {t('aiAgents.aiImage.compareNoImage')}
                             </span>
                           )}
@@ -912,7 +912,7 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
                 ) : compareMode === 'slider' ? (
                   <div
                     data-testid='ai-compare-slider'
-                    className='flex flex-col items-center gap-3 rounded-xl bg-stone-100/70 p-4'
+                    className='flex flex-col items-center gap-3 rounded-xl bg-studio-hover p-4'
                   >
                     <div
                       ref={sliderFrameRef}
@@ -930,7 +930,7 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
                       onPointerCancel={() => {
                         draggingRef.current = false;
                       }}
-                      className='relative inline-block cursor-ew-resize select-none overflow-hidden rounded-lg border border-stone-200 bg-white'
+                      className='relative inline-block cursor-ew-resize select-none overflow-hidden rounded-lg border border-studio-line-soft bg-white'
                     >
                       {urlB ? (
                         <img
@@ -940,7 +940,7 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
                           className='block max-h-[55vh] w-auto max-w-full object-contain'
                         />
                       ) : (
-                        <div className='flex h-[40vh] w-[320px] items-center justify-center text-stone-400'>
+                        <div className='flex h-[40vh] w-[320px] items-center justify-center text-studio-ink-subtle'>
                           {t('aiAgents.aiImage.compareNoImage')}
                         </div>
                       )}
@@ -981,9 +981,9 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
                 ) : (
                   <div
                     data-testid='ai-compare-overlay'
-                    className='flex flex-col items-center gap-3 rounded-xl bg-stone-100/70 p-4'
+                    className='flex flex-col items-center gap-3 rounded-xl bg-studio-hover p-4'
                   >
-                    <div className='relative inline-block overflow-hidden rounded-lg border border-stone-200 bg-white'>
+                    <div className='relative inline-block overflow-hidden rounded-lg border border-studio-line-soft bg-white'>
                       {urlA ? (
                         <img
                           src={urlA}
@@ -991,7 +991,7 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
                           className='block max-h-[55vh] w-auto max-w-full object-contain'
                         />
                       ) : (
-                        <div className='flex h-[40vh] w-[320px] items-center justify-center text-stone-400'>
+                        <div className='flex h-[40vh] w-[320px] items-center justify-center text-studio-ink-subtle'>
                           {t('aiAgents.aiImage.compareNoImage')}
                         </div>
                       )}
@@ -1005,7 +1005,7 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
                         />
                       )}
                     </div>
-                    <label className='flex w-full max-w-md items-center gap-3 font-semibold text-stone-700'>
+                    <label className='flex w-full max-w-md items-center gap-3 font-semibold text-studio-ink'>
                       <span className='shrink-0'>
                         {t('aiAgents.aiImage.compareOverlayOpacity', { pct: overlayOpacity })}
                       </span>

@@ -45,11 +45,17 @@ export const AdminUserTable: React.FC<AdminUserTableProps> = ({
   const body = () => {
     if (loading)
       return (
-        <TableStateRow emptyTestId='admin-table-empty' colSpan={COLS} kind='loading' message={t('admin.users.table.loading')} />
+        <TableStateRow
+          emptyTestId='admin-table-empty'
+          colSpan={COLS}
+          kind='loading'
+          message={t('admin.users.table.loading')}
+        />
       );
     if (isError)
       return (
-        <TableStateRow emptyTestId='admin-table-empty'
+        <TableStateRow
+          emptyTestId='admin-table-empty'
           colSpan={COLS}
           kind='error'
           message={t('admin.users.table.loadError')}
@@ -64,14 +70,20 @@ export const AdminUserTable: React.FC<AdminUserTableProps> = ({
       );
     if (filteredUsers.length === 0)
       return isFiltered ? (
-        <TableStateRow emptyTestId='admin-table-empty'
+        <TableStateRow
+          emptyTestId='admin-table-empty'
           colSpan={COLS}
           kind='no-results'
           message={t('admin.users.table.noResults')}
           hint={t('admin.users.table.noResultsHint')}
         />
       ) : (
-        <TableStateRow emptyTestId='admin-table-empty' colSpan={COLS} kind='empty' message={t('admin.users.table.empty')} />
+        <TableStateRow
+          emptyTestId='admin-table-empty'
+          colSpan={COLS}
+          kind='empty'
+          message={t('admin.users.table.empty')}
+        />
       );
 
     return filteredUsers.map((user) => {
@@ -83,7 +95,7 @@ export const AdminUserTable: React.FC<AdminUserTableProps> = ({
           <td className={adminTable.td}>
             <div className='flex items-center gap-3 min-w-[220px]'>
               <div
-                className='size-9 rounded-full bg-studio-paper-warm border border-studio-line text-studio-ink-muted flex items-center justify-center font-semibold text-sm shrink-0'
+                className='size-9 rounded-full bg-studio-hover border border-studio-line text-studio-ink-muted flex items-center justify-center font-semibold text-sm shrink-0'
                 aria-hidden
               >
                 {name.charAt(0).toUpperCase()}
@@ -119,16 +131,20 @@ export const AdminUserTable: React.FC<AdminUserTableProps> = ({
           </td>
           <td className={adminTable.td}>
             {!user.isActive ? (
-              <Badge radius='md' wrap tone='danger'>{t('admin.users.table.statusLocked')}</Badge>
+              <Badge radius='md' wrap tone='danger'>
+                {t('admin.users.table.statusLocked')}
+              </Badge>
             ) : user.isEmailConfirmed ? (
               <span className='text-studio-ink-subtle'>{t('admin.users.table.statusActive')}</span>
             ) : (
-              <Badge radius='md' wrap tone='warning'>{t('admin.users.table.statusUnverified')}</Badge>
+              <Badge radius='md' wrap tone='warning'>
+                {t('admin.users.table.statusUnverified')}
+              </Badge>
             )}
           </td>
           <td className={adminTable.td}>
             {user.twoFactorEnabled ? (
-              <span className='inline-flex items-center gap-1 whitespace-nowrap text-emerald-700'>
+              <span className='inline-flex items-center gap-1 whitespace-nowrap text-studio-success'>
                 <Shield className='size-3.5' aria-hidden />
                 {t('admin.users.table.twoFactorEnabled')}
               </span>
@@ -144,7 +160,9 @@ export const AdminUserTable: React.FC<AdminUserTableProps> = ({
           </td>
           <td className={`${adminTable.td} text-right`}>
             <div className='flex items-center justify-end gap-1'>
-              <Button radius='xl' density='comfortable'
+              <Button
+                radius='xl'
+                density='comfortable'
                 size='sm'
                 onClick={(e) => {
                   e.stopPropagation();

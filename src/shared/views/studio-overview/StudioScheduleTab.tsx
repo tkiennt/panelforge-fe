@@ -129,7 +129,7 @@ export const StudioScheduleTab: React.FC<StudioScheduleTabProps> = ({
   const renderSummary = () => (
     <>
       {overdue.length > 0 && (
-        <span className='inline-flex items-center gap-1.5 rounded-full border border-rose-200 bg-rose-50 px-2.5 py-1 font-semibold text-rose-700'>
+        <span className='inline-flex items-center gap-1.5 rounded-full border border-studio-danger/30 bg-studio-danger-soft px-2.5 py-1 font-semibold text-studio-danger'>
           <AlertTriangle className='size-3.5' aria-hidden='true' />
           {t('members.schedule.summaryOverdue', { count: overdue.length })}
         </span>
@@ -163,7 +163,7 @@ export const StudioScheduleTab: React.FC<StudioScheduleTabProps> = ({
         title={chapter.title ? `${statusLabel} · ${chapter.title}` : statusLabel}
         className={`focus-ring inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs transition-studio cursor-pointer ${
           late
-            ? 'border-rose-200 bg-rose-50 text-rose-800 hover:border-rose-300'
+            ? 'border-studio-danger/30 bg-studio-danger-soft text-studio-danger hover:border-studio-danger/30'
             : 'border-studio-line-soft/80 bg-studio-paper-pure text-studio-ink-muted hover:border-head-line'
         }`}
       >
@@ -179,7 +179,7 @@ export const StudioScheduleTab: React.FC<StudioScheduleTabProps> = ({
         </span>
         {showDate && date && (
           <span
-            className={`shrink-0 tabular-nums ${late ? 'font-semibold text-rose-700' : 'text-studio-ink-subtle'}`}
+            className={`shrink-0 tabular-nums ${late ? 'font-semibold text-studio-danger' : 'text-studio-ink-subtle'}`}
           >
             {weekdayDay(date)}
           </span>
@@ -252,7 +252,7 @@ export const StudioScheduleTab: React.FC<StudioScheduleTabProps> = ({
               onClick={() => setAnchor((a) => addDays(a, -7 * WEEKS_SHOWN))}
               aria-label={t('members.schedule.prevWeeks')}
               title={t('members.schedule.prevWeeks')}
-              className='focus-ring grid size-9 place-items-center rounded-l-lg text-studio-ink-muted hover:bg-studio-paper-warm cursor-pointer'
+              className='focus-ring grid size-9 place-items-center rounded-l-lg text-studio-ink-muted hover:bg-studio-hover cursor-pointer'
             >
               <ChevronLeft className='size-4' aria-hidden='true' />
             </button>
@@ -264,7 +264,7 @@ export const StudioScheduleTab: React.FC<StudioScheduleTabProps> = ({
               onClick={() => setAnchor((a) => addDays(a, 7 * WEEKS_SHOWN))}
               aria-label={t('members.schedule.nextWeeks')}
               title={t('members.schedule.nextWeeks')}
-              className='focus-ring grid size-9 place-items-center rounded-r-lg text-studio-ink-muted hover:bg-studio-paper-warm cursor-pointer'
+              className='focus-ring grid size-9 place-items-center rounded-r-lg text-studio-ink-muted hover:bg-studio-hover cursor-pointer'
             >
               <ChevronRight className='size-4' aria-hidden='true' />
             </button>
@@ -273,7 +273,7 @@ export const StudioScheduleTab: React.FC<StudioScheduleTabProps> = ({
             type='button'
             onClick={() => setAnchor(startOfWeek(today))}
             disabled={anchor.getTime() === thisWeekStart.getTime()}
-            className='focus-ring min-h-9 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-3 text-xs font-semibold text-studio-ink-muted shadow-2xs hover:bg-studio-paper-warm disabled:opacity-50 cursor-pointer'
+            className='focus-ring min-h-9 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-3 text-xs font-semibold text-studio-ink-muted shadow-2xs hover:bg-studio-hover disabled:opacity-50 cursor-pointer'
           >
             {t('members.schedule.todayBtn')}
           </button>
@@ -375,7 +375,7 @@ export const StudioScheduleTab: React.FC<StudioScheduleTabProps> = ({
 
 const STATUS_DOT: Record<string, string> = {
   PreProduction: 'bg-violet-500',
-  InProduction: 'bg-blue-500',
-  ChapterApproved: 'bg-emerald-500',
-  HandedOffAndPublished: 'bg-stone-400',
+  InProduction: 'bg-studio-info',
+  ChapterApproved: 'bg-studio-success',
+  HandedOffAndPublished: 'bg-studio-ink-faint',
 };

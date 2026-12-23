@@ -193,12 +193,12 @@ describe('E05 · EditorSeriesBibleView', () => {
   it('tab loại đếm số mục và chip số mục chờ xác nhận', async () => {
     renderView();
     const tablist = await screen.findByRole('tablist', { name: 'Loại mục Bible' });
-    const charTab = within(tablist).getAllByRole('tab')[0];
-    // 2 nhân vật, 1 chờ xác nhận
-    expect(charTab).toHaveTextContent('2');
-    expect(charTab).toHaveTextContent('1');
-    const locTab = within(tablist).getAllByRole('tab')[1];
-    expect(locTab).toHaveTextContent('1');
+    // Mặc định mở mọi loại: 2 nhân vật (1 chờ xác nhận) và 1 bối cảnh.
+    expect(within(tablist).getByRole('tab', { selected: true })).toHaveTextContent('Tất cả (3)');
+    expect(within(tablist).getByRole('tab', { name: /Nhân vật/ })).toHaveTextContent(
+      /\(2\).*1 chờ/,
+    );
+    expect(within(tablist).getByRole('tab', { name: /Bối cảnh/ })).toHaveTextContent(/\(1\)$/);
   });
 
   it('shows 24 entries first and reveals the rest with show more', async () => {
@@ -233,19 +233,22 @@ describe('E05 · EditorSeriesBibleView', () => {
       { ...queueItem('minh', []), revisionId: 'another-review' },
     ]);
     renderView();
-    await screen.findByRole('region', { name: 'Trạng thái toàn series' });
-    const count = (status: string) => screen.getByTestId(`bible-status-${status}`);
-    expect(count('total')).toHaveTextContent(/Tổng số mục\s*3/);
-    expect(count('Draft')).toHaveTextContent(/Bản nháp\s*1/);
-    expect(count('ConceptSubmitted')).toHaveTextContent(/Chờ duyệt\s*2/);
-    expect(count('CanonLocked')).toHaveTextContent(/Đã khoá Canon\s*1/);
+    const status = await screen.findByRole('combobox', { name: 'Lọc theo trạng thái' });
+    const option = (name: string) => within(status).getByRole('option', { name });
+    expect(option('Bản nháp (1)')).toBeInTheDocument();
+    expect(option('Chờ duyệt (2)')).toBeInTheDocument();
+    expect(option('Đã khoá Canon (1)')).toBeInTheDocument();
     // Thẻ chỉ còn badge việc cần làm: chờ duyệt thắng Canon đã khoá.
     const row = screen.getByRole('button', { name: /Minh Anh/ });
     expect(row).toHaveTextContent('Chờ duyệt');
     expect(row).not.toHaveTextContent('Đã khoá Canon');
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'không khớp' } });
     expect(screen.queryByRole('button', { name: /Minh Anh/ })).not.toBeInTheDocument();
-    expect(count('ConceptSubmitted')).toHaveTextContent(/Chờ duyệt\s*2/);
+    expect(option('Chờ duyệt (2)')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: '' } });
+    fireEvent.change(status, { target: { value: 'Draft' } });
+    expect(screen.queryByRole('button', { name: /Minh Anh/ })).not.toBeInTheDocument();
   });
 
   it('shows status cards first and opens review details only after choosing an entry', async () => {
@@ -440,7 +443,8 @@ describe('E05 · EditorSeriesBibleView', () => {
       url: '/workspaces/ws-1/series/ser-ksg/bible?cat=char',
     });
     const filters = within(await screen.findByRole('group', { name: 'Lọc nhanh Series Bible' }));
-    expect(filters.getAllByRole('button')).toHaveLength(2);
+    // Writer có thêm "Có chương đang chờ" vì mục nháp của họ chặn bắt đầu sản xuất.
+    expect(filters.getAllByRole('button')).toHaveLength(role === 'WRITER' ? 3 : 2);
     fireEvent.click(filters.getByRole('button', { name: label }));
     expect(screen.getByRole('button', { name: new RegExp(name) })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Kai|Quần chúng/ })).not.toBeInTheDocument();

@@ -199,7 +199,9 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
                   {extras.map((part) => (
                     <React.Fragment key={part.key}>
                       {' · '}
-                      <span className={part.attention ? 'font-medium text-amber-800' : undefined}>
+                      <span
+                        className={part.attention ? 'font-medium text-studio-warning' : undefined}
+                      >
                         {part.text}
                       </span>
                     </React.Fragment>
@@ -255,13 +257,13 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
                 priceInfo.tone === 'paid'
                   ? 'text-studio-accent-text'
                   : priceInfo.tone === 'free'
-                    ? 'text-emerald-700'
-                    : 'text-amber-700'
+                    ? 'text-studio-success'
+                    : 'text-studio-warning'
               }`}
             >
               {priceInfo.label}
             </span>
-            <Tag className='w-3 h-3 text-studio-ink-faint shrink-0' />
+            <Tag className='w-3 h-3 text-studio-ink-subtle shrink-0' />
           </div>
           <div className='text-xs text-studio-ink-subtle flex items-center justify-between gap-1'>
             <span>
@@ -301,8 +303,8 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
               priceInfo.tone === 'paid'
                 ? 'text-studio-accent-text'
                 : priceInfo.tone === 'free'
-                  ? 'text-emerald-700'
-                  : 'text-amber-700'
+                  ? 'text-studio-success'
+                  : 'text-studio-warning'
             }`}
           >
             {priceInfo.label}
@@ -410,7 +412,7 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
       </div>
 
       {mode === 'pricing' && (
-        <div className='px-3.5 py-2 rounded-xl bg-amber-50/70 border border-amber-200/80 text-xs text-amber-900 flex items-center justify-between gap-2 flex-wrap'>
+        <div className='px-3.5 py-2 rounded-xl bg-studio-warning-soft border border-studio-warning-line text-xs text-studio-warning flex items-center justify-between gap-2 flex-wrap'>
           <span>{t('matrix.pricingNotice')}</span>
         </div>
       )}
@@ -426,7 +428,7 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
         >
           <thead className='sticky top-0 z-10'>
             <tr>
-              <th className='text-left font-bold text-studio-ink-muted sticky left-0 bg-studio-paper-warm z-20 border-r border-studio-line-soft min-w-[200px]'>
+              <th className='text-left font-bold text-studio-ink-muted sticky left-0 bg-studio-hover z-20 border-r border-studio-line-soft min-w-[200px]'>
                 {t('matrix.sourceChapterColumn')}
               </th>
               {visibleLanguages.map((langCode) => (
@@ -441,13 +443,13 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
               ))}
             </tr>
           </thead>
-          <tbody className='divide-y divide-[#F0ECE3]'>
+          <tbody className='divide-y divide-studio-line-soft'>
             {chapterPage.pageItems.map((chap) => {
               const manage = manageByChapterId[chap.chapterId];
               const totalPages = manage?.pages?.length ?? chap.pageCount ?? 0;
               return (
                 <tr key={chap.chapterId} className='hover:bg-studio-paper-card/80'>
-                  <td className='px-4 py-3 sticky left-0 bg-studio-paper-pure z-10 border-r border-[#E7E2D7] align-top'>
+                  <td className='px-4 py-3 sticky left-0 bg-studio-paper-pure z-10 border-r border-studio-line align-top'>
                     <div className='font-bold text-studio-ink'>
                       {t('matrix.chapterNumber', { number: chap.chapterNumber })}
                     </div>
@@ -456,11 +458,11 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
                         {chap.title}
                       </div>
                     )}
-                    <div className='text-xs text-studio-ink-faint mt-1 flex items-center gap-1.5'>
+                    <div className='text-xs text-studio-ink-subtle mt-1 flex items-center gap-1.5'>
                       {chap.status === 'HandedOffAndPublished' ? (
-                        <CheckCircle2 className='w-3 h-3 text-emerald-600' />
+                        <CheckCircle2 className='w-3 h-3 text-studio-success' />
                       ) : (
-                        <Clock className='w-3 h-3 text-amber-600' />
+                        <Clock className='w-3 h-3 text-studio-warning' />
                       )}
                       <span>{t('matrix.pageCount', { count: totalPages })}</span>
                     </div>

@@ -28,7 +28,10 @@ export const Tabs = forwardRef<HTMLDivElement, TabsProps>(function Tabs(
       ref={ref}
       role='tablist'
       aria-label={ariaLabel}
-      className={cn('flex max-w-full overflow-x-auto border-b border-studio-line-soft', className)}
+      className={cn(
+        'flex max-w-full overflow-x-auto border-b border-studio-line-soft v3:gap-6',
+        className,
+      )}
       {...props}
     >
       {items.map((item, index) => {
@@ -47,9 +50,9 @@ export const Tabs = forwardRef<HTMLDivElement, TabsProps>(function Tabs(
             onClick={() => onChange(item.id)}
             onKeyDown={handleKeyDown(index)}
             className={cn(
-              'relative inline-flex min-h-10 shrink-0 items-center gap-2 px-3 py-2 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-orange-600 focus-visible:outline-offset-[-2px] after:absolute after:inset-x-2 after:bottom-0 after:border-b-2 after:border-transparent',
+              'relative inline-flex min-h-10 shrink-0 items-center gap-2 px-3 py-2 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-orange-600 focus-visible:outline-offset-[-2px] after:absolute after:inset-x-2 after:bottom-0 after:border-b-2 after:border-transparent v3:min-h-11 v3:px-1 v3:text-sm v3:after:inset-x-0',
               selected
-                ? 'text-studio-ink after:border-accent'
+                ? 'text-studio-ink after:border-accent v3:text-studio-accent-text'
                 : 'text-studio-ink-muted hover:text-studio-ink',
             )}
           >

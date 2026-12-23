@@ -73,7 +73,11 @@ import {
   resolveArtistStageFromGrid,
 } from '../utils/artistStage';
 import { FocusStudioHeaderBar } from '@/app/FocusWorkspaceLayout';
-import { type FocusStageItem, useFocusHeaderContext } from '@/app/focusHeaderContext';
+import {
+  type FocusHeaderConfig,
+  type FocusStageItem,
+  useFocusHeaderContext,
+} from '@/app/focusHeaderContext';
 import {
   ArtistCanvaSidebar,
   CanvaSidebarTab,
@@ -84,12 +88,14 @@ import {
   DEFAULT_FRAME_TEMPLATES,
   DEFAULT_SCRIPT_LINES,
 } from '../components/desk/artistSidebarDefaults';
-import { ArtistBottomPageStrip } from '../components/desk/ArtistBottomPageStrip';
-import { PageStage } from '../components/desk/ArtistPageSidebar';
+import { ArtistCanvasControls } from '../components/desk/ArtistCanvasControls';
+import { ArtistPageList } from '../components/desk/ArtistPageList';
+import type { PageStage } from '../lib/artistDeskHelpers';
 import { ArtistCanvasViewport, type PageSketch } from '../components/desk/ArtistCanvasViewport';
 import { PanelFrameOverlay, type PanelArtworkData } from '../components/desk/PanelFrameOverlay';
 import { ChangeRequestRegionOverlay } from '../components/desk/ChangeRequestRegionOverlay';
 import { SplitPanelStrip } from '../components/desk/SplitPanelStrip';
+import { ArtistPageBrief, ArtistPageRequests } from '../components/desk/ArtistPageBrief';
 import { ArtistVisualConsistencyPanel } from '../components/desk/ArtistVisualConsistencyPanel';
 import { ArtworkVersionStrip } from '../components/desk/ArtworkVersionStrip';
 import {
@@ -134,14 +140,15 @@ import {
 } from '../lib/artistDeskHelpers';
 import {
   changeRequestMarksForPage,
+  isOpenChangeRequest,
   resolveChangeRequestLocation,
 } from '../utils/changeRequestLocation';
 import { getStoredCurrentUserId } from '@/types/workspace';
 import { normalizeWorkspaceRole, resolveReworkReasonDisplay } from '@/types';
 import { useTranslation } from '@/lib/i18n';
 
-/** Từ bề rộng này ngăn công cụ mở sẵn mà tranh vẫn đủ chỗ. */
-const WIDE_DESK_MIN_WIDTH = 1536;
+/** Ảnh cả trang vừa chọn từ máy; ảnh tải từ máy chủ về thì đã lưu rồi. */
+const isPendingSketch = (sketch: PageSketch) => sketch.imageUrl.startsWith('blob:');
 const DIALOGUE_LAYER_KEY = 'pf.artist.showDialogue';
 
 export type { PanelArtworkData };
@@ -373,6 +380,8 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     Record<string, PageSketch>
   >({});
   const [isDetectingPanels, setIsDetectingPanels] = useState(false);
+  /** Ảnh cả trang mà lần tách khung gần nhất thất bại; đổi ảnh thì hết hiệu lực. */
+  const [splitErrorImageUrl, setSplitErrorImageUrl] = useState<string | null>(null);
   const [orphanedArtworksByPageId, setOrphanedArtworksByPageId] = useState<
     Record<string, PanelArtworkData[]>
   >({});
@@ -396,13 +405,21 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     Record<string, 'page' | 'panel'>
   >({});
   const [uploadingPanelId, setUploadingPanelId] = useState<string | null>(null);
+  const [pendingAutoSplit, setPendingAutoSplit] = useState<{
+    pageId: string;
+    imageUrl: string;
+    replaceConfirmed: boolean;
+  } | null>(null);
   const handleSelectPanelById = useCallback((panelId: string | null) => {
     setSelectedPanelId(panelId);
   }, []);
   // Mỗi lần chỉ mở một panel phụ: chọn khung trên canvas thì nhường chỗ cho inspector khung.
   const handleCanvasSelectPanel = useCallback((panelId: string | null) => {
     setSelectedPanelId(panelId);
-    if (panelId) setIsSidebarDrawerOpen(false);
+    if (panelId) {
+      setActiveSidebarTab('pages');
+      setIsSidebarDrawerOpen(true);
+    }
   }, []);
 
   // TASK-429: Phím Esc bỏ chọn khung hiện tại (bỏ qua khi đang gõ input/textarea/IME hoặc khi có dialog đang mở)
@@ -429,16 +446,10 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
 
   const tabFromUrl = searchParams.get('tab') as CanvaSidebarTab | null;
   const requestedTab = initialSidebarTab || tabFromUrl;
-  const defaultTab = requestedTab === 'lettering' ? 'script' : requestedTab || 'script';
+  const defaultTab = requestedTab === 'lettering' ? 'script' : requestedTab || 'pages';
 
   const [activeSidebarTab, setActiveSidebarTab] = useState<CanvaSidebarTab | undefined>(defaultTab);
-  // Ngăn công cụ (Kịch bản…) chỉ mở sẵn trên màn rộng hoặc khi URL chỉ định tab; laptop 1366px
-  // để chỗ cho tranh, bấm icon ở thanh trái để mở.
-  const [isSidebarDrawerOpen, setIsSidebarDrawerOpen] = useState<boolean | undefined>(
-    () =>
-      Boolean(requestedTab) ||
-      (typeof window !== 'undefined' && window.innerWidth >= WIDE_DESK_MIN_WIDTH),
-  );
+  const [isSidebarDrawerOpen, setIsSidebarDrawerOpen] = useState<boolean | undefined>(true);
 
   // Yêu cầu chỉnh sửa công đoạn (Sidetab Change Requests)
   const [changeRequests, setChangeRequests] = useState<ChangeRequestDto[]>([]);
@@ -453,7 +464,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   const [isRestoringVersion, setIsRestoringVersion] = useState(false);
 
   // Điều khiển thanh trang & khung vẽ
-  const [isFilmstripOpen, setIsFilmstripOpen] = useState(true);
   // Lớp bóng thoại (việc của Letterer) mặc định mờ để không che nét vẽ; lựa chọn được nhớ lại.
   const [showDialogue, setShowDialogue] = useState(() => {
     try {
@@ -1792,73 +1802,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     t,
   ]);
 
-  // Đồng bộ thông tin Header lên FocusWorkspaceLayout (đường dẫn Series/Chương + công đoạn + nút Nộp / Rút bài)
-  useEffect(() => {
-    if (!focusHeader?.isInsideFocusLayout) return;
-    if (chapterBlockKey) {
-      focusHeader.setHeaderConfig(null);
-      return;
-    }
-    focusHeader.setHeaderConfig({
-      seriesTitle,
-      seriesPath,
-      chapters,
-      currentChapterId,
-      chapterMeta,
-      isChapterMetaOverdue,
-      chapterPath,
-      onSelectChapter: handleSelectChapter,
-      stages: headerStages,
-      currentStageIndex,
-      isStageFlowCompleted,
-      isSubmittingStage,
-      onSubmitStage: handleSubmitStage,
-      isSubmitDisabled: Boolean(submitDisabledReason),
-      submitDisabledReason: submitDisabledReason ?? undefined,
-      submitButtonLabel: t('artist.deskView.submitButtonLabel'),
-      showWithdrawButton: true,
-      withdrawInMenu: true,
-      onWithdrawStage: withdrawableCell ? handleWithdrawStage : undefined,
-      isWithdrawDisabled: !withdrawableCell,
-      withdrawDisabledReason: t('artist.deskView.withdrawDisabledTooltip'),
-      isWithdrawingStage,
-      withdrawButtonLabel: t('artist.deskView.withdrawButtonLabel'),
-      onResubmitStage: withdrawableCell ? handleResubmitStage : undefined,
-      isResubmittingStage,
-      resubmitLockedReason,
-      readerUrl:
-        workspaceId && seriesId && currentChapterId
-          ? `/workspaces/${workspaceId}/series/${seriesId}/chapters/${currentChapterId}/reader`
-          : undefined,
-    });
-  }, [
-    t,
-    focusHeader,
-    seriesTitle,
-    seriesPath,
-    chapters,
-    currentChapterId,
-    chapterBlockKey,
-    chapterMeta,
-    isChapterMetaOverdue,
-    chapterPath,
-    handleSelectChapter,
-    headerStages,
-    currentStageIndex,
-    isStageFlowCompleted,
-    isSubmittingStage,
-    submitDisabledReason,
-    handleSubmitStage,
-    withdrawableCell,
-    handleWithdrawStage,
-    isWithdrawingStage,
-    handleResubmitStage,
-    isResubmittingStage,
-    resubmitLockedReason,
-    workspaceId,
-    seriesId,
-  ]);
-
   useEffect(() => {
     return () => {
       if (focusHeader?.isInsideFocusLayout) {
@@ -2022,26 +1965,31 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     return result;
   }, [pages, panelsByPageId]);
 
-  // Thao tác trang: Chọn trang
-  const handleSelectPage = (page: PageDto) => {
-    setSelectedPageId(page.id);
-    handleSelectPanelById(null);
-  };
-
   // Các panel của trang hiện tại & template đang chọn cho trang hiện tại
   const currentPagePanels = useMemo(
     () => (selectedPage ? panelsByPageId[selectedPage.id] || [] : []),
     [selectedPage, panelsByPageId],
   );
+  const currentPageArtworks = useMemo(
+    () => (selectedPage ? panelArtworksByPageId[selectedPage.id] || {} : {}),
+    [selectedPage, panelArtworksByPageId],
+  );
+  const hasCurrentPageArtwork = Object.keys(currentPageArtworks).length > 0;
+  const hasPendingCurrentPageArtwork = Object.values(currentPageArtworks).some(
+    (artwork) => artwork.pendingUpload,
+  );
   const artworkUploadMode: 'page' | 'panel' = selectedPage
     ? (artworkUploadModeByPageId[selectedPage.id] ??
-      resolveDefaultArtworkUploadMode({
-        stageArtworks: stageArtworksByPageId[selectedPage.id] || [],
-        hasPersistedPanels: (persistedPanelsByPageId[selectedPage.id] || []).length > 0,
-        hasPendingPanelUpload: Object.values(panelArtworksByPageId[selectedPage.id] || {}).some(
-          (artwork) => artwork.pendingUpload,
-        ),
-      }))
+      // Mặc định thả ảnh cả trang để tự tách; trang đã có tranh lưu thì chọn theo tranh mới nhất (cả trang hay từng khung).
+      ((persistedPanelsByPageId[selectedPage.id] || []).length > 0 &&
+      hasCurrentPageArtwork &&
+      !hasPendingCurrentPageArtwork
+        ? resolveDefaultArtworkUploadMode({
+            stageArtworks: stageArtworksByPageId[selectedPage.id] || [],
+            hasPersistedPanels: true,
+            hasPendingPanelUpload: false,
+          })
+        : 'page'))
     : 'page';
   const handleArtworkUploadModeChange = useCallback(
     (mode: 'page' | 'panel') => {
@@ -2067,11 +2015,10 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     [selectedPage, fullPageSketchesByPageId],
   );
 
+  // Ảnh cả trang đã tách: canvas hiện các khung vừa cắt thay cho ảnh gốc.
+  const showSplitResult = Boolean(currentSketch?.isSplit) && currentPagePanels.length > 0;
+
   const isCurrentPageLayoutSaved = Boolean(selectedPage && savedLayoutByPageId[selectedPage.id]);
-  const currentPageArtworks = useMemo(
-    () => (selectedPage ? panelArtworksByPageId[selectedPage.id] || {} : {}),
-    [selectedPage, panelArtworksByPageId],
-  );
 
   // TASK-419: báo cáo lệch Vision của chương. Nút "Tự kiểm thiết kế" (TASK-420) đang ẩn theo Kiên 2026-12-11.
   const [visualReport, setVisualReport] = useState<VisualConsistencyReportDto | null>(null);
@@ -2132,10 +2079,6 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     });
   }, [visualReport, selectedPage, currentPagePanels]);
 
-  const hasCurrentPageArtwork = Object.keys(currentPageArtworks).length > 0;
-  const hasPendingCurrentPageArtwork = Object.values(currentPageArtworks).some(
-    (artwork) => artwork.pendingUpload,
-  );
   const hasUnsavedCurrentPageManualArtwork =
     hasPendingCurrentPageArtwork || Boolean(currentSketch?.imageUrl?.startsWith('blob:'));
 
@@ -2187,7 +2130,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   );
   const hasUnsavedArtworkWork = useMemo(
     () =>
-      Object.keys(fullPageSketchesByPageId).length > 0 ||
+      Object.values(fullPageSketchesByPageId).some(isPendingSketch) ||
       Object.entries(panelsByPageId).some(
         ([pageId, panels]) => panels.length > 0 && !savedLayoutByPageId[pageId],
       ) ||
@@ -2197,7 +2140,11 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     [fullPageSketchesByPageId, panelArtworksByPageId, panelsByPageId, savedLayoutByPageId],
   );
   const dirtyArtworkPageIds = useMemo(() => {
-    const ids = new Set<string>(Object.keys(fullPageSketchesByPageId));
+    const ids = new Set<string>(
+      Object.keys(fullPageSketchesByPageId).filter((id) =>
+        isPendingSketch(fullPageSketchesByPageId[id]),
+      ),
+    );
     Object.entries(panelsByPageId).forEach(([pageId, panels]) => {
       if (panels.length > 0 && !savedLayoutByPageId[pageId]) ids.add(pageId);
     });
@@ -2242,6 +2189,53 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     });
     return map;
   }, [currentPageChangeMarks]);
+  const currentPageOpenRequests = useMemo(
+    () =>
+      selectedPage
+        ? myChangeRequests.filter(
+            (cr) =>
+              isOpenChangeRequest(cr) &&
+              resolveChangeRequestLocation(cr, panelsByPageId)?.pageId === selectedPage.id,
+          )
+        : [],
+    [myChangeRequests, panelsByPageId, selectedPage],
+  );
+  const isPageTabOpen = activeSidebarTab === 'pages' && Boolean(isSidebarDrawerOpen);
+  const pageListItems = useMemo(
+    () =>
+      pages.map((page) => {
+        const expected = expectedPanelCounts[page.pageNumber];
+        const actual = panelCountsByPageId[page.id] ?? 0;
+        return {
+          id: page.id,
+          pageNumber: page.pageNumber,
+          status: gridTasks.find(
+            (cell) => cell.pageId === page.id && cell.pipelineStageId === currentStageId,
+          )?.status,
+          isDirty: dirtyArtworkPageIds.has(page.id),
+          panelMismatch:
+            expected !== undefined && actual !== expected ? { actual, expected } : undefined,
+          hasVisionDeviation: visionDeviationPageIds.has(page.id),
+          thumb: {
+            panels: panelsByPageId[page.id] ?? [],
+            pageWidth: page.widthPx,
+            pageHeight: page.heightPx,
+            imageUrl: fullPageSketchesByPageId[page.id]?.imageUrl,
+          },
+        };
+      }),
+    [
+      pages,
+      gridTasks,
+      currentStageId,
+      expectedPanelCounts,
+      panelCountsByPageId,
+      dirtyArtworkPageIds,
+      visionDeviationPageIds,
+      panelsByPageId,
+      fullPageSketchesByPageId,
+    ],
+  );
   const currentTemplate = useMemo(
     () =>
       frameTemplates.find((t) => t.id === currentTemplateId) ||
@@ -2565,7 +2559,8 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   const panelOverlayDisplay = resolvePanelOverlayDisplay({
     panelCount: currentPagePanels.length,
     uploadMode: artworkUploadMode,
-    hasFullPageArtwork: Boolean(currentSketch),
+    // Ảnh cả trang vừa tách xong thì canvas hiện các khung thay cho ảnh gốc.
+    hasFullPageArtwork: Boolean(currentSketch) && !showSplitResult,
     isPageReadOnly,
     isLetterStage,
     isLettererRole,
@@ -3237,6 +3232,8 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       return;
     }
     const targetPage = selectedPage;
+    // Trang đã có tranh lưu mà chưa nạp ảnh cả trang: thanh công cụ đã hỏi trước khi mở hộp chọn file.
+    const replaceConfirmed = hasPendingCurrentPageArtwork || !currentSketch;
     if (hasPendingCurrentPageArtwork) {
       const accepted = await confirm({
         title: t('artist.deskView.resplitTitle'),
@@ -3269,17 +3266,21 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       URL.revokeObjectURL(previous.imageUrl);
     }
 
+    const imageUrl = URL.createObjectURL(file);
     setFullPageSketchesByPageId((prev) => ({
       ...prev,
-      [targetPage.id]: {
-        imageUrl: URL.createObjectURL(file),
-        fileName: file.name,
-        isVisible: true,
-      },
+      [targetPage.id]: { imageUrl, fileName: file.name, isVisible: true },
     }));
     setPageManuallyEdited(targetPage.id, false);
+    setPendingAutoSplit({ pageId: targetPage.id, imageUrl, replaceConfirmed });
+  };
 
-    toast.success(t('artist.deskView.sketchUploadedTitle'), '');
+  const markSketchSplit = (pageId: string, imageUrl: string) => {
+    setFullPageSketchesByPageId((prev) =>
+      prev[pageId]?.imageUrl === imageUrl
+        ? { ...prev, [pageId]: { ...prev[pageId], isSplit: true } }
+        : prev,
+    );
   };
 
   // Bật/tắt hiển thị ảnh phác thảo phía dưới
@@ -3333,6 +3334,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       return;
     }
     setIsDetectingPanels(true);
+    setSplitErrorImageUrl(null);
     try {
       const img = new Image();
       img.crossOrigin = 'anonymous';
@@ -3438,9 +3440,11 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
           [targetPage.id]: { ...retained, ...nextArtworks },
         };
       });
+      markSketchSplit(targetPage.id, sketch.imageUrl);
       toast.success(t(successToastKey), '');
     } catch (err) {
       console.error('Lỗi cắt ảnh theo bố cục hiện tại:', err);
+      setSplitErrorImageUrl(sketch.imageUrl);
       toast.error(
         t('artist.deskView.panelsSplitErrorTitle'),
         t('artist.deskView.panelsSplitErrorDesc'),
@@ -3566,6 +3570,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       ),
     );
 
+    markSketchSplit(targetPage.id, sketchImageUrl);
     toast.success(t(successToastKey), '');
     if (hasPanelCountChanged(currentPagePanels.length, detectedPanels.length)) {
       toast.warning(
@@ -3585,7 +3590,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   };
 
   // Tự động tách panel 2 tầng (Tầng 1 trình duyệt XY-cut -> Tầng 2 Backend OpenCV khi <= 1 khung)
-  const handleAutoDetectPanels = async () => {
+  const handleAutoDetectPanels = async (replaceConfirmed = false) => {
     if (!selectedPage || !currentSketch) return;
     if (isPageReadOnly && !isResubmitArtworkOnly) {
       toast.error(t('artist.deskView.noOpenSlotOnPage'));
@@ -3600,11 +3605,11 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
 
     // Bản deploy tắt XY-cut trình duyệt (cắt sai): tách thẳng bằng OpenCV ở Backend.
     if (!features.browserPanelSplit) {
-      await handleRecutPanels();
+      await handleRecutPanels(replaceConfirmed);
       return;
     }
 
-    if (hasCurrentPageArtwork) {
+    if (hasCurrentPageArtwork && !replaceConfirmed) {
       const accepted = await confirm({
         title: t('artist.deskView.resplitTitle'),
         description: t('artist.deskView.switchTemplateDesc'),
@@ -3616,6 +3621,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     }
 
     setIsDetectingPanels(true);
+    setSplitErrorImageUrl(null);
     setTemplateError(null);
 
     try {
@@ -3647,6 +3653,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       }
 
       if (!canApplyDetectedPanels(finalPanels)) {
+        setSplitErrorImageUrl(currentSketch.imageUrl);
         toast.error(t('artist.deskView.noPanelsFoundTitle'), '');
         return;
       }
@@ -3661,6 +3668,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       );
     } catch (err) {
       console.error('Lỗi nhận diện panel:', err);
+      setSplitErrorImageUrl(currentSketch.imageUrl);
       toast.error(
         t('artist.deskView.panelsSplitErrorTitle'),
         t('artist.deskView.panelsSplitErrorDesc'),
@@ -3671,7 +3679,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
   };
 
   // Nút "Cắt lại": bảo toàn bố cục khi ở Ink/Color hoặc khi đã chỉnh tay ở Pencil; ngược lại gọi OpenCV Backend.
-  const handleRecutPanels = async () => {
+  const handleRecutPanels = async (replaceConfirmed = false) => {
     if (!selectedPage || !currentSketch) return;
     if (isPageReadOnly && !isResubmitArtworkOnly) {
       toast.error(t('artist.deskView.noOpenSlotOnPage'));
@@ -3706,7 +3714,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     const hasUploadedArtwork = Object.values(currentPageArtworks).some(
       (artwork) => artwork.source !== 'auto-split',
     );
-    if (hasUploadedArtwork) {
+    if (hasUploadedArtwork && !replaceConfirmed) {
       const accepted = await confirm({
         title: t('artist.deskView.resplitTitle'),
         description: t('artist.deskView.switchTemplateDesc'),
@@ -3718,12 +3726,14 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     }
 
     setIsDetectingPanels(true);
+    setSplitErrorImageUrl(null);
     setTemplateError(null);
     try {
       const sketchFile = await fetchSketchFile(currentSketch.imageUrl, currentSketch.fileName);
       const beResult = await panelService.splitArtwork(targetPage.id, sketchFile);
       const converted = splitResultToDetectedPanels(beResult);
       if (!canApplyDetectedPanels(converted.panels)) {
+        setSplitErrorImageUrl(currentSketch.imageUrl);
         toast.warning(
           t('artist.deskView.recutBackendErrorTitle'),
           t('artist.deskView.recutBackendEmptyError'),
@@ -3743,6 +3753,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       );
     } catch (err: any) {
       console.error('Lỗi cắt lại khung qua máy chủ:', err);
+      setSplitErrorImageUrl(currentSketch.imageUrl);
       toast.error(
         t('artist.deskView.recutBackendErrorTitle'),
         err?.message || t('artist.deskView.panelsSplitErrorDesc'),
@@ -3751,6 +3762,22 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       setIsDetectingPanels(false);
     }
   };
+
+  // Nạp xong ảnh cả trang thì tách ngay. Chạy sau khi state đã cập nhật để không dùng lại tranh chờ vừa bỏ.
+  useEffect(() => {
+    if (!pendingAutoSplit) return;
+    setPendingAutoSplit(null);
+    if (
+      selectedPage?.id !== pendingAutoSplit.pageId ||
+      currentSketch?.imageUrl !== pendingAutoSplit.imageUrl
+    ) {
+      return;
+    }
+    // OpenCV ở Backend tách đúng hơn XY-cut của trình duyệt; trang chưa lưu thì chưa gọi được Backend.
+    const split = isGuid(pendingAutoSplit.pageId) ? handleRecutPanels : handleAutoDetectPanels;
+    void split(pendingAutoSplit.replaceConfirmed);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingAutoSplit]);
 
   const balloons = useLetteringBalloons(
     selectedPage,
@@ -3804,6 +3831,133 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
       setIsFullscreen(false);
     }
   };
+  // Trang còn thay đổi chưa lưu thì nút chính trên header là Lưu, lưu xong mới tới Nộp.
+  const canSaveCurrentPage =
+    currentPagePanels.length > 0 &&
+    canUploadCurrentPageArtwork &&
+    !isLetterStage &&
+    (!isCurrentPageLayoutSaved || hasPendingCurrentPageArtwork);
+  // Nộp theo lô gồm nhiều trang, nên trang đang xem bị khoá vẫn giữ nút Nộp khi còn trang khác nộp được.
+  const hasSubmittableCell = useMemo(() => {
+    const me = getStoredCurrentUserId();
+    return gridTasks.some(
+      (cell) =>
+        cell.pipelineStageId === artistStages[currentStageIndex]?.id &&
+        (!me || !cell.assigneeUserId || cell.assigneeUserId === me) &&
+        (cell.status === 'Assigned' ||
+          cell.status === 'InProgress' ||
+          cell.status === 'ReworkRequired'),
+    );
+  }, [gridTasks, artistStages, currentStageIndex]);
+  const hideSubmit =
+    gridTasks.length > 0 && isPageReadOnly && !hasSubmittableCell && !submitDisabledReason;
+  const showSaveState = Boolean(selectedPage) && canUploadCurrentPageArtwork && !isLetterStage;
+  const isCurrentPageUnsaved =
+    canSaveCurrentPage || Boolean(selectedPage && dirtyArtworkPageIds.has(selectedPage.id));
+  // Trang chưa có khung thì việc chính là tải ảnh / tách khung ngay trên trang.
+  const demoteSubmit = showSaveState && currentPagePanels.length === 0;
+  const headerSaveConfig = useMemo<
+    Pick<FocusHeaderConfig, 'primaryAction' | 'hideSubmit' | 'demoteSubmit' | 'saveState'>
+  >(
+    () => ({
+      primaryAction: canSaveCurrentPage
+        ? {
+            label: t(
+              isLayoutLockedForArtwork
+                ? 'artist.layoutToolbar.saveImages'
+                : 'artist.layoutToolbar.saveLayout',
+            ),
+            onClick: () => void handleSaveLayout(),
+            isLoading: isApplyingTemplate,
+            testId: 'canvas-btn-save-layout',
+          }
+        : undefined,
+      hideSubmit,
+      demoteSubmit,
+      saveState: showSaveState ? (isCurrentPageUnsaved ? 'unsaved' : 'saved') : undefined,
+    }),
+    [
+      t,
+      canSaveCurrentPage,
+      handleSaveLayout,
+      isLayoutLockedForArtwork,
+      isApplyingTemplate,
+      hideSubmit,
+      demoteSubmit,
+      isCurrentPageUnsaved,
+      showSaveState,
+    ],
+  );
+
+  // Đồng bộ thông tin Header lên FocusWorkspaceLayout (đường dẫn Series/Chương + công đoạn + nút Nộp / Rút bài)
+  useEffect(() => {
+    if (!focusHeader?.isInsideFocusLayout) return;
+    if (chapterBlockKey) {
+      focusHeader.setHeaderConfig(null);
+      return;
+    }
+    focusHeader.setHeaderConfig({
+      seriesTitle,
+      seriesPath,
+      chapters,
+      currentChapterId,
+      chapterMeta,
+      isChapterMetaOverdue,
+      chapterPath,
+      onSelectChapter: handleSelectChapter,
+      stages: headerStages,
+      currentStageIndex,
+      isStageFlowCompleted,
+      isSubmittingStage,
+      onSubmitStage: handleSubmitStage,
+      isSubmitDisabled: Boolean(submitDisabledReason),
+      submitDisabledReason: submitDisabledReason ?? undefined,
+      ...headerSaveConfig,
+      submitButtonLabel: t('artist.deskView.submitButtonLabel'),
+      showWithdrawButton: true,
+      withdrawInMenu: true,
+      onWithdrawStage: withdrawableCell ? handleWithdrawStage : undefined,
+      isWithdrawDisabled: !withdrawableCell,
+      withdrawDisabledReason: t('artist.deskView.withdrawDisabledTooltip'),
+      isWithdrawingStage,
+      withdrawButtonLabel: t('artist.deskView.withdrawButtonLabel'),
+      onResubmitStage: withdrawableCell ? handleResubmitStage : undefined,
+      isResubmittingStage,
+      resubmitLockedReason,
+      readerUrl:
+        workspaceId && seriesId && currentChapterId
+          ? `/workspaces/${workspaceId}/series/${seriesId}/chapters/${currentChapterId}/reader`
+          : undefined,
+    });
+  }, [
+    t,
+    focusHeader,
+    seriesTitle,
+    seriesPath,
+    chapters,
+    currentChapterId,
+    chapterBlockKey,
+    chapterMeta,
+    isChapterMetaOverdue,
+    chapterPath,
+    handleSelectChapter,
+    headerStages,
+    currentStageIndex,
+    isStageFlowCompleted,
+    isSubmittingStage,
+    submitDisabledReason,
+    headerSaveConfig,
+    handleSubmitStage,
+    withdrawableCell,
+    handleWithdrawStage,
+    isWithdrawingStage,
+    handleResubmitStage,
+    isResubmittingStage,
+    resubmitLockedReason,
+    workspaceId,
+    seriesId,
+  ]);
+
   if (chapterBlockKey) {
     return (
       <EmptyState
@@ -3831,10 +3985,19 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
     );
   }
 
+  // Lý do trả lại đã nằm nguyên văn trong thẻ yêu cầu sửa ở cột phải thì không nhắc lại ở dải trên.
+  const splitFailed = Boolean(currentSketch) && splitErrorImageUrl === currentSketch?.imageUrl;
+
+  const isReworkShownInColumn =
+    isPageTabOpen &&
+    currentPageOpenRequests.some(
+      (request) => request.description.trim() === activeReworkDisplay?.text?.trim(),
+    );
+
   return (
     <div
       ref={containerRef}
-      className='flex-1 basis-0 min-h-0 w-full h-full flex flex-col bg-studio-paper-warm text-studio-ink overflow-hidden select-none relative animate-in fade-in duration-300'
+      className='flex-1 basis-0 min-h-0 w-full h-full flex flex-col bg-studio-hover text-studio-ink overflow-hidden select-none relative animate-in fade-in duration-300'
       data-testid='artist-desk'
     >
       {/* Fallback Header khi màn hình ArtistDeskView được render độc lập bên ngoài FocusWorkspaceLayout */}
@@ -3867,6 +4030,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
             isStageFlowCompleted,
             isSubmittingStage,
             onSubmitStage: handleSubmitStage,
+            ...headerSaveConfig,
             submitButtonLabel: t('artist.deskView.submitButtonLabel'),
             showWithdrawButton: true,
             withdrawInMenu: true,
@@ -3953,7 +4117,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
         </Alert>
       )}
 
-      {activeReworkDisplay && (
+      {activeReworkDisplay && !isReworkShownInColumn && (
         <Alert
           tone='danger'
           announce
@@ -4023,76 +4187,13 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
         )}
 
       <div className='flex-1 min-h-0 w-full flex flex-row overflow-hidden relative'>
-        {/* 1. SIDEBAR CÔNG CỤ HỌA SĨ (Kịch bản tham chiếu + Hồ sơ truyện) */}
-        <ArtistCanvaSidebar
-          isLoadingSeries={isLoadingSeries}
-          seriesLoadError={seriesLoadError}
-          pages={pages.map((p) => ({
-            id: p.id,
-            pageNumber: p.pageNumber,
-            title: t('artist.deskView.pageLabel', { page: p.pageNumber }),
-            stage: activeStageKey,
-            panelsCount: p.elementsCount || 1,
-            format: p.layoutFormat || 'B5',
-            isVisible: true,
-          }))}
+        <ArtistPageList
+          pages={pageListItems}
           selectedPageId={selectedPageId || ''}
-          suggestedPanelCount={
-            selectedPage ? expectedPanelCounts[selectedPage.pageNumber] : undefined
-          }
-          visionDeviationPageIds={visionDeviationPageIds}
           onSelectPage={(id) => {
             setSelectedPageId(id);
             handleSelectPanelById(null);
           }}
-          onMovePage={() => {}}
-          onToggleVisibility={() => {}}
-          hidePagesTab={false}
-          hideScriptTab={isLettererRole}
-          scriptLines={resolvedScriptLines}
-          chapterPanels={allChapterPanels}
-          chapterTitle={activeChapterTitle}
-          isLoadingScript={isLoadingScript}
-          selectedPanelId={selectedPanelId}
-          selectedPanelNumber={selectedPanelNumber}
-          onSelectPanelId={handleSelectPanelById}
-          bibleEntities={bibleEntities}
-          seriesTitle={seriesTitle}
-          isLoadingBible={isLoadingBible}
-          templates={frameTemplates}
-          activeTemplateId={currentTemplateId}
-          onSelectTemplate={handleSelectTemplate}
-          onClearTemplate={handleClearTemplate}
-          hasPagePanels={currentPagePanels.length > 0}
-          isLoadingTemplates={isLoadingTemplates}
-          isApplyingTemplate={isApplyingTemplate}
-          templateError={templateError}
-          layoutLocked={isInkOrColorStage || isLetterStage}
-          activeTab={activeSidebarTab}
-          onTabChange={setActiveSidebarTab}
-          showLetteringTab={false}
-          isDrawerOpen={isSidebarDrawerOpen}
-          onToggleDrawer={(open) => setIsSidebarDrawerOpen(open)}
-          changeRequests={myChangeRequests}
-          isLoadingChangeRequests={isLoadingChangeRequests}
-          onResolveChangeRequest={handleResolveChangeRequest}
-          isResolvingChangeRequest={isResolvingChangeRequest}
-          onNavigateToChangeRequestTarget={handleNavigateToChangeRequestTarget}
-          aiPatchChangeRequestIds={aiPatchableChangeRequestIds}
-          onStartAiPatchChangeRequest={handleStartAiPatchChangeRequest}
-          markNumberById={markNumberById}
-          pageHistory={pageHistory}
-          isLoadingPageHistory={isLoadingPageHistory}
-          onLoadMoreHistory={loadMorePageHistory}
-          isLoadingMoreHistory={isLoadingMorePageHistory}
-          onRestoreVersion={handleRestoreVersion}
-          isRestoringVersion={isRestoringVersion}
-          onRefreshHistory={() => {
-            if (selectedPageId) {
-              loadPageHistory(selectedPageId);
-            }
-          }}
-          theme='paper'
         />
 
         <div className='flex-1 min-h-0 min-w-0 h-full flex flex-col overflow-hidden relative'>
@@ -4116,13 +4217,29 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
               onUploadModeChange={handleArtworkUploadModeChange}
               onCanvasClick={() => handleSelectPanelById(null)}
               onUploadSketch={handleUploadFullPageSketch}
-              onSplitPanels={handleAutoDetectPanels}
-              onRecutPanels={handleRecutPanels}
+              onSplitPanels={() => void handleAutoDetectPanels()}
+              onRecutPanels={() => void handleRecutPanels()}
+              showSplitResult={showSplitResult}
               onOpenTemplates={() => {
                 setActiveSidebarTab('templates');
                 setIsSidebarDrawerOpen(true);
               }}
-              onSaveLayout={handleSaveLayout}
+              panelCount={currentPagePanels.length}
+              splitFailed={splitFailed}
+              controls={
+                <ArtistCanvasControls
+                  activePageNumber={selectedPage?.pageNumber ?? 1}
+                  totalPages={pages.length}
+                  zoomScale={zoomScale}
+                  onZoomChange={setZoomScale}
+                  isFullscreen={isFullscreen}
+                  onToggleFullscreen={handleToggleFullscreen}
+                  dialogueVisible={showDialogue}
+                  onToggleDialogue={
+                    selectedPage && balloons.pageElements.length > 0 ? toggleDialogue : undefined
+                  }
+                />
+              }
               onOpenAiPageDrawer={
                 canShowAiPageButton
                   ? () => {
@@ -4195,30 +4312,59 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                 </div>
               )}
             </ArtistCanvasViewport>
-            {currentPagePanels.length > 0 && (
-              <div
-                className={isSidebarDrawerOpen ? 'hidden' : 'contents'}
-                data-testid='artist-inspector-slot'
+          </div>
+        </div>
+
+        <ArtistCanvaSidebar
+          isLoadingSeries={isLoadingSeries}
+          seriesLoadError={seriesLoadError}
+          activePageNumber={selectedPage?.pageNumber}
+          pageSlot={
+            selectedPage && (
+              <SplitPanelStrip
+                lead={
+                  <ArtistPageRequests
+                    requests={currentPageOpenRequests}
+                    onLocate={handleNavigateToChangeRequestTarget}
+                    onOpenAll={() => {
+                      setActiveSidebarTab('changes');
+                      setIsSidebarDrawerOpen(true);
+                    }}
+                    markNumberById={markNumberById}
+                    onResolve={handleResolveChangeRequest}
+                    isResolving={isResolvingChangeRequest}
+                  />
+                }
+                footer={
+                  isLettererRole ? undefined : (
+                    <ArtistPageBrief
+                      pageId={selectedPage.id}
+                      pageNumber={selectedPage.pageNumber}
+                      scriptLines={resolvedScriptLines ?? []}
+                      panels={allChapterPanels}
+                      bibleEntities={bibleEntities ?? []}
+                      isScriptLocked={Boolean(activeChapter?.isScriptFrozen)}
+                      isLoading={isLoadingScript}
+                      selectedPanelId={selectedPanelId}
+                      onSelectPanel={handleSelectPanelById}
+                      onOpenBible={() => {
+                        setActiveSidebarTab('bible');
+                        setIsSidebarDrawerOpen(true);
+                      }}
+                    />
+                  )
+                }
+                panels={currentPagePanels}
+                artworks={currentPageArtworks}
+                canEdit={canUploadCurrentPageArtwork}
+                expectedCount={expectedPanelCounts[selectedPage.pageNumber]}
+                selectedPanelId={selectedPanelId}
+                flaggedPanelIds={flaggedPanelIdSet}
+                onSelectPanel={handleSelectPanelById}
+                onPreviewArtwork={setPreviewArtwork}
+                onRemoveArtwork={handleRemovePanelArtwork}
               >
-                <SplitPanelStrip
-                  panels={currentPagePanels}
-                  artworks={currentPageArtworks}
-                  canEdit={canUploadCurrentPageArtwork}
-                  canSave={!isCurrentPageLayoutSaved || hasPendingCurrentPageArtwork}
-                  isSaving={isApplyingTemplate}
-                  saveLabel={t(
-                    isLayoutLockedForArtwork
-                      ? 'artist.layoutToolbar.saveImages'
-                      : 'artist.layoutToolbar.saveLayout',
-                  )}
-                  selectedPanelId={selectedPanelId}
-                  flaggedPanelIds={flaggedPanelIdSet}
-                  onSelectPanel={handleSelectPanelById}
-                  onPreviewArtwork={setPreviewArtwork}
-                  onRemoveArtwork={handleRemovePanelArtwork}
-                  onSave={handleSaveLayout}
-                >
-                  {versionStripSlot === 'inspector' && currentChapterId && selectedPage && (
+                {versionStripSlot !== 'none' && currentChapterId && selectedPage && (
                     <ArtworkVersionStrip
                       chapterId={currentChapterId}
                       versions={currentPageStageArtworks}
@@ -4237,67 +4383,69 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
                       }
                     />
                   )}
-                  {!isLetterStage &&
-                    activeSidebarTab !== 'lettering' &&
-                    currentPageVisualDeviations.length > 0 && (
-                      <ArtistVisualConsistencyPanel
-                        deviations={currentPageVisualDeviations}
-                        panels={currentPagePanels}
-                        onPreviewArtwork={setPreviewArtwork}
-                      />
-                    )}
-                </SplitPanelStrip>
-              </div>
-            )}
-          </div>
-
-          {/* Chỉ hiện một ArtworkVersionStrip: khi không ở inspector (trang không có khung hoặc ngăn công cụ che cột phải). */}
-          {versionStripSlot === 'bottom' && currentChapterId && selectedPage && (
-            <div className='shrink-0 border-t border-studio-line-soft bg-studio-paper-pure px-3 py-2'>
-              <ArtworkVersionStrip
-                chapterId={currentChapterId}
-                versions={currentPageStageArtworks}
-                selectedPanelId={selectedPanelId}
-                panels={currentPagePanels}
-                canRestore={canUploadCurrentPageArtwork}
-                isApprovedCell={isCurrentStageCellApproved}
-                onRestored={async () => {
-                  await loadPageArtworks(currentChapterId, [selectedPage], currentStageId, {
-                    [selectedPage.id]: currentPagePanels,
-                  });
-                }}
-                onPreviewArtwork={setPreviewArtwork}
-                onToast={(kind, title, desc) =>
-                  kind === 'success' ? toast.success(title, desc) : toast.error(title, desc)
-                }
-              />
-            </div>
-          )}
-
-          <ArtistBottomPageStrip
-            pages={pages}
-            selectedPageId={selectedPageId}
-            onSelectPage={handleSelectPage}
-            // Danh sách trang bên trái đang mở thì không lặp lại dải trang ở dưới.
-            isFilmstripOpen={
-              isFilmstripOpen && !(activeSidebarTab === 'pages' && isSidebarDrawerOpen)
+                {!isLetterStage &&
+                  activeSidebarTab !== 'lettering' &&
+                  currentPageVisualDeviations.length > 0 && (
+                    <ArtistVisualConsistencyPanel
+                      deviations={currentPageVisualDeviations}
+                      panels={currentPagePanels}
+                      onPreviewArtwork={setPreviewArtwork}
+                    />
+                  )}
+              </SplitPanelStrip>
+            )
+          }
+          selectedPageId={selectedPageId || ''}
+          suggestedPanelCount={
+            selectedPage ? expectedPanelCounts[selectedPage.pageNumber] : undefined
+          }
+          hideScriptTab={isLettererRole}
+          // Đã mở một chương thật thì không bao giờ rơi về dữ liệu mẫu của ngăn công cụ.
+          scriptLines={resolvedScriptLines ?? (currentChapterId ? [] : undefined)}
+          chapterPanels={allChapterPanels}
+          chapterTitle={activeChapterTitle}
+          isLoadingScript={isLoadingScript}
+          selectedPanelId={selectedPanelId}
+          selectedPanelNumber={selectedPanelNumber}
+          onSelectPanelId={handleSelectPanelById}
+          bibleEntities={bibleEntities ?? (currentChapterId ? [] : undefined)}
+          seriesTitle={seriesTitle}
+          isLoadingBible={isLoadingBible}
+          templates={frameTemplates}
+          activeTemplateId={currentTemplateId}
+          onSelectTemplate={handleSelectTemplate}
+          onClearTemplate={handleClearTemplate}
+          hasPagePanels={currentPagePanels.length > 0}
+          isLoadingTemplates={isLoadingTemplates}
+          isApplyingTemplate={isApplyingTemplate}
+          templateError={templateError}
+          layoutLocked={isInkOrColorStage || isLetterStage}
+          activeTab={activeSidebarTab}
+          onTabChange={setActiveSidebarTab}
+          showLetteringTab={false}
+          isDrawerOpen={isSidebarDrawerOpen}
+          onToggleDrawer={(open) => setIsSidebarDrawerOpen(open)}
+          changeRequests={myChangeRequests}
+          isLoadingChangeRequests={isLoadingChangeRequests}
+          onResolveChangeRequest={handleResolveChangeRequest}
+          isResolvingChangeRequest={isResolvingChangeRequest}
+          onNavigateToChangeRequestTarget={handleNavigateToChangeRequestTarget}
+          aiPatchChangeRequestIds={aiPatchableChangeRequestIds}
+          onStartAiPatchChangeRequest={handleStartAiPatchChangeRequest}
+          markNumberById={markNumberById}
+          pageHistory={pageHistory}
+          isLoadingPageHistory={isLoadingPageHistory}
+          onLoadMoreHistory={loadMorePageHistory}
+          isLoadingMoreHistory={isLoadingMorePageHistory}
+          onRestoreVersion={handleRestoreVersion}
+          isRestoringVersion={isRestoringVersion}
+          onRefreshHistory={() => {
+            if (selectedPageId) {
+              loadPageHistory(selectedPageId);
             }
-            onToggleFilmstrip={() => setIsFilmstripOpen((v) => !v)}
-            zoomScale={zoomScale}
-            onZoomChange={setZoomScale}
-            isFullscreen={isFullscreen}
-            onToggleFullscreen={handleToggleFullscreen}
-            dialogueVisible={showDialogue}
-            onToggleDialogue={
-              selectedPage && balloons.pageElements.length > 0 ? toggleDialogue : undefined
-            }
-            canEdit={!isPageReadOnly && !isLetterStage}
-            dirtyPageIds={dirtyArtworkPageIds}
-            visionDeviationPageIds={visionDeviationPageIds}
-            expectedPanelCounts={expectedPanelCounts}
-            panelCountsByPageId={panelCountsByPageId}
-          />
-        </div>
+          }}
+          theme='paper'
+        />
       </div>
 
       <Drawer
@@ -4340,7 +4488,7 @@ export const ArtistDeskView: React.FC<ArtistDeskViewProps> = ({
               return (
                 <label
                   key={task.id}
-                  className='flex items-center justify-between gap-3 px-3 py-2.5 text-xs hover:bg-studio-paper-warm cursor-pointer select-none'
+                  className='flex items-center justify-between gap-3 px-3 py-2.5 text-xs hover:bg-studio-hover cursor-pointer select-none'
                 >
                   <div className='flex items-center gap-2.5 min-w-0'>
                     <input

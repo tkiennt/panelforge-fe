@@ -182,12 +182,12 @@ const TranslationTable: React.FC<{
                 // Trạng thái là chữ có chấm màu, không dùng badge: một dòng có nhiều ngôn ngữ.
                 const dot =
                   row.rework > 0
-                    ? 'bg-rose-500'
+                    ? 'bg-studio-danger'
                     : row.status === 'Published'
-                      ? 'bg-emerald-500'
+                      ? 'bg-studio-success'
                       : row.status === 'InReview'
-                        ? 'bg-amber-500'
-                        : 'bg-stone-400';
+                        ? 'bg-studio-warning'
+                        : 'bg-studio-ink-faint';
                 return (
                   <td key={code} className='whitespace-nowrap p-2 text-studio-ink'>
                     <span className='inline-flex items-center gap-1.5'>
@@ -206,7 +206,7 @@ const TranslationTable: React.FC<{
                       </span>
                     )}
                     {row.rework > 0 && (
-                      <span className='text-rose-700'>
+                      <span className='text-studio-danger'>
                         {' · '}
                         {k('insights.translation.rework', { count: row.rework })}
                       </span>

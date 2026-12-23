@@ -201,8 +201,8 @@
     },
     "manuscript": {
       "unknownSpeaker": "No character linked",
-      "noteCount": "{count} notes",
-      "commentLine": "Note",
+      "noteCount": "{count} comments",
+      "commentLine": "Comment",
       "commentLineTitle": "Comment on this line",
       "emptyTitle": "No script yet",
       "emptyBody": "The submitted version has no lines.",
@@ -221,7 +221,12 @@
       "legendArtworkLocked": "Artwork locked",
       "legendNoArtwork": "No artwork yet",
       "legendUndefined": "Not defined",
-      "defaultWriter": "Writer"
+      "defaultWriter": "Writer",
+      "selected": "Selected",
+      "prevPage": "Previous page",
+      "nextPage": "Next page",
+      "pageNav": "Choose page",
+      "pageShort": "P{page}"
     },
     "location": {
       "general": "General note",
@@ -787,7 +792,8 @@
     "panelOpenCrs": "{count} change requests",
     "panelMatched": "Matched",
     "panelDirectionFallback": "Panel content from the script...",
-    "staleVisualBadge": "Stale image"
+    "staleVisualBadge": "Stale image",
+    "pagesTab": "Pages ({count})"
   },
   "readerView": {
     "chapterLabel": "Chapter {number}",
@@ -924,7 +930,13 @@
     "toolbar": {
       "addCommentMode": "Add comment (C)",
       "pinModeActive": "Pinning comment (C)",
-      "commentsBtn": "Comments ({count})"
+      "commentsBtn": "Comments ({count})",
+      "selectChapter": "Choose chapter",
+      "chapterOption": "Chapter {number} · {title} ({status})",
+      "approvedPages": "{done}/{total} pages approved",
+      "layoutLabel": "Reading layout",
+      "layoutScroll": "Vertical",
+      "layoutDouble": "Two pages"
     },
     "chapterNav": {
       "label": "Chapter navigation",
@@ -1022,7 +1034,11 @@
       "actionFailedTitle": "Action failed",
       "actionFailed": "Couldn't complete the action. Try again."
     },
-    "panelAlt": "Chapter {chapter} - Page {page} - Panel {panel}"
+    "panelAlt": "Chapter {chapter} - Page {page} - Panel {panel}",
+    "credits": {
+      "art": "Art: {names}",
+      "lettering": "Lettering: {names}"
+    }
   },
   "reopenForm": {
     "regionsLabel": "Mark areas to fix (optional)",

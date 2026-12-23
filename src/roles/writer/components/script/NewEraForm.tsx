@@ -51,7 +51,7 @@ export const NewEraForm: React.FC<NewEraFormProps> = ({ onSubmit, onCancel }) =>
     <form
       data-testid='new-era-form'
       onSubmit={submit}
-      className='space-y-2 rounded-lg border border-studio-line-soft bg-studio-paper-warm p-2.5'
+      className='space-y-2 rounded-lg border border-studio-line-soft bg-studio-hover p-2.5'
     >
       <Field label={t('production.cast.newEraName', 'Tên thời kỳ')} required error={nameError}>
         <Input autoFocus value={stageName} onChange={(event) => setStageName(event.target.value)} />

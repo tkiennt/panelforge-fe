@@ -53,11 +53,13 @@ export const EmailVerificationCard: React.FC<{ user: AdminUserDetailDto }> = ({ 
     <>
       <Card radius='2xl'
         title={t('admin.details.user.emailUnverifiedTitle')}
-        className='border-amber-200 bg-amber-50/60'
+        className='border-studio-warning-line bg-studio-warning-soft'
         actions={
           !user.isPendingInvitation && (
             <>
-              <Button radius='xl' density='comfortable'
+              <Button
+                radius='xl'
+                density='comfortable'
                 size='sm'
                 onClick={() => resend.mutate()}
                 loading={resend.isPending}
@@ -66,7 +68,9 @@ export const EmailVerificationCard: React.FC<{ user: AdminUserDetailDto }> = ({ 
               >
                 {t('admin.details.user.resendVerification')}
               </Button>
-              <Button radius='xl' density='comfortable'
+              <Button
+                radius='xl'
+                density='comfortable'
                 size='sm'
                 variant='primary'
                 onClick={() => setConfirmOpen(true)}

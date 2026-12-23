@@ -10,7 +10,7 @@ export const SeriesAvatarFallback: React.FC<{ title: string; className?: string 
 
   return (
     <div
-      className={`relative w-full h-full rounded-[13px] bg-gradient-to-br from-[#FFF5EC] via-[#FFEADB] to-[#FDE1CD] border border-orange-200/80 overflow-hidden select-none flex flex-col justify-between p-2.5 shadow-inner ${className}`}
+      className={`relative w-full h-full rounded-[13px] bg-gradient-to-br from-[#FFF5EC] via-[#FFEADB] to-[#FDE1CD] border border-studio-accent-border overflow-hidden select-none flex flex-col justify-between p-2.5 shadow-inner ${className}`}
       data-testid='series-avatar-fallback'
       aria-hidden='true'
     >
@@ -44,7 +44,7 @@ export const SeriesAvatarFallback: React.FC<{ title: string; className?: string 
 
       {/* Bottom Manga Edition Stamp */}
       <div className='relative z-10 text-center pl-1'>
-        <span className='text-xs font-mono font-semibold tracking-widest text-[#9A3412]/80 uppercase block border-t border-orange-200/60 pt-0.5'>
+        <span className='text-xs font-mono font-semibold tracking-widest text-[#9A3412]/80 uppercase block border-t border-studio-accent-border pt-0.5'>
           STUDIO EDITION
         </span>
       </div>

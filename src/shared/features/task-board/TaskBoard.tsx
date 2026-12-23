@@ -4,7 +4,7 @@ import { Columns3, Inbox, List, SearchX } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 import { workStageLabel } from '@/shared/lib/workDisplay';
-import { Alert, Button, EmptyState, PageHeader } from '@/shared/ui';
+import { Alert, Button, EmptyState, PageHeader, Select } from '@/shared/ui';
 import { AssignBar } from './AssignBar';
 import { formatPageRanges } from '@/shared/lib/taskGridSelection';
 import { TaskAssignForm } from './TaskAssignForm';
@@ -67,6 +67,8 @@ export interface TaskBoardProps {
   columnActions?: Partial<Record<BoardColumnId, React.ReactNode>>;
   /** Nút thêm ở đầu bảng, trước chọn nhóm và kiểu xem. */
   headerActions?: React.ReactNode;
+  /** Hiện nhãn nhóm "Điều phối Studio" trên tiêu đề (bảng studio của Producer). */
+  eyebrow?: boolean;
 }
 
 /**
@@ -88,8 +90,8 @@ const BoardHeader: React.FC<React.ComponentProps<typeof PageHeader> & { embedded
 }) =>
   embedded ? (
     <div className='flex flex-wrap items-center gap-x-3 gap-y-2'>
-      <h3 className='text-sm font-bold text-studio-ink dark:text-stone-100'>{props.title}</h3>
-      <div className='text-xs text-studio-ink-subtle dark:text-stone-400'>{props.description}</div>
+      <h3 className='text-sm font-bold text-studio-ink'>{props.title}</h3>
+      <div className='text-xs text-studio-ink-subtle'>{props.description}</div>
       <div className='ml-auto'>{props.actions}</div>
     </div>
   ) : (
@@ -106,6 +108,7 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
   currentUserId,
   columnActions,
   headerActions,
+  eyebrow = false,
 }) => {
   const { workspaceId = '', seriesId } = useParams<{ workspaceId: string; seriesId: string }>();
   const navigate = useNavigate();
@@ -360,14 +363,12 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
                   className={cn('size-2 shrink-0 rounded-full', task.seriesColorClass)}
                   aria-hidden='true'
                 />
-                <span className='font-medium text-studio-ink-muted dark:text-stone-400'>
-                  {task.seriesTitle}
-                </span>
+                <span className='font-medium text-studio-ink-muted'>{task.seriesTitle}</span>
               </>
             )}
             <span>{t('taskBoard.cell.chapter', { chapter: task.chapterNumber })}</span>
             {task.chapterTitle && (
-              <span className='truncate font-medium text-studio-ink-muted dark:text-stone-400'>
+              <span className='truncate font-medium text-studio-ink-muted'>
                 · {task.chapterTitle}
               </span>
             )}
@@ -475,9 +476,8 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
     >
       <BoardHeader
         embedded={embedded}
-        icon={<Columns3 className='size-5' />}
-        eyebrow={lockedSeries?.title || undefined}
-        title={t('taskBoard.title')}
+        eyebrow={lockedSeries?.title || (eyebrow ? t('chapterBoard.eyebrow') : undefined)}
+        title={eyebrow ? t('chapterBoard.title') : t('taskBoard.title')}
         description={
           embedded
             ? t('taskBoard.chapterNote')
@@ -489,26 +489,28 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
           <div className='flex flex-wrap items-center gap-2'>
             {headerActions}
             {view === 'board' && (
-              <label className='inline-flex items-center gap-1.5 text-xs text-studio-ink-muted dark:text-stone-400'>
+              <label className='inline-flex items-center gap-1.5 text-xs text-studio-ink-muted'>
                 {t('taskBoard.group.label')}
-                <select
+                <Select
                   data-testid='task-board-group'
                   value={group}
                   onChange={(event) => updateParams({ group: event.target.value })}
-                  className='h-8 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 text-xs text-studio-ink focus-visible:outline-2 focus-visible:outline-orange-500 dark:border-stone-700 dark:bg-studio-paper-pure dark:text-stone-200'
+                  className='h-8 w-32 py-0 text-xs'
                 >
                   {boardGroupsFor(scope, creatorMode).map((g: BoardGroup) => (
                     <option key={g} value={g}>
                       {t(`taskBoard.group.${g}`)}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
             )}
             <SegTabs
               aria-label={t('taskBoard.view.aria')}
               value={view}
-              onChange={(id) => updateParams({ view: id === 'list' ? 'list' : null })}
+              onChange={(id) =>
+                updateParams({ view: id === 'list' ? 'list' : eyebrow ? 'board' : null })
+              }
               items={[
                 {
                   id: 'board',

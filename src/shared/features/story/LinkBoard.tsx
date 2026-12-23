@@ -1,6 +1,7 @@
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
+import { ChevronRight, Lock } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import {
   beatLetter,
@@ -8,7 +9,7 @@ import {
   type BeatKind,
   type StoryLinkGraph,
 } from '@/services/story.service';
-import { Alert, Badge, Button, Card, LinkConnectors, LinkNode, SectionHeader } from '@/shared/ui';
+import { Alert, Button, Card, CountChip, LinkConnectors, LinkNode, Pressable } from '@/shared/ui';
 
 const categoryKey: Record<string, string> = {
   Character: 'bible.categories.character',
@@ -24,6 +25,7 @@ interface Link {
   id: string;
   text: string;
   label?: string;
+  dashed?: boolean;
 }
 
 /** Every relation of the graph, keyed by node id (`arc:`, `ch:`, `th:`, `be:`), both ways. */
@@ -70,6 +72,25 @@ function buildLinks(graph: StoryLinkGraph, t: T) {
       );
     }
   }
+  // Chương trả dự kiến chưa có dấu mốc nào của tuyến thì nối bằng nét đứt.
+  for (const thread of graph.threads) {
+    const planned = graph.chapters.find((c) => c.chapterNumber === thread.plannedPayoffChapter);
+    if (thread.status !== 'Open' || !planned) continue;
+    if (thread.beats.some((beat) => beat.chapterId === planned.id)) continue;
+    add(
+      `th:${thread.id}`,
+      {
+        id: `ch:${planned.id}`,
+        dashed: true,
+        text: t('features.story.links.plannedOf', { title: thread.title }),
+      },
+      {
+        id: `ch:${planned.id}`,
+        dashed: true,
+        text: t('features.story.links.plannedIn', { chapter: chapterName(planned.id) }),
+      },
+    );
+  }
   const entry = new Map(graph.bibleEntries.map((e) => [e.id, e]));
   for (const thread of graph.threads)
     for (const id of thread.bibleEntryIds)
@@ -114,6 +135,7 @@ export function LinkBoard({ seriesId }: { seriesId: string }) {
             from: selected,
             to: link.id,
             label: link.label,
+            dashed: link.dashed,
           }))
         : [],
     [selected, links],
@@ -145,14 +167,39 @@ export function LinkBoard({ seriesId }: { seriesId: string }) {
   ]);
   const list = (items: Link[]) =>
     items.length ? (
-      <ul className='space-y-1 text-sm text-studio-ink-muted'>
+      <ul className='space-y-1.5'>
         {items.map((link) => (
-          <li key={link.id + link.text}>{link.text}</li>
+          <li key={link.id + link.text}>
+            <Pressable
+              onClick={() => setSelected(link.id)}
+              className='flex w-full items-center justify-between gap-2 rounded-lg bg-studio-zone px-3 py-2 text-left text-sm text-studio-ink hover:bg-studio-hover'
+            >
+              {link.text}
+              <ChevronRight className='size-4 shrink-0 text-studio-ink-muted' aria-hidden='true' />
+            </Pressable>
+          </li>
         ))}
       </ul>
     ) : (
-      <p className='text-sm text-studio-ink-subtle'>{t('features.story.links.none')}</p>
+      <p className='text-sm text-studio-ink-muted'>{t('features.story.links.none')}</p>
     );
+  /** Mũi tên lên, xuống đi trong cột; trái, phải sang cột bên ở cùng hàng. */
+  const moveFocus = (event: KeyboardEvent<HTMLDivElement>) => {
+    const step = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[
+      event.key
+    ];
+    if (!step || !boardRef.current) return;
+    const columns = [...boardRef.current.querySelectorAll('section')].map((section) => [
+      ...section.querySelectorAll<HTMLElement>('[data-link-node]'),
+    ]);
+    const col = columns.findIndex((nodes) => nodes.includes(event.target as HTMLElement));
+    if (col < 0) return;
+    const row = columns[col].indexOf(event.target as HTMLElement);
+    const nodes = columns[col + step[0]];
+    if (!nodes?.length) return;
+    event.preventDefault();
+    nodes[Math.max(0, Math.min(nodes.length - 1, row + step[1]))].focus();
+  };
   const node = (id: string, content: ReactNode) => (
     <li key={id}>
       <LinkNode
@@ -161,7 +208,6 @@ export function LinkBoard({ seriesId }: { seriesId: string }) {
         related={related.has(id)}
         dimmed={Boolean(selected) && selected !== id && !related.has(id)}
         onSelect={(next) => setSelected(next === selected ? null : next)}
-        links={list(links.get(id) ?? [])}
       >
         {content}
       </LinkNode>
@@ -177,77 +223,104 @@ export function LinkBoard({ seriesId }: { seriesId: string }) {
     <span className='block text-xs text-studio-ink-muted'>{text}</span>
   );
   return (
-    <div className='min-w-0 space-y-4'>
-      <p className='text-sm text-studio-ink-muted'>{t('features.story.links.hint')}</p>
-      <div ref={boardRef} className='relative grid min-w-0 gap-6 md:grid-cols-3 md:gap-10 md:pl-5'>
-        <LinkConnectors containerRef={boardRef} edges={edges} />
-        {column(t('features.story.links.arcsAndChapters'), [
-          ...[...arcs]
-            .sort((a, b) => a.order - b.order)
-            .map((arc) =>
+    <div className='grid min-w-0 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_320px]'>
+      <Card padding='md' className='min-w-0 space-y-6'>
+        <div
+          ref={boardRef}
+          onKeyDown={moveFocus}
+          className='relative grid min-w-0 gap-6 md:grid-cols-3 md:gap-10 md:pl-5'
+        >
+          <LinkConnectors containerRef={boardRef} edges={edges} />
+          {column(t('features.story.links.arcsAndChapters'), [
+            ...[...arcs]
+              .sort((a, b) => a.order - b.order)
+              .map((arc) =>
+                node(
+                  `arc:${arc.id}`,
+                  <>
+                    <strong className='block'>{arc.title}</strong>
+                    {meta(t('features.story.links.arc'))}
+                  </>,
+                ),
+              ),
+            ...[...chapters]
+              .sort((a, b) => a.chapterNumber - b.chapterNumber)
+              .map((chapter) =>
+                node(
+                  `ch:${chapter.id}`,
+                  <>
+                    <strong className='block'>
+                      {t('features.story.chapter', { number: chapter.chapterNumber })}
+                    </strong>
+                    {chapter.title && meta(chapter.title)}
+                  </>,
+                ),
+              ),
+          ])}
+          {column(
+            t('features.story.links.threads'),
+            threads.map((thread) =>
               node(
-                `arc:${arc.id}`,
+                `th:${thread.id}`,
                 <>
-                  <strong className='block'>{arc.title}</strong>
-                  {meta(t('features.story.links.arc'))}
+                  <strong className='block'>{thread.title}</strong>
+                  {meta(
+                    `${t(`features.story.threadKind.${thread.kind}`)} · ${t(`features.story.threadStatus.${thread.status}`)}`,
+                  )}
+                  {thread.beats.length > 0 && (
+                    <span className='block font-mono text-xs text-studio-accent-text'>
+                      {[...new Set(thread.beats.map((beat) => beatLetter[beat.beatKind]))].join(
+                        ' · ',
+                      )}
+                    </span>
+                  )}
                 </>,
               ),
             ),
-          ...[...chapters]
-            .sort((a, b) => a.chapterNumber - b.chapterNumber)
-            .map((chapter) =>
+          )}
+          {column(
+            t('features.story.links.entries'),
+            bibleEntries.map((entry) =>
               node(
-                `ch:${chapter.id}`,
+                `be:${entry.id}`,
                 <>
-                  <strong className='block'>
-                    {t('features.story.chapter', { number: chapter.chapterNumber })}
-                  </strong>
-                  {chapter.title && meta(chapter.title)}
+                  <span className='flex items-center justify-between gap-2'>
+                    <strong>{entry.name}</strong>
+                    {entry.canonStatus === 'CanonLocked' && (
+                      <Lock
+                        className='size-3.5 shrink-0 text-studio-success'
+                        role='img'
+                        aria-label={t('production.scriptTab.canonReady')}
+                      />
+                    )}
+                  </span>
+                  {meta(
+                    categoryKey[entry.category] ? t(categoryKey[entry.category]) : entry.category,
+                  )}
                 </>,
               ),
             ),
-        ])}
-        {column(
-          t('features.story.links.threads'),
-          threads.map((thread) =>
-            node(
-              `th:${thread.id}`,
-              <>
-                <strong className='block'>{thread.title}</strong>
-                {meta(
-                  `${t(`features.story.threadKind.${thread.kind}`)} · ${t(`features.story.threadStatus.${thread.status}`)}`,
-                )}
-              </>,
-            ),
-          ),
+          )}
+        </div>
+        <div className='flex flex-wrap justify-between gap-2 border-t border-studio-line pt-3 text-xs text-studio-ink-muted'>
+          <p>{t('features.story.links.keyboard')}</p>
+          <p>{t('features.story.links.lines')}</p>
+        </div>
+      </Card>
+      <Card padding='md' className='min-w-0 space-y-3 lg:sticky lg:top-3' aria-live='polite'>
+        {selected ? (
+          <>
+            <h3 className='text-base font-bold text-studio-ink'>{names.get(selected)}</h3>
+            <p className='flex items-center gap-2 text-xs font-semibold uppercase text-studio-ink-muted'>
+              {t('features.story.links.related')}
+              <CountChip>{selectedLinks.length}</CountChip>
+            </p>
+            {list(selectedLinks)}
+          </>
+        ) : (
+          <p className='text-sm text-studio-ink-muted'>{t('features.story.links.pick')}</p>
         )}
-        {column(
-          t('features.story.links.entries'),
-          bibleEntries.map((entry) =>
-            node(
-              `be:${entry.id}`,
-              <>
-                <strong className='block'>{entry.name}</strong>
-                {meta(
-                  categoryKey[entry.category] ? t(categoryKey[entry.category]) : entry.category,
-                )}
-              </>,
-            ),
-          ),
-        )}
-      </div>
-      {selected && (
-        <Card padding='md' className='hidden min-w-0 space-y-2 md:block' aria-live='polite'>
-          <SectionHeader
-            level='h3'
-            title={names.get(selected) ?? ''}
-            actions={
-              <Badge>{t('features.story.links.count', { count: selectedLinks.length })}</Badge>
-            }
-          />
-          {list(selectedLinks)}
-        </Card>
-      )}
+      </Card>
     </div>
   );
 }

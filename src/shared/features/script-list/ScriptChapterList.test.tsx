@@ -164,6 +164,7 @@ describe('ScriptChapterList', () => {
     await waitFor(() =>
       expect(onCreateChapter).toHaveBeenCalledWith(
         expect.objectContaining({ chapterNumber: 4, title: 'Chương Thử', targetPageCount: 20 }),
+        [],
       ),
     );
   });
@@ -208,8 +209,32 @@ describe('ScriptChapterList', () => {
     fireEvent.change(number, { target: { value: '2.5' } });
     fireEvent.submit(number.closest('form')!);
     await waitFor(() =>
-      expect(onCreateChapter).toHaveBeenCalledWith(expect.objectContaining({ chapterNumber: 2.5 })),
+      expect(onCreateChapter).toHaveBeenCalledWith(
+        expect.objectContaining({ chapterNumber: 2.5 }),
+        [],
+      ),
     );
+  });
+
+  it('passes the chosen arcs and hides closed ones', async () => {
+    const onCreateChapter = vi.fn().mockResolvedValue(undefined);
+    render(
+      <ScriptChapterList
+        chapters={chapters}
+        canCreateChapter
+        onSelectChapter={vi.fn()}
+        onCreateChapter={onCreateChapter}
+        arcs={[
+          { id: 'arc-1', title: 'Phần 1', status: 'Active' },
+          { id: 'arc-0', title: 'Mở đầu', status: 'Closed' },
+        ]}
+      />,
+    );
+    fireEvent.click(screen.getByTestId('create-chapter-btn'));
+    expect(screen.queryByRole('button', { name: 'Mở đầu' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Phần 1' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Tạo chương' }));
+    await waitFor(() => expect(onCreateChapter).toHaveBeenCalledWith(expect.anything(), ['arc-1']));
   });
 
   it('RDS-V20: renumbers a PreProduction chapter and lists threads still on the old number', async () => {

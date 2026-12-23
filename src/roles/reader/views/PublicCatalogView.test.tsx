@@ -61,7 +61,7 @@ describe('Public catalog', () => {
     const { container } = mount(['A']);
     await screen.findByText('Cơn mưa');
     expect(
-      container.querySelector('.pf-genre-ribbon,.pf-mini-ranking,.pf-studio-group'),
+      container.querySelector('.pf-genre-ribbon,#pf-rd-trending,[id^="pf-rd-studio-"]'),
     ).toBeNull();
     fireEvent.click(screen.getByText('Cơn mưa'));
     expect(await screen.findByText('Reader opened')).toBeInTheDocument();
@@ -71,10 +71,10 @@ describe('Public catalog', () => {
       items: [{ seriesId: 'B', seriesTitle: 'Bộ B', rank: 1, readCount: 42 }],
     } as never);
     const { container } = mount(['A', 'B', 'C']);
-    await waitFor(() =>
-      expect(container.querySelector('.pf-mini-ranking')).toHaveTextContent('Bộ B'),
-    );
-    expect(within(container.querySelector('aside')!).getByText('42')).toBeInTheDocument();
+    const trending = () =>
+      container.querySelector<HTMLElement>('[aria-labelledby="pf-rd-trending"]');
+    await waitFor(() => expect(trending()).toHaveTextContent('Bộ B'));
+    expect(within(trending()!).getByText(/\b42\b/)).toBeInTheDocument();
     expect(catalogRankingService.getRankings).toHaveBeenCalledWith(
       expect.objectContaining({ rankingType: 'series', period: 'week' }),
       expect.anything(),
@@ -84,7 +84,7 @@ describe('Public catalog', () => {
     const { container } = mount(['A', 'B', 'C'], '/catalog?tab=browse');
     fireEvent.click(await screen.findByRole('button', { name: 'Đọc sau · Bộ A' }));
     expect(context.requestLogin).toHaveBeenCalledOnce();
-    expect(container.querySelector('.pf-mini-ranking')).toBeNull();
+    expect(container.querySelector('#pf-rd-trending')).toBeNull();
     expect(readerLibraryService.set).not.toHaveBeenCalled();
   });
   it('loads history and saves to the signed-in library', async () => {
@@ -102,5 +102,64 @@ describe('Public catalog', () => {
     await waitFor(() =>
       expect(readerLibraryService.set).toHaveBeenCalledWith('read-later', 'A', true),
     );
+  });
+});
+
+/** Tham số của lần gọi danh sách Tất cả truyện gần nhất (bỏ lượt tải trang chủ 50 truyện). */
+const lastBrowseCall = () =>
+  vi
+    .mocked(catalogService.getPublicSeries)
+    .mock.calls.map(([params]) => params)
+    .filter((params) => params?.pageSize !== 50)
+    .at(-1);
+
+describe('PublicCatalogView – Tất cả truyện', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(catalogRankingService.getRankings).mockResolvedValue({ items: [] } as never);
+  });
+
+  it('asks the API with default status and sort left out', async () => {
+    mount(['s1'], '/catalog?tab=browse');
+
+    await waitFor(() => expect(lastBrowseCall()).toBeDefined());
+    expect(lastBrowseCall()).toMatchObject({ status: undefined, sort: undefined, pageIndex: 1 });
+    expect(screen.getByRole('button', { name: 'Tất cả trạng thái' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
+  it('filters by status and sorts through the API', async () => {
+    mount(['s1'], '/catalog?tab=browse');
+    await waitFor(() => expect(lastBrowseCall()).toBeDefined());
+
+    fireEvent.click(screen.getByRole('button', { name: 'Hoàn thành' }));
+    await waitFor(() => expect(lastBrowseCall()).toMatchObject({ status: 'completed' }));
+    expect(screen.getByRole('button', { name: 'Hoàn thành' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Lượt đọc' }));
+    await waitFor(() =>
+      expect(lastBrowseCall()).toMatchObject({ status: 'completed', sort: 'views', pageIndex: 1 }),
+    );
+  });
+
+  it('names the genre in the interface language and hints at the status filter when empty', async () => {
+    mount(['s1'], '/catalog?tab=browse');
+    fireEvent.click(await screen.findByRole('button', { name: 'Kỳ ảo' }));
+    await waitFor(() => expect(lastBrowseCall()).toMatchObject({ genre: 'Fantasy' }));
+    expect(await screen.findByText(/^Kỳ ảo · 1/)).toBeInTheDocument();
+
+    vi.mocked(catalogService.getPublicSeries).mockResolvedValue({
+      items: [],
+      totalCount: 0,
+      totalPages: 1,
+    } as never);
+    fireEvent.click(screen.getByRole('button', { name: 'Đang ra' }));
+
+    expect(await screen.findByText(/bỏ lọc trạng thái/)).toBeInTheDocument();
   });
 });

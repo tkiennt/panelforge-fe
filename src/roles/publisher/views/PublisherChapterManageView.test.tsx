@@ -77,7 +77,7 @@ const renderView = () =>
   );
 
 const openEditions = async (user: ReturnType<typeof userEvent.setup>) =>
-  user.click(await screen.findByRole('button', { name: /Ấn bản & giá/i }));
+  user.click(await screen.findByRole('tab', { name: /Ấn bản & giá/i }));
 
 describe('PublisherChapterManageView — ấn bản & giá (BR-33 / D4)', () => {
   beforeEach(() => {

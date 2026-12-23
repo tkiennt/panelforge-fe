@@ -698,7 +698,10 @@ describe('WorkspaceListView Component', () => {
         </MemoryRouter>
       </QueryClientProvider>,
     );
-    fireEvent.click((await screen.findAllByTestId('write-alone-btn'))[0]);
+    expect(
+      await screen.findByText(/Mỗi người có một không gian|One personal space per person/),
+    ).toBeVisible();
+    fireEvent.click(screen.getByTestId('write-alone-btn'));
     await waitFor(() =>
       expect(onSelect).toHaveBeenCalledWith(expect.objectContaining({ id: 'ws-p' })),
     );

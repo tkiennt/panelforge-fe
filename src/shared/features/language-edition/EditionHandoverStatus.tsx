@@ -29,7 +29,7 @@ export const EditionHandoverStatus: React.FC<{ edition: ChapterEditionDto }> = (
       </Badge>
       {state === 'sentBack' && edition.sendBackReason && (
         <span
-          className='text-rose-800'
+          className='text-studio-danger'
           data-testid={`edition-sendback-reason-${edition.languageCode}`}
         >
           {t('translationEdition.handover.sentBackReason', { reason: edition.sendBackReason })}

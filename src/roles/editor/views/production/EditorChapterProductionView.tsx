@@ -699,7 +699,7 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
                   : 'production.chapterProduction.showChapters',
               )}
               data-testid='chapter-rail-toggle'
-              className='focus-ring relative inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-studio-line-soft text-studio-ink-muted hover:bg-studio-paper-warm dark:border-stone-700 dark:text-stone-300 dark:hover:bg-stone-800'
+              className='focus-ring relative inline-flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-studio-line-soft text-studio-ink-muted hover:bg-studio-hover'
             >
               {railOpen ? (
                 <PanelLeftClose className='size-4' aria-hidden='true' />
@@ -708,7 +708,7 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
               )}
               {!railOpen && totalPending > 0 && (
                 <span
-                  className='absolute -top-1.5 -right-1.5 min-w-4 h-4 px-1 rounded-full bg-orange-600 text-white text-xs leading-4 font-bold'
+                  className='absolute -top-1.5 -right-1.5 min-w-4 h-4 px-1 rounded-full bg-studio-action text-studio-accent-ink hover:bg-studio-action-hover text-xs leading-4 font-bold'
                   data-testid='chapter-rail-pending'
                   aria-hidden='true'
                 >

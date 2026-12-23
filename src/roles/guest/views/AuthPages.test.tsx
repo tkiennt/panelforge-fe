@@ -133,7 +133,9 @@ describe('LoginPage Component', () => {
     const title = screen.getByRole('heading', { name: /Chào mừng.*trở lại/i });
     expect(title).toBeInTheDocument();
     expect(title).toHaveAttribute('id', 'auth-dialog-title');
-    expect(screen.getByText('Tiếp tục sáng tạo cùng studio của bạn.')).toBeInTheDocument();
+    expect(
+      screen.getByText('Đọc tiếp truyện đang theo dõi, hoặc quay lại làm việc cùng studio.'),
+    ).toBeInTheDocument();
 
     const emailInput = container.querySelector('#login-email') as HTMLInputElement;
     expect(emailInput).toHaveAttribute('type', 'email');
@@ -264,7 +266,9 @@ describe('RegisterPage Component', () => {
     const title = screen.getByRole('heading', { name: /Bắt đầu câu chuyện.*mới/i });
     expect(title).toBeInTheDocument();
     expect(title).toHaveAttribute('id', 'auth-dialog-title');
-    expect(screen.getByText('Tạo tài khoản để cộng tác cùng studio của bạn.')).toBeInTheDocument();
+    expect(
+      screen.getByText('Một tài khoản để đọc truyện và cộng tác cùng studio.'),
+    ).toBeInTheDocument();
 
     const fullNameInput = container.querySelector('#register-fullname') as HTMLInputElement;
     expect(fullNameInput).toHaveAttribute('autocomplete', 'name');

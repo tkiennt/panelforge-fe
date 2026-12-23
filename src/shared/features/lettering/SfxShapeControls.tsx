@@ -57,7 +57,7 @@ export const SfxShapeControls: React.FC<{
                 : { warp, warpAmount: style.warpAmount || 0.5 },
             );
           }}
-          className='w-full h-9 px-2 rounded-lg border border-studio-line-soft bg-studio-paper-pure text-xs focus:outline-none focus:border-orange-500 cursor-pointer disabled:opacity-50'
+          className='w-full h-9 px-2 rounded-lg border border-studio-line-soft bg-studio-paper-pure text-xs focus:outline-none focus:border-studio-accent cursor-pointer disabled:opacity-50'
         >
           {SFX_WARPS.map((w) => (
             <option key={w} value={w}>
@@ -82,7 +82,7 @@ export const SfxShapeControls: React.FC<{
               onPointerUp={() => commit(s.key)}
               onKeyUp={() => commit(s.key)}
               onBlur={() => commit(s.key)}
-              className='accent-orange-600 cursor-pointer'
+              className='accent-studio-accent cursor-pointer'
             />
             <span className='text-right tabular-nums text-studio-ink-subtle'>{value(s.key)}</span>
           </label>
@@ -116,7 +116,7 @@ export const SfxShapeControls: React.FC<{
               checked={hollow}
               disabled={disabled || (!hollow && !hasStroke)}
               onChange={(e) => onChangeStyle({ textOpacity: e.target.checked ? 0 : null })}
-              className='accent-orange-600'
+              className='accent-studio-accent'
             />
             {t('letteringProperty.sfxShape.hollow')}
           </label>

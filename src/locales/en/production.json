@@ -190,7 +190,7 @@
     "clickPanelToSelect": "Click panel to select",
     "selectedPanels": "Selected panels",
     "noPanelsSelected": "No panels selected",
-    "layer": "Layer",
+    "layer": "Layer to fix",
     "layerArtwork": "Artwork",
     "layerLettering": "Lettering",
     "layerReturnHint": {
@@ -388,7 +388,8 @@
       "pageItem": "Page {page}",
       "acceptAction": "Approve current canvas",
       "returnAction": "Return for changes"
-    }
+    },
+    "commentLabel": "Fix note"
   },
   "tabs": {
     "script": "Script",
@@ -933,7 +934,7 @@
       "withdrawFailed": "Could not withdraw the comment"
     },
     "versions": {
-      "title": "Script versions",
+      "title": "Version history",
       "open": "View changes",
       "close": "Close",
       "from": "Compare",
@@ -953,7 +954,7 @@
       "drawerSubtitle": "Save = commit · Submit = push",
       "compareWithPushed": "Compare with submitted version",
       "pushedBadge": "Submitted",
-      "head": "Latest",
+      "head": "Current version",
       "unpushed": "Changes not yet submitted",
       "noMessage": "(no note)",
       "back": "All versions",
@@ -977,7 +978,11 @@
       "openComments": "{n} open comments",
       "resolvedComments": "{n} fixed",
       "commentFilterOpen": "Open comments on v{n}",
-      "commentFilterResolved": "Comments fixed in v{n}"
+      "commentFilterResolved": "Comments fixed in v{n}",
+      "saved": "Saved",
+      "pick": "Select v{n} to compare",
+      "pickTwo": "Select 2 versions to compare",
+      "comparePair": "Compare v{from} and v{to}"
     },
     "chapters": {
       "title": "Chapters"
@@ -1008,7 +1013,14 @@
       "panels": "{count} panels",
       "comments": "{count} comments",
       "noCommented": "No page has open comments.",
-      "empty": "No pages yet."
+      "empty": "No pages yet.",
+      "title": "Page structure",
+      "panel": "Panel {number}",
+      "toggle": "Expand or collapse page {number}",
+      "addPage": "Add page"
+    },
+    "toolbar": {
+      "draftDiffers": "Draft differs from v{number}"
     }
   },
   "createProjectModal": {
@@ -1119,15 +1131,15 @@
     "toastGate1SuccessDesc": "Chapter {number} transitioned to InProduction. Script has been frozen.",
     "toastGate1Error": "Failed to start production",
     "startProductionModal": {
-      "title": "Gate 1: start production",
-      "subtitle": "Chapter {number} {title}",
+      "title": "Start production on Chapter {number}?",
+      "subtitle": "The script locks for good. Tasks are created for {count} pages.",
       "loading": "Loading Gate 1 checks...",
       "bibleGateBlocked": "Series Bible not ready (Gate 1 blocked)",
       "bibleGateBlockedDesc": "Canon must be locked for these entries before artwork production can start.",
       "bibleGateReady": "Series Bible ready (Canon locked)",
       "openCommentsWarning": "{count} script comments are still unresolved (comments do not block progress).",
       "noPagesWarning": "This chapter has no pages to produce yet.",
-      "cancel": "Review",
+      "cancel": "Cancel",
       "submitBtn": "Start production",
       "submittingBtn": "Starting...",
       "toastSuccessTitle": "Production started",
@@ -1150,11 +1162,21 @@
       "manifestOutdatedRemovedVersion": "Removed ({version})",
       "assignOnGridNote": "Starting production freezes the script, creates the task grid for {count} pages and moves the chapter to In production. Nobody is assigned yet: you assign people and due dates on the task grid afterwards.",
       "outOfOrderWarning": "Out of order: {chapters} not locked yet.",
-      "reasonLabel": "Reason for starting early",
-      "reasonHint": "Required, up to 500 characters. Recorded in the Audit Log.",
+      "reasonLabel": "This chapter is ahead of order, a reason is required",
+      "reasonHint": "The reason is saved to the audit log, up to 500 characters",
       "reasonInvalid": "Enter a reason (up to 500 characters) to start an out-of-order chapter.",
       "crewWarning": "This series has no Artist or Letterer. New tasks will be unassigned.",
-      "pageCountWarning": "The chapter has {pages} pages, target {target} pages."
+      "pageCountWarning": "The chapter has {pages} pages, target {target} pages.",
+      "subtitleNoPages": "The script locks for good.",
+      "checkVersion": "Submitted v{version} is the latest version",
+      "checkBible": "Bible {locked}/{total} Canon locked",
+      "checkPages": "{count} pages",
+      "notesTitle": "Notes",
+      "viewComments": "View comments",
+      "openCrew": "Open crew",
+      "lockedReason": "Enter a reason to continue",
+      "lockedNoPages": "The chapter has no pages",
+      "lockedBible": "Series Bible is not fully locked"
     },
     "pagination": "Page {current} of {total} (Total {count} chapters)",
     "footerNote": "* Target release dates assist the editorial team in aligning and coordinating production on time.",
@@ -1739,7 +1761,7 @@
       "defaultMemberTitle": "Member",
       "closeLabel": "Close modal",
       "closeAlertLabel": "Dismiss alert",
-      "memberCount": "{count} members",
+      "memberCount": "{count} members in this series",
       "personCount": "{count} people",
       "loadingCandidates": "Loading candidates...",
       "manageWorkspaceMembers": "Manage Workspace Members →",
@@ -1760,8 +1782,8 @@
       "updateRoleErrorTitle": "Unable to update role",
       "memberRoleLabel": "Change role in this series",
       "removeErrorTitle": "Unable to remove member from series",
-      "modalTitle": "Series production team",
-      "modalSubtitle": "Series: {seriesTitle}",
+      "modalTitle": "Series crew",
+      "modalSubtitle": "Series roles are separate from Studio roles.",
       "candidatePoolTitle": "Workspace members",
       "candidatePoolSubtitle": "Select role and add directly to Series",
       "candidatePoolSearch": "Search members...",
@@ -1784,7 +1806,11 @@
       "producerLockTooltip": "Producer is a default admin member (cannot be edited or removed)",
       "removeMemberTooltip": "Remove member",
       "footerStatus": "Participating: {seriesCount}",
-      "footerClose": "Close"
+      "footerClose": "Close",
+      "addPeople": "Add people",
+      "doneAdding": "Done",
+      "you": "You",
+      "clearSearch": "Clear search"
     },
     "seriesBurndown": {
       "today": "Today",
@@ -2664,7 +2690,8 @@
       "readsByChapterAria": "Reads per chapter",
       "trendTitle": "Revenue by chapter",
       "trendTotal": "All languages",
-      "languageShareAria": "Revenue share by language"
+      "languageShareAria": "Revenue share by language",
+      "readsCount": "{count} reads"
     },
     "seriesSettings": {
       "title": "Storage & AI",
@@ -3184,7 +3211,7 @@
     "loadError": "Could not load the script",
     "commentsTitle": "Comments · {count} open",
     "commentsError": "Could not load comments",
-    "pickLine": "Click a script line to comment.",
+    "pickLine": "Comment on the whole chapter, or use “Comment” on a line to target that line.",
     "noComments": "No comments yet.",
     "statusTitle": "Status",
     "statusOpen": "{count} open comments — the writer needs to address them.",
@@ -3278,7 +3305,12 @@
     "canonMissing": "No Canon yet",
     "canonReady": "Canon ready",
     "dialogue": "Dialogue",
-    "viewBibleWhileWaiting": "View Series Bible"
+    "viewBibleWhileWaiting": "View Series Bible",
+    "commentsHeading": "Comments",
+    "tabsAria": "Filter comments by status",
+    "tabOpen": "Open ({n})",
+    "tabClosed": "Closed ({n})",
+    "tabUnresolved": "Not handled ({n})"
   },
   "scriptBible": {
     "castError": "Could not load the chapter cast",
@@ -3884,13 +3916,14 @@
       }
     },
     "bible": {
-      "title": "Bible",
-      "note": "{locked}/{entries} entries canon locked",
+      "title": "Series Bible",
+      "note": "{locked} of {entries} entries locked as Canon",
       "draft": "Draft",
       "review": "In review",
       "rework": "Rework",
       "canon": "Canon",
-      "byEra": "Canon by era"
+      "byEra": "Canon by era",
+      "openState": "{state}: {count}"
     },
     "stageLoads": {
       "open": "Open",
@@ -3902,7 +3935,7 @@
       "chapter": "By chapter",
       "remaining": "Outstanding"
     },
-    "createChapterBtn": "Chapter",
+    "createChapterBtn": "Add chapter",
     "workBoard": "Task board",
     "publishedChapters": "{count} published chapters",
     "inProgressChapters": "{count} in progress",
@@ -4054,6 +4087,39 @@
         "approvedWaitingHandoff": "Producer approved, awaiting handoff",
         "handedOff": "Handed off"
       }
+    },
+    "chapters": {
+      "title": "Chapters",
+      "empty": "No chapters yet. Create the first one to get started.",
+      "untitled": "Untitled",
+      "number": "Chapter {number}",
+      "noArc": "No arc",
+      "col": {
+        "number": "Chapter",
+        "title": "Title",
+        "arc": "Arc",
+        "script": "Script",
+        "pages": "Pages",
+        "status": "Status",
+        "open": "Open chapter"
+      },
+      "script": {
+        "draft": "Draft",
+        "inReview": "Submitted",
+        "frozen": "Locked"
+      },
+      "pagesOfTarget": "{count} of {target} pages",
+      "phase": {
+        "preProduction": "Pre-production",
+        "production": "In production",
+        "postProduction": "Acceptance",
+        "published": "Published"
+      },
+      "bibleRemaining": "Bible: {count} left to lock",
+      "bibleReady": "Bible ready",
+      "pagesFinished": "{done}/{total} pages finished",
+      "progressTitle": "Production progress",
+      "chapterCount": "{count} chapters"
     }
   },
   "stageStepper": {
@@ -4250,14 +4316,11 @@
     "prevPage": "Previous page",
     "noArtwork": "No artwork yet",
     "panelFrames": "Panel guides",
-    "noChangeRequests": "No change requests for this page.",
     "noPages": "This chapter has no pages yet.",
-    "noSelection": "Click a balloon on the page or a line in Dialogue & SFX to edit it.",
     "noWorkInChapter": "You have no work assigned in this chapter",
     "pageHeading": "Page {page}",
     "pagesAria": "Pages",
     "pagesTitle": "Pages · {count}",
-    "panelsAria": "Lettering panels",
     "selectChapter": "Choose chapter",
     "startFailed": "Couldn't start the lettering cell",
     "startingPage": "Opening the lettering cell for page {page}…",
@@ -4266,11 +4329,6 @@
     "submitFailed": "Couldn't submit the lettering cell",
     "submitted": "Lettering sent to the Editor",
     "suggestPosition": "Suggest a clear spot",
-    "tabs": {
-      "changes": "Changes",
-      "props": "Properties",
-      "script": "Dialogue & SFX"
-    },
     "viewOnly": "View only",
     "waitingEditor": "Waiting for Editor",
     "withdraw": "Withdraw to edit",
@@ -4284,7 +4342,7 @@
     "castError": "Could not load the Bible / chapter cast — speaker names use defaults",
     "blockedStale": "{count} balloons out of sync with the script",
     "blockedUnplaced": "{count} lines not placed yet",
-    "needsFix": "Needs fixes · see Changes tab",
+    "needsFix": "Needs fixes",
     "notesTitle": "Lettering notes",
     "notesSource": "from Series Bible",
     "placeSfx": "Place {count} SFX from the script",
@@ -4299,8 +4357,31 @@
       "submitted": "Lettering cell submitted, awaiting review",
       "done": "Lettering cell approved, no longer editable"
     },
-    "placeAll": "Auto text layer ({count} lines)",
-    "placedAllResult": "Placed {count}/{total} text lines"
+    "placeAll": "Auto-place {count} lines",
+    "placedAllResult": "Placed {count}/{total} text lines",
+    "pagesDone": "{done}/{total} done",
+    "canvasSummary": "Page {page} · {count} panels",
+    "canvasSelecting": "Page {page} · Selected: {name}",
+    "canvasNotes": "Page {page} · {count} notes from the Editor",
+    "viewMenu": "View",
+    "moreActions": "More actions",
+    "readChapter": "Preview",
+    "linesTitle": "Dialogue, page {page}",
+    "linesTitleChapter": "Dialogue, whole chapter",
+    "unplacedGroup": "Not placed · {count}",
+    "placedGroup": "Placed · {count}",
+    "allPlaced": "Every line on this page is placed.",
+    "noLines": "This page has no dialogue.",
+    "dropHere": "Panel {panel} · Drop here",
+    "dragging": "Dragging…",
+    "backToList": "Dialogue list",
+    "prevBalloon": "Previous balloon",
+    "nextBalloon": "Next balloon",
+    "saved": "Saved",
+    "saving": "Saving…",
+    "collisionNotice": "{count} balloons overlap a keep-out area",
+    "closedChanges": "Closed requests · {count}",
+    "stopDrawKeepOut": "Stop drawing keep-out"
   },
   "sfxInput": {
     "textLabel": "SFX text",
@@ -4327,17 +4408,13 @@
     "sfxBulkConflict": "Stopped after {n} SFX: a balloon was just edited by someone else, the page has reloaded.",
     "sfxBulkError": "Stopped after {n} SFX because a save failed, the page has reloaded.",
     "title": "Balloon properties",
-    "close": "Close properties",
     "linked": "Linked to script",
-    "linkedPanel": "P{panel} · linked to script",
     "unlinked": "Balloon is not linked to a script line",
-    "staleTitle": "The Writer changed this line — update the lettering",
-    "staleNew": "New script: {text}",
+    "staleTitle": "The Writer changed this line",
     "sync": "Update from script",
     "keepOut": "Balloon overlaps {label}",
     "sfxNearEdge": "SFX is {gap}px from the panel edge and looks like it touches by mistake. Move it at least {min}px inside or let it overlap the edge.",
     "sfxNearEdgeAfterSubmit": "Submitted, but the page still has {count} SFX less than {min}px from a panel edge. check them before the Editor reviews.",
-    "textLabel": "Text",
     "type": "Balloon type",
     "shapes": {
       "oval": "Speech",
@@ -4368,10 +4445,6 @@
       "right": "Right"
     },
     "position": "Position in panel",
-    "sides": {
-      "left": "Left side",
-      "right": "Right side"
-    },
     "advanced": "Advanced style",
     "font": "Font",
     "colors": {
@@ -4380,7 +4453,20 @@
       "textColor": "Text colour"
     },
     "remove": "Remove balloon from page",
-    "tiltReset": "Reset to 0°"
+    "tiltReset": "Reset to 0°",
+    "matched": "Matches script",
+    "staleOldLabel": "Old text on the page",
+    "staleNewLabel": "New text in the script",
+    "toolbarAria": "Quick edits for the selected balloon",
+    "inPanel": "{name} · Panel {panel}",
+    "spots": {
+      "topLeft": "Top left",
+      "topCenter": "Top center",
+      "topRight": "Top right",
+      "bottomLeft": "Bottom left",
+      "bottomCenter": "Bottom center",
+      "bottomRight": "Bottom right"
+    }
   },
   "lettererTranslate": {
     "fastDraftPage": "Quick translate page",

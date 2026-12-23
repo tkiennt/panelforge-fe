@@ -18,9 +18,9 @@ interface PageHistoryPanelProps {
 }
 
 const CHANGE_STYLE: Record<string, string> = {
-  Added: 'text-emerald-700 bg-emerald-50 border-emerald-200',
-  Removed: 'text-rose-700 bg-rose-50 border-rose-200',
-  Modified: 'text-amber-700 bg-amber-50 border-amber-200',
+  Added: 'text-studio-success bg-studio-mint-soft border-studio-success/40',
+  Removed: 'text-studio-danger bg-studio-danger-soft border-studio-danger/30',
+  Modified: 'text-studio-warning bg-studio-warning-soft border-studio-warning-line',
 };
 
 /**
@@ -126,7 +126,7 @@ export const PageHistoryPanel: React.FC<PageHistoryPanelProps> = ({
   if (!pages) {
     return (
       <div className='py-12 flex justify-center'>
-        <Spinner size='md' tone='current' className='text-orange-500' />
+        <Spinner size='md' tone='current' className='text-studio-accent-text' />
       </div>
     );
   }
@@ -141,7 +141,7 @@ export const PageHistoryPanel: React.FC<PageHistoryPanelProps> = ({
   return (
     <div className='space-y-3'>
       <div className='flex items-center gap-2 text-xs'>
-        <History className='w-4 h-4 text-orange-500' />
+        <History className='w-4 h-4 text-studio-accent-text' />
         <label htmlFor='page-history-select' className='font-semibold text-studio-ink'>
           {t('provenance.pageHistory.pageLabel')}
         </label>
@@ -177,7 +177,7 @@ export const PageHistoryPanel: React.FC<PageHistoryPanelProps> = ({
 
       {compare && (
         <div
-          className='p-3 rounded-xl border border-studio-line-soft bg-studio-paper-warm text-xs space-y-2'
+          className='p-3 rounded-xl border border-studio-line-soft bg-studio-hover text-xs space-y-2'
           data-testid='page-compare'
         >
           <div className='font-semibold text-studio-ink'>
@@ -218,7 +218,7 @@ export const PageHistoryPanel: React.FC<PageHistoryPanelProps> = ({
       {!history ? (
         !error && (
           <div className='py-8 flex justify-center'>
-            <Spinner size='md' tone='current' className='text-orange-500' />
+            <Spinner size='md' tone='current' className='text-studio-accent-text' />
           </div>
         )
       ) : (
@@ -255,7 +255,7 @@ export const PageHistoryPanel: React.FC<PageHistoryPanelProps> = ({
                       type='button'
                       disabled={busy}
                       onClick={() => handleRestore(h.version)}
-                      className='px-2 py-1 rounded border border-studio-accent-border text-orange-700 font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50'
+                      className='px-2 py-1 rounded border border-studio-accent-border text-studio-accent-text font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-50'
                     >
                       <RotateCcw className='w-3.5 h-3.5' /> {t('provenance.pageHistory.restoreBtn')}
                     </button>

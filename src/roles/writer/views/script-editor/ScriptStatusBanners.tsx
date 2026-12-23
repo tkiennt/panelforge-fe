@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom';
 import { Lock, Snowflake } from 'lucide-react';
 import { Alert, Badge } from '@/shared/ui';
 import type { SelectedChapterScriptInfo } from './useChapterScriptInfo';
@@ -10,16 +9,7 @@ interface ScriptStatusBannersProps {
 }
 
 export function ScriptStatusBanners({ chapter, draft }: ScriptStatusBannersProps) {
-  const {
-    t,
-    workspaceId,
-    seriesId,
-    isArtistReference,
-    currentChapter,
-    isScriptFrozen,
-    chapterCast,
-    isStartBlocked,
-  } = chapter;
+  const { t, isArtistReference, currentChapter, isScriptFrozen } = chapter;
   const { protectedPageNumbers } = draft;
 
   return (
@@ -72,30 +62,6 @@ export function ScriptStatusBanners({ chapter, draft }: ScriptStatusBannersProps
             </span>
           </Alert>
         )}
-
-      {/* Gate 1 bị chặn: còn biến thể Bible chưa khoá Canon (F#24) */}
-      {isStartBlocked && (chapterCast?.gate?.blockers?.length ?? 0) > 0 && (
-        <Alert
-          tone='warning'
-          announce
-          data-testid='start-blocked-banner'
-          className='shrink-0 rounded-none border-x-0 border-t-0'
-          action={
-            workspaceId && seriesId ? (
-              <Link
-                to={`/workspaces/${workspaceId}/series/${seriesId}/bible`}
-                className='font-semibold text-studio-ink underline-offset-2 hover:underline'
-              >
-                {t('writer.statusDrawer.openBibleForCanon')}
-              </Link>
-            ) : undefined
-          }
-        >
-          {t('writer.statusDrawer.startBlockedCount', {
-            count: chapterCast?.gate?.blockers?.length ?? 0,
-          })}
-        </Alert>
-      )}
     </>
   );
 }

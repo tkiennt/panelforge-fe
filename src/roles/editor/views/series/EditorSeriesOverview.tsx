@@ -59,7 +59,7 @@ import {
 } from '@/shared/features/production/pipelineSummary';
 
 const KPI_LINK_CLASS = 'focus-ring block rounded-xl';
-const KPI_CARD_LINK_CLASS = 'h-full hover:border-stone-400 dark:hover:border-stone-600';
+const KPI_CARD_LINK_CLASS = 'h-full hover:border-studio-line-control';
 
 export interface EditorSeriesOverviewProps {
   workspaceRole?: string | null;
@@ -305,7 +305,7 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
           type='button'
           onClick={() => openStageGrid(chapterId, stg.id)}
           title={t('production.seriesOverview.openStageGrid', { stage: stg.name })}
-          className='focus-ring max-w-full cursor-pointer truncate rounded text-left hover:text-studio-ink hover:underline dark:hover:text-stone-100'
+          className='focus-ring max-w-full cursor-pointer truncate rounded text-left hover:text-studio-ink hover:underline'
         >
           {stg.name}
         </button>
@@ -475,7 +475,7 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
             <KpiCard
               label={t('production.seriesOverview.kpi.disputed', 'Đang tranh luận')}
               value={
-                <span className={cn(disputedCount > 0 && 'text-rose-700 dark:text-rose-300')}>
+                <span className={cn(disputedCount > 0 && 'text-studio-danger')}>
                   {disputedCount}
                 </span>
               }
@@ -566,12 +566,12 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
                 <StageLegend />
               </div>
             ) : (
-              <p className='py-6 text-center text-xs text-studio-ink-subtle dark:text-stone-500'>
+              <p className='py-6 text-center text-xs text-studio-ink-subtle'>
                 {t('production.seriesOverview.noTasks', 'Chương chưa có việc')}
               </p>
             )
           ) : preProductionChapters.length === 0 ? (
-            <p className='py-6 text-center text-xs text-studio-ink-subtle dark:text-stone-500'>
+            <p className='py-6 text-center text-xs text-studio-ink-subtle'>
               {t('production.seriesOverview.noActive', 'Chưa có chương đang làm')}
             </p>
           ) : (
@@ -584,22 +584,24 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
                   <li key={c.chapterId}>
                     <Link
                       to={buildScriptReviewUrl(workspaceId, seriesId, c.chapterId)}
-                      className='flex items-center gap-3 rounded-lg px-2 py-1.5 text-xs hover:bg-studio-paper-warm dark:hover:bg-stone-800'
+                      className='flex items-center gap-3 rounded-lg px-2 py-1.5 text-xs hover:bg-studio-hover'
                     >
                       <span
                         className={cn(
                           'h-2 w-2 rounded-full',
-                          passed === READINESS_GROUPS.length ? 'bg-emerald-500' : 'bg-amber-500',
+                          passed === READINESS_GROUPS.length
+                            ? 'bg-studio-success'
+                            : 'bg-studio-warning',
                         )}
                         aria-hidden='true'
                       />
-                      <span className='min-w-0 flex-1 truncate font-semibold text-studio-ink dark:text-stone-200'>
+                      <span className='min-w-0 flex-1 truncate font-semibold text-studio-ink'>
                         {`${t('production.chapterShort', 'Ch.')}${c.chapterNumber}${c.title ? ` · ${c.title}` : ''}`}
                       </span>
                       {readiness?.isLoading ? (
                         <Skeleton className='h-4 w-24' />
                       ) : readiness?.isError ? (
-                        <span className='text-rose-600 dark:text-rose-400'>
+                        <span className='text-studio-danger'>
                           {t('production.seriesOverview.readinessError', 'Lỗi tải điều kiện')}
                         </span>
                       ) : (
@@ -610,8 +612,8 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
                               className={cn(
                                 'inline-flex items-center gap-0.5 rounded-full border px-1.5',
                                 groupPassed(checks, g)
-                                  ? 'border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-700 dark:text-emerald-300'
-                                  : 'border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300',
+                                  ? 'border-studio-success/40 bg-studio-mint-soft text-studio-success'
+                                  : 'border-studio-warning-line bg-studio-warning-soft text-studio-warning',
                               )}
                             >
                               {groupPassed(checks, g) ? (
@@ -622,7 +624,7 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
                               {t(`production.seriesOverview.readiness.${g}`, g)}
                             </span>
                           ))}
-                          <span className='text-studio-ink-subtle dark:text-stone-400'>{`${passed}/${READINESS_GROUPS.length}`}</span>
+                          <span className='text-studio-ink-subtle'>{`${passed}/${READINESS_GROUPS.length}`}</span>
                         </>
                       )}
                     </Link>
@@ -655,7 +657,7 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
               }
             />
           ) : weeklyTotal === 0 ? (
-            <p className='py-6 text-center text-xs text-studio-ink-subtle dark:text-stone-500'>
+            <p className='py-6 text-center text-xs text-studio-ink-subtle'>
               {t('production.seriesOverview.noData', 'Chưa có dữ liệu')}
             </p>
           ) : (
@@ -702,7 +704,7 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
             }
           />
         ) : chapters.length === 0 ? (
-          <p className='py-6 text-center text-xs text-studio-ink-subtle dark:text-stone-500'>
+          <p className='py-6 text-center text-xs text-studio-ink-subtle'>
             {t('production.seriesOverview.noActive', 'Chưa có chương đang làm')}
           </p>
         ) : (
@@ -734,19 +736,19 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
                   <tr
                     key={c.chapterId}
                     onClick={() => openChapter(c)}
-                    className='cursor-pointer border-b border-studio-line-soft dark:border-stone-800/60 hover:bg-studio-paper-warm dark:hover:bg-stone-800/50'
+                    className='cursor-pointer border-b border-studio-line-soft hover:bg-studio-hover'
                   >
                     <td className='p-2'>
                       <Link
                         to={buildChapterProductionUrl(workspaceId, seriesId, {
                           chapterId: c.chapterId,
                         })}
-                        className='font-semibold text-studio-ink dark:text-stone-100 hover:underline'
+                        className='font-semibold text-studio-ink hover:underline'
                         onClick={(e) => e.stopPropagation()}
                       >
                         {`${t('production.chapterShort', 'Ch.')}${c.chapterNumber}${c.title ? ` · ${c.title}` : ''}`}
                       </Link>
-                      <div className='text-xs text-studio-ink-subtle dark:text-stone-400'>
+                      <div className='text-xs text-studio-ink-subtle'>
                         {t(
                           'production.seriesOverview.pages',
                           { n: c.pageCount },
@@ -761,25 +763,21 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
                       {c.progress ? (
                         <PhaseBar phases={phasePercents(c.progress)} />
                       ) : (
-                        <span className='text-studio-ink-subtle dark:text-stone-500'>—</span>
+                        <span className='text-studio-ink-subtle'>—</span>
                       )}
                     </td>
-                    <td className='p-2 text-xs text-studio-ink-subtle dark:text-stone-400'>
-                      {statusText(c)}
-                    </td>
+                    <td className='p-2 text-xs text-studio-ink-subtle'>{statusText(c)}</td>
                     <td className='p-2'>
                       {waiting > 0 ? (
                         <CountChip>{waiting}</CountChip>
                       ) : (
-                        <span className='text-studio-ink-subtle dark:text-stone-500'>—</span>
+                        <span className='text-studio-ink-subtle'>—</span>
                       )}
                     </td>
                     <td
                       className={cn(
                         'p-2 text-xs',
-                        isOverdue(c)
-                          ? 'font-semibold text-rose-700 dark:text-rose-300'
-                          : 'text-studio-ink-muted dark:text-stone-400',
+                        isOverdue(c) ? 'font-semibold text-studio-danger' : 'text-studio-ink-muted',
                       )}
                       data-overdue={isOverdue(c) || undefined}
                     >

@@ -41,9 +41,9 @@ export const TodoDeadlineText: React.FC<{ todo: MyTodo; className?: string }> = 
           : t('workspace.myTodos.deadline.left', { count: d.days });
   const tone =
     d.kind === 'overdue'
-      ? 'text-rose-700 font-semibold'
+      ? 'text-studio-danger font-semibold'
       : d.kind === 'today' || (d.kind === 'left' && d.days <= 2)
-        ? 'text-amber-800 font-semibold'
+        ? 'text-studio-warning font-semibold'
         : 'text-studio-ink-subtle';
   return (
     <span
@@ -107,7 +107,7 @@ export const MyWorkProgress: React.FC<{
         className='min-w-[10rem] flex-1'
       />
       <span className='whitespace-nowrap text-xs text-studio-ink-muted'>
-        <strong className='font-mono text-sm text-emerald-700'>{percent}%</strong> ·{' '}
+        <strong className='font-mono text-sm text-studio-success'>{percent}%</strong> ·{' '}
         {t('workspace.myTodos.progress.summary', { done, total })}
       </span>
     </div>
@@ -115,10 +115,10 @@ export const MyWorkProgress: React.FC<{
 };
 
 const COLUMN_TONE: Record<MyWorkColumn, string> = {
-  todo: 'bg-emerald-500',
-  doing: 'bg-amber-500',
-  review: 'bg-blue-500',
-  fix: 'bg-rose-500',
+  todo: 'bg-studio-success',
+  doing: 'bg-studio-warning',
+  review: 'bg-studio-info',
+  fix: 'bg-studio-danger',
 };
 
 /** Kanban: Cần làm → Đang làm → Chờ duyệt → Sửa chữa (chỉ việc còn mở). */

@@ -30,7 +30,7 @@ export const ReasonForm: React.FC<{
           onChange={(e) => setText(e.target.value)}
           rows={2}
           autoFocus
-          className='mt-1 w-full resize-y rounded-md border border-studio-line-soft bg-studio-paper-pure px-2 py-1.5 text-sm font-normal text-studio-ink focus:border-orange-500 focus:outline-none'
+          className='mt-1 w-full resize-y rounded-md border border-studio-line-soft bg-studio-paper-pure px-2 py-1.5 text-sm font-normal text-studio-ink focus:border-studio-accent focus:outline-none'
         />
       </label>
       <div className='flex justify-end gap-2'>
@@ -47,8 +47,8 @@ export const ReasonForm: React.FC<{
           onClick={() => onConfirm(text.trim())}
           className={`rounded-full px-3 py-1 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50 ${
             tone === 'danger'
-              ? 'border border-rose-300 bg-studio-paper-pure text-rose-700 hover:bg-rose-50'
-              : 'bg-stone-900 text-white hover:bg-stone-800'
+              ? 'border border-studio-danger/30 bg-studio-paper-pure text-studio-danger hover:bg-studio-danger-soft'
+              : 'bg-studio-ink text-studio-paper-pure hover:opacity-90'
           }`}
         >
           {confirmLabel}

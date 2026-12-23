@@ -43,7 +43,7 @@ export const ScriptDiffPreview: React.FC<{
 
   return (
     <div className='gn-diff' data-testid='script-diff-preview'>
-      <div className='mb-6 rounded-lg border border-orange-200 bg-studio-accent-soft px-3 py-2 text-xs text-studio-ink-muted'>
+      <div className='mb-6 rounded-lg border border-studio-accent-border bg-studio-accent-soft px-3 py-2 text-xs text-studio-ink-muted'>
         <b>
           {t('diffPreview.header', {
             target: t('diffPreview.chapterTarget'),

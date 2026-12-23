@@ -370,7 +370,7 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
                   ),
                 )
               }
-              className='min-h-8 max-w-[220px] rounded-lg border border-studio-line-soft bg-studio-paper-warm px-3 text-xs font-semibold text-studio-ink focus:border-orange-500 focus:outline-none'
+              className='min-h-8 max-w-[220px] rounded-lg border border-studio-line-soft bg-studio-hover px-3 text-xs font-semibold text-studio-ink focus:border-studio-accent focus:outline-none'
             >
               {chapters.map((item) => (
                 <option key={item.id} value={item.id}>
@@ -440,7 +440,7 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
           <div className='h-14 px-5 bg-studio-paper-pure border border-studio-line-soft rounded-xl shadow-xs flex items-center justify-between gap-4 flex-wrap'>
             <div className='flex items-center gap-3'>
               <div className='flex items-center gap-1.5'>
-                <BookOpen className='w-4 h-4 text-orange-600' />
+                <BookOpen className='w-4 h-4 text-studio-accent-text' />
                 <h2 className='text-xs font-bold text-studio-ink whitespace-nowrap'>
                   {t(`readerView.roles.${readerRole}.title`, {
                     number: chapter?.chapterNumber || 1,
@@ -464,9 +464,9 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
                 <button
                   type='button'
                   id='btn-rework-count'
-                  className='px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs'
+                  className='px-3 py-1.5 rounded-lg bg-studio-danger-soft text-studio-danger border border-studio-danger/30 hover:bg-studio-danger-soft text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs'
                 >
-                  <Flag className='w-3.5 h-3.5 text-rose-600' />
+                  <Flag className='w-3.5 h-3.5 text-studio-danger' />
                   <span>{t('readerView.reworkCount', { count: openChangeRequests.length })}</span>
                 </button>
                 {(() => {
@@ -483,7 +483,7 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
                       disabled={missingSubId}
                       title={missingSubId ? t('readerView.missingSubmissionId') : undefined}
                       onClick={handleApprovePage}
-                      className='px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs disabled:opacity-50 disabled:cursor-not-allowed'
+                      className='px-3.5 py-1.5 rounded-lg bg-studio-success hover:opacity-90 text-studio-paper-pure text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs disabled:opacity-50 disabled:cursor-not-allowed'
                     >
                       <CheckCircle2 className='w-3.5 h-3.5' />
                       <span>{t('readerView.approvePage', 'Duyệt đạt trang này')}</span>
@@ -497,12 +497,12 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
           {/* 3-Column Reader Canvas Layout */}
           <div className='flex h-[calc(100dvh-13rem)] min-h-[680px] overflow-hidden rounded-2xl border border-studio-line-soft bg-studio-paper-pure shadow-xs'>
             {/* Column 1: Left (w-80): Kịch bản đối chiếu */}
-            <div className='w-80 shrink-0 bg-studio-paper-warm border-r border-studio-line-soft flex flex-col justify-between overflow-y-auto'>
+            <div className='w-80 shrink-0 bg-studio-hover border-r border-studio-line-soft flex flex-col justify-between overflow-y-auto'>
               <div className='p-3.5 space-y-3'>
                 <div className='pb-2 border-b border-studio-line-soft'>
                   <div className='flex items-center justify-between'>
                     <span className='text-xs font-bold text-studio-ink uppercase tracking-wider flex items-center gap-1.5'>
-                      <History className='w-3.5 h-3.5 text-orange-600' />
+                      <History className='w-3.5 h-3.5 text-studio-accent-text' />
                       <span>{t('readerView.scriptRefTitle', 'Kịch bản đối chiếu')}</span>
                     </span>
                     <span className='text-xs font-mono px-1.5 py-0.5 bg-studio-track text-studio-ink-muted rounded font-semibold'>
@@ -544,8 +544,8 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
                           disabled={!panel}
                           className={`w-full p-2.5 text-left rounded-xl shadow-2xs transition-all space-y-1.5 ${
                             isSelected
-                              ? 'bg-studio-accent-soft/70 border-2 border-orange-500'
-                              : 'bg-studio-paper-pure border border-studio-line-soft enabled:hover:border-stone-400'
+                              ? 'bg-studio-accent-soft/70 border-2 border-studio-accent'
+                              : 'bg-studio-paper-pure border border-studio-line-soft enabled:hover:border-studio-line-control'
                           }`}
                         >
                           <div className='flex items-center justify-between'>
@@ -568,7 +568,7 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
                               return (
                                 <div key={line.key || lIdx} className='text-xs'>
                                   {lineType === 'dialogue' || lineType === 'thought' ? (
-                                    <div className='bg-studio-paper-warm p-1.5 rounded border border-studio-line-soft text-studio-ink'>
+                                    <div className='bg-studio-hover p-1.5 rounded border border-studio-line-soft text-studio-ink'>
                                       {line.label && (
                                         <span className='font-bold text-studio-ink mr-1'>
                                           @{line.label}:
@@ -577,7 +577,7 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
                                       <span>"{line.text}"</span>
                                     </div>
                                   ) : lineType === 'sfx' ? (
-                                    <div className='font-mono text-orange-700 font-bold text-xs'>
+                                    <div className='font-mono text-studio-accent-text font-bold text-xs'>
                                       SFX: {line.text}
                                     </div>
                                   ) : (
@@ -628,10 +628,10 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
                       data-page-id={page.id}
                       aria-current={isCurrent ? 'page' : undefined}
                       className={`overflow-hidden rounded-xl border bg-studio-paper-pure shadow-sm transition-[border-color,box-shadow] ${
-                        isCurrent ? 'border-orange-400 ' : 'border-studio-line-soft/90'
+                        isCurrent ? 'border-studio-accent-border' : 'border-studio-line-soft/90'
                       }`}
                     >
-                      <div className='flex items-center justify-between gap-3 border-b border-studio-line-soft bg-studio-paper-warm px-4 py-2.5'>
+                      <div className='flex items-center justify-between gap-3 border-b border-studio-line-soft bg-studio-hover px-4 py-2.5'>
                         <span className='font-mono text-xs font-semibold text-studio-ink-muted'>
                           {t('readerView.pageShort', {
                             page: String(page.pageNumber).padStart(2, '0'),
@@ -657,7 +657,7 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
                             className='block h-auto w-full object-contain'
                           />
                         ) : (
-                          <div className='flex h-full min-h-[420px] flex-col items-center justify-center gap-2 bg-studio-paper-warm px-6 text-center text-studio-ink-subtle'>
+                          <div className='flex h-full min-h-[420px] flex-col items-center justify-center gap-2 bg-studio-hover px-6 text-center text-studio-ink-subtle'>
                             <BookOpen
                               className='h-7 w-7 text-studio-ink-subtle'
                               aria-hidden='true'
@@ -690,11 +690,11 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
                 </div>
 
                 {canReview ? (
-                  <div className='bg-studio-paper-warm border border-studio-line-soft rounded-xl p-3 space-y-2'>
+                  <div className='bg-studio-hover border border-studio-line-soft rounded-xl p-3 space-y-2'>
                     <div className='flex items-center justify-between text-xs'>
                       <span
                         id='selected-panel-badge'
-                        className='font-bold text-orange-700 bg-studio-accent-soft px-2 py-0.5 rounded border border-orange-200'
+                        className='font-bold text-studio-accent-text bg-studio-accent-soft px-2 py-0.5 rounded border border-studio-accent-border'
                       >
                         {selectedPanel
                           ? t('readerView.selectedPanelBadge', {
@@ -718,12 +718,12 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
                         'readerView.panelCommentPlaceholder',
                         'Nhập nhận xét chi tiết cho khung tranh này...',
                       )}
-                      className='w-full text-xs p-2 rounded-lg bg-studio-paper-pure border border-studio-line-soft focus:outline-none focus:border-stone-400 placeholder-stone-400 resize-none shadow-2xs'
+                      className='w-full text-xs p-2 rounded-lg bg-studio-paper-pure border border-studio-line-soft focus:outline-none focus:border-studio-line-control placeholder:text-studio-ink-faint resize-none shadow-2xs'
                     />
                     {!selectedPanel && (
                       <p
                         data-testid='reader-change-blocker'
-                        className='flex items-start gap-1 text-xs text-amber-800'
+                        className='flex items-start gap-1 text-xs text-studio-warning'
                       >
                         <AlertTriangle className='w-3.5 h-3.5 shrink-0 mt-px' aria-hidden='true' />
                         <span>{t('changeItemsPicker.pickFrameOnPage')}</span>
@@ -751,7 +751,7 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
                         type='button'
                         disabled={submittingComment || !commentText.trim() || !selectedPanel}
                         onClick={() => handleAddComment('rework')}
-                        className='flex-1 py-1.5 px-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition-colors shadow-xs flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50'
+                        className='flex-1 py-1.5 px-2 rounded-lg bg-studio-danger hover:opacity-90 text-studio-paper-pure text-xs font-bold transition-colors shadow-xs flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50'
                       >
                         <Flag className='w-3 h-3' />
                         <span>{t('readerView.btnRequestRework', 'Yêu cầu vẽ lại')}</span>
@@ -782,13 +782,13 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
                             key={cr.id}
                             className={`p-3 rounded-xl border space-y-2 ${
                               isRework
-                                ? 'bg-rose-50/60 border-rose-200'
-                                : 'bg-studio-paper-warm border-studio-line-soft'
+                                ? 'bg-studio-danger-soft border-studio-danger/30'
+                                : 'bg-studio-hover border-studio-line-soft'
                             }`}
                           >
                             <div className='flex items-start justify-between gap-1'>
                               <div className='flex items-center gap-1.5'>
-                                <div className='w-5 h-5 rounded-full bg-stone-900 text-white text-xs font-bold flex items-center justify-center'>
+                                <div className='w-5 h-5 rounded-full bg-studio-ink text-studio-paper-pure text-xs font-bold flex items-center justify-center'>
                                   PF
                                 </div>
                                 <div className='text-xs font-bold text-studio-ink'>
@@ -798,8 +798,8 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
                               <span
                                 className={`px-1.5 py-0.5 rounded text-xs font-bold font-mono ${
                                   isRework
-                                    ? 'bg-rose-100 text-rose-800'
-                                    : 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                                    ? 'bg-studio-danger-soft text-studio-danger'
+                                    : 'bg-studio-mint-soft text-studio-success border border-studio-success/40'
                                 }`}
                               >
                                 {isRework
@@ -813,7 +813,9 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
                             <div className='flex items-center justify-between pt-1 border-t border-studio-line-soft/60 text-xs'>
                               <span
                                 className={
-                                  isRework ? 'text-rose-700 font-semibold' : 'text-emerald-700'
+                                  isRework
+                                    ? 'text-studio-danger font-semibold'
+                                    : 'text-studio-success'
                                 }
                               >
                                 {isRework
@@ -836,7 +838,7 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
               </div>
 
               {/* Keyboard shortcuts footer */}
-              <div className='p-3 border-t border-studio-line-soft bg-studio-paper-warm text-center'>
+              <div className='p-3 border-t border-studio-line-soft bg-studio-hover text-center'>
                 <div className='text-xs text-studio-ink-subtle'>
                   {t('readerView.shortcutsHint', 'Phím tắt: 1 2 3 chuyển khung tranh')}
                 </div>

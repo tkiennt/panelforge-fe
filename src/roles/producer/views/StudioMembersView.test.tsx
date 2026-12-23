@@ -19,9 +19,10 @@ vi.mock('@/shared/context/ConfirmContext', () => ({
   useConfirm: () => vi.fn().mockResolvedValue(true),
 }));
 
+const { mockShowToast } = vi.hoisted(() => ({ mockShowToast: vi.fn() }));
 vi.mock('@/shared/context/ToastContext', () => ({
   useToast: () => ({
-    showToast: vi.fn(),
+    showToast: mockShowToast,
   }),
 }));
 
@@ -399,5 +400,19 @@ describe('StudioMembersView (P03)', () => {
         newRole: 'Publisher',
       }),
     );
+  });
+
+  it('shows the backend reason when removing a member is refused', async () => {
+    vi.mocked(workspaceService.getMembers).mockResolvedValue([mockSelfMember, mockOtherMember]);
+    vi.mocked(seriesService.getSeriesList).mockResolvedValue([]);
+    vi.mocked(workspaceService.removeMember).mockRejectedValue(new Error('Không gỡ được Owner'));
+
+    renderComponent();
+    fireEvent.click(await screen.findByRole('button', { name: 'Gỡ Minh Anh' }));
+
+    await waitFor(() =>
+      expect(mockShowToast).toHaveBeenCalledWith('Chưa gỡ được thành viên', 'Không gỡ được Owner'),
+    );
+    expect(workspaceService.removeMember).toHaveBeenCalledWith('ws-1', 'u-other');
   });
 });

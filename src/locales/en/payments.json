@@ -139,8 +139,6 @@
     "quickPick": "Quick pick:",
     "minPrice": "Minimum price is {min}.",
     "free": "Free",
-    "freeTitle": "Free chapter",
-    "paidTitle": "Paid chapter: {price}",
     "notConfigured": "Not priced"
   },
   "readerStats": {
@@ -299,7 +297,12 @@
       "confirm": "Send edition back",
       "toast": "Edition sent back",
       "sentNote": "Sent back to the Producer: {reason}"
-    }
+    },
+    "pricingTitle": "Pricing and preview pages · {language}",
+    "releaseTitle": "Release",
+    "releaseLanguage": "Edition",
+    "releasePrice": "Price",
+    "releasePages": "Pages"
   },
   "charts": {
     "viewsBySeries": "Reads by series",

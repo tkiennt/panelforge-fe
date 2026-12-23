@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import type { PanelDto } from '@/types/pipeline';
 import { ArtistCanvasViewport } from './ArtistCanvasViewport';
 import { PanelFrameOverlay, type PanelArtworkData } from './PanelFrameOverlay';
@@ -61,7 +61,6 @@ describe('ArtistCanvasViewport + PanelFrameOverlay — Page mode composed view (
     onUploadSketch: vi.fn(),
     onSplitPanels: vi.fn(),
     onOpenTemplates: vi.fn(),
-    onSaveLayout: vi.fn(),
   };
 
   it('1) trang có khung + ảnh: tab Cả trang hiển thị trang ghép từ ảnh các khung ở chế độ chỉ xem, ẩn ô tải lớn', () => {
@@ -102,7 +101,24 @@ describe('ArtistCanvasViewport + PanelFrameOverlay — Page mode composed view (
     render(<ArtistCanvasViewport {...baseProps} hasPanels={false} hasPanelArtworks={false} />);
 
     expect(screen.getByTestId('canvas-drop-page-upload-btn')).toBeInTheDocument();
-    expect(screen.getByTestId('btn-upload-sketch-simple')).toHaveTextContent('Tải ảnh trang');
+    expect(screen.getByTestId('canvas-drop-page-upload-btn')).toHaveTextContent('Tải ảnh trang');
+    fireEvent.click(screen.getByTestId('canvas-drop-open-templates'));
+    expect(baseProps.onOpenTemplates).toHaveBeenCalled();
+  });
+
+  it('tách khung lỗi: báo lỗi ngay trên trang, cho thử lại hoặc chọn bố cục mẫu', () => {
+    render(
+      <ArtistCanvasViewport
+        {...baseProps}
+        hasPanels={false}
+        hasPanelArtworks={false}
+        splitFailed
+      />,
+    );
+    const alert = screen.getByTestId('canvas-split-failed');
+    expect(alert).toHaveTextContent('Không tách được khung');
+    fireEvent.click(within(alert).getByText('Thử lại'));
+    expect(baseProps.onSplitPanels).toHaveBeenCalled();
   });
 
   it('3) trang đã có khung + ảnh: toolbar hiện nút phụ cắt lại khung và bật ConfirmDialog cảnh báo trước khi chọn file', () => {

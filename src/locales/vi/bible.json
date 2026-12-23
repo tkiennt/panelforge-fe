@@ -1042,7 +1042,9 @@
       "Draft": "Bản nháp",
       "ConceptSubmitted": "Chờ duyệt",
       "ReworkRequired": "Cần vẽ lại",
-      "CanonLocked": "Đã khoá Canon"
+      "CanonLocked": "Đã khoá Canon",
+      "filter": "Lọc theo trạng thái",
+      "all": "Tất cả trạng thái"
     },
     "quickFilters": {
       "label": "Lọc nhanh Series Bible",
@@ -1104,7 +1106,22 @@
     },
     "setDefaultStageSuccess": "Đã đổi thời kỳ Mặc định",
     "setDefaultStageSuccessDesc": "{name}: thời kỳ Mặc định là {era}. Chương chưa chốt và chưa có chương trước sẽ dùng thời kỳ này.",
-    "setDefaultStageError": "Không đổi được thời kỳ Mặc định"
+    "setDefaultStageError": "Không đổi được thời kỳ Mặc định",
+    "waiting": {
+      "message": "{count} mục chưa khoá Canon ({names}) đang cần cho chương {chapters}. Cần khoá trước khi bắt đầu sản xuất.",
+      "show": "Xem các mục này"
+    },
+    "card": {
+      "neededIn": "Cần cho Ch. {chapters}",
+      "lockedOn": "Khoá {date}"
+    },
+    "libraryTitle": "Kho dữ liệu {title}",
+    "lead": "Dữ liệu thống nhất cho toàn ê-kíp. Mục đã khoá Canon không sửa trực tiếp được.",
+    "addEntry": "Thêm mục Bible",
+    "noConceptHint": "Artist tải phác thảo lên, Editor khoá Canon.",
+    "usedInScript": "Xuất hiện trong kịch bản",
+    "panelUsage": "Ch. {chapter} · Trang {page} · Khung {panel}",
+    "readOnly": "Chỉ xem"
   },
   "isCrowdHelp": "Tài liệu tham chiếu quần chúng không bắt buộc Model Sheet",
   "crowd": {

@@ -136,7 +136,7 @@ export const ChapterAiMarksModal: React.FC<ChapterAiMarksModalProps> = ({
       closeLabel={t('scrollReview.verify.closePopover')}
       title={title}
     >
-      <div className='space-y-3 text-xs text-stone-900' data-testid='chapter-ai-marks-modal'>
+      <div className='space-y-3 text-xs text-studio-ink' data-testid='chapter-ai-marks-modal'>
         {error && (
           <Alert tone='danger' data-testid='ai-marks-error'>
             {error}
@@ -144,13 +144,13 @@ export const ChapterAiMarksModal: React.FC<ChapterAiMarksModalProps> = ({
         )}
 
         {loading ? (
-          <div className='flex items-center justify-center gap-2 py-10 text-stone-500'>
+          <div className='flex items-center justify-center gap-2 py-10 text-studio-ink-subtle'>
             <Spinner />
           </div>
         ) : marks.length === 0 ? (
           <div
             data-testid='ai-marks-empty'
-            className='rounded-xl border border-dashed border-stone-300 bg-stone-50 p-8 text-center text-stone-500'
+            className='rounded-xl border border-dashed border-studio-line-control bg-studio-hover p-8 text-center text-studio-ink-subtle'
           >
             {t('scrollReview.aiMarks.modalEmpty')}
           </div>
@@ -167,7 +167,7 @@ export const ChapterAiMarksModal: React.FC<ChapterAiMarksModalProps> = ({
                     'ack-all',
                   )
                 }
-                className='inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50'
+                className='inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-studio-success px-3 py-1.5 text-xs font-semibold text-studio-paper-pure hover:opacity-90 disabled:opacity-50'
               >
                 {busyKey === 'ack-all' ? (
                   <Spinner />
@@ -185,24 +185,24 @@ export const ChapterAiMarksModal: React.FC<ChapterAiMarksModalProps> = ({
                   <li
                     key={mark.submissionId}
                     data-testid={`ai-mark-row-${mark.submissionId}`}
-                    className='rounded-xl border border-stone-200 bg-[#FAF9F5] p-3 space-y-2'
+                    className='rounded-xl border border-studio-line-soft bg-[#FAF9F5] p-3 space-y-2'
                   >
                     <div className='flex flex-wrap items-center justify-between gap-2'>
                       <div className='flex flex-wrap items-center gap-1.5'>
                         <Badge tone='ai' size='sm' icon={<Sparkles aria-hidden='true' />}>
                           {mark.stageName}
                         </Badge>
-                        <span className='font-bold text-stone-900'>
+                        <span className='font-bold text-studio-ink'>
                           {mark.pageNumber != null
                             ? t('scrollReview.aiMarks.pageLabel', { number: mark.pageNumber })
                             : t('scrollReview.aiMarks.chapterScope')}
                         </span>
-                        <span className='text-stone-500'>
+                        <span className='text-studio-ink-subtle'>
                           · {resolveMemberName(mark.submittedByUserId)} ·{' '}
                           {formatTime(mark.submittedAt)}
                         </span>
                         {(mark.artworkReferenceIds?.length ?? 0) > 0 && (
-                          <span className='rounded bg-stone-200/70 px-1.5 py-0.5 font-mono text-xs text-stone-700'>
+                          <span className='rounded bg-studio-track px-1.5 py-0.5 font-mono text-xs text-studio-ink'>
                             {t('scrollReview.aiMarks.artworksCount', {
                               count: mark.artworkReferenceIds.length,
                             })}
@@ -218,7 +218,7 @@ export const ChapterAiMarksModal: React.FC<ChapterAiMarksModalProps> = ({
                           onClick={() =>
                             void handleAcknowledge([mark.submissionId], `ack-${mark.submissionId}`)
                           }
-                          className='inline-flex cursor-pointer items-center gap-1 rounded-md bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50'
+                          className='inline-flex cursor-pointer items-center gap-1 rounded-md bg-studio-success px-2.5 py-1 text-xs font-semibold text-studio-paper-pure hover:opacity-90 disabled:opacity-50'
                         >
                           {busyKey === `ack-${mark.submissionId}` ? (
                             <Spinner size='xs' />
@@ -234,7 +234,7 @@ export const ChapterAiMarksModal: React.FC<ChapterAiMarksModalProps> = ({
                           onClick={() =>
                             setReopeningTaskId((cur) => (cur === mark.taskId ? null : mark.taskId))
                           }
-                          className='inline-flex cursor-pointer items-center gap-1 rounded-md border border-rose-300 bg-studio-paper-pure px-2.5 py-1 text-xs font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/40 disabled:opacity-50'
+                          className='inline-flex cursor-pointer items-center gap-1 rounded-md border border-studio-danger/30 bg-studio-paper-pure px-2.5 py-1 text-xs font-semibold text-studio-danger hover:bg-studio-danger-soft disabled:opacity-50'
                         >
                           <RotateCcw className='h-3 w-3' aria-hidden='true' />
                           <span>{t('scrollReview.aiMarks.reopenBtn')}</span>
@@ -243,7 +243,7 @@ export const ChapterAiMarksModal: React.FC<ChapterAiMarksModalProps> = ({
                     </div>
 
                     {isReopening && (
-                      <div className='border-t border-stone-200 pt-2'>
+                      <div className='border-t border-studio-line-soft pt-2'>
                         <ReasonForm
                           tone='danger'
                           label={t('scrollReview.aiMarks.reopenReasonLabel')}

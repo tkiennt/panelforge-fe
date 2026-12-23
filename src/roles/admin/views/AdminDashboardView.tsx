@@ -1,9 +1,21 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  AlertTriangle, ArrowDownLeft, CheckCircle2, ChevronRight, Cpu, HardDrive, Package, RefreshCw, Wallet, } from 'lucide-react';
+  AlertTriangle,
+  ArrowDownLeft,
+  CheckCircle2,
+  ChevronRight,
+  Cpu,
+  HardDrive,
+  Package,
+  RefreshCw,
+  Wallet,
+} from 'lucide-react';
 import {
-  adminService, type PlatformMonthlyRevenueDto, type StorageUsageDto, } from '@/services/admin.service';
+  adminService,
+  type PlatformMonthlyRevenueDto,
+  type StorageUsageDto,
+} from '@/services/admin.service';
 import { adminDetailService, type SystemHealthDto } from '@/services/adminDetail.service';
 import { paymentService, type PaymentTransactionDto } from '@/services/payment.service';
 import { quotaService, type AdminResourceOverviewDto } from '@/services/quota.service';
@@ -207,10 +219,13 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
 
   return (
     <div className='space-y-6'>
-      <PageHeader accentRule={false}
+      <PageHeader
+        accentRule={false}
         title={title}
         actions={
-          <Button radius='xl' density='comfortable'
+          <Button
+            radius='xl'
+            density='comfortable'
             variant='secondary'
             size='sm'
             onClick={() => void load()}
@@ -223,7 +238,8 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
       />
 
       <div className='grid grid-cols-1 lg:grid-cols-12 gap-5 items-start'>
-        <Card radius='2xl'
+        <Card
+          radius='2xl'
           title={t('admin.home.needsTitle')}
           actions={
             <button type='button' onClick={() => navigate('/admin/health')} className={linkClass}>
@@ -237,7 +253,7 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
           {loading && !health ? (
             <p className='px-5 py-4 text-sm text-studio-ink-subtle'>{t('admin.details.loading')}</p>
           ) : needs.length === 0 ? (
-            <p className='flex items-center gap-2.5 px-5 py-4 text-sm text-emerald-700'>
+            <p className='flex items-center gap-2.5 px-5 py-4 text-sm text-studio-success'>
               <CheckCircle2 className='size-4 shrink-0' aria-hidden />
               {t('admin.home.needsEmpty')}
             </p>
@@ -249,14 +265,14 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
                     type='button'
                     onClick={() => navigate(item.href)}
                     className={cn(
-                      'w-full flex items-center gap-3 border-l-4 px-5 py-3 text-left cursor-pointer hover:bg-orange-50/50 transition-colors',
-                      item.tone === 'danger' ? 'border-l-rose-400' : 'border-l-amber-400',
+                      'w-full flex items-center gap-3 border-l-4 px-5 py-3 text-left cursor-pointer hover:bg-studio-accent-soft transition-colors',
+                      item.tone === 'danger' ? 'border-l-studio-danger' : 'border-l-studio-warning',
                     )}
                   >
                     <AlertTriangle
                       className={cn(
                         'size-4 shrink-0',
-                        item.tone === 'danger' ? 'text-rose-600' : 'text-amber-600',
+                        item.tone === 'danger' ? 'text-studio-danger' : 'text-studio-warning',
                       )}
                       aria-hidden
                     />
@@ -281,7 +297,8 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
           )}
         </Card>
 
-        <Card radius='2xl'
+        <Card
+          radius='2xl'
           title={t('admin.home.nearTitle')}
           actions={
             <button type='button' onClick={() => navigate('/admin/studios')} className={linkClass}>
@@ -301,7 +318,7 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
                   <button
                     type='button'
                     onClick={() => navigate(`/admin/studios/${encodeURIComponent(f.workspaceId)}`)}
-                    className='w-full px-5 py-3 text-left cursor-pointer hover:bg-orange-50/50 transition-colors'
+                    className='w-full px-5 py-3 text-left cursor-pointer hover:bg-studio-accent-soft transition-colors'
                   >
                     <span className='flex items-baseline justify-between gap-3'>
                       <span className='truncate text-sm font-semibold text-studio-ink'>
@@ -388,7 +405,8 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
           <SalesInflowCard className='h-full' />
         </div>
 
-        <Card radius='2xl'
+        <Card
+          radius='2xl'
           title={t('admin.home.txTitle')}
           actions={
             <button
@@ -419,9 +437,9 @@ export const AdminDashboardView: React.FC<{ onNavigateToPayments?: () => void }>
                         className={cn(
                           'inline-flex size-8.5 shrink-0 items-center justify-center rounded-xl',
                           isTopup
-                            ? 'bg-emerald-100 text-emerald-700'
+                            ? 'bg-studio-mint-soft text-studio-success'
                             : isRefund
-                              ? 'bg-amber-100 text-amber-700'
+                              ? 'bg-studio-warning-soft text-studio-warning'
                               : 'bg-studio-accent-soft text-studio-accent-text',
                         )}
                         aria-hidden='true'

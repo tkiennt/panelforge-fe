@@ -10,6 +10,11 @@ export interface AuthLayoutProps {
   /** `redirect`: trang khách đang xem trước khi bị đưa tới đăng nhập (đã kiểm là đường dẫn nội bộ). */
   onLoginSuccess?: (response: AuthResponse, redirect?: string) => void;
   onRegisterSuccess?: (response: AuthResponse, redirect?: string) => void;
+  /**
+   * Trang nằm sau hộp đăng nhập. Mặc định là landing page; `null` khi route đã tự vẽ trang nền
+   * (vd /login nằm trong khung độc giả và hiện trang chủ đọc truyện phía sau).
+   */
+  backdrop?: React.ReactNode;
 }
 
 const LOGIN_ACTION = { type: 'LOGIN' } as const;
@@ -18,6 +23,7 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({
   mode,
   onLoginSuccess,
   onRegisterSuccess,
+  backdrop = <LandingPageView />,
 }) => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -28,7 +34,10 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({
 
   const handleClose = useCallback(() => {
     if (redirect) {
-      const isPublic = /^\/(catalog|preview)(\/|$|\?)/.test(redirect);
+      // Thư viện, Ví, Thông báo, Hồ sơ nằm dưới /catalog nhưng cần đăng nhập: quay lại đó sẽ bị đẩy về /login.
+      const isPublic =
+        /^\/(catalog|preview)(\/|$|\?)/.test(redirect) &&
+        !/^\/catalog\/(library|wallet|notifications|profile)(\/|$|\?)/.test(redirect);
       navigate(isPublic ? redirect : '/', { replace: true });
     } else if (window.history.state && window.history.state.idx > 0) {
       navigate(-1);
@@ -37,6 +46,18 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({
     }
   }, [navigate, redirect]);
 
+  const dialog = (
+    <AuthGateModal
+      action={LOGIN_ACTION}
+      initialMode={mode}
+      onClose={handleClose}
+      onLoginSuccess={onLoginSuccess && ((res) => onLoginSuccess(res, redirect))}
+      onRegisterSuccess={onRegisterSuccess && ((res) => onRegisterSuccess(res, redirect))}
+    />
+  );
+
+  if (backdrop === null) return dialog;
+
   return (
     <div className='relative min-h-screen w-full overflow-hidden'>
       <div
@@ -44,16 +65,9 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({
         aria-hidden='true'
         tabIndex={-1}
       >
-        <LandingPageView />
+        {backdrop}
       </div>
-
-      <AuthGateModal
-        action={LOGIN_ACTION}
-        initialMode={mode}
-        onClose={handleClose}
-        onLoginSuccess={onLoginSuccess && ((res) => onLoginSuccess(res, redirect))}
-        onRegisterSuccess={onRegisterSuccess && ((res) => onRegisterSuccess(res, redirect))}
-      />
+      {dialog}
     </div>
   );
 };

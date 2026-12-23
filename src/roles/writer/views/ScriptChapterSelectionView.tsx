@@ -1,6 +1,9 @@
 // src/roles/writer/views/ScriptChapterSelectionView.tsx
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate, useSearchParams, Navigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
+import { storyService } from '@/services/story.service';
+import { useCreateChapterInArcs } from '@/shared/features/script-list/useCreateChapterInArcs';
 import { chapterService, ChapterDto, CreateChapterRequest } from '@/services/chapter.service';
 import { seriesService, SeriesDetailDto } from '@/services/series.service';
 import { ScriptChapterList } from '@/shared/features/script-list';
@@ -38,6 +41,13 @@ export const ScriptChapterSelectionView: React.FC<ScriptChapterSelectionViewProp
   const isProducer = effectiveRole === 'PRODUCER';
   // X1 (spec V3 §5.1): Writer của Series cũng tạo chương; BE vẫn chặn người ngoài ê-kíp
   const canCreateChapter = isProducer || effectiveRole === 'WRITER';
+
+  const createChapterInArcs = useCreateChapterInArcs();
+  const { data: storyOutline } = useQuery({
+    queryKey: ['story-outline', seriesId],
+    queryFn: () => storyService.outline(seriesId!),
+    enabled: Boolean(seriesId) && canCreateChapter,
+  });
 
   const notify = useCallback(
     (title: string, desc: string) => {
@@ -86,9 +96,9 @@ export const ScriptChapterSelectionView: React.FC<ScriptChapterSelectionViewProp
     navigate(buildRoleChapterReaderUrl('writer', workspaceId, seriesId, chapter.id));
   };
 
-  const handleCreateChapter = async (data: CreateChapterRequest) => {
+  const handleCreateChapter = async (data: CreateChapterRequest, arcIds?: string[]) => {
     if (!seriesId) return;
-    await chapterService.createChapter(seriesId, data);
+    await createChapterInArcs(seriesId, data, arcIds);
     await loadData();
   };
 
@@ -112,6 +122,7 @@ export const ScriptChapterSelectionView: React.FC<ScriptChapterSelectionViewProp
       canCreateChapter={canCreateChapter}
       loadingChapters={loading}
       onSelectChapter={handleSelectChapter}
+      arcs={storyOutline?.arcs}
       onCreateChapter={canCreateChapter ? handleCreateChapter : undefined}
       onChapterRenumbered={(updated) =>
         setChapters((prev) => prev.map((c) => (c.id === updated.id ? updated : c)))

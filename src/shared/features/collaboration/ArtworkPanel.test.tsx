@@ -457,11 +457,11 @@ describe('ArtworkPanel Component', () => {
     expect(screen.queryByTestId('cr-box-cr-other')).not.toBeInTheDocument();
 
     // Kiểm tra style và số thứ tự
-    expect(boxOpen.className).toContain('border-red-500');
+    expect(boxOpen.className).toContain('border-studio-danger');
     expect(boxOpen.className).toContain('animate-pulse'); // highlighted
     expect(boxOpen).toHaveTextContent('#1');
 
-    expect(boxResolved.className).toContain('border-emerald-500');
+    expect(boxResolved.className).toContain('border-studio-success');
     expect(boxResolved).toHaveTextContent('#2');
 
     expect(boxRejected.className).toContain('border-dashed');

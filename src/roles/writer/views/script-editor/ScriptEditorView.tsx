@@ -21,7 +21,7 @@ import { useScriptCopilot } from './useScriptCopilot';
 import { useScriptHeader } from './useScriptHeader';
 import { ScriptSaveAlerts } from './ScriptSaveAlerts';
 import { ScriptEditorToolbar } from './ScriptEditorToolbar';
-import { ScriptStoryStrip } from './ScriptStoryStrip';
+import { ScriptOutlineColumn } from './ScriptOutlineColumn';
 import { ScriptStatusBanners } from './ScriptStatusBanners';
 import { ScreenplayBody } from './ScreenplayBody';
 import { ScriptSidePanels } from './ScriptSidePanels';
@@ -29,6 +29,8 @@ import { ScriptConsistencyDrawer } from './ScriptConsistencyDrawer';
 import { ScriptAiPanels } from './ScriptAiPanels';
 import { ScriptEditorModals } from './ScriptEditorModals';
 import { ScriptPanelMode, type PanelRef } from './ScriptPanelMode';
+import { MAX_CHAPTER_PAGES } from '@/shared/features/script-list/scriptListModel';
+import type { ScriptOutlinePage } from '../../components/script/flow/scriptOutline';
 
 export const ScriptEditorView: React.FC<ScriptEditorViewProps> = (props) => {
   const { onShowToast } = props;
@@ -126,8 +128,15 @@ function ScriptWorkspace({
   const workingCopy = useScriptWorkingCopy(chapter, pages, versions, cast, draft, consistency);
   const reload = useScriptReload(chapter, pages, versions, draft, consistency);
   const copilot = useScriptCopilot(chapter, pages, cast, draft, reload);
-  useScriptHeader(chapter, versions, draft, workingCopy);
+  const actions = useScriptHeader(chapter, versions, draft, workingCopy);
   const panels = usePanelMode(chapter, cast, versions);
+  const [outline, setOutline] = useState<ScriptOutlinePage[] | null>(null);
+  const [linksHost, setLinksHost] = useState<HTMLElement | null>(null);
+  const addPageRef = useRef<(() => void) | null>(null);
+  const registerAddPage = useCallback((addPage: (() => void) | null) => {
+    addPageRef.current = addPage;
+  }, []);
+  const canWrite = chapter.canEditScript && !chapter.isChapterLocked;
 
   return (
     <div className='flex-1 flex flex-col bg-studio-paper-pure h-[calc(100dvh-64px)] overflow-hidden text-studio-ink'>
@@ -148,37 +157,33 @@ function ScriptWorkspace({
       <ScriptEditorToolbar
         chapter={chapter}
         comments={comments}
+        versions={versions}
+        actions={actions}
+        pageCount={outline?.length ?? null}
         hasScriptLines={pages.chapterScriptLines.length > 0}
         panels={panels}
       />
       <ScriptStatusBanners chapter={chapter} draft={draft} />
-      {(chapter.seriesId || chapter.currentChapter.seriesId) && (
-        <ScriptStoryStrip
-          workspaceId={chapter.workspaceId}
-          seriesId={chapter.seriesId || chapter.currentChapter.seriesId}
-          chapterId={chapter.currentChapter.id}
-          chapterNumber={chapter.currentChapter.chapterNumber}
-          seriesStoryArc={chapter.seriesDetail?.storyArc}
-          chapterTitle={chapter.currentChapter.title ?? null}
-          chapterReleaseDate={chapter.currentChapter.targetReleaseDate ?? null}
-          chapterOutline={chapter.currentChapter.outline}
-          chapterVersion={chapter.currentChapter.versionVector}
-          canEditStoryMeta={chapter.isWriterRole || chapter.isProducer}
-          isChapterLocked={chapter.isChapterLocked}
-          onSeriesStoryArcUpdated={(storyArc) =>
-            chapter.setSeriesDetail((prev) => (prev ? { ...prev, storyArc } : prev))
-          }
-          onChapterUpdated={(updated) => {
-            chapter.setCurrentChapter((prev) => (prev ? { ...prev, ...updated } : updated));
-            chapter.setChapters((prev) =>
-              prev.map((c) => (c.id === updated.id ? { ...c, ...updated } : c)),
-            );
-          }}
-          onReloadChapter={() => chapter.refreshChapterDetail(chapter.currentChapter.id)}
-        />
-      )}
-      {/* 3. Bàn viết: editor surface (giữa) | drawers (phải) */}
+      {/* 3. Bàn viết: cây trang (trái) | trang viết (giữa) | Bible, góp ý, bối cảnh (phải) */}
       <div className='flex-1 flex overflow-hidden relative'>
+        {outline && (
+          <ScriptOutlineColumn
+            pages={outline}
+            comments={comments.openScriptComments}
+            active={panels.isOn ? panels.selected : cast.cursorPanel}
+            onSelect={({ pageNumber, panelNumber }) =>
+              panels.isOn
+                ? panels.select({ pageNumber, panelNumber: panelNumber ?? 1 }, null)
+                : cast.setActivePanelJump({ pageNumber, panelNumber })
+            }
+            onAddPage={canWrite && !panels.isOn ? () => addPageRef.current?.() : undefined}
+            addPageLockedReason={
+              outline.length >= MAX_CHAPTER_PAGES
+                ? t('scriptStudio.gn.pageLimitReached')
+                : undefined
+            }
+          />
+        )}
         <ScreenplayBody
           onShowToast={onShowToast}
           chapter={chapter}
@@ -192,13 +197,16 @@ function ScriptWorkspace({
           copilot={copilot}
           hidden={panels.isOn}
           registerLinkNewEntry={panels.registerLinkNewEntry}
+          onOutlineChange={setOutline}
+          registerAddPage={registerAddPage}
         />
         {panels.isOn && (
           <ScriptPanelMode
             chapterId={chapter.currentChapter.id}
             seriesId={chapter.seriesId || chapter.currentChapter.seriesId}
             isWriter={chapter.isWriterRole}
-            canEdit={chapter.canEditScript && !chapter.isChapterLocked}
+            canEdit={canWrite}
+            linksHost={linksHost}
             savedLines={pages.chapterScriptLines}
             hasUnsavedText={versions.hasFlowDirty}
             selected={panels.selected}
@@ -216,6 +224,8 @@ function ScriptWorkspace({
           draft={draft}
           workingCopy={workingCopy}
           reload={reload}
+          linksOn={panels.isOn}
+          linksHostRef={setLinksHost}
         />
       </div>
       <ScriptConsistencyDrawer chapter={chapter} consistency={consistency} />

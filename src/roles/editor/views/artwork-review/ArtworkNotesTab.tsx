@@ -79,7 +79,7 @@ export const ArtworkNotesTab: React.FC<{
           <button
             type='button'
             onClick={() => onSelect(cr.id)}
-            className='text-left font-mono text-xs font-semibold text-studio-ink-muted hover:text-orange-700 hover:underline'
+            className='text-left font-mono text-xs font-semibold text-studio-ink-muted hover:text-studio-accent-text hover:underline'
           >
             {label ? t('artworkReview.notes.region', { label }) : t('artworkReview.notes.whole')}
           </button>
@@ -126,8 +126,8 @@ export const ArtworkNotesTab: React.FC<{
           </p>
         )}
         {cr.objectionReason && (
-          <p className='mt-2 rounded bg-amber-50 p-2 text-xs text-amber-900 border border-amber-200'>
-            <span className='font-semibold text-amber-800'>
+          <p className='mt-2 rounded bg-studio-warning-soft p-2 text-xs text-studio-warning border border-studio-warning-line'>
+            <span className='font-semibold text-studio-warning'>
               {t('artworkReview.notes.assigneeObjection')}
             </span>{' '}
             {cr.objectionReason}
@@ -140,7 +140,7 @@ export const ArtworkNotesTab: React.FC<{
               type='button'
               disabled={busy}
               onClick={() => onVerify(cr)}
-              className='inline-flex items-center gap-1 rounded-full bg-emerald-600 px-3 py-1 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50'
+              className='inline-flex items-center gap-1 rounded-full bg-studio-success px-3 py-1 text-xs font-semibold text-studio-paper-pure hover:opacity-90 disabled:opacity-50'
             >
               <CheckCircle2 className='h-3.5 w-3.5' aria-hidden='true' />
               {t('scriptReview.notes.verify')}
@@ -149,7 +149,7 @@ export const ArtworkNotesTab: React.FC<{
               type='button'
               disabled={busy}
               onClick={() => setReasonFor({ id: cr.id, kind: 'reopen' })}
-              className='inline-flex items-center gap-1 rounded-full border border-rose-300 bg-studio-paper-pure px-3 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-50'
+              className='inline-flex items-center gap-1 rounded-full border border-studio-danger/30 bg-studio-paper-pure px-3 py-1 text-xs font-semibold text-studio-danger hover:bg-studio-danger-soft disabled:opacity-50'
             >
               <RotateCcw className='h-3.5 w-3.5' aria-hidden='true' />
               {t('scriptReview.notes.reopen')}
@@ -215,7 +215,7 @@ export const ArtworkNotesTab: React.FC<{
             </h3>
             <span
               id='selected-panel-badge'
-              className='text-xs font-bold text-orange-700 bg-studio-accent-soft px-2 py-0.5 rounded border border-orange-200'
+              className='text-xs font-bold text-studio-accent-text bg-studio-accent-soft px-2 py-0.5 rounded border border-studio-accent-border'
             >
               {t('artworkReview.notes.selectedPanelBadge', { number: 1 })}
             </span>
@@ -228,21 +228,21 @@ export const ArtworkNotesTab: React.FC<{
               <li
                 key={d.id}
                 className={`rounded-lg border border-l-2 border-l-orange-500 bg-studio-paper-pure p-3 ${
-                  activeId === d.id ? 'border-studio-accent-border' : 'border-orange-200'
+                  activeId === d.id ? 'border-studio-accent-border' : 'border-studio-accent-border'
                 }`}
               >
                 <div className='flex items-center justify-between gap-2'>
                   <button
                     type='button'
                     onClick={() => onSelect(d.id)}
-                    className='font-mono text-xs font-semibold text-studio-ink-muted hover:text-orange-700'
+                    className='font-mono text-xs font-semibold text-studio-ink-muted hover:text-studio-accent-text'
                   >
                     {t('artworkReview.notes.region', { label: `M${i + 1}` })}
                   </button>
                   <button
                     type='button'
                     onClick={() => onDeleteDraft(d.id)}
-                    className='rounded-md p-1 text-studio-ink-subtle hover:bg-rose-50 hover:text-rose-700'
+                    className='rounded-md p-1 text-studio-ink-subtle hover:bg-studio-danger-soft hover:text-studio-danger'
                     aria-label={t('scriptReview.notes.deleteDraft')}
                     title={t('scriptReview.notes.deleteDraft')}
                   >
@@ -262,7 +262,7 @@ export const ArtworkNotesTab: React.FC<{
                   onChange={(e) => onDraftText(d.id, e.target.value)}
                   rows={2}
                   placeholder={t('scriptReview.composer.placeholder')}
-                  className='mt-1.5 w-full resize-y rounded-md border border-studio-line-soft bg-studio-paper-warm px-2 py-1.5 text-sm text-studio-ink focus:border-orange-500 focus:outline-none'
+                  className='mt-1.5 w-full resize-y rounded-md border border-studio-line-soft bg-studio-hover px-2 py-1.5 text-sm text-studio-ink focus:border-studio-accent focus:outline-none'
                 />
                 <fieldset className='mt-2'>
                   <legend className='text-xs font-semibold text-studio-ink-muted'>

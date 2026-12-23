@@ -83,9 +83,12 @@ export function ScriptConsistencyDrawer({ chapter, consistency }: ScriptConsiste
           <div
             role='alert'
             data-testid='consistency-drawer-error'
-            className='rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-800 flex items-start gap-2'
+            className='rounded-lg border border-studio-danger/30 bg-studio-danger-soft px-3 py-2 text-xs text-studio-danger flex items-start gap-2'
           >
-            <AlertTriangle className='w-4 h-4 shrink-0 mt-0.5 text-rose-600' aria-hidden='true' />
+            <AlertTriangle
+              className='w-4 h-4 shrink-0 mt-0.5 text-studio-danger'
+              aria-hidden='true'
+            />
             <span>{consistencyError}</span>
           </div>
         )}
@@ -108,9 +111,9 @@ export function ScriptConsistencyDrawer({ chapter, consistency }: ScriptConsiste
                   data-severity={severity}
                   className={`rounded-xl border border-l-4 bg-studio-paper-pure p-3 space-y-1.5 transition-colors ${
                     isBlocking
-                      ? 'border-rose-200 border-l-rose-500 dark:border-rose-800/60'
+                      ? 'border-studio-danger/30 border-l-studio-danger'
                       : isWarning
-                        ? 'border-amber-200 border-l-amber-500 dark:border-amber-800/60'
+                        ? 'border-studio-warning-line border-l-studio-warning'
                         : 'border-studio-line-soft border-l-stone-400'
                   }`}
                 >

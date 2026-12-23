@@ -32,7 +32,7 @@ export const ProductionStageStepper: React.FC<ProductionStageStepperProps> = ({
   ];
 
   return (
-    <div className='grid grid-cols-3 border border-studio-line-soft dark:border-stone-800 rounded-[10px] overflow-hidden mb-3.5 bg-studio-paper-warm/50 dark:bg-studio-paper-pure/50 divide-x divide-studio-line-soft dark:divide-stone-800'>
+    <div className='grid grid-cols-3 border border-studio-line-soft rounded-[10px] overflow-hidden mb-3.5 bg-studio-hover divide-x divide-studio-line-soft'>
       {steps.map((step, index) => {
         const isCurrent = !isPublished && phaseStepIndex === index;
         const isPassed = isPublished || phaseStepIndex > index;
@@ -42,10 +42,10 @@ export const ProductionStageStepper: React.FC<ProductionStageStepperProps> = ({
             key={index}
             className={`p-2.5 sm:p-3 flex items-center gap-2.5 transition-colors ${
               isCurrent
-                ? 'bg-studio-accent-soft/80 dark:bg-orange-950/30 border-y sm:border border-[var(--studio-accent)] text-[var(--studio-accent)]'
+                ? 'bg-studio-accent-soft/80 border-y sm:border border-[var(--studio-accent)] text-[var(--studio-accent)]'
                 : isPassed
-                  ? 'text-emerald-700 dark:text-emerald-400'
-                  : 'text-studio-ink-faint dark:text-stone-500'
+                  ? 'text-studio-success'
+                  : 'text-studio-ink-subtle'
             }`}
           >
             <span
@@ -53,15 +53,15 @@ export const ProductionStageStepper: React.FC<ProductionStageStepperProps> = ({
                 isCurrent
                   ? 'bg-[var(--studio-accent)] text-studio-accent-ink'
                   : isPassed
-                    ? 'bg-emerald-100 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400'
-                    : 'bg-studio-hover dark:bg-stone-800 text-studio-ink-subtle dark:text-stone-400'
+                    ? 'bg-studio-mint-soft text-studio-success'
+                    : 'bg-studio-hover text-studio-ink-subtle'
               }`}
             >
               {isPassed ? <Check className='w-3.5 h-3.5' /> : index + 1}
             </span>
             <div className='min-w-0'>
               <p className='font-semibold text-xs truncate leading-tight'>{step.title}</p>
-              <p className='text-xs text-studio-ink-subtle dark:text-stone-400 truncate max-[900px]:hidden mt-0.5'>
+              <p className='text-xs text-studio-ink-subtle truncate max-[900px]:hidden mt-0.5'>
                 {step.sub}
               </p>
             </div>

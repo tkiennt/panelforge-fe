@@ -112,15 +112,12 @@ export const ChapterCardList: React.FC<ChapterCardListProps> = ({
             className={cn(
               'text-left p-3 rounded-xl border transition-all cursor-pointer flex flex-col justify-between gap-2.5',
               isSelected
-                ? 'border-orange-500 bg-studio-accent-soft/50 dark:bg-orange-950/30 shadow-xs ring-1 ring-orange-400/50'
-                : 'border-studio-line-soft/90 dark:border-stone-800 bg-studio-paper-pure dark:bg-stone-900 hover:border-studio-line dark:hover:border-stone-700 hover:bg-studio-paper-warm/50 dark:hover:bg-stone-800/50',
+                ? 'border-studio-accent bg-studio-accent-soft/50 shadow-xs ring-1 ring-studio-accent'
+                : 'border-studio-line-soft/90 bg-studio-paper-pure hover:border-studio-line hover:bg-studio-hover',
             )}
           >
             <div className='flex items-center justify-between gap-1'>
-              <span
-                className='font-bold text-xs text-studio-ink dark:text-stone-100 truncate'
-                title={ch.title || ''}
-              >
+              <span className='font-bold text-xs text-studio-ink truncate' title={ch.title || ''}>
                 {t('production.chapterShort', 'Ch.')}
                 {ch.chapterNumber} · {ch.title || defaultTitle}
               </span>
@@ -135,10 +132,10 @@ export const ChapterCardList: React.FC<ChapterCardListProps> = ({
 
             {renderCardDetail?.(ch)}
 
-            <div className='flex items-center justify-between text-xs text-studio-ink-subtle dark:text-stone-400'>
+            <div className='flex items-center justify-between text-xs text-studio-ink-subtle'>
               <span>
                 {pendingCount > 0 ? (
-                  <strong className='text-amber-600 dark:text-amber-400 font-bold'>
+                  <strong className='text-studio-warning font-bold'>
                     {formatPendingLabel
                       ? formatPendingLabel(pendingCount)
                       : t(
@@ -170,12 +167,12 @@ export const ChapterCardList: React.FC<ChapterCardListProps> = ({
           className={cn(
             'p-3 rounded-xl border flex flex-col justify-between gap-2.5 transition-all',
             isCurrentChapterPublished
-              ? 'border-orange-500 bg-studio-accent-soft/50 dark:bg-orange-950/30 shadow-xs ring-1 ring-orange-400/50'
-              : 'border-studio-line-soft/90 dark:border-stone-800 bg-studio-paper-pure dark:bg-stone-900',
+              ? 'border-studio-accent bg-studio-accent-soft/50 shadow-xs ring-1 ring-studio-accent'
+              : 'border-studio-line-soft/90 bg-studio-paper-pure',
           )}
         >
           <div className='flex items-center justify-between'>
-            <span className='font-bold text-xs text-studio-ink dark:text-stone-100'>
+            <span className='font-bold text-xs text-studio-ink'>
               {t('production.chapterCards.published', 'Đã phát hành')}
             </span>
             <CountChip>{publishedChapters.length}</CountChip>
@@ -189,7 +186,7 @@ export const ChapterCardList: React.FC<ChapterCardListProps> = ({
               )}
               value={isCurrentChapterPublished ? selectedChapter?.id : ''}
               onChange={(e) => onSelectPublishedChapter(e.target.value)}
-              className='w-full text-xs bg-studio-paper-warm dark:bg-stone-800 border border-studio-line dark:border-stone-700 rounded-lg p-1.5 font-medium text-studio-ink dark:text-stone-200 focus:outline-hidden focus:ring-1 focus:ring-orange-500'
+              className='w-full text-xs bg-studio-hover border border-studio-line rounded-lg p-1.5 font-medium text-studio-ink focus:outline-hidden focus:ring-1 focus:ring-studio-accent'
             >
               <option value='' disabled>
                 {t('production.chapterCards.selectPrompt', 'Chọn chương…')}
@@ -210,7 +207,7 @@ export const ChapterCardList: React.FC<ChapterCardListProps> = ({
             </select>
           </div>
 
-          <div className='text-xs text-studio-ink-faint dark:text-stone-500'>
+          <div className='text-xs text-studio-ink-subtle'>
             {t('production.chapterCards.archiveReference', 'Lưu trữ tham khảo')}
           </div>
         </div>

@@ -225,9 +225,9 @@ export const QuickViewCard: React.FC<QuickViewCardProps> = ({
               /* Ô trống ghi "Chưa có phác thảo" — Tuyệt đối không hiện ảnh lỗi */
               <div
                 data-testid='panel-no-sketch-placeholder'
-                className='h-24 w-full rounded-lg bg-studio-hover border border-dashed border-studio-line flex flex-col items-center justify-center text-studio-ink-faint gap-1'
+                className='h-24 w-full rounded-lg bg-studio-hover border border-dashed border-studio-line flex flex-col items-center justify-center text-studio-ink-subtle gap-1'
               >
-                <ImageOff className='w-5 h-5 text-studio-ink-faint' />
+                <ImageOff className='w-5 h-5 text-studio-ink-subtle' />
                 <span className='text-xs font-medium'>{t('quickView.noSketch')}</span>
               </div>
             )}

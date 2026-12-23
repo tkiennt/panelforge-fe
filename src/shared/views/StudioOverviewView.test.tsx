@@ -121,6 +121,7 @@ describe('StudioOverviewView Library UX/UI', () => {
     vi.spyOn(workspaceService, 'getMyWorkspaces').mockResolvedValue([mockWorkspace as any]);
     vi.spyOn(workspaceService, 'getMembers').mockResolvedValue([]);
     vi.spyOn(workspaceService, 'getWorkspaceUsage').mockResolvedValue(mockUsage as any);
+    vi.spyOn(workspaceService, 'getWorkspaceAuditLogs').mockResolvedValue({ items: [] });
     vi.spyOn(workspaceService, 'getReaderStats').mockResolvedValue({
       totalViews: 1280,
       totalUniqueReaders: 450,
@@ -186,7 +187,7 @@ describe('StudioOverviewView Library UX/UI', () => {
     });
 
     // Số bộ và số chương
-    expect(screen.getByText(/2 bộ truyện · 17 chương/)).toBeInTheDocument();
+    expect(screen.getByText(/2 bộ · 17 chương/)).toBeInTheDocument();
 
     // Không còn ô "Tạo bộ truyện" dashed khi đã có bộ truyện
     expect(screen.queryByTestId('series-create-tile')).not.toBeInTheDocument();
@@ -205,7 +206,7 @@ describe('StudioOverviewView Library UX/UI', () => {
 
     // Check PageHeader primary CTA
     const createBtn = screen.getByTestId('btn-create-series');
-    expect(createBtn).toHaveTextContent('+ Tạo bộ truyện');
+    expect(createBtn).toHaveTextContent('Tạo Series');
 
     // Menu 3 chấm trên thẻ bộ truyện dùng Popover API cho Producer
     const optionsBtn = screen.getByTestId('series-options-btn-series-1');
@@ -406,21 +407,22 @@ describe('StudioOverviewView Library UX/UI', () => {
     });
   });
 
-  it('opens the Producer series library as a list by default, switches to cover grid and remembers it', async () => {
+  it('opens the Producer series library as a cover grid by default, switches to list and remembers it', async () => {
     renderWithRouter();
 
     await waitFor(() => {
       expect(screen.getByTestId('series-card-series-1')).toBeInTheDocument();
     });
-    // Mặc định là danh sách dòng gọn
-    expect(screen.getByTestId('series-view-list')).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.queryByTestId('series-cover-btn-series-1')).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByTestId('series-view-grid'));
-
+    // Mặc định là lưới bìa như trang chọn truyện của Reader
     expect(screen.getByTestId('series-view-grid')).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByTestId('series-cover-btn-series-1')).toBeInTheDocument();
-    expect(localStorage.getItem('pf.studioSeriesView')).toBe('grid');
+
+    fireEvent.click(screen.getByTestId('series-view-list'));
+
+    expect(screen.getByTestId('series-view-list')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByTestId('series-cover-btn-series-1')).not.toBeInTheDocument();
+    expect(screen.getByTestId('series-card-series-1')).toBeInTheDocument();
+    expect(localStorage.getItem('pf.studioSeriesView')).toBe('list');
   });
 
   it('displays empty state when studio has no series', async () => {

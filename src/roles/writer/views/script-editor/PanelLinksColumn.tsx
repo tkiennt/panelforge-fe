@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Lock } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import type { BibleCategory } from '@/services/bible.service';
 import {
@@ -8,7 +9,16 @@ import {
   type StoryboardPanel,
 } from '@/services/story.service';
 import { getCategoryLabel } from '@/shared/features/series-bible/bibleCategory';
-import { Alert, Badge, Button, Field, Input, Select, type SurfaceTone } from '@/shared/ui';
+import {
+  Alert,
+  Badge,
+  Button,
+  Field,
+  Input,
+  MilestoneChip,
+  Select,
+  type SurfaceTone,
+} from '@/shared/ui';
 import {
   DRAFT_CATEGORIES,
   isValidBibleSelection,
@@ -48,16 +58,22 @@ interface Props {
 export function BeatRow({ beat, context }: { beat: StoryboardBeat; context?: StoryWriteContext }) {
   const { t } = useTranslation();
   return (
-    <div>
-      <div className='flex min-w-0 items-start gap-2'>
-        <Badge tone='ai' size='sm' title={t(`features.story.beat.${beat.beatKind}`)}>
-          {beatLetter[beat.beatKind]}
-        </Badge>
-        <div className='min-w-0 text-sm'>
-          <p className='font-semibold text-studio-ink'>{beat.threadTitle}</p>
-          {beat.quotedText && <p className='text-xs text-studio-ink-subtle'>“{beat.quotedText}”</p>}
-        </div>
-      </div>
+    <div className='rounded-xl border border-studio-line bg-studio-hover p-3'>
+      <p className='flex items-center gap-2 text-xs font-medium text-studio-ink-muted'>
+        <MilestoneChip
+          item={{
+            letter: beatLetter[beat.beatKind],
+            label: t(`features.story.beat.${beat.beatKind}`),
+          }}
+        />
+        <span aria-hidden='true'>{t(`features.story.beat.${beat.beatKind}`)}</span>
+      </p>
+      <p className='mt-1.5 text-sm font-semibold text-studio-ink'>{beat.threadTitle}</p>
+      {beat.quotedText && (
+        <p className='mt-1 border-l-2 border-studio-line-strong pl-2 text-sm italic text-studio-ink-muted'>
+          “{beat.quotedText}”
+        </p>
+      )}
       {context && <RetractBeat context={context} beat={beat} />}
     </div>
   );
@@ -77,9 +93,9 @@ export function PanelLinksColumn({
   return (
     <aside
       aria-label={t('writer.panelMode.links')}
-      className='min-w-0 space-y-4 rounded-xl border border-studio-line-card bg-studio-raised p-4 [overflow-wrap:anywhere]'
+      className='min-w-0 space-y-5 bg-studio-raised p-4 [overflow-wrap:anywhere]'
     >
-      <h2 className='text-sm font-semibold text-studio-ink'>{t('writer.panelMode.links')}</h2>
+      <h2 className='text-base font-bold text-studio-ink'>{t('writer.panelMode.links')}</h2>
       {!panel ? (
         <p className='text-sm text-studio-ink-subtle'>{t('writer.panelMode.pickPanel')}</p>
       ) : (
@@ -93,14 +109,23 @@ export function PanelLinksColumn({
           <h3 className='text-xs font-semibold text-studio-ink-muted'>
             {t('writer.panelMode.entries')}
           </h3>
-          <ul className='space-y-2'>
+          <ul className='divide-y divide-studio-line rounded-xl border border-studio-line'>
             {entries.map((entry) => (
-              <li key={entry.id} className='flex flex-wrap items-center gap-2 text-sm'>
-                <span className='font-semibold text-studio-ink'>{entry.name}</span>
-                <span className='text-xs text-studio-ink-subtle'>
-                  {getCategoryLabel(entry.category, t)}
+              <li key={entry.id} className='flex items-center gap-2 px-3 py-2 text-sm'>
+                <span className='min-w-0'>
+                  <span className='block font-semibold text-studio-ink'>{entry.name}</span>
+                  <span className='text-xs text-studio-ink-subtle'>
+                    {getCategoryLabel(entry.category, t)}
+                  </span>
                 </span>
-                <Badge tone={canonTone[entry.canonStatus] ?? 'warning'} size='sm'>
+                <Badge
+                  className='ml-auto shrink-0'
+                  icon={
+                    entry.canonStatus === 'CanonLocked' ? <Lock aria-hidden='true' /> : undefined
+                  }
+                  tone={canonTone[entry.canonStatus] ?? 'warning'}
+                  size='sm'
+                >
                   {canonLabel[entry.canonStatus]
                     ? t(canonLabel[entry.canonStatus])
                     : entry.canonStatus}
@@ -198,9 +223,7 @@ function LineTools({
 
   return (
     <div className='space-y-3'>
-      <p className='rounded-lg bg-studio-paper-warm px-3 py-2 text-sm text-studio-ink'>
-        {line.text}
-      </p>
+      <p className='rounded-lg bg-studio-hover px-3 py-2 text-sm text-studio-ink'>{line.text}</p>
       <Field
         label={t('writer.panelMode.excerpt')}
         hint={t('writer.panelMode.excerptHint')}

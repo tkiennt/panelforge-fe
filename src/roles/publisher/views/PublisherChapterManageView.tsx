@@ -9,6 +9,7 @@ import {
   Lock,
   AlertTriangle,
   ImageOff,
+  Send,
   Undo2,
 } from 'lucide-react';
 import { seriesService } from '@/services/series.service';
@@ -104,23 +105,8 @@ export const PublisherChapterManageView: React.FC = () => {
   };
   const onError = (err: unknown) => toast.error(t('manage.saveError'), getApiErrorMessage(err));
 
-  const nav: { group: string; items: { id: Section; label: string; icon: React.ReactNode }[] }[] = [
-    {
-      group: t('manage.sidebarGeneral'),
-      items: [
-        { id: 'general', label: t('manage.general'), icon: <BarChart3 className='w-4 h-4' /> },
-      ],
-    },
-    {
-      group: t('manage.sidebarManage'),
-      items: [
-        { id: 'editions', label: t('edition.navLabel'), icon: <Languages className='w-4 h-4' /> },
-      ],
-    },
-  ];
-
   return (
-    <div className='p-6 max-w-7xl mx-auto space-y-5'>
+    <div className='w-full space-y-6 px-8 py-8'>
       <PageHeader
         eyebrow={
           <div className='flex flex-wrap items-center gap-3 normal-case tracking-normal font-normal'>
@@ -148,78 +134,60 @@ export const PublisherChapterManageView: React.FC = () => {
             )}
           </>
         }
-        description={
-          manage
-            ? `${t('manage.pagesCount', { count: manage.pages.length })}${!manage.isPublished ? ` · ${t('insights.unpublished')}` : ''}`
-            : undefined
+        description={manage ? t('manage.pagesCount', { count: manage.pages.length }) : undefined}
+        actions={
+          manage && (
+            <Badge size='md' dot tone={manage.isPublished ? 'success' : 'warning'}>
+              {manage.isPublished ? t('manage.available') : t('insights.unpublished')}
+            </Badge>
+          )
         }
       />
 
-      <div className='flex flex-col md:flex-row gap-5'>
-        <nav aria-label={t('manage.sidebarManage')} className='md:w-56 shrink-0 space-y-4'>
-          {nav.map((g) => (
-            <div key={g.group}>
-              <div className='px-2 mb-1 text-xs font-bold uppercase tracking-wider text-studio-ink-faint'>
-                {g.group}
-              </div>
-              <ul className='space-y-0.5'>
-                {g.items.map((it) => (
-                  <li key={it.id}>
-                    <button
-                      type='button'
-                      onClick={() => setSection(it.id)}
-                      aria-current={section === it.id ? 'page' : undefined}
-                      className={`w-full flex items-center gap-2 px-3 py-2 rounded-xl text-sm cursor-pointer ${
-                        section === it.id
-                          ? 'bg-studio-accent/10 text-studio-accent-text font-semibold'
-                          : 'text-studio-ink-muted hover:bg-studio-paper-warm'
-                      }`}
-                    >
-                      {it.icon}
-                      {it.label}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </nav>
+      <SegTabs
+        aria-label={t('manage.sidebarManage')}
+        value={section}
+        onChange={(id) => setSection(id as Section)}
+        items={[
+          { id: 'general', label: t('manage.general'), icon: <BarChart3 /> },
+          { id: 'editions', label: t('edition.navLabel'), icon: <Languages /> },
+        ]}
+      />
 
-        <div className='flex-1 min-w-0'>
-          {error && (
-            <div className='flex items-center gap-2 p-3 mb-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm'>
-              <AlertTriangle className='w-4 h-4' />
-              {error}
-            </div>
-          )}
-          {loading ? (
-            <div className='flex justify-center py-16 text-studio-ink-subtle'>
-              <Spinner size='md' tone='muted' label={t('common.loading')} />
-            </div>
-          ) : (
-            manage && (
-              <>
-                {section === 'general' && (
-                  <GeneralSection
-                    seriesId={seriesId}
-                    chapterId={chapterId}
-                    initialLanguage={isContentLanguage(urlLangParam) ? urlLangParam : ''}
-                  />
-                )}
-                {section === 'editions' && (
-                  <EditionsSection
-                    manage={manage}
-                    language={selectedLang}
-                    onLanguageChange={setSelectedLang}
-                    onSaved={onSaved}
-                    onError={onError}
-                    onReload={reload}
-                  />
-                )}
-              </>
-            )
-          )}
-        </div>
+      <div className='min-w-0'>
+        {error && (
+          <div className='flex items-center gap-2 p-3 mb-4 rounded-xl bg-studio-danger-soft border border-studio-danger/30 text-studio-danger text-sm'>
+            <AlertTriangle className='w-4 h-4' />
+            {error}
+          </div>
+        )}
+        {loading ? (
+          <div className='flex justify-center py-16 text-studio-ink-subtle'>
+            <Spinner size='md' tone='muted' label={t('common.loading')} />
+          </div>
+        ) : (
+          manage && (
+            <>
+              {section === 'general' && (
+                <GeneralSection
+                  seriesId={seriesId}
+                  chapterId={chapterId}
+                  initialLanguage={isContentLanguage(urlLangParam) ? urlLangParam : ''}
+                />
+              )}
+              {section === 'editions' && (
+                <EditionsSection
+                  manage={manage}
+                  language={selectedLang}
+                  onLanguageChange={setSelectedLang}
+                  onSaved={onSaved}
+                  onError={onError}
+                  onReload={reload}
+                />
+              )}
+            </>
+          )
+        )}
       </div>
     </div>
   );
@@ -423,9 +391,12 @@ const EditionsSection: React.FC<{
       return { ...d, preview: Math.min(next, maxPreview) };
     });
 
+  const statusInfo = getEditionStatusDisplay(edition, uiLang);
+  const priceInfo = formatEditionPricingLabel(edition, uiLang);
+
   return (
     <div className='space-y-4'>
-      <p className='text-xs text-studio-ink-subtle'>{t('edition.hint')}</p>
+      <p className='max-w-4xl text-sm text-studio-ink-muted'>{t('edition.hint')}</p>
 
       <SegTabs
         aria-label={t('edition.languageTabs')}
@@ -443,7 +414,7 @@ const EditionsSection: React.FC<{
                 )}
                 {!ed?.isMonetizationConfigured && (
                   <span
-                    className='w-1.5 h-1.5 rounded-full bg-amber-500'
+                    className='w-1.5 h-1.5 rounded-full bg-studio-warning'
                     aria-label={t('edition.notConfigured')}
                   />
                 )}
@@ -453,229 +424,230 @@ const EditionsSection: React.FC<{
         })}
       />
 
-      {/* Active Edition Context Banner — prevents editing the wrong language/currency */}
-      {(() => {
-        const statusInfo = getEditionStatusDisplay(edition, uiLang);
-        const priceInfo = formatEditionPricingLabel(edition, uiLang);
-        return (
-          <div className='px-4 py-2.5 rounded-xl bg-[#FFF8F2] border border-studio-accent-border/80 flex flex-wrap items-center justify-between gap-2 text-xs'>
-            <div className='flex flex-wrap items-center gap-2'>
-              <span className='font-bold text-[#9A3412] dark:text-studio-accent-text'>
-                {t('edition.activeEditionLabel')}{' '}
-                {t('insights.chapterLabel', { number: manage.chapterNumber })} —{' '}
-                {formatContentLanguageName(language, uiLang)}
-              </span>
-              <Badge size='sm' className={`font-semibold ${statusInfo.badgeClass}`}>
-                {statusInfo.label}
-              </Badge>
+      <div className='grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]'>
+        <div className='min-w-0 space-y-6'>
+          <div className='space-y-4 rounded-2xl border border-studio-line-card bg-studio-paper-pure p-6'>
+            <div className='flex flex-wrap items-center justify-between gap-2 border-b border-studio-line-soft pb-3'>
+              <h2 className='text-base font-semibold text-studio-ink'>
+                {t('edition.pricingTitle', {
+                  language: formatContentLanguageName(language, uiLang),
+                })}
+              </h2>
+              <span className='text-xs text-studio-ink-muted'>{t('edition.currencyVnd')}</span>
             </div>
-            <div className='flex items-center gap-2 text-studio-accent-text dark:text-studio-accent-text text-xs'>
-              <span>{t('edition.currencyVnd')}</span>
-              <span>·</span>
-              <span>{priceInfo.label}</span>
-              {language !== originalLanguage && (
-                <>
-                  <span>·</span>
-                  <span>
-                    {edition?.translatedPages ?? 0}/{pageCount} {t('edition.localizedPages')}
-                  </span>
-                </>
-              )}
-            </div>
-          </div>
-        );
-      })()}
 
-      <div className='p-4 rounded-2xl border border-studio-line-soft bg-studio-paper-pure space-y-4'>
-        <div className='flex flex-wrap items-center gap-2 text-xs'>
-          <span className='font-semibold text-studio-ink'>
-            {formatContentLanguageName(language, uiLang)}
-          </span>
-          <Badge
-            size='sm'
-            className={`font-semibold ${getEditionStatusDisplay(edition, uiLang).badgeClass}`}
-          >
-            {getEditionStatusDisplay(edition, uiLang).label}
-          </Badge>
-          {edition?.isAvailable && (
-            <span className='text-emerald-700'>{t('manage.available')}</span>
-          )}
-          {!edition?.isMonetizationConfigured && (
-            <Badge tone='warning' size='sm'>
-              {t('edition.notConfigured')}
-            </Badge>
-          )}
-        </div>
-
-        {!edition?.isHandedOver && edition?.sendBackReason && (
-          <p
-            className='rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-900'
-            data-testid='edition-sent-back-note'
-          >
-            {t('edition.sendBack.sentNote', { reason: edition.sendBackReason })}
-          </p>
-        )}
-        {canSendBack && (
-          <div className='rounded-xl border border-studio-line-soft bg-studio-paper-warm px-3 py-2 text-xs'>
-            {sendBackOpen ? (
-              <ReasonForm
-                label={t('edition.sendBack.reasonLabel')}
-                confirmLabel={t('edition.sendBack.confirm')}
-                busy={sendingBack}
-                onConfirm={(reason) => void sendBack(reason)}
-                onCancel={() => setSendBackOpen(false)}
-              />
-            ) : (
-              <div className='flex flex-wrap items-center justify-between gap-2'>
-                <span className='text-studio-ink-muted'>{t('edition.sendBack.hint')}</span>
-                <Button
-                  size='sm'
-                  variant='danger'
-                  data-testid='edition-send-back-btn'
-                  onClick={() => setSendBackOpen(true)}
-                  leadingIcon={<Undo2 aria-hidden='true' />}
-                >
-                  {t('edition.sendBack.button')}
-                </Button>
-              </div>
-            )}
-          </div>
-        )}
-
-        <fieldset className='space-y-2'>
-          <legend className='text-sm font-semibold text-studio-ink'>
-            {t('edition.typeLabel')}
-          </legend>
-          <div className='flex flex-wrap gap-2'>
-            {(['free', 'paid'] as const).map((type) => (
-              <label
-                key={type}
-                className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-sm cursor-pointer ${
-                  draft.type === type
-                    ? 'border-studio-accent bg-studio-accent/10 text-studio-accent-text font-semibold'
-                    : 'border-studio-line-soft text-studio-ink-muted hover:bg-studio-paper-warm'
-                }`}
-              >
-                <input
-                  type='radio'
-                  name={`pricing-type-${language}`}
-                  value={type}
-                  checked={draft.type === type}
-                  onChange={() =>
-                    setDraft((d) => ({
-                      ...d,
-                      type,
-                      price: type === 'paid' && !d.price ? '10000' : d.price,
-                      preview: type === 'paid' ? Math.min(d.preview, maxPreview) : 0,
-                    }))
-                  }
-                  className='accent-[#F97316]'
-                />
-                {type === 'free' ? t('edition.free') : t('edition.paid')}
-              </label>
-            ))}
-          </div>
-          {draft.type === null && <Notice>{t('edition.mustChoose')}</Notice>}
-        </fieldset>
-
-        {isPaid && (
-          <div className='space-y-3 pt-3 border-t border-[#F0F0F0]'>
-            <div className='flex flex-wrap items-center gap-3'>
-              <label className='flex items-center gap-2 text-xs text-studio-ink-muted font-medium'>
-                {t('edition.priceLabel')}
-                <input
-                  type='number'
-                  inputMode='numeric'
-                  min={manage.minPriceVnd}
-                  max={manage.maxPriceVnd}
-                  step={500}
-                  value={draft.price}
-                  onChange={(e) => setDraft((d) => ({ ...d, price: e.target.value }))}
-                  aria-invalid={!priceValid}
-                  className='w-32 px-2.5 py-1.5 rounded-lg border border-studio-line-soft font-mono text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/40 focus:border-studio-accent'
-                />
-              </label>
-              <div className='flex items-center gap-1.5 text-xs text-studio-ink-subtle'>
-                <span>{t('chapterPricing.quickPick')}</span>
-                {PRICE_PRESETS.map((preset) => (
-                  <button
-                    key={preset}
-                    type='button'
-                    onClick={() => setDraft((d) => ({ ...d, price: String(preset) }))}
-                    className={`px-2 py-1 rounded-md border text-xs font-mono cursor-pointer ${
-                      priceNumber === preset
-                        ? 'border-studio-accent bg-studio-accent/10 text-studio-accent-text font-bold'
-                        : 'border-studio-line-soft bg-studio-paper-warm text-studio-ink-muted hover:bg-studio-paper-pure'
+            <fieldset className='space-y-2'>
+              <legend className='text-sm font-semibold text-studio-ink'>
+                {t('edition.typeLabel')}
+              </legend>
+              <div className='flex flex-wrap gap-2'>
+                {(['free', 'paid'] as const).map((type) => (
+                  <label
+                    key={type}
+                    className={`flex items-center gap-2 px-3 py-2 rounded-xl border text-sm cursor-pointer ${
+                      draft.type === type
+                        ? 'border-studio-accent bg-studio-accent/10 text-studio-accent-text font-semibold'
+                        : 'border-studio-line-soft text-studio-ink-muted hover:bg-studio-hover'
                     }`}
                   >
-                    {vnd(preset)}
-                  </button>
+                    <input
+                      type='radio'
+                      name={`pricing-type-${language}`}
+                      value={type}
+                      checked={draft.type === type}
+                      onChange={() =>
+                        setDraft((d) => ({
+                          ...d,
+                          type,
+                          price: type === 'paid' && !d.price ? '10000' : d.price,
+                          preview: type === 'paid' ? Math.min(d.preview, maxPreview) : 0,
+                        }))
+                      }
+                      className='accent-studio-accent'
+                    />
+                    {type === 'free' ? t('edition.free') : t('edition.paid')}
+                  </label>
                 ))}
               </div>
-            </div>
-            {!priceValid && (
-              <p className='text-xs text-rose-700'>
-                {t('edition.priceRange', {
-                  min: vnd(manage.minPriceVnd),
-                  max: vnd(manage.maxPriceVnd),
-                })}
-              </p>
+              {draft.type === null && <Notice>{t('edition.mustChoose')}</Notice>}
+            </fieldset>
+
+            {isPaid && (
+              <div className='space-y-3 pt-3 border-t border-studio-line-soft'>
+                <div className='flex flex-wrap items-center gap-3'>
+                  <label className='flex items-center gap-2 text-xs text-studio-ink-muted font-medium'>
+                    {t('edition.priceLabel')}
+                    <input
+                      type='number'
+                      inputMode='numeric'
+                      min={manage.minPriceVnd}
+                      max={manage.maxPriceVnd}
+                      step={500}
+                      value={draft.price}
+                      onChange={(e) => setDraft((d) => ({ ...d, price: e.target.value }))}
+                      aria-invalid={!priceValid}
+                      className='w-32 px-2.5 py-1.5 rounded-lg border border-studio-line-soft font-mono text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent focus:border-studio-accent'
+                    />
+                  </label>
+                  <div className='flex items-center gap-1.5 text-xs text-studio-ink-subtle'>
+                    <span>{t('chapterPricing.quickPick')}</span>
+                    {PRICE_PRESETS.map((preset) => (
+                      <button
+                        key={preset}
+                        type='button'
+                        onClick={() => setDraft((d) => ({ ...d, price: String(preset) }))}
+                        className={`px-2 py-1 rounded-md border text-xs font-mono cursor-pointer ${
+                          priceNumber === preset
+                            ? 'border-studio-accent bg-studio-accent/10 text-studio-accent-text font-bold'
+                            : 'border-studio-line-soft bg-studio-hover text-studio-ink-muted hover:bg-studio-paper-pure'
+                        }`}
+                      >
+                        {vnd(preset)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {!priceValid && (
+                  <p className='text-xs text-studio-danger'>
+                    {t('edition.priceRange', {
+                      min: vnd(manage.minPriceVnd),
+                      max: vnd(manage.maxPriceVnd),
+                    })}
+                  </p>
+                )}
+
+                <label className='flex flex-wrap items-center gap-2 text-xs text-studio-ink-muted font-medium'>
+                  {t('edition.previewLabel')}
+                  <input
+                    type='number'
+                    inputMode='numeric'
+                    min={0}
+                    max={maxPreview}
+                    value={draft.preview}
+                    onChange={(e) =>
+                      setDraft((d) => ({
+                        ...d,
+                        preview: Math.min(
+                          maxPreview,
+                          Math.max(0, Math.trunc(Number(e.target.value) || 0)),
+                        ),
+                      }))
+                    }
+                    className='w-20 px-2.5 py-1.5 rounded-lg border border-studio-line-soft font-mono text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent focus:border-studio-accent'
+                  />
+                  <span className='text-studio-ink-subtle'>
+                    {t('edition.previewSummary', {
+                      preview: draft.preview,
+                      locked: pageCount - draft.preview,
+                    })}
+                  </span>
+                </label>
+                {pageCount === 0 && <Notice>{t('edition.noPages')}</Notice>}
+              </div>
             )}
 
-            <label className='flex flex-wrap items-center gap-2 text-xs text-studio-ink-muted font-medium'>
-              {t('edition.previewLabel')}
-              <input
-                type='number'
-                inputMode='numeric'
-                min={0}
-                max={maxPreview}
-                value={draft.preview}
-                onChange={(e) =>
-                  setDraft((d) => ({
-                    ...d,
-                    preview: Math.min(
-                      maxPreview,
-                      Math.max(0, Math.trunc(Number(e.target.value) || 0)),
-                    ),
-                  }))
-                }
-                className='w-20 px-2.5 py-1.5 rounded-lg border border-studio-line-soft font-mono text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/40 focus:border-studio-accent'
+            {needsReason && (
+              <label className='flex flex-col gap-1 text-xs text-studio-ink-muted font-medium'>
+                {t('edition.reasonLabel')}
+                <textarea
+                  value={draft.reason}
+                  onChange={(e) => setDraft((d) => ({ ...d, reason: e.target.value }))}
+                  rows={2}
+                  required
+                  className='px-2.5 py-1.5 rounded-lg border border-studio-line-soft text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent focus:border-studio-accent'
+                />
+                <span className='text-studio-ink-subtle font-normal'>
+                  {t('edition.reasonHint')}
+                </span>
+              </label>
+            )}
+
+            <div className='border-t border-studio-line-soft pt-4'>
+              <SaveButton
+                saving={saving}
+                disabled={!canSave}
+                onClick={save}
+                label={t('edition.save')}
               />
-              <span className='text-studio-ink-subtle'>
-                {t('edition.previewSummary', {
-                  preview: draft.preview,
-                  locked: pageCount - draft.preview,
-                })}
-              </span>
-            </label>
-            {pageCount === 0 && <Notice>{t('edition.noPages')}</Notice>}
+            </div>
           </div>
-        )}
 
-        {needsReason && (
-          <label className='flex flex-col gap-1 text-xs text-studio-ink-muted font-medium'>
-            {t('edition.reasonLabel')}
-            <textarea
-              value={draft.reason}
-              onChange={(e) => setDraft((d) => ({ ...d, reason: e.target.value }))}
-              rows={2}
-              required
-              className='px-2.5 py-1.5 rounded-lg border border-studio-line-soft text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/40 focus:border-studio-accent'
-            />
-            <span className='text-studio-ink-subtle font-normal'>{t('edition.reasonHint')}</span>
-          </label>
-        )}
-
-        <div className='flex flex-wrap items-center justify-between gap-3 pt-1'>
-          <SaveButton
-            saving={saving}
-            disabled={!canSave}
-            onClick={save}
-            label={t('edition.save')}
+          <PreviewGrid
+            manage={manage}
+            language={language}
+            isPaid={isPaid}
+            preview={draft.preview}
+            onPick={isPaid ? pickPreviewUntil : undefined}
           />
+        </div>
+
+        <aside
+          aria-labelledby='edition-release-title'
+          className='space-y-4 rounded-2xl border border-studio-line-card bg-studio-paper-pure p-6 xl:sticky xl:top-6'
+        >
+          <div className='flex flex-wrap items-center justify-between gap-2'>
+            <h2 id='edition-release-title' className='text-base font-semibold text-studio-ink'>
+              {t('edition.releaseTitle')}
+            </h2>
+            <Badge size='sm' className={`font-semibold ${statusInfo.badgeClass}`}>
+              {statusInfo.label}
+            </Badge>
+          </div>
+          <dl className='divide-y divide-studio-line-soft border-y border-studio-line-soft text-sm'>
+            {[
+              [t('edition.releaseLanguage'), formatContentLanguageName(language, uiLang)],
+              [t('edition.releasePrice'), priceInfo.label],
+              [
+                t('edition.releasePages'),
+                language === originalLanguage
+                  ? pageCount
+                  : `${edition?.translatedPages ?? 0}/${pageCount}`,
+              ],
+            ].map(([label, value]) => (
+              <div key={String(label)} className='flex items-baseline justify-between gap-3 py-2.5'>
+                <dt className='text-studio-ink-muted'>{label}</dt>
+                <dd className='text-right font-semibold tabular-nums text-studio-ink'>{value}</dd>
+              </div>
+            ))}
+          </dl>
+          {!edition?.isHandedOver && edition?.sendBackReason && (
+            <p
+              className='rounded-lg border border-studio-danger/30 bg-studio-danger-soft px-3 py-2 text-xs text-studio-danger'
+              data-testid='edition-sent-back-note'
+            >
+              {t('edition.sendBack.sentNote', { reason: edition.sendBackReason })}
+            </p>
+          )}
+          {canSendBack && (
+            <div className='rounded-xl border border-studio-line-soft bg-studio-hover px-3 py-2 text-xs'>
+              {sendBackOpen ? (
+                <ReasonForm
+                  label={t('edition.sendBack.reasonLabel')}
+                  confirmLabel={t('edition.sendBack.confirm')}
+                  busy={sendingBack}
+                  onConfirm={(reason) => void sendBack(reason)}
+                  onCancel={() => setSendBackOpen(false)}
+                />
+              ) : (
+                <div className='flex flex-wrap items-center justify-between gap-2'>
+                  <span className='text-studio-ink-muted'>{t('edition.sendBack.hint')}</span>
+                  <Button
+                    size='sm'
+                    variant='danger'
+                    data-testid='edition-send-back-btn'
+                    onClick={() => setSendBackOpen(true)}
+                    leadingIcon={<Undo2 aria-hidden='true' />}
+                  >
+                    {t('edition.sendBack.button')}
+                  </Button>
+                </div>
+              )}
+            </div>
+          )}
+
           {isOriginalBeforeRelease && edition?.editionStatus === 'Approved' && (
             <span
-              className='text-xs text-studio-ink-subtle'
+              className='block text-xs text-studio-ink-muted'
               data-testid='edition-publish-with-chapter-hint'
             >
               {t('edition.publishWithChapterHint')}
@@ -683,7 +655,7 @@ const EditionsSection: React.FC<{
           )}
           {publishBlockers.length > 0 && (
             <ul
-              className='space-y-1 text-xs text-amber-800'
+              className='list-disc space-y-1 pl-4 text-xs text-studio-warning'
               aria-label={t('edition.publishBlockers.title')}
             >
               {publishBlockers.map((reason) => (
@@ -694,10 +666,10 @@ const EditionsSection: React.FC<{
           {canPublish && (
             <div className='flex flex-wrap items-center gap-2'>
               {!pricingConfigured && publishBlockers.length === 0 && (
-                <span className='text-xs text-amber-800'>{t('edition.publishBlocked')}</span>
+                <span className='text-xs text-studio-warning'>{t('edition.publishBlocked')}</span>
               )}
               {confirmPublishOpen ? (
-                <div className='flex flex-wrap items-center gap-2 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900'>
+                <div className='flex flex-wrap items-center gap-2 px-3 py-1.5 rounded-xl bg-studio-mint-soft border border-studio-success/40 text-xs text-studio-success'>
                   <span className='font-semibold'>
                     {t('edition.confirmPublishQuestion', {
                       chapterNumber: manage.chapterNumber,
@@ -723,7 +695,9 @@ const EditionsSection: React.FC<{
                 </div>
               ) : (
                 <Button
-                  variant='success'
+                  variant='primary'
+                  className='w-full'
+                  leadingIcon={<Send aria-hidden='true' />}
                   disabled={!readyToPublish}
                   loading={publishing}
                   onClick={() => setConfirmPublishOpen(true)}
@@ -733,16 +707,8 @@ const EditionsSection: React.FC<{
               )}
             </div>
           )}
-        </div>
+        </aside>
       </div>
-
-      <PreviewGrid
-        manage={manage}
-        language={language}
-        isPaid={isPaid}
-        preview={draft.preview}
-        onPick={isPaid ? pickPreviewUntil : undefined}
-      />
     </div>
   );
 };
@@ -761,7 +727,7 @@ const PreviewGrid: React.FC<{
   return (
     <div className='space-y-2'>
       {isPaid && <p className='text-xs text-studio-ink-subtle'>{t('edition.gridHint')}</p>}
-      <div className='rounded-2xl bg-[#ECEAE6] border border-[#E0DDD7] p-4'>
+      <div className='rounded-2xl border border-studio-line-card bg-studio-zone p-4'>
         <ul className='grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 xl:grid-cols-8 gap-x-4 gap-y-5'>
           {pages.map((p, i) => {
             const isPreview = isPaid && i < preview;
@@ -784,7 +750,7 @@ const PreviewGrid: React.FC<{
                   onClick={() => onPick?.(i)}
                   className={`relative w-full aspect-[1/1.414] bg-studio-paper-pure shadow-sm overflow-hidden cursor-pointer disabled:cursor-default transition ${
                     isPreview
-                      ? 'ring-2 ring-emerald-500'
+                      ? 'ring-2 ring-studio-success'
                       : locked
                         ? 'ring-1 ring-studio-accent/60'
                         : 'ring-1 ring-black/5'
@@ -827,7 +793,7 @@ const PreviewGrid: React.FC<{
 // ─── Phụ ──────────────────────────────────────────────────────────────────────
 
 const Notice: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div className='flex items-start gap-2 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs'>
+  <div className='flex items-start gap-2 p-3 rounded-xl bg-studio-warning-soft border border-studio-warning-line text-studio-warning text-xs'>
     <AlertTriangle className='w-4 h-4 shrink-0' />
     <span>{children}</span>
   </div>

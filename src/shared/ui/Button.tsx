@@ -18,9 +18,9 @@ const variantClasses: Record<ButtonVariant, string> = {
   success:
     'bg-emerald-700 text-white shadow-soft-sm hover:bg-emerald-800 focus-visible:outline-emerald-700',
   warning:
-    'border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 focus-visible:outline-amber-600',
+    'border border-studio-warning-line bg-studio-warning-soft text-studio-warning hover:opacity-90 focus-visible:outline-studio-warning',
   danger:
-    'border border-rose-300 bg-studio-paper-pure text-rose-700 hover:bg-rose-50 focus-visible:outline-rose-600',
+    'border border-studio-danger/40 bg-studio-paper-pure text-studio-danger hover:bg-studio-danger-soft focus-visible:outline-studio-danger',
   ghost:
     'bg-transparent text-studio-ink-muted hover:bg-studio-hover focus-visible:outline-studio-ink-subtle',
 };

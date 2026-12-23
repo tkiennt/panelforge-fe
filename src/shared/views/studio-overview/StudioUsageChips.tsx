@@ -68,12 +68,9 @@ const Chip: React.FC<{
       )}
     >
       <span className='text-studio-ink-subtle'>{icon}</span>
-      <span className='font-semibold text-studio-ink dark:text-stone-100'>{label}</span>
+      <span className='font-semibold text-studio-ink'>{label}</span>
       <span
-        className={cn(
-          'tabular-nums text-right',
-          alert ? 'font-semibold' : 'text-studio-ink-muted dark:text-stone-300',
-        )}
+        className={cn('tabular-nums text-right', alert ? 'font-semibold' : 'text-studio-ink-muted')}
       >
         {value}
       </span>

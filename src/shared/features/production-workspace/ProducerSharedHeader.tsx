@@ -263,7 +263,7 @@ export const ProducerSharedHeader: React.FC<ProducerSharedHeaderProps> = ({
                   value={effectiveChapterId}
                   onChange={handleSelectChange}
                   disabled={loadingChapters || chapters.length === 0}
-                  className='px-3 py-1.5 rounded-lg bg-studio-paper-warm border border-studio-line-soft text-studio-ink text-xs font-medium focus:outline-none focus:border-accent cursor-pointer shadow-2xs max-w-[220px] truncate'
+                  className='px-3 py-1.5 rounded-lg bg-studio-hover border border-studio-line-soft text-studio-ink text-xs font-medium focus:outline-none focus:border-accent cursor-pointer shadow-2xs max-w-[220px] truncate'
                 >
                   {chapters.length === 0 ? (
                     <option value=''>{t('workbench.loadingChapters')}</option>

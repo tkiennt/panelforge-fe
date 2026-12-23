@@ -62,9 +62,9 @@ export const TaskBoardList: React.FC<TaskBoardListProps> = ({
             )}
           </tr>
         </thead>
-        <tbody className='divide-y divide-studio-line-soft dark:divide-stone-800'>
+        <tbody className='divide-y divide-studio-line-soft'>
           {tasks.map((task) => (
-            <tr key={task.taskId} className='hover:bg-studio-paper-warm dark:hover:bg-stone-800/60'>
+            <tr key={task.taskId} className='hover:bg-studio-hover'>
               {showSeries && (
                 <td className={cn(td, 'max-w-48')}>
                   <span className='flex min-w-0 items-center gap-1.5'>
@@ -72,9 +72,7 @@ export const TaskBoardList: React.FC<TaskBoardListProps> = ({
                       className={cn('size-2 shrink-0 rounded-full', task.seriesColorClass)}
                       aria-hidden='true'
                     />
-                    <span className='truncate text-studio-ink-muted dark:text-stone-300'>
-                      {task.seriesTitle}
-                    </span>
+                    <span className='truncate text-studio-ink-muted'>{task.seriesTitle}</span>
                   </span>
                 </td>
               )}
@@ -83,7 +81,7 @@ export const TaskBoardList: React.FC<TaskBoardListProps> = ({
                   type='button'
                   data-testid={`task-row-${task.taskId}`}
                   onClick={(event) => onOpen(task, event.currentTarget)}
-                  className='font-mono text-xs font-semibold text-studio-ink underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 dark:text-stone-100'
+                  className='font-mono text-xs font-semibold text-studio-ink underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-studio-accent'
                 >
                   {cellLabel(task)}
                 </button>
@@ -94,7 +92,7 @@ export const TaskBoardList: React.FC<TaskBoardListProps> = ({
                   kind={task.bibleCell ? 'bible' : task.languageCode ? 'translate' : undefined}
                 />
               </td>
-              <td className={cn(td, 'max-w-40 truncate text-studio-ink-muted dark:text-stone-300')}>
+              <td className={cn(td, 'max-w-40 truncate text-studio-ink-muted')}>
                 {task.assigneeName ?? (
                   <span className='text-xs text-studio-ink-subtle'>
                     {t('taskBoard.cell.unassigned')}
@@ -118,7 +116,7 @@ export const TaskBoardList: React.FC<TaskBoardListProps> = ({
               {showCrCol && (
                 <td className={cn(td, 'text-right tabular-nums')}>
                   {task.openChangeRequests > 0 ? (
-                    <span className='font-semibold text-rose-700 dark:text-rose-300'>
+                    <span className='font-semibold text-studio-danger'>
                       {task.openChangeRequests}
                     </span>
                   ) : (

@@ -72,7 +72,7 @@ describe('auditLogUtils', () => {
       expect(getActionTone('CREATE_SERIES')).toBe('success');
       expect(getActionTone('DELETE_STAGE')).toBe('danger');
       expect(getActionTone('UPDATE_PIPELINE')).toBe('info');
-      expect(getActionTone('ASSIGN_PRODUCER')).toBe('accent');
+      expect(getActionTone('ASSIGN_PRODUCER')).toBe('brand');
     });
   });
 

@@ -80,12 +80,16 @@ export const LettererCellStatus: React.FC<LettererCellStatusProps> = ({
       case 'doing':
         return (
           <>
-            <span className='text-xs text-studio-ink-subtle whitespace-nowrap'>
-              {t(
-                'production.lettererDesk.placedCount',
-                { placed, total },
-                `${placed}/${total} đã đặt`,
+            <span
+              data-testid='letterer-submit-reason'
+              className={cn(
+                'text-xs whitespace-nowrap',
+                submitBlockedReason
+                  ? 'font-medium text-studio-accent-text'
+                  : 'text-studio-ink-muted',
               )}
+            >
+              {submitBlockedReason ?? t('production.lettererDesk.placedCount', { placed, total })}
             </span>
             <Button
               size='sm'
@@ -95,7 +99,7 @@ export const LettererCellStatus: React.FC<LettererCellStatusProps> = ({
               title={submitBlockedReason ?? undefined}
               onClick={onSubmit}
             >
-              {submitBlockedReason ?? t('production.lettererDesk.submit', 'Nộp duyệt chữ')}
+              {t('production.lettererDesk.submit')}
             </Button>
           </>
         );
@@ -123,7 +127,7 @@ export const LettererCellStatus: React.FC<LettererCellStatusProps> = ({
             )}
             data-testid='letterer-desk-cell-status'
           >
-            {t('production.lettererDesk.needsFix', 'Cần sửa · xem tab Sửa đổi')}
+            {t('production.lettererDesk.needsFix')}
           </button>
         );
       case 'done':

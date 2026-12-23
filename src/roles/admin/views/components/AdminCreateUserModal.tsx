@@ -76,7 +76,9 @@ export const AdminCreateUserModal: React.FC<{
   ];
 
   return (
-    <Modal isOpen={true} className='pf-admin bg-studio-paper-card border-studio-line text-studio-ink-muted'
+    <Modal
+      isOpen={true}
+      className='pf-admin bg-studio-paper-card border-studio-line text-studio-ink-muted'
       title={t('admin.users.createModal.title')}
       description={t('admin.users.createModal.description')}
       onClose={onClose}
@@ -85,7 +87,9 @@ export const AdminCreateUserModal: React.FC<{
           <Button radius='xl' density='comfortable' onClick={onClose} disabled={create.isPending}>
             {t('admin.users.assignModal.cancel')}
           </Button>
-          <Button radius='xl' density='comfortable'
+          <Button
+            radius='xl'
+            density='comfortable'
             type='submit'
             form='admin-create-user-form'
             variant='primary'
@@ -97,7 +101,8 @@ export const AdminCreateUserModal: React.FC<{
       }
     >
       <form id='admin-create-user-form' onSubmit={submit} noValidate className='space-y-4'>
-        <Field labelSize='sm'
+        <Field
+          labelSize='sm'
           label={t('admin.users.createModal.email')}
           htmlFor='create-user-email'
           required
@@ -112,7 +117,8 @@ export const AdminCreateUserModal: React.FC<{
             className={adminFieldClass}
           />
         </Field>
-        <Field labelSize='sm'
+        <Field
+          labelSize='sm'
           label={t('admin.users.createModal.fullName')}
           htmlFor='create-user-name'
           required
@@ -126,7 +132,8 @@ export const AdminCreateUserModal: React.FC<{
             className={adminFieldClass}
           />
         </Field>
-        <Field labelSize='sm'
+        <Field
+          labelSize='sm'
           label={t('admin.users.createModal.password')}
           htmlFor='create-user-password'
           required
@@ -166,7 +173,7 @@ export const AdminCreateUserModal: React.FC<{
           ))}
         </fieldset>
         {create.isError && (
-          <p className='text-sm text-red-700' role='alert'>
+          <p className='text-sm text-studio-danger' role='alert'>
             {(create.error as Error).message}
           </p>
         )}

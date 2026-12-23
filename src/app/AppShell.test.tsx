@@ -551,7 +551,7 @@ describe('AppShell Component', () => {
     expect(current[0].getAttribute('href')).toContain('/series/ser-1/production');
   });
 
-  it('sidebar áp dụng màu nền Dark Ink #1C1917 và viền phải #292524 ', () => {
+  it('sidebar mặc định nền trắng của v3 và đổi được preset màu', () => {
     const producerUser: CurrentUser = {
       name: 'Phạm Nhà Sản Xuất',
       role: 'USER',
@@ -563,10 +563,10 @@ describe('AppShell Component', () => {
     localStorage.clear();
     renderInRouter(producerUser, '/workspaces/ws-1/series/ser-1/dashboard');
 
-    // Mặc định "Mực đậm" cho người chưa chọn
+    // Bộ v3 mặc định sidebar trắng cho người chưa chọn
     const sidebar = screen.getByTestId('app-shell-sidebar');
     expect(sidebar).toHaveClass('pf-sidebar');
-    expect(sidebar).toHaveAttribute('data-sb-theme', 'ink');
+    expect(sidebar).toHaveAttribute('data-sb-theme', 'paper');
 
     // Đổi preset nằm trong menu cài đặt của card user (Popover API), không còn nút bảng màu lẻ
     expect(screen.queryByTestId('sidebar-theme-btn')).not.toBeInTheDocument();
@@ -574,7 +574,7 @@ describe('AppShell Component', () => {
     expect(userMenuBtn).toHaveAttribute('title', 'Hồ sơ & cài đặt');
     fireEvent.click(userMenuBtn);
     const ocean = screen.getByTestId('sidebar-theme-ocean');
-    expect(screen.getByTestId('sidebar-theme-ink')).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByTestId('sidebar-theme-paper')).toHaveAttribute('aria-checked', 'true');
     fireEvent.click(ocean);
     expect(sidebar).toHaveAttribute('data-sb-theme', 'ocean');
     expect(localStorage.getItem('pf.sidebar.theme')).toBe('ocean');
@@ -586,7 +586,7 @@ describe('AppShell Component', () => {
       { name: 'Brian Writer', role: 'USER', avatarInitials: 'BW' } as CurrentUser,
       '/workspaces',
     );
-    expect(screen.getByTestId('app-shell-sidebar')).toHaveAttribute('data-sb-theme', 'ink');
+    expect(screen.getByTestId('app-shell-sidebar')).toHaveAttribute('data-sb-theme', 'paper');
   });
 
   it('không còn hiển thị chữ AI: Sẵn sàng và nút Export trên navbar header', () => {

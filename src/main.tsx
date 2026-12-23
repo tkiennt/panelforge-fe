@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import App from './App.tsx';
 import './styles/index.css';
-import { I18nProvider } from './lib/i18n';
+import { I18nProvider, ensureLanguage, getInitialLanguage } from './lib/i18n';
 import { initUiKit } from './app/uiKit';
 
 initUiKit();
@@ -19,12 +19,15 @@ const queryClient = new QueryClient({
   },
 });
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <I18nProvider>
-        <App />
-      </I18nProvider>
-    </QueryClientProvider>
-  </StrictMode>,
+// Người dùng đã chọn EN: tải từ điển EN trước khi vẽ để không chớp chữ tiếng Việt.
+void ensureLanguage(getInitialLanguage()).then(() =>
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <I18nProvider>
+          <App />
+        </I18nProvider>
+      </QueryClientProvider>
+    </StrictMode>,
+  ),
 );

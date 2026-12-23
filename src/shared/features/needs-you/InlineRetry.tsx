@@ -28,7 +28,7 @@ export const InlineRetry: React.FC<InlineRetryProps> = ({
       role='alert'
       data-testid={testId}
       className={cn(
-        'items-center gap-1.5 text-xs font-normal text-rose-700 dark:text-rose-300',
+        'items-center gap-1.5 text-xs font-normal text-studio-danger',
         block ? 'flex justify-between py-2' : 'inline-flex',
         className,
       )}
@@ -43,7 +43,7 @@ export const InlineRetry: React.FC<InlineRetryProps> = ({
           e.stopPropagation();
           onRetry();
         }}
-        className='focus-ring rounded underline hover:text-rose-800 dark:hover:text-rose-200 cursor-pointer font-medium shrink-0'
+        className='focus-ring rounded underline hover:text-studio-danger cursor-pointer font-medium shrink-0'
       >
         {retryLabel ?? t('producerOverview.errors.retry')}
       </button>

@@ -11,6 +11,7 @@ import { KeepOutZoneOverlay } from '@/shared/features/lettering/KeepOutZoneOverl
 import type { PageArtworks } from '@/shared/features/lettering/pageArtworks';
 import type { LetteringDesk } from '@/shared/features/lettering/useLetteringDesk';
 import type { LetterReworkMark } from '@/roles/letterer/lib/letterPageState';
+import { BalloonFloatingToolbar } from './BalloonFloatingToolbar';
 
 /** Bề rộng trang ở mức thu phóng 100% (mock `.ws-*`). */
 export const LETTERER_CANVAS_BASE_WIDTH = 480;
@@ -31,6 +32,10 @@ export interface LettererDeskCanvasProps {
   desk: LetteringDesk;
   /** Bóng Editor trả sửa (phiếu lớp Chữ còn mở trên trang). */
   reworkMarks?: LetterReworkMark[];
+  /** Khung của dòng thoại đang kéo từ danh sách, để tô chỗ nên thả. */
+  dropTargetPanelId?: string | null;
+  /** Bấm vào bóng (kể cả bóng đang chọn sẵn) để mở thuộc tính. */
+  onOpenElement?: () => void;
 }
 
 /** Trang đặt chữ: nền 3 cấp (tranh cả trang → tranh từng khung → trang trắng), vùng cấm, bóng thoại. */
@@ -47,6 +52,8 @@ export const LettererDeskCanvas: React.FC<LettererDeskCanvasProps> = ({
   activeLang,
   desk,
   reworkMarks = [],
+  dropTargetPanelId = null,
+  onOpenElement,
 }) => {
   const { t } = useTranslation();
   const pageWidth = page.widthPx || 1200;
@@ -55,12 +62,27 @@ export const LettererDeskCanvas: React.FC<LettererDeskCanvasProps> = ({
   const panelArtworks = artworks?.panelArtworks ?? {};
   const panelsWithArt = panels.filter((panel) => panelArtworks[panel.id]);
 
-  return (
+  const { selectedBalloon } = desk;
+  const displayWidth = LETTERER_CANVAS_BASE_WIDTH * zoom;
+  const dropTarget = dropTargetPanelId
+    ? panels.find((panel) => panel.id === dropTargetPanelId)
+    : undefined;
+  const dropBox = dropTarget
+    ? parseBoundingBox(dropTarget.boundingBox, pageWidth, pageHeight)
+    : null;
+  const showToolbar =
+    selectedBalloon &&
+    !readOnly &&
+    !balloons.draggingId &&
+    !balloons.resizingId &&
+    !selectedBalloon.elementType.toUpperCase().includes('SOUND');
+
+  const surface = (
     <div
       data-testid={LETTERER_CANVAS_SURFACE_ID}
-      className='pf-paper-light relative mx-auto shrink-0 overflow-hidden rounded-sm border border-studio-line/80 bg-studio-paper-pure shadow-md'
+      className='pf-paper-light relative shrink-0 overflow-hidden rounded-sm border border-studio-line/80 bg-studio-paper-pure shadow-md'
       style={{
-        width: LETTERER_CANVAS_BASE_WIDTH * zoom,
+        width: displayWidth,
         aspectRatio: `${pageWidth} / ${pageHeight}`,
       }}
       onClick={() => balloons.setSelectedElementId(null)}
@@ -150,7 +172,10 @@ export const LettererDeskCanvas: React.FC<LettererDeskCanvasProps> = ({
           readOnly={readOnly}
           keepOutZones={keepOut.zones}
           showOrder={desk.showBalloonOrder}
-          onSelect={balloons.setSelectedElementId}
+          onSelect={(id) => {
+            balloons.setSelectedElementId(id);
+            onOpenElement?.();
+          }}
           onScale={balloons.scaleElement}
           onCopy={balloons.copyElement}
           onDelete={balloons.deleteElement}
@@ -169,7 +194,7 @@ export const LettererDeskCanvas: React.FC<LettererDeskCanvasProps> = ({
           className='pointer-events-none absolute inset-0 z-20'
           data-testid='letter-rework-marks'
         >
-          {reworkMarks.map((mark) => (
+          {reworkMarks.map((mark, index) => (
             <div
               key={mark.id}
               title={mark.comment}
@@ -182,7 +207,7 @@ export const LettererDeskCanvas: React.FC<LettererDeskCanvasProps> = ({
               }}
             >
               <span className='absolute -top-2.5 -left-2.5 flex size-5 items-center justify-center rounded-full bg-rose-600 text-xs font-bold text-white shadow-xs'>
-                !
+                {index + 1}
               </span>
               <span className='sr-only'>
                 {t('production.lettererDesk.reworkMark', { comment: mark.comment })}
@@ -190,6 +215,42 @@ export const LettererDeskCanvas: React.FC<LettererDeskCanvasProps> = ({
             </div>
           ))}
         </div>
+      )}
+      {dropTarget && dropBox && (
+        <div
+          data-testid='letterer-drop-target'
+          className='pointer-events-none absolute z-20 flex items-start border-2 border-dashed border-studio-accent bg-studio-accent/10'
+          style={{
+            left: `${dropBox.percentX}%`,
+            top: `${dropBox.percentY}%`,
+            width: `${dropBox.percentW}%`,
+            height: `${dropBox.percentH}%`,
+          }}
+        >
+          <span className='m-1.5 rounded-full bg-studio-action px-2 py-0.5 text-xs font-semibold text-white'>
+            {t('production.lettererDesk.dropHere', {
+              panel: dropTarget.panelNumber || dropTarget.readingOrder || 1,
+            })}
+          </span>
+        </div>
+      )}
+    </div>
+  );
+
+  return (
+    <div className='relative mx-auto shrink-0'>
+      {surface}
+      {showToolbar && (
+        <BalloonFloatingToolbar
+          element={selectedBalloon}
+          originalLang={activeLang ?? 'vi'}
+          pageWidth={pageWidth}
+          pageHeight={pageHeight}
+          displayWidth={displayWidth}
+          onChangeStyle={(patch) => balloons.updateElementStyle(selectedBalloon.elementId, patch)}
+          onFitBalloon={() => void balloons.fitElementToText(selectedBalloon.elementId)}
+          onDelete={() => balloons.deleteElement(selectedBalloon.elementId)}
+        />
       )}
     </div>
   );

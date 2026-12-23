@@ -125,27 +125,25 @@ describe('Chapter storyboard board', () => {
     localStorage.setItem('panelforge_lang', 'en');
   });
 
-  it('lays out arcs, panels, entries and threads, and links a selected panel', async () => {
+  it('lays panels out by page and shows the lines and links of a selected panel', async () => {
     const user = userEvent.setup();
     vi.mocked(storyService.storyboard).mockResolvedValue(board);
     show();
     expect(await screen.findByRole('region', { name: 'Pages and panels' })).toBeVisible();
-    expect(screen.getByText('Submitted version 2')).toBeVisible();
-    expect(await screen.findByRole('button', { name: /Arrival/ })).toBeVisible();
-    expect(screen.queryByRole('button', { name: /Elsewhere/ })).toBeNull();
+    expect(await screen.findByText('Arrival · Submitted version 2')).toBeVisible();
+    expect(screen.getByText('Beats on the whole chapter').parentElement).toHaveTextContent(
+      'Old debt',
+    );
 
     await user.click(node(/^Panel 1/));
     expect(node(/^Panel 1/)).toHaveAttribute('aria-pressed', 'true');
-    expect(node(/^Mira/)).toHaveClass('border-studio-accent-border');
-    expect(node(/^The locket/)).toHaveClass('border-studio-accent-border');
-    expect(node(/^Harbor/).firstElementChild).toHaveClass('opacity-50');
-    expect(node(/^Old debt/).firstElementChild).toHaveClass('opacity-50');
-    const svg = document.querySelector('[data-link-connectors]');
-    expect(svg).toHaveAttribute('aria-hidden', 'true');
-    expect(svg?.querySelectorAll('path')).toHaveLength(2);
-    expect(within(svg as unknown as HTMLElement).getByText('SH')).toBeInTheDocument();
+    const detail = within(screen.getByRole('complementary', { name: 'Links in this panel' }));
+    expect(detail.getByText('Where is it?')).toBeVisible();
+    expect(detail.getByText('Mira')).toBeVisible();
+    expect(detail.getAllByText('The locket')).toHaveLength(2);
+    expect(detail.queryByText('Harbor')).toBeNull();
 
-    const open = screen.getAllByRole('link', { name: 'Open in script' })[0];
+    const open = detail.getByRole('link', { name: 'Open in script' });
     const href = new URL(open.getAttribute('href')!, 'http://x');
     expect(href.pathname).toBe('/workspaces/w/series/s/script');
     expect(href.searchParams.get('chapterId')).toBe('c1');
@@ -153,21 +151,17 @@ describe('Chapter storyboard board', () => {
     expect(href.searchParams.get('panelId')).toBe('p1');
   });
 
-  it('selects an entry from the keyboard and highlights its panel; chapter beats attach to the chapter', async () => {
+  it('dims the panels outside the chosen thread or Bible entry', async () => {
     const user = userEvent.setup();
     vi.mocked(storyService.storyboard).mockResolvedValue(board);
     show();
-    await screen.findByRole('region', { name: 'Bible entries and plot threads' });
-    node(/^Harbor/).focus();
-    await user.keyboard('{Enter}');
-    expect(node(/^Harbor/)).toHaveAttribute('aria-pressed', 'true');
-    expect(node(/^Panel 2/)).toHaveClass('border-studio-accent-border');
-    expect(screen.getAllByText('Appears in Page 1 · Panel 2').length).toBeGreaterThan(0);
-    await user.keyboard(' ');
-    expect(node(/^Harbor/)).toHaveAttribute('aria-pressed', 'false');
-
-    await user.click(node(/^Old debt/));
-    expect(node(/^Chapter 3/)).toHaveClass('border-studio-accent-border');
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Bible entry' }), 'e2');
+    expect(node(/^Panel 1/)).toHaveAttribute('data-match', 'false');
+    expect(node(/^Panel 2/)).toHaveAttribute('data-match', 'true');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Bible entry' }), '');
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Thread' }), 't1');
+    expect(node(/^Panel 1/)).toHaveAttribute('data-match', 'true');
+    expect(node(/^Panel 2/)).toHaveAttribute('data-match', 'false');
   });
 
   it('shows an empty state when no version was submitted (409)', async () => {

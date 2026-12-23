@@ -7,7 +7,9 @@ import { Panel } from '@/shared/ui/dashboard/Panel';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
 import { SummaryBand, type SummaryBandItem } from '@/shared/ui/dashboard/SummaryBand';
 import { X, AlertTriangle, CalendarClock, CalendarX, CalendarCheck } from 'lucide-react';
+import { Button } from '@/shared/ui';
 import { EmptyState } from '@/shared/ui/EmptyState';
+import { StudioBoardTabs } from '../components/StudioBoardTabs';
 import { StudioScheduleTab } from '@/shared/views/studio-overview/StudioScheduleTab';
 import { ChapterDueDateForm } from '@/shared/views/studio-overview/ChapterDueDateForm';
 import { MyDeadlinesPanel } from '@/shared/features/my-todos/MyDeadlinesPanel';
@@ -287,31 +289,36 @@ export const StudioScheduleView: React.FC<StudioScheduleViewProps> = ({
       data-testid='studio-schedule-view'
     >
       <PageHeader
+        eyebrow={scope === 'studio' ? t('chapterBoard.eyebrow') : undefined}
         title={t('producer.schedule.pageTitle')}
         description={scope === 'mine' ? t('producer.schedule.subtitleMine') : undefined}
         actions={
-          <div className='flex flex-wrap items-center gap-2'>
-            <SegTabs
-              aria-label={t('producer.schedule.viewAria')}
-              value={view}
-              onChange={setView}
-              items={[
-                {
-                  id: 'production',
-                  label: t('producer.schedule.tabProduction'),
-                  testId: 'schedule-tab-production',
-                },
-                {
-                  id: 'release',
-                  label: t('producer.schedule.tabRelease'),
-                  testId: 'schedule-tab-release',
-                },
-              ]}
-            />
-          </div>
+          scope === 'studio' ? (
+            <StudioBoardTabs workspaceId={workspaceId} value='schedule' />
+          ) : undefined
         }
         accentRule
       />
+
+      <div>
+        <SegTabs
+          aria-label={t('producer.schedule.viewAria')}
+          value={view}
+          onChange={setView}
+          items={[
+            {
+              id: 'production',
+              label: t('producer.schedule.tabProduction'),
+              testId: 'schedule-tab-production',
+            },
+            {
+              id: 'release',
+              label: t('producer.schedule.tabRelease'),
+              testId: 'schedule-tab-release',
+            },
+          ]}
+        />
+      </div>
 
       {showScheduleBand && (
         <SummaryBand
@@ -324,14 +331,14 @@ export const StudioScheduleView: React.FC<StudioScheduleViewProps> = ({
 
       {filteredSeries && (
         <div
-          className='flex items-center gap-2 text-xs text-studio-ink-muted dark:text-stone-300'
+          className='flex items-center gap-2 text-xs text-studio-ink-muted'
           data-testid='schedule-series-filter'
         >
           <span>{t('producer.schedule.filteredBySeries', { title: filteredSeries.title })}</span>
           <button
             type='button'
             onClick={clearSeriesFilter}
-            className='focus-ring inline-flex cursor-pointer items-center gap-1 rounded-full border border-studio-line-soft/80 bg-studio-paper-pure px-2 py-0.5 font-medium text-studio-ink-muted hover:bg-studio-paper-warm dark:border-stone-700 dark:bg-studio-paper-pure dark:text-stone-200'
+            className='focus-ring inline-flex cursor-pointer items-center gap-1 rounded-full border border-studio-line-soft/80 bg-studio-paper-pure px-2 py-0.5 font-medium text-studio-ink-muted hover:bg-studio-hover'
           >
             <X className='size-3.5' aria-hidden='true' />
             {t('producer.schedule.clearSeriesFilter')}
@@ -352,15 +359,11 @@ export const StudioScheduleView: React.FC<StudioScheduleViewProps> = ({
               {t('common.loading')}
             </div>
           ) : isSeriesError ? (
-            <div className='py-6 text-center text-sm text-rose-700 flex flex-col items-center gap-2'>
+            <div className='py-6 text-center text-sm text-studio-danger flex flex-col items-center gap-2'>
               <span>{t('producer.schedule.loadError')}</span>
-              <button
-                type='button'
-                onClick={() => refetchSeries()}
-                className='focus-ring px-3 py-1.5 text-xs font-medium text-studio-ink-muted bg-studio-hover hover:bg-studio-track rounded-lg cursor-pointer'
-              >
+              <Button size='sm' onClick={() => refetchSeries()}>
                 {t('common.retry')}
-              </button>
+              </Button>
             </div>
           ) : (
             <StudioScheduleTab
@@ -384,15 +387,11 @@ export const StudioScheduleView: React.FC<StudioScheduleViewProps> = ({
                 {t('common.loading')}
               </div>
             ) : isSeriesError ? (
-              <div className='py-8 text-center text-sm text-rose-700 flex flex-col items-center gap-2'>
+              <div className='py-8 text-center text-sm text-studio-danger flex flex-col items-center gap-2'>
                 <span>{t('producer.schedule.loadError')}</span>
-                <button
-                  type='button'
-                  onClick={() => refetchSeries()}
-                  className='focus-ring px-3 py-1.5 text-xs font-medium text-studio-ink-muted bg-studio-hover hover:bg-studio-track rounded-lg cursor-pointer'
-                >
+                <Button size='sm' onClick={() => refetchSeries()}>
                   {t('common.retry')}
-                </button>
+                </Button>
               </div>
             ) : (
               <GanttTimeline
@@ -419,10 +418,7 @@ export const StudioScheduleView: React.FC<StudioScheduleViewProps> = ({
             note={t('producer.schedule.attentionNote')}
           >
             {attentionItems.length > 0 ? (
-              <div
-                className='divide-y divide-studio-line-soft dark:divide-stone-800'
-                data-testid='attention-list'
-              >
+              <div className='divide-y divide-studio-line-soft' data-testid='attention-list'>
                 {attentionItems.map((item) => {
                   const token = phaseTokens[item.phase] || phaseTokens.preProduction;
                   const phaseLabel = t(token.fullLabelKey, token.defaultFullLabel);
@@ -438,40 +434,36 @@ export const StudioScheduleView: React.FC<StudioScheduleViewProps> = ({
                       {/* Dot */}
                       <span
                         className={`size-2 rounded-full shrink-0 ${
-                          item.isOverdue ? 'bg-rose-500' : 'bg-amber-500'
+                          item.isOverdue ? 'bg-studio-danger' : 'bg-studio-warning'
                         }`}
                         aria-hidden='true'
                       />
 
                       {/* Title & Description */}
                       <div className='min-w-0'>
-                        <div className='text-sm font-bold text-studio-ink dark:text-stone-100 truncate'>
+                        <div className='text-sm font-bold text-studio-ink truncate'>
                           {item.seriesName} · Ch.{item.chapter.chapterNumber}
                           {item.chapter.title ? ` · ${item.chapter.title}` : ''}
                         </div>
-                        <div className='text-xs text-studio-ink-subtle dark:text-stone-400 truncate mt-0.5'>
+                        <div className='text-xs text-studio-ink-subtle truncate mt-0.5'>
                           {phaseLabel} · {item.waitText}
                         </div>
                       </div>
 
                       {/* Button */}
-                      <button
-                        type='button'
+                      <Button
+                        size='sm'
+                        className={item.isOverdue ? 'text-studio-danger' : undefined}
                         onClick={() => handleSelectChapter(item.seriesId, item.chapter, item.phase)}
-                        className={`px-2.5 py-1 text-xs font-semibold rounded-lg border transition-colors cursor-pointer shrink-0 ${
-                          item.isOverdue
-                            ? 'border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800'
-                            : 'border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800'
-                        }`}
                       >
                         {actionLabel}
-                      </button>
+                      </Button>
                     </div>
                   );
                 })}
               </div>
             ) : (
-              <p className='text-xs text-studio-ink-subtle dark:text-stone-400 py-2 m-0'>
+              <p className='text-xs text-studio-ink-subtle py-2 m-0'>
                 {t('producer.schedule.noAttention')}
               </p>
             )}

@@ -109,6 +109,8 @@ function show(role: string) {
   );
 }
 const dialog = () => within(screen.getByRole('dialog'));
+const openThread = async () =>
+  userEvent.click(await screen.findByRole('button', { name: /The locket/ }));
 
 describe('Plot threads in the story outline', () => {
   beforeEach(() => {
@@ -118,19 +120,47 @@ describe('Plot threads in the story outline', () => {
 
   it('lists beats in reading order with retracted beats struck through, hiding writer-only status controls for an editor', async () => {
     show('EDITOR');
-    await screen.findByText('The locket');
-    const beats = screen.getAllByRole('listitem').filter((li) => li.closest('ol'));
+    await openThread();
+    const drawer = dialog();
+    const beats = drawer.getAllByRole('listitem').filter((li) => li.closest('ol'));
     expect(beats.map((li) => li.textContent)).toEqual([
-      expect.stringContaining('Setup · Chapter 1'),
-      expect.stringContaining('Hint · Chapter 2It was warm'),
+      expect.stringMatching(/Setup.*Chapter 1/),
+      expect.stringMatching(/Hint.*Chapter 2.*It was warm/),
       expect.stringContaining('Retracted: Too early'),
+      expect.stringContaining('Not attached yet'),
     ]);
-    expect(screen.getByText('Flashback')).toBeVisible();
-    expect(screen.getByText(/Red herring/).closest('span')).toHaveClass('line-through');
-    expect(screen.getByText('Mira')).toBeVisible();
+    expect(drawer.getByText('Flashback')).toBeVisible();
+    expect(within(beats[2]).getByText('Red herring')).toHaveClass('line-through');
+    expect(drawer.getByText('Mira')).toBeVisible();
     expect(screen.queryByRole('button', { name: 'Create thread' })).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Abandon' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Edit thread' })).toBeVisible();
+    expect(drawer.queryByRole('button', { name: 'Abandon thread' })).toBeNull();
+    expect(drawer.getByRole('button', { name: 'Edit thread' })).toBeVisible();
+  });
+
+  it('flags a thread whose planned chapter is already locked and filters by status', async () => {
+    const user = userEvent.setup();
+    show('WRITER');
+    expect(await screen.findByRole('button', { name: /The locket/ })).toHaveTextContent(
+      'Past planned chapter',
+    );
+    await user.click(screen.getByRole('tab', { name: 'Resolved (0)' }));
+    expect(screen.queryByRole('button', { name: /The locket/ })).toBeNull();
+    expect(screen.getByText('No threads in this group')).toBeVisible();
+  });
+
+  it('starts from the payoff beat, which is what resolves a thread', async () => {
+    const user = userEvent.setup();
+    vi.mocked(storyService.addBeat).mockResolvedValue({ thread, warnings: [] });
+    show('WRITER');
+    await openThread();
+    await user.click(dialog().getByRole('button', { name: 'Add payoff beat' }));
+    await user.selectOptions(dialog().getByRole('combobox', { name: 'Chapter' }), 'c2');
+    await user.click(dialog().getByRole('button', { name: 'Save' }));
+    expect(storyService.addBeat).toHaveBeenCalledWith('s', 't', {
+      beatKind: 'Payoff',
+      chapterId: 'c2',
+      rowVersion: 9,
+    });
   });
 
   it('creates a thread anchored to a setup chapter', async () => {
@@ -157,7 +187,8 @@ describe('Plot threads in the story outline', () => {
       warnings: [{ code: 'L10', message: 'raw' }],
     });
     show('WRITER');
-    await user.click(await screen.findByRole('button', { name: 'Add beat' }));
+    await openThread();
+    await user.click(dialog().getByRole('button', { name: 'Add beat' }));
     await user.selectOptions(dialog().getByRole('combobox', { name: 'Beat' }), 'Payoff');
     await user.selectOptions(dialog().getByRole('combobox', { name: 'Chapter' }), 'c2');
     await user.click(dialog().getByRole('button', { name: 'Save' }));
@@ -173,6 +204,7 @@ describe('Plot threads in the story outline', () => {
     const user = userEvent.setup();
     vi.mocked(storyService.retractBeat).mockResolvedValue({ thread, warnings: [] });
     show('WRITER');
+    await openThread();
     const [retract] = await screen.findAllByRole('button', { name: 'Retract beat' });
     await user.click(retract);
     const save = dialog().getByRole('button', { name: 'Save' });
@@ -192,7 +224,8 @@ describe('Plot threads in the story outline', () => {
       ],
     } as never);
     show('WRITER');
-    await user.click(await screen.findByRole('button', { name: 'Unlink Mira' }));
+    await openThread();
+    await user.click(dialog().getByRole('button', { name: 'Unlink Mira' }));
     expect(storyService.linkEntry).toHaveBeenCalledWith('s', 't', 'e', false);
     await user.click(await screen.findByRole('button', { name: 'Link Bible entry' }));
     const picker = dialog().getByRole('combobox', { name: 'Link Bible entry' });
@@ -236,16 +269,19 @@ describe('Plot threads in the story outline', () => {
       .mockResolvedValueOnce({ ...arc, status: 'Closed', warnings: [] });
     show('WRITER');
     await user.click(await screen.findByRole('button', { name: 'Close arc' }));
-    expect(await screen.findByText('Threads are due in this arc.')).toBeVisible();
+    expect(await screen.findByText('Close Arrival?')).toBeVisible();
+    expect(screen.queryByText('Threads are due in this arc.')).toBeNull();
     const [first, second] = dialog().getAllByRole('group');
+    expect(dialog().getByText('0/2 threads settled')).toBeVisible();
+    await user.click(within(first).getByRole('radio', { name: 'Move the planned payoff' }));
+    await user.type(within(first).getByRole('spinbutton'), '1');
+    expect(within(first).getByText('This chapter belongs to the arc')).toBeVisible();
+    await user.click(within(first).getByRole('radio', { name: 'Add the payoff in a chapter' }));
     await user.selectOptions(within(first).getByRole('combobox', { name: 'Payoff chapter' }), 'c2');
-    await user.selectOptions(
-      within(second).getByRole('combobox', { name: 'What to do' }),
-      'abandon',
-    );
+    await user.click(within(second).getByRole('radio', { name: 'Abandon the thread' }));
     const close = dialog().getByRole('button', { name: 'Close arc' });
     expect(close).toBeDisabled();
-    await user.type(within(second).getByRole('textbox', { name: 'Reason' }), 'Cut');
+    await user.type(within(second).getByRole('textbox', { name: /Reason for abandoning/ }), 'Cut');
     await user.click(close);
     expect(storyService.close).toHaveBeenLastCalledWith('s', 'a', 4, [
       { threadId: 't', action: 'attachPayoff', payoff: { chapterId: 'c2' } },

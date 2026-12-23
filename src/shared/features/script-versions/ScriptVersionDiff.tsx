@@ -134,7 +134,7 @@ export const ScriptVersionDiff: React.FC<ScriptVersionDiffProps> = ({
   const optionLabel = (v: ScriptVersionSummaryDto) =>
     `v${v.versionNumber} · ${v.submittedAt ? t('scriptStudio.versions.pushed') : t('scriptStudio.versions.committed')} · ${dateFormat(v.createdAt)}`;
 
-  if (error) return <p className='p-4 text-xs text-rose-700'>{error}</p>;
+  if (error) return <p className='p-4 text-xs text-studio-danger'>{error}</p>;
   if (!versions)
     return (
       <div className='flex items-center gap-2 p-4 text-xs text-studio-ink-subtle'>
@@ -188,11 +188,11 @@ export const ScriptVersionDiff: React.FC<ScriptVersionDiffProps> = ({
         )}
         {stats && (
           <span className='shrink-0 tabular-nums'>
-            <span className='text-emerald-700'>
+            <span className='text-studio-success'>
               {t('scriptStudio.versions.addedCount', { count: stats.added })}
             </span>
             {' · '}
-            <span className='text-rose-700'>
+            <span className='text-studio-danger'>
               {t('scriptStudio.versions.removedCount', { count: stats.removed })}
             </span>
           </span>
@@ -212,7 +212,7 @@ export const ScriptVersionDiff: React.FC<ScriptVersionDiffProps> = ({
           hunks.map((h, hi) => (
             <div key={hi}>
               {hi > 0 && (
-                <div className='border-y border-dashed border-studio-line-soft bg-studio-paper-warm px-3 py-0.5 text-center text-studio-ink-faint'>
+                <div className='border-y border-dashed border-studio-line-soft bg-studio-hover px-3 py-0.5 text-center text-studio-ink-subtle'>
                   {t('scriptStudio.versions.unchangedGap')}
                 </div>
               )}
@@ -220,9 +220,9 @@ export const ScriptVersionDiff: React.FC<ScriptVersionDiffProps> = ({
                 {h.lines.map((l, li) => {
                   const tone =
                     l.kind === 'add'
-                      ? 'border-l-emerald-500 bg-emerald-50'
+                      ? 'border-l-emerald-500 bg-studio-mint-soft'
                       : l.kind === 'del'
-                        ? 'border-l-rose-500 bg-rose-50 text-stone-500 line-through decoration-rose-300'
+                        ? 'border-l-studio-danger bg-studio-danger-soft text-studio-ink-subtle line-through decoration-rose-300'
                         : 'border-l-transparent';
                   return (
                     <li

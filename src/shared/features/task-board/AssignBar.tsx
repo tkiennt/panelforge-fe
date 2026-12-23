@@ -52,12 +52,9 @@ export const AssignBar: React.FC<AssignBarProps> = ({
     >
       <div className='flex flex-wrap items-end gap-x-5 gap-y-2'>
         <div className='min-w-0 max-w-64 self-center'>
-          <h3 className='text-sm font-bold text-studio-ink dark:text-stone-100'>{title}</h3>
+          <h3 className='text-sm font-bold text-studio-ink'>{title}</h3>
           {description && (
-            <p
-              className='truncate text-xs text-studio-ink-subtle dark:text-stone-400'
-              title={description}
-            >
+            <p className='truncate text-xs text-studio-ink-subtle' title={description}>
               {description}
             </p>
           )}
@@ -67,7 +64,7 @@ export const AssignBar: React.FC<AssignBarProps> = ({
           type='button'
           onClick={onClose}
           aria-label={closeLabel}
-          className='inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md text-studio-ink-subtle hover:bg-studio-hover focus-visible:outline-2 focus-visible:outline-orange-500 dark:hover:bg-stone-800'
+          className='inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-md text-studio-ink-subtle hover:bg-studio-hover focus-visible:outline-2 focus-visible:outline-studio-accent'
         >
           <X className='size-4' aria-hidden='true' />
         </button>

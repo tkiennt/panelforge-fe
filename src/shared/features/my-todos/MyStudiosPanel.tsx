@@ -53,7 +53,7 @@ export const MyStudiosPanel: React.FC<MyStudiosPanelProps> = ({
           (() => {
             const due = describeTodoDeadline(s.nextDueDate);
             return due.kind === 'overdue' ? (
-              <span className='font-semibold text-rose-700'>
+              <span className='font-semibold text-studio-danger'>
                 {t('workspace.myWorkHub.overdue')} ({formatWorkDeadline(s.nextDueDate, lang)})
               </span>
             ) : (

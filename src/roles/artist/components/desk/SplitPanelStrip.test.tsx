@@ -45,8 +45,7 @@ describe('SplitPanelStrip', () => {
       'split-strip-item-2',
       'split-strip-item-3',
     ]);
-    expect(screen.getByText('Khung')).toBeInTheDocument();
-    expect(screen.getByText('2/3')).toBeInTheDocument();
+    expect(screen.getByText('Khung 2/3')).toBeInTheDocument();
     expect(screen.getByAltText('Ảnh khung 1')).toHaveAttribute('src', 'blob:http://localhost/a');
     expect(screen.getByTestId('split-strip-progress')).toHaveAttribute('aria-valuenow', '2');
     expect(screen.getByTestId('split-strip-select-hint')).toBeInTheDocument();
@@ -86,10 +85,28 @@ describe('SplitPanelStrip', () => {
         onRemoveArtwork={vi.fn()}
       />,
     );
-    expect(screen.getByText('1/1')).toBeInTheDocument();
+    expect(screen.getByText('Khung 1/1')).toBeInTheDocument();
     expect(screen.queryByTestId('split-strip-progress')).not.toBeInTheDocument();
     expect(screen.queryByTestId('split-strip-filter-missing')).not.toBeInTheDocument();
     expect(screen.getAllByAltText('Ảnh khung 1')).toHaveLength(1);
+  });
+
+  it('warns when the page has fewer panels than the script', () => {
+    const props = {
+      panels: [panel('a', 1)],
+      artworks: {},
+      canEdit: true,
+      selectedPanelId: null,
+      onSelectPanel: vi.fn(),
+      onPreviewArtwork: vi.fn(),
+      onRemoveArtwork: vi.fn(),
+    };
+    const { rerender } = render(<SplitPanelStrip {...props} expectedCount={5} />);
+    expect(screen.getByTestId('split-strip-mismatch')).toHaveTextContent(
+      'Kịch bản có 5 khung, trang đang có 1',
+    );
+    rerender(<SplitPanelStrip {...props} expectedCount={1} />);
+    expect(screen.queryByTestId('split-strip-mismatch')).not.toBeInTheDocument();
   });
 
   it('downloads the selected image as its own file', () => {

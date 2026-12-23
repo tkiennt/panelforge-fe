@@ -107,8 +107,8 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
 
   const modalTitle = (
     <div className='flex items-center gap-3'>
-      <div className='w-10 h-10 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center shrink-0'>
-        <UserPlus className='w-5 h-5 text-orange-600' />
+      <div className='w-10 h-10 rounded-xl bg-studio-accent-soft text-studio-accent-text flex items-center justify-center shrink-0'>
+        <UserPlus className='w-5 h-5 text-studio-accent-text' />
       </div>
       <div>
         <div className='font-bold text-studio-ink text-base'>
@@ -126,7 +126,7 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
       <button
         type='button'
         onClick={onClose}
-        className='px-4 py-2.5 rounded-xl border border-studio-line-soft bg-studio-paper-pure font-medium text-studio-ink-muted hover:bg-studio-paper-warm cursor-pointer transition-colors text-xs'
+        className='px-4 py-2.5 rounded-xl border border-studio-line-soft bg-studio-paper-pure font-medium text-studio-ink-muted hover:bg-studio-hover cursor-pointer transition-colors text-xs'
       >
         {t('members.studioInviteModal.cancelBtn')}
       </button>
@@ -134,7 +134,7 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
         type='submit'
         form='invite-studio-member-form'
         disabled={isSubmitting}
-        className='px-5 py-2.5 rounded-xl bg-orange-600 hover:bg-orange-700 text-white font-semibold shadow-xs flex items-center gap-2 cursor-pointer transition-colors text-xs disabled:opacity-50'
+        className='px-5 py-2.5 rounded-xl bg-studio-action text-studio-accent-ink hover:bg-studio-action-hover font-semibold shadow-xs flex items-center gap-2 cursor-pointer transition-colors text-xs disabled:opacity-50'
       >
         <Send className='w-4 h-4' />
         <span>
@@ -164,10 +164,11 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
 
         <div className='flex flex-col gap-1.5'>
           <label htmlFor='invite-member-email' className='font-semibold text-studio-ink text-xs'>
-            {t('members.studioInviteModal.emailLabel')} <span className='text-orange-600'>*</span>
+            {t('members.studioInviteModal.emailLabel')}{' '}
+            <span className='text-studio-accent-text'>*</span>
           </label>
           <div className='relative'>
-            <Mail className='w-4 h-4 text-studio-ink-faint absolute left-3 top-2.5' />
+            <Mail className='w-4 h-4 text-studio-ink-subtle absolute left-3 top-2.5' />
             <input
               id='invite-member-email'
               type='text'
@@ -175,7 +176,7 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder={t('members.studioInviteModal.emailPlaceholder')}
-              className='w-full bg-studio-paper-pure border border-studio-line-soft rounded-xl pl-9 pr-3.5 py-2 text-studio-ink text-xs focus:outline-none focus:ring-1 focus:ring-orange-600 shadow-2xs font-medium placeholder:text-studio-ink-faint'
+              className='w-full bg-studio-paper-pure border border-studio-line-soft rounded-xl pl-9 pr-3.5 py-2 text-studio-ink text-xs focus:outline-none focus:ring-1 focus:ring-studio-accent shadow-2xs font-medium placeholder:text-studio-ink-faint'
             />
           </div>
         </div>
@@ -183,7 +184,8 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
         <div className='flex flex-col gap-2'>
           <div className='flex items-center justify-between'>
             <label className='font-semibold text-studio-ink text-xs'>
-              {t('members.studioInviteModal.roleLabel')} <span className='text-orange-600'>*</span>
+              {t('members.studioInviteModal.roleLabel')}{' '}
+              <span className='text-studio-accent-text'>*</span>
             </label>
           </div>
           <div className='grid grid-cols-1 gap-2 overflow-y-auto pr-1'>
@@ -194,8 +196,8 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
                   key={role.value}
                   className={`border rounded-xl px-3.5 py-2.5 flex items-center gap-3 cursor-pointer transition-colors ${
                     isSelected
-                      ? 'border-orange-600 bg-studio-accent-soft/50'
-                      : 'border-studio-line-soft hover:bg-studio-paper-warm'
+                      ? 'border-studio-accent bg-studio-accent-soft/50'
+                      : 'border-studio-line-soft hover:bg-studio-hover'
                   }`}
                 >
                   <input
@@ -204,7 +206,7 @@ export const InviteMemberModal: React.FC<InviteMemberModalProps> = ({
                     value={role.value}
                     checked={isSelected}
                     onChange={() => setSelectedRole(role.value)}
-                    className='accent-orange-600 shrink-0'
+                    className='accent-studio-accent shrink-0'
                   />
                   <div className='flex-1 flex flex-col'>
                     <span className='font-semibold text-studio-ink text-xs'>

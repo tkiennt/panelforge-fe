@@ -253,7 +253,7 @@ export const LettererLetterTab: React.FC<LettererLetterTabProps> = ({
       )}
     >
       <section className='min-w-0 space-y-4'>
-        <div className='flex flex-wrap items-center justify-between gap-3 rounded-xl border border-orange-200 bg-studio-accent-soft/60 p-4'>
+        <div className='flex flex-wrap items-center justify-between gap-3 rounded-xl border border-studio-accent-border bg-studio-accent-soft/60 p-4'>
           <div>
             <h3 className='text-sm font-bold text-studio-ink'>
               {t('production.lettererLetter.pageList', 'Trang đặt chữ')}
@@ -335,14 +335,14 @@ export const LettererLetterTab: React.FC<LettererLetterTabProps> = ({
                 aria-current={wasOpened ? 'location' : undefined}
                 onClick={() => navigate(deskUrl(page.pageNumber))}
                 className={cn(
-                  'flex min-h-16 flex-col items-start justify-center gap-1 rounded-lg border px-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500',
+                  'flex min-h-16 flex-col items-start justify-center gap-1 rounded-lg border px-3 py-2 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-studio-accent',
                   canOpen
-                    ? 'cursor-pointer bg-studio-paper-pure hover:border-orange-400'
-                    : 'bg-studio-paper-warm',
+                    ? 'cursor-pointer bg-studio-paper-pure hover:border-studio-accent-border'
+                    : 'bg-studio-hover',
                   recommended || wasOpened
-                    ? 'border-orange-400 bg-studio-accent-soft/40'
+                    ? 'border-studio-accent-border bg-studio-accent-soft/40'
                     : 'border-studio-line-soft',
-                  wasOpened && 'ring-1 ring-orange-400/60',
+                  wasOpened && 'ring-1 ring-studio-accent',
                 )}
               >
                 <span className='text-sm font-bold text-studio-ink'>
@@ -362,7 +362,7 @@ export const LettererLetterTab: React.FC<LettererLetterTabProps> = ({
 
         {!hasRequestsPanel && (
           <p className='flex items-center gap-2 border-t border-studio-line-soft pt-3 text-xs text-studio-ink-muted'>
-            <CheckCircle2 className='size-4 text-emerald-600' aria-hidden='true' />
+            <CheckCircle2 className='size-4 text-studio-success' aria-hidden='true' />
             {pagesByState.get('fix')?.length
               ? t('production.lettererLetter.noReworkNotes', 'Chưa có ghi chú sửa từ Editor.')
               : t('production.lettererCr.empty', 'Không có yêu cầu sửa.')}

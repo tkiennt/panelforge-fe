@@ -67,41 +67,41 @@ export const ChapterReviewsModal: React.FC<ChapterReviewsModalProps> = ({
       case 'ProducerApproved':
         return {
           label: t('common.modals.chapterReviews.actions.producerApprovedLabel'),
-          color: 'text-emerald-700 bg-emerald-50 border-emerald-200',
-          dotBg: 'bg-emerald-500',
-          icon: <CheckCircle2 className='w-4 h-4 text-emerald-600' />,
+          color: 'text-studio-success bg-studio-mint-soft border-studio-success/40',
+          dotBg: 'bg-studio-success',
+          icon: <CheckCircle2 className='w-4 h-4 text-studio-success' />,
           desc: t('common.modals.chapterReviews.actions.producerApprovedDesc'),
         };
       case 'ProducerReopened':
         return {
           label: t('common.modals.chapterReviews.actions.producerReopenedLabel'),
-          color: 'text-amber-700 bg-amber-50 border-amber-200',
-          dotBg: 'bg-amber-500',
-          icon: <RotateCcw className='w-4 h-4 text-amber-600' />,
+          color: 'text-studio-warning bg-studio-warning-soft border-studio-warning-line',
+          dotBg: 'bg-studio-warning',
+          icon: <RotateCcw className='w-4 h-4 text-studio-warning' />,
           desc: t('common.modals.chapterReviews.actions.producerReopenedDesc'),
         };
       case 'PublisherRejected':
         return {
           label: t('common.modals.chapterReviews.actions.publisherRejectedLabel'),
-          color: 'text-rose-700 bg-rose-50 border-rose-200',
-          dotBg: 'bg-rose-500',
-          icon: <AlertTriangle className='w-4 h-4 text-rose-600' />,
+          color: 'text-studio-danger bg-studio-danger-soft border-studio-danger/30',
+          dotBg: 'bg-studio-danger',
+          icon: <AlertTriangle className='w-4 h-4 text-studio-danger' />,
           desc: t('common.modals.chapterReviews.actions.publisherRejectedDesc'),
         };
       case 'PublisherPublished':
         return {
           label: t('common.modals.chapterReviews.actions.publisherPublishedLabel'),
-          color: 'text-indigo-700 bg-indigo-50 border-indigo-200',
+          color: 'text-studio-info bg-studio-info/10 border-studio-info/30',
           dotBg: 'bg-indigo-500',
-          icon: <Send className='w-4 h-4 text-indigo-600' />,
+          icon: <Send className='w-4 h-4 text-studio-info' />,
           desc: t('common.modals.chapterReviews.actions.publisherPublishedDesc'),
         };
       default:
         return {
           label: action,
-          color: 'text-stone-700 bg-stone-50 border-stone-200',
+          color: 'text-studio-ink bg-studio-hover border-studio-line-soft',
           dotBg: 'bg-stone-500',
-          icon: <Clock className='w-4 h-4 text-stone-600' />,
+          icon: <Clock className='w-4 h-4 text-studio-ink-muted' />,
           desc: t('common.modals.chapterReviews.actions.defaultDesc'),
         };
     }
@@ -143,16 +143,12 @@ export const ChapterReviewsModal: React.FC<ChapterReviewsModalProps> = ({
       <div>
         {loading && (
           <div className='py-12 flex flex-col items-center justify-center text-xs text-studio-ink-subtle gap-2'>
-            <Clock className='w-5 h-5 animate-spin text-orange-500' />
+            <Clock className='w-5 h-5 animate-spin text-studio-accent-text' />
             <span>{t('common.modals.chapterReviews.loading')}</span>
           </div>
         )}
 
-        {error && (
-          <Alert tone='danger'>
-            {error}
-          </Alert>
-        )}
+        {error && <Alert tone='danger'>{error}</Alert>}
 
         {!loading && !error && reviews.length === 0 && (
           <EmptyState
@@ -173,7 +169,7 @@ export const ChapterReviewsModal: React.FC<ChapterReviewsModalProps> = ({
                     className={`absolute -left-[27px] top-1.5 w-3 h-3 rounded-full border-2 border-white shadow-xs ${config.dotBg}`}
                   />
 
-                  <div className='bg-studio-paper-warm border border-studio-line-soft rounded-xl p-3.5 space-y-2 group-hover:border-stone-400 transition-colors'>
+                  <div className='bg-studio-hover border border-studio-line-soft rounded-xl p-3.5 space-y-2 group-hover:border-studio-line-control transition-colors'>
                     <div className='flex items-center justify-between gap-2 flex-wrap'>
                       <div className='flex items-center gap-2'>
                         <span
@@ -203,7 +199,7 @@ export const ChapterReviewsModal: React.FC<ChapterReviewsModalProps> = ({
                     )}
 
                     {rev.scheduledAt && (
-                      <div className='flex items-center gap-1.5 text-xs text-indigo-700 bg-indigo-50 border border-indigo-200 rounded-lg p-2 font-medium'>
+                      <div className='flex items-center gap-1.5 text-xs text-studio-info bg-studio-info/10 border border-studio-info/30 rounded-lg p-2 font-medium'>
                         <Calendar className='w-3.5 h-3.5 shrink-0' />
                         <span>
                           {t('common.modals.chapterReviews.scheduledAt')}{' '}

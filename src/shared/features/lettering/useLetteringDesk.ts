@@ -206,9 +206,9 @@ export function useLetteringDesk(chapterId: string | null, options: UseLettering
     }
   }, [balloons, collidingElementIds, panelRectFor, keepOut.zones, isRTL, toast, t]);
 
-  /** "Vị trí trong khung": đặt bóng đang chọn về góc trên bên trái / phải của khung chứa nó. */
+  /** "Vị trí trong khung": đặt bóng đang chọn vào một trong sáu chỗ của khung chứa nó. */
   const placeSelectedBalloonInPanel = useCallback(
-    (side: 'left' | 'right') => {
+    (side: 'left' | 'center' | 'right', edge: 'top' | 'bottom' = 'top') => {
       if (!selectedBalloon) return;
       const panel = panelRectFor({
         x: selectedBalloon.x,
@@ -219,10 +219,14 @@ export function useLetteringDesk(chapterId: string | null, options: UseLettering
       const x =
         side === 'left'
           ? panel.x + PANEL_INSET
-          : panel.x + panel.width - selectedBalloon.width - PANEL_INSET;
-      void balloons.moveElementTo(selectedBalloon.elementId, x, panel.y + PANEL_INSET, {
-        silent: true,
-      });
+          : side === 'center'
+            ? panel.x + (panel.width - selectedBalloon.width) / 2
+            : panel.x + panel.width - selectedBalloon.width - PANEL_INSET;
+      const y =
+        edge === 'top'
+          ? panel.y + PANEL_INSET
+          : panel.y + panel.height - selectedBalloon.height - PANEL_INSET;
+      void balloons.moveElementTo(selectedBalloon.elementId, x, y, { silent: true });
     },
     [selectedBalloon, panelRectFor, balloons],
   );

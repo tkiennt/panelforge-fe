@@ -4,7 +4,6 @@ import { useQueryClient } from '@tanstack/react-query';
 import {
   Plus,
   ArrowRight,
-  AlertCircle,
   RotateCw,
   Camera,
   MoreHorizontal,
@@ -323,7 +322,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
   const reviewTotal = workspaces.reduce((n, w) => n + (w.pendingEditorReviews ?? 0), 0);
   // Khi bạn sở hữu mọi studio, câu tóm tắt chỉ lặp lại con số ở tiêu đề nên bỏ đi
   const summary =
-    ownedCount === workspaces.length
+    ownedCount === workspaces.length || workspaces.length === 0
       ? null
       : ownedCount === 0
         ? t('workspace.shelf.summary.noneOwned', { count: workspaces.length })
@@ -519,14 +518,14 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
     );
 
   const createButton = (
-    <button
-      type='button'
+    <Button
+      size='sm'
+      variant='primary'
+      leadingIcon={<Plus aria-hidden='true' />}
       onClick={handleOpenCreate}
-      className='focus-ring bg-orange-600 hover:bg-orange-700 text-white font-semibold px-4 py-2.5 rounded-xl text-xs transition-colors cursor-pointer flex items-center gap-2 shadow-xs shrink-0'
     >
-      <Plus className='w-4 h-4' aria-hidden='true' />
-      <span>{t('workspace.shelf.create')}</span>
-    </button>
+      {t('workspace.studioHub.directory.createStudioBtn')}
+    </Button>
   );
 
   const dateFormat = useMemo(() => new Intl.DateTimeFormat(lang, { dateStyle: 'medium' }), [lang]);
@@ -881,17 +880,19 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
               ))}
             </div>
           ) : loadError ? (
-            <Alert tone='danger' className='max-w-md mx-auto mt-10 text-center'>
-              <AlertCircle className='w-6 h-6 text-rose-600 mx-auto mb-3' aria-hidden='true' />
-              <p className='text-xs text-studio-ink mb-4'>{t('workspace.shelf.loadError')}</p>
-              <button
-                type='button'
-                onClick={fetchWorkspaces}
-                className='focus-ring bg-orange-600 hover:bg-orange-700 text-white inline-flex items-center gap-2 h-9 px-4 text-xs font-semibold rounded-lg transition-colors cursor-pointer'
-              >
-                <RotateCw className='w-4 h-4' aria-hidden='true' />
-                {t('workspace.shelf.retry')}
-              </button>
+            <Alert
+              tone='danger'
+              action={
+                <Button
+                  size='sm'
+                  leadingIcon={<RotateCw aria-hidden='true' />}
+                  onClick={fetchWorkspaces}
+                >
+                  {t('workspace.shelf.retry')}
+                </Button>
+              }
+            >
+              {t('workspace.shelf.loadError')}
             </Alert>
           ) : workspaces.length === 0 ? (
             /* Empty State */
@@ -908,7 +909,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
                   onReject={(inv) => void handleRejectInvitation(inv)}
                 />
               )}
-              <div className='mt-4 bg-head-wash/60 border-2 border-dashed border-head-line rounded-2xl p-10 flex flex-col sm:flex-row items-center gap-8 text-center sm:text-left'>
+              <div className='rounded-xl border-2 border-dashed border-studio-line-control bg-studio-raised p-10 flex flex-col sm:flex-row items-center gap-8 text-center sm:text-left'>
                 <BlankPageSketch />
                 <div className='flex-1'>
                   <h1 className='text-2xl font-serif font-bold text-studio-ink mb-2 tracking-tight'>
@@ -926,14 +927,14 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
                   {personalError && <Alert tone='danger'>{personalError}</Alert>}
                 </div>
                 {!canCreate && !isAdmin && (
-                  <button
-                    type='button'
+                  <Button
+                    size='sm'
+                    variant='secondary'
+                    leadingIcon={<Crown aria-hidden='true' />}
                     onClick={() => navigate('/catalog/pricing')}
-                    className='focus-ring bg-studio-paper-pure hover:bg-studio-accent-soft border border-studio-line-soft text-studio-ink font-semibold px-4 py-2.5 rounded-xl text-xs transition-colors cursor-pointer inline-flex items-center gap-2 shrink-0'
                   >
-                    <Crown className='w-4 h-4 text-accent-dark' aria-hidden='true' />
                     {t('workspace.shelf.openOwn.cta')}
-                  </button>
+                  </Button>
                 )}
               </div>
             </>

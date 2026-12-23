@@ -108,14 +108,14 @@ test('4. Writer creates a chapter, an arc, a thread and a text-only Bible entry'
   await expect(page).toHaveURL(new RegExp(`chapterId=${ids.chapter}`));
 
   await open(page, seriesPath('story'));
-  await page.getByRole('button', { name: 'Tạo arc' }).click();
+  await page.getByRole('button', { name: 'Thêm arc' }).click();
   let dialog = page.getByRole('dialog');
   await dialog.getByLabel('Tên arc').fill(ARC);
   await dialog.getByLabel('Mục tiêu').fill('Giới thiệu khu chợ và lá thư bí ẩn.');
   await dialog.getByRole('button', { name: 'Lưu' }).click();
   await expect(page.getByRole('region', { name: ARC })).toBeVisible();
 
-  await page.getByRole('button', { name: 'Tạo tuyến' }).click();
+  await page.getByRole('button', { name: 'Thêm tuyến' }).click();
   dialog = page.getByRole('dialog');
   await dialog.getByLabel('Tên tuyến').fill(THREAD);
   await dialog.getByLabel('Loại tuyến').selectOption('Mystery');

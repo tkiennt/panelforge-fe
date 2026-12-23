@@ -9,7 +9,7 @@
     "crew": "Crew",
     "crewButtonLabel": "Open series crew, {count} people",
     "crewDialogTitle": "Series crew",
-    "crewReadOnly": "View only. The Producer adds, removes and changes roles.",
+    "crewReadOnly": "Only the Producer can change the crew.",
     "scriptPoolEmpty": "The script pool will list this series' submitted and locked scripts.",
     "storyEmpty": "Story will show this series' arcs, plot threads and the Links board.",
     "originAuthor": "Original by {name}",
@@ -19,6 +19,13 @@
       "name": "Series title",
       "synopsis": "Description",
       "cover": "Change cover"
+    },
+    "eyebrow": "Series",
+    "chapters": "{count} chapters",
+    "reading": {
+      "RightToLeft": "Right to left",
+      "LeftToRight": "Left to right",
+      "VerticalScroll": "Vertical scroll"
     }
   },
   "roles": {
@@ -265,7 +272,11 @@
     "exitZenTooltip": "Exit focus mode (Key F or Escape)",
     "exitZenBtn": "Exit (F)",
     "readChapterBtn": "Read demo",
-    "readChapterTooltip": "Read full chapter demo"
+    "readChapterTooltip": "Read full chapter demo",
+    "saveState": {
+      "saved": "Saved",
+      "unsaved": "Not saved"
+    }
   },
   "guard": {
     "noSeriesRole": "You have not been assigned a role in this series.",

@@ -40,7 +40,7 @@ export const HandoffPagesStrip: React.FC<HandoffPagesStripProps> = ({ chapterId,
             <span>{t('producer.exportView.pagesLoading')}</span>
           </div>
         ) : data?.status === 'error' ? (
-          <p className='text-xs text-rose-700'>{data.error}</p>
+          <p className='text-xs text-studio-danger'>{data.error}</p>
         ) : pages.length === 0 ? (
           <p className='text-xs text-studio-ink-subtle'>{t('producer.exportView.pagesEmpty')}</p>
         ) : (
@@ -52,7 +52,7 @@ export const HandoffPagesStrip: React.FC<HandoffPagesStripProps> = ({ chapterId,
                   onClick={() => onOpenPage?.(page.id)}
                   disabled={!onOpenPage}
                   aria-label={t('producer.exportView.pageOpenAria', { number: page.pageNumber })}
-                  className='block w-full overflow-hidden rounded-md border border-studio-line-soft bg-studio-paper-warm enabled:cursor-pointer enabled:hover:border-stone-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-studio-accent'
+                  className='block w-full overflow-hidden rounded-md border border-studio-line-soft bg-studio-hover enabled:cursor-pointer enabled:hover:border-studio-line-control focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-studio-accent'
                   style={{ aspectRatio: `${page.widthPx || 1200} / ${page.heightPx || 1800}` }}
                 >
                   {imageUrl ? (
@@ -66,7 +66,7 @@ export const HandoffPagesStrip: React.FC<HandoffPagesStripProps> = ({ chapterId,
                     />
                   ) : (
                     <span className='flex h-full w-full items-center justify-center'>
-                      <ImageOff className='h-4 w-4 text-studio-ink-faint' aria-hidden='true' />
+                      <ImageOff className='h-4 w-4 text-studio-ink-subtle' aria-hidden='true' />
                     </span>
                   )}
                 </button>

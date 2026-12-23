@@ -132,13 +132,13 @@ export const getCategoryLabel = (
 export const getCategoryBadgeStyle = (category: string | number): string => {
   const catStr = String(category).toLowerCase();
   if (catStr.includes('char') || catStr === '1' || catStr === '0') {
-    return 'bg-amber-50 text-amber-800 border-amber-300';
+    return 'bg-studio-warning-soft text-studio-warning border-studio-warning-line';
   }
   if (catStr.includes('loc') || catStr === '2') {
-    return 'bg-emerald-50 text-emerald-800 border-emerald-300';
+    return 'bg-studio-mint-soft text-studio-success border-studio-success/40';
   }
   if (catStr.includes('term') || catStr.includes('prop') || ['3', '4'].includes(catStr)) {
-    return 'bg-blue-50 text-blue-800 border-blue-300';
+    return 'bg-studio-info/10 text-studio-info border-studio-info/30';
   }
   if (catStr.includes('plot') || catStr.includes('fact') || catStr === '6') {
     return toneTokens.ai.chip;
@@ -146,7 +146,7 @@ export const getCategoryBadgeStyle = (category: string | number): string => {
   if (catStr.includes('style') || catStr.includes('rule') || catStr === '5') {
     return 'bg-studio-hover text-studio-ink border-studio-line';
   }
-  return 'bg-studio-paper-warm text-studio-ink-muted border-studio-line-soft';
+  return 'bg-studio-hover text-studio-ink-muted border-studio-line-soft';
 };
 
 export const getCategoryIcon = (category: string, className = 'w-4 h-4') => {

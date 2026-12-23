@@ -27,7 +27,7 @@ export const ReworkDueField: React.FC<ReworkDueFieldProps> = ({
         min={suggestReworkDue(new Date(), 0)}
         onChange={(e) => onChange(e.target.value)}
         data-testid={testId}
-        className='min-w-0 flex-1 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 py-1 text-xs font-normal text-studio-ink focus:outline-none focus:border-orange-500 disabled:opacity-60'
+        className='min-w-0 flex-1 rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 py-1 text-xs font-normal text-studio-ink focus:outline-none focus:border-studio-accent disabled:opacity-60'
       />
     </label>
   );

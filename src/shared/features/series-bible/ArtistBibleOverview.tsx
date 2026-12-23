@@ -49,13 +49,13 @@ const cardClass =
   'flex min-w-0 flex-col rounded-xl border border-studio-line/80 bg-studio-paper-pure shadow-sm';
 
 const headClass =
-  'relative flex items-center gap-1.5 rounded-t-xl border-b border-studio-line-soft px-4 py-3 text-base font-bold text-studio-ink before:absolute before:inset-y-2.5 before:left-0 before:w-1 before:rounded-r before:bg-orange-500';
+  'relative flex items-center gap-1.5 rounded-t-xl border-b border-studio-line-soft px-4 py-3 text-base font-bold text-studio-ink before:absolute before:inset-y-2.5 before:left-0 before:w-1 before:rounded-r before:bg-studio-accent';
 
 /** Nhãn trạng thái nền đặc, đặt trên ảnh tối cho rõ. */
 const STATUS_SOLID: Record<BibleReviewStatus, string> = {
-  CanonLocked: 'bg-emerald-600 text-white',
-  ConceptSubmitted: 'bg-amber-400 text-stone-950',
-  ReworkRequired: 'bg-rose-600 text-white',
+  CanonLocked: 'bg-studio-success text-studio-paper-pure',
+  ConceptSubmitted: 'bg-studio-warning text-stone-950',
+  ReworkRequired: 'bg-studio-danger text-studio-paper-pure',
   Draft: 'bg-studio-hover text-studio-ink',
 };
 
@@ -125,20 +125,20 @@ export const ArtistBibleOverview: React.FC<ArtistBibleOverviewProps> = ({
       text: copy('todoCompact', { count: summary.todo }),
       count: summary.todo,
       tone: hasRework
-        ? 'border-rose-300 bg-rose-100 text-rose-900'
-        : 'border-studio-accent-border bg-orange-100 text-orange-900',
+        ? 'border-studio-danger/30 bg-studio-danger-soft text-studio-danger'
+        : 'border-studio-accent-border bg-studio-accent-soft text-studio-accent-text',
     },
     {
       key: 'review',
       text: copy('reviewCompact', { count: summary.review }),
       count: summary.review,
-      tone: 'border-amber-300 bg-amber-100 text-amber-900',
+      tone: 'border-studio-warning-line bg-studio-warning-soft text-studio-warning',
     },
     {
       key: 'canon',
       text: copy('canonCompact', { count: stats.locked }),
       count: stats.locked,
-      tone: 'border-emerald-300 bg-emerald-100 text-emerald-900',
+      tone: 'border-studio-success/40 bg-studio-mint-soft text-studio-success',
     },
   ];
   const variantCount = (entryId: string) =>
@@ -153,7 +153,7 @@ export const ArtistBibleOverview: React.FC<ArtistBibleOverviewProps> = ({
     <div className='space-y-5' data-testid={`${role}-bible-overview`}>
       <section className={cardClass}>
         <h2 className={headClass}>
-          <Palette className='size-4 text-orange-600' aria-hidden='true' />
+          <Palette className='size-4 text-studio-accent-text' aria-hidden='true' />
           {copy('queueTitle')}
           {canAssign && designQueue.length > 0 && (
             <Button
@@ -171,8 +171,8 @@ export const ArtistBibleOverview: React.FC<ArtistBibleOverviewProps> = ({
         <div className='grid gap-3 p-3 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start'>
           <div className='min-w-0 space-y-2'>
             {groupedQueue.length === 0 ? (
-              <div className='flex items-center gap-3 rounded-lg border border-dashed border-studio-line bg-studio-paper-warm px-4 py-3'>
-                <CheckCircle2 className='size-5 shrink-0 text-emerald-600' aria-hidden='true' />
+              <div className='flex items-center gap-3 rounded-lg border border-dashed border-studio-line bg-studio-hover px-4 py-3'>
+                <CheckCircle2 className='size-5 shrink-0 text-studio-success' aria-hidden='true' />
                 <div>
                   <h3 className='text-sm font-bold text-studio-ink'>{copy('queueEmptyTitle')}</h3>
                   <p className='text-sm text-studio-ink-muted'>{copy('queueEmptyBody')}</p>
@@ -188,7 +188,7 @@ export const ArtistBibleOverview: React.FC<ArtistBibleOverviewProps> = ({
                 return (
                   <article
                     key={entryId}
-                    className={`flex items-center gap-3 rounded-lg border p-2 ${needsRework ? 'border-rose-300 bg-rose-50' : 'border-studio-line bg-studio-paper-warm'}`}
+                    className={`flex items-center gap-3 rounded-lg border p-2 ${needsRework ? 'border-studio-danger/30 bg-studio-danger-soft' : 'border-studio-line bg-studio-hover'}`}
                   >
                     <div className='flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-md border border-stone-700 bg-stone-800'>
                       {entity?.imageUrl ? (
@@ -198,7 +198,7 @@ export const ArtistBibleOverview: React.FC<ArtistBibleOverviewProps> = ({
                           className='h-full w-full object-contain'
                         />
                       ) : (
-                        <ImageIcon className='size-6 text-studio-ink-faint' aria-hidden='true' />
+                        <ImageIcon className='size-6 text-studio-ink-subtle' aria-hidden='true' />
                       )}
                     </div>
                     <div className='min-w-0 flex-1'>
@@ -252,7 +252,7 @@ export const ArtistBibleOverview: React.FC<ArtistBibleOverviewProps> = ({
                         ) : null}
                       </div>
                       {primaryItem.reworkFeedback && (
-                        <p className='mt-1 line-clamp-1 text-sm text-rose-800'>
+                        <p className='mt-1 line-clamp-1 text-sm text-studio-danger'>
                           {copy('feedbackPrefix')} “{primaryItem.reworkFeedback}”
                         </p>
                       )}
@@ -261,7 +261,7 @@ export const ArtistBibleOverview: React.FC<ArtistBibleOverviewProps> = ({
                       <button
                         type='button'
                         onClick={() => onOpenEntity(entity, primaryItem.revisionId)}
-                        className='inline-flex shrink-0 items-center gap-1.5 rounded-full bg-orange-600 px-3.5 py-1.5 text-xs font-bold text-white transition-colors hover:bg-orange-700'
+                        className='inline-flex shrink-0 items-center gap-1.5 rounded-full bg-studio-action px-3.5 py-1.5 text-xs font-bold text-studio-accent-ink transition-colors hover:bg-studio-action-hover'
                         data-testid={`open-concept-${entryId}`}
                       >
                         {role === 'artist' ? (
@@ -306,7 +306,7 @@ export const ArtistBibleOverview: React.FC<ArtistBibleOverviewProps> = ({
         </div>
 
         {referenceEntities.length === 0 ? (
-          <div className='m-3 rounded-lg border border-dashed border-studio-line bg-studio-paper-warm px-6 py-10 text-center text-sm text-studio-ink-muted'>
+          <div className='m-3 rounded-lg border border-dashed border-studio-line bg-studio-hover px-6 py-10 text-center text-sm text-studio-ink-muted'>
             {copy('libraryEmpty')}
           </div>
         ) : (
@@ -326,7 +326,7 @@ export const ArtistBibleOverview: React.FC<ArtistBibleOverviewProps> = ({
                       ? `bible-card-${entity.id}`
                       : `artist-bible-entry-${entity.id}`
                   }
-                  className='group flex flex-col overflow-hidden rounded-xl border border-studio-line bg-studio-paper-pure text-left shadow-sm transition hover:-translate-y-0.5 hover:border-orange-400 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500'
+                  className='group flex flex-col overflow-hidden rounded-xl border border-studio-line bg-studio-paper-pure text-left shadow-sm transition hover:-translate-y-0.5 hover:border-studio-accent-border hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-studio-accent'
                 >
                   <span className='relative flex h-44 items-center justify-center border-b border-stone-700 bg-stone-800 p-2'>
                     {entity.imageUrl ? (
@@ -351,7 +351,7 @@ export const ArtistBibleOverview: React.FC<ArtistBibleOverviewProps> = ({
                         {entity.name}
                       </span>
                       <ArrowRight
-                        className='size-4 shrink-0 text-studio-ink-subtle transition-transform group-hover:translate-x-0.5 group-hover:text-orange-600'
+                        className='size-4 shrink-0 text-studio-ink-subtle transition-transform group-hover:translate-x-0.5 group-hover:text-studio-accent-text'
                         aria-hidden='true'
                       />
                     </span>
@@ -390,7 +390,7 @@ export const ArtistBibleOverview: React.FC<ArtistBibleOverviewProps> = ({
             })}
             {referenceEntities.length < LIBRARY_MIN && (
               <div
-                className='flex min-h-56 flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-studio-line bg-studio-paper-warm p-4 text-center text-sm text-studio-ink-muted'
+                className='flex min-h-56 flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-studio-line bg-studio-hover p-4 text-center text-sm text-studio-ink-muted'
                 data-testid='bible-library-hint'
               >
                 <Plus className='size-6 text-studio-ink-subtle' aria-hidden='true' />

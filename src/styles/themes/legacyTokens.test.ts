@@ -95,6 +95,7 @@ describe('legacy kit colors', () => {
           ),
         ]),
       ),
-    }).toEqual(before[mode]);
+      // Tokens added by later kits are allowed; every original value must stay the same.
+    }).toMatchObject(before[mode]);
   });
 });

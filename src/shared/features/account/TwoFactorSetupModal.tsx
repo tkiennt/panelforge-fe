@@ -37,7 +37,7 @@ const SETUP_FORM_ID = 'pf-2fa-setup-form';
 const STATUS_FORM_ID = 'pf-2fa-status-form';
 
 const otpInputClass =
-  'w-full rounded-xl border border-studio-line-strong bg-studio-surface-2 py-3 text-center font-mono font-bold tracking-[0.5em] text-studio-ink outline-none placeholder:text-studio-ink-subtle focus:border-studio-accent focus:ring-2 focus:ring-studio-accent-soft aria-[invalid=true]:border-[var(--studio-status-danger)] aria-[invalid=true]:ring-[var(--studio-status-danger-soft)]';
+  'w-full rounded-xl border border-studio-line-strong bg-studio-surface-2 py-3 text-center font-mono font-bold tracking-[0.5em] text-studio-ink outline-none placeholder:text-studio-ink-faint focus:border-studio-accent focus:ring-2 focus:ring-studio-accent-soft aria-[invalid=true]:border-[var(--studio-status-danger)] aria-[invalid=true]:ring-[var(--studio-status-danger-soft)]';
 
 const StepBadge: React.FC<{ n: number }> = ({ n }) => (
   <span

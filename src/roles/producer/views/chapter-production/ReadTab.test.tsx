@@ -204,7 +204,7 @@ describe('ReadTab Component', () => {
     expect(onSelectPage).toHaveBeenCalledWith(3);
   });
 
-  it('khung có phiếu mở được đánh dấu viền đỏ stroke-rose-500', async () => {
+  it('khung có phiếu mở được đánh dấu viền đỏ stroke-studio-danger', async () => {
     vi.mocked(assignmentService.fetchChangeRequests).mockResolvedValue([
       {
         id: 'cr-1',
@@ -229,7 +229,7 @@ describe('ReadTab Component', () => {
       const rects = document.querySelectorAll('svg rect');
       expect(rects.length).toBeGreaterThan(0);
       const hasRoseStroke = Array.from(rects).some((r) =>
-        r.getAttribute('class')?.includes('stroke-rose-500'),
+        r.getAttribute('class')?.includes('stroke-studio-danger'),
       );
       expect(hasRoseStroke).toBe(true);
     });
@@ -267,7 +267,7 @@ describe('ReadTab Component', () => {
     // Nội dung phản đối với viền đỏ
     const objectionEl = screen.getByText(/Minh Anh: sẹo chỉ có từ Ch.12 — đây là trang hồi tưởng/i);
     expect(objectionEl).toBeInTheDocument();
-    expect(objectionEl.className).toContain('border-rose-500');
+    expect(objectionEl.className).toContain('border-studio-danger');
   });
 
   it('trạng thái Verified là "Đã xác nhận" và Rejected là "Đã trả về"', async () => {

@@ -247,14 +247,14 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
       : null;
 
   return (
-    <div className='grid grid-cols-1 min-[901px]:grid-cols-[1.55fr_1fr] gap-4 items-start'>
+    <div className='grid grid-cols-1 min-[901px]:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start'>
       <div className='space-y-4 min-w-0'>
         {translatedEditions.length > 0 && (
           <div
             role='tablist'
             aria-label={t('translationEdition.handover.panelTitle', 'Ấn bản bàn giao')}
             data-testid='edition-handover-list'
-            className='flex flex-wrap items-center gap-2 rounded-xl border border-studio-line-soft bg-studio-paper-pure p-2 dark:border-stone-800 dark:bg-studio-paper-pure'
+            className='flex flex-wrap items-center gap-2 rounded-xl border border-studio-line-soft bg-studio-paper-pure p-2'
           >
             <button
               type='button'
@@ -264,8 +264,8 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
               onClick={() => setSelectedEdition('original')}
               className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer transition-colors ${
                 activeTranslated === null
-                  ? 'bg-orange-600 text-white shadow-2xs'
-                  : 'bg-studio-paper-warm text-studio-ink-muted hover:text-studio-ink dark:bg-stone-800 dark:text-stone-300'
+                  ? 'bg-studio-accent-soft text-studio-accent-text'
+                  : 'bg-studio-hover text-studio-ink-muted hover:text-studio-ink'
               }`}
             >
               <span>
@@ -275,7 +275,7 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
               <Badge
                 size='sm'
                 tone={published ? 'success' : locked ? 'warning' : 'neutral'}
-                appearance={activeTranslated === null ? 'solid' : 'soft'}
+                appearance='soft'
               >
                 {published
                   ? t('production.postTab.handedOffChip', 'Đã bàn giao')
@@ -298,14 +298,14 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
                   onClick={() => setSelectedEdition(edition.languageCode)}
                   className={`inline-flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-semibold cursor-pointer transition-colors ${
                     isSelected
-                      ? 'bg-orange-600 text-white shadow-2xs'
-                      : 'bg-studio-paper-warm text-studio-ink-muted hover:text-studio-ink dark:bg-stone-800 dark:text-stone-300'
+                      ? 'bg-studio-accent-soft text-studio-accent-text'
+                      : 'bg-studio-hover text-studio-ink-muted hover:text-studio-ink'
                   }`}
                 >
                   <span>{edition.languageCode.toUpperCase()}</span>
                   <Badge
                     size='sm'
-                    appearance={isSelected ? 'solid' : 'soft'}
+                    appearance='soft'
                     tone={
                       edition.isHandedOver
                         ? 'success'
@@ -346,15 +346,13 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
             }
           >
             <div className='space-y-3 text-xs'>
-              <div className='flex flex-wrap items-center gap-2 rounded-lg border border-studio-line-soft bg-studio-paper-warm/50 px-3 py-2.5 dark:border-stone-800 dark:bg-stone-800/40'>
+              <div className='flex flex-wrap items-center gap-2 rounded-lg border border-studio-line-soft bg-studio-hover px-3 py-2.5'>
                 <EditionHandoverStatus edition={activeTranslated} />
                 {activeTranslated.assigneeName && (
-                  <span className='text-studio-ink-muted dark:text-stone-300'>
-                    · {activeTranslated.assigneeName}
-                  </span>
+                  <span className='text-studio-ink-muted'>· {activeTranslated.assigneeName}</span>
                 )}
               </div>
-              <p className='text-studio-ink-muted dark:text-stone-300 leading-relaxed'>
+              <p className='text-studio-ink-muted leading-relaxed'>
                 {t(
                   'translationEdition.handover.panelNote',
                   'Mỗi ấn bản dịch được kiểm duyệt và bàn giao riêng tới Publisher.',
@@ -373,17 +371,19 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
             )}
           >
             <div
-              className='mb-3 h-1.5 w-full overflow-hidden rounded-full bg-stone-200 dark:bg-stone-800'
+              className='mb-3 h-1.5 w-full overflow-hidden rounded-full bg-studio-track'
               aria-hidden='true'
             >
               <div
                 className={`h-full rounded-full transition-all duration-300 ${
-                  passed === rows.length && rows.length > 0 ? 'bg-emerald-600' : 'bg-amber-500'
+                  passed === rows.length && rows.length > 0
+                    ? 'bg-studio-success'
+                    : 'bg-studio-warning'
                 }`}
                 style={{ width: `${progressPct}%` }}
               />
             </div>
-            <div className='divide-y divide-studio-line-soft dark:divide-stone-800'>
+            <div className='divide-y divide-studio-line-soft'>
               {rows.map((row) => (
                 <CheckRow
                   key={row.id}
@@ -398,14 +398,14 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
                 data-testid='post-tab-ai-flags-summary'
                 className={`mt-3 rounded-lg border px-3 py-2 text-xs ${
                   uneditedAiCount > 0
-                    ? 'border-amber-300 bg-amber-50 text-amber-950 dark:border-amber-700/60 dark:bg-amber-950/30 dark:text-amber-200'
+                    ? 'border-studio-warning-line bg-studio-warning-soft text-studio-warning'
                     : 'border-violet-200 bg-violet-50 text-violet-950 dark:border-violet-700/60 dark:bg-violet-950/30 dark:text-violet-200'
                 }`}
               >
                 <div className='flex items-center gap-1.5 font-semibold'>
                   {uneditedAiCount > 0 ? (
                     <AlertTriangle
-                      className='h-3.5 w-3.5 shrink-0 text-amber-700'
+                      className='h-3.5 w-3.5 shrink-0 text-studio-warning'
                       aria-hidden='true'
                     />
                   ) : (
@@ -426,9 +426,9 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
               </div>
             )}
             {thumbPages.length > 0 && (
-              <div className='mt-4 pt-3.5 border-t border-studio-line-soft dark:border-stone-800'>
+              <div className='mt-4 pt-3.5 border-t border-studio-line-soft'>
                 <div className='mb-2.5 flex items-center justify-between gap-2 text-xs'>
-                  <span className='font-semibold text-studio-ink dark:text-stone-200'>
+                  <span className='font-semibold text-studio-ink'>
                     {t(
                       'production.postTab.pagesPreviewTitle',
                       { count: pageCount },
@@ -438,7 +438,7 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
                   <button
                     type='button'
                     onClick={() => onOpenPage()}
-                    className='font-medium text-orange-700 hover:text-orange-800 dark:text-orange-400 dark:hover:text-orange-300 cursor-pointer'
+                    className='font-medium text-studio-accent-text hover:text-studio-accent-text cursor-pointer'
                   >
                     {t('production.postTab.openReaderBtn', 'Mở trình đọc →')}
                   </button>
@@ -454,7 +454,7 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
                         `Đọc trang ${p.pageNumber}`,
                       )}
                       onClick={() => onOpenPage(p.pageNumber)}
-                      className='group relative aspect-[3/4] rounded-md border border-studio-line dark:border-stone-700 overflow-hidden bg-studio-paper-warm dark:bg-stone-800 cursor-pointer hover:border-orange-500 hover:ring-2 hover:ring-orange-500/20 transition-all'
+                      className='group relative aspect-[3/4] rounded-md border border-studio-line overflow-hidden bg-studio-hover cursor-pointer hover:border-studio-accent hover:ring-2 hover:ring-studio-accent transition-all'
                     >
                       {thumbUrls[p.id] && (
                         <img
@@ -475,7 +475,7 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
                               : t('postTab.aiFlagsFinalCount', { count: 1 })
                           }
                           className={`absolute top-1 right-1 rounded px-1 py-0.5 text-xs font-bold leading-none text-white shadow-xs ${
-                            p.hasUneditedAi ? 'bg-amber-600' : 'bg-violet-600'
+                            p.hasUneditedAi ? 'bg-studio-warning' : 'bg-violet-600'
                           }`}
                         >
                           {t('postTab.aiFlagsPageChip')}
@@ -490,7 +490,7 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
                     <button
                       type='button'
                       onClick={() => onOpenPage()}
-                      className='aspect-[3/4] rounded-md border border-dashed border-studio-line dark:border-stone-600 bg-studio-paper-warm/70 dark:bg-stone-800/70 text-xs font-semibold text-studio-ink dark:text-stone-200 hover:border-orange-500 hover:text-orange-700 dark:hover:text-orange-300 cursor-pointer transition-colors'
+                      className='aspect-[3/4] rounded-md border border-dashed border-studio-line bg-studio-hover text-xs font-semibold text-studio-ink hover:border-studio-accent hover:text-studio-accent-text cursor-pointer transition-colors'
                     >
                       +{extraPages}
                     </button>
@@ -539,7 +539,7 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
                     </span>
                   </div>
                   <Button
-                    variant='success'
+                    variant='primary'
                     className='w-full'
                     loading={
                       handOverEdition.isPending &&
@@ -597,14 +597,15 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
                     <EditionHandoverStatus edition={originalEdition} />
                   )}
                   <Button
-                    variant='success'
+                    variant='primary'
                     className='w-full'
+                    leadingIcon={<Send aria-hidden='true' />}
                     loading={handOff.isPending}
                     onClick={handleHandOff}
                   >
                     {t('production.postTab.handOffBtn', 'Bàn giao Publisher')}
                   </Button>
-                  <div className='pt-2 border-t border-studio-line-soft dark:border-stone-800'>
+                  <div className='pt-2 border-t border-studio-line-soft'>
                     {unlockOpen ? (
                       <ReasonForm
                         label={t('production.postTab.unlockReason', 'Lý do (bắt buộc)')}
@@ -629,8 +630,8 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
                   <p
                     className={`rounded-lg border px-3 py-2 font-medium leading-relaxed ${
                       canApprove
-                        ? 'border-emerald-200 bg-emerald-50/80 text-emerald-950 dark:border-emerald-800/60 dark:bg-emerald-950/30 dark:text-emerald-100'
-                        : 'border-amber-300 bg-amber-50/90 text-amber-950 dark:border-amber-700/60 dark:bg-amber-950/30 dark:text-amber-100'
+                        ? 'border-studio-success/40 bg-studio-mint-soft text-studio-success'
+                        : 'border-studio-warning-line bg-studio-warning-soft text-studio-warning'
                     }`}
                   >
                     {canApprove
@@ -662,7 +663,7 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
         >
           <div className='grid gap-2.5 text-xs'>
             {activeLinks.length === 0 ? (
-              <p className='text-studio-ink-muted dark:text-stone-300 leading-relaxed'>
+              <p className='text-studio-ink-muted leading-relaxed'>
                 {t(
                   'production.postTab.previewEmpty',
                   'Link chỉ xem, có hạn, để gửi đối tác hoặc Publisher.',
@@ -672,12 +673,12 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
               activeLinks.map((link) => (
                 <div
                   key={link.id}
-                  className='flex items-center gap-2 rounded-lg border border-studio-line-soft bg-studio-paper-warm/60 px-3 py-2 dark:border-stone-800 dark:bg-stone-800/40'
+                  className='flex items-center gap-2 rounded-lg border border-studio-line-soft bg-studio-hover px-3 py-2'
                 >
-                  <span className='min-w-0 truncate font-semibold text-studio-ink dark:text-stone-100'>
+                  <span className='min-w-0 truncate font-semibold text-studio-ink'>
                     {link.recipientEmail}
                   </span>
-                  <span className='text-studio-ink-muted dark:text-stone-300 whitespace-nowrap'>
+                  <span className='text-studio-ink-muted whitespace-nowrap'>
                     {t(
                       'production.postTab.previewMeta',
                       { date: formatDate(link.expiresAt), views: link.accessCount },

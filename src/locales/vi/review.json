@@ -201,8 +201,8 @@
     },
     "manuscript": {
       "unknownSpeaker": "Chưa gán nhân vật",
-      "noteCount": "{count} nhận xét",
-      "commentLine": "Nhận xét",
+      "noteCount": "{count} góp ý",
+      "commentLine": "Góp ý",
       "commentLineTitle": "Góp ý dòng này",
       "emptyTitle": "Chưa có kịch bản",
       "emptyBody": "Bản đã gửi duyệt chưa có dòng nào.",
@@ -221,7 +221,12 @@
       "legendArtworkLocked": "Đã chốt artwork",
       "legendNoArtwork": "Chưa có artwork",
       "legendUndefined": "Chưa định nghĩa",
-      "defaultWriter": "Writer"
+      "defaultWriter": "Writer",
+      "selected": "Đang chọn",
+      "prevPage": "Trang trước",
+      "nextPage": "Trang sau",
+      "pageNav": "Chọn trang",
+      "pageShort": "T{page}"
     },
     "location": {
       "general": "Nhận xét chung",
@@ -787,7 +792,8 @@
     "panelOpenCrs": "{count} góp ý sửa",
     "panelMatched": "Đã khớp",
     "panelDirectionFallback": "Nội dung khung tranh theo kịch bản...",
-    "staleVisualBadge": "Ảnh cũ"
+    "staleVisualBadge": "Ảnh cũ",
+    "pagesTab": "Trang ({count})"
   },
   "readerView": {
     "chapterLabel": "Chương {number}",
@@ -924,7 +930,13 @@
     "toolbar": {
       "addCommentMode": "Thêm góp ý (C)",
       "pinModeActive": "Đang ghim góp ý (C)",
-      "commentsBtn": "Góp ý ({count})"
+      "commentsBtn": "Góp ý ({count})",
+      "selectChapter": "Chọn chương",
+      "chapterOption": "Chương {number} · {title} ({status})",
+      "approvedPages": "{done}/{total} trang đã duyệt",
+      "layoutLabel": "Kiểu đọc",
+      "layoutScroll": "Đọc dọc",
+      "layoutDouble": "Trang đôi"
     },
     "chapterNav": {
       "label": "Chuyển chương",
@@ -1022,7 +1034,11 @@
       "actionFailedTitle": "Thao tác thất bại",
       "actionFailed": "Chưa hoàn tất thao tác. Thử lại sau."
     },
-    "panelAlt": "Chương {chapter} - Trang {page} - Khung {panel}"
+    "panelAlt": "Chương {chapter} - Trang {page} - Khung {panel}",
+    "credits": {
+      "art": "Tranh: {names}",
+      "lettering": "Dàn chữ: {names}"
+    }
   },
   "reopenForm": {
     "regionsLabel": "Khoanh vùng cần sửa (tuỳ chọn)",

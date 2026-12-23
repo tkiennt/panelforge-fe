@@ -11,8 +11,8 @@ import { useBoardFormat } from './useBoardFormat';
 const STATUS_DOT_TEXT: Record<string, { dot: string; text: string }> = {
   Unassigned: { dot: taskStatusTokens.todo.dot, text: taskStatusTokens.todo.text },
   Assigned: {
-    dot: 'bg-violet-500 dark:bg-violet-400',
-    text: 'text-violet-600 dark:text-violet-400',
+    dot: 'bg-studio-ink-subtle',
+    text: 'text-studio-ink-muted',
   },
   InProgress: { dot: taskStatusTokens.doing.dot, text: taskStatusTokens.doing.text },
   Submitted: { dot: taskStatusTokens.review.dot, text: taskStatusTokens.review.text },
@@ -37,13 +37,13 @@ export interface TaskCardProps {
 }
 
 export const DueChip: React.FC<{ task: BoardTask; now: number }> = ({ task, now }) => {
-  const { t, formatShort } = useBoardFormat();
+  const { t, formatShort, formatDayMonth } = useBoardFormat();
   if (!task.dueDate) return null;
   const tone = task.isOverdue
-    ? 'text-rose-700 dark:text-rose-300'
+    ? 'text-studio-danger'
     : isDueSoon(task, now)
-      ? 'text-amber-700 dark:text-amber-300'
-      : 'text-studio-ink-subtle dark:text-stone-400';
+      ? 'text-studio-warning'
+      : 'text-studio-ink-subtle';
   return (
     <span
       className={cn(
@@ -55,7 +55,9 @@ export const DueChip: React.FC<{ task: BoardTask; now: number }> = ({ task, now 
       <span className='sr-only'>
         {task.isOverdue ? t('taskBoard.cell.overdue') : t('taskBoard.cell.due')}
       </span>
-      {formatShort(task.dueDate)}
+      <time dateTime={task.dueDate} title={formatShort(task.dueDate)}>
+        {formatDayMonth(task.dueDate)}
+      </time>
     </span>
   );
 };
@@ -70,7 +72,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
   mine = false,
   hideStage = false,
 }) => {
-  const { t, cellLabel, statusLabel, formatShort } = useBoardFormat();
+  const { t, cellLabel, statusLabel, formatDayMonth } = useBoardFormat();
   const isWaiting =
     Boolean(task.awaitingStageName) && (task.status === 'Unassigned' || task.status === 'Assigned');
   const hasRework =
@@ -93,11 +95,11 @@ export const TaskCard: React.FC<TaskCardProps> = ({
       data-testid={`task-card-${task.taskId}`}
       onClick={(event) => onOpen(task, event.currentTarget)}
       className={cn(
-        'flex w-full min-w-0 flex-col gap-1.5 rounded-lg border border-studio-line-card bg-studio-raised px-2 py-1.5 text-left shadow-xs transition-colors hover:border-studio-accent-border focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-orange-500',
+        'flex w-full min-w-0 flex-col gap-1.5 rounded-lg border border-studio-line-card bg-studio-raised px-2 py-1.5 text-left shadow-xs transition-colors hover:border-studio-accent-border focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-studio-accent',
         onToggleSelect && 'pl-8',
         mine && 'border-l-[3px] border-l-studio-accent-dark bg-studio-turn/35',
         selected &&
-          'border-orange-400 bg-studio-accent-soft/60 shadow-md ring-1 ring-orange-400 dark:bg-orange-950/30',
+          'border-studio-accent-border bg-studio-accent-soft/60 shadow-md ring-1 ring-studio-accent',
       )}
     >
       <span className='flex min-w-0 flex-wrap items-center justify-between gap-x-1.5 gap-y-0.5'>
@@ -111,7 +113,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
               <span className='sr-only'>{task.seriesTitle}</span>
             </>
           )}
-          <span className='shrink-0 font-mono text-xs font-semibold text-studio-ink dark:text-stone-100'>
+          <span className='min-w-0 font-mono text-xs font-semibold break-words text-studio-ink'>
             {cellLabel(task)}
           </span>
         </span>
@@ -153,14 +155,14 @@ export const TaskCard: React.FC<TaskCardProps> = ({
                 task.openChangeRequests > 0 &&
                   t('taskBoard.cell.openCr', { count: task.openChangeRequests }),
                 task.reworkDueDate &&
-                  t('taskBoard.cell.reworkDue', { date: formatShort(task.reworkDueDate) }),
+                  t('taskBoard.cell.reworkDue', { date: formatDayMonth(task.reworkDueDate) }),
               ]
                 .filter(Boolean)
                 .join(' · ')}
             </Badge>
           )}
           {task.isInputOutdated && (
-            <span className='inline-flex max-w-full items-center gap-1 text-xs font-medium text-amber-700 dark:text-amber-300'>
+            <span className='inline-flex max-w-full items-center gap-1 text-xs font-medium text-studio-warning'>
               <RefreshCcw className='size-3 shrink-0' aria-hidden='true' />
               <span className='truncate'>{t('taskBoard.cell.outdated')}</span>
             </span>
@@ -168,7 +170,7 @@ export const TaskCard: React.FC<TaskCardProps> = ({
           {isWaiting && (
             // Cột hẹp: chỉ hiện đồng hồ cát + tên công đoạn đang chờ; câu đầy đủ ở title và cho trình đọc màn hình.
             <span
-              className='inline-flex max-w-full items-center gap-1 text-xs text-studio-ink-muted dark:text-stone-400'
+              className='inline-flex max-w-full items-center gap-1 text-xs text-studio-ink-muted'
               title={t('taskBoard.cell.awaiting', { stage: task.awaitingStageName ?? '' })}
             >
               <Hourglass className='size-3 shrink-0' aria-hidden='true' />
@@ -193,14 +195,14 @@ export const TaskCard: React.FC<TaskCardProps> = ({
                 size={16}
               />
               <span
-                className='truncate text-xs leading-tight text-studio-ink-muted dark:text-stone-300'
+                className='truncate text-xs leading-tight text-studio-ink-muted'
                 title={task.assigneeName}
               >
                 {task.assigneeName}
               </span>
             </>
           ) : (
-            <span className='truncate text-xs text-studio-ink-subtle dark:text-stone-400'>
+            <span className='truncate text-xs text-studio-ink-subtle'>
               {t('taskBoard.cell.unassigned')}
             </span>
           )}

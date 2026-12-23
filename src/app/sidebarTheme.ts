@@ -1,3 +1,5 @@
+import { getSelectedUiKit } from './uiKit';
+
 export type SidebarTheme = 'paper' | 'ink' | 'ocean' | 'plum';
 export const DEFAULT_SIDEBAR_THEME: SidebarTheme = 'ink';
 export const SIDEBAR_THEME_STORAGE_KEY = 'pf.sidebar.theme';
@@ -10,6 +12,10 @@ export const SIDEBAR_THEMES: Array<{ id: SidebarTheme; bg: string; accent: strin
   { id: 'plum', bg: '#241B2F', accent: '#C4B5FD' },
 ];
 export const SIDEBAR_ID = 'app-shell-sidebar';
+
+/** Bộ v3 vẽ sidebar trắng: người chưa tự chọn màu nhận `paper`. */
+export const getDefaultSidebarTheme = (): SidebarTheme =>
+  getSelectedUiKit() === 'v3' ? 'paper' : DEFAULT_SIDEBAR_THEME;
 
 export const isSidebarTheme = (value: unknown): value is SidebarTheme =>
   SIDEBAR_THEMES.some((theme) => theme.id === value);

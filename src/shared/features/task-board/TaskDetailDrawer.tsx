@@ -33,8 +33,8 @@ export interface TaskDetailDrawerProps {
 
 const Row: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
   <div className='grid grid-cols-[8rem_1fr] items-start gap-3 py-2'>
-    <dt className='text-xs text-studio-ink-subtle dark:text-stone-400'>{label}</dt>
-    <dd className='min-w-0 text-sm text-studio-ink dark:text-stone-100'>{children}</dd>
+    <dt className='text-xs text-studio-ink-subtle'>{label}</dt>
+    <dd className='min-w-0 text-sm text-studio-ink'>{children}</dd>
   </div>
 );
 
@@ -202,7 +202,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
         {task.isInputOutdated && (
           <Alert tone='warning'>{t('taskBoard.drawer.outdatedNotice')}</Alert>
         )}
-        <dl className='divide-y divide-studio-line-soft dark:divide-stone-800'>
+        <dl className='divide-y divide-studio-line-soft'>
           {showSeries && <Row label={t('taskBoard.drawer.series')}>{task.seriesTitle}</Row>}
           <Row label={t('taskBoard.drawer.chapter')}>
             {task.chapterTitle
@@ -263,7 +263,7 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
           )}
         </dl>
         {assignInPlace && grid && task.gridTask && (
-          <section className='rounded-xl border border-studio-line-soft/80 p-3 dark:border-stone-700'>
+          <section className='rounded-xl border border-studio-line-soft/80 p-3'>
             <h3 className='mb-2 text-xs font-semibold uppercase tracking-wide text-sienna'>
               {t('taskBoard.drawer.assignTitle')}
             </h3>
@@ -282,10 +282,10 @@ export const TaskDetailDrawer: React.FC<TaskDetailDrawerProps> = ({
             <h3 className='mb-2 text-xs font-semibold uppercase tracking-wide text-sienna'>
               {t('taskBoard.drawer.history')}
             </h3>
-            <ol className='flex flex-col gap-1.5 border-l border-studio-line-soft pl-3 dark:border-stone-700'>
+            <ol className='flex flex-col gap-1.5 border-l border-studio-line-soft pl-3'>
               {milestones.map((m) => (
-                <li key={m.key} className='text-sm text-studio-ink-muted dark:text-stone-300'>
-                  <span className='font-medium text-studio-ink dark:text-stone-100'>
+                <li key={m.key} className='text-sm text-studio-ink-muted'>
+                  <span className='font-medium text-studio-ink'>
                     {t(`taskBoard.drawer.${m.key}`)}
                   </span>{' '}
                   <time dateTime={m.value} className='text-xs text-studio-ink-subtle'>

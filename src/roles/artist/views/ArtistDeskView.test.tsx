@@ -11,6 +11,7 @@ import {
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import { buildArtistDeskUrl } from '@/app/routePaths';
 import { ArtistDeskView } from './ArtistDeskView';
+import { cropNormalizedBoxes } from '../utils/cropPanelArtwork';
 import { chapterService } from '@/services/chapter.service';
 import { chapterEditionService } from '@/services/chapter-edition.service';
 import { elementService } from '@/services/element.service';
@@ -37,6 +38,11 @@ import { ToastProvider } from '@/shared/context/ToastContext';
 import { ConfirmProvider } from '@/shared/context/ConfirmContext';
 import { beforeEach } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+
+vi.mock('../utils/cropPanelArtwork', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../utils/cropPanelArtwork')>()),
+  cropNormalizedBoxes: vi.fn(),
+}));
 
 const render = (ui: React.ReactElement) =>
   renderUi(<QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>);
@@ -85,7 +91,7 @@ describe('ArtistDeskView - Integrated Canva Sidebar (Script & Bible) + Bottom Pa
     expect(screen.queryByTestId('inspector-tab-ai')).not.toBeInTheDocument();
   });
 
-  it('renders ArtistCanvaSidebar with Script and Series Bible tabs (Pages tab hidden) alongside bottom page manager', () => {
+  it('renders ArtistCanvaSidebar with Script and Series Bible tabs beside the page list', () => {
     render(
       <MemoryRouter initialEntries={['/workspaces/ws-1/series/ser-1/artist']}>
         <Routes>
@@ -105,8 +111,9 @@ describe('ArtistDeskView - Integrated Canva Sidebar (Script & Bible) + Bottom Pa
     expect(screen.getByTestId('canva-tab-pages')).toBeInTheDocument();
     expect(screen.getByTestId('canva-tab-script')).toBeInTheDocument();
     expect(screen.getByTestId('canva-tab-bible')).toBeInTheDocument();
-    // Laptop width: the tool drawer starts closed so the page gets the room; the rail opens it.
-    expect(screen.getByTestId('canva-secondary-drawer')).toHaveClass('w-0');
+    // Cột phải mở sẵn ở tab Trang này.
+    expect(screen.getByTestId('canva-tab-pages')).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByTestId('split-panel-strip')).toBeInTheDocument();
     fireEvent.click(screen.getByTestId('canva-tab-script'));
     expect(screen.getByTestId('canva-secondary-drawer')).not.toHaveClass('w-0');
     expect(screen.getByTestId('canva-drawer-script')).toBeInTheDocument();
@@ -116,34 +123,13 @@ describe('ArtistDeskView - Integrated Canva Sidebar (Script & Bible) + Bottom Pa
     expect(screen.getByTestId('artist-blank-sheet')).toBeInTheDocument();
     expect(screen.getByTestId('artist-canvas-surface')).toBeInTheDocument();
 
-    // Canva Bottom Page Manager exists
-    expect(screen.getByTestId('canva-bottom-page-manager')).toBeInTheDocument();
-    expect(screen.getByTestId('canva-page-filmstrip')).toBeInTheDocument();
+    // Cột trang bên trái và cụm thu phóng trên thanh trên trang
+    expect(screen.getByTestId('canva-drawer-pages')).toBeInTheDocument();
     expect(screen.getByTestId('canva-bottom-bar')).toBeInTheDocument();
 
     // Page thumbnails are rendered
     expect(screen.getByTestId('canva-page-card-1')).toBeInTheDocument();
     expect(screen.getByTestId('canva-page-counter')).toHaveTextContent('1 / 6');
-  });
-
-  it('opens the script drawer by default on wide screens', () => {
-    const original = window.innerWidth;
-    Object.defineProperty(window, 'innerWidth', { value: 1600, configurable: true });
-    try {
-      render(
-        <MemoryRouter initialEntries={['/workspaces/ws-1/series/ser-1/artist']}>
-          <Routes>
-            <Route
-              path='/workspaces/:workspaceId/series/:seriesId/artist'
-              element={<ArtistDeskView workspaceRole='ARTIST' />}
-            />
-          </Routes>
-        </MemoryRouter>,
-      );
-      expect(screen.getByTestId('canva-secondary-drawer')).not.toHaveClass('w-0');
-    } finally {
-      Object.defineProperty(window, 'innerWidth', { value: original, configurable: true });
-    }
   });
 
   it('switches between Script and Bible tabs in sidebar drawer', () => {
@@ -158,7 +144,6 @@ describe('ArtistDeskView - Integrated Canva Sidebar (Script & Bible) + Bottom Pa
       </MemoryRouter>,
     );
 
-    // Script is the default tab; the drawer opens from the rail on laptop widths.
     fireEvent.click(screen.getByTestId('canva-tab-script'));
     expect(screen.getByTestId('canva-secondary-drawer')).not.toHaveClass('w-0');
 
@@ -180,9 +165,8 @@ describe('ArtistDeskView - Integrated Canva Sidebar (Script & Bible) + Bottom Pa
     );
 
     const card2 = screen.getByTestId('canva-page-card-2');
-    const card2Btn = card2.querySelector('[role="button"]')!;
-    expect(card2Btn).toHaveClass('w-7', 'h-8');
-    fireEvent.click(card2Btn);
+    fireEvent.click(card2);
+    expect(card2).toHaveAttribute('aria-current', 'page');
     expect(screen.getByTestId('canva-page-counter')).toHaveTextContent('2 / 6');
 
     expect(screen.queryByTestId('canva-add-page-btn')).not.toBeInTheDocument();
@@ -205,6 +189,7 @@ describe('ArtistDeskView - Integrated Canva Sidebar (Script & Bible) + Bottom Pa
     );
 
     // Script opens as one continuous chapter.
+    fireEvent.click(screen.getByTestId('canva-tab-script'));
     expect(screen.getByTestId('canva-script-mode-all')).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByTestId('script-line-line-1')).toBeInTheDocument();
     expect(screen.getByTestId('script-line-line-6')).toBeInTheDocument();
@@ -215,10 +200,113 @@ describe('ArtistDeskView - Integrated Canva Sidebar (Script & Bible) + Bottom Pa
     expect(screen.queryByTestId('script-line-line-6')).not.toBeInTheDocument();
 
     const card2 = screen.getByTestId('canva-page-card-2');
-    fireEvent.click(card2.querySelector('[role="button"]')!);
+    fireEvent.click(card2);
     expect(screen.getByTestId('script-passage-2-1')).toBeInTheDocument();
     expect(screen.getByTestId('script-line-line-6')).toBeInTheDocument();
     expect(screen.queryByTestId('script-line-line-1')).not.toBeInTheDocument();
+  });
+});
+
+describe('ArtistDeskView - Tải ảnh cả trang rồi tự tách khung', () => {
+  const pageId = '11111111-1111-1111-1111-111111111111';
+  const box = (order: number, y: number) => ({ order, bbox: [0, y, 1200, 900], polygon: [] });
+
+  const openDesk = async () => {
+    vi.spyOn(pageService, 'getPagesByChapter').mockResolvedValue([
+      {
+        id: pageId,
+        chapterId: 'chap-1',
+        pageNumber: 1,
+        widthPx: 1200,
+        heightPx: 1800,
+        layoutFormat: 'B5',
+        dpi: 300,
+        elementsCount: 1,
+      },
+    ]);
+    // Trang đã có sẵn một khung từ kịch bản nhưng chưa có tranh.
+    vi.spyOn(panelService, 'getPanelsByPage').mockResolvedValue([
+      {
+        id: '22222222-2222-2222-2222-222222222221',
+        pageId,
+        panelNumber: 1,
+        readingOrder: 1,
+        boundingBox: JSON.stringify({ normalized: { x: 0, y: 0, w: 100, h: 100 } }),
+        createdAt: new Date().toISOString(),
+      },
+    ]);
+    vi.spyOn(artworkService, 'getArtworks').mockResolvedValue([]);
+    const uploadSpy = vi.spyOn(artworkService, 'uploadArtwork');
+    vi.stubGlobal('fetch', async () => new Response(new Blob(['page'], { type: 'image/png' })));
+    vi.mocked(cropNormalizedBoxes).mockImplementation(
+      async (_image, boxes) =>
+        boxes.map((_, i) => ({
+          url: `blob:cut-${i + 1}`,
+          file: new File(['cut'], `panel-${i + 1}.png`),
+          oversized: false,
+        })) as any,
+    );
+    vi.stubGlobal(
+      'URL',
+      Object.assign(URL, { createObjectURL: () => 'blob:page', revokeObjectURL: () => undefined }),
+    );
+    render(
+      <MemoryRouter initialEntries={['/workspaces/ws-1/series/ser-1/artist?chapterId=chap-1']}>
+        <ToastProvider>
+          <ConfirmProvider>
+            <Routes>
+              <Route
+                path='/workspaces/:workspaceId/series/:seriesId/artist'
+                element={<ArtistDeskView workspaceRole='ARTIST' initialScriptLines={[]} />}
+              />
+            </Routes>
+          </ConfirmProvider>
+        </ToastProvider>
+      </MemoryRouter>,
+    );
+    await screen.findByTestId('canvas-panel-frame-1');
+    return uploadSpy;
+  };
+
+  const dropPage = () =>
+    fireEvent.drop(screen.getByTestId('artist-canvas-surface'), {
+      dataTransfer: { files: [new File(['page'], 'page.png', { type: 'image/png' })] },
+    });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.mocked(cropNormalizedBoxes).mockReset();
+  });
+
+  it('thả ảnh lên trang có khung trống thì tách ngay, chưa lưu gì lên máy chủ', async () => {
+    const splitSpy = vi.spyOn(panelService, 'splitArtwork').mockResolvedValue({
+      width: 1200,
+      height: 1800,
+      panels: [box(1, 0), box(2, 900)],
+      bubbles: [],
+    } as any);
+    const uploadSpy = await openDesk();
+    expect(screen.getByTestId('canvas-drop-page-upload-btn')).toBeInTheDocument();
+
+    dropPage();
+
+    expect(await screen.findByTestId('composed-panel-image-2')).toBeInTheDocument();
+    expect(splitSpy).toHaveBeenCalledTimes(1);
+    expect(screen.getByAltText('page.png')).toHaveStyle({ opacity: '0' });
+    expect(screen.getByTestId('canvas-btn-save-layout')).toBeEnabled();
+    expect(uploadSpy).not.toHaveBeenCalled();
+  });
+
+  it('không tách được thì giữ ảnh gốc và khung cũ để bấm tách lại', async () => {
+    vi.spyOn(panelService, 'splitArtwork').mockRejectedValue(new Error('Máy chủ bận'));
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    await openDesk();
+
+    dropPage();
+
+    expect(await screen.findByText('Máy chủ bận')).toBeInTheDocument();
+    expect(screen.getByAltText('page.png')).toHaveStyle({ opacity: '1' });
+    expect(screen.getByTestId('btn-split-panels-simple')).toBeEnabled();
   });
 });
 
@@ -386,6 +474,7 @@ describe('ArtistDeskView - Real API Series Bible & Continuous Script Integration
       </MemoryRouter>,
     );
 
+    fireEvent.click(await screen.findByTestId('canva-tab-script'));
     await waitFor(() => {
       expect(screen.getByTestId('script-line-ln-1')).toBeInTheDocument();
     });
@@ -396,7 +485,11 @@ describe('ArtistDeskView - Real API Series Bible & Continuous Script Integration
     expect(screen.getByTestId('script-passage-2-2')).toBeInTheDocument();
     // Character name resolved from Bible entry ID
     expect(screen.getAllByText('Kurogane').length).toBeGreaterThanOrEqual(2);
-    expect(screen.getByText(/Thanh kiếm này vẫn chưa đủ sắc\./i)).toBeInTheDocument();
+    expect(
+      within(screen.getByTestId('canva-drawer-script')).getByText(
+        /Thanh kiếm này vẫn chưa đủ sắc\./i,
+      ),
+    ).toBeInTheDocument();
     expect(screen.getByText(/Chúng ta cần thêm tinh thể băng\./i)).toBeInTheDocument();
     // Unpaged line still flows cleanly under the unpaged section
     expect(screen.getByTestId('script-unpaged-lines')).toBeInTheDocument();
@@ -1015,7 +1108,7 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
 
     // Switch to Page 2 -> Page 2 is still blank until user applies template to Page 2
     const card2 = screen.getByTestId('canva-page-card-2');
-    fireEvent.click(card2.querySelector('[role="button"]')!);
+    fireEvent.click(card2);
     expect(screen.queryByTestId('canvas-panel-template-overlay')).not.toBeInTheDocument();
 
     // Apply 4 Khung Yonkoma to Page 2
@@ -1027,7 +1120,7 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
     expect(screen.queryByTestId('canvas-panel-template-overlay')).not.toBeInTheDocument();
 
     const card1 = screen.getByTestId('canva-page-card-1');
-    fireEvent.click(card1.querySelector('[role="button"]')!);
+    fireEvent.click(card1);
     expect(screen.getByTestId('canvas-panel-template-overlay')).toBeInTheDocument();
     expect(screen.getByTestId('canvas-panel-frame-3')).toBeInTheDocument();
   });
@@ -1631,9 +1724,7 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
         </ToastProvider>,
       );
 
-      await waitFor(() => {
-        expect(screen.getByTestId('panel-dropzone-1')).toBeInTheDocument();
-      });
+      await screen.findByTestId('canvas-panel-frame-1');
       fireEvent.click(screen.getByTestId('upload-mode-panel'));
 
       const mockFile = new File(['image byte content'], 'fail-test.png', { type: 'image/png' });
@@ -1810,12 +1901,31 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
       expect(screen.queryByTestId('artist-script-ref-sidebar')).not.toBeInTheDocument();
       expect(screen.queryByTestId('artist-script-ref-collapsed')).not.toBeInTheDocument();
 
+      fireEvent.click(screen.getByTestId('canva-tab-script'));
       expect(screen.getByTestId('canva-drawer-script')).toBeInTheDocument();
       expect(screen.getByTestId('script-line-line-1')).toBeInTheDocument();
       expect(screen.getByTestId('script-line-line-2')).toBeInTheDocument();
     });
 
     it('filters by pageId/pageNumber from GET /api/chapters/{chapterId}/script-lines (TASK-6)', async () => {
+      vi.spyOn(chapterService, 'getChaptersBySeries').mockResolvedValue({
+        items: [
+          {
+            id: 'chap-t6',
+            seriesId: 'ser-1',
+            chapterNumber: 1,
+            title: 'Chương 1',
+            isScriptFrozen: true,
+            versionVector: 1,
+            createdAt: '2026-01-01T00:00:00Z',
+            pagesCount: 3,
+          },
+        ],
+        totalCount: 1,
+        pageIndex: 1,
+        pageSize: 20,
+        totalPages: 1,
+      } as any);
       Element.prototype.scrollIntoView = vi.fn();
       vi.spyOn(artworkService, 'getArtworks').mockResolvedValue([]);
       vi.spyOn(elementService, 'getPageSnapshot').mockResolvedValue({
@@ -1947,6 +2057,7 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
         </MemoryRouter>,
       );
 
+      fireEvent.click(await screen.findByTestId('canva-tab-script'));
       // Page 1 shows only Page 1 lines (filtered by pageId/pageNumber)
       await waitFor(() => {
         expect(screen.getByTestId('script-line-ln-p1-k1')).toBeInTheDocument();
@@ -1958,14 +2069,14 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
 
       // Switch to Page 2 -> shows Page 2 line
       const card2 = screen.getByTestId('canva-page-card-2');
-      fireEvent.click(card2.querySelector('[role="button"]')!);
+      fireEvent.click(card2);
       expect(screen.getByTestId('script-passage-2-3')).toBeInTheDocument();
       expect(screen.getByTestId('script-line-ln-p2-k3')).toBeInTheDocument();
       expect(screen.queryByTestId('script-line-ln-p1-k1')).not.toBeInTheDocument();
 
       // Page 3 has no assigned lines; the unpaged scene remains available in whole-chapter mode.
       const card3 = screen.getByTestId('canva-page-card-3');
-      fireEvent.click(card3.querySelector('[role="button"]')!);
+      fireEvent.click(card3);
       expect(screen.queryByTestId('script-line-ln-p2-k3')).not.toBeInTheDocument();
       expect(screen.queryByTestId('script-line-ln-unpaged')).not.toBeInTheDocument();
 
@@ -1973,6 +2084,39 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
       expect(screen.getByTestId('script-unpaged-lines')).toBeInTheDocument();
       expect(screen.getByTestId('script-line-ln-unpaged')).toBeInTheDocument();
     });
+  });
+
+  it('opens the page named in the link instead of always page 1', async () => {
+    vi.spyOn(panelService, 'getPanelsByPage').mockResolvedValue([]);
+    vi.spyOn(artworkService, 'getArtworks').mockResolvedValue([]);
+    vi.spyOn(pageService, 'getPagesByChapter').mockResolvedValue(
+      [1, 2, 3].map((pageNumber) => ({
+        id: `pg-${pageNumber}`,
+        chapterId: 'chap-link',
+        pageNumber,
+        layoutFormat: 'B5',
+        widthPx: 1200,
+        heightPx: 1800,
+        dpi: 600,
+        elementsCount: 0,
+      })),
+    );
+    render(
+      <MemoryRouter
+        initialEntries={['/workspaces/ws-1/series/ser-1/artist?chapterId=chap-link&page=2']}
+      >
+        <Routes>
+          <Route
+            path='/workspaces/:workspaceId/series/:seriesId/artist'
+            element={<ArtistDeskView workspaceRole='ARTIST' />}
+          />
+        </Routes>
+      </MemoryRouter>,
+    );
+    fireEvent.click(await screen.findByTestId('canva-tab-pages'));
+    await waitFor(() =>
+      expect(screen.getByTestId('canva-page-card-2')).toHaveAttribute('aria-current', 'page'),
+    );
   });
 
   describe('ArtistDeskView - Task Grid V3 Guards (Items A, B, C)', () => {
@@ -2495,11 +2639,12 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
 
         // Switch to Page 2 (status InProgress) -> editable & upload enabled
         const card2 = screen.getByTestId('canva-page-card-2');
-        fireEvent.click(card2.querySelector('[role="button"]')!);
+        fireEvent.click(card2);
 
         await waitFor(() => {
           expect(screen.queryByTestId('artist-page-readonly-banner')).not.toBeInTheDocument();
         });
+        fireEvent.click(screen.getByTestId('upload-mode-panel'));
         expect(screen.getByTestId('panel-dropzone-1')).not.toBeDisabled();
       } finally {
         localStorage.removeItem('user');
@@ -2664,9 +2809,7 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
         </MemoryRouter>,
       );
 
-      await waitFor(() => {
-        expect(screen.getByTestId('panel-dropzone-1')).toBeInTheDocument();
-      });
+      await screen.findByTestId('canvas-panel-frame-1');
       fireEvent.click(screen.getByTestId('upload-mode-panel'));
 
       const mockFile = new File(['image byte content'], 'forbidden.png', { type: 'image/png' });
@@ -2911,11 +3054,8 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
         );
 
         await waitFor(() => {
-          expect(screen.getByTestId('canva-tab-templates')).toHaveAttribute(
-            'aria-disabled',
-            'true',
-          );
-          expect(screen.getByTestId('panel-dropzone-1')).toBeEnabled();
+          expect(screen.getByTestId('canva-tab-templates')).toBeDisabled();
+          expect(screen.getByTestId('canvas-panel-frame-1')).toBeInTheDocument();
         });
 
         // Color vẫn có hai chế độ, nhưng không có thao tác sửa bố cục.
@@ -2924,8 +3064,6 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
         expect(screen.queryByTestId('btn-open-templates-simple')).not.toBeInTheDocument();
         expect(screen.queryByTestId('btn-split-panels-simple')).not.toBeInTheDocument();
         expect(screen.queryByTestId('canvas-btn-save-layout')).not.toBeInTheDocument();
-        expect(screen.getByTestId('canva-tab-templates')).toHaveAttribute('aria-disabled', 'true');
-
         fireEvent.click(screen.getByTestId('upload-mode-page'));
         expect(screen.getByTestId('btn-upload-sketch-simple')).toBeEnabled();
         fireEvent.click(screen.getByTestId('upload-mode-panel'));
@@ -3147,10 +3285,10 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
         );
 
         // Badge 'Lệch thiết kế' chỉ hiện trên trang 1 (có lỗi đang mở), không hiện trên trang 2 (chỉ có Stale)
-        expect(await screen.findByTestId('vision-deviation-badge-1')).toHaveTextContent(
+        expect(await screen.findByTestId('sidebar-vision-badge-1')).toHaveTextContent(
           'Lệch thiết kế',
         );
-        expect(screen.queryByTestId('vision-deviation-badge-2')).not.toBeInTheDocument();
+        expect(screen.queryByTestId('sidebar-vision-badge-2')).not.toBeInTheDocument();
 
         // Panel bên phải hiển thị lệch của trang 1
         const visionPanel = await screen.findByTestId('artist-visual-consistency-panel');

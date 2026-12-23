@@ -34,7 +34,7 @@ export interface TaskAssignFormProps {
 }
 
 const inputClass =
-  'h-9 w-full rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 text-sm text-studio-ink focus-visible:outline-2 focus-visible:outline-orange-500 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100';
+  'h-9 w-full rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 text-sm text-studio-ink focus-visible:outline-2 focus-visible:outline-studio-accent';
 
 /** Giao một hoặc nhiều ô của lưới công đoạn cho một người, gom theo công đoạn thành lô. */
 export const TaskAssignForm: React.FC<TaskAssignFormProps> = ({
@@ -198,14 +198,11 @@ export const TaskAssignForm: React.FC<TaskAssignFormProps> = ({
       data-testid='task-assign-form'
     >
       <div className={cn(inline && 'w-60')}>
-        <label
-          htmlFor={assigneeId}
-          className='mb-1 block text-xs text-studio-ink-subtle dark:text-stone-400'
-        >
+        <label htmlFor={assigneeId} className='mb-1 block text-xs text-studio-ink-subtle'>
           {t('production.gridTab.assignToLabel')}
         </label>
         {candidates.length === 0 && workspaceMembersLoaded && seriesMembersLoaded ? (
-          <p className='text-xs font-medium text-rose-600 dark:text-rose-400'>
+          <p className='text-xs font-medium text-studio-danger'>
             {t('production.gridTab.noEligibleAssignee', { count: stageIds.length })}
           </p>
         ) : (
@@ -235,10 +232,7 @@ export const TaskAssignForm: React.FC<TaskAssignFormProps> = ({
         )}
       </div>
       <div className={cn(inline && 'w-40')}>
-        <label
-          htmlFor={dueId}
-          className='mb-1 block text-xs text-studio-ink-subtle dark:text-stone-400'
-        >
+        <label htmlFor={dueId} className='mb-1 block text-xs text-studio-ink-subtle'>
           {t('production.gridTab.dueDateLabel')}
         </label>
         <input
@@ -255,12 +249,12 @@ export const TaskAssignForm: React.FC<TaskAssignFormProps> = ({
           className={cn('flex flex-col gap-2', inline && 'w-full')}
           data-testid='task-assign-handover'
         >
-          <p className='text-xs text-amber-700 dark:text-amber-400'>
+          <p className='text-xs text-studio-warning'>
             {t('pipeline.taskGridV3.handover.startedWarning', {
               count: assignable.filter((task) => handoverInfo(task).group === 'handover').length,
             })}
           </p>
-          <label className='text-xs text-studio-ink-subtle dark:text-stone-400'>
+          <label className='text-xs text-studio-ink-subtle'>
             {t('pipeline.taskGridV3.handover.reasonLabel')}
             <select
               value={reason}
@@ -276,7 +270,7 @@ export const TaskAssignForm: React.FC<TaskAssignFormProps> = ({
               ))}
             </select>
           </label>
-          <label className='text-xs text-studio-ink-subtle dark:text-stone-400'>
+          <label className='text-xs text-studio-ink-subtle'>
             {t('pipeline.taskGridV3.handover.takeoverLabel')}
             <select
               value={takeover}
@@ -288,7 +282,7 @@ export const TaskAssignForm: React.FC<TaskAssignFormProps> = ({
               <option value='Restart'>{t('pipeline.taskGridV3.handover.takeoverRestart')}</option>
             </select>
           </label>
-          <label className='text-xs text-studio-ink-subtle dark:text-stone-400'>
+          <label className='text-xs text-studio-ink-subtle'>
             {t('pipeline.taskGridV3.handover.noteLabel')}
             <textarea
               rows={2}
@@ -301,17 +295,14 @@ export const TaskAssignForm: React.FC<TaskAssignFormProps> = ({
             />
           </label>
           {reason === 'Other' && !note.trim() && (
-            <p className='text-xs text-rose-600 dark:text-rose-400'>
+            <p className='text-xs text-studio-danger'>
               {t('pipeline.taskGridV3.handover.noteRequired')}
             </p>
           )}
         </fieldset>
       )}
       {skippedLocked > 0 && (
-        <p
-          className='text-xs text-studio-ink-subtle dark:text-stone-400'
-          data-testid='task-assign-skipped'
-        >
+        <p className='text-xs text-studio-ink-subtle' data-testid='task-assign-skipped'>
           {t('production.gridTab.skippedLocked', { count: skippedLocked })}
         </p>
       )}

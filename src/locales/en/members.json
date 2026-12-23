@@ -298,6 +298,22 @@
       "ReviewerUserId": "Reviewer",
       "AssignedUserId": "Assignee",
       "CurrentSubmissionId": "Current submission"
+    },
+    "actions": {
+      "START_CHAPTER_PRODUCTION": "Started production of",
+      "STAGE_TASK_REOPENED": "Reopened",
+      "SERIES_COLLABORATION_ACCEPTED": "Accepted collaboration for",
+      "CANON_LOCK_SELF_APPROVED": "Self-approved Canon lock for",
+      "BIBLE_DESIGN_ASSIGNED": "Assigned design of",
+      "BIBLE_DESIGN_UNASSIGNED": "Unassigned design of",
+      "SET_EDITION_MONETIZATION": "Changed pricing of",
+      "SET_EDITION_COVER": "Changed cover of",
+      "SET_EDITION_METADATA": "Changed details of",
+      "UNSCHEDULE_EDITION": "Unscheduled",
+      "PENCIL_REOPENED": "Reopened pencils of",
+      "SET_CHAPTER_CAST_REVISION": "Set cast design for",
+      "STUDIO_RESOURCES_PURCHASED": "Bought resources for",
+      "STUDIO_RESOURCES_ALLOCATED": "Allocated resources to"
     }
   }
 }

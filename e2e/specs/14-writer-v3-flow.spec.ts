@@ -362,7 +362,9 @@ test('8. "Xoá chương này" only on an empty chapter', async ({ page }) => {
   ids.ch3 = (await createChapterInUi(page, '3')).id;
   await open(page, editorUrl(ids.ch3));
   await expect(scriptLines(page)).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByTestId('delete-current-chapter-btn')).toHaveText('Xoá chương này');
+  await expect(page.getByTestId('delete-current-chapter-btn')).toHaveAccessibleName(
+    'Xoá chương này',
+  );
   await shot(page, '08b-ch3-delete-visible');
 });
 

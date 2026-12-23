@@ -222,7 +222,7 @@ export const PublishScheduleModal: React.FC<PublishScheduleModalProps> = ({
     >
       <form onSubmit={handleSubmit} className='space-y-4'>
         {error && (
-          <div className='p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl'>
+          <div className='p-3 bg-studio-danger-soft border border-studio-danger/30 text-studio-danger text-xs rounded-xl'>
             {error}
           </div>
         )}
@@ -271,7 +271,7 @@ export const PublishScheduleModal: React.FC<PublishScheduleModalProps> = ({
         </div>
 
         {publishMode === 'schedule' && (
-          <div className='space-y-1.5 p-3.5 bg-studio-paper-warm border border-studio-line rounded-xl animate-in fade-in duration-150'>
+          <div className='space-y-1.5 p-3.5 bg-studio-hover border border-studio-line rounded-xl animate-in fade-in duration-150'>
             <label className='block text-xs font-semibold text-studio-ink flex items-center gap-1.5'>
               <Clock className='w-3.5 h-3.5 text-studio-accent' />
               <span>{t('scheduleModal.selectDateTime')}</span>
@@ -281,7 +281,7 @@ export const PublishScheduleModal: React.FC<PublishScheduleModalProps> = ({
               required
               value={scheduleDate}
               onChange={(e) => setScheduleDate(e.target.value)}
-              className='w-full px-3 py-2 bg-studio-paper-card border border-studio-line rounded-lg text-xs font-mono text-studio-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-500/40 focus:border-studio-accent'
+              className='w-full px-3 py-2 bg-studio-paper-card border border-studio-line rounded-lg text-xs font-mono text-studio-ink focus:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent focus:border-studio-accent'
             />
             <p className='text-xs text-studio-ink-muted mt-1'>{t('scheduleModal.utcNotice')}</p>
           </div>
@@ -318,7 +318,7 @@ export const PublishScheduleModal: React.FC<PublishScheduleModalProps> = ({
                       className={`flex items-center gap-2 p-2.5 rounded-xl border text-xs ${
                         selectable
                           ? 'border-studio-line bg-studio-paper-card cursor-pointer hover:border-studio-accent/60'
-                          : 'border-[#E7E2D7] bg-studio-paper-warm opacity-70 cursor-not-allowed'
+                          : 'border-studio-line bg-studio-hover opacity-70 cursor-not-allowed'
                       }`}
                     >
                       <input
@@ -327,7 +327,7 @@ export const PublishScheduleModal: React.FC<PublishScheduleModalProps> = ({
                         checked={checked}
                         disabled={!selectable}
                         onChange={() => toggleTranslation(edition.language)}
-                        className='accent-[#F97316]'
+                        className='accent-studio-accent'
                       />
                       <span className='font-bold text-studio-ink'>
                         {langName(edition.language)}
@@ -427,7 +427,7 @@ export const PublishScheduleModal: React.FC<PublishScheduleModalProps> = ({
         {/* Explicit Release Confirmation Summary */}
         <div
           data-testid='publish-confirmation-summary'
-          className='p-3 rounded-xl bg-studio-paper-warm border border-studio-line text-xs text-studio-ink space-y-1'
+          className='p-3 rounded-xl bg-studio-hover border border-studio-line text-xs text-studio-ink space-y-1'
         >
           <div className='font-bold'>
             {t(
@@ -467,7 +467,7 @@ export const PublishScheduleModal: React.FC<PublishScheduleModalProps> = ({
           )}
         </div>
 
-        <div className='p-3 bg-amber-50/60 border border-amber-200 rounded-xl text-xs text-amber-900 leading-relaxed'>
+        <div className='p-3 bg-studio-warning-soft border border-studio-warning-line rounded-xl text-xs text-studio-warning leading-relaxed'>
           <strong>{t('scheduleModal.importantNoteLabel')}</strong>{' '}
           {t('scheduleModal.importantNoteBefore')}{' '}
           <strong>{t('scheduleModal.publishedLabel')}</strong>{' '}

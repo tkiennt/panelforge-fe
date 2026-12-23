@@ -468,7 +468,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
                   setEmail(e.target.value);
                   if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: undefined }));
                 }}
-                placeholder='creator@studio.com'
+                placeholder='ban@email.com'
                 required
                 aria-describedby={fieldErrors.email ? 'login-email-error' : undefined}
                 aria-invalid={!!fieldErrors.email}
@@ -753,7 +753,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               type='email'
               value={forgotEmail}
               onChange={(e) => setForgotEmail(e.target.value)}
-              placeholder='creator@studio.com'
+              placeholder='ban@email.com'
               required
               disabled={isLoading}
               className='w-full px-3.5 py-2.5 bg-studio-paper-pure border border-studio-line-soft focus:border-studio-accent focus:ring-2 focus:ring-studio-accent/20 rounded-xl text-xs sm:text-sm text-studio-ink placeholder:text-studio-ink-faint outline-none transition-all shadow-xs'
@@ -794,7 +794,7 @@ export const LoginPage: React.FC<LoginPageProps> = ({
               type='email'
               value={forgotEmail}
               onChange={(e) => setForgotEmail(e.target.value)}
-              placeholder='creator@studio.com'
+              placeholder='ban@email.com'
               required
               disabled={isLoading}
               className='w-full px-3.5 py-2 bg-studio-paper-pure border border-studio-line-soft focus:border-studio-accent focus:ring-2 focus:ring-studio-accent/20 rounded-xl text-xs text-studio-ink outline-none'

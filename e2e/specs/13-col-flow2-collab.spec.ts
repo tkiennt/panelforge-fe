@@ -250,10 +250,10 @@ test('2-3. Producer reads a sample read-only, accepts; CoProduced series shows "
   await expect(page.getByTestId('collaboration-inbox')).toBeInViewport(); // WST-7: no scrolling at 1440x900
   await expect(page.getByTestId('collaboration-accept').first()).toBeInViewport();
   await page.screenshot({ path: `${SHOTS}/flow2-04-producer-inbox.png` });
-  await item.getByTestId('collaboration-sample-1').click();
+  await item.getByTestId('collaboration-read-samples').click();
   const reader = page.getByTestId('collaboration-sample-reader');
   await expect(reader).toContainText(LINE);
-  await expect(reader.getByRole('button', { name: 'Nhận xét' })).toHaveCount(0); // COL-02
+  await expect(reader.getByRole('button', { name: 'Góp ý', exact: true })).toHaveCount(0); // COL-02
   await shotN(page, '05-producer-sample-readonly');
   await page.keyboard.press('Escape');
   await expect(reader).toHaveCount(0);
@@ -351,7 +351,7 @@ test('4. Producer comments on a line of the imported chapter 1', async ({ page }
   const sheet = page.getByTestId('submitted-script-sheet');
   const line = sheet.locator('div.group').filter({ hasText: LINE }).last();
   await line.hover();
-  await line.getByRole('button', { name: 'Nhận xét' }).click();
+  await line.getByRole('button', { name: 'Góp ý', exact: true }).click();
   await page.getByTestId('script-comment-composer').getByRole('textbox').fill(COMMENT);
   await page.getByTestId('comment-submit-btn').click();
   await expect(page.getByTestId('script-comment-card').filter({ hasText: COMMENT })).toContainText(
@@ -383,7 +383,7 @@ test('5. Writer (Studio member) sees v1 "Nhập từ nguyên tác", fixes the li
   await page.getByTestId('open-script-history-btn').click();
   const drawer = page.getByTestId('script-versions-drawer');
   await expect(drawer.getByText('Nhập từ nguyên tác').first()).toBeVisible();
-  await expect(drawer).toContainText('đã gửi duyệt');
+  await expect(drawer).toContainText('Đã gửi duyệt');
   await shotN(page, '08-writer-history-import');
   await page.getByTestId('open-script-history-btn').click();
 

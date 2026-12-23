@@ -137,7 +137,7 @@ const PageStage: React.FC<PageStageProps> = ({
   return (
     <figure className='m-0'>
       {label && (
-        <figcaption className='flex items-center justify-between rounded-t-lg border border-b-0 border-studio-line-soft bg-studio-paper-warm px-3 py-1.5 text-xs font-bold text-studio-ink dark:border-stone-700 dark:bg-stone-800 dark:text-stone-100'>
+        <figcaption className='flex items-center justify-between rounded-t-lg border border-b-0 border-studio-line-soft bg-studio-hover px-3 py-1.5 text-xs font-bold text-studio-ink'>
           <span>{label}</span>
         </figcaption>
       )}
@@ -163,7 +163,7 @@ const PageStage: React.FC<PageStageProps> = ({
           <div
             key={`ghost-${b.id}`}
             aria-hidden='true'
-            className='absolute rounded-[40%] border border-dashed border-stone-400 bg-white/40'
+            className='absolute rounded-[40%] border border-dashed border-studio-line-control bg-white/40'
             style={place(b)}
           />
         ))}
@@ -173,9 +173,9 @@ const PageStage: React.FC<PageStageProps> = ({
           const hasGlossaryWarning = Boolean(glossaryWarningIds?.has(b.id));
           const interactive = Boolean(editable || onSelect);
           const ringClass = selected
-            ? 'ring-[3px] ring-orange-500'
+            ? 'ring-[3px] ring-studio-accent'
             : hasGlossaryWarning
-              ? 'ring-2 ring-amber-400'
+              ? 'ring-2 ring-studio-warning-line'
               : '';
           return (
             <div
@@ -219,7 +219,7 @@ const PageStage: React.FC<PageStageProps> = ({
               {selected && (
                 <span
                   aria-hidden='true'
-                  className='absolute -left-2 -top-2 z-20 flex h-5 min-w-5 items-center justify-center rounded-full bg-orange-600 px-1 text-xs font-bold text-white shadow-xs'
+                  className='absolute -left-2 -top-2 z-20 flex h-5 min-w-5 items-center justify-center rounded-full bg-studio-action px-1 text-xs font-bold text-white shadow-xs'
                 >
                   {balloons.findIndex((item) => item.id === b.id) + 1}
                 </span>
@@ -228,7 +228,7 @@ const PageStage: React.FC<PageStageProps> = ({
                 <span
                   aria-hidden='true'
                   onPointerDown={(e) => startDrag(e, b, 'resize')}
-                  className='absolute bottom-0 right-0 z-20 h-3 w-3 cursor-se-resize rounded-sm bg-orange-500'
+                  className='absolute bottom-0 right-0 z-20 h-3 w-3 cursor-se-resize rounded-sm bg-studio-accent'
                 />
               )}
             </div>
@@ -505,10 +505,7 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
   const warningsFor = (id: string) => page?.warnings.filter((w) => w.elementId === id) ?? [];
 
   return (
-    <div
-      className='flex h-full min-h-0 flex-col bg-studio-paper-warm'
-      data-testid='translation-desk'
-    >
+    <div className='flex h-full min-h-0 flex-col bg-studio-hover' data-testid='translation-desk'>
       <header className='flex flex-wrap items-center gap-3 border-b border-studio-line-soft bg-studio-paper-pure px-4 py-2'>
         <Link
           to={backUrl}
@@ -544,9 +541,9 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
               const next = glossaryWarnings[(currentIdx + 1) % glossaryWarnings.length];
               jumpToBalloon(next.pageIdx, next.elementId);
             }}
-            className='inline-flex shrink-0 items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-medium text-amber-900 hover:bg-amber-100 cursor-pointer'
+            className='inline-flex shrink-0 items-center gap-1 rounded-full border border-studio-warning-line bg-studio-warning-soft px-2.5 py-0.5 text-xs font-medium text-studio-warning hover:bg-studio-warning-soft cursor-pointer'
           >
-            <TriangleAlert className='h-3 w-3 text-amber-600' aria-hidden='true' />
+            <TriangleAlert className='h-3 w-3 text-studio-warning' aria-hidden='true' />
             {t('translationEdition.desk.glossaryCount', { count: glossaryWarnings.length })}
           </button>
         )}
@@ -613,7 +610,7 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
                   }}
                   className={`flex w-full items-center justify-between rounded-lg border px-2 py-1.5 text-xs font-semibold cursor-pointer ${
                     i === pageIdx
-                      ? 'border-orange-500 bg-studio-accent-soft text-orange-800'
+                      ? 'border-studio-accent bg-studio-accent-soft text-studio-accent-text'
                       : 'border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted'
                   }`}
                 >
@@ -621,17 +618,17 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
                   <span className='inline-flex items-center gap-1'>
                     {hasGlossaryMismatch && (
                       <TriangleAlert
-                        className='h-3 w-3 text-amber-600'
+                        className='h-3 w-3 text-studio-warning'
                         aria-label={t('translationEdition.desk.glossaryPageWarnAria')}
                       />
                     )}
                     {done ? (
                       <CheckCircle2
-                        className='h-3.5 w-3.5 text-emerald-600'
+                        className='h-3.5 w-3.5 text-studio-success'
                         aria-label={t('common.status.completed')}
                       />
                     ) : (
-                      <span className='h-2 w-2 rounded-full bg-amber-500' aria-hidden='true' />
+                      <span className='h-2 w-2 rounded-full bg-studio-warning' aria-hidden='true' />
                     )}
                   </span>
                 </button>
@@ -771,9 +768,9 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
                           type='button'
                           data-testid={`glossary-jump-${w.elementId}`}
                           onClick={() => jumpToBalloon(w.pageIdx, w.elementId)}
-                          className='block w-full rounded-lg border border-amber-200/80 bg-studio-paper-pure px-2 py-1 text-left text-xs text-amber-950 hover:border-amber-400 hover:bg-amber-50 cursor-pointer'
+                          className='block w-full rounded-lg border border-studio-warning-line bg-studio-paper-pure px-2 py-1 text-left text-xs text-studio-warning hover:border-studio-warning-line hover:bg-studio-warning-soft cursor-pointer'
                         >
-                          <span className='mr-1 font-semibold text-amber-800'>
+                          <span className='mr-1 font-semibold text-studio-warning'>
                             {t('translationEdition.desk.pageShort', { n: w.pageNumber })}
                           </span>
                           <span>{w.message}</span>
@@ -783,16 +780,16 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
                   </Alert>
                 )}
 
-                <div className='rounded-xl border border-stone-200/90 bg-white shadow-xs dark:border-stone-800 dark:bg-studio-paper-pure'>
-                  <div className='flex items-center justify-between border-b border-stone-200 px-4 py-2.5 text-xs dark:border-stone-800'>
-                    <h3 className='font-extrabold uppercase tracking-wider text-[#18181B] dark:text-stone-100'>
+                <div className='rounded-xl border border-studio-line-soft bg-white shadow-xs'>
+                  <div className='flex items-center justify-between border-b border-studio-line-soft px-4 py-2.5 text-xs'>
+                    <h3 className='font-extrabold uppercase tracking-wider text-[#18181B]'>
                       {t(
                         'production.scriptTab.pageHeading',
                         { page: page.pageNumber },
                         `Trang ${page.pageNumber}`,
                       )}
                     </h3>
-                    <span className='font-medium text-stone-500 dark:text-stone-400'>
+                    <span className='font-medium text-studio-ink-subtle'>
                       {page.elements.length} {t('translationEdition.desk.itemsCount', 'mục')}
                     </span>
                   </div>
@@ -802,7 +799,7 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
                       {t('translationEdition.desk.emptyPage')}
                     </p>
                   ) : (
-                    <div className='divide-y divide-dashed divide-[#E7E5E4] dark:divide-stone-800'>
+                    <div className='divide-y divide-dashed divide-[#E7E5E4]'>
                       {page.elements.map((el, elIdx) => {
                         const elWarnings = warningsFor(el.elementId);
                         const overflow = elWarnings.find(
@@ -834,19 +831,19 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
                             onClick={() => setSelectedId(el.elementId)}
                             className={`space-y-1.5 px-4 py-3 cursor-pointer transition-colors border-l-2 ${
                               isSelected
-                                ? 'border-l-orange-500 bg-orange-50/40 dark:bg-orange-950/20'
+                                ? 'border-l-studio-accent bg-studio-accent-soft'
                                 : glossaryList.length > 0
-                                  ? 'border-l-amber-400 bg-amber-50/20'
-                                  : 'border-l-transparent hover:bg-stone-50/80 dark:hover:bg-stone-800/40'
+                                  ? 'border-l-studio-warning bg-studio-warning-soft'
+                                  : 'border-l-transparent hover:bg-studio-hover'
                             }`}
                           >
                             <div className='flex items-center gap-2 text-xs'>
-                              <span className='font-mono text-xs font-bold text-stone-400 dark:text-stone-500'>
+                              <span className='font-mono text-xs font-bold text-studio-ink-subtle'>
                                 #{elIdx + 1}
                               </span>
                               <span
                                 className={`font-bold uppercase tracking-wide ${
-                                  isSfx ? 'text-[#EA580C]' : 'text-stone-700 dark:text-stone-300'
+                                  isSfx ? 'text-[#EA580C]' : 'text-studio-ink'
                                 }`}
                               >
                                 {kindLabel}
@@ -854,11 +851,11 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
                             </div>
 
                             <div className='space-y-1 pl-0.5'>
-                              <p className='text-[13px] text-stone-600 dark:text-stone-400 whitespace-pre-wrap leading-relaxed'>
+                              <p className='text-[13px] text-studio-ink-muted whitespace-pre-wrap leading-relaxed'>
                                 {el.sourceText ?? t('translationEdition.desk.newBalloon')}
                               </p>
                               {el.isSourceChanged && (
-                                <p className='text-xs text-amber-800'>
+                                <p className='text-xs text-studio-warning'>
                                   {t('translationEdition.desk.sourceChanged', {
                                     text: currentSource ?? '—',
                                   })}
@@ -883,9 +880,7 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
                               ) : (
                                 <p
                                   className={`text-[14px] font-semibold whitespace-pre-wrap leading-relaxed ${
-                                    isSfx
-                                      ? 'text-[#EA580C] dark:text-orange-400'
-                                      : 'text-blue-700 dark:text-blue-300'
+                                    isSfx ? 'text-[#EA580C]' : 'text-studio-info'
                                   }`}
                                 >
                                   {value || (
@@ -921,7 +916,7 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
                               </Alert>
                             )}
                             {overflow && (
-                              <div className='space-y-1 rounded-lg bg-amber-50 p-2 text-xs text-amber-900'>
+                              <div className='space-y-1 rounded-lg bg-studio-warning-soft p-2 text-xs text-studio-warning'>
                                 <p className='flex items-start gap-1'>
                                   <TriangleAlert
                                     className='mt-0.5 h-3.5 w-3.5 shrink-0'
@@ -941,7 +936,7 @@ export const TranslationDeskView: React.FC<TranslationDeskViewProps> = ({
                                           [el.elementId]: e.target.value,
                                         }))
                                       }
-                                      className='min-w-0 flex-1 rounded border border-amber-300 bg-studio-paper-pure px-2 py-1'
+                                      className='min-w-0 flex-1 rounded border border-studio-warning-line bg-studio-paper-pure px-2 py-1'
                                     />
                                     <Button
                                       size='sm'

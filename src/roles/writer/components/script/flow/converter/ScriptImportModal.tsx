@@ -248,7 +248,7 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
       closeLabel={t('scriptImport.close')}
       title={
         <span className='flex items-center gap-2.5'>
-          <span className='grid size-8 shrink-0 place-items-center rounded-lg bg-orange-100 text-orange-700'>
+          <span className='grid size-8 shrink-0 place-items-center rounded-lg bg-studio-accent-soft text-studio-accent-text'>
             <FileText className='size-4' aria-hidden='true' />
           </span>
           <span>{t('scriptImport.title')}</span>
@@ -266,7 +266,7 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
             {parsedResult.pagesCount > 0 ? (
               <span
                 className={`inline-flex items-center gap-1.5 font-medium ${
-                  confirmReplace ? 'text-amber-700' : 'text-emerald-700'
+                  confirmReplace ? 'text-studio-warning' : 'text-studio-success'
                 }`}
               >
                 {confirmReplace ? (
@@ -302,7 +302,9 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
               onBlur={() => setConfirmReplace(false)}
               title={t('scriptImport.replaceTitle')}
               className={`min-w-32 ${
-                confirmReplace ? 'border-rose-600 bg-rose-600 text-white hover:bg-rose-700' : ''
+                confirmReplace
+                  ? 'border-studio-danger bg-studio-danger text-studio-paper-pure hover:opacity-90'
+                  : ''
               }`}
               leadingIcon={<Replace aria-hidden='true' />}
             >
@@ -335,7 +337,7 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
       }
     >
       <div className='space-y-3.5'>
-        <div className='flex flex-wrap items-center justify-between gap-3 rounded-lg border border-studio-line-soft bg-studio-paper-warm/70 px-3.5 py-2.5'>
+        <div className='flex flex-wrap items-center justify-between gap-3 rounded-lg border border-studio-line-soft bg-studio-hover px-3.5 py-2.5'>
           <label className='flex items-center gap-2.5 text-xs font-semibold text-studio-ink-muted'>
             <span>{t('scriptImport.startingPage')}</span>
             <input
@@ -343,7 +345,7 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
               min={1}
               value={startingPage}
               onChange={(e) => setStartingPage(Math.max(1, parseInt(e.target.value, 10) || 1))}
-              className='h-8 w-20 rounded-md border border-studio-line bg-studio-paper-pure px-2.5 text-center text-sm font-bold tabular-nums text-studio-ink outline-none transition-colors focus:border-orange-500 focus:ring-2 focus:ring-orange-200'
+              className='h-8 w-20 rounded-md border border-studio-line bg-studio-paper-pure px-2.5 text-center text-sm font-bold tabular-nums text-studio-ink outline-none transition-colors focus:border-studio-accent focus:ring-2 focus:ring-studio-accent-border'
             />
           </label>
 
@@ -353,7 +355,7 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
               size='sm'
               onClick={() => applySample(SAMPLE_NOVEL_PROSE)}
               title={t('scriptImport.proseSampleTitle')}
-              leadingIcon={<Lightbulb className='text-amber-600' aria-hidden='true' />}
+              leadingIcon={<Lightbulb className='text-studio-warning' aria-hidden='true' />}
             >
               {t('scriptImport.proseSample')}
             </Button>
@@ -362,7 +364,7 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
               size='sm'
               onClick={() => applySample(SAMPLE_COMIC_SCRIPT)}
               title={t('scriptImport.scriptSampleTitle')}
-              leadingIcon={<FileCode className='text-blue-600' aria-hidden='true' />}
+              leadingIcon={<FileCode className='text-studio-info' aria-hidden='true' />}
             >
               {t('scriptImport.scriptSample')}
             </Button>
@@ -420,7 +422,7 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
             />
             <CardBody
               className={`relative flex min-h-0 flex-1 flex-col p-0 transition-colors ${
-                isDraggingFile ? 'bg-orange-50/50 ring-2 ring-inset ring-orange-400' : ''
+                isDraggingFile ? 'bg-studio-accent-soft ring-2 ring-inset ring-studio-accent' : ''
               }`}
               onDragOver={(e) => {
                 e.preventDefault();
@@ -447,16 +449,16 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
                   setConfirmReplace(false);
                 }}
                 placeholder={t('scriptImport.placeholder')}
-                className='min-h-[22rem] w-full flex-1 resize-none border-0 bg-transparent p-4 font-mono text-xs leading-relaxed text-studio-ink outline-none placeholder:text-studio-ink-faint focus:ring-2 focus:ring-inset focus:ring-orange-300'
+                className='min-h-[22rem] w-full flex-1 resize-none border-0 bg-transparent p-4 font-mono text-xs leading-relaxed text-studio-ink outline-none placeholder:text-studio-ink-faint focus:ring-2 focus:ring-inset focus:ring-studio-accent-border'
               />
 
               {isDraggingFile && (
-                <div className='pointer-events-none absolute inset-2 flex items-center justify-center rounded-md border-2 border-dashed border-orange-400 bg-studio-paper-pure/90 text-xs font-semibold text-orange-800'>
+                <div className='pointer-events-none absolute inset-2 flex items-center justify-center rounded-md border-2 border-dashed border-studio-accent-border bg-studio-paper-pure/90 text-xs font-semibold text-studio-accent-text'>
                   {t('scriptImport.dropFileHint')}
                 </div>
               )}
 
-              <div className='flex flex-wrap items-center justify-between gap-2 border-t border-studio-line-soft bg-studio-paper-warm px-4 py-2 text-xs text-studio-ink-subtle tabular-nums'>
+              <div className='flex flex-wrap items-center justify-between gap-2 border-t border-studio-line-soft bg-studio-hover px-4 py-2 text-xs text-studio-ink-subtle tabular-nums'>
                 <span>
                   {inputContent
                     ? t('scriptImport.inputStats', {
@@ -491,7 +493,7 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
               }
             />
 
-            <CardBody className='flex min-h-0 flex-1 flex-col gap-2.5 bg-studio-paper-warm/50 p-3'>
+            <CardBody className='flex min-h-0 flex-1 flex-col gap-2.5 bg-studio-hover p-3'>
               {parsedResult.pagesCount > 0 && (
                 <div
                   className='flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md border border-studio-line-soft bg-studio-paper-pure px-3 py-1.5 text-xs font-medium text-studio-ink-muted tabular-nums'
@@ -515,7 +517,7 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
                       <span aria-hidden='true' className='text-studio-line'>
                         ·
                       </span>
-                      <span className='text-amber-700'>
+                      <span className='text-studio-warning'>
                         {t('scriptImport.sfxCount', { count: parsedResult.sfxCount })}
                       </span>
                     </>
@@ -540,12 +542,12 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
                         return (
                           <div
                             key={idx}
-                            className='flex items-center justify-between rounded-md bg-stone-900 px-3 py-1.5 text-xs font-bold tracking-wide text-white'
+                            className='flex items-center justify-between rounded-md bg-studio-ink px-3 py-1.5 text-xs font-bold tracking-wide text-studio-paper-pure'
                           >
                             <span>
                               {t('scriptImport.pageHeading', { number: block.pageNumber || '01' })}
                             </span>
-                            <span className='font-normal text-stone-400'>
+                            <span className='font-normal text-studio-ink-subtle'>
                               {t('scriptImport.pageBreak')}
                             </span>
                           </div>
@@ -556,16 +558,16 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
                         return (
                           <div
                             key={idx}
-                            className='rounded-r-md border-l-4 border-orange-500 bg-studio-accent-soft/70 px-3 py-2 text-xs'
+                            className='rounded-r-md border-l-4 border-studio-accent bg-studio-accent-soft/70 px-3 py-2 text-xs'
                           >
                             <div className='flex flex-wrap items-center gap-2'>
-                              <span className='font-bold text-orange-950'>
+                              <span className='font-bold text-studio-accent-text'>
                                 {t('scriptImport.panelHeading', {
                                   number: block.panelNumber || '1.1',
                                 })}
                               </span>
                               {block.cameraAngle && (
-                                <span className='rounded bg-orange-100 px-2 py-0.5 text-xs font-semibold text-orange-800'>
+                                <span className='rounded bg-studio-accent-soft px-2 py-0.5 text-xs font-semibold text-studio-accent-text'>
                                   {block.cameraAngle}
                                 </span>
                               )}
@@ -590,7 +592,7 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
                                 data-testid='dialogue-speaker'
                                 className='inline-flex items-center gap-1.5 font-bold uppercase tracking-wide text-studio-ink'
                               >
-                                <span className='size-1.5 rounded-full bg-blue-600' />
+                                <span className='size-1.5 rounded-full bg-studio-info' />
                                 <span>
                                   {block.character || t('scriptImport.characterFallback')}
                                 </span>
@@ -612,7 +614,7 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
                         return (
                           <div
                             key={idx}
-                            className='ml-3.5 inline-block rounded border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-bold tracking-wider text-amber-900'
+                            className='ml-3.5 inline-block rounded border border-studio-warning-line bg-studio-warning-soft px-2.5 py-1 text-xs font-bold tracking-wider text-studio-warning'
                           >
                             {t('scriptImport.sfxPrefix')}: {block.content}
                           </div>

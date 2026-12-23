@@ -9,8 +9,8 @@ import { useTranslation } from '@/lib/i18n';
 import { Badge } from '@/shared/ui';
 
 const STATUS_TONE: Record<string, string> = {
-  Draft: 'bg-blue-50 border-blue-200 text-blue-800',
-  InReview: 'bg-amber-50 border-amber-200 text-amber-800',
+  Draft: 'bg-studio-info/10 border-studio-info/30 text-studio-info',
+  InReview: 'bg-studio-warning-soft border-studio-warning-line text-studio-warning',
 };
 
 interface TranslationEditionCardProps {
@@ -53,7 +53,7 @@ export const TranslationEditionCard: React.FC<TranslationEditionCardProps> = ({
             </div>
           )}
           <div className='flex flex-wrap items-center gap-2'>
-            <span className='inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-[#1C1917] text-white text-xs font-bold'>
+            <span className='inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg bg-studio-ink text-studio-paper-pure text-xs font-bold'>
               <Languages className='w-3.5 h-3.5' aria-hidden='true' />
               {t('myWork.translation.stage', { lang: task.languageCode.toUpperCase() })}
             </span>
@@ -87,13 +87,13 @@ export const TranslationEditionCard: React.FC<TranslationEditionCardProps> = ({
             </p>
           )}
           {task.isSourceOutdated && (
-            <p className='flex items-center gap-1 text-xs text-amber-800'>
+            <p className='flex items-center gap-1 text-xs text-studio-warning'>
               <AlertTriangle className='w-3.5 h-3.5' aria-hidden='true' />
               {t('myWork.translation.sourceOutdated')}
             </p>
           )}
           {task.lastReviewComment && task.status === 'Draft' && (
-            <p className='text-xs text-rose-800'>{task.lastReviewComment}</p>
+            <p className='text-xs text-studio-danger'>{task.lastReviewComment}</p>
           )}
         </div>
         <Link

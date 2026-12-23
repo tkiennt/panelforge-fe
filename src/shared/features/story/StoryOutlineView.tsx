@@ -10,9 +10,12 @@ import {
   History,
   ListTree,
   Network,
+  Pencil,
   Plus,
 } from 'lucide-react';
+import { buildScriptEditorUrl } from '@/app/routePaths';
 import { useTranslation } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
 import {
   storyService,
   type DueThread,
@@ -25,11 +28,12 @@ import {
   Button,
   Card,
   EmptyState,
-  PageHeader,
+  IconButton,
+  LockedButton,
   SectionHeader,
   SegTabs,
 } from '@/shared/ui';
-import { ChapterRows } from './ChapterRows';
+import { ChapterChips } from './ChapterChips';
 import { DueThreadsDialog } from './DueThreadsDialog';
 import { LinkBoard } from './LinkBoard';
 import { StoryActivity, type StoryActivityTarget } from './StoryActivity';
@@ -37,6 +41,7 @@ import { StoryDialog, type StoryEdit } from './StoryDialog';
 import { ThreadDialog, type ThreadEdit } from './ThreadDialog';
 import { StoryFacts } from './StoryFacts';
 import { StoryTimeline } from './StoryTimeline';
+import { ThreadDrawer } from './ThreadDrawer';
 import { ThreadList } from './ThreadList';
 
 const warningCodes = ['L1', 'L9', 'L10'];
@@ -67,6 +72,7 @@ function Outline({
   const [edit, setEdit] = useState<StoryEdit | null>(null);
   const [view, setView] = useState('outline');
   const [threadEdit, setThreadEdit] = useState<ThreadEdit | null>(null);
+  const [openThreadId, setOpenThreadId] = useState<string | null>(null);
   const [due, setDue] = useState<DueThread[] | null>(null);
   const [warnings, setWarnings] = useState<StoryWarning[]>([]);
   const [closing, setClosing] = useState<StoryArcDto | null>(null);
@@ -138,29 +144,26 @@ function Outline({
     </Button>
   );
   const header = (
-    <PageHeader
-      as='h2'
-      title={t('navigation.seriesHeader.tabs.story')}
-      actions={
-        role?.toUpperCase() !== 'PUBLISHER' && (
-          <SegTabs
-            idPrefix='story-view'
-            aria-label={t('features.story.links.view')}
-            value={view}
-            onChange={setView}
-            items={[
-              { id: 'outline', label: t('features.story.links.outline'), icon: <ListTree /> },
-              {
-                id: 'timeline',
-                label: t('features.story.timeline.tab'),
-                icon: <GanttChartSquare />,
-              },
-              { id: 'links', label: t('features.story.links.board'), icon: <Network /> },
-            ]}
-          />
-        )
-      }
-    />
+    <div className='flex justify-end'>
+      <h2 className='sr-only'>{t('navigation.seriesHeader.tabs.story')}</h2>
+      {!publisher && (
+        <SegTabs
+          idPrefix='story-view'
+          aria-label={t('features.story.links.view')}
+          value={view}
+          onChange={setView}
+          items={[
+            { id: 'outline', label: t('features.story.links.outline'), icon: <ListTree /> },
+            {
+              id: 'timeline',
+              label: t('features.story.timeline.tab'),
+              icon: <GanttChartSquare />,
+            },
+            { id: 'links', label: t('features.story.links.board'), icon: <Network /> },
+          ]}
+        />
+      )}
+    </div>
   );
   if (view === 'links')
     return (
@@ -196,6 +199,7 @@ function Outline({
       </div>
     );
   const chapterById = new Map(chapters.map((chapter) => [chapter.id, chapter]));
+  const openedThread = threads.data?.find((thread) => thread.id === openThreadId);
   const chapterActions = {
     writer: canEdit,
     canAssign: canAssign && arcs.some((arc) => arc.status !== 'Closed'),
@@ -210,6 +214,32 @@ function Outline({
       {t('features.story.create')}
     </Button>
   );
+  const warningList = warnings.length > 0 && (
+    <Alert tone='warning'>
+      <ul>
+        {warnings.map((warning) => (
+          <li key={warning.code + warning.message}>
+            {warningCodes.includes(warning.code)
+              ? t(`features.story.warning.${warning.code}`)
+              : warning.message}
+          </li>
+        ))}
+      </ul>
+    </Alert>
+  );
+  const problem = message && (
+    <Alert tone='danger' action={response?.status === 409 && refresh}>
+      <p>{message}</p>
+      {response?.status === 409 && <p>{t('features.story.conflict')}</p>}
+    </Alert>
+  );
+  const closeLock = (arc: StoryArcDto) => {
+    if (!arc.chapterIds.length) return t('features.story.closeNeedsChapter');
+    const open = arc.chapterIds.filter(
+      (id) => chapterById.has(id) && chapterById.get(id)!.scriptStatus !== 'Frozen',
+    ).length;
+    return open ? t('features.story.closeNeedsFrozen', { count: open }) : undefined;
+  };
   function move(index: number, offset: number) {
     const ordered = [...arcs];
     [ordered[index], ordered[index + offset]] = [ordered[index + offset], ordered[index]];
@@ -223,53 +253,51 @@ function Outline({
   return (
     <div className='min-w-0 space-y-4 px-4 py-5 text-studio-ink [overflow-wrap:anywhere] md:px-7'>
       {header}
-      {warnings.length > 0 && (
-        <Alert tone='info'>
-          <ul>
-            {warnings.map((warning) => (
-              <li key={warning.code + warning.message}>
-                {warningCodes.includes(warning.code)
-                  ? t(`features.story.warning.${warning.code}`)
-                  : warning.message}
-              </li>
-            ))}
-          </ul>
-        </Alert>
-      )}
-      {message && !edit && !threadEdit && !due && (
-        <Alert tone='danger' action={response?.status === 409 && refresh}>
-          <p>{message}</p>
-          {response?.status === 409 && <p>{t('features.story.conflict')}</p>}
-        </Alert>
-      )}
+      {!openedThread && warningList}
+      {!edit && !threadEdit && !due && !openedThread && problem}
       <fieldset
         disabled={mutation.isPending}
-        className='min-w-0 space-y-4'
+        className={cn(
+          'grid min-w-0 items-start gap-6',
+          !publisher && 'lg:grid-cols-[minmax(0,1fr)_350px]',
+        )}
         {...(role?.toUpperCase() !== 'PUBLISHER' && {
           id: 'story-view-panel-outline',
           role: 'tabpanel',
           'aria-labelledby': 'story-view-segtab-outline',
         })}
       >
-        {!arcs.length ? (
-          <EmptyState icon={<BookOpen />} title={t('features.story.empty')} action={create} />
-        ) : (
-          create
-        )}
-        {arcs.map((arc, index) => (
-          <section key={arc.id} aria-label={arc.title}>
-            <Card padding='md' className='min-w-0 space-y-3'>
-              <SectionHeader
-                level='h3'
-                title={arc.title}
-                actions={
-                  <div className='flex items-center gap-1'>
-                    <Badge tone={arc.status === 'Active' ? 'info' : 'neutral'}>
-                      {t(statusLabel[arc.status])}
-                    </Badge>
-                    <Button
-                      size='icon'
+        <div className='min-w-0 space-y-4'>
+          <SectionHeader
+            level='h3'
+            title={t('features.story.arcs')}
+            actions={arcs.length > 0 && create}
+          />
+          {!arcs.length && (
+            <EmptyState icon={<BookOpen />} title={t('features.story.empty')} action={create} />
+          )}
+          {arcs.map((arc, index) => (
+            <section key={arc.id} aria-label={arc.title}>
+              <Card padding='md' className='min-w-0 space-y-3'>
+                <div className='flex items-start justify-between gap-4'>
+                  <div className='min-w-0 space-y-1'>
+                    <div className='flex flex-wrap items-center gap-2'>
+                      <h4 className='text-base font-bold text-studio-ink'>{arc.title}</h4>
+                      <Badge tone={arc.status === 'Active' ? 'info' : 'neutral'}>
+                        {t(statusLabel[arc.status])}
+                      </Badge>
+                    </div>
+                    {arc.goal && (
+                      <p className='whitespace-pre-line text-sm text-studio-ink-muted'>
+                        {arc.goal}
+                      </p>
+                    )}
+                  </div>
+                  <div className='flex shrink-0 items-start gap-1'>
+                    <IconButton
+                      size='sm'
                       variant='ghost'
+                      icon={<History aria-hidden='true' />}
                       aria-label={t('features.story.activity.openFor', { title: arc.title })}
                       onClick={() =>
                         setActivity({
@@ -279,79 +307,88 @@ function Outline({
                           rowVersion: arc.rowVersion,
                         })
                       }
-                    >
-                      <History size={16} />
-                    </Button>
+                    />
+                    {canEdit && (
+                      <>
+                        <IconButton
+                          size='sm'
+                          variant='ghost'
+                          icon={<Pencil aria-hidden='true' />}
+                          aria-label={t('features.story.edit')}
+                          title={t('features.story.edit')}
+                          onClick={() => open({ kind: 'edit', arc })}
+                        />
+                        <IconButton
+                          size='sm'
+                          variant='ghost'
+                          icon={<ArrowUp aria-hidden='true' />}
+                          aria-label={t('features.story.up', { title: arc.title })}
+                          disabled={index === 0}
+                          onClick={() => move(index, -1)}
+                        />
+                        <IconButton
+                          size='sm'
+                          variant='ghost'
+                          icon={<ArrowDown aria-hidden='true' />}
+                          aria-label={t('features.story.down', { title: arc.title })}
+                          disabled={index === arcs.length - 1}
+                          onClick={() => move(index, 1)}
+                        />
+                      </>
+                    )}
+                    {writer &&
+                      (arc.status === 'Closed' ? (
+                        <Button size='sm' onClick={() => open({ kind: 'reopen', arc })}>
+                          {t('features.story.reopen')}
+                        </Button>
+                      ) : (
+                        <LockedButton
+                          size='sm'
+                          lockedReason={closeLock(arc)}
+                          onClick={() => closeArc(arc)}
+                        >
+                          {t('features.story.close')}
+                        </LockedButton>
+                      ))}
                   </div>
-                }
-              />
-              {arc.goal && (
-                <p className='whitespace-pre-line text-sm text-studio-ink-muted'>{arc.goal}</p>
-              )}
-              {canEdit && (
-                <div className='flex flex-wrap gap-2'>
-                  <Button size='sm' onClick={() => open({ kind: 'edit', arc })}>
-                    {t('features.story.edit')}
-                  </Button>
-                  {writer &&
-                    (arc.status === 'Closed' ? (
-                      <Button size='sm' onClick={() => open({ kind: 'reopen', arc })}>
-                        {t('features.story.reopen')}
-                      </Button>
-                    ) : (
-                      <Button size='sm' onClick={() => closeArc(arc)}>
-                        {t('features.story.close')}
-                      </Button>
-                    ))}
-                  <Button
-                    size='icon'
-                    aria-label={t('features.story.up', { title: arc.title })}
-                    disabled={index === 0}
-                    onClick={() => move(index, -1)}
-                  >
-                    <ArrowUp size={16} />
-                  </Button>
-                  <Button
-                    size='icon'
-                    aria-label={t('features.story.down', { title: arc.title })}
-                    disabled={index === arcs.length - 1}
-                    onClick={() => move(index, 1)}
-                  >
-                    <ArrowDown size={16} />
-                  </Button>
                 </div>
-              )}
-              <ChapterRows
-                chapters={arc.chapterIds.flatMap((id) => chapterById.get(id) ?? [])}
-                {...chapterActions}
-              />
-            </Card>
+                <div className='border-t border-studio-line pt-3'>
+                  <ChapterChips
+                    chapters={arc.chapterIds.flatMap((id) => chapterById.get(id) ?? [])}
+                    {...chapterActions}
+                  />
+                </div>
+              </Card>
+            </section>
+          ))}
+          <section className='space-y-2' aria-label={t('features.story.unassigned')}>
+            <h3 className='text-xs font-semibold uppercase text-studio-ink-muted'>
+              {t('features.story.unassigned')}
+            </h3>
+            <ChapterChips
+              chapters={chapters.filter((chapter) => !chapter.arcIds.length)}
+              {...chapterActions}
+            />
           </section>
-        ))}
-        <Card padding='md' className='space-y-3'>
-          <SectionHeader level='h3' title={t('features.story.unassigned')} />
-          <ChapterRows
-            chapters={chapters.filter((chapter) => !chapter.arcIds.length)}
-            {...chapterActions}
+          <StoryFacts
+            seriesId={seriesId}
+            workspaceId={workspaceId}
+            role={role}
+            writer={canEdit}
+            chapters={chapters}
           />
-        </Card>
+        </div>
         {threads.data && (
           <ThreadList
             threads={threads.data}
+            chapters={chapters}
             writer={writer}
-            canEdit={canEdit}
-            onEdit={openThread}
-            onActivity={(thread) =>
-              setActivity({
-                targetType: 'Thread',
-                targetId: thread.id,
-                title: thread.title,
-                rowVersion: thread.rowVersion,
-              })
-            }
-            onUnlink={(thread, entryId) =>
-              saveThread(() => storyService.linkEntry(seriesId, thread.id, entryId, false))
-            }
+            onCreate={openThread}
+            onOpen={(thread) => {
+              mutation.reset();
+              setWarnings([]);
+              setOpenThreadId(thread.id);
+            }}
           />
         )}
         {threads.isError && (
@@ -360,14 +397,38 @@ function Outline({
               t('features.story.threads.loadFailed')}
           </Alert>
         )}
-        <StoryFacts
-          seriesId={seriesId}
-          workspaceId={workspaceId}
-          role={role}
-          writer={canEdit}
-          chapters={chapters}
-        />
       </fieldset>
+      {/* Hộp thoại con thay chỗ ngăn chi tiết, đóng xong thì ngăn hiện lại. */}
+      {openedThread && !threadEdit && !activity && (
+        <ThreadDrawer
+          thread={openedThread}
+          writer={writer}
+          canEdit={canEdit}
+          busy={mutation.isPending}
+          message={problem || warningList}
+          chapterUrl={
+            writer
+              ? (id) => buildScriptEditorUrl(workspaceId, seriesId, { chapterId: id })
+              : undefined
+          }
+          onEdit={openThread}
+          onActivity={() =>
+            setActivity({
+              targetType: 'Thread',
+              targetId: openedThread.id,
+              title: openedThread.title,
+              rowVersion: openedThread.rowVersion,
+            })
+          }
+          onUnlink={(entryId) =>
+            saveThread(() => storyService.linkEntry(seriesId, openedThread.id, entryId, false))
+          }
+          onClose={() => {
+            setOpenThreadId(null);
+            mutation.reset();
+          }}
+        />
+      )}
       {edit && (
         <StoryDialog
           seriesId={seriesId}
@@ -403,6 +464,7 @@ function Outline({
         <DueThreadsDialog
           arc={closing}
           due={due}
+          threads={threads.data ?? []}
           chapters={chapters}
           busy={mutation.isPending}
           error={message}

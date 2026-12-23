@@ -159,7 +159,7 @@ export const PanelStageModal: React.FC<PanelStageModalProps> = ({
               {t('production.cast.noPanelsSaved', 'Chương chưa có Panel đã lưu.')}
             </p>
           ) : (
-            <div className='max-h-80 overflow-y-auto space-y-3 rounded-xl border border-studio-line-soft bg-studio-paper-warm p-2.5 custom-scrollbar'>
+            <div className='max-h-80 overflow-y-auto space-y-3 rounded-xl border border-studio-line-soft bg-studio-hover p-2.5 custom-scrollbar'>
               {targetsByPage.map(([pageNumber, pageTargets]) => (
                 <div key={pageNumber} className='space-y-1.5'>
                   <div className='px-1 text-xs font-bold uppercase tracking-wider text-studio-ink-subtle'>
@@ -205,7 +205,7 @@ export const PanelStageModal: React.FC<PanelStageModalProps> = ({
                               {stages.map((stage) => (
                                 <span
                                   key={`${stage.bibleEntryId}-${stage.revisionId}`}
-                                  className='inline-flex items-center gap-1 rounded-md border border-studio-line-soft bg-studio-paper-warm px-1.5 py-0.5 text-xs text-studio-ink'
+                                  className='inline-flex items-center gap-1 rounded-md border border-studio-line-soft bg-studio-hover px-1.5 py-0.5 text-xs text-studio-ink'
                                 >
                                   <span className='font-medium'>
                                     {entityName(stage.bibleEntryId)} · {revisionText(stage)}
@@ -215,7 +215,7 @@ export const PanelStageModal: React.FC<PanelStageModalProps> = ({
                                     type='button'
                                     aria-label={`Gỡ ${entityName(stage.bibleEntryId)}`}
                                     onClick={() => onApply([target.key], stage.bibleEntryId, null)}
-                                    className='ml-0.5 rounded p-0.5 text-studio-ink-subtle hover:bg-rose-50 hover:text-rose-600 cursor-pointer'
+                                    className='ml-0.5 rounded p-0.5 text-studio-ink-subtle hover:bg-studio-danger-soft hover:text-studio-danger cursor-pointer'
                                   >
                                     <X className='h-3 w-3' aria-hidden='true' />
                                   </button>

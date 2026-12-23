@@ -1,16 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import {
-  Bold,
-  Compass,
-  Italic,
-  Maximize2,
-  Minus,
-  Plus,
-  ShieldAlert,
-  TriangleAlert,
-  Trash2,
-  X,
-} from 'lucide-react';
+import { Compass, ShieldAlert, TriangleAlert, Trash2 } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { ElementSnapshotDto, TextStyleDto } from '@/services/element.service';
@@ -20,28 +9,35 @@ import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
 import {
   BALLOON_SHAPES,
   appearanceFromStyle,
-  fitFontSize,
-  letteringCase,
   resolveAppearance,
 } from '@/shared/utils/balloonRender';
 import {
-  MAX_TEXT_FONT_PX,
-  MIN_LETTERING_FONT_PX,
   SFX_COLORS,
   SFX_OUTLINE,
   TEXT_FONTS,
-  clampFontSize,
   resolveTextStyle,
   type SfxColorKey,
 } from '@/shared/utils/textStyle';
+import { BALLOON_TYPE_LABELS } from '@/shared/features/lettering/letteringScript';
 import { BalloonTextEditor } from '@/shared/features/lettering/BalloonTextEditor';
 import { LetteringAiShorten } from '@/shared/features/lettering/LetteringAiShorten';
 import { SfxInput } from '@/shared/features/lettering/SfxInput';
 import { SfxShapeControls } from '@/shared/features/lettering/SfxShapeControls';
 import { SFX_EDGE_GAP_PX } from '@/shared/lib/lettering/sfxEdge';
 import type { ScriptLineItem } from '@/shared/features/lettering/types';
+import { FontSizeStepper, optionButton as OPTION_BTN } from './letteringControls';
 
-export type PanelSide = 'left' | 'right';
+export type PanelSide = 'left' | 'center' | 'right';
+export type PanelEdge = 'top' | 'bottom';
+
+const PANEL_SPOTS: ReadonlyArray<{ key: string; side: PanelSide; edge: PanelEdge }> = [
+  { key: 'topLeft', side: 'left', edge: 'top' },
+  { key: 'topCenter', side: 'center', edge: 'top' },
+  { key: 'topRight', side: 'right', edge: 'top' },
+  { key: 'bottomLeft', side: 'left', edge: 'bottom' },
+  { key: 'bottomCenter', side: 'center', edge: 'bottom' },
+  { key: 'bottomRight', side: 'right', edge: 'bottom' },
+];
 
 export interface LettererPropertyPanelProps {
   element: ElementSnapshotDto;
@@ -56,13 +52,11 @@ export interface LettererPropertyPanelProps {
   keepOutCollision: KeepOutZone | null;
   /** SFX cách mép khung 0 < d < 6px (px), null = không cảnh báo. Chỉ nhắc, không chặn nộp. */
   sfxEdgeGap?: number | null;
-  onClose: () => void;
   onCommitText: (text: string) => void;
   onSyncScriptText: () => Promise<void> | void;
   onChangeStyle: (patch: Partial<TextStyleDto>) => void;
   onRotate: (degrees: number) => void;
-  onPlaceInPanel: (side: PanelSide) => void;
-  onFitBalloon: () => void;
+  onPlaceInPanel: (side: PanelSide, edge: PanelEdge) => void;
   onDelete: () => void;
   onSuggestPosition: () => void;
   onReloadPage: () => Promise<void> | void;
@@ -78,18 +72,9 @@ export interface SfxBulkResult {
 
 const SFX_MAX_TILT = 45;
 const SFX_TILT_STEP = 5;
-const SPEECH_SHAPES = ['oval', 'cloud', 'box'] as const;
 /** AI rút gọn chỉ hiện cho câu dài hơn ngưỡng này (LETTERER_SPEC §4.2). */
 const AI_SHORTEN_MIN_CHARS = 20;
 const shortenTarget = (len: number) => Math.round(len * 0.7);
-
-const OPTION_BTN = (active: boolean) =>
-  cn(
-    'h-8 min-w-8 px-2.5 inline-flex items-center justify-center rounded-lg border text-xs font-semibold cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed',
-    active
-      ? 'bg-studio-accent-soft border-orange-400 text-orange-700'
-      : 'bg-studio-paper-pure border-studio-line-soft text-studio-ink-muted hover:bg-studio-paper-warm',
-  );
 
 const FIELD_LABEL = 'block text-xs font-semibold text-studio-ink-muted';
 
@@ -100,7 +85,10 @@ const sfxColorKey = (color: string | undefined): SfxColorKey | null => {
   return hit ?? null;
 };
 
-/** Tab "Thuộc tính" của bàn chữ (L09, mock `lProps`): liên kết kịch bản, loại bóng, kiểu chữ, vị trí, AI rút gọn. */
+/**
+ * Thuộc tính của bóng đang chọn. Loại bóng, cỡ chữ, đậm và nghiêng của bóng thoại nằm ở
+ * `BalloonFloatingToolbar` cạnh bóng; SFX chỉnh hết ở đây.
+ */
 export const LettererPropertyPanel: React.FC<LettererPropertyPanelProps> = ({
   element,
   scriptLine,
@@ -112,13 +100,11 @@ export const LettererPropertyPanel: React.FC<LettererPropertyPanelProps> = ({
   pageHeight = 1800,
   keepOutCollision,
   sfxEdgeGap = null,
-  onClose,
   onCommitText,
   onSyncScriptText,
   onChangeStyle,
   onRotate,
   onPlaceInPanel,
-  onFitBalloon,
   onDelete,
   onSuggestPosition,
   onReloadPage,
@@ -151,27 +137,11 @@ export const LettererPropertyPanel: React.FC<LettererPropertyPanelProps> = ({
   const bubbleText = (element.renderedText || element.content || '').trim();
   const diverges = !element.scriptLineId || scriptText == null || bubbleText !== scriptText.trim();
   const hasOutline = Boolean(text.strokeColor && text.strokeWidth);
-  const fittedFontSize = fitFontSize(
-    letteringCase(bubbleText, originalLang),
-    text,
-    appearance.shape,
-    element.width,
-    element.height,
-  );
-  const speaker =
-    scriptLine?.characterName || t('artist.letteringProperty.narratorFallback', 'Dẫn truyện');
-
-  const shapeOptions = [
-    ...SPEECH_SHAPES.map((value) => ({
-      value,
-      label: t(`production.lettererProps.shapes.${value}`),
-    })),
-    ...BALLOON_SHAPES.filter(
-      (s) =>
-        s.value === appearance.shape &&
-        !(SPEECH_SHAPES as readonly string[]).includes(appearance.shape),
-    ),
-  ];
+  const title = isSfx
+    ? t('shared.lettering.scriptKinds.sfx')
+    : element.scriptLineId
+      ? scriptLine?.characterName || t('artist.letteringProperty.narratorFallback', 'Dẫn truyện')
+      : (BALLOON_TYPE_LABELS[element.elementType] ?? t('production.lettererProps.title'));
 
   const syncScript = async () => {
     setIsSyncing(true);
@@ -182,100 +152,57 @@ export const LettererPropertyPanel: React.FC<LettererPropertyPanelProps> = ({
     }
   };
 
-  const sizeControls = (
-    <div className='flex items-center gap-1.5'>
-      <button
-        type='button'
-        aria-label={t('production.lettererProps.sizeDown', 'Giảm cỡ chữ')}
-        disabled={readOnly || text.fontSize <= MIN_LETTERING_FONT_PX}
-        onClick={() => onChangeStyle({ fontSize: clampFontSize(text.fontSize - 2) })}
-        className={OPTION_BTN(false)}
-      >
-        <Minus className='h-3.5 w-3.5' aria-hidden='true' />
-      </button>
-      <span className='min-w-12 text-center text-xs font-semibold tabular-nums text-studio-ink'>
-        {t('production.lettererProps.sizePx', { size: text.fontSize }, `${text.fontSize}px`)}
-      </span>
-      <button
-        type='button'
-        aria-label={t('production.lettererProps.sizeUp', 'Tăng cỡ chữ')}
-        disabled={readOnly || text.fontSize >= MAX_TEXT_FONT_PX}
-        onClick={() => onChangeStyle({ fontSize: clampFontSize(text.fontSize + 2) })}
-        className={OPTION_BTN(false)}
-      >
-        <Plus className='h-3.5 w-3.5' aria-hidden='true' />
-      </button>
-    </div>
-  );
-
   return (
     <section
       data-testid='lettering-property-panel'
       aria-label={t('production.lettererProps.title', 'Thuộc tính thoại')}
-      className='space-y-4 p-3'
+      className='space-y-4 p-4'
     >
-      <header className='flex items-center justify-between gap-2'>
-        <h3 className='text-sm font-bold text-studio-ink'>
-          {t('production.lettererProps.title', 'Thuộc tính thoại')}
-        </h3>
-        <button
-          type='button'
-          aria-label={t('production.lettererProps.close', 'Đóng thuộc tính')}
-          onClick={onClose}
-          className='cursor-pointer rounded-md p-1 text-studio-ink-subtle hover:bg-studio-hover hover:text-studio-ink'
-        >
-          <X className='h-4 w-4' aria-hidden='true' />
-        </button>
-      </header>
-
-      <div
+      <header
         data-testid='lettering-property-script'
-        className='rounded-lg border border-studio-line-soft/80 bg-studio-paper-warm px-3 py-2 text-xs'
+        className='flex flex-wrap items-center justify-between gap-2'
       >
-        {element.scriptLineId ? (
-          <>
-            <p className='text-studio-ink-subtle'>
-              {scriptLine?.panelNumber != null
-                ? t(
-                    'production.lettererProps.linkedPanel',
-                    { panel: scriptLine.panelNumber },
-                    `K${scriptLine.panelNumber} · liên kết kịch bản`,
-                  )
-                : t('production.lettererProps.linked', 'Liên kết kịch bản')}
-            </p>
-            <p className='mt-0.5 text-studio-ink'>
-              {isSfx ? (
-                <span className='mr-1 rounded border border-studio-line-soft px-1 text-xs font-semibold text-studio-ink-muted'>
-                  {t('shared.lettering.scriptKinds.sfx')}
-                </span>
-              ) : (
-                <span className='font-semibold text-studio-ink'>{speaker}: </span>
-              )}
-              {scriptText ?? '…'}
-            </p>
-          </>
+        <h3 className='min-w-0 text-sm font-bold break-words text-studio-ink'>
+          {scriptLine?.panelNumber != null
+            ? t('production.lettererProps.inPanel', {
+                name: title,
+                panel: scriptLine.panelNumber,
+              })
+            : title}
+        </h3>
+        {!element.scriptLineId ? (
+          <span className='text-xs text-studio-ink-subtle'>
+            {t('production.lettererProps.unlinked')}
+          </span>
         ) : (
-          <p className='text-studio-ink-subtle'>
-            {t('production.lettererProps.unlinked', 'Bóng chưa liên kết dòng kịch bản')}
-          </p>
+          !diverges &&
+          !element.isStale && (
+            <span
+              className={cn(
+                'rounded-full border px-2 py-0.5 text-xs font-medium',
+                toneTokens.ok.chip,
+              )}
+            >
+              {t('production.lettererProps.matched')}
+            </span>
+          )
         )}
-      </div>
+      </header>
 
       {element.isStale && (
         <div
           data-testid='lettering-stale-diff'
-          className='space-y-1.5 border-l-4 border-amber-400 bg-amber-50 px-3 py-2 text-xs text-stone-800'
+          className='space-y-2 rounded-xl border border-studio-warning-line bg-studio-warning-soft p-3 text-xs text-studio-ink'
         >
-          <p className='font-semibold'>
-            {t('production.lettererProps.staleTitle', 'Writer đã sửa thoại — cần cập nhật chữ')}
-          </p>
-          <p className='text-studio-ink-muted'>
-            {t(
-              'production.lettererProps.staleNew',
-              { text: scriptText ?? '—' },
-              `Kịch bản mới: ${scriptText ?? '—'}`,
-            )}
-          </p>
+          <p className='text-sm font-semibold'>{t('production.lettererProps.staleTitle')}</p>
+          <div>
+            <p className='text-studio-ink-muted'>{t('production.lettererProps.staleOldLabel')}</p>
+            <p className={cn('line-through', toneTokens.bad.text)}>{bubbleText || '—'}</p>
+          </div>
+          <div>
+            <p className='text-studio-ink-muted'>{t('production.lettererProps.staleNewLabel')}</p>
+            <p className={toneTokens.ok.text}>{scriptText ?? '—'}</p>
+          </div>
           {!readOnly && (
             <Button
               size='sm'
@@ -284,7 +211,7 @@ export const LettererPropertyPanel: React.FC<LettererPropertyPanelProps> = ({
               loading={isSyncing}
               onClick={() => void syncScript()}
             >
-              {t('production.lettererProps.sync', 'Cập nhật theo kịch bản')}
+              {t('production.lettererProps.sync')}
             </Button>
           )}
         </div>
@@ -338,7 +265,7 @@ export const LettererPropertyPanel: React.FC<LettererPropertyPanelProps> = ({
         </p>
       )}
 
-      {diverges && !isSfx && (
+      {!element.isStale && !isSfx && (
         <BalloonTextEditor
           key={`${element.elementId}-${element.version}`}
           element={element}
@@ -367,7 +294,11 @@ export const LettererPropertyPanel: React.FC<LettererPropertyPanelProps> = ({
             onChangeStyle={onChangeStyle}
           />
           <div className='flex flex-wrap items-center gap-1.5'>
-            {sizeControls}
+            <FontSizeStepper
+              size={text.fontSize}
+              readOnly={readOnly}
+              onChange={(fontSize) => onChangeStyle({ fontSize })}
+            />
             <button
               type='button'
               aria-pressed={hasOutline}
@@ -399,7 +330,7 @@ export const LettererPropertyPanel: React.FC<LettererPropertyPanelProps> = ({
               onPointerUp={commitTilt}
               onKeyUp={commitTilt}
               onBlur={commitTilt}
-              className='min-w-0 flex-1 accent-orange-600'
+              className='min-w-0 flex-1 accent-studio-accent'
             />
             <span className='w-10 text-right tabular-nums'>
               {t('production.lettererProps.degrees', { deg: tiltDraft }, `${tiltDraft}°`)}
@@ -455,7 +386,7 @@ export const LettererPropertyPanel: React.FC<LettererPropertyPanelProps> = ({
               onChange={(e) =>
                 onChangeStyle({ balloonShape: e.target.value as TextStyleDto['balloonShape'] })
               }
-              className='h-9 w-full cursor-pointer rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 text-xs focus:border-orange-500 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50'
+              className='h-9 w-full cursor-pointer rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 text-xs focus:border-studio-accent focus:outline-none disabled:cursor-not-allowed disabled:opacity-50'
             >
               {BALLOON_SHAPES.map((opt) => (
                 <option key={opt.value} value={opt.value}>
@@ -492,7 +423,7 @@ export const LettererPropertyPanel: React.FC<LettererPropertyPanelProps> = ({
                   role='status'
                   className={cn(
                     'text-xs',
-                    bulk.result.stopped ? 'text-rose-700' : 'text-emerald-700',
+                    bulk.result.stopped ? 'text-studio-danger' : 'text-studio-success',
                   )}
                 >
                   {bulk.result.stopped === 'conflict'
@@ -511,75 +442,8 @@ export const LettererPropertyPanel: React.FC<LettererPropertyPanelProps> = ({
           )}
         </div>
       ) : (
-        <div className='space-y-3'>
-          <label className='block space-y-1'>
-            <span className={FIELD_LABEL}>{t('production.lettererProps.type', 'Loại bóng')}</span>
-            <select
-              data-testid='lettering-property-shape'
-              disabled={readOnly}
-              value={appearance.shape}
-              onChange={(e) =>
-                onChangeStyle({ balloonShape: e.target.value as TextStyleDto['balloonShape'] })
-              }
-              className='h-9 w-full cursor-pointer rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 text-xs focus:border-orange-500 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50'
-            >
-              {shapeOptions.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className='space-y-1'>
-            <p className={FIELD_LABEL}>{t('production.lettererProps.textLabel', 'Chữ')}</p>
-            <div className='flex flex-wrap items-center gap-1.5'>
-              {sizeControls}
-              <button
-                type='button'
-                aria-label={t('production.lettererProps.bold', 'Đậm')}
-                aria-pressed={Boolean(text.bold)}
-                disabled={readOnly}
-                onClick={() => onChangeStyle({ bold: !text.bold })}
-                className={OPTION_BTN(Boolean(text.bold))}
-              >
-                <Bold className='h-3.5 w-3.5' aria-hidden='true' />
-              </button>
-              <button
-                type='button'
-                aria-label={t('production.lettererProps.italic', 'Nghiêng')}
-                aria-pressed={Boolean(text.italic)}
-                disabled={readOnly}
-                onClick={() => onChangeStyle({ italic: !text.italic })}
-                className={OPTION_BTN(Boolean(text.italic))}
-              >
-                <Italic className='h-3.5 w-3.5' aria-hidden='true' />
-              </button>
-              {!readOnly && (
-                <button
-                  type='button'
-                  data-testid='lettering-fit-font'
-                  aria-pressed={text.fontSize === fittedFontSize}
-                  disabled={text.fontSize === fittedFontSize}
-                  onClick={() => onChangeStyle({ fontSize: fittedFontSize })}
-                  className={OPTION_BTN(false)}
-                >
-                  {t('production.lettererProps.fitText', 'Vừa bóng')}
-                </button>
-              )}
-              {!readOnly && (
-                <button
-                  type='button'
-                  data-testid='lettering-fit-balloon'
-                  aria-label={t('production.lettererProps.fit', 'Nới bóng vừa chữ')}
-                  title={t('production.lettererProps.fit', 'Nới bóng vừa chữ')}
-                  onClick={onFitBalloon}
-                  className={OPTION_BTN(false)}
-                >
-                  <Maximize2 className='h-3.5 w-3.5' aria-hidden='true' />
-                </button>
-              )}
-            </div>
-          </div>
+        <div className='space-y-1.5'>
+          <p className={FIELD_LABEL}>{t('production.lettererProps.align')}</p>
           <div
             role='group'
             aria-label={t('production.lettererProps.align', 'Căn chữ')}
@@ -609,17 +473,17 @@ export const LettererPropertyPanel: React.FC<LettererPropertyPanelProps> = ({
         <div
           role='group'
           aria-label={t('production.lettererProps.position', 'Vị trí trong khung')}
-          className='flex flex-wrap gap-1.5'
+          className='grid grid-cols-3 gap-1.5'
         >
-          {(['left', 'right'] as const).map((side) => (
+          {PANEL_SPOTS.map(({ key, side, edge }) => (
             <button
-              key={side}
+              key={key}
               type='button'
               disabled={readOnly}
-              onClick={() => onPlaceInPanel(side)}
+              onClick={() => onPlaceInPanel(side, edge)}
               className={OPTION_BTN(false)}
             >
-              {t(`production.lettererProps.sides.${side}`)}
+              {t(`production.lettererProps.spots.${key}`)}
             </button>
           ))}
         </div>
@@ -646,7 +510,7 @@ export const LettererPropertyPanel: React.FC<LettererPropertyPanelProps> = ({
               data-testid='lettering-font-family'
               value={text.fontFamily}
               onChange={(e) => onChangeStyle({ fontFamily: e.target.value })}
-              className='h-9 w-full cursor-pointer rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 text-xs focus:border-orange-500 focus:outline-none'
+              className='h-9 w-full cursor-pointer rounded-lg border border-studio-line-soft bg-studio-paper-pure px-2 text-xs focus:border-studio-accent focus:outline-none'
             >
               {TEXT_FONTS.map((f) => (
                 <option key={f.family} value={f.family}>
@@ -680,7 +544,7 @@ export const LettererPropertyPanel: React.FC<LettererPropertyPanelProps> = ({
         </fieldset>
       </details>
 
-      {!readOnly && (
+      {!readOnly && isSfx && (
         <Button
           size='sm'
           variant='danger'

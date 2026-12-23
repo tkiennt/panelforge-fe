@@ -66,10 +66,10 @@ export const ChapterRail: React.FC<ChapterRailProps> = ({
   const groupTitle = (phase: ChapterProductionPhase, count: number) => {
     const token = phaseTokens[phase];
     return (
-      <span className='flex flex-1 items-center gap-1.5 px-1 text-xs font-semibold uppercase tracking-wide text-studio-ink-subtle dark:text-stone-400'>
+      <span className='flex flex-1 items-center gap-1.5 px-1 text-xs font-semibold uppercase tracking-wide text-studio-ink-subtle'>
         <span className={cn('size-1.5 shrink-0 rounded-full', token.dot)} aria-hidden='true' />
         {tShared(token.fullLabelKey, token.defaultFullLabel)}
-        <span className='ml-auto rounded-full bg-studio-hover px-1.5 font-medium normal-case tracking-normal tabular-nums text-studio-ink-subtle dark:bg-stone-800 dark:text-stone-400'>
+        <span className='ml-auto rounded-full bg-studio-hover px-1.5 font-medium normal-case tracking-normal tabular-nums text-studio-ink-subtle'>
           {count}
         </span>
       </span>
@@ -101,7 +101,7 @@ export const ChapterRail: React.FC<ChapterRailProps> = ({
               'flex h-7 min-w-7 shrink-0 items-center justify-center rounded-md px-1 font-mono text-xs font-bold tabular-nums transition-colors',
               isSelected
                 ? 'bg-studio-accent text-white'
-                : 'bg-studio-hover text-studio-ink-muted group-hover/row:bg-white group-hover/row:ring-1 group-hover/row:ring-stone-200 dark:bg-stone-800 dark:text-stone-200 dark:group-hover/row:bg-studio-paper-pure dark:group-hover/row:ring-stone-700',
+                : 'bg-studio-hover text-studio-ink-muted group-hover/row:bg-white group-hover/row:ring-1 group-hover/row:ring-studio-line-soft dark:bg-stone-800 dark:text-stone-200 dark:group-hover/row:bg-studio-paper-pure dark:group-hover/row:ring-stone-700',
             )}
             aria-hidden='true'
           >
@@ -114,8 +114,8 @@ export const ChapterRail: React.FC<ChapterRailProps> = ({
                 className={cn(
                   'min-w-0 flex-1 truncate text-xs leading-5',
                   isSelected
-                    ? 'font-semibold text-studio-ink dark:text-stone-100'
-                    : 'font-medium text-studio-ink-muted dark:text-stone-300',
+                    ? 'font-semibold text-studio-ink'
+                    : 'font-medium text-studio-ink-muted',
                 )}
               >
                 {item.chapter.title || untitled}
@@ -140,9 +140,7 @@ export const ChapterRail: React.FC<ChapterRailProps> = ({
                   <span
                     className={cn(
                       'ml-auto shrink-0 text-xs tabular-nums',
-                      overdue
-                        ? cn(toneTokens.bad.text, 'font-semibold')
-                        : 'text-studio-ink-subtle dark:text-stone-400',
+                      overdue ? cn(toneTokens.bad.text, 'font-semibold') : 'text-studio-ink-subtle',
                     )}
                   >
                     {formatWorkDeadline(item.targetReleaseDate, lang)}
@@ -170,7 +168,7 @@ export const ChapterRail: React.FC<ChapterRailProps> = ({
         <span className='text-sm font-bold text-studio-ink dark:text-stone-100'>
           {t('production.chapterProduction.chooseChapterAria')}
         </span>
-        <span className='font-mono text-xs tabular-nums text-studio-ink-subtle dark:text-stone-400'>
+        <span className='font-mono text-xs tabular-nums text-studio-ink-subtle'>
           {inProgress.length + published.length}
         </span>
       </header>
@@ -185,13 +183,13 @@ export const ChapterRail: React.FC<ChapterRailProps> = ({
       ))}
 
       {publishedSorted.length > 0 && (
-        <section className='flex flex-col border-t border-studio-line-soft pt-2 dark:border-stone-800'>
+        <section className='flex flex-col border-t border-studio-line-soft pt-2'>
           <button
             type='button'
             aria-expanded={publishedOpen}
             aria-controls='chapter-rail-published'
             onClick={() => setPublishedOpen((v) => !v)}
-            className='focus-ring flex cursor-pointer items-center gap-1 rounded-md py-1 pl-1 hover:bg-studio-hover/80 dark:hover:bg-stone-800/70'
+            className='focus-ring flex cursor-pointer items-center gap-1 rounded-md py-1 pl-1 hover:bg-studio-hover/80'
           >
             <ChevronRight
               className={cn(

@@ -10,7 +10,7 @@ import {
   seriesCollaborationService,
   type SeriesCollaborationStatus,
 } from '@/services/seriesCollaboration.service';
-import { MY_COLLABORATIONS_KEY } from '@/shared/features/series-collaboration/ProposeCollaborationDialog';
+import { MY_COLLABORATIONS_KEY } from '@/shared/features/series-collaboration/useMyCollaborations';
 import { useToast } from '@/shared/context/ToastContext';
 import { CreatePersonalSeriesModal } from '@/shared/views/studio-overview/CreatePersonalSeriesModal';
 import { Badge, Button, ButtonLink, SearchInput, type SurfaceTone } from '@/shared/ui';

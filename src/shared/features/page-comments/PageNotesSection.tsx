@@ -123,12 +123,12 @@ export const PageNotesSection: React.FC<PageNotesSectionProps> = ({
       return (
         <div className='mt-2 space-y-1'>
           {reworkCandidates.length > 1 && (
-            <label className='block text-xs font-semibold text-studio-ink-muted dark:text-stone-300'>
+            <label className='block text-xs font-semibold text-studio-ink-muted'>
               {t('production.review.pageNotes.reworkTarget', 'Ô nhận yêu cầu sửa')}
               <select
                 value={reworkTaskId ?? ''}
                 onChange={(e) => setPickedReworkTaskId(e.target.value)}
-                className='mt-1 w-full rounded-md border border-studio-line-soft dark:border-stone-700 bg-studio-paper-pure dark:bg-stone-800 px-2 py-1 text-xs text-studio-ink dark:text-stone-200'
+                className='mt-1 w-full rounded-md border border-studio-line-soft bg-studio-paper-pure px-2 py-1 text-xs text-studio-ink'
               >
                 {reworkCandidates.map((task) => (
                   <option key={task.id} value={task.id}>
@@ -167,7 +167,7 @@ export const PageNotesSection: React.FC<PageNotesSectionProps> = ({
 
     if (comment.status === 'Open') {
       return (
-        <div className='flex flex-wrap items-center gap-3 pt-1.5 mt-1.5 border-t border-studio-line-soft/80 dark:border-stone-800'>
+        <div className='flex flex-wrap items-center gap-3 pt-1.5 mt-1.5 border-t border-studio-line-soft/80'>
           <button
             type='button'
             disabled={isBusy}
@@ -178,7 +178,7 @@ export const PageNotesSection: React.FC<PageNotesSectionProps> = ({
                 t('production.review.pageNotes.resolveSuccess', 'Đã đóng ghi chú'),
               )
             }
-            className='text-xs font-semibold text-emerald-700 hover:text-emerald-900 dark:text-emerald-400 dark:hover:text-emerald-300 disabled:opacity-50'
+            className='text-xs font-semibold text-studio-success hover:text-studio-success disabled:opacity-50'
           >
             {t('production.review.pageNotes.resolveBtn', 'Đã xem, đóng')}
           </button>
@@ -187,7 +187,7 @@ export const PageNotesSection: React.FC<PageNotesSectionProps> = ({
               type='button'
               disabled={isBusy}
               onClick={() => openRework(comment.id)}
-              className='text-xs font-semibold text-rose-600 hover:text-rose-800 dark:text-rose-400 dark:hover:text-rose-300 disabled:opacity-50'
+              className='text-xs font-semibold text-studio-danger hover:text-studio-danger disabled:opacity-50'
             >
               {t('production.review.pageNotes.reworkBtn', 'Chuyển thành yêu cầu sửa')}
             </button>
@@ -198,7 +198,7 @@ export const PageNotesSection: React.FC<PageNotesSectionProps> = ({
 
     if (comment.status === 'Resolved') {
       return (
-        <div className='pt-1.5 mt-1.5 border-t border-studio-line-soft/80 dark:border-stone-800'>
+        <div className='pt-1.5 mt-1.5 border-t border-studio-line-soft/80'>
           <button
             type='button'
             disabled={isBusy}
@@ -209,7 +209,7 @@ export const PageNotesSection: React.FC<PageNotesSectionProps> = ({
                 t('production.review.pageNotes.reopenSuccess', 'Đã mở lại ghi chú'),
               )
             }
-            className='text-xs font-semibold text-amber-700 hover:text-amber-900 dark:text-amber-400 dark:hover:text-amber-300 disabled:opacity-50'
+            className='text-xs font-semibold text-studio-warning hover:text-studio-warning disabled:opacity-50'
           >
             {t('production.review.pageNotes.reopenBtn', 'Mở lại')}
           </button>
@@ -222,10 +222,10 @@ export const PageNotesSection: React.FC<PageNotesSectionProps> = ({
 
   return (
     <div
-      className='space-y-2 pt-2 border-t border-studio-line-soft dark:border-stone-800'
+      className='space-y-2 pt-2 border-t border-studio-line-soft'
       data-testid='page-notes-section'
     >
-      <h4 className='text-xs font-bold text-studio-ink-muted dark:text-stone-300'>
+      <h4 className='text-xs font-bold text-studio-ink-muted'>
         {t(
           'production.review.pageNotes.title',
           { count: comments.length },

@@ -21,7 +21,7 @@ import { CreateChapterModal } from '@/shared/features/script-list/CreateChapterM
 import { RenumberChapterModal } from '@/shared/features/script-list/RenumberChapterModal';
 import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
 import { MyCollaborationsPanel } from '@/shared/features/series-collaboration/MyCollaborationsPanel';
-import { MY_COLLABORATIONS_KEY } from '@/shared/features/series-collaboration/ProposeCollaborationDialog';
+import { MY_COLLABORATIONS_KEY } from '@/shared/features/series-collaboration/useMyCollaborations';
 import { EditSeriesBasicsDialog } from '@/shared/features/series-header/EditSeriesBasicsDialog';
 import { Alert, Button, ButtonLink, IconButton, OverviewLayout, Panel } from '@/shared/ui';
 

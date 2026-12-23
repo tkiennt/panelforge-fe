@@ -9,12 +9,12 @@ import { useNavigate } from 'react-router-dom';
 
 const dotTone = (todo: MyTodo) =>
   todo.bucket === 'rework'
-    ? 'bg-rose-500'
+    ? 'bg-studio-danger'
     : todo.waitingReview
-      ? 'bg-amber-500'
+      ? 'bg-studio-warning'
       : todo.isInProgress
-        ? 'bg-blue-500'
-        : 'bg-stone-400';
+        ? 'bg-studio-info'
+        : 'bg-studio-ink-faint';
 
 export interface UpcomingDeadlinesProps {
   todos: readonly MyTodo[];

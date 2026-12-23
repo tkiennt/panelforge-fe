@@ -143,7 +143,7 @@
   },
   "auth": {
     "welcomeBack": "Chào mừng trở lại",
-    "loginSubtitle": "Tiếp tục sáng tạo cùng studio của bạn.",
+    "loginSubtitle": "Đọc tiếp truyện đang theo dõi, hoặc quay lại làm việc cùng studio.",
     "email": "Email",
     "password": "Mật khẩu",
     "forgot": "Quên mật khẩu?",
@@ -191,7 +191,7 @@
     "otpSentNotice": "Mã OTP 6 chữ số đã gửi đến email {email}. Kiểm tra hộp thư.",
     "resetSuccessNotice": "Đã đặt lại mật khẩu. Đăng nhập bằng mật khẩu mới.",
     "registerTitle": "Bắt đầu câu chuyện mới",
-    "registerSubtitle": "Tạo tài khoản để cộng tác cùng studio của bạn.",
+    "registerSubtitle": "Một tài khoản để đọc truyện và cộng tác cùng studio.",
     "fullName": "Họ và tên",
     "phoneNumber": "Số điện thoại",
     "registerSubmit": "Đăng ký tài khoản",

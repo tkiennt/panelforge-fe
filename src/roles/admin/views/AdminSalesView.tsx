@@ -1,11 +1,23 @@
 import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { resolveLocale } from '@/lib/format';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import {
-  BookOpen, CheckCircle2, Layers, Download, Package, RefreshCw, Search, Wallet, } from 'lucide-react';
+  BookOpen,
+  CheckCircle2,
+  Layers,
+  Download,
+  Package,
+  RefreshCw,
+  Search,
+  Wallet,
+} from 'lucide-react';
 import {
-  adminService, type PaymentExceptionDto, type SepayReconciliationDayDto, } from '@/services/admin.service';
+  adminService,
+  type PaymentExceptionDto,
+  type SepayReconciliationDayDto,
+} from '@/services/admin.service';
 import { paymentService, type WorkspacePaymentsPagedResult } from '@/services/payment.service';
 import { EmptyState, Modal } from '@/shared/ui';
 import { DashboardErrorState, SegTabs } from '@/shared/ui/dashboard';
@@ -26,7 +38,7 @@ const TX_STATUS_META: Record<string, { tone: 'success' | 'warning' | 'danger' | 
 };
 
 function formatVnd(n: number): string {
-  return `${n.toLocaleString('vi-VN')} ₫`;
+  return `${n.toLocaleString(resolveLocale())} ₫`;
 }
 
 export function AdminSalesView({ pending = false }: { pending?: boolean }) {
@@ -237,7 +249,9 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
         title={t('admin.sales.title')}
         actions={
           activeTab === 'ledger' ? (
-            <Button radius='xl' density='comfortable'
+            <Button
+              radius='xl'
+              density='comfortable'
               variant='secondary'
               size='sm'
               onClick={handleExport}
@@ -247,7 +261,9 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
               {t('admin.sales.actions.exportCsv')}
             </Button>
           ) : activeTab === 'reconciliation' ? (
-            <Button radius='xl' density='comfortable'
+            <Button
+              radius='xl'
+              density='comfortable'
               variant='primary'
               size='sm'
               onClick={handleRunReconciliation}
@@ -418,10 +434,10 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
                                 {r.orderCode}
                               </td>
                               <td className={adminTable.td}>
-                                <div className='font-medium text-studio-ink'>
-                                  {r.readerName}
+                                <div className='font-medium text-studio-ink'>{r.readerName}</div>
+                                <div className='text-xs text-studio-ink-subtle'>
+                                  {r.readerEmail}
                                 </div>
-                                <div className='text-xs text-studio-ink-subtle'>{r.readerEmail}</div>
                               </td>
                               <td className={adminTable.td}>
                                 <Badge radius='md' wrap tone='neutral'>
@@ -441,7 +457,9 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
                               <td
                                 className={`${adminTable.td} text-right text-xs tabular-nums text-studio-ink-subtle whitespace-nowrap`}
                               >
-                                {new Date(r.confirmedAt ?? r.createdAt).toLocaleString('vi-VN')}
+                                {new Date(r.confirmedAt ?? r.createdAt).toLocaleString(
+                                  resolveLocale(),
+                                )}
                               </td>
                             </tr>
                           );
@@ -520,7 +538,9 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
                         {r.status === 'Open' ? (
                           <div className='flex items-center justify-end gap-2'>
                             {r.userId && (
-                              <Button radius='xl' density='comfortable'
+                              <Button
+                                radius='xl'
+                                density='comfortable'
                                 size='sm'
                                 variant='primary'
                                 disabled={busy}
@@ -537,7 +557,9 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
                                 {t('admin.sales.actions.refundToWallet')}
                               </Button>
                             )}
-                            <Button radius='xl' density='comfortable'
+                            <Button
+                              radius='xl'
+                              density='comfortable'
                               size='sm'
                               variant='secondary'
                               disabled={busy}
@@ -611,14 +633,14 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
                         r.status === 'Matched'
                           ? 'border-l-transparent'
                           : r.status === 'Mismatch'
-                            ? 'border-l-amber-400'
-                            : 'border-l-rose-400',
+                            ? 'border-l-studio-warning'
+                            : 'border-l-studio-danger',
                       )}
                     >
                       <td
                         className={`${adminTable.td} tabular-nums font-semibold text-studio-ink whitespace-nowrap`}
                       >
-                        {new Date(`${r.date}T00:00:00`).toLocaleDateString('vi-VN', {
+                        {new Date(`${r.date}T00:00:00`).toLocaleDateString(resolveLocale(), {
                           weekday: 'short',
                           day: '2-digit',
                           month: '2-digit',
@@ -637,15 +659,17 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
                           r.differenceVnd === 0
                             ? 'text-studio-ink-subtle'
                             : r.differenceVnd < 0
-                              ? 'text-rose-700'
-                              : 'text-amber-700',
+                              ? 'text-studio-danger'
+                              : 'text-studio-warning',
                         )}
                       >
                         {r.differenceVnd > 0 ? '+' : ''}
                         {formatVnd(r.differenceVnd)}
                       </td>
                       <td className={adminTable.td}>
-                        <Badge radius='md' wrap
+                        <Badge
+                          radius='md'
+                          wrap
                           tone={
                             r.status === 'Matched'
                               ? 'success'
@@ -716,7 +740,9 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
             />
           </div>
           <div className='flex justify-end gap-2'>
-            <Button radius='xl' density='comfortable'
+            <Button
+              radius='xl'
+              density='comfortable'
               type='button'
               variant='secondary'
               size='sm'
@@ -724,7 +750,14 @@ export function AdminSalesView({ pending = false }: { pending?: boolean }) {
             >
               {t('admin.sales.actions.cancel')}
             </Button>
-            <Button radius='xl' density='comfortable' type='submit' variant='primary' size='sm' disabled={busy}>
+            <Button
+              radius='xl'
+              density='comfortable'
+              type='submit'
+              variant='primary'
+              size='sm'
+              disabled={busy}
+            >
               {t('admin.sales.actions.confirmRefund')}
             </Button>
           </div>

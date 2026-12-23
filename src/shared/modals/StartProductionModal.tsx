@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useTranslation } from '@/lib/i18n';
-import { Play, ShieldAlert } from 'lucide-react';
-import { Alert, Field, Modal, Spinner, Textarea } from '@/shared/ui';
+import { Link } from 'react-router-dom';
+import { CheckCircle2, ShieldAlert } from 'lucide-react';
+import { buildChapterProductionUrl, buildSeriesPath } from '@/app/routePaths';
+import { Alert, Button, Field, LockedButton, Modal, Spinner, Textarea } from '@/shared/ui';
 import { scriptPoolService, type ScriptPoolDto } from '@/services/scriptPool.service';
 import { chapterList } from '@/shared/features/script-pool/chapterList';
 import {
@@ -36,6 +38,15 @@ export interface StartProductionModalProps {
   /** Q26: 409 SCRIPT_VERSION_OUTDATED → cha tải lại dữ liệu chương để Producer thấy bản mới. */
   onVersionOutdated?: () => void;
 }
+
+const noteLinkClass = 'focus-ring rounded font-semibold underline';
+
+const CheckedItem: React.FC<React.LiHTMLAttributes<HTMLLIElement>> = ({ children, ...props }) => (
+  <li className='flex items-center gap-2' {...props}>
+    <CheckCircle2 className='size-4 shrink-0 text-studio-success' aria-hidden='true' />
+    <span>{children}</span>
+  </li>
+);
 
 export const StartProductionModal: React.FC<StartProductionModalProps> = ({
   isOpen,
@@ -167,7 +178,22 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
 
   const poolRow = pool?.chapters.find((c) => c.chapterId === chapterId);
   const hasWarning = (code: string) => poolRow?.gate1Warnings.some((w) => w.code === code);
+  const crewMissing =
+    Boolean(pool?.crewMissingArtist || pool?.crewMissingLetterer) ||
+    hasWarning('CREW_MISSING_ARTIST_OR_LETTERER');
+  const pageCountOff = Boolean(poolRow?.pageCountOffTarget && poolRow.targetPageCount != null);
   const reasonMissing = outOfOrder.length > 0 && !reason.trim();
+
+  const lockedReason =
+    loading || submitting
+      ? undefined
+      : pages.length === 0
+        ? t('seriesChaptersModal.startProductionModal.lockedNoPages')
+        : isBibleBlocked
+          ? t('seriesChaptersModal.startProductionModal.lockedBible')
+          : reasonMissing
+            ? t('seriesChaptersModal.startProductionModal.lockedReason')
+            : undefined;
 
   const canSubmit =
     !loading && !submitting && !isBibleBlocked && pages.length > 0 && !reasonMissing;
@@ -370,50 +396,39 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      size='lg'
-      title={t(
-        'seriesChaptersModal.startProductionModal.title',
-        'Gate 1: Duyệt kịch bản & Bắt đầu sản xuất',
-      )}
-      description={t('seriesChaptersModal.startProductionModal.subtitle', {
-        number: chapterNumber ?? '',
-        title: chapterTitle || '',
-        defaultValue: `Chương ${chapterNumber ?? ''}${chapterTitle ? `: ${chapterTitle}` : ''}`,
-      })}
+      size='md'
+      title={t('seriesChaptersModal.startProductionModal.title', { number: chapterNumber ?? '' })}
+      description={
+        <>
+          {chapterTitle && <strong className='font-semibold'>{chapterTitle} · </strong>}
+          {pages.length > 0
+            ? t('seriesChaptersModal.startProductionModal.subtitle', { count: pages.length })
+            : t('seriesChaptersModal.startProductionModal.subtitleNoPages')}
+        </>
+      }
       closeLabel={t('seriesChaptersModal.startProductionModal.cancel', 'Đóng')}
       footer={
         <>
-          <button
-            type='button'
-            onClick={onClose}
-            disabled={submitting}
-            className='px-4 py-2 rounded-lg border border-studio-line bg-studio-paper-pure text-studio-ink-muted hover:bg-studio-paper-warm font-semibold text-xs transition-studio disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent'
-          >
-            {t('seriesChaptersModal.startProductionModal.cancel', 'Xem lại')}
-          </button>
-          <button
-            type='button'
+          <Button onClick={onClose} disabled={submitting}>
+            {t('seriesChaptersModal.startProductionModal.cancel')}
+          </Button>
+          <LockedButton
+            variant='primary'
             onClick={handleSubmit}
             disabled={!canSubmit}
+            lockedReason={lockedReason}
+            reasonPlacement='before'
             data-testid='gate1-submit-btn'
-            className='px-4 py-2 rounded-lg bg-studio-accent-hover hover:bg-studio-accent-dark text-studio-accent-ink font-bold text-xs transition-studio flex items-center gap-1.5 shadow-xs disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer active:scale-98 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-studio-accent focus-visible:ring-offset-1'
           >
             {submitting ? (
               <>
                 <Spinner size='xs' className='text-current' />
-                <span>
-                  {t('seriesChaptersModal.startProductionModal.submittingBtn', 'Đang bắt đầu...')}
-                </span>
+                {t('seriesChaptersModal.startProductionModal.submittingBtn')}
               </>
             ) : (
-              <>
-                <Play className='w-3.5 h-3.5 text-current opacity-90' aria-hidden='true' />
-                <span>
-                  {t('seriesChaptersModal.startProductionModal.submitBtn', 'Bắt đầu sản xuất')}
-                </span>
-              </>
+              t('seriesChaptersModal.startProductionModal.submitBtn')
             )}
-          </button>
+          </LockedButton>
         </>
       }
     >
@@ -437,7 +452,7 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
               </Alert>
             )}
 
-            {isBibleBlocked && (
+            {isBibleBlocked ? (
               <Alert
                 tone='danger'
                 icon={<ShieldAlert className='size-4' />}
@@ -457,6 +472,32 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
                   <BlockerList blockers={cast.gate.blockers} />
                 )}
               </Alert>
+            ) : (
+              <ul className='space-y-2.5 text-sm text-studio-ink'>
+                {poolRow?.lastSubmittedVersionNumber != null &&
+                  !poolRow.failedChecks.some((check) => check.code === 'SCRIPT_HASH_SYNCED') && (
+                    <CheckedItem>
+                      {t('seriesChaptersModal.startProductionModal.checkVersion', {
+                        version: poolRow.lastSubmittedVersionNumber,
+                      })}
+                    </CheckedItem>
+                  )}
+                <CheckedItem data-testid='gate1-bible-ready'>
+                  {poolRow
+                    ? t('seriesChaptersModal.startProductionModal.checkBible', {
+                        locked: poolRow.bibleLocked,
+                        total: poolRow.bibleTotal,
+                      })
+                    : t('seriesChaptersModal.startProductionModal.bibleGateReady')}
+                </CheckedItem>
+                {pages.length > 0 && (
+                  <CheckedItem>
+                    {t('seriesChaptersModal.startProductionModal.checkPages', {
+                      count: pages.length,
+                    })}
+                  </CheckedItem>
+                )}
+              </ul>
             )}
 
             {pages.length === 0 && (
@@ -546,32 +587,22 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
               </div>
             )}
 
-            {openCommentsCount > 0 && (
-              <Alert tone='warning' data-testid='gate1-open-comments-warning'>
-                {t('seriesChaptersModal.startProductionModal.openCommentsWarning', {
-                  count: openCommentsCount,
-                  defaultValue: `Còn ${openCommentsCount} góp ý kịch bản chưa giải quyết (góp ý không chặn tiến độ).`,
-                })}
-              </Alert>
-            )}
-
             {outOfOrder.length > 0 && (
-              <div data-testid='gate1-out-of-order' className='space-y-2'>
-                <Alert tone='warning'>
-                  {t('seriesChaptersModal.startProductionModal.outOfOrderWarning', {
-                    chapters: chapterList(t, outOfOrder),
-                  })}
-                </Alert>
+              <div data-testid='gate1-out-of-order' className='space-y-1.5'>
                 <Field
                   label={t('seriesChaptersModal.startProductionModal.reasonLabel')}
-                  hint={t('seriesChaptersModal.startProductionModal.reasonHint')}
+                  hint={t('seriesChaptersModal.startProductionModal.outOfOrderWarning', {
+                    chapters: chapterList(t, outOfOrder),
+                  })}
                   error={reasonError}
+                  counter={{ value: reason.length, max: 500 }}
                   required
                 >
                   <Textarea
                     rows={3}
                     maxLength={500}
                     value={reason}
+                    placeholder={t('seriesChaptersModal.startProductionModal.reasonHint')}
                     onChange={(e) => {
                       setReason(e.target.value);
                       setReasonError(null);
@@ -582,32 +613,51 @@ export const StartProductionModal: React.FC<StartProductionModalProps> = ({
               </div>
             )}
 
-            {(pool?.crewMissingArtist ||
-              pool?.crewMissingLetterer ||
-              hasWarning('CREW_MISSING_ARTIST_OR_LETTERER')) && (
-              <Alert tone='warning' data-testid='gate1-crew-warning'>
-                {t('seriesChaptersModal.startProductionModal.crewWarning')}
-              </Alert>
-            )}
-
-            {poolRow?.pageCountOffTarget && poolRow.targetPageCount != null && (
-              <Alert tone='warning' data-testid='gate1-page-count-warning'>
-                {t('seriesChaptersModal.startProductionModal.pageCountWarning', {
-                  pages: poolRow.pageCount,
-                  target: poolRow.targetPageCount,
-                })}
-              </Alert>
-            )}
-
-            {!isBibleBlocked && (
+            {(openCommentsCount > 0 || crewMissing || pageCountOff) && (
               <Alert
-                tone='success'
-                title={t(
-                  'seriesChaptersModal.startProductionModal.bibleGateReady',
-                  'Series Bible sẵn sàng (Canon đã khóa)',
-                )}
-                data-testid='gate1-bible-ready'
-              />
+                tone='warning'
+                title={t('seriesChaptersModal.startProductionModal.notesTitle')}
+              >
+                <ul className='mt-1 list-disc space-y-1 pl-4'>
+                  {openCommentsCount > 0 && (
+                    <li data-testid='gate1-open-comments-warning'>
+                      {t('seriesChaptersModal.startProductionModal.openCommentsWarning', {
+                        count: openCommentsCount,
+                      })}{' '}
+                      <Link
+                        className={noteLinkClass}
+                        onClick={onClose}
+                        to={buildChapterProductionUrl(workspaceId, seriesId, {
+                          chapterId,
+                          tab: 'script',
+                        })}
+                      >
+                        {t('seriesChaptersModal.startProductionModal.viewComments')}
+                      </Link>
+                    </li>
+                  )}
+                  {crewMissing && (
+                    <li data-testid='gate1-crew-warning'>
+                      {t('seriesChaptersModal.startProductionModal.crewWarning')}{' '}
+                      <Link
+                        className={noteLinkClass}
+                        onClick={onClose}
+                        to={`${buildSeriesPath(workspaceId, seriesId, 'overview')}?crew=1`}
+                      >
+                        {t('seriesChaptersModal.startProductionModal.openCrew')}
+                      </Link>
+                    </li>
+                  )}
+                  {pageCountOff && (
+                    <li data-testid='gate1-page-count-warning'>
+                      {t('seriesChaptersModal.startProductionModal.pageCountWarning', {
+                        pages: poolRow?.pageCount ?? 0,
+                        target: poolRow?.targetPageCount ?? 0,
+                      })}
+                    </li>
+                  )}
+                </ul>
+              </Alert>
             )}
 
             {/* Gate 1 không giao việc: Producer giao trên lưới sau khi bắt đầu */}
@@ -630,7 +680,10 @@ function BlockerList({ blockers }: { blockers: ChapterCastBlockerDto[] }) {
   return (
     <ul className='mt-2 space-y-1.5'>
       {blockers.map((b, idx) => (
-        <li key={b.bibleEntryId || idx} className='flex flex-wrap items-center justify-between gap-2'>
+        <li
+          key={b.bibleEntryId || idx}
+          className='flex flex-wrap items-center justify-between gap-2'
+        >
           <span>
             <span className='font-semibold'>{b.entryName}</span>: {b.reason}
             {b.sourceExplanation ? ` (${b.sourceExplanation})` : ''}

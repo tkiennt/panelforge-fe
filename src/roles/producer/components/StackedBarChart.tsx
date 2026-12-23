@@ -37,7 +37,7 @@ export const StackedBarChart: React.FC<StackedBarChartProps> = ({
     <div className={`w-full ${className}`} data-testid='stacked-bar-chart'>
       {/* Bars container */}
       <div
-        className='flex items-end justify-between gap-2 pt-6 pb-2 px-2 border-b border-studio-line-soft dark:border-stone-800'
+        className='flex items-end justify-between gap-2 pt-6 pb-2 px-2 border-b border-studio-line-soft'
         style={{ height: `${height}px` }}
       >
         {columns.map((col, idx) => {
@@ -49,7 +49,7 @@ export const StackedBarChart: React.FC<StackedBarChartProps> = ({
               className='flex-1 flex flex-col items-center justify-end h-full max-w-[60px]'
             >
               {/* Total label above bar */}
-              <span className='text-xs text-studio-ink-subtle dark:text-stone-400 mb-1 tabular-nums font-mono whitespace-nowrap'>
+              <span className='text-xs text-studio-ink-subtle mb-1 tabular-nums font-mono whitespace-nowrap'>
                 {col.totalAmount > 0 ? mil(col.totalAmount) : '0'}
               </span>
 
@@ -76,24 +76,20 @@ export const StackedBarChart: React.FC<StackedBarChartProps> = ({
               </div>
 
               {/* Month label below bar */}
-              <span className='text-xs font-semibold text-studio-ink-muted dark:text-stone-300 mt-2'>
-                {col.label}
-              </span>
+              <span className='text-xs font-semibold text-studio-ink-muted mt-2'>{col.label}</span>
             </div>
           );
         })}
       </div>
 
       {/* Legend below chart */}
-      <div className='flex flex-wrap items-center gap-3.5 pt-3 text-xs text-studio-ink-muted dark:text-stone-400'>
+      <div className='flex flex-wrap items-center gap-3.5 pt-3 text-xs text-studio-ink-muted'>
         {seriesList.map((series) => {
           const token = getSeriesToken(series.id, orderedIds);
           return (
             <div key={series.id} className='inline-flex items-center gap-1.5'>
               <span className={`w-2.5 h-2.5 rounded-xs ${token.bgClass}`} />
-              <span className='font-medium text-studio-ink dark:text-stone-200'>
-                {series.title}
-              </span>
+              <span className='font-medium text-studio-ink'>{series.title}</span>
             </div>
           );
         })}

@@ -353,7 +353,9 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
   const [aiGraphPanelId, setAiGraphPanelId] = useState<string | null>(null);
   const [aiMarksConflictMsg, setAiMarksConflictMsg] = useState<string | null>(null);
   const [aiMarksModalOpen, setAiMarksModalOpen] = useState(false);
-  const [canvasChangedPages, setCanvasChangedPages] = useState<SubmissionChangedPage[] | null>(null);
+  const [canvasChangedPages, setCanvasChangedPages] = useState<SubmissionChangedPage[] | null>(
+    null,
+  );
 
   useEffect(() => {
     if (!arts.pageId) return;
@@ -877,7 +879,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
     return (
       <div className='flex flex-1 items-center justify-center bg-studio-canvas p-6'>
         <div className='max-w-md rounded-xl border border-studio-line-card bg-studio-raised p-6 text-center shadow-studio-1'>
-          <AlertTriangle className='mx-auto h-8 w-8 text-rose-600' aria-hidden='true' />
+          <AlertTriangle className='mx-auto h-8 w-8 text-studio-danger' aria-hidden='true' />
           <p className='mt-2 font-serif text-base font-bold text-studio-ink'>
             {t('artworkReview.errors.loadTitle')}
           </p>
@@ -942,15 +944,15 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
     : !submissionId
       ? t('artworkReview.decision.missingSubmissionId')
       : gridAwaitingStageName
-      ? t('chapterReview.awaitingStageBadge', {
-          stage: gridAwaitingStageName,
-          defaultValue: `Chờ bước ${gridAwaitingStageName}`,
-        })
-      : drafts.length > 0
-        ? t('scriptReview.decision.blockedByDrafts', { count: drafts.length })
-        : unclosed > 0
-          ? t('scriptReview.decision.blockedByUnclosed', { count: unclosed })
-          : null;
+        ? t('chapterReview.awaitingStageBadge', {
+            stage: gridAwaitingStageName,
+            defaultValue: `Chờ bước ${gridAwaitingStageName}`,
+          })
+        : drafts.length > 0
+          ? t('scriptReview.decision.blockedByDrafts', { count: drafts.length })
+          : unclosed > 0
+            ? t('scriptReview.decision.blockedByUnclosed', { count: unclosed })
+            : null;
   const pagePanelIds = new Set(arts.panels.map((p) => p.id));
   const pageDeviations = (visualReport?.deviations ?? []).filter(
     (d) =>
@@ -1140,7 +1142,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
               onClick={() => setCompare((v) => !v)}
               className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors duration-150 ${
                 compare
-                  ? 'border-orange-200 bg-studio-accent-soft text-orange-800'
+                  ? 'border-studio-accent-border bg-studio-accent-soft text-studio-accent-text'
                   : 'border-studio-line-soft bg-studio-paper-pure text-studio-ink-muted hover:bg-studio-hover'
               }`}
             >
@@ -1154,11 +1156,11 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
             onClick={() => setTab('notes')}
             className={`px-3 py-1.5 rounded-lg border text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shadow-2xs ${
               draftRequestCount + liveCrCount > 0
-                ? 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
-                : 'bg-studio-paper-warm text-studio-ink-muted border-studio-line-soft hover:bg-studio-hover'
+                ? 'bg-studio-danger-soft text-studio-danger border-studio-danger/30 hover:bg-studio-danger-soft'
+                : 'bg-studio-hover text-studio-ink-muted border-studio-line-soft hover:bg-studio-hover'
             }`}
           >
-            <AlertTriangle className='w-3.5 h-3.5 text-rose-600' />
+            <AlertTriangle className='w-3.5 h-3.5 text-studio-danger' />
             <span>
               {t('artworkReview.toolbar.reworkCount', { count: draftRequestCount + liveCrCount })}
             </span>
@@ -1329,7 +1331,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
                           key={art.id}
                           src={arts.urls[art.id]}
                           alt={art.fileName || art.id}
-                          className='h-16 w-auto rounded border border-amber-300 bg-studio-paper-pure object-contain'
+                          className='h-16 w-auto rounded border border-studio-warning-line bg-studio-paper-pure object-contain'
                         />
                       ) : null,
                     )}
@@ -1489,7 +1491,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
                     setReopenError(null);
                     setReopenGate3Conflict(false);
                   }}
-                  className='inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-100'
+                  className='inline-flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-studio-warning-line bg-studio-warning-soft px-3 py-2 text-xs font-semibold text-studio-warning hover:bg-studio-warning-soft'
                 >
                   <RotateCcw className='h-3.5 w-3.5' aria-hidden='true' />
                   <span>{t('reopenForm.openBtn')}</span>

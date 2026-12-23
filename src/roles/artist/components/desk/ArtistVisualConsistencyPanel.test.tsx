@@ -81,7 +81,7 @@ describe('ArtistVisualConsistencyPanel (TASK-419 / TASK-420)', () => {
       list.querySelectorAll(':scope > li[data-testid^="artist-vision-deviation-"]'),
     );
     expect(cards[0]).toHaveAttribute('data-status', 'Confirmed');
-    expect(cards[0].className).toContain('border-rose-300');
+    expect(cards[0].className).toContain('border-studio-danger/30');
     expect(cards[1]).toHaveAttribute('data-status', 'Open');
     expect(cards[2]).toHaveAttribute('data-status', 'Stale');
     expect(cards[2].className).toContain('opacity-60');

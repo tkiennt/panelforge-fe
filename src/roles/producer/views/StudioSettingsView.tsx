@@ -1,12 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useLocation, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { RotateCw, AlertCircle } from 'lucide-react';
+import { RotateCw } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { PageHeader } from '@/shared/ui/Surface';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { SegTabs } from '@/shared/ui/dashboard/SegTabs';
-import { Alert, Badge, ProgressBar, Spinner } from '@/shared/ui';
+import { Alert, Badge, Button, Field, Input, ProgressBar, Spinner } from '@/shared/ui';
+import { DashboardErrorState } from '@/shared/ui/dashboard/DashboardErrorState';
 import { useToast } from '@/shared/context/ToastContext';
 import {
   workspaceService,
@@ -181,6 +182,7 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
       data-testid='studio-settings-view'
     >
       <PageHeader
+        eyebrow={t('producerStudioOverview.header.eyebrow')}
         title={t('producer.settings.title')}
         description={t('producer.settings.subtitle')}
         actions={
@@ -199,81 +201,52 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
 
       {section === 'info' &&
         (isLoading ? (
-          <div className='py-12 flex flex-col items-center justify-center text-sm text-studio-ink-faint gap-2'>
+          <div className='py-12 flex flex-col items-center justify-center text-sm text-studio-ink-subtle gap-2'>
             <Spinner size='md' tone='muted' />
             <span>{t('producer.revenue.loading')}</span>
           </div>
         ) : isWsError ? (
-          <div className='p-6 text-center text-rose-600 bg-rose-50 dark:bg-rose-950/20 rounded-xl border border-rose-200 dark:border-rose-800 space-y-3'>
-            <AlertCircle className='w-5 h-5 mx-auto text-rose-500' />
-            <p className='text-sm font-semibold'>{t('producer.settings.loadError')}</p>
-            <button
-              type='button'
-              onClick={() => refetchWorkspace()}
-              className='inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-studio-paper-pure rounded-lg border border-studio-line hover:bg-studio-paper-warm cursor-pointer shadow-2xs'
-            >
-              <RotateCw className='w-3.5 h-3.5' />
-              <span>{t('common.retry')}</span>
-            </button>
-          </div>
+          <DashboardErrorState
+            title={t('producer.settings.loadError')}
+            onRetry={() => refetchWorkspace({ throwOnError: true })}
+          />
         ) : (
           <div className='space-y-4'>
             <div className='grid grid-cols-1 lg:grid-cols-2 gap-3.5 items-start'>
               {/* Cột trái: tên Studio, nút Lưu chỉ lưu tên */}
               <form onSubmit={handleSave}>
                 <Panel title={t('producer.settings.studioInfoTitle')} className='p-4 space-y-4'>
-                  <div>
-                    <label
-                      htmlFor='studio-name'
-                      className='block text-xs font-semibold text-studio-ink-muted dark:text-stone-300 mb-1.5'
-                    >
-                      {t('producer.settings.studioNameLabel')}
-                    </label>
-                    <input
+                  <Field
+                    label={t('producer.settings.studioNameLabel')}
+                    htmlFor='studio-name'
+                    required
+                    error={nameError ?? undefined}
+                  >
+                    <Input
                       id='studio-name'
                       ref={nameInputRef}
-                      type='text'
                       maxLength={60}
                       value={name}
                       onChange={(e) => {
                         setName(e.target.value);
                         if (nameError) setNameError(null);
                       }}
-                      className={`w-full px-3 py-2 text-sm rounded-lg border bg-studio-paper-pure dark:bg-stone-800 text-studio-ink dark:text-stone-100 focus:outline-hidden focus:ring-2 ${
-                        nameError
-                          ? 'border-rose-500 focus:ring-rose-500/20'
-                          : 'border-studio-line-soft dark:border-stone-700 focus:ring-orange-500/20'
-                      }`}
                     />
-                    {nameError && (
-                      <p
-                        id='studio-name-error'
-                        className='text-xs text-rose-600 dark:text-rose-400 mt-1'
-                        role='alert'
-                      >
-                        {nameError}
-                      </p>
-                    )}
-                  </div>
+                  </Field>
 
                   {workspace?.ownerName && (
-                    <div className='pt-2 border-t border-studio-line-soft dark:border-stone-800 text-xs text-studio-ink-subtle flex justify-between'>
+                    <div className='pt-2 border-t border-studio-line-soft text-xs text-studio-ink-subtle flex justify-between'>
                       <span>{t('producer.settings.ownerLabel')}</span>
-                      <span className='font-medium text-studio-ink-muted dark:text-stone-300'>
+                      <span className='font-medium text-studio-ink-muted'>
                         {workspace.ownerName} ({workspace.ownerEmail})
                       </span>
                     </div>
                   )}
 
                   <div className='flex justify-end'>
-                    <button
-                      type='submit'
-                      disabled={updateMutation.isPending}
-                      className='px-4 py-2 text-xs font-semibold text-white bg-orange-600 hover:bg-orange-700 rounded-lg shadow-xs cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2'
-                    >
-                      {updateMutation.isPending && <Spinner size='sm' tone='current' />}
-                      <span>{t('producer.settings.saveBtn')}</span>
-                    </button>
+                    <Button type='submit' variant='primary' loading={updateMutation.isPending}>
+                      {t('producer.settings.saveBtn')}
+                    </Button>
                   </div>
                 </Panel>
               </form>
@@ -281,22 +254,24 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
               {/* Cột phải: Gói & hạn mức */}
               <Panel title={t('producer.settings.planAndLimitsTitle')} className='p-4 space-y-3.5'>
                 <div className='flex items-center justify-between text-xs'>
-                  <span className='text-studio-ink-muted dark:text-stone-300 font-medium'>
+                  <span className='text-studio-ink-muted font-medium'>
                     {t('producer.settings.membersLabel')}
                   </span>
-                  <span className='font-bold text-studio-ink dark:text-stone-100 font-mono'>
-                    {totalMembersCount}
-                  </span>
+                  <span className='font-bold text-studio-ink font-mono'>{totalMembersCount}</span>
                 </div>
 
                 <div className='space-y-1.5 pt-1'>
                   <div className='flex items-center justify-between text-xs'>
-                    <span className='text-studio-ink-muted dark:text-stone-300 font-medium'>
+                    <span className='text-studio-ink-muted font-medium'>
                       {t('producer.settings.storageLabel')}
                     </span>
-                    <span className='font-bold text-studio-ink dark:text-stone-100 font-mono'>
-                      {usedGb !== null ? usedGb : '—'}
-                      {quotaGb !== null ? ` / ${quotaGb} GB` : ''}
+                    <span className='font-bold text-studio-ink font-mono'>
+                      {usedGb !== null ? `${usedGb} GB` : '—'}
+                      {usage?.storage?.isUnlimited
+                        ? ` · ${t('producer.settings.unlimited')}`
+                        : quotaGb !== null
+                          ? ` / ${quotaGb} GB`
+                          : ''}
                     </span>
                   </div>
                   {storagePct !== null && (
@@ -326,14 +301,13 @@ export const StudioSettingsView: React.FC<StudioSettingsViewProps> = ({ onWorksp
           {isAuditError ? (
             <div className='space-y-2 py-4'>
               <Alert tone='danger'>{t('producer.settings.auditError')}</Alert>
-              <button
-                type='button'
+              <Button
+                size='sm'
+                leadingIcon={<RotateCw aria-hidden='true' />}
                 onClick={() => refetchAudit()}
-                className='inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-studio-line-soft bg-studio-paper-pure hover:bg-studio-paper-warm cursor-pointer'
               >
-                <RotateCw className='w-3.5 h-3.5' />
-                <span>{t('common.retry')}</span>
-              </button>
+                {t('common.retry')}
+              </Button>
             </div>
           ) : (
             <StudioAuditTab

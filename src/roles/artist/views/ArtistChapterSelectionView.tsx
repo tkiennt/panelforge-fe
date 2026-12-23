@@ -179,7 +179,7 @@ export const ArtistChapterSelectionView: React.FC<ArtistChapterSelectionViewProp
           </span>
         )}
         {mine && blockReason && <span className='text-studio-ink-subtle'> · </span>}
-        {blockReason && <span className='text-amber-800'>{blockReason}</span>}
+        {blockReason && <span className='text-studio-warning'>{blockReason}</span>}
       </div>
     );
   };
@@ -236,14 +236,14 @@ export const ArtistChapterSelectionView: React.FC<ArtistChapterSelectionViewProp
           padding='sm'
           tone='warning'
           data-testid='artist-pending-bible-designs'
-          className='flex flex-wrap items-center justify-between gap-2 border-amber-200/80 bg-amber-50/40'
+          className='flex flex-wrap items-center justify-between gap-2 border-studio-warning-line bg-studio-warning-soft'
         >
           <div className='flex flex-wrap items-center gap-2 min-w-0'>
             <Button
               size='sm'
               variant='secondary'
               data-testid='artist-pending-bible-designs-btn'
-              leadingIcon={<BookMarked className='text-amber-700' />}
+              leadingIcon={<BookMarked className='text-studio-warning' />}
               trailingIcon={<ArrowRight />}
               onClick={() => navigate(buildSeriesPath(workspaceId, seriesId, 'bible'))}
             >

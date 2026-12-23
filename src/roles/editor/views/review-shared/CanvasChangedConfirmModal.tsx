@@ -36,8 +36,8 @@ export const CanvasChangedConfirmModal: React.FC<CanvasChangedConfirmModalProps>
       dismissible={!busy}
       data-testid='canvas-changed-confirm-modal'
       title={
-        <span className='inline-flex items-center gap-2 text-amber-800'>
-          <AlertTriangle className='h-4 w-4 shrink-0 text-amber-600' aria-hidden='true' />
+        <span className='inline-flex items-center gap-2 text-studio-warning'>
+          <AlertTriangle className='h-4 w-4 shrink-0 text-studio-warning' aria-hidden='true' />
           <span>{t('production.review.canvasChanged.title')}</span>
         </span>
       }

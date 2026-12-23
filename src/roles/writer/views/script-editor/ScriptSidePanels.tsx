@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { GitCompareArrows, X } from 'lucide-react';
+import { Tabs, type TabItem } from '@/shared/ui';
+import type { ColumnTab } from '../../components/script/useScriptDrawers';
 import { ScriptReviewSidePanel } from '@/shared/features/script-review/ScriptReviewSidePanel';
 import {
   filterCommentsByVersion,
@@ -9,11 +10,11 @@ import { ScriptVersionDiff } from '@/shared/features/script-versions/ScriptVersi
 import { ScriptRightBiblePanel } from '../../components/script/ScriptRightBiblePanel';
 import { PanelStageModal } from '../../components/script/PanelStageModal';
 import { ScriptVersionsDrawer } from '../../components/script/versions/ScriptVersionsDrawer';
-import { SCRIPT_TOOL_TILE, SCRIPT_TOOL_TONE } from '../../components/script/scriptToolTone';
 import type { SelectedChapterScriptInfo } from './useChapterScriptInfo';
 import type { ScriptVersions } from './useScriptVersions';
 import type { ScriptComments } from './useScriptComments';
 import { ScriptContextPanel } from './ScriptContextPanel';
+import { ScriptStoryStrip } from './ScriptStoryStrip';
 import type { ScriptCast } from './useScriptCast';
 import type { ScriptDraft } from './useScriptDraft';
 import type { ScriptWorkingCopy } from './useScriptWorkingCopy';
@@ -27,6 +28,10 @@ interface ScriptSidePanelsProps {
   draft: ScriptDraft;
   workingCopy: ScriptWorkingCopy;
   reload: ScriptReload;
+  /** Chế độ Theo khung đang mở: thêm tab Liên kết khung. */
+  linksOn: boolean;
+  /** Nơi chế độ Theo khung vẽ cột Liên kết khung vào. */
+  linksHostRef: (host: HTMLElement | null) => void;
 }
 
 export function ScriptSidePanels({
@@ -37,6 +42,8 @@ export function ScriptSidePanels({
   draft,
   workingCopy,
   reload,
+  linksOn,
+  linksHostRef,
 }: ScriptSidePanelsProps) {
   const {
     t,
@@ -50,6 +57,8 @@ export function ScriptSidePanels({
     canEditScript,
     chapterCast,
     activeRightDrawer,
+    columnTab,
+    isReviewRole,
     notify,
     isWriterRole,
   } = chapter;
@@ -57,6 +66,7 @@ export function ScriptSidePanels({
     versions;
   const {
     scriptComments,
+    openScriptComments,
     activeCommentLineId,
     setActiveCommentLineId,
     pushedVersion,
@@ -97,33 +107,103 @@ export function ScriptSidePanels({
     ? filterCommentsByVersion(scriptComments, commentFilter.versionId, commentFilter.kind)
     : scriptComments;
 
+  // Vào Theo khung thì mở ngay Liên kết khung; tab khác vẫn chọn được.
+  const [showLinks, setShowLinks] = useState(linksOn);
+  const [prevLinksOn, setPrevLinksOn] = useState(linksOn);
+  if (prevLinksOn !== linksOn) {
+    setPrevLinksOn(linksOn);
+    setShowLinks(linksOn);
+  }
+  const tab = linksOn && showLinks ? 'links' : columnTab;
+  const tabs: TabItem[] = [
+    ...(linksOn
+      ? [
+          {
+            id: 'links',
+            label: t('writer.panelMode.linksTab'),
+            testId: 'rail-links-btn',
+          },
+        ]
+      : []),
+    { id: 'bible', label: t('writer.scriptEditor.bibleTab'), testId: 'rail-characters-btn' },
+    {
+      id: 'comments',
+      label: t('writer.scriptEditor.commentsTab'),
+      count: openScriptComments.length || undefined,
+      testId: 'rail-comments-btn',
+    },
+    { id: 'context', label: t('writer.scriptEditor.context.tab'), testId: 'rail-context-btn' },
+    ...(isReviewRole
+      ? [
+          {
+            id: 'changes',
+            label: tReview('scriptReview.tabs.changes'),
+            testId: 'right-tab-btn-changes',
+          },
+        ]
+      : []),
+  ];
+
   return (
     <>
-      {activeRightDrawer === 'context' && currentChapter?.id && (
-        <ScriptContextPanel
-          workspaceId={workspaceId}
-          seriesId={seriesId || currentChapter.seriesId}
-          chapterId={currentChapter.id}
-          chapterNumber={currentChapter.chapterNumber}
-          chapterOutline={currentChapter.outline}
-          seriesStoryArc={chapter.seriesDetail?.storyArc}
-          cast={chapterCast?.entities ?? []}
-          entryNames={entryNames}
-          onClose={() => setActiveRightDrawer(null)}
+      <div className='flex w-80 shrink-0 flex-col border-l border-studio-line bg-studio-raised'>
+        <Tabs
+          items={tabs}
+          value={tab}
+          aria-label={t('writer.scriptEditor.sideColumn')}
+          className='shrink-0 px-3 v3:gap-4'
+          onChange={(id) => {
+            setShowLinks(id === 'links');
+            if (id !== 'links') setActiveRightDrawer(id as ColumnTab);
+          }}
         />
-      )}
-      {activeRightDrawer === 'bible' && (
-        <aside
-          id='script-right-drawer'
-          className='w-80 border-l border-studio-line-soft/80 flex flex-col shrink-0 h-full z-20'
-        >
+        <div
+          ref={linksHostRef}
+          hidden={tab !== 'links'}
+          className='min-h-0 flex-1 overflow-y-auto'
+        />
+        {tab === 'context' && currentChapter?.id && (
+          <ScriptContextPanel
+            workspaceId={workspaceId}
+            seriesId={seriesId || currentChapter.seriesId}
+            chapterId={currentChapter.id}
+            chapterNumber={currentChapter.chapterNumber}
+            cast={chapterCast?.entities ?? []}
+            entryNames={entryNames}
+            header={
+              <ScriptStoryStrip
+                workspaceId={workspaceId}
+                seriesId={seriesId || currentChapter.seriesId}
+                chapterId={currentChapter.id}
+                chapterNumber={currentChapter.chapterNumber}
+                seriesStoryArc={chapter.seriesDetail?.storyArc}
+                chapterTitle={currentChapter.title ?? null}
+                chapterReleaseDate={currentChapter.targetReleaseDate ?? null}
+                chapterOutline={currentChapter.outline}
+                chapterVersion={currentChapter.versionVector}
+                canEditStoryMeta={isWriterRole || chapter.isProducer}
+                isChapterLocked={isChapterLocked}
+                onSeriesStoryArcUpdated={(storyArc) =>
+                  chapter.setSeriesDetail((prev) => (prev ? { ...prev, storyArc } : prev))
+                }
+                onChapterUpdated={(updated) => {
+                  chapter.setCurrentChapter((prev) => (prev ? { ...prev, ...updated } : updated));
+                  chapter.setChapters((prev) =>
+                    prev.map((c) => (c.id === updated.id ? { ...c, ...updated } : c)),
+                  );
+                }}
+                onReloadChapter={() => chapter.refreshChapterDetail(currentChapter.id)}
+              />
+            }
+          />
+        )}
+        {tab === 'bible' && (
           <ScriptRightBiblePanel
             characters={characters}
             chapterCast={chapterCast}
             allBibleEntries={allBibleEntries}
             seriesId={seriesId || currentChapter?.seriesId}
             workspaceId={workspaceId}
-            onClose={() => setActiveRightDrawer(null)}
             canEditCast={canEditCast}
             onChangeChapterRevision={handleChangeChapterRevision}
             onPreviewChapterRevision={handlePreviewChapterRevision}
@@ -151,8 +231,65 @@ export function ScriptSidePanels({
             hasUnsavedChanges={hasFlowDirty || Object.keys(panelStageOverrides).length > 0}
             onSaveChanges={triggerManualSave}
           />
-        </aside>
-      )}
+        )}
+
+        {tab === 'comments' && (
+          <ScriptReviewSidePanel
+            chapter={currentChapter}
+            comments={filteredComments}
+            filterLabel={
+              commentFilter
+                ? t(
+                    commentFilter.kind === 'open'
+                      ? 'scriptStudio.versions.commentFilterOpen'
+                      : 'scriptStudio.versions.commentFilterResolved',
+                    { n: commentFilter.versionNumber },
+                  )
+                : undefined
+            }
+            onClearFilter={() => setCommentFilter(null)}
+            pushedVersion={pushedVersion}
+            activeLineId={activeCommentLineId}
+            currentUserId={effectiveUserId || undefined}
+            isWriter={isWriterRole}
+            canResolve={isWriterRole}
+            onResolveComment={handleResolveComment}
+            onCloseComment={handleCloseComment}
+            onWithdrawComment={handleWithdrawComment}
+            onSelectComment={(c) => {
+              if (c.scriptLineId) {
+                setActiveCommentLineId(c.scriptLineId);
+                handleScrollToLine(c.scriptLineId);
+              }
+            }}
+            embedded
+          />
+        )}
+
+        {tab === 'changes' && currentChapter?.id && (
+          <div className='min-h-0 flex-1 overflow-y-auto'>
+            {pushedVersion ? (
+              <>
+                <p className='border-b border-studio-line-soft px-3 py-2 text-xs text-studio-ink-subtle'>
+                  {currentChapter.previousSubmittedVersionId
+                    ? tReview('scriptReview.pushed.sincePrevious')
+                    : tReview('scriptReview.pushed.firstSubmitVsSaved')}
+                </p>
+                <ScriptVersionDiff
+                  key={`${currentChapter.previousSubmittedVersionId ?? 'prev'}>${pushedVersion.version.id}`}
+                  chapterId={currentChapter.id}
+                  defaultFromId={currentChapter.previousSubmittedVersionId ?? null}
+                  defaultToId={pushedVersion.version.id}
+                />
+              </>
+            ) : (
+              <p className='p-4 text-xs text-studio-ink-subtle'>
+                {tReview('scriptReview.pushed.none')}
+              </p>
+            )}
+          </div>
+        )}
+      </div>
 
       {canEditCast && (
         <PanelStageModal
@@ -164,85 +301,6 @@ export function ScriptSidePanels({
           onApply={handleApplyPanelStage}
           onCreateEra={handleCreatePanelEra}
         />
-      )}
-
-      {activeRightDrawer === 'comments' && (
-        <ScriptReviewSidePanel
-          chapter={currentChapter}
-          comments={filteredComments}
-          filterLabel={
-            commentFilter
-              ? t(
-                  commentFilter.kind === 'open'
-                    ? 'scriptStudio.versions.commentFilterOpen'
-                    : 'scriptStudio.versions.commentFilterResolved',
-                  { n: commentFilter.versionNumber },
-                )
-              : undefined
-          }
-          onClearFilter={() => setCommentFilter(null)}
-          pushedVersion={pushedVersion}
-          activeLineId={activeCommentLineId}
-          currentUserId={effectiveUserId || undefined}
-          isWriter={isWriterRole}
-          canResolve={isWriterRole}
-          onResolveComment={handleResolveComment}
-          onCloseComment={handleCloseComment}
-          onWithdrawComment={handleWithdrawComment}
-          onSelectComment={(c) => {
-            if (c.scriptLineId) {
-              setActiveCommentLineId(c.scriptLineId);
-              handleScrollToLine(c.scriptLineId);
-            }
-          }}
-          onClose={() => {
-            setCommentFilter(null);
-            setActiveRightDrawer(null);
-          }}
-        />
-      )}
-
-      {activeRightDrawer === 'changes' && currentChapter?.id && (
-        <aside
-          id='script-right-drawer'
-          className='w-96 border-l border-studio-line-soft/80 bg-studio-raised flex flex-col shrink-0 h-full z-20 overflow-y-auto'
-        >
-          <div className='flex items-center justify-between px-4 py-3 border-b border-studio-line-soft shrink-0'>
-            <span className='flex items-center gap-2 text-sm font-bold text-studio-ink'>
-              <span className={`${SCRIPT_TOOL_TILE} ${SCRIPT_TOOL_TONE.changes.tile}`}>
-                <GitCompareArrows aria-hidden='true' />
-              </span>
-              {tReview('scriptReview.tabs.versions')}
-            </span>
-            <button
-              type='button'
-              onClick={() => setActiveRightDrawer(null)}
-              aria-label={t('writer.scriptEditor.close')}
-              className='p-1.5 rounded-lg hover:bg-studio-hover text-studio-ink-muted cursor-pointer'
-            >
-              <X className='w-4 h-4' />
-            </button>
-          </div>
-          {pushedVersion ? (
-            <>
-              <p className='border-b border-studio-line-soft px-3 py-2 text-xs text-studio-ink-subtle'>
-                {currentChapter.previousSubmittedVersionId
-                  ? tReview('scriptReview.pushed.sincePrevious')
-                  : tReview('scriptReview.pushed.firstSubmitVsSaved')}
-              </p>
-              <ScriptVersionDiff
-                key={`${currentChapter.previousSubmittedVersionId ?? 'prev'}>${pushedVersion.version.id}`}
-                chapterId={currentChapter.id}
-                defaultFromId={currentChapter.previousSubmittedVersionId ?? null}
-                defaultToId={pushedVersion.version.id}
-              />
-            </>
-          ) : (
-            <p className='p-4 text-xs text-studio-ink-subtle'>
-              {tReview('scriptReview.pushed.none')}
-            </p>
-          )}
-        </aside>
       )}
 
       {activeRightDrawer === 'versions' && currentChapter?.id && (
@@ -262,6 +320,7 @@ export function ScriptSidePanels({
           }}
           onShowComments={(v, kind) => {
             setCommentFilter({ versionId: v.id, versionNumber: v.versionNumber, kind });
+            setShowLinks(false);
             setActiveRightDrawer('comments');
           }}
           onClose={() => setActiveRightDrawer(null)}

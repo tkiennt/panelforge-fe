@@ -62,10 +62,10 @@ export const InviteResultModal: React.FC<InviteResultModalProps> = ({
           <button
             type='button'
             onClick={handleCopyList}
-            className='px-3 py-1.5 bg-studio-paper-pure hover:bg-studio-paper-warm border border-studio-line-soft text-studio-ink-muted text-xs font-medium rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer'
+            className='px-3 py-1.5 bg-studio-paper-pure hover:bg-studio-hover border border-studio-line-soft text-studio-ink-muted text-xs font-medium rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer'
           >
             {copied ? (
-              <Check className='w-3.5 h-3.5 text-emerald-600' />
+              <Check className='w-3.5 h-3.5 text-studio-success' />
             ) : (
               <Copy className='w-3.5 h-3.5 text-studio-ink-subtle' />
             )}
@@ -77,7 +77,7 @@ export const InviteResultModal: React.FC<InviteResultModalProps> = ({
           <button
             type='button'
             onClick={onClose}
-            className='px-4 py-1.5 bg-[#171717] hover:bg-black text-white text-xs font-bold rounded-lg shadow-xs transition-colors cursor-pointer'
+            className='px-4 py-1.5 bg-studio-ink hover:opacity-90 text-studio-paper-pure text-xs font-bold rounded-lg shadow-xs transition-colors cursor-pointer'
           >
             {t('members.inviteResult.close')}
           </button>
@@ -117,15 +117,15 @@ export const InviteResultModal: React.FC<InviteResultModalProps> = ({
               key={idx}
               className={`p-3 rounded-xl border flex items-start justify-between gap-3 ${
                 item.success
-                  ? 'bg-studio-paper-warm border-studio-line-soft'
-                  : 'bg-red-50/70 border-red-200'
+                  ? 'bg-studio-hover border-studio-line-soft'
+                  : 'bg-studio-danger-soft border-studio-danger/40'
               }`}
             >
               <div className='flex items-start gap-2.5 min-w-0'>
                 {item.success ? (
-                  <CheckCircle2 className='w-4 h-4 text-emerald-600 shrink-0 mt-0.5' />
+                  <CheckCircle2 className='w-4 h-4 text-studio-success shrink-0 mt-0.5' />
                 ) : (
-                  <AlertTriangle className='w-4 h-4 text-red-600 shrink-0 mt-0.5' />
+                  <AlertTriangle className='w-4 h-4 text-studio-danger shrink-0 mt-0.5' />
                 )}
                 <div className='min-w-0'>
                   <div className='flex items-center gap-2 flex-wrap'>
@@ -138,7 +138,7 @@ export const InviteResultModal: React.FC<InviteResultModalProps> = ({
                   </div>
                   <p
                     className={`text-xs mt-0.5 ${
-                      item.success ? 'text-studio-ink-subtle' : 'text-red-700 font-medium'
+                      item.success ? 'text-studio-ink-subtle' : 'text-studio-danger font-medium'
                     }`}
                   >
                     {item.success
@@ -150,7 +150,9 @@ export const InviteResultModal: React.FC<InviteResultModalProps> = ({
 
               <span
                 className={`px-2 py-0.5 rounded text-xs font-semibold shrink-0 ${
-                  item.success ? 'bg-emerald-100 text-emerald-800' : 'bg-red-100 text-red-800'
+                  item.success
+                    ? 'bg-studio-mint-soft text-studio-success'
+                    : 'bg-studio-danger-soft text-studio-danger'
                 }`}
               >
                 {item.success

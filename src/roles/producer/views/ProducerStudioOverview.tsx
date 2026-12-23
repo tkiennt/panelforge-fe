@@ -10,14 +10,12 @@ import {
   BookOpen,
   CalendarClock,
   CheckCircle2,
-  ChevronRight,
   ClipboardCheck,
   Coins,
   Plus,
   X,
 } from 'lucide-react';
-import '@/shared/views/workspaceDirectory.css';
-import './studioHome.css';
+import { PageHeader } from '@/shared/ui/Surface';
 import { Button } from '@/shared/ui/Button';
 import { Badge, Card, EmptyState, Skeleton } from '@/shared/ui';
 import { DashboardErrorState } from '@/shared/ui/dashboard/DashboardErrorState';
@@ -76,7 +74,7 @@ import {
   buildStudioScheduleUrl,
 } from '@/app/routePaths';
 import { parseScheduleDate } from '@/shared/lib/schedule';
-import { formatWorkDeadline } from '@/shared/lib/workDisplay';
+import { formatWorkDeadline, workDeadlineBucket } from '@/shared/lib/workDisplay';
 import { InlineRetry } from '@/shared/features/needs-you/InlineRetry';
 import {
   SeriesCompactList,
@@ -85,12 +83,17 @@ import {
 } from '@/shared/features/series-list/SeriesCompactList';
 import { NeedsYouPanel, type NeedsYouItem } from '@/shared/features/needs-you/NeedsYouPanel';
 import { StudioDashboardTables } from '../components/StudioDashboardTables';
+import { StudioDeadlinesPanel, type StudioDeadline } from '../components/StudioDeadlinesPanel';
+import { StudioRecentActivity } from '../components/StudioRecentActivity';
 
 const SERIES_VIEW_STORAGE_KEY = 'pf.studioSeriesView';
+/** Số thẻ Series hiện trước khi bấm xem tất cả. */
+const SERIES_PREVIEW = 6;
 
 export interface ProducerStudioOverviewProps {
+  notice?: React.ReactNode;
   workspaceId: string;
-  workspaceName?: string;
+  workspaceName?: string | null;
   workspaceUsage?: WorkspaceUsageDto | null;
   isPendingUsage?: boolean;
   isErrorUsage?: boolean;
@@ -104,12 +107,12 @@ export interface ProducerStudioOverviewProps {
   onEditSeries: (series: SeriesDto) => void;
   onDeleteSeries: (series: SeriesDto) => void;
   onOpenSeries?: (seriesId: string) => void;
-  notice?: React.ReactNode;
 }
 
 const CHART_PHASES = ['preProduction', 'production', 'postProduction', 'published'] as const;
 
 export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
+  notice,
   workspaceId,
   workspaceName,
   workspaceUsage: initialUsage,
@@ -125,7 +128,6 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
   onEditSeries,
   onDeleteSeries,
   onOpenSeries,
-  notice,
 }) => {
   const { t, lang } = useTranslation('workspace');
   const navigate = useNavigate();
@@ -140,22 +142,21 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
     }
   };
 
-  const [section, setSection] = useState<'series' | 'progress' | 'chapters'>('series');
   // Filter & View Mode states for Series Library Section
   const [searchQuery, setSearchQuery] = useState('');
   const [genreFilter, setGenreFilter] = useState('ALL');
   const [directionFilter, setDirectionFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState<SeriesStatusFilter>('ALL');
+  const [showAllSeries, setShowAllSeries] = useState(false);
   const [progressTab, setProgressTab] = useState<'stages' | 'series'>('stages');
   const [sortBy, setSortBy] = useState<'recent' | 'az' | 'za' | 'chapters'>('recent');
   const [resendingMemberId, setResendingMemberId] = useState<string | null>(null);
-  // Mặc định dạng hàng: trang này đã có bảng tiến độ phía trên, lưới bìa chỉ khi người dùng chọn.
-  // Dùng chung khoá nhớ với thư viện series.
+  // Mặc định là thẻ bìa; nhớ lựa chọn của người dùng, dùng chung khoá với thư viện series.
   const [seriesViewMode, setSeriesViewMode] = useState<SeriesViewMode>(() => {
     try {
-      return localStorage.getItem(SERIES_VIEW_STORAGE_KEY) === 'grid' ? 'grid' : 'list';
+      return localStorage.getItem(SERIES_VIEW_STORAGE_KEY) === 'list' ? 'list' : 'grid';
     } catch {
-      return 'list';
+      return 'grid';
     }
   });
   const handleSeriesViewMode = (mode: SeriesViewMode) => {
@@ -740,7 +741,8 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
     return {
       id: s.id,
       title: s.title,
-      coverUrl: s.coverUrl || s.avatarUrl || null,
+      coverUrl: s.bannerUrl || s.coverUrl || s.avatarUrl || null,
+      originAuthor: s.originAuthorName ?? null,
       colorClass: getSeriesToken(s.id, seriesIds).bgClass,
       status: isCompleted ? 'completed' : isPreProd ? 'pre-prod' : 'in-prod',
       statusLabel: isCompleted
@@ -766,6 +768,34 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
       openCr: sData?.openCrCount ?? null,
     };
   });
+
+  const visibleSeriesRows =
+    showAllSeries || isFiltering ? seriesRows : seriesRows.slice(0, SERIES_PREVIEW);
+
+  const deadlines: StudioDeadline[] = seriesList
+    .flatMap((s) =>
+      (seriesDataMap.get(s.id)?.chapters ?? []).flatMap((c) => {
+        if (isChapterTrulyPublished(c.chapter)) return [];
+        const due = parseScheduleDate(c.targetReleaseDate);
+        const bucket = workDeadlineBucket(c.targetReleaseDate, now);
+        if (!due || (bucket !== 'overdue' && bucket !== 'soon')) return [];
+        return [
+          {
+            seriesId: s.id,
+            seriesTitle: s.title,
+            chapterId: c.chapter.id,
+            chapterNumber: c.chapter.chapterNumber,
+            phaseLabel: t(
+              phaseTokens[c.phase].shortLabelKey,
+              phaseTokens[c.phase].defaultShortLabel,
+            ),
+            due,
+            overdue: bucket === 'overdue',
+          },
+        ];
+      }),
+    )
+    .sort((a, b) => a.due.getTime() - b.due.getTime());
 
   const studioIsQuiet =
     !hasTodosPending &&
@@ -931,43 +961,26 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
     },
   ];
 
-  const [overdue, review, dueSoon, revenue] = summaryItems;
-  const metrics: SummaryBandItem[] = [
-    {
-      id: 'active',
-      label: t('producerStudioOverview.home.active'),
-      value:
-        totalsReady && studioTotals.inProgressCount != null
-          ? t('producerStudioOverview.progress.headline', {
-              count: numberFmt.format(studioTotals.inProgressCount),
-            })
-          : kpiValue(studioTotals.inProgressCount),
-      onActivate: () => setSection('progress'),
-    },
-    review,
-    overdue,
-    revenue,
-  ];
   return (
-    <div className='so-home' data-testid='producer-studio-overview'>
-      <div className='so-top'>
-        <div>
-          <h1>{workspaceName || t('producerStudioOverview.header.defaultTitle')}</h1>
-          <div className='so-meta'>
-            <span>
-              {seriesListFailed
-                ? '—'
-                : isPendingSeriesList
-                  ? '…'
-                  : t('producerStudioOverview.home.meta', {
-                      series: numberFmt.format(seriesList.length),
-                      chapters: numberFmt.format(totalChapters),
-                    })}
-            </span>{' '}
-            ·{' '}
+    <div className='space-y-5 text-xs' data-testid='producer-studio-overview'>
+      <PageHeader
+        eyebrow={t('producerStudioOverview.header.eyebrow')}
+        title={workspaceName || t('producerStudioOverview.header.defaultTitle')}
+        description={
+          <span className='inline-flex flex-wrap items-center gap-x-2 tabular-nums'>
+            {seriesListFailed
+              ? '—'
+              : isPendingSeriesList
+                ? '…'
+                : t('workspace.studioHub.series.metaContent', {
+                    series: numberFmt.format(seriesList.length),
+                    chapters: numberFmt.format(totalChapters),
+                  })}
+            <span aria-hidden='true'>·</span>
             <Link
+              to={`/workspaces/${workspaceId}/members`}
               data-testid='studio-hub-members-link'
-              to={'/workspaces/' + workspaceId + '/members'}
+              className='focus-ring rounded-sm font-semibold text-studio-accent-text hover:underline'
             >
               {t('workspace.studioHub.series.metaMembers', {
                 members: isPendingMembers
@@ -977,180 +990,181 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
                     : numberFmt.format(members.length),
               })}
             </Link>
-          </div>
-        </div>
-        {canCreateSeries && (
-          <button
-            className='so-create'
-            type='button'
-            onClick={onCreateSeries}
-            data-testid='btn-create-series'
-          >
-            {t('producerStudioOverview.home.create')}
-          </button>
-        )}
-      </div>
+          </span>
+        }
+      />
       {notice}
-      <section
-        className='so-stats'
-        data-testid='overview-kpi-scope'
-        aria-label={t('producerStudioOverview.band.label')}
-      >
-        {metrics.map((m) => (
-          <button
-            type='button'
-            key={m.id}
-            data-testid={m.testId}
-            data-tone={m.muted ? undefined : m.tone}
-            onClick={m.onActivate}
-          >
-            <span>{t('producerStudioOverview.home.' + m.id)}</span>
-            <strong>{m.value}</strong>
-            {m.id !== 'revenue' && m.hint && <small>{m.hint}</small>}
-            {m.visual}
-          </button>
-        ))}
-      </section>
-      {!studioIsQuiet && (
-        <div className='min-w-0 lg:col-span-4'>
-          <NeedsYouPanel
-            items={todoItems}
-            isLoading={hasTodosPending}
-            error={hasTodosError ? { onRetry: refetchAllErrored } : null}
-            labels={{
-              title: t('producerStudioOverview.todos.panelTitle'),
-              note: t('producerStudioOverview.todos.panelNote'),
-              empty: t('producerStudioOverview.todos.empty'),
-              showAll: t('producerStudioOverview.todos.viewAll', {
-                count: numberFmt.format(todos.length),
-              }),
-              showLess: t('producerStudioOverview.todos.showLess'),
-              loadError: t('producerStudioOverview.todos.loadError'),
-              partialError: t('producerStudioOverview.todos.partialWarning'),
-              retry: retryLabel,
-            }}
-            emphasis
-            limit={3}
-            testIds={{
-              panel: 'panel-todos',
-              item: (id) => `todo-item-${id}`,
-              toggle: 'todos-toggle-all',
-            }}
+
+      {studioIsQuiet && (
+        <p
+          data-testid='studio-quiet-strip'
+          className='flex items-center gap-2 rounded-xl border border-studio-success/40 bg-studio-mint-soft px-4 py-2.5 text-xs font-medium text-studio-success'
+        >
+          <CheckCircle2 className='size-4 shrink-0' aria-hidden='true' />
+          {t('producerStudioOverview.status.quietStrip')}
+        </p>
+      )}
+
+      <div className='grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_350px]'>
+        <section className='min-w-0 space-y-3' aria-labelledby='studio-series-heading'>
+          <div className='flex flex-wrap items-center justify-between gap-2'>
+            <h2 id='studio-series-heading' className='text-lg font-semibold text-studio-ink'>
+              {t('producerStudioOverview.series.heading', {
+                count: numberFmt.format(seriesList.length),
+              })}
+            </h2>
+            {canCreateSeries && (
+              <Button variant='primary' onClick={onCreateSeries} data-testid='btn-create-series'>
+                {t('producerStudioOverview.header.newSeriesBtn')}
+              </Button>
+            )}
+          </div>
+
+          <SeriesFilterBar
+            sticky={false}
+            viewMode={seriesViewMode}
+            onViewModeChange={handleSeriesViewMode}
+            searchQuery={searchQuery}
+            onSearchChange={setSearchQuery}
+            onClearSearch={() => setSearchQuery('')}
+            genreFilter={genreFilter}
+            onGenreFilterChange={setGenreFilter}
+            availableGenres={availableGenres}
+            directionFilter={directionFilter}
+            onDirectionFilterChange={setDirectionFilter}
+            statusFilter={statusFilter}
+            onStatusFilterChange={setStatusFilter}
+            statusCounts={statusCounts}
+            sortBy={sortBy}
+            onSortByChange={setSortBy}
+            isFiltering={isFiltering}
+            onClearFilters={handleClearFilters}
+          />
+
+          {isPendingSeriesList && !seriesListFailed ? (
+            <SeriesCompactListSkeleton variant={seriesViewMode} />
+          ) : seriesListFailed ? (
+            <Card>
+              <DashboardErrorState
+                title={t('producerStudioOverview.kpi.seriesListError')}
+                onRetry={() => refetchSeriesList({ throwOnError: true })}
+              />
+            </Card>
+          ) : seriesList.length === 0 ? (
+            <EmptyState
+              data-testid='series-empty-card'
+              icon={<BookOpen aria-hidden='true' />}
+              title={t('workspace.seriesShelf.emptyTitle')}
+              description={t('workspace.seriesShelf.emptyDesc')}
+              action={
+                canCreateSeries ? (
+                  <Button
+                    variant='primary'
+                    leadingIcon={<Plus aria-hidden='true' />}
+                    data-testid='btn-create-series-now'
+                    onClick={onCreateSeries}
+                  >
+                    {t('workspace.seriesShelf.createNow')}
+                  </Button>
+                ) : undefined
+              }
+            />
+          ) : filteredAndSortedSeries.length === 0 ? (
+            <Card className='border-dashed p-4'>
+              <div className='flex flex-col sm:flex-row items-center justify-between gap-3'>
+                <div className='flex-1'>
+                  <h3 className='text-sm font-bold text-studio-ink'>
+                    {t('workspace.seriesShelf.noMatchTitle')}
+                  </h3>
+                  <p className='text-studio-ink-muted'>{t('workspace.seriesShelf.noMatchDesc')}</p>
+                </div>
+                <Button variant='secondary' size='sm' onClick={handleClearFilters}>
+                  <X className='size-3.5 mr-1' aria-hidden='true' />
+                  <span>{t('workspace.seriesShelf.clearAllFilters')}</span>
+                </Button>
+              </div>
+            </Card>
+          ) : (
+            <SeriesCompactList
+              rows={visibleSeriesRows}
+              variant={seriesViewMode}
+              onOpen={handleOpen}
+              renderMenu={(seriesId) => {
+                const s = seriesById.get(seriesId);
+                return s ? (
+                  <SeriesOptionsMenu
+                    series={s}
+                    onOpenMembers={onOpenMembers}
+                    onPickCover={onPickCover}
+                    onClearCover={onClearCover}
+                    onEditSeries={onEditSeries}
+                    onDeleteSeries={onDeleteSeries}
+                  />
+                ) : null;
+              }}
+            />
+          )}
+          {seriesRows.length > SERIES_PREVIEW && !isFiltering && (
+            <Button
+              variant='ghost'
+              size='sm'
+              aria-expanded={showAllSeries}
+              onClick={() => setShowAllSeries((prev) => !prev)}
+              data-testid='series-show-all'
+            >
+              {showAllSeries
+                ? t('producerStudioOverview.series.showLess')
+                : t('producerStudioOverview.series.showAll', {
+                    count: numberFmt.format(seriesRows.length),
+                  })}
+            </Button>
+          )}
+        </section>
+        <div className='min-w-0 space-y-4'>
+          {!studioIsQuiet && (
+            <NeedsYouPanel
+              items={todoItems}
+              isLoading={hasTodosPending}
+              error={hasTodosError ? { onRetry: refetchAllErrored } : null}
+              labels={{
+                title: t('producerStudioOverview.todos.panelTitle'),
+                empty: t('producerStudioOverview.todos.empty'),
+                showAll: t('producerStudioOverview.todos.viewAll', {
+                  count: numberFmt.format(todos.length),
+                }),
+                showLess: t('producerStudioOverview.todos.showLess'),
+                loadError: t('producerStudioOverview.todos.loadError'),
+                partialError: t('producerStudioOverview.todos.partialWarning'),
+                retry: retryLabel,
+              }}
+              emphasis
+              limit={3}
+              testIds={{
+                panel: 'panel-todos',
+                item: (id) => `todo-item-${id}`,
+                toggle: 'todos-toggle-all',
+              }}
+            />
+          )}
+          <StudioDeadlinesPanel
+            workspaceId={workspaceId}
+            deadlines={deadlines}
+            loading={hasAnySeriesPending}
           />
         </div>
-      )}
-      <div className='so-tabs' role='group' aria-label={t('producerStudioOverview.home.overview')}>
-        {(['series', 'progress', 'chapters'] as const).map((key) => (
-          <button
-            type='button'
-            key={key}
-            data-testid={'so-tab-' + key}
-            aria-pressed={section === key}
-            onClick={() => setSection(key)}
-          >
-            {t('producerStudioOverview.home.' + key)}
-          </button>
-        ))}
       </div>
-      <div hidden={section === 'chapters'}>
-        {' '}
-        <SeriesFilterBar
-          compactStatus
-          viewMode={seriesViewMode}
-          onViewModeChange={handleSeriesViewMode}
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          onClearSearch={() => setSearchQuery('')}
-          genreFilter={genreFilter}
-          onGenreFilterChange={setGenreFilter}
-          availableGenres={availableGenres}
-          directionFilter={directionFilter}
-          onDirectionFilterChange={setDirectionFilter}
-          statusFilter={statusFilter}
-          onStatusFilterChange={setStatusFilter}
-          statusCounts={statusCounts}
-          sortBy={sortBy}
-          onSortByChange={setSortBy}
-          isFiltering={isFiltering}
-          onClearFilters={handleClearFilters}
-        />
-      </div>
-      <section hidden={section !== 'series'} aria-label={t('producerStudioOverview.home.series')}>
-        {' '}
-        {isPendingSeriesList && !seriesListFailed ? (
-          <SeriesCompactListSkeleton variant={seriesViewMode} />
-        ) : seriesListFailed ? (
-          <Card>
-            <DashboardErrorState
-              title={t('producerStudioOverview.kpi.seriesListError')}
-              onRetry={() => refetchSeriesList({ throwOnError: true })}
-            />
-          </Card>
-        ) : seriesList.length === 0 ? (
-          <EmptyState
-            data-testid='series-empty-card'
-            icon={<BookOpen aria-hidden='true' />}
-            title={t('workspace.seriesShelf.emptyTitle')}
-            description={t('workspace.seriesShelf.emptyDesc')}
-            action={
-              canCreateSeries ? (
-                <Button
-                  variant='primary'
-                  leadingIcon={<Plus aria-hidden='true' />}
-                  data-testid='btn-create-series-now'
-                  onClick={onCreateSeries}
-                >
-                  {t('workspace.seriesShelf.createNow')}
-                </Button>
-              ) : undefined
-            }
-          />
-        ) : filteredAndSortedSeries.length === 0 ? (
-          <Card className='border-dashed p-4'>
-            <div className='flex flex-col sm:flex-row items-center justify-between gap-3'>
-              <div className='flex-1'>
-                <h3 className='text-sm font-bold text-studio-ink dark:text-stone-100'>
-                  {t('workspace.seriesShelf.noMatchTitle')}
-                </h3>
-                <p className='text-studio-ink-muted dark:text-stone-400'>
-                  {t('workspace.seriesShelf.noMatchDesc')}
-                </p>
-              </div>
-              <Button variant='secondary' size='sm' onClick={handleClearFilters}>
-                <X className='size-3.5 mr-1' aria-hidden='true' />
-                <span>{t('workspace.seriesShelf.clearAllFilters')}</span>
-              </Button>
-            </div>
-          </Card>
-        ) : (
-          <SeriesCompactList
-            rows={seriesRows}
-            variant={seriesViewMode === 'list' ? 'directory' : 'grid'}
-            onOpen={handleOpen}
-            renderMenu={(seriesId) => {
-              const s = seriesById.get(seriesId);
-              return s ? (
-                <SeriesOptionsMenu
-                  series={s}
-                  onOpenMembers={onOpenMembers}
-                  onPickCover={onPickCover}
-                  onClearCover={onClearCover}
-                  onEditSeries={onEditSeries}
-                  onDeleteSeries={onDeleteSeries}
-                />
-              ) : null;
-            }}
-          />
-        )}
-      </section>
-      <section
-        hidden={section !== 'progress'}
-        className='so-sub'
-        aria-label={t('producerStudioOverview.home.progress')}
-      >
+
+      <SummaryBand
+        aria-label={t('producerStudioOverview.band.label')}
+        variant='tinted'
+        items={summaryItems}
+        data-testid='overview-kpi-scope'
+      />
+
+      <div className='grid grid-cols-1 items-start gap-5 lg:grid-cols-12'>
         <Panel
           data-testid='panel-work-status'
-          className={studioIsQuiet ? 'lg:col-span-12' : 'lg:col-span-8'}
+          className='lg:col-span-7'
           headerClassName='flex-wrap'
           title={t('producerStudioOverview.progress.title')}
           actions={
@@ -1260,15 +1274,13 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
               onRetry={() => void refetchSeriesList()}
               block
             />
-          ) : studioIsQuiet ? (
-            <p>{t('producerStudioOverview.home.quiet')}</p>
           ) : seriesList.length === 0 ? (
             <p className='py-2 text-studio-ink-subtle'>
               {t('producerStudioOverview.series.empty')}
             </p>
           ) : (
             <div className='space-y-2'>
-              {filteredAndSortedSeries.map((s) => {
+              {seriesList.map((s) => {
                 const data = seriesDataMap.get(s.id);
                 const seriesGrids = taskGridQueries.filter(
                   (_, i) => productionChapterTargets[i]?.seriesId === s.id,
@@ -1285,10 +1297,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
                     key={s.id}
                     className='grid grid-cols-[110px_1fr_auto] max-md:grid-cols-[80px_1fr_auto] items-center gap-2.5 py-0.5'
                   >
-                    <span
-                      className='truncate font-medium text-studio-ink-muted dark:text-stone-300'
-                      title={s.title}
-                    >
+                    <span className='truncate font-medium text-studio-ink-muted' title={s.title}>
                       {s.title}
                     </span>
                     {content}
@@ -1307,7 +1316,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
                 if (data?.hasError || data?.isReviewError || tq?.isError) {
                   return statusRow(
                     <>
-                      <span className='text-rose-700 dark:text-rose-300'>
+                      <span className='text-studio-danger'>
                         {t('producerStudioOverview.status.gridError')}
                       </span>
                       <button
@@ -1324,7 +1333,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
                           if (reviewStatsQueries[idx]?.isError)
                             void reviewStatsQueries[idx].refetch();
                         }}
-                        className='focus-ring underline text-rose-700 hover:text-rose-800 cursor-pointer font-medium'
+                        className='focus-ring underline text-studio-danger hover:text-studio-danger cursor-pointer font-medium'
                       >
                         {retryLabel}
                       </button>
@@ -1355,10 +1364,7 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
               <StageLegend />
 
               {mostFixChapter && (
-                <p
-                  data-testid='most-fix-note'
-                  className='text-studio-ink-muted dark:text-stone-400'
-                >
+                <p data-testid='most-fix-note' className='text-studio-ink-muted'>
                   {t('producerStudioOverview.status.mostFix', {
                     series: mostFixChapter.seriesTitle,
                     chapter: mostFixChapter.chapterNumber,
@@ -1369,134 +1375,109 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
           )}
         </Panel>
 
-        <SummaryBand
-          aria-label={t('producerStudioOverview.band.label')}
-          variant='tinted'
-          items={[dueSoon]}
-        />
-        {(riskLoading || riskError || riskIncomplete || seriesRisks.length > 0) && (
-          <Panel
-            title={t('producerStudioOverview.risks.title')}
-            count={riskLoading || riskError || riskIncomplete ? undefined : seriesRisks.length}
-            loading={riskLoading && seriesRisks.length === 0}
-            data-testid='studio-series-risks'
-          >
-            {riskError && (
-              <InlineRetry
-                message={t('producerStudioOverview.risks.loadError')}
-                retryLabel={retryLabel}
-                onRetry={refetchAllErrored}
-                block
-              />
-            )}
-            {riskIncomplete && (
-              <p className='py-2 text-studio-ink-muted'>
-                {t('producerStudioOverview.risks.incomplete')}
-              </p>
-            )}
-            {seriesRisks.length > 0 ? (
-              <ul className='divide-y divide-studio-line-soft'>
-                {seriesRisks.map((risk) => {
-                  const dangerParts: string[] = [];
-                  if (risk.overdueChapters > 0) {
-                    dangerParts.push(
-                      t('producerStudioOverview.risks.overdueChapters', {
-                        count: risk.overdueChapters,
-                      }),
-                    );
-                  }
-                  if (risk.overdueTasks > 0) {
-                    dangerParts.push(
-                      t('producerStudioOverview.risks.overdueTasks', {
-                        count: risk.overdueTasks,
-                      }),
-                    );
-                  }
-                  if (risk.overdueChanges > 0) {
-                    dangerParts.push(
-                      t('producerStudioOverview.kpi.overdueCr', {
-                        count: risk.overdueChanges,
-                      }),
-                    );
-                  }
-                  const [primaryDanger, ...restDanger] = dangerParts;
-                  const extraParts = [
-                    ...restDanger,
-                    ...(risk.dueSoon > 0
-                      ? [t('producerStudioOverview.risks.dueSoon', { count: risk.dueSoon })]
-                      : []),
-                  ];
+        <div className='min-w-0 lg:col-span-5'>
+          <StudioRecentActivity workspaceId={workspaceId} members={members} />
+        </div>
+      </div>
 
-                  return (
-                    <li
-                      key={risk.seriesId}
-                      className='flex flex-wrap items-center justify-between gap-2 py-2.5'
-                    >
-                      <div className='min-w-0 space-y-1'>
-                        <Link
-                          to={buildSeriesOverviewUrl(workspaceId, risk.seriesId)}
-                          className='focus-ring rounded-sm text-sm font-semibold text-studio-ink hover:underline'
-                        >
-                          {risk.title}
-                        </Link>
-                        <div className='flex flex-wrap items-center gap-1.5'>
-                          {primaryDanger && (
-                            <Badge size='sm' tone='danger'>
-                              {primaryDanger}
-                            </Badge>
-                          )}
-                          {extraParts.length > 0 && (
-                            <span className='text-xs text-studio-ink-muted'>
-                              {extraParts.join(' · ')}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      {Number.isFinite(risk.earliest) && (
-                        <time
-                          dateTime={new Date(risk.earliest).toISOString()}
-                          className='tabular-nums text-studio-ink-muted'
-                        >
-                          {formatWorkDeadline(new Date(risk.earliest), lang)}
-                        </time>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : !riskLoading && !riskError && !riskIncomplete ? (
-              <p className='py-2 text-studio-ink-muted'>
-                {t('producerStudioOverview.risks.empty')}
-              </p>
-            ) : null}
-          </Panel>
-        )}
-      </section>
       <section
-        className='so-sub'
-        hidden={section !== 'chapters'}
-        aria-label={t('producerStudioOverview.home.chapters')}
+        aria-label={t('producerStudioOverview.band.detailZone')}
+        className='grid grid-cols-1 items-start gap-5 lg:grid-cols-2'
       >
-        {seriesList.length > 0 ? (
-          <StudioDashboardTables workspaceId={workspaceId} seriesList={seriesList} />
-        ) : seriesListFailed ? (
-          <InlineRetry
-            message={t('producerStudioOverview.kpi.seriesListError')}
-            retryLabel={retryLabel}
-            onRetry={refetchAllErrored}
-            block
-          />
-        ) : isPendingSeriesList ? (
-          '…'
-        ) : (
-          t('producerStudioOverview.home.empty')
-        )}
-      </section>
-      <details className='so-res'>
-        <summary>
-          {t('producerStudioOverview.home.resources')}
-          <ChevronRight size={18} />
-        </summary>{' '}
+        <Panel
+          title={t('producerStudioOverview.risks.title')}
+          count={riskLoading || riskError || riskIncomplete ? undefined : seriesRisks.length}
+          loading={riskLoading && seriesRisks.length === 0}
+          data-testid='studio-series-risks'
+        >
+          {riskError && (
+            <InlineRetry
+              message={t('producerStudioOverview.risks.loadError')}
+              retryLabel={retryLabel}
+              onRetry={refetchAllErrored}
+              block
+            />
+          )}
+          {riskIncomplete && (
+            <p className='py-2 text-studio-ink-muted'>
+              {t('producerStudioOverview.risks.incomplete')}
+            </p>
+          )}
+          {seriesRisks.length > 0 ? (
+            <ul className='divide-y divide-studio-line-soft'>
+              {seriesRisks.map((risk) => {
+                const dangerParts: string[] = [];
+                if (risk.overdueChapters > 0) {
+                  dangerParts.push(
+                    t('producerStudioOverview.risks.overdueChapters', {
+                      count: risk.overdueChapters,
+                    }),
+                  );
+                }
+                if (risk.overdueTasks > 0) {
+                  dangerParts.push(
+                    t('producerStudioOverview.risks.overdueTasks', {
+                      count: risk.overdueTasks,
+                    }),
+                  );
+                }
+                if (risk.overdueChanges > 0) {
+                  dangerParts.push(
+                    t('producerStudioOverview.kpi.overdueCr', {
+                      count: risk.overdueChanges,
+                    }),
+                  );
+                }
+                const [primaryDanger, ...restDanger] = dangerParts;
+                const extraParts = [
+                  ...restDanger,
+                  ...(risk.dueSoon > 0
+                    ? [t('producerStudioOverview.risks.dueSoon', { count: risk.dueSoon })]
+                    : []),
+                ];
+
+                return (
+                  <li
+                    key={risk.seriesId}
+                    className='flex flex-wrap items-center justify-between gap-2 py-2.5'
+                  >
+                    <div className='min-w-0 space-y-1'>
+                      <Link
+                        to={buildSeriesOverviewUrl(workspaceId, risk.seriesId)}
+                        className='focus-ring rounded-sm text-sm font-semibold text-studio-ink hover:underline'
+                      >
+                        {risk.title}
+                      </Link>
+                      <div className='flex flex-wrap items-center gap-1.5'>
+                        {primaryDanger && (
+                          <Badge size='sm' tone='danger'>
+                            {primaryDanger}
+                          </Badge>
+                        )}
+                        {extraParts.length > 0 && (
+                          <span className='text-xs text-studio-ink-muted'>
+                            {extraParts.join(' · ')}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    {Number.isFinite(risk.earliest) && (
+                      <time
+                        dateTime={new Date(risk.earliest).toISOString()}
+                        className='tabular-nums text-studio-ink-muted'
+                      >
+                        {formatWorkDeadline(new Date(risk.earliest), lang)}
+                      </time>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          ) : !riskLoading && !riskError && !riskIncomplete ? (
+            <p className='py-2 text-studio-ink-muted'>{t('producerStudioOverview.risks.empty')}</p>
+          ) : null}
+        </Panel>
+
         <Panel
           title={t('producerStudioOverview.resources.title')}
           actions={
@@ -1519,7 +1500,11 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
             <Skeleton className='h-6 rounded' />
           )}
         </Panel>
-      </details>
+      </section>
+
+      {seriesList.length > 0 && (
+        <StudioDashboardTables workspaceId={workspaceId} seriesList={seriesList} />
+      )}
     </div>
   );
 };

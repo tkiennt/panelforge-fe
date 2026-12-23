@@ -80,12 +80,15 @@ export const StudioGovernanceBar: React.FC<StudioGovernanceBarProps> = ({
   return (
     <div className='pt-2 border-t border-studio-line-soft' data-testid='studio-governance-bar'>
       {/* Collapsed Summary Bar */}
-      <div className='p-3 sm:p-3.5 bg-studio-paper-warm/70 rounded-xl border border-studio-line-soft/80 flex flex-col md:flex-row md:items-center justify-between gap-3'>
+      <div className='p-3 sm:p-3.5 bg-studio-hover rounded-xl border border-studio-line-soft/80 flex flex-col md:flex-row md:items-center justify-between gap-3'>
         <div className='flex flex-wrap items-center gap-2.5 text-xs'>
           {showUsageSummary && (
             <>
               <div className='flex items-center gap-1.5 font-bold text-studio-ink shrink-0'>
-                <HardDrive className='w-4 h-4 text-orange-500 shrink-0' aria-hidden='true' />
+                <HardDrive
+                  className='w-4 h-4 text-studio-accent-text shrink-0'
+                  aria-hidden='true'
+                />
                 <span>{t('workspace.governance.resourcesLabel')}</span>
               </div>
 
@@ -93,7 +96,7 @@ export const StudioGovernanceBar: React.FC<StudioGovernanceBarProps> = ({
               <div
                 className={`px-2.5 py-1 rounded-lg border text-xs font-mono flex items-center gap-1.5 ${
                   storageIsWarning
-                    ? 'bg-amber-50 text-amber-800 border-amber-300 font-bold'
+                    ? 'bg-studio-warning-soft text-studio-warning border-studio-warning-line font-bold'
                     : 'bg-studio-paper-pure text-studio-ink-muted border-studio-line-soft/80'
                 }`}
                 title={
@@ -113,13 +116,13 @@ export const StudioGovernanceBar: React.FC<StudioGovernanceBarProps> = ({
                   }`}
                 </span>
                 {storageIsWarning && (
-                  <AlertTriangle className='w-3.5 h-3.5 text-amber-600' aria-hidden='true' />
+                  <AlertTriangle className='w-3.5 h-3.5 text-studio-warning' aria-hidden='true' />
                 )}
               </div>
 
               {/* AI Tokens Chip */}
               <div className='px-2.5 py-1 rounded-lg border bg-studio-paper-pure border-studio-line-soft/80 font-mono text-xs flex items-center gap-1.5 text-studio-ink-muted'>
-                <Cpu className='w-3.5 h-3.5 text-blue-500 shrink-0' aria-hidden='true' />
+                <Cpu className='w-3.5 h-3.5 text-studio-info shrink-0' aria-hidden='true' />
                 <span className='text-studio-ink-subtle font-sans'>
                   {t('workspace.governance.aiTokenShort')}
                 </span>
@@ -142,7 +145,7 @@ export const StudioGovernanceBar: React.FC<StudioGovernanceBarProps> = ({
             className='px-2.5 py-1 text-xs font-medium text-studio-ink-muted hover:text-studio-ink hover:bg-studio-track/60 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer'
             title={t('workspace.governance.auditTitle')}
           >
-            <History className='w-3.5 h-3.5 text-studio-ink-faint' aria-hidden='true' />
+            <History className='w-3.5 h-3.5 text-studio-ink-subtle' aria-hidden='true' />
             <span>{t('workspace.governance.auditTrail')}</span>
           </button>
 
@@ -173,10 +176,13 @@ export const StudioGovernanceBar: React.FC<StudioGovernanceBarProps> = ({
           className={`grid grid-cols-1 sm:grid-cols-2 ${AI_IMAGE_STUDIO_QUOTA_UI_ENABLED ? 'xl:grid-cols-4' : 'xl:grid-cols-3'} gap-4 pt-3.5 animate-in fade-in duration-150`}
         >
           {/* 1. Storage Meter */}
-          <div className='flex flex-col justify-between h-full p-4 bg-studio-paper-warm/70 hover:bg-studio-paper-warm rounded-xl border border-studio-line-soft/80 transition-all space-y-3'>
+          <div className='flex flex-col justify-between h-full p-4 bg-studio-hover hover:bg-studio-hover rounded-xl border border-studio-line-soft/80 transition-all space-y-3'>
             <div className='flex items-center justify-between gap-2'>
               <div className='flex items-center gap-2 text-xs font-bold text-studio-ink'>
-                <HardDrive className='w-4 h-4 text-orange-500 shrink-0' aria-hidden='true' />
+                <HardDrive
+                  className='w-4 h-4 text-studio-accent-text shrink-0'
+                  aria-hidden='true'
+                />
                 <span>{t('workspace.governance.storageHeading')}</span>
               </div>
               <div className='font-mono text-xs font-bold text-studio-ink shrink-0'>
@@ -190,7 +196,7 @@ export const StudioGovernanceBar: React.FC<StudioGovernanceBarProps> = ({
 
             <div className='space-y-2'>
               {storageIsUnlimited ? (
-                <div className='flex items-center gap-1.5 text-xs text-blue-600 font-medium py-0.5'>
+                <div className='flex items-center gap-1.5 text-xs text-studio-info font-medium py-0.5'>
                   <CheckCircle2 className='w-3.5 h-3.5' aria-hidden='true' />
                   <span>{t('workspace.governance.storageUnlimitedText')}</span>
                 </div>
@@ -220,10 +226,10 @@ export const StudioGovernanceBar: React.FC<StudioGovernanceBarProps> = ({
           </div>
 
           {/* 2. AI Token Meter */}
-          <div className='flex flex-col justify-between h-full p-4 bg-studio-paper-warm/70 hover:bg-studio-paper-warm rounded-xl border border-studio-line-soft/80 transition-all space-y-3'>
+          <div className='flex flex-col justify-between h-full p-4 bg-studio-hover hover:bg-studio-hover rounded-xl border border-studio-line-soft/80 transition-all space-y-3'>
             <div className='flex items-center justify-between gap-2'>
               <div className='flex items-center gap-2 text-xs font-bold text-studio-ink'>
-                <Cpu className='w-4 h-4 text-blue-500 shrink-0' aria-hidden='true' />
+                <Cpu className='w-4 h-4 text-studio-info shrink-0' aria-hidden='true' />
                 <span>{t('workspace.governance.aiTokenHeading')}</span>
               </div>
               {aiTokens ? (
@@ -243,7 +249,7 @@ export const StudioGovernanceBar: React.FC<StudioGovernanceBarProps> = ({
             {aiTokens ? (
               <div className='space-y-2'>
                 {aiTokensUnlimited ? (
-                  <div className='flex items-center gap-1.5 text-xs text-blue-600 font-medium py-0.5'>
+                  <div className='flex items-center gap-1.5 text-xs text-studio-info font-medium py-0.5'>
                     <CheckCircle2 className='w-3.5 h-3.5' aria-hidden='true' />
                     <span>{t('workspace.governance.aiTokenUnlimitedText')}</span>
                   </div>
@@ -251,7 +257,7 @@ export const StudioGovernanceBar: React.FC<StudioGovernanceBarProps> = ({
                   <div className='w-full bg-studio-track/80 h-2 rounded-full overflow-hidden'>
                     <div
                       className={`h-full rounded-full transition-all duration-500 ${
-                        aiTokensPercent >= 90 ? 'bg-red-500' : 'bg-blue-500'
+                        aiTokensPercent >= 90 ? 'bg-studio-danger' : 'bg-studio-info'
                       }`}
                       style={{
                         width: `${aiTokensPercent}%`,
@@ -267,7 +273,7 @@ export const StudioGovernanceBar: React.FC<StudioGovernanceBarProps> = ({
                           percent: aiTokensPercent,
                         })}
                   </span>
-                  <span className='font-semibold text-xs text-emerald-600'>
+                  <span className='font-semibold text-xs text-studio-success'>
                     {workspaceUsage?.sharedTokenPool
                       ? t('workspace.governance.sharedTokenPool')
                       : t('workspace.governance.aiOn')}
@@ -286,7 +292,10 @@ export const StudioGovernanceBar: React.FC<StudioGovernanceBarProps> = ({
             <div className='flex flex-col justify-between h-full p-4 bg-studio-paper-warm/70 hover:bg-studio-paper-warm rounded-xl border border-studio-line-soft/80 transition-all space-y-3'>
               <div className='flex items-center justify-between gap-2'>
                 <div className='flex items-center gap-2 text-xs font-bold text-studio-ink'>
-                  <ImageIcon className='w-4 h-4 text-purple-500 shrink-0' aria-hidden='true' />
+                  <ImageIcon
+                    className='w-4 h-4 text-studio-ink-muted shrink-0'
+                    aria-hidden='true'
+                  />
                   <span>{t('workspace.governance.aiImageHeading')}</span>
                 </div>
                 {images ? (
@@ -308,7 +317,7 @@ export const StudioGovernanceBar: React.FC<StudioGovernanceBarProps> = ({
               {images ? (
                 <div className='space-y-2'>
                   {imagesUnlimited ? (
-                    <div className='flex items-center gap-1.5 text-xs text-purple-600 font-medium py-0.5'>
+                    <div className='flex items-center gap-1.5 text-xs text-studio-ink-muted font-medium py-0.5'>
                       <CheckCircle2 className='w-3.5 h-3.5' aria-hidden='true' />
                       <span>{t('workspace.governance.imageUnlimitedText')}</span>
                     </div>
@@ -317,9 +326,9 @@ export const StudioGovernanceBar: React.FC<StudioGovernanceBarProps> = ({
                       <div
                         className={`h-full rounded-full transition-all duration-500 ${
                           imagesPercent >= 90
-                            ? 'bg-red-500'
+                            ? 'bg-studio-danger'
                             : imagesPercent >= 75
-                              ? 'bg-amber-500'
+                              ? 'bg-studio-warning'
                               : 'bg-purple-500'
                         }`}
                         style={{
@@ -336,7 +345,7 @@ export const StudioGovernanceBar: React.FC<StudioGovernanceBarProps> = ({
                             percent: imagesPercent,
                           })}
                     </span>
-                    <span className='font-semibold text-xs text-purple-600'>
+                    <span className='font-semibold text-xs text-studio-ink-muted'>
                       {t('workspace.governance.imageActive')}
                     </span>
                   </div>
@@ -353,12 +362,12 @@ export const StudioGovernanceBar: React.FC<StudioGovernanceBarProps> = ({
 
           {/* 4. AI Request Meter (OPS-24) */}
           <div
-            className='flex flex-col justify-between h-full p-4 bg-studio-paper-warm/70 hover:bg-studio-paper-warm rounded-xl border border-studio-line-soft/80 transition-all space-y-3'
+            className='flex flex-col justify-between h-full p-4 bg-studio-hover hover:bg-studio-hover rounded-xl border border-studio-line-soft/80 transition-all space-y-3'
             data-testid='ai-request-meter'
           >
             <div className='flex items-center justify-between gap-2'>
               <div className='flex items-center gap-2 text-xs font-bold text-studio-ink'>
-                <Gauge className='w-4 h-4 text-blue-500 shrink-0' aria-hidden='true' />
+                <Gauge className='w-4 h-4 text-studio-info shrink-0' aria-hidden='true' />
                 <span>{t('workspace.governance.aiRequestHeading')}</span>
               </div>
               {requests ? (
@@ -380,7 +389,7 @@ export const StudioGovernanceBar: React.FC<StudioGovernanceBarProps> = ({
             {requests ? (
               <div className='space-y-2'>
                 {requestsUnlimited ? (
-                  <div className='flex items-center gap-1.5 text-xs text-blue-600 font-medium py-0.5'>
+                  <div className='flex items-center gap-1.5 text-xs text-studio-info font-medium py-0.5'>
                     <CheckCircle2 className='w-3.5 h-3.5' aria-hidden='true' />
                     <span>{t('workspace.governance.unlimitedRequests')}</span>
                   </div>

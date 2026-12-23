@@ -59,7 +59,7 @@ export const SfxAiSuggest: React.FC<SfxAiSuggestProps> = ({ request, onUse, onKe
       </div>
 
       {error && (
-        <p role='alert' className='text-rose-700'>
+        <p role='alert' className='text-studio-danger'>
           {error}
         </p>
       )}

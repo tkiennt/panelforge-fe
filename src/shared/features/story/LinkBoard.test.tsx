@@ -39,7 +39,7 @@ const graph: StoryLinkGraph = {
       title: 'The locket',
       kind: 'Mystery',
       status: 'Open',
-      plannedPayoffChapter: null,
+      plannedPayoffChapter: 2,
       beats: [
         { beatKind: 'Setup', chapterId: 'c1' },
         { beatKind: 'Hint', chapterId: 'c1' },
@@ -96,11 +96,13 @@ describe('Story link board', () => {
     await user.click(node(/The locket/));
     expect(node(/The locket/)).toHaveAttribute('aria-pressed', 'true');
     expect(node(/^Chapter 1/)).toHaveClass('border-studio-accent-border');
-    expect(node(/^Chapter 2/).firstElementChild).toHaveClass('opacity-50');
+    expect(node(/^Chapter 2/).firstElementChild).not.toHaveClass('opacity-50');
     expect(screen.getAllByText('Setup, Hint in Chapter 1').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Bible entry Mira').length).toBeGreaterThan(0);
     const svg = document.querySelector('[data-link-connectors]');
-    expect(svg?.querySelectorAll('path')).toHaveLength(2);
+    expect(svg?.querySelectorAll('path')).toHaveLength(3);
+    expect(svg?.querySelectorAll('path[stroke-dasharray]')).toHaveLength(1);
+    expect(screen.getByText('Payoff planned in Chapter 2')).toBeVisible();
     expect(within(svg as unknown as HTMLElement).getByText('SH')).toBeInTheDocument();
   });
 
@@ -115,6 +117,10 @@ describe('Story link board', () => {
     expect(screen.getAllByText('Appears in Chapter 2').length).toBeGreaterThan(0);
     await user.keyboard(' ');
     expect(node(/Mira/)).toHaveAttribute('aria-pressed', 'false');
+    await user.keyboard('{ArrowLeft}');
+    expect(node(/The locket/)).toHaveFocus();
+    await user.keyboard('{ArrowLeft}{ArrowDown}');
+    expect(node(/^Chapter 1/)).toHaveFocus();
   });
 
   it('hides the board from a publisher', async () => {
