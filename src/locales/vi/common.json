@@ -706,5 +706,10 @@
   "artwork": {
     "inputOutdatedLabel": "Đầu vào cũ",
     "inputOutdatedHint": "Bản này vẽ từ một phiên bản cũ của công đoạn trước; chỉ để tham khảo, không chặn nộp."
+  },
+  "combobox": {
+    "noMatch": "Không có mục nào khớp",
+    "toggle": "Mở danh sách",
+    "clear": "Bỏ chọn"
   }
 }

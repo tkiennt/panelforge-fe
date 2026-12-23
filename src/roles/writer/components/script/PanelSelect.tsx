@@ -1,5 +1,5 @@
 import React from 'react';
-import { Select } from '@/shared/ui/Field';
+import { SelectMenu } from '@/shared/ui/SelectMenu';
 
 export interface PanelSelectOption {
   value: string;
@@ -15,23 +15,23 @@ export interface PanelSelectProps {
   onChange: (value: string) => void;
 }
 
-export const PanelSelect: React.FC<PanelSelectProps> = ({ ariaLabel, value, options, onChange }) => {
+export const PanelSelect: React.FC<PanelSelectProps> = ({
+  ariaLabel,
+  value,
+  options,
+  onChange,
+}) => {
   const current = options.find((o) => o.value === value) ?? options[0];
   if (!current) return null;
   return (
     <div className='space-y-1'>
-      <Select
+      <SelectMenu
         aria-label={ariaLabel}
         value={current.value}
-        onChange={(e) => onChange(e.target.value)}
-        className='min-h-8 py-1.5 text-xs'
-      >
-        {options.map((opt) => (
-          <option key={opt.value || '__default__'} value={opt.value}>
-            {opt.label}
-          </option>
-        ))}
-      </Select>
+        onChange={onChange}
+        options={options}
+        size='sm'
+      />
       {current.sublabel && (
         <p className='line-clamp-2 text-xs text-studio-ink-subtle' title={current.sublabel}>
           {current.sublabel}

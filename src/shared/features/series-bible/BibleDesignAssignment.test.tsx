@@ -1,6 +1,7 @@
 import React from 'react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { openComboboxOptions, pickComboboxOption } from '@/test/combobox';
 import { bibleService, type BibleDesignQueueItemDto } from '@/services/bible.service';
 import { seriesService } from '@/services/series.service';
 import { formatDate } from '@/lib/format';
@@ -141,15 +142,15 @@ describe('BibleAssignDesignModal', () => {
     const onAssigned = vi.fn();
     renderModal(onAssigned);
     expect(screen.getByTestId('bible-assign-design-modal')).toHaveTextContent('Họa sĩ A');
-    await waitFor(() =>
-      expect(screen.getByRole('option', { name: 'Họa sĩ A' })).toBeInTheDocument(),
+    const artist = screen.getByTestId('bible-assign-artist');
+    await waitFor(async () =>
+      expect((await openComboboxOptions(artist)).map((o) => o.textContent)).toEqual(['Họa sĩ A']),
     );
-    expect(screen.queryByRole('option', { name: 'Editor' })).not.toBeInTheDocument();
 
     expect(screen.getByTestId('bible-assign-design-submit')).toBeDisabled();
     fireEvent.click(screen.getByTestId('bible-assign-row-r1'));
     fireEvent.click(screen.getByTestId('bible-assign-row-r3'));
-    fireEvent.change(screen.getByTestId('bible-assign-artist'), { target: { value: 'art-1' } });
+    await pickComboboxOption(screen.getByTestId('bible-assign-artist'), 'Họa sĩ A');
     fireEvent.change(screen.getByTestId('bible-assign-due'), { target: { value: '2026-12-31' } });
     fireEvent.click(screen.getByTestId('bible-assign-design-submit'));
 
@@ -165,13 +166,10 @@ describe('BibleAssignDesignModal', () => {
   it('giao cả mục: gộp các thời kỳ cùng mục thành một dòng không có revisionId', async () => {
     const assign = vi.spyOn(bibleService, 'assignDesign').mockResolvedValue([]);
     renderModal();
-    await waitFor(() =>
-      expect(screen.getByRole('option', { name: 'Họa sĩ A' })).toBeInTheDocument(),
-    );
     fireEvent.click(screen.getByTestId('bible-assign-row-r1'));
     fireEvent.click(screen.getByTestId('bible-assign-row-r2'));
     fireEvent.click(screen.getByTestId('bible-assign-whole-entry'));
-    fireEvent.change(screen.getByTestId('bible-assign-artist'), { target: { value: 'art-1' } });
+    await pickComboboxOption(screen.getByTestId('bible-assign-artist'), 'Họa sĩ A');
     fireEvent.click(screen.getByTestId('bible-assign-design-submit'));
     await waitFor(() =>
       expect(assign).toHaveBeenCalledWith('s1', [
@@ -206,11 +204,8 @@ describe('BibleAssignDesignModal', () => {
     vi.spyOn(bibleService, 'assignDesign').mockRejectedValue(new Error('Chỉ Editor được giao'));
     const onAssigned = vi.fn();
     renderModal(onAssigned);
-    await waitFor(() =>
-      expect(screen.getByRole('option', { name: 'Họa sĩ A' })).toBeInTheDocument(),
-    );
     fireEvent.click(screen.getByTestId('bible-assign-row-r1'));
-    fireEvent.change(screen.getByTestId('bible-assign-artist'), { target: { value: 'art-1' } });
+    await pickComboboxOption(screen.getByTestId('bible-assign-artist'), 'Họa sĩ A');
     fireEvent.click(screen.getByTestId('bible-assign-design-submit'));
     expect(await screen.findByText('Chỉ Editor được giao')).toBeInTheDocument();
     expect(onAssigned).not.toHaveBeenCalled();

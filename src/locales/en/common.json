@@ -706,5 +706,10 @@
   "artwork": {
     "inputOutdatedLabel": "Outdated input",
     "inputOutdatedHint": "Drawn from an older version of the previous stage; informational only, does not block submission."
+  },
+  "combobox": {
+    "noMatch": "No matches",
+    "toggle": "Show options",
+    "clear": "Clear selection"
   }
 }

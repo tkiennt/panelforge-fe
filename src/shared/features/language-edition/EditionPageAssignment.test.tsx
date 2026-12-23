@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { openComboboxOptions, pickComboboxOption } from '@/test/combobox';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { EditionPageAssignment } from './EditionPageAssignment';
 import {
@@ -82,9 +83,14 @@ describe('EditionPageAssignment', () => {
     fireEvent.click(screen.getByTestId('edition-page-tile-3'), { shiftKey: true });
     expect(screen.getByTestId('edition-page-tile-4')).toBeDisabled();
 
-    const select = await screen.findByTestId('edition-page-assignee-select');
-    await waitFor(() => expect(select.querySelectorAll('option')).toHaveLength(3));
-    fireEvent.change(select, { target: { value: 'u-minh' } });
+    const input = await screen.findByTestId('edition-page-assignee-select');
+    await waitFor(async () =>
+      expect((await openComboboxOptions(input)).map((o) => o.textContent)).toEqual([
+        'Linh',
+        'Minh',
+      ]),
+    );
+    await pickComboboxOption(input, 'Minh');
     fireEvent.click(screen.getByTestId('edition-page-assign-confirm'));
 
     await waitFor(() =>
