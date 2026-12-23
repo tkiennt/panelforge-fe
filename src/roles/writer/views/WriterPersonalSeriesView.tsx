@@ -12,9 +12,9 @@ import {
 } from '@/services/chapter.service';
 import {
   seriesCollaborationService,
-  type SeriesCollaborationDto,
   type StudioChapterDto,
 } from '@/services/seriesCollaboration.service';
+import { bibleService } from '@/services/bible.service';
 import { storyService, type StoryChapterDto } from '@/services/story.service';
 import { useToast } from '@/shared/context/ToastContext';
 import { CreateChapterModal } from '@/shared/features/script-list/CreateChapterModal';
@@ -62,18 +62,20 @@ const nextToWrite = (chapters: readonly ChapterDto[], inStudio: ReadonlySet<stri
 };
 
 const StudioCell: React.FC<{
-  collaboration: SeriesCollaborationDto;
+  label: string;
+  studioUrl: string | null;
   state: StudioChapterDto;
   sending: boolean;
   disabled: boolean;
   onSend: () => void;
-}> = ({ collaboration: c, state, sending, disabled, onSend }) => {
+}> = ({ label, studioUrl, state, sending, disabled, onSend }) => {
   const { t } = useTranslation();
   const studioChapterId = state.state === 'InStudio' ? state.studioChapterId : null;
-  const { data: comments = [] } = useQuery({
+  const { data: comments = [], isError } = useQuery({
     queryKey: ['script-comments', studioChapterId],
     queryFn: () => chapterService.getScriptComments(studioChapterId!),
     enabled: Boolean(studioChapterId),
+    refetchOnMount: 'always',
   });
   const open = comments.filter((x) => x.status === 'Open' || x.status === 'Reopened').length;
 
@@ -86,22 +88,25 @@ const StudioCell: React.FC<{
         disabled={disabled}
         loading={sending}
         onClick={onSend}
+        aria-label={`${t('workspace.collab.mine.sendToStudio')}: ${label}`}
         data-testid={`send-to-studio-${state.chapterNumber}`}
       >
         {t('workspace.collab.mine.sendToStudio')}
       </Button>
     );
-  if (!studioChapterId || !c.studioSeriesId) return null;
+  if (!studioUrl) return null;
+  const text = isError
+    ? t('workspace.writerSeries.studioCommentsError')
+    : open > 0
+      ? t('workspace.writerSeries.studioComments', { count: open })
+      : t('workspace.collab.mine.InStudio');
   return (
     <Link
-      to={buildScriptEditorUrl(c.studioWorkspaceId, c.studioSeriesId, {
-        chapterId: studioChapterId,
-      })}
+      to={studioUrl}
+      aria-label={`${text}: ${label}`}
       className='focus-ring inline-flex min-h-8 items-center rounded-sm text-sm font-semibold text-studio-accent-text hover:underline'
     >
-      {open > 0
-        ? t('workspace.writerSeries.studioComments', { count: open })
-        : t('workspace.collab.mine.InStudio')}
+      {text}
     </Link>
   );
 };
@@ -130,18 +135,28 @@ export const WriterPersonalSeriesView: React.FC = () => {
     queryKey: ['series-chapters', seriesId, 'all'],
     queryFn: () => loadAllChapters(seriesId),
     enabled: Boolean(seriesId),
+    // Trình soạn, Cốt truyện không báo cho cache này: quay lại màn thì luôn tải mới.
+    refetchOnMount: 'always',
   });
   const outlineQuery = useQuery({
     queryKey: ['story-outline', seriesId],
     queryFn: () => storyService.outline(seriesId),
     enabled: Boolean(seriesId),
+    refetchOnMount: 'always',
   });
   const graphQuery = useQuery({
     queryKey: ['story-link-graph', seriesId],
     queryFn: () => storyService.linkGraph(seriesId),
     enabled: Boolean(seriesId),
+    refetchOnMount: 'always',
   });
-  const { data: collaborations = [] } = useQuery({
+  const bibleQuery = useQuery({
+    queryKey: ['series', seriesId, 'bible'],
+    queryFn: () => bibleService.getSeriesBible(seriesId),
+    enabled: Boolean(seriesId),
+    refetchOnMount: 'always',
+  });
+  const { data: collaborations = [], isSuccess: collaborationsKnown } = useQuery({
     queryKey: MY_COLLABORATIONS_KEY,
     queryFn: () => seriesCollaborationService.mine(),
     retry: false,
@@ -153,6 +168,7 @@ export const WriterPersonalSeriesView: React.FC = () => {
     queryFn: () => seriesCollaborationService.studioChapters(seriesId),
     enabled: Boolean(active),
     retry: false,
+    refetchOnMount: 'always',
   });
 
   const chapters = chaptersQuery.data ?? [];
@@ -163,24 +179,37 @@ export const WriterPersonalSeriesView: React.FC = () => {
     [...studioStates.values()].filter((s) => s.state === 'InStudio').map((s) => s.chapterId),
   );
   // Chưa biết chương nào đã sang Studio thì chưa gợi ý, để nút không đổi đích sau khi tải xong.
-  const next = active && studioQuery.isLoading ? undefined : nextToWrite(chapters, inStudio);
+  const studioKnown = collaborationsKnown && (!active || studioQuery.isSuccess);
+  const next = studioKnown ? nextToWrite(chapters, inStudio) : undefined;
   const arcs = outlineQuery.data?.arcs ?? [];
   const arcTitles = new Map(arcs.map((arc) => [arc.id, arc.title]));
   const story = new Map((outlineQuery.data?.chapters ?? []).map((ch) => [ch.id, ch]));
   const lastNumber = chapters.at(-1)?.chapterNumber ?? 0;
+  const lastWritten = chapters.filter(hasScript).at(-1)?.chapterNumber ?? 0;
   const openThreads = (graphQuery.data?.threads ?? []).filter((x) => x.status === 'Open');
   const lateThreads = openThreads.filter(
     (x) =>
       x.plannedPayoffChapter !== null &&
-      x.plannedPayoffChapter < lastNumber &&
+      x.plannedPayoffChapter < lastWritten &&
       !x.beats.some((beat) => beat.beatKind === 'Payoff'),
   );
   const bibleCounts = new Map<string, number>();
-  for (const entry of graphQuery.data?.bibleEntries ?? [])
-    bibleCounts.set(entry.category, (bibleCounts.get(entry.category) ?? 0) + 1);
+  // Đếm theo nhãn: Đạo cụ và Thuật ngữ đang dùng chung một nhãn.
+  for (const { category, isActive } of bibleQuery.data?.entries ?? []) {
+    if (isActive === false) continue;
+    const label = bibleCategoryKey[category] ? t(bibleCategoryKey[category]) : String(category);
+    bibleCounts.set(label, (bibleCounts.get(label) ?? 0) + 1);
+  }
 
   const editorUrl = (chapterId: string) =>
     buildScriptEditorUrl(workspaceId, seriesId, { chapterId });
+  /** Chương chỉ gửi sang Studio một lần, nên chương đã ở đó phải mở bản ở Studio. */
+  const studioUrl = (state?: StudioChapterDto) =>
+    state?.state === 'InStudio' && state.studioChapterId && active?.studioSeriesId
+      ? buildScriptEditorUrl(active.studioWorkspaceId, active.studioSeriesId, {
+          chapterId: state.studioChapterId,
+        })
+      : null;
   const chapterLabel = (chapter: ChapterDto) =>
     `${t('workspace.collab.chapterLabel', { n: chapter.chapterNumber })}${
       chapter.title ? ` · ${chapter.title}` : ''
@@ -291,7 +320,7 @@ export const WriterPersonalSeriesView: React.FC = () => {
           actions={
             chapters.length > 0 && (
               <div className='flex flex-wrap gap-2'>
-                {createButton(next ? 'secondary' : 'primary')}
+                {createButton(next || !studioKnown ? 'secondary' : 'primary')}
                 {next && (
                   <ButtonLink
                     to={editorUrl(next.id)}
@@ -353,6 +382,7 @@ export const WriterPersonalSeriesView: React.FC = () => {
                 const info = story.get(chapter.id);
                 const missing = gaps(chapter, info);
                 const state = studioStates.get(chapter.id);
+                const openUrl = studioUrl(state) ?? editorUrl(chapter.id);
                 return (
                   <li
                     key={chapter.id}
@@ -361,7 +391,7 @@ export const WriterPersonalSeriesView: React.FC = () => {
                   >
                     <div className='min-w-0 flex-1 basis-56 space-y-0.5'>
                       <Link
-                        to={editorUrl(chapter.id)}
+                        to={openUrl}
                         className='focus-ring rounded-sm font-semibold text-studio-ink hover:underline'
                       >
                         {label}
@@ -387,7 +417,8 @@ export const WriterPersonalSeriesView: React.FC = () => {
                       {active && state && (
                         <div data-testid={`studio-chapter-state-${chapter.chapterNumber}`}>
                           <StudioCell
-                            collaboration={active}
+                            label={label}
+                            studioUrl={studioUrl(state)}
                             state={state}
                             sending={sendingId === chapter.id}
                             disabled={sendingId !== null}
@@ -396,7 +427,7 @@ export const WriterPersonalSeriesView: React.FC = () => {
                         </div>
                       )}
                       <ButtonLink
-                        to={editorUrl(chapter.id)}
+                        to={openUrl}
                         size='sm'
                         variant='ghost'
                         aria-label={`${t('workspace.writerSeries.open')}: ${label}`}
@@ -477,7 +508,7 @@ export const WriterPersonalSeriesView: React.FC = () => {
             emphasis='quiet'
             icon={BookMarked}
             title={t('navigation.nav.items.bible')}
-            loading={graphQuery.isPending}
+            loading={bibleQuery.isPending}
             skeletonRows={2}
             data-testid='series-bible-summary'
             actions={
@@ -491,20 +522,20 @@ export const WriterPersonalSeriesView: React.FC = () => {
               </ButtonLink>
             }
           >
-            {graphQuery.isError ? (
+            {bibleQuery.isError ? (
               <InlineRetry
                 block
                 message={t('workspace.writerSeries.bibleError')}
-                onRetry={() => void graphQuery.refetch()}
+                onRetry={() => void bibleQuery.refetch()}
                 retryLabel={retryLabel}
               />
             ) : bibleCounts.size === 0 ? (
               <p className='text-sm text-studio-ink'>{t('workspace.writerSeries.bibleEmpty')}</p>
             ) : (
               <ul className='space-y-1 text-sm text-studio-ink'>
-                {[...bibleCounts].map(([category, count]) => (
-                  <li key={category} className='flex justify-between gap-3'>
-                    <span>{bibleCategoryKey[category] ? t(bibleCategoryKey[category]) : category}</span>
+                {[...bibleCounts].map(([label, count]) => (
+                  <li key={label} className='flex justify-between gap-3'>
+                    <span>{label}</span>
                     <span className='tabular-nums'>{count}</span>
                   </li>
                 ))}
@@ -527,6 +558,7 @@ export const WriterPersonalSeriesView: React.FC = () => {
         withTitle
         onClose={() => setEditing(null)}
         onRenumbered={refreshChapters}
+        onConflict={refreshChapters}
       />
       {series && editingSeries && (
         <EditSeriesBasicsDialog

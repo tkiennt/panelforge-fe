@@ -2755,9 +2755,10 @@
     "openBible": "Open Series Bible",
     "storyCounts": "{arcs} arcs, {threads} plot threads ({open} open)",
     "storyEmpty": "No arcs or plot threads yet.",
-    "lateThreads": "Past their planned payoff chapter: {titles}",
+    "lateThreads": "Threads past their planned payoff chapter: {titles}",
     "storyError": "Could not load the story.",
     "bibleEmpty": "No characters, locations or props yet.",
-    "bibleError": "Could not load the Series Bible."
+    "bibleError": "Could not load the Series Bible.",
+    "studioCommentsError": "Could not load comments"
   }
 }

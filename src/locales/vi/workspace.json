@@ -2755,9 +2755,10 @@
     "openBible": "Mở Series Bible",
     "storyCounts": "{arcs} arc, {threads} tuyến truyện ({open} đang mở)",
     "storyEmpty": "Chưa có arc hay tuyến truyện.",
-    "lateThreads": "Quá chương dự kiến trả: {titles}",
+    "lateThreads": "Tuyến chưa trả dù đã qua chương dự kiến: {titles}",
     "storyError": "Không tải được cốt truyện.",
     "bibleEmpty": "Chưa có nhân vật, bối cảnh hay đạo cụ nào.",
-    "bibleError": "Không tải được Series Bible."
+    "bibleError": "Không tải được Series Bible.",
+    "studioCommentsError": "Không tải được góp ý"
   }
 }

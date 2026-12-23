@@ -10,6 +10,8 @@ interface RenumberChapterModalProps {
   onRenumbered: (chapter: ChapterDto) => void;
   /** Thêm ô tên chương, sửa cùng lúc với số. */
   withTitle?: boolean;
+  /** 409: chương đã đổi ở nơi khác, danh sách cần tải lại để lần mở sau có phiên bản mới. */
+  onConflict?: () => void;
 }
 
 /**
@@ -21,11 +23,13 @@ export const RenumberChapterModal: React.FC<RenumberChapterModalProps> = ({
   onClose,
   onRenumbered,
   withTitle = false,
+  onConflict,
 }) => {
   const { t } = useTranslation();
   const [value, setValue] = useState('');
   const [title, setTitle] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [staleThreads, setStaleThreads] = useState<{
     oldNumber: number;
@@ -37,6 +41,7 @@ export const RenumberChapterModal: React.FC<RenumberChapterModalProps> = ({
     setValue(String(chapter.chapterNumber));
     setTitle(chapter.title ?? '');
     setError(null);
+    setSaveError(null);
     setStaleThreads(null);
   }, [chapter]);
 
@@ -55,6 +60,7 @@ export const RenumberChapterModal: React.FC<RenumberChapterModalProps> = ({
     }
     setSaving(true);
     setError(null);
+    setSaveError(null);
     try {
       const { threadsPointingAtOldNumber, ...updated } = await chapterService.updateChapter(
         chapter.id,
@@ -76,9 +82,12 @@ export const RenumberChapterModal: React.FC<RenumberChapterModalProps> = ({
         onClose();
       }
     } catch (err: any) {
-      setError(
+      // Có hai ô thì lỗi máy chủ không gắn được vào riêng ô số chương.
+      const showError = withTitle ? setSaveError : setError;
+      showError(
         err?.message || t(`features.scriptList.renumber.${withTitle ? 'editFailed' : 'failed'}`),
       );
+      if (err?.status === 409) onConflict?.();
     } finally {
       setSaving(false);
     }
@@ -133,6 +142,7 @@ export const RenumberChapterModal: React.FC<RenumberChapterModalProps> = ({
         </Alert>
       ) : (
         <form id='script-list-renumber-form' className='space-y-4' onSubmit={handleSubmit}>
+          {saveError && <Alert tone='danger'>{saveError}</Alert>}
           <Field
             label={t('production.chapterManagement.numberLabel')}
             required

@@ -9,6 +9,7 @@ import { ToastProvider } from '@/shared/context/ToastContext';
 import { chapterService } from '@/services/chapter.service';
 import { seriesService } from '@/services/series.service';
 import { seriesCollaborationService } from '@/services/seriesCollaboration.service';
+import { bibleService } from '@/services/bible.service';
 import { storyService } from '@/services/story.service';
 import { WriterPersonalSeriesView } from './WriterPersonalSeriesView';
 
@@ -50,8 +51,9 @@ const mockStory = (
     arcs,
     chapters: [],
     threads,
-    bibleEntries: entries,
+    bibleEntries: [],
   } as never);
+  vi.spyOn(bibleService, 'getSeriesBible').mockResolvedValue({ entries } as never);
 };
 
 const renderView = () =>
@@ -119,9 +121,14 @@ describe('WriterPersonalSeriesView (spec V3 §13)', () => {
       [{ id: 'arc-1', title: 'Đội 7', chapterIds: [] }],
       [
         { id: 't1', title: 'Phong ấn', status: 'Open', plannedPayoffChapter: 2, beats: [] },
+        { id: 't3', title: 'Chưa tới', status: 'Open', plannedPayoffChapter: 4, beats: [] },
         { id: 't2', title: 'Đã trả', status: 'Resolved', plannedPayoffChapter: 1, beats: [] },
       ],
-      [{ id: 'e1', category: 'Character' }],
+      [
+        { id: 'e1', category: 'Character' },
+        { id: 'e2', category: 'Prop' },
+        { id: 'e3', category: 'Terminology' },
+      ],
     );
     renderView();
 
@@ -141,11 +148,13 @@ describe('WriterPersonalSeriesView (spec V3 §13)', () => {
     expect(screen.getByTestId('chapter-row-ch-2')).toHaveTextContent('Còn thiếu: tóm tắt chương');
     expect(screen.getByTestId('chapter-row-ch-1')).toHaveTextContent('3/20 trang · Đội 7');
     expect(screen.getByTestId('chapter-row-ch-1')).not.toHaveTextContent('Còn thiếu');
-    expect(screen.getByTestId('series-story-summary')).toHaveTextContent('1 arc, 2 tuyến truyện');
+    expect(screen.getByTestId('series-story-summary')).toHaveTextContent('1 arc, 3 tuyến truyện');
     expect(screen.getByTestId('series-story-summary')).toHaveTextContent(
-      'Quá chương dự kiến trả: Phong ấn',
+      /qua chương dự kiến: Phong ấn$/,
     );
-    expect(screen.getByTestId('series-bible-summary')).toHaveTextContent('Nhân vật1');
+    expect(screen.getByTestId('series-bible-summary')).toHaveTextContent(
+      'Nhân vật1Thuật ngữ & Đạo cụ2',
+    );
   });
 
   it('đổi tên tại dòng giữ nguyên ngày phát hành', async () => {
@@ -211,13 +220,17 @@ describe('WriterPersonalSeriesView (spec V3 §13)', () => {
     );
     renderView();
 
-    const link = await screen.findByRole('link', { name: '1 góp ý ở Studio' });
+    const link = await screen.findByRole('link', { name: /^1 góp ý ở Studio/ });
     expect(link.getAttribute('href')).toContain('/workspaces/studio/series/studio-ser/');
     expect(
       within(screen.getByTestId('chapter-row-ch-1')).getByRole('link', {
-        name: '1 góp ý ở Studio',
+        name: /^1 góp ý ở Studio/,
       }),
     ).toBe(link);
+    expect(screen.getByTestId('chapter-action-ch-1')).toHaveAttribute(
+      'href',
+      link.getAttribute('href'),
+    );
     expect(screen.getByTestId('continue-writing-btn')).toHaveTextContent('Viết Chương 3');
     expect(screen.getAllByTestId(/^send-to-studio-/)).toHaveLength(1);
 
@@ -227,5 +240,35 @@ describe('WriterPersonalSeriesView (spec V3 §13)', () => {
       expect(screen.getByTestId('studio-chapter-state-2')).toHaveTextContent('Đã ở Studio'),
     );
     expect(screen.queryByTestId('series-propose')).toBeNull();
+  });
+
+  it('chưa biết chương nào ở Studio thì chưa gợi ý chương viết tiếp', async () => {
+    vi.spyOn(chapterService, 'getChaptersBySeries').mockResolvedValue(page([chapter(1)]));
+    mockStory([], [], [], []);
+    vi.spyOn(seriesCollaborationService, 'mine').mockRejectedValue(new Error('x'));
+    renderView();
+
+    expect(await screen.findByTestId('chapter-row-ch-1')).toBeVisible();
+    expect(screen.queryByTestId('continue-writing-btn')).toBeNull();
+    expect(screen.getByTestId('create-chapter-btn')).toHaveAttribute('data-variant', 'secondary');
+  });
+
+  it('409 khi đổi tên: báo lỗi và tải lại danh sách để lần sau có phiên bản mới', async () => {
+    const user = userEvent.setup();
+    const load = vi
+      .spyOn(chapterService, 'getChaptersBySeries')
+      .mockResolvedValue(page([chapter(1)]));
+    mockStory([], [], [], []);
+    vi.spyOn(chapterService, 'updateChapter').mockRejectedValue(
+      Object.assign(new Error('Chương đã đổi'), { status: 409 }),
+    );
+    renderView();
+
+    await user.click(await screen.findByTestId('chapter-edit-ch-1'));
+    await user.type(screen.getByTestId('edit-chapter-title-input'), '!');
+    const before = load.mock.calls.length;
+    await user.click(screen.getByRole('button', { name: 'Lưu' }));
+    expect(await screen.findByText('Chương đã đổi')).toBeVisible();
+    await waitFor(() => expect(load.mock.calls.length).toBeGreaterThan(before));
   });
 });
