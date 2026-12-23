@@ -1309,7 +1309,7 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
     fireEvent.click(screen.getByTestId('canva-tab-templates'));
     fireEvent.click(screen.getByTestId('canva-template-card-f0000000-0000-0000-0000-000000000004'));
 
-    // Verify Lucian-style save button is rendered at bottom-right beside the sheet
+    // Save button is rendered at bottom-right beside the sheet
     expect(screen.getByTestId('artist-layout-toolbar')).toBeInTheDocument();
     const saveBtn = screen.getByTestId('canvas-btn-save-layout');
     expect(saveBtn).toBeInTheDocument();
@@ -1339,7 +1339,7 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
     expect(screen.getByTestId('canvas-panel-frame-3')).toBeInTheDocument();
     expect(screen.getByTestId('canvas-btn-save-layout')).toBeInTheDocument();
 
-    // Save layout (lucian button) -> saves and button turns off (disappears)
+    // Save layout -> saves and button turns off (disappears)
     fireEvent.click(screen.getByTestId('canvas-btn-save-layout'));
 
     await waitFor(() => {

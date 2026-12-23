@@ -79,7 +79,7 @@ export function ConfirmDialog({
       closeLabel={closeLabel}
       onClose={() => settle(false)}
       initialFocusRef={cancelRef}
-      data-testid={requiresText ? 'type-to-confirm-modal' : 'lucian-confirm-modal'}
+      data-testid={requiresText ? 'type-to-confirm-modal' : 'confirm-modal'}
       footer={
         <>
           <Button

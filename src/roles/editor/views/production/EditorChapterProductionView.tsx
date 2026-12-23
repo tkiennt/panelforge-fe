@@ -649,7 +649,7 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
         />
       )}
 
-      {/* Lucian #040: ChapterFrame đặt danh sách chương thành cột trượt mở/đóng như màn Producer. */}
+      {/* ChapterFrame đặt danh sách chương thành cột trượt mở/đóng như màn Producer. */}
       {selectedChapter && (
         <ChapterFrame
           seriesId={seriesId}

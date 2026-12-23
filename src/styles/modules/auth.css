@@ -1,6 +1,6 @@
 /* Login "interactive comic panel" form. Scoped to .pf-auth (login step only).
-   OS dark mode sets `color-scheme: dark` on :root (lucian-tokens.css), which makes Chrome paint
-   autofilled fields dark with white text. Pin light scheme here only. */
+   A dark color-scheme makes Chrome paint autofilled fields dark with white text.
+   Pin light scheme here only. */
 .pf-auth {
   color-scheme: light;
   --auth-paper: var(--studio-surface-ink-text);

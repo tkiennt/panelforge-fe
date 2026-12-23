@@ -492,7 +492,7 @@ export const ChapterProductionView: React.FC<ChapterProductionViewProps> = ({
         }
       />
 
-      {/* Lucian #040: ChapterFrame đặt danh sách chương thành cột trượt mở/đóng bên trái. */}
+      {/* ChapterFrame đặt danh sách chương thành cột trượt mở/đóng bên trái. */}
       {selectedChapter ? (
         <ChapterFrame
           seriesId={seriesId}

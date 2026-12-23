@@ -38,7 +38,7 @@ const TestConsumer: React.FC = () => {
   );
 };
 
-describe('ToastContext & ToastProvider (Lucian #070)', () => {
+describe('ToastContext & ToastProvider', () => {
   beforeEach(() => {
     vi.useFakeTimers();
   });

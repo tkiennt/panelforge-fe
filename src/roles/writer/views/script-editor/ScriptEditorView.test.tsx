@@ -2287,7 +2287,7 @@ describe('ScriptEditorView (UC-06 Writer Script)', () => {
     expect(list).toHaveTextContent('Producer chưa khoá được kịch bản');
     expect(list).toHaveTextContent('Bà Tư');
     expect(list).not.toHaveTextContent('Lính gác');
-    const dialog = screen.getByTestId('lucian-confirm-modal');
+    const dialog = screen.getByTestId('confirm-modal');
     expect(dialog).not.toHaveTextContent('chờ định nghĩa');
     expect(within(dialog).getByTestId('confirm-accept-btn')).toBeEnabled();
 

@@ -676,7 +676,6 @@ function AppContent() {
   const [selectedCardForDetail, setSelectedCardForDetail] = useState<KanbanCard | null>(null);
   const [isTwoFactorModalOpen, setIsTwoFactorModalOpen] = useState(false);
 
-  // Global Lucian #070 Toast System via ToastContext
   const { showToast } = useToast();
 
   // axiosClient phát 'auth:unauthorized' khi hết phiên (refresh token bị từ chối / 401 không phục hồi được)

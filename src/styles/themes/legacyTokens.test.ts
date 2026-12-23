@@ -11,9 +11,6 @@ const themeBody = readStyle('index.css')
 const themeDeclarations = [...themeBody.matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map(
   ([, name, value]): [string, string] => [name, value.trim()],
 );
-const ux = parseRules(readStyle('tokens/lucian-tokens.css'), /--ux-[\w-]+/).flatMap(({ vars }) =>
-  Object.entries(vars),
-);
 const patches = parseRules(readStyle('tokens/studio-tokens.css'), /[\w-]+/)
   .filter(({ selectors }) => selectors[0].startsWith(":root[data-theme='dark']"))
   .map(
@@ -57,7 +54,7 @@ const patchValues = patches.flatMap(([, vars]) => Object.entries(vars));
 describe('legacy kit colors', () => {
   it('keeps color declarations and references backed by the v2 kit', () => {
     expect(themeBody).not.toMatch(colorLiteral);
-    for (const [name, value] of [...tailwindColors, ...ux]) {
+    for (const [name, value] of tailwindColors) {
       expect(value, name).toMatch(approvedColor);
     }
     for (const [name, value] of tailwindShadows) {
@@ -73,7 +70,7 @@ describe('legacy kit colors', () => {
       }
     }
 
-    for (const [name, value] of [...themeDeclarations, ...ux, ...patchValues]) {
+    for (const [name, value] of [...themeDeclarations, ...patchValues]) {
       for (const [, token] of value.matchAll(/var\(\s*(--[\w-]+)/g)) {
         expect(kit.light, name).toHaveProperty(token);
         expect(kit.dark, name).toHaveProperty(token);
@@ -81,7 +78,7 @@ describe('legacy kit colors', () => {
     }
   });
 
-  // Captured with git show 631d9a50:<file>, except shadows: those are transparent since the UI went flat. Plain @theme and Lucian aliases
+  // Captured with git show 631d9a50:<file>, except shadows: those are transparent since the UI went flat. Plain @theme values
   // compute at the root. The palette reset computes on .pf-paper-light.
   it.each(['light', 'dark'] as const)('preserves the base commit values in %s mode', (mode) => {
     const root = resolveEntries(Object.entries(kit[mode]), kit[mode]);
@@ -89,7 +86,6 @@ describe('legacy kit colors', () => {
     const activePatches = mode === 'dark' ? patches : [];
     expect({
       theme: resolveEntries([...tailwindColors, ...tailwindShadows], root),
-      ux: resolveEntries(ux, root),
       patches: Object.fromEntries(
         activePatches.map(([selector, vars]) => [
           selector,

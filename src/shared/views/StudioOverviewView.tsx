@@ -592,7 +592,6 @@ export const StudioOverviewView: React.FC = () => {
     }
   };
 
-  // Delete Series Handlers (F5) - Lucian Confirm & Toast
   const handleDeleteSeries = async (series: SeriesDto) => {
     if (
       !(await confirm({
@@ -623,7 +622,6 @@ export const StudioOverviewView: React.FC = () => {
     }
   };
 
-  // Delete Member Handlers - Lucian Confirm & Toast
   const handleDeleteMember = async (member: { id: string; email: string }) => {
     if (!activeWorkspace) return;
     if (

@@ -38,12 +38,6 @@
       "skillPath": "skills/hallmark/SKILL.md",
       "computedHash": "e5d4ee5cf0af2dcc81a23ef49b587fbfd71236ff9f9df9da12d3bf347e26e572"
     },
-    "lucian-uxui": {
-      "source": "Seokwoooo/lucian-uxui",
-      "sourceType": "github",
-      "skillPath": "skills/lucian-uxui/SKILL.md",
-      "computedHash": "26f247e0bc09b4d3ac1e18bf2ba8e4f053bcc8a84d3f63256fceea01f3ca06ec"
-    },
     "react-vite-dashboard": {
       "source": "google-labs-code/stitch-skills",
       "sourceType": "github",

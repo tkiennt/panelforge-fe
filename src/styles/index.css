@@ -313,6 +313,16 @@ body {
 }
 
 @layer base {
+  /* Modal và Drawer là <dialog>: nút thường bên trong cũng có con trỏ tay và viền focus. */
+  dialog button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  dialog :focus-visible {
+    outline: 2px solid var(--studio-focus-ring);
+    outline-offset: 3px;
+  }
+
   h1,
   h2,
   h3,

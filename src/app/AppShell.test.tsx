@@ -491,7 +491,7 @@ describe('AppShell Component', () => {
     expect(toggleBtn).toHaveAttribute('aria-label', 'Thu gọn thanh điều hướng');
     expect(toggleBtn).toHaveAttribute('aria-expanded', 'true');
     expect(toggleBtn).toHaveAttribute('aria-controls', 'app-shell-sidebar');
-    // Nút nằm bên trong side rail (Lucian UX/UI Prompt #040)
+    // Nút nằm bên trong side rail
     expect(sidebar).toContainElement(toggleBtn);
 
     // Bấm thu gọn
@@ -512,7 +512,7 @@ describe('AppShell Component', () => {
     expect(localStorage.getItem('pf.sidebar.collapsed')).toBe('false');
   });
 
-  it('mục điều hướng đang chọn áp dụng theme Lucianlab (#040) với highlight nổi bật và aria-current="page"', () => {
+  it('mục điều hướng đang chọn có highlight nổi bật và aria-current="page"', () => {
     const producerUser: CurrentUser = {
       name: 'Phạm Nhà Sản Xuất',
       role: 'USER',
@@ -551,7 +551,7 @@ describe('AppShell Component', () => {
     expect(current[0].getAttribute('href')).toContain('/series/ser-1/production');
   });
 
-  it('sidebar áp dụng màu nền Dark Ink #1C1917 và viền phải #292524 chuẩn theme Lucianlab (#040)', () => {
+  it('sidebar áp dụng màu nền Dark Ink #1C1917 và viền phải #292524 ', () => {
     const producerUser: CurrentUser = {
       name: 'Phạm Nhà Sản Xuất',
       role: 'USER',

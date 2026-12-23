@@ -104,7 +104,6 @@ export function useChapterScriptInfo(props: ScriptEditorViewProps, pages: Script
 
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  // Trạng thái xoá Chương (Lucian #269 Modals)
   const [chapterToDelete, setChapterToDelete] = useState<ChapterDto | null>(null);
   const [isDeletingChapter, setIsDeletingChapter] = useState(false);
 
