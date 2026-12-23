@@ -376,7 +376,7 @@ export function ChapterStoryboardBoard({
           )}
         </div>
         {selected && (
-          <Card className='hidden min-w-0 space-y-2 md:block' aria-live='polite'>
+          <Card padding='md' className='hidden min-w-0 space-y-2 md:block' aria-live='polite'>
             <SectionHeader
               level='h3'
               title={names.get(selected) ?? ''}

@@ -37,7 +37,8 @@ export function LinkNode({
   ...props
 }: LinkNodeProps) {
   return (
-    <div className={cn('min-w-0 transition-opacity', dimmed && 'opacity-50')}>
+    // `relative` paints the opaque node above the connector lines that cross it.
+    <div className='relative min-w-0'>
       <button
         type='button'
         data-link-node={nodeId}
@@ -55,7 +56,9 @@ export function LinkNode({
         )}
         {...props}
       >
-        {children}
+        <span className={cn('block min-w-0 transition-opacity', dimmed && 'opacity-50')}>
+          {children}
+        </span>
       </button>
       {selected && links && <div className='mt-1 px-1 md:hidden'>{links}</div>}
     </div>
@@ -132,21 +135,39 @@ export function LinkConnectors({
       className='pointer-events-none absolute inset-0 hidden size-full overflow-visible md:block'
     >
       {paths.map((path) => (
-        <g key={path.key}>
-          <path d={path.d} fill='none' strokeWidth={1.5} className='stroke-studio-accent' />
-          {path.label && (
-            <text
-              x={path.x}
-              y={path.y}
-              textAnchor='middle'
-              dominantBaseline='middle'
-              className='fill-studio-accent-text text-xs font-semibold'
-            >
-              {path.label}
-            </text>
-          )}
-        </g>
+        <path
+          key={path.key}
+          d={path.d}
+          fill='none'
+          strokeWidth={1.5}
+          className='stroke-studio-accent'
+        />
       ))}
+      {/* After every line, so no line crosses a label. */}
+      {paths.map(
+        (path) =>
+          path.label && (
+            <g key={path.key}>
+              <rect
+                x={path.x - (path.label.length * 8 + 12) / 2}
+                y={path.y - 10}
+                width={path.label.length * 8 + 12}
+                height={20}
+                rx={10}
+                className='fill-studio-paper-pure stroke-studio-accent'
+              />
+              <text
+                x={path.x}
+                y={path.y}
+                textAnchor='middle'
+                dominantBaseline='central'
+                className='fill-studio-accent-text text-sm font-semibold'
+              >
+                {path.label}
+              </text>
+            </g>
+          ),
+      )}
     </svg>
   );
 }

@@ -143,7 +143,7 @@ export function StoryFacts({
     select(next);
   }
   return (
-    <Card className='min-w-0 space-y-3'>
+    <Card padding='md' className='min-w-0 space-y-3'>
       <SectionHeader
         level='h3'
         title={t(prefix + 'title')}

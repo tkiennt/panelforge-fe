@@ -259,7 +259,7 @@ export function StoryActivity({
               const older = revisions.data[index + 1];
               const changed = older ? diffTopLevelKeys(rev.snapshotJson, older.snapshotJson) : [];
               return (
-                <Card key={rev.id} className='space-y-2'>
+                <Card padding='md' key={rev.id} className='space-y-2'>
                   <div className='flex flex-wrap items-center justify-between gap-2'>
                     <div className='flex flex-wrap items-center gap-2 text-xs text-studio-ink-muted'>
                       <span className='font-medium text-studio-ink'>
@@ -308,7 +308,7 @@ export function StoryActivity({
                 const replies = repliesByParent.get(root.id) ?? [];
                 const replyValue = replyDrafts[root.id] ?? '';
                 return (
-                  <Card key={root.id} className='space-y-3'>
+                  <Card padding='md' key={root.id} className='space-y-3'>
                     {renderComment(root)}
                     {replies.length > 0 && (
                       <div className='space-y-2'>

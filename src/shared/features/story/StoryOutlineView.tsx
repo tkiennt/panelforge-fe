@@ -258,7 +258,7 @@ function Outline({
         )}
         {arcs.map((arc, index) => (
           <section key={arc.id} aria-label={arc.title}>
-            <Card className='min-w-0 space-y-3'>
+            <Card padding='md' className='min-w-0 space-y-3'>
               <SectionHeader
                 level='h3'
                 title={arc.title}
@@ -328,7 +328,7 @@ function Outline({
             </Card>
           </section>
         ))}
-        <Card className='space-y-3'>
+        <Card padding='md' className='space-y-3'>
           <SectionHeader level='h3' title={t('features.story.unassigned')} />
           <ChapterRows
             chapters={chapters.filter((chapter) => !chapter.arcIds.length)}

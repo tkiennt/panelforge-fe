@@ -96,7 +96,7 @@ describe('Story link board', () => {
     await user.click(node(/The locket/));
     expect(node(/The locket/)).toHaveAttribute('aria-pressed', 'true');
     expect(node(/^Chapter 1/)).toHaveClass('border-studio-accent-border');
-    expect(node(/^Chapter 2/).parentElement).toHaveClass('opacity-50');
+    expect(node(/^Chapter 2/).firstElementChild).toHaveClass('opacity-50');
     expect(screen.getAllByText('Setup, Hint in Chapter 1').length).toBeGreaterThan(0);
     expect(screen.getAllByText('Bible entry Mira').length).toBeGreaterThan(0);
     const svg = document.querySelector('[data-link-connectors]');

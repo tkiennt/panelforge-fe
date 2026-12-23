@@ -138,8 +138,8 @@ describe('Chapter storyboard board', () => {
     expect(node(/^Panel 1/)).toHaveAttribute('aria-pressed', 'true');
     expect(node(/^Mira/)).toHaveClass('border-studio-accent-border');
     expect(node(/^The locket/)).toHaveClass('border-studio-accent-border');
-    expect(node(/^Harbor/).parentElement).toHaveClass('opacity-50');
-    expect(node(/^Old debt/).parentElement).toHaveClass('opacity-50');
+    expect(node(/^Harbor/).firstElementChild).toHaveClass('opacity-50');
+    expect(node(/^Old debt/).firstElementChild).toHaveClass('opacity-50');
     const svg = document.querySelector('[data-link-connectors]');
     expect(svg).toHaveAttribute('aria-hidden', 'true');
     expect(svg?.querySelectorAll('path')).toHaveLength(2);
