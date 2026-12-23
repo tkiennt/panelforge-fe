@@ -169,7 +169,7 @@ export const CommentPanelContent: React.FC<CommentPanelContentProps> = ({
       </div>
 
       {/* Comment List */}
-      <div className='flex-1 overflow-y-auto p-3 space-y-2.5 bg-studio-paper-warm'>
+      <div className='flex-1 overflow-y-auto p-3 space-y-2.5 bg-studio-canvas'>
         {visibleComments.length === 0 ? (
           <EmptyState
             icon={<MessageSquare className='w-5 h-5' aria-hidden='true' />}
