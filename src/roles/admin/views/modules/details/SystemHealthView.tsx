@@ -10,7 +10,6 @@ import {
   Badge, Button, Card, PageHeader, TableStateRow } from '@/shared/ui';
 import { useLocale } from '../resources/resourceFormat';
 import { formatDateTime } from './detailFormat';
-import '@/styles/modules/lucian/lucian-238.css';
 
 const STATUS_TONE: Record<HealthStatus, 'success' | 'warning' | 'danger'> = {
   Healthy: 'success',
@@ -131,8 +130,7 @@ export const SystemHealthView: React.FC<{
           <Card radius='2xl'
             title={
               <span className={cn('flex items-center gap-3', STATUS_STYLE[data.status].text)}>
-                {/* Lucian #238: the pulse says this banner is live; the page re-checks every minute. */}
-                <span className='u238-pu' aria-hidden />
+                <span className='size-3 shrink-0 rounded-full bg-current' aria-hidden />
                 {t(`admin.health.summary.${data.status}`)}
               </span>
             }

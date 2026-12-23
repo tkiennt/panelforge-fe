@@ -17,7 +17,7 @@ export interface PendingInvitation {
 
 /**
  * Lời mời tham gia studio đang chờ (GET /Workspaces/pending-invitations).
- * Hàng theo Lucian UX/UI #285 (Team invites through to acceptance): ảnh đại diện, tên, nhãn chờ, nút trả lời.
+ * Mỗi hàng: ảnh đại diện, tên, nhãn chờ, nút trả lời.
  */
 export const PendingInvitations: React.FC<{
   invitations: PendingInvitation[];
@@ -55,7 +55,7 @@ export const PendingInvitations: React.FC<{
         {invitations.map((inv) => {
           const busy = busyId === inv.workspaceId;
           return (
-            <li key={inv.workspaceId} className='u285-row flex flex-col gap-2.5 px-1 py-3'>
+            <li key={inv.workspaceId} className='flex flex-col gap-2.5 px-1 py-3'>
               <div className='flex items-start gap-2.5'>
                 <AvatarInitials id={inv.workspaceId} name={inv.workspaceName} size={34} />
                 <div className='min-w-0 flex-1'>
@@ -71,7 +71,7 @@ export const PendingInvitations: React.FC<{
                     {timeAgo(inv.invitedAt)}
                   </p>
                 </div>
-                <Badge tone='warning' size='sm' className='u285-pending shrink-0'>
+                <Badge tone='warning' size='sm' className='shrink-0'>
                   {t('workspace.shelf.invitations.pending')}
                 </Badge>
               </div>

@@ -1,8 +1,6 @@
 import React from 'react';
-import { Check, Clock, GitPullRequestArrow, Hourglass, RefreshCcw } from 'lucide-react';
+import { Clock, GitPullRequestArrow, Hourglass, RefreshCcw } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import '@/styles/modules/lucian/lucian-178.css';
-import '@/styles/modules/lucian/lucian-433.css';
 import { Badge } from '@/shared/ui';
 import { AvatarInitials } from '@/shared/ui/dashboard/AvatarInitials';
 import { taskStatusTokens } from '@/shared/ui/dashboard/statusTokens';
@@ -214,24 +212,19 @@ export const TaskCard: React.FC<TaskCardProps> = ({
 
   if (!onToggleSelect) return card;
   return (
-    <div className='u178-item relative' data-selected={selected}>
+    <div className='relative'>
       {card}
-      <span className='absolute top-2.5 left-2.5 grid size-[18px]'>
-        <input
-          type='checkbox'
-          checked={selected}
-          onChange={() => onToggleSelect(task)}
-          aria-label={t('taskBoard.selection.toggle', {
-            cell: cellLabel(task),
-            stage: task.stageName,
-          })}
-          data-testid={`task-card-select-${task.taskId}`}
-          className='u433-in peer'
-        />
-        <span className='u433-cb' aria-hidden='true'>
-          <Check aria-hidden='true' />
-        </span>
-      </span>
+      <input
+        type='checkbox'
+        checked={selected}
+        onChange={() => onToggleSelect(task)}
+        aria-label={t('taskBoard.selection.toggle', {
+          cell: cellLabel(task),
+          stage: task.stageName,
+        })}
+        data-testid={`task-card-select-${task.taskId}`}
+        className='absolute top-2.5 left-2.5 m-0 size-4 cursor-pointer accent-studio-accent-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500'
+      />
     </div>
   );
 };

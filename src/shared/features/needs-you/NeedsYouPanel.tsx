@@ -16,7 +16,6 @@ import { Skeleton } from '@/shared/ui/Skeleton';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { toneTokens } from '@/shared/ui/dashboard/statusTokens';
 import { InlineRetry } from './InlineRetry';
-import '@/styles/modules/lucian/lucian-093.css';
 
 export type NeedsYouSeverity = 'bad' | 'warn' | 'info';
 
@@ -152,18 +151,10 @@ export const NeedsYouPanel: React.FC<NeedsYouPanelProps> = ({
   const navigate = useNavigate();
   const { t } = useTranslation('shared');
   const [expanded, setExpanded] = useState(false);
-  // Lucian #093: celebrate only when a list that had items is cleared, not when it loads empty.
-  const [hadItems, setHadItems] = useState(false);
-  if (items.length > 0 && !hadItems) setHadItems(true);
-  const celebrate = hadItems && items.length === 0 && !isLoading;
   const doneLine = (iconClass: string) => (
     <>
-      <span className='u093' data-play={celebrate || undefined}>
-        <CircleCheck className={cn('u093-ck shrink-0', iconClass)} aria-hidden='true' />
-      </span>
-      <span className='u093-text' data-play={celebrate || undefined}>
-        {labels.empty}
-      </span>
+      <CircleCheck className={cn('shrink-0', iconClass)} aria-hidden='true' />
+      <span>{labels.empty}</span>
     </>
   );
   const compact = variant === 'compact';

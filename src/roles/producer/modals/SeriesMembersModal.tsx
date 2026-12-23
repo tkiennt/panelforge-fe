@@ -1,4 +1,3 @@
-import { useThemeColors } from '@/shared/lib/themeColors';
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   X,
@@ -21,8 +20,8 @@ import { workspaceService } from '@/services/workspace.service';
 import { useConfirm } from '@/shared/context/ConfirmContext';
 import { useToast } from '@/shared/context/ToastContext';
 import { useTranslation } from '@/lib/i18n';
-import '@/styles/modules/lucian/lucian-285.css';
 import { Alert, Badge, Button, Modal, Spinner } from '@/shared/ui';
+import { AvatarInitials } from '@/shared/ui/dashboard/AvatarInitials';
 
 export interface SeriesMembersModalProps {
   isOpen: boolean;
@@ -69,15 +68,6 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
   onClose,
   onMembersChanged,
 }) => {
-  const colors = useThemeColors();
-  const avatarPalette = [
-    colors.decorativeAccent,
-    '#6366F1',
-    '#EC4899',
-    '#0EA5E9',
-    colors.decorativeMint,
-    colors.decorativeViolet,
-  ];
   const confirm = useConfirm();
   const toast = useToast();
   const { t: tProd, lang } = useTranslation('production');
@@ -594,13 +584,11 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                     )}
                   </div>
                 ) : (
-                  filteredCandidates.map((candidate, idx) => {
-                    const avatarColor = avatarPalette[idx % avatarPalette.length];
+                  filteredCandidates.map((candidate) => {
                     const displayName =
                       candidate.fullName?.trim() ||
                       candidate.email?.split('@')[0] ||
                       tProd('producer.seriesMembersModal.defaultMemberTitle');
-                    const initialLetter = displayName.charAt(0).toUpperCase();
                     const isAdding = actionLoadingId === candidate.userId;
 
                     return (
@@ -610,20 +598,12 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                       >
                         {/* Tên giữ tối thiểu 10rem; cột hẹp thì cụm vai trò + nút xuống dòng thay vì đè lên tên */}
                         <div className='flex items-center gap-3 min-w-[10rem] flex-1'>
-                          <div
-                            className='u285-av shrink-0 w-9 h-9'
-                            style={{ '--c': avatarColor } as React.CSSProperties}
-                          >
-                            {candidate.avatarUrl ? (
-                              <img
-                                src={candidate.avatarUrl}
-                                alt={displayName}
-                                className='w-full h-full object-cover rounded-full'
-                              />
-                            ) : (
-                              <span className='text-xs font-bold'>{initialLetter}</span>
-                            )}
-                          </div>
+                          <AvatarInitials
+                            id={candidate.userId}
+                            name={displayName}
+                            src={candidate.avatarUrl}
+                            size={36}
+                          />
                           <div className='min-w-0 flex-1'>
                             <div className='flex items-center gap-2 flex-wrap'>
                               <span className='text-sm font-bold text-studio-ink tracking-tight truncate'>
@@ -784,7 +764,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                     </p>
                   </div>
                 ) : (
-                  filteredSeriesMembers.map((m, idx) => {
+                  filteredSeriesMembers.map((m) => {
                     const isProducer = isProducerMember(m);
 
                     const rawRole =
@@ -831,14 +811,10 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                                       : 'artist',
                           };
 
-                    const avatarColor = isProducer
-                      ? colors.decorativeAmber
-                      : avatarPalette[idx % avatarPalette.length];
                     const displayName =
                       m.fullName?.trim() ||
                       m.email?.split('@')[0] ||
                       tProd('producer.seriesMembersModal.defaultMemberTitle');
-                    const initialLetter = displayName.charAt(0).toUpperCase();
                     const isRowActionLoading = actionLoadingId === m.userId;
 
                     return (
@@ -852,20 +828,12 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                       >
                         {/* Thông tin thành viên: Tên chữ to, dưới đó có email nhỏ */}
                         <div className='flex items-center gap-3 min-w-0 flex-1'>
-                          <div
-                            className='u285-av shrink-0 w-9 h-9'
-                            style={{ '--c': avatarColor } as React.CSSProperties}
-                          >
-                            {m.avatarUrl ? (
-                              <img
-                                src={m.avatarUrl}
-                                alt={displayName}
-                                className='w-full h-full object-cover rounded-full'
-                              />
-                            ) : (
-                              <span className='text-xs font-bold'>{initialLetter}</span>
-                            )}
-                          </div>
+                          <AvatarInitials
+                            id={m.userId}
+                            name={displayName}
+                            src={m.avatarUrl}
+                            size={36}
+                          />
 
                           <div className='min-w-0 flex-1'>
                             <div className='flex items-center gap-2 flex-wrap'>
@@ -901,13 +869,13 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
                         {/* Vai trò & Hành động */}
                         <div className='flex items-center gap-2 justify-end shrink-0 self-end sm:self-center'>
                           {isProducer ? (
-                            <span
-                              className={`u285-role-badge ${roleConfig.slug}`}
+                            <Badge
+                              tone='warning'
+                              icon={<Crown className='size-3.5' />}
                               title={roleConfig.label}
                             >
-                              <Crown className='w-3 h-3 text-amber-600' />
-                              <span>{roleConfig.label}</span>
-                            </span>
+                              {roleConfig.label}
+                            </Badge>
                           ) : (
                             <select
                               aria-label={tProd('producer.seriesMembersModal.memberRoleLabel')}

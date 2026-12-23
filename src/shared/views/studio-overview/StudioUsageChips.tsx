@@ -5,8 +5,9 @@ import type { UsageMeterDto, WorkspaceUsageDto } from '@/services/workspace.serv
 import { toneTokens, type DashboardTone } from '@/shared/ui/dashboard/statusTokens';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
+import { ProgressBar } from '@/shared/ui/ProgressBar';
+import type { SurfaceTone } from '@/shared/ui/Surface';
 import { formatBytes, formatTokens } from './formatters';
-import '@/styles/modules/lucian/lucian-299.css';
 
 export interface StudioUsageChipsProps {
   usage: WorkspaceUsageDto | null | undefined;
@@ -14,7 +15,7 @@ export interface StudioUsageChipsProps {
 
 const KEY = 'workspace.producerStudioOverview.usage';
 
-/** Lucian #299: the bar takes the warning tone from 80% and the danger tone from 95%. */
+/** The bar takes the warning tone from 80% and the danger tone from 95%. */
 const WARN_AT = 80;
 const DANGER_AT = 95;
 
@@ -22,6 +23,12 @@ const meterPercent = (meter: UsageMeterDto): number | null => {
   if (meter.isUnlimited) return null;
   if (meter.percentUsed != null) return meter.percentUsed;
   return meter.quota > 0 ? (meter.used / meter.quota) * 100 : null;
+};
+
+const barTone: Partial<Record<DashboardTone, SurfaceTone>> = {
+  ai: 'ai',
+  warn: 'warning',
+  bad: 'danger',
 };
 
 const meterTone = (pct: number | null, base: DashboardTone): DashboardTone => {
@@ -71,19 +78,13 @@ const Chip: React.FC<{
         {value}
       </span>
       {meter && (
-        <span
-          className='u299-tr col-span-2 col-start-2'
-          role='progressbar'
-          aria-label={meter.label}
-          aria-valuenow={Math.round(meter.percent)}
-          aria-valuemin={0}
-          aria-valuemax={100}
-        >
-          <span
-            className='u299-fl'
-            style={{ width: `${Math.min(100, Math.max(0, meter.percent))}%` }}
-          />
-        </span>
+        <ProgressBar
+          className='col-span-2 col-start-2 h-1.5'
+          value={meter.percent}
+          max={100}
+          tone={barTone[tone] ?? 'neutral'}
+          label={meter.label}
+        />
       )}
     </li>
   );
@@ -146,7 +147,7 @@ export const StudioUsageChips: React.FC<StudioUsageChipsProps> = ({ usage }) => 
       {nearLimit.length > 0 && (
         <p
           role='status'
-          className='u299-wn flex items-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-300 [&_svg]:size-3.5 [&_svg]:shrink-0'
+          className='flex items-center gap-1.5 text-xs font-medium text-amber-700 dark:text-amber-300 [&_svg]:size-3.5 [&_svg]:shrink-0'
           data-testid='studio-usage-near-limit'
         >
           <AlertTriangle aria-hidden='true' />

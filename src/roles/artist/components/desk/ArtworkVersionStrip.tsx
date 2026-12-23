@@ -1,7 +1,7 @@
-// Lucian UX/UI Prompt #176 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#176
 import React, { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, CheckCircle2, Eye, History, Lock, RotateCcw } from 'lucide-react';
 import { translate, useTranslation } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
 import { artworkService, resolveArtworkUrl } from '@/services/artwork.service';
 import type { AssetReferenceDto, PanelDto } from '@/types/pipeline';
 import { EmptyState, Spinner } from '@/shared/ui';
@@ -261,7 +261,7 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
         </div>
       )}
 
-      {/* Lucian UX/UI Prompt #176 Version filmstrip: chọn một bản để xem, chỉ một nút khôi phục cho bản đang chọn. */}
+      {/* Chip v1 v2…: chọn một bản để xem; chỉ bản đang chọn có nút dùng lại. */}
       {!isSingle && (
         <div role='group' aria-label={t('artworkVersions.title')} className='flex flex-wrap gap-1'>
           {displayVersions.map((ver) => {
@@ -275,11 +275,12 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
                 data-version-latest={isLatest ? 'true' : 'false'}
                 aria-pressed={isSelected}
                 onClick={() => setSelectedVersionId(ver.id)}
-                className={`focus-ring inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-md px-2.5 font-mono text-xs font-semibold transition-colors ${
+                className={cn(
+                  'focus-ring inline-flex min-h-8 cursor-pointer items-center gap-1 rounded-md border px-2.5 font-mono text-xs font-semibold tabular-nums transition-colors motion-reduce:transition-none',
                   isSelected
-                    ? 'bg-studio-track text-studio-ink'
-                    : 'text-studio-ink-subtle hover:bg-studio-hover hover:text-studio-ink'
-                }`}
+                    ? 'border-studio-accent-border bg-studio-accent-soft text-studio-accent-ink'
+                    : 'border-studio-line-card text-studio-ink-subtle hover:bg-studio-hover hover:text-studio-ink',
+                )}
               >
                 v{ver.versionNumber}
                 {isLatest && (
