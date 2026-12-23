@@ -1,8 +1,6 @@
 import React, { forwardRef } from 'react';
 import { AlertCircle, AlertTriangle, CheckCircle2, Info, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
-// Style u072-* của Alert; trước đây chỉ LucianInlineAlert import nên trang nào không tải nó thì Alert mất style
-import '@/styles/modules/lucian/lucian-072.css';
 
 export type AlertTone = 'info' | 'success' | 'warning' | 'danger' | 'neutral';
 
@@ -34,6 +32,7 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(
     onDismiss,
     announce,
     className,
+    style,
     children,
     ...props
   },
@@ -42,27 +41,54 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(
   const Icon = config[tone].icon;
   const role = tone === 'danger' || tone === 'warning' ? 'alert' : announce ? 'status' : undefined;
   const hasBody = React.Children.toArray(children).length > 0;
+  // Callers pass `rounded-none` to pin the alert as a full-width strip across the top of a workspace.
+  const strip = /(^|\s)rounded-none(\s|$)/.test(className ?? '');
   return (
-    <div ref={ref} {...props} role={role} className={cn('u072 u072-it', className)}>
-      <div className='u072-a' style={{ '--c': config[tone].color } as React.CSSProperties}>
-        <span className='u072-ic' aria-hidden='true'>
-          {icon ?? <Icon className='size-4' />}
-        </span>
-        <div className='u072-tx'>
-          {(title || hasBody) && (
-            <div className='u072-main'>
-              {title && <b>{title}</b>}
-              {hasBody && <div>{children}</div>}
-            </div>
-          )}
-          {action && <div className='u072-action'>{action}</div>}
-        </div>
-        {onDismiss && dismissLabel && (
-          <button type='button' onClick={onDismiss} aria-label={dismissLabel} className='u072-x'>
-            <X className='size-3.5' aria-hidden='true' />
-          </button>
+    <div
+      ref={ref}
+      {...props}
+      role={role}
+      style={{ '--c': config[tone].color, ...style } as React.CSSProperties}
+      className={cn(
+        'flex w-full gap-2.5 border text-studio-ink',
+        'border-[color-mix(in_srgb,var(--c)_25%,transparent)] bg-[color-mix(in_srgb,var(--c)_6%,var(--studio-paper-pure))]',
+        strip
+          ? 'items-center px-4 py-1.5 text-[13px]'
+          : 'items-start rounded-[var(--studio-radius-md)] px-3 py-2.5',
+        className,
+      )}
+    >
+      <span
+        className='flex h-5 shrink-0 items-center text-[var(--c)] [&_svg]:size-4'
+        aria-hidden='true'
+      >
+        {icon ?? <Icon />}
+      </span>
+      <div
+        className={cn('min-w-0 flex-1', strip && 'flex flex-wrap items-center gap-x-3 gap-y-1.5')}
+      >
+        {(title || hasBody) && (
+          <div className='min-w-0'>
+            {title && <b className='block text-sm font-semibold leading-5'>{title}</b>}
+            {hasBody && <div>{children}</div>}
+          </div>
+        )}
+        {action && (
+          <div className={cn('flex flex-wrap items-center gap-2', strip ? 'shrink-0' : 'mt-2')}>
+            {action}
+          </div>
         )}
       </div>
+      {onDismiss && dismissLabel && (
+        <button
+          type='button'
+          onClick={onDismiss}
+          aria-label={dismissLabel}
+          className='-mt-0.5 -mr-0.5 grid size-[26px] shrink-0 place-items-center rounded-full text-studio-ink-subtle transition-colors hover:bg-[color-mix(in_srgb,var(--c)_14%,transparent)] hover:text-studio-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--c)]'
+        >
+          <X className='size-3.5' aria-hidden='true' />
+        </button>
+      )}
     </div>
   );
 });

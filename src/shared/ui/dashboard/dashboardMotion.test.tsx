@@ -5,7 +5,6 @@ import { MemoryRouter } from 'react-router-dom';
 import { NeedsYouPanel } from '@/shared/features/needs-you/NeedsYouPanel';
 import {
   BulletBar,
-  DashboardEmptyState,
   DashboardErrorState,
   KpiCard,
   Panel,
@@ -14,50 +13,29 @@ import {
   SegTabs,
 } from './index';
 
-describe('KpiCard odometer (#426)', () => {
-  it('keeps the plain number as text and rolls digit columns to it', () => {
-    const { container } = render(<KpiCard label='Chương' value={1204} />);
-    expect(screen.getByText('1204')).toBeDefined();
-    const cols = container.querySelectorAll<HTMLElement>('.u426-col');
-    expect(cols).toHaveLength(4);
-    expect(cols[0].style.getPropertyValue('--d')).toBe('11');
-    expect(cols[3].style.getPropertyValue('--d')).toBe('14');
-  });
-
-  it('rolls numbers already formatted as strings', () => {
-    const { container } = render(<KpiCard label='Token' value='1.250' />);
-    expect(screen.getByText('1.250')).toBeDefined();
-    expect(container.querySelectorAll('.u426-col')).toHaveLength(4);
-    expect(container.querySelector('.u426-sep')?.getAttribute('data-c')).toBe('.');
-  });
-
-  it('keeps a zero still instead of spinning a full lap', () => {
-    const { container } = render(<KpiCard label='Lượt đọc' value={0} />);
-    const col = container.querySelector<HTMLElement>('.u426-col');
-    expect(col?.style.getPropertyValue('--d')).toBe('0');
+describe('KpiCard number', () => {
+  it('shows numbers as static fixed-width digits', () => {
+    render(<KpiCard label='Chương' value={1204} />);
+    const n = screen.getByText('1204');
+    expect(n.className).toContain('tabular-nums');
   });
 
   it('renders placeholders as-is', () => {
-    const { container } = render(<KpiCard label='Chương' value='—' />);
-    expect(container.querySelector('.u426-n')).toBeNull();
-    expect(screen.getByText('—')).toBeDefined();
+    render(<KpiCard label='Chương' value='—' />);
+    expect(screen.getByText('—').className).not.toContain('tabular-nums');
   });
 });
 
-describe('skeleton (#439)', () => {
-  it('shows bones while loading and fades content in afterwards', () => {
+describe('skeleton', () => {
+  it('shows pulsing bones while loading, then the content', () => {
     const { rerender } = render(<KpiCard label='Thành viên' value='12' loading />);
-    expect(screen.getByTestId('kpi-card-skeleton')).toBeDefined();
+    const skeleton = screen.getByTestId('kpi-card-skeleton');
+    expect(skeleton.firstElementChild?.className).toContain('animate-pulse');
     expect(screen.queryByText('12')).toBeNull();
 
     rerender(<KpiCard label='Thành viên' value='12' />);
     expect(screen.queryByTestId('kpi-card-skeleton')).toBeNull();
-    expect(screen.getByText('12').closest('.u439-in')).not.toBeNull();
-  });
-
-  it('does not fade in a card that never loaded', () => {
-    render(<KpiCard label='Thành viên' value='12' />);
-    expect(screen.getByText('12').closest('.u439-in')).toBeNull();
+    expect(screen.getByText('12')).toBeDefined();
   });
 
   it('replaces the panel body with skeleton rows', () => {
@@ -72,26 +50,18 @@ describe('skeleton (#439)', () => {
   });
 });
 
-describe('PhaseBar segments (#472)', () => {
-  it('staggers segments and starts them once in view', () => {
-    const { container } = render(<PhaseBar phases={[100, 50, 0]} />);
-    const segs = container.querySelectorAll<HTMLElement>('.u472-s');
-    expect(segs[1].style.getPropertyValue('--u472-i')).toBe('1');
-    expect(container.querySelector('.u472-bar')?.getAttribute('data-in')).toBe('true');
+describe('PhaseBar', () => {
+  it('splits the track into thirds in percent mode', () => {
+    render(<PhaseBar phases={[100, 50, 0]} />);
+    const segs = screen.getByRole('progressbar').children as HTMLCollectionOf<HTMLElement>;
+    expect(segs[0].style.width).toBe(`${100 / 3}%`);
+    expect(segs[1].style.width).toBe(`${50 / 3}%`);
   });
-});
 
-describe('DashboardEmptyState (#440)', () => {
-  it('drops the page into the folder and calls the action', () => {
-    const onAction = vi.fn();
-    render(
-      <DashboardEmptyState title='Chưa có series' actionLabel='Tạo series' onAction={onAction} />,
-    );
-    const root = screen.getByTestId('dashboard-empty-state');
-    expect(root.getAttribute('data-done')).toBe('false');
-    fireEvent.click(screen.getByRole('button', { name: 'Tạo series' }));
-    expect(onAction).toHaveBeenCalledTimes(1);
-    expect(root.getAttribute('data-done')).toBe('true');
+  it('draws an empty track when every count is zero', () => {
+    render(<PhaseBar mode='counts' phases={[0, 0, 0]} />);
+    const segs = screen.getByRole('progressbar').children as HTMLCollectionOf<HTMLElement>;
+    expect(Array.from(segs).map((el) => el.style.width)).toEqual(['0%', '0%', '0%']);
   });
 });
 
@@ -102,7 +72,7 @@ const tick = async (ms = 1000) => {
   });
 };
 
-describe('DashboardErrorState (#090)', () => {
+describe('DashboardErrorState', () => {
   afterEach(() => vi.useRealTimers());
 
   it('retries automatically after the countdown and plugs in on success', async () => {
@@ -148,7 +118,7 @@ describe('DashboardErrorState (#090)', () => {
   });
 });
 
-describe('bullet bar (#163)', () => {
+describe('bullet bar', () => {
   it('places the target mark on the scale and labels the value for screen readers', () => {
     render(
       <BulletBar
@@ -219,29 +189,20 @@ describe('SegTabs switching (#047, #416)', () => {
     expect(label?.getAttribute('data-label')).toBe('Kịch bản');
   });
 
-  it('glides the panel in from the side the selection moved to', () => {
+  it('remounts the panel when the selected tab changes', () => {
     const order = items.map((i) => i.id);
     const { rerender, container } = render(
       <SegTabPanel value='script' order={order}>
         <p>Kịch bản</p>
       </SegTabPanel>,
     );
-    const panel = () => container.querySelector<HTMLElement>('.u416p')!;
-    expect(panel().getAttribute('data-moved')).toBe('false');
-
+    const first = container.firstElementChild;
     rerender(
       <SegTabPanel value='read' order={order}>
         <p>Đọc</p>
       </SegTabPanel>,
     );
-    expect(panel().getAttribute('data-moved')).toBe('true');
-    expect(panel().style.getPropertyValue('--d')).toBe('1');
-
-    rerender(
-      <SegTabPanel value='pre' order={order}>
-        <p>Tiền</p>
-      </SegTabPanel>,
-    );
-    expect(panel().style.getPropertyValue('--d')).toBe('-1');
+    expect(container.firstElementChild).not.toBe(first);
+    expect(screen.getByText('Đọc')).toBeDefined();
   });
 });

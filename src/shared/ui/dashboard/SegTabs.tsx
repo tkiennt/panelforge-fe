@@ -2,7 +2,6 @@ import React, { forwardRef, useId, useLayoutEffect, useState } from 'react';
 import { cn } from '@/lib/utils';
 import { CountChip } from '@/shared/ui/CountChip';
 import { useTabListKeyboard } from '@/shared/ui/useTabListKeyboard';
-import '@/styles/modules/lucian/lucian-416-tab-panel.css';
 
 export interface SegTabItem {
   id: string;
@@ -80,7 +79,7 @@ export const SegTabs = forwardRef<HTMLDivElement, SegTabsProps>(function SegTabs
           className={cn(
             'absolute top-[3px] bottom-[3px] rounded-[7px] bg-studio-paper-pure dark:bg-stone-900 ring-1 ring-inset ring-studio-ink-subtle motion-reduce:transition-none',
             thumb.moved &&
-              'transition-[left,width] duration-300 ease-[var(--ux-ease)]',
+              'transition-[left,width] duration-300 ease-[var(--studio-ease-standard)]',
           )}
           style={{ left: thumb.left, width: thumb.width }}
         />
@@ -148,40 +147,16 @@ export const SegTabs = forwardRef<HTMLDivElement, SegTabsProps>(function SegTabs
 });
 
 export interface SegTabPanelProps extends React.HTMLAttributes<HTMLDivElement> {
-  /** The selected tab id; the panel replays its entrance when it changes. */
+  /** The selected tab id; the panel remounts when it changes, so per-tab state resets. */
   value: string;
-  /** Tab ids in bar order, used to glide in from the side the selection moved to. */
-  order: readonly string[];
+  /** Tab ids in bar order. */
+  order?: readonly string[];
 }
 
-/**
- * Lucian #416: content of the selected tab glides in from the direction of the switch.
- * The first render shows without motion.
- */
-export function SegTabPanel({
-  value,
-  order,
-  style,
-  className,
-  children,
-  ...props
-}: SegTabPanelProps) {
-  const [shown, setShown] = useState(value);
-  const [dir, setDir] = useState(1);
-  const [moved, setMoved] = useState(false);
-  if (shown !== value) {
-    setDir(order.indexOf(value) >= order.indexOf(shown) ? 1 : -1);
-    setShown(value);
-    setMoved(true);
-  }
+/** Content of the selected tab, shown in place without a transition. */
+export function SegTabPanel({ value, order: _order, children, ...props }: SegTabPanelProps) {
   return (
-    <div
-      key={value}
-      data-moved={moved}
-      style={{ ...style, '--d': dir } as React.CSSProperties}
-      {...props}
-      className={cn('u416p', className)}
-    >
+    <div key={value} {...props}>
       {children}
     </div>
   );

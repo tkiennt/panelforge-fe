@@ -1,9 +1,7 @@
-import React, { forwardRef, useRef } from 'react';
-import { useInView } from 'motion/react';
+import React, { forwardRef } from 'react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { taskStatusTokens, type TaskStatus } from './statusTokens';
-import '@/styles/modules/lucian/lucian-472.css';
 
 export interface StageCounts {
   done?: number;
@@ -27,9 +25,6 @@ export const StageStackBar = forwardRef<HTMLDivElement, StageStackBarProps>(func
   ref,
 ) {
   const { t } = useTranslation('shared');
-  const trackRef = useRef<HTMLDivElement>(null);
-  const inView = useInView(trackRef, { once: true, amount: 0.4 });
-
   const doneCount = stages.done ?? 0;
   const reviewCount = stages.review ?? 0;
   const doingCount = stages.doing ?? 0;
@@ -55,7 +50,7 @@ export const StageStackBar = forwardRef<HTMLDivElement, StageStackBarProps>(func
         {label}
       </div>
 
-      <div ref={trackRef} className='min-w-0'>
+      <div className='min-w-0'>
         {total === 0 ? (
           <div
             className='h-3.5 rounded bg-studio-hover/70 dark:bg-stone-800/50 border border-dashed border-studio-line-soft dark:border-stone-700 flex items-center justify-center text-xs text-studio-ink-subtle dark:text-stone-400 px-2'
@@ -65,13 +60,12 @@ export const StageStackBar = forwardRef<HTMLDivElement, StageStackBarProps>(func
           </div>
         ) : (
           <div
-            data-in={inView}
-            className='u472-bar h-3.5 rounded bg-studio-hover dark:bg-stone-800 flex gap-[2px] p-0.5 overflow-hidden'
+            className='h-3.5 rounded bg-studio-hover dark:bg-stone-800 flex gap-[2px] p-0.5 overflow-hidden'
             data-testid='stage-stack-track'
           >
             {statusOrder
               .filter((status) => (stages[status] ?? 0) > 0)
-              .map((status, order) => {
+              .map((status) => {
                 const count = stages[status] ?? 0;
                 const token = taskStatusTokens[status];
                 const pct = (count / total) * 100;
@@ -90,11 +84,11 @@ export const StageStackBar = forwardRef<HTMLDivElement, StageStackBarProps>(func
                     onClick={() => onSegmentClick?.(status)}
                     data-status={status}
                     className={cn(
-                      'u472-s h-full min-w-[3px] rounded-[2px] transition-all',
+                      'h-full min-w-[3px] rounded-[2px] transition-[width] motion-reduce:transition-none',
                       token.dot,
                       onSegmentClick && 'cursor-pointer hover:opacity-80',
                     )}
-                    style={{ width: `${pct}%`, '--u472-i': order } as React.CSSProperties}
+                    style={{ width: `${pct}%` }}
                   />
                 );
               })}

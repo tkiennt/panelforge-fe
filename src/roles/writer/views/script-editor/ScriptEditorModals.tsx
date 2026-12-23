@@ -1,5 +1,6 @@
 import { ElementConflictModal } from '@/shared/modals/ElementConflictModal';
-import { TypeToConfirmModal } from '@/shared/components/lucian';
+import { useTranslation } from '@/lib/i18n';
+import { ConfirmDialog } from '@/shared/ui';
 import type { SelectedChapterScriptInfo } from './useChapterScriptInfo';
 import type { ScriptDraft } from './useScriptDraft';
 import type { ScriptWorkingCopy } from './useScriptWorkingCopy';
@@ -11,6 +12,7 @@ interface ScriptEditorModalsProps {
 }
 
 export function ScriptEditorModals({ chapter, draft, workingCopy }: ScriptEditorModalsProps) {
+  const { t: tCommon } = useTranslation();
   const {
     t,
     currentChapter,
@@ -46,11 +48,11 @@ export function ScriptEditorModals({ chapter, draft, workingCopy }: ScriptEditor
         onClose={() => setConflictModalOpen(false)}
       />
 
-      {/* Lucian #269: Type-to-Confirm Modal Xoá Chương (Destructive Chapter Delete) */}
       {chapterToDelete && (
-        <TypeToConfirmModal
+        <ConfirmDialog
           isOpen={Boolean(chapterToDelete)}
-          targetName={t('writer.scriptEditor.deleteChapterTarget', {
+          variant='type-to-confirm'
+          confirmationText={t('writer.scriptEditor.deleteChapterTarget', {
             number: chapterToDelete.chapterNumber,
           })}
           title={t('writer.scriptEditor.deleteChapterTitle', {
@@ -59,14 +61,19 @@ export function ScriptEditorModals({ chapter, draft, workingCopy }: ScriptEditor
           description={t('writer.scriptEditor.deleteChapterDesc', {
             number: chapterToDelete.chapterNumber,
           })}
-          confirmButtonText={
+          confirmationInputLabel={tCommon(
+            'common.dangerZone.typeInputLabel',
+            'Type name to confirm',
+          )}
+          confirmLabel={
             isDeletingChapter
               ? t('writer.scriptEditor.deleting')
               : t('writer.scriptEditor.deleteChapterBtn')
           }
-          cancelButtonText={t('writer.scriptEditor.cancel')}
-          isDeleting={isDeletingChapter}
-          onConfirm={handleConfirmDeleteChapter}
+          cancelLabel={t('writer.scriptEditor.cancel')}
+          closeLabel={tCommon('common.actions.close', 'Close')}
+          dismissible={!isDeletingChapter}
+          onConfirm={() => void handleConfirmDeleteChapter()}
           onCancel={() => setChapterToDelete(null)}
         />
       )}

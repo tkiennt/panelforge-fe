@@ -4,8 +4,8 @@ import {
   AvatarInitials,
   BarChart,
   BulletBar,
-  DashboardEmptyState,
   DashboardErrorState,
+  EmptyState,
   FilterChips,
   GanttTimeline,
   HBarList,
@@ -246,7 +246,7 @@ export function GalleryDashboard() {
       <Panel title='Dashboard loading' loading skeletonRows={2} />
       <Panel title='Dashboard empty and error states'>
         <SkeletonBone className='h-4 w-1/3' />
-        <DashboardEmptyState title='No activity' description='Chapter updates will appear here.' />
+        <EmptyState title='No activity' description='Chapter updates will appear here.' />
         <DashboardErrorState
           title='Connection unavailable'
           description='Waiting to retry'

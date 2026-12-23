@@ -39,7 +39,6 @@ import { ScreentoneCover } from './studio-overview/ScreentoneCover';
 import { useTranslation } from '@/lib/i18n';
 import { WorkspaceCoverPickerDialog } from '@/shared/components/WorkspaceCoverPickerDialog';
 import { useConfirm } from '@/shared/context/ConfirmContext';
-import { LucianInlineAlert } from '@/shared/components/lucian';
 import { BlankPageSketch } from '@/shared/components/BlankPageSketch';
 import { StudioChapterProgress } from './StudioChapterProgress';
 import './workspaceShelf.css';
@@ -96,6 +95,7 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
     [studios, personalCounts],
   );
   const [loading, setLoading] = useState(true);
+  const [adminNoticeDismissed, setAdminNoticeDismissed] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [coverModalWorkspace, setCoverModalWorkspace] = useState<WorkspaceDto | null>(null);
@@ -857,13 +857,15 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
       <main className='w-full flex-1'>
         <PageContainer className='wd-content'>
           {/* Admin Role Limitation Notice */}
-          {isAdmin && (
-            <LucianInlineAlert
-              type='info'
+          {isAdmin && !adminNoticeDismissed && (
+            <Alert
+              tone='info'
               title={t('workspace.notices.adminBadge')}
-              description={t('workspace.shelf.adminRestrictionDesc')}
-              dismissible={true}
-            />
+              dismissLabel={t('common.alert.dismiss', 'Dismiss alert')}
+              onDismiss={() => setAdminNoticeDismissed(true)}
+            >
+              <p>{t('workspace.shelf.adminRestrictionDesc')}</p>
+            </Alert>
           )}
 
           {loading ? (

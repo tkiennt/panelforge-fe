@@ -1,4 +1,4 @@
-import React, { forwardRef, useState } from 'react';
+import React, { forwardRef } from 'react';
 import { cn } from '@/lib/utils';
 import { toneTokens, type DashboardTone } from './statusTokens';
 import { isOdometerValue } from './format';
@@ -23,7 +23,7 @@ export interface KpiCardProps extends React.HTMLAttributes<HTMLDivElement> {
   visual?: React.ReactNode;
   /** Nội dung đặt dưới số, sau subLine (ví dụ thanh giai đoạn). */
   footer?: React.ReactNode;
-  /** Lucian #439: giữ chỗ bằng khung xương đúng bố cục thẻ; khi dữ liệu về, nội dung hiện dần. */
+  /** Giữ chỗ bằng khung xương đúng bố cục thẻ trong lúc tải. */
   loading?: boolean;
 }
 
@@ -58,13 +58,6 @@ export const KpiCard = forwardRef<HTMLDivElement, KpiCardProps>(function KpiCard
   }
 
   const isClickable = interactive || !!onClick;
-  // Fade-in only runs when content replaces a skeleton, not on every first render.
-  const [hadSkeleton, setHadSkeleton] = useState(loading);
-  if (loading && !hadSkeleton) setHadSkeleton(true);
-  const revealed = hadSkeleton && !loading;
-  const reveal = (delay: string) =>
-    revealed ? { className: 'u439-in', style: { '--d': delay } as React.CSSProperties } : {};
-
   return (
     <div
       ref={ref}
@@ -106,13 +99,7 @@ export const KpiCard = forwardRef<HTMLDivElement, KpiCardProps>(function KpiCard
         </div>
       ) : (
         <>
-          <div
-            className={cn(
-              'flex items-center justify-between gap-3 min-w-0',
-              reveal('0s').className,
-            )}
-            style={reveal('0s').style}
-          >
+          <div className='flex items-center justify-between gap-3 min-w-0'>
             <div className='flex items-baseline gap-1.5 min-w-0'>
               <span className='text-[26px] font-bold tracking-[-0.02em] text-studio-ink dark:text-stone-100 leading-none'>
                 {isOdometerValue(value) ? <Odometer value={value} /> : value}
@@ -127,24 +114,12 @@ export const KpiCard = forwardRef<HTMLDivElement, KpiCardProps>(function KpiCard
           </div>
 
           {subLine && (
-            <div
-              className={cn(
-                'text-xs mt-2',
-                wrapText ? 'break-words' : 'truncate',
-                toneClass,
-                reveal('.12s').className,
-              )}
-              style={reveal('.12s').style}
-            >
+            <div className={cn('text-xs mt-2', wrapText ? 'break-words' : 'truncate', toneClass)}>
               {subLine}
             </div>
           )}
 
-          {footer && (
-            <div className={cn('mt-2.5', reveal('.22s').className)} style={reveal('.22s').style}>
-              {footer}
-            </div>
-          )}
+          {footer && <div className='mt-2.5'>{footer}</div>}
 
           {bar && (
             <div

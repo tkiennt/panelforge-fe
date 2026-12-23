@@ -1,9 +1,7 @@
-import React, { forwardRef, useRef } from 'react';
-import { useInView } from 'motion/react';
+import React, { forwardRef } from 'react';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { phaseTokens } from './statusTokens';
-import '@/styles/modules/lucian/lucian-472.css';
 
 export interface PhaseBarProps extends React.HTMLAttributes<HTMLDivElement> {
   /**
@@ -23,8 +21,6 @@ export const PhaseBar = forwardRef<HTMLDivElement, PhaseBarProps>(function Phase
   ref,
 ) {
   const { t } = useTranslation('shared');
-  const trackRef = useRef<HTMLDivElement>(null);
-  const inView = useInView(trackRef, { once: true, amount: 0.4 });
   const values: [number, number, number] = Array.isArray(phases)
     ? phases
     : [phases.pre, phases.in, phases.post];
@@ -44,19 +40,18 @@ export const PhaseBar = forwardRef<HTMLDivElement, PhaseBarProps>(function Phase
   return (
     <div ref={ref} className={cn('w-full', className)} {...props}>
       <div
-        ref={trackRef}
-        data-in={inView}
-        className={cn(
-          'u472-bar h-2 w-full rounded-full bg-studio-hover dark:bg-stone-800 flex overflow-hidden',
-        )}
+        className='flex h-2 w-full overflow-hidden rounded-full bg-studio-hover dark:bg-stone-800'
         role='progressbar'
         aria-label={values.map((_, i) => describe(i)).join(' · ')}
       >
         {PHASE_KEYS.map((key, i) => (
           <div
             key={key}
-            className={cn('u472-s h-full transition-all duration-300', phaseTokens[key].dot)}
-            style={{ width: `${widths[i]}%`, '--u472-i': i } as React.CSSProperties}
+            className={cn(
+              'h-full transition-[width] duration-300 motion-reduce:transition-none',
+              phaseTokens[key].dot,
+            )}
+            style={{ width: `${widths[i]}%` }}
             title={describe(i)}
           />
         ))}
