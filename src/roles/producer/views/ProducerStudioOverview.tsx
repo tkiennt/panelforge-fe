@@ -7,18 +7,19 @@ import { useQuery, useQueries, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from '@/lib/i18n';
 import {
   AlertTriangle,
+  BookOpen,
   CalendarClock,
   CheckCircle2,
   ChevronRight,
   ClipboardCheck,
   Coins,
+  Plus,
   X,
 } from 'lucide-react';
 import '@/shared/views/workspaceDirectory.css';
 import './studioHome.css';
 import { Button } from '@/shared/ui/Button';
-import { Badge, Card, Skeleton } from '@/shared/ui';
-import { DashboardEmptyState } from '@/shared/ui/dashboard/DashboardEmptyState';
+import { Badge, Card, EmptyState, Skeleton } from '@/shared/ui';
 import { DashboardErrorState } from '@/shared/ui/dashboard/DashboardErrorState';
 import { CountChip } from '@/shared/ui/CountChip';
 import { SummaryBand, type SummaryBandItem } from '@/shared/ui/dashboard/SummaryBand';
@@ -1086,13 +1087,23 @@ export const ProducerStudioOverview: React.FC<ProducerStudioOverviewProps> = ({
             />
           </Card>
         ) : seriesList.length === 0 ? (
-          <DashboardEmptyState
-            testId='series-empty-card'
+          <EmptyState
+            data-testid='series-empty-card'
+            icon={<BookOpen aria-hidden='true' />}
             title={t('workspace.seriesShelf.emptyTitle')}
             description={t('workspace.seriesShelf.emptyDesc')}
-            actionLabel={canCreateSeries ? t('workspace.seriesShelf.createNow') : undefined}
-            actionTestId='btn-create-series-now'
-            onAction={onCreateSeries}
+            action={
+              canCreateSeries ? (
+                <Button
+                  variant='primary'
+                  leadingIcon={<Plus aria-hidden='true' />}
+                  data-testid='btn-create-series-now'
+                  onClick={onCreateSeries}
+                >
+                  {t('workspace.seriesShelf.createNow')}
+                </Button>
+              ) : undefined
+            }
           />
         ) : filteredAndSortedSeries.length === 0 ? (
           <Card className='border-dashed p-4'>

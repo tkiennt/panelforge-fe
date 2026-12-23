@@ -15,7 +15,7 @@ import {
 import { useTranslation } from '@/lib/i18n';
 import { buildWorkspacePath } from '@/app/routePaths';
 import { PageHeader } from '@/shared/ui/Surface';
-import { DashboardEmptyState, DashboardErrorState, SegTabs } from '@/shared/ui/dashboard';
+import { DashboardErrorState, SegTabs } from '@/shared/ui/dashboard';
 import { Panel } from '@/shared/ui/dashboard/Panel';
 import { SummaryBand } from '@/shared/ui/dashboard/SummaryBand';
 import { MiniBars } from '@/shared/ui/dashboard/MiniBars';
@@ -540,9 +540,10 @@ export const StudioRevenueView: React.FC = () => {
       />
 
       {noRevenueYet ? (
-        <DashboardEmptyState
-          testId='revenue-empty'
+        <EmptyState
+          data-testid='revenue-empty'
           className='mt-1'
+          icon={<Coins aria-hidden='true' />}
           title={t('producer.revenue.emptyAllTitle')}
           description={t('producer.revenue.emptyAllDesc')}
           actionLabel={t('producer.revenue.emptyAllAction')}

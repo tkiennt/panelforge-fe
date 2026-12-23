@@ -1,4 +1,3 @@
-// Ported from Lucian UX/UI (#472 Storage meter) under MIT License.
 import React from 'react';
 import { cn } from '@/lib/utils';
 
@@ -14,6 +13,7 @@ export interface StorageMeterProps {
   className?: string;
 }
 
+/** Used, allocated-but-unused and free space as one stacked bar with a legend underneath. */
 export const StorageMeter: React.FC<StorageMeterProps> = ({
   used,
   allocated,
@@ -41,7 +41,7 @@ export const StorageMeter: React.FC<StorageMeterProps> = ({
       >
         {safeUsed > 0 && (
           <div
-            className='h-full bg-[var(--studio-accent,#F97316)] transition-[width] duration-200 motion-reduce:transition-none'
+            className='h-full bg-studio-accent transition-[width] duration-200 motion-reduce:transition-none'
             style={{ width: pct(safeUsed) }}
           />
         )}
@@ -57,7 +57,7 @@ export const StorageMeter: React.FC<StorageMeterProps> = ({
         <span className='inline-flex items-center gap-1.5'>
           <span
             aria-hidden='true'
-            className='size-2 rounded-xs bg-[var(--studio-accent,#F97316)]'
+            className='size-2 rounded-xs bg-studio-accent'
           />
           <span className='text-studio-ink-subtle'>{usedLabel}:</span>
           <span className='font-medium'>{formatValue(safeUsed)}</span>

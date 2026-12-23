@@ -1,4 +1,4 @@
-import React, { forwardRef, useState } from 'react';
+import React, { forwardRef } from 'react';
 import type { LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { CountChip } from '@/shared/ui/CountChip';
@@ -22,7 +22,7 @@ export interface PanelProps extends Omit<CardProps, 'title'> {
    * `quiet`: sunken zone without shadow or band, for reference blocks (others' work, progress).
    */
   emphasis?: 'default' | 'attention' | 'quiet';
-  /** Lucian #439: thân panel thành các hàng khung xương; khi hết loading, nội dung hiện dần. */
+  /** Thân panel thành các hàng khung xương trong lúc tải. */
   loading?: boolean;
   /** Số hàng khung xương khi `loading`. */
   skeletonRows?: number;
@@ -59,8 +59,6 @@ export const Panel = forwardRef<HTMLDivElement, PanelProps>(function Panel(
   const hasHeader = Boolean(title || note || actions || count != null);
   const attention = emphasis === 'attention';
   const quiet = emphasis === 'quiet';
-  const [hadSkeleton, setHadSkeleton] = useState(loading);
-  if (loading && !hadSkeleton) setHadSkeleton(true);
 
   let body = children;
   if (loading) {
@@ -75,8 +73,6 @@ export const Panel = forwardRef<HTMLDivElement, PanelProps>(function Panel(
         ))}
       </div>
     );
-  } else if (hadSkeleton) {
-    body = <div className='u439-in min-w-0'>{children}</div>;
   }
 
   return (

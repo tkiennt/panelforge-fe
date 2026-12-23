@@ -1,6 +1,5 @@
 import React from 'react';
 import { cn } from '@/lib/utils';
-import '@/styles/modules/lucian/lucian-163.css';
 
 export interface BulletBarSegment {
   value: number;
@@ -20,7 +19,7 @@ export interface BulletBarProps {
   trackClassName?: string;
 }
 
-/** Lucian #163: actual value and target on one line, so crossing the threshold is visible at a glance. */
+/** Actual value and target on one line, so crossing the threshold is visible at a glance. */
 export const BulletBar: React.FC<BulletBarProps> = ({
   segments,
   target,
@@ -50,8 +49,8 @@ export const BulletBar: React.FC<BulletBarProps> = ({
           s.value > 0 ? (
             <div
               key={i}
-              className={cn('u163-fill h-full', s.className)}
-              style={{ width: pct(s.value), ['--u163-i' as string]: i }}
+              className={cn('h-full', s.className)}
+              style={{ width: pct(s.value) }}
             />
           ) : null,
         )}
@@ -59,7 +58,7 @@ export const BulletBar: React.FC<BulletBarProps> = ({
       <span
         aria-hidden='true'
         data-testid='bullet-bar-target'
-        className='u163-mark absolute -top-1 -bottom-1 w-0.5 -translate-x-1/2 rounded-full bg-stone-700 dark:bg-stone-300'
+        className='absolute -top-1 -bottom-1 w-0.5 -translate-x-1/2 rounded-full bg-stone-700 dark:bg-stone-300'
         style={{ left: pct(target) }}
       />
     </div>

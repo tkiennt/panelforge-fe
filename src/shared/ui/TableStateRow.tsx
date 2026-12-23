@@ -2,7 +2,7 @@ import React from 'react';
 import { AlertCircle, SearchX } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { SkeletonBone } from './dashboard/Skeleton';
-import { DashboardEmptyState } from './dashboard/DashboardEmptyState';
+import { EmptyState } from './EmptyState';
 
 const SKELETON_ROWS = [
   ['w-40', 'w-24', 'w-16', 'w-28'],
@@ -56,7 +56,7 @@ export const TableStateRow: React.FC<TableStateRowProps> = ({
     return (
       <tr>
         <td colSpan={colSpan} className='px-4 py-6'>
-          <DashboardEmptyState title={message} description={hint} testId={emptyTestId} />
+          <EmptyState title={message} description={hint} data-testid={emptyTestId} />
           {action && <div className='-mt-2 mb-2 flex justify-center'>{action}</div>}
         </td>
       </tr>
