@@ -11,6 +11,7 @@ import {
   type BibleEntryRevisionDto,
 } from '@/services/bible.service';
 import { makeSeries, renderWithProviders } from '@/roles/editor/test-utils';
+import { pickComboboxOption } from '@/test/combobox';
 
 vi.mock('@/services/auth.service', () => ({
   authService: { getMe: vi.fn() },
@@ -140,10 +141,10 @@ describe('E05 · EditorSeriesBibleView', () => {
     expect(era).toHaveTextContent('Đã khóa Canon');
     expect(within(era).getByRole('combobox', { name: /Artist.*Trưởng thành/ })).toBeVisible();
     expect(within(era).getByRole('button', { name: 'Lưu' })).toBeDisabled();
-    await within(era).findByRole('option', { name: 'Artist B' });
-    fireEvent.change(within(era).getByTestId('production-assignee-rev-kai-2-artist'), {
-      target: { value: 'artist-2' },
-    });
+    await pickComboboxOption(
+      within(era).getByTestId('production-assignee-rev-kai-2-artist'),
+      'Artist B',
+    );
     fireEvent.change(within(era).getByTestId('production-assignee-rev-kai-2-due'), {
       target: { value: '2026-12-15' },
     });
