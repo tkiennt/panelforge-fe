@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { openComboboxOptions, pickComboboxOption } from '@/test/combobox';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ChapterLanguageEditions } from './ChapterLanguageEditions';
@@ -94,9 +95,9 @@ describe('ChapterLanguageEditions (BR-34)', () => {
       renderTabs(status);
 
       fireEvent.click(await screen.findByTestId('edition-open-btn'));
-      const select = await screen.findByTestId('edition-assignee-select');
-      await waitFor(() => expect(select.querySelectorAll('option')).toHaveLength(2)); // placeholder + Linh
-      fireEvent.change(select, { target: { value: 'u-letter' } });
+      const input = await screen.findByTestId('edition-assignee-select');
+      await waitFor(async () => expect(await openComboboxOptions(input)).toHaveLength(1)); // chỉ Linh
+      await pickComboboxOption(input, 'Linh');
       fireEvent.click(screen.getByTestId('edition-assign-confirm'));
 
       await waitFor(() =>
@@ -117,9 +118,9 @@ describe('ChapterLanguageEditions (BR-34)', () => {
     renderTabs('ChapterApproved');
 
     fireEvent.click(await screen.findByTestId('edition-open-btn'));
-    const select = await screen.findByTestId('edition-assignee-select');
-    await waitFor(() => expect(select.querySelectorAll('option')).toHaveLength(2));
-    fireEvent.change(select, { target: { value: 'u-letter' } });
+    const input = await screen.findByTestId('edition-assignee-select');
+    await waitFor(async () => expect(await openComboboxOptions(input)).toHaveLength(1));
+    await pickComboboxOption(input, 'Linh');
     fireEvent.change(screen.getByTestId('edition-due-input'), { target: { value: '2099-12-20' } });
     fireEvent.click(screen.getByTestId('edition-assign-confirm'));
 

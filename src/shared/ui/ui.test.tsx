@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Home } from 'lucide-react';
 import { MemoryRouter } from 'react-router-dom';
+import userEvent from '@testing-library/user-event';
 import {
   Alert,
   Badge,
@@ -19,6 +20,10 @@ import {
   Field,
   IconButton,
   MemberSelect,
+  Menu,
+  Combobox,
+  SelectMenu,
+  Tooltip,
   Input,
   Modal,
   OverviewLayout,
@@ -611,35 +616,6 @@ describe('UIQ-10 shared primitives', () => {
     expect(screen.getByRole('columnheader', { name: 'Tên' })).toBeInTheDocument();
   });
 
-  it('selects a member and shows role labels and loading text', () => {
-    const onChange = vi.fn();
-    const { rerender } = render(
-      <MemberSelect
-        aria-label='Người nhận'
-        value=''
-        onChange={onChange}
-        placeholder='Chọn người'
-        members={[{ userId: 'u1', fullName: 'Mai Anh', role: 'Letterer' }]}
-      />,
-    );
-    const select = screen.getByRole('combobox', { name: 'Người nhận' });
-    expect(screen.getByRole('option', { name: 'Mai Anh — Letterer' })).toBeInTheDocument();
-    fireEvent.change(select, { target: { value: 'u1' } });
-    expect(onChange).toHaveBeenCalledWith('u1');
-    rerender(
-      <MemberSelect
-        aria-label='Người nhận'
-        value=''
-        onChange={onChange}
-        placeholder='Chọn người'
-        loading
-        loadingLabel='Đang tải'
-        members={[]}
-      />,
-    );
-    expect(screen.getByRole('option', { name: 'Đang tải' })).toBeInTheDocument();
-  });
-
   it('renders xs toolbar IconButton with pressed state', () => {
     render(
       <IconButton aria-label='Bút' icon={<Home />} size='xs' variant='toolbar' aria-pressed />,
@@ -811,21 +787,18 @@ describe('Popover', () => {
     );
   }
 
-  it('wires the trigger to a native popover and toggles aria-expanded', () => {
+  it('toggles from the trigger, reports open state and focuses initialFocusRef', async () => {
     const onOpenChange = vi.fn();
     render(<Harness onOpenChange={onOpenChange} />);
     const trigger = screen.getByRole('button', { name: 'Mở' });
-    const panel = screen.getByTestId('pop');
-
-    expect(panel).toHaveAttribute('popover', 'auto');
-    expect(trigger).toHaveAttribute('popovertarget', panel.id);
-    expect(trigger).toHaveAttribute('aria-controls', panel.id);
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
 
     fireEvent.click(trigger);
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
-    expect(panel).toHaveAttribute('data-state', 'open');
+    expect(screen.getByTestId('pop')).toHaveAttribute('data-state', 'open');
+    expect(screen.getByRole('region', { name: 'Bộ lọc' })).toBe(screen.getByTestId('pop'));
     expect(onOpenChange).toHaveBeenLastCalledWith(true);
+    await waitFor(() => expect(screen.getByLabelText('Tìm')).toHaveFocus());
 
     fireEvent.click(trigger);
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
@@ -837,17 +810,17 @@ describe('Popover', () => {
     const trigger = screen.getByRole('button', { name: 'Mở' });
 
     fireEvent.click(trigger);
-    const input = screen.getByLabelText('Tìm');
-    input.focus();
+    const input = await screen.findByLabelText('Tìm');
+    await waitFor(() => expect(input).toHaveFocus());
     fireEvent.keyDown(input, { key: 'Escape' });
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
-    expect(trigger).toHaveFocus();
+    await waitFor(() => expect(trigger).toHaveFocus());
 
     fireEvent.click(trigger);
-    screen.getByText('Xong').focus();
+    await waitFor(() => expect(input).toHaveFocus());
     fireEvent.click(screen.getByText('Xong'));
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
-    expect(trigger).toHaveFocus();
+    await waitFor(() => expect(trigger).toHaveFocus());
   });
 
   it('follows a controlled open prop and reports changes through onOpenChange', () => {
@@ -886,23 +859,252 @@ describe('Popover', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Mở từ ngoài' }));
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByTestId('pop')).toHaveClass(':popover-open');
+    expect(screen.getByTestId('pop')).toHaveAttribute('data-state', 'open');
 
     fireEvent.click(screen.getByText('Đóng'));
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     expect(onOpenChange).toHaveBeenLastCalledWith(false);
   });
 
-  it('follows the native toggle event when the browser closes it (light dismiss)', () => {
-    render(<Harness />);
+  it('closes when pressing outside (light dismiss)', async () => {
+    render(
+      <>
+        <Harness />
+        <p>Ngoài</p>
+      </>,
+    );
     const trigger = screen.getByRole('button', { name: 'Mở' });
     fireEvent.click(trigger);
-    const panel = screen.getByTestId('pop');
-    act(() => {
-      const e = new Event('toggle') as Event & { newState: string; oldState: string };
-      Object.assign(e, { newState: 'closed', oldState: 'open' });
-      panel.dispatchEvent(e);
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    await act(async () => {
+      fireEvent.pointerDown(screen.getByText('Ngoài'));
+      fireEvent.mouseDown(screen.getByText('Ngoài'));
+      fireEvent.click(screen.getByText('Ngoài'));
     });
-    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    await waitFor(() => expect(trigger).toHaveAttribute('aria-expanded', 'false'));
+  });
+});
+
+describe('Menu', () => {
+  function Harness({ onRename, onDelete }: { onRename: () => void; onDelete: () => void }) {
+    return (
+      <Menu
+        aria-label='Thao tác'
+        data-testid='menu'
+        trigger={(props) => (
+          <button type='button' {...props}>
+            Thao tác
+          </button>
+        )}
+        items={[
+          { id: 'rename', label: 'Đổi tên', onSelect: onRename },
+          { id: 'sep', separator: true },
+          { id: 'delete', label: 'Xoá', onSelect: onDelete, danger: true },
+        ]}
+      />
+    );
+  }
+
+  it('opens from the trigger, moves with arrow keys and runs the item on Enter', async () => {
+    const onRename = vi.fn();
+    const onDelete = vi.fn();
+    render(<Harness onRename={onRename} onDelete={onDelete} />);
+    const trigger = screen.getByRole('button', { name: 'Thao tác' });
+    expect(trigger).toHaveAttribute('aria-haspopup', 'menu');
+
+    fireEvent.click(trigger);
+    const menu = await screen.findByRole('menu');
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    const items = screen.getAllByRole('menuitem');
+    expect(items.map((i) => i.textContent)).toEqual(['Đổi tên', 'Xoá']);
+
+    items[0].focus();
+    fireEvent.keyDown(items[0], { key: 'ArrowDown' });
+    await waitFor(() => expect(items[1]).toHaveFocus());
+    fireEvent.click(items[1]);
+    expect(onDelete).toHaveBeenCalledTimes(1);
+    expect(onRename).not.toHaveBeenCalled();
+    await waitFor(() => expect(menu).not.toBeInTheDocument());
+    await waitFor(() => expect(trigger).toHaveFocus());
+  });
+
+  it('closes on Escape and returns focus to the trigger', async () => {
+    render(<Harness onRename={vi.fn()} onDelete={vi.fn()} />);
+    const trigger = screen.getByRole('button', { name: 'Thao tác' });
+    fireEvent.click(trigger);
+    const menu = await screen.findByRole('menu');
+    fireEvent.keyDown(menu, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+    await waitFor(() => expect(trigger).toHaveFocus());
+  });
+});
+
+describe('SelectMenu', () => {
+  const options = [
+    { value: '', label: 'Mặc định theo chương' },
+    { value: '1.2', label: 'Trang 1 · Panel 2' },
+    { value: '2.1', label: 'Trang 2 · Panel 1' },
+  ];
+
+  it('shows the chosen label, opens a listbox and reports the picked value', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<SelectMenu aria-label='Panel' value='' onChange={onChange} options={options} />);
+    const trigger = screen.getByRole('combobox', { name: 'Panel' });
+    expect(trigger).toHaveTextContent('Mặc định theo chương');
+
+    await user.click(trigger);
+    await screen.findByRole('listbox');
+    await user.click(screen.getByRole('option', { name: 'Trang 2 · Panel 1' }));
+    expect(onChange).toHaveBeenCalledWith('2.1');
+    await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
+  });
+
+  it('shows the placeholder when the value matches no option and closes on Escape', async () => {
+    const user = userEvent.setup();
+    render(
+      <SelectMenu
+        aria-label='Panel'
+        value='missing'
+        placeholder='Chọn panel'
+        onChange={vi.fn()}
+        options={options.slice(1)}
+      />,
+    );
+    const trigger = screen.getByRole('combobox', { name: 'Panel' });
+    expect(trigger).toHaveTextContent('Chọn panel');
+    fireEvent.click(trigger);
+    const listbox = await screen.findByRole('listbox');
+    fireEvent.keyDown(listbox, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument());
+    await waitFor(() => expect(trigger).toHaveFocus());
+  });
+});
+
+describe('Combobox', () => {
+  const options = [
+    { value: 'u1', label: 'Mai Anh', description: 'Letterer' },
+    { value: 'u2', label: 'Trần Bình', description: 'Artist' },
+    { value: 'u3', label: 'Lê Chi', description: 'Artist' },
+  ];
+  const optionNames = () => screen.queryAllByRole('option').map((o) => o.textContent);
+
+  it('filters by label and description without diacritics', async () => {
+    const user = userEvent.setup();
+    render(<Combobox aria-label='Người nhận' value='' onChange={vi.fn()} options={options} />);
+    const input = screen.getByRole('combobox', { name: 'Người nhận' });
+
+    await user.clear(input);
+    await user.type(input, 'tran');
+    await waitFor(() => expect(optionNames()).toEqual(['Trần BìnhArtist']));
+
+    await user.clear(input);
+    await user.type(input, 'artist');
+    await waitFor(() => expect(optionNames()).toEqual(['Trần BìnhArtist', 'Lê ChiArtist']));
+
+    await user.clear(input);
+    await user.type(input, 'zzz');
+    await waitFor(() => expect(screen.getByText('Không có mục nào khớp')).toBeInTheDocument());
+  });
+
+  it('picks the highlighted option with arrow keys and Enter', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<Combobox aria-label='Người nhận' value='' onChange={onChange} options={options} />);
+    const input = screen.getByRole('combobox', { name: 'Người nhận' });
+    await user.clear(input);
+    await user.type(input, 'chi');
+    await waitFor(() => expect(optionNames()).toEqual(['Lê ChiArtist']));
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    await waitFor(() => expect(screen.getByRole('option')).toHaveAttribute('data-highlighted'));
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onChange).toHaveBeenCalledWith('u3');
+  });
+
+  it('ignores Enter while an IME is composing', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(<Combobox aria-label='Người nhận' value='' onChange={onChange} options={options} />);
+    const input = screen.getByRole('combobox', { name: 'Người nhận' });
+    await user.clear(input);
+    await user.type(input, 'mai');
+    await waitFor(() => expect(optionNames()).toEqual(['Mai AnhLetterer']));
+    fireEvent.keyDown(input, { key: 'ArrowDown' });
+    await waitFor(() => expect(screen.getByRole('option')).toHaveAttribute('data-highlighted'));
+    fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onChange).toHaveBeenCalledWith('u1');
+  });
+
+  it('opens its list inside an open Modal so the list is not behind the dialog', async () => {
+    const user = userEvent.setup();
+    render(
+      <Modal isOpen title='Giao việc' closeLabel='Đóng' onClose={vi.fn()}>
+        <Combobox aria-label='Người nhận' value='' onChange={vi.fn()} options={options} />
+      </Modal>,
+    );
+    const input = screen.getByRole('combobox', { name: 'Người nhận' });
+    await user.clear(input);
+    await user.type(input, 'mai');
+    const listbox = await screen.findByRole('listbox');
+    expect(input.closest('dialog')).not.toBeNull();
+    expect(input.closest('dialog')).toContainElement(listbox);
+  });
+});
+
+describe('MemberSelect', () => {
+  it('shows names with role, selects a member and shows loading text', async () => {
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    const { rerender } = render(
+      <MemberSelect
+        aria-label='Người nhận'
+        value=''
+        onChange={onChange}
+        placeholder='Chọn người'
+        members={[{ userId: 'u1', fullName: 'Mai Anh', role: 'Letterer' }]}
+      />,
+    );
+    const input = screen.getByRole('combobox', { name: 'Người nhận' });
+    expect(input).toHaveAttribute('placeholder', 'Chọn người');
+    await user.clear(input);
+    await user.type(input, 'letterer');
+    await user.click(await screen.findByRole('option', { name: /Mai Anh/ }));
+    expect(onChange).toHaveBeenCalledWith('u1');
+
+    rerender(
+      <MemberSelect
+        aria-label='Người nhận'
+        value=''
+        onChange={onChange}
+        placeholder='Chọn người'
+        loading
+        loadingLabel='Đang tải'
+        members={[]}
+      />,
+    );
+    expect(screen.getByRole('combobox', { name: 'Người nhận' })).toHaveAttribute(
+      'placeholder',
+      'Đang tải',
+    );
+  });
+});
+
+describe('Tooltip', () => {
+  it('shows on keyboard focus and hides on Escape', async () => {
+    render(
+      <Tooltip content='Lưu bản thảo' delay={0}>
+        <button type='button' aria-label='Lưu'>
+          S
+        </button>
+      </Tooltip>,
+    );
+    const trigger = screen.getByRole('button', { name: 'Lưu' });
+    act(() => trigger.focus());
+    fireEvent.focus(trigger);
+    expect(await screen.findByText('Lưu bản thảo')).toBeInTheDocument();
+    fireEvent.keyDown(trigger, { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByText('Lưu bản thảo')).not.toBeInTheDocument());
   });
 });

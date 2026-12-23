@@ -1,6 +1,7 @@
 import React from 'react';
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { openComboboxOptions, pickComboboxOption } from '@/test/combobox';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AssignTranslationButton } from './AssignTranslationButton';
 import { chapterEditionService, OpenEditionsError } from '@/services/chapter-edition.service';
@@ -56,10 +57,12 @@ describe('AssignTranslationButton (BR-34)', () => {
   const openForm = async () => {
     fireEvent.click(await screen.findByTestId('assign-translation-btn'));
   };
+  const names: Record<string, string> = { 'u-l': 'David Letterer', 'u-l2': 'Yuki Letterer' };
   const pickAssignee = async (lang: string, userId: string) => {
-    const select = await screen.findByTestId(`assign-translation-assignee-${lang}`);
-    await waitFor(() => expect(select.querySelectorAll('option')).toHaveLength(3));
-    fireEvent.change(select, { target: { value: userId } });
+    const input = await screen.findByTestId(`assign-translation-assignee-${lang}`);
+    // Chỉ Letterer được mời dịch: Ann Artist không có trong danh sách.
+    await waitFor(async () => expect(await openComboboxOptions(input)).toHaveLength(2));
+    await pickComboboxOption(input, names[userId]);
   };
 
   it('opens the only unopened edition with the chosen Letterer', async () => {
