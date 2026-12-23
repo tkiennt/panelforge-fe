@@ -1358,50 +1358,6 @@
   background-color: var(--studio-accent-soft);
 }
 
-.profile-header-actions :is(.u074-bell, .u074-pan) {
-  color: var(--studio-ink);
-  background: var(--studio-surface-2);
-  border-color: var(--studio-line);
-  box-shadow: var(--studio-shadow-1);
-}
-
-.profile-header-actions .u074-ph,
-.profile-header-actions .u074-pan::before {
-  background: var(--studio-surface-1);
-  border-color: var(--studio-line-soft);
-}
-
-.profile-header-actions .u074-pan::before {
-  box-shadow: -1px -1px var(--studio-line);
-}
-
-.profile-header-actions :is(.u074-tab, .u074-tx, .u074-tx small) {
-  color: var(--studio-ink-muted);
-}
-
-.profile-header-actions
-  :is(.u074-bell:hover, .u074-row:hover, .u074-tab:hover, .u074-tab[aria-selected='true']) {
-  color: var(--studio-ink);
-  background: var(--studio-accent-soft);
-}
-
-.profile-header-actions :is(.u074-all, .u074-tx b) {
-  color: var(--studio-ink);
-}
-
-.profile-header-actions .u074-badge {
-  color: black;
-  background: var(--studio-accent);
-  box-shadow: 0 0 0 2px var(--studio-surface-2);
-}
-
-@media (max-width: 639px) {
-  .profile-header-actions .u074-pan {
-    position: fixed;
-    inset: 3.625rem 0.75rem auto auto;
-  }
-}
-
 .profile-account-dialog {
   background: var(--studio-surface-2);
 }

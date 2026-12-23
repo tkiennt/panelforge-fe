@@ -83,8 +83,8 @@ describe('ToastContext & ToastProvider', () => {
     fireEvent.click(screen.getByTestId('btn-blocked'));
 
     expect(screen.getByText('Chưa thể khoá Canon')).toBeInTheDocument();
-    expect(document.querySelector('.u070-type-warning')).not.toBeNull();
-    expect(document.querySelector('.u070-type-success')).toBeNull();
+    expect(document.querySelector('[data-tone="warning"]')).not.toBeNull();
+    expect(document.querySelector('[data-tone="success"]')).toBeNull();
   });
 
   it('automatically resolves type based on keywords (e.g. cảnh báo -> warning)', () => {

@@ -501,7 +501,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
             <div className='bg-studio-paper-pure rounded-2xl border border-studio-line-soft shadow-xs flex flex-col min-h-[260px] max-h-[520px] overflow-hidden'>
               {/* Header Cột 1 */}
               <div className='p-3.5 sm:p-4 bg-studio-paper-warm border-b border-studio-line-soft space-y-2.5 shrink-0'>
-                <div className='flex items-center justify-between'>
+                <div className='flex items-center justify-between gap-3'>
                   <div className='flex items-center gap-2'>
                     <div className='w-6 h-6 rounded-lg bg-orange-100/70 border border-orange-200 text-orange-600 flex items-center justify-center shrink-0'>
                       <UserPlus className='w-3.5 h-3.5' />
@@ -677,7 +677,7 @@ export const SeriesMembersModal: React.FC<SeriesMembersModalProps> = ({
             <div className='bg-studio-paper-pure rounded-2xl border border-studio-line-soft shadow-xs flex flex-col min-h-[360px] max-h-[520px] overflow-hidden'>
               {/* Header Cột 2 */}
               <div className='p-3.5 sm:p-4 bg-studio-paper-warm border-b border-studio-line-soft space-y-2.5 shrink-0'>
-                <div className='flex items-center justify-between'>
+                <div className='flex items-center justify-between gap-3'>
                   <div className='flex items-center gap-2'>
                     <div className='w-6 h-6 rounded-lg bg-studio-hover border border-studio-line-soft text-studio-ink-muted flex items-center justify-center shrink-0'>
                       <Shield className='w-3.5 h-3.5' />
