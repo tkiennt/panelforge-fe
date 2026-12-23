@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { RevealGrid } from '../components/Reveal';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowRight, QrCode, ShieldCheck, ShoppingBag, UserPlus, Wallet } from 'lucide-react';
+import { ArrowRight, ChevronDown, QrCode, ShieldCheck, ShoppingBag, UserPlus, Wallet } from 'lucide-react';
 import { Alert, Badge, Button, Modal, PageHeader, Skeleton } from '@/shared/ui';
 import {
   PurchaseStudioPlanResponseDto,
@@ -10,7 +10,6 @@ import {
   walletService,
 } from '@/services/wallet.service';
 import { GB, formatBytes } from '@/services/quota.service';
-import '@/styles/modules/lucian/lucian-424-faq.css';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { useReaderContext } from '../layout/readerContext';
@@ -63,8 +62,6 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
   const [balance, setBalance] = useState<number | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [selected, setSelected] = useState<StudioPlanDto | null>(null);
-  const [openFaq, setOpenFaq] = useState<number | null>(null);
-  const faqButtons = useRef<Array<HTMLButtonElement | null>>([]);
 
   const [buying, setBuying] = useState(false);
   const [buyError, setBuyError] = useState<string | null>(null);
@@ -514,56 +511,27 @@ export const ReaderPricingView: React.FC<ReaderPricingViewProps> = ({
               {t('workspace.reader.pricing.faqTitle')}
             </h2>
             <div className='mt-4'>
-              <ul className='ux u424f-ls'>
-                {FAQ_KEYS.map((key, i) => {
-                  const open = openFaq === i;
-                  return (
-                    <li key={key} className={cn('u424f-it', open && 'open')}>
-                      <button
-                        ref={(el) => {
-                          faqButtons.current[i] = el;
-                        }}
-                        type='button'
-                        id={`pricing-faq-q-${key}`}
-                        className='u424f-q'
-                        aria-expanded={open}
-                        aria-controls={`pricing-faq-a-${key}`}
-                        onClick={() => setOpenFaq(open ? null : i)}
-                        onKeyDown={(e) => {
-                          const n = FAQ_KEYS.length;
-                          const to =
-                            e.key === 'ArrowDown'
-                              ? i + 1
-                              : e.key === 'ArrowUp'
-                                ? i - 1
-                                : e.key === 'Home'
-                                  ? 0
-                                  : e.key === 'End'
-                                    ? n - 1
-                                    : null;
-                          if (to === null) return;
-                          e.preventDefault();
-                          faqButtons.current[(to + n) % n]?.focus();
-                        }}
-                      >
-                        <span>{t(`workspace.reader.pricing.${key}Q`)}</span>
-                        <i className='u424f-pm' aria-hidden='true' />
-                      </button>
-                      <div
-                        id={`pricing-faq-a-${key}`}
-                        role='region'
-                        aria-labelledby={`pricing-faq-q-${key}`}
-                        className='u424f-a'
-                        inert={!open}
-                      >
-                        <div>
-                          <p>{t(`workspace.reader.pricing.${key}A`)}</p>
-                        </div>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
+              <div className='divide-y divide-studio-line-card overflow-hidden rounded-xl border border-studio-line-card bg-studio-raised'>
+                {FAQ_KEYS.map((key) => (
+                  // Same `name` makes the list an exclusive accordion where supported; older browsers
+                  // just allow several answers open at once.
+                  <details key={key} name='pricing-faq' className='group'>
+                    <summary
+                      id={`pricing-faq-q-${key}`}
+                      className='flex min-h-12 cursor-pointer list-none items-center gap-3 px-4 py-2.5 text-sm font-semibold text-studio-ink hover:bg-studio-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-orange-500 [&::-webkit-details-marker]:hidden'
+                    >
+                      <span className='flex-1'>{t(`workspace.reader.pricing.${key}Q`)}</span>
+                      <ChevronDown
+                        className='size-4 shrink-0 text-studio-ink-subtle transition-transform group-open:rotate-180 motion-reduce:transition-none'
+                        aria-hidden='true'
+                      />
+                    </summary>
+                    <p className='px-4 pb-4 text-sm leading-relaxed text-studio-ink-muted'>
+                      {t(`workspace.reader.pricing.${key}A`)}
+                    </p>
+                  </details>
+                ))}
+              </div>
             </div>
           </section>
         </div>
