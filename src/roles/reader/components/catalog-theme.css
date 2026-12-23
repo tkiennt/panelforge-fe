@@ -200,9 +200,14 @@
 .pf-reader-home .pf-banner-cover-layer {
   min-width: 0;
 }
+/* Thanh thể loại dính ngay dưới header khi cuộn danh sách; ReaderLayout đo chiều cao header. */
 [data-catalog='true'] .pf-genre-ribbon-outer {
+  position: sticky;
+  top: var(--reader-header-height, 77px);
+  z-index: 20;
   justify-content: start;
   padding-top: 22px;
+  background: var(--reader-paper);
 }
 [data-catalog='true'] .pf-genre-ribbon {
   border: 0;

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { MotionConfig, motion, useReducedMotion } from 'motion/react';
 import {
@@ -127,6 +127,19 @@ export const ReaderLayout: React.FC<ReaderLayoutProps> = ({
     return () => window.clearTimeout(timer);
   }, [query, suggest, catalogIndex]);
 
+  // Chiều cao header đổi theo khổ màn hình và trạng thái đăng nhập; thanh thể loại dính ngay dưới nó.
+  const shellRef = useRef<HTMLDivElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const header = headerRef.current;
+    if (!header || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() =>
+      shellRef.current?.style.setProperty('--reader-header-height', `${header.offsetHeight}px`),
+    );
+    observer.observe(header);
+    return () => observer.disconnect();
+  }, []);
+
   const submitSearch = (e: React.FormEvent) => {
     e.preventDefault();
     setSuggest(false);
@@ -145,10 +158,11 @@ export const ReaderLayout: React.FC<ReaderLayoutProps> = ({
 
   return (
     <div
+      ref={shellRef}
       data-catalog={catalogIndex}
       className='pf-reader-shell flex min-h-screen flex-col bg-studio-canvas text-studio-ink'
     >
-      <header className='pf-reader-header'>
+      <header ref={headerRef} className='pf-reader-header'>
         <div className='pf-reader-header-inner pf-reader-frame'>
           {onBackToStudio && (
             <button
