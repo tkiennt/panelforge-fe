@@ -15,6 +15,7 @@
     "i18n:check": "node scripts/check-i18n-parity.mjs && node scripts/check-copy.mjs",
     "badge:check": "node scripts/check-badges.mjs",
     "copy:check": "node scripts/check-copy.mjs",
+    "copy:budget": "node scripts/word-budget.mjs",
     "ui:check": "node scripts/check-ui.mjs",
     "ui:debt": "node scripts/check-ui-debt.mjs",
     "ui:probe": "node scripts/kit-probe-shots.mjs",
