@@ -1,14 +1,13 @@
 import React from 'react';
 import { Outlet, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { Handshake, PenLine, Users } from 'lucide-react';
+import { PenLine, Users } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import { seriesService } from '@/services/series.service';
 import { buildSeriesPath } from '@/app/routePaths';
 import { Badge, Button, PageHeader, Tabs } from '@/shared/ui';
 import { SeriesCrewDialog } from '@/shared/features/series-crew/SeriesCrewDialog';
 import { useAccountWorkspaces, useIsPersonalWorkspace } from '@/hooks/queries/useWorkspaces';
-import { ProposeCollaborationDialog } from '@/shared/features/series-collaboration/ProposeCollaborationDialog';
 import { EditSeriesBasicsDialog } from './EditSeriesBasicsDialog';
 
 export type SeriesHeaderTab = 'overview' | 'script-pool' | 'story';
@@ -16,11 +15,8 @@ export type SeriesHeaderTab = 'overview' | 'script-pool' | 'story';
 /** Spec V3 §13: Kho kịch bản cho Producer, Writer, Editor (V-Q1 chốt 2026-12-16); Cốt truyện cho mọi vai. */
 const SCRIPT_POOL_ROLES = new Set(['PRODUCER', 'WRITER', 'EDITOR']);
 
-/** COL-01: không gian viết riêng không có Kho kịch bản (không Gate 1). */
-export const seriesHeaderTabs = (role: string, personal = false): SeriesHeaderTab[] =>
-  SCRIPT_POOL_ROLES.has(role) && !personal
-    ? ['overview', 'script-pool', 'story']
-    : ['overview', 'story'];
+export const seriesHeaderTabs = (role: string): SeriesHeaderTab[] =>
+  SCRIPT_POOL_ROLES.has(role) ? ['overview', 'script-pool', 'story'] : ['overview', 'story'];
 
 const TAB_LABEL_KEY: Record<SeriesHeaderTab, string> = {
   overview: 'navigation.seriesHeader.tabs.overview',
@@ -44,7 +40,6 @@ export const SeriesHeader: React.FC<{ role: string }> = ({ role }) => {
   const [search, setSearch] = useSearchParams();
   const crewOpen = search.get('crew') === '1';
   const isPersonal = useIsPersonalWorkspace(workspaceId);
-  const [proposeOpen, setProposeOpen] = React.useState(false);
   const [editOpen, setEditOpen] = React.useState(false);
 
   const { data: series } = useQuery({
@@ -64,7 +59,7 @@ export const SeriesHeader: React.FC<{ role: string }> = ({ role }) => {
     role === 'WRITER' && !isPersonal
       ? workspaces?.find((ws) => ws.id === workspaceId)?.name
       : undefined;
-  const tabs = seriesHeaderTabs(role, isPersonal);
+  const tabs = seriesHeaderTabs(role);
   const originAuthor =
     series?.ownershipMode === 'CoProduced' && series.originAuthorName
       ? t('navigation.seriesHeader.originAuthor', { name: series.originAuthorName })
@@ -113,17 +108,7 @@ export const SeriesHeader: React.FC<{ role: string }> = ({ role }) => {
                   {t('navigation.seriesHeader.editBasics.button')}
                 </Button>
               )}
-              {isPersonal ? (
-                <Button
-                  variant='primary'
-                  size='sm'
-                  onClick={() => setProposeOpen(true)}
-                  leadingIcon={<Handshake className='w-4 h-4' aria-hidden='true' />}
-                  data-testid='series-header-propose'
-                >
-                  {t('workspace.collab.propose.button')}
-                </Button>
-              ) : (
+              {!isPersonal && (
                 <Button
                   variant='secondary'
                   size='sm'
@@ -143,26 +128,22 @@ export const SeriesHeader: React.FC<{ role: string }> = ({ role }) => {
             </div>
           }
         />
-        <Tabs
-          className='mt-3'
-          aria-label={t('navigation.seriesHeader.tabsLabel')}
-          value={activeTab ?? 'overview'}
-          onChange={(tab) => navigate(buildSeriesPath(workspaceId, seriesId, tab))}
-          items={tabs.map((tab) => ({
-            id: tab,
-            label: t(TAB_LABEL_KEY[tab]),
-            testId: `series-header-tab-${tab}`,
-          }))}
-        />
+        {/* Series riêng: Tổng quan, Cốt truyện, Bible đều nằm ở sidebar (spec V3 §13). */}
+        {!isPersonal && (
+          <Tabs
+            className='mt-3'
+            aria-label={t('navigation.seriesHeader.tabsLabel')}
+            value={activeTab ?? 'overview'}
+            onChange={(tab) => navigate(buildSeriesPath(workspaceId, seriesId, tab))}
+            items={tabs.map((tab) => ({
+              id: tab,
+              label: t(TAB_LABEL_KEY[tab]),
+              testId: `series-header-tab-${tab}`,
+            }))}
+          />
+        )}
       </div>
       <Outlet />
-      {isPersonal && (
-        <ProposeCollaborationDialog
-          isOpen={proposeOpen}
-          onClose={() => setProposeOpen(false)}
-          seriesId={seriesId}
-        />
-      )}
       {series && editOpen && (
         <EditSeriesBasicsDialog
           series={series}

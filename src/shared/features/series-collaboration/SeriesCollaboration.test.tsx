@@ -205,39 +205,29 @@ describe('CollaborationInboxPanel (COL-05 Studio side)', () => {
   });
 });
 
-it('shows server chapter states and refreshes them after sending', async () => {
-  const user = userEvent.setup();
+describe('MyCollaborationsPanel (COL-06)', () => {
   const service = seriesCollaborationService;
-  vi.mocked(service.mine).mockResolvedValue([
-    { ...proposal, status: 'Active' },
-    { ...proposal, id: 'col-other', sourceSeriesId: 'src-2', status: 'Active' },
-  ]);
-  const chapters = (['InStudio', 'Ready', 'NoScript'] as const).map((state, i) => ({
-    chapterId: String(i + 1),
-    chapterNumber: i + 1,
-    title: null,
-    state,
-    studioChapterId: state === 'InStudio' ? 'studio-1' : null,
-  }));
-  vi.mocked(service.studioChapters)
-    .mockResolvedValueOnce(chapters)
-    .mockResolvedValue(
-      chapters.map((ch) => ({ ...ch, state: 'InStudio', studioChapterId: ch.chapterId })),
-    );
-  vi.mocked(service.sendToStudio).mockResolvedValue({
-    studioSeriesId: 's',
-    studioChapterId: 'c',
-    versionNumber: 1,
+
+  it('asks for a written chapter before offering the proposal', async () => {
+    vi.mocked(service.mine).mockResolvedValue([]);
+    wrap(<MyCollaborationsPanel seriesId='src-1' canPropose={false} />);
+    expect(await screen.findByText(/Cần ít nhất một chương có kịch bản/)).toBeVisible();
+    expect(screen.queryByTestId('series-propose')).toBeNull();
   });
-  wrap(<MyCollaborationsPanel seriesId='src-1' />);
-  expect(await screen.findByTestId('studio-chapter-state-1')).toHaveTextContent('Đã ở Studio');
-  expect(screen.getByTestId('studio-chapter-state-3')).toHaveTextContent('Chưa có kịch bản');
-  expect(screen.getAllByTestId(/^send-to-studio-/)).toHaveLength(1);
-  await user.click(
-    within(screen.getByTestId('studio-chapter-state-2')).getByTestId('send-to-studio-2'),
-  );
-  expect(service.sendToStudio).toHaveBeenCalledWith('src-1', '2');
-  expect(await screen.findByText('Mọi chương đã ở Studio.')).toBeVisible();
-  expect(service.studioChapters).toHaveBeenCalledTimes(2);
-  expect(screen.queryByTestId('studio-chapter-state-1')).toBeNull();
+
+  it.each([
+    ['Pending', false],
+    ['Active', false],
+    ['Declined', true],
+    ['Withdrawn', true],
+  ] as const)('%s: new proposal offered = %s', async (status, offered) => {
+    vi.mocked(service.mine).mockResolvedValue([
+      { ...proposal, status },
+      { ...proposal, id: 'col-other', sourceSeriesId: 'src-2', status: 'Active' },
+    ]);
+    wrap(<MyCollaborationsPanel seriesId='src-1' canPropose />);
+    expect(await screen.findByTestId(`my-collaboration-${proposal.id}`)).toBeVisible();
+    expect(screen.queryByTestId('my-collaboration-col-other')).toBeNull();
+    expect(Boolean(screen.queryByTestId('series-propose'))).toBe(offered);
+  });
 });

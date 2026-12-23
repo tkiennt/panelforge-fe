@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { useIsPersonalWorkspace } from '@/hooks/queries/useWorkspaces';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { BookOpen, Hash, ListChecks, Plus } from 'lucide-react';
@@ -12,7 +11,6 @@ import {
 import { useToast } from '@/shared/context/ToastContext';
 import { CreateChapterModal } from '@/shared/features/script-list/CreateChapterModal';
 import { RenumberChapterModal } from '@/shared/features/script-list/RenumberChapterModal';
-import { MyCollaborationsPanel } from '@/shared/features/series-collaboration/MyCollaborationsPanel';
 import { useSeriesDetail } from '@/hooks/queries/useSeries';
 import {
   buildChapterProductionUrl,
@@ -84,8 +82,6 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
     workspaceId: string;
     seriesId: string;
   }>();
-  // COL-01: không gian viết riêng không có ê-kíp hay bảng việc, nên bỏ khối việc người khác.
-  const isPersonal = useIsPersonalWorkspace(workspaceId);
   const [now] = useState(() => Date.now());
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedPage = Number(searchParams.get(CHAPTER_PAGE_PARAM));
@@ -206,19 +202,8 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
         viewerId: currentUserId,
         role,
         now,
-        personal: isPersonal,
       }),
-    [
-      chaptersQuery.data,
-      board.tasks,
-      seriesTodos,
-      workspaceId,
-      seriesId,
-      currentUserId,
-      role,
-      now,
-      isPersonal,
-    ],
+    [chaptersQuery.data, board.tasks, seriesTodos, workspaceId, seriesId, currentUserId, role, now],
   );
   const stageProgress = useMemo(() => buildStageProgress(board.tasks), [board.tasks]);
   const relevantChapterRows = useMemo(
@@ -598,96 +583,89 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
         </Panel>
       }
       reference={
-        isPersonal ? (
-          <MyCollaborationsPanel seriesId={seriesId} />
-        ) : (
-          <>
-            <Panel
-              emphasis='quiet'
-              title={t('contributorSeries.others.title')}
-              note={t('contributorSeries.others.note')}
-              count={board.isLoading ? undefined : others.length}
-              actions={
-                <Link
-                  to={workBoardHref}
-                  className='focus-ring rounded text-xs font-semibold text-studio-accent-text hover:underline'
-                >
-                  {t('contributorSeries.others.openBoard')}
-                </Link>
-              }
-              data-testid='panel-others'
-            >
-              {boardError ? (
-                <LoadError
-                  title={t('contributorSeries.chapters.tasksError')}
-                  retryLabel={retry}
-                  onRetry={boardError.retry}
-                />
-              ) : !board.isLoading && others.length === 0 ? (
-                <EmptyState size='sm' title={t('contributorSeries.others.empty')} />
-              ) : (
-                <TaskBoardList
-                  tasks={(() => {
-                    const grouped: typeof others = [];
-                    const seen = new Map<string, (typeof others)[number]>();
-                    for (const item of others) {
-                      const key = `${item.chapterId}:${item.pipelineStageId}:${item.assigneeUserId ?? ''}`;
-                      const existing = seen.get(key);
-                      if (!existing) {
-                        const clone = { ...item };
-                        seen.set(key, clone);
-                        grouped.push(clone);
-                      } else {
-                        existing.openChangeRequests =
-                          (existing.openChangeRequests ?? 0) + (item.openChangeRequests ?? 0);
-                        if (
-                          item.dueDate &&
-                          (!existing.dueDate || item.dueDate < existing.dueDate)
-                        ) {
-                          existing.dueDate = item.dueDate;
-                        }
+        <>
+          <Panel
+            emphasis='quiet'
+            title={t('contributorSeries.others.title')}
+            note={t('contributorSeries.others.note')}
+            count={board.isLoading ? undefined : others.length}
+            actions={
+              <Link
+                to={workBoardHref}
+                className='focus-ring rounded text-xs font-semibold text-studio-accent-text hover:underline'
+              >
+                {t('contributorSeries.others.openBoard')}
+              </Link>
+            }
+            data-testid='panel-others'
+          >
+            {boardError ? (
+              <LoadError
+                title={t('contributorSeries.chapters.tasksError')}
+                retryLabel={retry}
+                onRetry={boardError.retry}
+              />
+            ) : !board.isLoading && others.length === 0 ? (
+              <EmptyState size='sm' title={t('contributorSeries.others.empty')} />
+            ) : (
+              <TaskBoardList
+                tasks={(() => {
+                  const grouped: typeof others = [];
+                  const seen = new Map<string, (typeof others)[number]>();
+                  for (const item of others) {
+                    const key = `${item.chapterId}:${item.pipelineStageId}:${item.assigneeUserId ?? ''}`;
+                    const existing = seen.get(key);
+                    if (!existing) {
+                      const clone = { ...item };
+                      seen.set(key, clone);
+                      grouped.push(clone);
+                    } else {
+                      existing.openChangeRequests =
+                        (existing.openChangeRequests ?? 0) + (item.openChangeRequests ?? 0);
+                      if (item.dueDate && (!existing.dueDate || item.dueDate < existing.dueDate)) {
+                        existing.dueDate = item.dueDate;
                       }
                     }
-                    return grouped.slice(0, OTHERS_LIMIT);
-                  })()}
-                  isLoading={board.isLoading}
-                  now={now}
-                  showSeries={false}
-                  hideCrIfAllZero
-                  onOpen={(task) =>
-                    navigate(
-                      buildChapterProductionUrl(workspaceId, seriesId, {
-                        chapterId: task.chapterId,
-                        tab: 'grid',
-                      }),
-                    )
                   }
-                />
-              )}
-            </Panel>
-            {stageProgress.length > 0 && (
-              <Panel
-                emphasis='quiet'
-                title={t('contributorSeries.progress.title')}
-                note={t('contributorSeries.progress.note')}
-                data-testid='panel-series-progress'
-              >
-                <div className='space-y-2'>
-                  {stageProgress.map((stage) => (
-                    <StageStackBar
-                      key={stage.stageId}
-                      label={workStageLabel(stage.stageName, lang)}
-                      tooltipTitle={stage.stageName}
-                      stages={stage.counts}
-                      data-testid={`series-stage-${stage.stageId}`}
-                    />
-                  ))}
-                  <StageLegend />
-                </div>
-              </Panel>
+                  return grouped.slice(0, OTHERS_LIMIT);
+                })()}
+                isLoading={board.isLoading}
+                now={now}
+                showSeries={false}
+                hideCrIfAllZero
+                onOpen={(task) =>
+                  navigate(
+                    buildChapterProductionUrl(workspaceId, seriesId, {
+                      chapterId: task.chapterId,
+                      tab: 'grid',
+                    }),
+                  )
+                }
+              />
             )}
-          </>
-        )
+          </Panel>
+          {stageProgress.length > 0 && (
+            <Panel
+              emphasis='quiet'
+              title={t('contributorSeries.progress.title')}
+              note={t('contributorSeries.progress.note')}
+              data-testid='panel-series-progress'
+            >
+              <div className='space-y-2'>
+                {stageProgress.map((stage) => (
+                  <StageStackBar
+                    key={stage.stageId}
+                    label={workStageLabel(stage.stageName, lang)}
+                    tooltipTitle={stage.stageName}
+                    stages={stage.counts}
+                    data-testid={`series-stage-${stage.stageId}`}
+                  />
+                ))}
+                <StageLegend />
+              </div>
+            </Panel>
+          )}
+        </>
       }
     >
       {canCreateChapter && (

@@ -195,7 +195,7 @@ test('1. Writer proposes the series to producer@panelforge.com (terms + 2 sample
 }) => {
   await login(page, 'writer');
   await open(page, `/workspaces/${ids.personal}/series/${ids.sources.main}/overview`);
-  await page.getByTestId('series-header-propose').click();
+  await page.getByTestId('series-propose').click();
   const dialog = page.getByTestId('propose-collaboration-dialog');
   await dialog.getByTestId('propose-collaboration-email').fill('producer@panelforge.com');
   await dialog.getByTestId('propose-sample-1').check();
@@ -299,11 +299,11 @@ test('3b. Writer writes chapter 3 with a new character, sends it; state survives
   page,
 }) => {
   const ch3 = ids.sourceChapters[2];
-  const row = page.getByTestId(`my-collaboration-${ids.collab.main}`);
+  const row = page.getByTestId('panel-chapters');
   await login(page, 'writer');
   await open(page, `/workspaces/${ids.personal}/series/${ids.sources.main}/overview`);
   await expect(row.getByTestId('studio-chapter-state-1')).toContainText('Đã ở Studio');
-  await expect(row.getByTestId('studio-chapter-state-3')).toContainText('Chưa có kịch bản');
+  await expect(row.getByTestId(`chapter-row-${ch3}`)).toContainText('kịch bản');
   await expect(row.getByTestId('send-to-studio-3')).toHaveCount(0);
   await shotN(page, '06b-writer-chapter-states');
 
@@ -322,9 +322,9 @@ test('3b. Writer writes chapter 3 with a new character, sends it; state survives
   await row.getByTestId('send-to-studio-3').click();
   const res = await sent;
   expect(res.ok(), await res.text()).toBeTruthy();
-  await expect(row).toContainText('Mọi chương đã ở Studio.');
+  await expect(row.getByTestId('studio-chapter-state-3')).toContainText('Đã ở Studio');
   await page.reload();
-  await expect(row).toContainText('Mọi chương đã ở Studio.');
+  await expect(row.getByTestId('studio-chapter-state-3')).toContainText('Đã ở Studio');
   await expect(row.getByTestId('send-to-studio-3')).toHaveCount(0);
   await shotN(page, '06c-writer-all-in-studio');
 

@@ -364,10 +364,20 @@ describe('buildNav · badge Bible (TASK-44.4)', () => {
 });
 
 describe('buildNav · Writer trong series (spec V3 §13)', () => {
-  it('không gian viết riêng: chỉ Tổng quan series và Bible', () => {
+  it('không gian viết riêng: Tổng quan series, Cốt truyện, Bible đều ở sidebar', () => {
     expect(ids(series('WRITER', { personal: true }))).toEqual([
-      ['seriesResources', ['seriesOverview', 'bible']],
+      ['seriesResources', ['seriesOverview', 'story', 'bible']],
     ]);
+  });
+
+  it('không gian viết riêng: Cốt truyện sáng đúng mục của nó, không có số việc được giao', () => {
+    const nav = series('WRITER', {
+      personal: true,
+      pathname: `/workspaces/${ws}/series/${sid}/story`,
+      counts: { myWork: 3 },
+    });
+    expect(nav.flatMap((x) => x.items).filter((x) => x.isActive)).toMatchObject([{ id: 'story' }]);
+    expect(item(nav, 'seriesOverview')?.badge).toBeUndefined();
   });
 
   it.each(['overview', 'story', 'script-pool', 'script/editor', 'production', 'my-work'])(

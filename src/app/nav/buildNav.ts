@@ -11,6 +11,7 @@ import {
   Layers,
   LayoutDashboard,
   Plus,
+  Route,
   Settings,
   Tag,
   UserCircle,
@@ -47,6 +48,7 @@ export type NavItemId =
   | 'revenue'
   | 'studioSettings'
   | 'seriesOverview'
+  | 'story'
   | 'bible'
   | 'readSeries'
   | 'seriesRevenue'
@@ -370,7 +372,12 @@ const seriesNav = (input: BuildNavInput): NavSection[] => {
   // Writer (spec V3 §13): Series → Soạn kịch bản. Chương mở từ Tổng quan series, nên mọi màn khác
   // của series (kho, cốt truyện, trình soạn, sản xuất, góp ý) đều sáng mục này.
   if (role === 'WRITER' || input.personal) {
-    const resourcePaths = [series('bible'), series('read')];
+    // Series riêng không có dải tab nên Cốt truyện là một mục của sidebar.
+    const resourcePaths = [
+      series('bible'),
+      series('read'),
+      ...(input.personal ? [series('story')] : []),
+    ];
     return [
       {
         section: t('navigation.nav.groups.seriesResources'),
@@ -381,8 +388,19 @@ const seriesNav = (input: BuildNavInput): NavSection[] => {
             label: t('navigation.nav.items.seriesOverview'),
             href: overviewPath,
             isActive: !resourcePaths.some((path) => pathname.startsWith(path)),
-            badge: alertCount(counts.myWork),
+            badge: input.personal ? undefined : alertCount(counts.myWork),
           },
+          ...(input.personal
+            ? [
+                {
+                  id: 'story' as const,
+                  icon: Route,
+                  label: t('navigation.nav.items.story'),
+                  href: series('story'),
+                  isActive: pathname.startsWith(series('story')),
+                },
+              ]
+            : []),
           {
             id: 'bible',
             icon: BookMarked,

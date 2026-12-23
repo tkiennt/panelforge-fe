@@ -1079,7 +1079,10 @@
       "saving": "Đang lưu...",
       "failed": "Không đổi được số chương.",
       "threadsWarn": "Các tuyến sau vẫn trỏ tới số cũ {n}:",
-      "threadsNote": "Tuyến không tự đổi theo. Sửa tuyến trong lớp cốt truyện nếu cần."
+      "threadsNote": "Tuyến không tự đổi theo. Sửa tuyến trong lớp cốt truyện nếu cần.",
+      "editButton": "Sửa tên và số chương",
+      "editTitle": "Sửa Chương {n}",
+      "editFailed": "Không lưu được chương."
     }
   },
   "chapterList": {
