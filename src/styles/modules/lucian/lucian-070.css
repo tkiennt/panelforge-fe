@@ -152,14 +152,10 @@
   font-size: 13.5px;
   font-weight: 700;
   letter-spacing: -0.015em;
-  color: #0f172a;
+  color: var(--studio-ink);
   line-height: 1.3;
   white-space: pre-line;
   overflow-wrap: anywhere;
-}
-
-.dark .u070-tx b {
-  color: var(--studio-surface-ink-text);
 }
 
 .u070-tx small {
@@ -167,15 +163,11 @@
   margin-top: 3px;
   font-size: 12.5px;
   font-weight: 500;
-  color: #475569;
+  color: var(--studio-ink-muted);
   line-height: 1.45;
   text-wrap: pretty;
   white-space: pre-line;
   overflow-wrap: anywhere;
-}
-
-.dark .u070-tx small {
-  color: var(--studio-ink-faint);
 }
 
 .u070-act {
@@ -215,7 +207,7 @@
   display: grid;
   place-items: center;
   background: none;
-  color: #64748b;
+  color: var(--studio-ink-muted);
   cursor: pointer;
   transition: all 0.2s ease;
   margin-top: -2px;
@@ -223,17 +215,8 @@
 }
 
 .u070-x:hover {
-  background: rgba(0, 0, 0, 0.06);
-  color: #0f172a;
-}
-
-.dark .u070-x {
-  color: var(--studio-ink-subtle);
-}
-
-.dark .u070-x:hover {
-  background: var(--studio-surface-ink-line);
-  color: var(--studio-surface-ink-text);
+  background: var(--studio-hover);
+  color: var(--studio-ink);
 }
 
 .u070-x:focus-visible {
