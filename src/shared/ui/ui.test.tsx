@@ -22,6 +22,7 @@ import {
   Input,
   Modal,
   OverviewLayout,
+  Popover,
   PageHeader,
   ProgressBar,
   SearchInput,
@@ -779,5 +780,86 @@ describe('UIQ-10 shared primitives', () => {
     expect(screen.getByRole('link', { name: 'View' })).toHaveAttribute('data-variant', 'ghost');
     expect(screen.getByText('Tới lượt bạn')).toHaveClass('bg-orange-700', 'text-white');
     expect(screen.getByText('Chờ duyệt')).toBeInTheDocument();
+  });
+});
+
+describe('Popover', () => {
+  function Harness({ onOpenChange }: { onOpenChange?: (open: boolean) => void }) {
+    const inputRef = React.useRef<HTMLInputElement>(null);
+    return (
+      <Popover
+        data-testid='pop'
+        aria-label='Bộ lọc'
+        role='region'
+        initialFocusRef={inputRef}
+        onOpenChange={onOpenChange}
+        trigger={(props) => (
+          <button type='button' {...props}>
+            Mở
+          </button>
+        )}
+      >
+        {({ close }) => (
+          <>
+            <input ref={inputRef} aria-label='Tìm' />
+            <button type='button' onClick={close}>
+              Xong
+            </button>
+          </>
+        )}
+      </Popover>
+    );
+  }
+
+  it('wires the trigger to a native popover and toggles aria-expanded', () => {
+    const onOpenChange = vi.fn();
+    render(<Harness onOpenChange={onOpenChange} />);
+    const trigger = screen.getByRole('button', { name: 'Mở' });
+    const panel = screen.getByTestId('pop');
+
+    expect(panel).toHaveAttribute('popover', 'auto');
+    expect(trigger).toHaveAttribute('popovertarget', panel.id);
+    expect(trigger).toHaveAttribute('aria-controls', panel.id);
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    expect(panel).toHaveAttribute('data-state', 'open');
+    expect(onOpenChange).toHaveBeenLastCalledWith(true);
+
+    fireEvent.click(trigger);
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it('closes on Escape and from the render-prop close, returning focus to the trigger', async () => {
+    render(<Harness />);
+    const trigger = screen.getByRole('button', { name: 'Mở' });
+
+    fireEvent.click(trigger);
+    const input = screen.getByLabelText('Tìm');
+    input.focus();
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(trigger).toHaveFocus();
+
+    fireEvent.click(trigger);
+    screen.getByText('Xong').focus();
+    fireEvent.click(screen.getByText('Xong'));
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(trigger).toHaveFocus();
+  });
+
+  it('follows the native toggle event when the browser closes it (light dismiss)', () => {
+    render(<Harness />);
+    const trigger = screen.getByRole('button', { name: 'Mở' });
+    fireEvent.click(trigger);
+    const panel = screen.getByTestId('pop');
+    act(() => {
+      const e = new Event('toggle') as Event & { newState: string; oldState: string };
+      Object.assign(e, { newState: 'closed', oldState: 'open' });
+      panel.dispatchEvent(e);
+    });
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
   });
 });
