@@ -610,7 +610,7 @@ export const EditorSeriesBibleView: React.FC<EditorSeriesBibleViewProps> = ({
                     }}
                     onError={(message) => toast.danger(t('common.error', 'Lỗi'), message)}
                   />
-                  <details className='group rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-3'>
+                  <details className='group border-t border-studio-line pt-4'>
                     <summary className='flex cursor-pointer list-none items-center gap-1.5 text-xs font-semibold text-studio-ink-muted'>
                       <ChevronRight
                         className='h-3.5 w-3.5 transition-transform group-open:rotate-90'

@@ -28,12 +28,11 @@
       "title": "Revenue analysis",
       "openPayments": "Revenue & transactions",
       "plansTitle": "Revenue by plan",
-      "plansDescription": "Approved studio plans this month · up to five plans on the chart",
       "unnamedPlan": "Unnamed studio plan",
       "plansEmpty": "No revenue from studio plans this month.",
       "addOnRevenue": "Resource add-ons · {amount}",
       "revenueTitle": "Revenue this month",
-      "revenueDescription": "Approved studio package and resource purchases, up to 7 days per bar · VND, UTC",
+      "revenueDescription": "VND, UTC",
       "revenueBar": "Days {days} · {amount}",
       "revenueValues": "Show values for each bar",
       "revenueEmpty": "No approved revenue this month.",
@@ -224,7 +223,7 @@
     "create": "Create account",
     "createModal": {
       "title": "Create account",
-      "description": "The account is activated and its email verified right away. Send the password to the person yourself; they should change it after first sign-in.",
+      "description": "Active right away. Send the password to the person yourself.",
       "email": "Email",
       "fullName": "Full name",
       "password": "Temporary password",
@@ -683,7 +682,7 @@
       "tokensBreakdown": "{prompt} in · {completion} out",
       "unit": "calls",
       "quotaChartTitle": "AI quota by Studio",
-      "quotaChartSubtitle": "Top 10 studios with highest usage in period",
+      "quotaChartSubtitle": "Top 10",
       "quotaChartValueLabel": "Usage rate",
       "quotaChartAriaLabel": "Chart of AI quota usage by top 10 studios",
       "callsChartTitle": "AI calls by studio"
@@ -730,6 +729,7 @@
     }
   },
   "resources": {
+    "detail": "Details",
     "title": "Resources",
     "description": "Allocate Storage Quota and AI Quota per Studio, set the default policy and review resource increase requests. Allocation only, no purchasing.",
     "refresh": "Refresh",
@@ -1376,7 +1376,10 @@
   },
   "storageUsage": {
     "title": "R2 storage",
-    "actions": { "deleteOrphans": "Delete orphan files", "refresh": "Measure again" },
+    "actions": {
+      "deleteOrphans": "Delete orphan files",
+      "refresh": "Measure again"
+    },
     "errors": {
       "load": "Could not load R2 storage data.",
       "refresh": "Could not measure R2 storage.",
@@ -1416,9 +1419,15 @@
   },
   "studioRevenue": {
     "title": "Studio revenue",
-    "actions": { "export": "Export CSV" },
-    "errors": { "export": "Could not export the CSV." },
-    "toasts": { "exported": "Studio revenue CSV exported." },
+    "actions": {
+      "export": "Export CSV"
+    },
+    "errors": {
+      "export": "Could not export the CSV."
+    },
+    "toasts": {
+      "exported": "Studio revenue CSV exported."
+    },
     "filters": {
       "month": "Month",
       "ownerAriaLabel": "Filter by Studio owner",
@@ -1440,7 +1449,11 @@
       "empty": "No revenue this month.",
       "chartAriaLabel": "Revenue share by language"
     },
-    "languages": { "vi": "Vietnamese", "en": "English", "ja": "Japanese" },
+    "languages": {
+      "vi": "Vietnamese",
+      "en": "English",
+      "ja": "Japanese"
+    },
     "unlockCount": "{count} purchases",
     "otherStudios": "{count} other Studios",
     "empty": "No data yet",
@@ -1477,13 +1490,13 @@
     "periodUnavailable": "Period unavailable.",
     "loading": "Loading…",
     "storageForecastTitle": "Estimated time to storage limit",
-    "storageForecastDesc": "Based on 28 days of retained uploads across at least two days. Up to five studios within 365 days.",
+    "storageForecastDesc": "Based on the last 28 days · Top 5",
     "daysCount": "{count} days",
     "noForecasts": "No qualifying forecasts in this period.",
     "planSalesRange": "Plan purchases in period",
     "planSalesDefault": "Approved plan purchases · 8 weeks",
     "aiTokenQuotaTitle": "AI token quota",
-    "currentPeriodTop5": "Current period usage · Top 5"
+    "currentPeriodTop5": "Current period · Top 5"
   },
   "home": {
     "loadError": "Could not load the dashboard.",

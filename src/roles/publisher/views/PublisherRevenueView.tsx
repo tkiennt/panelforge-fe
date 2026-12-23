@@ -118,7 +118,7 @@ export const PublisherRevenueView: React.FC = () => {
 
   return (
     <div className='w-full space-y-6 px-8 py-8'>
-      <PageHeader title={t('revenue.title')} description={t('revenue.subtitle')} />
+      <PageHeader title={t('revenue.title')} />
 
       <div className='flex flex-wrap gap-2.5'>
         <SearchInput
@@ -233,7 +233,7 @@ export const PublisherRevenueView: React.FC = () => {
 
       {!loading && (data?.byLanguage?.length ?? 0) > 0 && (
         <Card>
-          <CardHeader title={t('ledger.byLanguageTitle')} subtitle={t('ledger.byLanguageSub')} />
+          <CardHeader title={t('ledger.byLanguageTitle')} />
           <CardBody>
             <HBarList
               data-testid='publisher-revenue-by-language'
@@ -259,11 +259,7 @@ export const PublisherRevenueView: React.FC = () => {
         <p className='text-center text-sm text-studio-ink-subtle py-10'>{t('revenue.empty')}</p>
       ) : (
         data && (
-          <DataTable
-            minWidth={760}
-            density='compact'
-            wrapperClassName='rounded-2xl border border-studio-line-soft bg-studio-paper-pure'
-          >
+          <DataTable minWidth={760} density='compact'>
             <thead className='text-xs text-studio-ink-subtle'>
               <tr>
                 <th className='text-left font-medium'>{t('revenue.series')}</th>

@@ -30,7 +30,7 @@ export const TaskBoardList: React.FC<TaskBoardListProps> = ({
   const showCrCol = !hideCrIfAllZero || tasks.some((task) => (task.openChangeRequests ?? 0) > 0);
 
   return (
-    <div className='overflow-x-auto rounded-xl border border-studio-line-card bg-studio-raised shadow-studio-1'>
+    <div className='overflow-x-auto'>
       <table className='w-full min-w-[48rem] border-collapse text-sm' data-testid='task-board-list'>
         <caption className='sr-only'>{t('taskBoard.list.caption')}</caption>
         <thead className='border-b border-head-line bg-head-wash text-xs tracking-wide text-kraft-ink uppercase'>

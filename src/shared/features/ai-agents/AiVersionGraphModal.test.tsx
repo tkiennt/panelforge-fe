@@ -126,6 +126,50 @@ describe('AiVersionGraphModal (TASK-425.20)', () => {
     });
   });
 
+  it('ghi rõ ảnh cả trang hay ảnh khung, cắt đúng khung và dịch công đoạn, trạng thái', async () => {
+    const [pencil, ink] = MOCK_GRAPH.stages;
+    vi.spyOn(aiImageDraftsService, 'getPanelVersionGraph').mockResolvedValue({
+      ...MOCK_GRAPH,
+      panelNumber: 1,
+      boundingBox: '{"unit":"px","x":48,"y":48,"width":1104,"height":540}',
+      pageWidthPx: 1200,
+      pageHeightPx: 1800,
+      stages: [
+        pencil,
+        {
+          ...ink,
+          versions: [{ ...ink.versions[0], isWholePage: true }],
+          drafts: [ink.drafts[0], { ...ink.drafts[0], id: 'draft-page', isWholePage: true }],
+        },
+      ],
+    });
+    render(
+      <AiVersionGraphModal
+        isOpen={true}
+        onClose={vi.fn()}
+        seriesId='ser-1'
+        chapterId='ch-1'
+        panelId='pan-1'
+      />,
+    );
+
+    expect(await screen.findByTestId('graph-version-ver-p1')).toHaveTextContent('Khung #1 · v1');
+    expect(screen.getByTestId('graph-version-ver-ink1')).toHaveTextContent('Cả trang · v2');
+    // Nháp khung và nháp cả trang đếm riêng
+    expect(screen.getByTestId('graph-draft-draft-ink1')).toHaveTextContent('Khung #1 · AI #1');
+    expect(screen.getByTestId('graph-draft-draft-page')).toHaveTextContent('Cả trang · AI #1');
+    expect(screen.getByTestId('graph-draft-draft-page')).toHaveTextContent('Đã dùng');
+    expect(screen.getByTestId('graph-stage-stg-pencil')).toHaveTextContent('Phác thảo');
+    await waitFor(() =>
+      expect(
+        screen.getByTestId('graph-thumb-Version:ver-ink1').querySelector('svg[role=img]'),
+      ).toHaveAttribute('viewBox', '48 48 1104 540'),
+    );
+    expect(
+      screen.getByTestId('graph-thumb-Version:ver-p1').querySelector('svg[role=img]'),
+    ).toBeNull();
+  });
+
   it('switches cleanly to slider comparison mode', async () => {
     render(
       <AiVersionGraphModal

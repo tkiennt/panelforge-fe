@@ -134,7 +134,7 @@ test.describe('E2E: Kịch Bản Phân Cảnh & Trải Nghiệm Soạn Thảo (S
           return respond(mockSeries);
         }
         if (p.endsWith(`/series/${seriesId}`)) {
-          return respond(mockSeries[0]);
+          return respond({ ...mockSeries[0], currentUserRole: 'WRITER' });
         }
         if (p.includes(`/series/${seriesId}/chapters`)) {
           return respond({

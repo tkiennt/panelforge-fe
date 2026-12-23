@@ -483,7 +483,7 @@ export const ScriptBibleSubTab: React.FC<ScriptBibleSubTabProps> = ({
               {otherCategoryEntries[activeCategory].map((entry) => (
                 <div
                   key={entry.id}
-                  className='p-3 rounded-lg border border-studio-line-soft bg-studio-paper-pure space-y-1 text-xs'
+                  className='border-l border-studio-line py-1 pl-3 space-y-1 text-xs'
                 >
                   <div className='flex items-center justify-between gap-1'>
                     <span className='font-bold text-studio-ink truncate'>{entry.name}</span>

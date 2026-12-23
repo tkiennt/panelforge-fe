@@ -10,7 +10,14 @@ import { cn } from '@/lib/utils';
 import { useTranslation } from '@/lib/i18n';
 import { formatActionLabel, formatEntityLabel, getActionTone } from '@/shared/utils/auditLogUtils';
 import {
-  Badge, Button, Modal, PageHeader, Pagination, TableStateRow, SurfaceTone } from '@/shared/ui';
+  Badge,
+  Button,
+  Modal,
+  PageHeader,
+  Pagination,
+  TableStateRow,
+  SurfaceTone,
+} from '@/shared/ui';
 import { adminFieldClass, adminTable, useAdminToast } from './components/adminUiStyles';
 
 const ENTITY_OPTIONS = [
@@ -222,7 +229,6 @@ export const AdminAuditLogView: React.FC<{ initialUserEmail?: string }> = ({
 
   return (
     <>
-
       <PageHeader
         accentRule={false}
         title={t('admin.auditLog.title')}
@@ -252,7 +258,7 @@ export const AdminAuditLogView: React.FC<{ initialUserEmail?: string }> = ({
         }
       />
 
-      <div className='bg-studio-paper-card border border-studio-line rounded-2xl overflow-hidden'>
+      <div>
         <form
           onSubmit={handleApplyFilter}
           className='border-b border-studio-line bg-studio-hover px-4 py-3 space-y-2.5'

@@ -4,7 +4,7 @@
  * (cạnh nhau / thanh trượt / lớp chồng bán trong suốt) và chồng lớp nhanh lên bản đã duyệt của bước trước.
  * Nói bằng ngôn ngữ nghề vẽ (KE_HOACH_AI_SINH_ANH mục 7 & mục 12 bậc 7).
  */
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2,
   Columns2,
@@ -24,9 +24,16 @@ import {
   formatAiDownloadRefs,
   hasDeclinedAiDownload,
   type AiVersionGraphDto,
+  type AiImageDraftStatus,
   type AiVersionNodeDto,
 } from '@/services/aiImageDrafts.service';
 import type { AiImageTool } from '@/services/pipeline.service';
+import { workStageLabel } from '@/shared/lib/workDisplay';
+import {
+  parseBoundingBox,
+  parseStrictBoundingBox,
+  type ParsedBoundingBox,
+} from '@/shared/utils/panelBoundingBox';
 
 export type AiCompareMode = 'side-by-side' | 'slider' | 'overlay';
 
@@ -72,6 +79,69 @@ function toolLabel(tool: AiImageTool | null | undefined, t: (k: string) => strin
   if (tool === 'FlatColor') return t('aiAgents.aiImage.toolFlatColor');
   return t('aiAgents.aiImage.toolNone');
 }
+
+const DRAFT_STATUS_KEYS: Record<AiImageDraftStatus, string> = {
+  Queued: 'statusQueuedNoPos',
+  Running: 'statusRunning',
+  Ready: 'graphStatusReady',
+  Failed: 'statusFailed',
+  Used: 'statusUsed',
+  Discarded: 'statusDiscarded',
+};
+
+/** Số thứ tự "AI #n" đếm riêng nháp của khung và nháp cả trang, khớp số ở ngăn AI vẽ trang của Artist. */
+function numberDrafts(drafts: AiVersionNodeDto[]): Map<string, number> {
+  const counts = { page: 0, panel: 0 };
+  return new Map(drafts.map((d) => [d.id, ++counts[d.isWholePage ? 'page' : 'panel']]));
+}
+
+interface PageCrop {
+  box: ParsedBoundingBox;
+  width: number;
+  height: number;
+}
+
+/** Ảnh của một bản; ảnh cả trang chỉ hiện phần của khung đang xem. */
+const NodeImage: React.FC<{
+  src: string;
+  alt: string;
+  crop: PageCrop | null;
+  className: string;
+  style?: React.CSSProperties;
+  testId?: string;
+}> = ({ src, alt, crop, className, style, testId }) =>
+  crop ? (
+    <svg
+      role='img'
+      aria-label={alt}
+      width={crop.box.pixelW}
+      height={crop.box.pixelH}
+      viewBox={`${crop.box.pixelX} ${crop.box.pixelY} ${crop.box.pixelW} ${crop.box.pixelH}`}
+      style={style}
+      data-testid={testId}
+      className={className}
+    >
+      {/* svg lồng để cắt đúng mép khung: svg ngoài lệch tỉ lệ thì phần thừa không lộ khung bên cạnh */}
+      <svg
+        x={crop.box.pixelX}
+        y={crop.box.pixelY}
+        width={crop.box.pixelW}
+        height={crop.box.pixelH}
+        viewBox={`${crop.box.pixelX} ${crop.box.pixelY} ${crop.box.pixelW} ${crop.box.pixelH}`}
+      >
+        <image href={src} width={crop.width} height={crop.height} />
+      </svg>
+    </svg>
+  ) : (
+    <img
+      src={src}
+      alt={alt}
+      draggable={false}
+      style={style}
+      data-testid={testId}
+      className={className}
+    />
+  );
 
 export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
   isOpen,
@@ -180,13 +250,42 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
     };
   }, []);
 
+  const pageCrop = useMemo<PageCrop | null>(() => {
+    const { boundingBox, pageWidthPx: width, pageHeightPx: height } = graph ?? {};
+    if (!boundingBox || !width || !height) return null;
+    const strict = parseStrictBoundingBox(boundingBox, width, height);
+    // Khung chéo hoặc không viền vẫn cắt được theo hình bao; toạ độ hỏng thì hiện cả trang.
+    if (
+      strict.ok === false &&
+      strict.code !== 'PANEL_NOT_RECTANGULAR' &&
+      strict.code !== 'PANEL_BORDERLESS'
+    )
+      return null;
+    return { box: parseBoundingBox(boundingBox, width, height), width, height };
+  }, [graph]);
+  const cropOf = (node?: AiVersionNodeDto) => (node?.isWholePage ? pageCrop : null);
+
+  const panelNumber = graph?.panelNumber;
+  const scopeLabel = useCallback(
+    (node: AiVersionNodeDto) => {
+      if (node.patchPanelNumber != null)
+        return t('aiAgents.aiImage.graphScopePatch', { panelNum: node.patchPanelNumber });
+      if (node.isWholePage) return t('aiAgents.aiImage.graphScopePage');
+      return panelNumber != null
+        ? t('aiAgents.aiImage.graphScopePanel', { panelNum: panelNumber })
+        : t('aiAgents.aiImage.graphScopeOwnPanel');
+    },
+    [panelNumber, t],
+  );
+  const statusLabel = (status?: AiImageDraftStatus | null) =>
+    status ? t(`aiAgents.aiImage.${DRAFT_STATUS_KEYS[status]}`) : '';
+
   const flatNodes = useMemo<FlatNode[]>(() => {
     if (!graph) return [];
     const list: FlatNode[] = [];
     for (const stg of graph.stages) {
-      const stageDraftIndexById = new Map<string, number>(
-        stg.drafts.map((d, idx) => [d.id, idx + 1]),
-      );
+      const stageDraftIndexById = numberDrafts(stg.drafts);
+      const stageName = workStageLabel(stg.name, lang);
       for (const v of stg.versions) {
         const downloadRefs = formatAiDownloadRefs(v.aiDownloadDraftIds, stageDraftIndexById);
         const srcTag =
@@ -205,24 +304,24 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
           key: nodeKey('Version', v.id),
           kind: 'Version',
           id: v.id,
-          label: `${stg.name} · v${v.versionNumber ?? '?'} (${srcTag})`,
+          label: `${stageName} · ${scopeLabel(v)} · v${v.versionNumber ?? '?'} (${srcTag})`,
           sha256: v.sha256,
-          stageName: stg.name,
+          stageName,
           node: v,
           hasImage: true,
         });
       }
-      stg.drafts.forEach((d, i) => {
+      stg.drafts.forEach((d) => {
         const hasImage = Boolean(d.sha256 || d.status === 'Ready' || d.status === 'Used');
         list.push({
           key: nodeKey('Draft', d.id),
           kind: 'Draft',
           id: d.id,
-          label: `${stg.name} · AI #${i + 1} (${toolLabel(d.tool, t)})${
+          label: `${stageName} · ${scopeLabel(d)} · AI #${stageDraftIndexById.get(d.id)} (${toolLabel(d.tool, t)})${
             d.instruction ? ` — “${d.instruction}”` : ''
           }`,
           sha256: d.sha256,
-          stageName: stg.name,
+          stageName,
           node: d,
           hasImage,
         });
@@ -241,7 +340,7 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
       });
     });
     return list;
-  }, [graph, t]);
+  }, [graph, t, lang, scopeLabel]);
 
   const comparableNodes = useMemo(() => flatNodes.filter((n) => n.hasImage), [flatNodes]);
   const nodeByKey = useMemo(() => new Map(flatNodes.map((n) => [n.key, n])), [flatNodes]);
@@ -327,12 +426,11 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
       }`}
     >
       {imageUrls[k] ? (
-        <img
+        <NodeImage
           src={imageUrls[k]}
           alt={label}
-          width={160}
-          height={110}
-          className='mx-auto h-[110px] w-auto object-contain'
+          crop={cropOf(nodeByKey.get(k)?.node)}
+          className='mx-auto h-[110px] w-auto max-w-full object-contain'
         />
       ) : (
         <span className='flex h-[110px] items-center justify-center text-studio-ink-subtle'>
@@ -440,7 +538,9 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
                         <span className='inline-flex h-5 w-5 items-center justify-center rounded-full bg-studio-ink font-mono text-xs font-bold text-studio-paper-pure'>
                           {stage.stageOrder}
                         </span>
-                        <h3 className='text-sm font-bold text-studio-ink'>{stage.name}</h3>
+                        <h3 className='text-sm font-bold text-studio-ink'>
+                          {workStageLabel(stage.name, lang)}
+                        </h3>
                         {stage.aiImageTool !== 'None' && (
                           <Badge tone='ai' size='sm'>
                             <Sparkles className='h-3 w-3' aria-hidden='true' />
@@ -481,9 +581,7 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
                         ) : (
                           <ol className='flex items-stretch gap-2 overflow-x-auto pb-1'>
                             {(() => {
-                              const stageDraftIndexById = new Map<string, number>(
-                                stage.drafts.map((d, idx) => [d.id, idx + 1]),
-                              );
+                              const stageDraftIndexById = numberDrafts(stage.drafts);
                               return stage.versions.map((v) => {
                                 const k = nodeKey('Version', v.id);
                                 const isDirectAi =
@@ -505,8 +603,9 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
                                     }`}
                                   >
                                     <div className='flex flex-wrap items-center justify-between gap-1'>
-                                      <span className='font-mono font-bold text-studio-ink'>
-                                        v{v.versionNumber ?? '?'}
+                                      <span className='font-bold text-studio-ink'>
+                                        {scopeLabel(v)} ·{' '}
+                                        <span className='font-mono'>v{v.versionNumber ?? '?'}</span>
                                       </span>
                                       <div className='flex flex-wrap items-center gap-1'>
                                         {v.isCurrent && (
@@ -558,7 +657,10 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
                                       {nameById[v.byUserId] || v.byUserId.slice(0, 8)} ·{' '}
                                       {formatTime(v.createdAt)}
                                     </div>
-                                    {renderThumb(k, `v${v.versionNumber ?? '?'}`)}
+                                    {renderThumb(
+                                      k,
+                                      `${scopeLabel(v)} · v${v.versionNumber ?? '?'}`,
+                                    )}
                                     {v.sha256 && (
                                       <div className='font-mono text-xs text-studio-ink-subtle'>
                                         sha: {v.sha256.slice(0, 8)}
@@ -621,8 +723,9 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
                           </p>
                         ) : (
                           <ol className='flex items-stretch gap-2 overflow-x-auto pb-1'>
-                            {stage.drafts.map((d, idx) => {
+                            {stage.drafts.map((d) => {
                               const k = nodeKey('Draft', d.id);
+                              const draftNumber = numberDrafts(stage.drafts).get(d.id);
                               const canCompare = Boolean(
                                 d.sha256 || d.status === 'Ready' || d.status === 'Used',
                               );
@@ -637,11 +740,12 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
                                   }`}
                                 >
                                   <div className='flex items-center justify-between gap-1'>
-                                    <span className='font-mono font-bold text-violet-900'>
-                                      AI #{idx + 1}
+                                    <span className='font-bold text-violet-900'>
+                                      {scopeLabel(d)} ·{' '}
+                                      <span className='font-mono'>AI #{draftNumber}</span>
                                     </span>
                                     <span className='rounded bg-studio-hover px-1.5 py-0.2 text-xs font-semibold text-studio-ink'>
-                                      {d.status}
+                                      {statusLabel(d.status)}
                                     </span>
                                   </div>
                                   <div className='text-xs text-studio-ink-muted'>
@@ -684,7 +788,8 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
                                       </span>
                                     </p>
                                   )}
-                                  {canCompare && renderThumb(k, `AI #${idx + 1}`)}
+                                  {canCompare &&
+                                    renderThumb(k, `${scopeLabel(d)} · AI #${draftNumber}`)}
                                   {d.sha256 && (
                                     <div className='font-mono text-xs text-studio-ink-subtle'>
                                       sha: {d.sha256.slice(0, 8)}
@@ -743,7 +848,8 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
                           className='rounded-lg border border-studio-line-soft bg-[#FAF9F5] px-2.5 py-1.5 space-y-1'
                         >
                           <div className='font-semibold text-studio-ink'>
-                            {t('aiAgents.aiImage.purposeReference')} #{i + 1} · {r.status}
+                            {t('aiAgents.aiImage.purposeReference')} #{i + 1} ·{' '}
+                            {statusLabel(r.status)}
                           </div>
                           {canCompare &&
                             renderThumb(k, `${t('aiAgents.aiImage.purposeReference')} #${i + 1}`)}
@@ -890,10 +996,11 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
                         </figcaption>
                         <div className='flex min-h-[240px] w-full items-center justify-center rounded-lg border border-studio-line-soft bg-white p-2'>
                           {side.url ? (
-                            <img
+                            <NodeImage
                               src={side.url}
                               alt={side.node?.label ?? ''}
-                              className='max-h-[52vh] w-auto max-w-full object-contain'
+                              crop={cropOf(side.node?.node)}
+                              className='h-auto max-h-[52vh] w-auto max-w-full object-contain'
                             />
                           ) : side.loadingImg ? (
                             <span className='inline-flex items-center gap-1.5 text-studio-ink-subtle'>
@@ -933,11 +1040,11 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
                       className='relative inline-block cursor-ew-resize select-none overflow-hidden rounded-lg border border-studio-line-soft bg-white'
                     >
                       {urlB ? (
-                        <img
+                        <NodeImage
                           src={urlB}
                           alt={nodeB?.label ?? ''}
-                          draggable={false}
-                          className='block max-h-[55vh] w-auto max-w-full object-contain'
+                          crop={cropOf(nodeB?.node)}
+                          className='block h-auto max-h-[55vh] w-auto max-w-full object-contain'
                         />
                       ) : (
                         <div className='flex h-[40vh] w-[320px] items-center justify-center text-studio-ink-subtle'>
@@ -949,10 +1056,10 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
                           style={{ clipPath: `inset(0 ${100 - splitPercent}% 0 0)` }}
                           className='pointer-events-none absolute inset-0'
                         >
-                          <img
+                          <NodeImage
                             src={urlA}
                             alt={nodeA?.label ?? ''}
-                            draggable={false}
+                            crop={cropOf(nodeA?.node)}
                             className='h-full w-full object-contain'
                           />
                         </div>
@@ -985,10 +1092,11 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
                   >
                     <div className='relative inline-block overflow-hidden rounded-lg border border-studio-line-soft bg-white'>
                       {urlA ? (
-                        <img
+                        <NodeImage
                           src={urlA}
                           alt={nodeA?.label ?? ''}
-                          className='block max-h-[55vh] w-auto max-w-full object-contain'
+                          crop={cropOf(nodeA?.node)}
+                          className='block h-auto max-h-[55vh] w-auto max-w-full object-contain'
                         />
                       ) : (
                         <div className='flex h-[40vh] w-[320px] items-center justify-center text-studio-ink-subtle'>
@@ -996,10 +1104,11 @@ export const AiVersionGraphModal: React.FC<AiVersionGraphModalProps> = ({
                         </div>
                       )}
                       {urlB && (
-                        <img
+                        <NodeImage
                           src={urlB}
                           alt={nodeB?.label ?? ''}
-                          data-testid='ai-compare-overlay-img'
+                          crop={cropOf(nodeB?.node)}
+                          testId='ai-compare-overlay-img'
                           style={{ opacity: overlayOpacity / 100 }}
                           className='pointer-events-none absolute inset-0 h-full w-full object-contain'
                         />

@@ -24,7 +24,7 @@
   background-color: var(--reader-language-hover);
 }
 .pf-reader-language-picker:focus-within {
-  outline: 2px solid var(--color-studio-accent, #f97316);
+  outline: 2px solid var(--color-studio-accent, var(--studio-legacy-tangerine));
   outline-offset: 2px;
 }
 

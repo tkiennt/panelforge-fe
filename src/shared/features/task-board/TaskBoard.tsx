@@ -478,13 +478,6 @@ export const TaskBoard: React.FC<TaskBoardProps> = ({
         embedded={embedded}
         eyebrow={lockedSeries?.title || (eyebrow ? t('chapterBoard.eyebrow') : undefined)}
         title={eyebrow ? t('chapterBoard.title') : t('taskBoard.title')}
-        description={
-          embedded
-            ? t('taskBoard.chapterNote')
-            : creatorMode
-              ? t('taskBoard.creatorNote')
-              : t('taskBoard.scopeNote')
-        }
         actions={
           <div className='flex flex-wrap items-center gap-2'>
             {headerActions}

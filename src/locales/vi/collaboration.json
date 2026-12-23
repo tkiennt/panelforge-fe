@@ -11,12 +11,11 @@
     "overdue": "Quá hạn",
     "soon": "Trong 7 ngày tới",
     "later": "Sau",
-    "undated": "Chưa đặt hạn",
+    "undated": "Chưa có hạn",
     "completed": "Đã duyệt"
   },
   "myWork": {
     "title": "Việc của tôi",
-    "desc": "Bắt đầu, tải artwork, nộp bài và xử lý yêu cầu sửa của từng chương.",
     "artistOverview": {
       "title": "Việc của tôi",
       "desc": "Theo dõi công việc sản xuất, bài nộp và yêu cầu chỉnh sửa.",
@@ -95,7 +94,6 @@
     "scriptLocked": "Kịch bản đã khoá",
     "noOutline": "Chưa có đề cương kịch bản tóm tắt cho chương này.",
     "pagesCount": "{count} trang",
-    "greeting": "Tổng quan công việc của {name}",
     "taskListTitle": "Công việc",
     "translation": {
       "stage": "Dịch · {lang}",
@@ -580,7 +578,7 @@
     "aiNextDialogue": "Thoại tiếp theo",
     "aiNextDialogueDesc": "AI đề xuất 1 câu thoại mới",
     "aiNextSfx": "SFX tiếp theo",
-    "aiNextSfxDesc": "AI đề xuất âm thanh ≤ 40 ký tự",
+    "aiNextSfxDesc": "AI đề xuất âm thanh tối đa 40 ký tự",
     "aiNextAction": "Lời dẫn tiếp theo",
     "aiNextActionDesc": "AI đề xuất 1 dòng lời dẫn",
     "rewriteLineAiBtn": "Viết lại bằng AI",

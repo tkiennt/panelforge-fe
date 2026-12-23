@@ -220,7 +220,6 @@ export const BibleAssignDesignModal: React.FC<{
       size='lg'
       closeLabel={t('bible.assignDesign.close')}
       title={t('bible.assignDesign.title')}
-      description={t('bible.assignDesign.description')}
       data-testid='bible-assign-design-modal'
       footer={
         <div className='flex justify-end gap-2'>
@@ -244,7 +243,7 @@ export const BibleAssignDesignModal: React.FC<{
         {rows.length === 0 ? (
           <p className='text-sm text-studio-ink-muted'>{t('bible.assignDesign.empty')}</p>
         ) : (
-          <ul className='max-h-72 divide-y divide-studio-line-soft overflow-y-auto rounded-lg border border-studio-line-soft'>
+          <ul className='max-h-72 divide-y divide-studio-line-soft overflow-y-auto'>
             {rows.map((row) => (
               <li key={rowKey(row)}>
                 <label className='flex cursor-pointer items-center gap-3 px-3 py-2 text-sm'>

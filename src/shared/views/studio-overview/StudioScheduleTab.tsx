@@ -191,7 +191,7 @@ export const StudioScheduleTab: React.FC<StudioScheduleTabProps> = ({
 
   if (seriesList.length === 0) {
     return (
-      <div className='bg-studio-paper-pure border border-studio-line-soft/80 rounded-xl p-6 text-center space-y-2'>
+      <div className='py-6 text-center space-y-2'>
         <Calendar className='size-5 text-accent-dark mx-auto' aria-hidden='true' />
         <h3 className='text-sm font-bold text-studio-ink'>{t('members.schedule.empty')}</h3>
         <p className='text-xs text-studio-ink-muted max-w-md mx-auto'>
@@ -292,10 +292,7 @@ export const StudioScheduleTab: React.FC<StudioScheduleTabProps> = ({
         </Alert>
       )}
 
-      <ol
-        className='divide-y divide-studio-line-soft rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure'
-        aria-busy={loading}
-      >
+      <ol className='divide-y divide-studio-line-soft' aria-busy={loading}>
         {weeks.map((week) => {
           const range = `${dayMonth(week.from)} – ${dayMonth(week.to)}`;
           const isEmpty = !loading && week.chapters.length === 0;

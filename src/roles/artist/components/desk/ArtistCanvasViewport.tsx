@@ -6,6 +6,8 @@ import { resolveCanvasPageFrame } from '../../lib/artistDeskHelpers';
 import { Button, Spinner } from '@/shared/ui';
 
 export interface PageSketch {
+  /** Trống khi ảnh vừa chọn từ máy, chưa lưu. */
+  id?: string;
   imageUrl: string;
   fileName: string;
   isVisible: boolean;
@@ -19,6 +21,8 @@ interface ArtistCanvasViewportProps {
   pageHeight?: number | null;
   zoomScale: number;
   sketch: PageSketch | null;
+  /** Có giá trị khi `sketch` là ảnh công đoạn trước (nền để vẽ tiếp), chưa phải ảnh công đoạn này. */
+  referenceLabel?: string;
   hasPanels: boolean;
   /** TASK-430: true khi ít nhất một khung đã có ảnh. */
   hasPanelArtworks?: boolean;
@@ -61,6 +65,7 @@ export const ArtistCanvasViewport: React.FC<ArtistCanvasViewportProps> = ({
   pageHeight,
   zoomScale,
   sketch,
+  referenceLabel,
   hasPanels,
   hasPanelArtworks = false,
   isLayoutSaved,
@@ -105,6 +110,7 @@ export const ArtistCanvasViewport: React.FC<ArtistCanvasViewportProps> = ({
       {!hideArtTools && (
         <ArtistLayoutToolbar
           hasSketch={Boolean(sketch)}
+          isReferenceSketch={Boolean(referenceLabel)}
           hasPanels={hasPanels}
           hasPanelArtworks={hasPanelArtworks}
           isLayoutSaved={isLayoutSaved}
@@ -120,7 +126,7 @@ export const ArtistCanvasViewport: React.FC<ArtistCanvasViewportProps> = ({
           onSplitPanels={onSplitPanels}
           onRecutPanels={onRecutPanels}
           panelCount={panelCount}
-          originalFileName={sketch && !showSplitResult ? sketch.fileName : undefined}
+          originalFileName={sketch && !showSplitResult ? (referenceLabel ?? sketch.fileName) : undefined}
           controls={controls}
           splitFailed={splitFailed}
           onOpenAiPageDrawer={onOpenAiPageDrawer}

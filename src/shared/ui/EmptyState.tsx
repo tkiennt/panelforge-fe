@@ -44,7 +44,7 @@ export const EmptyState = forwardRef<HTMLDivElement, EmptyStateProps>(function E
     <div
       ref={ref}
       className={cn(
-        'flex flex-col items-center rounded-xl border border-dashed border-studio-line bg-studio-paper-pure text-center',
+        'flex flex-col items-center text-center',
         size === 'sm' ? 'px-4 py-6' : 'px-6 py-10',
         className,
       )}

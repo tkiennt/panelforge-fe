@@ -281,10 +281,6 @@ export const ChapterLanguageEditions: React.FC<ChapterLanguageEditionsProps> = (
           <CardHeader
             icon={<Globe className='w-4 h-4' aria-hidden='true' />}
             title={`${langName(originalLanguage)} · ${t('translationEdition.original', 'Gốc')}`}
-            subtitle={t(
-              'translationEdition.originalSubtitle',
-              'Ngôn ngữ gốc của chương — sản xuất, đọc duyệt và bàn giao tại luồng chính.',
-            )}
             actions={<PhasePill chapterStatus={chapter.status} />}
           />
           <CardBody className='flex flex-wrap items-center justify-between gap-3'>

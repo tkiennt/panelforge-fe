@@ -254,7 +254,7 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
             role='tablist'
             aria-label={t('translationEdition.handover.panelTitle', 'Ấn bản bàn giao')}
             data-testid='edition-handover-list'
-            className='flex flex-wrap items-center gap-2 rounded-xl border border-studio-line-soft bg-studio-paper-pure p-2'
+            className='border-l border-studio-line py-1 pl-3 flex flex-wrap items-center gap-2'
           >
             <button
               type='button'
@@ -346,7 +346,7 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
             }
           >
             <div className='space-y-3 text-xs'>
-              <div className='flex flex-wrap items-center gap-2 rounded-lg border border-studio-line-soft bg-studio-hover px-3 py-2.5'>
+              <div className='border-l border-studio-line py-1 pl-3 flex flex-wrap items-center gap-2'>
                 <EditionHandoverStatus edition={activeTranslated} />
                 {activeTranslated.assigneeName && (
                   <span className='text-studio-ink-muted'>· {activeTranslated.assigneeName}</span>
@@ -673,7 +673,7 @@ export const PostProductionTab: React.FC<PostProductionTabProps> = ({
               activeLinks.map((link) => (
                 <div
                   key={link.id}
-                  className='flex items-center gap-2 rounded-lg border border-studio-line-soft bg-studio-hover px-3 py-2'
+                  className='border-l border-studio-line py-1 pl-3 flex items-center gap-2'
                 >
                   <span className='min-w-0 truncate font-semibold text-studio-ink'>
                     {link.recipientEmail}

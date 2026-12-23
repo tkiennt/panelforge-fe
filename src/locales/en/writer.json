@@ -1,7 +1,6 @@
 {
   "scriptImport": {
     "title": "Import text into script",
-    "description": "Turn prose or rough drafts into a Page → Panel → Content structure.",
     "close": "Close",
     "fileLoadedTitle": "File loaded",
     "fileLoadedDesc": "Loaded \"{name}\" ({size} KB).",
@@ -45,7 +44,6 @@
     "noContent": "No content yet",
     "supportedFiles": "Supports .txt, .md, .fountain",
     "previewTitle": "Parsed result",
-    "previewSubtitle": "Review the structure before inserting it into the script",
     "previewTabsLabel": "Choose preview format",
     "scriptPreviewTitle": "Preview as normalized script text",
     "visual": "Visual",

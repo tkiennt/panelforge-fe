@@ -49,10 +49,7 @@ export function ReviewInsights({ stats }: { stats: SeriesReviewStatsDto }) {
         </Panel>
       )}
       {!!releases?.length && (
-        <Panel
-          title={t('production.reviewInsights.scheduleTitle')}
-          note={t('production.reviewInsights.scheduleNote')}
-        >
+        <Panel title={t('production.reviewInsights.scheduleTitle')}>
           <HBarList items={releases} />
         </Panel>
       )}

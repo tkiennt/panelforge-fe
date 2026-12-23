@@ -165,6 +165,10 @@ export interface AiVersionNodeDto {
   aiDownloadDeclined?: boolean;
   /** Lời dặn người dùng gõ khi sinh/sinh lại nháp (chỉ có ở Draft) */
   instruction?: string | null;
+  /** true = ảnh cả trang, không phải ảnh riêng của khung */
+  isWholePage?: boolean;
+  /** Nháp vá: số khung được vá (ảnh vẫn là cả trang) */
+  patchPanelNumber?: number | null;
 }
 
 export interface AiVersionStageDto {
@@ -182,6 +186,11 @@ export interface AiVersionStageDto {
 export interface AiVersionGraphDto {
   panelId: string;
   pageId: string;
+  panelNumber?: number;
+  /** Vị trí khung trên trang, để cắt phần của khung từ ảnh cả trang */
+  boundingBox?: string | null;
+  pageWidthPx?: number;
+  pageHeightPx?: number;
   stages: AiVersionStageDto[];
   references: AiVersionNodeDto[];
 }

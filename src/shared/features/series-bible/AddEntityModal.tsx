@@ -174,7 +174,6 @@ export const AddEntityModal: React.FC<AddEntityModalProps> = ({
           {t('bible.addEntityModal.title')}
         </span>
       }
-      description={t('bible.addEntityModal.subtitle')}
     >
       <form onSubmit={handleSubmit} className='space-y-4 custom-scrollbar'>
         {/* Tên mục */}

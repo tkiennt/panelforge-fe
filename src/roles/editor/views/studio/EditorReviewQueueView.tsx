@@ -551,10 +551,7 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
       {editorQueue.isLoading || isLoadingSeries ? (
         <div className='grid grid-cols-3 max-[900px]:grid-cols-1 gap-4 pt-2'>
           {Array.from({ length: 3 }).map((_, i) => (
-            <div
-              key={i}
-              className='space-y-3 bg-studio-hover rounded-xl p-3 border border-studio-line-soft/80'
-            >
+            <div key={i} className='border-t border-studio-line pt-4 space-y-3'>
               <Skeleton className='h-8 w-2/3 rounded-lg' />
               <Skeleton className='h-24 w-full rounded-lg' />
               <Skeleton className='h-24 w-full rounded-lg' />
@@ -577,7 +574,7 @@ export const EditorReviewQueueView: React.FC<EditorReviewQueueViewProps> = ({
             return (
               <div
                 key={phase.key}
-                className='flex flex-col bg-studio-hover rounded-xl p-3 border border-studio-line-soft/80 min-h-[180px]'
+                className='border-t border-studio-line pt-4 flex flex-col min-h-[180px]'
                 data-testid={`queue-column-${phase.key}`}
               >
                 {/* Header cột */}

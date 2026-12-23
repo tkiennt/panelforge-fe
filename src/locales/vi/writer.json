@@ -1,7 +1,6 @@
 {
   "scriptImport": {
     "title": "Nhập văn bản vào kịch bản",
-    "description": "Chuyển văn xuôi hoặc bản thảo thành cấu trúc Trang → Khung → Nội dung.",
     "close": "Đóng",
     "fileLoadedTitle": "Đã nạp tệp",
     "fileLoadedDesc": "Đã tải \"{name}\" ({size} KB).",
@@ -45,7 +44,6 @@
     "noContent": "Chưa có nội dung",
     "supportedFiles": "Hỗ trợ .txt, .md, .fountain",
     "previewTitle": "Kết quả phân tích",
-    "previewSubtitle": "Xem lại cấu trúc trước khi chèn vào kịch bản",
     "previewTabsLabel": "Chọn kiểu xem trước",
     "scriptPreviewTitle": "Xem dưới dạng mã kịch bản chuẩn",
     "visual": "Trực quan",

@@ -632,10 +632,7 @@ export const EditorChapterProductionView: React.FC<EditorChapterProductionViewPr
   return (
     <div className='min-h-0 flex-1 bg-studio-canvas font-sans text-studio-ink dark:text-stone-100 p-4 sm:p-6 space-y-5 overflow-y-auto'>
       {/* 1. Page Header */}
-      <PageHeader
-        title={t('production.title', 'Sản xuất chương')}
-        description={`${seriesTitle} · ${t('production.subtitle', 'Khung điều phối tiến độ & kiểm duyệt theo trang')}`}
-      />
+      <PageHeader title={t('production.title', 'Sản xuất chương')} />
 
       {seriesProgressFailed && (
         <Alert

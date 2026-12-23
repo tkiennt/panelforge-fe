@@ -887,7 +887,6 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
             series: seriesTitle || t('myWork.currentSeries'),
           })}
           title={t('myWork.title')}
-          description={t('myWork.greeting', { name: currentMemberName })}
           actions={
             <Button
               size='sm'
@@ -1041,7 +1040,7 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
           </OverviewPanel>
         )}
         {chapters.length > writerAssignedChapterCount && workspaceId && seriesId && (
-          <details className='rounded-xl border border-head-line px-4 py-3'>
+          <details className='border-t border-studio-line pt-4'>
             <summary className='cursor-pointer text-sm font-semibold'>
               {t('writer.scriptEditor.status.Frozen')} ·{' '}
               {chapters.length - writerAssignedChapterCount}
@@ -1178,9 +1177,6 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
             : seriesTitle || t('myWork.currentSeries')
         }
         title={isArtist ? t('myWork.artistOverview.title') : t('myWork.title')}
-        description={
-          isArtist ? t('myWork.greeting', { name: currentMemberName }) : t('myWork.desc')
-        }
         actions={
           isArtist && workspaceId && seriesId ? (
             <div className='flex flex-wrap items-center gap-2'>

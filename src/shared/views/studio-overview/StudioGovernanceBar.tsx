@@ -80,7 +80,7 @@ export const StudioGovernanceBar: React.FC<StudioGovernanceBarProps> = ({
   return (
     <div className='pt-2 border-t border-studio-line-soft' data-testid='studio-governance-bar'>
       {/* Collapsed Summary Bar */}
-      <div className='p-3 sm:p-3.5 bg-studio-hover rounded-xl border border-studio-line-soft/80 flex flex-col md:flex-row md:items-center justify-between gap-3'>
+      <div className='border-l border-studio-line py-1 pl-3 flex flex-col md:flex-row md:items-center justify-between gap-3'>
         <div className='flex flex-wrap items-center gap-2.5 text-xs'>
           {showUsageSummary && (
             <>
@@ -176,7 +176,7 @@ export const StudioGovernanceBar: React.FC<StudioGovernanceBarProps> = ({
           className={`grid grid-cols-1 sm:grid-cols-2 ${AI_IMAGE_STUDIO_QUOTA_UI_ENABLED ? 'xl:grid-cols-4' : 'xl:grid-cols-3'} gap-4 pt-3.5 animate-in fade-in duration-150`}
         >
           {/* 1. Storage Meter */}
-          <div className='flex flex-col justify-between h-full p-4 bg-studio-hover hover:bg-studio-hover rounded-xl border border-studio-line-soft/80 transition-all space-y-3'>
+          <div className='border-t border-studio-line pt-4 flex flex-col justify-between h-full transition-all space-y-3'>
             <div className='flex items-center justify-between gap-2'>
               <div className='flex items-center gap-2 text-xs font-bold text-studio-ink'>
                 <HardDrive
@@ -226,7 +226,7 @@ export const StudioGovernanceBar: React.FC<StudioGovernanceBarProps> = ({
           </div>
 
           {/* 2. AI Token Meter */}
-          <div className='flex flex-col justify-between h-full p-4 bg-studio-hover hover:bg-studio-hover rounded-xl border border-studio-line-soft/80 transition-all space-y-3'>
+          <div className='border-t border-studio-line pt-4 flex flex-col justify-between h-full transition-all space-y-3'>
             <div className='flex items-center justify-between gap-2'>
               <div className='flex items-center gap-2 text-xs font-bold text-studio-ink'>
                 <Cpu className='w-4 h-4 text-studio-info shrink-0' aria-hidden='true' />
@@ -289,7 +289,7 @@ export const StudioGovernanceBar: React.FC<StudioGovernanceBarProps> = ({
 
           {/* 3. AI Image Generation Meter */}
           {AI_IMAGE_STUDIO_QUOTA_UI_ENABLED && (
-            <div className='flex flex-col justify-between h-full p-4 bg-studio-paper-warm/70 hover:bg-studio-paper-warm rounded-xl border border-studio-line-soft/80 transition-all space-y-3'>
+            <div className='border-t border-studio-line pt-4 flex flex-col justify-between h-full transition-all space-y-3'>
               <div className='flex items-center justify-between gap-2'>
                 <div className='flex items-center gap-2 text-xs font-bold text-studio-ink'>
                   <ImageIcon
@@ -362,7 +362,7 @@ export const StudioGovernanceBar: React.FC<StudioGovernanceBarProps> = ({
 
           {/* 4. AI Request Meter (OPS-24) */}
           <div
-            className='flex flex-col justify-between h-full p-4 bg-studio-hover hover:bg-studio-hover rounded-xl border border-studio-line-soft/80 transition-all space-y-3'
+            className='border-t border-studio-line pt-4 flex flex-col justify-between h-full transition-all space-y-3'
             data-testid='ai-request-meter'
           >
             <div className='flex items-center justify-between gap-2'>

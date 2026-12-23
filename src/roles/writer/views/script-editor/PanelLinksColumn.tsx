@@ -58,7 +58,7 @@ interface Props {
 export function BeatRow({ beat, context }: { beat: StoryboardBeat; context?: StoryWriteContext }) {
   const { t } = useTranslation();
   return (
-    <div className='rounded-xl border border-studio-line bg-studio-hover p-3'>
+    <div className='border-l border-studio-line py-1 pl-3'>
       <p className='flex items-center gap-2 text-xs font-medium text-studio-ink-muted'>
         <MilestoneChip
           item={{
@@ -93,7 +93,7 @@ export function PanelLinksColumn({
   return (
     <aside
       aria-label={t('writer.panelMode.links')}
-      className='min-w-0 space-y-5 bg-studio-raised p-4 [overflow-wrap:anywhere]'
+      className='min-w-0 space-y-5 [overflow-wrap:anywhere]'
     >
       <h2 className='text-base font-bold text-studio-ink'>{t('writer.panelMode.links')}</h2>
       {!panel ? (

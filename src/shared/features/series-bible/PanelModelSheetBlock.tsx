@@ -96,7 +96,7 @@ export const PanelModelSheetBlock: React.FC<PanelModelSheetBlockProps> = ({
     return (
       <div
         data-testid='panel-model-sheet-no-panel'
-        className={`p-3 rounded-xl border border-studio-line-soft/80 bg-studio-hover text-center text-xs text-studio-ink-subtle font-sans ${className}`}
+        className={`py-6 text-center text-xs text-studio-ink-subtle font-sans ${className}`}
       >
         <BookOpen className='w-4 h-4 mx-auto mb-1 text-studio-ink-subtle stroke-[1.5]' />
         <p>{t('bible.drawer.noPanelSelection', 'Chưa chọn khung tranh')}</p>
@@ -109,7 +109,7 @@ export const PanelModelSheetBlock: React.FC<PanelModelSheetBlockProps> = ({
     return (
       <div
         data-testid='panel-model-sheet-loading'
-        className={`p-4 rounded-xl border border-studio-line-soft/80 bg-studio-hover flex items-center justify-center gap-2 text-xs text-studio-ink-subtle font-sans ${className}`}
+        className={`border-t border-studio-line pt-4 flex items-center justify-center gap-2 text-xs text-studio-ink-subtle font-sans ${className}`}
       >
         <Spinner size='sm' tone='brand' />
         <span>{t('bible.panelModelSheet.loading', 'Đang tải Model Sheet...')}</span>
@@ -302,7 +302,7 @@ export const PanelModelSheetBlock: React.FC<PanelModelSheetBlockProps> = ({
             </div>
 
             {/* Chi tiết biến thể & phiên bản */}
-            <div className='space-y-1.5 text-xs text-studio-ink-muted bg-studio-hover p-2.5 rounded-lg border border-studio-line-soft'>
+            <div className='border-l border-studio-line py-1 pl-3 space-y-1.5 text-xs text-studio-ink-muted'>
               <div className='flex items-center justify-between'>
                 <span className='text-studio-ink-subtle font-medium'>
                   {t('bible.panelModelSheet.variant', 'Biến thể')}:

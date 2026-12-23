@@ -87,14 +87,9 @@ export const WriterDashboardView: React.FC = () => {
       <OverviewLayout
         className='mx-auto w-full max-w-[1440px]'
         header={
-          <div>
-            <h1 className='text-3xl font-bold tracking-tight text-studio-ink'>
-              {t('workspace.writerDashboard.title')}
-            </h1>
-            <p className='mt-1 text-base text-studio-ink-muted'>
-              {t('workspace.writerDashboard.description')}
-            </p>
-          </div>
+          <h1 className='text-3xl font-bold tracking-tight text-studio-ink'>
+            {t('workspace.writerDashboard.title')}
+          </h1>
         }
         turn={
           workspacesQuery.data && isWriter ? (

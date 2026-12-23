@@ -220,10 +220,6 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
       {/* Header Banner */}
       <PageHeader
         title={t(isSchedulePage ? 'desk.scheduleTitle' : 'desk.title')}
-        description={t(isSchedulePage ? 'desk.scheduleSubtitle' : 'desk.subtitle', {
-          studio:
-            workspaces.find((ws) => ws.id === effectiveWorkspaceId)?.name ?? t('desk.thisStudio'),
-        })}
         actions={
           <div className='flex items-center gap-2.5 flex-wrap'>
             <Button
@@ -255,7 +251,7 @@ export const PublisherDeskView: React.FC<PublisherDeskViewProps> = ({
       <section
         aria-label={t('desk.tableTitleAll')}
         data-testid='publisher-desk-release-queue'
-        className='bg-studio-paper-card border border-studio-line rounded-2xl overflow-hidden shadow-2xs'
+        className='border-t border-studio-line'
       >
         <div className='p-4 border-b border-studio-line flex items-center justify-between flex-wrap gap-2'>
           <h2 className='text-base font-semibold text-studio-ink'>

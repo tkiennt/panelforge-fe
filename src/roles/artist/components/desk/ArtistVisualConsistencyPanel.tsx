@@ -13,6 +13,8 @@ const KNOWN_ASPECTS = new Set(['hair', 'face', 'outfit', 'accessory', 'shape', '
 
 export interface ArtistVisualConsistencyPanelProps {
   deviations: VisualDeviationDto[];
+  /** Cảnh báo chấm trên ảnh đã bị thay: hiện mờ, xếp cuối, không tính vào số cảnh báo. */
+  replacedFindingIds?: ReadonlySet<string>;
   panels: Pick<PanelDto, 'id' | 'panelNumber' | 'readingOrder'>[];
   selectedPanel?: { id: string; panelNumber: number } | null;
   /** TASK-429: lọc báo cáo lệch Vision theo khung đang chọn khi ở tab Vision của Inspector. */
@@ -40,6 +42,7 @@ const statusRank = (status: string): number => {
  */
 export const ArtistVisualConsistencyPanel: React.FC<ArtistVisualConsistencyPanelProps> = ({
   deviations,
+  replacedFindingIds,
   panels,
   selectedPanel,
   filterPanelId = null,
@@ -53,6 +56,8 @@ export const ArtistVisualConsistencyPanel: React.FC<ArtistVisualConsistencyPanel
   const { t } = useTranslation('artist');
   const panelById = new Map(panels.map((p) => [p.id, p]));
 
+  const isReplaced = (d: VisualDeviationDto) => Boolean(replacedFindingIds?.has(d.findingId));
+
   const visibleDeviations = [...deviations]
     .filter((d) => {
       const st = String(d.status);
@@ -60,7 +65,12 @@ export const ArtistVisualConsistencyPanel: React.FC<ArtistVisualConsistencyPanel
       if (filterPanelId && d.panelId && d.panelId !== filterPanelId) return false;
       return true;
     })
-    .sort((a, b) => statusRank(String(a.status)) - statusRank(String(b.status)));
+    .sort(
+      (a, b) =>
+        Number(isReplaced(a)) - Number(isReplaced(b)) ||
+        statusRank(String(a.status)) - statusRank(String(b.status)),
+    );
+  const activeCount = visibleDeviations.filter((d) => !isReplaced(d)).length;
 
   const formatAspect = (aspect: string): string => {
     const key = aspect.trim().toLowerCase();
@@ -108,7 +118,7 @@ export const ArtistVisualConsistencyPanel: React.FC<ArtistVisualConsistencyPanel
               <ScanSearch className='h-3.5 w-3.5 text-studio-warning' aria-hidden='true' />
               <span>{t('visualConsistency.panelTitle')}</span>
             </h3>
-            <CountChip>{visibleDeviations.length}</CountChip>
+            {activeCount > 0 && <CountChip>{activeCount}</CountChip>}
           </div>
         </header>
       )}
@@ -235,8 +245,9 @@ export const ArtistVisualConsistencyPanel: React.FC<ArtistVisualConsistencyPanel
           <ul className='space-y-2.5' data-testid='artist-visual-deviations-list'>
             {visibleDeviations.map((d) => {
               const status = String(d.status);
-              const isConfirmed = status === 'Confirmed';
-              const isStale = status === 'Stale';
+              const replaced = isReplaced(d);
+              const isConfirmed = !replaced && status === 'Confirmed';
+              const isStale = replaced || status === 'Stale';
               const matchedPanel = d.panelId ? panelById.get(d.panelId) : undefined;
               const panelNum =
                 matchedPanel?.panelNumber ?? matchedPanel?.readingOrder ?? d.panelNumber ?? null;
@@ -277,7 +288,9 @@ export const ArtistVisualConsistencyPanel: React.FC<ArtistVisualConsistencyPanel
                       appearance={isConfirmed ? 'solid' : 'soft'}
                       size='sm'
                     >
-                      {t(`visualConsistency.status.${status}`, status)}
+                      {replaced
+                        ? t('visualConsistency.replacedImage')
+                        : t(`visualConsistency.status.${status}`, status)}
                     </Badge>
                   </div>
 

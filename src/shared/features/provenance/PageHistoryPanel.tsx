@@ -177,7 +177,7 @@ export const PageHistoryPanel: React.FC<PageHistoryPanelProps> = ({
 
       {compare && (
         <div
-          className='p-3 rounded-xl border border-studio-line-soft bg-studio-hover text-xs space-y-2'
+          className='border-l border-studio-line py-1 pl-3 text-xs space-y-2'
           data-testid='page-compare'
         >
           <div className='font-semibold text-studio-ink'>
@@ -222,7 +222,7 @@ export const PageHistoryPanel: React.FC<PageHistoryPanelProps> = ({
           </div>
         )
       ) : (
-        <ul className='divide-y divide-[#E7E7E7] border border-studio-line-soft rounded-xl'>
+        <ul className='divide-y divide-[#E7E7E7]'>
           {history.items.map((h) => (
             <li
               key={h.version}

@@ -34,7 +34,6 @@ export const StudioPaymentsView: React.FC<StudioPaymentsViewProps> = ({ onShowTo
           </Link>
         }
         title={t('ledger.studioTitle')}
-        description={t('ledger.studioDesc')}
       />
       <PaymentLedger
         workspaceId={workspaceId}

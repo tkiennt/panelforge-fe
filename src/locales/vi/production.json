@@ -14,7 +14,6 @@
   "loading": "Đang tải...",
   "error": "Lỗi",
   "title": "Sản xuất chương",
-  "subtitle": "Khung điều phối tiến độ & kiểm duyệt theo trang",
   "errorLoadingTitle": "Không tải được dữ liệu",
   "errorLoadingDesc": "Không nạp được danh sách chương. Thử lại sau.",
   "emptySeriesTitle": "Chưa có chương nào",
@@ -2648,7 +2647,6 @@
     },
     "seriesRevenue": {
       "chapterUnit": "chương",
-      "subtitle": "Thống kê doanh thu và lượt đọc theo ngôn ngữ & chương",
       "allLanguages": "Tất cả",
       "kpiRevenue": "Doanh thu",
       "kpiRevenueLang": "Doanh thu ({lang})",
@@ -3184,8 +3182,7 @@
       "handedOverToast": "Đã bàn giao ấn bản",
       "notApprovedYet": "Bản dịch phải xong và được nghiệm thu ở tab Bản dịch trước khi bàn giao."
     },
-    "originalHint": "Chọn ngôn ngữ dịch ở trên để mở, giao việc hoặc nghiệm thu.",
-    "originalSubtitle": "Ngôn ngữ gốc: sản xuất, đọc duyệt và bàn giao ở luồng chính."
+    "originalHint": "Chọn ngôn ngữ dịch ở trên để mở, giao việc hoặc nghiệm thu."
   },
   "scriptTab": {
     "rowPage": "Trang {n}",
@@ -3367,7 +3364,6 @@
     "handedOff": "Đã bàn giao",
     "waitProducer": "Chờ Producer chốt",
     "waitHandOff": "Chờ Producer bàn giao",
-    "clickStageHint": "bấm công đoạn để xem lưới",
     "waitReview": "Chờ duyệt xong",
     "title": "Pipeline · {pages} trang",
     "done": "{done}/{total} xong",
@@ -3381,7 +3377,7 @@
     "notStartedDesc": "Chương cần hoàn thành các điều kiện ở Tiền sản xuất trước khi chuyển vào dây chuyền sản xuất.",
     "viewPreBtn": "Xem tiền kỳ",
     "panelTitle": "Pipeline sản xuất",
-    "panelNote": "{count} trang · bấm công đoạn để xem lưới",
+    "panelNote": "{count} trang",
     "publishedState": "Đã bàn giao và phát hành",
     "postState": "Tất cả các công đoạn đã hoàn thành",
     "inProgressState": "Các công đoạn đang được thực hiện",
@@ -3552,7 +3548,7 @@
     "assigneeOption": "{name} · {open} việc",
     "assigneeOverdue": "{count} trễ",
     "title": "Sản xuất chương",
-    "subtitle": "{series} · kịch bản, phân công, đọc chương, hậu kỳ và bản dịch của từng chương",
+    "subtitle": "{series}",
     "defaultSeriesTitle": "Series",
     "newChapterBtn": "Chương mới",
     "emptySeriesTitle": "Series chưa có chương nào.",
@@ -3886,7 +3882,7 @@
         "translation": "Bản dịch"
       },
       "scheduleNote": "Chương có ngày mục tiêu · UTC",
-      "firstPassNote": "30 ngày · chỉ tính lượt đã có quyết định",
+      "firstPassNote": "30 ngày",
       "weeklyNote": "Trang đang sẵn sàng · 8 tuần UTC",
       "translationNote": "Trang đã duyệt / tổng số trang",
       "schedule": {
@@ -3972,7 +3968,6 @@
       "stageProgressNote": "Ch.{number} · {count} trang",
       "stageProgressNoteNoPages": "Ch.{number} · —",
       "preProductionReady": "Sẵn sàng sản xuất",
-      "preProductionReadyNote": "chương ở tiền sản xuất",
       "noPreChapters": "Không có chương ở tiền sản xuất.",
       "preReadinessError": "Lỗi tải điều kiện",
       "readyCount": "{passed}/{total} đạt",
@@ -3990,7 +3985,6 @@
       "noTasks": "Chưa có việc",
       "pipelineStagesError": "Lỗi tải công đoạn",
       "inProgressChapters": "Các chương đang làm",
-      "inProgressChaptersNote": "bấm để mở chương",
       "noInProgressChapters": "Không có chương đang làm.",
       "noInProgressHint": "Không còn chương đang làm. Tạo chương mới khi bắt đầu phần tiếp theo.",
       "publishedChaptersHeader": "Chương đã phát hành",
@@ -4750,10 +4744,9 @@
     "overdue": "Quá hạn",
     "upcoming": "Sắp tới",
     "firstPassTitle": "Duyệt ngay lần nộp đầu",
-    "firstPassNote": "30 ngày · chỉ tính lượt đã có quyết định",
+    "firstPassNote": "30 ngày",
     "queueAgeTitle": "Thời gian chờ duyệt",
     "scheduleTitle": "Lịch phát hành",
-    "scheduleNote": "Chương có ngày mục tiêu · UTC",
     "canonByEraTitle": "Canon theo Era"
   }
 }

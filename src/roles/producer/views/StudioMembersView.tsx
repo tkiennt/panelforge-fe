@@ -448,7 +448,6 @@ export const StudioMembersView: React.FC = () => {
           limit={6}
           labels={{
             title: t('producer.members.decide.title'),
-            note: t('producer.members.decide.note'),
             empty: t('producer.members.decide.empty'),
             showAll: t('producer.members.decide.showAll', { count: decideItems.length }),
             showLess: t('producer.members.decide.showLess'),

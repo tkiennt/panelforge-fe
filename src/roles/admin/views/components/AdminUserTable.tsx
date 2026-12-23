@@ -183,7 +183,7 @@ export const AdminUserTable: React.FC<AdminUserTableProps> = ({
   };
 
   return (
-    <div className='bg-studio-paper-card rounded-2xl border border-studio-line overflow-hidden'>
+    <div>
       <div className={adminTable.wrap}>
         <table className={adminTable.table}>
           <thead className={adminTable.thead}>

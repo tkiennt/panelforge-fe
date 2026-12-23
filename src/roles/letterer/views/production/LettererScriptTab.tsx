@@ -286,7 +286,7 @@ export const LettererScriptTab: React.FC<LettererScriptTabProps> = ({
       </div>
 
       <div className='grid grid-cols-1 items-start gap-4 min-[1101px]:grid-cols-[minmax(0,1fr)_320px]'>
-        <section className='space-y-3 rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-4'>
+        <section className='border-t border-studio-line pt-4 space-y-3'>
           <div className='flex flex-wrap items-start justify-between gap-2'>
             <div>
               <h3 className='text-sm font-bold text-studio-ink'>
@@ -399,7 +399,7 @@ export const LettererScriptTab: React.FC<LettererScriptTabProps> = ({
           </div>
         </section>
 
-        <section className='space-y-3 rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-4'>
+        <section className='border-t border-studio-line pt-4 space-y-3'>
           <h3 className='text-sm font-bold text-studio-ink'>
             {t(
               'production.lettererScript.castTitle',
@@ -436,7 +436,7 @@ export const LettererScriptTab: React.FC<LettererScriptTabProps> = ({
                   return (
                     <li
                       key={entity.bibleEntryId}
-                      className='rounded-lg border border-studio-line-soft/80 p-2.5 text-xs'
+                      className='border-b border-studio-line-soft py-3 text-xs'
                     >
                       <div className='flex flex-wrap items-center gap-1.5'>
                         <span className='font-semibold text-studio-ink'>{entity.name}</span>

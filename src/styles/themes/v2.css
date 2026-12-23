@@ -462,8 +462,6 @@
 
   --pf-admin-control-hover-line: #d5bfa9;
   --pf-admin-meter-track: #f5f5f4;
-  --pf-admin-summary-title: #f5ebe0;
-  --pf-admin-summary-hint: #cbb8a4;
 }
 
 :root[data-theme='dark']:where(:not([data-kit='v3'])) .pf-admin {
@@ -485,18 +483,6 @@
 
 :where(html:not([data-kit='v3'])) .pf-admin .pf-admin-meter-track:not(:where([data-theme='dark'], [data-theme='dark'] *)) {
   background-color: var(--pf-admin-meter-track);
-}
-
-:where(html:not([data-kit='v3'])) .pf-admin .pf-admin-summary-title {
-  color: var(--pf-admin-summary-title);
-}
-
-:where(html:not([data-kit='v3'])) .pf-admin .pf-admin-summary-value {
-  color: #fff;
-}
-
-:where(html:not([data-kit='v3'])) .pf-admin .pf-admin-summary-hint {
-  color: var(--pf-admin-summary-hint);
 }
 
 /* The 2xl cards replace AdminCard. The standard chart cards keep their Studio surface. */

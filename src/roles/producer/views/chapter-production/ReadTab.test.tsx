@@ -331,7 +331,7 @@ describe('ReadTab Component', () => {
     });
 
     // Thẻ phiếu sửa không được ghi K1 hay Tranh
-    const crCard = screen.getByText('Khung bí ẩn').closest('.rounded-lg');
+    const crCard = screen.getByText('Khung bí ẩn').closest('.border-l');
     expect(crCard).not.toBeNull();
     expect(crCard?.textContent).not.toContain('K1');
     expect(crCard?.textContent).not.toContain('Tranh');

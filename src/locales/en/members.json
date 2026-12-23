@@ -160,7 +160,7 @@
     "ownerLockedHint": "The Studio owner always keeps Producer access",
     "editAccess": {
       "title": "Edit access: {name}",
-      "description": "Pick this member’s main role in the Studio. Per-series roles are set in each series’ Members section.",
+      "description": "Per-series roles are set in each series’ Members section.",
       "roleLabel": "Studio role",
       "cancel": "Cancel",
       "save": "Save role",

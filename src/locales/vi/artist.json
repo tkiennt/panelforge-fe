@@ -566,10 +566,9 @@
     "dropFormats": "PNG, JPEG hoặc WebP",
     "useTemplate": "Vẽ theo bố cục mẫu",
     "splitFailedTitle": "Không tách được khung",
-    "splitRetry": "Thử lại"
-  },
-  "dialogs": {
-    "closeArtworkPreview": "Đóng xem tranh"
+    "splitRetry": "Thử lại",
+    "referenceFromStage": "Bản {stage} làm nền. Công đoạn này chưa có ảnh.",
+    "referenceFromPrevious": "Ảnh công đoạn trước làm nền. Công đoạn này chưa có ảnh."
   },
   "layoutToolbar": {
     "ariaLabel": "Quy trình bố cục trang",
@@ -800,13 +799,17 @@
     "titleCount": "Khung {filled}/{total}",
     "readingOrder": "Theo thứ tự đọc",
     "noPanels": "Chưa có khung tách trên trang này.",
-    "mismatch": "Kịch bản có {expected} khung, trang đang có {actual}"
+    "mismatch": "Kịch bản có {expected} khung, trang đang có {actual}",
+    "fromPage": "Ô khung lấy từ ảnh cả trang đang dùng.",
+    "fromPreviousStage": "Đang hiện ảnh công đoạn trước. Công đoạn này chưa có ảnh."
   },
   "artworkVersions": {
     "title": "Phiên bản ảnh",
     "scopePage": "Cả trang",
     "scopePanel": "Khung #{panelNum}",
     "latestBadge": "Mới nhất",
+    "inUseBadge": "Đang dùng",
+    "replacedPanelImages": "Ảnh cũ · {scope} ({count})",
     "reuseBtn": "Dùng lại bản này",
     "restoring": "Đang khôi phục…",
     "previewAria": "Xem phóng to phiên bản v{version}",
@@ -833,6 +836,7 @@
     "scoreLabel": "Độ khớp {score}% (ngưỡng {threshold}%)",
     "lockedSheetLabel": "Thiết kế đã khoá",
     "panelArtworkLabel": "Ảnh khung tranh",
+    "replacedImage": "Của ảnh cũ",
     "editorNoteLabel": "Ghi chú của Editor",
     "status": {
       "Confirmed": "Editor xác nhận cần sửa",
@@ -1086,5 +1090,9 @@
     "zoomInTitle": "Phóng to",
     "fullscreen": "Toàn màn hình",
     "exitFullscreen": "Thoát toàn màn hình"
+  },
+  "artworkLightbox": {
+    "page": "Trang {page}",
+    "aiDrawn": "AI vẽ"
   }
 }

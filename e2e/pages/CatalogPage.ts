@@ -11,7 +11,7 @@ export class CatalogPage {
 
   constructor(page: Page) {
     this.page = page;
-    this.title = page.getByRole('tab', { name: /Trang chủ|Tất cả truyện|Home|All/i }).first();
+    this.title = page.getByRole('tab', { name: /Khám phá|Tất cả truyện/ }).first();
     this.searchInput = page.locator('input[placeholder*="Tìm kiếm"]').first();
     this.searchSubmitButton = page.locator('button[type="submit"]:has-text("Tìm")').first();
     this.genreButtons = page.locator('nav.pf-genre-ribbon button.pf-genre-btn');

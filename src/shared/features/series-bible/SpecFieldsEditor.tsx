@@ -31,10 +31,7 @@ export const SpecFieldsEditor: React.FC<SpecFieldsEditorProps> = ({
         if (readOnly && visibleFields.length === 0) return null;
 
         return (
-          <fieldset
-            key={group.key}
-            className='p-3 bg-studio-hover border border-studio-line-soft rounded-xl space-y-2'
-          >
+          <fieldset key={group.key} className='border-l border-studio-line py-1 pl-3 space-y-2'>
             <legend className='px-1 text-xs font-semibold uppercase tracking-wider text-studio-ink-subtle'>
               {getGroupTitle(group.key, t)}
             </legend>

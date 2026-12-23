@@ -274,10 +274,8 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
     <article
       id={`assignment-${lot.id}`}
       data-testid={`task-lot-card-${lot.id}`}
-      className={`rounded-2xl border bg-studio-paper-pure p-3 space-y-2 shadow-xs transition-all ${
-        isLotHighlighted
-          ? 'border-studio-accent ring-2 ring-studio-accent/30 bg-[#FFFDF9]'
-          : 'border-studio-line'
+      className={`border-b border-studio-line-soft px-2 py-3 space-y-2 transition-all ${
+        isLotHighlighted ? 'border-studio-accent bg-[#FFFDF9]' : 'border-studio-line'
       }`}
     >
       <div className='flex flex-wrap items-start justify-between gap-2.5'>
@@ -448,10 +446,10 @@ export const TaskLotWorkCard: React.FC<TaskLotWorkCardProps> = ({
                 id={`assignment-${cell.id}`}
                 data-testid={`lot-cell-${cell.id}`}
                 title={reworkTooltip}
-                className={`rounded-xl border p-2.5 text-xs flex flex-col justify-between gap-2 ${
+                className={`border-l border-studio-line py-1 pl-3 text-xs flex flex-col justify-between gap-2 ${
                   isHighlighted
-                    ? 'border-studio-accent bg-studio-accent-soft ring-2 ring-studio-accent/30'
-                    : 'border-studio-line-soft bg-studio-paper-card'
+                    ? 'border-studio-accent bg-studio-accent-soft '
+                    : 'border-studio-line-soft '
                 }`}
               >
                 <div className='space-y-1'>
@@ -780,10 +778,8 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
     <article
       id={`assignment-${item.taskId}`}
       data-testid={`grid-review-card-${item.taskId}`}
-      className={`rounded-2xl border bg-studio-paper-pure p-4 space-y-3 shadow-xs ${
-        highlighted
-          ? 'border-studio-accent ring-2 ring-studio-accent/30 bg-[#FFFDF9]'
-          : 'border-studio-line'
+      className={`border-b border-studio-line-soft px-2 py-3 space-y-3 ${
+        highlighted ? 'border-studio-accent bg-[#FFFDF9]' : 'border-studio-line'
       }`}
     >
       <div className='flex flex-wrap items-start justify-between gap-2.5'>
@@ -1060,7 +1056,7 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
       )}
 
       {historyOpen && (
-        <div className='rounded-xl border border-studio-line-soft bg-studio-paper-card p-3 space-y-1.5 text-xs'>
+        <div className='border-l border-studio-line py-1 pl-3 space-y-1.5 text-xs'>
           {loadingHistory ? (
             <div className='flex items-center gap-1.5 text-studio-ink-subtle'>
               <Spinner size='sm' tone='current' />
@@ -1072,10 +1068,7 @@ export const TaskGridReviewCard: React.FC<TaskGridReviewCardProps> = ({
             submissions.map((sub) => {
               const panelCount = parseStageTaskPanelLayout(sub.panelLayoutJson).length;
               return (
-                <div
-                  key={sub.id}
-                  className='rounded-lg border border-studio-line-soft bg-studio-paper-pure p-2 space-y-0.5'
-                >
+                <div key={sub.id} className='border-l border-studio-line py-1 pl-3 space-y-0.5'>
                   <div className='flex items-center justify-between gap-2 font-semibold'>
                     <span>
                       {t('collaboration.taskGrid.attemptLine', {

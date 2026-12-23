@@ -165,7 +165,7 @@ export const ChapterCardList: React.FC<ChapterCardListProps> = ({
       {publishedChapters.length > 0 && (
         <div
           className={cn(
-            'p-3 rounded-xl border flex flex-col justify-between gap-2.5 transition-all',
+            'border-l border-studio-line py-1 pl-3 flex flex-col justify-between gap-2.5 transition-all',
             isCurrentChapterPublished
               ? 'border-studio-accent bg-studio-accent-soft/50 shadow-xs ring-1 ring-studio-accent'
               : 'border-studio-line-soft/90 bg-studio-paper-pure',

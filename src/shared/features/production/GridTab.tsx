@@ -135,7 +135,7 @@ export const GridTab: React.FC<GridTabProps> = ({
   // --- Render Pre-production Empty State ---
   if (phase === 'preProduction') {
     return (
-      <div className='p-8 rounded-xl border border-studio-line-soft bg-studio-paper-pure text-center'>
+      <div className='py-6 text-center'>
         <LayoutGrid className='w-10 h-10 mx-auto mb-3 text-studio-ink-subtle' />
         <h3 className='text-sm font-semibold text-studio-ink mb-1'>
           {t(

@@ -237,7 +237,10 @@ describe('ArtistDeskView - Tải ảnh cả trang rồi tự tách khung', () =>
     ]);
     vi.spyOn(artworkService, 'getArtworks').mockResolvedValue([]);
     const uploadSpy = vi.spyOn(artworkService, 'uploadArtwork');
-    vi.stubGlobal('fetch', async () => new Response(new Blob(['page'], { type: 'image/png' })));
+    vi.stubGlobal('fetch', async () => ({
+      ok: true,
+      blob: async () => new Blob(['page'], { type: 'image/png' }),
+    }));
     vi.mocked(cropNormalizedBoxes).mockImplementation(
       async (_image, boxes) =>
         boxes.map((_, i) => ({
@@ -3732,17 +3735,18 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
         fireEvent.click(screen.getByTestId('artwork-version-restore-page-v1'));
         await waitFor(() => expect(restoreSpy).toHaveBeenCalledWith('chap-1', 'page-v1'));
 
-        // 3. Bấm chọn khung 1: vẫn chỉ có 1 thanh phiên bản, đổi sang phạm vi khung 1
+        // 3. Bấm chọn khung 1: ảnh cả trang đang dùng nên vẫn hiện trước, ảnh riêng của khung xuống mục ảnh cũ
         fireEvent.click(screen.getByTestId('canvas-panel-frame-1'));
         expect(screen.getByTestId('canvas-panel-frame-1')).toHaveAttribute(
           'data-panel-selected',
           'true',
         );
         expect(screen.getAllByTestId('artwork-version-strip')).toHaveLength(1);
-        expect(screen.getByTestId('artwork-version-strip')).toHaveTextContent(/Khung #1/);
-        expect(screen.getByTestId('artwork-version-item-pnl-v1')).toBeInTheDocument();
-        expect(screen.getByTestId('artwork-version-item-pnl-v2')).toBeInTheDocument();
-        expect(screen.queryByTestId('artwork-version-item-page-v1')).not.toBeInTheDocument();
+        expect(screen.getByTestId('artwork-version-item-page-v2')).toBeInTheDocument();
+        expect(screen.queryByTestId('artwork-version-item-pnl-v2')).not.toBeInTheDocument();
+        const replaced = screen.getByTestId('artwork-version-replaced');
+        expect(replaced).toHaveTextContent(/Khung #1/);
+        expect(replaced.querySelectorAll('li')).toHaveLength(2);
 
         // 4. Bấm ra ngoài để bỏ chọn -> trở lại phạm vi Cả trang
         fireEvent.click(screen.getByTestId('artist-canvas-fit-area'));
@@ -4327,13 +4331,13 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
         expect(screen.getByTestId('upload-mode-panel')).toHaveAttribute('aria-pressed', 'true');
 
         // Switch to page 2 (panel artwork newer) -> defaults to panel mode
-        fireEvent.click(screen.getByTestId('canva-page-card-2').querySelector('[role="button"]')!);
+        fireEvent.click(screen.getByTestId('canva-page-card-2'));
         await waitFor(() => {
           expect(screen.getByTestId('upload-mode-panel')).toHaveAttribute('aria-pressed', 'true');
         });
 
         // Back to page 1 -> manual choice ('panel') still retained
-        fireEvent.click(screen.getByTestId('canva-page-card-1').querySelector('[role="button"]')!);
+        fireEvent.click(screen.getByTestId('canva-page-card-1'));
         await waitFor(() => {
           expect(screen.getByTestId('upload-mode-panel')).toHaveAttribute('aria-pressed', 'true');
         });
@@ -4446,10 +4450,13 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
           expect(aiImageDraftsService.useDraft).toHaveBeenCalledTimes(2);
         });
         fireEvent.click(screen.getByRole('button', { name: 'Đóng ngăn AI vẽ trang' }));
-        fireEvent.click(screen.getByTestId('canva-page-card-2').querySelector('[role="button"]')!);
+        fireEvent.click(screen.getByTestId('canva-page-card-2'));
         await waitFor(() => {
           expect(screen.getByTestId('canva-page-counter')).toHaveTextContent('2 / 2');
         });
+        if (screen.getByTestId('upload-mode-panel').getAttribute('aria-pressed') !== 'true') {
+          fireEvent.click(screen.getByTestId('upload-mode-panel'));
+        }
         fireEvent.click(screen.getByTestId('canvas-panel-frame-1'));
         expect(screen.getByTestId('canvas-panel-frame-1')).toHaveAttribute(
           'data-panel-selected',
@@ -5149,7 +5156,7 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
         expect(screen.getByTestId('canva-page-counter')).toHaveTextContent('3 / 3'),
       );
 
-      fireEvent.click(within(screen.getByTestId('canva-page-card-1')).getByRole('button'));
+      fireEvent.click(screen.getByTestId('canva-page-card-1'));
       await waitFor(() =>
         expect(screen.getByTestId('canva-page-counter')).toHaveTextContent('1 / 3'),
       );

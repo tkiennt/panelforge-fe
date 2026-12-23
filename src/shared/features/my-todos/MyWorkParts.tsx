@@ -93,7 +93,7 @@ export const MyWorkProgress: React.FC<{
   if (loading || total === 0) return null;
   return (
     <div
-      className='flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-studio-line-soft bg-studio-paper-pure px-4 py-3 '
+      className='border-t border-studio-line pt-4 flex flex-wrap items-center gap-x-4 gap-y-2'
       data-testid='my-work-progress'
     >
       <span className='text-xs font-semibold text-studio-ink'>
@@ -136,7 +136,7 @@ export const MyWorkBoard: React.FC<{ todos: readonly MyTodo[]; showStudio?: bool
           <section
             key={column}
             aria-labelledby={`my-work-col-${column}`}
-            className='flex min-w-0 flex-col gap-2 rounded-xl border border-studio-line-soft bg-studio-paper/70 p-2'
+            className='border-t border-studio-line pt-4 flex min-w-0 flex-col gap-2'
             data-testid={`my-work-column-${column}`}
           >
             <h3

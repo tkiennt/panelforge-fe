@@ -307,7 +307,7 @@ export const ScriptRightBiblePanel: React.FC<ScriptRightBiblePanelProps> = ({
                   )}
                 </p>
               ) : (
-                <ul className='divide-y divide-studio-line-soft/70 rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure overflow-hidden'>
+                <ul className='divide-y divide-studio-line-soft/70'>
                   {regularCastEntities.map((entity) => {
                     const panelOverride = activePanelStages.find(
                       (stage) => stage.bibleEntryId === entity.bibleEntryId,

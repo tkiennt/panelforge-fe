@@ -254,7 +254,6 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
           <span>{t('scriptImport.title')}</span>
         </span>
       }
-      description={t('scriptImport.description')}
       size='xl'
       className='max-w-[min(1180px,calc(100vw-32px))]'
       footer={
@@ -479,7 +478,6 @@ export const ScriptImportModal: React.FC<ScriptImportModalProps> = ({
             <CardHeader
               icon={<Sparkles aria-hidden='true' />}
               title={t('scriptImport.previewTitle')}
-              subtitle={t('scriptImport.previewSubtitle')}
               actions={
                 <SegTabs
                   aria-label={t('scriptImport.previewTabsLabel')}

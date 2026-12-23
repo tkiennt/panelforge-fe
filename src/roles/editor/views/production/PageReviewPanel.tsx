@@ -548,7 +548,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
   ].join(' · ');
 
   return (
-    <div className='bg-studio-paper-pure border border-studio-line-soft/90 rounded-xl p-4 sticky top-4 space-y-4'>
+    <div className='sticky top-4 space-y-4'>
       {/* Thông báo lỗi backend (403, 409...) hiển thị trong panel cho tới khi thao tác lại */}
       {displayedBackendError && (
         <Alert
@@ -990,7 +990,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                     <div
                       key={cr.id}
                       className={cn(
-                        'p-2.5 rounded-lg border text-xs space-y-1.5 transition-colors',
+                        'border-l border-studio-line py-1 pl-3 text-xs space-y-1.5 transition-colors',
                         isDisputed
                           ? 'border-studio-danger/30 bg-studio-danger-soft'
                           : 'border-studio-line-soft bg-studio-hover',
@@ -1247,7 +1247,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                         return (
                           <div
                             key={cr.id}
-                            className='p-2.5 rounded-lg border border-studio-line-soft bg-studio-hover text-xs space-y-1 opacity-80'
+                            className='border-l border-studio-line py-1 pl-3 text-xs space-y-1 opacity-80'
                             data-testid={`closed-cr-item-${cr.id}`}
                           >
                             <div className='flex items-center justify-between gap-1'>
@@ -1311,7 +1311,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                 return (
                   <div
                     key={f.id}
-                    className='p-2.5 rounded-lg border border-studio-line-soft bg-studio-hover text-xs space-y-1.5'
+                    className='border-l border-studio-line py-1 pl-3 text-xs space-y-1.5'
                     data-testid={`finding-item-${f.id}`}
                   >
                     <div className='flex items-center justify-between gap-1'>

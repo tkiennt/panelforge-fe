@@ -206,7 +206,6 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({
           <CardHeader
             icon={<Languages className='w-4 h-4' />}
             title={t('ledger.byLanguageTitle')}
-            subtitle={t('ledger.byLanguageSub')}
           />
           <CardBody>
             <HBarList
@@ -227,7 +226,6 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({
         <CardHeader
           icon={<CreditCard className='w-4 h-4' />}
           title={t('insights.transactions')}
-          subtitle={workspaceId ? t('ledger.scopeStudio') : t('ledger.scopePlatform')}
           actions={
             <div className='flex items-center gap-2'>
               {seriesId && onClearSeries && (
@@ -287,11 +285,7 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({
             />
           </div>
 
-          <DataTable
-            minWidth={860}
-            density='compact'
-            wrapperClassName='rounded-xl border border-studio-line-soft bg-studio-paper-pure'
-          >
+          <DataTable minWidth={860} density='compact'>
             <thead>
               <tr>
                 <th>{t('table.orderCode')}</th>
@@ -484,7 +478,7 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({
               height={224}
               className='w-56 h-56 object-contain mx-auto rounded-xl border border-studio-line-soft p-2'
             />
-            <div className='text-xs space-y-1 text-left bg-studio-hover p-3 rounded-xl border border-studio-line-soft'>
+            <div className='border-l border-studio-line py-1 pl-3 text-xs space-y-1 text-left'>
               <div className='flex justify-between'>
                 <span className='text-studio-ink-subtle'>{t('qrModal.amount')}</span>
                 <span className='font-mono font-bold text-studio-success'>

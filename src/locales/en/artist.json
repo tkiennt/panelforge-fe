@@ -566,10 +566,9 @@
     "dropFormats": "PNG, JPEG or WebP",
     "useTemplate": "Draw from a template",
     "splitFailedTitle": "Couldn't split the panels",
-    "splitRetry": "Try again"
-  },
-  "dialogs": {
-    "closeArtworkPreview": "Close artwork preview"
+    "splitRetry": "Try again",
+    "referenceFromStage": "{stage} image as reference. This stage has no image yet.",
+    "referenceFromPrevious": "Previous stage image as reference. This stage has no image yet."
   },
   "layoutToolbar": {
     "ariaLabel": "Page layout workflow",
@@ -800,13 +799,17 @@
     "titleCount": "Panels {filled}/{total}",
     "readingOrder": "In reading order",
     "noPanels": "No panels on this page yet.",
-    "mismatch": "The script has {expected} panels, this page has {actual}"
+    "mismatch": "The script has {expected} panels, this page has {actual}",
+    "fromPage": "Panels are cropped from the current full-page image.",
+    "fromPreviousStage": "Showing the previous stage image. This stage has no image yet."
   },
   "artworkVersions": {
     "title": "Artwork versions",
     "scopePage": "Full page",
     "scopePanel": "Panel #{panelNum}",
     "latestBadge": "Latest",
+    "inUseBadge": "In use",
+    "replacedPanelImages": "Older images · {scope} ({count})",
     "reuseBtn": "Reuse this version",
     "restoring": "Restoring…",
     "previewAria": "Preview version v{version}",
@@ -833,6 +836,7 @@
     "scoreLabel": "Match {score}% (threshold {threshold}%)",
     "lockedSheetLabel": "Locked design sheet",
     "panelArtworkLabel": "Panel artwork",
+    "replacedImage": "From an older image",
     "editorNoteLabel": "Editor note",
     "status": {
       "Confirmed": "Editor confirmed to fix",
@@ -1086,5 +1090,9 @@
     "zoomInTitle": "Zoom in",
     "fullscreen": "Full screen",
     "exitFullscreen": "Exit full screen"
+  },
+  "artworkLightbox": {
+    "page": "Page {page}",
+    "aiDrawn": "AI-drawn"
   }
 }

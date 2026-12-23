@@ -133,7 +133,6 @@ export const StudioResourcesView: React.FC = () => {
                   budget={{ ...data.tokens, allocated: data.tokens.used }}
                   format={mt}
                   tone='ai'
-                  note={t('workspace.resources.tokensNote')}
                   remainingLabel={t('workspace.resources.tokensRemaining')}
                   allocatedLabel={t('workspace.resources.tokensUsed')}
                 />
@@ -380,7 +379,6 @@ const BuyMoreCard = React.forwardRef<
       <CardHeader
         icon={<ShoppingCart className='w-4 h-4' aria-hidden='true' />}
         title={t('workspace.resources.buy.title')}
-        subtitle={t('workspace.resources.buy.subtitle')}
         titleAs='h2'
       />
       <CardBody className='flex flex-col gap-4'>
@@ -437,7 +435,7 @@ const BuyMoreCard = React.forwardRef<
               </label>
             </div>
 
-            <div className='flex flex-col gap-3 rounded-xl bg-studio-hover border border-studio-line-soft/80 p-4 sm:flex-row sm:items-center sm:justify-between'>
+            <div className='border-t border-studio-line pt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
               <dl className='flex flex-wrap gap-x-8 gap-y-1 text-xs'>
                 <div>
                   <dt className='text-studio-ink-subtle'>{t('workspace.resources.buy.total')}</dt>

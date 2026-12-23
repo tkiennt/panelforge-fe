@@ -213,10 +213,7 @@ export const StudioDashboardTables: React.FC<StudioDashboardTablesProps> = ({
           { label: k('sales.views'), value: formatNumber(salesData.totals.views) },
           { label: k('sales.readers'), value: formatNumber(salesData.totals.uniqueReaders) },
         ].map((s) => (
-          <div
-            key={s.label}
-            className='rounded-lg border border-studio-line-soft bg-studio-hover px-3 py-2'
-          >
+          <div key={s.label} className='border-l border-studio-line py-1 pl-3'>
             <dt className='text-xs text-studio-ink-subtle'>{s.label}</dt>
             <dd className='font-mono text-base font-bold tabular-nums text-studio-ink'>
               {s.value}
@@ -293,7 +290,6 @@ export const StudioDashboardTables: React.FC<StudioDashboardTablesProps> = ({
     <Panel
       data-testid='panel-studio-dashboard'
       title={k('title')}
-      note={k('note')}
       actions={
         seriesList.length > 1 ? (
           <Select

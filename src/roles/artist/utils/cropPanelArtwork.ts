@@ -1,4 +1,7 @@
 import { translate } from '@/lib/i18n';
+import type { PanelDto } from '@/types/pipeline';
+import { parseBoundingBox } from '@/shared/utils/panelBoundingBox';
+import { pageNormalizedBoxToImage } from './splitDraft';
 
 /**
  * Cắt một vùng ảnh [x, y, w, h] từ tệp ảnh gốc sang File ảnh mới để tải lên cho từng ô khung tranh (Panel).
@@ -216,6 +219,41 @@ export async function cropNormalizedBoxes(
     await Promise.all(workers);
 
     return results;
+  } finally {
+    cleanup();
+  }
+}
+
+/** Cắt đúng một khung từ ảnh cả trang (để xem hoặc tải về, không tạo artwork mới). Người gọi thu hồi `url`. */
+export async function cropPanelFromPage(
+  pageImageUrl: string,
+  panel: Pick<PanelDto, 'boundingBox'>,
+  pageWidth: number,
+  pageHeight: number,
+  fileNameBase: string,
+): Promise<CroppedBoxResult> {
+  const { img, cleanup } = await loadImageSource(pageImageUrl);
+  try {
+    const box = parseBoundingBox(panel.boundingBox, pageWidth, pageHeight);
+    const mapped = pageNormalizedBoxToImage(
+      {
+        x: box.percentX / 100,
+        y: box.percentY / 100,
+        w: box.percentW / 100,
+        h: box.percentH / 100,
+      },
+      img.naturalWidth,
+      img.naturalHeight,
+      pageWidth,
+      pageHeight,
+    );
+    const [result] = await cropNormalizedBoxes(
+      img,
+      [{ ...mapped, corners: box.corners, fileNameBase }],
+      { preferWebp: false },
+    );
+    if (!result) throw new Error(translate('artist.crop.loadSourceError'));
+    return result;
   } finally {
     cleanup();
   }

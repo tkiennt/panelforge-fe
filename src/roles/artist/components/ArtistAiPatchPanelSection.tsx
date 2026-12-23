@@ -44,7 +44,7 @@ export const ArtistAiPatchHeader: React.FC<ArtistAiPatchHeaderProps> = ({
       <section
         aria-label={t('aiPage.patch.editorFeedbackLabel')}
         data-testid='ai-patch-editor-feedback'
-        className='space-y-1.5 rounded-lg border border-studio-line-soft bg-studio-paper-warm p-3'
+        className='border-t border-studio-line pt-4 space-y-1.5'
       >
         <p className='text-xs font-semibold text-studio-ink-muted'>
           {t('aiPage.patch.editorFeedbackLabel')}
@@ -88,7 +88,7 @@ export const ArtistAiPatchActionForm: React.FC<ArtistAiPatchActionFormProps> = (
   return (
     <form
       onSubmit={onSubmit}
-      className='space-y-3 rounded-lg border border-studio-line-soft bg-studio-paper-pure p-3'
+      className='border-t border-studio-line pt-4 space-y-3'
       data-testid='ai-patch-form'
     >
       <p

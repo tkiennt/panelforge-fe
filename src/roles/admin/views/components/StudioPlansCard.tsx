@@ -204,9 +204,9 @@ export const StudioPlansCard: React.FC<{
               <li
                 key={plan.id}
                 className={cn(
-                  'relative flex flex-col rounded-2xl border bg-studio-paper-card p-6 transition-shadow',
+                  'border-t border-studio-line pt-4 relative flex flex-col transition-shadow',
                   plan.isHighlighted
-                    ? 'border-studio-accent ring-1 ring-studio-accent shadow-soft-sm'
+                    ? 'border-t-2 border-studio-accent-dark'
                     : 'border-studio-line',
                   (!plan.isActive || plan.priceVnd === 0) && 'opacity-70',
                 )}
@@ -221,7 +221,9 @@ export const StudioPlansCard: React.FC<{
                       </Badge>
                     )}
                     {(!plan.isActive || plan.priceVnd === 0) && (
-                      <Badge radius='md' wrap tone='neutral'>{t('admin.studioPlans.hidden')}</Badge>
+                      <Badge radius='md' wrap tone='neutral'>
+                        {t('admin.studioPlans.hidden')}
+                      </Badge>
                     )}
                   </div>
                 </div>

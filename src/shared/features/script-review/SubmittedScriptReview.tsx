@@ -735,7 +735,7 @@ export const SubmittedScriptReview: React.FC<ScriptTabProps> = ({
                     {activeCommentFilter && selectedVersion && (
                       <div
                         data-testid='script-comments-filter'
-                        className='flex items-center justify-between gap-2 rounded-lg border border-studio-line-soft bg-studio-hover px-2.5 py-1.5 text-xs text-studio-ink-muted'
+                        className='flex items-center justify-between gap-2 border-l border-studio-line py-1 pl-3 text-xs text-studio-ink-muted'
                       >
                         <span className='font-semibold'>
                           {t(

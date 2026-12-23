@@ -139,7 +139,7 @@ export const MyTodoList: React.FC<MyTodoListProps> = ({
               className={
                 flat
                   ? 'divide-y divide-studio-line border-b border-studio-line'
-                  : '-mx-4 divide-y divide-studio-line-soft border-t border-studio-line-soft'
+                  : 'divide-y divide-studio-line-soft border-t border-studio-line-soft'
               }
             >
               {displayItems.map(({ primary: todo, extras }) => {

@@ -1,6 +1,5 @@
 {
   "title": "Notification center",
-  "subtitle": "Updates and new notifications.",
   "refresh": "Refresh",
   "refreshTooltip": "Refresh list",
   "markAllAsRead": "Mark all as read",

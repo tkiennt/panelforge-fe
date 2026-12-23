@@ -428,7 +428,6 @@ export const TwoFactorSetupModal: React.FC<TwoFactorSetupModalProps> = ({
           {t('profile.twoFactorModal.heading')}
         </span>
       }
-      description={t('profile.twoFactorModal.subheading')}
       footer={footer}
     >
       {/* Đã bật 2FA: trạng thái, mã khôi phục, tắt 2FA */}

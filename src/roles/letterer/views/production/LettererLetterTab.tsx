@@ -253,7 +253,7 @@ export const LettererLetterTab: React.FC<LettererLetterTabProps> = ({
       )}
     >
       <section className='min-w-0 space-y-4'>
-        <div className='flex flex-wrap items-center justify-between gap-3 rounded-xl border border-studio-accent-border bg-studio-accent-soft/60 p-4'>
+        <div className='flex flex-wrap items-center justify-between gap-3'>
           <div>
             <h3 className='text-sm font-bold text-studio-ink'>
               {t('production.lettererLetter.pageList', 'Trang đặt chữ')}
@@ -371,7 +371,7 @@ export const LettererLetterTab: React.FC<LettererLetterTabProps> = ({
       </section>
 
       {hasRequestsPanel && (
-        <section className='space-y-3 rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-4'>
+        <section className='border-t border-studio-line pt-4 space-y-3'>
           <h3 className='text-sm font-bold text-studio-ink'>
             {t('production.lettererLetter.crTitle', 'Yêu cầu sửa cho bạn')}
           </h3>

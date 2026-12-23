@@ -61,10 +61,7 @@ export const TopUpPlansCard: React.FC<{
           {plans.data.map((plan) => {
             const shortfall = balanceVnd != null ? Math.max(0, plan.priceVnd - balanceVnd) : 0;
             return (
-              <li
-                key={plan.id}
-                className='flex flex-col gap-3 rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-4'
-              >
+              <li key={plan.id} className='border-t border-studio-line pt-4 flex flex-col gap-3'>
                 <div className='flex items-start justify-between gap-2'>
                   <h3 className='font-semibold text-studio-ink'>{plan.name}</h3>
                   {plan.isHighlighted && (

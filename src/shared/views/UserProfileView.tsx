@@ -331,7 +331,7 @@ const Section: React.FC<{
 
 const SecurityRow: React.FC<{
   label: React.ReactNode;
-  description: string;
+  description?: string;
   icon: React.ReactNode;
   children: React.ReactNode;
 }> = ({ label, description, icon, children }) => (
@@ -340,7 +340,7 @@ const SecurityRow: React.FC<{
       <span className='profile-security-icon'>{icon}</span>
       <div className='min-w-0'>
         <div className='flex flex-wrap items-center gap-x-2 gap-y-1 font-semibold'>{label}</div>
-        <p>{description}</p>
+        {description && <p>{description}</p>}
       </div>
     </div>
     {children}
@@ -572,7 +572,6 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
       </span>
       <div>
         <h1>{t('profile.pageTitle')}</h1>
-        <p>{t(showStudios ? 'profile.studio.pageDescription' : 'profile.pageDescription')}</p>
       </div>
     </header>
   );
@@ -795,7 +794,6 @@ export const UserProfileView: React.FC<UserProfileProps> = ({
           )}
         </SecurityRow>
         <SecurityRow
-          description={t('profile.twoFactorDescription')}
           icon={<ShieldCheck aria-hidden='true' />}
           label={
             <>

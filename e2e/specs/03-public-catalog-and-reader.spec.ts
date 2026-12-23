@@ -98,12 +98,11 @@ test.describe('E2E: Public Catalog & Manga Reader (CF5, BR-14, BR-24)', () => {
   });
 
   test('TC-CATALOG-03: Xem chi tiết bộ truyện và danh sách chương', async ({ page }) => {
-    // Mở chi tiết truyện "Lantern of the Tide" từ thẻ truyện / banner
+    // Mở chi tiết truyện "Lantern of the Tide" từ thẻ truyện ở tab Tất cả truyện
+    await page.getByRole('tab', { name: 'Tất cả truyện' }).click();
     await page
-      .locator(
-        'button.pf-banner-art-btn[aria-label="Lantern of the Tide"], button:has(h3:has-text("Lantern of the Tide"))',
-      )
-      .first()
+      .getByRole('article')
+      .getByRole('button', { name: /^Lantern of the Tide/ })
       .click();
 
     // Kiểm tra trang chi tiết truyện và danh sách chương mở ra

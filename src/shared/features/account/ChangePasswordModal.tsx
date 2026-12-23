@@ -150,7 +150,6 @@ export const ChangePasswordModal: React.FC<ChangePasswordModalProps> = ({
       closeLabel={t('profile.changePasswordModal.close')}
       size='md'
       title={t('profile.changePasswordModal.title')}
-      description={t('profile.changePasswordModal.subtitle')}
     >
       <div>
         <div>

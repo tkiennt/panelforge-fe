@@ -365,7 +365,7 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
       </Panel>
 
       {/* 1. Phần Trên: Hồ Sơ Bộ Truyện & Công Cụ Publisher (2-column layout) */}
-      <div className='bg-studio-paper-card border border-studio-line rounded-2xl p-4 sm:p-6 shadow-2xs flex flex-row gap-4 sm:gap-6'>
+      <div className='border-t border-studio-line pt-4 flex flex-row gap-4 sm:gap-6'>
         {/* Cột Trái: Ảnh Bìa Lớn (3:4) */}
         <div className='w-20 sm:w-24 shrink-0'>
           <div className='relative aspect-[3/4] rounded-lg overflow-hidden bg-studio-hover border border-studio-line-soft/90 flex items-center justify-center'>
@@ -438,7 +438,7 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
 
             {/* Tóm tắt phát hành (Synopsis) */}
             {detail.synopsis && (
-              <div className='text-xs text-studio-ink-muted leading-relaxed space-y-1 bg-studio-hover p-3 rounded-xl border border-studio-line'>
+              <div className='border-l border-studio-line py-1 pl-3 text-xs text-studio-ink-muted leading-relaxed space-y-1'>
                 <span className='font-bold text-studio-ink block'>
                   {t('publisher.detail.synopsis', 'Tóm tắt phát hành')}:
                 </span>
@@ -450,7 +450,7 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
       </div>
 
       {/* 2. Phần Dưới: Multilingual Publishing Workspace (Matrix / Language Editions / Pricing / Chapter Queue) */}
-      <div className='bg-studio-paper-card border border-studio-line rounded-2xl p-5 sm:p-6 shadow-2xs space-y-4'>
+      <div className='border-t border-studio-line pt-4 space-y-4'>
         {/* Primary Series Publishing Workspace Tabs */}
         <div className='flex flex-wrap items-center justify-between gap-3 border-b border-studio-line pb-3.5'>
           <Tabs
@@ -674,7 +674,6 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
         onClose={() => setIsBibleOpen(false)}
         size='xl'
         title={t('detail.bibleModalTitle')}
-        description={t('detail.bibleModalDesc', { title: detail.title })}
         closeLabel={t('common.actions.close')}
       >
         <div className='space-y-4'>
@@ -720,10 +719,7 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
           ) : (
             <div className='grid grid-cols-1 md:grid-cols-2 gap-3.5'>
               {filteredBibleEntries.map((entry) => (
-                <div
-                  key={entry.id}
-                  className='bg-studio-paper-pure border border-studio-line rounded-xl p-3.5 shadow-2xs space-y-2'
-                >
+                <div key={entry.id} className='border-l border-studio-line py-1 pl-3 space-y-2'>
                   <div className='flex items-center justify-between gap-2'>
                     <span className='font-mono font-bold text-xs text-studio-accent-text bg-studio-accent-soft border border-studio-accent-border px-2 py-0.5 rounded'>
                       {entry.code}

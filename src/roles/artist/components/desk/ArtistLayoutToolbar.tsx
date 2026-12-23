@@ -15,6 +15,8 @@ interface ArtistLayoutToolbarProps {
   isSavingLayout: boolean;
   readOnly?: boolean;
   isInkOrColorStage?: boolean;
+  /** Ảnh đang hiện là của công đoạn trước: mời tải ảnh mới, ẩn tách/cắt để không lưu nhầm ảnh cũ. */
+  isReferenceSketch?: boolean;
   uploadMode?: 'page' | 'panel';
   onUploadModeChange?: (mode: 'page' | 'panel') => void;
   onUploadSketch: (file: File) => void;
@@ -46,6 +48,7 @@ export const ArtistLayoutToolbar: React.FC<ArtistLayoutToolbarProps> = ({
   isSavingLayout,
   readOnly = false,
   isInkOrColorStage = false,
+  isReferenceSketch = false,
   uploadMode = 'page',
   onUploadModeChange,
   onUploadSketch,
@@ -74,10 +77,10 @@ export const ArtistLayoutToolbar: React.FC<ArtistLayoutToolbarProps> = ({
     sketchInputRef.current?.click();
   };
 
-  const uploadButton = (mode: 'replace' | 'resplit') => (
+  const uploadButton = (mode: 'upload' | 'replace' | 'resplit') => (
     <Button
       size='sm'
-      variant='secondary'
+      variant={mode === 'upload' ? 'primary' : 'secondary'}
       onClick={() => handleRequestUploadPage(mode === 'resplit')}
       data-testid='btn-upload-sketch-simple'
       leadingIcon={<Upload className='h-3.5 w-3.5' aria-hidden='true' />}
@@ -85,7 +88,9 @@ export const ArtistLayoutToolbar: React.FC<ArtistLayoutToolbarProps> = ({
       {t(
         mode === 'resplit'
           ? 'layoutToolbar.uploadFullPageResplit'
-          : 'layoutToolbar.replacePageImage',
+          : mode === 'replace'
+            ? 'layoutToolbar.replacePageImage'
+            : 'layoutToolbar.uploadPageImage',
       )}
     </Button>
   );
@@ -131,7 +136,7 @@ export const ArtistLayoutToolbar: React.FC<ArtistLayoutToolbarProps> = ({
           {uploadMode === 'page' && !hasSketch && hasPanels && uploadButton('resplit')}
           {uploadMode === 'page' && hasSketch && (
             <>
-              {uploadButton('replace')}
+              {isReferenceSketch ? uploadButton('upload') : uploadButton('replace')}
               {browserSplitEnabled && canSavePageResult && !isInkOrColorStage && (
                 <Button
                   size='sm'
@@ -143,7 +148,7 @@ export const ArtistLayoutToolbar: React.FC<ArtistLayoutToolbarProps> = ({
                   {t('layoutToolbar.reExtractPanels')}
                 </Button>
               )}
-              {browserSplitEnabled && !canSavePageResult && (!isInkOrColorStage || hasPanels) && (
+              {browserSplitEnabled && !isReferenceSketch && !canSavePageResult && (!isInkOrColorStage || hasPanels) && (
                 <Button
                   size='sm'
                   variant={hasPanels || splitFailed ? 'secondary' : 'primary'}
@@ -165,7 +170,7 @@ export const ArtistLayoutToolbar: React.FC<ArtistLayoutToolbarProps> = ({
                   )}
                 </Button>
               )}
-              {showServerSplit && (
+              {showServerSplit && !isReferenceSketch && (
                 <Button
                   size='sm'
                   variant={hasPanels || splitFailed ? 'secondary' : 'primary'}
@@ -248,6 +253,7 @@ export const ArtistLayoutToolbar: React.FC<ArtistLayoutToolbarProps> = ({
           <p
             className='max-w-56 min-w-0 flex-1 basis-0 truncate text-xs text-studio-ink-subtle'
             title={originalFileName}
+            data-testid='canvas-page-source'
           >
             {originalFileName}
           </p>

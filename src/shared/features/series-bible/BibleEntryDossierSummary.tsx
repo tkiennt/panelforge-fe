@@ -92,7 +92,7 @@ export const BibleEntryDossierSummary: React.FC<BibleEntryDossierSummaryProps> =
 
         {isVisual && (
           <section
-            className='flex min-w-0 flex-col gap-2 rounded-xl border border-studio-line/80 bg-studio-paper-pure p-4 shadow-sm'
+            className='border-t border-studio-line pt-4 flex min-w-0 flex-col gap-2'
             data-testid='bible-entry-summary-comments'
           >
             <h4 className='flex items-center gap-2 text-sm font-bold text-studio-ink'>
@@ -117,7 +117,7 @@ export const BibleEntryDossierSummary: React.FC<BibleEntryDossierSummaryProps> =
                 {comments.map((c) => (
                   <li
                     key={c.id}
-                    className='space-y-1 rounded-lg border border-studio-line-soft p-2.5 text-xs'
+                    className='border-b border-studio-line-soft py-3 space-y-1 text-xs'
                   >
                     <div className='flex flex-wrap items-center gap-2'>
                       <span className='font-bold text-studio-ink'>

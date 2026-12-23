@@ -231,9 +231,7 @@ describe('StudioScheduleView (P02)', () => {
       expect(await screen.findByText('Series One')).toBeInTheDocument();
       expect(screen.queryByText('Series Two')).not.toBeInTheDocument();
       expect(screen.getByText('Cần chú ý')).toBeInTheDocument();
-      expect(
-        screen.getByText('Các chương đang làm trong series của bạn · 6 tuần'),
-      ).toBeInTheDocument();
+      expect(screen.getByText('6 tuần')).toBeInTheDocument();
 
       expect(screen.queryByTestId('schedule-scope-studio')).not.toBeInTheDocument();
     });

@@ -1033,7 +1033,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
 
                       {/* Chapter Pages */}
                       {!loaded || loaded.status === 'idle' || loaded.status === 'loading' ? (
-                        <div className='bg-studio-paper-pure border border-studio-line-soft rounded-xl p-10 flex items-center justify-center gap-2 text-xs text-studio-ink-subtle'>
+                        <div className='py-6 flex items-center justify-center gap-2 text-xs text-studio-ink-subtle'>
                           <Spinner size='sm' tone='current' />
                           <span>{t('seriesReader.loadingChapter')}</span>
                         </div>

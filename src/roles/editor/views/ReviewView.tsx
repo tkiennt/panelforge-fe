@@ -878,7 +878,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
   if (loadError || !assignment) {
     return (
       <div className='flex flex-1 items-center justify-center bg-studio-canvas p-6'>
-        <div className='max-w-md rounded-xl border border-studio-line-card bg-studio-raised p-6 text-center shadow-studio-1'>
+        <div className='max-w-md py-6 text-center'>
           <AlertTriangle className='mx-auto h-8 w-8 text-studio-danger' aria-hidden='true' />
           <p className='mt-2 font-serif text-base font-bold text-studio-ink'>
             {t('artworkReview.errors.loadTitle')}

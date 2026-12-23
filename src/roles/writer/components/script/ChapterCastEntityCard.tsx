@@ -144,7 +144,7 @@ export const ChapterCastEntityCard: React.FC<ChapterCastEntityCardProps> = ({
   return (
     <div
       data-testid={`chapter-cast-entity-${entity.bibleEntryId}`}
-      className='bg-studio-paper-pure border border-studio-line-soft/80 rounded-xl p-2.5 space-y-2'
+      className='border-l border-studio-line py-1 pl-3 space-y-2'
     >
       <div className='flex items-start justify-between gap-2'>
         <button

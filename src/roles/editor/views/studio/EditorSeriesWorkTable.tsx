@@ -21,12 +21,7 @@ export const EditorSeriesWorkTable: React.FC<{
   );
 
   return (
-    <Panel
-      title={t('editorOverview.seriesWork.title')}
-      note={t('editorOverview.seriesWork.note')}
-      flush
-      data-testid='panel-series-work'
-    >
+    <Panel title={t('editorOverview.seriesWork.title')} flush data-testid='panel-series-work'>
       {loading ? (
         <div className='space-y-2 p-4'>
           <Skeleton className='h-8 w-full rounded' />

@@ -537,7 +537,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
           <aside
             aria-label={selectedItem.name}
             data-testid='producer-bible-entry'
-            className='flex flex-col gap-4 rounded-xl border border-studio-line-card bg-studio-raised p-5 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto'
+            className='flex flex-col gap-4 border-t border-studio-line pt-4 lg:border-l lg:border-t-0 lg:pl-5 lg:pt-0 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto'
           >
             <header className='border-b border-studio-line pb-3'>
               <div className='flex items-start justify-between gap-2'>

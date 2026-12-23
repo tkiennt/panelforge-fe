@@ -1187,10 +1187,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
           : null,
       );
     } catch (err: any) {
-      toast(
-        t('chapterReview.toast.verifyErrorDesc'),
-        extractError(err, ''),
-      );
+      toast(t('chapterReview.toast.verifyErrorDesc'), extractError(err, ''));
     }
   };
 
@@ -1205,10 +1202,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
       setChangeRequests(crs);
       setReopenPromptCrId(null);
     } catch (err: any) {
-      toast(
-        t('chapterReview.toast.reopenErrorDesc'),
-        extractError(err, ''),
-      );
+      toast(t('chapterReview.toast.reopenErrorDesc'), extractError(err, ''));
     } finally {
       setActionBusy(false);
     }
@@ -1335,10 +1329,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
         setTriageConflict(msg);
         toast(t('scriptReview.toast.triageConflictTitle'), msg);
       } else {
-        toast(
-          t('chapterReview.toast.triageErrorDesc'),
-          extractError(err, ''),
-        );
+        toast(t('chapterReview.toast.triageErrorDesc'), extractError(err, ''));
       }
     } finally {
       setActionBusy(false);
@@ -1356,10 +1347,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
       if (refreshedVisual) setVisualReport(refreshedVisual);
       setTriageConflict(null);
     } catch (err: any) {
-      toast(
-        t('chapterReview.toast.consistencyErrorDesc'),
-        extractError(err, ''),
-      );
+      toast(t('chapterReview.toast.consistencyErrorDesc'), extractError(err, ''));
     } finally {
       setActionBusy(false);
     }
@@ -1381,10 +1369,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
       const updated = await assignmentService.getConsistencyFindings(chapterId);
       setFindings(updated);
     } catch (err: any) {
-      toast(
-        t('chapterReview.toast.consistencyErrorDesc'),
-        extractError(err, ''),
-      );
+      toast(t('chapterReview.toast.consistencyErrorDesc'), extractError(err, ''));
     } finally {
       setActionBusy(false);
     }
@@ -1402,10 +1387,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
         t('chapterReview.toast.visualDoneDesc', { threshold: Math.round(res.threshold * 100) }),
       );
     } catch (err: any) {
-      toast(
-        t('chapterReview.toast.visualErrorDesc'),
-        extractError(err, ''),
-      );
+      toast(t('chapterReview.toast.visualErrorDesc'), extractError(err, ''));
     } finally {
       setActionBusy(false);
     }
@@ -1845,10 +1827,10 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                         key={p.id}
                         id={`script-card-${pNum}`}
                         onClick={() => setSelectedPanelId(p.id)}
-                        className={`p-2.5 rounded-xl border cursor-pointer shadow-xs transition-all space-y-1.5 ${
+                        className={`border-b border-studio-line-soft px-2 py-3 cursor-pointer transition-all space-y-1.5 ${
                           isSelected
-                            ? 'bg-studio-accent-soft/70 border-2 border-studio-accent'
-                            : 'bg-studio-paper-pure border-studio-line-soft hover:border-studio-line-control'
+                            ? 'bg-studio-accent-soft/70 border-studio-accent'
+                            : 'border-studio-line-soft hover:border-studio-line-control'
                         }`}
                       >
                         <div className='flex items-center justify-between'>
@@ -1913,10 +1895,10 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                     key={page.id}
                     onClick={() => setSelectedPageId(page.id)}
                     data-testid={`page-item-${page.id}`}
-                    className={`p-2.5 rounded-xl border transition-all cursor-pointer flex gap-3 ${
+                    className={`border-b border-studio-line-soft px-2 py-3 transition-all cursor-pointer flex gap-3 ${
                       isSelected
-                        ? 'bg-studio-accent-soft border-studio-accent-dark ring-2 ring-studio-accent/30 shadow-xs'
-                        : 'bg-studio-paper-card border-studio-line hover:border-studio-accent/50 hover:bg-studio-paper'
+                        ? 'bg-studio-accent-soft border-studio-accent-dark '
+                        : 'border-studio-line hover:border-studio-accent/50 hover:bg-studio-paper'
                     }`}
                   >
                     {/* Thumbnail */}
@@ -2326,7 +2308,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
               {isGridMode && currentPage && currentPageGridCells.length > 0 && (
                 <div
                   data-testid='gate2-grid-cells-panel'
-                  className='p-3.5 rounded-xl border border-head-line bg-studio-paper-pure space-y-2.5 shadow-2xs'
+                  className='border-l border-studio-line py-1 pl-3 space-y-2.5'
                 >
                   <div className='flex items-center justify-between gap-2'>
                     <span className='text-xs font-bold text-studio-ink flex items-center gap-1.5'>
@@ -2378,7 +2360,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                         <div
                           key={cell.id}
                           data-testid={`gate2-grid-cell-${cell.id}`}
-                          className='rounded-lg border border-studio-line-soft bg-studio-paper-card p-2.5 space-y-2 text-xs'
+                          className='border-l border-studio-line py-1 pl-3 space-y-2 text-xs'
                         >
                           <div className='flex items-center justify-between gap-2 flex-wrap'>
                             <div className='min-w-0'>
@@ -2632,7 +2614,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
               )}
 
               {/* Form tạo yêu cầu sửa mới cho trang đang chọn */}
-              <div className='p-3.5 rounded-xl border border-studio-line-soft bg-studio-hover space-y-3'>
+              <div className='space-y-3'>
                 <div className='flex items-center justify-between'>
                   <span className='text-xs font-bold text-studio-ink flex items-center gap-1.5'>
                     <Send className='w-3.5 h-3.5 text-studio-warning' />
@@ -2661,8 +2643,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                   >
                     {t('chapterReview.form.regionLabel')}: x {Math.round(draftRegion.box.x * 100)}
                     %, y {Math.round(draftRegion.box.y * 100)}%, w{' '}
-                    {Math.round(draftRegion.box.w * 100)}%, h{' '}
-                    {Math.round(draftRegion.box.h * 100)}%
+                    {Math.round(draftRegion.box.w * 100)}%, h {Math.round(draftRegion.box.h * 100)}%
                   </Alert>
                 )}
 
@@ -2753,9 +2734,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                     />
                   </div>
 
-                  {formError && (
-                    <Alert tone='danger'>{formError}</Alert>
-                  )}
+                  {formError && <Alert tone='danger'>{formError}</Alert>}
 
                   <button
                     type='submit'
@@ -2834,13 +2813,9 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                               return (
                                 <div
                                   key={cr.id}
-                                  className={`p-3 rounded-xl border bg-studio-raised space-y-2 text-xs transition-all ${
+                                  className={`border-l border-studio-line py-1 pl-3 space-y-2 text-xs transition-all ${
                                     isOp ? 'border-t-[3px] border-t-studio-danger ' : ''
-                                  }${
-                                    highlightedCrId === cr.id
-                                      ? 'ring-2 ring-studio-warning-line'
-                                      : 'border-studio-line-card'
-                                  }`}
+                                  } ${highlightedCrId === cr.id ? 'bg-studio-warning-soft' : ''}`}
                                 >
                                   <div className='flex items-center justify-between gap-1'>
                                     <div className='flex items-center gap-1.5'>
@@ -3049,7 +3024,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                         <div
                           key={f.id}
                           data-panel-id={f.panelId ?? undefined}
-                          className={`p-3 rounded-xl border border-studio-line-card bg-studio-raised space-y-2 text-xs ${
+                          className={`border-l border-studio-line py-1 pl-3 space-y-2 text-xs ${
                             String(f.status) === 'Open' && String(f.severity) === 'Blocking'
                               ? 'border-t-[3px] border-t-studio-danger'
                               : String(f.status) === 'Open' && String(f.severity) === 'Warning'
@@ -3215,7 +3190,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                 </div>
 
                 {visualReport && (
-                  <div className='p-3 bg-studio-paper-pure border border-studio-line-soft rounded-xl space-y-2.5 text-xs'>
+                  <div className='border-l border-studio-line py-1 pl-3 space-y-2.5 text-xs'>
                     <div className='grid grid-cols-3 gap-2 text-center'>
                       <div className='p-2 bg-studio-hover rounded-lg'>
                         <span className='text-xs text-studio-ink-subtle'>
@@ -3275,7 +3250,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
                                 data-testid={`visual-deviation-${d.findingId}`}
                                 data-panel-id={d.panelId ?? undefined}
                                 data-status={String(d.status)}
-                                className={`rounded-lg border border-studio-line-soft border-l-2 bg-studio-hover p-2.5 space-y-1 ${
+                                className={`border-b border-l-2 border-studio-line-soft px-2 py-3 space-y-1 ${
                                   isStale
                                     ? 'border-l-studio-warning opacity-75'
                                     : 'border-l-violet-500'

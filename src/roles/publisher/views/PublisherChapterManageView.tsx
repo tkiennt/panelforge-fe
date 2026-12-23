@@ -426,7 +426,7 @@ const EditionsSection: React.FC<{
 
       <div className='grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]'>
         <div className='min-w-0 space-y-6'>
-          <div className='space-y-4 rounded-2xl border border-studio-line-card bg-studio-paper-pure p-6'>
+          <div className='space-y-4'>
             <div className='flex flex-wrap items-center justify-between gap-2 border-b border-studio-line-soft pb-3'>
               <h2 className='text-base font-semibold text-studio-ink'>
                 {t('edition.pricingTitle', {
@@ -583,7 +583,7 @@ const EditionsSection: React.FC<{
 
         <aside
           aria-labelledby='edition-release-title'
-          className='space-y-4 rounded-2xl border border-studio-line-card bg-studio-paper-pure p-6 xl:sticky xl:top-6'
+          className='space-y-4 xl:sticky xl:top-6'
         >
           <div className='flex flex-wrap items-center justify-between gap-2'>
             <h2 id='edition-release-title' className='text-base font-semibold text-studio-ink'>
@@ -619,7 +619,7 @@ const EditionsSection: React.FC<{
             </p>
           )}
           {canSendBack && (
-            <div className='rounded-xl border border-studio-line-soft bg-studio-hover px-3 py-2 text-xs'>
+            <div className='border-l border-studio-line py-1 pl-3 text-xs'>
               {sendBackOpen ? (
                 <ReasonForm
                   label={t('edition.sendBack.reasonLabel')}
@@ -727,7 +727,7 @@ const PreviewGrid: React.FC<{
   return (
     <div className='space-y-2'>
       {isPaid && <p className='text-xs text-studio-ink-subtle'>{t('edition.gridHint')}</p>}
-      <div className='rounded-2xl border border-studio-line-card bg-studio-zone p-4'>
+      <div className='border-t border-studio-line pt-4'>
         <ul className='grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 xl:grid-cols-8 gap-x-4 gap-y-5'>
           {pages.map((p, i) => {
             const isPreview = isPaid && i < preview;

@@ -1,10 +1,8 @@
 {
   "pageTitle": "My account",
-  "pageDescription": "Manage your personal information and account security.",
   "accountBreadcrumb": "Account",
   "workspaceBreadcrumb": "Studio Workspace",
   "passwordDescription": "Update your PanelForge sign-in password.",
-  "twoFactorDescription": "Add a verification step using an authenticator app.",
   "admin": {
     "roleLabel": "System role",
     "studios": "Studios",
@@ -38,7 +36,6 @@
     }
   },
   "studio": {
-    "pageDescription": "Manage your personal information, account security and studios.",
     "chooseStudio": "Select a studio to view projects.",
     "loadingStudios": "Loading studios",
     "loadingProjects": "Loading series",
@@ -151,7 +148,6 @@
     "close": "Close",
     "modalTitle": "Two-Factor authentication",
     "heading": "Two-Factor security (2FA authenticator)",
-    "subheading": "Protect your account and studio assets using RFC 6238 TOTP.",
     "activeTitle": "2FA is active and protecting your account",
     "activeDesc": "Your account is linked with Google / Microsoft Authenticator. Whenever you sign in on a new device, a 6-digit code from the app will be required.",
     "securityStatusLabel": "Security status:",
@@ -224,7 +220,6 @@
     "changeFailed": "Couldn't change password. Check your credentials and try again.",
     "close": "Close",
     "title": "Change password",
-    "subtitle": "Protect your account credentials and studio assets.",
     "successMsg": "Password changed.",
     "currentPassword": "Current Password",
     "newPassword": "New Password",

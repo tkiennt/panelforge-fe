@@ -228,7 +228,6 @@ export const ArtistChapterSelectionView: React.FC<ArtistChapterSelectionViewProp
         icon={<Palette className='w-5 h-5' />}
         eyebrow={t('chapterSelection.eyebrow')}
         title={t('chapterSelection.pageTitlePrefix', { series: seriesTitle })}
-        description={t('chapterSelection.subtitle')}
       />
 
       {pendingDesignItems.length > 0 && workspaceId && seriesId && (

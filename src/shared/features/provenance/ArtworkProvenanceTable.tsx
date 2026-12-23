@@ -121,7 +121,7 @@ export const ArtworkProvenanceTable: React.FC<ArtworkProvenanceTableProps> = ({
 
   return (
     <section
-      className='space-y-2.5 rounded-xl border border-studio-line-soft bg-studio-paper-pure p-4 shadow-soft-xs'
+      className='border-t border-studio-line pt-4 space-y-2.5'
       data-testid='artwork-provenance-table-section'
     >
       <div className='flex items-center justify-between gap-2 border-b border-studio-line-soft pb-2.5'>
@@ -143,7 +143,7 @@ export const ArtworkProvenanceTable: React.FC<ArtworkProvenanceTableProps> = ({
           role='region'
           aria-labelledby='artwork-provenance-table-title'
           aria-label={t('provenance.report.artworkTable.regionAria')}
-          className='max-w-full overflow-x-auto rounded-lg border border-studio-line-soft'
+          className='max-w-full overflow-x-auto'
         >
           <table className='w-full min-w-[54rem] border-collapse text-left text-xs'>
             <thead className='border-b border-studio-line-soft bg-studio-paper-warm text-studio-ink-muted'>

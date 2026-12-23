@@ -159,10 +159,7 @@ export const ChapterRail: React.FC<ChapterRailProps> = ({
       aria-label={t('production.chapterProduction.chooseChapterAria')}
       data-testid='chapter-rail'
       data-open={open}
-      className={cn(
-        'flex flex-col gap-3 rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-2 dark:border-stone-700',
-        className,
-      )}
+      className={cn('flex flex-col gap-3 border-r border-studio-line pr-3', className)}
     >
       <header className='flex items-center justify-between border-b border-studio-line-soft px-1.5 pb-2 pt-1 dark:border-stone-800'>
         <span className='text-sm font-bold text-studio-ink dark:text-stone-100'>
