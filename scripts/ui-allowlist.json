@@ -27,11 +27,6 @@
     },
     {
       "rule": "clickableDivSpan",
-      "file": "src/roles/artist/components/ArtistAuxiliaryRadialMenu\\.tsx",
-      "reason": "Radial menu popover container."
-    },
-    {
-      "rule": "clickableDivSpan",
       "file": "src/roles/artist/components/desk/(ArtistCanvaSidebar|ArtistPageSidebar|ArtistScriptReferenceSidebar)\\.tsx",
       "reason": "Desk card/row containers with nested action controls."
     },
