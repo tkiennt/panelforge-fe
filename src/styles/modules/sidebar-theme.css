@@ -10,7 +10,7 @@
   --sb-active-bg: var(--studio-sb-default-active-bg);
   --sb-accent: var(--studio-sb-default-accent);
   --sb-popover: var(--studio-sb-default-popover);
-  /* Lucian #417/#040: the frame settles over ~0.3s, labels follow it out. Ease-out without overshoot
+  /* The frame settles over ~0.3s and labels fade in after it. Ease-out without overshoot
      because the width pushes the page beside it. */
   --sb-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --sb-resize: 320ms;
@@ -139,24 +139,26 @@
   outline-offset: 1px;
 }
 
-/* Labels: single line. On expand they slide in once the frame has room (Lucian #417: delay ~.12s,
-   short slide from the left); only opacity and transform move. Collapse removes them at once. */
+/* Labels: single line. On expand they fade in once the frame has room, so text never wraps
+   while the sidebar is still widening. Collapse removes them at once. */
 .pf-sb-label {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  animation: pf-sb-label-in var(--sb-fade) var(--sb-ease) both;
-  /* #040: items follow one after another (--i is set on nav items), capped so long lists stay quick. */
-  animation-delay: calc(140ms + min(var(--i, 0) * 24ms, 192ms));
+  animation: pf-sb-fade-in var(--sb-fade) var(--sb-ease) 140ms both;
 }
-@keyframes pf-sb-label-in {
+
+/* Moving to another level (account, studio, series): the menu fades back in where it stands. */
+.pf-sb-step[data-step='reload'] {
+  animation: pf-sb-fade-in 0.24s var(--sb-ease) both;
+}
+.pf-sb-step[data-step] .pf-sb-label {
+  animation: none;
+}
+
+@keyframes pf-sb-fade-in {
   from {
     opacity: 0;
-    transform: translateX(-6px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
   }
 }
 
@@ -166,7 +168,8 @@
   .pf-sb-surface {
     transition: none;
   }
-  .pf-sb-label {
+  .pf-sb-label,
+  .pf-sb-step[data-step] {
     animation: none;
   }
 }

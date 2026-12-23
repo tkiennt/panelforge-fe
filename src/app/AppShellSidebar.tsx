@@ -3,8 +3,6 @@ import { useThemeColors } from '@/shared/lib/themeColors';
 
 import React, { useState, useEffect, useLayoutEffect, useRef, useId } from 'react';
 import { useLocation } from 'react-router-dom';
-import '@/styles/modules/lucian/lucian-417-sidebar.css';
-import '@/styles/modules/lucian/lucian-286-sidebar-step.css';
 import {
   ArrowLeft,
   Image,
@@ -236,15 +234,11 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
     setPendingHref(null);
   }
 
-  // Lucian #417: one pill behind the nav springs to the active item.
   const colors = useThemeColors();
-  const navRef = useRef<HTMLElement>(null);
-  const [pill, setPill] = useState<{ x: number; y: number; w: number; h: number } | null>(null);
-  const [pillReady, setPillReady] = useState(false);
 
   // Moving to another level (account, studio, series) reloads the menu in place instead of sliding
-  // it, so the change of level is plain to see. The attribute is dropped and re-set so the reload
-  // replays on every step; the pill lands on the new item without springing across.
+  // it, so the change of level is plain to see. The attribute is dropped and re-set so the fade
+  // replays on every step (sidebar-theme.css).
   const stepRef = useRef<HTMLDivElement>(null);
   const level = accountLevel
     ? 'account'
@@ -255,55 +249,12 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
   useLayoutEffect(() => {
     if (levelRef.current === level) return;
     levelRef.current = level;
-    setPillReady(false);
     const el = stepRef.current;
     if (!el) return;
     el.removeAttribute('data-step');
     void el.offsetWidth;
     el.setAttribute('data-step', 'reload');
   }, [level]);
-
-  const measurePill = () => {
-    const nav = navRef.current;
-    const item = nav?.querySelector<HTMLElement>(".pf-sb-item[aria-current='page']");
-    if (!nav || !item) {
-      setPill(null);
-      return;
-    }
-    // Layout offsets, not client rects: the items rise in with a transform when the sidebar steps
-    // between studio and series (#286), and a rect taken mid-animation left the pill off its item.
-    // The item's offsetParent is the nav (the nearest positioned ancestor).
-    const next = {
-      x: item.offsetLeft,
-      y: item.offsetTop,
-      w: item.offsetWidth,
-      h: item.offsetHeight,
-    };
-    setPill((prev) =>
-      prev && prev.x === next.x && prev.y === next.y && prev.w === next.w && prev.h === next.h
-        ? prev
-        : next,
-    );
-  };
-  const measurePillRef = useRef(measurePill);
-  measurePillRef.current = measurePill;
-  // Re-measure when route, pending pick, collapse state, or nav items change; setPill bails out when unchanged.
-  useLayoutEffect(() => {
-    measurePillRef.current();
-  }, [routeKey, pendingHref, showFullContent, navSections]);
-  useEffect(() => {
-    const nav = navRef.current;
-    if (!nav || typeof ResizeObserver === 'undefined') return;
-    const ro = new ResizeObserver(() => measurePillRef.current());
-    ro.observe(nav);
-    return () => ro.disconnect();
-  }, []);
-
-  useEffect(() => {
-    if (!pill || pillReady) return;
-    const id = requestAnimationFrame(() => setPillReady(true));
-    return () => cancelAnimationFrame(id);
-  }, [pill, pillReady]);
 
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [tip, setTip] = useState<{ text: string; top: number; left: number } | null>(null);
@@ -798,39 +749,17 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
             {showFullContent && backLabel}
           </button>
         )}
-        {/* A level change reloads the menu in place (lucian-286-sidebar-step.css). */}
-        <div ref={stepRef} className='u286s-step flex flex-col flex-1 min-h-0'>
+        <div ref={stepRef} className='pf-sb-step flex flex-col flex-1 min-h-0'>
           {/* Navigation Sections */}
           <nav
-            ref={navRef}
-            data-pill={Boolean(pill)}
-            className={`u417s-nav relative flex-1 min-h-0 overflow-y-auto px-3 py-3 space-y-4 ${
+            className={`relative flex-1 min-h-0 overflow-y-auto px-3 py-3 space-y-4 ${
               showFullContent ? '' : 'px-2'
             }`}
             aria-label={t('navigation.sidebar.mainNav', 'Điều hướng chính')}
             onScroll={() => setTip(null)}
           >
-            <span
-              aria-hidden='true'
-              className='u417s-pill'
-              data-shown={Boolean(pill)}
-              data-ready={pillReady}
-              style={
-                pill
-                  ? ({
-                      '--px': `${pill.x}px`,
-                      '--py': `${pill.y}px`,
-                      '--pw': `${pill.w}px`,
-                      '--ph': `${pill.h}px`,
-                    } as React.CSSProperties)
-                  : undefined
-              }
-            />
             {navSections.map((section, idx) => {
               const sectionLabel = section.section.trim();
-              const itemOffset = navSections
-                .slice(0, idx)
-                .reduce((n, prev) => n + prev.items.length, 0);
               const isChapterSection =
                 sectionLabel.toLowerCase().includes('chương') ||
                 sectionLabel.toLowerCase().includes('chapter');
@@ -894,7 +823,6 @@ export const AppShellSidebar: React.FC<AppShellSidebarProps> = ({
                             setPendingHref(item.href);
                             handleNavClick(event, item.href);
                           }}
-                          style={{ '--i': itemOffset + i } as React.CSSProperties}
                           {...tipProps}
                           onMouseEnter={(e) => {
                             prefetchRoute(item.href, resolvedRoleKey);
