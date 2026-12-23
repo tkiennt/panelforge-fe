@@ -8,6 +8,7 @@ import { workspaceService } from '@/services/workspace.service';
 vi.mock('@/services/series.service', () => ({
   seriesService: {
     getSeriesMembers: vi.fn(),
+    getSeriesCandidates: vi.fn(),
     addSeriesMember: vi.fn(),
     updateSeriesMember: vi.fn(),
     removeSeriesMember: vi.fn(),
@@ -16,7 +17,6 @@ vi.mock('@/services/series.service', () => ({
 
 vi.mock('@/services/workspace.service', () => ({
   workspaceService: {
-    getMembers: vi.fn(),
     getWorkspaceById: vi.fn().mockResolvedValue({ id: 'ws-1', name: 'Studio Workspace' }),
   },
 }));
@@ -49,31 +49,29 @@ describe('SeriesMembersModal - Phân quyền và gán nhân sự 2 cấp', () =>
     },
   ];
 
-  const mockWorkspaceMembers = [
-    {
-      userId: 'user-writer',
-      fullName: 'Aka Akasaka',
-      email: 'aka@studio.com',
-      role: 'Member',
-      isOwner: false,
-      status: 'Active' as const,
-      joinedAt: '2026-09-01T00:00:00Z',
-    },
-    {
-      userId: 'user-artist',
-      fullName: 'Tatsuki Fujimoto',
-      email: 'tatsuki@studio.com',
-      role: 'Artist',
-      isOwner: false,
-      status: 'Active' as const,
-      joinedAt: '2026-09-01T00:00:00Z',
-    },
+  const candidate = (
+    userId: string,
+    fullName: string,
+    email: string,
+    workspaceRole: string,
+    isAlreadyMember = false,
+  ) => ({ userId, fullName, email, avatarUrl: null, workspaceRole, isAlreadyMember });
+
+  const mockCandidates = [
+    candidate('user-writer', 'Aka Akasaka', 'aka@studio.com', 'Writer', true),
+    candidate('user-artist', 'Tatsuki Fujimoto', 'tatsuki@studio.com', 'Artist'),
   ];
+  const publisherCandidate = candidate(
+    'user-pub',
+    'Grace Publisher',
+    'publisher@example.com',
+    'Publisher',
+  );
 
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(seriesService.getSeriesMembers).mockResolvedValue([...mockSeriesMembers]);
-    vi.mocked(workspaceService.getMembers).mockResolvedValue([...mockWorkspaceMembers]);
+    vi.mocked(seriesService.getSeriesCandidates).mockResolvedValue([...mockCandidates]);
     vi.mocked(seriesService.addSeriesMember).mockResolvedValue({
       id: 'sm-2',
       seriesId: 'series-123',
@@ -105,27 +103,10 @@ describe('SeriesMembersModal - Phân quyền và gán nhân sự 2 cấp', () =>
     });
   });
 
-  it('hiện Publisher active của Studio ở khối chỉ xem mà không gọi getStudioPublishers', async () => {
-    vi.mocked(workspaceService.getMembers).mockResolvedValue([
-      ...mockWorkspaceMembers,
-      {
-        userId: 'user-pub',
-        fullName: 'Grace Publisher',
-        email: 'publisher@example.com',
-        role: 'Publisher',
-        isOwner: false,
-        status: 'Active' as const,
-        joinedAt: '2026-09-01T00:00:00Z',
-      },
-      {
-        userId: 'user-pub-pending',
-        fullName: 'Pending Publisher',
-        email: 'pending-pub@example.com',
-        role: 'Publisher',
-        isOwner: false,
-        status: 'Pending' as const,
-        joinedAt: '2026-09-01T00:00:00Z',
-      },
+  it('hiện Publisher của Studio ở khối chỉ xem mà không gọi getStudioPublishers', async () => {
+    vi.mocked(seriesService.getSeriesCandidates).mockResolvedValue([
+      ...mockCandidates,
+      publisherCandidate,
     ]);
 
     render(
@@ -140,22 +121,13 @@ describe('SeriesMembersModal - Phân quyền và gán nhân sự 2 cấp', () =>
 
     const publisherBlock = await screen.findByTestId('series-publisher-user-pub');
     expect(publisherBlock).toHaveTextContent('Grace Publisher');
-    expect(screen.queryByTestId('series-publisher-user-pub-pending')).not.toBeInTheDocument();
     expect(workspaceService).not.toHaveProperty('getStudioPublishers');
   });
 
   it('không hiển thị ứng viên có vai trò Publisher ở cột ứng viên', async () => {
-    vi.mocked(workspaceService.getMembers).mockResolvedValue([
-      ...mockWorkspaceMembers,
-      {
-        userId: 'user-pub',
-        fullName: 'Grace Publisher',
-        email: 'publisher@example.com',
-        role: 'Publisher',
-        isOwner: false,
-        status: 'Active' as const,
-        joinedAt: '2026-09-01T00:00:00Z',
-      },
+    vi.mocked(seriesService.getSeriesCandidates).mockResolvedValue([
+      ...mockCandidates,
+      publisherCandidate,
     ]);
 
     render(
@@ -177,16 +149,8 @@ describe('SeriesMembersModal - Phân quyền và gán nhân sự 2 cấp', () =>
   });
 
   it('mặc định chọn đúng vai trò studio Writer cho ứng viên Writer và gửi seriesRole Writer khi thêm', async () => {
-    vi.mocked(workspaceService.getMembers).mockResolvedValue([
-      {
-        userId: 'user-writer-2',
-        fullName: 'Naoki Urasawa',
-        email: 'naoki@studio.com',
-        role: 'Writer',
-        isOwner: false,
-        status: 'Active' as const,
-        joinedAt: '2026-09-01T00:00:00Z',
-      },
+    vi.mocked(seriesService.getSeriesCandidates).mockResolvedValue([
+      candidate('user-writer-2', 'Naoki Urasawa', 'naoki@studio.com', 'Writer'),
     ]);
 
     render(
@@ -365,7 +329,7 @@ describe('SeriesMembersModal - Phân quyền và gán nhân sự 2 cấp', () =>
   it('hiển thị chính xác tên Workspace khi toàn bộ thành viên đã được gán vào Series (không để lộ {workspaceName})', async () => {
     // Tất cả thành viên workspace (Aka Akasaka) đều đã nằm trong seriesMembers
     vi.mocked(seriesService.getSeriesMembers).mockResolvedValue([...mockSeriesMembers]);
-    vi.mocked(workspaceService.getMembers).mockResolvedValue([mockWorkspaceMembers[0]]); // user-writer
+    vi.mocked(seriesService.getSeriesCandidates).mockResolvedValue([mockCandidates[0]]); // user-writer, đã ở trong series
 
     render(
       <SeriesMembersModal
