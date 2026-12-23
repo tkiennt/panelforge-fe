@@ -2000,7 +2000,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
         {/* COLUMN 2: CENTER - MAIN COMPOSITE VIEWER */}
         <div className='flex-1 flex flex-col h-full overflow-hidden bg-studio-paper relative'>
           {/* Top Viewer Toolbar */}
-          <div className='h-11 shrink-0 bg-head-wash/95 backdrop-blur-md border-b border-head-line px-4 flex items-center justify-between text-studio-ink z-10'>
+          <div className='h-11 shrink-0 bg-head-wash border-b border-head-line px-4 flex items-center justify-between text-studio-ink z-10'>
             {/* Page navigation */}
             <div className='flex items-center gap-2'>
               <button

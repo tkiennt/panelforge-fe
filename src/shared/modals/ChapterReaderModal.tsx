@@ -492,7 +492,7 @@ export const ChapterReaderModal: React.FC<ChapterReaderModalProps> = ({
 
                     {/* Zoom badge and reset button */}
                     {state.scale !== 1 && (
-                      <div className='absolute bottom-3 right-3 z-30 flex items-center gap-2 bg-stone-900/90 text-white border border-stone-700 px-2 py-1 rounded-md text-xs font-mono shadow-lg backdrop-blur-xs'>
+                      <div className='absolute bottom-3 right-3 z-30 flex items-center gap-2 bg-stone-900/90 text-white border border-stone-700 px-2 py-1 rounded-md text-xs font-mono shadow-lg'>
                         <span>{Math.round(state.scale * 100)}%</span>
                         <button
                           type='button'

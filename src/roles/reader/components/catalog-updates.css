@@ -310,9 +310,7 @@
   padding: 0.4rem 0.55rem;
   border: 1px solid var(--studio-line-soft);
   border-radius: 0.7rem;
-  background: color-mix(in srgb, var(--studio-paper-card) 90%, transparent);
-  box-shadow: var(--studio-shadow-1);
-  backdrop-filter: blur(8px);
+  background: var(--studio-paper-card);
 }
 
 .pf-updates-segments,

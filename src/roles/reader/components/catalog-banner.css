@@ -594,11 +594,6 @@
   align-items: center;
   gap: 0.15rem;
   width: max-content;
-  --reader-indicator-bg: var(--reader-ribbon-selection);
-  --reader-indicator-radius: 0.5rem;
-  /* Only the highlight travels. Dampen the spring for a horizontal strip. */
-  --reader-indicator-duration: 420ms;
-  --reader-indicator-ease: cubic-bezier(0.3, 1.28, 0.5, 1);
 }
 .pf-genre-track::before,
 .pf-genre-track::after {
@@ -1035,8 +1030,7 @@
         var(--reader-indicator-ease, var(--reader-motion-ease));
   }
   .pf-reader-tabs[data-indicator-ready='true'] [aria-selected='true'],
-  .pf-banner-rail-list[data-indicator-ready='true'] [aria-current='true'],
-  .pf-genre-list[data-indicator-ready='true'] [aria-pressed='true'] {
+  .pf-banner-rail-list[data-indicator-ready='true'] [aria-current='true'] {
     background-color: transparent;
     border-color: transparent;
   }

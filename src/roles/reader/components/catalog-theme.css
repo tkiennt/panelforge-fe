@@ -155,7 +155,6 @@
 .pf-reader-home .pf-banner-cover {
   width: min(100%, 188px);
   transform: rotate(4deg);
-  box-shadow: 0 14px 35px #0009;
 }
 .pf-reader-home .pf-banner-cover-layer > div {
   border-radius: 12px;
@@ -238,7 +237,6 @@
 }
 [data-catalog='true'] .pf-genre-list {
   gap: 8px;
-  --reader-indicator-radius: 20px;
 }
 [data-catalog='true'] .pf-genre-btn[aria-pressed='true'] {
   border-color: #ff792f70;
@@ -314,9 +312,8 @@
   position: absolute;
   top: 9px;
   border-radius: 8px;
-  background: #16151ad9;
+  background: #16151a;
   color: white;
-  backdrop-filter: blur(8px);
 }
 .pf-comic-tag {
   left: 8px;
@@ -759,7 +756,6 @@
   padding: 8px;
   border: 1px solid #ffffff29;
   border-radius: 14px;
-  box-shadow: 0 12px 35px #0005;
 }
 .pf-search-suggestions a {
   display: flex;

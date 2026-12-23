@@ -362,7 +362,7 @@ export const BibleReferenceDrawer: React.FC<BibleReferenceDrawerProps> = ({
                           {t('bibleDrawer.canonLocked', 'Đã khóa chuẩn')}
                         </Badge>
                         {entry.code && (
-                          <span className='px-1.5 py-0.5 rounded bg-black/80 backdrop-blur-xs text-white text-xs font-mono'>
+                          <span className='px-1.5 py-0.5 rounded bg-black/80 text-white text-xs font-mono'>
                             {entry.code}
                           </span>
                         )}

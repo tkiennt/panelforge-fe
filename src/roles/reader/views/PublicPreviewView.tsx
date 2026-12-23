@@ -352,7 +352,7 @@ export const PublicPreviewView: React.FC = () => {
       data-testid='public-preview-view'
     >
       {/* Top Header */}
-      <header className='h-14 bg-[#141416]/95 border-b border-stone-800/80 px-4 flex items-center justify-between sticky top-0 z-40 backdrop-blur-md'>
+      <header className='h-14 bg-[#141416] border-b border-stone-800/80 px-4 flex items-center justify-between sticky top-0 z-40'>
         <div className='flex items-center gap-3 min-w-0'>
           <div className='w-8 h-8 rounded-lg bg-orange-950/60 border border-orange-700/50 flex items-center justify-center text-[#F97316] shrink-0'>
             <BookOpen className='w-4 h-4' />

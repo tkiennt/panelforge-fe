@@ -25,6 +25,12 @@ import { frameTemplateService } from '@/services/frameTemplate.service';
 import { artworkService } from '@/services/artwork.service';
 import { chapterCastService } from '@/services/chapterCast.service';
 import { aiImageDraftsService } from '@/services/aiImageDrafts.service';
+
+// The real hook opens a SignalR connection. Against a running API its 401 ends the session and
+// removes `user` from localStorage mid-test, which hides the Artist AI buttons in later tests.
+vi.mock('@/shared/features/production-workspace/useChapterLiveUpdates', () => ({
+  useChapterLiveUpdates: () => {},
+}));
 import { FocusWorkspaceLayout } from '@/app/FocusWorkspaceLayout';
 import { FocusHeaderContext, type FocusHeaderConfig } from '@/app/focusHeaderContext';
 import { ToastProvider } from '@/shared/context/ToastContext';
@@ -237,6 +243,8 @@ describe('ArtistDeskView - Real API Series Bible & Continuous Script Integration
           seriesId: 'ser-real',
           chapterNumber: 1,
           title: 'Khởi Hành Lúc Bình Minh',
+          // The desk reads the frozen script (or the last submitted version), never the draft.
+          isScriptFrozen: true,
           versionVector: 1,
           createdAt: '2026-01-01T00:00:00Z',
           pagesCount: 2,
@@ -1814,6 +1822,24 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
         pageId: 'pg-1',
         elements: [],
       } as any);
+      vi.spyOn(chapterService, 'getChaptersBySeries').mockResolvedValueOnce({
+        items: [
+          {
+            id: 'chap-t6',
+            seriesId: 'ser-1',
+            chapterNumber: 1,
+            status: 'InProduction',
+            isScriptFrozen: true,
+            versionVector: 1,
+            createdAt: '2026-01-01T00:00:00Z',
+            pagesCount: 3,
+          },
+        ],
+        totalCount: 1,
+        pageIndex: 1,
+        pageSize: 20,
+        totalPages: 1,
+      });
       vi.spyOn(pageService, 'getPagesByChapter').mockResolvedValueOnce([
         {
           id: 'pg-1',
@@ -4238,8 +4264,10 @@ describe('ArtistDeskView - Panel Template Tab Effective on Current Page', () => 
           );
 
         renderDesk();
+        // The toolbar renders before page 1 is selected; a mode click before that is ignored.
         await waitFor(() => {
           expect(screen.getByTestId('upload-mode-page')).toBeInTheDocument();
+          expect(screen.getByTestId('canvas-panel-frame-1')).toBeInTheDocument();
         });
 
         // Upload unsaved manual full-page sketch (blob:) on page 1 via toolbar file input

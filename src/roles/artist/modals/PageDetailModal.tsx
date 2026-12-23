@@ -109,7 +109,7 @@ export const PageDetailModal: React.FC<PageDetailModalProps> = ({
         {card.imageUrl ? (
           <div className='relative w-full h-56 bg-stone-900 rounded-xl overflow-hidden border border-studio-line'>
             <img src={card.imageUrl} alt={card.title} className='w-full h-full object-cover' />
-            <div className='absolute top-2.5 right-2.5 bg-black/80 backdrop-blur-xs text-white font-mono text-xs px-2.5 py-1 rounded-md shadow-2xs'>
+            <div className='absolute top-2.5 right-2.5 bg-black/80 text-white font-mono text-xs px-2.5 py-1 rounded-md shadow-2xs'>
               {t('pageDetailModal.printBadge')}
             </div>
           </div>

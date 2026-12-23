@@ -918,7 +918,7 @@ export const FocusWorkspaceLayout: React.FC<FocusWorkspaceLayoutProps> = ({
             <button
               type='button'
               onClick={() => setIsZenMode(false)}
-              className='flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-studio-paper-pure/95 backdrop-blur-md border border-studio-line-soft text-xs text-studio-ink hover:bg-studio-paper-warm shadow-md cursor-pointer transition-all active:scale-95'
+              className='flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-studio-paper-pure border border-studio-line-soft text-xs text-studio-ink hover:bg-studio-paper-warm shadow-md cursor-pointer transition-all active:scale-95'
               title={t('navigation.focus.exitZenTooltip')}
             >
               <Minimize2 className='w-3.5 h-3.5 text-orange-600' />
