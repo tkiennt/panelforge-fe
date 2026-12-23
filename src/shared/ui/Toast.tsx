@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AlertCircle, AlertTriangle, CheckCircle2, Info, LogOut, X } from 'lucide-react';
-import { cn } from '@/lib/utils';
 import type { AlertTone } from './Alert';
 
 export type ToastType = AlertTone | 'error' | 'logout';
@@ -61,10 +60,8 @@ export function Toast({ toast, closeLabel, onClose }: ToastProps) {
 
   return (
     <div
-      className={cn(
-        'pointer-events-auto flex items-start gap-3 rounded-[var(--studio-radius-md)] border bg-[var(--studio-surface-3)] p-3 text-[var(--studio-ink)]',
-        `u070-type-${toast.tone}`,
-      )}
+      className='pointer-events-auto flex items-start gap-3 rounded-[var(--studio-radius-md)] border bg-[var(--studio-surface-3)] p-3 text-[var(--studio-ink)]'
+      data-tone={toast.tone}
       style={{ borderColor: `color-mix(in srgb, ${colors[toast.tone]} 35%, var(--studio-line))` }}
       role={toast.tone === 'danger' ? 'alert' : 'status'}
       aria-atomic='true'
