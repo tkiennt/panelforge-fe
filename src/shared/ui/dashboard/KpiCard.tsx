@@ -114,20 +114,12 @@ export const KpiCard = forwardRef<HTMLDivElement, KpiCardProps>(function KpiCard
           </div>
 
           {subLine && (
-            <div
-              className={cn(
-                'text-xs mt-2',
-                wrapText ? 'break-words' : 'truncate',
-                toneClass,
-              )}
-            >
+            <div className={cn('text-xs mt-2', wrapText ? 'break-words' : 'truncate', toneClass)}>
               {subLine}
             </div>
           )}
 
-          {footer && (
-            <div className='mt-2.5'>{footer}</div>
-          )}
+          {footer && <div className='mt-2.5'>{footer}</div>}
 
           {bar && (
             <div

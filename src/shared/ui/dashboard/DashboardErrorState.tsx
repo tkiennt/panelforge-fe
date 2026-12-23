@@ -152,7 +152,10 @@ export const DashboardErrorState: React.FC<DashboardErrorStateProps> = ({
             {t(`${KEY}.details`, 'Chi tiết')}
             <ChevronDown
               aria-hidden='true'
-              className={cn('transition-transform motion-reduce:transition-none', showDetails && 'rotate-180')}
+              className={cn(
+                'transition-transform motion-reduce:transition-none',
+                showDetails && 'rotate-180',
+              )}
             />
           </button>
           <code

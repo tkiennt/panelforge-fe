@@ -55,10 +55,7 @@ export const StorageMeter: React.FC<StorageMeterProps> = ({
 
       <div className='flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-studio-ink-muted tabular-nums'>
         <span className='inline-flex items-center gap-1.5'>
-          <span
-            aria-hidden='true'
-            className='size-2 rounded-xs bg-studio-accent'
-          />
+          <span aria-hidden='true' className='size-2 rounded-xs bg-studio-accent' />
           <span className='text-studio-ink-subtle'>{usedLabel}:</span>
           <span className='font-medium'>{formatValue(safeUsed)}</span>
         </span>

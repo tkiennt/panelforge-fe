@@ -47,11 +47,7 @@ export const BulletBar: React.FC<BulletBarProps> = ({
       >
         {segments.map((s, i) =>
           s.value > 0 ? (
-            <div
-              key={i}
-              className={cn('h-full', s.className)}
-              style={{ width: pct(s.value) }}
-            />
+            <div key={i} className={cn('h-full', s.className)} style={{ width: pct(s.value) }} />
           ) : null,
         )}
       </div>

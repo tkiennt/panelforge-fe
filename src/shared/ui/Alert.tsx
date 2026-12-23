@@ -65,10 +65,7 @@ export const Alert = forwardRef<HTMLDivElement, AlertProps>(function Alert(
         {icon ?? <Icon />}
       </span>
       <div
-        className={cn(
-          'min-w-0 flex-1',
-          strip && 'flex flex-wrap items-center gap-x-3 gap-y-1.5',
-        )}
+        className={cn('min-w-0 flex-1', strip && 'flex flex-wrap items-center gap-x-3 gap-y-1.5')}
       >
         {(title || hasBody) && (
           <div className='min-w-0'>
