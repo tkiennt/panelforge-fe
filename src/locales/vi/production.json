@@ -152,6 +152,7 @@
   "chapterCards": {
     "switcher": {
       "search": "Tìm theo số hoặc tên chương",
+      "clearSearch": "Xoá tìm kiếm",
       "groupMine": "Có việc của bạn",
       "groupActive": "Đang sản xuất",
       "groupPublished": "Đã phát hành",

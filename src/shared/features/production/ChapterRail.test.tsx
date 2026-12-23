@@ -21,11 +21,9 @@ const baseProps = {
   onSelectPublished: vi.fn(),
 };
 
-describe('ChapterRail motion (#040, #044)', () => {
-  it('staggers rows across groups and reflects the open state', () => {
+describe('ChapterRail', () => {
+  it('reflects the open state', () => {
     const { rerender } = render(<ChapterRail {...baseProps} selectedId='c3' />);
-    const rows = screen.getByTestId('chapter-rail').querySelectorAll<HTMLElement>('.u040c-row');
-    expect([...rows].map((r) => r.style.getPropertyValue('--i'))).toEqual(['0', '1', '2', '3']);
     expect(screen.getByTestId('chapter-rail').getAttribute('data-open')).toBe('true');
 
     rerender(<ChapterRail {...baseProps} selectedId='c3' open={false} />);

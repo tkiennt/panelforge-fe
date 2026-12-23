@@ -15,6 +15,7 @@ export * from './MemberSelect';
 export * from './Modal';
 export { Modal as ModalShell } from './Modal';
 export * from './Pagination';
+export * from './Popover';
 export * from './ProgressBar';
 export * from './Sidebar';
 export * from './Skeleton';
