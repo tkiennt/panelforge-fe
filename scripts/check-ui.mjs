@@ -114,6 +114,7 @@ const RULES = {
   customOverlay: { hard: true, hint: 'dùng Modal/Drawer trong src/shared/ui thay fixed inset-0 tự dựng' },
   emoji: { hard: true, hint: 'bỏ emoji trang trí trong .tsx và locale (DESIGN_RULES §8)' },
   fakeMetric: { hard: true, hint: 'cấm số liệu dạng +12% trong locale (DESIGN_RULES §8)' },
+  lucian: { hard: true, hint: 'Lucian UX/UI đã gỡ (plan 35); dùng primitive src/shared/ui và token studio-*' },
 
   // Cảnh báo
   offPaletteAccent: { hard: false, hint: 'màu lệch bảng (indigo/pink/purple/sky/cyan/fuchsia/red)' },
@@ -130,6 +131,7 @@ const RULES = {
 };
 
 // ---------- quét ----------
+const LUCIAN_RES = [/styles\/modules\/lucian/g, /\bu\d{3}[a-z]?-/g, /var\(\s*--ux-/g];
 const hits = Object.fromEntries(Object.keys(RULES).map((r) => [r, []]));
 
 const addHit = (rule, file, line, rawSnippet, occMap) => {
@@ -175,6 +177,7 @@ for (const abs of sourceFiles) {
   scanRegex('gradientText', rel, clean, /\bbg-clip-text\b/g);
   scanRegex('glowShadow', rel, clean, /\bshadow-\[0_0_[^\]]+\]/g);
   scanRegex('consoleCall', rel, clean, /\bconsole\.(?:log|warn|error|info|debug)\s*\(/g);
+  for (const re of LUCIAN_RES) scanRegex('lucian', rel, clean, re);
 
   if (isTsx) {
     // <div|span onClick=...>
@@ -229,6 +232,7 @@ for (const abs of cssFiles) {
   const rel = path.relative(root, abs).split(path.sep).join('/');
   const clean = stripComments(fs.readFileSync(abs, 'utf8'));
   scanRegex('vh100', rel, clean, /\b100vh\b/g);
+  for (const re of LUCIAN_RES) scanRegex('lucian', rel, clean, re);
 }
 
 for (const abs of localeFiles) {

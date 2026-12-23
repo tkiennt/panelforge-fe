@@ -1,3 +1,89 @@
 {
-  "entries": {}
+  "entries": {
+    "src/shared/ui/Toast.tsx|lucian|u070-": {
+      "file": "src/shared/ui/Toast.tsx",
+      "rule": "lucian",
+      "snippet": "u070-"
+    },
+    "src/shared/views/UserProfileView.css|lucian|u074-": {
+      "file": "src/shared/views/UserProfileView.css",
+      "rule": "lucian",
+      "snippet": "u074-"
+    },
+    "src/shared/views/UserProfileView.css|lucian|u074-#10": {
+      "file": "src/shared/views/UserProfileView.css",
+      "rule": "lucian",
+      "snippet": "u074-"
+    },
+    "src/shared/views/UserProfileView.css|lucian|u074-#11": {
+      "file": "src/shared/views/UserProfileView.css",
+      "rule": "lucian",
+      "snippet": "u074-"
+    },
+    "src/shared/views/UserProfileView.css|lucian|u074-#12": {
+      "file": "src/shared/views/UserProfileView.css",
+      "rule": "lucian",
+      "snippet": "u074-"
+    },
+    "src/shared/views/UserProfileView.css|lucian|u074-#13": {
+      "file": "src/shared/views/UserProfileView.css",
+      "rule": "lucian",
+      "snippet": "u074-"
+    },
+    "src/shared/views/UserProfileView.css|lucian|u074-#14": {
+      "file": "src/shared/views/UserProfileView.css",
+      "rule": "lucian",
+      "snippet": "u074-"
+    },
+    "src/shared/views/UserProfileView.css|lucian|u074-#15": {
+      "file": "src/shared/views/UserProfileView.css",
+      "rule": "lucian",
+      "snippet": "u074-"
+    },
+    "src/shared/views/UserProfileView.css|lucian|u074-#16": {
+      "file": "src/shared/views/UserProfileView.css",
+      "rule": "lucian",
+      "snippet": "u074-"
+    },
+    "src/shared/views/UserProfileView.css|lucian|u074-#2": {
+      "file": "src/shared/views/UserProfileView.css",
+      "rule": "lucian",
+      "snippet": "u074-"
+    },
+    "src/shared/views/UserProfileView.css|lucian|u074-#3": {
+      "file": "src/shared/views/UserProfileView.css",
+      "rule": "lucian",
+      "snippet": "u074-"
+    },
+    "src/shared/views/UserProfileView.css|lucian|u074-#4": {
+      "file": "src/shared/views/UserProfileView.css",
+      "rule": "lucian",
+      "snippet": "u074-"
+    },
+    "src/shared/views/UserProfileView.css|lucian|u074-#5": {
+      "file": "src/shared/views/UserProfileView.css",
+      "rule": "lucian",
+      "snippet": "u074-"
+    },
+    "src/shared/views/UserProfileView.css|lucian|u074-#6": {
+      "file": "src/shared/views/UserProfileView.css",
+      "rule": "lucian",
+      "snippet": "u074-"
+    },
+    "src/shared/views/UserProfileView.css|lucian|u074-#7": {
+      "file": "src/shared/views/UserProfileView.css",
+      "rule": "lucian",
+      "snippet": "u074-"
+    },
+    "src/shared/views/UserProfileView.css|lucian|u074-#8": {
+      "file": "src/shared/views/UserProfileView.css",
+      "rule": "lucian",
+      "snippet": "u074-"
+    },
+    "src/shared/views/UserProfileView.css|lucian|u074-#9": {
+      "file": "src/shared/views/UserProfileView.css",
+      "rule": "lucian",
+      "snippet": "u074-"
+    }
+  }
 }
