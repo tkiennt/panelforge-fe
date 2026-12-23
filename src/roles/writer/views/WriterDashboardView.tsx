@@ -83,7 +83,7 @@ export const WriterDashboardView: React.FC = () => {
   const focusTodo = stateFilter || filterLabel || studioId ? null : pickFocusTodo(shown);
 
   return (
-    <div className='min-h-full bg-studio-paper-pure' data-testid='writer-dashboard'>
+    <div className='min-h-full bg-studio-canvas' data-testid='writer-dashboard'>
       <OverviewLayout
         className='mx-auto w-full max-w-[1440px]'
         header={

@@ -74,7 +74,7 @@ describe.each(themes)('studio tokens contrast (%s)', (_name, theme) => {
   });
 
   it('cards separate from the page and zones', () => {
-    expect(ratio(theme, 'raised', 'canvas')).toBeGreaterThanOrEqual(1.15);
+    // Nền trang sáng là trắng như thẻ (Kiên, 23/12): thẻ tách khỏi trang bằng viền line-card.
     expect(ratio(theme, 'raised', 'zone')).toBeGreaterThanOrEqual(1.1);
     expect(ratio(theme, 'line-card', 'canvas')).toBeGreaterThanOrEqual(1.3);
   });

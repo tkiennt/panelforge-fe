@@ -298,7 +298,7 @@ body {
     system-ui,
     -apple-system,
     sans-serif;
-  background: var(--studio-paper-warm);
+  background: var(--studio-canvas);
   color: var(--studio-ink);
   overflow-x: clip;
   -webkit-font-smoothing: antialiased;

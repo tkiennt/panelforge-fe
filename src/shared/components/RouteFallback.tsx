@@ -37,7 +37,7 @@ export const RouteFallback: React.FC<{ variant?: 'content' | 'page' }> = ({
   }
   return (
     <div
-      className='flex h-dvh w-full overflow-hidden bg-studio-paper'
+      className='flex h-dvh w-full overflow-hidden bg-studio-canvas'
       role='status'
       aria-label={label}
       aria-busy='true'

@@ -1523,7 +1523,7 @@ export const ChapterReviewView: React.FC<ChapterReviewViewProps> = ({
 
   return (
     <div
-      className='w-full h-full flex flex-col bg-studio-paper overflow-hidden select-none font-sans'
+      className='w-full h-full flex flex-col bg-studio-canvas overflow-hidden select-none font-sans'
       data-testid='chapter-review-view'
     >
       {/* 1. TOP BAR / HEADER */}

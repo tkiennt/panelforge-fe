@@ -37,7 +37,7 @@
   --studio-track: #e7e5e4;
 
   /* --- LAYERS (VHC-01, plan 20 §2.1): nền trang → vùng phụ → thẻ → lớp nổi; turn = việc đang chờ chính người xem --- */
-  --studio-canvas: #efeae0;
+  --studio-canvas: #ffffff;
   --studio-zone: #e8e2d6;
   /* Vùng cam nhạt gom khối chi tiết dưới dải tóm tắt (plan 27 §3, §7a) */
   --studio-zone-tint: #fbebdd;

@@ -257,7 +257,7 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
   );
 
   return (
-    <div className='min-h-full bg-studio-paper-pure'>
+    <div className='min-h-full bg-studio-canvas'>
       <OverviewLayout
         className='mx-auto w-full max-w-[1440px]'
         header={

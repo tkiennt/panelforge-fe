@@ -249,7 +249,7 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
 
   if (loading) {
     return (
-      <div className='min-h-full bg-studio-paper p-12 flex flex-col items-center justify-center space-y-3'>
+      <div className='min-h-full bg-studio-canvas p-12 flex flex-col items-center justify-center space-y-3'>
         <Spinner size='xl' tone='brand' />
         <p className='text-xs font-semibold text-studio-ink-muted'>{t('detail.loading')}</p>
       </div>
@@ -258,7 +258,7 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
 
   if (!detail && loadError) {
     return (
-      <div className='min-h-full bg-studio-paper p-4 sm:p-6 lg:p-8'>
+      <div className='min-h-full bg-studio-canvas p-4 sm:p-6 lg:p-8'>
         <Alert
           tone='danger'
           title={t('detail.loadErrorTitle')}
@@ -276,7 +276,7 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
 
   if (!detail) {
     return (
-      <div className='min-h-full bg-studio-paper p-12 text-center space-y-4'>
+      <div className='min-h-full bg-studio-canvas p-12 text-center space-y-4'>
         <BookOpen className='w-10 h-10 text-studio-ink-faint mx-auto' />
         <p className='text-studio-ink-muted font-serif font-bold text-base'>
           {t('detail.notFound')}
@@ -291,7 +291,7 @@ export const PublisherSeriesDetailView: React.FC<PublisherSeriesDetailViewProps>
   const coverSrc = detail.coverImageUrl || detail.coverUrl;
 
   return (
-    <div className='min-h-full bg-studio-paper p-4 sm:p-6 lg:p-8 space-y-6'>
+    <div className='min-h-full bg-studio-canvas p-4 sm:p-6 lg:p-8 space-y-6'>
       {/* Top Navigation Bar */}
       <div className='flex items-center justify-between gap-4'>
         <Button
