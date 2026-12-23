@@ -14,6 +14,7 @@ test.describe('E2E: Bàn Vẽ Artist & Trải Nghiệm Đọc Kịch Bản (Arti
   const mockSeries = {
     id: seriesId,
     workspaceId: workspaceId,
+    currentUserRole: 'ARTIST',
     title: 'Tokyo Cyberpunk 2088',
     synopsis: 'Manga Production Platform Test Project',
     chaptersCount: 1,
@@ -236,6 +237,21 @@ test.describe('E2E: Bàn Vẽ Artist & Trải Nghiệm Đọc Kịch Bản (Arti
     },
   ];
 
+  // GET /chapters/{id}/script-lines: mọi dòng của chương kèm trang và khung đã neo
+  const mockPanels = [...mockPanelsPage1, ...mockPanelsPage2];
+  const mockChapterLines = [...mockScene1Detail.scriptLines, ...mockScene2Detail.scriptLines].map(
+    (line, index) => {
+      const panel = mockPanels.find((p) => p.id === line.panelId);
+      return {
+        ...line,
+        lineOrder: index + 1,
+        pageId: panel?.pageId ?? null,
+        pageNumber: panel ? (panel.pageId === page2Id ? 2 : 1) : null,
+        panelNumber: panel?.panelNumber ?? null,
+      };
+    },
+  );
+
   const setupMocks = async (page: any) => {
     await page.route(
       (url: URL) => url.pathname.toLowerCase().startsWith('/api/'),
@@ -303,6 +319,9 @@ test.describe('E2E: Bàn Vẽ Artist & Trải Nghiệm Đọc Kịch Bản (Arti
         }
         if (p.endsWith(`/chapters/${chapterId}`)) {
           return respond(mockChapters[0]);
+        }
+        if (p.endsWith(`/chapters/${chapterId}/script-lines`)) {
+          return respond(mockChapterLines);
         }
         if (p.includes(`/chapters/${chapterId}/scenes`)) {
           return respond(mockScenes);

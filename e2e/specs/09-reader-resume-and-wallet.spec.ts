@@ -155,7 +155,7 @@ test.beforeEach(async ({ page }, testInfo) => {
 
 test('Đọc tiếp mở đúng trang và bản tiếng Anh', async ({ page }) => {
   await page.goto('/catalog');
-  await page.getByRole('button', { name: /Đọc tiếp chương này/i }).click();
+  await page.getByRole('button', { name: 'Đọc tiếp', exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/catalog/read/${chapterId}\\?lang=en&page=2$`));
   const secondPage = page.getByRole('img', { name: 'Trang 2', exact: true });
   await expect(secondPage).toBeVisible();
@@ -166,8 +166,8 @@ test('Đọc tiếp mở đúng trang và bản tiếng Anh', async ({ page }) =
 
 test('Đọc tiếp webtoon mở đúng trang và lưu trang theo vị trí cuộn', async ({ page }) => {
   await page.goto('/catalog');
-  await page.getByRole('button', { name: /Đọc tiếp chương này/i }).click();
-  await expect(page.getByText('2 / 3', { exact: true }).first()).toBeVisible();
+  await page.getByRole('button', { name: 'Đọc tiếp', exact: true }).click();
+  await expect(page.getByRole('img', { name: 'Trang 2', exact: true })).toBeInViewport();
   const thirdPage = page.getByRole('img', { name: 'Trang 3', exact: true });
   await expect
     .poll(() => thirdPage.evaluate((img: HTMLImageElement) => img.naturalWidth))
@@ -178,25 +178,33 @@ test('Đọc tiếp webtoon mở đúng trang và lưu trang theo vị trí cu�
       request.url().endsWith('/users/me/library/history') &&
       request.postDataJSON().lastPageNumber === 3,
   );
-  await thirdPage.evaluate((img) => img.scrollIntoView({ block: 'center' }));
+  // Trang đọc chỉ lưu vị trí khi người đọc tự cuộn, nên dùng con lăn chuột thật
+  await page.getByRole('main').hover();
+  await page.mouse.wheel(0, 5000);
   await saved;
 });
 
 test('Quay lại đúng chương và trang sau khi nạp ví bằng dữ liệu test', async ({ page }) => {
   await page.goto('/catalog');
-  await page.getByRole('button', { name: /Đọc tiếp chương này/i }).click();
-  await page.getByRole('button', { name: /Mở khóa ·/ }).click();
+  await page.getByRole('button', { name: 'Đọc tiếp', exact: true }).click();
+  await page
+    .getByRole('button', { name: /Mở khoá ·/ })
+    .first()
+    .click();
   await page.getByRole('button', { name: /Nạp thêm/ }).click();
   await expect(page).toHaveURL(/\/catalog\/wallet\?/);
   await page.getByRole('button', { name: 'Tạo mã QR' }).click();
   await expect(page.getByText(/Đã cộng .* vào Ví/)).toBeVisible({ timeout: 12_000 });
   await page.getByRole('link', { name: 'Quay lại chương' }).click();
   await expect(page).toHaveURL(new RegExp(`/catalog/read/${chapterId}\\?lang=en&page=2$`));
-  await expect(page.getByText('2 / 3', { exact: true }).first()).toBeVisible();
-  await page.getByRole('button', { name: /Mở khóa ·/ }).click();
+  await expect(page.getByText('Hết phần đọc thử').first()).toBeInViewport();
+  await page
+    .getByRole('button', { name: /Mở khoá ·/ })
+    .first()
+    .click();
   await page
     .getByRole('dialog')
-    .getByRole('button', { name: /Mở khóa/ })
+    .getByRole('button', { name: /Mở khoá ·/ })
     .click();
   await expect(page.getByRole('img', { name: 'Trang 2', exact: true })).toBeVisible();
 });
@@ -210,33 +218,40 @@ test('Quay lại từ chi tiết bộ truyện trở về tab danh mục sau khi
     .getByRole('button', { name: new RegExp(title) })
     .first()
     .click();
-  await expect(page).toHaveURL(new RegExp(detail + '$'));
+  await expect(page).toHaveURL(new RegExp(detail + '(\\?lang=\\w+)?$'));
   await page.getByRole('link', { name: /Đọc tiếp · Chương 1/i }).click();
   await expect(page).toHaveURL(new RegExp(chapter + '\\?'));
-  await page.getByRole('button', { name: 'Về trang bộ truyện' }).click();
-  await expect(page).toHaveURL(new RegExp(detail + '$'));
+  await page.getByRole('link', { name: 'Về trang bộ truyện' }).click();
+  await expect(page).toHaveURL(new RegExp(detail + '(\\?lang=\\w+)?$'));
   await page.getByRole('link', { name: 'Quay lại', exact: true }).click();
   await expect(page).toHaveURL(/\/catalog\?tab=browse$/);
 
   await page.goto(chapter + '?lang=vi');
-  await page.getByRole('button', { name: 'Về trang bộ truyện' }).click();
-  await expect(page).toHaveURL(new RegExp(detail + '$'));
+  await page.getByRole('link', { name: 'Về trang bộ truyện' }).click();
+  await expect(page).toHaveURL(new RegExp(detail + '(\\?lang=\\w+)?$'));
   await page.getByRole('link', { name: 'Quay lại', exact: true }).click();
   await expect(page).toHaveURL(/\/catalog$/);
 });
 
-test('Thanh bộ lọc vẫn thấy rõ bên dưới thanh tab khi cuộn', async ({ page }, testInfo) => {
+test('Thanh bộ lọc vẫn thấy rõ bên dưới header khi cuộn', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 740 });
   await page.goto('/catalog?tab=browse');
   const filters = page.getByRole('navigation', { name: /thể loại/i });
-  const cards = page.getByRole('main').getByRole('heading', { name: /Truyện mẫu/ });
+  const cards = page.getByRole('main').getByRole('article');
   await expect(cards).toHaveCount(7);
+  const header = page.getByRole('banner');
+  const expectPinnedBelowHeader = () =>
+    expect
+      .poll(async () => {
+        const head = (await header.boundingBox())!;
+        return Math.round((await filters.boundingBox())!.y - head.y - head.height);
+      })
+      .toBe(22);
   const allGenres = filters.getByRole('button', { name: 'Tất cả' });
-  await expect(filters).toHaveCSS('background-color', 'rgb(245, 158, 11)');
-  await expect(allGenres).toHaveCSS('background-color', 'rgb(255, 254, 250)');
+  await expect(filters).toHaveCSS('background-color', 'rgb(18, 17, 19)');
   await expect(allGenres).toHaveAttribute('aria-pressed', 'true');
-  const lastGenre = filters.getByRole('button', { name: 'Slice of Life' });
-  expect((await allGenres.boundingBox())!.x).toBeGreaterThan((await lastGenre.boundingBox())!.x);
+  const firstGenre = filters.getByRole('button', { name: 'Drama / Strategy' });
+  expect((await allGenres.boundingBox())!.x).toBeLessThan((await firstGenre.boundingBox())!.x);
 
   const firstCard = cards.first();
   const lastCard = cards.last();
@@ -247,7 +262,7 @@ test('Thanh bộ lọc vẫn thấy rõ bên dưới thanh tab khi cuộn', asyn
   expect(lastBox.y).toBeGreaterThan(firstBox.y);
   await page.evaluate(() => window.scrollTo(0, 250));
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
-  await expect.poll(async () => (await filters.boundingBox())!.y).toBeCloseTo(filterBox.y, 0);
+  await expectPinnedBelowHeader();
   await page.screenshot({
     path: testInfo.outputPath('catalog-desktop.png'),
     animations: 'disabled',
@@ -256,14 +271,14 @@ test('Thanh bộ lọc vẫn thấy rõ bên dưới thanh tab khi cuộn', asyn
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.setViewportSize({ width: 390, height: 844 });
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
-  const mobileCard = firstCard.locator('xpath=ancestor::button');
-  await expect.poll(async () => (await mobileCard.boundingBox())?.width).toBeGreaterThan(340);
+  // Điện thoại xếp thẻ thành hai cột vừa khung 390 px
+  await expect.poll(async () => (await firstCard.boundingBox())!.width).toBeLessThan(195);
   const beforeScroll = (await filters.boundingBox())!.y;
   const search = (await page.getByRole('searchbox').boundingBox())!;
   expect(beforeScroll).toBeGreaterThanOrEqual(search.y + search.height);
   await page.evaluate(() => window.scrollTo(0, 400));
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
-  await expect.poll(async () => (await filters.boundingBox())!.y).toBeCloseTo(beforeScroll, 0);
+  await expectPinnedBelowHeader();
   await page.screenshot({
     path: testInfo.outputPath('catalog-mobile.png'),
     animations: 'disabled',

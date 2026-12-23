@@ -10,26 +10,22 @@ test.describe('E2E: Landing Page & Navigation', () => {
     await landingPage.goto();
   });
 
-  test('TC-LANDING-01: Trang chủ hiển thị đầy đủ thương hiệu PanelForge và Hero section', async ({
-    page,
-  }) => {
+  test('TC-LANDING-01: Trang chủ hiển thị đầy đủ thương hiệu PanelForge và Hero section', async () => {
     // 1. Kiểm tra logo PanelForge
     await expect(landingPage.logo).toBeVisible();
 
     // 2. Kiểm tra các nút hành động chính ở Header
-    await expect(landingPage.loginButton).toBeVisible();
-    await expect(landingPage.registerButton).toBeVisible();
+    await expect(landingPage.loginLink).toBeVisible();
+    await expect(landingPage.openStudioLink).toBeVisible();
 
     // 3. Kiểm tra Hero Section và tiêu đề chính
-    await expect(landingPage.heroSection).toBeVisible();
-    await expect(page.locator('#landing-hero-title')).toBeVisible();
+    await expect(landingPage.heroTitle).toHaveText(/Đọc truyện tranh\.\s*Làm truyện tranh\./);
+    await expect(landingPage.exploreLink).toHaveAttribute('href', '/catalog');
   });
 
-  test('TC-LANDING-02: Bấm nút "Đăng nhập" mở Modal đăng nhập nổi bật', async ({ page }) => {
-    await landingPage.openLoginModal();
-
-    // Xác nhận modal hoặc form đăng nhập xuất hiện
-    await expect(page.getByTestId('auth-gate-modal')).toBeVisible();
+  test('TC-LANDING-02: Bấm nút "Đăng nhập" mở trang đăng nhập', async ({ page }) => {
+    await landingPage.loginLink.click();
+    await expect(page).toHaveURL(/\/login$/);
 
     // Kiểm tra trường nhập email và mật khẩu có sẵn
     await expect(page.locator('input[type="email"], #login-email').first()).toBeVisible();
@@ -43,8 +39,8 @@ test.describe('E2E: Landing Page & Navigation', () => {
     await page.goto('/catalog', { waitUntil: 'domcontentloaded' });
 
     // Kiểm tra điều hướng tab công khai và thanh tìm kiếm trên /catalog
-    await expect(page.getByRole('tab', { name: /Trang chủ|Home/i }).first()).toBeVisible();
-    await expect(page.getByRole('tab', { name: /Tất cả truyện|All/i }).first()).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Khám phá' }).first()).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Tất cả truyện' }).first()).toBeVisible();
 
     // Kiểm tra thanh tìm kiếm
     await expect(page.locator('input[placeholder*="Tìm kiếm"]').first()).toBeVisible();
