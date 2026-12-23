@@ -8,14 +8,13 @@ import { PhasePill } from '@/shared/ui/dashboard/PhasePill';
 import type { ProductionPhaseKey } from '@/shared/ui/dashboard/statusTokens';
 import { SegTabPanel, SegTabs, type SegTabItem } from '@/shared/ui/dashboard/SegTabs';
 import { ChapterHistoryDrawer } from './ChapterHistoryDrawer';
-import '@/styles/modules/lucian/lucian-040-chapter-rail.css';
 
 export interface ChapterFrameHistoryProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
-/** Cột chương bên trái (ChapterRail của Producer/Editor), trượt mở/đóng theo Lucian #040. */
+/** Cột chương bên trái (ChapterRail của Producer/Editor), co giãn khi mở/đóng. */
 export interface ChapterFrameRail {
   id: string;
   open: boolean;
@@ -198,13 +197,26 @@ export const ChapterFrame: React.FC<ChapterFrameProps> = ({
     <>
       {selector}
       {rail ? (
-        // Lucian #040: cột chương co giãn (lucian-040-chapter-rail.css) thay vì bật tắt.
-        <div className='u040c-layout grid gap-4 lg:items-start' data-open={rail.open}>
+        // Cột chương co giãn (không bật tắt) để màn làm việc trượt theo; dưới lg thì ẩn hẳn khi đóng.
+        <div
+          data-open={rail.open}
+          className={cn(
+            'grid gap-4 lg:items-start lg:transition-[grid-template-columns,column-gap] lg:duration-300 lg:ease-studio motion-reduce:transition-none',
+            rail.open
+              ? 'lg:grid-cols-[15rem_minmax(0,1fr)]'
+              : 'lg:grid-cols-[0rem_minmax(0,1fr)] lg:gap-x-0',
+          )}
+        >
           <aside
             id={rail.id}
             inert={!rail.open}
             aria-hidden={!rail.open || undefined}
-            className='u040c-aside min-w-0 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto'
+            className={cn(
+              // Cột giữ nguyên bề rộng 15rem và bị cột lưới cắt khi thu, không dàn lại chữ.
+              'min-w-0 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-y-auto lg:overflow-x-hidden lg:*:w-60',
+              'lg:transition-opacity lg:duration-200 motion-reduce:transition-none',
+              !rail.open && 'max-lg:hidden lg:opacity-0',
+            )}
           >
             {rail.content}
           </aside>
