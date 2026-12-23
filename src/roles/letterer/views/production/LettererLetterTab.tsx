@@ -253,7 +253,7 @@ export const LettererLetterTab: React.FC<LettererLetterTabProps> = ({
       )}
     >
       <section className='min-w-0 space-y-4'>
-        <div className='flex flex-wrap items-center justify-between gap-3 rounded-xl border border-orange-200 bg-studio-accent-soft/60 p-4'>
+        <div className='flex flex-wrap items-center justify-between gap-3'>
           <div>
             <h3 className='text-sm font-bold text-studio-ink'>
               {t('production.lettererLetter.pageList', 'Trang đặt chữ')}

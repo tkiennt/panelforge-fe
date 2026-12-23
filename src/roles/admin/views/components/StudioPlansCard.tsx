@@ -204,7 +204,7 @@ export const StudioPlansCard: React.FC<{
                 className={cn(
                   'border-t border-studio-line pt-4 relative flex flex-col transition-shadow',
                   plan.isHighlighted
-                    ? 'border-studio-accent ring-1 ring-studio-accent shadow-soft-sm'
+                    ? 'border-t-2 border-studio-accent-dark'
                     : 'border-studio-line',
                   (!plan.isActive || plan.priceVnd === 0) && 'opacity-70',
                 )}

@@ -285,11 +285,7 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({
             />
           </div>
 
-          <DataTable
-            minWidth={860}
-            density='compact'
-            wrapperClassName='rounded-xl border border-studio-line-soft bg-studio-paper-pure'
-          >
+          <DataTable minWidth={860} density='compact'>
             <thead>
               <tr>
                 <th>{t('table.orderCode')}</th>

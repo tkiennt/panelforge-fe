@@ -246,7 +246,7 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
           data-testid='publisher-catalog-empty'
         />
       ) : (
-        <div className='rounded-2xl border border-studio-line bg-studio-paper-card shadow-2xs'>
+        <div>
           <ul
             className='divide-y divide-studio-line-soft px-4'
             data-testid='publisher-catalog-list'

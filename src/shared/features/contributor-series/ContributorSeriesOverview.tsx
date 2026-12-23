@@ -394,7 +394,7 @@ export const ContributorSeriesOverview: React.FC<ContributorSeriesOverviewProps>
                 />
               ) : (
                 <div
-                  className='focus-ring -mx-4 overflow-x-auto rounded-sm'
+                  className='focus-ring overflow-x-auto rounded-sm'
                   role='region'
                   aria-label={t('contributorSeries.chapters.title')}
                   tabIndex={0}

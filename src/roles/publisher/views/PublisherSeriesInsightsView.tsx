@@ -224,11 +224,7 @@ export const PublisherSeriesInsightsView: React.FC = () => {
                 <h2 className='text-sm font-bold text-studio-ink mb-2'>
                   {t('insights.byLanguage')}
                 </h2>
-                <DataTable
-                  minWidth={560}
-                  density='compact'
-                  wrapperClassName='rounded-2xl border border-studio-line-soft bg-studio-paper-pure'
-                >
+                <DataTable minWidth={560} density='compact'>
                   <thead className='text-xs text-studio-ink-subtle'>
                     <tr>
                       <th className='text-left font-medium'>{t('insights.filterLabel')}</th>
@@ -272,11 +268,7 @@ export const PublisherSeriesInsightsView: React.FC = () => {
                   {t('insights.empty')}
                 </p>
               ) : (
-                <DataTable
-                  minWidth={820}
-                  density='compact'
-                  wrapperClassName='rounded-2xl border border-studio-line-soft bg-studio-paper-pure'
-                >
+                <DataTable minWidth={820} density='compact'>
                   <thead className='text-xs text-studio-ink-subtle'>
                     <tr>
                       <th className='text-left font-medium'>{t('insights.chapter')}</th>

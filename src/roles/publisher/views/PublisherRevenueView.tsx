@@ -259,11 +259,7 @@ export const PublisherRevenueView: React.FC = () => {
         <p className='text-center text-sm text-studio-ink-subtle py-10'>{t('revenue.empty')}</p>
       ) : (
         data && (
-          <DataTable
-            minWidth={760}
-            density='compact'
-            wrapperClassName='rounded-2xl border border-studio-line-soft bg-studio-paper-pure'
-          >
+          <DataTable minWidth={760} density='compact'>
             <thead className='text-xs text-studio-ink-subtle'>
               <tr>
                 <th className='text-left font-medium'>{t('revenue.series')}</th>

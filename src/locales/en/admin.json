@@ -729,6 +729,7 @@
     }
   },
   "resources": {
+    "detail": "Details",
     "title": "Resources",
     "description": "Allocate Storage Quota and AI Quota per Studio, set the default policy and review resource increase requests. Allocation only, no purchasing.",
     "refresh": "Refresh",

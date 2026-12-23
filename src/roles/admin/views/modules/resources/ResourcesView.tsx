@@ -208,7 +208,7 @@ export const ResourcesView: React.FC<{ onOpenStudio?: (id: string) => void }> = 
               })}
             </span>
           </div>
-          <div className='grid gap-3 lg:grid-cols-2'>
+          <div className='grid gap-x-8 gap-y-6 py-5 empty:hidden lg:grid-cols-2'>
             {meters.map(([key, label]) => {
               const items = studios
                 .flatMap((studio) => {

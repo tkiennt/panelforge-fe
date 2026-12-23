@@ -234,7 +234,9 @@ export const MyWorkHubView: React.FC<MyWorkHubViewProps> = ({ workspaceId }) => 
     : dueFilter
       ? t(`workspace.myTodos.group.${dueFilter}`)
       : null;
-  const hasAside = showStudios || (!loading && scoped.length > 0);
+  const studiosEmpty =
+    !seriesQuery.isLoading && !loading && !seriesQuery.isError && studioSummaries.length === 0;
+  const hasAside = (showStudios && !studiosEmpty) || (!loading && scoped.length > 0);
   const stateCounts = countTodoStates(dueScoped);
   const focusKey = stateFilter || dueFilter ? null : (pickFocusTodo(shown)?.key ?? null);
   const selectClass =

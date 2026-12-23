@@ -135,7 +135,9 @@ export const ChapterFrame: React.FC<ChapterFrameProps> = ({
       className={cn('border-t border-studio-line pt-4 min-w-0 space-y-4', className)}
       data-testid={testId}
     >
-      <div className='space-y-3 border-b border-studio-line-soft/80 pb-3'>
+      <div
+        className={cn('space-y-3', !isChapterPage && 'border-b border-studio-line-soft/80 pb-3')}
+      >
         <div className='flex flex-wrap items-center justify-between gap-3'>
           <div className='flex min-w-0 flex-wrap items-center gap-2.5'>
             {headerLeading}

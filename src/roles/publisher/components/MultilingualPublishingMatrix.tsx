@@ -416,11 +416,7 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
       {sortedChapters.length === 0 ? (
         <EmptyState title={t('matrix.emptyFiltered')} />
       ) : (
-        <DataTable
-          minWidth={640}
-          density='compact'
-          wrapperClassName='rounded-2xl border border-studio-line bg-studio-paper-pure shadow-2xs'
-        >
+        <DataTable minWidth={640} density='compact'>
           <thead className='sticky top-0 z-10'>
             <tr>
               <th className='text-left font-bold text-studio-ink-muted sticky left-0 bg-studio-paper-warm z-20 border-r border-studio-line-soft min-w-[200px]'>

@@ -729,6 +729,7 @@
     }
   },
   "resources": {
+    "detail": "Chi tiết",
     "title": "Tài nguyên",
     "description": "Cấp phát Storage Quota và AI Quota cho từng Studio, đặt chính sách mặc định và duyệt yêu cầu tăng tài nguyên. Cấp phát, không mua bán.",
     "refresh": "Làm mới",
