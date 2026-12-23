@@ -252,12 +252,6 @@
       "hex": 0,
       "rawElement": 1
     },
-    "src/roles/artist/components/ArtistAuxiliaryRadialMenu.tsx": {
-      "palette": 7,
-      "arbitrary": 0,
-      "hex": 15,
-      "rawElement": 10
-    },
     "src/roles/artist/components/ArtworkCanvas.tsx": {
       "palette": 7,
       "arbitrary": 0,
@@ -336,23 +330,11 @@
       "hex": 0,
       "rawElement": 5
     },
-    "src/roles/artist/components/InkStageWorkspaceBar.tsx": {
-      "palette": 16,
-      "arbitrary": 0,
-      "hex": 0,
-      "rawElement": 5
-    },
     "src/roles/artist/components/PanelLayoutControls.tsx": {
       "palette": 31,
       "arbitrary": 0,
       "hex": 0,
       "rawElement": 11
-    },
-    "src/roles/artist/components/PencilStageWorkspaceBar.tsx": {
-      "palette": 28,
-      "arbitrary": 0,
-      "hex": 0,
-      "rawElement": 9
     },
     "src/roles/artist/components/SafeZoneOverlay.tsx": {
       "palette": 6,
@@ -2418,18 +2400,6 @@
       "hex": 13,
       "rawElement": 0
     },
-    "src/styles/modules/lucian/lucian-011.css": {
-      "palette": 0,
-      "arbitrary": 0,
-      "hex": 6,
-      "rawElement": 0
-    },
-    "src/styles/modules/lucian/lucian-036.css": {
-      "palette": 0,
-      "arbitrary": 0,
-      "hex": 3,
-      "rawElement": 0
-    },
     "src/styles/modules/lucian/lucian-040.css": {
       "palette": 0,
       "arbitrary": 0,
@@ -2452,42 +2422,6 @@
       "palette": 0,
       "arbitrary": 0,
       "hex": 4,
-      "rawElement": 0
-    },
-    "src/styles/modules/lucian/lucian-088.css": {
-      "palette": 0,
-      "arbitrary": 0,
-      "hex": 5,
-      "rawElement": 0
-    },
-    "src/styles/modules/lucian/lucian-091.css": {
-      "palette": 0,
-      "arbitrary": 0,
-      "hex": 12,
-      "rawElement": 0
-    },
-    "src/styles/modules/lucian/lucian-104.css": {
-      "palette": 0,
-      "arbitrary": 0,
-      "hex": 5,
-      "rawElement": 0
-    },
-    "src/styles/modules/lucian/lucian-117.css": {
-      "palette": 0,
-      "arbitrary": 0,
-      "hex": 4,
-      "rawElement": 0
-    },
-    "src/styles/modules/lucian/lucian-122.css": {
-      "palette": 0,
-      "arbitrary": 0,
-      "hex": 12,
-      "rawElement": 0
-    },
-    "src/styles/modules/lucian/lucian-250.css": {
-      "palette": 0,
-      "arbitrary": 0,
-      "hex": 8,
       "rawElement": 0
     },
     "src/styles/modules/lucian/lucian-269.css": {
