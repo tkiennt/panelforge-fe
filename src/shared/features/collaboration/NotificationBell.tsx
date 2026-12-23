@@ -1,7 +1,6 @@
 import { workNotificationCopy } from '@/shared/lib/workDisplay';
-// Lucian UX/UI Prompt #074 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#074
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Bell, Mail } from 'lucide-react';
+import React, { useCallback, useEffect, useState } from 'react';
+import { ArrowRight, Bell, Mail } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { notificationService } from '@/services/notification.service';
 import {
@@ -11,10 +10,13 @@ import {
 } from '@/services/notificationHub.service';
 import { workspaceService } from '@/services/workspace.service';
 import { useTranslation } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
+import { IconButton } from '@/shared/ui/Button';
+import { CountChip } from '@/shared/ui/CountChip';
+import { Popover } from '@/shared/ui/Popover';
 import type { NotificationDto } from '@/types';
 import { formatRelativeTime } from './collaborationRules';
 import { getNotificationBadge, resolveNotificationTargetPath } from './notificationBadge';
-import '@/styles/modules/lucian/lucian-074.css';
 
 interface NotificationBellProps {
   /** Chu kỳ polling dự phòng khi mất kết nối SignalR. Mặc định 30 giây. */
@@ -67,9 +69,26 @@ const KNOWN_NOTIFICATION_TYPES = new Set<string>([
 
 type PendingInvitation = Awaited<ReturnType<typeof workspaceService.getPendingInvitations>>[number];
 
+const tabClass =
+  'h-7 shrink-0 cursor-pointer whitespace-nowrap rounded-full border border-transparent px-2.5 text-xs font-semibold text-studio-ink-subtle transition-colors hover:bg-studio-paper hover:text-studio-ink focus-ring aria-selected:border-studio-accent-border aria-selected:bg-studio-accent-soft aria-selected:font-bold aria-selected:text-studio-accent-text';
+
+const rowClass =
+  'relative flex w-full cursor-pointer gap-2.5 rounded-lg py-2.5 pl-2.5 pr-6 text-left transition-colors hover:bg-studio-hover focus-ring';
+
+const iconClass = 'grid size-8 shrink-0 place-items-center rounded-full border';
+
+function UnreadDot() {
+  return (
+    <span
+      aria-hidden='true'
+      className='absolute right-2.5 top-4 size-2 rounded-full bg-studio-accent'
+    />
+  );
+}
+
 /**
- * Chuông thông báo chuẩn Lucian UX/UI Element #074 kết hợp logic Backend thực tế (UC-14).
- * Nghe SignalR `/api/hubs/notifications` (sự kiện NotificationsChanged) và giữ polling dự phòng thích ứng.
+ * Chuông thông báo (UC-14). Nghe SignalR `/api/hubs/notifications` (sự kiện NotificationsChanged)
+ * và giữ polling dự phòng thích ứng.
  */
 export const NotificationBell: React.FC<NotificationBellProps> = ({
   pollIntervalMs = DISCONNECTED_POLL_INTERVAL_MS,
@@ -77,21 +96,15 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
 }) => {
   const { t, lang } = useTranslation('collaboration');
   const navigate = useNavigate();
-  const rootRef = useRef<HTMLDivElement>(null);
-  const bellRef = useRef<HTMLButtonElement>(null);
 
-  const [open, setOpen] = useState(false);
   const [items, setItems] = useState<NotificationDto[]>([]);
   // Lời mời vào Studio đang chờ: BE chưa sinh Notification cho lời mời nên lấy từ pending-invitations
   const [invitations, setInvitations] = useState<PendingInvitation[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [activeTab, setActiveTab] = useState<'all' | 'unread'>('all');
-  const [isRinging, setIsRinging] = useState(false);
   const [hubConnected, setHubConnected] = useState<boolean>(() =>
     notificationHubService.isConnected(),
   );
-
-  const prevCountRef = useRef(0);
 
   const refresh = useCallback(async () => {
     try {
@@ -101,13 +114,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
       ]);
       setItems(res?.items ?? []);
       setInvitations(pending ?? []);
-      const newUnread = (res?.unreadCount ?? 0) + (pending?.length ?? 0);
-      if (newUnread > prevCountRef.current) {
-        setIsRinging(true);
-        window.setTimeout(() => setIsRinging(false), 1000);
-      }
-      prevCountRef.current = newUnread;
-      setUnreadCount(newUnread);
+      setUnreadCount((res?.unreadCount ?? 0) + (pending?.length ?? 0));
     } catch {
       // Bỏ qua lỗi polling mạng ngầm
     }
@@ -129,13 +136,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
     return () => window.clearInterval(timer);
   }, [refresh, hubConnected, pollIntervalMs, connectedPollIntervalMs]);
 
-  const handleToggle = () => {
-    const next = !open;
-    setOpen(next);
-    if (next) void refresh();
-  };
-
-  const handleItemClick = async (n: NotificationDto) => {
+  const handleItemClick = async (n: NotificationDto, close: () => void) => {
     if (!n.readAt) {
       const marked = await notificationService.markAsRead(n.id);
       if (marked > 0) {
@@ -145,7 +146,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
         setUnreadCount((c) => Math.max(0, c - 1));
       }
     }
-    setOpen(false);
+    close();
     navigate(await resolveNotificationTargetPath(n));
   };
 
@@ -157,286 +158,222 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({
     setUnreadCount(invitations.length);
   };
 
-  const handleInvitationClick = () => {
-    setOpen(false);
-    navigate('/workspaces');
-  };
-
-  // Phím Escape để đóng popover
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && open) {
-        setOpen(false);
-        bellRef.current?.focus();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [open]);
-
-  // Click outside để đóng popover
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (rootRef.current && !rootRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    };
-    if (open) {
-      document.addEventListener('mousedown', handleClickOutside);
-    }
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, [open]);
-
-  const filteredItems = items.filter((n) => {
-    if (activeTab === 'unread') return !n.readAt;
-    return true;
-  });
+  const filteredItems = items.filter((n) => activeTab === 'all' || !n.readAt);
 
   return (
-    <div
-      ref={rootRef}
-      className={`ux u074 ${open ? '' : 'is-closed'} relative inline-block`}
-      style={{ width: 'auto', height: 'auto' }}
+    <Popover
+      placement='bottom-end'
+      offset={8}
+      role='region'
+      aria-label={t('notificationBell.listAria')}
+      className='flex w-[360px] flex-col'
+      onOpenChange={(open) => {
+        if (open) void refresh();
+      }}
+      trigger={(props) => (
+        <IconButton
+          {...props}
+          variant='secondary'
+          size='md'
+          className='relative rounded-full'
+          aria-label={
+            unreadCount > 0
+              ? t('notifications.bellAriaUnread', { count: unreadCount })
+              : t('notifications.bellAria')
+          }
+          data-testid='notification-bell'
+          icon={
+            <>
+              <Bell className='size-4' aria-hidden='true' />
+              {unreadCount > 0 && (
+                <CountChip
+                  data-testid='notification-badge'
+                  aria-hidden='true'
+                  className='absolute -right-1.5 -top-1.5 h-5 min-w-5 bg-[var(--studio-action)] px-1 py-0 font-mono font-bold tabular-nums text-[color:var(--studio-accent-ink)]'
+                >
+                  {unreadCount > 99 ? '99+' : unreadCount}
+                </CountChip>
+              )}
+            </>
+          }
+        />
+      )}
     >
-      <button
-        ref={bellRef}
-        type='button'
-        onClick={handleToggle}
-        aria-label={
-          unreadCount > 0
-            ? t('notifications.bellAriaUnread', { count: unreadCount })
-            : t('notifications.bellAria')
-        }
-        aria-expanded={open}
-        data-testid='notification-bell'
-        className={`u074-bell ${isRinging ? 'ring' : ''}`}
-        style={{ width: '36px', height: '36px' }}
-      >
-        <Bell aria-hidden='true' />
-        {unreadCount > 0 && (
-          <span
-            data-testid='notification-badge'
-            className='u074-badge'
-            aria-hidden='true'
-            style={{ right: '-2px', top: '-2px' }}
-          >
-            {unreadCount > 99 ? '99+' : unreadCount}
-          </span>
-        )}
-      </button>
+      {({ close }) => (
+        <>
+          <div className='flex items-center gap-1.5 border-b border-studio-line-soft bg-studio-paper-warm px-3 py-2.5'>
+            <div
+              className='flex items-center gap-1.5'
+              role='tablist'
+              aria-label={t('notificationBell.typeAria')}
+            >
+              <button
+                className={tabClass}
+                type='button'
+                role='tab'
+                aria-selected={activeTab === 'all'}
+                onClick={() => setActiveTab('all')}
+              >
+                {t('notifications.tabAll')}
+              </button>
+              <button
+                className={tabClass}
+                type='button'
+                role='tab'
+                aria-selected={activeTab === 'unread'}
+                onClick={() => setActiveTab('unread')}
+              >
+                {t('notifications.tabUnread', { count: unreadCount })}
+              </button>
+            </div>
+            <button
+              className='ml-auto cursor-pointer rounded-md px-1.5 py-1 text-right text-xs font-bold text-studio-accent-text transition-colors hover:bg-studio-accent-soft focus-ring disabled:cursor-default disabled:text-studio-ink-faint disabled:hover:bg-transparent'
+              type='button'
+              disabled={unreadCount - invitations.length <= 0}
+              onClick={() => void handleReadAll()}
+            >
+              {t('notifications.markAllRead')}
+            </button>
+          </div>
 
-      {/* Popover Panel Lucian UX/UI #074 */}
-      <div
-        className='u074-pan'
-        role='region'
-        aria-label={t('notificationBell.listAria')}
-        aria-hidden={!open}
-        style={{
-          width: '360px',
-          top: '46px',
-          right: '0',
-          left: 'auto',
-          boxShadow: '0 12px 36px -10px rgba(0,0,0,0.2), 0 0 0 1px var(--ux-line)',
-        }}
-      >
-        {/* Panel Header & Tabs */}
-        <div className='u074-ph' role='tablist' aria-label={t('notificationBell.typeAria')}>
-          <button
-            className='u074-tab'
-            type='button'
-            role='tab'
-            aria-selected={activeTab === 'all'}
-            onClick={() => setActiveTab('all')}
+          <ul
+            className='m-0 max-h-[380px] flex-1 list-none overflow-y-auto px-1.5 pb-2 pt-1'
+            aria-live='polite'
           >
-            {t('notifications.tabAll')}
-          </button>
-          <button
-            className='u074-tab'
-            type='button'
-            role='tab'
-            aria-selected={activeTab === 'unread'}
-            onClick={() => setActiveTab('unread')}
-          >
-            {t('notifications.tabUnread', { count: unreadCount })}
-          </button>
-          <button
-            className='u074-all'
-            type='button'
-            disabled={unreadCount - invitations.length <= 0}
-            onClick={() => void handleReadAll()}
-          >
-            {t('notifications.markAllRead')}
-          </button>
-        </div>
-
-        {/* Notification List */}
-        <ul className='u074-list' aria-live='polite' style={{ maxHeight: '380px' }}>
-          {invitations.map((inv) => (
-            <li key={`inv-${inv.workspaceId}`} className='u074-it'>
-              <div>
+            {invitations.map((inv) => (
+              <li key={`inv-${inv.workspaceId}`}>
                 <button
                   type='button'
-                  onClick={handleInvitationClick}
+                  onClick={() => {
+                    close();
+                    navigate('/workspaces');
+                  }}
                   data-testid={`notification-invitation-${inv.workspaceId}`}
-                  className='u074-row flex items-start'
-                  style={{ padding: '10px 14px', background: 'rgba(249, 115, 22, 0.05)' }}
+                  className={rowClass}
                 >
                   <span
-                    className='w-9 h-9 rounded-full flex items-center justify-center shrink-0 border bg-studio-accent-soft border-orange-200 text-orange-700 shadow-xs mt-0.5 text-sm font-bold'
+                    className={cn(
+                      iconClass,
+                      'border-orange-200 bg-studio-accent-soft text-orange-700',
+                    )}
                     aria-hidden='true'
                   >
-                    <Mail className='w-4 h-4' />
+                    <Mail className='size-4' />
                   </span>
-                  <div className='u074-tx' style={{ flex: 1 }}>
-                    <div className='flex items-center justify-between text-xs mb-0.5'>
-                      <span className='text-orange-700 font-bold'>
-                        {t('notifications.types.WorkspaceInvitation')}
-                      </span>
-                      <small className='font-mono text-xs text-studio-ink-subtle'>
-                        {formatRelativeTime(inv.invitedAt)}
-                      </small>
-                    </div>
-                    <b
-                      style={{
-                        display: 'block',
-                        fontSize: '12.5px',
-                        lineHeight: '1.35',
-                        marginBottom: '2px',
-                        color: 'var(--studio-ink)',
-                      }}
-                    >
+                  <span className='grid min-w-0 flex-1 gap-0.5 text-xs leading-snug text-studio-ink-muted'>
+                    <b className='text-sm font-semibold leading-snug text-pretty text-studio-ink'>
                       {t('notifications.invitationTitle', {
                         workspace: inv.workspaceName,
                         role: inv.role,
                       })}
                     </b>
-                    <p
-                      style={{
-                        margin: 0,
-                        fontSize: '11.5px',
-                        color: 'var(--studio-ink-muted)',
-                        lineHeight: '1.4',
-                      }}
-                    >
+                    <span>
                       {t('notifications.invitationDesc', {
                         owner: inv.ownerName || inv.ownerEmail,
                       })}
-                    </p>
-                  </div>
-                  <span className='u074-dot' aria-hidden='true' />
+                    </span>
+                    <small className='mt-0.5 text-xs tabular-nums text-studio-ink-subtle'>
+                      <span>{t('notifications.types.WorkspaceInvitation')}</span>
+                      {' · '}
+                      {formatRelativeTime(inv.invitedAt)}
+                    </small>
+                  </span>
+                  <UnreadDot />
                 </button>
-              </div>
-            </li>
-          ))}
-          {filteredItems.length === 0 && invitations.length === 0 ? (
-            <li className='p-6 text-center text-xs text-studio-ink-subtle font-medium'>
-              {t('notifications.empty')}
-            </li>
-          ) : (
-            filteredItems.map((n) => {
-              const copy = workNotificationCopy(n, lang);
-              const badge = getNotificationBadge(n.type);
-              const BadgeIcon = badge.icon;
-              const isOverdue = n.type === 'AssignmentOverdue' || n.type === 'ChangeRequestOverdue';
-              const isDueSoon = n.type === 'AssignmentDueSoon' || n.type === 'ChangeRequestDueSoon';
+              </li>
+            ))}
+            {filteredItems.length === 0 && invitations.length === 0 ? (
+              <li className='p-6 text-center text-xs font-medium text-studio-ink-subtle'>
+                {t(
+                  activeTab === 'unread' && items.length > 0
+                    ? 'notifications.emptyUnread'
+                    : 'notifications.empty',
+                )}
+              </li>
+            ) : (
+              filteredItems.map((n) => {
+                const copy = workNotificationCopy(n, lang);
+                const badge = getNotificationBadge(n.type);
+                const BadgeIcon = badge.icon;
+                const read = Boolean(n.readAt);
+                const isOverdue =
+                  n.type === 'AssignmentOverdue' || n.type === 'ChangeRequestOverdue';
+                const isDueSoon =
+                  n.type === 'AssignmentDueSoon' || n.type === 'ChangeRequestDueSoon';
 
-              return (
-                <li key={n.id} className='u074-it'>
-                  <div>
+                return (
+                  <li key={n.id}>
                     <button
                       type='button'
-                      onClick={() => void handleItemClick(n)}
+                      onClick={() => void handleItemClick(n, close)}
                       data-testid={`notification-${n.id}`}
-                      className={`u074-row ${n.readAt ? 'read' : ''} flex items-start`}
-                      style={{
-                        padding: '10px 14px',
-                        background: n.readAt ? 'transparent' : 'rgba(249, 115, 22, 0.05)',
-                      }}
+                      className={rowClass}
                     >
-                      <span
-                        className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 border ${badge.containerClass} shadow-xs mt-0.5 transition-colors`}
-                        aria-hidden='true'
-                      >
-                        <BadgeIcon className='w-4.5 h-4.5' />
+                      <span className={cn(iconClass, badge.containerClass)} aria-hidden='true'>
+                        <BadgeIcon className='size-4' />
                       </span>
-
-                      <div className='u074-tx' style={{ flex: 1 }}>
-                        <div className='flex items-center justify-between text-xs mb-0.5'>
-                          <span
-                            className={
-                              isOverdue
-                                ? 'text-rose-600 font-bold flex items-center gap-1'
-                                : isDueSoon
-                                  ? 'text-amber-600 font-bold flex items-center gap-1'
-                                  : n.readAt
-                                    ? 'text-studio-ink-subtle'
-                                    : `${badge.text} font-bold flex items-center gap-1`
-                            }
-                          >
-                            {isOverdue && (
-                              <span className='w-1.5 h-1.5 rounded-full bg-rose-500 shrink-0' />
-                            )}
-                            {isDueSoon && (
-                              <span className='w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0' />
-                            )}
-                            {KNOWN_NOTIFICATION_TYPES.has(String(n.type))
-                              ? t(`notifications.types.${String(n.type)}`)
-                              : t('notifications.defaultLabel')}
-                          </span>
-                          <small className='font-mono text-xs text-studio-ink-subtle'>
-                            {formatRelativeTime(n.createdAt)}
-                          </small>
-                        </div>
-
+                      <span
+                        className={cn(
+                          'grid min-w-0 flex-1 gap-0.5 text-xs leading-snug',
+                          read ? 'text-studio-ink-subtle' : 'text-studio-ink-muted',
+                        )}
+                      >
                         <b
-                          style={{
-                            display: 'block',
-                            fontSize: '12.5px',
-                            lineHeight: '1.35',
-                            marginBottom: '2px',
-                            color: n.readAt ? 'var(--studio-ink-muted)' : 'var(--studio-ink)',
-                          }}
+                          className={cn(
+                            'text-sm leading-snug text-pretty',
+                            read
+                              ? 'font-medium text-studio-ink-muted'
+                              : 'font-semibold text-studio-ink',
+                          )}
                         >
                           {copy.title}
                         </b>
-                        <p
-                          style={{
-                            margin: 0,
-                            fontSize: '11.5px',
-                            color: 'var(--studio-ink-muted)',
-                            lineHeight: '1.4',
-                          }}
-                        >
-                          {copy.message}
-                        </p>
-                      </div>
-
-                      {!n.readAt && <span className='u074-dot' aria-hidden='true' />}
+                        <span>{copy.message}</span>
+                        <small className='mt-0.5 text-xs tabular-nums text-studio-ink-subtle'>
+                          {/* Loại chưa có nhãn riêng thì bỏ nhãn: tiêu đề đã nói việc gì. */}
+                          {KNOWN_NOTIFICATION_TYPES.has(String(n.type)) && (
+                            <>
+                              <span
+                                className={
+                                  isOverdue
+                                    ? 'text-rose-700'
+                                    : isDueSoon
+                                      ? 'text-amber-700'
+                                      : undefined
+                                }
+                              >
+                                {t(`notifications.types.${String(n.type)}`)}
+                              </span>
+                              {' · '}
+                            </>
+                          )}
+                          {formatRelativeTime(n.createdAt)}
+                        </small>
+                      </span>
+                      {!read && <UnreadDot />}
                     </button>
-                  </div>
-                </li>
-              );
-            })
-          )}
-        </ul>
+                  </li>
+                );
+              })
+            )}
+          </ul>
 
-        <div className='border-t border-studio-line-soft p-2'>
-          <button
-            type='button'
-            data-testid='notification-view-all'
-            onClick={() => {
-              setOpen(false);
-              navigate('/notifications');
-            }}
-            className='focus-ring flex w-full cursor-pointer items-center justify-center gap-1 rounded-lg px-3 py-2 text-xs font-semibold text-studio-accent-hover transition-colors hover:bg-studio-hover'
-          >
-            {t('notifications.viewAll')}
-            <span aria-hidden='true'>→</span>
-          </button>
-        </div>
-      </div>
-    </div>
+          <div className='border-t border-studio-line-soft p-2'>
+            <button
+              type='button'
+              data-testid='notification-view-all'
+              onClick={() => {
+                close();
+                navigate('/notifications');
+              }}
+              className='focus-ring flex w-full cursor-pointer items-center justify-center gap-1 rounded-lg px-3 py-2 text-xs font-semibold text-studio-accent-hover transition-colors hover:bg-studio-hover'
+            >
+              {t('notifications.viewAll')}
+              <ArrowRight className='size-3.5' aria-hidden='true' />
+            </button>
+          </div>
+        </>
+      )}
+    </Popover>
   );
 };
