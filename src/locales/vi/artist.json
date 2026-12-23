@@ -704,12 +704,11 @@
     "safeAreaTitle": "Vùng an toàn nội dung thoại & hình vẽ chính (Live Safe Area)",
     "detectingPanels": "Đang tách khung tranh...",
     "originalPage": "Ảnh trang gốc",
+    "referenceFromStage": "Bản {stage} làm nền. Công đoạn này chưa có ảnh.",
+    "referenceFromPrevious": "Ảnh công đoạn trước làm nền. Công đoạn này chưa có ảnh.",
     "dropPageTitle": "Tải ảnh trang",
     "dropHint": "Kéo thả hoặc nhấn",
     "noPanelsTitle": "Trang này chưa có khung"
-  },
-  "dialogs": {
-    "closeArtworkPreview": "Đóng xem tranh"
   },
   "layoutToolbar": {
     "ariaLabel": "Quy trình bố cục trang",
@@ -1004,6 +1003,8 @@
   "splitStrip": {
     "title": "Khung",
     "progressAria": "{filled}/{total} khung đã có ảnh",
+    "fromPage": "Ô khung lấy từ ảnh cả trang đang dùng.",
+    "fromPreviousStage": "Đang hiện ảnh công đoạn trước. Công đoạn này chưa có ảnh.",
     "filterMissing": "Chưa có ảnh ({count})",
     "selectHint": "Chọn một khung để xem phiên bản ảnh, công cụ AI và kiểm tra thiết kế.",
     "panelTitle": "Khung {panelNum}",
@@ -1015,11 +1016,17 @@
     "downloadTitle": "Tải ảnh xuống",
     "downloadAria": "Tải ảnh khung {panelNum}"
   },
+  "artworkLightbox": {
+    "page": "Trang {page}",
+    "aiDrawn": "AI vẽ"
+  },
   "artworkVersions": {
     "title": "Phiên bản ảnh",
     "scopePage": "Cả trang",
     "scopePanel": "Khung #{panelNum}",
     "latestBadge": "Mới nhất",
+    "inUseBadge": "Đang dùng",
+    "replacedPanelImages": "Ảnh cũ · {scope} ({count})",
     "reuseBtn": "Dùng lại bản này",
     "restoring": "Đang khôi phục…",
     "previewAria": "Xem phóng to phiên bản v{version}",
@@ -1046,6 +1053,7 @@
     "scoreLabel": "Độ khớp {score}% (ngưỡng {threshold}%)",
     "lockedSheetLabel": "Thiết kế đã khoá",
     "panelArtworkLabel": "Ảnh khung tranh",
+    "replacedImage": "Của ảnh cũ",
     "editorNoteLabel": "Ghi chú của Editor",
     "status": {
       "Confirmed": "Editor xác nhận cần sửa",

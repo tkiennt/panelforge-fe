@@ -6,6 +6,8 @@ import { resolveCanvasPageFrame } from '../../lib/artistDeskHelpers';
 import { Spinner } from '@/shared/ui';
 
 export interface PageSketch {
+  /** Trống khi ảnh vừa chọn từ máy, chưa lưu. */
+  id?: string;
   imageUrl: string;
   fileName: string;
   isVisible: boolean;
@@ -17,6 +19,8 @@ interface ArtistCanvasViewportProps {
   pageHeight?: number | null;
   zoomScale: number;
   sketch: PageSketch | null;
+  /** Có giá trị khi `sketch` là ảnh công đoạn trước (nền để vẽ tiếp), chưa phải ảnh công đoạn này. */
+  referenceLabel?: string;
   hasPanels: boolean;
   /** TASK-430: true khi ít nhất một khung đã có ảnh. */
   hasPanelArtworks?: boolean;
@@ -55,6 +59,7 @@ export const ArtistCanvasViewport: React.FC<ArtistCanvasViewportProps> = ({
   pageHeight,
   zoomScale,
   sketch,
+  referenceLabel,
   hasPanels,
   hasPanelArtworks = false,
   isLayoutSaved,
@@ -91,6 +96,7 @@ export const ArtistCanvasViewport: React.FC<ArtistCanvasViewportProps> = ({
       {!hideArtTools && (
         <ArtistLayoutToolbar
           hasSketch={Boolean(sketch)}
+          isReferenceSketch={Boolean(referenceLabel)}
           hasPanels={hasPanels}
           hasPanelArtworks={hasPanelArtworks}
           isLayoutSaved={isLayoutSaved}
@@ -113,8 +119,12 @@ export const ArtistCanvasViewport: React.FC<ArtistCanvasViewportProps> = ({
       )}
       {!hideArtTools && uploadMode === 'page' && sketch && (
         <div className='flex h-8 shrink-0 items-center justify-between border-b border-stone-800 bg-stone-900 px-3 text-xs text-stone-200'>
-          <span className='font-semibold'>{t('canvasViewport.originalPage')}</span>
-          <span className='truncate text-studio-ink-subtle'>{sketch.fileName}</span>
+          <span className='truncate font-semibold' data-testid='canvas-page-source'>
+            {referenceLabel ?? t('canvasViewport.originalPage')}
+          </span>
+          {!referenceLabel && (
+            <span className='truncate text-studio-ink-subtle'>{sketch.fileName}</span>
+          )}
         </div>
       )}
       <div

@@ -14,6 +14,8 @@ export interface ArtworkVersionStripProps {
   /** Panel đang chọn; null = ưu tiên ảnh cả trang, hoặc panel đầu tiên có ảnh. */
   selectedPanelId?: string | null;
   panels: PanelDto[];
+  /** Ảnh cả trang đang được dùng: hiện phiên bản cả trang trước, ảnh riêng của khung xuống mục ảnh cũ. */
+  pageIsCurrent?: boolean;
   /** Quyền ghi ảnh trên trang/công đoạn hiện tại (người giữ ô). false → ẩn/khóa nút khôi phục. */
   canRestore: boolean;
   /** Ô lưới của trang ở công đoạn hiện tại đã Approved (cần Editor mở lại). */
@@ -22,7 +24,7 @@ export interface ArtworkVersionStripProps {
   layout?: 'horizontal' | 'vertical';
   emptyMessage?: string;
   onRestored: (restored?: AssetReferenceDto) => Promise<void> | void;
-  onPreviewArtwork?: (preview: { imageUrl: string; title: string }) => void;
+  onPreviewArtwork?: (preview: { imageUrl: string; title: string; artworkId?: string }) => void;
   onToast?: (kind: 'success' | 'error', title: string, desc?: string) => void;
 }
 
@@ -35,6 +37,7 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
   versions,
   selectedPanelId = null,
   panels,
+  pageIsCurrent = false,
   canRestore,
   isApprovedCell = false,
   layout = 'horizontal',
@@ -63,7 +66,7 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
     const pageVersions = versions.filter((v) => !v.panelId);
     if (selectedPanelId) {
       const panelVersions = versions.filter((v) => v.panelId === selectedPanelId);
-      if (panelVersions.length > 0) {
+      if (panelVersions.length > 0 && !(pageIsCurrent && pageVersions.length > 0)) {
         const panelNum = panelNumberById.get(selectedPanelId) ?? 1;
         return {
           scopedVersions: [...panelVersions].sort((a, b) => a.versionNumber - b.versionNumber),
@@ -106,7 +109,7 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
       scopeLabel: t('artworkVersions.scopePanel', { panelNum }),
       scopeKey: `panel:${fallbackPanelId}`,
     };
-  }, [versions, selectedPanelId, panels, panelNumberById, t]);
+  }, [versions, selectedPanelId, panels, panelNumberById, pageIsCurrent, t]);
 
   // Reset cảnh báo lỗi khi đổi chương hoặc đổi mục tiêu Page/Panel
   useEffect(() => {
@@ -130,6 +133,15 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
     return null;
   }
 
+  const replacedPanelVersions =
+    pageIsCurrent && selectedPanelId && scopeKey === 'page'
+      ? versions
+          .filter((v) => v.panelId === selectedPanelId)
+          .sort((a, b) => b.versionNumber - a.versionNumber)
+      : [];
+  const replacedScopeLabel = t('artworkVersions.scopePanel', {
+    panelNum: (selectedPanelId && panelNumberById.get(selectedPanelId)) || 1,
+  });
   const latestVersion = scopedVersions[scopedVersions.length - 1];
   const activeVersion = scopedVersions.find((v) => v.id === selectedVersionId) ?? latestVersion;
   const displayVersions = layout === 'vertical' ? [...scopedVersions].reverse() : scopedVersions;
@@ -137,15 +149,16 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
   // Chỉ một bản: không có gì để chọn, nên gộp số phiên bản và thời gian vào một dòng.
   const isSingle = scopedVersions.length === 1;
 
-  const handlePreviewVersion = async (ver: AssetReferenceDto) => {
+  const handlePreviewVersion = async (ver: AssetReferenceDto, label = scopeLabel) => {
     if (!onPreviewArtwork || previewingId || !artworkService?.getArtworkAccessLink) return;
     setPreviewingId(ver.id);
     try {
       const link = await artworkService.getArtworkAccessLink(chapterId, ver.id);
       if (link?.url) {
         onPreviewArtwork({
+          artworkId: ver.id,
           imageUrl: resolveArtworkUrl(link.url),
-          title: `${scopeLabel} · v${ver.versionNumber}${ver.fileName ? ` — ${ver.fileName}` : ''}`,
+          title: `${label} · v${ver.versionNumber}${ver.fileName ? ` — ${ver.fileName}` : ''}`,
         });
       }
     } catch {
@@ -338,9 +351,9 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
             </button>
           )}
           {activeVersion.id === latestVersion.id
-            ? !isSingle && (
+            ? (!isSingle || pageIsCurrent) && (
                 <span className='text-xs font-semibold text-emerald-700'>
-                  {t('artworkVersions.latestBadge')}
+                  {t(pageIsCurrent ? 'artworkVersions.inUseBadge' : 'artworkVersions.latestBadge')}
                 </span>
               )
             : allowRestore && (
@@ -365,6 +378,43 @@ export const ArtworkVersionStrip: React.FC<ArtworkVersionStripProps> = ({
               )}
         </div>
       </div>
+
+      {replacedPanelVersions.length > 0 && (
+        <details data-testid='artwork-version-replaced' className='text-xs text-studio-ink-subtle'>
+          <summary className='focus-ring w-fit cursor-pointer rounded font-semibold'>
+            {t('artworkVersions.replacedPanelImages', {
+              scope: replacedScopeLabel,
+              count: replacedPanelVersions.length,
+            })}
+          </summary>
+          <ul className='mt-1 space-y-1'>
+            {replacedPanelVersions.map((ver) => (
+              <li key={ver.id} className='flex items-center justify-between gap-2'>
+                <span className='min-w-0 truncate' title={ver.fileName}>
+                  <span className='font-mono font-semibold'>v{ver.versionNumber}</span>
+                  {' · '}
+                  {formatTime(ver.createdAt) || ver.fileName}
+                </span>
+                {onPreviewArtwork && (
+                  <button
+                    type='button'
+                    disabled={previewingId !== null}
+                    onClick={() => void handlePreviewVersion(ver, replacedScopeLabel)}
+                    aria-label={`${replacedScopeLabel} · ${t('artworkVersions.previewAria', { version: ver.versionNumber })}`}
+                    className='focus-ring inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-studio-ink-muted hover:bg-studio-track disabled:opacity-50'
+                  >
+                    {previewingId === ver.id ? (
+                      <Spinner size='xs' tone='current' label={t('common.loading')} />
+                    ) : (
+                      <Eye className='h-3.5 w-3.5' aria-hidden='true' />
+                    )}
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
     </section>
   );
 };

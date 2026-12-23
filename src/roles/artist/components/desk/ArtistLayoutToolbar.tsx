@@ -23,6 +23,8 @@ interface ArtistLayoutToolbarProps {
   isSavingLayout: boolean;
   readOnly?: boolean;
   isInkOrColorStage?: boolean;
+  /** Ảnh đang hiện là của công đoạn trước: mời tải ảnh mới, ẩn tách/cắt để không lưu nhầm ảnh cũ. */
+  isReferenceSketch?: boolean;
   uploadMode?: 'page' | 'panel';
   onUploadModeChange?: (mode: 'page' | 'panel') => void;
   onUploadSketch: (file: File) => void;
@@ -49,6 +51,7 @@ export const ArtistLayoutToolbar: React.FC<ArtistLayoutToolbarProps> = ({
   isSavingLayout,
   readOnly = false,
   isInkOrColorStage = false,
+  isReferenceSketch = false,
   uploadMode = 'page',
   onUploadModeChange,
   onUploadSketch,
@@ -137,7 +140,7 @@ export const ArtistLayoutToolbar: React.FC<ArtistLayoutToolbarProps> = ({
             (hasPanels ? uploadButton(false, 'resplit') : uploadButton(true, 'upload'))}
           {uploadMode === 'page' && hasSketch && (
             <>
-              {uploadButton(false, 'replace')}
+              {isReferenceSketch ? uploadButton(true, 'upload') : uploadButton(false, 'replace')}
               {browserSplitEnabled && canSavePageResult && !isInkOrColorStage && (
                 <Button
                   size='sm'
@@ -150,30 +153,33 @@ export const ArtistLayoutToolbar: React.FC<ArtistLayoutToolbarProps> = ({
                   {t('layoutToolbar.reExtractPanels')}
                 </Button>
               )}
-              {browserSplitEnabled && !canSavePageResult && (!isInkOrColorStage || hasPanels) && (
-                <Button
-                  size='sm'
-                  variant='primary'
-                  onClick={onSplitPanels}
-                  disabled={isDetectingPanels || isSavingLayout}
-                  data-testid='btn-split-panels-simple'
-                  leadingIcon={
-                    isDetectingPanels ? (
-                      <Spinner size='sm' tone='current' />
-                    ) : (
-                      <Scissors className='h-3.5 w-3.5' aria-hidden='true' />
-                    )
-                  }
-                  className='rounded-md'
-                >
-                  {t(
-                    isDetectingPanels
-                      ? 'layoutToolbar.splittingPanels'
-                      : 'layoutToolbar.extractPanels',
-                  )}
-                </Button>
-              )}
-              {showServerSplit && (
+              {browserSplitEnabled &&
+                !isReferenceSketch &&
+                !canSavePageResult &&
+                (!isInkOrColorStage || hasPanels) && (
+                  <Button
+                    size='sm'
+                    variant='primary'
+                    onClick={onSplitPanels}
+                    disabled={isDetectingPanels || isSavingLayout}
+                    data-testid='btn-split-panels-simple'
+                    leadingIcon={
+                      isDetectingPanels ? (
+                        <Spinner size='sm' tone='current' />
+                      ) : (
+                        <Scissors className='h-3.5 w-3.5' aria-hidden='true' />
+                      )
+                    }
+                    className='rounded-md'
+                  >
+                    {t(
+                      isDetectingPanels
+                        ? 'layoutToolbar.splittingPanels'
+                        : 'layoutToolbar.extractPanels',
+                    )}
+                  </Button>
+                )}
+              {showServerSplit && !isReferenceSketch && (
                 <Button
                   size='sm'
                   variant='primary'

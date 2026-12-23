@@ -133,7 +133,10 @@ test.describe('E2E: Series Bible Multi-Role Collaboration (Writer & Artist)', ()
           return respond(mockSeries);
         }
         if (p.endsWith('/series/series-one-piece-live')) {
-          return respond(mockSeries[0]);
+          return respond({
+            ...mockSeries[0],
+            currentUserRole: role === 'Writer' ? 'WRITER' : 'ARTIST',
+          });
         }
         if (/\/api\/series\/[^/]+\/chapters/.test(p)) {
           return respond({
@@ -258,11 +261,10 @@ test.describe('E2E: Series Bible Multi-Role Collaboration (Writer & Artist)', ()
       waitUntil: 'domcontentloaded',
     });
 
-    // 1. Nhấp vào mục nhân vật Nami rồi bấm "Mở hồ sơ" để mở Workbench
+    // 1. Nhấp vào mục nhân vật Nami để mở Workbench
     const characterCard = page.getByRole('button', { name: /Nami/i }).first();
     await expect(characterCard).toBeVisible({ timeout: 10000 });
     await characterCard.click();
-    await page.getByRole('button', { name: 'Mở hồ sơ' }).click();
 
     // Kiểm tra Workbench đã hiển thị
     await expect(page.locator('#bible-entity-title')).toContainText('Nami');
@@ -280,8 +282,8 @@ test.describe('E2E: Series Bible Multi-Role Collaboration (Writer & Artist)', ()
     await expect(stageInput).toBeVisible();
     await stageInput.fill('Timeskip 2 năm');
 
-    const summaryInput = page.getByTestId('revision-summary-input');
-    await summaryInput.fill('Nami sau timeskip 2 năm, tóc dài, vũ khí gậy thời tiết mới');
+    const descriptionInput = page.getByRole('textbox', { name: 'Mô tả' });
+    await descriptionInput.fill('Nami sau timeskip 2 năm, tóc dài, vũ khí gậy thời tiết mới');
 
     // 4. Nhấp Lưu phiên bản / Gửi bản nháp
     const submitBtn = page.locator('[data-testid="save-revision-submit-btn"]');
@@ -349,11 +351,10 @@ test.describe('E2E: Series Bible Multi-Role Collaboration (Writer & Artist)', ()
       waitUntil: 'domcontentloaded',
     });
 
-    // Mở Workbench qua "Mở hồ sơ"
+    // Mở Workbench
     const namiBtn = page.getByRole('button', { name: /Nami/i }).first();
     await expect(namiBtn).toBeVisible({ timeout: 10000 });
     await namiBtn.click();
-    await page.getByRole('button', { name: 'Mở hồ sơ' }).click();
 
     // Thấy nút Duyệt và Yêu cầu vẽ lại khi đã có ảnh Concept nộp
     const reworkBtn = page.locator('[data-testid="detail-rework-btn"]');
@@ -367,7 +368,9 @@ test.describe('E2E: Series Bible Multi-Role Collaboration (Writer & Artist)', ()
     await expect(reworkTextarea).toBeVisible();
     await reworkTextarea.fill('Màu tóc cần ánh cam sáng hơn, biểu cảm tự tin hơn');
 
-    const sendReworkBtn = page.locator('button:has-text("Gửi yêu cầu vẽ lại")');
+    const sendReworkBtn = page
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Yêu cầu vẽ lại', exact: true });
     await sendReworkBtn.click();
 
     // Sau khi gửi Rework, Workbench không bị out, trạng thái cập nhật ReworkRequired và không bị khoá Canon

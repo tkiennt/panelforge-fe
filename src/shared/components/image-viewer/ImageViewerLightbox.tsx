@@ -2,7 +2,9 @@ import React, { useEffect, useState } from 'react';
 import Lightbox from 'yet-another-react-lightbox';
 import Zoom from 'yet-another-react-lightbox/plugins/zoom';
 import Fullscreen from 'yet-another-react-lightbox/plugins/fullscreen';
+import Captions from 'yet-another-react-lightbox/plugins/captions';
 import 'yet-another-react-lightbox/styles.css';
+import 'yet-another-react-lightbox/plugins/captions.css';
 import { resolveImageUrl } from '@/shared/components/AuthenticatedImage';
 
 export interface ImageViewerSlide {
@@ -18,6 +20,8 @@ export interface ImageViewerLightboxProps {
   slides: ImageViewerSlide[];
   index?: number;
   onIndexChange?: (index: number) => void;
+  /** Hiện title/description của ảnh đang xem (plugin Captions). */
+  showCaptions?: boolean;
 }
 
 /**
@@ -33,6 +37,7 @@ export const ImageViewerLightbox: React.FC<ImageViewerLightboxProps> = ({
   slides,
   index = 0,
   onIndexChange,
+  showCaptions = false,
 }) => {
   const [resolved, setResolved] = useState<Record<string, string>>({});
 
@@ -68,7 +73,11 @@ export const ImageViewerLightbox: React.FC<ImageViewerLightboxProps> = ({
         title: s.title,
         description: s.description,
       }))}
-      plugins={[Zoom, Fullscreen]}
+      plugins={showCaptions ? [Zoom, Fullscreen, Captions] : [Zoom, Fullscreen]}
+      // Một ảnh thì không có gì để chuyển: ẩn nút ← →.
+      render={slides.length > 1 ? undefined : { buttonPrev: () => null, buttonNext: () => null }}
+      // Chừa chỗ cho thanh tiêu đề để nó không che mép trên của ảnh.
+      carousel={showCaptions ? { padding: 56 } : undefined}
       controller={{ closeOnBackdropClick: true }}
       zoom={{
         maxZoomPixelRatio: 4,

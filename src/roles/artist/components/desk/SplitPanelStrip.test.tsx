@@ -119,3 +119,40 @@ describe('SplitPanelStrip', () => {
     expect(h.onRemoveArtwork).not.toHaveBeenCalled();
   });
 });
+
+describe('SplitPanelStrip khi ảnh cả trang đang dùng', () => {
+  it('ô khung lấy từ ảnh cả trang và không cho gỡ ảnh khung cũ', () => {
+    const onPreviewArtwork = vi.fn();
+    const onDownloadPanelCrop = vi.fn();
+    render(
+      <SplitPanelStrip
+        panels={[panel('a', 1), panel('b', 2)]}
+        artworks={{ a: art('a', 1) }}
+        pageArtwork={{
+          imageUrl: 'blob:http://localhost/page',
+          fileName: 'page.png',
+          widthPx: 1200,
+          heightPx: 1800,
+        }}
+        canEdit
+        selectedPanelId='a'
+        onSelectPanel={vi.fn()}
+        onPreviewArtwork={onPreviewArtwork}
+        onDownloadPanelCrop={onDownloadPanelCrop}
+        onRemoveArtwork={vi.fn()}
+      />,
+    );
+    // Xem/tải ở dòng khung chỉ lấy đúng khung đó, không phải cả trang.
+    fireEvent.click(screen.getByTestId('split-strip-view-1'));
+    expect(onPreviewArtwork).toHaveBeenCalledWith(expect.objectContaining({ cropPanelId: 'a' }));
+    fireEvent.click(screen.getByTestId('split-strip-download-1'));
+    expect(onDownloadPanelCrop).toHaveBeenCalledWith('a');
+    expect(screen.getByText('2/2')).toBeInTheDocument();
+    expect(screen.getByTestId('split-strip-page-source')).toBeInTheDocument();
+    expect(screen.getByLabelText('Ảnh khung 1').querySelector('image')).toHaveAttribute(
+      'href',
+      'blob:http://localhost/page',
+    );
+    expect(screen.queryByTestId('split-strip-remove-1')).not.toBeInTheDocument();
+  });
+});

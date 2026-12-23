@@ -313,6 +313,42 @@ export function resolveDefaultArtworkUploadMode(params: {
   return latestPageCreatedAt >= latestPanelCreatedAt ? 'page' : 'panel';
 }
 
+interface StageArtworkRef {
+  id: string;
+  panelId?: string | null;
+  versionNumber: number;
+  createdAt?: string | null;
+}
+
+/**
+ * Cảnh báo Vision chấm trên ảnh đã bị thay: trang có ảnh cả trang mới hơn, hoặc khung có phiên bản mới hơn.
+ * Backend không tự chuyển các cảnh báo này sang Stale nên FE suy ra từ artwork của công đoạn đang xem.
+ */
+export function isDeviationOnReplacedArtwork(
+  deviation: { panelId?: string | null; assetReferenceId?: string | null; detectedAt: string },
+  stageArtworks: ReadonlyArray<StageArtworkRef>,
+): boolean {
+  if (!deviation.assetReferenceId) return false;
+  const pageIsCurrent =
+    resolveDefaultArtworkUploadMode({
+      stageArtworks,
+      hasPersistedPanels: true,
+      hasPendingPanelUpload: false,
+    }) === 'page';
+  const scope = pageIsCurrent ? null : (deviation.panelId ?? null);
+  const current = stageArtworks
+    .filter((art) => (art.panelId ?? null) === scope)
+    .reduce<StageArtworkRef | null>(
+      (best, art) => (!best || art.versionNumber > best.versionNumber ? art : best),
+      null,
+    );
+  if (!current || current.id === deviation.assetReferenceId) return false;
+  return (
+    stageArtworks.some((art) => art.id === deviation.assetReferenceId) ||
+    Date.parse(current.createdAt ?? '') > Date.parse(deviation.detectedAt)
+  );
+}
+
 export const DEFAULT_CANVAS_WIDTH_PX = 1200;
 export const DEFAULT_CANVAS_HEIGHT_PX = 1697;
 export const DEFAULT_CANVAS_HEIGHT_OVER_WIDTH = 1.414;
