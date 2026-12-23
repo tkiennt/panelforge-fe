@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [ "main", "dev" ]
   push:
-    branches: [ "main", "dev", "deploy", "trungkien" ]
+    branches: [ "main", "dev", "deploy", "trungkien", "tam" ]
 
 jobs:
   quality-assurance:
