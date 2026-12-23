@@ -243,7 +243,7 @@ export const SubmittedScriptPane: React.FC<SubmittedScriptPaneProps> = ({
   const sheetBody = (
     <div
       data-testid='submitted-script-sheet'
-      style={{ fontFamily: "'Courier Prime', 'Courier New', ui-monospace, monospace" }}
+      style={{ fontFamily: 'var(--font-mono)' }}
       className={
         variant === 'embedded'
           ? 'rounded-b-xl bg-studio-raised px-6 sm:px-9 py-6 text-sm leading-[1.75rem] text-studio-ink'

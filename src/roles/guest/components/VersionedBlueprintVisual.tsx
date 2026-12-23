@@ -166,12 +166,12 @@ export const VersionedBlueprintVisual: React.FC<VersionedBlueprintVisualProps> =
           {/* ============================================================== */}
           <div className='manga-sheet-script absolute inset-0 pointer-events-none z-10'>
             <div
-              className='relative w-full h-full rounded-lg sm:rounded-xl bg-[#FAF7F0] border border-[#D6CCBC] shadow-[0_8px_20px_rgba(28,25,23,0.08)] overflow-hidden motion-reduce:transform-none'
+              className='relative w-full h-full rounded-lg sm:rounded-xl bg-[#FAF7F0] border border-[#D6CCBC] overflow-hidden motion-reduce:transform-none'
               aria-hidden='true'
             >
               {/* Metal Paperclip (Attached to top corner, rotates with script sheet) */}
               <svg
-                className='absolute -top-1.5 left-5 w-4 h-9 pointer-events-none select-none z-30 drop-shadow-[0_2px_3px_rgba(28,25,23,0.22)]'
+                className='absolute -top-1.5 left-5 w-4 h-9 pointer-events-none select-none z-30 '
                 viewBox='0 0 16 36'
                 fill='none'
                 aria-hidden='true'
@@ -210,7 +210,7 @@ export const VersionedBlueprintVisual: React.FC<VersionedBlueprintVisualProps> =
           {/* ============================================================== */}
           <div className='manga-sheet-sketch absolute inset-0 pointer-events-none z-15'>
             <div
-              className='relative w-full h-full rounded-lg sm:rounded-xl bg-[#FAF7F0] border border-[#D6CCBC] shadow-[0_10px_24px_rgba(28,25,23,0.1)] overflow-hidden motion-reduce:transform-none'
+              className='relative w-full h-full rounded-lg sm:rounded-xl bg-[#FAF7F0] border border-[#D6CCBC] overflow-hidden motion-reduce:transform-none'
               aria-hidden='true'
             >
               <img
@@ -231,7 +231,7 @@ export const VersionedBlueprintVisual: React.FC<VersionedBlueprintVisualProps> =
           {/* ============================================================== */}
           <div className='manga-sheet-finished relative w-full h-full z-20 pointer-events-none'>
             <div
-              className='relative w-full h-full rounded-lg sm:rounded-xl bg-[#FFFEFA] border border-[#D6CCBC] shadow-[0_18px_42px_rgba(28,25,23,0.15)] overflow-hidden motion-reduce:transform-none'
+              className='relative w-full h-full rounded-lg sm:rounded-xl bg-[#FFFEFA] border border-[#D6CCBC] overflow-hidden motion-reduce:transform-none'
               role='region'
               aria-label={t('auth.blueprintAria')}
             >

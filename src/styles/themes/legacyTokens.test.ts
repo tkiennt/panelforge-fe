@@ -81,7 +81,7 @@ describe('legacy kit colors', () => {
     }
   });
 
-  // Captured with git show 631d9a50:<file>. Plain @theme and Lucian aliases
+  // Captured with git show 631d9a50:<file>, except shadows: those are transparent since the UI went flat. Plain @theme and Lucian aliases
   // compute at the root. The palette reset computes on .pf-paper-light.
   it.each(['light', 'dark'] as const)('preserves the base commit values in %s mode', (mode) => {
     const root = resolveEntries(Object.entries(kit[mode]), kit[mode]);

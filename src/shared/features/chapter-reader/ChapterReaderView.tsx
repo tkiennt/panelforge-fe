@@ -628,9 +628,7 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
                       data-page-id={page.id}
                       aria-current={isCurrent ? 'page' : undefined}
                       className={`overflow-hidden rounded-xl border bg-studio-paper-pure shadow-sm transition-[border-color,box-shadow] ${
-                        isCurrent
-                          ? 'border-orange-400 shadow-[0_12px_32px_-18px_rgba(234,88,12,0.45)]'
-                          : 'border-studio-line-soft/90'
+                        isCurrent ? 'border-orange-400 ' : 'border-studio-line-soft/90'
                       }`}
                     >
                       <div className='flex items-center justify-between gap-3 border-b border-studio-line-soft bg-studio-paper-warm px-4 py-2.5'>

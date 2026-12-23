@@ -91,7 +91,7 @@ export const ReadingFlowOverlay: React.FC<Props> = ({
             fill={colors.handleFill}
             fontSize='12'
             fontWeight='bold'
-            fontFamily='sans-serif'
+            fontFamily='var(--font-sans)'
           >
             {idx + 1}
           </text>

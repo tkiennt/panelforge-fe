@@ -121,7 +121,7 @@ export const SummaryBand: React.FC<SummaryBandProps> = ({
       data-variant={variant}
       className={cn(
         !tinted &&
-          'overflow-hidden rounded-2xl bg-[var(--studio-surface-ink)] text-[var(--studio-surface-ink-text)] shadow-[0_2px_8px_rgba(0,0,0,0.08)]',
+          'overflow-hidden rounded-2xl bg-[var(--studio-surface-ink)] text-[var(--studio-surface-ink-text)] ',
         anchor && 'shadow-soft-sm',
         className,
       )}

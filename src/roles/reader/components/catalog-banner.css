@@ -21,13 +21,10 @@
   --reader-ribbon-hover: #241e2210;
   --reader-ribbon-selection: #ba3c0a;
   --reader-ribbon-selection-ink: #fffcfa;
-  --reader-ribbon-shadow: 0 6px 18px -10px #1c191730;
   --reader-focus: #ed7437;
   --reader-scrim-dark: #19151df5;
   --reader-scrim-mid: #211923c9;
   --reader-scrim-light: #21192345;
-  --reader-white-shadow: 0 12px 34px #281a2112;
-  --reader-dark-shadow: 0 18px 40px #0b090b55;
   --reader-body: var(--font-sans, Inter, system-ui, sans-serif);
   --reader-display: var(--font-serif, Georgia, serif);
   --reader-gutter: clamp(0.875rem, 1.6vw, 1.5rem);
@@ -51,8 +48,6 @@
   --reader-ribbon: var(--reader-control);
   --reader-ribbon-ink: var(--reader-on-dark);
   --reader-ribbon-hover: #fff9f610;
-  --reader-ribbon-shadow: none;
-  --reader-white-shadow: none;
 }
 
 .pf-reader-frame {
@@ -261,7 +256,6 @@
 .pf-banner-rail {
   border: 1px solid var(--reader-edge-dark);
   border-radius: 1.15rem;
-  box-shadow: var(--reader-dark-shadow);
 }
 .pf-banner-wrap .pf-banner-stage {
   display: flex;
@@ -426,7 +420,6 @@
   width: min(100%, 13rem);
   justify-self: center;
   border-radius: 0.85rem;
-  box-shadow: var(--reader-dark-shadow);
   transform: rotate(3deg);
 }
 .pf-banner-cover-layer > div {
@@ -586,7 +579,6 @@
   border-radius: 0.75rem;
   color: var(--reader-ribbon-ink);
   background: var(--reader-ribbon);
-  box-shadow: var(--reader-ribbon-shadow);
 }
 .pf-genre-track {
   position: relative;
@@ -696,7 +688,6 @@
   border: 1px solid var(--reader-edge);
   border-radius: 1rem;
   background: var(--reader-panel);
-  box-shadow: var(--reader-white-shadow);
 }
 .pf-home-panel-head {
   flex-wrap: wrap;
@@ -745,7 +736,6 @@
   border: 1px solid var(--reader-edge);
   border-radius: 0.7rem;
   background: var(--reader-panel);
-  box-shadow: var(--reader-white-shadow);
   text-align: start;
   cursor: pointer;
 }
@@ -985,7 +975,7 @@
     font-size: 0.75rem;
   }
   .pf-banner-rail-text > span {
-    font-size: 0.68rem;
+    font-size: 0.75rem;
   }
   .pf-updates-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

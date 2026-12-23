@@ -42,7 +42,7 @@
   border-radius: 8px;
   display: grid;
   place-items: center;
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.02em;
   color: var(--studio-legacy-paper-canvas);
@@ -65,7 +65,7 @@
 
 .u031-v small {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ux-ink-3);
   white-space: nowrap;
   overflow: hidden;
@@ -101,9 +101,7 @@
   overflow-y: auto;
   border-radius: 16px;
   background: var(--ux-surface);
-  box-shadow:
-    0 0 0 1px var(--ux-line-2),
-    0 24px 48px -20px var(--ux-shadow-strong);
+  box-shadow: 0 0 0 1px var(--ux-line-2);
   transform-origin: 50% 0;
   outline: none;
   opacity: 0;
@@ -155,12 +153,12 @@
   width: 22px;
   height: 22px;
   border-radius: 7px;
-  font-size: 9px;
+  font-size: 12px;
 }
 
 .u031-o small {
   margin-left: 4px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--ux-ink-3);
 }

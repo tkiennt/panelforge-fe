@@ -32,7 +32,6 @@ import { workspaceService } from '@/services/workspace.service';
 /** Decorative clipped layers (shadow, ink frame, fill) for a cut-corner comic panel. */
 const PanelLayers = () => (
   <>
-    <span className='pf-panel-layer pf-panel-shadow' aria-hidden='true' />
     <span className='pf-panel-layer pf-panel-frame' aria-hidden='true' />
     <span className='pf-panel-layer pf-panel-fill' aria-hidden='true' />
   </>

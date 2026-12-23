@@ -114,7 +114,7 @@ export const LandingCover: React.FC<LandingCoverProps> = ({
               {series.title}
             </p>
             {!compact && (
-              <p className='mt-[6%] truncate text-[clamp(0.6rem,4.5cqw,0.85rem)] opacity-70'>
+              <p className='mt-[6%] truncate text-[clamp(0.75rem,4.5cqw,0.85rem)] opacity-70'>
                 {series.studioName}
               </p>
             )}

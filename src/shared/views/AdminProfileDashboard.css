@@ -11,7 +11,7 @@
 }
 
 .pf-sidebar[data-admin-profile] .profile-sidebar-brand small {
-  font-size: 0.53rem;
+  font-size: 0.75rem;
   font-weight: 500;
   letter-spacing: 0.065em;
 }
@@ -177,7 +177,7 @@
 .admin-profile-metrics dt {
   grid-row: 3;
   color: var(--studio-ink-muted);
-  font-size: 0.71rem;
+  font-size: 0.75rem;
   line-height: 1.2;
   overflow-wrap: anywhere;
 }
@@ -334,7 +334,7 @@
   flex-wrap: wrap;
   gap: 0.2rem 0.75rem;
   color: var(--studio-ink-muted);
-  font-size: 0.73rem;
+  font-size: 0.75rem;
 }
 
 .admin-profile-pagination {
@@ -393,7 +393,7 @@
 .admin-profile-series-card > span:last-child {
   padding-bottom: 0.18rem;
   color: var(--studio-ink-muted);
-  font-size: 0.71rem;
+  font-size: 0.75rem;
 }
 
 .admin-profile-session-list {

@@ -168,7 +168,7 @@ function countPages(doc: {
 }
 
 const SHEET_CSS = `
-.gn-sheet .ProseMirror { outline: none; font-family: 'Courier Prime', 'Courier New', ui-monospace, monospace;
+.gn-sheet .ProseMirror { outline: none; font-family: var(--font-mono);
   font-size: 14px; line-height: 1.75rem; color: #18181B; caret-color: var(--studio-legacy-tangerine-hover); min-height: auto; }
 .gn-sheet .gn-line { position: relative; clear: both; min-height: 1.75rem; white-space: pre-wrap; word-break: break-word; }
 .gn-sheet .gn-comment-highlight { background-color: #FDE047; border-radius: 2px; padding: 1px 2px; color: var(--studio-legacy-ink); }
@@ -1139,7 +1139,7 @@ export const ScreenplayFlowEditor: React.FC<ScreenplayFlowEditorProps> = ({
       >
         <div
           data-testid='paper-editor-sheet'
-          className='gn-sheet paper-editor-sheet w-full max-w-3xl shrink-0 bg-studio-paper-pure rounded-lg shadow-[0_2px_16px_rgba(0,0,0,0.06)] border border-[#E8E3DA] px-6 sm:px-14 py-12 sm:py-16 my-2 sm:my-4 transition-all duration-150 min-h-[960px] cursor-text'
+          className='gn-sheet paper-editor-sheet w-full max-w-3xl shrink-0 bg-studio-paper-pure rounded-lg border border-[#E8E3DA] px-6 sm:px-14 py-12 sm:py-16 my-2 sm:my-4 transition-all duration-150 min-h-[960px] cursor-text'
         >
           <div className='border-b border-studio-line-soft/80 pb-3 mb-6 select-none w-full space-y-1.5'>
             <div className='flex flex-wrap items-center justify-between gap-2 font-sans'>

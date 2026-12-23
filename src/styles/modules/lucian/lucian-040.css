@@ -30,9 +30,7 @@
   width: var(--rw, 72px);
   padding: 14px 10px;
   border-radius: 20px;
-  box-shadow:
-    0 10px 25px -5px rgba(28, 25, 23, 0.25),
-    0 0 0 1px rgba(255, 255, 255, 0.08);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
 
 .u040-top {
@@ -57,7 +55,6 @@
   color: var(--studio-legacy-paper-canvas);
   font-weight: 800;
   font-size: 15px;
-  box-shadow: 0 4px 12px rgba(249, 115, 22, 0.35);
 }
 
 .u040-name {
@@ -238,7 +235,7 @@
   border-radius: 9px;
   background: var(--studio-accent);
   color: var(--studio-legacy-paper-canvas);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 800;
   display: grid;
   place-items: center;
@@ -294,7 +291,7 @@
 
 .u040-me-info small {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   opacity: 0.6;
   font-weight: 400;
 }

@@ -6,7 +6,6 @@
    project, so the shadow colour is local. Prev/next step buttons match the trigger. */
 
 .u430c {
-  --u430c-shadow: rgb(28 27 27 / 22%);
   display: flex;
   align-items: center;
   gap: 6px;
@@ -19,9 +18,7 @@
   border: 0;
   border-radius: 14px;
   background: var(--ux-surface);
-  box-shadow:
-    0 0 0 1px var(--ux-line-2),
-    0 10px 24px -14px var(--u430c-shadow);
+  box-shadow: 0 0 0 1px var(--ux-line-2);
   cursor: pointer;
   transform: scale(var(--k, 1));
   transition:
@@ -75,8 +72,7 @@
   outline: none;
   box-shadow:
     0 0 0 1.5px var(--ux-accent),
-    0 0 0 5px var(--ux-accent-soft),
-    0 10px 24px -14px var(--u430c-shadow);
+    0 0 0 5px var(--ux-accent-soft);
 }
 
 .u430c-who {
@@ -174,9 +170,7 @@
   border-radius: 14px;
   background: var(--ux-surface);
   color: var(--ux-ink);
-  box-shadow:
-    0 0 0 1px var(--ux-line-2),
-    0 22px 44px -18px var(--u430c-shadow);
+  box-shadow: 0 0 0 1px var(--ux-line-2);
   transform-origin: 50% 0;
 }
 
@@ -281,7 +275,7 @@
 .u430c-o .u430c-av {
   width: 26px;
   height: 26px;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .u430c-o b {

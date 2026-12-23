@@ -287,8 +287,7 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(function Card(
           'overflow-hidden border border-studio-line-card bg-studio-raised text-studio-ink shadow-studio-1',
           cardRadiusClasses[radius],
           padding && cardPaddingClasses[padding],
-          interactive &&
-            'cursor-pointer transition-studio hover:border-studio-ink hover:shadow-[0_10px_24px_-6px_rgba(23,23,23,0.08)]',
+          interactive && 'cursor-pointer transition-studio hover:border-studio-ink',
           featured && featuredBorderClasses[tone],
           className,
         )}

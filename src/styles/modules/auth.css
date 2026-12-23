@@ -13,10 +13,9 @@
   --auth-accent-2: var(--studio-legacy-tangerine-hover);
   --auth-danger: #b91c1c;
   --auth-cut: 7px;
-  --auth-shadow: 3px;
 }
 
-/* ---- Cut-corner panel: three clipped layers (shadow, frame, fill) behind real controls.
+/* ---- Cut-corner panel: two clipped layers (frame, fill) behind real controls.
    Only the decorative layers are clipped, so focus marks, errors and hit areas are never cut. */
 .pf-panel {
   position: relative;
@@ -34,11 +33,6 @@
     0 100%,
     0 var(--auth-cut)
   );
-}
-.pf-panel-shadow {
-  inset: 0;
-  transform: translate(var(--auth-shadow), var(--auth-shadow));
-  background: rgba(41, 37, 36, 0.18);
 }
 .pf-panel-frame {
   inset: 0;
@@ -61,7 +55,6 @@
   background: var(--studio-paper-pure);
   border: 1.5px solid var(--studio-line-soft);
   border-radius: 12px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
   transition:
     border-color 150ms ease,
     box-shadow 150ms ease,
@@ -73,15 +66,11 @@
 }
 .pf-field:focus-within {
   border-color: var(--auth-accent);
-  box-shadow:
-    0 0 0 3px rgba(249, 115, 22, 0.15),
-    0 1px 2px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.15);
 }
 .pf-field[data-invalid='true'] {
   border-color: var(--auth-danger);
-  box-shadow:
-    0 0 0 3px rgba(185, 28, 28, 0.15),
-    0 1px 2px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.15);
 }
 .pf-field-icon {
   display: inline-flex;
@@ -165,22 +154,6 @@
   height: 48px;
   font-size: 14px;
   cursor: pointer;
-  transition: transform 150ms ease;
-}
-.pf-btn .pf-panel-shadow {
-  transition: transform 150ms ease;
-}
-.pf-btn:hover:not(:disabled) {
-  transform: translate(-1px, -1px);
-}
-.pf-btn:hover:not(:disabled) .pf-panel-shadow {
-  transform: translate(calc(var(--auth-shadow) + 1px), calc(var(--auth-shadow) + 1px));
-}
-.pf-btn:active:not(:disabled) {
-  transform: translate(var(--auth-shadow), var(--auth-shadow));
-}
-.pf-btn:active:not(:disabled) .pf-panel-shadow {
-  transform: none;
 }
 .pf-btn:disabled {
   cursor: not-allowed;
@@ -228,13 +201,9 @@
   gap: 10px;
   color: var(--auth-ink);
   font-weight: 500;
-  --auth-shadow: 2px;
 }
 .pf-btn-secondary .pf-panel-frame {
   background: var(--studio-legacy-muted-soft);
-}
-.pf-btn-secondary .pf-panel-shadow {
-  background: rgba(41, 37, 36, 0.1);
 }
 .pf-btn-secondary:hover:not(:disabled) .pf-panel-fill {
   background: #f8f6f1;
@@ -266,9 +235,6 @@
 }
 
 @media (max-width: 480px) {
-  .pf-auth {
-    --auth-shadow: 2px;
-  }
   .pf-doodle {
     display: none;
   }
@@ -276,17 +242,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .pf-btn,
-  .pf-btn .pf-panel-shadow,
   .pf-panel-frame,
   .pf-btn-primary .pf-panel-fill {
     transition: none;
-  }
-  .pf-btn:hover:not(:disabled),
-  .pf-btn:active:not(:disabled) {
-    transform: none;
-  }
-  .pf-btn:hover:not(:disabled) .pf-panel-shadow,
-  .pf-btn:active:not(:disabled) .pf-panel-shadow {
-    transform: translate(var(--auth-shadow), var(--auth-shadow));
   }
 }

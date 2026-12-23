@@ -36,10 +36,7 @@ export const SeriesAvatarFallback: React.FC<{ title: string; className?: string 
         <div className='relative flex items-center justify-center w-13 h-13 sm:w-15 sm:h-15'>
           {/* Subtle manga diamond emblem in background */}
           <div className='absolute inset-0 rotate-45 border border-studio-accent-hover/25 bg-studio-paper-pure/45 rounded-sm shadow-2xs' />
-          <span
-            style={{ fontFamily: "'Playfair Display', 'Lora', 'Be Vietnam Pro', Georgia, serif" }}
-            className='relative text-3xl sm:text-4xl font-black text-studio-accent-text tracking-tight drop-shadow-xs'
-          >
+          <span className='relative text-3xl sm:text-4xl font-black text-studio-accent-text tracking-tight '>
             {initial}
           </span>
         </div>

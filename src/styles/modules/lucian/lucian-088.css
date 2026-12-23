@@ -19,7 +19,6 @@
 .pf-empty-folder-box:hover {
   border-color: var(--ux-brand-primary, var(--studio-accent));
   background: var(--studio-paper-pure);
-  box-shadow: 0 10px 30px -10px rgba(28, 25, 23, 0.08);
 }
 
 .pf-empty-art {
@@ -95,7 +94,6 @@
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
-  box-shadow: 0 2px 8px rgba(249, 115, 22, 0.35);
   transition: all 0.2s ease;
 }
 

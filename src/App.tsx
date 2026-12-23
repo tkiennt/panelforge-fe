@@ -1091,7 +1091,7 @@ function AppContent() {
 
       {!isAuthenticated && (
         <div className='fixed bottom-6 right-6 z-[200]'>
-          <div className='glass rounded-full shadow-[0_8px_30px_rgba(0,0,0,0.14)] border border-studio-line-soft/80 p-1.5 flex items-center gap-1'>
+          <div className='glass rounded-full border border-studio-line-soft/80 p-1.5 flex items-center gap-1'>
             <div className='hidden sm:flex items-center gap-1.5 pl-2 pr-1.5 py-1'>
               <span className='w-1.5 h-1.5 rounded-full bg-studio-accent pulse-dot'></span>
               <span className='text-xs font-semibold text-studio-ink-muted uppercase tracking-[0.15em]'>

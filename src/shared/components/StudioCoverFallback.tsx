@@ -146,7 +146,7 @@ export const StudioCoverFallback: React.FC<StudioCoverFallbackProps> = ({
         <text
           textAnchor='middle'
           dominantBaseline='central'
-          fontFamily='Georgia, serif'
+          fontFamily='var(--font-sans)'
           fontSize='28'
           fontWeight='700'
           fill={coverTone}

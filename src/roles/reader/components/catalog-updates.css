@@ -45,7 +45,7 @@
 
 .pf-updates-eyebrow {
   color: var(--updates-accent);
-  font-size: 0.71rem;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 
@@ -132,7 +132,7 @@
   font-family: var(--updates-display);
 }
 .pf-updates-card .pf-updates-cover .font-serif {
-  font-size: 0.68rem;
+  font-size: 0.75rem;
 }
 
 .pf-updates-feature-date {
@@ -420,13 +420,13 @@
 
 .pf-updates-marker time > span:first-of-type {
   color: var(--studio-ink);
-  font-size: 0.71rem;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 
 .pf-updates-marker p {
   margin-top: 0.45rem;
-  font-size: 0.74rem;
+  font-size: 0.75rem;
 }
 
 .pf-updates-entries {
@@ -501,7 +501,7 @@
     margin-inline-end: 0;
   }
   .pf-updates-eyebrow {
-    font-size: 0.64rem;
+    font-size: 0.75rem;
   }
   .pf-updates-feature {
     grid-template-columns: clamp(5.8rem, 27vw, 8rem) minmax(0, 1fr);

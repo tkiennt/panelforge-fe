@@ -6,14 +6,15 @@
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
 @theme {
-  --font-serif: 'Playfair Display', 'Lora', 'Be Vietnam Pro', Georgia, serif;
-  --font-sans: 'Be Vietnam Pro', 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
-  --font-display: 'Playfair Display', 'Lora', 'Be Vietnam Pro', Georgia, serif;
-  --font-heading: 'Be Vietnam Pro', 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+  /* Cả giao diện dùng một font Inter. serif, display, heading giữ tên cũ vì hơn 100 chỗ còn gọi. */
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-serif: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-display: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-heading: 'Inter', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
   --font-comic: 'Patrick Hand SC', 'Patrick Hand', 'Be Vietnam Pro', cursive, sans-serif;
   --font-handwriting: 'Patrick Hand', 'Be Vietnam Pro', cursive, sans-serif;
-  --font-studio: 'Be Vietnam Pro', 'Inter', 'Plus Jakarta Sans', sans-serif;
+  --font-studio: 'Be Vietnam Pro', 'Inter', sans-serif;
   /* Universal PanelForge Manga Studio Tokens (Hallmark Tier-1 Compliant) */
   --color-studio-ink: var(--studio-ink);
   --color-studio-ink-muted: var(--studio-ink-muted);
@@ -65,6 +66,16 @@
   --radius-studio-sm: var(--studio-radius-sm);
   --radius-studio-md: var(--studio-radius-md);
   --radius-studio-lg: var(--studio-radius-lg);
+  /* Giao diện phẳng: không đổ bóng. Không dùng `none` vì Tailwind ghép giá trị này chung danh sách với ring. */
+  --shadow: 0 0 0 transparent;
+  --shadow-2xs: 0 0 0 transparent;
+  --shadow-xs: 0 0 0 transparent;
+  --shadow-sm: 0 0 0 transparent;
+  --shadow-md: 0 0 0 transparent;
+  --shadow-lg: 0 0 0 transparent;
+  --shadow-xl: 0 0 0 transparent;
+  --shadow-2xl: 0 0 0 transparent;
+  --shadow-inner: 0 0 0 transparent;
   --shadow-studio-1: var(--studio-shadow-1);
   --shadow-studio-2: var(--studio-shadow-2);
   --shadow-studio-3: var(--studio-shadow-3);
@@ -155,22 +166,22 @@
   --color-orb-sky: var(--studio-legacy-orb-sky);
   --color-orb-rose: var(--studio-legacy-orb-rose);
 
-  --shadow-manga: 3px 3px 0px var(--studio-legacy-ink-black);
-  --shadow-manga-lg: 5px 5px 0px var(--studio-legacy-ink-black);
-  --shadow-manga-sm: 2px 2px 0px var(--studio-legacy-ink-black);
+  --shadow-manga: 0 0 0 transparent;
+  --shadow-manga-lg: 0 0 0 transparent;
+  --shadow-manga-sm: 0 0 0 transparent;
 
-  --shadow-editorial: 0 15px 40px -15px var(--studio-legacy-shadow-editorial);
-  --shadow-editorial-hover: 0 25px 50px -12px var(--studio-legacy-shadow-editorial-hover);
+  --shadow-editorial: 0 0 0 transparent;
+  --shadow-editorial-hover: 0 0 0 transparent;
 
   --color-paper: var(--studio-legacy-paper);
   --color-paper-subtle: var(--studio-legacy-paper-subtle);
 
-  --shadow-soft-sm: 0 4px 20px -2px var(--studio-legacy-shadow-soft-sm);
-  --shadow-soft-md: 0 12px 32px -4px var(--studio-legacy-shadow-soft-md);
-  --shadow-soft-lg: 0 24px 54px -12px var(--studio-legacy-shadow-soft-lg);
-  --shadow-soft-xl: 0 32px 64px -16px var(--studio-legacy-shadow-soft-xl);
-  --shadow-glow-orange: 0 12px 30px -4px var(--studio-legacy-shadow-glow-orange);
-  --shadow-glow-violet: 0 12px 30px -4px var(--studio-legacy-shadow-glow-violet);
+  --shadow-soft-sm: 0 0 0 transparent;
+  --shadow-soft-md: 0 0 0 transparent;
+  --shadow-soft-lg: 0 0 0 transparent;
+  --shadow-soft-xl: 0 0 0 transparent;
+  --shadow-glow-orange: 0 0 0 transparent;
+  --shadow-glow-violet: 0 0 0 transparent;
 
   --animate-float-slow: float 7s ease-in-out infinite;
   --animate-float-delayed: float 8s ease-in-out 2.5s infinite;
@@ -291,13 +302,7 @@ html {
 }
 
 body {
-  font-family:
-    'Be Vietnam Pro',
-    'Plus Jakarta Sans',
-    'Inter',
-    system-ui,
-    -apple-system,
-    sans-serif;
+  font-family: var(--font-sans);
   background: var(--studio-canvas);
   color: var(--studio-ink);
   overflow-x: clip;
@@ -317,12 +322,6 @@ body {
   .font-serif {
     font-variant-numeric: lining-nums;
     font-feature-settings: 'lnum' 1;
-  }
-
-  /* Decorative editorial font specifically for elements marked with font-display or font-serif */
-  .font-display,
-  .font-serif {
-    font-family: 'Playfair Display', 'Lora', 'Be Vietnam Pro', Georgia, serif;
   }
 }
 
@@ -709,14 +708,6 @@ body {
   box-shadow: var(--shadow-editorial-hover);
 }
 
-.tangerine-shadow {
-  box-shadow: 0 8px 24px rgba(249, 115, 22, 0.3);
-}
-
-.tangerine-shadow-lg {
-  box-shadow: 0 14px 44px rgba(249, 115, 22, 0.38);
-}
-
 .nav-link {
   position: relative;
 }
@@ -806,7 +797,6 @@ body {
   padding: 0.5rem 1.125rem;
   font-size: 0.75rem;
   line-height: 1rem;
-  box-shadow: 0 4px 16px -2px rgba(234, 88, 12, 0.25);
   transition: all 0.15s ease-in-out;
   cursor: pointer;
   user-select: none;
@@ -815,7 +805,6 @@ body {
 
 .btn-cta-primary:hover:not(:disabled) {
   background-color: var(--studio-accent-dark);
-  box-shadow: 0 6px 20px -2px rgba(234, 88, 12, 0.35);
   transform: translateY(-1px);
 }
 
@@ -841,7 +830,6 @@ body {
   padding: 0.375rem 0.875rem;
   font-size: 0.75rem;
   line-height: 1rem;
-  box-shadow: 0 4px 16px -2px rgba(124, 58, 237, 0.25);
   transition: all 0.15s ease-in-out;
   cursor: pointer;
   user-select: none;
@@ -850,7 +838,6 @@ body {
 
 .btn-cta-ai:hover:not(:disabled) {
   background-color: #6d28d9;
-  box-shadow: 0 6px 20px -2px rgba(124, 58, 237, 0.35);
 }
 
 .btn-cta-ai:disabled {
@@ -871,7 +858,6 @@ body {
   padding: 0.375rem 0.875rem;
   font-size: 0.75rem;
   line-height: 1rem;
-  box-shadow: 0 4px 14px -2px rgba(5, 150, 105, 0.25);
   transition: all 0.15s ease-in-out;
   cursor: pointer;
   border: 1px solid transparent;
@@ -924,7 +910,6 @@ body {
   padding: 0.375rem 0.875rem;
   font-size: 0.75rem;
   line-height: 1rem;
-  box-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.04);
   transition: all 0.15s ease-in-out;
   cursor: pointer;
 }

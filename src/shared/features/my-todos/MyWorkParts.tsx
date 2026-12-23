@@ -93,7 +93,7 @@ export const MyWorkProgress: React.FC<{
   if (loading || total === 0) return null;
   return (
     <div
-      className='flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-studio-line-soft bg-studio-paper-pure px-4 py-3 shadow-[0_2px_8px_rgba(0,0,0,0.04)]'
+      className='flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-studio-line-soft bg-studio-paper-pure px-4 py-3 '
       data-testid='my-work-progress'
     >
       <span className='text-xs font-semibold text-studio-ink'>
@@ -159,7 +159,7 @@ export const MyWorkBoard: React.FC<{ todos: readonly MyTodo[]; showStudio?: bool
                   key={todo.key}
                   type='button'
                   onClick={() => navigate(todo.href)}
-                  className='focus-ring w-full cursor-pointer space-y-1.5 rounded-lg border border-studio-line-soft bg-studio-paper-pure p-2.5 text-left shadow-[0_2px_8px_rgba(0,0,0,0.04)] transition-colors hover:border-studio-accent-border'
+                  className='focus-ring w-full cursor-pointer space-y-1.5 rounded-lg border border-studio-line-soft bg-studio-paper-pure p-2.5 text-left transition-colors hover:border-studio-accent-border'
                   data-testid={`my-work-card-${todo.key}`}
                 >
                   <StageBadge todo={todo} />

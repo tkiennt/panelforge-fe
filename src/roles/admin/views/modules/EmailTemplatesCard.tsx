@@ -228,7 +228,7 @@ export const EmailTemplatesCard: React.FC<{
                           </Badge>
                         )}
                       </span>
-                      <span className='block mt-0.5 text-[11px] text-studio-ink-subtle line-clamp-1'>
+                      <span className='block mt-0.5 text-xs text-studio-ink-subtle line-clamp-1'>
                         {t(`admin.emailSettings.templates.when.${x.key}`, '')}
                       </span>
                     </button>

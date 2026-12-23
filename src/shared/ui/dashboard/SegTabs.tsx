@@ -78,7 +78,7 @@ export const SegTabs = forwardRef<HTMLDivElement, SegTabsProps>(function SegTabs
           aria-hidden='true'
           data-testid='segtabs-thumb'
           className={cn(
-            'absolute top-[3px] bottom-[3px] rounded-[7px] bg-studio-paper-pure dark:bg-stone-900 shadow-[0_1px_2px_rgba(0,0,0,0.06)] ring-1 ring-inset ring-studio-ink-subtle motion-reduce:transition-none',
+            'absolute top-[3px] bottom-[3px] rounded-[7px] bg-studio-paper-pure dark:bg-stone-900 ring-1 ring-inset ring-studio-ink-subtle motion-reduce:transition-none',
             thumb.moved &&
               'transition-[left,width] duration-300 ease-[var(--ux-ease)]',
           )}
@@ -116,7 +116,7 @@ export const SegTabs = forwardRef<HTMLDivElement, SegTabsProps>(function SegTabs
                       ? cn(
                           'text-studio-ink dark:text-stone-100 font-semibold',
                           !(showThumb && thumb) &&
-                            'bg-studio-paper-pure dark:bg-stone-900 shadow-[0_1px_2px_rgba(0,0,0,0.06)] ring-1 ring-inset ring-studio-ink-subtle',
+                            'bg-studio-paper-pure dark:bg-stone-900 ring-1 ring-inset ring-studio-ink-subtle',
                         )
                       : 'text-studio-ink-muted dark:text-stone-400 hover:text-studio-ink dark:hover:text-stone-200 font-medium',
                   ),

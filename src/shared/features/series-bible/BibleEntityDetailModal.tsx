@@ -3067,7 +3067,7 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
                   {selectedImageUrl && (
                     <div
                       id='concept-comments-section'
-                      className='flex min-w-0 flex-col gap-3 rounded-xl border border-studio-line-soft/90 bg-studio-paper-pure p-4 shadow-[0_2px_10px_-3px_rgba(23,23,23,0.06)]'
+                      className='flex min-w-0 flex-col gap-3 rounded-xl border border-studio-line-soft/90 bg-studio-paper-pure p-4 '
                       data-testid='concept-comments-section'
                       tabIndex={-1}
                     >

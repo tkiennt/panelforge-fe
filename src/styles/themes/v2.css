@@ -105,9 +105,9 @@
   --studio-radius-md: 12px;
   --studio-radius-lg: 16px;
   /* Hai lớp: mép sắc + khối mềm, để thẻ trắng tách khỏi nền giấy */
-  --studio-shadow-1: 0 1px 2px rgb(28 25 23 / 6%), 0 4px 14px -4px rgb(28 25 23 / 10%);
-  --studio-shadow-2: 0 12px 32px -4px rgb(28 27 27 / 6%);
-  --studio-shadow-3: 0 24px 54px -12px rgb(28 27 27 / 8%);
+  --studio-shadow-1: 0 0 0 transparent;
+  --studio-shadow-2: 0 0 0 transparent;
+  --studio-shadow-3: 0 0 0 transparent;
   --studio-z-sticky: 30;
   --studio-z-dropdown: 40;
   --studio-z-drawer: 50;
@@ -188,9 +188,9 @@
   --studio-status-info-line: rgba(96, 165, 250, 0.45);
 
   /* Bóng trên nền tối: đậm và lan rộng hơn để thẻ vẫn nổi khối */
-  --studio-shadow-1: 0 2px 8px -2px rgb(0 0 0 / 45%);
-  --studio-shadow-2: 0 14px 32px -10px rgb(0 0 0 / 55%);
-  --studio-shadow-3: 0 28px 60px -18px rgb(0 0 0 / 70%);
+  --studio-shadow-1: 0 0 0 transparent;
+  --studio-shadow-2: 0 0 0 transparent;
+  --studio-shadow-3: 0 0 0 transparent;
 }
 
 /* Legacy utility colors and palette patches. */

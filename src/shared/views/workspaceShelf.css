@@ -38,7 +38,7 @@
   border: 1px solid rgba(231, 229, 228, 0.8);
   border-radius: 12px;
   overflow: hidden;
-  box-shadow: 0 1px 3px rgba(28, 25, 23, 0.05);
+  box-shadow: none;
   transition:
     transform 180ms ease,
     border-color 180ms ease,
@@ -49,7 +49,7 @@
 .ws-card:focus-within {
   transform: translateY(-2px);
   border-color: var(--studio-accent-border);
-  box-shadow: 0 8px 20px -8px rgba(28, 25, 23, 0.18);
+  box-shadow: none;
 }
 
 .ws-card:focus-visible {
@@ -113,14 +113,14 @@
   color: var(--studio-legacy-paper-canvas);
   background: var(--ws-tone);
   flex-shrink: 0;
-  box-shadow: 0 1px 3px rgba(28, 25, 23, 0.1);
+  box-shadow: none;
 }
 
 .ws-recent {
   background: var(--studio-paper-pure);
   border: 1px solid rgba(231, 229, 228, 0.8);
   border-radius: 12px;
-  box-shadow: 0 1px 2px rgba(28, 25, 23, 0.04);
+  box-shadow: none;
 }
 
 .ws-btn-primary {
@@ -134,7 +134,7 @@
 
 .ws-btn-primary:hover {
   background: var(--studio-accent-dark);
-  box-shadow: 0 2px 8px -2px rgba(234, 88, 12, 0.4);
+  box-shadow: none;
 }
 
 .ws-btn-primary:active {
@@ -188,7 +188,7 @@
 .ws-card-skel:hover {
   transform: none;
   border-color: rgba(231, 229, 228, 0.8);
-  box-shadow: 0 1px 3px rgba(28, 25, 23, 0.05);
+  box-shadow: none;
 }
 
 .ws-skel {
@@ -297,7 +297,7 @@
   overflow: hidden;
   border: 2px solid rgba(250, 248, 245, 0.14);
   border-radius: 0.75rem;
-  box-shadow: 0 18px 36px -10px rgba(0, 0, 0, 0.65);
+  box-shadow: none;
 }
 
 .ws-hero-pill {
@@ -315,7 +315,7 @@
 
 .ws-hero-title {
   margin: 0;
-  font-family: var(--font-serif, 'Playfair Display', Georgia, serif);
+  font-family: var(--font-serif, sans-serif);
   font-size: clamp(1.5rem, 2.6vw, 2.2rem);
   font-weight: 700;
   line-height: 1.15;
@@ -442,7 +442,7 @@
 .ws-role-badge.ws-role-owner {
   background: rgba(255, 255, 255, 0.92);
   color: var(--studio-legacy-tangerine-burnt);
-  box-shadow: 0 1px 2px rgba(28, 25, 23, 0.12);
+  box-shadow: none;
 }
 
 /* ── Screentone art for studios with no image: manga texture fixed per studio + title set like a logo ── */
@@ -510,7 +510,7 @@
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-  font-family: var(--font-sans, 'Be Vietnam Pro', system-ui, sans-serif);
+  font-family: var(--font-sans, sans-serif);
   /* Title scales with the tile width so long names still fit above the chips */
   font-size: clamp(1.1rem, 9cqi, 2.1rem);
   font-style: italic;
