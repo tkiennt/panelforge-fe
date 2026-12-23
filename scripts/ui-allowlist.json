@@ -37,7 +37,7 @@
     },
     {
       "rule": "clickableDivSpan",
-      "file": "src/roles/editor/views/(ChapterReviewView|script-review/SubmittedScriptPane)\\.tsx",
+      "file": "src/(roles/editor/views/ChapterReviewView|shared/features/script-review/SubmittedScriptPane)\\.tsx",
       "reason": "Review canvas/panel/script-line containers with nested controls and overlays."
     },
     {
