@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   BookOpen,
   Bookmark,
@@ -14,7 +14,6 @@ import {
 import { resolveCatalogImageUrl, type PublicSeriesDto } from '@/services/catalog.service';
 import { useTranslation } from '@/lib/i18n';
 import { SeriesCover } from '@/shared/components/SeriesCover';
-import { useReaderSelectionIndicator } from './useReaderSelectionIndicator';
 import './catalog-banner.css';
 
 interface CatalogHeroProps {
@@ -283,14 +282,6 @@ export const GenreRibbon: React.FC<GenreRibbonProps> = ({
   const scrollRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const selectedRef = useRef<HTMLLIElement>(null);
-  const genreIndicatorRef = useReaderSelectionIndicator<HTMLUListElement>(active);
-  const attachList = useCallback(
-    (list: HTMLUListElement | null) => {
-      listRef.current = list;
-      genreIndicatorRef(list);
-    },
-    [genreIndicatorRef],
-  );
   const [edges, setEdges] = useState({ start: false, end: false });
 
   useLayoutEffect(() => {
@@ -334,7 +325,7 @@ export const GenreRibbon: React.FC<GenreRibbonProps> = ({
     <nav className='pf-genre-ribbon' aria-label={t('workspace.reader.catalog.exploreGenres')}>
       <div className='pf-genre-track' data-more-start={edges.start} data-more-end={edges.end}>
         <div className='pf-genre-scroll' ref={scrollRef}>
-          <ul className='pf-genre-list pf-reader-selection' ref={attachList}>
+          <ul className='pf-genre-list' ref={listRef}>
             {genres.map((genre) => {
               const selected = active === genre;
               return (
