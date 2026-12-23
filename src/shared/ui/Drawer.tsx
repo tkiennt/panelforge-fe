@@ -75,7 +75,7 @@ export const Drawer = forwardRef<HTMLDivElement, DrawerProps>(function Drawer(
         if (dismissible && event.target === event.currentTarget) close();
       }}
       className={cn(
-        'ux fixed inset-y-0 m-0 h-full max-h-none w-full overflow-visible border-0 bg-transparent p-0',
+        'fixed inset-y-0 m-0 h-full max-h-none w-full overflow-visible border-0 bg-transparent p-0',
         'backdrop:bg-[var(--studio-scrim)] overscroll-contain backdrop:overscroll-contain',
         'z-[var(--studio-z-drawer)]',
         placement === 'left' ? 'left-0 right-auto' : 'right-0 left-auto',

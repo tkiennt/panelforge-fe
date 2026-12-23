@@ -653,7 +653,7 @@ describe('ArtistAiPageDrawer — Use & Download (TASK-456.21)', () => {
       expect(errorBox).toHaveTextContent('Khung #1');
       expect(errorBox.textContent).not.toContain('{');
     });
-    expect(screen.queryByTestId('lucian-confirm-modal')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('confirm-modal')).not.toBeInTheDocument();
     expect(aiImageDraftsService.useDraft).toHaveBeenCalledTimes(4);
     expect(screen.getByTestId('ai-page-draft-use-d-conflict')).toBeDisabled();
     secondRender.unmount();
@@ -747,18 +747,18 @@ describe('ArtistAiPageDrawer — Use & Download (TASK-456.21)', () => {
 
     // Cancel -> neither downloadDraft nor downloadBlob called
     fireEvent.click(dlBtn);
-    const modal = await screen.findByTestId('lucian-confirm-modal');
+    const modal = await screen.findByTestId('confirm-modal');
     expect(modal).toHaveTextContent(/ghi lại.*nguồn AI.*Editor duyệt/i);
     fireEvent.click(screen.getByTestId('confirm-cancel-btn'));
     await waitFor(() => {
-      expect(screen.queryByTestId('lucian-confirm-modal')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('confirm-modal')).not.toBeInTheDocument();
     });
     expect(aiImageDraftsService.downloadDraft).not.toHaveBeenCalled();
     expect(downloadBlob).not.toHaveBeenCalled();
 
     // Confirm -> called once + downloadBlob called
     fireEvent.click(dlBtn);
-    await screen.findByTestId('lucian-confirm-modal');
+    await screen.findByTestId('confirm-modal');
     fireEvent.click(screen.getByTestId('confirm-accept-btn'));
 
     await waitFor(() => {
@@ -780,14 +780,14 @@ describe('ArtistAiPageDrawer — Use & Download (TASK-456.21)', () => {
     useBtn.focus();
     fireEvent.click(useBtn);
 
-    const confirmModal = await screen.findByTestId('lucian-confirm-modal');
+    const confirmModal = await screen.findByTestId('confirm-modal');
     expect(confirmModal.className).toContain('z-[calc(var(--studio-z-modal)+1)]');
 
     await act(async () => {
       fireEvent.keyDown(document, { key: 'Escape' });
     });
 
-    expect(screen.queryByTestId('lucian-confirm-modal')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('confirm-modal')).not.toBeInTheDocument();
     expect(props.onClose).not.toHaveBeenCalled();
     expect(useBtn).toHaveFocus();
   });
@@ -812,7 +812,7 @@ describe('ArtistAiPageDrawer — Use & Download (TASK-456.21)', () => {
     const dlBtn = await screen.findByTestId('ai-page-draft-download-d-dl-p1');
     fireEvent.click(dlBtn);
 
-    await screen.findByTestId('lucian-confirm-modal');
+    await screen.findByTestId('confirm-modal');
     fireEvent.click(screen.getByTestId('confirm-accept-btn'));
 
     await waitFor(() => {

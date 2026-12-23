@@ -17,7 +17,7 @@ export interface SegTabsProps extends Omit<React.HTMLAttributes<HTMLDivElement>,
   onChange: (id: string) => void;
   'aria-label': string;
   /**
-   * Lucian #047: the selected pill slides and stretches to the new tab instead of jumping.
+   * The selected pill slides and stretches to the new tab instead of jumping.
    * Off by default so existing tab bars keep their behaviour.
    */
   sliding?: boolean;

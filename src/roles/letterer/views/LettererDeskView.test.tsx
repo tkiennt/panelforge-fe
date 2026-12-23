@@ -238,7 +238,7 @@ describe('LettererDeskView', () => {
     const banner = await screen.findByTestId('balloon-check-banner');
     fireEvent.click(within(banner).getByRole('button'));
 
-    const modal = await screen.findByTestId('lucian-confirm-modal');
+    const modal = await screen.findByTestId('confirm-modal');
     expect(assignmentService.acknowledgeBalloonCheck).not.toHaveBeenCalled();
     fireEvent.click(within(modal).getByTestId('confirm-accept-btn'));
 

@@ -1170,12 +1170,6 @@
       "hex": 0,
       "rawElement": 0
     },
-    "src/roles/writer/components/script/LucianPanelSelect.tsx": {
-      "palette": 0,
-      "arbitrary": 0,
-      "hex": 2,
-      "rawElement": 1
-    },
     "src/roles/writer/components/script/PanelStageModal.tsx": {
       "palette": 2,
       "arbitrary": 0,
@@ -1244,18 +1238,6 @@
     },
     "src/shared/components/LanguageSelector.tsx": {
       "palette": 7,
-      "arbitrary": 0,
-      "hex": 0,
-      "rawElement": 1
-    },
-    "src/shared/components/lucian/CollapsibleNavRail.tsx": {
-      "palette": 0,
-      "arbitrary": 0,
-      "hex": 0,
-      "rawElement": 1
-    },
-    "src/shared/components/lucian/LucianInlineAlert.tsx": {
-      "palette": 0,
       "arbitrary": 0,
       "hex": 0,
       "rawElement": 1
@@ -2398,54 +2380,6 @@
       "palette": 0,
       "arbitrary": 0,
       "hex": 13,
-      "rawElement": 0
-    },
-    "src/styles/modules/lucian/lucian-040.css": {
-      "palette": 0,
-      "arbitrary": 0,
-      "hex": 8,
-      "rawElement": 0
-    },
-    "src/styles/modules/lucian/lucian-070.css": {
-      "palette": 0,
-      "arbitrary": 0,
-      "hex": 19,
-      "rawElement": 0
-    },
-    "src/styles/modules/lucian/lucian-072.css": {
-      "palette": 0,
-      "arbitrary": 0,
-      "hex": 1,
-      "rawElement": 0
-    },
-    "src/styles/modules/lucian/lucian-074.css": {
-      "palette": 0,
-      "arbitrary": 0,
-      "hex": 4,
-      "rawElement": 0
-    },
-    "src/styles/modules/lucian/lucian-269.css": {
-      "palette": 0,
-      "arbitrary": 0,
-      "hex": 14,
-      "rawElement": 0
-    },
-    "src/styles/modules/lucian/lucian-285.css": {
-      "palette": 0,
-      "arbitrary": 0,
-      "hex": 38,
-      "rawElement": 0
-    },
-    "src/styles/modules/lucian/lucian-430-chapter-switcher.css": {
-      "palette": 0,
-      "arbitrary": 0,
-      "hex": 1,
-      "rawElement": 0
-    },
-    "src/styles/modules/lucian/lucian-439.css": {
-      "palette": 0,
-      "arbitrary": 0,
-      "hex": 2,
       "rawElement": 0
     }
   }

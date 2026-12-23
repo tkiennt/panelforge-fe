@@ -2238,7 +2238,6 @@ export const BibleEntityDetailModal: React.FC<BibleEntityDetailModalProps> = ({
               }
               data-testid='detail-status-workflow-banner'
             >
-              {/* ================= SINGLE CONTEXTUAL STATUS ALERT (LUCIAN INLINE ALERT) ================= */}
               {isStubEntity ? (
                 <Alert tone='warning' title={t('bible.defineStub.detailAlertTitle')}>
                   {canDefineStub

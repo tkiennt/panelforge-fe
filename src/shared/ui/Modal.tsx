@@ -141,7 +141,7 @@ export const Modal = forwardRef<HTMLDialogElement, ModalProps>(function Modal(
         backdropTestId ?? (nativeProps as Record<string, string | undefined>)['data-testid']
       }
       className={cn(
-        'pf-modal-dialog ux fixed inset-0 m-auto flex flex-col p-0',
+        'pf-modal-dialog fixed inset-0 m-auto flex flex-col p-0',
         'border border-[var(--studio-line)] bg-[var(--studio-surface-3)] text-[var(--studio-ink)]',
         'rounded-[var(--studio-radius-lg)]',
         'max-h-[calc(100dvh-32px)] w-full overflow-hidden',
