@@ -152,6 +152,7 @@
   "chapterCards": {
     "switcher": {
       "search": "Search by chapter number or title",
+      "clearSearch": "Clear search",
       "groupMine": "Has your work",
       "groupActive": "In production",
       "groupPublished": "Published",
