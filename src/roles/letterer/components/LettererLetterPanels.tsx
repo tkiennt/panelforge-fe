@@ -268,7 +268,7 @@ export const LettererLetterPanels: React.FC<LettererLetterPanelsProps> = ({
               />
             )}
             {letteringNotes.length > 0 && (
-              <details className='mx-3 mb-3 rounded-lg border border-studio-line-soft/80 bg-studio-paper-pure px-3 py-2 text-xs'>
+              <details className='border-t border-studio-line pt-4 mx-3 mb-3 text-xs'>
                 <summary className='cursor-pointer text-studio-ink-muted'>
                   <span className='font-semibold'>
                     {t('production.lettererDesk.notesTitle', 'Lưu ý chữ')}

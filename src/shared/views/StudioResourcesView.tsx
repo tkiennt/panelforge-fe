@@ -433,7 +433,7 @@ const BuyMoreCard = React.forwardRef<
               </label>
             </div>
 
-            <div className='flex flex-col gap-3 rounded-xl bg-studio-paper-warm border border-studio-line-soft/80 p-4 sm:flex-row sm:items-center sm:justify-between'>
+            <div className='border-t border-studio-line pt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between'>
               <dl className='flex flex-wrap gap-x-8 gap-y-1 text-xs'>
                 <div>
                   <dt className='text-studio-ink-subtle'>{t('workspace.resources.buy.total')}</dt>

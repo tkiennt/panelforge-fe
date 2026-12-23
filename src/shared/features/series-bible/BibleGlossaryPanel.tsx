@@ -213,11 +213,7 @@ export const BibleGlossaryPanel: React.FC<BibleGlossaryPanelProps> = ({
     <section
       aria-label={t('bible.glossary.title')}
       data-testid='bible-glossary-panel'
-      className={
-        compact
-          ? 'space-y-2.5'
-          : 'rounded-xl border border-stone-200/80 bg-white p-4 shadow-xs space-y-4'
-      }
+      className={compact ? 'space-y-2.5' : 'border-t border-studio-line pt-4 space-y-4'}
     >
       <div className='flex flex-wrap items-center justify-between gap-2'>
         <div className='flex flex-wrap items-center gap-2'>
@@ -354,7 +350,7 @@ export const BibleGlossaryPanel: React.FC<BibleGlossaryPanelProps> = ({
               <div
                 key={row.entryId}
                 data-testid={`glossary-row-${row.entryId}`}
-                className='space-y-1.5 rounded-xl border border-stone-200 bg-white p-2.5'
+                className='border-l border-studio-line py-1 pl-3 space-y-1.5'
               >
                 <div className='flex items-center justify-between gap-1.5'>
                   <span className='min-w-0 truncate text-xs font-semibold text-stone-900'>
@@ -438,7 +434,7 @@ export const BibleGlossaryPanel: React.FC<BibleGlossaryPanelProps> = ({
           })}
         </div>
       ) : (
-        <div className='overflow-x-auto rounded-lg border border-stone-200/80'>
+        <div className='overflow-x-auto'>
           <table className='w-full border-collapse text-left text-xs' data-testid='glossary-rows'>
             <thead className='border-b border-stone-200 bg-stone-50 text-stone-600'>
               <tr>

@@ -76,7 +76,7 @@ export const MembersTabContent: React.FC<MembersTabContentProps> = ({
       </div>
 
       {/* Stitch Table */}
-      <div className='bg-studio-paper-pure border border-studio-line-soft rounded-xl shadow-xs overflow-x-auto'>
+      <div className='overflow-x-auto'>
         <table className='w-full text-left border-collapse text-xs'>
           <thead>
             <tr className='border-b border-studio-line-soft bg-studio-paper-warm text-studio-ink-subtle font-semibold uppercase tracking-wider text-xs'>

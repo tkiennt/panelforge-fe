@@ -154,10 +154,7 @@ export const MultilingualPublishingMatrix: React.FC<MultilingualPublishingMatrix
   // Tab "Ấn bản ngôn ngữ": mỗi ngôn ngữ một dòng, chỉ nêu số khác 0 để dòng đọc được trong một hơi.
   if (mode === 'editions') {
     return (
-      <ul
-        className='divide-y divide-studio-line-soft rounded-2xl border border-studio-line bg-studio-paper-pure px-4'
-        data-testid='language-edition-list'
-      >
+      <ul className='divide-y divide-studio-line-soft' data-testid='language-edition-list'>
         {languageCards.map((card) => {
           const extras = [
             card.ready > 0 && {

@@ -71,7 +71,7 @@ export const ArtworkNotesTab: React.FC<{
     return (
       <li
         key={cr.id}
-        className={`rounded-lg border bg-studio-paper-pure p-3 ${
+        className={`border-b border-studio-line-soft px-2 py-3 ${
           activeId === cr.id ? 'border-studio-accent-border' : 'border-studio-line-soft/80'
         }`}
       >
@@ -227,7 +227,7 @@ export const ArtworkNotesTab: React.FC<{
             {drafts.map((d, i) => (
               <li
                 key={d.id}
-                className={`rounded-lg border border-l-2 border-l-orange-500 bg-studio-paper-pure p-3 ${
+                className={`border-b border-studio-line-soft px-2 py-3 border-l-2 border-l-orange-500 ${
                   activeId === d.id ? 'border-studio-accent-border' : 'border-orange-200'
                 }`}
               >

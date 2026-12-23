@@ -661,7 +661,7 @@ export const SubmittedScriptReview: React.FC<ScriptTabProps> = ({
                 }
               />
             )}
-            <section className='rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-4'>
+            <section className='border-t border-studio-line pt-4'>
               <div className='mb-2 flex items-center justify-between gap-2'>
                 <h3 className='text-sm font-bold text-studio-ink'>
                   {t('production.scriptTab.charactersPanelTitle', 'Nhân vật trong chương')}
@@ -713,7 +713,7 @@ export const SubmittedScriptReview: React.FC<ScriptTabProps> = ({
             </section>
 
             <section
-              className='rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-4'
+              className='border-t border-studio-line pt-4'
               data-testid='script-comments-section'
             >
               <h3 className='mb-2 text-sm font-bold text-studio-ink'>
@@ -759,7 +759,7 @@ export const SubmittedScriptReview: React.FC<ScriptTabProps> = ({
                   {activeCommentFilter && selectedVersion && (
                     <div
                       data-testid='script-comments-filter'
-                      className='flex items-center justify-between gap-2 rounded-lg border border-studio-line-soft bg-studio-paper-warm px-2.5 py-1.5 text-xs text-studio-ink-muted'
+                      className='border-l border-studio-line py-1 pl-3 flex items-center justify-between gap-2 text-xs text-studio-ink-muted'
                     >
                       <span className='font-semibold'>
                         {t(
@@ -871,7 +871,7 @@ export const SubmittedScriptReview: React.FC<ScriptTabProps> = ({
 
             {scriptStatus === 'InReview' && (
               <section
-                className='rounded-xl border border-studio-line-soft/80 bg-studio-paper-warm p-4 text-xs text-studio-ink-muted'
+                className='border-t border-studio-line pt-4 text-xs text-studio-ink-muted'
                 data-testid='script-status-block'
               >
                 <h3 className='mb-1 text-sm font-bold text-studio-ink'>

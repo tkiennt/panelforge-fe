@@ -639,7 +639,7 @@ export const ReadTab: React.FC<ReadTabProps> = ({
   // Trạng thái trống: không có trang ở bất kỳ giai đoạn nào (không hiện điều hướng "Trang 1")
   if (totalPages === 0) {
     return (
-      <div className='p-8 rounded-xl border border-studio-line-soft dark:border-stone-800 bg-studio-paper-pure dark:bg-stone-900 text-center'>
+      <div className='py-6 text-center'>
         <BookOpen className='w-10 h-10 mx-auto mb-3 text-studio-ink-faint dark:text-stone-600' />
         <h3 className='text-sm font-semibold text-studio-ink dark:text-stone-200 mb-1'>
           {t(

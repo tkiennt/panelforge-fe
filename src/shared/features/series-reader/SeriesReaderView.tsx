@@ -1034,7 +1034,7 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
 
                       {/* Chapter Pages */}
                       {!loaded || loaded.status === 'idle' || loaded.status === 'loading' ? (
-                        <div className='bg-studio-paper-pure border border-studio-line-soft rounded-xl p-10 flex items-center justify-center gap-2 text-xs text-studio-ink-subtle'>
+                        <div className='py-6 flex items-center justify-center gap-2 text-xs text-studio-ink-subtle'>
                           <Spinner size='sm' tone='current' />
                           <span>{t('seriesReader.loadingChapter')}</span>
                         </div>
@@ -1093,7 +1093,6 @@ export const SeriesReaderView: React.FC<SeriesReaderViewProps> = ({
                                 data-chapter-id={chap.id}
                                 data-page-id={page.id}
                                 data-testid={`reader-page-${page.id}`}
-                                className='bg-studio-paper-pure border border-studio-line-soft/80 rounded-xl overflow-hidden shadow-xs'
                               >
                                 {/* Page strip */}
                                 <div className='px-3.5 py-2 bg-studio-paper-warm border-b border-studio-line-soft/70 flex items-center justify-between gap-2 text-xs text-studio-ink-muted'>

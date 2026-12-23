@@ -486,7 +486,7 @@ const EditionsSection: React.FC<{
         );
       })()}
 
-      <div className='p-4 rounded-2xl border border-studio-line-soft bg-studio-paper-pure space-y-4'>
+      <div className='border-t border-studio-line pt-4 space-y-4'>
         <div className='flex flex-wrap items-center gap-2 text-xs'>
           <span className='font-semibold text-studio-ink'>
             {formatContentLanguageName(language, uiLang)}
@@ -516,7 +516,7 @@ const EditionsSection: React.FC<{
           </p>
         )}
         {canSendBack && (
-          <div className='rounded-xl border border-studio-line-soft bg-studio-paper-warm px-3 py-2 text-xs'>
+          <div className='border-l border-studio-line py-1 pl-3 text-xs'>
             {sendBackOpen ? (
               <ReasonForm
                 label={t('edition.sendBack.reasonLabel')}
@@ -761,7 +761,7 @@ const PreviewGrid: React.FC<{
   return (
     <div className='space-y-2'>
       {isPaid && <p className='text-xs text-studio-ink-subtle'>{t('edition.gridHint')}</p>}
-      <div className='rounded-2xl bg-[#ECEAE6] border border-[#E0DDD7] p-4'>
+      <div className='border-t border-studio-line pt-4'>
         <ul className='grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 xl:grid-cols-8 gap-x-4 gap-y-5'>
           {pages.map((p, i) => {
             const isPreview = isPaid && i < preview;

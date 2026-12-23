@@ -178,7 +178,7 @@ const EditionCard: React.FC<EditionCardProps> = ({
   const isNotOpened = pagesError instanceof EditionApiError && pagesError.status === 409;
 
   return (
-    <article className='flex flex-col gap-3 rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-4'>
+    <article className='border-b border-studio-line-soft py-3 flex flex-col gap-3'>
       <header className='flex flex-wrap items-center justify-between gap-2'>
         <span className='flex min-w-0 items-center gap-2 text-sm font-bold text-studio-ink'>
           <span

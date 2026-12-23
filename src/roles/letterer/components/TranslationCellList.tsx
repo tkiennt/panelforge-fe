@@ -756,7 +756,7 @@ const TranslationCellItem = memo(function TranslationCellItem({
       onMouseLeave={() => onHover(null)}
       onClick={() => onSelect(cell.key)}
       className={cn(
-        'cursor-pointer space-y-1 rounded-lg border bg-studio-paper-pure p-2',
+        'border-b border-studio-line-soft px-2 py-3 cursor-pointer space-y-1',
         selected && 'cursor-auto space-y-1.5 p-2.5',
         selected
           ? 'border-l-4 border-orange-500 bg-studio-accent-soft/40'

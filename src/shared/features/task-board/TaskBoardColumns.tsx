@@ -143,7 +143,7 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
         return (
           <div
             key={column}
-            className='flex min-h-16 min-w-0 flex-col gap-1.5 rounded-lg bg-studio-zone/70 p-1'
+            className='flex min-h-16 min-w-0 flex-col gap-1.5 border-l border-studio-line-soft py-1 pl-1.5'
           >
             {cells.map((task) => (
               <TaskCard
@@ -177,10 +177,8 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
             const columnName = t(`taskBoard.columns.${column}`);
             const pickable = !isLoading && selectable.length > 0;
             const boxClass = cn(
-              'flex h-full w-full min-w-0 flex-col gap-1 rounded-lg border bg-studio-raised px-2 py-1.5 text-left shadow-studio-1',
-              selectedCount > 0
-                ? 'border-studio-accent-border dark:border-orange-800'
-                : 'border-studio-line-card',
+              'flex h-full w-full min-w-0 flex-col gap-1 border-b-2 px-2 py-1.5 text-left',
+              selectedCount > 0 ? 'border-studio-accent-dark' : 'border-studio-line',
               pickable &&
                 'cursor-pointer transition-[background-color,border-color,box-shadow] duration-300 hover:border-studio-accent-border hover:bg-studio-accent-soft/60 hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-500 dark:hover:border-orange-800 dark:hover:bg-orange-950/30',
             );
@@ -262,7 +260,7 @@ export const TaskBoardColumns: React.FC<TaskBoardColumnsProps> = ({
                 <section
                   key={lane.key}
                   data-testid={`task-board-lane-section-${lane.key || 'none'}`}
-                  className='flex flex-col gap-2 rounded-xl border border-studio-line-soft/80 bg-studio-paper-pure p-2 shadow-xs dark:border-stone-700 dark:bg-studio-paper-pure'
+                  className='flex flex-col gap-2 border-t border-studio-line pt-3'
                 >
                   <div className='sticky left-2 flex w-fit max-w-[calc(100vw-4rem)] flex-wrap items-center gap-x-3 gap-y-1'>
                     <button

@@ -57,7 +57,7 @@ const UsageBreakdownTable: React.FC<{
       <h4 className='text-xs font-bold uppercase tracking-wide text-stone-600 dark:text-stone-400'>
         {title}
       </h4>
-      <div className='overflow-x-auto rounded-lg border border-stone-200 dark:border-stone-700'>
+      <div className='overflow-x-auto'>
         <table className='w-full text-left text-xs'>
           <thead className='bg-stone-50 text-xs text-stone-500 dark:bg-stone-800/70 dark:text-stone-400'>
             <tr>
@@ -226,7 +226,7 @@ export const AiImageUsagePanel: React.FC<AiImageUsagePanelProps> = (props) => {
         </div>
 
         {error && !data ? (
-          <div className='flex flex-wrap items-center justify-between gap-2 rounded-lg border border-stone-200 bg-stone-50 px-3 py-2 text-xs text-stone-600 dark:border-stone-700 dark:bg-stone-800/60 dark:text-stone-300'>
+          <div className='border-l border-studio-line py-1 pl-3 flex flex-wrap items-center justify-between gap-2 text-xs text-stone-600 dark:text-stone-300'>
             <span>{error}</span>
             <button
               type='button'
@@ -254,7 +254,7 @@ export const AiImageUsagePanel: React.FC<AiImageUsagePanelProps> = (props) => {
             <div className='grid grid-cols-1 gap-3 sm:grid-cols-2'>
               <div
                 data-testid='ai-usage-monthly-quota'
-                className='rounded-lg border border-stone-200 bg-[#FAF9F5] p-3 dark:border-stone-700 dark:bg-stone-800/60'
+                className='border-l border-studio-line py-1 pl-3'
               >
                 <div className='flex items-center justify-between text-xs'>
                   <span className='font-semibold text-stone-700 dark:text-stone-300'>
@@ -280,7 +280,7 @@ export const AiImageUsagePanel: React.FC<AiImageUsagePanelProps> = (props) => {
 
               <div
                 data-testid='ai-usage-daily-quota'
-                className='rounded-lg border border-stone-200 bg-[#FAF9F5] p-3 dark:border-stone-700 dark:bg-stone-800/60'
+                className='border-l border-studio-line py-1 pl-3'
               >
                 <div className='flex items-center justify-between text-xs'>
                   <span className='font-semibold text-stone-700 dark:text-stone-300'>
@@ -307,7 +307,7 @@ export const AiImageUsagePanel: React.FC<AiImageUsagePanelProps> = (props) => {
 
             {/* 7 chỉ số nhanh (bao gồm tỷ lệ lệch bước trước — TASK-425.36) */}
             <div className='grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4'>
-              <div className='rounded-lg border border-stone-200 bg-white p-2.5 dark:border-stone-700 dark:bg-stone-900'>
+              <div className='border-l border-studio-line py-1 pl-3'>
                 <div className='text-xs text-stone-500'>
                   {t('aiAgents.aiImage.usageMetricGenerated')}
                 </div>
@@ -321,7 +321,7 @@ export const AiImageUsagePanel: React.FC<AiImageUsagePanelProps> = (props) => {
                 </div>
               </div>
 
-              <div className='rounded-lg border border-stone-200 bg-white p-2.5 dark:border-stone-700 dark:bg-stone-900'>
+              <div className='border-l border-studio-line py-1 pl-3'>
                 <div className='text-xs text-stone-500'>
                   {t('aiAgents.aiImage.usageMetricUsed', { rate: useRatePct })}
                 </div>
@@ -330,7 +330,7 @@ export const AiImageUsagePanel: React.FC<AiImageUsagePanelProps> = (props) => {
                 </div>
               </div>
 
-              <div className='rounded-lg border border-stone-200 bg-white p-2.5 dark:border-stone-700 dark:bg-stone-900'>
+              <div className='border-l border-studio-line py-1 pl-3'>
                 <div className='text-xs text-stone-500'>
                   {t('aiAgents.aiImage.usageMetricCost')}
                 </div>
@@ -342,7 +342,7 @@ export const AiImageUsagePanel: React.FC<AiImageUsagePanelProps> = (props) => {
                 </div>
               </div>
 
-              <div className='rounded-lg border border-stone-200 bg-white p-2.5 dark:border-stone-700 dark:bg-stone-900'>
+              <div className='border-l border-studio-line py-1 pl-3'>
                 <div className='text-xs text-stone-500'>
                   {t('aiAgents.aiImage.usageMetricTiming')}
                 </div>
@@ -353,7 +353,7 @@ export const AiImageUsagePanel: React.FC<AiImageUsagePanelProps> = (props) => {
                 </div>
               </div>
 
-              <div className='rounded-lg border border-stone-200 bg-white p-2.5 dark:border-stone-700 dark:bg-stone-900'>
+              <div className='border-l border-studio-line py-1 pl-3'>
                 <div className='text-xs text-stone-500'>
                   {t('aiAgents.aiImage.usageMetricReturned')}
                 </div>
@@ -362,7 +362,7 @@ export const AiImageUsagePanel: React.FC<AiImageUsagePanelProps> = (props) => {
                 </div>
               </div>
 
-              <div className='rounded-lg border border-stone-200 bg-white p-2.5 dark:border-stone-700 dark:bg-stone-900'>
+              <div className='border-l border-studio-line py-1 pl-3'>
                 <div className='text-xs text-stone-500'>
                   {t('aiAgents.aiImage.usageMetricReuse')}
                 </div>
@@ -373,7 +373,7 @@ export const AiImageUsagePanel: React.FC<AiImageUsagePanelProps> = (props) => {
 
               <div
                 data-testid='ai-usage-deviation-metric'
-                className='rounded-lg border border-stone-200 bg-white p-2.5 dark:border-stone-700 dark:bg-stone-900'
+                className='border-l border-studio-line py-1 pl-3'
               >
                 <div className='text-xs text-stone-500'>{t('aiAgents.aiImage.deviationLabel')}</div>
                 <div

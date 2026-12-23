@@ -777,14 +777,14 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
 
       {/* Kiểu hộp thư: danh sách bên trái, chi tiết bên phải (màn hẹp: chi tiết thay danh sách). */}
       {loading ? (
-        <div className='py-20 text-center text-studio-ink-subtle flex flex-col items-center justify-center gap-3 bg-studio-paper-card border border-studio-line rounded-2xl'>
+        <div className='py-6 text-center text-studio-ink-subtle flex flex-col items-center justify-center gap-3'>
           <Spinner size='lg' tone='brand' />
           <span className='text-sm font-medium text-studio-ink-muted'>
             {t('notifications.loading')}
           </span>
         </div>
       ) : visibleGroups.length === 0 ? (
-        <div className='py-20 text-center text-studio-ink-subtle flex flex-col items-center justify-center gap-3 bg-studio-paper-card border border-studio-line rounded-2xl'>
+        <div className='py-6 text-center text-studio-ink-subtle flex flex-col items-center justify-center gap-3'>
           <div className='w-14 h-14 rounded-2xl bg-studio-paper flex items-center justify-center text-studio-ink-faint'>
             <Inbox className='w-7 h-7' />
           </div>
@@ -800,9 +800,7 @@ export const NotificationCenterView: React.FC<NotificationCenterViewProps> = ({
         </div>
       ) : (
         <div className='grid items-start gap-4 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]'>
-          <div
-            className={`overflow-hidden rounded-2xl border border-studio-line bg-studio-paper-card shadow-soft-sm ${selected ? 'max-lg:hidden' : ''}`}
-          >
+          <div className={selected ? 'max-lg:hidden' : undefined}>
             {visibleGroups.map((group) => (
               <section key={group.key} aria-labelledby={`notif-group-${group.key}`}>
                 <h2

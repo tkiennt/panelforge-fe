@@ -532,7 +532,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
   });
 
   return (
-    <div className='bg-studio-paper-pure dark:bg-studio-paper-pure border border-studio-line-soft/90 dark:border-stone-800 rounded-xl p-4 sticky top-4 space-y-3.5 shadow-xs'>
+    <div className='sticky top-4 space-y-3.5'>
       {/* Thông báo lỗi backend (403, 409...) hiển thị trong panel cho tới khi thao tác lại */}
       {displayedBackendError && (
         <Alert
@@ -1008,7 +1008,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                     <div
                       key={cr.id}
                       className={cn(
-                        'p-2.5 rounded-lg border text-xs space-y-1.5 transition-colors',
+                        'border-l border-studio-line py-1 pl-3 text-xs space-y-1.5 transition-colors',
                         isDisputed
                           ? 'border-rose-200 dark:border-rose-800 bg-rose-50/30 dark:bg-rose-950/20'
                           : 'border-studio-line-soft dark:border-stone-800 bg-studio-paper-warm/60 dark:bg-stone-800/40',
@@ -1271,7 +1271,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                         return (
                           <div
                             key={cr.id}
-                            className='p-2.5 rounded-lg border border-studio-line-soft dark:border-stone-800 bg-studio-paper-warm/40 dark:bg-stone-800/30 text-xs space-y-1 opacity-80'
+                            className='border-l border-studio-line py-1 pl-3 text-xs space-y-1 opacity-80'
                             data-testid={`closed-cr-item-${cr.id}`}
                           >
                             <div className='flex items-center justify-between gap-1'>
@@ -1340,7 +1340,7 @@ export const PageReviewPanel: React.FC<PageReviewPanelProps> = ({
                 return (
                   <div
                     key={f.id}
-                    className='p-2.5 rounded-lg border border-studio-line-soft dark:border-stone-800 bg-studio-paper-warm/60 dark:bg-stone-800/40 text-xs space-y-1.5'
+                    className='border-l border-studio-line py-1 pl-3 text-xs space-y-1.5'
                     data-testid={`finding-item-${f.id}`}
                   >
                     <div className='flex items-center justify-between gap-1'>

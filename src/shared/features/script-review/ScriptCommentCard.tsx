@@ -214,10 +214,8 @@ export const ScriptCommentItemCard: React.FC<ScriptCommentItemCardProps> = ({
     <div
       data-testid='script-comment-card'
       onClick={() => onSelect?.(comment)}
-      className={`bg-studio-raised rounded-2xl border transition-all p-3.5 w-full ${
-        isSelected
-          ? 'border-blue-500 ring-2 ring-blue-100 shadow-md'
-          : 'border-studio-line-card shadow-studio-1 hover:shadow-md'
+      className={`border-l border-studio-line py-1 pl-3 transition-all w-full ${
+        isSelected ? 'border-blue-500 bg-blue-50 dark:bg-blue-950/30' : ''
       } ${className}`}
     >
       <div className='flex flex-wrap items-start justify-between gap-2 mb-2'>

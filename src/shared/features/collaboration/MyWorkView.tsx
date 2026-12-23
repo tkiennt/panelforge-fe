@@ -1040,7 +1040,7 @@ export const MyWorkView: React.FC<MyWorkViewProps> = ({
           </OverviewPanel>
         )}
         {chapters.length > writerAssignedChapterCount && workspaceId && seriesId && (
-          <details className='rounded-xl border border-head-line px-4 py-3'>
+          <details className='border-t border-studio-line pt-4'>
             <summary className='cursor-pointer text-sm font-semibold'>
               {t('writer.scriptEditor.status.Frozen')} ·{' '}
               {chapters.length - writerAssignedChapterCount}

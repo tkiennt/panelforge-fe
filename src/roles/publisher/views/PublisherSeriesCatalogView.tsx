@@ -155,7 +155,7 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
       )}
 
       {/* Filter Tabs and Search Bar */}
-      <div className='bg-studio-zone border border-studio-line-card rounded-2xl p-4 space-y-4'>
+      <div className='border-t border-studio-line pt-4 space-y-4'>
         {/* Tabs */}
         <div className='-mx-1 overflow-x-auto px-1'>
           <SegTabs
@@ -218,10 +218,7 @@ export const PublisherSeriesCatalogView: React.FC<PublisherSeriesCatalogViewProp
 
       {/* Series Grid (2-column layout like Manga catalog) */}
       {catalog.isPending ? (
-        <div
-          role='status'
-          className='bg-studio-paper-card border border-studio-line rounded-2xl p-16 text-center text-studio-ink-muted space-y-3 shadow-2xs'
-        >
+        <div role='status' className='py-6 text-center text-studio-ink-muted space-y-3'>
           <Spinner size='xl' tone='brand' className='mx-auto' />
           <p className='text-xs font-semibold'>{t('catalog.loading')}</p>
         </div>

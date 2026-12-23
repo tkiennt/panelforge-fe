@@ -194,9 +194,9 @@ export const CommentPanelContent: React.FC<CommentPanelContentProps> = ({
                 key={comment.id}
                 data-testid={`page-comment-card-${comment.id}`}
                 onClick={() => onSelectComment(comment)}
-                className={`rounded-xl border p-3 bg-studio-paper-pure transition-all cursor-pointer space-y-2 ${
+                className={`border-b border-studio-line-soft px-2 py-3 transition-all cursor-pointer space-y-2 ${
                   isSelected
-                    ? 'border-orange-500 ring-2 ring-orange-200 shadow-xs'
+                    ? 'border-orange-500 bg-studio-accent-soft'
                     : 'border-studio-line-soft/80 hover:border-studio-accent-border'
                 }`}
               >
@@ -248,7 +248,7 @@ export const CommentPanelContent: React.FC<CommentPanelContentProps> = ({
                 )}
 
                 {comment.resolutionNote && comment.status === 'Resolved' && (
-                  <div className='text-xs text-studio-ink-muted bg-studio-paper-warm border border-studio-line-soft rounded-lg px-2 py-1'>
+                  <div className='border-l border-studio-line py-1 pl-3 text-xs text-studio-ink-muted'>
                     {t('seriesReader.comments.resolutionNotePrefix')} {comment.resolutionNote}
                   </div>
                 )}

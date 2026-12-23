@@ -640,9 +640,7 @@ const AuthorWorkTab: React.FC<AuthorWorkTabProps> = ({
       stageId: lot?.pipelineStageId,
     });
   };
-  const openLabel = t(
-    isArtist ? 'production.author.openArtist' : 'production.author.openWriter',
-  );
+  const openLabel = t(isArtist ? 'production.author.openArtist' : 'production.author.openWriter');
 
   const stageById = useMemo(
     () => new Map((taskGrid?.stages ?? []).map((s) => [s.id, s])),
@@ -708,7 +706,7 @@ const AuthorWorkTab: React.FC<AuthorWorkTabProps> = ({
           </Button>
         </div>
         <div
-          className='flex flex-wrap items-center justify-between gap-3 rounded-xl border border-studio-line-soft p-3'
+          className='border-l border-studio-line py-1 pl-3 flex flex-wrap items-center justify-between gap-3'
           data-testid='writer-script-work-item'
         >
           <div className='min-w-0 space-y-1'>
@@ -746,7 +744,7 @@ const AuthorWorkTab: React.FC<AuthorWorkTabProps> = ({
         <p className='text-sm text-studio-ink-muted'>{t('production.author.noTasks')}</p>
       )}
       {items.length > 0 && (
-        <ul className='divide-y divide-studio-line-soft rounded-xl border border-studio-line-soft'>
+        <ul className='divide-y divide-studio-line-soft'>
           {items.map(({ lot, task, phaseStatus }) => {
             const isLockedCell = task.status === 'Assigned' && !task.isStartable;
             const waitingStage = isLockedCell

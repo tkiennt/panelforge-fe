@@ -100,10 +100,7 @@ export const PageCommentList: React.FC<PageCommentListProps> = ({
         }
 
         return (
-          <div
-            key={cr.id}
-            className='p-2.5 rounded-lg border border-studio-line-soft dark:border-stone-800 bg-studio-paper-pure dark:bg-stone-900 shadow-2xs text-xs'
-          >
+          <div key={cr.id} className='border-l border-studio-line py-1 pl-3 text-xs'>
             <div className='flex items-center justify-between gap-2 mb-1'>
               <span className='font-bold text-studio-ink dark:text-stone-100'>{headerText}</span>
               <span
@@ -132,7 +129,7 @@ export const PageCommentList: React.FC<PageCommentListProps> = ({
         return (
           <div
             key={comment.id}
-            className='p-2.5 rounded-lg border border-studio-line-soft dark:border-stone-800 bg-studio-paper-pure dark:bg-stone-900 shadow-2xs text-xs'
+            className='border-l border-studio-line py-1 pl-3 text-xs'
             data-testid={`page-comment-${comment.id}`}
           >
             <div className='flex items-center justify-between gap-2 mb-1'>

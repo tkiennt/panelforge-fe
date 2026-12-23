@@ -144,10 +144,7 @@ export const LettererChangeRequestList: React.FC<LettererChangeRequestListProps>
   return (
     <ul className='space-y-2.5'>
       {items.map((item) => (
-        <li
-          key={item.key}
-          className='rounded-lg border border-studio-line-soft/80 bg-studio-paper-pure p-3'
-        >
+        <li key={item.key} className='border-b border-studio-line-soft py-3'>
           <div className='flex flex-wrap items-center justify-between gap-2'>
             <span className='text-xs font-semibold text-studio-ink'>
               {item.panelNumber != null

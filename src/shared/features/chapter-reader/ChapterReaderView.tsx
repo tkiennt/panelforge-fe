@@ -690,7 +690,7 @@ export const ChapterReaderView: React.FC<ChapterReaderViewProps> = ({
                 </div>
 
                 {canReview ? (
-                  <div className='bg-studio-paper-warm border border-studio-line-soft rounded-xl p-3 space-y-2'>
+                  <div className='border-l border-studio-line py-1 pl-3 space-y-2'>
                     <div className='flex items-center justify-between text-xs'>
                       <span
                         id='selected-panel-badge'

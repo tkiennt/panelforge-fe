@@ -87,7 +87,7 @@ export const ArtistEntryContext: React.FC<{
                         />
                       </RouterAwareLink>
                     ) : (
-                      <div className='flex flex-wrap items-center gap-2 rounded-lg border border-studio-line-soft/70 bg-studio-paper-warm/60 p-2'>
+                      <div className='border-l border-studio-line py-1 pl-3 flex flex-wrap items-center gap-2'>
                         {label}
                         {!canOpenArtistChapter && (
                           <Badge tone={u.isCanonSatisfied ? 'success' : 'danger'} size='sm'>
@@ -257,7 +257,7 @@ export const ArtistEntryProgress: React.FC<{
             {history.map((log, i) => (
               <li
                 key={i}
-                className='flex items-start justify-between gap-2 rounded-lg border border-studio-line-soft bg-studio-paper-warm p-2'
+                className='border-b border-studio-line-soft py-3 flex items-start justify-between gap-2'
               >
                 <span className='min-w-0 space-y-0.5'>
                   <strong className='block truncate text-studio-ink'>{log.actor}</strong>

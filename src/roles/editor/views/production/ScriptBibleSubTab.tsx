@@ -164,7 +164,7 @@ export const ScriptBibleSubTab: React.FC<ScriptBibleSubTabProps> = ({
         />
       ) : (
         <div className='grid grid-cols-1 gap-4 md:grid-cols-[260px_1fr] items-start'>
-          <ul className='space-y-1 rounded-xl border border-studio-line-soft/80 dark:border-stone-800 bg-studio-paper-pure dark:bg-studio-paper-pure p-2'>
+          <ul className='space-y-1'>
             {list.map((item) => {
               const active = item.bibleEntryId === selected?.bibleEntryId;
               const canon = isCanon(item);

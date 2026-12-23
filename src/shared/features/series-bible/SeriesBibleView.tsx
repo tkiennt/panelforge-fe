@@ -1475,11 +1475,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
 
           {/* PAGE HEADER + bộ lọc: Artist/Writer/Editor gộp thành một khối để đỡ một tầng chiều cao */}
           <div
-            className={
-              isArtist || isWriter || isEditor
-                ? 'overflow-hidden rounded-xl border border-studio-line/80 bg-studio-paper-pure shadow-sm'
-                : 'contents'
-            }
+            className={isArtist || isWriter || isEditor ? '' : 'contents'}
             data-testid='bible-header-block'
           >
             <PageHeader
@@ -1554,9 +1550,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
             />
 
             {/* CATEGORY & FILTER TOOLBAR */}
-            <div
-              className={`select-none p-3 ${isArtist || isWriter || isEditor ? '' : 'rounded-xl border border-studio-line-card bg-studio-zone'}`}
-            >
+            <div className='select-none py-1'>
               <div className='flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-3'>
                 {/* Segmented Tabs (acts as sidebar for test assertions) */}
                 <div
@@ -1849,7 +1843,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
 
                 <div className='space-y-2.5' id='master-entities-list'>
                   {filteredEntities.length === 0 ? (
-                    <div className='bg-studio-zone border border-studio-line-card rounded-xl p-6 text-center text-xs text-studio-ink-subtle'>
+                    <div className='py-6 text-center text-xs text-studio-ink-subtle'>
                       {t('bible.view.emptyTitle', 'Không tìm thấy mục tri thức nào')}
                     </div>
                   ) : (
@@ -1870,10 +1864,10 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                         <div
                           key={entity.id}
                           onClick={() => setSelectedEntity(entity)}
-                          className={`rounded-xl p-3 cursor-pointer space-y-2 transition-all ${
+                          className={`border-b border-studio-line-soft px-2 py-3 cursor-pointer space-y-2 transition-all ${
                             isSelected
-                              ? 'bg-studio-turn/35 border-2 border-studio-accent-dark shadow-studio-1'
-                              : 'bg-studio-raised border border-studio-line-card shadow-studio-1 hover:border-studio-accent-border'
+                              ? 'bg-studio-turn/35 border-studio-accent-dark '
+                              : 'hover:border-studio-accent-border'
                           }`}
                           data-testid={`bible-card-${entity.id}`}
                         >
@@ -2063,13 +2057,13 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
               {/* CỘT PHẢI (65% - lg:col-span-8): Chi tiết Inspector Pane */}
               <div className='lg:col-span-8 min-w-0'>
                 {!selectedEntity ? (
-                  <div className='bg-studio-raised border border-studio-line-card rounded-xl p-12 text-center text-studio-ink-subtle shadow-studio-1'>
+                  <div className='py-6 text-center text-studio-ink-subtle'>
                     <p className='text-sm'>
                       {t('bible.drawer.selectToView', 'Chọn một mục để xem chi tiết.')}
                     </p>
                   </div>
                 ) : (
-                  <div className='bg-studio-raised border border-studio-line-card rounded-xl p-6 shadow-studio-1 space-y-6 min-w-0'>
+                  <div className='border-t border-studio-line pt-4 space-y-6 min-w-0'>
                     {/* Header Chi tiết */}
                     <div className='flex flex-wrap items-start justify-between gap-4 pb-5 border-b border-studio-line-soft/80 min-w-0'>
                       <div className='flex items-start gap-4 min-w-0 flex-1'>
@@ -2310,7 +2304,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                       {/* Cột trái (7 cols): Artwork Frame */}
                       <div className='xl:col-span-7 space-y-3'>
                         {/* Artwork Container */}
-                        <div className='rounded-xl border border-studio-line-soft/80 bg-studio-paper-warm overflow-hidden shadow-xs'>
+                        <div>
                           {/* Main Image Frame */}
                           <div className='relative w-full bg-stone-900/5 p-2 overflow-hidden flex items-center justify-center min-h-[300px]'>
                             {selectedEntity.imageUrl ? (
@@ -2365,7 +2359,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
                       {/* Cột phải (5 cols): Specs & Guidance Cards */}
                       <div className='xl:col-span-5 space-y-4 text-xs'>
                         {/* Ghi chú gốc của mục Bible (đặc tả §10.3: không tách thành ô thuộc tính) */}
-                        <div className='p-5 rounded-xl bg-studio-paper-pure border border-studio-line-soft/80 shadow-xs space-y-4 text-xs'>
+                        <div className='border-t border-studio-line pt-4 space-y-4 text-xs'>
                           <div className='space-y-3'>
                             <div className='flex items-center justify-between pb-2 border-b border-studio-line-soft/80'>
                               <div className='flex items-center gap-2'>
@@ -2648,10 +2642,7 @@ export const SeriesBibleView: React.FC<SeriesBibleViewProps> = ({
           ) : (
             <div className='space-y-3'>
               {historyRevisions.map((rev) => (
-                <div
-                  key={rev.id}
-                  className='p-3.5 bg-studio-paper-warm border border-studio-line-soft/80 rounded-xl space-y-2'
-                >
+                <div key={rev.id} className='border-l border-studio-line py-1 pl-3 space-y-2'>
                   <div className='flex items-center justify-between'>
                     <div className='flex items-center gap-2'>
                       <span className='font-mono font-bold text-xs px-2 py-0.5 rounded bg-studio-paper-pure border border-studio-line-soft/80'>

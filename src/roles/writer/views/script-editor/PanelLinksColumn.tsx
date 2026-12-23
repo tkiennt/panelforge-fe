@@ -77,7 +77,7 @@ export function PanelLinksColumn({
   return (
     <aside
       aria-label={t('writer.panelMode.links')}
-      className='min-w-0 space-y-4 rounded-xl border border-studio-line-card bg-studio-raised p-4 [overflow-wrap:anywhere]'
+      className='min-w-0 space-y-4 [overflow-wrap:anywhere]'
     >
       <h2 className='text-sm font-semibold text-studio-ink'>{t('writer.panelMode.links')}</h2>
       {!panel ? (

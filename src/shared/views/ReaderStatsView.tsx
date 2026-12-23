@@ -552,7 +552,7 @@ const Kpi: React.FC<{ icon: React.ReactNode; label: string; value: string; hint?
   value,
   hint,
 }) => (
-  <div className='rounded-xl border border-studio-line-soft/90 bg-studio-paper-pure p-4 shadow-xs'>
+  <div className='border-t border-studio-line pt-4'>
     <div className='flex items-center gap-1.5 text-xs font-medium text-studio-ink-subtle'>
       {icon}
       {label}

@@ -547,7 +547,7 @@ export const ProducerBibleLayout: React.FC<ProducerBibleLayoutProps> = ({
               {t('bible.view.backToOverview')}
             </Button>
           </div>
-          <div className='rounded-xl border border-studio-line-soft bg-studio-paper-pure p-4 sm:p-5 shadow-xs'>
+          <div className='border-t border-studio-line pt-4'>
             {awaitingLink ? (
               <Skeleton className='h-40 rounded-lg' />
             ) : requestedRevisionId && !revisionFromLink ? (

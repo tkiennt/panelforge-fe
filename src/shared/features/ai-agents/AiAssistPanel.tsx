@@ -33,7 +33,15 @@ import { StepOutputView } from './StepOutputView';
 import { SuggestionCard } from './SuggestionCard';
 import { collectLines, formatMs, toAiReadingDirection } from './aiViewUtils';
 import { aiStreamService } from '@/services/aiStream.service';
-import { Alert, type AlertTone, Badge, Button, CountChip, Spinner, useEscapeKey } from '@/shared/ui';
+import {
+  Alert,
+  type AlertTone,
+  Badge,
+  Button,
+  CountChip,
+  Spinner,
+  useEscapeKey,
+} from '@/shared/ui';
 
 export const BRIEF_MAX_LENGTH = 4000;
 export const POLL_INTERVAL_MS = 2000;
@@ -869,7 +877,7 @@ export const AiAssistPanel: React.FC<Props> = ({
         {hasContextInfo && scriptContext && (
           <section
             data-testid='ai-script-context'
-            className='rounded-xl border border-studio-line-soft bg-studio-paper-pure p-2.5 text-xs'
+            className='border-t border-studio-line pt-4 text-xs'
           >
             <button
               type='button'
@@ -1216,7 +1224,7 @@ export const AiAssistPanel: React.FC<Props> = ({
           />
 
           {isScriptWorkflow && (
-            <div className='rounded-xl border border-studio-line-soft bg-studio-paper-warm p-2.5'>
+            <div className='border-l border-studio-line py-1 pl-3'>
               <button
                 type='button'
                 data-testid='ai-script-options-toggle'

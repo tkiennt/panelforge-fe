@@ -324,7 +324,7 @@ export const ArtistAiPageDraftCard: React.FC<ArtistAiPageDraftCardProps> = ({
   return (
     <article
       data-testid={`ai-page-draft-card-${draft.id}`}
-      className='space-y-3 rounded-lg border border-studio-line-soft bg-studio-paper-pure p-3'
+      className='border-b border-studio-line-soft py-3 space-y-3'
     >
       <div className='flex flex-wrap items-center justify-between gap-2'>
         <div className='flex flex-wrap items-center gap-1.5'>

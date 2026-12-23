@@ -53,7 +53,7 @@ export const SubmissionHistory: React.FC<SubmissionHistoryProps> = ({ submission
             <li
               key={s.id}
               data-status={String(s.status)}
-              className={`p-2 rounded-lg bg-studio-paper-warm border border-studio-line-soft/80 text-xs space-y-1 ${
+              className={`border-b border-studio-line-soft px-2 py-3 text-xs space-y-1 ${
                 isSuperseded ? 'opacity-75' : ''
               }`}
             >

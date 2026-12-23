@@ -300,7 +300,7 @@ export const NotificationDetailPane: React.FC<PaneProps> = ({
       aria-labelledby={`notification-pane-title-${n.id}`}
       data-testid={`notification-pane-${n.id}`}
       className={cn(
-        'space-y-4 rounded-2xl border border-l-4 border-studio-line bg-studio-paper-card p-5 shadow-soft-sm',
+        'border-b border-studio-line-soft px-2 py-3 space-y-4 border-l-4',
         completed ? COMPLETED_RAIL : PRIORITY_STYLE[priority].rail,
       )}
     >
@@ -367,7 +367,7 @@ export const NotificationDetailPane: React.FC<PaneProps> = ({
 
       {fields.length > 0 ? (
         <dl
-          className='grid grid-cols-1 gap-x-6 gap-y-2 rounded-xl border border-studio-line-soft bg-studio-paper-warm/70 p-4 text-sm sm:grid-cols-2'
+          className='border-t border-studio-line pt-4 grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2'
           data-testid={`notification-details-${n.id}`}
         >
           {fields.map((f) => {

@@ -482,7 +482,7 @@ export const PaymentLedger: React.FC<PaymentLedgerProps> = ({
               height={224}
               className='w-56 h-56 object-contain mx-auto rounded-xl border border-studio-line-soft p-2'
             />
-            <div className='text-xs space-y-1 text-left bg-studio-paper-warm p-3 rounded-xl border border-studio-line-soft'>
+            <div className='border-l border-studio-line py-1 pl-3 text-xs space-y-1 text-left'>
               <div className='flex justify-between'>
                 <span className='text-studio-ink-subtle'>{t('qrModal.amount')}</span>
                 <span className='font-mono font-bold text-emerald-700'>

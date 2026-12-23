@@ -353,7 +353,9 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
   const [aiGraphPanelId, setAiGraphPanelId] = useState<string | null>(null);
   const [aiMarksConflictMsg, setAiMarksConflictMsg] = useState<string | null>(null);
   const [aiMarksModalOpen, setAiMarksModalOpen] = useState(false);
-  const [canvasChangedPages, setCanvasChangedPages] = useState<SubmissionChangedPage[] | null>(null);
+  const [canvasChangedPages, setCanvasChangedPages] = useState<SubmissionChangedPage[] | null>(
+    null,
+  );
 
   useEffect(() => {
     if (!arts.pageId) return;
@@ -876,7 +878,7 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
   if (loadError || !assignment) {
     return (
       <div className='flex flex-1 items-center justify-center bg-studio-canvas p-6'>
-        <div className='max-w-md rounded-xl border border-studio-line-card bg-studio-raised p-6 text-center shadow-studio-1'>
+        <div className='py-6 max-w-md text-center'>
           <AlertTriangle className='mx-auto h-8 w-8 text-rose-600' aria-hidden='true' />
           <p className='mt-2 font-serif text-base font-bold text-studio-ink'>
             {t('artworkReview.errors.loadTitle')}
@@ -942,15 +944,15 @@ export const ReviewView: React.FC<ReviewViewProps> = ({
     : !submissionId
       ? t('artworkReview.decision.missingSubmissionId')
       : gridAwaitingStageName
-      ? t('chapterReview.awaitingStageBadge', {
-          stage: gridAwaitingStageName,
-          defaultValue: `Chờ bước ${gridAwaitingStageName}`,
-        })
-      : drafts.length > 0
-        ? t('scriptReview.decision.blockedByDrafts', { count: drafts.length })
-        : unclosed > 0
-          ? t('scriptReview.decision.blockedByUnclosed', { count: unclosed })
-          : null;
+        ? t('chapterReview.awaitingStageBadge', {
+            stage: gridAwaitingStageName,
+            defaultValue: `Chờ bước ${gridAwaitingStageName}`,
+          })
+        : drafts.length > 0
+          ? t('scriptReview.decision.blockedByDrafts', { count: drafts.length })
+          : unclosed > 0
+            ? t('scriptReview.decision.blockedByUnclosed', { count: unclosed })
+            : null;
   const pagePanelIds = new Set(arts.panels.map((p) => p.id));
   const pageDeviations = (visualReport?.deviations ?? []).filter(
     (d) =>

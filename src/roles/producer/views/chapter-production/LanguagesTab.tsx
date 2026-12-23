@@ -75,7 +75,7 @@ export const LanguagesTab: React.FC<LanguagesTabProps> = ({
   if (!canOpenEditionFor(chapter.status)) {
     if (embedded) return null;
     return (
-      <div className='p-8 rounded-xl border border-studio-line-soft dark:border-stone-800 bg-studio-paper-pure dark:bg-studio-paper-pure text-center'>
+      <div className='py-6 text-center'>
         <Languages className='w-10 h-10 mx-auto mb-3 text-studio-ink-faint dark:text-stone-600' />
         <h3 className='text-sm font-semibold text-studio-ink dark:text-stone-200 mb-1'>
           {t(

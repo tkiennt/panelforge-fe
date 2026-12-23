@@ -1368,7 +1368,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
         !isNoProductionTasks &&
         !isReviewDataPending && (
           <div
-            className='flex flex-wrap items-center gap-x-3 gap-y-1.5 rounded-xl border border-studio-line-soft dark:border-stone-800 bg-studio-paper-pure dark:bg-studio-paper-pure px-3 py-2'
+            className='border-l border-studio-line py-1 pl-3 flex flex-wrap items-center gap-x-3 gap-y-1.5'
             data-testid='review-gate-header'
             data-gate={reviewGate}
             data-gate-state={gateState}
@@ -1443,7 +1443,7 @@ export const ChapterReviewTab: React.FC<ChapterReviewTabProps> = ({
       {/* Lưới 2 cột E10 */}
       <div className='grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-4 items-start'>
         {/* Cột trái: Ảnh trang thật + Kịch bản thật */}
-        <div className='min-w-0 bg-studio-paper-warm dark:bg-studio-paper-pure border border-studio-line-soft/90 dark:border-stone-800 rounded-xl p-4 space-y-4'>
+        <div className='border-t border-studio-line pt-4 min-w-0 space-y-4'>
           {/* Vùng hiển thị ảnh trang thật */}
           {canUseProductionModes && (showViewModes || canMarkRegion) && (
             <div className='flex flex-wrap items-center justify-between gap-2'>

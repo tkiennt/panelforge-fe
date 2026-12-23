@@ -297,7 +297,7 @@ export const BibleEntryReviewPanel: React.FC<BibleEntryReviewPanelProps> = ({
             <dl
               className={
                 overview
-                  ? 'min-w-0 space-y-4 break-words rounded-xl border border-studio-line/80 bg-studio-paper-warm/60 p-4 text-sm'
+                  ? 'border-t border-studio-line pt-4 min-w-0 space-y-4 break-words text-sm'
                   : 'space-y-2 text-xs'
               }
             >

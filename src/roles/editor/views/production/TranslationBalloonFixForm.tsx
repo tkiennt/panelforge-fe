@@ -125,7 +125,7 @@ export const TranslationBalloonFixForm: React.FC<TranslationBalloonFixFormProps>
             <li
               key={b.key}
               className={cn(
-                'rounded-lg border p-2',
+                'border-b border-studio-line-soft py-3',
                 picked
                   ? 'border-rose-300 bg-rose-50 dark:border-rose-800 dark:bg-rose-950/30'
                   : 'border-studio-line-soft dark:border-stone-800',

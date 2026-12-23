@@ -38,7 +38,7 @@ export const TranslationEditionCard: React.FC<TranslationEditionCardProps> = ({
   return (
     <article
       data-testid={`edition-task-card-${task.editionId}`}
-      className='rounded-2xl border border-studio-line bg-studio-paper-pure p-3 space-y-2 shadow-xs'
+      className='border-b border-studio-line-soft py-3 space-y-2'
     >
       <div className='flex flex-wrap items-start justify-between gap-2.5'>
         <div className='space-y-1 min-w-0'>

@@ -177,10 +177,7 @@ export const ChangeRequestPanel: React.FC<ChangeRequestPanelProps> = ({
           const matchedPanel = cr.panelId ? panels.find((p) => p.id === cr.panelId) : null;
 
           return (
-            <li
-              key={cr.id}
-              className='p-2.5 rounded-lg bg-studio-paper-pure border border-studio-line-soft/80 text-xs space-y-1.5'
-            >
+            <li key={cr.id} className='border-b border-studio-line-soft py-3 text-xs space-y-1.5'>
               <div className='flex items-start justify-between gap-2'>
                 <div className='space-y-1 min-w-0'>
                   <p className='text-studio-ink font-medium leading-relaxed'>{cr.description}</p>

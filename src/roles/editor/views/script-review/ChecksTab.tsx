@@ -92,7 +92,7 @@ export const ChecksTab: React.FC<ChecksTabProps> = ({
   return (
     <div className='space-y-5 p-4'>
       {/* Compact Bible Gate Summary (không lặp lại toàn bộ danh sách thực thể đã có ở tab Tài liệu tham chiếu) */}
-      <section className='space-y-2.5 rounded-xl border border-studio-line-soft bg-studio-paper-warm p-3.5'>
+      <section className='border-t border-studio-line pt-4 space-y-2.5'>
         <div className='flex items-center justify-between gap-2'>
           <h3 className='text-sm font-bold text-studio-ink'>
             {/* Không có link sang danh sách nghĩa là danh sách nằm ngay bên dưới: chỉ nêu kết quả Gate. */}
@@ -214,7 +214,7 @@ export const ChecksTab: React.FC<ChecksTabProps> = ({
                 <li
                   key={f.id}
                   data-panel-id={f.panelId ?? undefined}
-                  className={`rounded-lg border border-l-2 border-studio-line-soft/80 bg-studio-paper-pure p-3 ${
+                  className={`border-b border-studio-line-soft px-2 py-3 border-l-2 ${
                     isAiFinding(f.ruleCode) ? 'border-l-violet-500' : 'border-l-amber-500'
                   }`}
                 >

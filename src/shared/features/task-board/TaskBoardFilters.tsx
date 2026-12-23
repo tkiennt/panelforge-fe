@@ -113,11 +113,7 @@ export const TaskBoardFilters: React.FC<TaskBoardFiltersProps> = ({
   const chapterLocked = scope === 'studio' && !filters.seriesId;
 
   return (
-    <div
-      role='search'
-      aria-label={t('taskBoard.filters.aria')}
-      className='flex flex-col gap-3 rounded-xl border border-studio-line-card bg-studio-zone p-3'
-    >
+    <div role='search' aria-label={t('taskBoard.filters.aria')} className='flex flex-col gap-3'>
       <div className='flex flex-wrap items-end gap-3'>
         {creator && (
           <div className='flex min-w-0 flex-col gap-1'>

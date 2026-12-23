@@ -116,7 +116,7 @@ export const VisualChecksTab: React.FC<{
               <li
                 key={d.findingId}
                 data-panel-id={d.panelId ?? undefined}
-                className='rounded-lg border border-studio-line-soft/80 border-l-2 border-l-violet-500 bg-studio-paper-pure p-3'
+                className='border-b border-studio-line-soft px-2 py-3 border-l-2 border-l-violet-500'
               >
                 <div className='flex items-start justify-between gap-2'>
                   <p className='text-sm font-semibold text-studio-ink'>
@@ -253,7 +253,7 @@ export const VisualChecksTab: React.FC<{
                 key={d.findingId}
                 data-testid={`visual-stale-${d.findingId}`}
                 data-panel-id={d.panelId ?? undefined}
-                className='rounded-lg border border-stone-200 border-l-2 border-l-amber-400 bg-stone-50/70 p-3 opacity-75 space-y-1'
+                className='border-b border-studio-line-soft px-2 py-3 border-l-2 border-l-amber-400 opacity-75 space-y-1'
               >
                 <div className='flex items-start justify-between gap-2'>
                   <p className='text-sm font-semibold text-stone-800'>
