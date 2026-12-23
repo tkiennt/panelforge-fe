@@ -16,10 +16,7 @@ export interface SegTabsProps extends Omit<React.HTMLAttributes<HTMLDivElement>,
   value: string;
   onChange: (id: string) => void;
   'aria-label': string;
-  /**
-   * The selected pill slides and stretches to the new tab instead of jumping.
-   * Off by default so existing tab bars keep their behaviour.
-   */
+  /** The selected pill moves to the new tab instead of jumping. Pill appearance only. */
   sliding?: boolean;
   appearance?: 'pill' | 'underline';
   idPrefix?: string;
@@ -44,18 +41,13 @@ export const SegTabs = forwardRef<HTMLDivElement, SegTabsProps>(function SegTabs
   const underlined = appearance === 'underline';
   const showThumb = sliding && !underlined;
   const { buttons, setButtonRef, handleKeyDown } = useTabListKeyboard(items, onChange);
-  const [thumb, setThumb] = useState<{ left: number; width: number; moved: boolean } | null>(null);
+  const [thumb, setThumb] = useState<{ x: number; width: number } | null>(null);
   const selectedIndex = items.findIndex((item) => item.id === value);
 
   useLayoutEffect(() => {
     if (!showThumb) return;
     const node = buttons.current[selectedIndex];
-    if (!node) return;
-    setThumb((prev) => ({
-      left: node.offsetLeft,
-      width: node.offsetWidth,
-      moved: prev !== null,
-    }));
+    if (node) setThumb({ x: node.offsetLeft, width: node.offsetWidth });
   }, [showThumb, selectedIndex, items.length]);
 
   return (
@@ -76,12 +68,9 @@ export const SegTabs = forwardRef<HTMLDivElement, SegTabsProps>(function SegTabs
         <span
           aria-hidden='true'
           data-testid='segtabs-thumb'
-          className={cn(
-            'absolute top-[3px] bottom-[3px] rounded-[7px] bg-studio-paper-pure dark:bg-stone-900 ring-1 ring-inset ring-studio-ink-subtle motion-reduce:transition-none',
-            thumb.moved &&
-              'transition-[left,width] duration-300 ease-[var(--studio-ease-standard)]',
-          )}
-          style={{ left: thumb.left, width: thumb.width }}
+          // The thumb mounts at its first position, so only later moves animate.
+          className='absolute top-[3px] bottom-[3px] left-0 rounded-[7px] bg-studio-paper-pure dark:bg-stone-900 ring-1 ring-inset ring-studio-ink-subtle motion-safe:transition-[translate,width] motion-safe:duration-200 motion-safe:ease-(--studio-ease-standard)'
+          style={{ translate: `${thumb.x}px 0`, width: thumb.width }}
         />
       )}
       {items.map((item, index) => {
