@@ -86,6 +86,8 @@ function renderStrip(extraProps: Partial<React.ComponentProps<typeof ScriptStory
             seriesId='s'
             chapterId='c3'
             chapterNumber={3}
+            chapterTitle='Đêm mưa'
+            chapterReleaseDate='2027-01-20'
             {...extraProps}
           />
         </MemoryRouter>
@@ -220,6 +222,8 @@ describe('ScriptStoryStrip', () => {
     await user.click(screen.getByTestId('save-story-meta-btn'));
 
     expect(chapterService.updateChapter).toHaveBeenCalledWith('c3', {
+      title: 'Đêm mưa',
+      targetReleaseDate: '2027-01-20',
       outline: 'Dàn ý mới',
       expectedChapterVersion: 3,
     });
@@ -227,6 +231,15 @@ describe('ScriptStoryStrip', () => {
       expect(onChapterUpdated).toHaveBeenCalledWith(
         expect.objectContaining({ outline: 'Dàn ý mới', versionVector: 4 }),
       ),
+    );
+
+    // Xoá trắng dàn ý: phải gửi chuỗi rỗng, null thì BE giữ nguyên.
+    await user.click(screen.getByTestId('edit-chapter-outline-btn'));
+    await user.clear(screen.getByTestId('story-meta-textarea'));
+    await user.click(screen.getByTestId('save-story-meta-btn'));
+    expect(chapterService.updateChapter).toHaveBeenLastCalledWith(
+      'c3',
+      expect.objectContaining({ title: 'Đêm mưa', outline: '' }),
     );
   });
 
@@ -298,6 +311,8 @@ describe('ScriptStoryStrip', () => {
               seriesId='s'
               chapterId='c3'
               chapterNumber={3}
+              chapterTitle='Đêm mưa'
+              chapterReleaseDate='2027-01-20'
               seriesStoryArc='Tiền đề'
               chapterOutline='Dàn ý đã chốt'
               chapterVersion={2}

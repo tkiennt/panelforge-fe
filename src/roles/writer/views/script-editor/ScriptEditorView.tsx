@@ -159,6 +159,8 @@ function ScriptWorkspace({
           chapterId={chapter.currentChapter.id}
           chapterNumber={chapter.currentChapter.chapterNumber}
           seriesStoryArc={chapter.seriesDetail?.storyArc}
+          chapterTitle={chapter.currentChapter.title ?? null}
+          chapterReleaseDate={chapter.currentChapter.targetReleaseDate ?? null}
           chapterOutline={chapter.currentChapter.outline}
           chapterVersion={chapter.currentChapter.versionVector}
           canEditStoryMeta={chapter.isWriterRole || chapter.isProducer}

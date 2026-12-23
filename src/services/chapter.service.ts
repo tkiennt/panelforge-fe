@@ -404,8 +404,9 @@ export interface CreateChapterRequest {
 }
 
 export interface UpdateChapterRequest {
-  title?: string | null;
-  targetReleaseDate?: string | null; // YYYY-MM-DD
+  /** Bắt buộc gửi giá trị hiện có: BE ghi đè tên và ngày phát hành, null là xoá. */
+  title: string | null;
+  targetReleaseDate: string | null; // YYYY-MM-DD
   incrementVersion?: boolean;
   outline?: string | null;
   /** `versionVector` của chương lúc mở form (BR-11): lệch thì BE trả 409 thay vì đè. */

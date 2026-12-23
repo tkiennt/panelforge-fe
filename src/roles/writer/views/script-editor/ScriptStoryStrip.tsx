@@ -23,6 +23,9 @@ interface Props {
   chapterId: string;
   chapterNumber: number;
   seriesStoryArc?: string | null;
+  /** PUT chương ghi đè cả tên và ngày phát hành, nên lưu dàn ý phải gửi kèm. */
+  chapterTitle: string | null;
+  chapterReleaseDate: string | null;
   chapterOutline?: string | null;
   chapterVersion?: number;
   canEditStoryMeta?: boolean;
@@ -39,6 +42,8 @@ export function ScriptStoryStrip({
   chapterId,
   chapterNumber,
   seriesStoryArc,
+  chapterTitle,
+  chapterReleaseDate,
   chapterOutline,
   chapterVersion,
   canEditStoryMeta = false,
@@ -127,15 +132,17 @@ export function ScriptStoryStrip({
     setIsSaving(true);
     setSaveError(null);
     const trimmed = draftText.trim();
-    const nextValue = trimmed.length > 0 ? trimmed : null;
     try {
       if (editingTarget === 'premise') {
-        const res = await seriesService.updateStoryArc(seriesId, nextValue);
+        const res = await seriesService.updateStoryArc(seriesId, trimmed || null);
         onSeriesStoryArcUpdated?.(res.value);
         setEditingTarget(null);
       } else {
         const updated = await chapterService.updateChapter(chapterId, {
-          outline: nextValue,
+          title: chapterTitle,
+          targetReleaseDate: chapterReleaseDate,
+          // BE hiểu null là giữ nguyên, chuỗi rỗng mới là xoá dàn ý.
+          outline: trimmed,
           expectedChapterVersion: chapterVersion,
         });
         onChapterUpdated?.(updated);
