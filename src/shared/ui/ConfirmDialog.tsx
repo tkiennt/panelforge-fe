@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { Button } from './Button';
+import { Input } from './Field';
 import { Modal } from './Modal';
-import '@/styles/modules/lucian/lucian-269.css';
 
 export type ConfirmDialogVariant = 'default' | 'danger' | 'type-to-confirm';
 
@@ -111,13 +111,16 @@ export function ConfirmDialog({
       {children}
       {requiresText && confirmationText && (
         <div className='space-y-3'>
-          <code className='pf-delete-target-preview' data-testid='target-name-preview'>
+          <code
+            className='block select-none break-all rounded-[var(--studio-radius-md)] border border-studio-line-soft bg-studio-paper px-3 py-2 font-mono text-[13px] font-bold text-studio-ink-muted'
+            data-testid='target-name-preview'
+          >
             {confirmationText}
           </code>
           <label className='block text-sm font-semibold'>
             <span>{confirmationInputLabel}</span>
-            <input
-              className='pf-delete-input mt-2'
+            <Input
+              className='mt-2 font-mono font-semibold focus:border-rose-500 focus:ring-rose-100'
               value={typedValue}
               onChange={(event) => setTypedValue(event.target.value)}
               autoComplete='off'
