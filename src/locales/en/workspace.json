@@ -156,7 +156,7 @@
     "ownerBadge": "Owner",
     "openOwn": {
       "title": "Open your Studio",
-      "desc": "You work in studios other people invited you to. Buy the Open Studio package to create your own; the studios you joined stay as they are.",
+      "desc": "You keep the Studios you already joined.",
       "cta": "View Studio plan",
       "notice": "This account can't create studios yet. Buy the one-time Open Studio package to create your own; your roles in the studios you joined don't change."
     },
@@ -1714,14 +1714,12 @@
       "resubmittedNote": "{count} resubmitted",
       "disputed": "Disputed",
       "needDecision": "Action required",
-      "none": "None",
       "avgReviewHours": "Avg review time",
       "fasterThanLastWeek": "Faster than last week",
       "slowerThanLastWeek": "Slower than last week",
       "sameAsLastWeek": "Same as last week",
       "sevenDaysAvg": "Last 7 days",
-      "hours": "{value} h",
-      "inYourSeries": "in the series you review"
+      "hours": "{value} h"
     },
     "doNow": "Do now",
     "doNowSubtitle": "longest waiting first",
@@ -2702,7 +2700,6 @@
     "openStudioCopy": "Open studio version",
     "openOriginal": "Open original",
     "fromMine": "Your original",
-    "assigned": "Studio assigned",
     "emptyStudio": "You are not writing any series for a studio yet.",
     "noPersonal": "Open a personal writing space to write your own series.",
     "clearSearch": "Clear search",

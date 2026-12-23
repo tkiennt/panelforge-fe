@@ -508,7 +508,7 @@ const CardTodoRow: React.FC<TodoRowProps> = ({
                 {workRoleLabel(todo.role, lang)}
               </Badge>
             )}
-            {state && (
+            {state && !(state.key === 'waitingPrevStage' && !todo.awaitingStageName) && (
               <Badge tone={state.tone} size='sm'>
                 {state.key === 'waitingPrevStage' && todo.awaitingStageName
                   ? t('workspace.myTodos.state.waitingStage', {
@@ -588,7 +588,7 @@ const CardTodoRow: React.FC<TodoRowProps> = ({
         <div className='ml-auto flex shrink-0 items-center gap-3'>
           <div className='w-28 shrink-0 text-right'>
             {todo.dueDate ? (
-              <TodoDeadlineText todo={todo} />
+              <TodoDeadlineText todo={todo} underOverdue />
             ) : (
               <span className='text-xs text-studio-ink-subtle'>—</span>
             )}

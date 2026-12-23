@@ -612,7 +612,8 @@ export const WorkspaceListView: React.FC<WorkspaceListViewProps> = ({
     if (!work) {
       return (
         <span className='text-xs text-studio-ink-subtle' data-testid='ws-card-mywork'>
-          {t('workspace.shelf.myWork.none')}
+          <span aria-hidden='true'>—</span>
+          <span className='sr-only'>{t('workspace.shelf.myWork.none')}</span>
         </span>
       );
     }

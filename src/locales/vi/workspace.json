@@ -156,7 +156,7 @@
     "ownerBadge": "Chủ Studio",
     "openOwn": {
       "title": "Mở Studio riêng",
-      "desc": "Bạn đang làm trong Studio người khác mời. Mua gói Mở Studio để tạo Studio của mình, các Studio đang tham gia vẫn giữ nguyên.",
+      "desc": "Các Studio đang tham gia vẫn giữ nguyên.",
       "cta": "Xem gói Studio",
       "notice": "Tài khoản chưa có quyền tạo Studio. Mua gói Mở Studio một lần để tạo Studio của riêng bạn; vai trò ở các Studio bạn đang tham gia không đổi."
     },
@@ -1714,14 +1714,12 @@
       "resubmittedNote": "{count} đã nộp lại",
       "disputed": "Đang tranh luận",
       "needDecision": "Cần bạn quyết định",
-      "none": "Không có",
       "avgReviewHours": "Thời gian duyệt TB",
       "fasterThanLastWeek": "Nhanh hơn tuần trước",
       "slowerThanLastWeek": "Chậm hơn tuần trước",
       "sameAsLastWeek": "Bằng tuần trước",
       "sevenDaysAvg": "7 ngày qua",
-      "hours": "{value} giờ",
-      "inYourSeries": "trong các series bạn duyệt"
+      "hours": "{value} giờ"
     },
     "doNow": "Làm ngay",
     "doNowSubtitle": "chờ lâu nhất trước",
@@ -2702,7 +2700,6 @@
     "openStudioCopy": "Mở bản ở Studio",
     "openOriginal": "Mở nguyên tác",
     "fromMine": "Nguyên tác của bạn",
-    "assigned": "Studio giao",
     "emptyStudio": "Bạn chưa viết series nào cho Studio.",
     "noPersonal": "Mở không gian viết riêng để viết series của bạn.",
     "clearSearch": "Xoá từ khoá tìm",

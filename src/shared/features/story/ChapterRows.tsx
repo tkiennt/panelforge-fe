@@ -1,3 +1,4 @@
+import { Lock } from 'lucide-react';
 import { useTranslation } from '@/lib/i18n';
 import type { StoryChapterDto } from '@/services/story.service';
 import { Badge, Button } from '@/shared/ui';
@@ -29,17 +30,29 @@ export function ChapterRows({
         <li key={chapter.id} className='space-y-2 py-3'>
           <div className='flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm'>
             <strong>{t('features.story.chapter', { number: chapter.chapterNumber })}</strong>
-            <span>
-              {t('features.story.order')} · {chapter.inStoryOrder ?? '—'}
-            </span>
-          </div>
-          {chapter.title && <p className='font-medium'>{chapter.title}</p>}
-          <div className='flex flex-wrap items-center gap-2'>
-            <Badge>{t(scriptLabels[chapter.scriptStatus])}</Badge>
-            {chapter.storyTimeLabel && (
-              <span className='text-sm text-studio-ink-muted'>{chapter.storyTimeLabel}</span>
+            {chapter.title && <span className='font-medium'>{chapter.title}</span>}
+            {chapter.scriptStatus === 'Frozen' && (
+              <span className='self-center' title={t(scriptLabels.Frozen)}>
+                <Lock className='size-3.5 text-studio-ink-subtle' aria-hidden='true' />
+                <span className='sr-only'>{t(scriptLabels.Frozen)}</span>
+              </span>
             )}
           </div>
+          {(chapter.scriptStatus !== 'Frozen' ||
+            chapter.inStoryOrder != null ||
+            chapter.storyTimeLabel) && (
+            <div className='flex flex-wrap items-center gap-2 text-sm text-studio-ink-muted'>
+              {chapter.scriptStatus !== 'Frozen' && (
+                <Badge>{t(scriptLabels[chapter.scriptStatus])}</Badge>
+              )}
+              {chapter.inStoryOrder != null && (
+                <span>
+                  {t('features.story.order')} · {chapter.inStoryOrder}
+                </span>
+              )}
+              {chapter.storyTimeLabel && <span>{chapter.storyTimeLabel}</span>}
+            </div>
+          )}
           {chapter.summary && (
             <div className='space-y-1'>
               <p className='whitespace-pre-wrap text-sm'>{chapter.summary.text}</p>

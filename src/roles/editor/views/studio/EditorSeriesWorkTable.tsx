@@ -18,7 +18,8 @@ export const EditorSeriesWorkTable: React.FC<{
   const { t } = useTranslation('workspace');
   const none = (
     <span className='text-studio-ink-subtle dark:text-stone-500'>
-      {t('editorOverview.seriesWork.none')}
+      <span aria-hidden='true'>—</span>
+      <span className='sr-only'>{t('editorOverview.seriesWork.none')}</span>
     </span>
   );
 

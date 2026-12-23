@@ -171,7 +171,7 @@
     "unlocksHint": "{count} unlocks",
     "rpm": "RPM",
     "rpmHint": "Revenue per 1,000 views",
-    "noSessions": "No reading sessions reported behaviour data in this period, so completion, reading time and platform are empty.",
+    "noSessions": "No reading sessions in this period.",
     "byLanguage": "By language edition",
     "language": "Language",
     "viewShare": "Share of views",

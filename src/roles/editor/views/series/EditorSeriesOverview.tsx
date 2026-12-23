@@ -430,9 +430,6 @@ export const EditorSeriesOverview: React.FC<EditorSeriesOverviewProps> = ({ work
         aria-label={t('workspace.overviewScope.editorSeries')}
         data-testid='overview-kpi-scope'
       >
-        <p className='text-sm font-medium text-studio-ink-muted'>
-          {t('workspace.overviewScope.editorSeries')}
-        </p>
         <KpiRow>
           <Link to={reviewQueueHref} className={KPI_LINK_CLASS} data-testid='kpi-link-waiting'>
             <KpiCard
