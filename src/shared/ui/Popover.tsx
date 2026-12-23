@@ -6,13 +6,14 @@ import {
   shift,
   size,
   useFloating,
-  type Placement,
 } from '@floating-ui/react';
 import { cn } from '@/lib/utils';
 
-export type PopoverPlacement = Placement;
+type Side = 'top' | 'bottom' | 'left' | 'right';
+/** Cạnh của nút mở và cách canh; giữ kiểu riêng để thay lõi định vị mà nơi gọi không đổi. */
+export type PopoverPlacement = Side | `${Side}-start` | `${Side}-end`;
 
-/** Props đặt lên nút mở. `popoverTarget` cho trình duyệt tự bật/tắt và coi nút là một phần của popover khi light-dismiss. */
+/** Rải hết lên nút mở; tên từng thuộc tính là chi tiết bên trong, nơi gọi không dùng riêng. */
 export interface PopoverTriggerProps {
   ref: (el: HTMLElement | null) => void;
   popoverTarget: string;
@@ -30,6 +31,8 @@ export interface PopoverProps {
   trigger: (props: PopoverTriggerProps, ctx: PopoverRenderContext) => React.ReactNode;
   children: React.ReactNode | ((ctx: PopoverRenderContext) => React.ReactNode);
   placement?: PopoverPlacement;
+  /** Có thì popover chạy theo kiểu điều khiển (controlled); bỏ trống thì tự giữ trạng thái. */
+  open?: boolean;
   /** Khoảng cách tới nút mở, px. */
   offset?: number;
   onOpenChange?: (open: boolean) => void;
@@ -55,6 +58,7 @@ export function Popover({
   children,
   placement = 'bottom-start',
   offset = 6,
+  open: openProp,
   onOpenChange,
   initialFocusRef,
   className,
@@ -64,7 +68,8 @@ export function Popover({
   onKeyDown,
 }: PopoverProps) {
   const id = useId();
-  const [open, setOpenState] = useState(false);
+  const [openState, setOpenState] = useState(false);
+  const open = openProp ?? openState;
   const triggerRef = useRef<HTMLElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
   const onOpenChangeRef = useRef(onOpenChange);
@@ -90,12 +95,26 @@ export function Popover({
     ],
   });
 
+  const openRef = useRef(open);
+  openRef.current = open;
   const setOpen = useCallback((next: boolean) => {
-    setOpenState((prev) => {
-      if (prev !== next) onOpenChangeRef.current?.(next);
-      return next;
-    });
+    setOpenState(next);
+    if (openRef.current !== next) onOpenChangeRef.current?.(next);
   }, []);
+
+  // Kiểu điều khiển: đưa lớp nổi theo `open` của nơi gọi.
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (openProp === undefined || !panel) return;
+    const shown = hasNativePopover() ? panel.matches(':popover-open') : openState;
+    if (openProp && !shown) {
+      panel.showPopover?.();
+      if (!hasNativePopover()) setOpenState(true);
+    } else if (!openProp && shown) {
+      panel.hidePopover?.();
+      if (!hasNativePopover()) setOpenState(false);
+    }
+  }, [openProp, openState]);
 
   const restoreFocus = () => {
     const active = document.activeElement;

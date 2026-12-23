@@ -850,6 +850,49 @@ describe('Popover', () => {
     expect(trigger).toHaveFocus();
   });
 
+  it('follows a controlled open prop and reports changes through onOpenChange', () => {
+    const onOpenChange = vi.fn();
+    function Controlled() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button type='button' onClick={() => setOpen(true)}>
+            Mở từ ngoài
+          </button>
+          <Popover
+            open={open}
+            onOpenChange={(next) => {
+              onOpenChange(next);
+              setOpen(next);
+            }}
+            data-testid='pop'
+            trigger={(props) => (
+              <button type='button' {...props}>
+                Nút
+              </button>
+            )}
+          >
+            {({ close }) => (
+              <button type='button' onClick={close}>
+                Đóng
+              </button>
+            )}
+          </Popover>
+        </>
+      );
+    }
+    render(<Controlled />);
+    const trigger = screen.getByRole('button', { name: 'Nút' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mở từ ngoài' }));
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByTestId('pop')).toHaveClass(':popover-open');
+
+    fireEvent.click(screen.getByText('Đóng'));
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+  });
+
   it('follows the native toggle event when the browser closes it (light dismiss)', () => {
     render(<Harness />);
     const trigger = screen.getByRole('button', { name: 'Mở' });
